@@ -100,8 +100,13 @@ public interface IFieldReads
     /// <summary>Whether the player roams the field freely: no menu, no dialogue, the field's idle scene.</summary>
     bool InFreeRoam();
 
-    /// <summary>The field around the player, or null when it can't be read.</summary>
+    /// <summary>The field around the player, or null when it can't be read; pickups are left out (#1127).</summary>
     FieldView? Read();
+
+    /// <summary>The pickups (#949, #950) around <paramref name="around"/>, a view <see cref="Read"/> returned. Only
+    /// <see cref="PickupsGate"/> calls it, and only while <see cref="FieldFeature.Pickups"/> is on, so with the
+    /// setting off no pickup memory is read (#1127).</summary>
+    IReadOnlyList<FieldUnit> ReadPickups(FieldView around) => [];
 
     /// <summary>The map's id, or null when it can't be read.</summary>
     int? MapId();
