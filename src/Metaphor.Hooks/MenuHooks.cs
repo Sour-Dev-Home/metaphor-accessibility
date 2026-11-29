@@ -74,6 +74,11 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     private readonly ChangedBytes settingsCopies = new();
     private readonly ChangedBytes keyConfigStates = new();
     private readonly ChangedBytes ownerStates = new();
+#if DEBUG
+    // Battle's item list (#937's probe), as run-time type information names it.
+    private const string BattleItemsClass = "BTL_ItemSelect@ope@ui@app";
+    private readonly InputStateChanges battleItems = new();
+#endif
 
     public MenuCursorHook(HookServices services)
     {
@@ -114,7 +119,37 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         LogSettingsCopy(copy);
         LogKeyConfigState(manager, screenClass);
         LogOwnerStates(manager, screenClass);
+#if DEBUG
+        LogBattleItems(manager, screenClass, top + row);
+#endif
     }
+
+#if DEBUG
+    // #937's session probe, Debug builds only: on each input of battle's item list, its rows at the choice's +0x23e8 and
+    // the focused one, logged when that changed, so a session matches each row's second int with the count on screen
+    // (CaptureLines.BattleItems). Two pointer reads and one bounded row read, all through ModuleMemoryReader.
+    private void LogBattleItems(nint manager, string? screenClass, int focus)
+    {
+        if (log is null || screenClass != BattleItemsClass || screenClasses.Owners.OwnerOf(manager) is not { } owner ||
+            ModuleMemoryReader.ReadPointer((nint)(owner + CaptureLines.BattleItemRowsOffset)) is not { } begin ||
+            ModuleMemoryReader.ReadPointer((nint)(owner + CaptureLines.BattleItemRowsEndOffset)) is not { } end)
+        {
+            return;
+        }
+        var rows = CaptureLines.BattleItemRowCount(begin, end) is { } count
+            ? new byte[count * CaptureLines.BattleItemRowSize]
+            : [];
+        if (rows.Length > 0 && !ModuleMemoryReader.ReadBytes(begin, rows))
+        {
+            rows = [];
+        }
+        var line = CaptureLines.BattleItems(owner, focus, begin, end, rows);
+        if (battleItems.Changed("battle-items", line))
+        {
+            log.Capture(line);
+        }
+    }
+#endif
 
     // Debug builds only (the log is null in Release): the fields OwnerStates names for the screen's choice, each span
     // when it changed since the choice's last input, so a session checks a static reading before a feature reads it

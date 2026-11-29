@@ -28,12 +28,15 @@ public sealed class DebugOnlyCaptureProbesTests
     public void ACaptureLineInADebugBuildPasses() =>
         Assert.Empty(Rules.NoDebugOnlyCallsInRelease(Plant.Compile(Rules.HookLayer, Caller)));
 
-    [Fact]
-    public void TheHookLayerHasTheCapturePollOnlyInADebugBuild()
+    // The poll, and the R3 rank read's logging wrapper (#935).
+    [Theory]
+    [InlineData("Metaphor.Hooks.CaptureProbes")]
+    [InlineData("Metaphor.Hooks.CaptureArchetypes")]
+    public void TheHookLayerHasTheCaptureProbeOnlyInADebugBuild(string probe)
     {
         var hookLayer = Scanned.Load(Rules.HookLayer);
 
-        Assert.Equal(Rules.IsDebugBuild(hookLayer), hookLayer.MainModule.GetType("Metaphor.Hooks.CaptureProbes") is not null);
+        Assert.Equal(Rules.IsDebugBuild(hookLayer), hookLayer.MainModule.GetType(probe) is not null);
     }
 
     [Fact]

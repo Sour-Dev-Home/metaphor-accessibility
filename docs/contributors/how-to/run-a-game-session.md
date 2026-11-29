@@ -63,6 +63,31 @@ ask the running game questions. You need the game registered as an application i
 7. **Summarise the log** without printing game text, with
    [`tools/Metaphor.SessionLog`](deploy-a-dev-build.md#summarise-a-log). Pass `--offset` when you have a recording.
 
+## Read the session probes
+
+A Debug build logs five reads to `message-log.txt` on its own, each line with its session time and only when the read
+changed (#1061). Release builds have none of them.
+
+| Read | What to do in the session | Line |
+| --- | --- | --- |
+| Taken bit, #950 | Walk up to a pickup and a chest, take or open them | `capture pickup`, `capture chest` |
+| Cutscene lock, #702 | Walk through the 371 to 372 door cutscene, then near enemies | `capture locks` |
+| Battle item counts, #937 | Open battle's item list and move over each row | `capture battle-items` |
+| Formation bit, #922 | On Order > Party, move over each member; note who is in the back row | `request via=BattlePartyScreen formation-row` |
+| Archetype rank, #935 | With `equipmentRank` on, press R3 on each member row of the Equipment character list | `capture archetype-rank` |
+
+After the session, with `-SaveLog`'s folder:
+
+```bash
+bash scripts/dev/session-probes.sh <the saved session folder>
+```
+
+It writes `session-probes.txt` there: one section per read, each line with its time and the map the last `locks` line
+read, pickups only when first seen and when their taken bit changes, and for the last three reads the first spoken
+line within 1.5 s after. Compare those with the screen: the second number of the focused item row with its count, the
+`rowBit` with the row the member stands in, the `rank` with the rank shown. The digest holds game text, so it stays
+outside the repository like the logs.
+
 ## Where the results go
 
 - **Logs, recordings, memory reads of game text:** nowhere in git. They are game content

@@ -184,6 +184,15 @@ public sealed class PartyScreenFocus : IScreenObserver, ISerialResolveObserver
         null => null,
     };
 
+    private static string Bit(bool? set) => set switch
+    {
+        true => "1",
+        false => "0",
+        null => "?",
+    };
+
+    private static string Quoted(string? text) => text is null ? "?" : $"\"{text}\"";
+
     private Announcement Line(ScreenEvent change, PartyMember? member)
     {
         string? hp = null;
@@ -198,6 +207,9 @@ public sealed class PartyScreenFocus : IScreenObserver, ISerialResolveObserver
                 : string.Create(CultureInfo.InvariantCulture, $"{member.Hp} HP");
             mp = member.Mp is { } points ? string.Create(CultureInfo.InvariantCulture, $"{points} MP") : null;
             formation = RowSays(member.RowBit);
+            // #922's session probe (Debug builds, whose message log is the only Log): the bit beside what was said.
+            Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+                $"formation-row index={change.Index} unit={member.Unit} rowBit={Bit(member.RowBit)} says={Quoted(formation)} name={Quoted(name)}"));
         }
         var row = change.Positioned(name, hp, mp, formation);
         return new Announcement(

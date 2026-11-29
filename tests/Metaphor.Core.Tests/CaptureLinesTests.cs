@@ -124,6 +124,60 @@ public sealed class CaptureLinesTests
         Assert.Equal("follower-ranks 1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8", CaptureLines.Ranks(ranks));
     }
 
+    // #937: the two words at choice +0x23e8 read as a begin and an end pointer of 8-byte rows, else no count.
+    [Theory]
+    [InlineData(0x1000, 0x1018, 3)]
+    [InlineData(0x1000, 0x1000, 0)]
+    [InlineData(0x1000, 0x1004, null)]
+    [InlineData(0x1000, 5, null)]
+    [InlineData(0, 0x18, null)]
+    [InlineData(0x1000, 0x1000 + (CaptureLines.MaxBattleItemRows + 1) * 8, null)]
+    public void TheBattleItemRowCountNeedsAnEndOnARowFromTheBegin(long begin, long end, int? count) =>
+        Assert.Equal(count, CaptureLines.BattleItemRowCount(begin, end));
+
+    [Fact]
+    public void ABattleItemLineHasEachRowsTwoIntsAndTheFocusedRow()
+    {
+        var rows = new byte[2 * CaptureLines.BattleItemRowSize];
+        BinaryPrimitives.WriteInt32LittleEndian(rows.AsSpan(0), 0x4001);
+        BinaryPrimitives.WriteInt32LittleEndian(rows.AsSpan(4), 3);
+        BinaryPrimitives.WriteInt32LittleEndian(rows.AsSpan(8), 0x4002);
+        BinaryPrimitives.WriteInt32LittleEndian(rows.AsSpan(12), -1);
+
+        Assert.Equal(
+            "battle-items choice=0xab focus=1 begin=0x1000 end=0x1010 rows=0x4001:3,0x4002:-1 focused=0x4002:-1",
+            CaptureLines.BattleItems(0xab, 1, 0x1000, 0x1010, rows));
+    }
+
+    [Fact]
+    public void ABattleItemLineWithoutRowsKeepsTheRawWords() =>
+        Assert.Equal("battle-items choice=0xab focus=0 begin=0x1000 end=0x5 rows=? focused=?",
+            CaptureLines.BattleItems(0xab, 0, 0x1000, 5, []));
+
+    [Fact]
+    public void ABattleItemLineWithAnEmptyListSaysSo() =>
+        Assert.Equal("battle-items choice=0xab focus=0 begin=0x1000 end=0x1000 rows=- focused=?",
+            CaptureLines.BattleItems(0xab, 0, 0x1000, 0x1000, []));
+
+    // #935: R3's read: the current archetype, the rank ArchetypeRank finds and every used slot's first bytes.
+    [Fact]
+    public void AnArchetypeLineHasTheCurrentArchetypeItsRankAndTheUsedSlots()
+    {
+        var unit = new byte[ArchetypeRank.Length];
+        BinaryPrimitives.WriteUInt16LittleEndian(unit, 7);
+        var slot = LearnClassCall.SlotsOffset - ArchetypeRank.Offset + 2 * LearnClassCall.SlotSize;
+        unit[slot] = 1;
+        BinaryPrimitives.WriteInt32LittleEndian(unit.AsSpan(slot + LearnClassCall.SlotClassOffset), 7);
+        unit[slot + ArchetypeRank.RankOffset] = 16;
+
+        Assert.Equal("archetype-rank unit=3 current=7 rank=16 used=2:7:16:01000000070000001000000000000000",
+            CaptureLines.Archetypes(3, unit));
+    }
+
+    [Fact]
+    public void AShortArchetypeReadSaysSo() =>
+        Assert.Equal("archetype-rank unit=3 bytes=?", CaptureLines.Archetypes(3, new byte[4]));
+
     [Fact]
     public void TheMessageLogWritesACaptureLineWithItsTime()
     {
