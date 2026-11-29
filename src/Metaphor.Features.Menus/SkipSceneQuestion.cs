@@ -1,21 +1,21 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
-using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
 /// <summary>The "Skip?" menu the Menu button opens in a 2D cutscene (#809): it has no cursor and fetches no message the
-/// mod sees, so when the game asks its component to show it (<see cref="MoviePauseRequests"/>), <see cref="Opened"/>
-/// says the question and its two buttons for the device the game draws glyphs for (#778).</summary>
-/// <remarks>On build 548ddc95 (Steam 18330018; by-ear session 2026-11-23 evening, mod 4d936b2): every
-/// <c>ui-anim class=MoviePauseLayout@ui@app anim=4768</c> landed on the same millisecond as a back press (pad B, or
-/// Escape), and each open was a Start press then cue 4 with no <c>ui-anim</c>, so the layout's animation is the close.
-/// The open is the component's show request (docs/findings/movie-pause-open-static.md), not yet heard. The words are
-/// the mod's own: which message, if any, the layout draws is <c>[NEEDS VERIFICATION]</c>. Confirm is A on a pad or
-/// Space on the keyboard, as on the game-over screen (#623); B, Escape and C all go back (heard 2026-11-23).</remarks>
+/// mod sees, so <see cref="StartPressed"/> says the question and its two buttons, for the device the game draws glyphs
+/// for (#778), when Start is pressed while a movie plays (the maintainer's decision of 2026-11-24).</summary>
+/// <remarks>On build 548ddc95 (Steam 18330018) neither game signal the mod hears is the open: the layout's
+/// <c>ui-anim class=MoviePauseLayout@ui@app anim=4768</c> landed on each back press (by ear, 2026-11-23 evening, mod
+/// 4d936b2), and every <c>UUIC_Common_MoviePause</c> show request (value 1) landed 0.25 to 0.7 s after the A press that
+/// closes the menu (by ear, 2026-11-24, mod 2fdf9f63). So nothing wires this yet: no read pins "a movie is playing"
+/// (<c>[NEEDS VERIFICATION]</c>, the capture build's Start-press lines are the lead). The words are the mod's own;
+/// confirm is A on a pad or Space on the keyboard, as on the game-over screen (#623); B, Escape and C all go back
+/// (heard 2026-11-23).</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.SkipSceneQuestion)]
-public sealed class SkipSceneQuestion : IMoviePauseObserver
+public sealed class SkipSceneQuestion
 {
     /// <summary>The skip menu's layout class.</summary>
     public const string Layout = "MoviePauseLayout@ui@app";
@@ -34,6 +34,15 @@ public sealed class SkipSceneQuestion : IMoviePauseObserver
         ArgumentNullException.ThrowIfNull(device);
         this.announcer = announcer;
         this.device = device;
+    }
+
+    /// <summary>A Start press: the menu opens when <paramref name="moviePlaying"/>, so the question is said.</summary>
+    public void StartPressed(bool moviePlaying)
+    {
+        if (moviePlaying)
+        {
+            Opened();
+        }
     }
 
     /// <summary>Says the question as the menu opens.</summary>
