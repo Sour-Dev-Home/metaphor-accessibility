@@ -72,7 +72,7 @@ public sealed class DialogueModule : IFeatureModule
         var choiceFocus = new ChoiceFocus(
             library, dialogueOutput.Now, cleaner, dialogue.Release)
         {
-            SayPositions = () => settings.Current.IsOn(SpokenDetail.Positions),
+            SayPositions = new PositionSpeech(() => settings.Current).Say,
         };
         events.ObserveChoices(choiceFocus);
         events.ObserveLines(choiceFocus);

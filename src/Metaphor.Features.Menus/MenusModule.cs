@@ -93,7 +93,8 @@ public sealed class MenusModule : IFeatureModule
         screens.Observe(
             new BattleConfirmFocus(library, context.Output(MenusFeature.BattleConfirms).Through(reader), cleaner));
         // The shop's top menu and its Buy and Sell lists, each row by the name the game fetched for it (#736, #197).
-        bool SayPositions() => settings.Current.IsOn(SpokenDetail.Positions);
+        var positions = new PositionSpeech(() => settings.Current);
+        bool SayPositions() => positions.Say();
         var shopFocus = new ShopFocus(serials, context.Output(MenusFeature.ShopMenu).Through(reader), cleaner)
         {
             SayPositions = SayPositions,
@@ -312,7 +313,7 @@ public sealed class MenusModule : IFeatureModule
             () => settings.Current, editor.Set, context.Output(MenusFeature.SettingsMenu).Now,
             menuKeys, settings.Live(now => MenuBindings.From(now, 0, 0)),
             () => settings.Current.IsOn(MenusFeature.SettingsMenu),
-            () => settings.Current.IsOn(SpokenDetail.Positions))
+            new PositionSpeech(() => settings.Current).Say)
         {
             // The layout line on opening, while tested (#927).
             SayIntro = () => settings.Current.IsOn(MenusFeature.SettingsMenuIntro),

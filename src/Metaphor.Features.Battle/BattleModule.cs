@@ -162,7 +162,7 @@ public sealed class BattleModule : IFeatureModule
                 settings.Current.IsOn(BattleFeature.BattleEnemyList) &&
                 settings.Current.IsOn(BattleFeature.BattleTargetSpeech),
             SayMaxHp = () => settings.Current.IsOn(BattleFeature.BattleEnemyMaxHp),
-            SayPositions = () => settings.Current.IsOn(SpokenDetail.Positions),
+            SayPositions = new PositionSpeech(() => settings.Current).Say,
             Units = units,
             Affinities = affinities.Says,
         };
@@ -176,7 +176,7 @@ public sealed class BattleModule : IFeatureModule
             ListOn = () => settings.Current.IsOn(BattleFeature.BattleEnemyList),
             Target = targeted,
             TargetOn = () => settings.Current.IsOn(BattleFeature.BattleEnemyTarget),
-            SayPositions = () => settings.Current.IsOn(SpokenDetail.Positions),
+            SayPositions = new PositionSpeech(() => settings.Current).Say,
             Units = units,
             Affinities = affinities.Says,
             // What the enemy looks like (#699), testing: its table row's name, then the mod's description of it, the

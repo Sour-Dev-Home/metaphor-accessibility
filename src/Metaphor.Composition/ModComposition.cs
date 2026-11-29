@@ -157,7 +157,7 @@ public static class ModComposition
         // toggles it (#214).
         var reader = new DialogueReader(announcer);
         var tutorials = new TutorialTableSource();
-        var screens = new MenuScreens(KnownScreens.All, () => settings.Current.IsOn(SpokenDetail.Positions));
+        var screens = new MenuScreens(KnownScreens.All, new PositionSpeech(() => settings.Current).Say);
         events.ObserveFiles(library);
         events.ObserveFiles(serials);
         events.ObserveFiles(filesById);
