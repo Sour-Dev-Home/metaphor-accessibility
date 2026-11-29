@@ -19,9 +19,13 @@ links the rule where it lives, so this page never drifts from it.
    ([commit messages](../contributors/reference/commit-messages.md)).
    A feature that needs a by-ear check merges as testing (default off), not as a held PR
    ([workflow](workflow.md#a-feature-that-needs-a-by-ear-check)).
-6. **Deliver**: open a PR whose body says `Closes #<issue>`, then `gh pr merge <n> --auto`
+6. **Review before the PR**: spawn a read-only reviewer on `git diff origin/main...HEAD`, told to disprove that the
+   change meets the issue and AGENTS.md rules 1 and 9, with findings at file:line tagged CONFIRMED or PLAUSIBLE. Wait
+   for it in the turn, fix every CONFIRMED bug, rerun `check.sh full`, and list what you left in the report.
+   Auto-merge queues the PR at once, so a review after opening it lands after the merge (#1042).
+7. **Deliver**: open a PR whose body says `Closes #<issue>`, then `gh pr merge <n> --auto`
    ([Deliver](workflow.md#deliver)).
-7. **Report** in the length the brief gives, or 150 words ([Report](workflow.md#report)).
+8. **Report** in the length the brief gives, or 150 words ([Report](workflow.md#report)).
 
 Helpers, read-only: `scripts/dev/queue.sh` prints the merge queue's entries, then `pr-status.sh` for every open PR;
 `scripts/dev/pr-status.sh <n...>` prints one line per PR (mergeable, merge state, auto-merge,
