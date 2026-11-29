@@ -124,6 +124,84 @@ test_rules_warn_about_an_absolute_hooks_path() {
   expect_absent "core.hooksPath"
 }
 
+# #1052: the no-growth ratchet. sized_repo LINES: a repo whose origin/main has src/A/Big.cs at LINES lines.
+sized_repo() {
+  new_repo
+  mkdir -p src/A
+  local i
+  for ((i = 1; i <= $1; i++)); do echo "// $i"; done > src/A/Big.cs
+  git add -A && git commit -q -m base && git update-ref refs/remotes/origin/main HEAD || exit 2
+}
+
+test_pre_commit_warns_when_an_oversized_file_grows() {
+  sized_repo 401
+  printf '// a\n// b\n' >> src/A/Big.cs
+  git add src/A/Big.cs
+  run_check pre-commit
+  expect 0 "warning: src/A/Big.cs grows from 401 to 403 lines" "split it first"
+}
+
+test_rules_warn_when_a_committed_change_grows_an_oversized_file() {
+  sized_repo 450
+  echo "// a" >> src/A/Big.cs
+  git commit -q -am grow
+  run_check rules
+  expect 0 "src/A/Big.cs grows from 450 to 451 lines"
+}
+
+test_ratchet_is_silent_when_an_oversized_file_shrinks() {
+  sized_repo 450
+  # An earlier commit on the branch grew it; this one shrinks it, and only this one is judged.
+  for ((i = 1; i <= 20; i++)); do echo "// grown $i"; done >> src/A/Big.cs
+  git commit -q -am grow || exit 2
+  sed -i '1,3d' src/A/Big.cs
+  echo "// moved" >> src/A/Big.cs
+  git add src/A/Big.cs
+  run_check pre-commit
+  expect 0
+  expect_absent "grows from"
+}
+
+test_ratchet_is_silent_when_a_small_file_grows() {
+  sized_repo 400
+  printf '// a\n// b\n' >> src/A/Big.cs
+  mkdir -p tests && for ((i = 1; i <= 500; i++)); do echo "// $i"; done > tests/Huge.cs
+  git add -A
+  run_check pre-commit
+  expect 0
+  expect_absent "grows from"
+}
+
+test_ratchet_is_silent_for_a_new_oversized_file() {
+  sized_repo 10
+  for ((i = 1; i <= 500; i++)); do echo "// $i"; done > src/A/New.cs
+  git add src/A/New.cs
+  run_check pre-commit
+  expect 0
+  expect_absent "grows from"
+}
+
+test_rules_ratchet_counts_only_the_branch_not_mains_later_growth() {
+  sized_repo 450
+  git checkout -q -b topic && echo "// branch" > src/A/Other.cs && git add -A && git commit -q -m other || exit 2
+  # main grows the file after the branch left it; the branch didn't touch it.
+  git checkout -q -b main-later HEAD~1 && echo "// main" >> src/A/Big.cs && git commit -q -am later &&
+    git update-ref refs/remotes/origin/main HEAD && git checkout -q topic || exit 2
+  run_check rules
+  expect 0
+  expect_absent "grows from"
+}
+
+test_rules_ratchet_is_silent_without_origin_main() {
+  sized_repo 450
+  git update-ref -d refs/remotes/origin/main
+  echo "// a" >> src/A/Big.cs
+  git commit -q -am grow
+  run_check rules
+  expect 0
+  expect_absent "grows from"
+}
+
 test_blocks_staged_cpk() {
   new_repo
   printf 'not really an archive' > data.cpk
