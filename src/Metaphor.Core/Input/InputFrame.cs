@@ -200,7 +200,12 @@ public sealed class InputFrame
     {
         ArgumentNullException.ThrowIfNull(keys);
         var window = ReadState();
-        watcher?.Keys(keys);
+        // A watcher speaks for the game's screen (the name entry's Enter hint), so while the block already keeps the
+        // keys from the game it hears none of them either (#1086).
+        if (block?.BlocksKeys != true)
+        {
+            watcher?.Keys(keys);
+        }
         lastDevice?.Keys(keys);
         // A Ctrl chord isn't typing (#585's Ctrl+R): with Ctrl held the letters reach the controls, and the game gets
         // only what they hand on.
@@ -214,6 +219,16 @@ public sealed class InputFrame
         }
         return block?.BlocksKeys == true ? new([], window, Blocked: true) : new(Kept(keys, handed, typed), window);
     }
+
+    /// <summary>Takes one message to the game's window and says whether the game gets it (#1086): typed text reaches
+    /// the game as character messages, not through the keyboard read (docs/findings/window-proc-typed-text.md), so
+    /// while the block keeps the keys a character message is kept too. Only the message's low 32 bits are its code.</summary>
+    public bool PassesWindowMessage(long message) =>
+        // The message first: it is cheap, and the block may take a lock, which no other message should wait on.
+        !CarriesACharacter((uint)(message & 0xFFFF_FFFF)) || block?.BlocksKeys != true;
+
+    // WM_CHAR, WM_DEADCHAR, WM_SYSCHAR, WM_SYSDEADCHAR, WM_UNICHAR and WM_IME_CHAR (WinUser.h, Windows SDK).
+    private static bool CarriesACharacter(uint message) => message is 0x102 or 0x103 or 0x106 or 0x107 or 0x109 or 0x286;
 
     /// <summary>Whether a key types a character in a name: the letters, the digits and the brackets, the bindable keys
     /// that do (the settings file's key names, <see cref="Settings.BindingNames"/>, #661). F1 to F12 don't.</summary>

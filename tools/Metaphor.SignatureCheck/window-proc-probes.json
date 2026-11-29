@@ -1,0 +1,3 @@
+[
+  { "name": "GameWindowProc", "pattern": "48 89 5C 24 18 55 56 41 54 41 55 41 56 48 8B EC 48 81 EC 80 00 00 00 4D 8B E9 49 8B F0 44 8B F2 4C 8B E1 85 D2 74 31 4C 89 4C 24 20 4D 8B C8 44 8B C2 48 8B D1 48 8D 4D B8 E8 ?? ?? ?? ?? 80 7D", "source": "docs/findings/window-proc-typed-text.md" }
+]
