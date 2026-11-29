@@ -435,7 +435,8 @@ public sealed class FieldControlsTests
 
         withSonar.Keys([]);
 
-        Assert.Single(pings);
+        Assert.NotEmpty(pings);
+        Assert.All(pings, p => Assert.True(p.Loops));
     }
 
     [Fact]

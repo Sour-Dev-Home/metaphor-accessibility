@@ -1,49 +1,129 @@
 using Metaphor.Core.Cues;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
 
-/// <summary>The generated navigation sounds (#841) the sonar, the wall tones and the route pings play in place of their
-/// sine tones: the files <c>tools/Metaphor.NavSounds</c> writes to <c>data/sounds/</c>, which ship in the mod folder.
-/// Each lookup gives the file's sound only while <see cref="FieldFeature.SoundFiles"/> is on and the file loaded; null
-/// otherwise, and the feature then plays its tone as before, so a missing or malformed file is never silence.</summary>
+/// <summary>The generated navigation sounds (#841, #928, #929) the sonar, the wall tones, the route pings and the
+/// blocked-bump cue play: the files <c>tools/Metaphor.NavSounds</c> writes to <c>data/sounds/</c>, which ship in the
+/// mod folder in two shortlisted A/B sets (<see cref="SoundSet"/>). Each lookup gives the active set's file while
+/// <see cref="FieldFeature.SoundFiles"/> is on and the file loaded (falling back to set A when a set-B file is
+/// missing); null otherwise, and the feature then plays its synthesized tone, so a missing or malformed file is never
+/// silence. <see cref="Reload"/> re-reads the folder live so sound edits can be compared in-game.</summary>
 public sealed class NavSamples
 {
-    private readonly SoundBank bank;
+    private readonly Lock gate = new();
     private readonly Func<bool> on;
+    private readonly Func<int> set;
+    private readonly Action<string>? onSetLogged;
+    private SoundBank bank;
+    private int loggedSet;
 
-    /// <summary>The sounds in <paramref name="bank"/>, played while <paramref name="on"/> says so.</summary>
-    public NavSamples(SoundBank bank, Func<bool> on)
+    /// <summary>The sounds in <paramref name="bank"/>, played while <paramref name="on"/> says so, choosing set A (1)
+    /// or B (2) from <paramref name="set"/> on each lookup and reporting changes to <paramref name="onSetLogged"/>.
+    /// </summary>
+    public NavSamples(SoundBank bank, Func<bool> on, Func<int>? set = null, Action<string>? onSetLogged = null)
     {
         ArgumentNullException.ThrowIfNull(bank);
         ArgumentNullException.ThrowIfNull(on);
         this.bank = bank;
         this.on = on;
+        this.set = set ?? (() => SoundSet.Default);
+        this.onSetLogged = onSetLogged;
+        NoteActiveSet();
     }
 
-    /// <summary>No sounds: every feature plays its tones.</summary>
+    /// <summary>The settings file's <c>limits.field.soundSet</c> (#928): 1 for set A, 2 for set B (<c>-b.wav</c>).</summary>
+    public static SliderLimit SoundSet { get; } = new("field", "soundSet", 1, 1, 2, 1)
+    {
+        Spoken = "Navigation sound set",
+        Description = "Which navigation sound set (`soundFiles`) plays, for A/B comparison: 1 is set A, 2 is set B.",
+        Order = 95,
+    };
+
+    /// <summary>No sounds: every feature plays its tones. Declared after <see cref="SoundSet"/>, which the
+    /// constructor reads, so static initialisation order matters.</summary>
     public static NavSamples None { get; } = new(SoundBank.Empty, () => false);
 
-    /// <summary>The file a sonar kind plays: <c>sonar-people.wav</c>, <c>sonar-objects.wav</c>, <c>sonar-exits.wav</c>.
-    /// </summary>
-    public static string FileName(SonarKind kind) => $"sonar-{Lower(kind)}.wav";
+    /// <summary>The active sound-set number, 1 or 2.</summary>
+    public int ActiveSet => Math.Clamp(set(), 1, 2);
 
-    /// <summary>The loop a wall direction plays: <c>wall-ahead.wav</c> and so on.</summary>
-    public static string FileName(WallDirection direction) => $"wall-{Lower(direction)}.wav";
+    /// <summary>The active sound set's label, <c>A</c> or <c>B</c>, logged on F8 marks and reloads (#928).</summary>
+    public string ActiveSetName => ActiveSet == 2 ? "B" : "A";
+
+    /// <summary>The file a sonar kind plays: <c>sonar-people.wav</c> in set 1, <c>sonar-people-b.wav</c> in set 2.
+    /// </summary>
+    public static string FileName(SonarKind kind, int set = 1) => WithSet($"sonar-{Lower(kind)}", set);
+
+    /// <summary>The loop a wall direction plays: <c>wall-ahead.wav</c> in set 1, <c>wall-ahead-b.wav</c> in set 2.
+    /// </summary>
+    public static string FileName(WallDirection direction, int set = 1) => WithSet($"wall-{Lower(direction)}", set);
 
     /// <summary>The file a route ping kind plays: <c>route-straight.wav</c>, <c>route-around.wav</c>,
-    /// <c>route-nopath.wav</c>.</summary>
-    public static string FileName(RoutePingKind kind) => $"route-{Lower(kind)}.wav";
+    /// <c>route-nopath.wav</c> (with <c>-b</c> in set 2).</summary>
+    public static string FileName(RoutePingKind kind, int set = 1) => WithSet($"route-{Lower(kind)}", set);
+
+    /// <summary>The file the blocked-bump cue (#929) plays: <c>bump.wav</c> in set 1, <c>bump-b.wav</c> in set 2.
+    /// </summary>
+    public static string BumpFileName(int set = 1) => WithSet("bump", set);
+
+    /// <summary>Replaces the loaded bank in place (#928 reload key), returning how many files loaded.</summary>
+    public int Reload(Func<SoundBank> load)
+    {
+        ArgumentNullException.ThrowIfNull(load);
+        var loaded = load();
+        lock (gate)
+        {
+            bank = loaded;
+            return loaded.Count;
+        }
+    }
 
     /// <summary>The sonar kind's sound, or null for its tone.</summary>
-    public CueSample? For(SonarKind kind) => Find(FileName(kind));
+    public CueSample? For(SonarKind kind) => FindGated(s => FileName(kind, s));
 
     /// <summary>The wall direction's loop, or null for its tone.</summary>
-    public CueSample? For(WallDirection direction) => Find(FileName(direction));
+    public CueSample? For(WallDirection direction) => FindGated(s => FileName(direction, s));
 
     /// <summary>The route ping kind's sound, or null for its notes.</summary>
-    public CueSample? For(RoutePingKind kind) => Find(FileName(kind));
+    public CueSample? For(RoutePingKind kind) => FindGated(s => FileName(kind, s));
 
-    private CueSample? Find(string name) => on() ? bank.Find(name) : null;
+    /// <summary>The blocked-bump thud (#929) from the active set, regardless of <see cref="FieldFeature.SoundFiles"/>
+    /// (since <see cref="FieldFeature.BlockedBump"/> gates it directly); null when the bank holds none.</summary>
+    public CueSample? Bump() => FindFromBank(BumpFileName);
+
+    private CueSample? FindGated(Func<int, string> nameForSet) => on() ? FindFromBank(nameForSet) : null;
+
+    private CueSample? FindFromBank(Func<int, string> nameForSet)
+    {
+        var chosen = NoteActiveSet();
+        SoundBank current;
+        lock (gate)
+        {
+            current = bank;
+        }
+        return current.Find(nameForSet(chosen)) ?? (chosen != 1 ? current.Find(nameForSet(1)) : null);
+    }
+
+    private int NoteActiveSet()
+    {
+        var chosen = ActiveSet;
+        var report = false;
+        lock (gate)
+        {
+            if (loggedSet != chosen)
+            {
+                loggedSet = chosen;
+                report = true;
+            }
+        }
+        if (report)
+        {
+            onSetLogged?.Invoke(chosen == 2 ? "B" : "A");
+        }
+        return chosen;
+    }
+
+    private static string WithSet(string stem, int set) => set == 2 ? $"{stem}-b.wav" : $"{stem}.wav";
 
 #pragma warning disable CA1308 // The files are named in lower case; nothing compares these names as identifiers.
     private static string Lower(Enum value) => value.ToString().ToLowerInvariant();

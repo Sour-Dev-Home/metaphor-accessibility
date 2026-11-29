@@ -155,6 +155,41 @@ public sealed class CueWaveTests
         Assert.InRange(Amplitude(wave, 659 * 9) / Amplitude(wave, 659), 0.09, 0.13);
     }
 
+    [Fact]
+    public void HeadShadowKeepsTheFarEarQuieterDelayedAndLowPassedInsteadOfSilent()
+    {
+        // #1035: equal power across pans, far-ear floor instead of 0, ~0.6 ms ITD, and high-band attenuation in the far ear.
+        for (var pan = -1.0; pan <= 1.0; pan += 0.25)
+        {
+            var (l, r) = CueWave.HeadShadowPanGains(pan);
+            Assert.Equal(1.0, (l * l) + (r * r), 9);
+        }
+        var (leftFull, rightFull) = CueWave.HeadShadowPanGains(-1);
+        Assert.Equal(CueWave.HeadShadowFloor, rightFull, 6);
+        Assert.True(leftFull > 0.97);
+        Assert.Equal(0, CueWave.HeadShadowDelaySamples(0));
+        var delay = (int)Math.Round(CueWave.HeadShadowDelaySamples(-1));
+        Assert.InRange(delay, 24, 29);
+
+        // Impulse at frame 0 panned hard left: near (left) ear peaks at frame 0, far (right) ear starts at frame `delay`.
+        var impulse = new short[60];
+        impulse[0] = 20000;
+        var stereo = CueWave.Stereo(impulse, -1, headShadow: true);
+        Assert.True(stereo[0] > 15000);
+        for (var i = 0; i < delay; i++)
+        {
+            Assert.Equal(0, stereo[(2 * i) + 1]);
+        }
+        Assert.True(stereo[(2 * delay) + 1] > 0);
+
+        // A high 8 kHz tone panned hard left is low-passed strongly in the far ear relative to a 200 Hz tone.
+        var lowMono = Enumerable.Range(0, 2205).Select(i => (short)Math.Round(20000 * Math.Sin(2 * Math.PI * 200 * i / CueWave.SampleRate))).ToArray();
+        var highMono = Enumerable.Range(0, 2205).Select(i => (short)Math.Round(20000 * Math.Sin(2 * Math.PI * 8000 * i / CueWave.SampleRate))).ToArray();
+        var lowFarPeak = CueWave.Stereo(lowMono, -1, headShadow: true).Where((_, i) => i % 2 == 1).Skip(200).Max(s => Math.Abs((int)s));
+        var highFarPeak = CueWave.Stereo(highMono, -1, headShadow: true).Where((_, i) => i % 2 == 1).Skip(200).Max(s => Math.Abs((int)s));
+        Assert.True(highFarPeak < lowFarPeak / 3, $"expected high band attenuated: high={highFarPeak}, low={lowFarPeak}");
+    }
+
     // The steady amplitude of a unit sine at hertz after the filter, from the last of 0.1 s.
     private static double Filtered(double hertz, double coefficient)
     {
