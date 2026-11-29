@@ -47,8 +47,16 @@ public sealed class SkillCostLinesTests
     {
         var lines = Lines();
 
-        Assert.Equal("1 turn icon, 4 MP", lines.CostOf(10, turnIcons: true));
-        Assert.Equal("2 turn icons, 15 percent HP", lines.CostOf(11, turnIcons: true));
+        Assert.Equal("2 turn icons, 4 MP", lines.CostOf(10, turnIcons: true));
+        Assert.Equal("4 turn icons, 15 percent HP", lines.CostOf(11, turnIcons: true));
+    }
+
+    // #924: the table's 1 was said as "1 turn icon" where the Synthesis screen showed 2.
+    [Fact]
+    public void ASynthesisTablesOneTurnIconIsSaidAsTheTwoTheScreenShows()
+    {
+        Assert.Equal("2 turn icons, 25 percent HP",
+            SkillCostLines.Says(new SkillCost(186, Type: 1, Percent: 25, Value: 0, TurnIcons: 1), turnIcons: true));
     }
 
     [Fact]
