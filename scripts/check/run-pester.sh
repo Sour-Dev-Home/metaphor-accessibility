@@ -5,8 +5,9 @@
 #   BeforeAll to skip its own build, so no process starts MSBuild or races on the game's obj folder.
 # - Each file is split across Pester processes, about METAPHOR_PESTER_BATCH tests each (default 4; Pester's line
 #   filter on the `It` lines), since a file's tests take seconds each and its file-level BeforeAll only defines helpers.
-#   A process costs about 2 s to start, so one per test is slower. A file whose Describe has its own BeforeAll runs
-#   whole in one process: its tests share that setup, which would otherwise run once per process.
+#   A process costs about 2 s to start, so one per test is slower. A top-level Describe with its own BeforeAll is one
+#   unit of the split (its `Describe` line, which Pester's filter runs whole): its tests share that setup, which would
+#   otherwise run once per process. A file with only such Describes runs whole in one process (#1046).
 # - Longest first: files start in the order of their slowest process in the last run, recorded in the clone's git dir
 #   (pester-times, "FILE SECONDS" lines); a file with no record starts first, as it may be slow.
 # - Each process gets its own temporary folder (TEMP and TMP, so Pester's TestDrive and the scripts' own temporary
@@ -85,14 +86,20 @@ fi
 unit_file=() unit_lines=() file_left=() file_units=()
 shopt -s nocasematch # PowerShell's keywords: It, it, BeforeAll, beforeall
 for f in "${!files[@]}"; do
-  its=() shared='' number=0
+  its=() dits=() dline=0 shared='' number=0
   [ -r "${files[f]}" ] || { echo "run-pester: can't read ${files[f]}" >&2; exit 2; }
   while IFS= read -r line || [ -n "$line" ]; do
     number=$((number + 1))
+    if [[ "$line" =~ ^Describe([^[:alnum:]_-]|$) ]]; then # a new top-level Describe: settle the last one
+      [ "$dline" -eq 0 ] || [ -z "$shared" ] || dits=("$dline")
+      its+=(${dits[@]+"${dits[@]}"})
+      dits=() dline="$number" shared=''
+    fi
     if [[ "$line" =~ ^[[:space:]]+BeforeAll([^[:alnum:]_-]|$) ]]; then shared=1; fi
-    if [[ "$line" =~ ^[[:space:]]*It[[:space:]] ]]; then its+=("$number"); fi
+    if [[ "$line" =~ ^[[:space:]]*It[[:space:]] ]]; then dits+=("$number"); fi
   done < "${files[f]}"
-  [ -z "$shared" ] || its=()
+  [ "$dline" -eq 0 ] || [ -z "$shared" ] || dits=("$dline")
+  its+=(${dits[@]+"${dits[@]}"})
   n=$(((${#its[@]} + batch - 1) / batch))
   [ "$n" -gt 1 ] || { n=1 its=(); }
   file_units[f]="$n" file_left[f]="$n"

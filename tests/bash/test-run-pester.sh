@@ -222,5 +222,22 @@ check "every real file that copies the stand-in clears TestDrive of it" [ -z "$o
 # The parallel processes race on creating the shared HKCU\Software\Pester key; no test uses TestRegistry (#535).
 check "the runner turns Pester's TestRegistry off" grep -qF '$c.TestRegistry.Enabled = $false' "$ROOT/scripts/check/run-pester.sh"
 
+# A file with a Describe-level BeforeAll beside Describes without one (#1046): the first is one unit, its `Describe` line
+# (line 1), and the others split by test (lines 6 and 7), so the file spreads over processes without running that setup
+# twice. Untracked, so the runs above don't see it.
+cat > "$FAKE/tests/pester/mixed.Tests.ps1" <<'PS1'
+Describe 'mixed shared' {
+    BeforeAll { $script:result = 'run once' }
+    It 'a' { $result | Should -Be 'run once' }
+}
+Describe 'mixed split' {
+    It 'b' { 1 | Should -Be 1 }
+    It 'c' { 1 | Should -Be 1 }
+}
+PS1
+run_fake tests/pester/mixed.Tests.ps1
+check "mixed: the shared Describe is one unit, the rest split by test" \
+  [ "$(lines_of mixed.Tests.ps1)" = "$(printf '%s\n' 1 6 7)" ]
+
 echo "run-pester tests: $passed passed, $failed failed"
 [ "$failed" -eq 0 ]
