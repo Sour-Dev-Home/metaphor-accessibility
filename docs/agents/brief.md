@@ -7,8 +7,16 @@ links the rule where it lives, so this page never drifts from it.
 on every later turn (on 2026-11-28 three-issue lanes ran ~150 turns and ended at ~270k tokens).
 
 - `AGENTS.md` is already loaded; don't re-read it. For other docs, `grep -n '^#'` and read the sections the task needs.
-- Find code with `grep -n`, then Read a narrow range with `offset`/`limit`; never `cat` a whole source file or doc.
+- Find code with `grep -n`, then Read at most 80 lines with `offset`/`limit`; never `cat` or Read a whole source file
+  or doc.
 - Put independent reads and commands in one call, and bound every output (`| head`, `--stat` before a full diff).
+
+Turns cost more than reads: #1052 read 40% less than earlier lanes but took as many turns and as many tokens. So a
+brief holds one issue, or a few that change the same files, and each security-review round after the first goes to
+a fresh agent with a short state summary.
+
+Before changing a file, check `gh issue list --label refactor-when-touched --search "<file name>"`; an open one is
+done first, as its own commit ([judgement rule 6](../coding-standards.md#judgement-rules)).
 
 1. **Claim the issue first**: assign yourself and comment; stop if a branch or PR already covers it
    ([Start, step 0](workflow.md#start)).

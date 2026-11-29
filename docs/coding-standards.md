@@ -16,7 +16,9 @@ The checks can't tell whether these hold, so reviews do.
    game uses to tell it apart (its class, its own flag), not by a side effect that also happens elsewhere, such as a
    message file compiling (#208).
 6. **Refactor first, in its own commit.** When a change needs the code reshaped, reshape it first: a commit that
-   changes no behaviour, with tests green before and after, then the feature on top. Reuse an existing helper before
+   changes no behaviour, with tests green before and after and the test files unedited (so a reviewer can see
+   behaviour held), then the feature on top. A file with an open `refactor-when-touched` issue gets that refactor
+   first, from whichever change next touches it; it isn't scheduled on its own. Reuse an existing helper before
    writing a new one, and leave code and comments the task doesn't need alone. In the hook layer, refactor only with a
    reason, since its unit tests can't show what the game does (#1042 dropped unrelated comments and left a dead
    parameter).
