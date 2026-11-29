@@ -18,11 +18,28 @@ Most issues need your own copy of the game, but many don't. Claim first, so two 
   [build a feature without the game](how-to/build-a-feature-without-the-game.md).
 - **Start small:** [`good first issue`](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
   marks a small issue with clear acceptance criteria.
+- **Work without the game:** [below](#work-without-the-game).
 - **Ready to build:** `ready-for-agent` and `ready-for-human` mean fully specified; skip `needs-triage` and `needs-info`
   until the maintainer has answered ([labels](../agents/triage-labels.md)). Read the issue's comments first: decisions
   are recorded there.
 - **Claim:** comment that you're on it, or assign yourself, after a look for an existing branch or PR
   ([the claim step](../agents/workflow.md#start)).
+
+### Work without the game
+
+You can contribute without owning the game. What needs none:
+
+- Plain-library code under `src/Metaphor.Core` and `src/Metaphor.Features.*`, with unit tests
+  ([how](how-to/build-a-feature-without-the-game.md)).
+- Tooling, check scripts and their Pester or bash tests (`scripts/`, `tests/`), and the installer's Pester suite.
+- Docs, ADRs and findings drawn from saved sources in `docs/raw-sources/`.
+
+What does need it: reverse engineering, including static analysis (the disassembler needs the exe), hooks, and anything
+checked by playing. Those issues carry `needs-game`.
+
+Open issues without it: `gh issue list --search "-label:needs-game -label:needs-game-session"`
+([filter](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues?q=is%3Aopen+-label%3Aneeds-game+-label%3Aneeds-game-session)).
+Read an issue to the end before claiming it: some of those still end in a play-through the maintainer does.
 
 ## Repository layout
 
