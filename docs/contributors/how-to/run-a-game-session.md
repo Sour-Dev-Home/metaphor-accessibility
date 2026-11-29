@@ -91,6 +91,19 @@ line from 0.25 s before to 1.5 s after. Compare those with the screen: the secon
 `rowBit` with the row the member stands in, the `rank` with the rank shown. The digest holds game text, so it stays
 outside the repository like the logs.
 
+## List what stayed silent
+
+The mod logs each focus move or screen entry it said nothing for as a `silent` line
+([`report.silentScreens`](../../players/reference/settings.md)), and each transcript row carries the report log's time.
+After the session, with the same folder:
+
+```bash
+bash scripts/dev/session-silence.sh <the saved session folder>
+```
+
+It writes `session-silence.txt`: each silent entry with its time, screen class, index and count, leaving out any that a
+spoken line followed within 1.5 s.
+
 ## Where the results go
 
 - **Logs, recordings, memory reads of game text:** nowhere in git. They are game content
