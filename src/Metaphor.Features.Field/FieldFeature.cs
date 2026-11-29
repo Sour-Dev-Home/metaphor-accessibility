@@ -218,4 +218,11 @@ public enum FieldFeature
         "from each of the 4 nearest named exits on the map, however far, one at a time every few seconds, so you " +
         "can tell which way they are. A map with no named exit has none.")]
     Landmarks,
+
+    /// <summary>Pickups (gather points) in the nearby list and the sonar as items, taken ones left out (#949, #950,
+    /// <see cref="PickupsGate"/>).</summary>
+    [SettingKey("field", "pickups", "Pickups", Testing = true, Order = 2350, Description = "Things to pick up " +
+        "on the ground in the nearby list, as \"Item\" under chests and items, and in the sonar as objects. One you " +
+        "have taken drops out on the next press or scan.")]
+    Pickups,
 }

@@ -53,7 +53,7 @@ internal sealed class FieldGlobal : IReadsGlobal
 /// <see cref="ModuleMemoryReader"/>; nothing is hooked, called or written.</summary>
 internal sealed class FieldMemory(
     FieldGlobal world, FieldGlobal sceneRoot, FieldGlobal database, DataTableRead people, GameNames names,
-    MenusOpenRead menus, DialogueWindowPointer window) : IFieldReads
+    MenusOpenRead menus, DialogueWindowPointer window, GameDataRead data) : IFieldReads
 {
     private const string IdleScene = "fldScene_Idle@fld@app";
     // Manager, Position, MaxPerList and GimmickLayout are internal for the capture build's reads (CaptureProbes).
@@ -71,9 +71,13 @@ internal sealed class FieldMemory(
     // Each list's begin offset in M; its end is 8 bytes on (docs/raw-sources/field-actors-2026-11-16.md).
     internal const int EnemyList = 0x18;
     internal const int ChestList = 0x118;
+    // fldGmcGather, the pickups (#949): read in memory on 2026-11-29
+    // (docs/findings/field-gather-points-and-taken-state-static.md).
+    internal const int PickupList = 0x1d8;
     private static readonly (FieldKind Kind, int Begin)[] Lists =
     [
         (FieldKind.Enemy, EnemyList), (FieldKind.Person, 0x98), (FieldKind.Chest, ChestList), (FieldKind.Door, 0x158),
+        (FieldKind.Pickup, PickupList),
     ];
 
     // fldNpc: the NpcID kind at +0x3630 and, for kind 7, the NpcID index at +0x365c (FldNpcGetCharaID's 0x67a650).
@@ -242,6 +246,16 @@ internal sealed class FieldMemory(
             {
                 continue;
             }
+            var taken = false;
+            if (kind == FieldKind.Pickup)
+            {
+                // Only a pickup whose taken bit reads (#950): a linked one, or one mid-load at row -1, isn't said.
+                if (Gather(unit, database, data) is not { Taken: { } isTaken })
+                {
+                    continue;
+                }
+                taken = isTaken;
+            }
             var (name, raw, id) = Identify(kind, unit);
             var stunned = kind == FieldKind.Enemy && EnemyStunned(unit);
             int? aiState = null, aiRequested = null;
@@ -257,7 +271,7 @@ internal sealed class FieldMemory(
             }
 #endif
             units.Add(new FieldUnit(kind, at.X, at.Y, at.Z, name, raw, id, Stunned: stunned, AiState: aiState,
-                AiRequested: aiRequested, Hp: hp));
+                AiRequested: aiRequested, Hp: hp, Taken: taken));
         }
     }
 
@@ -305,6 +319,9 @@ internal sealed class FieldMemory(
                 var chestLayout = ModuleMemoryReader.ReadInt32(unit + GimmickLayout);
                 return (null, string.Create(CultureInfo.InvariantCulture, $"layout={Number(chestLayout)}"),
                     LayoutId("chest", chestLayout));
+            case FieldKind.Pickup:
+                return (null, string.Create(CultureInfo.InvariantCulture,
+                    $"row={Number(ModuleMemoryReader.ReadInt32(unit + GatherPoint.RowOffset))}"), null);
             default:
                 return (null, "", null);
         }
@@ -324,6 +341,18 @@ internal sealed class FieldMemory(
         var value = new byte[1];
         return ModuleMemoryReader.ReadBytes(unit + EnemyBreak, value) && value[0] == 1;
     }
+
+    /// <summary>The pickup at <paramref name="unit"/>'s row, link and taken bit (#949, #950), through the field database
+    /// and the flag banks, both build-checked globals (<see cref="GatherPoint"/>).</summary>
+    internal static GatherState Gather(nint unit, FieldGlobal database, GameDataRead data) =>
+        GatherPoint.Read(unit, database.Object(), data.FlagBanks(),
+            address => ModuleMemoryReader.ReadPointer((nint)address),
+            address => ModuleMemoryReader.ReadInt32((nint)address),
+            address =>
+            {
+                Span<byte> value = stackalloc byte[1];
+                return ModuleMemoryReader.ReadBytes((nint)address, value) ? value[0] : null;
+            });
 
     // Where each NpcID kind keeps the index it was made from, from npc+0x3630, as fldNpc::vf5 (0x67b9e0) writes it.
     private static int? NpcSource(int npcKind) => npcKind switch

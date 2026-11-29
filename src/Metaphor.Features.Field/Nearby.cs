@@ -199,6 +199,7 @@ public static class Nearby
         FieldKind.Door => NearbyKind.Door,
         FieldKind.Chest => NearbyKind.Chest,
         FieldKind.Enemy => NearbyKind.Enemy,
+        FieldKind.Pickup => NearbyKind.Item,
         _ => NearbyKind.Person,
     };
 

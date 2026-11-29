@@ -64,7 +64,7 @@ public static class CaptureLines
 
     /// <summary>Bit <paramref name="bit"/> mod 8 of a flag bank byte, as the game's bank set and test (<c>0x70cf20</c>,
     /// <c>0x70d3f0</c>) address it: byte <c>n &gt;&gt; 3</c>, bit <c>n &amp; 7</c>.</summary>
-    public static bool BitSet(byte value, int bit) => (value >> (bit & 7) & 1) != 0;
+    public static bool BitSet(byte value, int bit) => GatherPoint.BitSet(value, bit);
 
     /// <summary>#950: the nearest chest's block, whole the first time (<paramref name="before"/> empty), then only the
     /// bytes that changed, as <c>+offset:old&gt;new</c>.</summary>

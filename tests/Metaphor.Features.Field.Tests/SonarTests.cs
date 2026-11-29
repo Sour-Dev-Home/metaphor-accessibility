@@ -109,6 +109,21 @@ public sealed class SonarTests
         Assert.Null(cues.Now(ToneChannel.Sonar));
     }
 
+    // #950: a pickup sounds as an object until its taken bit is set, then drops out on the next scan.
+    [Fact]
+    public void ATakenPickupStopsSoundingOnTheNextScan()
+    {
+        field.Units = [new FieldUnit(FieldKind.Pickup, 0, 0, 300, Id: "g1")];
+        sonar.Tick();
+        Assert.NotNull(cues.Now(ToneChannel.Sonar));
+
+        field.Units = [new FieldUnit(FieldKind.Pickup, 0, 0, 300, Id: "g1", Taken: true)];
+        now += Sonar.ScanMilliseconds;
+        sonar.Tick();
+
+        Assert.Null(cues.Now(ToneChannel.Sonar));
+    }
+
     // #1028: a person 900 ahead is out of a 500 radius from the player, but heard from the map cursor 800 ahead.
     [Fact]
     public void AListenerPoseHearsFromThereInsteadOfThePlayer()

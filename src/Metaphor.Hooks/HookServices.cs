@@ -224,7 +224,7 @@ internal sealed record HookServices
             UnitArchetypes = ArchetypeReads(gameData, log),
             BattleScene = battleScene,
             Field = names => new FieldMemory(
-                fieldWorld, fieldScene, fieldDatabase, personTable, names, menusOpen, window),
+                fieldWorld, fieldScene, fieldDatabase, personTable, names, menusOpen, window, gameData),
             MissionRows = new MissionRows(missionTable.Rows),
             GameDevice = inputDevice.Value,
             VoiceLanguage = voiceLanguage.Read,

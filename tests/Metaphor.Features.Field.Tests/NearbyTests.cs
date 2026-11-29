@@ -38,6 +38,27 @@ public sealed class NearbyTests
         Assert.Equal(["Door, 10 steps ahead"], Nearby.List(view).Select(thing => thing.Text()));
     }
 
+    // #949: a pickup the game lists is an item, under chests and items.
+    [Fact]
+    public void APickupIsListedAsAnItem()
+    {
+        var view = Facing(0, At(FieldKind.Pickup, 0, 4 * Step), At(FieldKind.Door, 0, 10 * Step));
+
+        Assert.Equal(["Item, 4 steps ahead"],
+            Nearby.List(view, NearbyCategory.ChestsAndItems).Select(thing => thing.Text()));
+    }
+
+    // #950: a pickup whose taken bit is set is not listed.
+    [Fact]
+    public void ATakenPickupIsLeftOutOfTheList()
+    {
+        var view = Facing(0,
+            At(FieldKind.Pickup, 0, 4 * Step) with { Taken = true },
+            At(FieldKind.Pickup, 0, 6 * Step));
+
+        Assert.Equal(["Item, 6 steps ahead"], Nearby.List(view).Select(thing => thing.Text()));
+    }
+
     // #650: "above" or "below" from the game's reach height, 300 units, and only when asked for.
     [Theory]
     [InlineData(300, "Door, 5 steps ahead, above")]
@@ -241,6 +262,6 @@ public sealed class NearbyTests
     [Fact]
     public void NamelessThingsSayTheirKindAndDoorsAreNeverExits()
     {
-        Assert.Equal(["Person", "Door", "Chest", "Enemy"], Enum.GetValues<FieldKind>().Select(Nearby.KindWord));
+        Assert.Equal(["Person", "Door", "Chest", "Enemy", "Item"], Enum.GetValues<FieldKind>().Select(Nearby.KindWord));
     }
 }
