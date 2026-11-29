@@ -51,6 +51,10 @@ public sealed class CommandWheel : IInputControls
     /// <summary>The hold time now, read at each pad read (<see cref="HoldLimit"/>); the default when unset.</summary>
     public Func<int> HoldTime { get; init; } = () => HoldMilliseconds;
 
+    /// <summary>Whether a menu is open, as the shoulder taps ask (<see cref="ShoulderTaps.MenuOpen"/>): R3 is the menus'
+    /// details button there and reaches them at once, so a hold says nothing over the details.</summary>
+    public Func<bool> MenuOpen { get; init; } = () => false;
+
     private readonly Func<BattleBindings> bindings;
     private readonly IBattleScene scene;
     private readonly BattleKey key;
@@ -89,7 +93,8 @@ public sealed class CommandWheel : IInputControls
     public int Pad(int pad, int buttons, bool made)
     {
         var bound = HoldButton();
-        if (bound != 0 && made && hold.Read(pad, buttons, bound))
+        // Every read goes to the hold, so a release in a menu is still seen.
+        if (bound != 0 && made && hold.Read(pad, buttons, bound) && !MenuOpen())
         {
             speakPad();
         }

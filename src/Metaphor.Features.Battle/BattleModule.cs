@@ -1,5 +1,6 @@
 using Metaphor.Core.Battle;
 using Metaphor.Core.Features;
+using Metaphor.Core.Input;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
@@ -206,6 +207,7 @@ public sealed class BattleModule : IFeatureModule
         var wheel = new CommandWheel(context.BattleScene, battleSpeech, battleBindings, TimeProvider.System)
         {
             HoldTime = () => CommandWheel.HoldLimit.From(settings.Current),
+            MenuOpen = ShoulderTaps.MenuOpen(context.Screens, context.Cursors),
         };
         context.AddControls(settings.Input(
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattleCommandWheel, wheel)));

@@ -176,6 +176,19 @@ public sealed class CommandWheelTests
         Assert.Empty(announcer.Said);
     }
 
+    // In a battle menu R3 is the details button, so a hold there says nothing over the details.
+    [Fact]
+    public void AnR3HoldInAMenuSaysNothing()
+    {
+        var inMenu = new CommandWheel(scene, announcer, () => BattleBindings.Default, time) { MenuOpen = () => true };
+
+        inMenu.Pad(0, R3, made: true);
+        time.Advance(CommandWheel.HoldMilliseconds);
+        inMenu.Pad(0, R3, made: true);
+
+        Assert.Empty(announcer.Said);
+    }
+
     [Fact]
     public void ALongerHoldTimeMakesTheOldHoldATap()
     {
