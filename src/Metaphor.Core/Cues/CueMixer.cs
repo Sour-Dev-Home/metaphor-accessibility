@@ -188,7 +188,7 @@ public sealed class CueMixer : IDisposable
             var totalSamples = maxFrames * 2;
             for (var i = 0; i < totalSamples; i++)
             {
-                outScratch[i] = (short)Math.Clamp(mixScratch[i], short.MinValue, short.MaxValue);
+                outScratch[i] = Limit(mixScratch[i]);
             }
             stream.Write(outScratch.AsSpan(0, totalSamples));
         }
@@ -223,6 +223,29 @@ public sealed class CueMixer : IDisposable
             failed = true;
             log($"sound cue failed to play ({e.Message}); later failures are not logged");
         }
+    }
+
+    /// <summary>Where the soft limiter starts bending the summed stream: one voice's peak at volume 100
+    /// (<see cref="CueWave.Peak"/>), so a single sound passes unchanged and only overlapping ones are compressed.
+    /// </summary>
+    public static readonly double LimiterKnee = Math.Ceiling(CueWave.Peak(100));
+
+    // The limiter's ceiling, one step inside full scale, so no sum ever reaches ±32767 and squares off.
+    private const double LimiterCeiling = short.MaxValue - 1;
+
+    /// <summary>The summed sample <paramref name="mixed"/> through the soft limiter (#928 review): linear up to
+    /// <see cref="LimiterKnee"/>, then a tanh curve that approaches but never passes the ceiling, so several loud
+    /// voices in phase are squeezed instead of hard-clipped. Deterministic and allocation-free.</summary>
+    public static short Limit(int mixed)
+    {
+        var magnitude = Math.Abs((double)mixed);
+        if (magnitude <= LimiterKnee)
+        {
+            return (short)mixed;
+        }
+        var room = LimiterCeiling - LimiterKnee;
+        var bent = LimiterKnee + (room * Math.Tanh((magnitude - LimiterKnee) / room));
+        return (short)(mixed < 0 ? -(int)bent : (int)bent);
     }
 
     // A held tone's own volume, 0 to 100, on the same square curve as the setting.

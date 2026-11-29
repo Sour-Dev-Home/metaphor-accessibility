@@ -69,6 +69,11 @@ public interface ICuePlayer
     /// <summary>Plays the cue at <paramref name="pan"/>, from -1 (left) to +1 (right).</summary>
     void Play(Cue cue, double pan);
 
+    /// <summary>Plays the cue at <paramref name="pan"/>; with <paramref name="headShadow"/> (#1035) its far ear is
+    /// quieter, delayed and low-passed rather than silent (<see cref="CueWave.Stereo(ReadOnlySpan{short}, double, bool)"/>).
+    /// A player that can't shade plays it as <see cref="Play(Cue, double)"/>.</summary>
+    void Play(Cue cue, double pan, bool headShadow) => Play(cue, pan);
+
     /// <summary>Starts the tone on <paramref name="channel"/>, or changes the one held there.</summary>
     void Hold(ToneChannel channel, HeldTone tone);
 
@@ -111,7 +116,7 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
 
     private readonly CueMixer mixer;
     private readonly Func<ModSettings> settings;
-    private readonly ConcurrentQueue<(Cue Cue, double Pan, int Volume)> waiting = new();
+    private readonly ConcurrentQueue<(Cue Cue, double Pan, int Volume, bool HeadShadow)> waiting = new();
     private readonly ToneRequest?[] requests = new ToneRequest?[Enum.GetValues<ToneChannel>().Length];
     private readonly HeldTone?[] held = new HeldTone?[Enum.GetValues<ToneChannel>().Length];
     private readonly Dictionary<(Cue Cue, int Volume), short[]> rendered = [];
@@ -132,18 +137,12 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
         worker.Start();
     }
 
-    /// <summary>Raised whenever <see cref="Cue.Mark"/> is asked to play, even if muted (#928), so features can log
-    /// session state alongside an F8 marker.</summary>
-    public event Action? Marked;
-
     public void Play(Cue cue) => Play(cue, 0);
 
-    public void Play(Cue cue, double pan)
+    public void Play(Cue cue, double pan) => Play(cue, pan, headShadow: false);
+
+    public void Play(Cue cue, double pan, bool headShadow)
     {
-        if (!disposing && cue == Cue.Mark)
-        {
-            Marked?.Invoke();
-        }
         var now = settings();
         // Each cue's own setting is a share of the sound cue volume (#661).
         var own = now.Sound(cue);
@@ -158,7 +157,7 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
             Interlocked.Decrement(ref waitingCount);
             return;
         }
-        waiting.Enqueue((cue, pan, volume));
+        waiting.Enqueue((cue, pan, volume, headShadow));
         Wake();
     }
 
@@ -211,7 +210,7 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
                 try
                 {
                     var samples = Rendered(next.Cue, next.Volume);
-                    mixer.Play(CueWave.Stereo(samples, next.Pan));
+                    mixer.Play(CueWave.Stereo(samples, next.Pan, next.HeadShadow));
                 }
 #pragma warning disable CA1031 // An exception ending this thread would end the game: a bad cue is logged and skipped.
                 catch (Exception e)

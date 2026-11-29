@@ -1,3 +1,4 @@
+using Metaphor.Core;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Settings;
@@ -203,7 +204,7 @@ public sealed class SonarTests
             {
                 reloaded++;
                 return "B";
-            });
+            }, run: work => Task.FromResult(work()));
 
         // Holding Z in Held mode hides Z and voices sonar; letting go silences it.
         Assert.Empty(controls.Keys([KeyZ]));
@@ -222,6 +223,61 @@ public sealed class SonarTests
         controls.Keys([]);
         Assert.Equal(1, reloaded);
         Assert.Equal(["Sounds reloaded, set B"], announcer.Said.Select(s => s.Text));
+    }
+
+    [Fact]
+    public void TheReloadKeyReadsTheFilesOffTheInputThreadAndSaysTheSetOnceDone()
+    {
+        // #928 review: F5 hands the disk read to run, returns at once, and says the set on a read after it finishes.
+        var announcer = new RecordingAnnouncer();
+        var reloads = 0;
+        Func<string>? handed = null;
+        var finished = new TaskCompletionSource<string>();
+        var controls = new SonarControls(
+            () => SonarBindings.Default, () => FieldBindings.Default, _ => true, () => mode, sonar, announcer, field,
+            () =>
+            {
+                reloads++;
+                return "A";
+            },
+            run: work =>
+            {
+                handed = work;
+                return finished.Task;
+            });
+
+        Assert.Empty(controls.Keys([KeyF5]));
+        controls.Keys([]);
+        controls.Keys([KeyF5]);
+        controls.Keys([]);
+
+        Assert.Equal(0, reloads);
+        Assert.NotNull(handed);
+        Assert.Empty(announcer.Said);
+
+        finished.SetResult(handed!());
+        controls.Keys([]);
+        controls.Keys([]);
+
+        Assert.Equal(1, reloads);
+        Assert.Equal(["Sounds reloaded, set A"], announcer.Said.Select(s => s.Text));
+    }
+
+    [Fact]
+    public void AnF8MarkNotesTheSoundSetAndTheSonarsActiveSet()
+    {
+        // #928: "the active set logged at each F8 mark".
+        field.Units = [new FieldUnit(FieldKind.Person, 300, 0, 0, Id: "p1")];
+        sonar.Tick();
+        var text = new StringWriter();
+        var report = new ReportLog(text, () => 0, []);
+        var samples = new NavSamples(NavSamplesTests.Shipped, () => true, () => 2);
+        FieldModule.NoteMarks(report, samples, sonar, log: null);
+
+        report.Mark(1);
+        Assert.True(report.WaitForWrites(TimeSpan.FromSeconds(10)));
+
+        Assert.Contains("mark sonar soundSet=B active=p1|-|-", text.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

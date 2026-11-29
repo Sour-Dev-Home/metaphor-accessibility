@@ -67,11 +67,19 @@ public sealed class ReportLog(TextWriter writer, Func<long> millisecondsSinceSta
 
     /// <summary>The player pressed the mark key (#597): the marker's number and how far into the session it came, as
     /// hours, minutes and seconds, so a player's "about ten minutes in" finds it.</summary>
-    public void Mark(int number) => Write(() =>
+    public void Mark(int number)
     {
-        var session = TimeSpan.FromMilliseconds(millisecondsSinceStart());
-        return Line($"mark number={number} session={(int)session.TotalHours}:{session.Minutes:00}:{session.Seconds:00}");
-    });
+        Write(() =>
+        {
+            var session = TimeSpan.FromMilliseconds(millisecondsSinceStart());
+            return Line($"mark number={number} session={(int)session.TotalHours}:{session.Minutes:00}:{session.Seconds:00}");
+        });
+        Marked?.Invoke(number);
+    }
+
+    /// <summary>Raised after each <see cref="Mark"/>'s line is queued, on the caller's thread, so a feature can note its
+    /// own state under the marker (#928: the sonar's sound set and voices).</summary>
+    public event Action<int>? Marked;
 
     /// <summary>A screen entered or a focus moved and the mod said nothing (#597): the screen's class name, the index
     /// and the list's count, never text.</summary>

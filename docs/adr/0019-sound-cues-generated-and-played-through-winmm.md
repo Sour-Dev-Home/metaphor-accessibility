@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: proposed
 ---
 
 # Sound cues and navigation sounds are synthesized, summed in software and played through one winmm stream

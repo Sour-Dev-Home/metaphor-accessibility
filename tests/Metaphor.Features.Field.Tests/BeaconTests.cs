@@ -460,6 +460,21 @@ public sealed class BeaconTests
     }
 
     [Fact]
+    public void ACornerCloseToTheLeftStaysHardLeftWithTheNearFieldGlideOn()
+    {
+        // #1035 review: the near-field glide is for things passed nearby, not a route's corner 100 units to the left.
+        var nearField = new CuePlacement(() => false, () => 100, () => false, nearFieldPan: () => true);
+        var routed = new Beacon(field, cues, announcer, () => now,
+            routes: new StubPlanner(RouteOutcome.Found, new Vector3(100, 0, 0)), run: plan => Task.FromResult(plan()),
+            placement: nearField);
+
+        routed.Start(Person(1000, 2000));
+        routed.Tick();
+
+        Assert.Equal(-1, Assert.Single(cues.Held).Pan, 6);
+    }
+
+    [Fact]
     public void ACornerNearTheTargetIsNotReached()
     {
         // The first corner is beside the player: the beacon moves on to the next, and says nothing reached.

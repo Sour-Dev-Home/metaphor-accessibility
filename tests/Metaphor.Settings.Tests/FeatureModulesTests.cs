@@ -200,6 +200,19 @@ public sealed class FeatureModulesTests
     }
 
     [Fact]
+    public void AnF8MarkNotesTheFieldsSoundSetAndSonar()
+    {
+        // #928: the field module listens for the report log's marks.
+        var text = new StringWriter();
+        var report = Registered(withReport: true, reportText: text).Context.Report!;
+
+        report.Mark(1);
+        Assert.True(report.WaitForWrites(TimeSpan.FromSeconds(10)));
+
+        Assert.Contains("mark sonar soundSet=A active=-|-|- number=1", text.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void OnePortOfEachTypeAndNoneUntilProvided()
     {
         var context = Register(withReport: false);
@@ -222,7 +235,7 @@ public sealed class FeatureModulesTests
     /// <summary>The context after every module registered, and the controls each module added to it.</summary>
     private sealed record Registration(FeatureContext Context, Dictionary<Type, List<IInputControls>> Added);
 
-    private static Registration Registered(bool withReport, IBattlePurse? purse = null)
+    private static Registration Registered(bool withReport, IBattlePurse? purse = null, StringWriter? reportText = null)
     {
         var announcer = new RecordingAnnouncer();
         var library = new MessageLibrary();
@@ -234,7 +247,7 @@ public sealed class FeatureModulesTests
             Stoppable = new StoppableAnnouncer(announcer, () => { }),
             Reader = new DialogueReader(announcer),
             Cues = new SilentCuePlayer(),
-            Report = withReport ? new ReportLog(new StringWriter(), () => 0, []) : null,
+            Report = withReport ? new ReportLog(reportText ?? new StringWriter(), () => 0, []) : null,
             Log = null,
             ModFolder = Path.Combine(Path.GetTempPath(), "metaphor-settings-tests-no-such-folder"),
             Events = new MessageEvents(),

@@ -255,18 +255,20 @@ public sealed class CuePlayerTests
     }
 
     [Fact]
-    public void PlayingTheMarkCueRaisesMarkedEvenWhenMuted()
+    public void AOneShotCueWithHeadShadowKeepsItsFarEarShaded()
     {
+        // #1035: a positional one-shot asked for with head shadow plays CueWave's shaded stereo, far ear audible.
         var device = new FakeWaveDevice { Instant = true };
-        var muted = ModSettings.Defaults with { SoundCues = false };
-        var marks = 0;
-        using var player = new CuePlayer(device, () => muted, logged.Add);
-        player.Marked += () => marks++;
+        var settings = ModSettings.Defaults with { SoundCueVolume = 30 };
+        using (var player = new CuePlayer(device, () => settings, logged.Add))
+        {
+            player.Play(Cue.EnemyHit, -1, headShadow: true);
+        }
 
-        player.Play(Cue.Mark);
-        player.Play(Cue.AllyHit);
-
-        Assert.Equal(1, marks);
+        var samples = CueWave.Samples(CueCatalogue.For(Cue.EnemyHit), 30);
+        var frames = device.Opened.Single().Frames;
+        Assert.Equal(CueWave.Stereo(samples, -1, headShadow: true), frames);
+        Assert.Contains(frames.Where((_, i) => i % 2 == 1), s => s != 0);
     }
 
     [Fact]

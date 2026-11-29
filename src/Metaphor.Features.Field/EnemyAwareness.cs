@@ -48,6 +48,7 @@ public sealed class EnemyAwareness : IInputControls
     private readonly Func<long> milliseconds;
     private readonly Func<bool> on;
     private readonly Action<string>? log;
+    private readonly Func<bool> headShadow;
     private readonly FreeRoamGate roam;
     private readonly List<Followed> followed = [];
     private long checkedAt;
@@ -56,12 +57,14 @@ public sealed class EnemyAwareness : IInputControls
 
     /// <summary>Awareness cues that read <paramref name="field"/>, play on <paramref name="cues"/>, speak through
     /// <paramref name="announcer"/>, keep time by <paramref name="milliseconds"/>, act only while <paramref name="on"/>
-    /// says so, and write each enemy's state changes to <paramref name="log"/> when there is one (Debug builds).
-    /// </summary>
+    /// says so, and write each enemy's state changes to <paramref name="log"/> when there is one (Debug builds). Each
+    /// cue's far ear is shaded while <paramref name="headShadow"/> says so (<see cref="FieldFeature.HeadShadow"/>,
+    /// #1035), read on each cue; off when null.</summary>
     public EnemyAwareness(
         IFieldReads field, ICuePlayer cues, IAnnouncer announcer, Func<long> milliseconds, Func<bool> on,
-        Action<string>? log = null)
+        Action<string>? log = null, Func<bool>? headShadow = null)
     {
+        this.headShadow = headShadow ?? (() => false);
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
         ArgumentNullException.ThrowIfNull(announcer);
@@ -115,9 +118,10 @@ public sealed class EnemyAwareness : IInputControls
                 return;
             }
         }
+        var shaded = heard.Count > 0 && headShadow();
         foreach (var (cue, pan) in heard)
         {
-            cues.Play(cue, pan);
+            cues.Play(cue, pan, shaded);
         }
         if (heard.Any(sound => sound.Cue == Cue.EnemyNoticed))
         {
