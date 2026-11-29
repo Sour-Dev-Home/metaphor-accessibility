@@ -128,6 +128,7 @@ public sealed class Sonar
     private readonly Func<SonarMode> mode;
     private readonly Func<bool> chordHeld;
     private readonly Func<double> radius;
+    private readonly Func<FieldPose?>? listener;
     private readonly Action<string>? log;
     private readonly NamesTable names;
     private readonly FreeRoamGate roam;
@@ -144,12 +145,15 @@ public sealed class Sonar
     /// <summary>Continuous sonar over <paramref name="field"/> on <paramref name="cues"/>' three sonar channels, timed
     /// by <paramref name="milliseconds"/>, gated by <paramref name="on"/> and <paramref name="mode"/> (with
     /// <paramref name="chordHeld"/> for <see cref="SonarMode.Held"/>), looking out to <paramref name="radius"/> game
-    /// units (#931).</summary>
+    /// units (#931). <paramref name="listener"/>, when it gives a pose, is where it is heard from instead of the player:
+    /// the map cursor's (#1028, <see cref="MapCursor.Listener"/>).</summary>
     public Sonar(
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, Action<string>? log = null,
         NamesTable? names = null, NavFloor? floor = null, NavSamples? samples = null, CuePlacement? placement = null,
-        Func<SonarMode>? mode = null, Func<bool>? chordHeld = null, Func<double>? radius = null)
+        Func<SonarMode>? mode = null, Func<bool>? chordHeld = null, Func<double>? radius = null,
+        Func<FieldPose?>? listener = null)
     {
+        this.listener = listener;
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
         ArgumentNullException.ThrowIfNull(milliseconds);
@@ -271,7 +275,7 @@ public sealed class Sonar
                 }
                 var now = milliseconds();
                 var maxRadius = Math.Max(Beacon.ArrivalDistance + 1, radius());
-                var pose = field.ReadPose();
+                var pose = listener?.Invoke() ?? field.ReadPose();
                 if (pose is null)
                 {
                     Quiet();

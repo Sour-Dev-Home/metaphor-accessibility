@@ -95,6 +95,7 @@ public sealed class WallTones
     private readonly FreeRoamGate roam;
     private readonly HeldTone?[] playing = new HeldTone?[Directions.Length];
     private readonly CuePlacement placement;
+    private readonly Func<FieldPose?>? listener;
     private readonly NavSamples samples;
     private readonly HashSet<int> saidNone = [];
     private int? loggedMap;
@@ -109,12 +110,15 @@ public sealed class WallTones
     /// <paramref name="edges"/>, give way as <paramref name="floor"/> says when there is one, and write each map's
     /// navmesh outcome to <paramref name="log"/> when there is one (Debug builds). Each direction loops its sound from
     /// <paramref name="samples"/> in place of its tone when it gives one (#841), placed by <paramref name="placement"/>
-    /// (#903).</summary>
+    /// (#903). <paramref name="listener"/>, when it gives a pose, is where the walls are probed from instead of the
+    /// player: the map cursor's (#1028, <see cref="MapCursor.Listener"/>).</summary>
     public WallTones(
         IFieldReads field, ICuePlayer cues, IAnnouncer announcer, Func<long> milliseconds, Func<bool> on,
         Func<WallLimits> limits, Func<int, Task<NavEdges?>> edges, NavFloor? floor = null,
-        Action<string>? log = null, NavSamples? samples = null, CuePlacement? placement = null)
+        Action<string>? log = null, NavSamples? samples = null, CuePlacement? placement = null,
+        Func<FieldPose?>? listener = null)
     {
+        this.listener = listener;
         this.samples = samples ?? NavSamples.None;
         this.placement = placement ?? CuePlacement.Plain;
         ArgumentNullException.ThrowIfNull(field);
@@ -234,7 +238,7 @@ public sealed class WallTones
             return saidNone.Add(map) ? NoNavMeshText : null;
         }
         Log(map, "loaded");
-        if (field.ReadPose() is not { } pose)
+        if ((listener?.Invoke() ?? field.ReadPose()) is not { } pose)
         {
             Quiet();
             return null;

@@ -1,0 +1,83 @@
+using System.Diagnostics.CodeAnalysis;
+
+namespace Metaphor.Features.Field;
+
+/// <summary>The guide key's beacon (#183, #724): it starts the <see cref="Beacon"/> toward the thing last stepped to on
+/// the nearby list, or the nearest not already reached once that step is forgotten, and stops it when it's on.
+/// <see cref="FieldControls"/> takes the reads, speaks the lines and moves the beacon on each read.</summary>
+internal sealed class GuideControl(Beacon beacon, IFieldReads field, NearbyListControl list)
+{
+    /// <summary>Stops the beacon when it's on; otherwise starts it toward the thing last stepped to, while the step is
+    /// remembered, or else the nearest thing not already reached (<see cref="Beacon.Arrived(NearbyThing)"/>). Returns
+    /// the line to say instead when it starts nothing: a thing already reached is "Already next to" (#183, by ear
+    /// 2026-11-22: the nearest, a person within reach, was "Reached" at once). A read that throws starts nothing and
+    /// says nothing.</summary>
+    [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
+    public string? Toggle()
+    {
+        if (beacon.Active)
+        {
+            beacon.Stop();
+            return null;
+        }
+        var stepped = list.Stepped();
+        BeaconTarget? target;
+        string? said;
+        try
+        {
+            target = stepped is not null ? Unreached(stepped, out said) : NearestUnreached(out said);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+        if (target is not null)
+        {
+            beacon.Start(target);
+        }
+        return said;
+    }
+
+    /// <summary>The stepped thing, or null with <paramref name="said"/> that it's already reached from where the player
+    /// stands now. An unreadable pose leaves the test to the beacon's first poll.</summary>
+    private BeaconTarget? Unreached(BeaconTarget stepped, out string? said)
+    {
+        said = null;
+        if (field.ReadPose() is { } pose)
+        {
+            var (distance, _, inReach) = Nearby.Measure(pose, stepped.Unit, stepped.DoorReachValue);
+            if (Beacon.Arrived(distance, inReach))
+            {
+                said = AlreadyNextTo(stepped.Unit);
+                return null;
+            }
+        }
+        return stepped;
+    }
+
+    /// <summary>The nearest thing on a fresh list that isn't already reached, or null with <paramref name="said"/> why
+    /// there's none.</summary>
+    private BeaconTarget? NearestUnreached(out string? said)
+    {
+        said = null;
+        if (list.ReadNamed() is not { } view)
+        {
+            said = "Can't read the field";
+            return null;
+        }
+        var things = list.Things(view, list.Category);
+        if (things.Count == 0)
+        {
+            said = "Nothing nearby";
+            return null;
+        }
+        if (things.FirstOrDefault(thing => !Beacon.Arrived(thing)) is not { } unreached)
+        {
+            said = AlreadyNextTo(things[0].Unit);
+            return null;
+        }
+        return new BeaconTarget(unreached.Unit, view.DoorReachValue);
+    }
+
+    private static string AlreadyNextTo(FieldUnit unit) => $"Already next to {unit.Name ?? Nearby.KindWord(unit.Says)}";
+}

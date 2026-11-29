@@ -177,6 +177,10 @@ the game.
 | `nearFieldPan` | Softens left-right pan within close range so a nearby person, chest or door glides smoothly across the stereo field as you walk past instead of jumping ear to ear. Still being tested. | testing, off |
 | `sharpCentrePan` | Steepens stereo pan near straight ahead so a sound slightly off-centre moves onto its side sooner, making straight-ahead alignment easier to hear. Still being tested. | testing, off |
 | `headShadow` | Keeps the far ear quieter, sub-millisecond delayed and low-passed instead of silent at full pan, like a head's shadow when HRTF is off. Still being tested. | testing, off |
+| `cursorNorthUp` | The map cursor's arrow keys move it north, west, south and east whatever the camera does, and it says which way it is from you as a compass point. Still being tested. | testing, off |
+| `cursorListener` | While the map cursor is out, the sonar and the wall tones sound as if you stood where it is. Still being tested. | testing, off |
+| `cursorWalls` | A map cursor move stops just short of a wall on the walking map and says Wall first. Still being tested. | testing, off |
+| `cursorWalk` | While the map cursor is out, the auto-walk key H (or the auto-walk chord) starts the guidance beep toward the cursor and walks you there. Needs auto-walk on and a controller connected. Still being tested. | testing, off |
 
 ## Report
 

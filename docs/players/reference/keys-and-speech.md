@@ -33,6 +33,7 @@ speech. `[NEEDS VERIFICATION]` By ear.
 | Reload the navigation sound files (testing) | `F5` | none | Walking in the field |
 | Move the map cursor (testing) | `V` held, then the arrow keys | `LB` held, then the right stick | Walking in the field |
 | With the map cursor out: bookmark its spot, jump to a bookmark, guide there (testing) | `B`; `K` and `J`; `G` | `R3`; D-pad `Down` and `Up`; D-pad `Right`, with `LB` held | Walking in the field |
+| With the map cursor out and `cursorWalk` on: auto-walk there (testing) | `H` | `Y`, with `LB` held | Walking in the field |
 | Read more of the focused menu entry | `F` | Right stick press (`R3`) | A menu is open |
 | Step to the next enemy and say its HP | `K` | `LB` held, then D-pad `Down` | In a battle |
 | Step to the previous enemy | `J` | `LB` held, then D-pad `Left` | In a battle |
@@ -129,6 +130,10 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   left": a bookmark, a map icon or the objective's marker, the nearest thing, and open floor or wall once the area's
   walking map has loaded. Let go and it is back on you. Bookmarks are kept per area in `map-bookmarks.json`, beside
   the settings file. `[NEEDS VERIFICATION]` By ear, and whether the game uses `V`, `B` or the arrows in the field.
+  Its options, each its own testing setting: `cursorNorthUp` moves it north, west, south and east whatever the camera
+  does and says compass points ("Map cursor, north up"); `cursorListener` plays the sonar and wall tones from where it
+  is; `cursorWalls` stops a move just short of a wall and says "Wall" first; `cursorWalk` makes auto-walk's key walk
+  you to it. Closed doors don't stop it yet.
 
 ### In a battle
 

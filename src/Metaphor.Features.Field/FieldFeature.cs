@@ -182,4 +182,26 @@ public enum FieldFeature
         "far ear quieter, sub-millisecond delayed and low-passed instead of silent at full pan, like a head's " +
         "shadow when HRTF is off.")]
     HeadShadow,
+
+    /// <summary>The map cursor moves on the map's compass axes, not the camera's (#1028).</summary>
+    [SettingKey("field", "cursorNorthUp", "Map cursor north up", Testing = true, Order = 2290, Description = "The " +
+        "map cursor's arrow keys move it north, west, south and east whatever the camera does, and it says which " +
+        "way it is from you as a compass point.")]
+    CursorNorthUp,
+
+    /// <summary>The sonar and the wall tones heard from the map cursor (#1028).</summary>
+    [SettingKey("field", "cursorListener", "Hear from the map cursor", Testing = true, Order = 2300, Description =
+        "While the map cursor is out, the sonar and the wall tones sound as if you stood where it is.")]
+    CursorListener,
+
+    /// <summary>Walls stop the map cursor (#1028).</summary>
+    [SettingKey("field", "cursorWalls", "Walls stop the map cursor", Testing = true, Order = 2310, Description = "A " +
+        "map cursor move stops just short of a wall on the walking map and says Wall first.")]
+    CursorWalls,
+
+    /// <summary>Auto-walk to the map cursor (#1028).</summary>
+    [SettingKey("field", "cursorWalk", "Auto-walk to the map cursor", Testing = true, Order = 2320, Description =
+        "While the map cursor is out, the auto-walk key H (or the auto-walk chord) starts the guidance beep toward " +
+        "the cursor and walks you there. Needs auto-walk on and a controller connected.")]
+    CursorWalk,
 }
