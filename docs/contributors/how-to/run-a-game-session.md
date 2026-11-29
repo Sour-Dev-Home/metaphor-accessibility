@@ -101,8 +101,8 @@ After the session, with the same folder:
 bash scripts/dev/session-silence.sh <the saved session folder>
 ```
 
-It writes `session-silence.txt`: each silent entry with its time, screen class, index and count, leaving out any that a
-spoken line followed within 1.5 s.
+It reads the folder's `report-log.txt` and `transcript.txt` and writes `session-silence.txt`: each silent entry with
+its time, screen class, index and count, leaving out any that a spoken line followed within 1.5 s.
 
 ## Where the results go
 

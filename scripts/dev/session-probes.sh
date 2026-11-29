@@ -30,7 +30,9 @@ fi
 out="$folder/session-probes.txt"
 transcript="$folder/transcript.txt"
 [ -f "$transcript" ] || transcript=/dev/null
-awk -v cap=30 -v window=1500 -v lead=250 -v tfile="$transcript" '
+# The path goes through ENVIRON, not -v, which would read a Windows path's backslashes as escapes (#1096).
+SESSION_TRANSCRIPT="$transcript" awk -v cap=30 -v window=1500 -v lead=250 '
+  BEGIN { tfile = ENVIRON["SESSION_TRANSCRIPT"] }
   function scrub(s) {
     gsub(/[A-Za-z]:[\\\/]+Users[\\\/]+[^\\\/ ]+/, "<user-path>", s)
     gsub(/\/(home|Users)\/[^\/ ]+/, "<user-path>", s)

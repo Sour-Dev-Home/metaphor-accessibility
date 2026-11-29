@@ -58,6 +58,16 @@ check "the digest no longer says the transcript lacks timestamps" bash -c '! gre
 check "no local path in the digest" bash -c '! grep -qF "$1" "$2"' _ "$WORK" "$DIGEST"
 check "no local path in the output" bash -c '! grep -qF "$1" <<<"$2"' _ "$WORK" "$out"
 
+# A Windows path holds "\U" and "\L"; passed through awk -v they read as escapes, warn and miss the transcript (#1096).
+# Git Bash: the folder's Windows spelling. Elsewhere: a folder whose name holds the backslashes.
+case "${OSTYPE:-}" in
+  msys* | cygwin*) ODD="$(cygpath -w "$SESSION")" ;;
+  *) ODD="$WORK/odd\\Users\\tmp"; mkdir -p "$ODD"; cp "$SESSION/transcript.txt" "$ODD"/ ;;
+esac
+err="$(bash "$SCRIPT" "$ODD" "$LOG" 2>&1 >/dev/null)"
+check "a path with \\U gets no awk warning" test -z "$err"
+check "a path with \\U still reads the transcript" grep -q 'spoken near-before' "$ODD/session-marks.txt"
+
 mkdir -p "$WORK/repo/logs"
 git -C "$WORK/repo" init -q
 check "a folder inside a git repository is refused" bash -c '! bash "$1" "$2" "$3" >/dev/null 2>&1' _ "$SCRIPT" "$WORK/repo/logs" "$LOG"
