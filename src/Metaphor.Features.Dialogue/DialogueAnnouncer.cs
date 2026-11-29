@@ -123,8 +123,9 @@ public sealed class DialogueAnnouncer
             case VoicedLinesMode.Nothing:
                 return;
             case VoicedLinesMode.NameOnly:
-                // A voiced line whose speaker hasn't changed says nothing.
-                if (named && name.Length > 0)
+                // A voiced line whose speaker hasn't changed says nothing, even with names always on: there is no line
+                // to attach the name to, and saying it alone on every line repeats it over the voice (#1090, #1091).
+                if (named && changed && name.Length > 0)
                 {
                     announcer.Announce(new Announcement(name, Interrupt: true));
                 }
