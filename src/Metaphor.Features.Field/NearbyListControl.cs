@@ -1,0 +1,179 @@
+using System.Globalization;
+
+namespace Metaphor.Features.Field;
+
+/// <summary>The nearby list's answers (#181, #697, #687, #724): the whole list, a step on or back, the category keys and
+/// the Debug identify key, each as the line to speak. It keeps the list's category and the thing last stepped to, which
+/// the guide key starts the beacon toward while the step is remembered. <see cref="FieldControls"/> takes the reads and
+/// speaks the lines.</summary>
+internal sealed class NearbyListControl
+{
+    private readonly Lock gate = new();
+    private readonly IFieldReads field;
+    private readonly NamesTable names;
+    private readonly Func<FieldFeature, bool> isOn;
+    private readonly Func<long> milliseconds;
+    private readonly Func<double> radius;
+    private readonly Action<string>? log;
+    private readonly RoutePings? routePings;
+    private NearbyCategory category = NearbyCategory.Everything;
+    private int position = -1;
+    private long steppedAt;
+    private BeaconTarget? current;
+
+    /// <summary>The list over what <paramref name="field"/> reads, named by <paramref name="names"/>, within
+    /// <paramref name="radius"/> game units read on each use (#931), with the height and compass words while
+    /// <paramref name="isOn"/> says so. Each place stepped to is focused on <paramref name="routePings"/> (#831).
+    /// </summary>
+    public NearbyListControl(
+        IFieldReads field, NamesTable names, Func<FieldFeature, bool> isOn, Func<long> milliseconds,
+        Func<double> radius, Action<string>? log, RoutePings? routePings)
+    {
+        this.field = field;
+        this.names = names;
+        this.isOn = isOn;
+        this.milliseconds = milliseconds;
+        this.radius = radius;
+        this.log = log;
+        this.routePings = routePings;
+    }
+
+    /// <summary>The category the list shows.</summary>
+    public NearbyCategory Category
+    {
+        get
+        {
+            lock (gate)
+            {
+                return category;
+            }
+        }
+    }
+
+    /// <summary>The field as read, named by the names table.</summary>
+    public FieldView? ReadNamed() => field.Read() is { } view ? names.Apply(view) : null;
+
+    /// <summary>The list of <paramref name="shown"/> within the radius setting, read on each use.</summary>
+    public IReadOnlyList<NearbyThing> Things(FieldView view, NearbyCategory shown) =>
+        Nearby.List(view, shown, radius());
+
+    /// <summary>The thing last stepped to, while the step is remembered
+    /// (<see cref="FieldControls.StepMemoryMilliseconds"/>), or null.</summary>
+    public BeaconTarget? Stepped()
+    {
+        lock (gate)
+        {
+            return position >= 0 && milliseconds() - steppedAt <= FieldControls.StepMemoryMilliseconds ? current : null;
+        }
+    }
+
+    /// <summary>The whole list in the category.</summary>
+    public string Whole() => List(0);
+
+    /// <summary>One thing on (<paramref name="by"/> 1) or back (-1) from the last step, or from the nearest (on) or the
+    /// farthest (back) once the step is forgotten, wrapping.</summary>
+    public string Step(int by) => List(by);
+
+    /// <summary>Moves the list <paramref name="by"/> one category on or back, wrapping, forgets the step, and says the
+    /// category and how many things it holds.</summary>
+    public string Cycle(int by)
+    {
+        var count = Enum.GetValues<NearbyCategory>().Length;
+        NearbyCategory now;
+        lock (gate)
+        {
+            category = (NearbyCategory)((((int)category + by) % count + count) % count);
+            position = -1;
+            now = category;
+        }
+        var word = Nearby.CategoryWord(now);
+        if (ReadNamed() is not { } view)
+        {
+            return word;
+        }
+        var things = Things(view, now);
+        return things.Count == 0 ? $"{word}, none nearby" :
+            string.Create(CultureInfo.InvariantCulture, $"{word}, {things.Count} nearby");
+    }
+
+    /// <summary>Logs the nearest thing in the category for a names-table row (#687): the map, its object id, its list
+    /// and spoken kind, its position and the kind fields read for it, as numbers; says its id. Debug builds only.
+    /// </summary>
+    public string Identify()
+    {
+        if (ReadNamed() is not { } view)
+        {
+            log?.Invoke("identify unreadable");
+            return "Can't read the field";
+        }
+        if (Things(view, Category) is not [var nearest, ..])
+        {
+            return "Nothing nearby";
+        }
+        var unit = nearest.Unit;
+        log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+            $"identify map={Number(view.MapId)} id={unit.Id ?? "?"} list={unit.Kind} kind={unit.Says} at=({unit.X:0.#},{unit.Y:0.#},{unit.Z:0.#}) {unit.Raw}"));
+        var text = nearest.Text();
+        return unit.Id is { } id ? $"Logged {id}, {text}" : $"Logged, no id, {text}";
+    }
+
+    // The whole list for by 0, else a step that way.
+    private string List(int by)
+    {
+        if (ReadNamed() is not { } view)
+        {
+            log?.Invoke("nearby unreadable");
+            return "Can't read the field";
+        }
+        var shown = Category;
+        var things = Things(view, shown);
+        Log(view, things);
+        if (things.Count == 0)
+        {
+            return shown == NearbyCategory.Everything ? "Nothing nearby" : $"{Nearby.CategoryWord(shown)}, none nearby";
+        }
+        if (by == 0)
+        {
+            var heading = shown == NearbyCategory.Everything ? "" : Nearby.CategoryWord(shown) + ", ";
+            var height = isOn(FieldFeature.NearbyHeight);
+            var compass = isOn(FieldFeature.Compass);
+            return string.Create(CultureInfo.InvariantCulture, $"{heading}{things.Count} nearby. ") +
+                string.Join(". ", things.Select(thing => thing.Text(height, compass)));
+        }
+        int at;
+        lock (gate)
+        {
+            var now = milliseconds();
+            var fresh = position < 0 || now - steppedAt > FieldControls.StepMemoryMilliseconds;
+            steppedAt = now;
+            position = fresh
+                ? (by > 0 ? 0 : things.Count - 1)
+                : ((position + by) % things.Count + things.Count) % things.Count;
+            at = position;
+            current = new BeaconTarget(things[at].Unit, view.DoorReachValue);
+        }
+        routePings?.Focus(things[at].Unit);
+        return string.Create(CultureInfo.InvariantCulture,
+            $"{at + 1} of {things.Count}. {things[at].Text(isOn(FieldFeature.NearbyHeight), isOn(FieldFeature.Compass))}");
+    }
+
+    private void Log(FieldView view, IReadOnlyList<NearbyThing> things)
+    {
+        if (log is null)
+        {
+            return;
+        }
+        var counts = string.Join(',', Enum.GetValues<FieldKind>()
+            .Select(kind => string.Create(CultureInfo.InvariantCulture, $"{kind}:{view.Units.Count(unit => unit.Kind == kind)}")));
+        log(string.Create(CultureInfo.InvariantCulture,
+            $"nearby player=({view.X:0.#},{view.Y:0.#},{view.Z:0.#}) heading={view.Heading:0.###} camera={view.CameraHeading?.ToString("0.###", CultureInfo.InvariantCulture) ?? "?"} pitch={view.CameraPitch?.ToString("0.###", CultureInfo.InvariantCulture) ?? "?"} map={Number(view.MapId)} doorValue={Number(view.DoorReachValue)} units={counts}"));
+        foreach (var thing in things)
+        {
+            var unit = thing.Unit;
+            log(string.Create(CultureInfo.InvariantCulture,
+                $"nearby kind={unit.Kind} at=({unit.X:0.#},{unit.Y:0.#},{unit.Z:0.#}) distance={thing.Distance:0.#} bearing={thing.Bearing:0.###} reach={thing.InReach} named={unit.Name is not null} id={unit.Id ?? "?"} {unit.Raw}"));
+        }
+    }
+
+    internal static string Number(int? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "?";
+}
