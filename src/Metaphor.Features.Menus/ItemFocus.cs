@@ -58,8 +58,7 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
     private readonly ListTabs tabs;
     private readonly Lock gate = new();
     private string? tabToSay;
-    private readonly List<int> party = [];
-    private bool partyOpen;
+    private readonly MemberRun party = new();
 
     // Each row's description by its name's serial, and the name fetched last, for the next description to pair with.
     private readonly Dictionary<int, int> descriptions = [];
@@ -114,23 +113,9 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
         {
             return;
         }
-        var member = resolve.Flags == NameFlags && serials.InFile(resolve.Serial, MessageSerials.CharacterNames);
-        lock (gate)
+        if (party.Fetched(serials, resolve))
         {
-            if (member)
-            {
-                if (!partyOpen)
-                {
-                    party.Clear();
-                    partyOpen = true;
-                }
-                if (!party.Contains(resolve.Serial))
-                {
-                    party.Add(resolve.Serial);
-                }
-                return;
-            }
-            partyOpen = false;
+            return;
         }
         if (resolve.Serial is >= FirstTabSerial and <= LastTabSerial)
         {
@@ -233,12 +218,7 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
         {
             return change.Positioned(ProtagonistName?.Invoke());
         }
-        int? member;
-        lock (gate)
-        {
-            member = change.Index >= 1 && change.Index <= party.Count ? party[change.Index - 1] : null;
-        }
-        return change.Positioned(member is { } serial ? serials?.TextOf(serial, cleaner!) : null);
+        return change.Positioned(party.At(change.Index) is { } serial ? serials?.TextOf(serial, cleaner!) : null);
     }
 
     // "<tab>, <row>, n of total", each name left out when it isn't known.
