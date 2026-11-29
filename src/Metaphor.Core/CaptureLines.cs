@@ -6,7 +6,7 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Core;
 
 /// <summary>The capture build's message-log lines: Debug-only probes that log what a by-ear session needs to pin a
-/// blocked issue's read (#693, #949, #950, #702, #930, #809, #253, #199). Numbers and class names only, no game text.
+/// blocked issue's read (#693, #949, #950, #702, #930, #809, #253, #199, #937, #935). Numbers and class names only, no game text.
 /// Each line starts with its probe's name, which the session checklist names. Debug builds only: no Release assembly
 /// calls this type (<c>Rules.DebugOnlyTypes</c> in the architecture tests). Every offset is a static lead on game build
 /// 548ddc95… (Steam build 18330018) and <c>[NEEDS VERIFICATION]</c> until a session reads it; each one's source is
@@ -38,6 +38,9 @@ public static class CaptureLines
 
     // The game's key list holds Windows virtual-key codes; Enter is VK_RETURN (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).
     private const int EnterCode = 0x0D;
+
+    // How many of a used archetype slot's first bytes Archetypes shows (#935).
+    private const int SlotHead = 0x10;
 
     /// <summary>#693: zone 1 of the nearest enemy, its distance from the player and its AI state as
     /// <c>FieldEnemyState</c> describes it.</summary>
@@ -117,6 +120,90 @@ public static class CaptureLines
             values.Add(BinaryPrimitives.ReadInt32LittleEndian(ranks[at..]).ToString(CultureInfo.InvariantCulture));
         }
         return "follower-ranks " + string.Join(',', values);
+    }
+
+    /// <summary>#937: the battle item list's rows, the list at <c>BTL_ItemSelect</c> <c>+0x23e8</c> walked in 8-byte
+    /// steps up to <c>+0x23f0</c>, each row's first <c>int</c> its item ID and its second unknown
+    /// (docs/findings/battle-item-list-rows-hold-item-ids-static.md). That the two words are a begin and an end pointer
+    /// is the reading <see cref="BattleItemRowCount"/> tries first, then the second as a count; both are
+    /// <c>[NEEDS VERIFICATION]</c>, so the line keeps both words raw.</summary>
+    public const int BattleItemRowsOffset = 0x23e8;
+
+    /// <summary>The word the walk ends at.</summary>
+    public const int BattleItemRowsEndOffset = 0x23f0;
+
+    /// <summary>One row's bytes: two <c>int</c>s.</summary>
+    public const int BattleItemRowSize = 8;
+
+    /// <summary>A bound that keeps a bad read from becoming a long one; not the game's own size.</summary>
+    public const int MaxBattleItemRows = 64;
+
+    /// <summary>The rows from <paramref name="begin"/>: between it and <paramref name="end"/> read as pointers, or, when
+    /// <paramref name="end"/> is below it and within <see cref="MaxBattleItemRows"/>, <paramref name="end"/> itself as
+    /// the count (the finding's other reading, "count <c>+0x23f0</c>"). Null for no begin or neither reading.</summary>
+    public static int? BattleItemRowCount(long begin, long end)
+    {
+        if (begin == 0)
+        {
+            return null;
+        }
+        if (end < begin)
+        {
+            return end is >= 0 and <= MaxBattleItemRows ? (int)end : null;
+        }
+        return (end - begin) % BattleItemRowSize == 0 && (end - begin) / BattleItemRowSize <= MaxBattleItemRows
+            ? (int)((end - begin) / BattleItemRowSize)
+            : null;
+    }
+
+    /// <summary>#937: each row's two <c>int</c>s as <c>id:second</c>, and the focused row's, so a session matches the
+    /// second to the count on screen beside the item the mod says. Empty <paramref name="rows"/> when unread.</summary>
+    public static string BattleItems(long choice, int focus, long begin, long end, ReadOnlySpan<byte> rows)
+    {
+        var head = Text($"battle-items choice=0x{choice:x} focus={focus} begin=0x{begin:x} end=0x{end:x}");
+        if (BattleItemRowCount(begin, end) == 0)
+        {
+            return head + " rows=- focused=?";
+        }
+        if (rows.Length == 0)
+        {
+            return head + " rows=? focused=?";
+        }
+        var each = new List<string>();
+        for (var at = 0; at + BattleItemRowSize <= rows.Length; at += BattleItemRowSize)
+        {
+            each.Add(Row(rows, at));
+        }
+        var focused = focus >= 0 && focus < each.Count ? each[focus] : "?";
+        return head + " rows=" + string.Join(',', each) + " focused=" + focused;
+    }
+
+    private static string Row(ReadOnlySpan<byte> rows, int at) =>
+        Text($"0x{BinaryPrimitives.ReadInt32LittleEndian(rows[at..]):x}:{BinaryPrimitives.ReadInt32LittleEndian(rows[(at + 4)..])}");
+
+    /// <summary>#935: what <see cref="ArchetypeRank.Of"/> reads when R3 asks for a member's rank: the current archetype,
+    /// the rank it finds, and each used slot (flag bit 0 set) as <c>index:class:rank:first bytes</c>, so a session
+    /// checks the rank byte against the screen.</summary>
+    public static string Archetypes(int unit, ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length < ArchetypeRank.Length)
+        {
+            return Text($"archetype-rank unit={unit} bytes=?");
+        }
+        var slots = bytes[(LearnClassCall.SlotsOffset - ArchetypeRank.Offset)..];
+        var used = new List<string>();
+        for (var i = 0; i < LearnClassCall.SlotCount; i++)
+        {
+            var slot = slots.Slice(i * LearnClassCall.SlotSize, LearnClassCall.SlotSize);
+            if ((slot[0] & 1) != 0)
+            {
+                used.Add(Text(
+                    $"{i}:{BinaryPrimitives.ReadInt32LittleEndian(slot[LearnClassCall.SlotClassOffset..])}:{slot[ArchetypeRank.RankOffset]}:") +
+                    Convert.ToHexString(slot[..SlotHead]).ToLowerInvariant());
+            }
+        }
+        return Text($"archetype-rank unit={unit} current={BinaryPrimitives.ReadUInt16LittleEndian(bytes)} ") +
+            Text($"rank={Number(ArchetypeRank.Of(bytes))} used=") + (used.Count == 0 ? "-" : string.Join(',', used));
     }
 
     private static string Vector(ReadOnlySpan<byte> bytes, int at) =>

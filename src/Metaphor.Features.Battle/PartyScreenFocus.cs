@@ -1,4 +1,5 @@
 using System.Globalization;
+using Metaphor.Core;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
@@ -43,6 +44,7 @@ public sealed class PartyScreenFocus : IScreenObserver, ISerialResolveObserver
     private readonly Lock gate = new();
     // Each character's name serial, once fetched.
     private readonly Dictionary<int, int> names = [];
+    private readonly InputStateChanges formationLines = new();
     private ScreenEvent? focus;
     private int? focusUnit;
     private long focusAt;
@@ -184,6 +186,31 @@ public sealed class PartyScreenFocus : IScreenObserver, ISerialResolveObserver
         null => null,
     };
 
+    // #922's session probe (Debug builds, whose message log is the only Log): a member's Formation bit beside the name
+    // and row said, when that changed for the member since its last line.
+    private void LogFormation(int index, PartyMember member, string? formation, string? name)
+    {
+        if (Log is null)
+        {
+            return;
+        }
+        var line = string.Create(CultureInfo.InvariantCulture,
+            $"formation-row index={index} unit={member.Unit} rowBit={Bit(member.RowBit)} says={Quoted(formation)} name={Quoted(name)}");
+        if (formationLines.Changed(member.Unit.ToString(CultureInfo.InvariantCulture), line))
+        {
+            Log(line);
+        }
+    }
+
+    private static string Bit(bool? set) => set switch
+    {
+        true => "1",
+        false => "0",
+        null => "?",
+    };
+
+    private static string Quoted(string? text) => text is null ? "?" : $"\"{text}\"";
+
     private Announcement Line(ScreenEvent change, PartyMember? member)
     {
         string? hp = null;
@@ -198,6 +225,7 @@ public sealed class PartyScreenFocus : IScreenObserver, ISerialResolveObserver
                 : string.Create(CultureInfo.InvariantCulture, $"{member.Hp} HP");
             mp = member.Mp is { } points ? string.Create(CultureInfo.InvariantCulture, $"{points} MP") : null;
             formation = RowSays(member.RowBit);
+            LogFormation(change.Index, member, formation, name);
         }
         var row = change.Positioned(name, hp, mp, formation);
         return new Announcement(

@@ -221,7 +221,7 @@ internal sealed record HookServices
             BattleUnits = party,
             TurnIcons = new BattleTurnIconsMemory(gameData),
             Purse = new BattlePurseMemory(gameData),
-            UnitArchetypes = new UnitArchetypesMemory(gameData),
+            UnitArchetypes = ArchetypeReads(gameData, log),
             BattleScene = battleScene,
             Field = names => new FieldMemory(
                 fieldWorld, fieldScene, fieldDatabase, personTable, names, menusOpen, window),
@@ -294,6 +294,19 @@ internal sealed record HookServices
     }
 
     private static InvalidOperationException Missing(string port) => new($"no feature module provided a {port}");
+
+    // The R3 rank's unit reads (#935); a Debug build with a message log also logs what each read (ArchetypeCapture).
+    private static IUnitArchetypes ArchetypeReads(GameDataRead data, MessageLog? log)
+    {
+        IUnitArchetypes units = new UnitArchetypesMemory(data);
+#if DEBUG
+        if (log is not null)
+        {
+            units = new ArchetypeCapture(units, log.Capture);
+        }
+#endif
+        return units;
+    }
 
     // The game's archive, base.cpk beside the exe, opened read-only; a throw is logged by the navmesh source.
     private static FileStream OpenArchive() => File.OpenRead(Path.Combine(

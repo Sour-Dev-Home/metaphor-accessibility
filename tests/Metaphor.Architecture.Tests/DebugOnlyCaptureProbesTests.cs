@@ -36,6 +36,20 @@ public sealed class DebugOnlyCaptureProbesTests
         Assert.Equal(Rules.IsDebugBuild(hookLayer), hookLayer.MainModule.GetType("Metaphor.Hooks.CaptureProbes") is not null);
     }
 
+    // The session probes' reads (#1061): the R3 rank's wrapper and the battle item rows are made only in a Debug build.
+    [Theory]
+    [InlineData("Metaphor.Core.ArchetypeCapture")]
+    [InlineData("Metaphor.Core.CaptureReads")]
+    public void TheHookLayerUsesTheSessionProbeReadsOnlyInADebugBuild(string type)
+    {
+        var hookLayer = Scanned.Load(Rules.HookLayer);
+
+        var uses = hookLayer.MainModule.GetMemberReferences().OfType<Mono.Cecil.MethodReference>()
+            .Any(called => called.DeclaringType.FullName == type);
+
+        Assert.Equal(Rules.IsDebugBuild(hookLayer), uses);
+    }
+
     [Fact]
     public void TheHookLayerWritesCaptureLinesOnlyInADebugBuild()
     {
