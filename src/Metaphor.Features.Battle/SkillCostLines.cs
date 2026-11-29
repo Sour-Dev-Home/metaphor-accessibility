@@ -58,17 +58,23 @@ public sealed class SkillCostLines
         return cost is null ? null : Says(cost, turnIcons);
     }
 
+    /// <summary>How many times its table's turn icons a Synthesis skill's row shows (#924): the by-ear session of
+    /// 2026-11-24 (build 2fdf9f63, Steam 18330018) heard table <c>icons=1</c> where the screen showed 2 (#924's report
+    /// log line 4556715 and the maintainer's account; no raw source saved, so <c>[NEEDS VERIFICATION]</c>). One sample
+    /// can't tell "times two" from "one more per partner", so the factor is <c>[NEEDS VERIFICATION]</c> on a Synthesis
+    /// whose table value isn't 1.</summary>
+    public const int SynthesisTurnFactor = 2;
+
     /// <summary>What a cost says, or null for none: the HP or MP cost, a percent before a flat amount, after the turn
-    /// icons when <paramref name="turnIcons"/>.</summary>
+    /// icons the Synthesis screen shows when <paramref name="turnIcons"/>.</summary>
     public static string? Says(SkillCost cost, bool turnIcons)
     {
         ArgumentNullException.ThrowIfNull(cost);
         List<string> said = [];
         if (turnIcons && cost.TurnIcons > 0)
         {
-            said.Add(cost.TurnIcons == 1
-                ? "1 turn icon"
-                : string.Create(CultureInfo.InvariantCulture, $"{cost.TurnIcons} turn icons"));
+            said.Add(string.Create(CultureInfo.InvariantCulture,
+                $"{cost.TurnIcons * SynthesisTurnFactor} turn icons"));
         }
         if (cost.Costs)
         {
