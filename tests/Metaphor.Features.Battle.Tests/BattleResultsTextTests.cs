@@ -124,7 +124,10 @@ public sealed class BattleResultsTextTests
             On = () => false,
         };
         off.Played(new LayoutAnimation(BattleStartLine.Layout, 906));
+        off.Observe(new SerialResolved(First + 1, 6));
+        off.Played(new LayoutAnimation(BattleEndLine.Layout, BattleEndLine.VictoryAnimation));
 
         Assert.False(off.Listening);
+        Assert.Empty(Said());
     }
 }

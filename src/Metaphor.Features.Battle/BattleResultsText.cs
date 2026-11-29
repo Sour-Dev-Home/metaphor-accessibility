@@ -109,7 +109,7 @@ public sealed class BattleResultsText : ILayoutAnimationObserver, ISerialResolve
     /// <summary>A results label fetched in the watch is held, or said once "Victory" has played.</summary>
     public void Observe(SerialResolved resolve)
     {
-        if (serials.FindBySerial(resolve.Serial) is not { } message || !Labels.Contains(message.Label))
+        if (!On() || serials.FindBySerial(resolve.Serial) is not { } message || !Labels.Contains(message.Label))
         {
             return;
         }
