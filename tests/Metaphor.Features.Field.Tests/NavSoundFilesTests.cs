@@ -3,9 +3,9 @@ using Metaphor.NavSounds;
 
 namespace Metaphor.Features.Field.Tests;
 
-/// <summary>The generated navigation sounds (#839): the committed files in <c>data/sounds/</c> are exactly what the
-/// generator writes, so a hand edit, a stray file or a changed pitch without new files fails the checks; and the
-/// generator gives the same bytes every time.</summary>
+/// <summary>The generated navigation sounds (#839, #928, #929): the committed files in <c>data/sounds/</c> are exactly
+/// what the generator writes across sets A and B, each sound keeps its explicit per-sound gain, and the generator gives
+/// the same bytes every time.</summary>
 [Trait("Category", "Unit")]
 public sealed class NavSoundFilesTests
 {
@@ -17,7 +17,7 @@ public sealed class NavSoundFilesTests
 
         Assert.Equal(
             sounds.Select(sound => sound.Name),
-            Directory.GetFiles(folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            Directory.GetFiles(folder, "*.wav").Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.All(sounds, sound => Assert.True(
             File.ReadAllBytes(Path.Combine(folder, sound.Name)).AsSpan().SequenceEqual(sound.Wav),
             $"{sound.Name} is stale: {NavSoundSet.Regenerate}"));
@@ -34,13 +34,17 @@ public sealed class NavSoundFilesTests
     }
 
     [Fact]
-    public void EveryKindTheKitUsesHasAFile()
+    public void EveryKindAndBothSetsHaveFilesIncludingTheBumpThud()
     {
-        var names = NavSoundSet.Render().Select(sound => sound.Name).ToHashSet();
+        var names = NavSoundSet.Render().Select(sound => sound.Name).ToHashSet(StringComparer.Ordinal);
 
-        Assert.All(Enum.GetValues<SonarKind>(), kind => Assert.Contains($"sonar-{kind.ToString().ToLowerInvariant()}.wav", names));
-        Assert.All(Enum.GetValues<WallDirection>(), direction => Assert.Contains($"wall-{direction.ToString().ToLowerInvariant()}.wav", names));
-        Assert.All(Enum.GetValues<RoutePingKind>(), kind => Assert.Contains($"route-{kind.ToString().ToLowerInvariant()}.wav", names));
+        foreach (var set in new[] { 1, 2 })
+        {
+            Assert.All(Enum.GetValues<SonarKind>(), kind => Assert.Contains(NavSamples.FileName(kind, set), names));
+            Assert.All(Enum.GetValues<WallDirection>(), direction => Assert.Contains(NavSamples.FileName(direction, set), names));
+            Assert.All(Enum.GetValues<RoutePingKind>(), kind => Assert.Contains(NavSamples.FileName(kind, set), names));
+            Assert.Contains(NavSamples.BumpFileName(set), names);
+        }
         Assert.Contains("sight-zone.wav", names);
     }
 
@@ -59,40 +63,45 @@ public sealed class NavSoundFilesTests
     }
 
     [Fact]
-    public void ASonarFileLastsAsLongAsTheGamesPing()
+    public void SonarLoopsLastTwoSecondsAndBumpMatchesThudDuration()
     {
-        var people = NavSoundSet.Render().Single(sound => sound.Name == "sonar-people.wav");
+        var rendered = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => sound.Wav);
 
-        Assert.Equal(Sonar.PingMilliseconds * Synth.SampleRate / 1000 * 4, people.Wav.Length - 44);
+        Assert.Equal(Sonar.LoopMilliseconds * Synth.SampleRate / 1000 * 4, rendered["sonar-people.wav"].Length - 44);
+        Assert.Equal(BlockedBump.ThudMilliseconds * Synth.SampleRate / 1000 * 4, rendered["bump.wav"].Length - 44);
     }
 
     [Fact]
-    public void AWallFileIsPannedToItsSide()
+    public void AWallFileIsPannedToItsSideAndRoutePingsHaveHigherGainThanWallPads()
     {
-        var left = NavSoundSet.Render().Single(sound => sound.Name == "wall-left.wav").Wav;
+        var rendered = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => sound.Wav);
+        var left = rendered["wall-left.wav"];
+        var leftChannel = Left(left);
+        var rightChannel = Right(left);
 
-        // A quarter of the way into the first cycle the left channel is loud and the right silent.
-        var frame = 44 + (Synth.SampleRate / (int)WallTones.Hertz(WallDirection.Left) / 4 * 4);
-        Assert.True(BinaryPrimitives.ReadInt16LittleEndian(left.AsSpan(frame)) > 1000);
-        Assert.Equal(0, BinaryPrimitives.ReadInt16LittleEndian(left.AsSpan(frame + 2)));
+        Assert.True(leftChannel.Max(s => Math.Abs((int)s)) > 4000);
+        Assert.All(rightChannel, s => Assert.Equal(0, s));
+
+        // Explicit per-sound gain (#928): route pings peak higher than warm ambient wall pads.
+        var routePeak = Left(rendered["route-straight.wav"]).Max(s => Math.Abs((int)s));
+        var wallPeak = Left(rendered["wall-ahead.wav"]).Max(s => Math.Abs((int)s));
+        Assert.True(routePeak > wallPeak);
     }
 
     [Fact]
-    public void TheKitsSoundsReachTwelveKilohertzEachFamilyInItsOwnColour()
+    public void SonarAndWallLoopsWrapWithoutAClickAndBumpStartsAndEndsSilent()
     {
-        // #839: a pure sine has nothing above its pitch for the ear or the behind-muffle (#903) to work on.
         var sounds = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => Left(sound.Wav));
-        var people = sounds["sonar-people.wav"];
-        var wall = sounds["wall-ahead.wav"];
-        var peopleHertz = Sonar.Hertz(SonarKind.People);
-        var wallHertz = WallTones.Hertz(WallDirection.Ahead);
 
-        // The sonar is bright: every harmonic, the 15th (near 10 kHz) at about 1/15.
-        Assert.InRange(Amplitude(people, peopleHertz * 15) / Amplitude(people, peopleHertz), 0.04, 0.1);
-        Assert.InRange(Amplitude(people, peopleHertz * 2) / Amplitude(people, peopleHertz), 0.4, 0.6);
-        // The walls are hollow: odd harmonics only, the 45th (near 11.8 kHz) still there.
-        Assert.InRange(Amplitude(wall, wallHertz * 45) / Amplitude(wall, wallHertz), 0.015, 0.03);
-        Assert.InRange(Amplitude(wall, wallHertz * 2) / Amplitude(wall, wallHertz), 0, 0.005);
+        foreach (var loopName in new[] { "sonar-people.wav", "sonar-objects.wav", "sonar-exits.wav", "wall-ahead.wav" })
+        {
+            var loop = sounds[loopName];
+            Assert.True(Math.Abs(loop[0] - loop[^1]) < 2500, $"{loopName} loop seam jumped by {loop[0] - loop[^1]}");
+        }
+        var bump = sounds["bump.wav"];
+        Assert.Equal(0, bump[0]);
+        Assert.Equal(0, bump[^1]);
+        Assert.True(bump.Max(s => Math.Abs((int)s)) > 8000);
         Assert.All(sounds.Values, samples => Assert.DoesNotContain(samples, s => Math.Abs((int)s) >= short.MaxValue));
     }
 
@@ -131,22 +140,11 @@ public sealed class NavSoundFilesTests
     public void TheGeneratorsSineIsTheSine(double turns) =>
         Assert.Equal(Math.Sin(2 * Math.PI * turns), Synth.Sin(turns), 10);
 
-    // A file's left channel.
     private static short[] Left(byte[] wav) =>
         [.. Enumerable.Range(0, (wav.Length - 44) / 4).Select(i => BinaryPrimitives.ReadInt16LittleEndian(wav.AsSpan(44 + (i * 4))))];
 
-    // The amplitude of one frequency in the samples, by correlation with its sine and cosine.
-    private static double Amplitude(short[] samples, double hertz)
-    {
-        var (sin, cos) = (0.0, 0.0);
-        for (var i = 0; i < samples.Length; i++)
-        {
-            var angle = 2 * Math.PI * hertz * i / Synth.SampleRate;
-            sin += samples[i] * Math.Sin(angle);
-            cos += samples[i] * Math.Cos(angle);
-        }
-        return 2 * Math.Sqrt((sin * sin) + (cos * cos)) / samples.Length;
-    }
+    private static short[] Right(byte[] wav) =>
+        [.. Enumerable.Range(0, (wav.Length - 44) / 4).Select(i => BinaryPrimitives.ReadInt16LittleEndian(wav.AsSpan(46 + (i * 4))))];
 
     private static string RepositoryRoot()
     {

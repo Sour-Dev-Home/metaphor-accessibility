@@ -3,8 +3,8 @@ using Metaphor.Core.Cues;
 
 namespace Metaphor.NavSounds;
 
-/// <summary>A generated sound's tone colour (#839). The broadband ones reach about 12 kHz, where the outer ear's height
-/// and front/back cues lie and where the behind-muffle (#903) cuts
+/// <summary>A generated sound's tone colour (#839, #928). The broadband ones reach about 12 kHz, where the outer ear's
+/// height and front/back cues lie and where the behind-muffle (#903) and head-shadow (#1035) cut
 /// (docs/contributors/explanation/elevation-and-front-back-cues.md, step 1).</summary>
 public enum Timbre
 {
@@ -18,10 +18,11 @@ public enum Timbre
     Hollow,
 }
 
-/// <summary>The generator's synthesis (#839): sines, noise bursts and a WAV writer, built from IEEE additions,
-/// multiplications and divisions only, so the same parameters give the same bytes on every machine. The runtime
-/// libraries' <c>Math.Sin</c> and <c>Math.Cos</c> may differ in the last bit between platforms, so a Taylor series
-/// stands in for them; nothing reads the clock or an unseeded random source.</summary>
+/// <summary>The generator's synthesis (#839, #928): sines, warm pads, formant murmurs, filtered noise, thuds, noise
+/// bursts and a WAV writer, built from IEEE additions, multiplications and divisions only, so the same parameters give
+/// the same bytes on every machine. The runtime libraries' <c>Math.Sin</c> and <c>Math.Cos</c> may differ in the last
+/// bit between platforms, so a Taylor series stands in for them; nothing reads the clock or an unseeded random source.
+/// Each sound takes an explicit gain rather than relying on peak normalisation at load (#928).</summary>
 public static class Synth
 {
     /// <summary>Samples per second, as the cue player's.</summary>
@@ -77,14 +78,20 @@ public static class Synth
     }
 
     /// <summary>Notes one after another (a 0 Hz note is a gap), each faded in and out, at <paramref name="volume"/> (0
-    /// to 100) as the cue player scales it, as mono samples in -1 to 1 of the peak, in <paramref name="timbre"/>. With
-    /// <paramref name="struck"/> each note starts with a short burst of noise from <paramref name="seed"/>, a strike
-    /// that reaches the whole band.</summary>
+    /// to 100) as the cue player scales it, as mono samples in -1 to 1 of full scale, in <paramref name="timbre"/>.
+    /// With <paramref name="struck"/> each note starts with a short burst of noise from <paramref name="seed"/>, a
+    /// strike that reaches the whole band.</summary>
     public static double[] Notes(
-        IEnumerable<ToneStep> steps, int volume, Timbre timbre = Timbre.Sine, bool struck = false, uint seed = 1)
+        IEnumerable<ToneStep> steps, int volume, Timbre timbre = Timbre.Sine, bool struck = false, uint seed = 1) =>
+        NotesWithGain(steps, CueWave.Peak(volume) / short.MaxValue, timbre, struck, seed);
+
+    /// <summary>Notes as <see cref="Notes"/>, scaled by an explicit per-sound <paramref name="gain"/> (0 to 1, #928).
+    /// </summary>
+    public static double[] NotesWithGain(
+        IEnumerable<ToneStep> steps, double gain, Timbre timbre = Timbre.Sine, bool struck = false, uint seed = 1)
     {
         ArgumentNullException.ThrowIfNull(steps);
-        var peak = CueWave.Peak(volume) / short.MaxValue;
+        var peak = Math.Clamp(gain, 0, 1);
         var random = new Noise(seed);
         var strike = StrikeMilliseconds * SampleRate / 1000;
         var samples = new List<double>();
@@ -101,7 +108,7 @@ public static class Synth
                 {
                     wave += StrikeLevel * (1 - ((double)i / strike)) * random.Next();
                 }
-                samples.Add(step.Hertz <= 0 ? 0 : peak * envelope * wave);
+                samples.Add(step.Hertz <= 0 ? 0 : Math.Clamp(peak * envelope * wave, -1, 1));
             }
         }
         return [.. samples];
@@ -117,6 +124,144 @@ public static class Synth
         for (var i = 0; i < samples.Length; i++)
         {
             samples[i] = peak * Wave(timbre, hertz, i);
+        }
+        return samples;
+    }
+
+    /// <summary>A warm, pleasant pad loop (#928, for wall tones): fundamental, soft fifth and gently detuned chorus
+    /// voices that complete whole cycles across <paramref name="seconds"/>, with softly rolled-off upper harmonics up
+    /// to <see cref="CueWave.BroadbandHertz"/> so muffle and head-shadow filters still have high-band detail without
+    /// harshness.</summary>
+    public static double[] WarmPad(int hertz, int seconds, double gain, int detuneCycles = 1)
+    {
+        var peak = Math.Clamp(gain, 0, 1);
+        var total = seconds * SampleRate;
+        var samples = new double[total];
+        var detune = (double)detuneCycles / seconds;
+        for (var i = 0; i < total; i++)
+        {
+            var center = Sin(hertz * i / (double)SampleRate);
+            var warmLeft = 0.35 * Sin((hertz + detune) * i / SampleRate);
+            var warmRight = 0.35 * Sin((hertz - detune) * i / SampleRate);
+            var fifth = 0.22 * Sin((hertz * 3 / 2) * i / (double)SampleRate);
+            var upper = 0.0;
+            for (var n = 2; n * hertz <= CueWave.BroadbandHertz && n <= 48; n++)
+            {
+                // Soft 1/(n*n) body plus a faint 0.12/n airy tail so 8-12 kHz remains audible to muffle/head-shadow.
+                upper += ((0.55 / (n * n)) + (0.12 / n)) * Sin(n * hertz * i / (double)SampleRate);
+            }
+            samples[i] = Math.Clamp(peak * (center + warmLeft + warmRight + fifth + upper) / 2.35, -1, 1);
+        }
+        return samples;
+    }
+
+    /// <summary>A synthesized voice-like murmur that loops seamlessly over <paramref name="seconds"/> (#928, for
+    /// nearby people; no recordings): two gently undulating glottal harmonic voices shaped through vowel formant
+    /// resonators with a warm-up pass so the loop boundary has no click.</summary>
+    public static double[] Murmur(
+        int seconds, uint seed, int baseHertz, double gain, double firstFormant = 520, double secondFormant = 1180)
+    {
+        var peak = Math.Clamp(gain, 0, 1);
+        var total = seconds * SampleRate;
+        var raw = new double[total];
+        var random = new Noise(seed);
+        var secondVoiceHertz = baseHertz + (baseHertz / 4);
+        for (var i = 0; i < total; i++)
+        {
+            var u = i / (double)total;
+            // Whole cycles of syllabic undulation across the loop, so start and end match in level and phase.
+            var syllableA = 0.55 + (0.45 * Sin(3 * u) * Sin(5 * u));
+            var syllableB = 0.50 + (0.45 * Sin((4 * u) + 0.3) * Sin((7 * u) + 0.15));
+            var vibratoA = 0.002 * Sin(9 * u);
+            var vibratoB = 0.002 * Sin((11 * u) + 0.25);
+            var glottalA = 0.0;
+            var glottalB = 0.0;
+            for (var n = 1; n * baseHertz <= CueWave.BroadbandHertz && n <= 40; n++)
+            {
+                var weight = 1.0 / (1.0 + (0.35 * (n - 1)));
+                glottalA += weight * Sin((n * baseHertz * i / (double)SampleRate) + (n * vibratoA));
+                if (n * secondVoiceHertz <= CueWave.BroadbandHertz)
+                {
+                    glottalB += weight * Sin((n * secondVoiceHertz * i / (double)SampleRate) + (n * vibratoB));
+                }
+            }
+            var breath = 0.06 * random.Next();
+            raw[i] = ((syllableA * glottalA) + (0.65 * syllableB * glottalB)) / 6.5 + breath;
+        }
+        // Shape through three vowel formant band-pass resonators (warmth, presence, consonant air) with warm-up.
+        var f1 = BandPassLoop(raw, firstFormant, 0.14);
+        var f2 = BandPassLoop(raw, secondFormant, 0.18);
+        var f3 = BandPassLoop(raw, 2550, 0.22);
+        var samples = new double[total];
+        for (var i = 0; i < total; i++)
+        {
+            var voiced = (0.62 * f1[i]) + (0.42 * f2[i]) + (0.20 * f3[i]) + (0.08 * raw[i]);
+            samples[i] = Math.Clamp(peak * voiced * 2.1, -1, 1);
+        }
+        return samples;
+    }
+
+    /// <summary>Filtered noise that loops seamlessly over <paramref name="seconds"/> (#928): seeded noise shaped by a
+    /// resonant band-pass filter with a warm-up pass, optionally blended with a soft warm tone at
+    /// <paramref name="toneHertz"/> (<paramref name="toneShare"/> from 0 to 1) so pitch and height cues stay clear.
+    /// </summary>
+    public static double[] FilteredNoise(
+        int seconds, uint seed, double centerHertz, double bandwidth, int toneHertz, double toneShare, double gain)
+    {
+        var peak = Math.Clamp(gain, 0, 1);
+        var share = Math.Clamp(toneShare, 0, 1);
+        var total = seconds * SampleRate;
+        var noise = new Noise(seed);
+        var raw = new double[total];
+        for (var i = 0; i < total; i++)
+        {
+            // Gentle breathing swell over whole cycles of the loop.
+            var swell = 0.78 + (0.22 * Sin(2.0 * i / total));
+            raw[i] = swell * noise.Next();
+        }
+        var band = BandPassLoop(raw, centerHertz, bandwidth);
+        var air = BandPassLoop(raw, Math.Min(9000, centerHertz * 3), 0.35);
+        var samples = new double[total];
+        for (var i = 0; i < total; i++)
+        {
+            var filtered = ((0.8 * band[i]) + (0.25 * air[i])) * 2.4;
+            var tone = toneHertz > 0
+                ? (0.7 * Sin(toneHertz * i / (double)SampleRate)) +
+                  (0.3 * Sin(2 * toneHertz * i / (double)SampleRate))
+                : 0;
+            var mixed = ((1 - share) * filtered) + (share * tone);
+            samples[i] = Math.Clamp(peak * mixed, -1, 1);
+        }
+        return samples;
+    }
+
+    /// <summary>A short low percussive thud (#929, for bumping into an obstacle): a downward-sweeping low sine body
+    /// plus a brief low-passed impact transient, decaying smoothly with zero click at start or end.</summary>
+    public static double[] Thud(int milliseconds, double startHertz, double endHertz, uint seed, double gain)
+    {
+        var peak = Math.Clamp(gain, 0, 1);
+        var length = milliseconds * SampleRate / 1000;
+        var attack = Math.Max(1, Math.Min(3 * SampleRate / 1000, length / 6));
+        var samples = new double[length];
+        var noise = new Noise(seed);
+        var phase = 0.0;
+        var impactState = 0.0;
+        for (var i = 0; i < length; i++)
+        {
+            var t = i / (double)Math.Max(1, length - 1);
+            var hertz = startHertz + ((endHertz - startHertz) * (1 - ((1 - t) * (1 - t))));
+            var decay = (1 - t) * (1 - t) * (1 - t);
+            var rise = i < attack ? Square(Sin(i / (4.0 * attack))) : 1.0;
+            impactState += 0.12 * (noise.Next() - impactState);
+            var impact = t < 0.2 ? (1 - (t / 0.2)) * impactState * 0.55 : 0;
+            var body = Sin(phase) + (0.25 * Sin(2 * phase));
+            samples[i] = Math.Clamp(peak * rise * ((decay * body * 0.85) + impact), -1, 1);
+            phase += hertz / SampleRate;
+        }
+        samples[0] = 0;
+        if (length > 1)
+        {
+            samples[^1] = 0;
         }
         return samples;
     }
@@ -199,6 +344,32 @@ public static class Synth
             BinaryPrimitives.WriteInt16LittleEndian(span[(46 + (i * 4))..], Pcm(samples[i] * right));
         }
         return file;
+    }
+
+    // Chamberlin state-variable band-pass run over a periodic buffer with a warm-up pass, so sample N-1 wraps to 0
+    // seamlessly with no transient click. Uses only Synth.Sin and IEEE arithmetic for cross-platform byte identity.
+    private static double[] BandPassLoop(double[] periodic, double centerHertz, double damping)
+    {
+        var f = 2 * Sin(Math.Clamp(centerHertz, 40, SampleRate * 0.4) / (2 * SampleRate));
+        var q = Math.Clamp(damping, 0.05, 1.0);
+        var low = 0.0;
+        var band = 0.0;
+        var warmUp = Math.Min(periodic.Length, SampleRate / 4);
+        for (var i = periodic.Length - warmUp; i < periodic.Length; i++)
+        {
+            low += f * band;
+            var high = periodic[i] - low - (q * band);
+            band += f * high;
+        }
+        var output = new double[periodic.Length];
+        for (var i = 0; i < periodic.Length; i++)
+        {
+            low += f * band;
+            var high = periodic[i] - low - (q * band);
+            band += f * high;
+            output[i] = band * q;
+        }
+        return output;
     }
 
     private static double Square(double x) => x * x;

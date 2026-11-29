@@ -56,11 +56,12 @@ public enum FieldFeature
         "the camera's tilt at the end of \"where am I\". The limits are in `limits`.")]
     CameraTilt,
 
-    /// <summary>The sonar's pings for nearby people, objects and exits (#827).</summary>
-    [SettingKey("field", "sonar", "Sonar", Testing = true, Order = 2090, Description = "A short sound for the " +
-        "people, objects and exits nearby, one at a time, nearest first (`field.sonarPings` for more): a sound of its " +
-        "own for each kind, on the side it is on screen, louder when nearer. It waits while the guidance beep guides " +
-        "or a route ping sounds.")]
+    /// <summary>The continuous field sonar for nearby people, objects and exits (#827, #928).</summary>
+    [SettingKey("field", "sonar", "Sonar", Testing = true, Order = 2090, Description = "Continuous steady sounds " +
+        "fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within " +
+        "`field.nearbyRadius`: a voice-like murmur for people, a shimmer for objects and a soft draft for exits, " +
+        "quieter and duller farther off, higher above you and lower below (`field.sonarMode` chooses always, held " +
+        "chord or off).")]
     Sonar,
 
     /// <summary>The wall tones ahead, behind, left and right of the camera (#830).</summary>
@@ -75,11 +76,12 @@ public enum FieldFeature
         "from the next corner when the way bends, one low note when there is no path. Its volume is in `limits`.")]
     RoutePings,
 
-    /// <summary>The sonar, wall tones and route pings playing the mod's sound files instead of plain tones (#841).
-    /// </summary>
+    /// <summary>The sonar, wall tones and route pings playing the mod's sound files instead of plain tones (#841,
+    /// #928).</summary>
     [SettingKey("field", "soundFiles", "Navigation sound files", Testing = true, Order = 2120, Description = "The " +
-        "sonar, wall tones and route pings play the mod's own sound files, in `data/sounds` in the mod folder, instead " +
-        "of plain tones. A missing or damaged file plays its plain tone.")]
+        "sonar, wall tones and route pings play the mod's generated sound sets (`field.soundSet` in `limits`, F5 to " +
+        "reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its " +
+        "plain tone.")]
     SoundFiles,
 
     /// <summary>The sound and line when a field enemy notices you, and the sound when it gives up (#649).</summary>
@@ -112,10 +114,10 @@ public enum FieldFeature
         "the screen's facing, so front and back differ. The angle is in `limits`.")]
     BehindMuffle,
 
-    /// <summary>The sonar's and route ping's last sound playing again when the camera turns (#827, #831).</summary>
+    /// <summary>A recent route ping playing again when the camera turns (#831).</summary>
     [SettingKey("field", "turnPings", "Turn pings", Testing = true, Order = 2180, Description = "When you turn the " +
-        "camera, the sonar's last ping and a recent route ping play again from their new side, so turning tells you " +
-        "whether a sound is ahead or behind. The angle is in `limits`.")]
+        "camera, a recent route ping plays again from its new side, so turning tells you whether a sound is ahead or " +
+        "behind. The angle is in `limits`.")]
     TurnPings,
 
     /// <summary>The navigation sounds moving toward the centre the farther above or below you they are (#650).</summary>
@@ -156,4 +158,28 @@ public enum FieldFeature
         "you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Down and Up) " +
         "jump to this map's bookmarks, and G (LB with D-pad Right) guides you there with the beep.")]
     MapCursor,
+
+    /// <summary>The blocked-bump thud when move input is held in free roam with no position change (#929).</summary>
+    [SettingKey("field", "blockedBump", "Blocked bump sound", Testing = true, Order = 2250, Description = "A low " +
+        "thud when you hold a move key or the left stick in the field and go nowhere for 0.4 seconds, at most once " +
+        "a second.")]
+    BlockedBump,
+
+    /// <summary>Near-field lateral pan glide (#1035).</summary>
+    [SettingKey("field", "nearFieldPan", "Near-field pan glide", Testing = true, Order = 2260, Description = "Softens " +
+        "left-right pan within close range so a nearby person, chest or door glides smoothly across the stereo " +
+        "field as you walk past instead of jumping ear to ear.")]
+    NearFieldPan,
+
+    /// <summary>Steeper centre pan slope near straight ahead (#1035).</summary>
+    [SettingKey("field", "sharpCentrePan", "Sharper centre pan", Testing = true, Order = 2270, Description = "Steepens " +
+        "stereo pan near straight ahead so a sound slightly off-centre moves onto its side sooner, making " +
+        "straight-ahead alignment easier to hear.")]
+    SharpCentrePan,
+
+    /// <summary>Head-shadow far ear with HRTF off (#1035).</summary>
+    [SettingKey("field", "headShadow", "Head-shadow far ear", Testing = true, Order = 2280, Description = "Keeps the " +
+        "far ear quieter, sub-millisecond delayed and low-passed instead of silent at full pan, like a head's " +
+        "shadow when HRTF is off.")]
+    HeadShadow,
 }

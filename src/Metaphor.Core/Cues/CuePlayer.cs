@@ -13,7 +13,7 @@ public enum ToneChannel
     /// once.</summary>
     Wall,
 
-    /// <summary>The field sonar's pings for nearby people, objects and exits (#827).</summary>
+    /// <summary>The field sonar's first continuous voice (#827, #928).</summary>
     Sonar,
 
     /// <summary>The wall behind (#830).</summary>
@@ -27,19 +27,30 @@ public enum ToneChannel
 
     /// <summary>The route ping toward the place picked in the nearby list (#831).</summary>
     Route,
+
+    /// <summary>The field sonar's second continuous voice (#928).</summary>
+    SonarSecond,
+
+    /// <summary>The field sonar's third continuous voice (#928).</summary>
+    SonarThird,
+
+    /// <summary>The blocked-bump thud when movement is held in the field with no progress (#929).</summary>
+    Bump,
 }
 
 /// <summary>A held tone: a sine at <paramref name="Hertz"/>, placed at <paramref name="Pan"/> from -1 (left) to +1
 /// (right), at <paramref name="Volume"/> from 0 to 100 within the sound cue volume. Values out of range are clamped.
-/// With a <paramref name="Sample"/> (#841), that sound plays in place of the sine, at the same peak: from its start on
-/// each <see cref="ICuePlayer.Hold"/> and once through, or, when it <paramref name="Loops"/>, round and round, keeping its
-/// place while the same sound is held. A <paramref name="Muffled"/> tone, one behind the listener (#903), passes
-/// through a low-pass at <see cref="CueWave.MuffleHertz"/>, the same in both ears, gliding in and out over a buffer.
-/// A <paramref name="Broadband"/> sine carries harmonics up to <see cref="CueWave.BroadbandHertz"/> (#839), so the
-/// muffle and the ear have a high band to work on.</summary>
+/// With a <paramref name="Sample"/> (#841), that sound plays in place of the sine, keeping its own gain (#928): from
+/// its start on each <see cref="ICuePlayer.Hold"/> and once through, or, when it <paramref name="Loops"/>, round and
+/// round, keeping its place while the same sound is held. A <paramref name="Muffled"/> tone, one behind the listener
+/// (#903), passes through a low-pass at <see cref="CueWave.MuffleHertz"/>, and <paramref name="CutoffHertz"/> (#928)
+/// sets a finer low-pass for distance or height, gliding in and out over a buffer. <paramref name="Pitch"/> scales a
+/// sample's playback speed (1 is unchanged). <paramref name="HeadShadow"/> (#1035) keeps the far ear quieter, slightly
+/// delayed and low-passed instead of silent. A <paramref name="Broadband"/> sine carries harmonics up to
+/// <see cref="CueWave.BroadbandHertz"/> (#839).</summary>
 public readonly record struct HeldTone(
     double Hertz, double Pan, int Volume, CueSample? Sample = null, bool Loops = false, bool Muffled = false,
-    bool Broadband = false)
+    bool Broadband = false, double? CutoffHertz = null, double Pitch = 1, bool HeadShadow = false)
 {
     /// <summary>The lowest pitch a held tone plays.</summary>
     public const double MinHertz = 40;
@@ -109,7 +120,7 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
     private int waitingCount;
     private volatile bool disposing;
 
-    /// <param name="device">Where the mixer opens its channels.</param>
+    /// <param name="device">Where the mixer opens its stream.</param>
     /// <param name="settings">The settings in force.</param>
     /// <param name="log">Where the first failure to play is reported.</param>
     public CuePlayer(IWaveDevice device, Func<ModSettings> settings, Action<string> log)
@@ -121,10 +132,18 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
         worker.Start();
     }
 
+    /// <summary>Raised whenever <see cref="Cue.Mark"/> is asked to play, even if muted (#928), so features can log
+    /// session state alongside an F8 marker.</summary>
+    public event Action? Marked;
+
     public void Play(Cue cue) => Play(cue, 0);
 
     public void Play(Cue cue, double pan)
     {
+        if (!disposing && cue == Cue.Mark)
+        {
+            Marked?.Invoke();
+        }
         var now = settings();
         // Each cue's own setting is a share of the sound cue volume (#661).
         var own = now.Sound(cue);
@@ -147,7 +166,7 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
 
     public void Silence(ToneChannel channel) => Send(channel, new ToneRequest(null));
 
-    /// <summary>Plays the cues still waiting, fades out held tones, then stops the thread and closes the channels.
+    /// <summary>Plays the cues still waiting, fades out held tones, then stops the thread and closes the stream.
     /// </summary>
     public void Dispose()
     {

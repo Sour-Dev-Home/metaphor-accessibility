@@ -2,8 +2,8 @@ using Metaphor.Core.Cues;
 
 namespace Metaphor.Features.Field.Tests;
 
-/// <summary>The navigation sounds take turns (#823): the sonar waits for the guidance beep and a route ping, and the
-/// wall tones duck under them.</summary>
+/// <summary>Balance between path-finding beeps and continuous ambient layers (#823, #928): while the guidance beep
+/// guides or a route ping sounds, continuous sonar voices and wall tones duck so the beep stands out.</summary>
 [Trait("Category", "Unit")]
 public sealed class NavFloorTests
 {
@@ -14,18 +14,20 @@ public sealed class NavFloorTests
     public NavFloorTests() => floor = new NavFloor(() => now, () => guiding);
 
     [Fact]
-    public void AnOpenFloorLetsEverythingPlay()
+    public void AnOpenFloorLetsEverythingPlayAtFullShare()
     {
         Assert.True(floor.SonarMayPing());
+        Assert.Equal(100, floor.SonarPercent());
         Assert.Equal(100, floor.WallPercent());
     }
 
     [Fact]
-    public void TheGuidanceBeepHoldsTheSonarAndDucksTheWalls()
+    public void TheGuidanceBeepDucksTheSonarAndTheWalls()
     {
         guiding = true;
 
         Assert.False(floor.SonarMayPing());
+        Assert.Equal(NavFloor.DuckedPercent, floor.SonarPercent());
         Assert.Equal(NavFloor.DuckedPercent, floor.WallPercent());
     }
 
@@ -35,31 +37,31 @@ public sealed class NavFloorTests
         floor.Hold();
         now += NavFloor.PingHoldMilliseconds - 1;
         Assert.False(floor.SonarMayPing());
+        Assert.Equal(NavFloor.DuckedPercent, floor.SonarPercent());
         Assert.Equal(NavFloor.DuckedPercent, floor.WallPercent());
 
         now += 1;
 
         Assert.True(floor.SonarMayPing());
+        Assert.Equal(100, floor.SonarPercent());
         Assert.Equal(100, floor.WallPercent());
     }
 
     [Fact]
-    public void TheSonarWaitsWhileTheFloorIsHeld()
+    public void TheContinuousSonarDucksWhileTheFloorIsHeldAndRecoversAfter()
     {
         var field = new NavField { Units = [new FieldUnit(FieldKind.Person, 300, 0, 0)] };
         var cues = new ChannelCues();
         var sonar = new Sonar(field, cues, () => now, () => true, floor: floor);
         guiding = true;
 
-        for (var end = now + Sonar.SweepMilliseconds; now < end; now += 10)
-        {
-            sonar.Tick();
-        }
-        Assert.Empty(cues.Held(ToneChannel.Sonar));
+        sonar.Tick();
+        var ducked = cues.Now(ToneChannel.Sonar)!.Value.Volume;
+        Assert.Equal(Sonar.Volume(300) * NavFloor.DuckedPercent / 100, ducked);
 
         guiding = false;
         sonar.Tick();
 
-        Assert.Single(cues.Held(ToneChannel.Sonar));
+        Assert.Equal(Sonar.Volume(300), cues.Now(ToneChannel.Sonar)!.Value.Volume);
     }
 }

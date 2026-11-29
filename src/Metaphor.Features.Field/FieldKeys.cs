@@ -3,8 +3,8 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Field;
 
 /// <summary>The field project's keys, for the help key and the settings menu's key list (#868, #754). Every binding
-/// <see cref="FieldBindings.From"/>, <see cref="StickBindings.From"/> and <see cref="CursorBindings.From"/> read is here, with its default from <see cref="FieldBindings.Default"/>; a test
-/// fails when one isn't.</summary>
+/// <see cref="FieldBindings.From"/>, <see cref="StickBindings.From"/>, <see cref="CursorBindings.From"/> and
+/// <see cref="SonarBindings.From"/> read is here, with its default; a test fails when one isn't.</summary>
 public static class FieldKeys
 {
     private static readonly FieldBindings Defaults = FieldBindings.Default;
@@ -12,6 +12,8 @@ public static class FieldKeys
     private static readonly StickBindings Sticks = StickBindings.Default;
 
     private static readonly CursorBindings Cursor = CursorBindings.Default;
+
+    private static readonly SonarBindings SonarKeys = SonarBindings.Default;
 
     private static readonly BoundKey Hold = new("field", "holdButtons", Defaults.HoldButtons);
 
@@ -42,6 +44,11 @@ public static class FieldKeys
         new(KeyPlaces.Field, FieldFeature.ObjectiveGuidance, new(
             "Guide me to the objective", new("field", "objectiveKey", Defaults.ObjectiveKey),
             new("field", "objectiveButton", Defaults.ObjectiveButton), Hold)),
+        new(KeyPlaces.Field, FieldFeature.Sonar, new(
+            "Hold to hear the sonar in held mode", new("field", "sonarKey", SonarKeys.SonarKey),
+            new("field", "sonarButton", SonarKeys.SonarButton), Hold)),
+        new(KeyPlaces.Field, FieldFeature.SoundFiles, new(
+            "Reload the navigation sound files", new("field", "reloadSoundsKey", SonarKeys.ReloadSoundsKey))),
         new(KeyPlaces.Field, FieldFeature.StickScan, new(
             "Say the nearest thing ahead, left, right and behind", new("field", "scanKey", Sticks.ScanKey))),
         new(KeyPlaces.Field, FieldFeature.AutoWalk, new(

@@ -22,6 +22,17 @@ public static class CueWave
     /// <summary>The most partials a broadband held tone sums, so a low tone stays cheap.</summary>
     public const int MaxPartials = 48;
 
+    /// <summary>The far ear's gain floor at full lateral pan when head-shadow stereo is on (#1035), so a sound fully on
+    /// one side leaves the far ear quieter rather than dead silent.</summary>
+    public const double HeadShadowFloor = 0.22;
+
+    /// <summary>The far ear's interaural time delay at full lateral pan, in seconds (#1035): 0.6 ms, about a human
+    /// head's acoustic path difference.</summary>
+    public const double MaxItdSeconds = 0.0006;
+
+    /// <summary>The far ear's low-pass cutoff at full lateral pan when head-shadow stereo is on (#1035).</summary>
+    public const double HeadShadowMinHertz = 1800;
+
     // The bound of the partial sums of sin(nx)/n, the Wilbraham-Gibbs constant Si(π), so a broadband tone scaled by it
     // never peaks above its sine.
     private const double SawBound = 1.8519370519824662;
@@ -90,6 +101,35 @@ public static class CueWave
         return (Math.Cos(angle), Math.Sin(angle));
     }
 
+    /// <summary>Equal-power left and right gains for <paramref name="pan"/> whose far ear stops at
+    /// <see cref="HeadShadowFloor"/> instead of silence (#1035). The idea of a quieter, slightly delayed and low-passed
+    /// far ear when HRTF is off comes from Unseen Desire 0.1.9 (heavenay.com/unseenDesire, Haru, GPL-3.0 per its docs,
+    /// source not published; 0.1.9 release notes, no code read; CREDITS.md).</summary>
+    public static (double Left, double Right) HeadShadowPanGains(double pan)
+    {
+        var clamped = double.IsNaN(pan) ? 0 : Math.Clamp(pan, -1, 1);
+        var margin = Math.Asin(HeadShadowFloor);
+        var angle = margin + ((clamped + 1) * ((Math.PI / 2) - (2 * margin)) / 2);
+        return (Math.Cos(angle), Math.Sin(angle));
+    }
+
+    /// <summary>How many samples the far ear lags behind the near ear at <paramref name="pan"/> (#1035): 0 in the
+    /// centre, up to <see cref="MaxItdSeconds"/> at full pan.</summary>
+    public static double HeadShadowDelaySamples(double pan)
+    {
+        var clamped = double.IsNaN(pan) ? 0 : Math.Clamp(pan, -1, 1);
+        return Math.Abs(clamped) * MaxItdSeconds * SampleRate;
+    }
+
+    /// <summary>The far ear's low-pass cutoff in hertz at <paramref name="pan"/> (#1035): open in the centre, falling
+    /// to <see cref="HeadShadowMinHertz"/> at full pan.</summary>
+    public static double HeadShadowCutoffHertz(double pan)
+    {
+        var clamped = double.IsNaN(pan) ? 0 : Math.Clamp(pan, -1, 1);
+        var nyquist = SampleRate / 2.0;
+        return nyquist * Math.Pow(HeadShadowMinHertz / nyquist, Math.Abs(clamped));
+    }
+
     /// <summary>The cue's mono samples at <paramref name="volume"/> (0 to 100).</summary>
     public static short[] Samples(CueTone tone, int volume)
     {
@@ -117,15 +157,51 @@ public static class CueWave
 
     /// <summary>Mono <paramref name="samples"/> placed at <paramref name="pan"/> as interleaved left and right
     /// frames.</summary>
-    public static short[] Stereo(ReadOnlySpan<short> samples, double pan)
+    public static short[] Stereo(ReadOnlySpan<short> samples, double pan) => Stereo(samples, pan, headShadow: false);
+
+    /// <summary>Mono <paramref name="samples"/> placed at <paramref name="pan"/> as interleaved left and right frames;
+    /// with <paramref name="headShadow"/> (#1035), the far ear keeps <see cref="HeadShadowFloor"/>, lags by
+    /// <see cref="HeadShadowDelaySamples"/> and passes through <see cref="LowPass"/> at
+    /// <see cref="HeadShadowCutoffHertz"/>.</summary>
+    public static short[] Stereo(ReadOnlySpan<short> samples, double pan, bool headShadow)
     {
-        var (left, right) = PanGains(pan);
-        var frames = new short[samples.Length * 2];
-        for (var i = 0; i < samples.Length; i++)
+        if (!headShadow)
         {
-            frames[2 * i] = (short)Math.Round(samples[i] * left);
-            frames[(2 * i) + 1] = (short)Math.Round(samples[i] * right);
+            var (left, right) = PanGains(pan);
+            var frames = new short[samples.Length * 2];
+            for (var i = 0; i < samples.Length; i++)
+            {
+                frames[2 * i] = (short)Math.Round(samples[i] * left);
+                frames[(2 * i) + 1] = (short)Math.Round(samples[i] * right);
+            }
+            return frames;
         }
-        return frames;
+        var clamped = double.IsNaN(pan) ? 0 : Math.Clamp(pan, -1, 1);
+        var (shadowLeft, shadowRight) = HeadShadowPanGains(clamped);
+        var delay = (int)Math.Round(HeadShadowDelaySamples(clamped));
+        var coeff = LowPassCoefficient(HeadShadowCutoffHertz(clamped));
+        var leftDelayed = clamped > 0;
+        var rightDelayed = clamped < 0;
+        var total = samples.Length + delay;
+        var shaded = new short[total * 2];
+        var state = 0.0;
+        for (var i = 0; i < total; i++)
+        {
+            var leftIndex = leftDelayed ? i - delay : i;
+            var rightIndex = rightDelayed ? i - delay : i;
+            double leftWave = leftIndex >= 0 && leftIndex < samples.Length ? samples[leftIndex] : 0;
+            double rightWave = rightIndex >= 0 && rightIndex < samples.Length ? samples[rightIndex] : 0;
+            if (leftDelayed)
+            {
+                leftWave = LowPass(leftWave, coeff, ref state);
+            }
+            else if (rightDelayed)
+            {
+                rightWave = LowPass(rightWave, coeff, ref state);
+            }
+            shaded[2 * i] = (short)Math.Round(leftWave * shadowLeft);
+            shaded[(2 * i) + 1] = (short)Math.Round(rightWave * shadowRight);
+        }
+        return shaded;
     }
 }

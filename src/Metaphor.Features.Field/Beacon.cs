@@ -79,6 +79,7 @@ public sealed class Beacon
     private bool polled;
     private long polledAt;
     private double distance;
+    private double aimDistance;
     private double bearing;
     private double elevation;
     private readonly CuePlacement placement;
@@ -273,6 +274,9 @@ public sealed class Beacon
                     // ear 2026-11-21 on PR #667); the facing, which the reach test needs, stands in when it isn't read.
                     var aim = Aim(guided.Unit, pose, now, ref straight) ??
                         new Vector3(guided.Unit.X, guided.Unit.Y, guided.Unit.Z);
+                    var aimDx = aim.X - pose.X;
+                    var aimDz = aim.Z - pose.Z;
+                    aimDistance = Math.Sqrt((aimDx * aimDx) + (aimDz * aimDz));
                     bearing = CameraFrame.Bearing(pose, aim.X, aim.Z);
                     elevation = CameraFrame.Elevation(pose, aim.X, aim.Y, aim.Z);
                 }
@@ -287,8 +291,9 @@ public sealed class Beacon
                 }
                 if (now >= nextPulseAt)
                 {
-                    // Placed by the shared frame: muffled behind and narrowed by height while those are on (#903, #650).
-                    cues.Hold(ToneChannel.Guidance, placement.Place(new HeldTone(Hertz(bearing), 0, Volume), bearing, elevation));
+                    // Placed by the shared frame: muffled behind, narrowed by height and softened close while on (#903, #650, #1035).
+                    cues.Hold(ToneChannel.Guidance,
+                        placement.Place(new HeldTone(Hertz(bearing), 0, Volume), bearing, elevation, aimDistance));
                     sounding = true;
                     pulseEndsAt = now + PulseMilliseconds;
                     nextPulseAt = now + IntervalMilliseconds(distance);

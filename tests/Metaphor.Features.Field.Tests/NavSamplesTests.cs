@@ -2,8 +2,9 @@ using Metaphor.Core.Cues;
 
 namespace Metaphor.Features.Field.Tests;
 
-/// <summary>The generated navigation sounds played in place of the tones (#841): every committed file loads, each kind
-/// finds its own, and with the setting off or a file missing a feature gets none and plays its tone.</summary>
+/// <summary>The generated navigation sounds (#841, #928, #929): every committed file across sets A and B loads, each
+/// kind finds its active set's file, reload swaps the bank live, and missing or disabled files return null so features
+/// fall back to their tones.</summary>
 [Trait("Category", "Unit")]
 public sealed class NavSamplesTests
 {
@@ -12,20 +13,39 @@ public sealed class NavSamplesTests
         Path.Combine(RepositoryRoot(), "data", "sounds"), problem => throw new InvalidOperationException(problem));
 
     [Fact]
-    public void EveryKindFindsItsOwnCommittedFile()
+    public void EveryKindFindsItsOwnCommittedFileAcrossBothSoundSets()
     {
-        var samples = new NavSamples(Shipped, () => true);
-        var found = new List<CueSample?>();
-        found.AddRange(Enum.GetValues<SonarKind>().Select(samples.For));
-        found.AddRange(Enum.GetValues<WallDirection>().Select(samples.For));
-        found.AddRange(Enum.GetValues<RoutePingKind>().Select(samples.For));
+        var activeSet = 1;
+        var samples = new NavSamples(Shipped, () => true, () => activeSet);
+        var setA = AllForCurrentSet(samples);
+        activeSet = 2;
+        var setB = AllForCurrentSet(samples);
 
-        Assert.All(found, Assert.NotNull);
-        Assert.Equal(found.Count, found.Distinct().Count());
-        Assert.Equal(Sonar.PingMilliseconds, samples.For(SonarKind.People)!.Milliseconds);
-        Assert.Equal(1000, samples.For(WallDirection.Left)!.Milliseconds);
+        Assert.All(setA, Assert.NotNull);
+        Assert.All(setB, Assert.NotNull);
+        Assert.Equal("A", new NavSamples(Shipped, () => true, () => 1).ActiveSetName);
+        Assert.Equal("B", samples.ActiveSetName);
+        Assert.Equal(setA.Count, setA.Distinct().Count());
+        Assert.Equal(setB.Count, setB.Distinct().Count());
+        Assert.Empty(setA.Intersect(setB));
+        Assert.Equal(Sonar.LoopMilliseconds, samples.For(SonarKind.People)!.Milliseconds);
+        Assert.Equal(2000, samples.For(WallDirection.Left)!.Milliseconds);
+        Assert.Equal(BlockedBump.ThudMilliseconds, samples.Bump()!.Milliseconds);
         Assert.Equal(RoutePings.Steps(RoutePingKind.Straight).Sum(step => step.Milliseconds),
             samples.For(RoutePingKind.Straight)!.Milliseconds);
+    }
+
+    [Fact]
+    public void ReloadSwapsTheBankInPlaceAndBumpWorksWithSoundFilesOff()
+    {
+        var samples = new NavSamples(SoundBank.Empty, () => false, () => 2);
+        Assert.Null(samples.Bump());
+
+        var count = samples.Reload(() => Shipped);
+
+        Assert.True(count > 10);
+        Assert.Null(samples.For(SonarKind.People));
+        Assert.NotNull(samples.Bump());
     }
 
     [Fact]
@@ -41,13 +61,38 @@ public sealed class NavSamplesTests
     }
 
     [Fact]
-    public void AWallFileFoldsBackToItsCentredLoopSoThePanIsTheMixers()
+    public void AWallFileFoldsBackToItsCentredLoopPreservingItsGeneratedGain()
     {
-        // The left wall's file was written panned left; folded, it is the same loop as the centred ahead one would be at
-        // its pitch: a steady sine, every sample within the peak.
+        // Left wall was written panned left at WallGain (< 1), so folding recovers its mono loop below full scale
+        // without peak-normalising it up to 1.
         var left = new NavSamples(Shipped, () => true).For(WallDirection.Left)!;
-        Assert.Equal(1f, left.Samples.ToArray().Max(), 3);
-        Assert.Equal(-1f, left.Samples.ToArray().Min(), 3);
+        var peak = left.Samples.ToArray().Max(Math.Abs);
+        Assert.InRange(peak, 0.25f, 0.60f);
+
+        // Reloading from a temporary bank replaces the sample reference live.
+        var custom = Path.Combine(Path.GetTempPath(), "metaphor-reload-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(custom);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(custom, "sonar-people.wav"), SineWav());
+            var reloaded = new NavSamples(SoundBank.Empty, () => true);
+            Assert.Equal(1, reloaded.Reload(() => SoundBank.Load(custom, _ => { })));
+            Assert.NotNull(reloaded.For(SonarKind.People));
+        }
+        finally
+        {
+            Directory.Delete(custom, recursive: true);
+        }
+    }
+
+    private static List<CueSample?> AllForCurrentSet(NavSamples samples)
+    {
+        var found = new List<CueSample?>();
+        found.AddRange(Enum.GetValues<SonarKind>().Select(samples.For));
+        found.AddRange(Enum.GetValues<WallDirection>().Select(samples.For));
+        found.AddRange(Enum.GetValues<RoutePingKind>().Select(samples.For));
+        found.Add(samples.Bump());
+        return found;
     }
 
     private static string RepositoryRoot()
@@ -60,5 +105,32 @@ public sealed class NavSamplesTests
             }
         }
         throw new DirectoryNotFoundException("no Metaphor.sln above the test folder");
+    }
+
+    /// <summary>A short mono 16-bit 44.1 kHz sine WAV (RIFF/WAVE PCM header, 44-byte layout).</summary>
+    private static byte[] SineWav()
+    {
+        const int rate = 44100;
+        const int count = 4410;
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        writer.Write("RIFF"u8);
+        writer.Write(36 + (count * 2));
+        writer.Write("WAVEfmt "u8);
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write((short)1);
+        writer.Write(rate);
+        writer.Write(rate * 2);
+        writer.Write((short)2);
+        writer.Write((short)16);
+        writer.Write("data"u8);
+        writer.Write(count * 2);
+        for (var i = 0; i < count; i++)
+        {
+            writer.Write((short)(8000 * Math.Sin(2 * Math.PI * 441 * i / rate)));
+        }
+        writer.Flush();
+        return stream.ToArray();
     }
 }

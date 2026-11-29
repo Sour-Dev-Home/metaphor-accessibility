@@ -103,6 +103,13 @@ public static class Nearby
     /// in game units, nearest first, at most <see cref="MaxThings"/>. Exits a names-table row gives the same name lead
     /// to the same place, so they are one row at the nearest (#956); nameless doors and people never merge.</summary>
     public static IReadOnlyList<NearbyThing> List(
+        FieldView view, NearbyCategory category = NearbyCategory.Everything, double? radius = null) =>
+        [.. AllWithin(view, category, radius).Take(MaxThings)];
+
+    /// <summary>Every thing of <paramref name="view"/> within <paramref name="radius"/> (<see cref="Radius"/> when
+    /// null), nearest first, with named exits merged (#956) and no <see cref="MaxThings"/> cap, so enemies near the
+    /// player never crowd people, objects or exits out of the sonar (#928).</summary>
+    public static IReadOnlyList<NearbyThing> AllWithin(
         FieldView view, NearbyCategory category = NearbyCategory.Everything, double? radius = null)
     {
         ArgumentNullException.ThrowIfNull(view);
@@ -112,7 +119,7 @@ public static class Nearby
             .Select(unit => Place(view, unit))
             .Where(thing => thing.Distance <= within)
             .OrderBy(thing => thing.Distance);
-        return [.. MergeExits(near).Take(MaxThings)];
+        return MergeExits(near);
     }
 
     // Nearest first in, nearest first out: each named exit's first row stands for the later ones with its name. The
