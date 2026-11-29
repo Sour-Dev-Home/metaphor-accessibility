@@ -27,6 +27,17 @@ public sealed class NearbyTests
         Assert.Equal(["Chest, 4 steps ahead", "Door, 10 steps ahead"], texts);
     }
 
+    // #950: a thing the game marks taken or opened is not listed.
+    [Fact]
+    public void ATakenThingIsLeftOutOfTheList()
+    {
+        var view = Facing(0,
+            At(FieldKind.Chest, 0, 4 * Step) with { Taken = true },
+            At(FieldKind.Door, 0, 10 * Step));
+
+        Assert.Equal(["Door, 10 steps ahead"], Nearby.List(view).Select(thing => thing.Text()));
+    }
+
     // #650: "above" or "below" from the game's reach height, 300 units, and only when asked for.
     [Theory]
     [InlineData(300, "Door, 5 steps ahead, above")]

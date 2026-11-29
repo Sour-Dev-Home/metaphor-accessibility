@@ -94,6 +94,21 @@ public sealed class SonarTests
         Assert.Null(cues.Now(ToneChannel.SonarThird));
     }
 
+    // #950: a thing the game marks taken after the player used it stops sounding on the next scan.
+    [Fact]
+    public void ATakenThingStopsSoundingOnTheNextScan()
+    {
+        field.Units = [new FieldUnit(FieldKind.Chest, 0, 0, 300, Id: "c1")];
+        sonar.Tick();
+        Assert.NotNull(cues.Now(ToneChannel.Sonar));
+
+        field.Units = [new FieldUnit(FieldKind.Chest, 0, 0, 300, Id: "c1", Taken: true)];
+        now += Sonar.ScanMilliseconds;
+        sonar.Tick();
+
+        Assert.Null(cues.Now(ToneChannel.Sonar));
+    }
+
     // #1028: a person 900 ahead is out of a 500 radius from the player, but heard from the map cursor 800 ahead.
     [Fact]
     public void AListenerPoseHearsFromThereInsteadOfThePlayer()
