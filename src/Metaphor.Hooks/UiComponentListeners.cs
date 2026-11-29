@@ -69,8 +69,9 @@ internal sealed class LayoutAnimationListener : IGameHook, IObserves5
 /// holds one byte at <c>+0x0</c> and a has-value byte at <c>+0x40</c>. On a value of 1 it shows the menu's layout with
 /// no animation; otherwise it closes a shown layout with animation 4768
 /// (docs/findings/movie-pause-open-static.md). It hands the value to <see cref="MoviePauseRequests"/>, so the skip
-/// menu's question is said as it opens (#809, the maintainer's decision of 2026-11-23: option (a), a read-only Release
-/// hook). Only reads: the loader's adapter guards Observe and calls the original unchanged (rule 14). A Debug build
+/// menu's question was meant to be said as it opens (#809, the maintainer's decision of 2026-11-23: option (a), a
+/// read-only Release hook); by ear the request lands after the A that closes the menu, so it is the show request, not
+/// the menu opening (#1062). Only reads: the loader's adapter guards Observe and calls the original unchanged (rule 14). A Debug build
 /// also logs each request. In a Release build with no feature hearing the menu (its setting off) it reads nothing;
 /// otherwise it reads the request's first <c>0x41</c> bytes in one call (#864). How often the game sends one is <c>[NEEDS VERIFICATION]</c>: no analysed code calls the handler, which is
 /// reached through the component's vtable from <c>.xcode</c>.</summary>
