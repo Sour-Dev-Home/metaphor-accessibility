@@ -26,19 +26,6 @@ namespace Metaphor.Hooks;
 internal sealed class CaptureProbes
 {
     private const int PollMilliseconds = 250;
-    // The pickup list's begin in the unit manager; its end is 8 bytes on (docs/raw-sources/field-actors-2026-11-16.md).
-    private const int PickupList = 0x1d8;
-    private const int PickupRow = 0x28c0;
-    private const int PickupLink = 0x28c4;
-    private const int GatherTable = 0x107d0;
-    private const int TableRows = 0x8;
-    private const int TableDefault = 0x58;
-    private const int RowBit = 0xc;
-    private const int GatherBank = 0x1f8;
-    private const int BankBytes = 0xa0;
-    // Bounds that keep a bad read from becoming a far read; not the game's own sizes.
-    private const int MaxRow = 0xffff;
-    private const int MaxBit = 0x100000;
     // How many pickups a poll logs, nearest first, so their change filter never overflows.
     private const int MaxPickups = InputStateChanges.MaxSources / 2;
     private const int MaxChests = 256;
@@ -140,51 +127,20 @@ internal sealed class CaptureProbes
 
     private void Pickups(nint manager, FieldPose player)
     {
-        var near = Units(manager, PickupList)
+        var near = Units(manager, FieldMemory.PickupList)
             .Select(unit => (Unit: unit, At: ModuleMemoryReader.ReadVector3(unit + FieldMemory.Position)))
             .Where(u => u.At is { } at && Distance(at, player) <= Nearby.MaxRadius)
             .OrderBy(u => Distance(u.At!.Value, player))
             .Take(MaxPickups);
         foreach (var (unit, at) in near)
         {
-            var row = ModuleMemoryReader.ReadInt32(unit + PickupRow);
-            var link = ModuleMemoryReader.ReadInt32(unit + PickupLink);
-            var (bit, taken) = link == -1 && row is { } index ? TakenBit(index) : (null, null);
+            var (row, link, bit, taken) = FieldMemory.Gather(unit, database, data);
             var line = CaptureLines.Pickup(unit, at!.Value.X, at.Value.Z, row, link, bit, taken);
             if (pickups.Changed(line[..line.IndexOf(" at=", StringComparison.Ordinal)], line))
             {
                 log.Capture(line);
             }
         }
-    }
-
-    // The taken bit of gather row n, as 0x69b5c0 sets it, or nulls where a read fails.
-    private (int? Bit, bool? Taken) TakenBit(int row)
-    {
-        if (row is < -1 or > MaxRow || database.Object() is not { } db)
-        {
-            return (null, null);
-        }
-        var table = db + GatherTable;
-        var rowAddress = row == -1
-            ? ModuleMemoryReader.ReadPointer(table + TableDefault)
-            : ModuleMemoryReader.ReadPointer(table + TableRows) is { } rows && rows != 0
-                ? ModuleMemoryReader.ReadPointer(rows + row * 8)
-                : null;
-        if (rowAddress is not { } address || address == 0 ||
-            ModuleMemoryReader.ReadInt32(address + RowBit) is not { } bit)
-        {
-            return (null, null);
-        }
-        var value = new byte[1];
-        if (bit is < 0 or > MaxBit || data.FlagBanks() is not { } banks ||
-            ModuleMemoryReader.ReadPointer(banks + GatherBank) is not { } bank || bank == 0 ||
-            ModuleMemoryReader.ReadPointer(bank + BankBytes) is not { } bytes || bytes == 0 ||
-            !ModuleMemoryReader.ReadBytes(bytes + (bit >> 3), value))
-        {
-            return (bit, null);
-        }
-        return (bit, CaptureLines.BitSet(value[0], bit));
     }
 
     private void Chest(nint manager, FieldPose player)

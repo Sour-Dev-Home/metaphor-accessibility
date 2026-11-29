@@ -30,7 +30,10 @@ public sealed class FieldModule : IFeatureModule
         var log = context.Log;
         var report = context.Report;
         var cleaner = context.Cleaner;
-        var field = context.Find<IFieldReads>() ?? throw new InvalidOperationException("no field reads provided");
+        // Pickups (#949, #950) reach the field's features only while their testing setting is on.
+        var field = new PickupsGate(
+            context.Find<IFieldReads>() ?? throw new InvalidOperationException("no field reads provided"),
+            () => settings.Current.IsOn(FieldFeature.Pickups));
         var missionRows = context.Find<MissionRows>() ?? throw new InvalidOperationException("no mission rows provided");
         // The map and objective tables load from the archive later; until then a place is its lookups alone and a
         // mission its title (#742, #743).
