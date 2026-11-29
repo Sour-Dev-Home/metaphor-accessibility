@@ -1655,9 +1655,9 @@ $SettingsPreset = [ordered]@{
         field = [ordered]@{ reach = $false; stunCallouts = $false; cameraTilt = $false; fieldStrikes = $false
             guidance = $false; objectiveGuidance = $false; cornerAdvice = $false }
     }
-    # Only what is hard to read stays on (tutorials, battle numbers and affinities); the mod's sounds, its menus,
-    # dialogue speech, place names, autosave notice, battle banners and start, its field navigation, corner advice and
-    # shoulder hold go.
+    # Tutorials, battle hits, affinities and every key not listed stay on; the mod's sounds, its menus, dialogue speech,
+    # place names, autosave notice, battle banners and start, its field navigation, call-outs, corner advice and shoulder
+    # hold go.
     Most = [ordered]@{
         soundCues = $false
         speech = [ordered]@{ menus = $false; dialogue = $false; battleLists = $false; battleOrderMenu = $false
@@ -1674,7 +1674,8 @@ $SettingsPreset = [ordered]@{
 $SightAnswer = [ordered]@{
     None = 'keeps every part of the mod on, as it comes'
     Some = 'has the mod say menus, dialogue and battle summaries, without the automatic call-outs in the field, the corner advice or the guidance beep'
-    Most = 'has the mod say only what is hard to read, such as tutorials, battle numbers and affinities, with its sounds off'
+    # The Most preset's keys, phrase by phrase; install.Tests.ps1 pins the two together (#1114).
+    Most = 'turns off the mod''s sounds, its menu and dialogue speech, place names, autosave notice, battle banners and battle start, and its field navigation, call-outs, corner advice and shoulder hold, leaving tutorials, battle hits and affinities on'
 }
 
 # The mod's settings file: settings.json in its folder in Reloaded-II's user settings for mods, User\Mods beside the
