@@ -9,7 +9,7 @@ You need the GitHub CLI signed in with an admin account, and a clone with `main`
 
 ## 1. Dry run on `main`
 
-A run by hand builds, attests and verifies a zip of `main`'s tip, and drafts nothing.
+A run by hand builds, attests and verifies the zip and the installer exe of `main`'s tip, and drafts nothing.
 
 1. Start it: on GitHub, Actions, `Release`, "Run workflow" with the branch `main`. Or from a terminal:
 
@@ -19,12 +19,16 @@ A run by hand builds, attests and verifies a zip of `main`'s tip, and drafts not
 
    The gate refuses any other branch.
 2. Wait for the run to pass. `gate`, `build` and `attest` pass; `release` is skipped, because only a tag push drafts a
-   release. The run's summary names the zip and its SHA-256 and says the rebuild matched.
+   release. The run's summary names the zip and the installer exe with their SHA-256 values and says the rebuild
+   matched.
 3. Download the run's `release` artifact and unzip it. It holds `metaphor-accessibility-` followed by the commit and
-   `.zip`, and `SHA256SUMS`. Check the zip as a player would, with `COMMIT` replaced by the commit in its name:
+   `.zip`, the exe named the same with `-installer.exe` in place of `.zip`, and `SHA256SUMS` with a line for each.
+   Check both as a player would, with `COMMIT` replaced by the commit in their names:
 
    ```sh
+   sha256sum --check --strict SHA256SUMS
    gh attestation verify metaphor-accessibility-COMMIT.zip --repo Sour-Dev-Home/metaphor-accessibility --signer-workflow Sour-Dev-Home/metaphor-accessibility/.github/workflows/release.yml --source-ref refs/heads/main --deny-self-hosted-runners
+   gh attestation verify metaphor-accessibility-COMMIT-installer.exe --repo Sour-Dev-Home/metaphor-accessibility --signer-workflow Sour-Dev-Home/metaphor-accessibility/.github/workflows/release.yml --source-ref refs/heads/main --deny-self-hosted-runners
    ```
 
    A dry run's attestation names `refs/heads/main`, not a tag, so it never passes a player's check for a release.
@@ -49,8 +53,9 @@ A run by hand builds, attests and verifies a zip of `main`'s tip, and drafts not
    GitHub starts no workflow for tags when more than three are pushed at once
    ([sources](../../raw-sources/github-release-provenance-2026-11-18.md)), so push one at a time.
 4. The push starts `Release`. `gate` fails a tag whose commit isn't on `main`, or that doesn't match `ModVersion`.
-   Then `build` builds and rebuilds, `attest` signs and verifies the zip, and `release` drafts the release `v0.1.0`
-   with three assets: `metaphor-accessibility-v0.1.0-installer.exe`, `metaphor-accessibility-v0.1.0.zip` and
+   Then `build` builds and rebuilds, `attest` signs and verifies the zip and the exe, and `release` drafts the
+   release `v0.1.0` with three assets: `metaphor-accessibility-v0.1.0-installer.exe`,
+   `metaphor-accessibility-v0.1.0.zip` and
    `SHA256SUMS`.
 
 ## 3. Publish
