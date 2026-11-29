@@ -79,7 +79,8 @@ which says positions such as "3 of 37"; `Escape` or `B` picks brief, which says 
 answer (the `positions` setting) and says which keys open the mod's settings and say the keys where you are. Any other
 key or button skips the setup. While it asks, the game gets none of your keys or buttons. To run it again, open the
 mod's settings, go to the Setup section at the end, and press `Enter` or `A` on "Run the first-launch setup again".
-`[NEEDS VERIFICATION]` By ear in the game.
+If you turned the setting on after your first launch, the welcome has already been said, so the setup runs only from
+that row. `[NEEDS VERIFICATION]` By ear in the game.
 
 ## What is spoken where
 

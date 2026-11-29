@@ -1,9 +1,12 @@
+using Metaphor.Core.Settings;
+
 namespace Metaphor.Features.Menus;
 
 /// <summary>The mod's own words after a chapter 1 tutorial pop-up's last page (#1030): what a blind player hears from
 /// the mod on that screen or system. Said by <see cref="TutorialPopups"/> as "From the mod: ...", before the key hint,
-/// since no finding yet shows how the game moves between a pop-up's pages, so no page can be added to the pop-up itself
-/// (the issue's fallback: speak them after the last page). Keys aren't named here: the key hint after it says the help
+/// since the game turns a pop-up's number into pages, and turns them, in <c>.text1</c> thunks
+/// (docs/findings/tutorial-popup-window-static.md, build 548ddc95), where the mod never hooks (ADR 0010), so no page
+/// can be added to the pop-up itself (the issue's fallback: speak them after the last page). Keys aren't named here: the key hint after it says the help
 /// key, which says them with the player's bindings. The idea of a tutorial's extra pages saying what you'll hear comes
 /// from Unseen Desire 0.1.8, a Persona 5 Royal accessibility mod (heavenay.com/unseenDesire, GPL-3.0 per its docs,
 /// source not published), from its release notes (docs/raw-sources/unseen-desire-0.1.8-2026-11-25.md); the idea only,
@@ -40,4 +43,12 @@ public static class TutorialGuidance
 
     /// <summary>The guidance for tutorial <paramref name="number"/>, or null when the mod has none for it.</summary>
     public static string? For(int number) => Lines.GetValueOrDefault(number);
+
+    /// <summary>The guidance as <paramref name="now"/> allows: null while <see cref="MenusFeature.TutorialGuidance"/>
+    /// is off.</summary>
+    public static string? For(int number, ModSettings now)
+    {
+        ArgumentNullException.ThrowIfNull(now);
+        return now.IsOn(MenusFeature.TutorialGuidance) ? For(number) : null;
+    }
 }

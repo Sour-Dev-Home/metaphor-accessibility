@@ -241,9 +241,7 @@ public sealed class MenusModule : IFeatureModule
                     ? MenuKeys.Help.Keys(now)
                     : null,
             // The mod's own words after some chapter 1 pop-ups' last page, while tested (#1030).
-            Guidance = number => settings.Current.IsOn(MenusFeature.TutorialGuidance)
-                ? TutorialGuidance.For(number)
-                : null,
+            Guidance = number => TutorialGuidance.For(number, settings.Current),
         };
         // The System tutorial list's rows by the titles their pop-ups say, while tested (#806); off, positions.
         screens.Observe(new TutorialListFocus(
@@ -262,7 +260,8 @@ public sealed class MenusModule : IFeatureModule
     // answers in the menu too, then the menu, which keeps each read from every later control and, through the input
     // block, from the game while it's open. Both speak straight to speech, not through the reader switch, so they
     // work with the reader off. Their chord's triggers are held back while either is on (#754). The first-launch
-    // setup (#876) takes each read before both, while tested, so any key it doesn't answer to skips it; its row in the
+    // setup (#876) takes each read before both, while tested, so any key that reaches it and isn't an answer skips it
+    // (the mark key, added earlier, still works while it asks); its row in the
     // menu runs it again. Returns the help, which the menus' keys on opening say from (#1029).
     private static KeyHelp RegisterSettingsMenu(FeatureContext context)
     {

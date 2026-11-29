@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using Metaphor.Core;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Messages;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus.Tests;
 
@@ -398,5 +399,17 @@ public sealed class TutorialPopupsTests
         Assert.NotEmpty(TutorialGuidance.Numbers);
         Assert.All(TutorialGuidance.Numbers, number => Assert.EndsWith(".", TutorialGuidance.For(number)));
         Assert.Null(TutorialGuidance.For(-1));
+    }
+
+    [Fact]
+    public void GuidanceIsSaidOnlyWhileItsSettingIsOn()
+    {
+        var catalogue = SettingCatalogue.Of<MenusFeature>();
+        var on = ModSettings.Parse("""{ "speech": { "tutorialGuidance": true } }""", catalogue, _ => { });
+        var off = ModSettings.Parse("""{ "speech": { "tutorialGuidance": false } }""", catalogue, _ => { });
+
+        Assert.Equal(TutorialGuidance.For(46), TutorialGuidance.For(46, on));
+        Assert.NotNull(TutorialGuidance.For(46, on));
+        Assert.Null(TutorialGuidance.For(46, off));
     }
 }

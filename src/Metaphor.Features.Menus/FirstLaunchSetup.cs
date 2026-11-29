@@ -253,14 +253,16 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
         var positions = SettingKey.Of(SpokenDetail.Positions);
         var saved = save([positions.Group, positions.Name], full ? "true" : "false");
         var chosen = saved ? $"{(full ? "Full" : "Brief")}, saved." : "Not saved.";
-        Finish($"{chosen} {Where(settings())} Setup done.");
+        Finish(Joined(chosen, Where(settings()), "Setup done."));
     }
 
     private void Skip()
     {
         asking = false;
-        Finish($"Setup skipped. {Where(settings())}");
+        Finish(Joined("Setup skipped.", Where(settings())));
     }
+
+    private static string Joined(params string[] parts) => string.Join(" ", parts.Where(part => part.Length > 0));
 
     private void Finish(string said)
     {

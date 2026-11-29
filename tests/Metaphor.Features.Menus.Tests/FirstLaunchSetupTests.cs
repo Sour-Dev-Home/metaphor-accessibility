@@ -221,6 +221,56 @@ public sealed class FirstLaunchSetupTests
     }
 
     [Fact]
+    public void TheSettingsMenusRowStartsItFromThePadsAToo()
+    {
+        var menu = new SettingsMenu(
+            () => [.. PlayerSettings.GeneralSettings], () => settings.Current, new SettingsEditor(store, settings).Set,
+            said, () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, () => false)
+        {
+            ExtraRows = () => [Setup.Row()],
+        };
+        menu.Keys([0x71]);
+        menu.Keys([]);
+        menu.Keys([0x21]);
+        menu.Keys([]);
+
+        menu.Pad(0, PadA, made: true);
+        Setup.Pad(0, PadA, made: true);
+
+        Assert.False(menu.IsOpen);
+        Assert.Equal(["Settings closed.", FirstLaunchSetup.Question], Lines.TakeLast(2));
+    }
+
+    [Fact]
+    public void WithNeitherKeyOnTheEndingLinesHaveNoStraySpaces()
+    {
+        store.Text = """{ "speech": { "keyHelp": false, "settingsMenu": false } }""";
+        settings.Load(store.Text);
+        Asked();
+        Press(Down);
+        Assert.Equal("Setup skipped.", Lines.Last());
+
+        Setup.Start();
+        Setup.Keys([]);
+        Press(Enter);
+        Assert.Equal("Full, saved. Setup done.", Lines.Last());
+    }
+
+    [Fact]
+    public void EitherBlockKeepsReadsWhileAnyOfItsBlocksDoes()
+    {
+        foreach (var (first, second) in new[] { (false, false), (true, false), (false, true), (true, true) })
+        {
+            var block = new EitherInputBlock(new FixedBlock(first, !first), new FixedBlock(second, !second));
+
+            Assert.Equal(first || second, block.BlocksPad);
+            Assert.Equal(!first || !second, block.BlocksKeys);
+        }
+    }
+
+    private sealed record FixedBlock(bool BlocksPad, bool BlocksKeys) : Core.Input.IInputBlock;
+
+    [Fact]
     public void WhereLeavesOutAKeyWhoseFeatureIsOff()
     {
         settings.Load("""{ "speech": { "keyHelp": false } }""");
