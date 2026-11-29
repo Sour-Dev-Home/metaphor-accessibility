@@ -14,7 +14,8 @@ public sealed class SettingsConfirmQuestionTests
     private const string SystemSource =
         "@System_Choice_YESNO SEL 0\n{\nAye\nNay\n<WAIT>\n}\n\n" +
         "@System_Option_63\n{\nKeep these?\n<WAIT>\n}\n\n" +
-        "@System_Option_64\n{\nBack to the start?\n<WAIT>\n}";
+        "@System_Option_64\n{\nBack to the start?\n<WAIT>\n}\n\n" +
+        "@System_Option_111\n{\nBright enough?\n<WAIT>\n}";
     private const string YesNoClass = "YesNoChoiceSample@ope@ui@app";
     private const string ListClass = "?$ConfigTopChoicePc@VConfigTopChoicePcLayoutInit@ui@app@@@ope@ui@app";
     private const string SubScreenClass = "ConfigBrightnessChoice@ope@ui@app";
@@ -31,11 +32,11 @@ public sealed class SettingsConfirmQuestionTests
     private readonly CursorEvents cursors = new();
     private readonly MenuScreens screens = new([YesNoDialogFocus.Screen, .. SettingsFocus.Screens]);
     private readonly SettingsConfirmQuestion question = new();
+    private readonly MessageLibrary library = new();
     private long manager = 0x100;
 
     public SettingsConfirmQuestionTests()
     {
-        var library = new MessageLibrary();
         var messages = new MessageEvents();
         messages.ObserveFiles(library);
         messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message.msg", 6, SystemSource));
@@ -134,7 +135,8 @@ public sealed class SettingsConfirmQuestionTests
         Assert.Equal("Aye, 1 of 2", LastSaid());
     }
 
-    // B on the brightness screen opened a dialog whose question is unknown (run A, line 354918).
+    // B on the brightness screen opened a dialog (run A, lines 328727 and 354918); its question is said only while the
+    // brightness question is tested.
     [Fact]
     public void BOnAScreenOpenedFromAPageGivesNoQuestion()
     {
@@ -146,6 +148,51 @@ public sealed class SettingsConfirmQuestionTests
         DialogOpens();
 
         Assert.Equal("Aye, 1 of 2", LastSaid());
+    }
+
+    [Fact]
+    public void BOnTheBrightnessScreenOpensTheBrightnessQuestionWhileTested()
+    {
+        var tested = new SettingsConfirmQuestion(brightnessOn: () => true);
+        screens.Observe(new YesNoDialogFocus(library, announcer, new TextCleaner(TextCleanerRules.None), tested));
+        screens.Observe(tested);
+        OnPage(row: 2);
+        manager++;
+        Cursor(SubScreenClass, count: 1);
+
+        tested.Pad(0, B, made: true);
+        tested.Pad(0, 0, made: true);
+        DialogOpens();
+
+        Assert.Contains("Bright enough? Aye, 1 of 2", announcer.Said.Select(said => said.Text));
+    }
+
+    [Fact]
+    public void TheBrightnessQuestionIsKeptBackWhileItsSettingIsOff()
+    {
+        var off = new SettingsConfirmQuestion(brightnessOn: () => false);
+        screens.Observe(off);
+        OnPage(row: 2);
+        manager++;
+        Cursor(SubScreenClass, count: 1);
+
+        off.Pad(0, B, made: true);
+
+        Assert.Null(off.TakeQuestion());
+    }
+
+    [Fact]
+    public void StartOnTheBrightnessScreenGivesNoQuestion()
+    {
+        var tested = new SettingsConfirmQuestion(brightnessOn: () => true);
+        screens.Observe(tested);
+        OnPage(row: 2);
+        manager++;
+        Cursor(SubScreenClass, count: 1);
+
+        tested.Pad(0, Start, made: true);
+
+        Assert.Null(tested.TakeQuestion());
     }
 
     // B with nothing changed goes straight to the category list; a dialog opened later isn't the save one.
