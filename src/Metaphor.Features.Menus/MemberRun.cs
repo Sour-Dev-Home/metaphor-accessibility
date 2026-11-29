@@ -11,8 +11,9 @@ namespace Metaphor.Features.Menus;
 /// several threads.</summary>
 internal sealed class MemberRun
 {
-    /// <summary>The flags the camp lists fetch a member's name with, as the Item and Equipment lists do (#216, #217).
-    /// </summary>
+    /// <summary>The flags the Item and Equipment lists fetch a member's name with on build 548ddc95
+    /// (docs/raw-sources/item-equipment-menus-message-log-2026-11-22.md); the camp Skill and Party lists' are
+    /// <c>[NEEDS VERIFICATION]</c>.</summary>
     public const int NameFlags = 9;
 
     private readonly Lock gate = new();
@@ -32,11 +33,17 @@ internal sealed class MemberRun
         }
     }
 
+    /// <summary>Whether <paramref name="resolve"/> fetched a member's name.</summary>
+    public static bool IsMember(MessageSerials serials, SerialResolved resolve)
+    {
+        ArgumentNullException.ThrowIfNull(serials);
+        return resolve.Flags == NameFlags && serials.InFile(resolve.Serial, MessageSerials.CharacterNames);
+    }
+
     /// <summary>Takes a fetch: a member's name adds to the run, any other ends it. True for a member's name.</summary>
     public bool Fetched(MessageSerials serials, SerialResolved resolve)
     {
-        ArgumentNullException.ThrowIfNull(serials);
-        var member = resolve.Flags == NameFlags && serials.InFile(resolve.Serial, MessageSerials.CharacterNames);
+        var member = IsMember(serials, resolve);
         lock (gate)
         {
             if (!member)

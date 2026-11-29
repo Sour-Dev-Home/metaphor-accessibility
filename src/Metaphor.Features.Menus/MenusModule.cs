@@ -184,6 +184,11 @@ public sealed class MenusModule : IFeatureModule
         screens.Observe(partyFocus);
         events.ObserveSerials(partyFocus);
         context.Cursors.Observe(partyFocus);
+        // Off, as tested features are by default, they still say "n of total" as an unknown screen would (spec #211).
+        screens.Observe(new TestedScreensFallback(
+            SkillFocus.Screens, () => settings.Current.IsOn(MenusFeature.SkillMenu), menuSpeech));
+        screens.Observe(new TestedScreensFallback(
+            PartyFocus.Screens, () => settings.Current.IsOn(MenusFeature.PartyMenu), menuSpeech));
         // A sub-screen's prompt queues after its screen's own line, so it is heard after the Item and Equipment
         // screens' focus (#907).
         screens.Observe(new SubScreenPrompts(library, context.Output(MenusFeature.MenuPrompts).Through(reader.Prompts), cleaner));

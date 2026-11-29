@@ -88,6 +88,20 @@ public sealed class PartyFocusTests
     }
 
     [Fact]
+    public void TheStatusPagesFetchesLeaveThePartyRowsNamed()
+    {
+        Fetched(0, 1);
+        Cursor(PartyClass, 1, count: 4);
+        Cursor(StatusClass, 0, count: 1, manager: 0xb0);
+        messages.Resolved(new SerialResolved(1500, 2));
+        Fetched(2);
+        Cursor(StatusClass, 1, count: 4, manager: 0xb0);
+        Cursor(PartyClass, 2, count: 4, manager: 0xc0);
+
+        Assert.Equal(["Party, Strohl, 2 of 4", "Status, Strohl", "Heismay, 2 of 4", "Party, Hulkenberg, 3 of 4"], Said());
+    }
+
+    [Fact]
     public void TacticsSaysItsNameThenEachOptionOfSixWhenTheCountCantBeRead()
     {
         Cursor(PartyClass, 0, count: 4);

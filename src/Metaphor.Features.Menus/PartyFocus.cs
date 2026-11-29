@@ -49,6 +49,7 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     private int? pending;
     private int? taken;
     private string? partyName;
+    private bool onStatus;
 
     public PartyFocus(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner)
     {
@@ -103,16 +104,19 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// <summary>Takes each member name the game fetches.</summary>
     public void Observe(SerialResolved resolve)
     {
-        if (members.Fetched(serials, resolve))
+        lock (gate)
         {
-            lock (gate)
+            // On the Status page a member's name is the page's character, not a Party row, so it leaves the run alone.
+            var member = onStatus ? MemberRun.IsMember(serials, resolve) : members.Fetched(serials, resolve);
+            if (member)
             {
                 pending = resolve.Serial;
             }
         }
     }
 
-    /// <summary>Takes the member fetched since the last input for the screen event this input brings.</summary>
+    /// <summary>Takes the member fetched since the last input for the Status event this input brings; on any other
+    /// screen, drops it.</summary>
     public void Observe(CursorInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -122,7 +126,8 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
         }
         lock (gate)
         {
-            taken = pending;
+            onStatus = string.Equals(input.ScreenClass, Status.ScreenClass, StringComparison.Ordinal);
+            taken = onStatus ? pending : null;
             pending = null;
         }
     }
