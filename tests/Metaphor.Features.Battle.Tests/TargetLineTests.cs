@@ -27,7 +27,7 @@ public sealed class TargetLineTests
         line = new TargetLine(hits, announcer, time)
         {
             On = () => on,
-            SayPositions = () => positions,
+            SayPositions = _ => positions,
         };
         hits.Enemies(Package, [0xA0, 0xB0, 0xC0]);
     }
@@ -68,7 +68,7 @@ public sealed class TargetLineTests
     [Fact]
     public void AnEnemyNotHitYetSaysTheHpItsRecordHolds()
     {
-        var read = new TargetLine(hits, announcer, time) { Units = new Units(), SayPositions = () => false };
+        var read = new TargetLine(hits, announcer, time) { Units = new Units(), SayPositions = _ => false };
 
         read.Focused(Cursor, 0);
 

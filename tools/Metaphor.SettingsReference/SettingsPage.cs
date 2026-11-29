@@ -217,12 +217,22 @@ public static class SettingsPage
         Block(page, Head);
         foreach (var (group, section) in Sections)
         {
-            Block(page, section, keys.Where(key => key.Group == group).Select(Row));
+            Block(
+                page, section,
+                keys.Where(key => key.Group == group).Select(Row)
+                    .Concat(features.Choices.Where(choice => choice.Group == group).Select(Row)));
         }
         Block(page, SoundsSection, Enum.GetValues<Cue>().Select(cue => Sound(SettingKey.Of(cue))));
         Block(page, LimitsSection, features.Limits.Select(Row));
         Block(page, Tail);
         return page.ToString().TrimEnd('\n') + "\n";
+    }
+
+    /// <summary>A choice's row (#664): its description, and its default word.</summary>
+    public static string Row(SettingChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+        return $"| `{choice.Name}` | {choice.Description} | `\"{choice.Names[choice.Default]}\"` |";
     }
 
     /// <summary>A feature's row: a testing feature says so, and is off by default.</summary>

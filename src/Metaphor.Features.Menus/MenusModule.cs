@@ -18,7 +18,10 @@ public sealed class MenusModule : IFeatureModule
     // The positions setting (#664) is Core's, shared with the dialogue's choices; the menus list it, since they own the
     // settings pages it mostly acts on.
     public IEnumerable<Enum> Settings =>
-        [.. Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature), SpokenDetail.Positions];
+        Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature);
+
+    /// <summary>The positions level (#664), which every project's lists and choices read.</summary>
+    public IEnumerable<SettingChoice> Choices => [SpokenChoices.Positions];
 
     // Core's sliders that no one feature owns: the shoulder tap length (the field's and the battle's chords) and the
     // one-shot sounds' volume (hits and the mark sound).
@@ -94,7 +97,8 @@ public sealed class MenusModule : IFeatureModule
             new BattleConfirmFocus(library, context.Output(MenusFeature.BattleConfirms).Through(reader), cleaner));
         // The shop's top menu and its Buy and Sell lists, each row by the name the game fetched for it (#736, #197).
         var positions = new PositionSpeech(() => settings.Current);
-        bool SayPositions() => positions.Say();
+        // These make their own events for a late name, never a first focus.
+        bool SayPositions() => positions.Say(false);
         var shopFocus = new ShopFocus(serials, context.Output(MenusFeature.ShopMenu).Through(reader), cleaner)
         {
             SayPositions = SayPositions,
@@ -313,7 +317,8 @@ public sealed class MenusModule : IFeatureModule
             () => settings.Current, editor.Set, context.Output(MenusFeature.SettingsMenu).Now,
             menuKeys, settings.Live(now => MenuBindings.From(now, 0, 0)),
             () => settings.Current.IsOn(MenusFeature.SettingsMenu),
-            new PositionSpeech(() => settings.Current).Say)
+            // The settings menu's own rows never count as a first focus.
+            () => new PositionSpeech(() => settings.Current).Say(false))
         {
             // The layout line on opening, while tested (#927).
             SayIntro = () => settings.Current.IsOn(MenusFeature.SettingsMenuIntro),

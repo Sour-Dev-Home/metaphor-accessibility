@@ -16,13 +16,6 @@ public enum BattleFeature
         "\"defeated\" or \"revived\" after a battle hit's number. Needs `battleHits`.")]
     BattleOutcomes,
 
-    /// <summary>A hit's number alone, with a sound for whose it was (#855): the side's hit sound, placed left to right
-    /// by the enemy's place in the battle's list or the party member's slot.</summary>
-    [SettingKey("speech", "battleHitNumbers", "Battle hit numbers only", Testing = true, Order = 1032, Description =
-        "Each battle hit says only its number, and the hit sound plays from the left for the first enemy or party " +
-        "member through to the right for the last, so an attack on every enemy stays short. Needs `battleHits`.")]
-    BattleHitNumbers,
-
     /// <summary>The battle's enemy list from its start (#750, #253): hits numbered by the list, and the enemy HP keys
     /// stepping through every enemy, hit or not, with "n of total".</summary>
     [SettingKey("speech", "battleEnemyList", "Battle enemy list", Testing = true, Order = 1034, Description =

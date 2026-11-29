@@ -39,7 +39,7 @@ public sealed class ScreenEventPositionTests
     public void TheScreensTakeTheSettingAtEachEvent()
     {
         var say = true;
-        var screens = new MenuScreens([], () => say);
+        var screens = new MenuScreens([], _ => say);
         var heard = new List<bool>();
         screens.Observe(new Listener(heard));
         screens.MenusRead(open: true);

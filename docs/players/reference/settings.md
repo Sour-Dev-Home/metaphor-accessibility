@@ -54,7 +54,6 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 
 | Setting | What it speaks | Default |
 |---|---|---|
-| `positions` | The "of total" after a list item's number, in lists, menus and choices: "Tonic, 3 of 37". Off says just the name. | `true` |
 | `dialogue` | Dialogue lines and reply choices. Off also leaves the repeat and reader keys to the game in dialogue. | `true` |
 | `menus` | The title menu, the main menu, the quick menu, Settings, the difficulty list, yes or no questions and any other menu. Off also leaves the details key to the game. | `true` |
 | `returnToTitleQuestion` | The question the quick menu's Return to title asks before Yes and No. Needs `menus`. | `true` |
@@ -66,7 +65,6 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleHits` | Each battle hit as it lands, the battle status key and the enemy HP keys. Off also leaves those keys to the game. | `true` |
 | `battleOutcomes` | "Knocked out", "defeated" or "revived" after a battle hit's number. Needs `battleHits`. | `true` |
 | `battleTargetSpeech` | As the target cursor moves to an enemy, says it with its HP: "Second enemy, 840 of 1320, 2 of 3". Needs `battleHits` and `battleEnemyList`. Still being tested. | testing, off |
-| `battleHitNumbers` | Each battle hit says only its number, and the hit sound plays from the left for the first enemy or party member through to the right for the last, so an attack on every enemy stays short. Needs `battleHits`. Still being tested. | testing, off |
 | `battleEnemyTarget` | After the target cursor moves to an enemy, `K` or `J` says that enemy first, then steps on from it, and `L` starts from it. Needs `battleEnemyList`. Still being tested. | testing, off |
 | `battleEnemyList` | Numbers a battle's enemies from its start, so the first hit already says "Second enemy", and `K`, `J` and `L` take in every enemy, hit or not. Needs `battleHits`. Still being tested. | testing, off |
 | `battleNumberReset` | Numbers each battle's enemies from "First enemy", not on from the battle before. Needs `battleHits`. Still being tested. | testing, off |
@@ -145,6 +143,9 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `keyHelp` | The help key, F1, or LT and RT held then Y on the pad: says the mod's keys that work where you are now, with their current bindings. | `true` |
 | `menuKeysOnOpen` | As the game's menus open, after the first screen's own line, the mod's keys that work in menus, with your bindings. Not on the title screen. Off leaves them to the help key. Still being tested. | testing, off |
 | `padSpeechStop` | Pressing a controller button stops whatever announcement is being read before what that button brings up is said. Triggers (LT and RT) and held chord buttons (LB and RB) do not stop speech. Still being tested. | testing, off |
+| `positions` | How much of an item's place is said, in lists, menus and choices: always, "Tonic, 3 of 37"; first focus only, the "of 37" on the first item of a list; never, the name alone. In the file: always, firstFocus or never. An older file's true and false mean always and never. | `"always"` |
+| `battleHitSpeech` | What each battle hit says: summary, the target and the number, "Second enemy, 45"; numbers, the number alone, with the hit sound placed from the left for the first enemy or party member through to the right for the last, so an attack on every enemy stays short; both, the summary with the placed sound. Needs `battleHits`. | `"summary"` |
+| `speakerNames` | When a dialogue line says its speaker: on change, on a conversation's first line and when the speaker changes; always, on every line; never, the line alone (the speaker key still says who). | `"onChange"` |
 
 ## Field
 

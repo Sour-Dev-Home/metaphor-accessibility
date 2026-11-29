@@ -11,7 +11,6 @@ speech.battleEnemyMaxHp | Battle enemy max HP | on | done
 speech.battleEnemyPad | Battle enemy pad chords | on | done
 speech.battleEnemyTarget | Battle targeted enemy first | off | testing
 speech.battleFormation | Battle formation | off | testing
-speech.battleHitNumbers | Battle hit numbers only | off | testing
 speech.battleHits | Battle hits | on | done
 speech.battleHpMp | Battle HP and MP key | off | testing
 speech.battleMoveNames | Battle move names | off | testing

@@ -143,7 +143,17 @@ public static class PlayerSettings
             {
                 Testing = pair.Key.Testing,
             }));
+            rows.AddRange(catalogue.Choices.Where(choice => choice.Group == group.Key).Select(choice =>
+                new ChoiceSetting(
+                    section, choice.Spoken, choice.Description, [choice.Group, choice.Name], choice.Names,
+                    choice.SaidAs, choice.From)));
         }
+        // A choice in a group none of whose features is listed has a section of its own.
+        var featureGroups = features.Select(pair => pair.Key.Group).ToHashSet(StringComparer.Ordinal);
+        rows.AddRange(catalogue.Choices.Where(choice => !featureGroups.Contains(choice.Group)).Select(choice =>
+            new ChoiceSetting(
+                SectionOf(choice.Group), choice.Spoken, choice.Description, [choice.Group, choice.Name], choice.Names,
+                choice.SaidAs, choice.From)));
         foreach (var cue in Enum.GetValues<Cue>())
         {
             var key = SettingKey.Of(cue);

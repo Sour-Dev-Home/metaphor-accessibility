@@ -1,6 +1,7 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Dialogue.Tests;
 
@@ -66,12 +67,30 @@ public sealed class ChoiceFocusTests
     [Fact]
     public void WithPositionsOffAnOptionIsSaidAlone()
     {
-        var quiet = new ChoiceFocus(messages, announcer, new TextCleaner(TextCleanerRules.None)) { SayPositions = () => false };
+        var quiet = new ChoiceFocus(messages, announcer, new TextCleaner(TextCleanerRules.None)) { SayPositions = _ => false };
         quiet.Observe(new ChoiceRequested(0, "MES_q", "MES_c"));
 
         quiet.Observe(Input(Choice, Settle, row: 0));
 
         Assert.Equal([new Announcement("North", Interrupt: false)], announcer.Said);
+    }
+
+    // #664: first focus only says the "of total" on a choice's first option.
+    [Fact]
+    public void WithFirstFocusOnlyTheFirstOptionSaysItsPosition()
+    {
+        var first = new ChoiceFocus(messages, announcer, new TextCleaner(TextCleanerRules.None))
+        {
+            SayPositions = new PositionSpeech(() => ModSettings.Parse(
+                """{ "speech": { "positions": "firstFocus" } }""", SettingCatalogue.From([], [SpokenChoices.Positions]),
+                _ => { })).Say,
+        };
+        first.Observe(new ChoiceRequested(0, "MES_q", "MES_c"));
+
+        first.Observe(Input(Choice, Settle, row: 0));
+        first.Observe(Input(Choice, Settle, row: 1));
+
+        Assert.Equal(["North, 1 of 3", "South"], Said());
     }
 
     [Fact]

@@ -147,6 +147,10 @@ public sealed class SettingsReloader
             {
                 said.Add($"{SettingKey.Of(feature).Spoken}: {OnOff(next.IsOn(feature))}.");
             }
+            foreach (var choice in features.Choices.Where(choice => next.Choice(choice) != current.Choice(choice)))
+            {
+                said.Add($"{choice.Spoken}: {choice.SaidAs[next.Choice(choice)]}.");
+            }
             foreach (var cue in Enum.GetValues<Cue>())
             {
                 var (was, now) = (current.Sound(cue), next.Sound(cue));

@@ -113,9 +113,10 @@ public sealed class ChoiceFocus : IChoiceRequestObserver, ILineRequestObserver, 
             firstOption?.Invoke();
         }
         announcer.Announce(new Announcement(
-            SayPositions() ? $"{option}, {input.Index + 1} of {total}" : option, Interrupt: !first));
+            SayPositions(first) ? $"{option}, {input.Index + 1} of {total}" : option, Interrupt: !first));
     }
 
-    /// <summary>Whether an option says its "n of total" after it (#664); on by default.</summary>
-    public Func<bool> SayPositions { get; init; } = () => true;
+    /// <summary>Whether an option says its "n of total" after it (#664), asked with whether it is the choice's first
+    /// option; on by default.</summary>
+    public Func<bool, bool> SayPositions { get; init; } = _ => true;
 }

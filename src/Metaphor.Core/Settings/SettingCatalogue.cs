@@ -7,14 +7,19 @@ namespace Metaphor.Core.Settings;
 /// The modules' sliders come with them (#754), for the settings reference and the settings menu.</summary>
 public sealed class SettingCatalogue
 {
-    private SettingCatalogue(IReadOnlyList<Enum> features, IReadOnlyList<SliderLimit> limits)
+    private SettingCatalogue(
+        IReadOnlyList<Enum> features, IReadOnlyList<SliderLimit> limits, IReadOnlyList<SettingChoice> choices)
     {
         Features = features;
         Limits = limits;
+        Choices = choices;
     }
 
     /// <summary>No feature settings, for code that reads only the general settings, cues and keys.</summary>
-    public static SettingCatalogue Empty { get; } = new([], []);
+    public static SettingCatalogue Empty { get; } = new([], [], []);
+
+    /// <summary>The choices (#664), smallest <see cref="SettingChoice.Order"/> first.</summary>
+    public IReadOnlyList<SettingChoice> Choices { get; }
 
     /// <summary>The settings, smallest <see cref="SettingKey.Order"/> first.</summary>
     public IReadOnlyList<Enum> Features { get; }
@@ -38,14 +43,24 @@ public sealed class SettingCatalogue
         {
             throw new ArgumentException($"two sliders share the key {twice.Key}", nameof(modules));
         }
-        return From(listed.SelectMany(module => module.Settings), [.. limits.OrderBy(limit => limit.Order)]);
+        return From(
+            listed.SelectMany(module => module.Settings), [.. limits.OrderBy(limit => limit.Order)],
+            [.. listed.SelectMany(module => module.Choices)]);
     }
 
     /// <summary><paramref name="features"/>, each with its <see cref="SettingKeyAttribute"/>. Two with one key, or one
     /// listed twice, is a mistake in the code and throws.</summary>
-    public static SettingCatalogue From(IEnumerable<Enum> features) => From(features, []);
+    public static SettingCatalogue From(IEnumerable<Enum> features) => From(features, [], []);
 
-    private static SettingCatalogue From(IEnumerable<Enum> features, IReadOnlyList<SliderLimit> limits)
+    /// <summary><paramref name="features"/> and <paramref name="choices"/> (#664); two with one key throws.</summary>
+    public static SettingCatalogue From(IEnumerable<Enum> features, IEnumerable<SettingChoice> choices)
+    {
+        ArgumentNullException.ThrowIfNull(choices);
+        return From(features, [], [.. choices]);
+    }
+
+    private static SettingCatalogue From(
+        IEnumerable<Enum> features, IReadOnlyList<SliderLimit> limits, IReadOnlyList<SettingChoice> choices)
     {
         ArgumentNullException.ThrowIfNull(features);
         var keyed = features.Select(feature => (Feature: feature, Key: SettingKey.Of(feature))).ToList();
@@ -54,6 +69,13 @@ public sealed class SettingCatalogue
         {
             throw new ArgumentException($"two settings share the key {twice.Key}", nameof(features));
         }
-        return new([.. keyed.OrderBy(pair => pair.Key.Order).Select(pair => pair.Feature)], limits);
+        if (choices.Select(choice => choice.Path).Concat(keyed.Select(pair => pair.Key.Path))
+            .GroupBy(path => path, StringComparer.Ordinal).FirstOrDefault(group => group.Count() > 1) is { } shared)
+        {
+            throw new ArgumentException($"two settings share the key {shared.Key}", nameof(choices));
+        }
+        return new(
+            [.. keyed.OrderBy(pair => pair.Key.Order).Select(pair => pair.Feature)], limits,
+            [.. choices.OrderBy(choice => choice.Order)]);
     }
 }

@@ -37,12 +37,11 @@ public sealed record ListedEnemy(string Label, long Target, int? Hp, int? HpMax)
 /// <para>With <see cref="ListOn"/> (#750, <see cref="BattleFeature.BattleEnemyList"/>) the battle package's enemy list
 /// (<see cref="Enemies"/>) sets the ordinals from the battle's start, in list order, which is not yet known to be the
 /// order on screen (<c>[NEEDS VERIFICATION]</c>, docs/findings/battle-enemy-list-order-and-update-hook-static.md). With
-/// <see cref="NumbersOnly"/> (#855, <see cref="BattleFeature.BattleHitNumbers"/>) a hit says its number alone and
+/// <see cref="NumbersOnly"/> (#855, <see cref="BattleChoices.HitSpeech"/>) a hit says its number alone and
 /// <see cref="SlotCue"/> marks whose it was by side and place.</para>
 /// </remarks>
 [FeatureSetting<BattleFeature>(
-    BattleFeature.BattleHits, BattleFeature.BattleOutcomes, BattleFeature.BattleEnemyList,
-    BattleFeature.BattleHitNumbers)]
+    BattleFeature.BattleHits, BattleFeature.BattleOutcomes, BattleFeature.BattleEnemyList)]
 public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
 {
     /// <summary>The party's slots, the count a party member's <see cref="SlotCue"/> is placed among.</summary>
@@ -82,11 +81,15 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
     /// unset.</summary>
     public Func<bool> ListOn { get; init; } = () => false;
 
-    /// <summary>Whether a hit says its number alone (<see cref="BattleFeature.BattleHitNumbers"/>); off when unset.
+    /// <summary>Whether a hit says its number alone (<see cref="BattleChoices.HitSpeech"/>); off when unset.
     /// </summary>
     public Func<bool> NumbersOnly { get; init; } = () => false;
 
-    /// <summary>Played before a number-only hit's line: the target's side, its place from 0 (an enemy's in the list,
+    /// <summary>Whether <see cref="SlotCue"/> plays before a hit's line (#664, both: the whole line with the placed
+    /// sound); <see cref="NumbersOnly"/> when unset.</summary>
+    public Func<bool>? PlaceSound { get; init; }
+
+    /// <summary>Played before a hit's line when <see cref="PlaceSound"/> is on: the target's side, its place from 0 (an enemy's in the list,
     /// a party member's slot) and how many places there are. Null plays nothing.</summary>
     public Action<BattleSide, int, int>? SlotCue { get; init; }
 
@@ -183,7 +186,7 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
             };
             var change = Change(hit.HpChange) + (outcomesOn() ? outcome : "");
             // Numbers only (#855): the place goes to a sound, so an area attack's lines stay short.
-            place = NumbersOnly() ? hit.Side switch
+            place = (PlaceSound ?? NumbersOnly)() ? hit.Side switch
             {
                 BattleSide.Enemy => (enemies.IndexOf(hit.Target), enemies.Count),
                 BattleSide.Ally when hit.Slot is { } at => (at, PartySlots),

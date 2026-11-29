@@ -47,8 +47,9 @@ public sealed class TargetLine : IBattleTargetObserver
     /// <summary>Whether a line says "of max HP" when the maximum is known (#854); on when unset.</summary>
     public Func<bool> SayMaxHp { get; init; } = () => true;
 
-    /// <summary>Whether a line ends in "n of total" (<c>speech.positions</c>); on when unset.</summary>
-    public Func<bool> SayPositions { get; init; } = () => true;
+    /// <summary>Whether a line ends in "n of total" (<c>speech.positions</c>), asked with whether it is the first enemy
+    /// of a target list; on when unset.</summary>
+    public Func<bool, bool> SayPositions { get; init; } = _ => true;
 
     /// <summary>Reads an enemy's HP before a hit has shown it; none when null.</summary>
     public IBattleUnits? Units { get; init; }
@@ -62,8 +63,11 @@ public sealed class TargetLine : IBattleTargetObserver
         }
         var now = time.GetUtcNow().ToUnixTimeMilliseconds();
         var at = (cursor, slot, hits.Battle);
+        bool firstFocus;
         lock (gate)
         {
+            // The first enemy of a target list: the cursor is new (#664).
+            firstFocus = last?.Cursor != cursor;
             var same = last == at && now - lastAt < QuietMilliseconds;
             last = at;
             lastAt = now;
@@ -78,7 +82,7 @@ public sealed class TargetLine : IBattleTargetObserver
             return;
         }
         var said = BattleEnemyHp.Line(enemies[index], Units, SayMaxHp());
-        var line = SayPositions()
+        var line = SayPositions(firstFocus)
             ? string.Create(CultureInfo.InvariantCulture, $"{said}, {index + 1} of {enemies.Count}")
             : said;
         announcer.Announce(new Announcement(
