@@ -72,7 +72,7 @@ public sealed class SonarTests
 
         sonar.Tick();
 
-        // p1 (left), p2 (right), and d1 (ahead) sound continuously; p3 is skipped (cap of 2 People), c1 is 4th.
+        // One of a kind (#1110): p1 (left, the nearest person), d1 (ahead) and c1 (ahead) sound; p2 and p3 are skipped.
         var v0 = cues.Now(ToneChannel.Sonar);
         var v1 = cues.Now(ToneChannel.SonarSecond);
         var v2 = cues.Now(ToneChannel.SonarThird);
@@ -81,17 +81,136 @@ public sealed class SonarTests
         Assert.NotNull(v2);
         Assert.True(v0.Value.Loops);
         Assert.Equal(-1, v0.Value.Pan, 6);
-        Assert.Equal(1, v1.Value.Pan, 6);
-        Assert.Equal(0, v2.Value.Pan, 6);
-        Assert.Equal(Sonar.Hertz(SonarKind.Exits), v2.Value.Hertz);
+        Assert.Equal(0, v1.Value.Pan, 6);
+        Assert.Equal(Sonar.Hertz(SonarKind.Exits), v1.Value.Hertz);
+        Assert.Equal(Sonar.Hertz(SonarKind.Objects), v2.Value.Hertz);
 
-        // Shrinking the radius drops d1 (at 800) and silences its channel while keeping p1 and p2 steady.
+        // Shrinking the radius drops d1 (at 800) and c1 and silences their channels while keeping p1 steady.
         radius = 500;
         now += Sonar.ScanMilliseconds;
         sonar.Tick();
         Assert.NotNull(cues.Now(ToneChannel.Sonar));
+        Assert.Null(cues.Now(ToneChannel.SonarSecond));
+        Assert.Null(cues.Now(ToneChannel.SonarThird));
+    }
+
+    // #1110: the defaults are one sound per kind, a 3 s loop of 500 ms sounds 1 s apart, 60 loudest and 18 quietest.
+    [Fact]
+    public void TheDefaultsAreQuieterSlowerAndOneSoundPerKind()
+    {
+        var limits = SonarLimits.Default;
+        Assert.Equal(1, limits.PerKind);
+        Assert.Equal(3, limits.Voices);
+        Assert.Equal(3000, limits.LoopMilliseconds);
+        Assert.Equal(Sonar.LoopMilliseconds, limits.LoopMilliseconds);
+        Assert.Equal(1000, limits.SpacingMilliseconds);
+        Assert.InRange(limits.SpacingMilliseconds, 300, int.MaxValue);
+        Assert.InRange(limits.SoundMilliseconds, 400, 600);
+        Assert.Equal(60, limits.Loudest);
+        Assert.Equal(18, limits.Quietest);
+        Assert.Equal(60, Sonar.Volume(0, Nearby.Radius, limits.Loudest, limits.Quietest));
+        Assert.Equal(18, Sonar.Volume(Nearby.Radius, Nearby.Radius, limits.Loudest, limits.Quietest));
+    }
+
+    [Fact]
+    public void EachSettingChangesItsLimit()
+    {
+        var settings = ModSettings.Parse(
+            """
+            { "limits": { "field": { "sonarPerKind": 2, "sonarLoop": 5, "sonarSpacing": 400, "sonarLength": 600,
+              "sonarLoudest": 85, "sonarVoices": 2, "sonarQuietest": 30 } } }
+            """,
+            SettingCatalogue.Of<FieldFeature>(), _ => { });
+        Assert.Equal(new SonarLimits(2, 2, 5000, 400, 600, 85, 30), SonarLimits.From(settings));
+    }
+
+    [Fact]
+    public void ThePerKindLimitComesFromTheSetting()
+    {
+        field.Units =
+        [
+            new FieldUnit(FieldKind.Person, 200, 0, 0, Id: "p1"),
+            new FieldUnit(FieldKind.Person, -300, 0, 0, Id: "p2"),
+            new FieldUnit(FieldKind.Person, 0, 0, 400, Id: "p3"),
+        ];
+        sonar.Tick();
+        Assert.NotNull(cues.Now(ToneChannel.Sonar));
+        Assert.Null(cues.Now(ToneChannel.SonarSecond));
+
+        var two = new Sonar(
+            field, cues, () => now, () => on, limits: () => SonarLimits.Default with { PerKind = 2 });
+        two.Tick();
         Assert.NotNull(cues.Now(ToneChannel.SonarSecond));
         Assert.Null(cues.Now(ToneChannel.SonarThird));
+    }
+
+    // #1110: each voice's loop holds one faded sound, and the voices' sounds start at least the spacing apart.
+    [Fact]
+    public void EachVoicePlaysOneFadedSoundASpacingApartInTheLoop()
+    {
+        field.Units =
+        [
+            new FieldUnit(FieldKind.Person, 200, 0, 0, Id: "p1"),
+            new FieldUnit(FieldKind.Door, 0, 0, 800, Id: "d1"),
+            new FieldUnit(FieldKind.Chest, 0, 0, 900, Id: "c1"),
+        ];
+        sonar.Tick();
+
+        var limits = SonarLimits.Default;
+        var starts = new[] { ToneChannel.Sonar, ToneChannel.SonarSecond, ToneChannel.SonarThird }
+            .Select(channel => cues.Now(channel)!.Value.Sample!)
+            .Select(sample => (Start: StartOf(sample), Sample: sample))
+            .ToList();
+        // The loop is the setting's length and the sound the setting's length, silent elsewhere, fading at both ends.
+        foreach (var (start, sample) in starts)
+        {
+            Assert.Equal(limits.LoopMilliseconds, sample.Milliseconds);
+            var heard = sample.Samples.ToArray().Select((value, i) => (value, i)).Where(p => p.value != 0).ToList();
+            Assert.InRange(heard.Count * 1000.0 / CueWave.SampleRate, limits.SoundMilliseconds - 5, limits.SoundMilliseconds);
+            Assert.True(Math.Abs(heard[0].value) < 0.01f && Math.Abs(heard[^1].value) < 0.01f);
+            Assert.True(heard.Max(p => Math.Abs(p.value)) > 0.1f);
+            Assert.True(start >= 0);
+        }
+        var sorted = starts.Select(s => s.Start).OrderBy(x => x).ToList();
+        Assert.All(sorted.Zip(sorted.Skip(1)), pair => Assert.True(pair.Second - pair.First >= 300));
+    }
+
+    // A voice that starts late is put on the loop's own clock, so its sound still falls its spacing from the others.
+    [Fact]
+    public void AVoiceStartingLateKeepsItsPlaceOnTheLoopClock()
+    {
+        now = 1000;
+        field.Units = [new FieldUnit(FieldKind.Person, 200, 0, 0, Id: "p1")];
+        sonar.Tick();
+        var first = cues.Now(ToneChannel.Sonar)!.Value.Sample!;
+
+        now = 1000 + 1400;
+        field.Units =
+        [
+            new FieldUnit(FieldKind.Person, 200, 0, 0, Id: "p1"),
+            new FieldUnit(FieldKind.Door, 0, 0, 800, Id: "d1"),
+        ];
+        sonar.Tick();
+        Assert.Same(first, cues.Now(ToneChannel.Sonar)!.Value.Sample);
+        var door = cues.Now(ToneChannel.SonarSecond)!.Value.Sample!;
+
+        // Both sounds sit on the clock of 3000 ms loops: p1 (offset 0, began at 1000) sounds 2000 ms into its sample;
+        // the door (offset 1000, began at 2400) sounds 1600 ms into its own, which is 1000 ms after p1's sound.
+        Assert.InRange(StartOf(door), 1590, 1610);
+        Assert.InRange(StartOf(first), 1990, 2010);
+    }
+
+    private static double StartOf(CueSample sample)
+    {
+        var samples = sample.Samples;
+        for (var i = 0; i < samples.Length; i++)
+        {
+            if (samples[i] != 0)
+            {
+                return i * 1000.0 / CueWave.SampleRate;
+            }
+        }
+        return -1;
     }
 
     // #950: a thing the game marks taken after the player used it stops sounding on the next scan.
@@ -191,7 +310,9 @@ public sealed class SonarTests
             new FieldUnit(FieldKind.Door, 0, -400, 400, Id: "down"),
         ];
 
-        sonar.Tick();
+        var two = new Sonar(
+            field, cues, () => now, () => on, limits: () => SonarLimits.Default with { PerKind = 2 });
+        two.Tick();
 
         var above = cues.Now(ToneChannel.Sonar)!.Value;
         var level = cues.Now(ToneChannel.SonarSecond)!.Value;
@@ -214,13 +335,20 @@ public sealed class SonarTests
 
         withFiles.Tick();
         var voiced = cues.Now(ToneChannel.Sonar)!.Value;
-        Assert.Same(NavSamplesTests.Shipped.Find("sonar-people.wav"), voiced.Sample);
+        // The file's sound is cut to one faded sound per loop (#1110), so the voice plays a shaped copy.
+        Assert.NotNull(voiced.Sample);
+        Assert.NotSame(NavSamplesTests.Shipped.Find("sonar-people.wav"), voiced.Sample);
+        Assert.Equal(Sonar.LoopMilliseconds, voiced.Sample.Milliseconds);
         Assert.True(voiced.Loops);
 
+        // With the files off the synthesized fallback is shaped the same way, from a sine at the kind's pitch.
         filesOn = false;
         now += Sonar.ScanMilliseconds;
         withFiles.Tick();
-        Assert.Null(cues.Now(ToneChannel.Sonar)!.Value.Sample);
+        var fallback = cues.Now(ToneChannel.Sonar)!.Value.Sample;
+        Assert.NotNull(fallback);
+        Assert.Equal(Sonar.LoopMilliseconds, fallback.Milliseconds);
+        Assert.NotSame(voiced.Sample, fallback);
     }
 
     // #904: in tiers the distance picks one of three ping loops at a fixed volume, with the distance filter open.
@@ -234,7 +362,7 @@ public sealed class SonarTests
         tiered.Tick();
         var far = cues.Now(ToneChannel.Sonar)!.Value;
         Assert.Same(NavSamplesTests.Shipped.Find("tier-far.wav"), far.Sample);
-        Assert.Equal(DistanceTiers.SonarVolume(DistanceTier.Far), far.Volume);
+        Assert.Equal(DistanceTiers.SonarVolume(DistanceTier.Far) * SonarLimits.Default.Loudest / Sonar.NearVolume, far.Volume);
         Assert.Equal(Sonar.NearCutoffHertz, far.CutoffHertz);
 
         field.Units = [new FieldUnit(FieldKind.Chest, 300, 0, 0, Id: "a")];
@@ -242,7 +370,7 @@ public sealed class SonarTests
         tiered.Tick();
         var close = cues.Now(ToneChannel.Sonar)!.Value;
         Assert.Same(NavSamplesTests.Shipped.Find("tier-close.wav"), close.Sample);
-        Assert.Equal(Sonar.NearVolume, close.Volume);
+        Assert.Equal(SonarLimits.Default.Loudest, close.Volume);
         Assert.Equal(DistanceTiers.SonarPitch(SonarKind.Objects), close.Pitch);
     }
 
@@ -253,13 +381,13 @@ public sealed class SonarTests
         var tiered = new Sonar(field, cues, () => now, () => on, tiers: () => true);
         field.Units = [new FieldUnit(FieldKind.Person, 1300, 0, 0, Id: "a")];
         tiered.Tick();
-        Assert.Equal(55, cues.Now(ToneChannel.Sonar)!.Value.Volume);
+        Assert.Equal(55 * SonarLimits.Default.Loudest / Sonar.NearVolume, cues.Now(ToneChannel.Sonar)!.Value.Volume);
         Assert.Null(cues.Now(ToneChannel.Sonar)!.Value.Sample);
 
         field.Units = [new FieldUnit(FieldKind.Person, 1900, 0, 0, Id: "a")];
         now += Sonar.ScanMilliseconds;
         tiered.Tick();
-        Assert.Equal(55, cues.Now(ToneChannel.Sonar)!.Value.Volume);
+        Assert.Equal(55 * SonarLimits.Default.Loudest / Sonar.NearVolume, cues.Now(ToneChannel.Sonar)!.Value.Volume);
     }
 
     [Theory]

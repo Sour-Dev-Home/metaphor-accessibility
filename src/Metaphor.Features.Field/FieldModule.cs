@@ -20,7 +20,7 @@ public sealed class FieldModule : IFeatureModule
     [
         TiltLimits.Down, TiltLimits.Up, TiltLimits.Margin, WallLimits.Range, WallLimits.Loudness,
         RoutePingLimits.Loudness, CueVolumes.Sonar, Sonar.ModeLimit, NavSamples.SoundSet, CueVolumes.Guidance,
-        CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps,
+        CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps, .. SonarLimits.Sliders,
     ];
 
     public void Register(FeatureContext context)
@@ -119,7 +119,7 @@ public sealed class FieldModule : IFeatureModule
             () => settings.Current.IsOn(FieldFeature.Sonar),
             log is null ? null : log.FieldRead, nearbyNames, floor, samples, placement,
             sonarMode, () => sonarControls?.ChordHeld == true, () => Nearby.RadiusFrom(settings.Current), listener,
-            () => settings.Current.IsOn(FieldFeature.DistanceTiers));
+            () => settings.Current.IsOn(FieldFeature.DistanceTiers), () => SonarLimits.From(settings.Current));
         NoteMarks(report, samples, sonar, log is null ? null : log.FieldRead);
         var fieldKeys = settings.Live(FieldBindings.From);
         var sonarKeys = settings.Live(SonarBindings.From);

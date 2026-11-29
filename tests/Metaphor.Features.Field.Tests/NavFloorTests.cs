@@ -47,6 +47,9 @@ public sealed class NavFloorTests
         Assert.Equal(100, floor.WallPercent());
     }
 
+    private static int Loud(double distance) =>
+        Sonar.Volume(distance, Nearby.Radius, SonarLimits.Default.Loudest, SonarLimits.Default.Quietest);
+
     [Fact]
     public void TheContinuousSonarDucksWhileTheFloorIsHeldAndRecoversAfter()
     {
@@ -57,11 +60,11 @@ public sealed class NavFloorTests
 
         sonar.Tick();
         var ducked = cues.Now(ToneChannel.Sonar)!.Value.Volume;
-        Assert.Equal(Sonar.Volume(300) * NavFloor.DuckedPercent / 100, ducked);
+        Assert.Equal(Loud(300) * NavFloor.DuckedPercent / 100, ducked);
 
         guiding = false;
         sonar.Tick();
 
-        Assert.Equal(Sonar.Volume(300), cues.Now(ToneChannel.Sonar)!.Value.Volume);
+        Assert.Equal(Loud(300), cues.Now(ToneChannel.Sonar)!.Value.Volume);
     }
 }
