@@ -58,8 +58,9 @@ public sealed class MenusModule : IFeatureModule
         screens.Observe(new MainMenuFocus(menuSpeech));
         // A yes/no dialog hears each scripted choice and each select window too, to say the text of one opened outside
         // the scripts (#569).
-        // A settings page's dialog says its question, known from the press that opened it (#562).
-        var settingsQuestion = new SettingsConfirmQuestion();
+        // A settings page's dialog says its question, known from the press that opened it (#562); the brightness
+        // screen's only while tested.
+        var settingsQuestion = new SettingsConfirmQuestion(() => settings.Current.IsOn(MenusFeature.BrightnessQuestion));
         // The quick menu's Return to title dialog says its question too, while tested (#810).
         var titleQuestion = new ReturnToTitleQuestion(() => settings.Current.IsOn(MenusFeature.ReturnToTitleQuestion));
         // The name confirmation says the name typed where the game's text has <V 0> (#850); the name entry's module,

@@ -281,6 +281,12 @@ public enum MenusFeature
         "brings up is said. Triggers (LT and RT) and held chord buttons (LB and RB) do not stop speech.")]
     PadSpeechStop,
 
+    /// <summary>The brightness screen's confirm question, before its Yes and No (#562). Separate from the menus while it
+    /// is tested.</summary>
+    [SettingKey("speech", "brightnessQuestion", "Brightness question", Testing = true, Order = 1014,
+        Description = "The question B on the Screen Brightness setting asks before Yes and No. Needs `menus`.")]
+    BrightnessQuestion,
+
     /// <summary>The mark key, which writes a marker to the report log (#597).</summary>
     [SettingKey("report", "markKey", "Mark key", Order = 3000, Description = "The mark key, F8: writes a numbered " +
         "marker with the time to the report log and plays the mark sound. Off leaves F8 to the game.")]
