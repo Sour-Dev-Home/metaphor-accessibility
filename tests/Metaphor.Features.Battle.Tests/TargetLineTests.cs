@@ -57,6 +57,22 @@ public sealed class TargetLineTests
         Assert.Equal(["Second enemy, 840 of 1320"], Said());
     }
 
+    // #664: first focus only asks for the position on the first enemy of a target cursor.
+    [Fact]
+    public void TheFirstEnemyOfACursorIsAskedAsAFirstFocus()
+    {
+        List<bool> asked = [];
+        var tracked = new TargetLine(hits, announcer, time) { SayPositions = first => { asked.Add(first); return true; } };
+
+        tracked.Focused(Cursor, 0);
+        time.Advance(TargetLine.QuietMilliseconds + 1);
+        tracked.Focused(Cursor, 1);
+        time.Advance(TargetLine.QuietMilliseconds + 1);
+        tracked.Focused(Cursor + 1, 0);
+
+        Assert.Equal([true, false, true], asked);
+    }
+
     [Fact]
     public void AnEnemyNotHitYetSaysSo()
     {

@@ -27,6 +27,18 @@ public sealed class SettingsReloaderTests
             announcer.Said);
     }
 
+    // #664: a changed choice is said by its name and level.
+    [Fact]
+    public void AChangedChoiceIsSaidByNameAndLevel()
+    {
+        var reloader = new SettingsReloader(announcer, SettingCatalogue.From([], [SpokenChoices.Positions]), logged.Add);
+        reloader.Load("{}");
+
+        reloader.Reload("""{ "speech": { "positions": "firstFocus" } }""");
+
+        Assert.Equal([new Announcement("Positions: first focus only.", Interrupt: true)], announcer.Said);
+    }
+
     private enum Backwards
     {
         [SettingKey("speech", "late", "Late", Order = 2)]
