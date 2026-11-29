@@ -61,3 +61,10 @@ Ghidra 12.2 with JDK 25.0.5+8, the shared project from `pwsh scripts/dev/ghidra.
    `ui-component-probes.json`.
 
 Nothing in `.text1`, `.xcode` or `.xtext` was decompiled.
+
+## Update 2026-11-29
+
+PR #1062 (#809) found, by ear on 2026-11-24 (Steam build 18330018), that every show request lands after the A that
+closes the Skip? menu, so a request of 1 is not the menu opening. Where this note says "the open" or "each open" it
+means the handler's show branch, not the menu opening; whether the game sends a request when the menu opens is still
+`[NEEDS VERIFICATION]`. The decompilation above is unchanged. Evidence: #1062's body and the #809 thread.
