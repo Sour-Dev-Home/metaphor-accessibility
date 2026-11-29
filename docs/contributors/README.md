@@ -127,6 +127,8 @@ The guards, why each may block you, and what to do:
   `tests/Metaphor.Settings.Tests/Snapshots/` (one per project; the test's failure message prints what it should read),
   and regenerate [the settings reference](../players/reference/settings.md); the rule is in
   [coding standards](../coding-standards.md#architecture-rules). Never edit another project's snapshot file.
+  `bash scripts/dev/settings-sync.sh [Project.Assembly]` does the snapshot and the page for you, reruns the settings
+  tests and lists the wiring tests still failing with the fix each needs; name a project to rewrite only its snapshot.
 - **Stale settings reference** (`Metaphor.Settings.Tests`): run
   `dotnet run --project tools/Metaphor.SettingsReference -c Release -v q` from the repository root and commit the page.
   Do this after every merge of `main` too: `.gitattributes` marks the page `merge=settings-reference`, whose driver
