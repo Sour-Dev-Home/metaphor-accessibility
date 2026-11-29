@@ -30,9 +30,11 @@ category (IDs from `0x4000`) into `.text1` too, so no analysed code gives the qu
   so the rows start at `+0x23f8`; slot 3 (`0xd82ad0`) returns `0x1ff`, the capacity. 511 rows of 8 bytes end at
   `+0x33f0`, where the constructor puts the next array (`StaticArray<ItemListLayout::ListInfoItem,511>`); the array
   before it, at `+0x3e8`, has the same layout with 16-byte rows. So the captured word was a count of 11 and 4 bytes
-  no `BTL_ItemSelect` code touches (the one write at `+0x23f4`, in `0x25290`, is another object's). That
-  `datItemContents_tag`'s second `int` is the quantity is a guess from the name, `[NEEDS VERIFICATION]`: the Debug
-  probe logs it beside each ID for the next capture.
+  no `BTL_ItemSelect` code touches (the one write at `+0x23f4` is in `0x25290`, which also writes the `dword` `0x1b`
+  to its `+0x23e8`, so it is probably another object; `0x25290` wasn't decompiled). That `datItemContents_tag`'s
+  second `int` is the quantity is a guess from the name, `[NEEDS VERIFICATION]`: the Debug probe logs it beside each
+  ID for the next capture. `vf17` refills the array once per tab, so that the array holds the shown tab's rows when
+  the list takes input, and that the cursor's `top + row` indexes them, are `[NEEDS VERIFICATION]` too.
 - **The parts.** `vf14` (`0xd91e50`) fills the list the same way, then for each row up to `+0x23f0` allocates a
   `UiParts_ItemSelector` and sets its property named `ItemID` (string at `0x1417f38b0`, type `datItemID`) to the row's
   first `int`. The row's second `int` is not read there; what it holds is `[NEEDS VERIFICATION]`. `UiParts_ItemSelector`
