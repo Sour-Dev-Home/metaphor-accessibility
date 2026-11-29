@@ -18,7 +18,8 @@ namespace Metaphor.Core.Input;
 /// nothing. LT and RT work the same way for the settings menu's chord (#754, <see cref="Triggers"/>), but are held back
 /// in menus too, since that menu opens anywhere; a trigger the game wants held then reaches it only as a tap on release,
 /// a by-ear question on #754. L3 works the same way for the battle's status read (#925, <see cref="LeftThumb"/>),
-/// whose hold lets a long press go as the mod's by saying nothing at the release. Safe to call from any of the game's threads; the holds are asked under its lock, so they
+/// whose hold lets a long press go as the mod's by saying nothing at the release, and R3 for the command wheel (#1094,
+/// <see cref="RightThumb"/>), which passes at once in menus as the shoulders do. Safe to call from any of the game's threads; the holds are asked under its lock, so they
 /// must not call back into it.</summary>
 /// <remarks>How many reads the game needs to see a button down to act on it is <c>[NEEDS VERIFICATION]</c>: the pad is
 /// read about once a frame (docs/raw-sources/input-route-2026-11-16.md, itself unverified), and a tap of three reads and
@@ -46,9 +47,18 @@ public sealed class ShoulderTaps
     /// on every screen while its hold says so, menus included.</summary>
     public const int LeftThumb = 0x0002;
 
+    /// <summary>R3 in the game's pad mask: XInput's right thumb, <c>0x0004</c>, same source. Held back the same way for
+    /// the battle's command wheel (#1094, the maintainer's decision of 2026-11-29: "Hold R3 opens the command wheel; a
+    /// tap passes to the game's auto-battle"), but passed at once while a menu is open, as the shoulders are, since it is
+    /// the menus' details button there (#214).</summary>
+    public const int RightThumb = 0x0004;
+
+    /// <summary>The held buttons that pass at once while a menu is open: the shoulders (#835) and R3.</summary>
+    public const int PassInMenus = Shoulders | RightThumb;
+
     /// <summary>The only buttons held back for a hold; another is kept from the game only when it makes a chord with
     /// one.</summary>
-    public const int Holdable = Shoulders | Triggers | LeftThumb;
+    public const int Holdable = Shoulders | Triggers | LeftThumb | RightThumb;
 
     /// <summary>The fewest reads a tap is held down for.</summary>
     public const int TapReads = 3;
@@ -171,9 +181,9 @@ public sealed class ShoulderTaps
         if (state.Held == 0)
         {
             var back = shouldersDown == 0 ? 0 : shouldersDown & Holds();
-            if ((back & Shoulders) != 0 && menuOpen())
+            if ((back & PassInMenus) != 0 && menuOpen())
             {
-                back &= ~Shoulders;
+                back &= ~PassInMenus;
             }
             if (back != 0)
             {

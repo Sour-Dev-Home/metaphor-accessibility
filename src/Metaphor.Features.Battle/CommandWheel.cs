@@ -10,14 +10,19 @@ namespace Metaphor.Features.Battle;
 /// each command with its keyboard key, and LB (<c>enemyHoldButtons</c>) held with <c>commandWheelButton</c> (D-pad Up)
 /// says each with its pad button. Each acts as <see cref="BattleKey"/> does: in a battle it is hidden from the game,
 /// elsewhere it reaches it; the chord hides only its D-pad button, and the shoulder taps hold LB back
-/// (<see cref="HeldShoulders"/>, #811), as the enemy HP chords' do.</summary>
+/// (<see cref="HeldShoulders"/>, #811), as the enemy HP chords' do. <c>commandWheelHoldButton</c> (R3) held alone in a
+/// battle for <see cref="HoldTime"/> says the pad line too (#1094, the maintainer's decision of 2026-11-29): R3 is the
+/// game's auto-battle toggle, so the shoulder taps hold it back from the read it goes down while
+/// <see cref="HeldButtons"/> says so, and hand it to the game on release as a tap unless the hold spoke, as the status
+/// read's L3 does (#925). The game so sees a tap's press at the release rather than as it goes down.</summary>
 /// <remarks>The pad's buttons are the wheel's on-screen ones (docs/raw-sources/battle-inventory-2026-11-17.md, build
 /// 548ddc95…): Archetype Y, Melee X, Guard B, Synthesis A, Retry L3 (the maintainer's note of 2026-11-24 on #925),
 /// Auto Battle R3, Analyse LT, Assist RT, Tactics LB, and the D-pad's Formation and Target. Item's and Pass's pad
 /// buttons were not read, so they are said by name alone, <c>[NEEDS VERIFICATION]</c>. The keyboard's keys are the
 /// game's bindings screen, read aloud on 2026-11-22 (docs/raw-sources/battle-key-bindings-2026-11-22.md), matched to
 /// the wheel's names: Skill is Archetype, Wield Arms Melee, Raise Defences Guard, Yield Turn Pass. The wheel is said as
-/// a fixed list, so a command the game greys out for a turn is still in it.</remarks>
+/// a fixed list, so a command the game greys out for a turn is still in it. That the game's auto-battle takes the
+/// delayed tap of the shoulders' tap length is <c>[NEEDS VERIFICATION]</c> by ear, as for L3's Retry on #925.</remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleHits, BattleFeature.BattleCommandWheel)]
 public sealed class CommandWheel : IInputControls
 {
@@ -29,19 +34,51 @@ public sealed class CommandWheel : IInputControls
     public const string PadLine = "Archetype Y, Melee X, Guard B, Synthesis A, Item, Pass, Retry L3, Analyse LT, " +
         "Assist RT, Auto Battle R3, Tactics LB, Formation D-pad up and down, Target D-pad left and right";
 
+    /// <summary>How long R3 is held alone before it says the wheel rather than tap the game, by default: 400 ms, the
+    /// maintainer's decision of 2026-11-29 on #1094.</summary>
+    public const int HoldMilliseconds = 400;
+
+    /// <summary>The hold time as a slider: 400 ms, 100 to 1,000 in steps of 50, as the status hold's (#941).</summary>
+    public static SliderLimit HoldLimit { get; } = new("battle", "commandWheelHold", HoldMilliseconds, 100, 1000, 50)
+    {
+        Spoken = "Command wheel hold time",
+        Description = "How long, in milliseconds, `R3` is held alone in a battle before it says the command wheel " +
+            "(`battleCommandWheel`) instead of reaching the game as a tap (Auto Battle). Raise it if a quick press " +
+            "says the wheel.",
+        Order = 76,
+    };
+
+    /// <summary>The hold time now, read at each pad read (<see cref="HoldLimit"/>); the default when unset.</summary>
+    public Func<int> HoldTime { get; init; } = () => HoldMilliseconds;
+
+    /// <summary>Whether a menu is open, as the shoulder taps ask (<see cref="ShoulderTaps.MenuOpen"/>): R3 is the menus'
+    /// details button there and reaches them at once, so a hold says nothing over the details.</summary>
+    public Func<bool> MenuOpen { get; init; } = () => false;
+
     private readonly Func<BattleBindings> bindings;
     private readonly IBattleScene scene;
     private readonly BattleKey key;
     private readonly BattleKey chord;
+    private readonly PadHold hold;
+    private readonly Action speakPad;
 
     /// <summary>The key and chord on the bindings in force, read on each input read (#661).</summary>
     public CommandWheel(IBattleScene scene, IAnnouncer announcer, Func<BattleBindings> bindings)
+        : this(scene, announcer, bindings, TimeProvider.System)
+    {
+    }
+
+    /// <summary>The key and chord as above, the hold timed by <paramref name="time"/>.</summary>
+    public CommandWheel(IBattleScene scene, IAnnouncer announcer, Func<BattleBindings> bindings, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(bindings);
+        ArgumentNullException.ThrowIfNull(time);
         this.bindings = bindings;
         this.scene = scene;
+        speakPad = () => announcer.Announce(new Announcement(PadLine, Interrupt: true));
+        hold = new PadHold(scene, time, () => HoldTime());
         key = new BattleKey(
             () => 0, () => bindings().CommandWheelKey, scene,
             () => announcer.Announce(new Announcement(KeyboardLine, Interrupt: true)));
@@ -49,11 +86,20 @@ public sealed class CommandWheel : IInputControls
             () => bindings() is var b && b.CommandWheelButton != 0 ? b.EnemyHoldButtons | b.CommandWheelButton : 0,
             () => 0,
             scene,
-            () => announcer.Announce(new Announcement(PadLine, Interrupt: true)),
+            speakPad,
             hide: () => bindings().CommandWheelButton);
     }
 
-    public int Pad(int pad, int buttons, bool made) => chord.Pad(pad, buttons, made);
+    public int Pad(int pad, int buttons, bool made)
+    {
+        var bound = HoldButton();
+        // Every read goes to the hold, so a release in a menu is still seen.
+        if (bound != 0 && made && hold.Read(pad, buttons, bound) && !MenuOpen())
+        {
+            speakPad();
+        }
+        return chord.Pad(pad, buttons, made);
+    }
 
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys) => key.Keys(keys);
 
@@ -63,5 +109,20 @@ public sealed class CommandWheel : IInputControls
     {
         var b = bindings();
         return b.CommandWheelButton != 0 && scene.InBattle() ? b.EnemyHoldButtons : 0;
+    }
+
+    /// <summary>The hold button the shoulder taps hold back now (#1094, <see cref="ShoulderTaps"/>): in a battle, R3
+    /// (<c>commandWheelHoldButton</c>), until a hold has spoken, which drops its tap; 0 otherwise.</summary>
+    public int HeldButtons()
+    {
+        var bound = HoldButton();
+        return bound != 0 && !hold.Spoke && scene.InBattle() ? bound : 0;
+    }
+
+    // The hold button, or 0 when unbound or one the taps can't hold back, since the game would act on it as it goes down.
+    private int HoldButton()
+    {
+        var bound = bindings().CommandWheelHoldButton;
+        return bound != 0 && (bound & ~ShoulderTaps.Holdable) == 0 ? bound : 0;
     }
 }
