@@ -5,6 +5,7 @@ links the rule where it lives, so this page never drifts from it.
 
 **Keep your context small.** Every call re-sends everything you've read, so a long lane pays for each early read
 on every later turn (on 2026-11-28 three-issue lanes ran ~150 turns and ended at ~270k tokens).
+
 - `AGENTS.md` is already loaded; don't re-read it. For other docs, `grep -n '^#'` and read the sections the task needs.
 - Find code with `grep -n`, then Read a narrow range with `offset`/`limit`; never `cat` a whole source file or doc.
 - Put independent reads and commands in one call, and bound every output (`| head`, `--stat` before a full diff).
