@@ -7,9 +7,9 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle;
 
-/// <summary>Speaks the battle Order menu's Party screen (#258): on entering "Party, Junah, 120 HP, 40 MP, 2 of 4", then
-/// on each focus move the row alone, each cutting off the last. A row is the party slot at its index, its HP and MP read
-/// from the unit record (<see cref="IBattleParty"/>); its name is the <c>CharaName</c> message the screen fetched by
+/// <summary>Speaks the battle Order menu's Party screen (#258): on entering "Party, Junah, 120 HP, 40 MP, back row, 2 of
+/// 4", then on each focus move the row alone, each cutting off the last. A row is the party slot at its index, its HP, MP
+/// and row read from the unit record (<see cref="IBattleParty"/>, <see cref="RowSays"/>); its name is the <c>CharaName</c> message the screen fetched by
 /// serial (flags 9) just after the cursor landed on it, kept by the slot's character, so a later visit or a swap keeps
 /// it. The protagonist, for whom no name is fetched, is said by his typed name. Safe to call from several threads.
 /// </summary>
@@ -171,11 +171,23 @@ public sealed class PartyScreenFocus : IScreenObserver, ISerialResolveObserver
         }
     }
 
+    /// <summary>The row a member's Formation bit names (#922): set is the back row, as <c>FormationSet</c>'s back-row bit
+    /// (docs/findings/battle-party-swap-and-formation-static.md, build 548ddc95…), and the skill row toggle's reading
+    /// (docs/findings/battle-formation-bit-skill-row-rule-static.md) leans the same way; <c>[NEEDS VERIFICATION]</c> by
+    /// ear on a member moved to each row. Null when the flags weren't read.</summary>
+    public static string? RowSays(bool? rowBit) => rowBit switch
+    {
+        true => "back row",
+        false => "front row",
+        null => null,
+    };
+
     private Announcement Line(ScreenEvent change, PartyMember? member)
     {
         string? hp = null;
         string? mp = null;
         string? name = null;
+        string? formation = null;
         if (member is not null)
         {
             name = NameOf(member.Unit);
@@ -183,8 +195,9 @@ public sealed class PartyScreenFocus : IScreenObserver, ISerialResolveObserver
                 ? string.Create(CultureInfo.InvariantCulture, $"{member.Hp} of {max} HP")
                 : string.Create(CultureInfo.InvariantCulture, $"{member.Hp} HP");
             mp = member.Mp is { } points ? string.Create(CultureInfo.InvariantCulture, $"{points} MP") : null;
+            formation = RowSays(member.RowBit);
         }
-        var row = change.Positioned(name, hp, mp);
+        var row = change.Positioned(name, hp, mp, formation);
         return new Announcement(
             change.Change == ScreenChange.Entered ? $"{BattleScreens.Party.Name}, {row}" : row, Interrupt: true);
     }

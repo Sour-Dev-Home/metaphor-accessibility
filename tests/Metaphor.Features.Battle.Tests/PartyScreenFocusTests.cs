@@ -148,6 +148,24 @@ public sealed class PartyScreenFocusTests
         Assert.Equal(["Party, 4 of 4"], Said());
     }
 
+    // #922: picking a member to swap said nothing of their row. The Formation bit set is the back row, unverified.
+    [Fact]
+    public void AMemberWhoseFormationBitIsReadSaysTheirRow()
+    {
+        party.Now =
+        [
+            new PartyMember(0, PartyScreenFocus.Protagonist, 200, 250, 30, Flags: 0),
+            new PartyMember(1, 5, 120, null, 40, Flags: PartyMember.BackRowBit | 0x1),
+        ];
+
+        Cursor(ScreenChange.Entered, 0);
+        now += 1_000;
+        Cursor(ScreenChange.FocusMoved, 1);
+
+        Assert.Equal(["Party, Typed, 200 of 250 HP, 30 MP, front row, 1 of 4", "120 HP, 40 MP, back row, 2 of 4"],
+            Said());
+    }
+
     private sealed class Party : IBattleParty
     {
         public IReadOnlyList<PartyMember> Now { get; set; } = [];
