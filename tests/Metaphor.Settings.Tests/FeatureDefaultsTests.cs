@@ -20,6 +20,17 @@ public sealed class FeatureDefaultsTests
     private readonly List<string> logged = [];
 
     [Fact]
+    public void NoTwoF2RowsShareAName()
+    {
+        var rows = PlayerSettings.Rows(Features, []);
+
+        var duplicates = rows.GroupBy(row => row.Spoken, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > 1).Select(group => group.Key).ToList();
+
+        Assert.Empty(duplicates);
+    }
+
+    [Fact]
     public void EveryFeatureAndCueHasItsOwnKeySpokenNameAndDescription()
     {
         var keys = Features.Features.Select(SettingKey.Of).ToList();

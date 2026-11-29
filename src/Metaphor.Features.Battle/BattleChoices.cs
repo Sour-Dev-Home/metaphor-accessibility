@@ -24,7 +24,7 @@ public static class BattleChoices
         "speech", "battleHitSpeech", ["summary", "numbers", "both"], ["summary", "number only", "both"],
         (int)HitSpeechLevel.Summary)
     {
-        Spoken = "Battle hits",
+        Spoken = "Battle hit detail",
         Description = "What each battle hit says: summary, the target and the number, \"Second enemy, 45\"; numbers, " +
             "the number alone, with the hit sound placed from the left for the first enemy or party member through " +
             "to the right for the last, so an attack on every enemy stays short; both, the summary with the placed " +
