@@ -36,6 +36,9 @@ public enum ToneChannel
 
     /// <summary>The blocked-bump thud when movement is held in the field with no progress (#929).</summary>
     Bump,
+
+    /// <summary>The quiet chime from an exit far off, so the player can orient by ear (#905).</summary>
+    Landmark,
 }
 
 /// <summary>A held tone: a sine at <paramref name="Hertz"/>, placed at <paramref name="Pan"/> from -1 (left) to +1

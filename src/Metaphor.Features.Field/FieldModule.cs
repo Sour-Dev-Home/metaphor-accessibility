@@ -93,7 +93,7 @@ public sealed class FieldModule : IFeatureModule
             field, context.Output(FieldFeature.WallTones).Cues, context.Output(FieldFeature.WallTones).Now,
             () => Environment.TickCount64, () => settings.Current.IsOn(FieldFeature.WallTones),
             () => WallLimits.From(settings.Current), edges.For, floor, log is null ? null : log.FieldRead, samples,
-            placement, listener);
+            placement, listener, () => settings.Current.IsOn(FieldFeature.DistanceTiers));
         var routePings = new RoutePings(
             field, context.Output(FieldFeature.RoutePings).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.RoutePings),
@@ -118,7 +118,8 @@ public sealed class FieldModule : IFeatureModule
             field, context.Output(FieldFeature.Sonar).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.Sonar),
             log is null ? null : log.FieldRead, nearbyNames, floor, samples, placement,
-            sonarMode, () => sonarControls?.ChordHeld == true, () => Nearby.RadiusFrom(settings.Current), listener);
+            sonarMode, () => sonarControls?.ChordHeld == true, () => Nearby.RadiusFrom(settings.Current), listener,
+            () => settings.Current.IsOn(FieldFeature.DistanceTiers));
         NoteMarks(report, samples, sonar, log is null ? null : log.FieldRead);
         var fieldKeys = settings.Live(FieldBindings.From);
         var sonarKeys = settings.Live(SonarBindings.From);
@@ -159,7 +160,11 @@ public sealed class FieldModule : IFeatureModule
             new FieldStrikes(
                 field, context.Output(FieldFeature.FieldStrikes).Now, () => Environment.TickCount64,
                 log is null ? null : log.FieldRead),
-            placement, () => Nearby.RadiusFrom(settings.Current));
+            placement, () => Nearby.RadiusFrom(settings.Current),
+            // Landmarks (#905), testing: a quiet chime from the nearest named exits, however far.
+            new Landmarks(
+                field, context.Output(FieldFeature.Landmarks).Cues, () => Environment.TickCount64,
+                () => settings.Current.IsOn(FieldFeature.Landmarks), nearbyNames, samples, placement, listener));
         // The corner advice (#587), testing: the report-open hook finds it by type and hands it each open's key; a
         // line opened outside free roam is said on a later input read, so it takes the read before the field's.
         var cornerAdvice = new CornerAdvice(

@@ -186,6 +186,8 @@ the game.
 | `cursorListener` | While the map cursor is out, the sonar and the wall tones sound as if you stood where it is. Still being tested. | testing, off |
 | `cursorWalls` | A map cursor move stops just short of a wall on the walking map and says Wall first. Still being tested. | testing, off |
 | `cursorWalk` | While the map cursor is out, the auto-walk key H (or the auto-walk chord) starts the guidance beep toward the cursor and walks you there. Needs auto-walk on and a controller connected. Still being tested. | testing, off |
+| `distanceTiers` | The sonar and the wall tones say how near a thing or wall is in three steps instead of a smooth volume: one soft ping when far, a two-tone ping in the middle, a quick double ping when close. Needs `soundFiles` on for the pings; without it the steady tones step in volume. Still being tested. | testing, off |
+| `landmarks` | A quiet chime from each of the 4 nearest named exits on the map, however far, one at a time every few seconds, so you can tell which way they are. A map with no named exit has none. Still being tested. | testing, off |
 
 ## Report
 
@@ -233,7 +235,7 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.routePingVolume` | How loud a route ping is from a place in reach (`routePings`); farther places are quieter. 0 to 100, in steps of 5. | `85` |
 | `shoulders.tapLength` | How long, in milliseconds, a lone `LB` or `RB` press holds the button down for the game when you let go, in the field (`shoulderHold`) and in a battle, where the mod keeps a held shoulder for its chords, a lone `LT` or `RT` press while `settingsMenu` or `keyHelp` holds them for its chord, and an `L3` tap in a battle while `battleHits` holds it for its status read. Raise it if the game misses taps. 20 to 200, in steps of 10. | `50` |
 | `battle.statusHold` | How long, in milliseconds, `L3` is held alone in a battle before it says the party's HP (`battleHits`) instead of reaching the game as a tap (Retry). Raise it if a quick press says the status. 100 to 1000, in steps of 50. | `300` |
-| `cues.sonarVolume` | How loud the field sonar's sounds are, as a share of `soundCueVolume` (the master). Wall tones and route pings have their own, `field.wallVolume` and `field.routePingVolume`. 0 to 100, in steps of 5. | `100` |
+| `cues.sonarVolume` | How loud the field sonar's sounds and the landmark chimes are, as a share of `soundCueVolume` (the master). Wall tones and route pings have their own, `field.wallVolume` and `field.routePingVolume`. 0 to 100, in steps of 5. | `100` |
 | `field.sonarMode` | When the field sonar (`sonar`) plays: 0 is off, 1 is always on in free roam, and 2 plays only while the sonar key or pad chord is held. 0 to 2, in steps of 1. | `1` |
 | `field.soundSet` | Which navigation sound set (`soundFiles`) plays, for A/B comparison: 1 is set A, 2 is set B. 1 to 2, in steps of 1. | `1` |
 | `cues.guidanceVolume` | How loud the guidance beep is, as a share of `soundCueVolume`. 0 to 100, in steps of 5. | `100` |

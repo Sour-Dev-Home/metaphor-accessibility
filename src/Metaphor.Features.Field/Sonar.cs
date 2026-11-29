@@ -1,8 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using Metaphor.Core.Announcements;
 using Metaphor.Core.Cues;
-using Metaphor.Core.Input;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
@@ -13,44 +11,6 @@ public enum SonarKind
     People,
     Objects,
     Exits,
-}
-
-/// <summary>When the field sonar sounds (#928, maintainer decision 2026-11-24).</summary>
-public enum SonarMode
-{
-    /// <summary>Silent.</summary>
-    Off = 0,
-
-    /// <summary>Always on in free roam (the default).</summary>
-    Always = 1,
-
-    /// <summary>Plays only while the sonar key or pad chord is held.</summary>
-    Held = 2,
-}
-
-/// <summary>The sonar's own keys (#928): the hold key and pad chord for <see cref="SonarMode.Held"/>, and the A/B
-/// sound-bank reload key (<see cref="FieldFeature.SoundFiles"/>).</summary>
-/// <param name="SonarKey">Held on the keyboard to hear the sonar in held mode.</param>
-/// <param name="SonarButton">Held with <see cref="FieldBindings.HoldButtons"/> on the pad to hear the sonar in held
-/// mode.</param>
-/// <param name="ReloadSoundsKey">Reloads <c>data/sounds</c> from disk and announces the active sound set.</param>
-public sealed record SonarBindings(int SonarKey, int SonarButton, int ReloadSoundsKey)
-{
-    /// <summary>Z (<c>0x5A</c>), X (<c>0x8000</c>) under LB, and F5 (<c>0x74</c>), all within the game's keyboard and
-    /// pad reads on build 548ddc95… (Steam build 18330018, docs/raw-sources/pad-and-keyboard-state-2026-11-16.md);
-    /// whether the game's field keyboard map uses Z or F5 is <c>[NEEDS VERIFICATION]</c>.</summary>
-    public static SonarBindings Default { get; } = new(0x5A, 0x8000, 0x74);
-
-    /// <summary>The bindings the settings file's <c>keys.field</c> object names, each missing or unusable one the
-    /// default.</summary>
-    public static SonarBindings From(ModSettings settings)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-        return new(
-            settings.Binding("field", "sonarKey", Default.SonarKey),
-            settings.Binding("field", "sonarButton", Default.SonarButton),
-            settings.Binding("field", "reloadSoundsKey", Default.ReloadSoundsKey));
-    }
 }
 
 /// <summary>The redesigned field sonar (#827, #928, maintainer decisions 2026-11-24): continuous per-thing steady
@@ -129,6 +89,7 @@ public sealed class Sonar
     private readonly Func<bool> chordHeld;
     private readonly Func<double> radius;
     private readonly Func<FieldPose?>? listener;
+    private readonly Func<bool> tiers;
     private readonly Action<string>? log;
     private readonly NamesTable names;
     private readonly FreeRoamGate roam;
@@ -146,14 +107,16 @@ public sealed class Sonar
     /// by <paramref name="milliseconds"/>, gated by <paramref name="on"/> and <paramref name="mode"/> (with
     /// <paramref name="chordHeld"/> for <see cref="SonarMode.Held"/>), looking out to <paramref name="radius"/> game
     /// units (#931). <paramref name="listener"/>, when it gives a pose, is where it is heard from instead of the player:
-    /// the map cursor's (#1028, <see cref="MapCursor.Listener"/>).</summary>
+    /// the map cursor's (#1028, <see cref="MapCursor.Listener"/>). While <paramref name="tiers"/> says so, distance plays
+    /// in three tiers instead (#904, <see cref="DistanceTiers"/>).</summary>
     public Sonar(
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, Action<string>? log = null,
         NamesTable? names = null, NavFloor? floor = null, NavSamples? samples = null, CuePlacement? placement = null,
         Func<SonarMode>? mode = null, Func<bool>? chordHeld = null, Func<double>? radius = null,
-        Func<FieldPose?>? listener = null)
+        Func<FieldPose?>? listener = null, Func<bool>? tiers = null)
     {
         this.listener = listener;
+        this.tiers = tiers ?? (() => false);
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
         ArgumentNullException.ThrowIfNull(milliseconds);
@@ -198,21 +161,20 @@ public sealed class Sonar
     /// <summary>The volume for a ground <paramref name="distance"/> within <paramref name="maxRadius"/>:
     /// <see cref="NearVolume"/> at <see cref="Beacon.ArrivalDistance"/> or nearer, falling linearly to
     /// <see cref="FarVolume"/> at the radius.</summary>
-    public static int Volume(double distance, double maxRadius = Nearby.Radius)
-    {
-        var span = Math.Max(1, maxRadius - Beacon.ArrivalDistance);
-        var t = Math.Clamp((distance - Beacon.ArrivalDistance) / span, 0, 1);
-        return NearVolume - (int)Math.Round((NearVolume - FarVolume) * t);
-    }
+    public static int Volume(double distance, double maxRadius = Nearby.Radius) =>
+        NearVolume - (int)Math.Round((NearVolume - FarVolume) * Fraction(distance, maxRadius));
+
+    /// <summary>How far along a ground <paramref name="distance"/> is from <see cref="Beacon.ArrivalDistance"/> (0) to
+    /// <paramref name="maxRadius"/> (1).</summary>
+    public static double Fraction(double distance, double maxRadius = Nearby.Radius) =>
+        Math.Clamp((distance - Beacon.ArrivalDistance) / Math.Max(1, maxRadius - Beacon.ArrivalDistance), 0, 1);
 
     /// <summary>The low-pass cutoff for a ground <paramref name="distance"/> within <paramref name="maxRadius"/> and a
     /// vertical offset <paramref name="height"/> (#928: farther is duller; above is brighter, below is duller).
     /// </summary>
     public static double CutoffHertz(double distance, double height = 0, double maxRadius = Nearby.Radius)
     {
-        var span = Math.Max(1, maxRadius - Beacon.ArrivalDistance);
-        var t = Math.Clamp((distance - Beacon.ArrivalDistance) / span, 0, 1);
-        var cutoff = NearCutoffHertz * Math.Pow(FarCutoffHertz / NearCutoffHertz, t);
+        var cutoff = NearCutoffHertz * Math.Pow(FarCutoffHertz / NearCutoffHertz, Fraction(distance, maxRadius));
         if (height >= Nearby.HeightThreshold)
         {
             return Math.Min(NearCutoffHertz, cutoff * 1.6);
@@ -357,7 +319,9 @@ public sealed class Sonar
             var dz = unit.Z - pose.Z;
             var distance = Math.Sqrt((dx * dx) + (dz * dz));
             var height = unit.Y - pose.Y;
-            var volume = Volume(distance, maxRadius) * share / 100;
+            // In tiers (#904) the tier's ping pattern and fixed volume say the distance, and the filter stays open.
+            DistanceTier? tier = tiers() ? DistanceTiers.Of(Fraction(distance, maxRadius)) : null;
+            var volume = (tier is { } step ? DistanceTiers.SonarVolume(step) : Volume(distance, maxRadius)) * share / 100;
             if (volume <= 0)
             {
                 if (slots[index].Key is not null)
@@ -368,11 +332,12 @@ public sealed class Sonar
                 continue;
             }
             var pitch = PitchForHeight(height);
-            var cutoff = CutoffHertz(distance, height, maxRadius);
-            var sample = samples.For(kind);
+            var cutoff = CutoffHertz(tier is null ? distance : 0, height, maxRadius);
+            var tierSample = tier is { } at ? samples.For(at, wall: false) : null;
+            var sample = tierSample ?? samples.For(kind);
             var baseTone = new HeldTone(
                 Hertz(kind) * pitch, 0, volume, sample, Loops: true, Broadband: true, CutoffHertz: cutoff,
-                Pitch: pitch);
+                Pitch: tierSample is null ? pitch : pitch * DistanceTiers.SonarPitch(kind));
             var placed = placement.Toward(baseTone, pose, unit.X, unit.Y, unit.Z);
             slots[index].Key = key;
             if (slots[index].Tone != placed)
@@ -416,134 +381,5 @@ public sealed class Sonar
             Key = null;
             Tone = null;
         }
-    }
-}
-
-/// <summary>Drives the sonar's held-mode chord and the A/B sound-bank reload key in free roam (#928).</summary>
-[FeatureSetting<FieldFeature>(FieldFeature.Sonar, FieldFeature.SoundFiles)]
-public sealed class SonarControls : IInputControls
-{
-    private readonly Lock gate = new();
-    private readonly Func<SonarBindings> bindings;
-    private readonly Func<FieldBindings> fieldBindings;
-    private readonly Func<FieldFeature, bool> isOn;
-    private readonly Func<SonarMode> mode;
-    private readonly Sonar sonar;
-    private readonly Func<string>? reload;
-    private readonly IAnnouncer announcer;
-    private readonly FreeRoamGate roam;
-    private readonly HashSet<int> padHolding = [];
-    /// <summary>What is said when the reload key's read fails; the sounds already loaded keep playing.</summary>
-    public const string ReloadFailedText = "Sounds not reloaded, the old ones still play";
-
-    private readonly Func<Func<string>, Task<string>> run;
-    private bool keyHeld;
-    private bool reloadWasDown;
-    private Task<string>? reloading;
-
-    /// <summary>The sonar's hold chord and the reload key. <paramref name="reload"/> re-reads the sound files and returns
-    /// the active set's name; it runs through <paramref name="run"/> (<c>Task.Run</c> when null),
-    /// off the game's input thread, as the beacon's route plans do, and its result is said on a later read once done.
-    /// </summary>
-    public SonarControls(
-        Func<SonarBindings> bindings, Func<FieldBindings> fieldBindings, Func<FieldFeature, bool> isOn,
-        Func<SonarMode> mode, Sonar sonar, IAnnouncer announcer, IFieldReads field, Func<string>? reload = null,
-        Func<Func<string>, Task<string>>? run = null)
-    {
-        this.run = run ?? Task.Run;
-        ArgumentNullException.ThrowIfNull(bindings);
-        ArgumentNullException.ThrowIfNull(fieldBindings);
-        ArgumentNullException.ThrowIfNull(isOn);
-        ArgumentNullException.ThrowIfNull(mode);
-        ArgumentNullException.ThrowIfNull(sonar);
-        ArgumentNullException.ThrowIfNull(announcer);
-        ArgumentNullException.ThrowIfNull(field);
-        this.bindings = bindings;
-        this.fieldBindings = fieldBindings;
-        this.isOn = isOn;
-        this.mode = mode;
-        this.sonar = sonar;
-        this.announcer = announcer;
-        this.reload = reload;
-        roam = new FreeRoamGate(field);
-    }
-
-    /// <summary>Whether the sonar hold key or pad chord is currently held in free roam.</summary>
-    public bool ChordHeld
-    {
-        get
-        {
-            lock (gate)
-            {
-                return keyHeld || padHolding.Count > 0;
-            }
-        }
-    }
-
-    public int Pad(int pad, int buttons, bool made)
-    {
-        if (!made)
-        {
-            sonar.Tick();
-            return buttons;
-        }
-        var b = bindings();
-        var f = fieldBindings();
-        var wantHold = isOn(FieldFeature.Sonar) && mode() == SonarMode.Held && f.HoldButtons != 0 && b.SonarButton != 0;
-        var held = wantHold && (buttons & (f.HoldButtons | b.SonarButton)) == (f.HoldButtons | b.SonarButton) &&
-            roam.Open();
-        lock (gate)
-        {
-            if (held)
-            {
-                padHolding.Add(pad);
-            }
-            else
-            {
-                padHolding.Remove(pad);
-            }
-        }
-        sonar.Tick();
-        return held ? buttons & ~b.SonarButton : buttons;
-    }
-
-    public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
-    {
-        ArgumentNullException.ThrowIfNull(keys);
-        var b = bindings();
-        var sonarHoldWanted = isOn(FieldFeature.Sonar) && mode() == SonarMode.Held && b.SonarKey != 0;
-        var sonarDown = sonarHoldWanted && keys.Contains(b.SonarKey);
-        var reloadWanted = reload is not null && isOn(FieldFeature.SoundFiles) && b.ReloadSoundsKey != 0;
-        var reloadDown = reloadWanted && keys.Contains(b.ReloadSoundsKey);
-        var roaming = (sonarDown || reloadDown) && roam.Open();
-        string? reloaded = null;
-        lock (gate)
-        {
-            keyHeld = sonarDown && roaming;
-            // One reload at a time; a press while one runs is dropped.
-            if (reloadDown && roaming && !reloadWasDown && reload is not null && reloading is null)
-            {
-                reloading = run(reload);
-            }
-            reloadWasDown = reloadDown && roaming;
-            if (reloading is { IsCompleted: true } done)
-            {
-                reloading = null;
-                // A failed read leaves the old sounds in place and says so.
-                reloaded = done.IsCompletedSuccessfully ? $"Sounds reloaded, set {done.Result}" : ReloadFailedText;
-                _ = done.Exception;
-            }
-        }
-        if (reloaded is not null)
-        {
-            announcer.Announce(new Announcement(reloaded, Interrupt: true));
-        }
-        sonar.Tick();
-        if (!roaming)
-        {
-            return keys;
-        }
-        return [.. keys.Where(k =>
-            !(sonarDown && k == b.SonarKey) && !(reloadDown && k == b.ReloadSoundsKey))];
     }
 }
