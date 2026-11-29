@@ -115,7 +115,10 @@ public sealed class FeatureModulesTests
     {
         var context = Register(withReport: false);
 
-        Assert.IsType<SettingsMenu>(context.Find<IInputBlock>());
+        // With the first-launch setup's block beside it (#876).
+        var block = Assert.IsType<EitherInputBlock>(context.Find<IInputBlock>());
+        Assert.Collection(
+            block.Blocks, menu => Assert.IsType<SettingsMenu>(menu), setup => Assert.IsType<FirstLaunchSetup>(setup));
         var holds = () => context.ShoulderHolds.Aggregate(0, (held, hold) => held | hold());
         // Both are on by default since 2026-11-24, so each is set here.
         context.Settings.Load("""{ "speech": { "settingsMenu": false, "keyHelp": false } }""");

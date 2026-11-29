@@ -357,4 +357,46 @@ public sealed class TutorialPopupsTests
 
         Assert.Equal(["One Thing, 1 page. Only page."], Said());
     }
+
+    // #1030: the mod's own words for a tutorial number follow its last page, before the help key.
+    private TutorialPopups Guided(string? keys) =>
+        new(library, announcer, new TextCleaner(TextCleanerRules.None), () => table, () => now)
+        {
+            KeyHint = () => keys,
+            Guidance = number => number == 0 ? "The mod says where you are" : null,
+        };
+
+    [Fact]
+    public void TheLastPageEndsWithTheModsGuidanceThenTheHelpKey()
+    {
+        Compiled();
+        var guided = Guided("F1");
+
+        guided.WindowUpdated(Window, 0, Model, page: 0, ended: false);
+        guided.WindowUpdated(Window, 0, Model, page: 2, ended: false);
+
+        Assert.Equal(
+            ["Walking About, 3 pages. Press to walk. More here.",
+                "Page 3 of 3. From the mod: The mod says where you are. For the mod's keys here, press F1."],
+            Said());
+        Assert.Equal(Said().Last(), guided.OnScreen);
+    }
+
+    [Fact]
+    public void ATutorialWithNoGuidanceSaysNone()
+    {
+        Compiled();
+
+        Guided(null).WindowUpdated(Window, 1, Model, page: 0, ended: false);
+
+        Assert.Equal(["One Thing, 1 page. Only page."], Said());
+    }
+
+    [Fact]
+    public void EveryGuidedTutorialHasAWholeSentence()
+    {
+        Assert.NotEmpty(TutorialGuidance.Numbers);
+        Assert.All(TutorialGuidance.Numbers, number => Assert.EndsWith(".", TutorialGuidance.For(number)));
+        Assert.Null(TutorialGuidance.For(-1));
+    }
 }

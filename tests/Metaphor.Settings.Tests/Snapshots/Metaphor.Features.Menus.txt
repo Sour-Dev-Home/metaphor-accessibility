@@ -9,6 +9,7 @@ speech.battleLists | Battle lists | on | done
 speech.battleOrderMenu | Battle order menu | on | done
 speech.calendar | Calendar | on | done
 speech.equipmentMenu | Equipment menu | off | testing
+speech.firstLaunchSetup | First-launch setup | off | testing
 speech.followerList | Follower list | on | done
 speech.gearDescriptions | Item and gear descriptions | off | testing
 speech.itemMenu | Item menu | on | done
@@ -16,6 +17,7 @@ speech.keyHelp | Key help | on | done
 speech.learnedSettingValues | Learned setting values | on | done
 speech.levelUpPoints | Level-up points | off | testing
 speech.loadMessage | Load message | on | done
+speech.menuKeysOnOpen | Menu keys on open | off | testing
 speech.menuPrompts | Menu prompts | off | testing
 speech.menus | Menus | on | done
 speech.nameEntry | Name entry | on | done
@@ -37,6 +39,7 @@ speech.skipSceneQuestion | Skip scene question | off | testing
 speech.soundLibrary | Sound library | off | testing
 speech.systemMenu | System menu | on | done
 speech.travelMap | Travel map | on | done
+speech.tutorialGuidance | Tutorial guidance | off | testing
 speech.tutorialKeyHint | Tutorial key hint | off | testing
 speech.tutorialList | Tutorial list | off | testing
 speech.tutorials | Tutorials | on | done

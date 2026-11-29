@@ -367,7 +367,19 @@ public sealed class SettingsMenu : IWindowInputControls, IInputBlock
 
     private void Change(int steps) => Apply(row => row.Change(settings(), steps));
 
-    private void Activate() => Apply(row => row.Activate(settings()));
+    private void Activate()
+    {
+        var active = ActiveRows();
+        index = Math.Clamp(index, 0, Math.Max(0, active.Count - 1));
+        if (active[index] is IActionRow action)
+        {
+            // Its action speaks after the menu has closed (#876).
+            Close();
+            action.Run();
+            return;
+        }
+        Apply(row => row.Activate(settings()));
+    }
 
     private void Apply(Func<PlayerSetting, SettingChange?> changeOf)
     {

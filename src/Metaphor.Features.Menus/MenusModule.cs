@@ -43,7 +43,7 @@ public sealed class MenusModule : IFeatureModule
         {
             context.AddControls(new MarkKey(() => settings.Current, context.Output(MenusFeature.MarkKey).Cues, report));
         }
-        RegisterSettingsMenu(context);
+        var help = RegisterSettingsMenu(context);
         // Opt-in controller speech stop (#1036), after the settings menu so its own keys and close aren't cut off, and
         // before downstream controls so whatever the press opens speaks after the stop.
         context.AddControls(settings.Input(
@@ -170,6 +170,10 @@ public sealed class MenusModule : IFeatureModule
         // A sub-screen's prompt queues after its screen's own line, so it is heard after the Item and Equipment
         // screens' focus (#907).
         screens.Observe(new SubScreenPrompts(library, context.Output(MenusFeature.MenuPrompts).Through(reader.Prompts), cleaner));
+        // The mod's keys for menus as they open, queued after the first screen's line and prompt, while tested (#1029).
+        screens.Observe(new MenuKeysOnOpen(
+            () => help.KeysIn(KeyPlaces.Menu), context.Output(MenusFeature.MenuKeysOnOpen).Through(reader),
+            () => screens.MenusOpen, TitleMenuFocus.Screen));
         // The save and load slots (#622): their lists come unnamed, so the slot screens name them before the screens,
         // from the prompts the serial hook hands MessageEvents (2026-11-22 review, finding 5).
         var slots = new SlotScreens(screens);
@@ -236,6 +240,10 @@ public sealed class MenusModule : IFeatureModule
                 && now.IsOn(MenusFeature.KeyHelp)
                     ? MenuKeys.Help.Keys(now)
                     : null,
+            // The mod's own words after some chapter 1 pop-ups' last page, while tested (#1030).
+            Guidance = number => settings.Current.IsOn(MenusFeature.TutorialGuidance)
+                ? TutorialGuidance.For(number)
+                : null,
         };
         // The System tutorial list's rows by the titles their pop-ups say, while tested (#806); off, positions.
         screens.Observe(new TutorialListFocus(
@@ -253,13 +261,21 @@ public sealed class MenusModule : IFeatureModule
     // The mod's settings menu (#754) and the help key (#868), while tested, after the mark key: the help first, so it
     // answers in the menu too, then the menu, which keeps each read from every later control and, through the input
     // block, from the game while it's open. Both speak straight to speech, not through the reader switch, so they
-    // work with the reader off. Their chord's triggers are held back while either is on (#754).
-    private static void RegisterSettingsMenu(FeatureContext context)
+    // work with the reader off. Their chord's triggers are held back while either is on (#754). The first-launch
+    // setup (#876) takes each read before both, while tested, so any key it doesn't answer to skips it; its row in the
+    // menu runs it again. Returns the help, which the menus' keys on opening say from (#1029).
+    private static KeyHelp RegisterSettingsMenu(FeatureContext context)
     {
         var settings = context.Settings;
         context.AddKeys(MenuKeys.All);
         var menuKeys = settings.Live(SettingsMenuBindings.From);
         var editor = new SettingsEditor(context.SettingsStore, settings);
+        var setup = new FirstLaunchSetup(
+            TitleMenuFocus.Screen, () => settings.Current, editor.Set,
+            context.Output(MenusFeature.FirstLaunchSetup).Now,
+            () => settings.Current.IsOn(MenusFeature.FirstLaunchSetup));
+        context.Screens.Observe(setup);
+        IReadOnlyList<PlayerSetting> setupRows = [setup.Row()];
         SoundBank? loadedBank = null;
         var soundLibrary = new SoundLibrary(
             context.Output(MenusFeature.SoundLibrary).Cues,
@@ -282,7 +298,10 @@ public sealed class MenusModule : IFeatureModule
             QuietGame = () => settings.Current.IsOn(MenusFeature.SettingsMenuQuietGame),
             Volume = context.GameVolume,
             // The sound library section (#906, #651), while tested.
-            ExtraRows = () => settings.Current.IsOn(MenusFeature.SoundLibrary) ? libraryRows : [],
+            // Then the setup's row, while tested (#876).
+            ExtraRows = () => [
+                .. settings.Current.IsOn(MenusFeature.SoundLibrary) ? libraryRows : [],
+                .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : []],
             QuietPreview = soundLibrary.Quiet,
         };
         var menuOpen = ShoulderTaps.MenuOpen(context.Screens, context.Cursors);
@@ -292,13 +311,15 @@ public sealed class MenusModule : IFeatureModule
             () => settingsMenu.IsOpen
                 ? KeyPlaces.SettingsMenu
                 : (menuOpen() ? KeyPlaces.Menu : KeyPlaces.None) | (battle.InBattle() ? KeyPlaces.Battle : KeyPlaces.None));
+        context.AddControls(settings.Input(MenusFeature.FirstLaunchSetup, setup));
         context.AddControls(settings.Input(MenusFeature.KeyHelp, help));
         context.AddControls(settings.Input(MenusFeature.SettingsMenu, settingsMenu));
-        context.Provide<IInputBlock>(settingsMenu);
+        context.Provide<IInputBlock>(new EitherInputBlock(settingsMenu, setup));
         context.AddShoulderHold(() =>
             settings.Current.IsOn(MenusFeature.SettingsMenu) || settings.Current.IsOn(MenusFeature.KeyHelp)
                 ? menuKeys().ChordButtons & ShoulderTaps.Holdable
                 : 0);
+        return help;
     }
 
     private static int HeldModifiers(IReadOnlyList<Func<int>> holds)

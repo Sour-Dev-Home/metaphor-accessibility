@@ -188,6 +188,12 @@ public enum MenusFeature
         "tutorial's title on the System menu's Tutorials list. Needs `menus`.")]
     TutorialList,
 
+    /// <summary>The mod's own guidance after a chapter 1 tutorial pop-up's last page (#1030).</summary>
+    [SettingKey("speech", "tutorialGuidance", "Tutorial guidance", Testing = true, Order = 1173, Description = "After " +
+        "the last page of some chapter 1 tutorial pop-ups, what the mod says on that screen or system, such as what " +
+        "it says in the field or on the save screen. Needs `tutorials`.")]
+    TutorialGuidance,
+
     /// <summary>The key help's binding after a tutorial pop-up's last page (#806).</summary>
     [SettingKey("speech", "tutorialKeyHint", "Tutorial key hint", Testing = true, Order = 1174, Description = "After " +
         "a tutorial pop-up's last page, how to hear the mod's keys for where you are, since a tutorial may ask for a " +
@@ -206,6 +212,14 @@ public enum MenusFeature
     [SettingKey("speech", "welcome", "Welcome", Order = 1220, Description = "The welcome on the title screen the " +
         "first time the game starts with the mod: the mod's version and the field keys.")]
     Welcome,
+
+    /// <summary>The first-launch setup after the welcome (#876).</summary>
+    [SettingKey("speech", "firstLaunchSetup", "First-launch setup", Testing = true, Order = 1225, Description =
+        "After the welcome, the first time the game starts with the mod: says that speech works, asks for full or " +
+        "brief speech (Enter or A for full, with positions such as 3 of 37; Escape or B for brief, without), saves " +
+        "it, and says where the mod's settings and key help are. Any other key skips it. The mod's settings menu " +
+        "runs it again from its Setup section. While it asks, the game gets no keys or buttons.")]
+    FirstLaunchSetup,
 
     /// <summary>The mod's own spoken settings menu (#754).</summary>
     [SettingKey("speech", "settingsMenu", "Settings menu", Order = 1230, Description = "The mod's " +
@@ -239,6 +253,12 @@ public enum MenusFeature
         "LT and RT held then Y on the pad: says the mod's keys that work where you are now, with their current " +
         "bindings.")]
     KeyHelp,
+
+    /// <summary>The mod's keys for menus, said as the game's menus open (#1029).</summary>
+    [SettingKey("speech", "menuKeysOnOpen", "Menu keys on open", Testing = true, Order = 1242, Description =
+        "As the game's menus open, after the first screen's own line, the mod's keys that work in menus, with your " +
+        "bindings. Not on the title screen. Off leaves them to the help key.")]
+    MenuKeysOnOpen,
 
     /// <summary>Controller buttons stop ongoing speech (#1036), excluding triggers and held chord modifiers.</summary>
     [SettingKey("speech", "padSpeechStop", "Controller buttons stop speech", Testing = true, Order = 1245,

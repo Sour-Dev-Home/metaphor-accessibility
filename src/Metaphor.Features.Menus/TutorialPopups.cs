@@ -114,9 +114,9 @@ public sealed class TutorialPopups
             }
             var entry = table()?.Entry(number);
             said = !known
-                ? Opened(entry, page ?? 0)
+                ? Opened(number, entry, page ?? 0)
                 : entry is not null && page is { } turned && turned >= 0 && turned < entry.PageHashes.Count
-                    ? Turned(entry, turned)
+                    ? Turned(number, entry, turned)
                     : null;
             shown[window] = said is null
                 ? last with { Page = page, Updated = now }
@@ -135,7 +135,11 @@ public sealed class TutorialPopups
     /// the mod takes or a menu the player needs the mod's keys for; null, the default, says nothing.</summary>
     public Func<string?> KeyHint { get; init; } = () => null;
 
-    private string Opened(TutorialEntry? entry, int page)
+    /// <summary>The mod's own guidance for a tutorial number, said after its last page and before the key hint
+    /// (#1030), such as what the mod says on that screen; null, the default, says nothing.</summary>
+    public Func<int, string?> Guidance { get; init; } = _ => null;
+
+    private string Opened(int number, TutorialEntry? entry, int page)
     {
         if (entry is null)
         {
@@ -145,26 +149,33 @@ public sealed class TutorialPopups
         var pages = entry.PageHashes.Count;
         var said = string.Create(CultureInfo.InvariantCulture, $"{title}, {pages} {(pages == 1 ? "page" : "pages")}");
         return page >= 0 && page < pages && Text(entry.PageHashes[page]) is { } shown
-            ? WithHint($"{said}. {shown}", entry, page)
+            ? WithHint($"{said}. {shown}", number, entry, page)
             : said;
     }
 
-    private string Turned(TutorialEntry entry, int page)
+    private string Turned(int number, TutorialEntry entry, int page)
     {
         var said = string.Create(CultureInfo.InvariantCulture, $"Page {page + 1} of {entry.PageHashes.Count}");
-        return WithHint(Text(entry.PageHashes[page]) is { } shown ? $"{said}. {shown}" : said, entry, page);
+        return WithHint(Text(entry.PageHashes[page]) is { } shown ? $"{said}. {shown}" : said, number, entry, page);
     }
 
-    // The last page ends with the hint, when there is one: "For the mod's keys here, press F1, or ...".
-    private string WithHint(string said, TutorialEntry entry, int page)
+    // The last page ends with the mod's guidance, then the hint, when there are any: "From the mod: ... For the mod's
+    // keys here, press F1, or ...".
+    private string WithHint(string said, int number, TutorialEntry entry, int page)
     {
-        if (page != entry.PageHashes.Count - 1 || KeyHint() is not { Length: > 0 } keys)
+        if (page != entry.PageHashes.Count - 1)
         {
             return said;
         }
-        var stop = said.EndsWith('.') || said.EndsWith('!') || said.EndsWith('?') ? "" : ".";
-        return $"{said}{stop} For the mod's keys here, press {keys}.";
+        if (Guidance(number) is { Length: > 0 } guidance)
+        {
+            said = $"{said}{Stop(said)} From the mod: {guidance}";
+        }
+        return KeyHint() is { Length: > 0 } keys ? $"{said}{Stop(said)} For the mod's keys here, press {keys}." : said;
     }
+
+    private static string Stop(string said) =>
+        said.EndsWith('.') || said.EndsWith('!') || said.EndsWith('?') ? "" : ".";
 
     private string? Text(string labelHash) =>
         messages.FindByLabelHash(labelHash) is { } message && cleaner.Clean(message.Text) is { Length: > 0 } text
