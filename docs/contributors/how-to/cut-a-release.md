@@ -22,8 +22,8 @@ A run by hand builds, attests and verifies the zip and the installer exe of `mai
    release. The run's summary names the zip and the installer exe with their SHA-256 values and says the rebuild
    matched.
 3. Download the run's `release` artifact and unzip it. It holds `metaphor-accessibility-` followed by the commit and
-   `.zip`, the same name ending in `-installer.exe`, and `SHA256SUMS` with a line for each. Check both as a player
-   would, with `COMMIT` replaced by the commit in their names:
+   `.zip`, the exe named the same with `-installer.exe` in place of `.zip`, and `SHA256SUMS` with a line for each.
+   Check both as a player would, with `COMMIT` replaced by the commit in their names:
 
    ```sh
    sha256sum --check --strict SHA256SUMS
@@ -53,8 +53,9 @@ A run by hand builds, attests and verifies the zip and the installer exe of `mai
    GitHub starts no workflow for tags when more than three are pushed at once
    ([sources](../../raw-sources/github-release-provenance-2026-11-18.md)), so push one at a time.
 4. The push starts `Release`. `gate` fails a tag whose commit isn't on `main`, or that doesn't match `ModVersion`.
-   Then `build` builds and rebuilds, `attest` signs and verifies the zip and the exe, and `release` drafts the release `v0.1.0`
-   with three assets: `metaphor-accessibility-v0.1.0-installer.exe`, `metaphor-accessibility-v0.1.0.zip` and
+   Then `build` builds and rebuilds, `attest` signs and verifies the zip and the exe, and `release` drafts the
+   release `v0.1.0` with three assets: `metaphor-accessibility-v0.1.0-installer.exe`,
+   `metaphor-accessibility-v0.1.0.zip` and
    `SHA256SUMS`.
 
 ## 3. Publish
