@@ -177,6 +177,8 @@ public sealed class FieldModule : IFeatureModule
         // Its #1028 options are each a testing setting, read on each use; the walk option hands auto-walk's key on.
         var stickKeys = settings.Live(StickBindings.From);
         WalkBindings WalkKeys() => new(stickKeys().WalkKey, fieldKeys().HoldButtons, stickKeys().WalkButton);
+        // Auto-walk, made below, takes the walk key after the field's controls have polled the beacon the cursor starts.
+        AutoWalk? autoWalk = null;
         mapCursor = new MapCursor(
             field, context.Output(FieldFeature.MapCursor).Now,
             () => settings.Current.IsOn(FieldFeature.MapCursor), settings.Live(CursorBindings.From),
@@ -187,7 +189,7 @@ public sealed class FieldModule : IFeatureModule
                 settings.Current.IsOn(FieldFeature.CursorNorthUp), settings.Current.IsOn(FieldFeature.CursorListener),
                 settings.Current.IsOn(FieldFeature.CursorWalls),
                 settings.Current.IsOn(FieldFeature.CursorWalk) && settings.Current.IsOn(FieldFeature.AutoWalk)),
-            WalkKeys);
+            WalkKeys, () => autoWalk?.Walking == true);
         context.AddControls(mapCursor);
         context.AddControls(sonarControls);
         context.AddControls(blockedBump);
@@ -198,9 +200,10 @@ public sealed class FieldModule : IFeatureModule
             field, context.Output(FieldFeature.StickScan).Now, feature => settings.Current.IsOn(feature),
             () => stickKeys().ScanKey, () => Nearby.RadiusFrom(settings.Current), nearbyNames));
         var guide = controls;
-        context.AddControls(new AutoWalk(
+        autoWalk = new AutoWalk(
             field, () => guide.GuideBearing, context.Output(FieldFeature.AutoWalk).Now,
-            () => settings.Current.IsOn(FieldFeature.AutoWalk), WalkKeys));
+            () => settings.Current.IsOn(FieldFeature.AutoWalk), WalkKeys);
+        context.AddControls(autoWalk);
         // The enemy awareness cues (#649), testing: their sounds through their own keys, the far ear shaded while the
         // head shadow is on (#1035), the line through the setting's gate; each enemy's AI state changes go to the Debug
         // log.

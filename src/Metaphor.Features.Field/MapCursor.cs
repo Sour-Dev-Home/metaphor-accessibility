@@ -101,6 +101,9 @@ public sealed class MapCursor : IInputControls, IStickControls
     private readonly NamesTable? names;
     private readonly Func<CursorOptions> options;
     private readonly Func<WalkBindings>? walkKeys;
+    private readonly Func<bool> walking;
+    private readonly Dictionary<int, int> swallowedButtons = [];
+    private int swallowedKey;
     private readonly FreeRoamGate roam;
     private readonly HashSet<int> keysDown = [];
     private readonly Dictionary<int, int> padDown = [];
@@ -114,15 +117,19 @@ public sealed class MapCursor : IInputControls, IStickControls
     /// <paramref name="bookmarks"/>. <paramref name="edges"/> gives a map's walking map once loaded (null before),
     /// <paramref name="marks"/> a map's icon points in world from a height, and <paramref name="guide"/> starts the beacon
     /// (false when guidance is off). <paramref name="options"/> are #1028's, all off when null, and
-    /// <paramref name="walkKeys"/> auto-walk's keys, for <see cref="CursorOptions.Walk"/>.</summary>
+    /// <paramref name="walkKeys"/> auto-walk's keys, for <see cref="CursorOptions.Walk"/>, with <paramref name="walking"/>
+    /// whether it walks already: then the beacon moving to the cursor turns that walk, and the key goes no further.
+    /// </summary>
     public MapCursor(
         IFieldReads field, IAnnouncer announcer, Func<bool> on, Func<CursorBindings> keys, Func<FieldBindings> fieldKeys,
         MapBookmarks bookmarks, Func<int, NavEdges?> edges,
         Func<int?, float, IReadOnlyList<(float X, float Z, bool Objective)>> marks, Func<BeaconTarget, bool> guide,
-        NamesTable? names = null, Func<CursorOptions>? options = null, Func<WalkBindings>? walkKeys = null)
+        NamesTable? names = null, Func<CursorOptions>? options = null, Func<WalkBindings>? walkKeys = null,
+        Func<bool>? walking = null)
     {
         this.options = options ?? (() => CursorOptions.Off);
         this.walkKeys = walkKeys;
+        this.walking = walking ?? (() => false);
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(on);
@@ -178,6 +185,13 @@ public sealed class MapCursor : IInputControls, IStickControls
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
+        var handed = Handle(keys);
+        var swallowed = Swallowed(keys);
+        return swallowed == 0 ? handed : [.. handed.Where(key => key != swallowed)];
+    }
+
+    private IReadOnlyList<int> Handle(IReadOnlyList<int> keys)
+    {
         var k = this.keys();
         var f = fieldKeys();
         var held = k.CursorKey != 0 && keys.Contains(k.CursorKey);
@@ -211,18 +225,49 @@ public sealed class MapCursor : IInputControls, IStickControls
             {
                 Move(arrow.Bearing);
             }
-            else if (Of(key, k.BookmarkKey, f.NextKey, f.PreviousKey, f.GuideKey, WalkBinding(w => w.WalkKey)) is { } act)
+            else if (Of(key, k.BookmarkKey, f.NextKey, f.PreviousKey, f.GuideKey, WalkBinding(w => w.WalkKey)) is { } act &&
+                !Do(act) && act == Act.Walk)
             {
-                Do(act);
+                lock (gate)
+                {
+                    swallowedKey = key;
+                }
             }
         }
         int[] hidden = [k.CursorKey, k.BookmarkKey, f.NextKey, f.PreviousKey, f.GuideKey, .. Arrows.Select(a => a.Key)];
         return [.. keys.Where(key => !hidden.Contains(key))];
     }
 
+    // The walk key while it is kept from auto-walk until let go, or 0: so a walk to the cursor that started nothing, or
+    // that only turned a walk already going toward it, never reaches auto-walk as a press that toggles it.
+    private int Swallowed(IReadOnlyList<int> keys)
+    {
+        lock (gate)
+        {
+            if (swallowedKey != 0 && !keys.Contains(swallowedKey))
+            {
+                swallowedKey = 0;
+            }
+            return swallowedKey;
+        }
+    }
+
     /// <summary>Takes one read of the pad's buttons: while the pad's cursor is out, acts on the bookmark button and the
     /// next, previous and guide buttons and hides them; letting go of the hold buttons ends it.</summary>
     public int Pad(int pad, int buttons, bool made)
+    {
+        var handed = HandlePad(pad, buttons);
+        lock (gate)
+        {
+            // As the walk key: a walk chord that went no further stays from auto-walk until let go.
+            swallowedButtons.TryGetValue(pad, out var swallowed);
+            swallowed &= buttons;
+            swallowedButtons[pad] = swallowed;
+            return handed & ~swallowed;
+        }
+    }
+
+    private int HandlePad(int pad, int buttons)
     {
         var f = fieldKeys();
         var k = keys();
@@ -259,9 +304,13 @@ public sealed class MapCursor : IInputControls, IStickControls
             }
             // The walk chord goes on to auto-walk, which then walks toward the beacon this starts.
             hidden |= act == Act.Walk ? 0 : button;
-            if ((pressed & button) == button)
+            if ((pressed & button) == button && !Do(act) && act == Act.Walk)
             {
-                Do(act);
+                lock (gate)
+                {
+                    swallowedButtons.TryGetValue(pad, out var swallowed);
+                    swallowedButtons[pad] = swallowed | button;
+                }
             }
         }
         return buttons & ~hidden;
@@ -403,8 +452,9 @@ public sealed class MapCursor : IInputControls, IStickControls
         return Math.Max(0, wall - WallMargin);
     }
 
+    // Does act; true only for a walk that should go on to auto-walk: the beacon started and no walk goes already.
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
-    private void Do(Act act)
+    private bool Do(Act act)
     {
         Spot? at;
         lock (gate)
@@ -413,7 +463,7 @@ public sealed class MapCursor : IInputControls, IStickControls
         }
         if (at is not { } here)
         {
-            return;
+            return false;
         }
         try
         {
@@ -427,14 +477,17 @@ public sealed class MapCursor : IInputControls, IStickControls
                 case Act.Next or Act.Previous:
                     Jump(here.Map, act == Act.Next ? 1 : -1);
                     break;
-                case Act.Guide or Act.Walk:
+                case Act.Guide:
                     Guide(here);
                     break;
+                case Act.Walk:
+                    return Guide(here) && !walking();
             }
         }
         catch (Exception)
         {
         }
+        return false;
     }
 
     private void Jump(int map, int by)
@@ -462,17 +515,18 @@ public sealed class MapCursor : IInputControls, IStickControls
         }
     }
 
-    private void Guide(Spot here)
+    // Starts the beacon toward here; false, saying why, when it doesn't.
+    private bool Guide(Spot here)
     {
         if (field.ReadPose() is not { } pose)
         {
             Say("Can't read the field");
-            return;
+            return false;
         }
         if (Ground(pose.X, pose.Z, here.X, here.Z) < Nearby.UnitsPerStep / 2)
         {
             Say("The cursor is at you");
-            return;
+            return false;
         }
         var name = BookmarkAt(here) is { } mark
             ? string.Create(CultureInfo.InvariantCulture, $"bookmark {mark.Number}")
@@ -480,7 +534,9 @@ public sealed class MapCursor : IInputControls, IStickControls
         if (!guide(new BeaconTarget(new FieldUnit(FieldKind.Person, here.X, here.Y, here.Z, name), null)))
         {
             Say("Guidance is off");
+            return false;
         }
+        return true;
     }
 
     private MapBookmark? BookmarkAt(Spot here) => bookmarks.On(here.Map)

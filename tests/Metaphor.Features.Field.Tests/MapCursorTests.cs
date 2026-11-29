@@ -1,3 +1,4 @@
+using System.Numerics;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
 
@@ -36,6 +37,7 @@ public sealed class MapCursorTests
     private IReadOnlyList<(float X, float Z, bool Objective)> marks = [];
     private CursorOptions options = CursorOptions.Off;
     private EdgeDistance wall = (_, _, _) => null;
+    private bool walking;
     private readonly MapCursor cursor;
 
     public MapCursorTests()
@@ -53,7 +55,7 @@ public sealed class MapCursorTests
                 guided.Add(target);
                 return guidance;
             },
-            options: () => options, walkKeys: () => new WalkBindings(KeyH, LB, Y));
+            options: () => options, walkKeys: () => new WalkBindings(KeyH, LB, Y), walking: () => walking);
     }
 
     private string[] Said() => [.. announcer.Said.Select(said => said.Text)];
@@ -287,7 +289,8 @@ public sealed class MapCursorTests
     public void WithWallsOnAMoveStopsShortOfTheWallSayingWall()
     {
         options = new CursorOptions(Walls: true, Listener: true);
-        wall = (_, _, max) => Math.Min(250, max);
+        // The wall is only there probing from the player's spot straight ahead, along +Z.
+        wall = (at, way, max) => at == Vector3.Zero && Math.Abs(way.X) < 1e-6 && way.Y > 0.999 ? Math.Min(250, max) : max;
 
         cursor.Keys([KeyV]);
         cursor.Keys([KeyV, Up]);
@@ -316,6 +319,59 @@ public sealed class MapCursorTests
 
         Assert.Equal([KeyH], handed);
         Assert.Equal(("the map cursor", 0f, 500f), (guided.Single().Unit.Name, guided.Single().Unit.X, guided.Single().Unit.Z));
+    }
+
+    // A walk that starts no beacon keeps H from auto-walk until it is let go, even after V is, so auto-walk never
+    // starts toward an older target or talks over the cursor's line.
+    [Fact]
+    public void AWalkThatStartsNothingKeepsTheKeyFromAutoWalkUntilLetGo()
+    {
+        options = new CursorOptions(Walk: true);
+        cursor.Keys([KeyV]);
+
+        Assert.Empty(cursor.Keys([KeyV, KeyH]));
+        Assert.Empty(cursor.Keys([KeyH]));
+        cursor.Keys([]);
+
+        Assert.Equal("The cursor is at you", Said()[^1]);
+        Assert.Equal([KeyH], cursor.Keys([KeyH]));
+        Assert.Empty(guided);
+    }
+
+    // While auto-walk walks, H turns it toward the cursor and goes no further, so auto-walk doesn't toggle off.
+    [Fact]
+    public void WhileWalkingTheWalkKeyTurnsTheWalkToTheCursor()
+    {
+        options = new CursorOptions(Walk: true);
+        walking = true;
+
+        Assert.Empty(Hold(Up, KeyH));
+        Assert.Equal("the map cursor", guided.Single().Unit.Name);
+    }
+
+    [Fact]
+    public void AWalkChordThatStartsNothingStaysFromAutoWalkUntilLetGo()
+    {
+        options = new CursorOptions(Walk: true);
+        guidance = false;
+        cursor.Sticks(0, LB, RightStick(0, 1));
+
+        Assert.Equal(LB, cursor.Pad(0, LB | Y, made: true));
+        Assert.Equal(0, cursor.Pad(0, Y, made: true));
+        cursor.Pad(0, 0, made: true);
+        Assert.Equal(LB | Y, cursor.Pad(0, LB | Y, made: true));
+    }
+
+    // The listener stays on the player once the map changes under the cursor.
+    [Fact]
+    public void TheListenerComesBackToThePlayerOnANewMap()
+    {
+        options = new CursorOptions(Listener: true);
+        cursor.Keys([KeyV]);
+        cursor.Keys([KeyV, Up]);
+        field.View = field.View! with { MapId = 8 };
+
+        Assert.Null(cursor.Listener());
     }
 
     [Fact]
