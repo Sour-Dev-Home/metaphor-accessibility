@@ -37,18 +37,24 @@ expected_snapshot() {
 
 rewritten=()
 skipped=()
-for _ in 1 2 3 4 5 6 7 8; do # each pass fixes the first differing project; the test stops at the first
+KEEP="$(mktemp -d)"
+trap 'rm -rf "$KEEP"' EXIT
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do # each pass fixes the first differing project; the test stops at the first
   out="$(run_tests)"
   mapfile -t found < <(printf '%s\n' "$out" | expected_snapshot)
   [ "${#found[@]}" -gt 0 ] || break
   project="${found[0]}"
   if ! allowed "$project"; then
+    # The test stops at the first differing project, so to reach a named one behind it, let this one pass for now
+    # and put its own content back after the loop.
+    cp "$ROOT/$SNAPSHOTS/$project.txt" "$KEEP/$project.txt"
     skipped+=("$project")
-    break
+  else
+    rewritten+=("$project")
   fi
   printf '%s\n' "${found[@]:1}" > "$ROOT/$SNAPSHOTS/$project.txt"
-  rewritten+=("$project")
 done
+for project in "${skipped[@]}"; do cp "$KEEP/$project.txt" "$ROOT/$SNAPSHOTS/$project.txt"; done
 
 if printf '%s\n' "$out" | grep -q "needs one <assembly>.txt per project"; then
   echo "A project with settings has no snapshot file; create $SNAPSHOTS/<assembly>.txt (empty) and rerun."

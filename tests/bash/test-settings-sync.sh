@@ -81,6 +81,15 @@ check "an unnamed differing project is not rewritten" grep -q '^b.one' "$WORK/tr
 check "a differing project that is left alone is reported" grep -q 'left alone.*Beta' "$WORK/out"
 check "still failing exits non-zero" test "$code" -ne 0
 
+fresh # the differing project that is not named comes first in the test's order, and hides the named one behind it
+printf '%s\n' "$NEWLINE" >> "$WORK/fix/expected/Beta.txt"
+printf '%s\n' "$NEWLINE" >> "$WORK/fix/expected/Alpha.txt"
+bash "$SCRIPT" Beta > "$WORK/out" 2>&1
+check "a named project behind an unnamed differing one is still rewritten" \
+  diff -q "$WORK/fix/expected/Beta.txt" "$WORK/tree/$SNAP/Beta.txt"
+check "the unnamed one keeps its own content" grep -q -v '^a.two' "$WORK/tree/$SNAP/Alpha.txt"
+check "the unnamed one keeps exactly its old line" test "$(wc -l < "$WORK/tree/$SNAP/Alpha.txt")" -eq 1
+
 fresh
 printf 'KeyListTests.Keys_are_unique\nEveryFeatureOffTests.Off\n' > "$WORK/fix/wiring"
 bash "$SCRIPT" > "$WORK/out" 2>&1
