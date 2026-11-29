@@ -35,6 +35,9 @@ public sealed record GameReads
     /// <summary>The purse (#166), when it can be read.</summary>
     public IBattlePurse? Purse { get; init; }
 
+    /// <summary>The party units' archetypes (#935), when they can be read.</summary>
+    public IUnitArchetypes? UnitArchetypes { get; init; }
+
     /// <summary>Whether a battle is on (#631).</summary>
     public required IBattleScene BattleScene { get; init; }
 
@@ -200,6 +203,10 @@ public static class ModComposition
         if (reads.Purse is not null)
         {
             context.Provide(reads.Purse);
+        }
+        if (reads.UnitArchetypes is not null)
+        {
+            context.Provide(reads.UnitArchetypes);
         }
         if (reads.BattleUnits is not null)
         {

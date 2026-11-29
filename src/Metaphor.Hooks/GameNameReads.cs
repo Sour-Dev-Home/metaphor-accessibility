@@ -76,6 +76,20 @@ internal sealed class GameDataRead : IReadsGlobal
     public nint? UnitAddress(int unit) =>
         unit is > 0 and <= LastUnit && Data() is { } data ? data + Units + unit * UnitSize : null;
 
+    /// <summary>The highest unit number <see cref="UnitAddress"/> reads.</summary>
+    public const int LastUnitNumber = LastUnit;
+
+    /// <summary>Unit <paramref name="unit"/>'s current archetype and archetype slots (#935), the
+    /// <see cref="ArchetypeRank.Length"/> bytes from <see cref="ArchetypeRank.Offset"/>, inside the unit's
+    /// <c>0x16A8</c> bytes; null when unreadable.</summary>
+    public byte[]? UnitArchetypes(int unit)
+    {
+        var bytes = new byte[ArchetypeRank.Length];
+        return UnitAddress(unit) is { } address && ModuleMemoryReader.ReadBytes(address + ArchetypeRank.Offset, bytes)
+            ? bytes
+            : null;
+    }
+
     // The turn icons (#252), in the same block: the side's int at G+0x25460, then the full and half icons' shorts, as
     // 0x3b0f80, 0x3b0f10 and 0x3b0ed0 read them (docs/findings/battle-turn-icons-and-ui-components-static.md); their
     // meanings from four Debug session logs (docs/findings/battle-turn-side-start-and-end-layouts-logged.md).

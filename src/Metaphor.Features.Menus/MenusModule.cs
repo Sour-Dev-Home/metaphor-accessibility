@@ -1,3 +1,4 @@
+using Metaphor.Core;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
@@ -163,6 +164,9 @@ public sealed class MenusModule : IFeatureModule
         {
             ProtagonistName = Protagonist,
             DescriptionsOn = () => settings.Current.IsOn(MenusFeature.GearDescriptions),
+            // The rank on R3, from the unit the row's name matches, while tested (#935).
+            RankOf = context.Find<IUnitArchetypes>() is { } units ? new MemberRanks(units, context.Names.Character).Of : null,
+            RanksOn = () => settings.Current.IsOn(MenusFeature.EquipmentMenu) && settings.Current.IsOn(MenusFeature.EquipmentRank),
         };
         screens.Observe(equipmentFocus);
         events.ObserveSerials(equipmentFocus);
