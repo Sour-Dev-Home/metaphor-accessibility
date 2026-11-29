@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The silence list of a by-ear session (#660): every focus move and screen entry the mod logged as silent
 # ("silent change=... screen=... index=... count=...", #597) with no spoken line in transcript.txt within 1.5 s after it.
-# Both files share one clock ("<ms> ms ", src/Metaphor.Core/ReportLog.cs, TranscriptAnnouncer.cs), so each entry is
+# Both files share one clock ("<ms> ms ", src/Metaphor.Core/ReportLog.cs, src/Metaphor.Core/Announcements/TranscriptAnnouncer.cs), so each entry is
 # "<ms> ms <change> <screen> index=<n> count=<n>", never game text.
 #
 # Usage: session-silence.sh SESSION_FOLDER
