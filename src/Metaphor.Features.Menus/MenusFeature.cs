@@ -158,13 +158,13 @@ public enum MenusFeature
         "Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`.")]
     EquipmentRank,
 
-    /// <summary>The Skill screen's focus (#215), while tested.</summary>
-    [SettingKey("speech", "skillMenu", "Skill menu", Testing = true, Order = 1114, Description = "The Skill " +
+    /// <summary>The Skill screen's focus (#215).</summary>
+    [SettingKey("speech", "skillMenu", "Skill menu", Order = 1114, Description = "The Skill " +
         "screen's characters, their skills and the Archetype or Synthesis tab.")]
     SkillMenu,
 
-    /// <summary>The Party, Status and Tactics screens' focus (#218), while tested.</summary>
-    [SettingKey("speech", "partyMenu", "Party menu", Testing = true, Order = 1116, Description = "The Party " +
+    /// <summary>The Party, Status and Tactics screens' focus (#218).</summary>
+    [SettingKey("speech", "partyMenu", "Party menu", Order = 1116, Description = "The Party " +
         "screen's members, a member's Status page and the Tactics options.")]
     PartyMenu,
 
@@ -276,7 +276,7 @@ public enum MenusFeature
     MenuKeysOnOpen,
 
     /// <summary>Controller buttons stop ongoing speech (#1036), excluding triggers and held chord modifiers.</summary>
-    [SettingKey("speech", "padSpeechStop", "Controller buttons stop speech", Testing = true, Order = 1245,
+    [SettingKey("speech", "padSpeechStop", "Controller buttons stop speech", Order = 1245,
         Description = "Pressing a controller button stops whatever announcement is being read before what that button " +
         "brings up is said. Triggers (LT and RT) and held chord buttons (LB and RB) do not stop speech.")]
     PadSpeechStop,

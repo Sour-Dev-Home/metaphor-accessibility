@@ -72,7 +72,7 @@ public sealed class PadSpeechStopTests
     {
         var stops = 0;
         var settings = new SettingsReloader(new SilentAnnouncer(), SettingCatalogue.Of<MenusFeature>(), _ => { });
-        settings.Load("{}");
+        settings.Load("""{ "speech": { "padSpeechStop": false } }""");
         var gated = settings.Input(MenusFeature.PadSpeechStop, new PadSpeechStop(() => stops++));
 
         Assert.False(settings.Current.IsOn(MenusFeature.PadSpeechStop));
