@@ -57,13 +57,14 @@ The cap both setters check is the float at `0x17c3210`, which reads 1.0 in the e
 
 - **`0x5e6a50(slot, rate, force)`** writes `+0xc`. When the slot isn't 5, it recomputes the smallest second rate and,
   if it changed or `force` is set, pushes it through `0x972a30` and `0x5fc080` to the first unit of `fldWorld`'s unit
-  manager (`[[0x2ee7510]+0x20]`) and to the units in its lists at `+0x18` and `+0x58` (only the body's first 60 lines
-  were read). Readable callers (`callers
+  manager (`[[0x2ee7510]+0x20]`) and to the units in its lists at `+0x18`, `+0x58` and `+0x98` (`plVar8[0x13..0x14]`
+  in the full decompile). Readable callers (`callers
   0x5e6a50`): `0x5f4460` and `0x5f45a0`, `0x5f4310`, `0x6d9ab0`, `0x6d9bc0`, `0x6da220`, `0x613070`, and
   `fldCharaAct_Encount::vf3` (`0x615e60`), which suggests the encounter slows the field `[NEEDS VERIFICATION]`.
-- **`0x5e6ca0(rate, force)`** pushes a rate to the same units, plus a third list at `+0x98`, without touching a slot.
+- **`0x5e6ca0(rate, force)`** pushes a rate to the same three lists without touching a slot.
 - **`0x5e6930(slot, rate, force)`** writes `+0x8`, then for slots other than 5 recomputes the minimum and calls a stub
-  into `.text1` (`0x6c56050`). Its one readable caller is `FldSetSceneSpeedRate` (`0x8e9640`), which passes slot 0.
+  into `.text1` (`0x6c56050`). Its one readable caller is `FldSetSceneSpeedRate` (`0x8e9640`), which passes slot 0 and force 0 (`disasm 0x8e9640`: `XOR ECX`, `XOR R8D`,
+  `JMP 0x5e6930`).
 - **`0x5e66f0`** and the singleton's teardown `0x5e60d0` reset every slot: unpaused, both rates 1.0. They push the
   smallest first rate to the clock object (`0x1091ee0`) and tell the field background (`0x578050`) whether it is 0.
 - **The paused byte's writer wasn't found** in analysed code (`global 0x2ee76c8` lists every reader and the two
@@ -76,8 +77,8 @@ The cap both setters check is the float at `0x17c3210`, which reads 1.0 in the e
 
 - **`FldEnemyAllSetAnimPause`** (`0x8dba10`) walks the field enemy list (`[[0x2ee7510]+0x20]+0x18` to `+0x20`, the list
   of [`enemy-stun-break-and-battle-condition-static.md`](enemy-stun-break-and-battle-condition-static.md)) and calls
-  `0x972720` on each enemy `+0x10`. That pauses its animation player (`0x108df80`) or resumes it through a stub into
-  `.text1` (`0x17ff490`). By its name and body it touches animation only, and resuming goes through `.text1`.
+  `0x972720` on each enemy `+0x10`. That pauses its animation player (`0x108df80`) or resumes it through a thunk into
+  `.text1` (target RVA `0x117ff490`). By its name and body it touches animation only, and resuming goes through `.text1`.
 - **`FldFootPrintSetIsPause`** (`0x8de280`) writes a byte at `+0x80` of the object at `0x2ee76f8`: footprints only.
 
 ### Feasibility
@@ -85,7 +86,7 @@ The cap both setters check is the float at `0x17c3210`, which reads 1.0 in the e
 | Route | `.text1`? | Verdict |
 |---|---|---|
 | Call `0x5e6a50(free slot, 0.0, 1)` on open, `(slot, 1.0, 1)` on close | No, as far as decoded | Best lead; a call through the hook loader's build check, no patch |
-| Call `0x5e6930(0, 0.0, 1)` as `FldSetSceneSpeedRate` does | Calls a `.text1` stub after writing | Works by calling, not hooking, but runs protected code |
+| Call `0x5e6930(0, 0.0, 0)` as `FldSetSceneSpeedRate` does | Calls a `.text1` stub after writing | Works by calling, not hooking, but runs protected code |
 | `FldEnemyAllSetAnimPause` | Resume path | Animations only; rejected |
 | Open the game's camp menu | Unknown | No pinned hook; rejected for now |
 

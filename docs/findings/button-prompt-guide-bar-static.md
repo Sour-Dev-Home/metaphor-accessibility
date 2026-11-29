@@ -42,8 +42,10 @@ argument is whether slot `+0x768` is 0. How an action ID maps to the player's bi
 ### The list setter, `0xd15550`
 
 `0xd15550(layout, list, flag)` stores `0x7adec0()`'s result at `+0x46b0`, copies the list (24-byte stride) into a
-vector at `+0x4698`, and, when `flag` is 0, walks the slots (array at `+0x60`, count `+0x68`, active count `+0x45b0`)
-and calls `0xd1aea0` and `0xd1bf20` on each with its entry. The rest goes through a `.text1` stub (`0xdb9cb70`).
+vector at `+0x4698`. When `flag` is non-zero it walks 9 fixed slots (stride `0x790`) and calls `0xd1aea0`, `0xd1bf20`
+and a `.text1` stub (`0xdb964d0`) on each with its entry; when `flag` is 0 it walks the active count at `+0x45b0`
+calling only `0xa6ffd0`. A read hook on the slot fill must therefore see `flag != 0`. The rest goes through a `.text1`
+stub (`0xdb9cb70`).
 
 `callers 0xd1bf20` lists `0xd15550`, `0xd15720` (twice), `0xd15a90`, `0xd15c60`, `0xd15e30`, `0xd186b0`, `0xd18760`,
 `0xd1a610` and `GuideLayout::vf1` (`0xd1c9e0`). Which of them run on which screen, and whether `layout` is the

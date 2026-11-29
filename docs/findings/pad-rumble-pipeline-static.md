@@ -50,8 +50,9 @@ Ghidra project finds no caller in analysed code. So the game's vibration state i
   `AdvantageousTransition::vf1` (`0x22c580`), `Annihilation::vf1` (`0x232b80`) and `Series::vf1` (`0x2490d0`);
   `PadRumbleStart` (`0x90d0f0`); and unnamed `0x148bf0`, `0x1772d0`, `0x1bbe70`, `0x40caf0`, `0x50a520`, `0xf5be50` and
   `0xff5cc0`. What each unnamed caller is, `[NEEDS VERIFICATION]`.
-- **The event command.** `evt_IF_Command_PAD_RUMBLE` (`0x18173d8`) also calls `0x7b5b00` from its `vf9`
-  (`0x78e8e0`), with the same layout of values; `evt_SER_Command_PAD_RUMBLE` (`0x1817498`) is its serialised form.
+- **The event command.** `evt_IF_Command_PAD_RUMBLE` (`0x18173d8`) exists, and `evt_SER_Command_PAD_RUMBLE`
+  (`0x1817498`) is its serialised form. Its `vf9` (`0x78e8e0`) does not call `0x7b5b00` directly (it is not among
+  `callers 0x7b5b00`); how the event reaches the rumble wrappers is `[NEEDS VERIFICATION]`.
 
 ### Script functions and presets
 
