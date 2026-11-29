@@ -115,6 +115,7 @@ public static class Nearby
         ArgumentNullException.ThrowIfNull(view);
         var within = radius ?? Radius;
         var near = view.Units
+            .Where(unit => !unit.Taken)
             .Where(unit => category == NearbyCategory.Everything || CategoryOf(unit.Says) == category)
             .Select(unit => Place(view, unit))
             .Where(thing => thing.Distance <= within)
