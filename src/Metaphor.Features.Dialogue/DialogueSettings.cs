@@ -27,5 +27,6 @@ public static class DialogueSettings
         Description = "When a dialogue line says its speaker: on change, on a conversation's first line and when the " +
             "speaker changes; always, on every line; never, the line alone (the speaker key still says who).",
         Order = 1186,
+        SubGroup = "Dialogue",
     };
 }

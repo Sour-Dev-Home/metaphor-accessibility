@@ -233,6 +233,22 @@ public sealed class FeatureModulesTests
         Assert.Equal(SettingsReference.AllFeatures.Modules().Select(module => module.GetType()), listed);
     }
 
+    // #1098: Speech and Field are long enough for sub-groups, and every one of their settings declares one, so none
+    // falls under "Other"; the shorter sections stay flat.
+    [Fact]
+    public void TheLongSectionsSplitIntoTheirDeclaredSubGroups()
+    {
+        var rows = PlayerSettings.Rows(SettingCatalogue.From(InHookOrder()), []);
+        IEnumerable<string?> SubGroups(string section) =>
+            rows.Where(row => row.Section == section).Select(row => row.SubGroup).Distinct();
+
+        Assert.Equal(["Dialogue", "Menus", "Battle", "Tutorials and notices", "Mod settings and keys"],
+            SubGroups("Speech"));
+        Assert.Equal(["Finding things", "Guidance", "Enemies and controls", "Sound and walls", "Map cursor"],
+            SubGroups("Field"));
+        Assert.All(rows.Where(row => row.Section is not ("Speech" or "Field")), row => Assert.Null(row.SubGroup));
+    }
+
     private static FeatureContext Register(bool withReport, IBattlePurse? purse = null) =>
         Registered(withReport, purse).Context;
 
