@@ -4,8 +4,8 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
-/// <summary>Says the mod's keys for menus as the game's menus open (#1029, the mod-keys half): once per opening,
-/// queued after the first screen's own line, such as "Keys in menus. Read the focused item's details: F, or R3 on the
+/// <summary>Says the mod's keys for menus as the game's menus open (#1029, the mod-keys half): as a first-time tip
+/// (#1109, <see cref="TipStore"/>), so on the first opening only, until "Replay tips"; queued after the first screen's own line, such as "Keys in menus. Read the focused item's details: F, or R3 on the
 /// pad." The keys are the help key's (<see cref="KeyHelp.Line"/>), so they follow a rebinding and a feature turned off.
 /// The title screen is left out: the welcome and the first-launch setup speak there. The game's own prompt bar isn't
 /// read yet; that needs a finding (#1029). The idea of each menu saying its keys as it opens comes from Unseen Desire
@@ -18,6 +18,10 @@ namespace Metaphor.Features.Menus;
 [FeatureSetting<MenusFeature>(MenusFeature.MenuKeysOnOpen)]
 public sealed class MenuKeysOnOpen : IScreenObserver
 {
+    /// <summary>The tip's id in the list of tips heard.</summary>
+    public const string TipId = "menu-keys";
+
+    private readonly TipStore tips;
     private readonly Func<string?> keys;
     private readonly IAnnouncer announcer;
     private readonly Func<bool> menusOpen;
@@ -28,8 +32,12 @@ public sealed class MenuKeysOnOpen : IScreenObserver
     /// <param name="announcer">Where it is said, queued after the screen's line.</param>
     /// <param name="menusOpen">Whether the game's menus read open now.</param>
     /// <param name="titleScreen">The title screen, left out.</param>
-    public MenuKeysOnOpen(Func<string?> keys, IAnnouncer announcer, Func<bool> menusOpen, Screen titleScreen)
+    /// <param name="tips">The first-time tips' store, which remembers the keys were said.</param>
+    public MenuKeysOnOpen(
+        Func<string?> keys, IAnnouncer announcer, Func<bool> menusOpen, Screen titleScreen, TipStore tips)
     {
+        ArgumentNullException.ThrowIfNull(tips);
+        this.tips = tips;
         ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(menusOpen);
@@ -54,9 +62,7 @@ public sealed class MenuKeysOnOpen : IScreenObserver
         {
             return;
         }
-        if (keys() is { Length: > 0 } line)
-        {
-            announcer.Announce(new Announcement(line, Interrupt: false));
-        }
+        // A tip (#1109): the first opening only, not every one, until "Replay tips".
+        tips.Say(TipId, keys(), announcer);
     }
 }
