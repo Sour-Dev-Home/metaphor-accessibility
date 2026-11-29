@@ -74,24 +74,34 @@ metric_rows() {
 }
 
 # source_rows: each tracked src/ file over max_lines, and each declaration with more than max_params parameters. The
-# count is a heuristic: a line starting with modifiers and reaching "(" before any "=" or ";" opens a parameter list,
-# read across lines up to its ")", skipping strings and counting commas outside nested brackets.
+# count is a heuristic: a line shaped like a declaration (see the awk below) opens a parameter list, read across lines
+# up to its ")", skipping strings and counting commas outside nested brackets.
 source_rows() {
   local files=()
   mapfile -t files < <(git ls-files -- 'src/*.cs')
   [ "${#files[@]}" -gt 0 ] || return 0
   awk -v max_lines="$max_lines" -v max_params="$max_params" -v sq="'" '
+    # scan S: read S into the open parameter list; 1 when its ")" closes it. A verbatim string (@"...") ends at a lone
+    # quote, "" being its escape; a default value (after "=") treats "<" and ">" as operators, not type brackets.
     function scan(s,   i, ch) {
       for (i = 1; i <= length(s); i++) {
         ch = substr(s, i, 1)
         if (quote != "") {
-          if (esc) esc = 0; else if (ch == "\\") esc = 1; else if (ch == quote) quote = ""
+          if (verbatim) {
+            if (ch == "\"") { if (substr(s, i + 1, 1) == "\"") i++; else { quote = ""; verbatim = 0 } }
+          } else if (esc) esc = 0; else if (ch == "\\") esc = 1; else if (ch == quote) quote = ""
           continue
         }
-        if (ch == "\"" || ch == sq) { quote = ch; if (depth == 1) seen = 1; continue }
-        if (ch ~ /[([{<]/) { depth++; if (depth > 1) seen = 1; continue }
-        if (ch ~ /[])}>]/) { if (--depth == 0) return 1; continue }
-        if (depth == 1 && ch == ",") commas++
+        if (ch == "\"" || ch == sq) {
+          quote = ch
+          verbatim = ch == "\"" && substr(s, i > 2 ? i - 2 : 1, i > 2 ? 2 : i - 1) ~ /@/
+          if (depth == 1) seen = 1
+          continue
+        }
+        if (ch ~ /[([{]/ || (ch == "<" && !dflt)) { depth++; if (depth > 1) seen = 1; continue }
+        if (ch ~ /[])}]/ || (ch == ">" && !dflt)) { if (--depth == 0) return 1; continue }
+        if (depth == 1 && ch == ",") { commas++; dflt = 0 }
+        else if (depth == 1 && ch == "=") { dflt = 1; seen = 1 }
         else if (depth == 1 && ch !~ /[ \t]/) seen = 1
       }
       return 0
@@ -104,13 +114,29 @@ source_rows() {
     FNR == 1 { open = 0 }
     { count[FILENAME] = FNR }
     open { if (scan($0)) emit(); else if (FNR - start > 30) open = 0; next }
-    match($0, /^[ \t]*((public|private|protected|internal|static|override|virtual|abstract|sealed|async|extern|unsafe|partial|readonly|file|required)[ \t]+)+[^=;(]*[A-Za-z_][A-Za-z0-9_]*[ \t]*(<[^()]*>)?[ \t]*\(/) {
-      paren = RSTART + RLENGTH - 1
-      head = substr($0, 1, paren - 1)
-      sub(/[ \t]*(<[^()]*>)?[ \t]*$/, "", head)
-      match(head, /[A-Za-z_][A-Za-z0-9_]*$/)
-      name = substr(head, RSTART, RLENGTH)
-      start = FNR; depth = 0; commas = 0; seen = 0; quote = ""; esc = 0; open = 1
+    # A declaration: attributes, modifiers, a return type (a tuple, or a name that is no statement keyword) unless
+    # modifiers stand before a constructor, then a name, maybe dotted (an explicit interface member) or generic, and "(".
+    {
+      rest = $0
+      sub(/^[ \t]+/, "", rest)
+      while (match(rest, /^\[[^]]*\][ \t]*/)) rest = substr(rest, RLENGTH + 1)
+      mods = 0
+      while (match(rest, /^(public|private|protected|internal|static|override|virtual|abstract|sealed|async|extern|unsafe|partial|readonly|file|required|delegate|implicit|explicit|operator)[ \t]+/)) {
+        rest = substr(rest, RLENGTH + 1); mods = 1
+      }
+      if (match(rest, /^\([^()]*\)\??[ \t]+/)) rest = substr(rest, RLENGTH + 1)
+      else if (match(rest, /^[A-Za-z_][A-Za-z0-9_.]*(<[^()=;]*>)?(\[[ ,]*\])*\??[ \t]+/)) {
+        word = rest
+        sub(/[^A-Za-z0-9_].*/, "", word)
+        if (word ~ /^(return|await|throw|else|case|yield|using|lock|if|while|foreach|for|switch|catch|when|in|is|not|and|or|goto|var|new|typeof|nameof|sizeof|default|checked|unchecked|fixed|from|select|where|let|join|orderby|group)$/) next
+        rest = substr(rest, RLENGTH + 1)
+      } else if (!mods) next
+      if (!match(rest, /^[A-Za-z_][A-Za-z0-9_.]*[ \t]*(<[^()=;]*>)?[ \t]*\(/)) next
+      paren = length($0) - length(rest) + RLENGTH
+      name = substr(rest, 1, RLENGTH)
+      sub(/[ \t]*(<.*)?\($/, "", name)
+      sub(/.*\./, "", name)
+      start = FNR; depth = 0; commas = 0; seen = 0; quote = ""; esc = 0; verbatim = 0; dflt = 0; open = 1
       if (scan(substr($0, paren))) emit()
     }
     END { for (f in count) if (count[f] > max_lines) printf "lines\t%s\t%d\t-\t-\n", f, count[f] }
@@ -194,17 +220,24 @@ file_issues() {
     esac
   done <<< "$listing"
 
-  local code=0 sha last jq_bots="" login
-  for login in "${bot_logins[@]}"; do jq_bots+="${jq_bots:+, }\"$login\""; done
+  local code=0 sha last marks mark
   while IFS= read -r path; do
     [ -n "$path" ] || continue
     sha="$(printf '%s' "${bodies[$path]}" | sha256sum)" sha="${sha%% *}"
     if [ -n "${open[$path]:-}" ]; then
       number="${open[$path]}"
-      last="$(gh issue view "$number" --repo "$repo" --json body,comments --jq \
-        "[.body] + [.comments[] | select(.author.login | IN($jq_bots)) | .body]
-          | map(capture(\"<!-- smell-sha: (?<h>[0-9a-f]{64}) -->\") | .h) | last // \"\"")" ||
+      # The body's sha (the issue's author was checked above), then each comment's author and sha; a comment counts
+      # only from the bot, so a marker someone else writes can't hold back an update.
+      marks="$(gh issue view "$number" --repo "$repo" --json body,comments --jq \
+        '"body\t" + ((.body | capture("<!-- smell-sha: (?<h>[0-9a-f]{64}) -->").h) // ""),
+          (.comments[] | select(.body | test("<!-- smell-sha: [0-9a-f]{64} -->"))
+            | .author.login + "\t" + (.body | capture("<!-- smell-sha: (?<h>[0-9a-f]{64}) -->").h))')" ||
         { echo "smells: could not read #$number" >&2; code=1; continue; }
+      last=""
+      while IFS=$'\t' read -r author mark; do
+        [ "$author" = body ] || is_bot "$author" || continue
+        [[ "$mark" =~ ^[0-9a-f]{64}$ ]] && last="$mark"
+      done <<< "$marks"
       if [ "$last" = "$sha" ]; then
         echo "$path: #$number unchanged"
         continue
@@ -221,7 +254,8 @@ file_issues() {
       {
         printf '<!-- smell-report: %s -->\n<!-- smell-sha: %s -->\n' "$path" "$sha"
         printf '> *Filed by the weekly smell report (`scripts/dev/smells.sh`, #1052). It comments here when the figures '
-        printf 'change, and never edits or closes this issue.*\n\n'
+        printf 'change, and never edits or closes this issue. Keep the hidden markers at the top of this body when '
+        printf 'editing it: without them the report files a new issue.*\n\n'
         printf '`%s` is over the smell thresholds:\n\n%s\n' "$path" "${bodies[$path]}"
         printf 'Reshape it in a refactor-only change, with the tests green before and after '
         printf '([judgement rule 6](https://github.com/%s/blob/main/docs/coding-standards.md#judgement-rules)).\n' "$repo"

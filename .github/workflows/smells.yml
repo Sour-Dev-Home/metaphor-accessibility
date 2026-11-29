@@ -15,6 +15,11 @@ on:
 permissions:
   contents: read
 
+# One run at a time, so a hand-started run can't list the issues while another is filing them.
+concurrency:
+  group: smell-report
+  cancel-in-progress: false
+
 jobs:
   scan:
     # Main only: a hand-started run on another branch would file issues with that branch's unreviewed script.

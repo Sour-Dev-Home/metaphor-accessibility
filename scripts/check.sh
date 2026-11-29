@@ -42,8 +42,8 @@
 #
 # Rules judge the staged blobs in the index, not the working tree, so they see exactly what would be committed.
 # Every step runs even after a failure, so one run shows every problem.
-# pre-commit, rules and full also warn when the change makes a src/ C# file already over 400 lines on origin/main
-# longer (scripts/check/size.sh, #1052); the warning never fails a run.
+# pre-commit, rules and full also warn when the change makes a src/ C# file that is already over 400 lines longer
+# (scripts/check/size.sh, #1052); the warning never fails a run.
 # Exit 0 when everything passes (warnings don't fail), 1 when something fails, 2 on a usage error or when a tool is
 # missing or fails to run. The docs stage skips a missing docs tool with a warning unless REQUIRE_DOCS_TOOLS=1 (CI).
 #
@@ -197,7 +197,7 @@ main() {
     fi
   fi
   scan_files
-  case "$stage" in rules | full) hooks_path_check; functions_block_check; growth_check ;; esac
+  case "$stage" in rules | full) hooks_path_check; functions_block_check; branch_growth_check ;; esac
   [ "$stage" != pre-commit ] || pre_commit_checks "$merge_hook"
   if [ "$stage" = full ]; then
     if [ -n "$merge_note" ]; then merge_checks; else full_dotnet_checks; fi
@@ -248,7 +248,7 @@ pre_commit_checks() {
         dotnet format whitespace "$solution" --verify-no-changes --include "${staged_cs[@]}") ||
         report "format: files need formatting (run: dotnet format whitespace Metaphor.sln)"
     fi
-    growth_check
+    staged_growth_check
   fi
   # Builtin matches on the list, where a grep per check was a start each (#328).
   if [[ $'\n'"$staged"$'\n' == *.md$'\n'* ]]; then

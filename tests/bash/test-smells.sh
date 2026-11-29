@@ -35,6 +35,28 @@ public static class Small
     private static void Few(int a, int b) { }
 }
 EOF
+# Forms the heuristic must read: a verbatim string ending in a backslash, operators in default values, a tuple return
+# type, an attribute, an explicit interface member and a local function, each with six parameters; and statements that
+# look like calls, which must stay out.
+cat > "$REPO/src/Metaphor.Demo/Forms.cs" << 'EOF'
+namespace Demo;
+public sealed class Forms : IFoo
+{
+    public void Verb(string a = @"c:\", int b = 0) { }
+    public void AfterVerb(int a, int b, int c, int d, int e, int f) { }
+    public void Cmp(bool a = 1 > 2, int b = 1 << 2, int c = 0, int d = 0, int e = 0, int f = 0) { }
+    public static (int, int) Tup(int a, int b, int c, int d, int e, int f) => (a, b);
+    [Obsolete] public void Attr(int a, int b, int c, int d, int e, int f) { }
+    void IFoo.Explicit(int a, int b, int c, int d, int e, int f) { }
+    public void Outer()
+    {
+        int Local(int a, int b, int c, int d, int e, int f) => a;
+        return Call(1, 2, 3, 4, 5, 6, 7);
+        await Task.WhenAll(1, 2, 3, 4, 5, 6, 7);
+        Logger.Info(1, 2, 3, 4, 5, 6, 7);
+    }
+}
+EOF
 for i in $(seq 1 500); do echo "// $i"; done > "$REPO/tests/Huge.cs"
 git -C "$REPO" add -A
 
@@ -57,6 +79,11 @@ check "report: lists the coupled member" has "57 src/Metaphor.Demo/Big.cs:2 Wire
 check "report: leaves out a warning for a file it doesn't track" lacks "Gen"
 check "report: counts the long parameter list across lines, generics and strings" has "9 src/Metaphor.Demo/Small.cs:4 Run"
 check "report: leaves out a short parameter list" lacks "Few"
+for form in AfterVerb:5 Cmp:6 Tup:7 Attr:8 Explicit:9 Local:12; do
+  check "report: counts the six parameters of ${form%%:*}" has "6 src/Metaphor.Demo/Forms.cs:${form#*:} ${form%%:*}"
+done
+check "report: a verbatim string doesn't swallow the next declaration" lacks ":4 Verb"
+check "report: calls aren't declarations" bash -c '[[ "$1" != *" Call"* && "$1" != *WhenAll* && "$1" != *" Info"* ]]' _ "$out"
 check "report: names the duplication report" has "jscpd"
 out="$(cat "$WORK/smells.tsv")"
 check "report: the TSV has one complexity row, deduplicated" [ "$(grep -c $'^complexity\t' "$WORK/smells.tsv")" -eq 1 ]
@@ -124,7 +151,9 @@ case "$1 $2" in
       n="${f##*/}" n="${n%.path}"
       printf '%s\t%s\t%s\t%s\n' "$n" "$(cat "$GHDB/$n.state")" "$(cat "$GHDB/$n.author")" "$(cat "$f")"
     done ;;
-  "issue view") cat "$GHDB/$3.sha" ;;
+  "issue view")
+    printf 'body\t%s\n' "$(cat "$GHDB/$3.sha")"
+    cat "$GHDB/$3.comments" 2> /dev/null || true ;;
   "issue create")
     n=$(($(ls "$GHDB" | grep -c '\.path$') + 100))
     b="$(body_file "$@")"
@@ -135,7 +164,8 @@ case "$1 $2" in
     echo "CREATE $n $*" >> "$GHDB/actions"
     echo "https://github.com/o/r/issues/$n" ;;
   "issue comment")
-    sed -n 's/.*<!-- smell-sha: \([0-9a-f]*\) -->.*/\1/p' <<< "$(body_file "$@")" > "$GHDB/$3.sha"
+    printf 'github-actions\t%s\n' "$(sed -n 's/.*<!-- smell-sha: \([0-9a-f]*\) -->.*/\1/p' <<< "$(body_file "$@")")" \
+      >> "$GHDB/$3.comments"
     echo "COMMENT $3" >> "$GHDB/actions" ;;
   *) echo "UNEXPECTED $*" >> "$GHDB/actions" ;;
 esac
@@ -174,6 +204,18 @@ file_run "$WORK/grown.tsv"
 check "file: changed figures comment on the open issue" [ "$actions" = "COMMENT 100" ]
 file_run "$WORK/grown.tsv"
 check "file: and only once" [ -z "$actions" ]
+# Someone else's comment carrying the old figures' sha must not hold back the next update.
+old_sha="$(head -n 1 "$GHDB/100.sha")"
+sed 's/\t450\t/\t470\t/' "$WORK/smells.tsv" > "$WORK/grown2.tsv"
+file_run "$WORK/grown2.tsv"
+check "file: a third set of figures comments again" [ "$actions" = "COMMENT 100" ]
+new_sha="$(sed -n 's/^github-actions\t//p' "$GHDB/100.comments" | tail -n 1)"
+printf 'mallory\t%s\n' "$old_sha" >> "$GHDB/100.comments"
+file_run "$WORK/smells.tsv"
+check "file: a forged marker by someone else is ignored" [ "$actions" = "COMMENT 100" ]
+printf 'mallory\t%s\n' "$new_sha" >> "$GHDB/100.comments"
+file_run "$WORK/grown2.tsv"
+check "file: even when it carries the figures being filed" [ "$actions" = "COMMENT 100" ]
 
 reset_gh
 plant 7 CLOSED app/github-actions src/Metaphor.Demo/Big.cs 0000
