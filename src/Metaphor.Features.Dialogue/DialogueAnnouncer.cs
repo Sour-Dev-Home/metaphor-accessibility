@@ -73,6 +73,10 @@ public sealed class DialogueAnnouncer
         this.voiceLanguage = voiceLanguage ?? (() => VoiceLanguage.Unknown);
     }
 
+    /// <summary>When a line says its speaker (#664, <see cref="DialogueSettings.SpeakerNames"/>), read on every line; on
+    /// change when unset.</summary>
+    public Func<SpeakerNameLevel> SpeakerNames { get; init; } = () => SpeakerNameLevel.OnChange;
+
     /// <summary>Announces a line as the game stores it, with its speaker as the game stores it (null when none). A line
     /// that cleans to nothing, such as one made only of tags, has nothing to say and isn't announced; a speaker that
     /// cleans to nothing is left out. An unvoiced line is always said in full.</summary>
@@ -105,7 +109,14 @@ public sealed class DialogueAnnouncer
             afterChoice = false;
             lastSpeaker = name;
         }
-        var said = changed ? full : text;
+        // Who is named (#664): on change as above, every line, or none.
+        var named = SpeakerNames() switch
+        {
+            SpeakerNameLevel.Always => true,
+            SpeakerNameLevel.Never => false,
+            _ => changed,
+        };
+        var said = named ? full : text;
         var mode = VoiceClips.ReadsTheWholeLine(line) ? Effective(voicedLines()) : VoicedLinesMode.FullLine;
         switch (mode)
         {
@@ -113,7 +124,7 @@ public sealed class DialogueAnnouncer
                 return;
             case VoicedLinesMode.NameOnly:
                 // A voiced line whose speaker hasn't changed says nothing.
-                if (changed && name.Length > 0)
+                if (named && name.Length > 0)
                 {
                     announcer.Announce(new Announcement(name, Interrupt: true));
                 }

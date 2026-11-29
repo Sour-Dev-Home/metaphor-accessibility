@@ -6,7 +6,7 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Menus;
 
 /// <summary>The first-launch setup (#876): the first time the title screen opens with the mod, after the welcome, it
-/// says that speech works, asks for full or brief speech (positions on or off, <see cref="SpokenDetail.Positions"/>),
+/// says that speech works, asks for full or brief speech (positions on or off, <see cref="SpokenChoices.Positions"/>),
 /// saves the answer, and says where the mod's settings and its key help are. Enter or A picks full, Escape or B
 /// brief, and any other key or button skips it. While it waits the game gets no keys or buttons
 /// (<see cref="IInputBlock"/>), and the press that ended it stays kept until let go. It sets the settings file's
@@ -250,8 +250,8 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
     private void Answer(bool full)
     {
         asking = false;
-        var positions = SettingKey.Of(SpokenDetail.Positions);
-        var saved = save([positions.Group, positions.Name], full ? "true" : "false");
+        var positions = SpokenChoices.Positions;
+        var saved = save([positions.Group, positions.Name], full ? "\"always\"" : "\"never\"");
         var chosen = saved ? $"{(full ? "Full" : "Brief")}, saved." : "Not saved.";
         Finish(Joined(chosen, Where(settings()), "Setup done."));
     }

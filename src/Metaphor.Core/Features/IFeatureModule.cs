@@ -15,6 +15,10 @@ public interface IFeatureModule
     /// the settings reference and the settings menu (#754). None unless the project has some.</summary>
     IEnumerable<SliderLimit> Limits => [];
 
+    /// <summary>The settings in the file that are one of a few words (#664), for the settings reference and the
+    /// settings menu. None unless the project has some.</summary>
+    IEnumerable<SettingChoice> Choices => [];
+
     /// <summary>Builds the project's features over <paramref name="context"/>'s shared services, each behind its
     /// setting's gate, and hands the context their observers, controls and ports.</summary>
     void Register(FeatureContext context);

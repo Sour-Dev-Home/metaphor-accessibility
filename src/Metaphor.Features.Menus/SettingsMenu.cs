@@ -76,7 +76,7 @@ public sealed class SettingsMenu : IWindowInputControls, IInputBlock
     /// <param name="bindings">The open key and chord, read on each read.</param>
     /// <param name="details">The menus' details binding, which reads a row's description here too.</param>
     /// <param name="on">Whether the feature is on: off, it closes and hands every read on.</param>
-    /// <param name="positions">Whether the "n of total" is said (<see cref="SpokenDetail.Positions"/>).</param>
+    /// <param name="positions">Whether the "n of total" is said (<see cref="SpokenChoices.Positions"/>).</param>
     public SettingsMenu(
         Func<IReadOnlyList<PlayerSetting>> rows, Func<ModSettings> settings, Func<IReadOnlyList<string>, string, bool> save,
         IAnnouncer speech, Func<SettingsMenuBindings> bindings, Func<MenuBindings> details, Func<bool> on,

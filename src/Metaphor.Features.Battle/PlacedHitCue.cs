@@ -6,7 +6,7 @@ namespace Metaphor.Features.Battle;
 
 /// <summary>The sound before a number-only hit (#855): the side's hit cue, placed from left to right by the target's
 /// place (<see cref="HitLines.Pan"/>), so a player hears which enemy or party member took it.</summary>
-[FeatureSetting<BattleFeature>(BattleFeature.BattleHitNumbers)]
+[FeatureSetting<BattleFeature>(BattleFeature.BattleHits)]
 public sealed class PlacedHitCue(ICuePlayer cues)
 {
     /// <summary>Plays the hit cue for <paramref name="side"/> at place <paramref name="index"/> of

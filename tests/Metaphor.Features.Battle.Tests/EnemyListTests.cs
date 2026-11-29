@@ -40,7 +40,7 @@ public sealed class EnemyListTests
         {
             Units = units,
             ListOn = () => listOn,
-            SayPositions = () => positions,
+            SayPositions = _ => positions,
             SayMaxHp = () => maxHp,
         };
     }

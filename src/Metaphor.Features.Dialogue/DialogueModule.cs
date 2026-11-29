@@ -12,6 +12,8 @@ public sealed class DialogueModule : IFeatureModule
 {
     public IEnumerable<Enum> Settings => Enum.GetValues<DialogueFeature>().Select(feature => (Enum)feature);
 
+    public IEnumerable<SettingChoice> Choices => [DialogueSettings.SpeakerNames];
+
     public void Register(FeatureContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -33,7 +35,10 @@ public sealed class DialogueModule : IFeatureModule
         var dialogue = new DialogueAnnouncer(
             windowSpeech.Through(dialogueSpeech), cleaner, history, () => settings.Current.VoicedLines,
             context.VoiceLanguage, () => settings.Current.IsOn(DialogueFeature.ChoiceCount),
-            choiceDelayOn: () => settings.Current.IsOn(DialogueFeature.ChoiceDelay), shown: shown);
+            choiceDelayOn: () => settings.Current.IsOn(DialogueFeature.ChoiceDelay), shown: shown)
+        {
+            SpeakerNames = () => (SpeakerNameLevel)DialogueSettings.SpeakerNames.From(settings.Current),
+        };
         // The game-over screen's words follow its voiced line once the window closes (#623); they go through the
         // dialogue's setting like the line before them.
         var gameOver = new GameOverScreen(new ShownSpeakers(library, names), dialogue, dialogueSpeech, context.LastDevice);
@@ -72,7 +77,7 @@ public sealed class DialogueModule : IFeatureModule
         var choiceFocus = new ChoiceFocus(
             library, dialogueOutput.Now, cleaner, dialogue.Release)
         {
-            SayPositions = () => settings.Current.IsOn(SpokenDetail.Positions),
+            SayPositions = new PositionSpeech(() => settings.Current).Say,
         };
         events.ObserveChoices(choiceFocus);
         events.ObserveLines(choiceFocus);

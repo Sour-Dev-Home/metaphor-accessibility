@@ -24,7 +24,7 @@ public sealed class FirstLaunchSetupTests
 
     private readonly RecordingAnnouncer said = new();
     private readonly SettingsReloader settings =
-        new(new SilentAnnouncer(), SettingCatalogue.From([.. Enum.GetValues<MenusFeature>().Select(f => (Enum)f), SpokenDetail.Positions]), _ => { });
+        new(new SilentAnnouncer(), SettingCatalogue.From([.. Enum.GetValues<MenusFeature>().Select(f => (Enum)f)], [SpokenChoices.Positions]), _ => { });
     private readonly TextStore store = new();
     private bool on = true;
     private FirstLaunchSetup? built;
@@ -75,7 +75,7 @@ public sealed class FirstLaunchSetupTests
         Assert.Empty(Press(Enter));
 
         Assert.Equal($"Full, saved. {Where} Setup done.", Lines.Last());
-        Assert.True(settings.Current.IsOn(SpokenDetail.Positions));
+        Assert.True(settings.Current.Choice(SpokenChoices.Positions) == (int)PositionLevel.Always);
         Assert.True(settings.Current.Welcomed);
         Assert.Contains("\"welcomed\": true", store.Text, StringComparison.Ordinal);
         Assert.False(Setup.IsRunning);
@@ -89,7 +89,7 @@ public sealed class FirstLaunchSetupTests
         Press(Escape);
 
         Assert.Equal($"Brief, saved. {Where} Setup done.", Lines.Last());
-        Assert.False(settings.Current.IsOn(SpokenDetail.Positions));
+        Assert.False(settings.Current.Choice(SpokenChoices.Positions) == (int)PositionLevel.Always);
         Assert.True(settings.Current.Welcomed);
     }
 
@@ -98,14 +98,14 @@ public sealed class FirstLaunchSetupTests
     {
         Asked();
         Assert.Equal(0, Setup.Pad(0, PadB, made: true));
-        Assert.False(settings.Current.IsOn(SpokenDetail.Positions));
+        Assert.False(settings.Current.Choice(SpokenChoices.Positions) == (int)PositionLevel.Always);
         Setup.Pad(0, 0, made: true);
 
         Setup.Start();
         Setup.Pad(0, 0, made: true);
         Setup.Pad(0, PadA, made: true);
 
-        Assert.True(settings.Current.IsOn(SpokenDetail.Positions));
+        Assert.True(settings.Current.Choice(SpokenChoices.Positions) == (int)PositionLevel.Always);
         Assert.StartsWith("Full, saved.", Lines.Last(), StringComparison.Ordinal);
     }
 
@@ -117,7 +117,7 @@ public sealed class FirstLaunchSetupTests
         Assert.Empty(Press(Down));
 
         Assert.Equal($"Setup skipped. {Where}", Lines.Last());
-        Assert.True(settings.Current.IsOn(SpokenDetail.Positions));
+        Assert.True(settings.Current.Choice(SpokenChoices.Positions) == (int)PositionLevel.Always);
         Assert.True(settings.Current.Welcomed);
         Assert.False(Setup.IsRunning);
     }

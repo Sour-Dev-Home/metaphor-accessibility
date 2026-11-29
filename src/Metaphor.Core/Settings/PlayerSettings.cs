@@ -50,17 +50,23 @@ public sealed record ChoiceSetting(
     IReadOnlyList<string> SaidAs, Func<ModSettings, int> Read)
     : PlayerSetting(Section, Spoken, Description)
 {
+    /// <summary>How many of the names the settings offer, from the first; all when null (a gated level, #664).
+    /// </summary>
+    public Func<ModSettings, int>? Offered { get; init; }
+
     public override string Value(ModSettings settings) => SaidAs[Read(settings)];
 
     public override SettingChange? Change(ModSettings settings, int steps)
     {
         var now = Read(settings);
-        var next = Math.Clamp(now + Math.Sign(steps), 0, Names.Count - 1);
+        var next = Math.Clamp(now + Math.Sign(steps), 0, Count(settings) - 1);
         return next == now ? null : new(Path, $"\"{Names[next]}\"");
     }
 
     public override SettingChange? Activate(ModSettings settings) =>
-        new(Path, $"\"{Names[(Read(settings) + 1) % Names.Count]}\"");
+        new(Path, $"\"{Names[(Read(settings) + 1) % Count(settings)]}\"");
+
+    private int Count(ModSettings settings) => Offered?.Invoke(settings) ?? Names.Count;
 }
 
 /// <summary>A whole number from <paramref name="Min"/> to <paramref name="Max"/>, moved by <paramref name="Step"/>.
@@ -143,7 +149,23 @@ public static class PlayerSettings
             {
                 Testing = pair.Key.Testing,
             }));
+            rows.AddRange(catalogue.Choices.Where(choice => choice.Group == group.Key).Select(choice =>
+                new ChoiceSetting(
+                    section, choice.Spoken, choice.Description, [choice.Group, choice.Name], choice.Names,
+                    choice.SaidAs, choice.From)
+                {
+                    Offered = choice.Available,
+                }));
         }
+        // A choice in a group none of whose features is listed has a section of its own.
+        var featureGroups = features.Select(pair => pair.Key.Group).ToHashSet(StringComparer.Ordinal);
+        rows.AddRange(catalogue.Choices.Where(choice => !featureGroups.Contains(choice.Group)).Select(choice =>
+            new ChoiceSetting(
+                SectionOf(choice.Group), choice.Spoken, choice.Description, [choice.Group, choice.Name], choice.Names,
+                choice.SaidAs, choice.From)
+            {
+                Offered = choice.Available,
+            }));
         foreach (var cue in Enum.GetValues<Cue>())
         {
             var key = SettingKey.Of(cue);

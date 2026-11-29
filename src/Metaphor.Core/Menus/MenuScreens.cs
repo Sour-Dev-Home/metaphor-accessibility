@@ -116,16 +116,16 @@ public sealed class MenuScreens : ICursorObserver
     private SettingValues? currentValues;
     private bool menusOpen;
 
-    private readonly Func<bool> sayPositions;
+    private readonly Func<bool, bool> sayPositions;
 
     /// <summary>A module that tags each screen whose class is one of <paramref name="knownScreens"/>' with it.
-    /// <paramref name="sayPositions"/> says whether each event speaks "of total" (#664), asked at each event; null is
-    /// always.</summary>
-    public MenuScreens(IEnumerable<Screen> knownScreens, Func<bool>? sayPositions = null)
+    /// <paramref name="sayPositions"/> says whether each event speaks "of total" (#664), asked at each event with
+    /// whether it is a screen's first focus (<see cref="ScreenChange.Entered"/>); null is always.</summary>
+    public MenuScreens(IEnumerable<Screen> knownScreens, Func<bool, bool>? sayPositions = null)
     {
         ArgumentNullException.ThrowIfNull(knownScreens);
         known = knownScreens.ToDictionary(screen => screen.ScreenClass, StringComparer.Ordinal);
-        this.sayPositions = sayPositions ?? (() => true);
+        this.sayPositions = sayPositions ?? (_ => true);
     }
 
     /// <summary>Adds an observer of screen changes, after those already added.</summary>
@@ -257,11 +257,11 @@ public sealed class MenuScreens : ICursorObserver
     // The current focus as a change to screenClass; called under the gate.
     private ScreenEvent Current(ScreenChange change, string screenClass) =>
         new(change, known.GetValueOrDefault(screenClass), screenClass, currentIndex, currentCount, currentMode,
-            currentOffList, currentGrid, currentValues, sayPositions(), currentRowId);
+            currentOffList, currentGrid, currentValues, sayPositions(change == ScreenChange.Entered), currentRowId);
 
     private ScreenEvent Change(ScreenChange change, string screenClass, CursorInput input, SettingValues? values) =>
         new(change, known.GetValueOrDefault(screenClass), screenClass, input.Index, input.Count, input.Mode,
-            input.OffList, input.Grid, values, sayPositions(), input.RowId);
+            input.OffList, input.Grid, values, sayPositions(change == ScreenChange.Entered), input.RowId);
 
     [SuppressMessage("Design", "CA1031", Justification = "One observer's failure must not keep the change from the others, or reach the game.")]
     private static void TellEach(IScreenObserver[] observers, ScreenEvent change)

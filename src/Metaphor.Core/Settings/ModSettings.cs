@@ -64,6 +64,15 @@ public sealed record ModSettings
 
     private SettingMap<string, int> Limits { get; init; } = SettingMap<string, int>.Empty;
 
+    private SettingMap<string, int> Choices { get; init; } = SettingMap<string, int>.Empty;
+
+    /// <summary>The index in its names that the file gives <paramref name="choice"/> (#664), or its default.</summary>
+    public int Choice(SettingChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+        return Choices.Get(choice.Path, choice.Default);
+    }
+
     /// <summary>The file inside the mod's folder that turns every testing feature on (#783). Only a Debug build reads
     /// it, and the session script adds it for the length of a session; a release package never carries it.</summary>
     public const string TestingFile = "opt-in-testing.txt";
@@ -152,6 +161,7 @@ public sealed record ModSettings
                 Sounds = ReadSounds(document.RootElement, log),
                 Bindings = ReadBindings(document.RootElement, log),
                 Limits = ReadLimits(document.RootElement, log),
+                Choices = ReadChoices(document.RootElement, features, log),
             };
         }
         // A lone surrogate, raw or escaped, is ArgumentException or InvalidOperationException rather than JsonException
@@ -265,6 +275,47 @@ public sealed record ModSettings
                     log($"settings file: \"{key.Path}\" is not true or false; using true");
                 }
             }
+        }
+        return new(read);
+    }
+
+    // Each choice's word in its group's object (#664), in any case; true or false where the choice once was on or off.
+    // Anything else is a typo, so the default stays and the log says why. A group that isn't an object is said once, by
+    // ReadToggles, when the group has a feature.
+    private static SettingMap<string, int> ReadChoices(JsonElement root, SettingCatalogue features, Action<string> log)
+    {
+        Dictionary<string, int> read = new(StringComparer.Ordinal);
+        foreach (var choice in features.Choices)
+        {
+            if (!root.TryGetProperty(choice.Group, out var group) || group.ValueKind != JsonValueKind.Object
+                || !group.TryGetProperty(choice.Name, out var value))
+            {
+                continue;
+            }
+            if (value.ValueKind == JsonValueKind.String)
+            {
+                var at = -1;
+                for (var i = 0; i < choice.Names.Count; i++)
+                {
+                    if (string.Equals(choice.Names[i], value.GetString(), StringComparison.OrdinalIgnoreCase))
+                    {
+                        at = i;
+                    }
+                }
+                if (at >= 0)
+                {
+                    read[choice.Path] = at;
+                    continue;
+                }
+            }
+            else if (value.ValueKind is JsonValueKind.True or JsonValueKind.False
+                && (value.GetBoolean() ? choice.TrueIs : choice.FalseIs) is { } legacy)
+            {
+                read[choice.Path] = legacy;
+                continue;
+            }
+            log($"settings file: \"{choice.Path}\" is not one of {string.Join(", ", choice.Names)}; using " +
+                choice.Names[choice.Default]);
         }
         return new(read);
     }

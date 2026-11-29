@@ -14,6 +14,8 @@ public sealed class BattleModule : IFeatureModule
 
     public IEnumerable<SliderLimit> Limits => [BattleStatus.HoldLimit];
 
+    public IEnumerable<SettingChoice> Choices => [BattleChoices.HitSpeech];
+
     public void Register(FeatureContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -23,14 +25,16 @@ public sealed class BattleModule : IFeatureModule
         // of a party member's name is known yet, so each is named by its slot.
         var battleSpeech = context.Output(BattleFeature.BattleHits).Reader;
         // The enemy list from the battle's start (#750) and numbers-only hits with a placed sound (#855), each testing.
+        HitSpeechLevel HitLevel() => BattleChoices.Level(settings.Current);
         var hitLines = new HitLines(
             battleSpeech, TimeProvider.System, _ => null,
             outcomesOn: () => settings.Current.IsOn(BattleFeature.BattleOutcomes))
         {
             ListOn = () => settings.Current.IsOn(BattleFeature.BattleEnemyList),
-            NumbersOnly = () => settings.Current.IsOn(BattleFeature.BattleHitNumbers),
-            // Played only with numbers only on, as the hit lines ask for it.
-            SlotCue = new PlacedHitCue(context.Output(BattleFeature.BattleHitNumbers).Cues).Play,
+            NumbersOnly = () => HitLevel() == HitSpeechLevel.Numbers,
+            PlaceSound = () => HitLevel() != HitSpeechLevel.Summary,
+            // Played only with numbers or both, as the hit lines ask for it.
+            SlotCue = new PlacedHitCue(context.Output(BattleFeature.BattleHits).Cues).Play,
         };
         var units = context.Find<IBattleUnits>();
         // The enemy tables from the player's own archive (#164, #166), read off the game's thread on the first input
@@ -162,7 +166,7 @@ public sealed class BattleModule : IFeatureModule
                 settings.Current.IsOn(BattleFeature.BattleEnemyList) &&
                 settings.Current.IsOn(BattleFeature.BattleTargetSpeech),
             SayMaxHp = () => settings.Current.IsOn(BattleFeature.BattleEnemyMaxHp),
-            SayPositions = () => settings.Current.IsOn(SpokenDetail.Positions),
+            SayPositions = new PositionSpeech(() => settings.Current).Say,
             Units = units,
             Affinities = affinities.Says,
         };
@@ -176,7 +180,7 @@ public sealed class BattleModule : IFeatureModule
             ListOn = () => settings.Current.IsOn(BattleFeature.BattleEnemyList),
             Target = targeted,
             TargetOn = () => settings.Current.IsOn(BattleFeature.BattleEnemyTarget),
-            SayPositions = () => settings.Current.IsOn(SpokenDetail.Positions),
+            SayPositions = new PositionSpeech(() => settings.Current).Say,
             Units = units,
             Affinities = affinities.Says,
             // What the enemy looks like (#699), testing: its table row's name, then the mod's description of it, the

@@ -1,5 +1,6 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Menus;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus.Tests;
 
@@ -18,7 +19,7 @@ public sealed class PositionsSettingTests
 
     public PositionsSettingTests()
     {
-        var screens = new MenuScreens(KnownScreens.All, () => say);
+        var screens = new MenuScreens(KnownScreens.All, _ => say);
         screens.MenusRead(open: true);
         cursors.Observe(screens);
         screens.Observe(new MainMenuFocus(announcer));
@@ -44,6 +45,27 @@ public sealed class PositionsSettingTests
         Cursor(top: 2);
 
         Assert.Equal([new Announcement("Menu, Equipment", Interrupt: true)], announcer.Said);
+    }
+
+    // #664: first focus only says the "of total" when a screen opens, then each move says the item alone.
+    [Fact]
+    public void FirstFocusOnlySaysThePositionWhenTheScreenOpens()
+    {
+        var speech = new PositionSpeech(() => ModSettings.Parse(
+            """{ "speech": { "positions": "firstFocus" } }""", SettingCatalogue.From([], [SpokenChoices.Positions]),
+            _ => { }));
+        var screens = new MenuScreens(KnownScreens.All, speech.Say);
+        screens.MenusRead(open: true);
+        var moves = new CursorEvents();
+        moves.Observe(screens);
+        screens.Observe(new MainMenuFocus(announcer));
+
+        moves.Handled(new CursorInput(MainMenu, ClassRva: 0x100, Settle, Result: 1, Top: 2, Row: 0, Flags: 0x46, MainMenuClass));
+        moves.Handled(new CursorInput(MainMenu, ClassRva: 0x100, Settle, Result: 1, Top: 3, Row: 0, Flags: 0x46, MainMenuClass));
+
+        Assert.Equal(
+            [new Announcement("Menu, Equipment, 3 of 9", Interrupt: true), new Announcement("Party", Interrupt: true)],
+            announcer.Said);
     }
 
     [Fact]

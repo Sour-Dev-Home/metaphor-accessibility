@@ -118,9 +118,12 @@ public sealed class BattleEnemyHp
         }
         var targeted = Targeted(enemies);
         int next;
+        bool firstStep;
         lock (gate)
         {
             var at = current is { } target && currentBattle == battle ? IndexOf(enemies, target) : -1;
+            // The first enemy of a run of steps (#664).
+            firstStep = at < 0;
             // The cursor moved since the last step (#253): start at its enemy, whichever way the key steps.
             if (targeted is { } cursor && (cursor.Moves != stepMoves || at < 0))
             {
@@ -137,7 +140,7 @@ public sealed class BattleEnemyHp
             currentBattle = battle;
         }
         // "n of total" only over the whole list, where the place means something (#750, speech.positions).
-        var line = ListOn() && SayPositions()
+        var line = ListOn() && SayPositions(firstStep)
             ? string.Create(CultureInfo.InvariantCulture, $"{Hp(enemies[next])}, {next + 1} of {enemies.Count}")
             : Hp(enemies[next]);
         Say(Affinities?.Invoke(enemies[next]) is { } affinities ? $"{line}, {affinities}" : line);
@@ -218,8 +221,9 @@ public sealed class BattleEnemyHp
     /// over the whole list only (<see cref="ListOn"/>); off when unset.</summary>
     public Func<bool> TargetOn { get; init; } = () => false;
 
-    /// <summary>Whether a step over the list ends in "n of total" (<c>speech.positions</c>); on when unset.</summary>
-    public Func<bool> SayPositions { get; init; } = () => true;
+    /// <summary>Whether a step over the list ends in "n of total" (<c>speech.positions</c>), asked with whether it is
+    /// the first of a run of steps; on when unset.</summary>
+    public Func<bool, bool> SayPositions { get; init; } = _ => true;
 
     /// <summary>Reads an enemy's HP before a hit has shown it (#750); none when null.</summary>
     public IBattleUnits? Units { get; init; }
