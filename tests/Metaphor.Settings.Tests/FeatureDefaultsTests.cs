@@ -120,6 +120,19 @@ public sealed class FeatureDefaultsTests
         });
     }
 
+    // Passed by ear on 2026-11-29 (Debug, main cd3a2886, build 548ddc95, #1036, #215, #218), so they ship on.
+    [Fact]
+    public void TheSkillPartyAndPadStopFeaturesPassedByEarAndAreOnByDefault()
+    {
+        Enum[] passed = [MenusFeature.PadSpeechStop, MenusFeature.SkillMenu, MenusFeature.PartyMenu];
+
+        Assert.All(passed, feature =>
+        {
+            Assert.False(SettingKey.Of(feature).Testing);
+            Assert.True(ModSettings.Defaults.IsOn(feature));
+        });
+    }
+
     // LB with the D-pad passed by ear on 2026-11-24 (build 2fdf9f63, #811), so the enemy pad chords ship on.
     [Fact]
     public void TheEnemyPadChordsPassedByEarAndAreOnByDefault()

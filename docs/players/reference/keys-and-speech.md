@@ -10,9 +10,9 @@ actions in the same place are bound to the same key or pad chord in `settings.js
 once, keeps the first action bound, and leaves the second unbound until you change it. Where the mod uses a key it hides
 that press from the game, only in the situation named; elsewhere the key does its usual job in the game.
 
-Testing, with `padSpeechStop` on in `speech`: pressing a controller button stops whatever announcement is being read
-before what that press brings up is said. Triggers (`LT` and `RT`) and held chord buttons (`LB` and `RB`) do not stop
-speech. `[NEEDS VERIFICATION]` By ear.
+With `padSpeechStop` on in `speech` (the default): pressing a controller button stops whatever announcement is being
+read before what that press brings up is said. Triggers (`LT` and `RT`) and held chord buttons (`LB` and `RB`) do not
+stop speech.
 
 ## Keys and buttons
 

@@ -111,8 +111,8 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `nameReadBack` | On the name entry screen, the details button (R3) saying the name typed so far. Needs `nameEntry`. | `true` |
 | `equipmentMenu` | The Equipment screen's slots and gear. Still being tested. | testing, off |
 | `equipmentRank` | On the Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`. Still being tested. | testing, off |
-| `skillMenu` | The Skill screen's characters, their skills and the Archetype or Synthesis tab. Still being tested. | testing, off |
-| `partyMenu` | The Party screen's members, a member's Status page and the Tactics options. Still being tested. | testing, off |
+| `skillMenu` | The Skill screen's characters, their skills and the Archetype or Synthesis tab. | `true` |
+| `partyMenu` | The Party screen's members, a member's Status page and the Tactics options. | `true` |
 | `travelMap` | Each destination on the travel map. | `true` |
 | `systemMenu` | The System menu's rows. | `true` |
 | `shopMenu` | The shop's top menu and its Buy and Sell lists. | `true` |
@@ -143,7 +143,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `soundLibrary` | In the mod's settings menu, a Sound library section that lists every mod sound cue and plays it as you focus it or press Enter or A, with its name and what it means. Needs `settingsMenu`. Still being tested. | testing, off |
 | `keyHelp` | The help key, F1, or LT and RT held then Y on the pad: says the mod's keys that work where you are now, with their current bindings. | `true` |
 | `menuKeysOnOpen` | As the game's menus open, after the first screen's own line, the mod's keys that work in menus, with your bindings. Not on the title screen. Off leaves them to the help key. Still being tested. | testing, off |
-| `padSpeechStop` | Pressing a controller button stops whatever announcement is being read before what that button brings up is said. Triggers (LT and RT) and held chord buttons (LB and RB) do not stop speech. Still being tested. | testing, off |
+| `padSpeechStop` | Pressing a controller button stops whatever announcement is being read before what that button brings up is said. Triggers (LT and RT) and held chord buttons (LB and RB) do not stop speech. | `true` |
 | `positions` | How much of an item's place is said, in lists, menus and choices: always, "Tonic, 3 of 37"; first focus only, the "of 37" on the first item of a list; never, the name alone. In the file: always, firstFocus or never. An older file's true and false mean always and never. | `"always"` |
 | `battleHitSpeech` | What each battle hit says: summary, the target and the number, "Second enemy, 45"; numbers, the number alone, with the hit sound placed from the left for the first enemy or party member through to the right for the last, so an attack on every enemy stays short; both, the summary with the placed sound. Numbers and both are testing: they act as summary unless `battleHitNumbers` is on. Needs `battleHits`. | `"summary"` |
 | `speakerNames` | When a dialogue line says its speaker: on change, on a conversation's first line and when the speaker changes; always, on every line; never, the line alone (the speaker key still says who). | `"onChange"` |
