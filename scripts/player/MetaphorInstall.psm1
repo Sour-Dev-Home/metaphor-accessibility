@@ -1649,29 +1649,32 @@ function Install-Shortcut($Context) {
 # settings menu or the file.
 $SettingsPreset = [ordered]@{
     None = [ordered]@{}
-    # Menus, dialogue and battle stay on; the field's automatic call-outs and the guidance beep (the beacon) go.
+    # Menus, dialogue, battle and the wall tones stay on; the field's automatic call-outs, its corner advice and the
+    # guidance beep (the beacon) go. No preset touches speech.positions (the maintainer's mapping of 2026-11-29).
     Some = [ordered]@{
         field = [ordered]@{ reach = $false; stunCallouts = $false; cameraTilt = $false; fieldStrikes = $false
-            guidance = $false; objectiveGuidance = $false }
+            guidance = $false; objectiveGuidance = $false; cornerAdvice = $false }
     }
-    # Only what is hard to read stays on (small text such as banners and corner advice, tutorials, battle numbers);
-    # the mod's sounds, its menus and dialogue speech and its field navigation go.
+    # Only what is hard to read stays on (tutorials, battle numbers and affinities); the mod's sounds, its menus,
+    # dialogue speech, place names, autosave notice, battle banners and start, its field navigation, corner advice and
+    # shoulder hold go.
     Most = [ordered]@{
         soundCues = $false
         speech = [ordered]@{ menus = $false; dialogue = $false; battleLists = $false; battleOrderMenu = $false
             itemMenu = $false; calendar = $false; saveSlots = $false; travelMap = $false; systemMenu = $false
-            shopMenu = $false; nameEntry = $false }
+            shopMenu = $false; nameEntry = $false; placeNames = $false; autosaveNotice = $false; battleBanners = $false
+            battleStart = $false }
         field = [ordered]@{ nearby = $false; nearbyCategories = $false; whereAmI = $false; guidance = $false
             objectiveGuidance = $false; reach = $false; stunCallouts = $false; cameraTilt = $false; fieldStrikes = $false
-            wallTones = $false }
+            wallTones = $false; cornerAdvice = $false; shoulderHold = $false }
     }
 }
 
 # What each preset means, said in the question and after the file is written.
 $SightAnswer = [ordered]@{
     None = 'keeps every part of the mod on, as it comes'
-    Some = 'has the mod say menus, dialogue and battle summaries, without the automatic call-outs in the field or the guidance beep'
-    Most = 'has the mod say only what is hard to read, such as small text, tutorials and battle numbers, with its sounds off'
+    Some = 'has the mod say menus, dialogue and battle summaries, without the automatic call-outs in the field, the corner advice or the guidance beep'
+    Most = 'has the mod say only what is hard to read, such as tutorials, battle numbers and affinities, with its sounds off'
 }
 
 # The mod's settings file: settings.json in its folder in Reloaded-II's user settings for mods, User\Mods beside the

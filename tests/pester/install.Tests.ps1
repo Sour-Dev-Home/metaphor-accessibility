@@ -265,7 +265,7 @@ Describe 'install.ps1' {
         $result.ExitCode | Should -Be 1
         $result.Output | Should -Match 'Failed: This step stopped with an error\.'
         $result.Output | Should -Match 'The installer stopped at step 9, so the steps after it did not run\.'
-        $result.Output | Should -Not -Match 'Step 10 of 11'
+        $result.Output | Should -Not -Match 'Step 10 of '
         Test-Path -LiteralPath $appsRoot | Should -BeFalse
         Join-Path $desktop 'Metaphor ReFantazio with accessibility.lnk' | Should -Not -Exist
     }
@@ -1620,11 +1620,13 @@ Describe 'Install-SettingsPreset' {
         # The settings file each answer writes (#663), as JSON with its keys sorted, so the order doesn't matter.
         $script:expected = @{
             None = '{}'
-            Some = '{"field":{"cameraTilt":false,"fieldStrikes":false,"guidance":false,"objectiveGuidance":false,"reach":false,"stunCallouts":false}}'
-            Most = '{"field":{"cameraTilt":false,"fieldStrikes":false,"guidance":false,"nearby":false,"nearbyCategories":false,' +
-                '"objectiveGuidance":false,"reach":false,"stunCallouts":false,"wallTones":false,"whereAmI":false},' +
-                '"soundCues":false,"speech":{"battleLists":false,"battleOrderMenu":false,"calendar":false,"dialogue":false,' +
-                '"itemMenu":false,"menus":false,"nameEntry":false,"saveSlots":false,"shopMenu":false,"systemMenu":false,"travelMap":false}}'
+            Some = '{"field":{"cameraTilt":false,"cornerAdvice":false,"fieldStrikes":false,"guidance":false,"objectiveGuidance":false,' +
+                '"reach":false,"stunCallouts":false}}'
+            Most = '{"field":{"cameraTilt":false,"cornerAdvice":false,"fieldStrikes":false,"guidance":false,"nearby":false,' +
+                '"nearbyCategories":false,"objectiveGuidance":false,"reach":false,"shoulderHold":false,"stunCallouts":false,' +
+                '"wallTones":false,"whereAmI":false},"soundCues":false,"speech":{"autosaveNotice":false,"battleBanners":false,' +
+                '"battleLists":false,"battleOrderMenu":false,"battleStart":false,"calendar":false,"dialogue":false,"itemMenu":false,' +
+                '"menus":false,"nameEntry":false,"placeNames":false,"saveSlots":false,"shopMenu":false,"systemMenu":false,"travelMap":false}}'
         }
         # JSON's objects with their keys sorted, compressed.
         function ConvertTo-SortedJson($Value) {
@@ -1669,6 +1671,18 @@ Describe 'Install-SettingsPreset' {
         $result.Sorted | Should -Be $expected[$Answer]
         $result.Step.Line | Should -Match "can see $($Answer.ToLowerInvariant()) of the screen"
         $result.Step.Line | Should -Match 'settings menu on F2'
+    }
+
+    It 'keeps battle affinities on under Most and wall tones on under Some (the maintainer''s mapping of 2026-11-29)' {
+        $most = (Invoke-Preset @('most')).Json | ConvertFrom-Json
+        $most.speech.PSObject.Properties.Name | Should -Not -Contain 'battleAffinities'
+        $some = (Invoke-Preset @('some')).Json | ConvertFrom-Json
+        $some.field.PSObject.Properties.Name | Should -Not -Contain 'wallTones'
+    }
+
+    It 'leaves list positions as they are in every preset' -ForEach @(@{ Typed = 'none' }, @{ Typed = 'some' }, @{ Typed = 'most' }) {
+        $written = (Invoke-Preset @($Typed)).Json | ConvertFrom-Json
+        if ($written.PSObject.Properties.Name -contains 'speech') { $written.speech.PSObject.Properties.Name | Should -Not -Contain 'positions' }
     }
 
     It 'writes the None preset, every part on, when no answer is given' {
