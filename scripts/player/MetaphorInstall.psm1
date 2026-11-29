@@ -1675,14 +1675,15 @@ $SightAnswer = [ordered]@{
 }
 
 # The mod's settings file: settings.json in its folder in Reloaded-II's user settings for mods, User\Mods beside the
-# launcher unless Reloaded-II names another (reloaded-ii-config-location-2026-11-13.md, as Read-UninstallLoader finds
-# it); $null when Reloaded-II's settings don't name a full path for it.
+# launcher unless Reloaded-II names another, as Read-UninstallLoader finds it; the mod reads it from
+# GetModConfigDirectory (reloaded-ii-mod-config-directory-2026-11-16.md, whose path in the game is still
+# [NEEDS VERIFICATION]). $null when Reloaded-II's settings don't name a full path for it, or name another program.
 function Get-ModSettingsPath($Context) {
     $folder = [string] (Get-Property $Context.Loader 'ModUserConfigDirectory')
     if (-not $folder) {
         $launcher = [string] (Get-Property $Context.Loader 'LauncherPath')
         if (-not $launcher) { $launcher = $Context.Launcher }
-        if (-not (Test-FullyQualifiedPath $launcher)) { return $null }
+        if (-not (Test-LauncherName $launcher) -or -not (Test-FullyQualifiedPath $launcher)) { return $null }
         $folder = Join-Path (Split-Path $launcher) 'User\Mods'
     }
     if (-not (Test-FullyQualifiedPath $folder) -or -not $Context.ModId) { return $null }
@@ -1708,9 +1709,10 @@ function Read-SightPreset($Asker) {
     for ($try = 0; $try -lt 3; $try++) {
         $answer = Read-AskerAnswer $Asker $typed
         if ($null -eq $answer -or $answer -match '^\s*$') { return 'None' }
-        foreach ($name in $SightAnswer.Keys) { if ($answer -match "^\s*$name\s*$") { return $name } }
+        foreach ($name in $SettingsPreset.Keys) { if ($answer -match "^\s*$name\s*$") { return $name } }
         Write-Host 'That is not one of the answers: none, some or most.'
     }
+    Write-Host 'No answer was one of the three, so every part of the mod stays on, as it comes.'
     'None'
 }
 

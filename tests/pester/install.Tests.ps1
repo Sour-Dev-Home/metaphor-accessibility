@@ -1514,6 +1514,13 @@ Describe 'Install-SettingsPreset' {
         (Invoke-Preset @()).Sorted | Should -Be $expected.None
     }
 
+    It 'writes nothing when Reloaded-II''s settings name another program as the launcher' {
+        $context = [pscustomobject]@{ ModId = $modId; Launcher = $null
+            Loader = [pscustomobject]@{ LauncherPath = (Join-Path $TestDrive 'notepad.exe') } }
+        InModuleScope MetaphorInstall -Parameters @{ Context = $context } { param($Context) Get-ModSettingsPath $Context } |
+            Should -BeNullOrEmpty
+    }
+
     It 'asks again after an answer that is not one of the three' {
         (Invoke-Preset @('a little', 'most')).Sorted | Should -Be $expected.Most
     }

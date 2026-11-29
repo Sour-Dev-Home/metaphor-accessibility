@@ -48,7 +48,8 @@ page for you and says each one as it goes. It needs no clicks in Reloaded-II's w
    Last, it asks how much of the screen you can see, in two Yes or No questions. Yes to the first, the default, means
    none: every part of the mod stays on. After a No, the second asks whether you can see most of the screen: Yes has
    the mod say only what is hard to read, such as small text, tutorials and battle numbers, with its sounds off; No
-   keeps menus, dialogue and battle on, without the automatic call-outs in the field or the guidance beep. The answer
+   keeps menus, dialogue and battle on, without the automatic call-outs in the field or the guidance beep. If the
+   question windows can't open, it asks once in the console instead: type none, some or most. The answer
    only fills in the [settings file](../reference/settings.md); you can change any setting afterwards. If you install
    again over an earlier install, it asks first whether to replace your settings, and No, the default, keeps them.
 6. It ends by running the install check ([below](#if-the-mod-says-nothing-run-the-install-check)) and says what it
