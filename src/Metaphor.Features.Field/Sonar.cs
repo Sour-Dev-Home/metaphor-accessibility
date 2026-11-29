@@ -15,7 +15,8 @@ public enum SonarKind
 
 /// <summary>The redesigned field sonar (#827, #928, maintainer decisions 2026-11-24): continuous per-thing steady
 /// voices fixed in the stereo field, up to <see cref="MaxVoices"/> nearest things at once and at most
-/// <see cref="MaxPerKind"/> of the same kind within the nearby list's radius (#931). People play a synthesized
+/// <see cref="SonarLimits.PerKind"/> (one) of the same kind within the nearby list's radius (#931), each sounding once
+/// per loop (#1110, <see cref="SonarLimits"/>: every pacing and volume value is a setting). People play a synthesized
 /// voice-like murmur, objects a gentle shimmer and exits a soft filtered breeze (<see cref="NavSamples"/>; distinct
 /// fallback pitches when sound files are off). Farther things play both quieter and duller (a distance low-pass), and
 /// things on another floor (#650, moved into #928) shift higher and brighter above the player or lower and duller below
@@ -31,13 +32,13 @@ public sealed class Sonar
     /// <summary>The most things the sonar voices at once (#928).</summary>
     public const int MaxVoices = 3;
 
-    /// <summary>The most things of the same <see cref="SonarKind"/> voiced at once (#928).</summary>
-    public const int MaxPerKind = 2;
+    /// <summary>Length of each generated sonar loop in milliseconds: the default of the loop setting
+    /// (<see cref="SonarLimits.LoopSeconds"/>, #1110, from 2 s).</summary>
+    public const long LoopMilliseconds = 3000;
 
-    /// <summary>Length of each generated sonar loop in milliseconds (#928).</summary>
-    public const long LoopMilliseconds = 2000;
-
-    /// <summary>The volume at <see cref="Beacon.ArrivalDistance"/> or nearer, within the sound cue volume.</summary>
+    /// <summary>The volume at <see cref="Beacon.ArrivalDistance"/> or nearer on the curve route pings and distance
+    /// tiers scale from; the sonar's own loudest volume is its setting (<see cref="SonarLimits.Loudest"/>, 60).
+    /// </summary>
     public const int NearVolume = 85;
 
     /// <summary>The volume at the nearby list's radius.</summary>
@@ -90,6 +91,7 @@ public sealed class Sonar
     private readonly Func<double> radius;
     private readonly Func<FieldPose?>? listener;
     private readonly Func<bool> tiers;
+    private readonly Func<SonarLimits> limits;
     private readonly Action<string>? log;
     private readonly NamesTable names;
     private readonly FreeRoamGate roam;
@@ -113,8 +115,9 @@ public sealed class Sonar
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, Action<string>? log = null,
         NamesTable? names = null, NavFloor? floor = null, NavSamples? samples = null, CuePlacement? placement = null,
         Func<SonarMode>? mode = null, Func<bool>? chordHeld = null, Func<double>? radius = null,
-        Func<FieldPose?>? listener = null, Func<bool>? tiers = null)
+        Func<FieldPose?>? listener = null, Func<bool>? tiers = null, Func<SonarLimits>? limits = null)
     {
+        this.limits = limits ?? (() => SonarLimits.Default);
         this.listener = listener;
         this.tiers = tiers ?? (() => false);
         ArgumentNullException.ThrowIfNull(field);
@@ -164,6 +167,15 @@ public sealed class Sonar
     public static int Volume(double distance, double maxRadius = Nearby.Radius) =>
         NearVolume - (int)Math.Round((NearVolume - FarVolume) * Fraction(distance, maxRadius));
 
+    /// <summary>The sonar's volume for a ground <paramref name="distance"/> (#1110): <paramref name="loudest"/> at
+    /// <see cref="Beacon.ArrivalDistance"/> or nearer, falling linearly to <paramref name="quietest"/> (never above
+    /// <paramref name="loudest"/>) at the radius.</summary>
+    public static int Volume(double distance, double maxRadius, int loudest, int quietest)
+    {
+        var low = Math.Min(quietest, loudest);
+        return loudest - (int)Math.Round((loudest - low) * Fraction(distance, maxRadius));
+    }
+
     /// <summary>How far along a ground <paramref name="distance"/> is from <see cref="Beacon.ArrivalDistance"/> (0) to
     /// <paramref name="maxRadius"/> (1).</summary>
     public static double Fraction(double distance, double maxRadius = Nearby.Radius) =>
@@ -191,13 +203,18 @@ public sealed class Sonar
     public static double PitchForHeight(double height) =>
         height >= Nearby.HeightThreshold ? AbovePitch : height <= -Nearby.HeightThreshold ? BelowPitch : 1.0;
 
-    /// <summary>Picks up to <see cref="MaxVoices"/> nearest sonar-eligible things within <paramref name="maxRadius"/>
-    /// of <paramref name="view"/>, with at most <see cref="MaxPerKind"/> of any one <see cref="SonarKind"/> (#928).
-    /// </summary>
-    public static IReadOnlyList<FieldUnit> Select(FieldView view, double maxRadius)
+    /// <summary>Picks up to <paramref name="voices"/> (at most <see cref="MaxVoices"/>) nearest sonar-eligible things
+    /// within <paramref name="maxRadius"/> of <paramref name="view"/>, with at most <paramref name="perKind"/> of any
+    /// one <see cref="SonarKind"/> (#928, #1110).</summary>
+    public static IReadOnlyList<FieldUnit> Select(FieldView view, double maxRadius, int perKind, int voices)
     {
         ArgumentNullException.ThrowIfNull(view);
-        var picked = new List<FieldUnit>(MaxVoices);
+        voices = Math.Clamp(voices, 0, MaxVoices);
+        var picked = new List<FieldUnit>(voices);
+        if (voices == 0)
+        {
+            return picked;
+        }
         var counts = new int[Enum.GetValues<SonarKind>().Length];
         foreach (var thing in Nearby.AllWithin(view, radius: maxRadius))
         {
@@ -205,13 +222,13 @@ public sealed class Sonar
             {
                 continue;
             }
-            if (counts[(int)kind] >= MaxPerKind)
+            if (counts[(int)kind] >= perKind)
             {
                 continue;
             }
             counts[(int)kind]++;
             picked.Add(thing.Unit);
-            if (picked.Count == MaxVoices)
+            if (picked.Count == voices)
             {
                 break;
             }
@@ -237,6 +254,7 @@ public sealed class Sonar
                 }
                 var now = milliseconds();
                 var maxRadius = Math.Max(Beacon.ArrivalDistance + 1, radius());
+                var limits = this.limits();
                 var pose = listener?.Invoke() ?? field.ReadPose();
                 if (pose is null)
                 {
@@ -267,9 +285,9 @@ public sealed class Sonar
                         CameraHeading = pose.Value.CameraHeading,
                         CameraPitch = pose.Value.CameraPitch,
                     };
-                    active = [.. Select(viewAtListener, maxRadius)];
+                    active = [.. Select(viewAtListener, maxRadius, limits.PerKind, limits.Voices)];
                 }
-                Voice(pose.Value, maxRadius);
+                Voice(pose.Value, maxRadius, limits, now);
             }
             catch (Exception)
             {
@@ -291,7 +309,7 @@ public sealed class Sonar
 
     // Keeps each selected thing on its sticky voice slot so its loop never restarts when ranks cross, silences freed
     // slots, and updates pan, volume, distance/height filter and height pitch on every tick. Called under the gate.
-    private void Voice(FieldPose pose, double maxRadius)
+    private void Voice(FieldPose pose, double maxRadius, SonarLimits limits, long now)
     {
         var share = floor?.SonarPercent() ?? 100;
         var wantedKeys = active.Select(Key).ToHashSet(StringComparer.Ordinal);
@@ -321,7 +339,10 @@ public sealed class Sonar
             var height = unit.Y - pose.Y;
             // In tiers (#904) the tier's ping pattern and fixed volume say the distance, and the filter stays open.
             DistanceTier? tier = tiers() ? DistanceTiers.Of(Fraction(distance, maxRadius)) : null;
-            var volume = (tier is { } step ? DistanceTiers.SonarVolume(step) : Volume(distance, maxRadius)) * share / 100;
+            var level = tier is { } step
+                ? DistanceTiers.SonarVolume(step) * limits.Loudest / NearVolume
+                : Volume(distance, maxRadius, limits.Loudest, limits.Quietest);
+            var volume = level * share / 100;
             if (volume <= 0)
             {
                 if (slots[index].Key is not null)
@@ -334,7 +355,13 @@ public sealed class Sonar
             var pitch = PitchForHeight(height);
             var cutoff = CutoffHertz(tier is null ? distance : 0, height, maxRadius);
             var tierSample = tier is { } at ? samples.For(at, wall: false) : null;
-            var sample = tierSample ?? samples.For(kind);
+            // One sound per loop (#1110): a file's sound, or the synthesized fallback, cut to the chosen length, faded in
+            // and out and set on this voice's offset of the loop. Distance tiers play their own ping patterns.
+            var sample = tierSample ?? (tier is null
+                ? slots[index].Burst(
+                    kind, samples.For(kind), Hertz(kind), limits.LoopMilliseconds, limits.SoundMilliseconds,
+                    OffsetOf(index, limits), now)
+                : samples.For(kind));
             var baseTone = new HeldTone(
                 Hertz(kind) * pitch, 0, volume, sample, Loops: true, Broadband: true, CutoffHertz: cutoff,
                 Pitch: tierSample is null ? pitch : pitch * DistanceTiers.SonarPitch(kind));
@@ -370,16 +397,41 @@ public sealed class Sonar
         }
     }
 
+    /// <summary>Where voice <paramref name="index"/> starts in the loop: its place in a row spaced by the spacing
+    /// setting (#1110), pulled back so the sound still ends inside the loop.</summary>
+    public static int OffsetOf(int index, SonarLimits limits) =>
+        Math.Clamp(index * limits.SpacingMilliseconds, 0, Math.Max(0, limits.LoopMilliseconds - limits.SoundMilliseconds));
+
     private sealed class Slot
     {
+        private (SonarKind Kind, CueSample? Source, int Loop, int Sound, int Offset)? shapedFor;
+        private CueSample? shaped;
+
         public string? Key { get; set; }
 
         public HeldTone? Tone { get; set; }
+
+        /// <summary>This voice's shaped loop, made once and kept while nothing it depends on changes, so the held tone
+        /// stays equal and the loop never restarts under the player; remade, on the loop's clock, when something does.
+        /// </summary>
+        public CueSample Burst(
+            SonarKind kind, CueSample? source, double hertz, int loop, int sound, int offset, long now)
+        {
+            var wanted = (kind, source, loop, sound, offset);
+            if (shaped is null || shapedFor != wanted)
+            {
+                shapedFor = wanted;
+                shaped = SonarBurst.Make($"sonar-{kind}", source, hertz, loop, sound, offset, now);
+            }
+            return shaped;
+        }
 
         public void Clear()
         {
             Key = null;
             Tone = null;
+            shaped = null;
+            shapedFor = null;
         }
     }
 }
