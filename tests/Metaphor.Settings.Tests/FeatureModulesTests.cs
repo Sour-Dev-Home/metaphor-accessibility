@@ -182,7 +182,7 @@ public sealed class FeatureModulesTests
     }
 
     // #809, by ear 2026-11-23 evening: the skip menu's animation 4768 is its close, so the question was said as the
-    // player left. Nothing asks for that layout's animations; the question hears the component's show request instead.
+    // player left. Nothing asks for that layout's animations.
     [Fact]
     public void NoFeatureHearsTheSkipMenusClose()
     {

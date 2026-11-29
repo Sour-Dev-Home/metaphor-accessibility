@@ -58,7 +58,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `dialogue` | Dialogue lines and reply choices. Off also leaves the repeat and reader keys to the game in dialogue. | `true` |
 | `menus` | The title menu, the main menu, the quick menu, Settings, the difficulty list, yes or no questions and any other menu. Off also leaves the details key to the game. | `true` |
 | `returnToTitleQuestion` | The question the quick menu's Return to title asks before Yes and No. Needs `menus`. | `true` |
-| `skipSceneQuestion` | The question and its two buttons when the Menu button opens the skip menu in a cutscene. Still being tested. | testing, off |
+| `skipSceneQuestion` | The question and its two buttons when Start opens the skip menu in a cutscene. Not wired yet. Still being tested. | testing, off |
 | `menuPrompts` | The prompt a menu screen shows when it opens, such as "Which item?" on the Item screen, said after the screen's name and the focused row. Needs `menus`. Still being tested. | testing, off |
 | `quickMenuHelp` | The quick menu's help line for the focused row, such as "Use an item", on the details key (F, or R3 on the pad). Needs `menus`. Still being tested. | testing, off |
 | `quickMenuHelpOnFocus` | The quick menu's help line said after each row as the focus moves, without pressing the details key. Off says the row alone. Needs `quickMenuHelp`. Still being tested. | testing, off |

@@ -4,7 +4,7 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
-/// <summary>The "Skip?" menu the Menu button opens in a 2D cutscene (#809): it has no cursor and fetches no message the
+/// <summary>The "Skip?" menu Start opens in a 2D cutscene (#809): it has no cursor and fetches no message the
 /// mod sees, so <see cref="StartPressed"/> says the question and its two buttons, for the device the game draws glyphs
 /// for (#778), when Start is pressed while a movie plays (the maintainer's decision of 2026-11-24).</summary>
 /// <remarks>On build 548ddc95 (Steam 18330018) neither game signal the mod hears is the open: the layout's

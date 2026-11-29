@@ -10,8 +10,9 @@ public interface IMoviePauseObserver
 /// <summary>Hands the cutscene skip menu's requests to the features that hear it (#809). The game sends the menu's
 /// component (<c>UUIC_Common_MoviePause</c>) a request holding one byte; on 1 its handler shows the layout with no
 /// animation, and on anything else, or none, it closes a shown layout with animation 4768, which the by-ear session of
-/// 2026-11-23 heard as the close (docs/findings/movie-pause-open-static.md). So a request of <see cref="Show"/> is the
-/// open. Observers join on the start-up thread before any hook goes in; after that it is only read, from any game
+/// 2026-11-23 heard as the close (docs/findings/movie-pause-open-static.md). The static reading took a request of
+/// <see cref="Show"/> for the open, but by ear on 2026-11-24 (Steam 18330018) every one landed after the A press that
+/// closes the menu, so no feature observes it until the open is pinned. Observers join on the start-up thread before any hook goes in; after that it is only read, from any game
 /// thread.</summary>
 public sealed class MoviePauseRequests
 {
