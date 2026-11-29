@@ -33,10 +33,11 @@ public readonly record struct SonarLimits(
     };
 
     /// <summary>The settings file's <c>limits.field.sonarLoop</c>, in seconds.</summary>
-    public static SliderLimit LoopSeconds { get; } = new("field", "sonarLoop", 3, 1, 6, 1)
+    public static SliderLimit LoopSeconds { get; } = new("field", "sonarLoop", 3, 3, 8, 1)
     {
         Spoken = "Sonar loop seconds",
-        Description = "How many seconds pass before each sonar (`sonar`) sound comes round again.",
+        Description = "How many seconds pass before each sonar (`sonar`) sound comes round again. At least 3, so " +
+            "three sounds of up to a second each always fit one spacing apart.",
         Order = 93,
     };
 

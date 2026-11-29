@@ -241,7 +241,7 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.sonarMode` | When the field sonar (`sonar`) plays: 0 is off, 1 is always on in free roam, and 2 plays only while the sonar key or pad chord is held. 0 to 2, in steps of 1. | `1` |
 | `field.sonarPerKind` | The most things of one kind (people, objects, exits) the sonar (`sonar`) sounds at once. 1 to 2, in steps of 1. | `1` |
 | `field.sonarVoices` | The most things the sonar (`sonar`) sounds at once, nearest first. 1 to 3, in steps of 1. | `3` |
-| `field.sonarLoop` | How many seconds pass before each sonar (`sonar`) sound comes round again. 1 to 6, in steps of 1. | `3` |
+| `field.sonarLoop` | How many seconds pass before each sonar (`sonar`) sound comes round again. At least 3, so three sounds of up to a second each always fit one spacing apart. 3 to 8, in steps of 1. | `3` |
 | `field.sonarSpacing` | The least time between the starts of two sonar (`sonar`) sounds in one loop, in milliseconds. 300 to 1000, in steps of 100. | `1000` |
 | `field.soundSet` | Which navigation sound set (`soundFiles`) plays, for A/B comparison: 1 is set A, 2 is set B. 1 to 2, in steps of 1. | `1` |
 | `field.sonarLength` | How long each sonar (`sonar`) sound lasts, fading in and out, in milliseconds. 200 to 1000, in steps of 100. | `500` |

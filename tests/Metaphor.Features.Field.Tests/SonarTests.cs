@@ -200,6 +200,20 @@ public sealed class SonarTests
         Assert.InRange(StartOf(first), 1990, 2010);
     }
 
+    // Whatever the sliders allow, three voices keep their spacing: the longest sound and the shortest loop still fit.
+    [Fact]
+    public void TheSlidersNeverLetVoicesCollapseOntoOneOffset()
+    {
+        var tightest = SonarLimits.Default with
+        {
+            LoopMilliseconds = SonarLimits.LoopSeconds.Min * 1000,
+            SoundMilliseconds = SonarLimits.Length.Max,
+            SpacingMilliseconds = SonarLimits.Spacing.Max,
+        };
+        var offsets = Enumerable.Range(0, 3).Select(i => Sonar.OffsetOf(i, tightest)).ToList();
+        Assert.Equal([0, 1000, 2000], offsets);
+    }
+
     private static double StartOf(CueSample sample)
     {
         var samples = sample.Samples;
