@@ -74,10 +74,10 @@ internal sealed class FieldMemory(
     // fldGmcGather, the pickups (#949): read in memory on 2026-11-29
     // (docs/findings/field-gather-points-and-taken-state-static.md).
     internal const int PickupList = 0x1d8;
+    // Read's lists; the pickups are read apart, by ReadPickups (#1127).
     private static readonly (FieldKind Kind, int Begin)[] Lists =
     [
         (FieldKind.Enemy, EnemyList), (FieldKind.Person, 0x98), (FieldKind.Chest, ChestList), (FieldKind.Door, 0x158),
-        (FieldKind.Pickup, PickupList),
     ];
 
     // fldNpc: the NpcID kind at +0x3630 and, for kind 7, the NpcID index at +0x365c (FldNpcGetCharaID's 0x67a650).
@@ -144,6 +144,20 @@ internal sealed class FieldMemory(
             value != -1 ? value : null;
         return new FieldView(
             pose.X, pose.Y, pose.Z, pose.Heading, units, doorValue, MapId(), pose.CameraHeading, pose.CameraPitch);
+    }
+
+    // The pickups apart from Read's lists, so that only PickupsGate reads them and only while field.pickups is on
+    // (#1127): with it off, no pickup list, link or taken bit is read.
+    public IReadOnlyList<FieldUnit> ReadPickups(FieldView around)
+    {
+        ArgumentNullException.ThrowIfNull(around);
+        if (UnitManager() is not { } manager)
+        {
+            return [];
+        }
+        var units = new List<FieldUnit>();
+        ReadList(manager, FieldKind.Pickup, PickupList, (around.X, around.Y, around.Z), units);
+        return units;
     }
 
     // The beacon's poll (#183): the same reads as Read's player, and no allocation.
