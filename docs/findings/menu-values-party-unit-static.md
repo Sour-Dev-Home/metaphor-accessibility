@@ -135,6 +135,9 @@ is a scan of every unit's slots. Confidence: high for the slots, medium for the 
 
 ### 6. Archetype rank, EXP and stat bonuses
 
+Correction (2026-11-29): `u16 +0x94` is the current slot's index, not an archetype ID; see
+[`archetype-rank-slot-and-max-static.md`](archetype-rank-slot-and-max-static.md).
+
 `0x3e4570`, `0x3e4590`, `0x3e65f0`, `0x3e6c30` and `0x3e77d0` pass the unit's `u16 +0x94` as the archetype to
 `0x3e45a0` (an affinity: it returns 100, session 5's neutral, for elements `0x13` to `0x15`) or `0x3e6c80`.
 
