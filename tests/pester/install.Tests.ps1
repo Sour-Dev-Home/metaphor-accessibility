@@ -1697,6 +1697,34 @@ Describe 'Install-SettingsPreset' {
         $some.field.PSObject.Properties.Name | Should -Not -Contain 'wallTones'
     }
 
+    # #1114: the text once said Most has the mod say "only what is hard to read", when it turns off a list of things and
+    # leaves the rest on. Each phrase the text says it turns off names the keys it stands for; together they must be
+    # exactly the keys Most sets, and what the text says stays on must be keys Most leaves alone.
+    It 'says in its Most text exactly what the Most preset turns off, and nothing it sets as staying on' {
+        $menus = 'speech.menus', 'speech.dialogue', 'speech.battleLists', 'speech.battleOrderMenu', 'speech.itemMenu',
+            'speech.calendar', 'speech.saveSlots', 'speech.travelMap', 'speech.systemMenu', 'speech.shopMenu', 'speech.nameEntry'
+        $off = [ordered]@{
+            "the mod's sounds" = @('soundCues'); 'menu and dialogue speech' = $menus; 'place names' = @('speech.placeNames')
+            'autosave notice' = @('speech.autosaveNotice'); 'battle banners' = @('speech.battleBanners')
+            'battle start' = @('speech.battleStart')
+            'field navigation' = 'field.nearby', 'field.nearbyCategories', 'field.whereAmI', 'field.guidance',
+                'field.objectiveGuidance', 'field.wallTones'
+            'call-outs' = 'field.reach', 'field.stunCallouts', 'field.cameraTilt', 'field.fieldStrikes'
+            'corner advice' = @('field.cornerAdvice'); 'shoulder hold' = @('field.shoulderHold')
+        }
+        $on = [ordered]@{ tutorials = 'speech.tutorials'; 'battle hits' = 'speech.battleHits'; affinities = 'speech.battleAffinities' }
+        $text, $preset = InModuleScope MetaphorInstall { $SightAnswer.Most; $SettingsPreset.Most }
+        $set = foreach ($name in $preset.Keys) {
+            if ($preset[$name] -is [Collections.IDictionary]) { foreach ($key in $preset[$name].Keys) { "$name.$key" } } else { $name }
+        }
+        $turnsOff, $leavesOn = $text -split ', leaving '
+        $text | Should -Not -Match '\bonly\b'
+        foreach ($phrase in $off.Keys) { $turnsOff | Should -Match ([regex]::Escape($phrase)) }
+        foreach ($phrase in $on.Keys) { $leavesOn | Should -Match ([regex]::Escape($phrase)) }
+        ($off.Values | ForEach-Object { $_ } | Sort-Object) -join ' ' | Should -Be (($set | Sort-Object) -join ' ')
+        foreach ($key in $on.Values) { $set | Should -Not -Contain $key }
+    }
+
     It 'leaves list positions as they are in every preset' -ForEach @(@{ Typed = 'none' }, @{ Typed = 'some' }, @{ Typed = 'most' }) {
         $written = (Invoke-Preset @($Typed)).Json | ConvertFrom-Json
         if ($written.PSObject.Properties.Name -contains 'speech') { $written.speech.PSObject.Properties.Name | Should -Not -Contain 'positions' }
