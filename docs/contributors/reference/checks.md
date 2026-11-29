@@ -95,8 +95,9 @@ it in their names.
   [ADR 0008](../../adr/0008-ci-fast-path-and-windows-gate.md).
 - **A `v*` tag on a commit on `main`** runs the `Release` workflow (#310), which drafts an attested release:
   [Cut a release](../how-to/cut-a-release.md). Players' builds stay Windows-built, because a Linux build isn't
-  byte-identical ([measurement](../../raw-sources/linux-build-spike-2026-11-16.md)). A local package won't match CI's
-  hash, because CI-only build settings remove machine paths; the CI artifact is the one that counts.
+  byte-identical ([measurement](../../raw-sources/linux-build-spike-2026-11-16.md)). Every Release build maps the
+  checkout's path out (`ContinuousIntegrationBuild`, #600), so two local builds of a commit match; whether one
+  matches CI's hash also depends on the SDK, so the CI artifact is the one that counts.
 
 A pull request that passes can still fail in the queue; run `full` on Windows locally before you push a change near
 Windows behaviour. Mark a test that only holds on Windows with `[Trait("Category", "WindowsOnly")]` instead of `Unit`.
