@@ -17,10 +17,12 @@
     <!-- Only the mod project may use unsafe code (ADR 0003). -->
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
 
-    <!-- Reproducible builds: same commit, same bytes. ContinuousIntegrationBuild drops machine-specific paths, and is
-         on in CI only, so a local package's hash won't match CI's. The CI artifact is the one that counts. -->
+    <!-- Reproducible builds: same commit, same bytes. ContinuousIntegrationBuild maps the checkout's path to /_/ in the
+         dlls' pdb path and the pdbs' source paths; without it a Release build at another path (build-release.sh's
+         rebuild, a local worktree) differs (#600). On for every Release build; Debug, which dev deploys use, keeps
+         local paths for the debugger. -->
     <Deterministic>true</Deterministic>
-    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true' Or '$(Configuration)' == 'Release'">true</ContinuousIntegrationBuild>
 
     <!-- Package versions are pinned centrally and locked, so restores can't drift between machines. -->
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
