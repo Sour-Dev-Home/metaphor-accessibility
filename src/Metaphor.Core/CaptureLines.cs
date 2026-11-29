@@ -181,7 +181,7 @@ public static class CaptureLines
     private static string Row(ReadOnlySpan<byte> rows, int at) =>
         Text($"0x{BinaryPrimitives.ReadInt32LittleEndian(rows[at..]):x}:{BinaryPrimitives.ReadInt32LittleEndian(rows[(at + 4)..])}");
 
-    /// <summary>#935: what <see cref="ArchetypeRank.Of"/> reads when R3 asks for a member's rank: the current archetype,
+    /// <summary>#935: what <see cref="ArchetypeRank.Of"/> reads when R3 asks for a member's rank: the current slot,
     /// the rank it finds, and each used slot (flag bit 0 set) as <c>index:class:rank:first bytes</c>, so a session
     /// checks the rank byte against the screen.</summary>
     public static string Archetypes(int unit, ReadOnlySpan<byte> bytes)

@@ -27,11 +27,10 @@ public sealed class EquipmentRankTests
         messages.ObserveFiles(serials);
         messages.Compiled(new MessageFileCompiled("EN/message/CharaName.msg", 30, string.Join("\n\n",
             Entry("CharaName_000", "Will"), Entry("CharaName_001", "Hulkenberg"), Entry("CharaName_002", "Strohl"))));
-        var ranks = new MemberRanks(units, unit => names.GetValueOrDefault(unit));
         equipment = new EquipmentFocus(serials, new RecordingAnnouncer(), new TextCleaner(TextCleanerRules.None))
         {
-            ProtagonistName = () => "Will",
-            RankOf = ranks.Of,
+            ProtagonistName = () => "Aster",
+            Ranks = new MemberRanks(units, unit => names.GetValueOrDefault(unit)),
             RanksOn = () => on,
         };
         messages.ObserveSerials(equipment);
@@ -53,10 +52,11 @@ public sealed class EquipmentRankTests
     }
 
     [Fact]
-    public void TheProtagonistsRowSaysHisRank()
+    public void TheProtagonistsRowSaysUnitOnesRankThoughHisTypedNameIsNotHisCharacterName()
     {
         units.Ranks[1] = 4;
 
+        // Before the fix row 0 matched his typed name to the units' names; none was it, so it said nothing (2026-11-29).
         Assert.Equal("Rank 4", Details(0));
     }
 
@@ -101,9 +101,8 @@ public sealed class EquipmentRankTests
             {
                 return null;
             }
-            // Archetype 5 at +0x94, in slot 0 at +0x98: used, class 5, the rank at +0x8.
+            // Slot 0 current at +0x94; slot 0 at +0x98: used, class 5, the rank at +0x8.
             var bytes = new byte[ArchetypeRank.Length];
-            bytes[0] = 5;
             bytes[4] = 1;
             bytes[8] = 5;
             bytes[12] = rank;
