@@ -74,7 +74,7 @@ public sealed class UnknownScreenFocusTests
     public void AnotherScreensCountIsReadAfreshOnEntering()
     {
         Cursor(Settle, row: 0, count: 2);
-        Cursor(Settle, row: 5, "SkillSelectChoice@ope@ui@app", manager: 0xe0, count: 9);
+        Cursor(Settle, row: 5, "MadeUpListChoice@ope@ui@app", manager: 0xe0, count: 9);
 
         Assert.Equal(["1 of 2", "6 of 9"], Said());
     }

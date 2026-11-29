@@ -168,6 +168,22 @@ public sealed class MenusModule : IFeatureModule
         screens.Observe(equipmentFocus);
         events.ObserveSerials(equipmentFocus);
         context.Cursors.Observe(equipmentFocus);
+        // The Skill (#215) and Party, Status and Tactics (#218) screens, each behind its own setting while tested.
+        var skillFocus = new SkillFocus(serials, context.Output(MenusFeature.SkillMenu).Through(reader), cleaner)
+        {
+            ProtagonistName = Protagonist,
+            SayPositions = SayPositions,
+        };
+        screens.Observe(skillFocus);
+        events.ObserveSerials(skillFocus);
+        context.Cursors.Observe(skillFocus);
+        var partyFocus = new PartyFocus(serials, context.Output(MenusFeature.PartyMenu).Through(reader), cleaner)
+        {
+            ProtagonistName = Protagonist,
+        };
+        screens.Observe(partyFocus);
+        events.ObserveSerials(partyFocus);
+        context.Cursors.Observe(partyFocus);
         // A sub-screen's prompt queues after its screen's own line, so it is heard after the Item and Equipment
         // screens' focus (#907).
         screens.Observe(new SubScreenPrompts(library, context.Output(MenusFeature.MenuPrompts).Through(reader.Prompts), cleaner));

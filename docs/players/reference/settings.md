@@ -111,6 +111,8 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `nameReadBack` | On the name entry screen, the details button (R3) saying the name typed so far. Needs `nameEntry`. | `true` |
 | `equipmentMenu` | The Equipment screen's slots and gear. Still being tested. | testing, off |
 | `equipmentRank` | On the Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`. Still being tested. | testing, off |
+| `skillMenu` | The Skill screen's characters, their skills and the Archetype or Synthesis tab. Still being tested. | testing, off |
+| `partyMenu` | The Party screen's members, a member's Status page and the Tactics options. Still being tested. | testing, off |
 | `travelMap` | Each destination on the travel map. | `true` |
 | `systemMenu` | The System menu's rows. | `true` |
 | `shopMenu` | The shop's top menu and its Buy and Sell lists. | `true` |

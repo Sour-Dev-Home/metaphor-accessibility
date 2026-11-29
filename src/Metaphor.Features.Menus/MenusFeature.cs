@@ -158,6 +158,16 @@ public enum MenusFeature
         "Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`.")]
     EquipmentRank,
 
+    /// <summary>The Skill screen's focus (#215), while tested.</summary>
+    [SettingKey("speech", "skillMenu", "Skill menu", Testing = true, Order = 1114, Description = "The Skill " +
+        "screen's characters, their skills and the Archetype or Synthesis tab.")]
+    SkillMenu,
+
+    /// <summary>The Party, Status and Tactics screens' focus (#218), while tested.</summary>
+    [SettingKey("speech", "partyMenu", "Party menu", Testing = true, Order = 1116, Description = "The Party " +
+        "screen's members, a member's Status page and the Tactics options.")]
+    PartyMenu,
+
     /// <summary>The travel map's destinations (#545).</summary>
     [SettingKey("speech", "travelMap", "Travel map", Order = 1120, Description = "Each destination on the travel map.")]
     TravelMap,
