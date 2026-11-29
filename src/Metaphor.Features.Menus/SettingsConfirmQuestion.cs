@@ -16,8 +16,7 @@ namespace Metaphor.Features.Menus;
 /// <c>[NEEDS VERIFICATION]</c>. A dialog opened from a screen inside a page, such as the brightness screen's, gets no
 /// question, but for B on the brightness screen while its setting is on: that dialog opened after both B presses there and
 /// went back to the Graphics page after Yes (docs/raw-sources/settings-brightness-confirm-session-2026-11-21.md). Its label is taken as <c>System_Option_111</c> "Confirm
-/// brightness?" over <c>_110</c>, which adds "You can adjust this setting later.", so may be the first start's; which
-/// the dialog draws is <c>[NEEDS VERIFICATION]</c> (by ear). On the Key Configuration page Start opens its Restore Defaults dialog too, given
+/// brightness?" over <c>_110</c>, which adds "You can adjust this setting later."; which the dialog draws is <c>[NEEDS VERIFICATION]</c> (by ear). On the Key Configuration page Start opens its Restore Defaults dialog too, given
 /// the same label; whether that dialog draws <c>System_Option_64</c> or the key configuration's own
 /// <c>System_message_PC_19</c> is <c>[NEEDS VERIFICATION]</c>
 /// (docs/raw-sources/key-config-restore-defaults-session-2026-11-21.md).</remarks>

@@ -135,8 +135,8 @@ public sealed class SettingsConfirmQuestionTests
         Assert.Equal("Aye, 1 of 2", LastSaid());
     }
 
-    // B on the brightness screen opened a dialog (run A, lines 328727 and 354918); its question is said only while the
-    // brightness question is tested.
+    // B on the brightness screen opened a dialog both times
+    // (docs/raw-sources/settings-brightness-confirm-session-2026-11-21.md); its question is said only while tested.
     [Fact]
     public void BOnAScreenOpenedFromAPageGivesNoQuestion()
     {
@@ -164,7 +164,8 @@ public sealed class SettingsConfirmQuestionTests
         tested.Pad(0, 0, made: true);
         DialogOpens();
 
-        Assert.Contains("Bright enough? Aye, 1 of 2", announcer.Said.Select(said => said.Text));
+        // The default-built focus says the bare choice first; the tested one's line comes last.
+        Assert.Equal("Bright enough? Aye, 1 of 2", LastSaid());
     }
 
     [Fact]
