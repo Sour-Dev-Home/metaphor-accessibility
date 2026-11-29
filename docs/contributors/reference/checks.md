@@ -42,7 +42,9 @@ so no task is pushed into a refactor mid-way ([judgement rule 6](../../coding-st
 `bash scripts/dev/smells.sh` prints the files over 400 lines, the members over the default thresholds of the .NET
 code-metrics rules CA1502 (cyclomatic complexity) and CA1506 (class coupling), and parameter lists over five. Every
 Monday the Smell report workflow (`smells.yml`) runs it and opens one `refactor:` issue per file over 400 lines or over
-CA1502's default, or comments on that file's open issue when its figures change. It never edits, reopens or closes an
+CA1502's default, or comments on that file's open issue when its figures change. New issues carry the
+`refactor-when-touched` label (the next lane to change the file refactors it first, as its own commit) and a run files at
+most 5, the worst first; the rest wait for a later run, and updates aren't capped. It never edits, reopens or closes an
 issue. [What was checked](../../raw-sources/code-smell-metrics-2026-11-28.md).
 
 ## Recorded pass

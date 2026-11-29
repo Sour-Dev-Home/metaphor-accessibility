@@ -10,8 +10,8 @@
 #       kind<TAB>path<TAB>value<TAB>line<TAB>symbol, kind being lines, complexity, coupling or params.
 #   bash scripts/dev/smells.sh file TSV
 #       the weekly workflow's step (.github/workflows/smells.yml): one refactor: issue in GITHUB_REPOSITORY for each file
-#       over the line threshold or with a member over CA1502's, filed once. Later runs comment on it only when its
-#       figures change. It never edits an issue's body, reopens or closes one: a closed issue stays closed and its file
+#       over the line threshold or with a member over CA1502's, filed once, labelled refactor-when-touched, at most 5 new
+#       ones a run (the worst first). Later runs comment on it only when its figures change. It never edits an issue's body, reopens or closes one: a closed issue stays closed and its file
 #       isn't filed again. Only issues and comments by GitHub Actions count, so a marker someone else writes is ignored.
 #
 # Settings: SMELL_MAX_LINES (400, in scripts/check/size.sh, which check.sh's no-growth ratchet shares) and
@@ -196,7 +196,7 @@ file_issues() {
   [ -n "$tsv" ] && [ $# -eq 1 ] || usage
   [ -n "$repo" ] || die "file needs GITHUB_REPOSITORY (owner/name)"
   [ -f "$tsv" ] || die "no findings at $tsv"
-  local -A open=() closed=() bodies=() split=() offending=()
+  local -A open=() closed=() bodies=() split=() offending=() lines_of=() cx_of=()
   local kind path value line symbol number state author
   # The findings, as data: only well-formed rows, and symbols reduced to identifier characters.
   while IFS=$'\t' read -r kind path value line symbol; do
@@ -204,7 +204,10 @@ file_issues() {
       "$value" =~ ^[0-9]+$ && "$line" =~ ^([0-9]+|-)$ ]] || continue
     symbol="${symbol//[^A-Za-z0-9_.]/}"
     bodies[$path]+="$(finding "$kind" "$value" "$line" "$symbol")"$'\n'
-    case "$kind" in lines) split[$path]=1 offending[$path]=1 ;; complexity) offending[$path]=1 ;; esac
+    case "$kind" in
+      lines) split[$path]=1 offending[$path]=1 lines_of[$path]=$(( 10#$value > ${lines_of[$path]:-0} ? 10#$value : ${lines_of[$path]:-0} )) ;;
+      complexity) offending[$path]=1 cx_of[$path]=$(( 10#$value > ${cx_of[$path]:-0} ? 10#$value : ${cx_of[$path]:-0} )) ;;
+    esac
   done < "$tsv"
 
   local listing
@@ -220,7 +223,9 @@ file_issues() {
     esac
   done <<< "$listing"
 
-  local code=0 sha last marks mark
+  # At most max_new new issues a run, the worst first: the longest file, then the most complex member. Updates to
+  # existing issues aren't counted.
+  local code=0 sha last marks mark filed=0 max_new=5
   while IFS= read -r path; do
     [ -n "$path" ] || continue
     sha="$(printf '%s' "${bodies[$path]}" | sha256sum)" sha="${sha%% *}"
@@ -249,7 +254,10 @@ file_issues() {
         echo "$path: commented on #$number" || { echo "smells: could not comment on #$number" >&2; code=1; }
     elif [ -n "${closed[$path]:-}" ]; then
       echo "$path: #${closed[$path]} is closed; not reopened or filed again (reopen it by hand to track it)"
+    elif [ "$filed" -ge "$max_new" ]; then
+      echo "$path: over the cap of $max_new new issues a run; filed next week if still over"
     else
+      filed=$((filed + 1))
       local verb=simplify
       [ -z "${split[$path]:-}" ] || verb=split
       {
@@ -259,13 +267,17 @@ file_issues() {
         printf 'editing it: without them the report files a new issue.*\n\n'
         printf '`%s` is over the smell thresholds:\n\n%s\n' "$path" "${bodies[$path]}"
         printf 'Reshape it in a refactor-only change, with the tests green before and after '
-        printf '([judgement rule 6](https://github.com/%s/blob/main/docs/coding-standards.md#judgement-rules)).\n' "$repo"
+        printf '([judgement rule 6](https://github.com/%s/blob/main/docs/coding-standards.md#judgement-rules)).\n\n' "$repo"
+        printf 'Labelled `refactor-when-touched`: whichever lane next changes this file does the refactor first, as '
+        printf 'its own commit (preparatory refactoring); it is not queued for an agent on its own.\n'
       } > "$tmp/issue.md"
       gh issue create --repo "$repo" --title "refactor: $verb $path" --body-file "$tmp/issue.md" \
-        --label needs-triage > /dev/null && echo "$path: filed" ||
+        --label refactor-when-touched > /dev/null && echo "$path: filed" ||
         { echo "smells: could not file an issue for $path" >&2; code=1; }
     fi
-  done < <(printf '%s\n' "${!offending[@]}" | sort)
+  done < <(for path in "${!offending[@]}"; do
+    printf '%s\t%s\t%s\n' "${lines_of[$path]:-0}" "${cx_of[$path]:-0}" "$path"
+  done | sort -t$'\t' -k1,1nr -k2,2nr -k3,3 | cut -f3)
   return "$code"
 }
 

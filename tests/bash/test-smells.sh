@@ -193,7 +193,7 @@ check "file: exits zero" [ "$code" -eq 0 ]
 check "file: opens one issue per offending file" [ "$(grep -c '^CREATE' <<< "$actions")" -eq 2 ]
 check "file: a refactor: title naming the oversized file" grep -qF -- "--title refactor: split src/Metaphor.Demo/Big.cs" <<< "$actions"
 check "file: a refactor: title for the complex method's file" grep -qF -- "--title refactor: simplify src/Metaphor.Demo/Small.cs" <<< "$actions"
-check "file: for the maintainer to triage" grep -qF -- "--label needs-triage" <<< "$actions"
+check "file: labelled refactor-when-touched" grep -qF -- "--label refactor-when-touched" <<< "$actions"
 file_run "$WORK/smells.tsv"
 check "file: a second run with the same figures does nothing" [ -z "$actions" ]
 check "file: and says so" has "unchanged"
@@ -233,6 +233,31 @@ file_run "$WORK/smells.tsv"
 check "file: an issue by someone else with the marker doesn't count" grep -qF "split src/Metaphor.Demo/Big.cs" <<< "$actions"
 check "file: and gets no comment" bash -c '! grep -q "COMMENT 8" <<< "$1"' _ "$actions"
 check "file: nothing ever closes or edits an issue" bash -c '! grep -q "issue close\|issue edit\|UNEXPECTED" "$1"' _ "$GHDB/log"
+
+# The cap: at most 5 new issues a run, the worst (biggest file, then most complex member) first.
+reset_gh
+for i in 1 2 3 4 5 6 7; do
+  printf 'lines\tsrc/Metaphor.Demo/F%s.cs\t%s\t-\t-\n' "$i" "$((400 + i * 10))"
+done > "$WORK/many.tsv"
+file_run "$WORK/many.tsv"
+created="$(grep '^CREATE' <<< "$actions")"
+check "cap: 7 qualifying files file only 5" [ "$(grep -c . <<< "$created")" -eq 5 ]
+check "cap: the biggest file is filed" grep -qF "src/Metaphor.Demo/F7.cs" <<< "$created"
+check "cap: the 5th biggest is filed" grep -qF "src/Metaphor.Demo/F3.cs" <<< "$created"
+check "cap: the smaller ones wait" bash -c '! grep -q "F1.cs\|F2.cs" <<< "$1"' _ "$created"
+check "cap: the run says what it held back" has "src/Metaphor.Demo/F2.cs: over the cap"
+check "cap: new issues carry the refactor-when-touched label" grep -qF -- "--label refactor-when-touched" <<< "$created"
+check "cap: and not needs-triage" bash -c '! grep -q needs-triage <<< "$1"' _ "$created"
+file_run "$WORK/many.tsv"
+check "cap: a second run files the next ones" [ "$(grep -c '^CREATE' <<< "$actions")" -eq 2 ]
+check "cap: and they are the two held back" bash -c 'grep -q F2.cs <<< "$1" && grep -q F1.cs <<< "$1"' _ "$actions"
+# An existing issue is updated, not counted against the cap.
+reset_gh
+sha="$(printf 'x' | sha256sum)"; sha="${sha%% *}"
+plant 50 OPEN app/github-actions src/Metaphor.Demo/F1.cs "$sha"
+file_run "$WORK/many.tsv"
+check "cap: an update isn't counted" [ "$(grep -c '^CREATE' <<< "$actions")" -eq 5 ]
+check "cap: and still happens" grep -qF "COMMENT 50" <<< "$actions"
 
 reset_gh
 touch "$GHDB/fail"
