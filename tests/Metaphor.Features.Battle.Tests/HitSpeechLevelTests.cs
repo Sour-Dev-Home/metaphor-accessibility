@@ -38,7 +38,7 @@ public sealed class HitSpeechLevelTests
         $$"""{ "speech": { "battleHitSpeech": "{{level}}", "battleHitNumbers": {{(numbersOn ? "true" : "false")}} } }""";
 
     private static ChoiceSetting Row() => PlayerSettings.Rows(Catalogue, [], null).OfType<ChoiceSetting>()
-        .Single(row => row.Spoken == "Battle hits");
+        .Single(row => row.Spoken == "Battle hit detail");
 
     [Fact]
     public void WithoutTheSettingTheHitSaysTheTargetAndTheNumberWithNoPlacedSound()
