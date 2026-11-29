@@ -117,6 +117,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `updateNotice` | The title screen's notice of a newer version. The request itself is `checkForUpdates`. | `true` |
 | `tutorials` | Tutorial pop-ups: the title, the page count and each page. Off also leaves the repeat key to repeat dialogue, not the pop-up's page. | `true` |
 | `tutorialList` | Each tutorial's title on the System menu's Tutorials list. Needs `menus`. Still being tested. | testing, off |
+| `tutorialGuidance` | After the last page of some chapter 1 tutorial pop-ups, what the mod says on that screen or system, such as what it says in the field or on the save screen. Needs `tutorials`. Still being tested. | testing, off |
 | `tutorialKeyHint` | After a tutorial pop-up's last page, how to hear the mod's keys for where you are, since a tutorial may ask for a button the mod changes. Needs `tutorials` and `keyHelp`. Still being tested. | testing, off |
 | `termNames` | The skill and condition names a line's tags stand for. Off says the tag's stand-in. | `true` |
 | `moreTermNames` | The Archetype, enemy and Royal Virtue names a line's tags stand for. Off, an Archetype says its stand-in and the others are left out. Needs `termNames`. Still being tested. | testing, off |
@@ -131,11 +132,13 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `movieSubtitles` | The subtitles of animated cutscenes, such as the opening movie, said without a speaker, after the line being said rather than over it. Needs `dialogue`. Still being tested. | testing, off |
 | `loadMessage` | "Metaphor accessibility loaded" as the game starts. Off leaves it out; a line saying the mod is off, or that part of it couldn't start, is always said. | `true` |
 | `welcome` | The welcome on the title screen the first time the game starts with the mod: the mod's version and the field keys. | `true` |
+| `firstLaunchSetup` | After the welcome, the first time the game starts with the mod: says that speech works, asks for full or brief speech (Enter or A for full, with positions such as 3 of 37; Escape or B for brief, without), saves it, and says where the mod's settings and key help are. Any other key skips it. The mod's settings menu runs it again from its Setup section. While it asks, the game gets no keys or buttons. Still being tested. | testing, off |
 | `settingsMenu` | The mod's own settings menu, opened with F2, or LT and RT held then View on the pad, on any screen. Up and Down move, Left and Right change the setting and save it at once, Left for off or less and Right for on or more, Enter or A turns a setting over, F or R3 says what it does, and Escape or B closes. While it is open the game gets no keys or buttons. | `true` |
 | `settingsMenuIntro` | As the mod's settings menu opens, its sections and the keys that move between them. Needs `settingsMenu`. Still being tested. | testing, off |
 | `settingsMenuQuietGame` | While the mod's settings menu is open, the game's own volume drops to about a third, so the menu is easier to hear, and comes back when it closes. The mod's sounds drop with it; your screen reader doesn't. If the game ends while it is lower, the next start puts it back; after removing the mod, the Windows volume mixer resets it. Needs `settingsMenu`. Still being tested. | testing, off |
 | `soundLibrary` | In the mod's settings menu, a Sound library section that lists every mod sound cue and plays it as you focus it or press Enter or A, with its name and what it means. Needs `settingsMenu`. Still being tested. | testing, off |
 | `keyHelp` | The help key, F1, or LT and RT held then Y on the pad: says the mod's keys that work where you are now, with their current bindings. | `true` |
+| `menuKeysOnOpen` | As the game's menus open, after the first screen's own line, the mod's keys that work in menus, with your bindings. Not on the title screen. Off leaves them to the help key. Still being tested. | testing, off |
 | `padSpeechStop` | Pressing a controller button stops whatever announcement is being read before what that button brings up is said. Triggers (LT and RT) and held chord buttons (LB and RB) do not stop speech. Still being tested. | testing, off |
 
 ## Field

@@ -71,6 +71,17 @@ previous section. Keys are listed too, but are changed in the file for now. With
 at the end plays each mod sound cue with its name and what it means. `Escape` or `B` closes the menu. While it is
 open, the game gets none of your keys or buttons. `[NEEDS VERIFICATION]` By ear in the game.
 
+### First-launch setup: full or brief speech
+
+Testing, with `firstLaunchSetup` on in `speech`: the first time the game starts with the mod, after the welcome on the
+title screen, the mod says that its speech works and asks how much lists and menus say. `Enter` or `A` picks full,
+which says positions such as "3 of 37"; `Escape` or `B` picks brief, which says just the name. The mod saves your
+answer (the `positions` setting) and says which keys open the mod's settings and say the keys where you are. Any other
+key or button skips the setup. While it asks, the game gets none of your keys or buttons. To run it again, open the
+mod's settings, go to the Setup section at the end, and press `Enter` or `A` on "Run the first-launch setup again".
+If you turned the setting on after your first launch, the welcome has already been said, so the setup runs only from
+that row. `[NEEDS VERIFICATION]` By ear in the game.
+
 ## What is spoken where
 
 ### Dialogue
@@ -153,6 +164,13 @@ The mod adds no cursor keys: use the game's own. It speaks what the game's curso
   the game draws them as pictures.
 - Any other menu screen: the position and the list's length, such as "4 of 8", or the position alone when the length
   can't be read.
+- Testing, with `menuKeysOnOpen` on: as the menus open, after the first screen's line, the mod's keys that work in
+  menus, with your bindings, such as "Keys in menus. Read the focused item's details: F, or R3 on the pad." Not on the
+  title screen. `F1` says them at any time. The game's own button prompts at the bottom of the screen aren't read yet.
+  `[NEEDS VERIFICATION]` By ear.
+- Testing, with `tutorialGuidance` on: after the last page of some chapter 1 tutorial pop-ups, "From the mod:" and what
+  the mod says on that screen or system, such as what it says in the field or on the save screen.
+  `[NEEDS VERIFICATION]` By ear, and which tutorials have it.
 - Coming (on `main`, not in a release yet): settings rows by name, the settings confirm questions, the key configuration
   grid's column and row, and tutorial pop-ups (their title, how many pages, and the first page; each page you turn to is
   read as "Page 2 of 3"). `[NEEDS VERIFICATION]` By ear.

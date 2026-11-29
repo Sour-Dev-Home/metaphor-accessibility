@@ -99,7 +99,11 @@ public sealed class KeyHelp : IWindowInputControls
 
     /// <summary>The help for <paramref name="where"/>: its keys, then those that work anywhere, each said once.
     /// </summary>
-    public string Line(KeyPlaces where)
+    public string Line(KeyPlaces where) => KeysIn(where) ?? $"No mod keys {Spoken(where & ~KeyPlaces.Anywhere)}.";
+
+    /// <summary>The help for <paramref name="where"/> as <see cref="Line"/> says it, or null when no key works there,
+    /// as the menus say it on opening (#1029).</summary>
+    public string? KeysIn(KeyPlaces where)
     {
         var now = settings();
         var here = where & ~KeyPlaces.Anywhere;
@@ -113,9 +117,7 @@ public sealed class KeyHelp : IWindowInputControls
             .OfType<string>()
             .Distinct(StringComparer.Ordinal)
             .ToList();
-        return said.Count == 0
-            ? $"No mod keys {Spoken(here)}."
-            : $"Keys {Spoken(here)}. {string.Join(". ", said)}.";
+        return said.Count == 0 ? null : $"Keys {Spoken(here)}. {string.Join(". ", said)}.";
     }
 
     /// <summary>Where the player is, as <see cref="Line"/> takes it: the places <c>places</c> gave, with a dialogue
