@@ -7,7 +7,7 @@ namespace Metaphor.Features.Menus;
 /// <c>n</c>, as <c>CharaGetEquip</c> passes its character to the unit getter <c>0x3b0eb0</c>
 /// (docs/findings/menu-values-party-unit-static.md). A name no unit or two units go by gives no rank, so a wrong match
 /// says nothing rather than another member's rank. The protagonist's row says the name he was given, not his
-/// character's, so it reads unit 1: the 2026-11-29 capture found the six other members at units 2 to 8
+/// character's, so it reads unit 1: the 2026-11-29 capture found the six other members at units 2 to 6 and 8
 /// (docs/findings/archetype-rank-slot-and-max-static.md). <c>[NEEDS VERIFICATION]</c> by ear.</summary>
 public sealed class MemberRanks(IUnitArchetypes units, Func<int, string?> nameOf)
 {

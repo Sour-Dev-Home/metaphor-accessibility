@@ -3,7 +3,8 @@ using System.Buffers.Binary;
 namespace Metaphor.Core.Tests;
 
 /// <summary>#935: the current archetype's rank from a party unit's bytes from <c>+0x94</c>, the current slot's index
-/// as a <c>u16</c> and then its 60 slots. Junah's and Strohl's slots are the 2026-11-29 capture's
+/// as a <c>u16</c> and then its 60 slots. Units 5's and 2's slots (the rows named Junah and Strohl) are the
+/// 2026-11-29 capture's
 /// (docs/findings/archetype-rank-slot-and-max-static.md); the rest are made up.</summary>
 [Trait("Category", "Unit")]
 public sealed class ArchetypeRankTests

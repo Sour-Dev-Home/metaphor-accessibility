@@ -51,7 +51,7 @@ archetype, if any member has one, checks the cap.
 
 ## Logged (2026-11-29)
 
-Debug build of the mod, game build above. With `equipmentMenu` and `equipmentRank` on, R3 on each member row of the
+Debug build of the mod from `main` after #1065, game build above. With `equipmentMenu` and `equipmentRank` on, R3 on each member row of the
 Equipment character list logged one `capture archetype-rank` line (the #1065 probe, `CaptureLines.Archetypes`):
 `unit=N current=C rank=R used=slot:id:rank:hex,...`. For every member, the rank byte of slot `C` was the rank on
 screen. Each line's used slots, in order:
@@ -67,7 +67,7 @@ screen. Each line's used slots, in order:
 
 Read as an ID, `+0x94` gave unit 5 slot 2's 20 and no slot for four units; unit 6 matched only because ID 2 sits at
 slot 2. No rank was above 20, which fits the cap. The protagonist's row logged no line: it matched his typed name to
-the units' character names, and none was it. Units 2 to 8 being the six other members makes unit 1 the protagonist's
+the units' character names, and none was it. Units 2 to 6 and 8 being the six other members makes unit 1 the protagonist's
 likely unit, which `MemberRanks.OfProtagonist` now reads `[NEEDS VERIFICATION]` (the next capture's `unit=1` line).
 
 To repeat: the [session how-to](../contributors/how-to/run-a-game-session.md)'s archetype-rank row.
