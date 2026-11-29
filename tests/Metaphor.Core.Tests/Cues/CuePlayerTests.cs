@@ -117,7 +117,10 @@ public sealed class CuePlayerTests
 
     [Theory]
     [InlineData(ToneChannel.Sonar, 70)]
+    [InlineData(ToneChannel.SonarSecond, 70)]
+    [InlineData(ToneChannel.SonarThird, 70)]
     [InlineData(ToneChannel.Guidance, 40)]
+    [InlineData(ToneChannel.Bump, 10)]
     [InlineData(ToneChannel.Wall, 100)]
     [InlineData(ToneChannel.Route, 100)]
     public void EachKindsVolumeComesFromItsOwnLimit(ToneChannel channel, int expected)
@@ -194,9 +197,19 @@ public sealed class CuePlayerTests
         gate.Set();
         player.Dispose();
 
-        // Of the backlog, one finds the second cue channel free; the rest find both busy and are dropped.
-        Assert.Equal(2, device.Opened.Count);
-        Assert.Equal(Expected(Cue.EnemyHit, ModSettings.Defaults.SoundCueVolume, 0), device.Opened[1].Frames);
+        // The first Pump fills all Slots with AllyHit; of the backlog, one EnemyHit then joins on the second cue voice
+        // and sums into the one stream, while the rest are dropped.
+        var output = Assert.Single(device.Opened);
+        var ally = Expected(Cue.AllyHit, ModSettings.Defaults.SoundCueVolume, 0);
+        var enemy = Expected(Cue.EnemyHit, ModSettings.Defaults.SoundCueVolume, 0);
+        var join = CueMixer.Slots * CueMixer.FramesPerSlot * 2;
+        var expected = new short[join + enemy.Length];
+        ally.CopyTo(expected, 0);
+        for (var i = 0; i < enemy.Length; i++)
+        {
+            expected[join + i] = (short)Math.Clamp(expected[join + i] + enemy[i], short.MinValue, short.MaxValue);
+        }
+        Assert.Equal(expected, output.Frames);
     }
 
     [Fact]
@@ -225,20 +238,35 @@ public sealed class CuePlayerTests
         var device = new FakeWaveDevice { Instant = true };
         var player = new CuePlayer(device, () => ModSettings.Defaults, logged.Add);
         // One buffer's worth, so each play is one write.
-        var sample = TestWav.Sample([.. Enumerable.Repeat((short)1000, CueMixer.FramesPerSlot)]);
+        var sample = TestWav.Sample([.. Enumerable.Repeat(short.MaxValue, CueMixer.FramesPerSlot)]);
 
         player.Hold(ToneChannel.Sonar, new HeldTone(440, 0, 100, sample));
         Assert.True(device.Writes.Wait(Wait));
         // Another channel's tone makes the player go over the sonar's held sound again: it doesn't start over.
-        player.Hold(ToneChannel.Guidance, new HeldTone(440, 0, 100));
+        player.Hold(ToneChannel.Guidance, new HeldTone(440, 1, 100));
         Assert.True(device.Writes.Wait(Wait));
-        var sonar = device.Opened[0];
-        Assert.Single(sonar.Buffers);
+        player.Silence(ToneChannel.Guidance);
+        var output = device.Opened.Single();
+        // Guidance was hard-right, so once sonar finished after buffer 0, the left ear stayed silent on buffer 1.
+        Assert.All(output.Buffers[1].Where((_, i) => i % 2 == 0), s => Assert.Equal(0, s));
         player.Hold(ToneChannel.Sonar, new HeldTone(440, 0, 100, sample));
-        Assert.True(SpinWait.SpinUntil(() => sonar.Buffers.Count == 2, Wait));
+        Assert.True(SpinWait.SpinUntil(() => output.Buffers.Skip(2).Any(b => b.Where((_, i) => i % 2 == 0).Any(s => s != 0)), Wait));
         player.Dispose();
+    }
 
-        Assert.Equal(2, sonar.Buffers.Count);
+    [Fact]
+    public void PlayingTheMarkCueRaisesMarkedEvenWhenMuted()
+    {
+        var device = new FakeWaveDevice { Instant = true };
+        var muted = ModSettings.Defaults with { SoundCues = false };
+        var marks = 0;
+        using var player = new CuePlayer(device, () => muted, logged.Add);
+        player.Marked += () => marks++;
+
+        player.Play(Cue.Mark);
+        player.Play(Cue.AllyHit);
+
+        Assert.Equal(1, marks);
     }
 
     [Fact]

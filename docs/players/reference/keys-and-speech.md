@@ -29,6 +29,8 @@ speech. `[NEEDS VERIFICATION]` By ear.
 | Say where you are | `L` | `LB` held, then D-pad `Left` | Walking in the field |
 | Guide you to a nearby thing with a beep | `G` | `LB` held, then D-pad `Right` | Walking in the field |
 | Next or previous nearby category | `]` and `[` | none yet | Walking in the field |
+| Hold to hear the sonar in held mode (testing) | `Z` held | `LB` held, then `X` | Walking in the field |
+| Reload the navigation sound files (testing) | `F5` | none | Walking in the field |
 | Move the map cursor (testing) | `V` held, then the arrow keys | `LB` held, then the right stick | Walking in the field |
 | With the map cursor out: bookmark its spot, jump to a bookmark, guide there (testing) | `B`; `K` and `J`; `G` | `R3`; D-pad `Down` and `Up`; D-pad `Right`, with `LB` held | Walking in the field |
 | Read more of the focused menu entry | `F` | Right stick press (`R3`) | A menu is open |

@@ -2,15 +2,16 @@ using Metaphor.Core.Cues;
 
 namespace Metaphor.Core.Tests.Cues;
 
-/// <summary>The cue channels (#637): cues overlap on channels of their own, a held tone changes pitch, place and
-/// loudness without a click, and the channel count is fixed.</summary>
+/// <summary>The software voice mixer (ADR 0019, #637, #928, #1035): active voices sum into a single output stream, a
+/// held tone changes pitch, place, filter and loudness without a click, and head-shadow stereo keeps the far ear
+/// quieter, delayed and duller.</summary>
 [Trait("Category", "Unit")]
 public sealed class CueMixerTests
 {
     private readonly List<string> logged = [];
 
     [Fact]
-    public void TwoCuesOverlapOnChannelsOfTheirOwn()
+    public void TwoCuesOverlapSummedIntoOneOutputStream()
     {
         var device = new FakeWaveDevice();
         using var mixer = new CueMixer(device, logged.Add);
@@ -21,11 +22,13 @@ public sealed class CueMixerTests
         Assert.True(mixer.Play(enemy));
         mixer.Pump();
 
-        // Both are queued at once, each on its own stream: neither waits for the other to finish.
-        Assert.Equal(2, device.Opened.Count);
-        Assert.All(device.Opened, output => Assert.True(output.Queued > 0));
-        Assert.Equal(Prefix(ally, device.Opened[0].Frames.Length), device.Opened[0].Frames);
-        Assert.Equal(Prefix(enemy, device.Opened[1].Frames.Length), device.Opened[1].Frames);
+        // Both voices sum into a single device stream: left carries ally, right carries enemy.
+        var output = Assert.Single(device.Opened);
+        Assert.True(output.Queued > 0);
+        var expected = Enumerable.Range(0, output.Frames.Length)
+            .Select(i => (short)Math.Clamp(ally[i] + enemy[i], short.MinValue, short.MaxValue))
+            .ToArray();
+        Assert.Equal(expected, output.Frames);
         Assert.Empty(logged);
     }
 
@@ -43,13 +46,13 @@ public sealed class CueMixerTests
 
         Assert.False(mixer.Play(cue));
 
-        // Play the first channel's cue to its end: the channel is free again.
-        while (mixer.Pump() && device.Opened[0].Queued > 0)
+        var output = Assert.Single(device.Opened);
+        while (mixer.Pump() && output.Queued > 0)
         {
-            device.Opened[0].Finish(CueMixer.Slots);
+            output.Finish(CueMixer.Slots);
         }
         Assert.True(mixer.Play(cue));
-        Assert.Equal(CueMixer.CueChannels, device.Opened.Count);
+        Assert.Single(device.Opened);
     }
 
     [Fact]
@@ -152,7 +155,7 @@ public sealed class CueMixerTests
     }
 
     [Fact]
-    public void EachToneChannelAndCueChannelIsItsOwnStreamAndThereAreNoMore()
+    public void EveryToneAndCueVoiceSumsIntoASingleOutputStreamWithoutClipping()
     {
         var device = new FakeWaveDevice();
         using var mixer = new CueMixer(device, logged.Add);
@@ -167,7 +170,8 @@ public sealed class CueMixerTests
         }
         mixer.Pump();
 
-        Assert.Equal(CueMixer.ChannelCount, device.Opened.Count);
+        var output = Assert.Single(device.Opened);
+        Assert.True(Peak(Left(output.Buffers[1])) > CueWave.Peak(100));
         Assert.Equal(CueMixer.CueChannels + Enum.GetValues<ToneChannel>().Length, CueMixer.ChannelCount);
     }
 
@@ -210,13 +214,13 @@ public sealed class CueMixerTests
     }
 
     [Fact]
-    public void AHeldSamplePlaysInPlaceOfTheSineAtTheSamePeakAndThenFinishes()
+    public void AHeldSamplePlaysInPlaceOfTheSineAtItsOwnGainAndThenFinishes()
     {
         var device = new FakeWaveDevice();
         using var mixer = new CueMixer(device, logged.Add);
-        // Two and a half buffers of a sound whose every sample is at its peak.
+        // Two and a half buffers of a full-scale sample.
         var frames = (CueMixer.FramesPerSlot * 5) / 2;
-        var sample = TestWav.Sample([.. Enumerable.Repeat((short)1000, frames)]);
+        var sample = TestWav.Sample([.. Enumerable.Repeat(short.MaxValue, frames)]);
 
         mixer.Hold(ToneChannel.Sonar, new HeldTone(440, -1, 100, sample), 100, restart: true);
         mixer.Pump();
@@ -245,7 +249,7 @@ public sealed class CueMixerTests
         using var mixer = new CueMixer(device, logged.Add);
         // A ramp a third of a buffer long, so a loop's seam lands inside each buffer.
         var length = CueMixer.FramesPerSlot / 3;
-        var sample = TestWav.Sample([.. Enumerable.Range(1, length).Select(i => (short)i)]);
+        var sample = TestWav.Sample([.. Enumerable.Range(1, length).Select(i => (short)(i * 100))]);
         var tone = new HeldTone(0, 0, 100, sample, Loops: true);
 
         mixer.Hold(ToneChannel.Wall, tone, 100, restart: true);
@@ -292,7 +296,7 @@ public sealed class CueMixerTests
         // #903: a looping 8 kHz sound held behind comes through the muffle at under a fifth, the same in both ears.
         var device = new FakeWaveDevice();
         using var mixer = new CueMixer(device, logged.Add);
-        var sample = TestWav.Sample(TestWav.Sine(CueMixer.FramesPerSlot * 4, 8000, 10000));
+        var sample = TestWav.Sample(TestWav.Sine(CueMixer.FramesPerSlot * 4, 8000, short.MaxValue));
         var muffled = new HeldTone(440, 0, 100, sample, Loops: true, Muffled: true);
 
         mixer.Hold(ToneChannel.WallBehind, muffled, 100, restart: true);
@@ -313,14 +317,17 @@ public sealed class CueMixerTests
     [Fact]
     public void ABroadbandHeldToneIsNotAPlainSineAndStaysWithinItsPeak()
     {
-        var device = new FakeWaveDevice();
-        using var mixer = new CueMixer(device, logged.Add);
-        mixer.Hold(ToneChannel.Sonar, new HeldTone(659, 0, 100, Broadband: true), 100);
-        mixer.Hold(ToneChannel.Route, new HeldTone(659, 0, 100), 100);
-        mixer.Pump();
+        var broadbandDevice = new FakeWaveDevice();
+        var sineDevice = new FakeWaveDevice();
+        using var broadbandMixer = new CueMixer(broadbandDevice, logged.Add);
+        using var sineMixer = new CueMixer(sineDevice, logged.Add);
+        broadbandMixer.Hold(ToneChannel.Sonar, new HeldTone(659, 0, 100, Broadband: true), 100);
+        sineMixer.Hold(ToneChannel.Route, new HeldTone(659, 0, 100), 100);
+        broadbandMixer.Pump();
+        sineMixer.Pump();
 
-        var broadband = Left(device.Opened[0].Buffers[1]);
-        var sine = Left(device.Opened[1].Buffers[1]);
+        var broadband = Left(broadbandDevice.Opened.Single().Buffers[1]);
+        var sine = Left(sineDevice.Opened.Single().Buffers[1]);
         var open = CueWave.Peak(100) * Math.Sqrt(0.5);
         Assert.NotEqual(sine, broadband);
         Assert.All(broadband, s => Assert.InRange(s, -open - 1, open + 1));
@@ -328,13 +335,48 @@ public sealed class CueMixerTests
         Assert.True(MaxStep(broadband) > 4 * MaxStep(sine));
     }
 
+    [Fact]
+    public void HeadShadowInTheMixerKeepsTheFarEarAudibleDelayedAndLowPassed()
+    {
+        // #1035: hard-left broadband tone with HeadShadow=true keeps the right ear audible, delayed and duller.
+        var device = new FakeWaveDevice();
+        using var mixer = new CueMixer(device, logged.Add);
+        mixer.Hold(ToneChannel.Sonar, new HeldTone(500, -1, 100, Broadband: true, HeadShadow: true), 100);
+        mixer.Pump();
+
+        var steady = device.Opened.Single().Buffers[2];
+        var left = Left(steady);
+        var right = Right(steady);
+        Assert.True(Peak(left) > CueWave.Peak(100) * 0.9);
+        Assert.InRange(Peak(right), CueWave.Peak(100) * 0.12, CueWave.Peak(100) * 0.30);
+        // Low-passed far ear has a much smaller sample-to-sample step than the unfiltered broadband near ear.
+        Assert.True(MaxStep(right) < MaxStep(left) / 4);
+    }
+
+    [Fact]
+    public void SamplePitchMultiplierShiftsPlaybackFrequency()
+    {
+        // #928 (height in sonar): Pitch > 1 plays faster/higher, Pitch < 1 slower/lower.
+        var sample = TestWav.Sample(TestWav.Sine(CueWave.SampleRate, 400, short.MaxValue));
+        var highDevice = new FakeWaveDevice();
+        var lowDevice = new FakeWaveDevice();
+        using var highMixer = new CueMixer(highDevice, logged.Add);
+        using var lowMixer = new CueMixer(lowDevice, logged.Add);
+        highMixer.Hold(ToneChannel.Sonar, new HeldTone(400, 0, 100, sample, Loops: true, Pitch: 1.25), 100, restart: true);
+        lowMixer.Hold(ToneChannel.Sonar, new HeldTone(400, 0, 100, sample, Loops: true, Pitch: 0.8), 100, restart: true);
+        highMixer.Pump();
+        lowMixer.Pump();
+
+        var highCrossings = Crossings(Left(highDevice.Opened.Single().Buffers[1]));
+        var lowCrossings = Crossings(Left(lowDevice.Opened.Single().Buffers[1]));
+        Assert.True(highCrossings > lowCrossings + 5);
+    }
+
     private static int MaxStep(short[] samples) =>
         Enumerable.Range(1, samples.Length - 1).Max(i => Math.Abs(samples[i] - samples[i - 1]));
 
     private static short[] Rendered(Cue cue, double pan) =>
         CueWave.Stereo(CueWave.Samples(CueCatalogue.For(cue), 100), pan);
-
-    private static short[] Prefix(short[] frames, int length) => frames[..length];
 
     private static short[] Left(short[] frames) => [.. frames.Where((_, i) => i % 2 == 0)];
 

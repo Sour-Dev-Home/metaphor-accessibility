@@ -4,10 +4,11 @@ using System.Globalization;
 namespace Metaphor.Core.Cues;
 
 /// <summary>A recorded sound a held tone plays in place of its sine (#841): mono at <see cref="CueWave.SampleRate"/>,
-/// scaled so its loudest sample is 1, so the mixer gives it the same peak the sine would have. It is read from a WAV
-/// file: 16-bit PCM, one or two channels, at <see cref="CueWave.SampleRate"/>, at most <see cref="MaxMilliseconds"/>
-/// long. A stereo file is folded to mono along its own balance, so a file made with a pan baked in (as
-/// <c>tools/Metaphor.NavSounds</c> writes them) gives back the mono sound, and the mixer places it afresh.</summary>
+/// scaled to 16-bit full scale without peak normalisation (#928), so each generated file keeps the loudness
+/// <c>tools/Metaphor.NavSounds</c> gave it. It is read from a WAV file: 16-bit PCM, one or two channels, at
+/// <see cref="CueWave.SampleRate"/>, at most <see cref="MaxMilliseconds"/> long. A stereo file is folded to mono along
+/// its own balance, so a file made with a pan baked in gives back the mono sound, and the mixer places it afresh.
+/// </summary>
 public sealed class CueSample
 {
     /// <summary>The longest sound read; a longer file is refused.</summary>
@@ -24,7 +25,7 @@ public sealed class CueSample
     /// <summary>The file name it was read from.</summary>
     public string Name { get; }
 
-    /// <summary>Its mono samples, from -1 to 1.</summary>
+    /// <summary>Its mono samples, from -1 to 1 of 16-bit full scale.</summary>
     public ReadOnlySpan<float> Samples => samples;
 
     /// <summary>How long it plays, rounded up to a whole millisecond.</summary>
@@ -60,7 +61,7 @@ public sealed class CueSample
         }
         for (var i = 0; i < mono.Length; i++)
         {
-            mono[i] /= peak;
+            mono[i] = Math.Clamp(mono[i] / short.MaxValue, -1f, 1f);
         }
         return new CueSample(name, mono);
     }

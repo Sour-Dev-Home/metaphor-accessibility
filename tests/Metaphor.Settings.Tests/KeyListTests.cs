@@ -29,8 +29,10 @@ public sealed class KeyListTests
     public void TheFieldListsEveryKeyItReads()
     {
         AssertListed(FieldBindings.From, FieldKeys.All);
-        // The stick features' keys (#701, #184).
+        // The stick features' keys (#701, #184), the map cursor's (#877) and the sonar's (#928).
         AssertListed(StickBindings.From, FieldKeys.All);
+        AssertListed(CursorBindings.From, FieldKeys.All);
+        AssertListed(SonarBindings.From, FieldKeys.All);
     }
 
     // The reader binding comes in from the dialogue's, so the menus' own read is the details and read-back keys.

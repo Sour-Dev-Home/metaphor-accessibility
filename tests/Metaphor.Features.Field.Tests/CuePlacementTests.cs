@@ -13,8 +13,12 @@ public sealed class CuePlacementTests
     private bool muffle = true;
     private int degrees = 100;
     private bool height;
+    private bool nearField;
+    private bool sharpCentre;
+    private bool headShadow;
 
-    private CuePlacement Placement => new(() => muffle, () => degrees, () => height);
+    private CuePlacement Placement =>
+        new(() => muffle, () => degrees, () => height, () => nearField, () => sharpCentre, () => headShadow);
 
     [Theory]
     [InlineData(99, false)]
@@ -64,5 +68,34 @@ public sealed class CuePlacementTests
         height = true;
         Assert.Equal(-0.5, Placement.Toward(Tone, pose, 300, up, 0).Pan, 6);
         Assert.Equal(-0.5, Placement.Toward(Tone, pose, 300, -up, 0).Pan, 6);
+    }
+
+    [Fact]
+    public void NearFieldPanSoftensPassingACloseThingAndKeepsFarThingsWide()
+    {
+        // #1035: walking along x=0 past a chest at (50, 0, 0) glides gently instead of snapping to -1.
+        nearField = true;
+        var pose = new FieldPose(0, 0, 0, 0, CameraHeading: 0);
+
+        var closeBeside = Placement.Toward(Tone, pose, 50, 0, 0).Pan;
+        var farBeside = Placement.Toward(Tone, pose, 3000, 0, 0).Pan;
+
+        Assert.InRange(closeBeside, -0.25, -0.15);
+        Assert.InRange(farBeside, -1.0, -0.99);
+    }
+
+    [Fact]
+    public void SharpCentreAndHeadShadowApplyOnlyWhileTheirSettingsAreOn()
+    {
+        var slight = 5 * Math.PI / 180;
+        var plain = Placement.Place(Tone, slight);
+        Assert.False(plain.HeadShadow);
+
+        sharpCentre = true;
+        headShadow = true;
+        var refined = Placement.Place(Tone, slight);
+
+        Assert.True(refined.HeadShadow);
+        Assert.True(Math.Abs(refined.Pan) > 2 * Math.Abs(plain.Pan));
     }
 }

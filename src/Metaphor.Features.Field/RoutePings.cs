@@ -89,6 +89,7 @@ public sealed class RoutePings
     private long stepEndsAt;
     private double bearing;
     private double elevation;
+    private double aimDistance;
     private int volume;
     private CueSample? sample;
     private readonly CuePlacement placement;
@@ -254,6 +255,9 @@ public sealed class RoutePings
         steps = sample is null ? Steps(kind) : [new ToneStep(Steps(kind)[0].Hertz, sample.Milliseconds)];
         step = -1;
         stepEndsAt = now;
+        var aimDx = aim.X - pose.X;
+        var aimDz = aim.Z - pose.Z;
+        aimDistance = Math.Sqrt((aimDx * aimDx) + (aimDz * aimDz));
         bearing = CameraFrame.Bearing(pose, aim.X, aim.Z);
         elevation = CameraFrame.Elevation(pose, aim.X, aim.Y, aim.Z);
         volume = Volume(distance, limits());
@@ -287,7 +291,7 @@ public sealed class RoutePings
         else
         {
             cues.Hold(ToneChannel.Route,
-                placement.Place(new HeldTone(note.Hertz, 0, volume, sample, Broadband: true), bearing, elevation));
+                placement.Place(new HeldTone(note.Hertz, 0, volume, sample, Broadband: true), bearing, elevation, aimDistance));
         }
     }
 

@@ -134,7 +134,8 @@ The guards, why each may block you, and what to do:
   your side whole, so a local merge never leaves conflict markers in it, and the regenerate adds the other side's rows.
   A merge GitHub makes ignores drivers and can still report a conflict in the page: take either side, then regenerate.
 - **Stale navigation sounds** (`NavSoundFilesTests`): run `dotnet run --project tools/Metaphor.NavSounds -c Release -v q`
-  from the repository root and commit `data/sounds/`.
+  from the repository root and commit `data/sounds/`. Shipped sounds come from code alone; blind sound designers
+  prototyping timbres offline can use REAPER with OSARA.
 - **Architecture tests:** a rule in [coding standards](../coding-standards.md#architecture-rules) was broken.
 - **Broken link or anchor** (`check.sh docs`): fix the link; lint and Vale only warn.
 - **Missing `security-reviewed` label** (`review-gate`): wait for the maintainer

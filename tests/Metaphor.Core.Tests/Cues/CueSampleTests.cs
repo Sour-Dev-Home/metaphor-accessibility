@@ -3,9 +3,9 @@ using Metaphor.Core.Cues;
 
 namespace Metaphor.Core.Tests.Cues;
 
-/// <summary>Sound files for the cue mixer (#841): a WAV file is read as mono scaled to a peak of 1, a stereo one folded
-/// back along its pan, and a malformed one refused with the reason, never thrown; a folder of them loads into a bank.
-/// </summary>
+/// <summary>Sound files for the cue mixer (#841, #928): a WAV file is read as mono at 16-bit full scale without peak
+/// normalisation so generated per-sound gains survive, a stereo one folded back along its pan, and a malformed one
+/// refused with the reason, never thrown; a folder of them loads into a bank.</summary>
 [Trait("Category", "Unit")]
 public sealed class CueSampleTests : IDisposable
 {
@@ -20,14 +20,21 @@ public sealed class CueSampleTests : IDisposable
     }
 
     [Fact]
-    public void AMonoFileIsScaledSoItsLoudestSampleIsOne()
+    public void AMonoFileKeepsItsOwnGainWithoutPeakNormalisation()
     {
-        var sample = CueSample.Parse("a.wav", TestWav.Pcm([0, 5000, -10000, 2500]), out var problem);
+        var full = CueSample.Parse("full.wav", TestWav.Pcm([0, 16384, -32767, 8192]), out var problem);
+        var quiet = CueSample.Parse("quiet.wav", TestWav.Pcm([0, 4096, -8192, 2048]), out var quietProblem);
 
         Assert.Null(problem);
-        Assert.NotNull(sample);
-        Assert.Equal("a.wav", sample.Name);
-        Assert.Equal([0f, 0.5f, -1f, 0.25f], sample.Samples.ToArray());
+        Assert.Null(quietProblem);
+        Assert.NotNull(full);
+        Assert.NotNull(quiet);
+        Assert.Equal("full.wav", full.Name);
+        Assert.Equal(0f, full.Samples[0]);
+        Assert.InRange(full.Samples[1], 0.499f, 0.501f);
+        Assert.Equal(-1f, full.Samples[2]);
+        // A file generated at a quarter of full scale keeps a quarter of full scale instead of being normalised to 1.
+        Assert.InRange(quiet.Samples.ToArray().Max(Math.Abs), 0.249f, 0.251f);
     }
 
     [Fact]

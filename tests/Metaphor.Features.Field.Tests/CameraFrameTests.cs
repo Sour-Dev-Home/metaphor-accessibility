@@ -99,4 +99,29 @@ public sealed class CameraFrameTests
 
         Assert.Equal(elevation, CameraFrame.Elevation(pose, x, y, z), 6);
     }
+
+    [Fact]
+    public void SharpPanSteepensAlignmentNearStraightAheadAndMatchesExtremes()
+    {
+        // #1035: 0 ahead and behind, ±1 at ±90°, steeper near 0° ahead, and plain behind.
+        Assert.Equal(0, CameraFrame.SharpPan(0), 9);
+        Assert.Equal(-1, CameraFrame.SharpPan(Math.PI / 2), 9);
+        Assert.Equal(1, CameraFrame.SharpPan(-Math.PI / 2), 9);
+        Assert.Equal(0, CameraFrame.SharpPan(Math.PI), 9);
+
+        var slight = 5 * Math.PI / 180;
+        Assert.True(Math.Abs(CameraFrame.SharpPan(slight)) > 2 * Math.Abs(CameraFrame.Pan(slight)));
+        var behindSlight = 175 * Math.PI / 180;
+        Assert.InRange(Math.Abs(CameraFrame.SharpPan(behindSlight) - CameraFrame.Pan(behindSlight)), 0, 0.01);
+    }
+
+    [Fact]
+    public void NearFieldFactorSoftensCloseRangeAndApproachesOneFarAway()
+    {
+        // #1035: 0 at the listener, 1/√2 at NearFieldUnits, near 1 far away.
+        Assert.Equal(0, CameraFrame.NearFieldFactor(0), 9);
+        Assert.Equal(Math.Sqrt(0.5), CameraFrame.NearFieldFactor(CameraFrame.NearFieldUnits), 9);
+        Assert.True(CameraFrame.NearFieldFactor(50) < 0.25);
+        Assert.True(CameraFrame.NearFieldFactor(3000) > 0.99);
+    }
 }

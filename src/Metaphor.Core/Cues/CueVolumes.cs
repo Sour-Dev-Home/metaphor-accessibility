@@ -9,12 +9,12 @@ namespace Metaphor.Core.Cues;
 /// tone.</summary>
 public static class CueVolumes
 {
-    /// <summary>The field sonar's pings (#827).</summary>
+    /// <summary>The field sonar's sounds (#827, #928).</summary>
     public static SliderLimit Sonar { get; } = new("cues", "sonarVolume", 100, 0, 100, 5)
     {
         Spoken = "Sonar volume",
-        Description = "How loud the field sonar's pings are, as a share of `soundCueVolume` (the master). Wall tones " +
-            "and route pings have their own, `field.wallVolume` and `field.routePingVolume`.",
+        Description = "How loud the field sonar's sounds are, as a share of `soundCueVolume` (the master). Wall " +
+            "tones and route pings have their own, `field.wallVolume` and `field.routePingVolume`.",
         Order = 80,
     };
 
@@ -38,8 +38,9 @@ public static class CueVolumes
     /// 100 for a channel whose kind has its own level in the field's limits.</summary>
     public static int For(ToneChannel channel, ModSettings settings) => channel switch
     {
-        ToneChannel.Sonar => Sonar.From(settings),
+        ToneChannel.Sonar or ToneChannel.SonarSecond or ToneChannel.SonarThird => Sonar.From(settings),
         ToneChannel.Guidance => Guidance.From(settings),
+        ToneChannel.Bump => Other.From(settings),
         _ => 100,
     };
 }
