@@ -5,6 +5,7 @@ namespace Metaphor.Features.Menus;
 
 /// <summary>The settings menu's "Replay tips" row (#1109, ADR 0029): Enter or A on it forgets every first-time tip
 /// (<see cref="TipStore.Replay"/>), closes the menu and says so.</summary>
+[FeatureSetting<MenusFeature>(MenusFeature.SettingsMenu)]
 public sealed record ReplayTipsRow(TipStore Tips, IAnnouncer Announcer)
     : PlayerSetting(FirstLaunchSetup.Section, "Replay tips", "Says every first-time tip again at its trigger."), IActionRow
 {
