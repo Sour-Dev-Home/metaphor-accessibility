@@ -26,7 +26,9 @@ out="$folder/session-marks.txt"
 before=60000 after=10000 cap=40
 transcript="$folder/transcript.txt"
 [ -f "$transcript" ] || transcript=/dev/null
-awk -v before="$before" -v after="$after" -v cap="$cap" -v tfile="$transcript" '
+# The path goes through ENVIRON, not -v, which would read a Windows path's backslashes as escapes (#1096).
+SESSION_TRANSCRIPT="$transcript" awk -v before="$before" -v after="$after" -v cap="$cap" '
+  BEGIN { tfile = ENVIRON["SESSION_TRANSCRIPT"] }
   function scrub(s) {
     gsub(/[A-Za-z]:[\\\/]+Users[\\\/]+[^\\\/ ]+/, "<user-path>", s)
     gsub(/\/(home|Users)\/[^\/ ]+/, "<user-path>", s)

@@ -68,6 +68,16 @@ check "other probes and records are left out" bash -c '! grep -q "zone enemy\|no
 check "no local path in the digest" bash -c '! grep -qF "$1" "$2"' _ "$WORK" "$DIGEST"
 check "no local path in the output" bash -c '! grep -qF "$1" <<<"$2"' _ "$WORK" "$out"
 
+# A Windows path holds "\U" and "\L"; passed through awk -v they read as escapes, warn and miss the transcript (#1096).
+# Git Bash: the folder's Windows spelling. Elsewhere: a folder whose name holds the backslashes.
+case "${OSTYPE:-}" in
+  msys* | cygwin*) ODD="$(cygpath -w "$SESSION")" ;;
+  *) ODD="$WORK/odd\\Users\\tmp"; mkdir -p "$ODD"; cp "$SESSION/message-log.txt" "$SESSION/transcript.txt" "$ODD"/ ;;
+esac
+err="$(bash "$SCRIPT" "$ODD" 2>&1 >/dev/null)"
+check "a path with \\U gets no awk warning" test -z "$err"
+check "a path with \\U still reads the transcript" grep -q 'Healing Drop' "$ODD/session-probes.txt"
+
 for i in $(seq 1 35); do echo "$((10000 + i)) ms capture archetype-rank unit=$i current=1 rank=1 used=-"; done >> "$SESSION/message-log.txt"
 bash "$SCRIPT" "$SESSION" >/dev/null 2>&1
 check "a long section is capped and says how many more" grep -q '(6 more)' "$DIGEST"

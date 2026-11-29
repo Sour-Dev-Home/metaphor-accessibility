@@ -12,8 +12,9 @@ usage() { echo "usage: session-silence.sh SESSION_FOLDER" >&2; exit 2; }
 [ "$#" -eq 1 ] || usage
 folder="$1"
 [ -d "$folder" ] || { echo "session-silence: no such folder" >&2; exit 2; }
-log="$folder/message-log.txt"
-[ -f "$log" ] || { echo "session-silence: no message-log.txt in the folder" >&2; exit 2; }
+# The silent lines are the report log's (ReportLog.Silent), not the Debug-only message log's (#1096).
+log="$folder/report-log.txt"
+[ -f "$log" ] || { echo "session-silence: no report-log.txt in the folder" >&2; exit 2; }
 if git -C "$folder" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "session-silence: the folder is inside a git repository; pick one outside it" >&2
   exit 2
@@ -22,7 +23,9 @@ fi
 out="$folder/session-silence.txt"
 transcript="$folder/transcript.txt"
 [ -f "$transcript" ] || transcript=/dev/null
-awk -v window=1500 -v tfile="$transcript" '
+# The path goes through ENVIRON, not -v, which would read a Windows path's backslashes as escapes (#1096).
+SESSION_TRANSCRIPT="$transcript" awk -v window=1500 '
+  BEGIN { tfile = ENVIRON["SESSION_TRANSCRIPT"] }
   function field(s, key) {
     if (!match(s, " " key "=[^ ]*")) return "?"
     return substr(s, RSTART + length(key) + 2, RLENGTH - length(key) - 2)
