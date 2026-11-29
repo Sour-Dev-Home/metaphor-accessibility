@@ -1,10 +1,14 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
+using Metaphor.Core.Input;
+using Metaphor.Core.Menus;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle.Tests;
 
 /// <summary>The command wheel read aloud (#252, the maintainer's decision of 2026-11-24): C on the keyboard says the
-/// wheel's keyboard keys, LB held with D-pad Up its pad buttons, each hidden from the game in a battle only.</summary>
+/// wheel's keyboard keys, LB held with D-pad Up or R3 held (#1094) its pad buttons, each hidden from the game in a
+/// battle only; an R3 tap reaches the game.</summary>
 [Trait("Category", "Unit")]
 public sealed class CommandWheelTests
 {
@@ -12,12 +16,15 @@ public sealed class CommandWheelTests
     private const int Lb = 0x0400;
     private const int Up = 0x0010;
     private const int Down = 0x0040;
+    private const int R3 = 0x0004;
+    private const int A = 0x4000;
 
     private readonly RecordingAnnouncer announcer = new();
+    private readonly ManualTime time = new();
     private readonly Scene scene = new() { On = true };
     private readonly CommandWheel wheel;
 
-    public CommandWheelTests() => wheel = new CommandWheel(scene, announcer, () => BattleBindings.Default);
+    public CommandWheelTests() => wheel = new CommandWheel(scene, announcer, () => BattleBindings.Default, time);
 
     [Fact]
     public void TheDefaultsAreCAndLbWithUpClearOfTheGamesAndTheModsBattleKeys()
@@ -111,10 +118,116 @@ public sealed class CommandWheelTests
         Assert.Empty(announcer.Said);
     }
 
+    // #1094: R3 is the game's auto-battle, so a tap reaches the game on release and a hold says the wheel's pad buttons.
+    // The pad reads go through an input frame with the shoulder taps, as in the game.
+    [Fact]
+    public void InABattleAnR3TapReachesTheGameOnReleaseAndSaysNothing()
+    {
+        var game = Framed(wheel);
+
+        Assert.Equal(0, game(R3));
+        time.Advance(CommandWheel.HoldMilliseconds - 1);
+        Assert.Equal(0, game(R3));
+
+        Assert.Equal(R3, game(0));
+        Assert.Empty(announcer.Said);
+    }
+
+    [Fact]
+    public void InABattleR3HeldSaysThePadsButtonsOnceAndNeverReachesTheGame()
+    {
+        var game = Framed(wheel);
+
+        Assert.Equal(0, game(R3));
+        time.Advance(CommandWheel.HoldMilliseconds);
+        Assert.Equal(0, game(R3));
+        time.Advance(200);
+        Assert.Equal(0, game(R3));
+        Assert.Equal(CommandWheel.PadLine, announcer.Said.Single().Text);
+
+        var released = new[] { game(0), game(0), game(0) };
+        time.Advance(200);
+        Assert.Equal([0, 0, 0, 0], [.. released, game(0)]);
+        Assert.Single(announcer.Said);
+    }
+
+    [Fact]
+    public void OutsideABattleR3ReachesTheGameAtOnceAndSaysNothing()
+    {
+        scene.On = false;
+        var game = Framed(wheel);
+
+        Assert.Equal(R3, game(R3));
+        time.Advance(CommandWheel.HoldMilliseconds);
+        Assert.Equal(R3, game(R3));
+        Assert.Empty(announcer.Said);
+    }
+
+    [Fact]
+    public void AChordWithR3SaysNothing()
+    {
+        var game = Framed(wheel);
+
+        game(R3);
+        game(R3 | A);
+        time.Advance(CommandWheel.HoldMilliseconds);
+        game(R3 | A);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    [Fact]
+    public void ALongerHoldTimeMakesTheOldHoldATap()
+    {
+        var timed = new CommandWheel(scene, announcer, () => BattleBindings.Default, time) { HoldTime = () => 600 };
+        var game = Framed(timed);
+
+        game(R3);
+        time.Advance(CommandWheel.HoldMilliseconds);
+        game(R3);
+
+        Assert.Empty(announcer.Said);
+        Assert.Equal(R3, game(0));
+    }
+
+    [Fact]
+    public void TheHoldTimeIsASettingOf400MsByDefault()
+    {
+        Assert.Equal(R3, BattleBindings.Default.CommandWheelHoldButton);
+        Assert.Equal(400, CommandWheel.HoldLimit.From(ModSettings.Defaults));
+        Assert.Equal(("battle", "commandWheelHold"), (CommandWheel.HoldLimit.Group, CommandWheel.HoldLimit.Name));
+        Assert.True(CommandWheel.HoldLimit.Min > 0 && CommandWheel.HoldLimit.Max >= 1000);
+    }
+
+    [Fact]
+    public void AnUnboundHoldButtonHoldsNothing()
+    {
+        var unbound = new CommandWheel(
+            scene, announcer, () => BattleBindings.Default with { CommandWheelHoldButton = 0 }, time);
+
+        Assert.Equal(0, unbound.HeldButtons());
+        Assert.Equal(R3, Framed(unbound)(R3));
+    }
+
+    private Func<int, int> Framed(CommandWheel framed)
+    {
+        var taps = new ShoulderTaps(
+            [framed.HeldShoulders, framed.HeldButtons], () => time.GetUtcNow().ToUnixTimeMilliseconds());
+        var frame = new InputFrame(new NoGame(), new MenuScreens([]), [framed], null, null, null, taps: taps);
+        return buttons => frame.Pad(0, buttons, made: true).Buttons;
+    }
+
     private sealed class Scene : IBattleScene
     {
         public bool On { get; set; }
 
         public bool InBattle() => On;
+    }
+
+    private sealed class NoGame : IGameInputState
+    {
+        public long? DialogueWindow() => null;
+
+        public bool MenusOpen() => false;
     }
 }

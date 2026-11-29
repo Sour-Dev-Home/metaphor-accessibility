@@ -12,7 +12,7 @@ public sealed class BattleModule : IFeatureModule
 {
     public IEnumerable<Enum> Settings => Enum.GetValues<BattleFeature>().Select(feature => (Enum)feature);
 
-    public IEnumerable<SliderLimit> Limits => [BattleStatus.HoldLimit];
+    public IEnumerable<SliderLimit> Limits => [BattleStatus.HoldLimit, CommandWheel.HoldLimit];
 
     public IEnumerable<SettingChoice> Choices => [BattleChoices.HitSpeech];
 
@@ -201,8 +201,12 @@ public sealed class BattleModule : IFeatureModule
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyKeys, enemyHp.Keyboard)));
         context.AddControls(settings.Input(
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyPad, enemyHp.Pad)));
-        // The command wheel read aloud on C and LB with D-pad Up (#252), testing, on top of the hits.
-        var wheel = new CommandWheel(context.BattleScene, battleSpeech, battleBindings);
+        // The command wheel read aloud on C, LB with D-pad Up (#252) and R3 held (#1094), testing, on top of the hits;
+        // the R3 hold time read on each pad read.
+        var wheel = new CommandWheel(context.BattleScene, battleSpeech, battleBindings, TimeProvider.System)
+        {
+            HoldTime = () => CommandWheel.HoldLimit.From(settings.Current),
+        };
         context.AddControls(settings.Input(
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattleCommandWheel, wheel)));
         RegisterListsAndParty(context, hitLines, costSource, costLoad);
@@ -212,9 +216,10 @@ public sealed class BattleModule : IFeatureModule
             settings.Current.IsOn(BattleFeature.BattleHits) && settings.Current.IsOn(BattleFeature.BattleEnemyPad)
                 ? enemyHp.HeldShoulders()
                 : 0);
+        // R3 likewise, tapped to the game (Auto Battle) unless its hold spoke (#1094).
         context.AddShoulderHold(() =>
             settings.Current.IsOn(BattleFeature.BattleHits) && settings.Current.IsOn(BattleFeature.BattleCommandWheel)
-                ? wheel.HeldShoulders()
+                ? wheel.HeldShoulders() | wheel.HeldButtons()
                 : 0);
     }
 

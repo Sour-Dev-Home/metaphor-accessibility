@@ -51,16 +51,10 @@ public sealed class BattleStatus : IInputControls
     private readonly IBattleParty party;
     private readonly HitLines hits;
     private readonly IBattleScene scene;
-    private readonly TimeProvider time;
     private readonly Func<BattleBindings> bindings;
     private readonly Action speak;
     private readonly BattleKey press;
-    private readonly Lock gate = new();
-    private readonly HashSet<int> holding = [];
-    private long heldFrom;
-    private bool inBattle;
-    private bool chord;
-    private bool spoke;
+    private readonly PadHold hold;
 
     /// <summary>The status key on the default bindings, B and L3.</summary>
     public BattleStatus(IBattleParty party, HitLines hits, IBattleScene scene, IAnnouncer announcer)
@@ -90,8 +84,8 @@ public sealed class BattleStatus : IInputControls
         this.party = party;
         this.hits = hits;
         this.scene = scene;
-        this.time = time;
         this.bindings = bindings;
+        hold = new PadHold(scene, time, () => HoldTime());
         speak = () => announcer.Announce(new Announcement(Status(), Interrupt: true));
         press = new BattleKey(() => bindings().StatusButtons, () => bindings().StatusKey, scene, speak);
     }
@@ -105,14 +99,7 @@ public sealed class BattleStatus : IInputControls
         {
             return 0;
         }
-        lock (gate)
-        {
-            if (spoke)
-            {
-                return 0;
-            }
-        }
-        return scene.InBattle() ? bound : 0;
+        return !hold.Spoke && scene.InBattle() ? bound : 0;
     }
 
     public int Pad(int pad, int buttons, bool made)
@@ -122,7 +109,7 @@ public sealed class BattleStatus : IInputControls
         {
             return press.Pad(pad, buttons, made);
         }
-        if (made && Hold(pad, buttons, bound))
+        if (made && hold.Read(pad, buttons, bound))
         {
             speak();
         }
@@ -144,43 +131,4 @@ public sealed class BattleStatus : IInputControls
     }
 
     private static bool Holdable(int bound) => bound != 0 && (bound & ~ShoulderTaps.Holdable) == 0;
-
-    // Whether this read is the one a hold speaks on.
-    private bool Hold(int source, int buttons, int bound)
-    {
-        var now = time.GetUtcNow().ToUnixTimeMilliseconds();
-        lock (gate)
-        {
-            var held = (buttons & bound) == bound;
-            var before = holding.Count > 0;
-            if (held)
-            {
-                holding.Add(source);
-            }
-            else
-            {
-                holding.Remove(source);
-            }
-            if (holding.Count == 0)
-            {
-                inBattle = false;
-                spoke = false;
-                return false;
-            }
-            if (!before)
-            {
-                heldFrom = now;
-                inBattle = scene.InBattle();
-                chord = false;
-                spoke = false;
-            }
-            chord |= held && buttons != bound;
-            if (!inBattle || chord || spoke || !held || now - heldFrom < HoldTime())
-            {
-                return false;
-            }
-            spoke = true;
-            return true;
-        }
-    }
 }

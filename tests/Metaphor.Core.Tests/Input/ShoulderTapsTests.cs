@@ -120,6 +120,26 @@ public sealed class ShoulderTapsTests
         Assert.Equal(LB, inMenu.Pad(0, LB, LB, made: true));
     }
 
+    // #1094: R3 is held back for the battle's command wheel and tapped to the game on release (its auto-battle), but
+    // passes at once while a menu is open, where it is the menus' details button.
+    [Fact]
+    public void R3IsHeldBackAndTappedOnReleaseButPassesAtOnceInAMenu()
+    {
+        const int R3 = ShoulderTaps.RightThumb;
+        held = R3;
+        var menu = false;
+        var both = new ShoulderTaps([() => held], () => now, () => limits, () => menu);
+
+        Assert.Equal(0, both.Pad(0, R3, R3, made: true));
+        Assert.Equal(R3, both.Pad(0, 0, 0, made: true));
+        now += 1000;
+        both.Pad(0, 0, 0, made: true);
+
+        menu = true;
+        Assert.Equal(R3, both.Pad(0, R3, R3, made: true));
+        Assert.Equal(0, both.Pad(0, 0, 0, made: true));
+    }
+
     // A lone trigger tap passes through, as a tap on release, as a lone shoulder does (#754).
     [Fact]
     public void ALoneTriggerTapReachesTheGameOnRelease()

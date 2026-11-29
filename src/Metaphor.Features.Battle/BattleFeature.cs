@@ -68,10 +68,12 @@ public enum BattleFeature
     BattleEnemyPad,
 
     /// <summary>The command wheel read aloud (#252, the maintainer's decision of 2026-11-24): its commands and the
-    /// button or key for each, on <c>C</c> or LB held with D-pad Up.</summary>
+    /// button or key for each, on <c>C</c>, LB held with D-pad Up, or R3 held (#1094).</summary>
     [SettingKey("speech", "battleCommandWheel", "Battle command wheel", Testing = true, Order = 1083, Description =
-        "In a battle, `C`, or `LB` held with D-pad `Up`, says the command wheel's commands with the key or button " +
-        "for each: the keyboard's keys on `C`, the controller's buttons on the chord. Needs `battleHits`.")]
+        "In a battle, `C`, or `LB` held with D-pad `Up`, or `R3` held, says the command wheel's commands with the " +
+        "key or button for each: the keyboard's keys on `C`, the controller's buttons on the chord and `R3`. A quick " +
+        "`R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs " +
+        "`battleHits`.")]
     BattleCommandWheel,
 
     /// <summary>The "of &lt;max HP&gt;" in an enemy's HP line ("840 of 1200") when a hit has shown the maximum (#854).
