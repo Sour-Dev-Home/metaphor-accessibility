@@ -6,6 +6,8 @@
 Find your problem below. Nothing here needs a typed command: you open files and press keys. Each section ends with
 where to report it.
 
+Linux and Steam Deck aren't supported or tested yet; see [the research note](../../findings/linux-proton-support-untested.md).
+
 ## What the mod says when it loads
 
 When the game starts, the mod speaks one of three messages once:
