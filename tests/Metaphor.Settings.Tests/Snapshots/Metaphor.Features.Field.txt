@@ -15,6 +15,7 @@ field.guidance | Guidance beep | on | done
 field.guidancePause | Guidance pause | on | done
 field.headShadow | Head-shadow far ear | off | testing
 field.heightPan | Height pan | off | testing
+field.landmarks | Landmarks | off | testing
 field.mapCursor | Map cursor | off | testing
 field.nearFieldPan | Near-field pan glide | off | testing
 field.nearby | Nearby list | on | done

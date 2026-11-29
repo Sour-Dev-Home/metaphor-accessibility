@@ -211,4 +211,11 @@ public enum FieldFeature
         "soft ping when far, a two-tone ping in the middle, a quick double ping when close. Needs " +
         "`soundFiles` on for the pings; without it the steady tones step in volume.")]
     DistanceTiers,
+
+    /// <summary>A quiet chime from the map's nearest exits, far or near (#905, <see cref="Field.Landmarks"/>).
+    /// </summary>
+    [SettingKey("field", "landmarks", "Landmarks", Testing = true, Order = 2340, Description = "A quiet chime " +
+        "from each of the 4 nearest named exits on the map, however far, one at a time every few seconds, so you " +
+        "can tell which way they are. A map with no named exit has none.")]
+    Landmarks,
 }

@@ -160,7 +160,11 @@ public sealed class FieldModule : IFeatureModule
             new FieldStrikes(
                 field, context.Output(FieldFeature.FieldStrikes).Now, () => Environment.TickCount64,
                 log is null ? null : log.FieldRead),
-            placement, () => Nearby.RadiusFrom(settings.Current));
+            placement, () => Nearby.RadiusFrom(settings.Current),
+            // Landmarks (#905), testing: a quiet chime from the nearest named exits, however far.
+            new Landmarks(
+                field, context.Output(FieldFeature.Landmarks).Cues, () => Environment.TickCount64,
+                () => settings.Current.IsOn(FieldFeature.Landmarks), nearbyNames, samples, placement, listener));
         // The corner advice (#587), testing: the report-open hook finds it by type and hands it each open's key; a
         // line opened outside free roam is said on a later input read, so it takes the read before the field's.
         var cornerAdvice = new CornerAdvice(

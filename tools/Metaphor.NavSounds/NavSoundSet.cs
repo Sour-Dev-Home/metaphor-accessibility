@@ -37,6 +37,7 @@ public static class NavSoundSet
     private const double RouteGain = 0.80;
     private const double BumpGain = 0.78;
     private const double TierGain = 0.60;
+    private const double LandmarkGain = 0.50;
 
     /// <summary>Every sound across sets A (1) and B (2), in name order.</summary>
     public static IReadOnlyList<NavSound> Render()
@@ -51,6 +52,8 @@ public static class NavSoundSet
         sounds.Add(new("sight-hidden-left.wav", Synth.Wav(hidden, -1)));
         sounds.Add(new("sight-hidden-right.wav", Synth.Wav(hidden, 1)));
         sounds.Add(new("sight-zone.wav", Synth.Wav(Synth.Bursts(Seed + 1, 3, 1000.0 / 35, 0.5, 0, 60), 0)));
+        // Landmark chime (#905), one set: a soft sine bell, quieter and rounder than the struck route pings.
+        sounds.Add(new(NavSamples.LandmarkFileName, Synth.Wav(Synth.NotesWithGain(Landmarks.Steps, LandmarkGain), 0)));
         // Distance tiers (#904), one set: struck bright pings for the sonar, hollow ones an octave down for the walls.
         foreach (var tier in Enum.GetValues<DistanceTier>())
         {

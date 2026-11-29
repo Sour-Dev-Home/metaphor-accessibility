@@ -96,7 +96,7 @@ public sealed class FieldControls : IInputControls
         Func<int, bool?>? storyFlag = null, IRoutePlanner? routes = null, StunCallouts? stuns = null,
         TiltWarning? tilt = null, Sonar? sonar = null, WallTones? walls = null, RoutePings? routePings = null,
         ObjectiveGuide? objective = null, FieldStrikes? strikes = null, CuePlacement? placement = null,
-        Func<double>? nearbyRadius = null)
+        Func<double>? nearbyRadius = null, Landmarks? landmarks = null)
     {
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(isOn);
@@ -116,6 +116,7 @@ public sealed class FieldControls : IInputControls
             stuns is null ? null : () => stuns.Check(), tilt is null ? null : () => tilt.Check(),
             sonar is null ? null : () => sonar.Tick(), walls is null ? null : () => walls.Tick(),
             routePings is null ? null : () => routePings.Tick(), strikes is null ? null : () => strikes.Check(),
+            landmarks is null ? null : () => landmarks.Tick(),
         }.OfType<Action>()];
         beacon = new Beacon(
             field, cues, announcer, milliseconds, log, routes, pauseOn: () => this.isOn(FieldFeature.GuidancePause),
