@@ -171,10 +171,12 @@ public sealed class PartyScreenFocus : IScreenObserver, ISerialResolveObserver
         }
     }
 
-    /// <summary>The row a member's Formation bit names (#922): set is the back row, as <c>FormationSet</c>'s back-row bit
-    /// (docs/findings/battle-party-swap-and-formation-static.md, build 548ddc95…), and the skill row toggle's reading
-    /// (docs/findings/battle-formation-bit-skill-row-rule-static.md) leans the same way; <c>[NEEDS VERIFICATION]</c> by
-    /// ear on a member moved to each row. Null when the flags weren't read.</summary>
+    /// <summary>The row a member's Formation bit names (#922), taking set as the back row. That is a guess,
+    /// <c>[NEEDS VERIFICATION]</c> by ear on a member moved to each row: on build 548ddc95… the static notes leave it
+    /// open. <c>SetBattlePartyFormation</c> sets the bit for a script argument of 0
+    /// (docs/findings/battle-party-swap-and-formation-static.md), and a clear bit is Front only if input action 89 is
+    /// D-pad Up (docs/findings/battle-formation-bit-skill-row-rule-static.md). If the check hears the rows swapped, flip
+    /// the two arms. Null when the flags weren't read.</summary>
     public static string? RowSays(bool? rowBit) => rowBit switch
     {
         true => "back row",

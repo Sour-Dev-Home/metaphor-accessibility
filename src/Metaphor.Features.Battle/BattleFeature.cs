@@ -117,9 +117,10 @@ public enum BattleFeature
         "the game's tables, found or not. Needs `battleAffinities`.")]
     BattleAffinitiesFoundOnly,
 
-    /// <summary>The Order menu's Party screen (#258): each battle member's name, HP and MP.</summary>
+    /// <summary>The Order menu's Party screen (#258): each battle member's name, HP, MP and row (#922).</summary>
     [SettingKey("speech", "battlePartyScreen", "Battle party screen", Testing = true, Order = 1049, Description =
-        "On the battle Order menu's Party screen, says each member's name, HP and MP with their position, and the " +
+        "On the battle Order menu's Party screen, says each member's name, HP, MP and front or back row with their " +
+        "position, and the " +
         "name of each reserve ally you can swap in.")]
     BattlePartyScreen,
 
