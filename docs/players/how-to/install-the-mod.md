@@ -49,11 +49,10 @@ page for you and says each one as it goes. It needs no clicks in Reloaded-II's w
    Last, it asks how much of the screen you can see, in two Yes or No questions. Yes to the first, the default, means
    none: every part of the mod stays on. After a No, the second asks whether you can see most of the screen: Yes
    turns off the mod's sounds, its menu and dialogue speech, place names, autosave notice, battle banners and start,
-   and its field navigation, call-outs, corner advice and shoulder hold, leaving tutorials, battle summaries and
-   numbers, and affinities on; No
-   keeps menus, dialogue and battle on, without the automatic call-outs in the field, the corner advice or the
-   guidance beep. If the question windows can't open, it asks in the console
-   instead: type none, some or most. Enter alone, with nothing typed, means none. It asks up to three times if the answer isn't one of those, then keeps every
+   and its field navigation, call-outs, corner advice and shoulder hold, leaving tutorials, battle hits and affinities
+   on; No keeps menus, dialogue and battle on, without the automatic call-outs in the field, the corner advice or the
+   guidance beep. If the question windows can't open, it asks in the console instead: type none, some or most. Enter
+   alone, with nothing typed, means none. It asks up to three times if the answer isn't one of those, then keeps every
    part of the mod on.
    The answer only fills in the [settings file](../reference/settings.md); you can change any setting afterwards. If
    you install again over an earlier install, it asks first whether to replace your settings, and No, the default, keeps them.
