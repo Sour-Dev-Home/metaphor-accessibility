@@ -182,7 +182,7 @@ public sealed class FeatureModulesTests
     }
 
     // #809, by ear 2026-11-23 evening: the skip menu's animation 4768 is its close, so the question was said as the
-    // player left. Nothing asks for that layout's animations; the question hears the component's show request instead.
+    // player left. Nothing asks for that layout's animations.
     [Fact]
     public void NoFeatureHearsTheSkipMenusClose()
     {
@@ -191,15 +191,16 @@ public sealed class FeatureModulesTests
         Assert.False(context.Layouts.Wants(SkipSceneQuestion.Layout));
     }
 
+    // #809, by ear 2026-11-24 (Steam 18330018): every show request (value 1) landed 0.25 to 0.7 s after the A press that
+    // closes the menu, never at the Start press that opens it, so the question was said as the player skipped.
     [Fact]
-    public void TheSkipQuestionHearsTheSkipMenusShowRequest()
+    public void NoFeatureHearsTheSkipMenusShowRequest()
     {
         var context = Register(withReport: false);
 
-        // Testing and off by default: the hook reads nothing (#864); on, it is wanted.
-        Assert.False(context.MoviePause.Any);
         context.Settings.Load("""{ "speech": { "skipSceneQuestion": true } }""");
-        Assert.True(context.MoviePause.Any);
+
+        Assert.False(context.MoviePause.Any);
     }
 
     [Fact]

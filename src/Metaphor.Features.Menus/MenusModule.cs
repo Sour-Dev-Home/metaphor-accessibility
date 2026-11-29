@@ -76,11 +76,8 @@ public sealed class MenusModule : IFeatureModule
         screens.Observe(titleQuestion);
         events.ObserveChoices(yesNo);
         events.ObserveSelects(yesNo);
-        // The cutscene's skip menu (#809) says its question on its component's show request, not on its layout's one
-        // animation, which is the close, while tested.
-        context.MoviePause.Observe(new SkipSceneQuestion(
-            context.Output(MenusFeature.SkipSceneQuestion).Through(reader), context.LastDevice),
-            () => settings.Current.IsOn(MenusFeature.SkipSceneQuestion));
+        // The cutscene's skip menu (#809) is not wired: its layout's animation and its component's show request are both
+        // the close, and its open (a Start press while a movie plays) has no pinned read yet.
         // The field's autosave notice (#543) is its layout's show animation, while tested.
         context.Layouts.Observe(new AutosaveNotice(context.Output(MenusFeature.AutosaveNotice).Through(reader)));
         screens.Observe(new DifficultyFocus(library, menuSpeech, cleaner));
