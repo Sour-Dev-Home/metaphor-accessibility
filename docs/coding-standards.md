@@ -15,6 +15,11 @@ The checks can't tell whether these hold, so reviews do.
 5. **Game state comes from the game's identity for it.** A feature recognises a screen, window or mode by the thing the
    game uses to tell it apart (its class, its own flag), not by a side effect that also happens elsewhere, such as a
    message file compiling (#208).
+6. **Refactor first, in its own commit.** When a change needs the code reshaped, reshape it first: a commit that
+   changes no behaviour, with tests green before and after, then the feature on top. Reuse an existing helper before
+   writing a new one, and leave code and comments the task doesn't need alone. In the hook layer, refactor only with a
+   reason, since its unit tests can't show what the game does (#1042 dropped unrelated comments and left a dead
+   parameter).
 
 ## Pre-review checklist
 
