@@ -34,6 +34,10 @@ public static class BattleKeys
         new(KeyPlaces.Battle, BattleFeature.BattleCommandWheel, new(
             "Say the command wheel's commands and their keys", new("battle", "commandWheelKey", Defaults.CommandWheelKey),
             new("battle", "commandWheelButton", Defaults.CommandWheelButton), Hold)),
+        // #1094: held, not pressed, since a tap goes to the game's auto-battle.
+        new(KeyPlaces.Battle, BattleFeature.BattleCommandWheel, new(
+            "Hold to say the command wheel's commands and their buttons",
+            Button: new("battle", "commandWheelHoldButton", Defaults.CommandWheelHoldButton))),
     ];
 
     private static BoundKey Hold => new("battle", "enemyHoldButtons", Defaults.EnemyHoldButtons);

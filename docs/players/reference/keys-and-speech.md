@@ -40,7 +40,7 @@ stop speech.
 | Say every enemy's HP in one line | `L` | `LB` held, then D-pad `Right` | In a battle |
 | Say the party's HP and MP (testing) | `M` | none yet | In a battle |
 | Say what the enemy looks like (testing) | `I` | none yet | In a battle |
-| Say the command wheel's commands and their keys (testing) | `C` | `LB` held, then D-pad `Up` | In a battle |
+| Say the command wheel's commands and their keys (testing) | `C` | `LB` held, then D-pad `Up`; or hold `R3` | In a battle |
 | Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | none | Anywhere in the game |
 | Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear), testing) | `F2` | `LT` and `RT` held, then `View` | Anywhere in the game |
 | Say the mod's keys that work here (testing) | `F1` | `LT` and `RT` held, then `Y` | Anywhere in the game |
@@ -144,7 +144,9 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   enemy, 50 of 300", or "50 left" when its full HP isn't known. With `battleEnemyMaxHp` off they say only the number,
   "Second enemy, 50". With no enemy hit yet: "No enemy hit yet".
 - Testing, with `battleCommandWheel` on: `C` says the command wheel's commands with the keyboard key for each,
-  "Archetype E, Melee F, Guard H, ...", and `LB` with D-pad `Up` says them with the controller's buttons.
+  "Archetype E, Melee F, Guard H, ...", and `LB` with D-pad `Up`, or `R3` held for 400 ms, says them with the
+  controller's buttons. A quick `R3` press still reaches the game as Auto Battle, as you let go; the setting
+  `commandWheelHold` sets how long a hold is.
 - `L`, or `LB` with D-pad `Left`, says every enemy's HP in one line.
 - Testing, with `battleEnemyList` on: the keys know every enemy in the battle from its start, hit or not, and a step
   ends with its place, such as "First enemy, 840 of 1320, 1 of 3". An enemy not hit yet says the HP the game holds for
@@ -154,7 +156,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - Testing, with `battleHpMp` on: `M` says each party member's HP and MP.
 - Testing, with `battleEnemyLooks` on: `I` says what the enemy the keys are on looks like, from descriptions written
   for the mod. None is written yet, so for now it says the enemy's name and "no description yet".
-- In a battle the game keeps `F` (Wield Arms) and the right stick press (auto-battle).
+- In a battle the game keeps `F` (Wield Arms) and a quick right stick press (auto-battle).
 - `[NEEDS VERIFICATION]` By ear: the command wheel's line, and the controller buttons for Item and Pass, which it says
   by name alone.
 
