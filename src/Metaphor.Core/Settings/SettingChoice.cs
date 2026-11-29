@@ -23,15 +23,30 @@ public sealed record SettingChoice(
     /// <summary>The level an older file's <c>false</c> means (null for none).</summary>
     public int? FalseIs { get; init; }
 
+    /// <summary>A feature whose being on unlocks the levels from <see cref="GatedFrom"/> on (null for none): while it
+    /// is off, those levels in the file act as the default and the settings menu doesn't offer them.</summary>
+    public Enum? Gate { get; init; }
+
+    /// <summary>The first index in <see cref="Names"/> that needs <see cref="Gate"/> on.</summary>
+    public int GatedFrom { get; init; }
+
     /// <summary><c>group.name</c>, as the settings reference names it.</summary>
     public string Path => $"{Group}.{Name}";
 
+    /// <summary>How many of <see cref="Names"/>, from the first, <paramref name="settings"/> allow.</summary>
+    public int Available(ModSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return Gate is null || settings.IsOn(Gate) ? Names.Count : GatedFrom;
+    }
+
     /// <summary>The index in <see cref="Names"/> that <paramref name="settings"/> give it; the default when they give
-    /// none.</summary>
+    /// none, or a level its <see cref="Gate"/> hasn't unlocked.</summary>
     public int From(ModSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        return settings.Choice(this);
+        var level = settings.Choice(this);
+        return level < Available(settings) ? level : Default;
     }
 }
 

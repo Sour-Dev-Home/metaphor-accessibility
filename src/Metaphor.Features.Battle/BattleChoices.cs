@@ -28,7 +28,15 @@ public static class BattleChoices
         Description = "What each battle hit says: summary, the target and the number, \"Second enemy, 45\"; numbers, " +
             "the number alone, with the hit sound placed from the left for the first enemy or party member through " +
             "to the right for the last, so an attack on every enemy stays short; both, the summary with the placed " +
-            "sound. Needs `battleHits`.",
+            "sound. Numbers and both are testing: they act as summary unless `battleHitNumbers` is on. Needs " +
+            "`battleHits`.",
         Order = 1032,
+        // "numbers" and "both" are Testing: only with battleHitNumbers on (the maintainer's call of 2026-11-29).
+        Gate = BattleFeature.BattleHitNumbers,
+        GatedFrom = (int)HitSpeechLevel.Numbers,
     };
+
+    /// <summary>The level in force: "numbers" and "both" act as "summary" while <c>battleHitNumbers</c> is off.
+    /// </summary>
+    public static HitSpeechLevel Level(ModSettings settings) => (HitSpeechLevel)HitSpeech.From(settings);
 }

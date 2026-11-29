@@ -16,6 +16,14 @@ public enum BattleFeature
         "\"defeated\" or \"revived\" after a battle hit's number. Needs `battleHits`.")]
     BattleOutcomes,
 
+    /// <summary>The switch for the "numbers" and "both" levels of <see cref="BattleChoices.HitSpeech"/> (#855, #664),
+    /// Testing: off, those levels act as "summary" and the settings menu doesn't offer them.</summary>
+    [SettingKey("speech", "battleHitNumbers", "Battle hit numbers only", Testing = true, Order = 1032, Description =
+        "Unlocks the \"numbers\" and \"both\" levels of `battleHitSpeech`: the number alone, or the summary too, with " +
+        "the hit sound placed from the left for the first enemy or party member through to the right for the last. " +
+        "Off, those levels act as \"summary\". Needs `battleHits`.")]
+    BattleHitNumbers,
+
     /// <summary>The battle's enemy list from its start (#750, #253): hits numbered by the list, and the enemy HP keys
     /// stepping through every enemy, hit or not, with "n of total".</summary>
     [SettingKey("speech", "battleEnemyList", "Battle enemy list", Testing = true, Order = 1034, Description =

@@ -25,7 +25,7 @@ public sealed class BattleModule : IFeatureModule
         // of a party member's name is known yet, so each is named by its slot.
         var battleSpeech = context.Output(BattleFeature.BattleHits).Reader;
         // The enemy list from the battle's start (#750) and numbers-only hits with a placed sound (#855), each testing.
-        HitSpeechLevel HitLevel() => (HitSpeechLevel)BattleChoices.HitSpeech.From(settings.Current);
+        HitSpeechLevel HitLevel() => BattleChoices.Level(settings.Current);
         var hitLines = new HitLines(
             battleSpeech, TimeProvider.System, _ => null,
             outcomesOn: () => settings.Current.IsOn(BattleFeature.BattleOutcomes))
