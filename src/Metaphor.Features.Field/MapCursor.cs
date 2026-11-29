@@ -30,6 +30,20 @@ public sealed record CursorBindings(int CursorKey, int BookmarkKey, int Bookmark
     }
 }
 
+/// <summary>The map cursor's options from #1028, each its own testing setting, read on each use.</summary>
+/// <param name="NorthUp">The arrows move it north, west, south and east whatever the camera does, and it says its
+/// direction from the player as a compass point (<see cref="Nearby.Compass"/>).</param>
+/// <param name="Listener">The sonar and the wall tones are heard from the cursor, as if the player stood there
+/// (<see cref="MapCursor.Listener"/>).</param>
+/// <param name="Walls">A move stops at the walking map's wall, saying "Wall" first.</param>
+/// <param name="Walk">The auto-walk key or chord, while it is out, starts the beacon toward it first, so auto-walk walks
+/// the player there.</param>
+public sealed record CursorOptions(bool NorthUp = false, bool Listener = false, bool Walls = false, bool Walk = false)
+{
+    /// <summary>All off: the cursor as #877 shipped it.</summary>
+    public static CursorOptions Off { get; } = new();
+}
+
 /// <summary>The map cursor with bookmarks (#877, option 2 of its spike, the maintainer's decision of 2026-11-24). In free
 /// roam, holding <see cref="CursorBindings.CursorKey"/> (V) puts a cursor on the player ("Map cursor"); each arrow key
 /// moves it <see cref="MoveSteps"/> steps on the screen's frame (up is ahead, <see cref="CameraFrame"/>) and says
@@ -42,8 +56,13 @@ public sealed record CursorBindings(int CursorKey, int BookmarkKey, int Bookmark
 /// with the bookmark button (R3), D-pad Down and Up and D-pad Right do the same; letting go of LB ends it. It only reads
 /// the game: the player is never moved. The idea of a map cursor with bookmarks comes from Unseen Desire, a Persona 5
 /// Royal accessibility mod (heavenay.com/unseenDesire, 0.1.7, GPL-3.0 per its docs), from its docs only; no code was
-/// read (CREDITS.md).</summary>
-[FeatureSetting<FieldFeature>(FieldFeature.MapCursor)]
+/// read (CREDITS.md). The <see cref="CursorOptions"/> (#1028), a north-up frame, hearing from the cursor, walls that
+/// stop it and auto-walk to it, are ideas from its 0.1.8 release notes
+/// (docs/raw-sources/unseen-desire-0.1.8-2026-11-25.md), likewise ideas only. Closed doors don't stop it: no door-state
+/// read exists yet [NEEDS VERIFICATION].</summary>
+[FeatureSetting<FieldFeature>(
+    FieldFeature.MapCursor, FieldFeature.CursorNorthUp, FieldFeature.CursorListener, FieldFeature.CursorWalls,
+    FieldFeature.CursorWalk)]
 public sealed class MapCursor : IInputControls, IStickControls
 {
     /// <summary>How far one move goes, in the nearby list's steps: the maintainer's 5.</summary>
@@ -54,6 +73,10 @@ public sealed class MapCursor : IInputControls, IStickControls
 
     /// <summary>How near the cursor an icon point or a thing is said as there, in steps.</summary>
     public const double ThereSteps = 3;
+
+    /// <summary>How far short of a wall a move stops (<see cref="CursorOptions.Walls"/>), in game units: half a step.
+    /// </summary>
+    public const double WallMargin = Nearby.UnitsPerStep / 2;
 
     private const int KeyLeft = 0x25;
     private const int KeyUp = 0x26;
@@ -76,6 +99,8 @@ public sealed class MapCursor : IInputControls, IStickControls
     private readonly Func<int?, float, IReadOnlyList<(float X, float Z, bool Objective)>> marks;
     private readonly Func<BeaconTarget, bool> guide;
     private readonly NamesTable? names;
+    private readonly Func<CursorOptions> options;
+    private readonly Func<WalkBindings>? walkKeys;
     private readonly FreeRoamGate roam;
     private readonly HashSet<int> keysDown = [];
     private readonly Dictionary<int, int> padDown = [];
@@ -88,13 +113,16 @@ public sealed class MapCursor : IInputControls, IStickControls
     /// <paramref name="on"/>, on <paramref name="keys"/> and the field's <paramref name="fieldKeys"/>, keeping
     /// <paramref name="bookmarks"/>. <paramref name="edges"/> gives a map's walking map once loaded (null before),
     /// <paramref name="marks"/> a map's icon points in world from a height, and <paramref name="guide"/> starts the beacon
-    /// (false when guidance is off).</summary>
+    /// (false when guidance is off). <paramref name="options"/> are #1028's, all off when null, and
+    /// <paramref name="walkKeys"/> auto-walk's keys, for <see cref="CursorOptions.Walk"/>.</summary>
     public MapCursor(
         IFieldReads field, IAnnouncer announcer, Func<bool> on, Func<CursorBindings> keys, Func<FieldBindings> fieldKeys,
         MapBookmarks bookmarks, Func<int, NavEdges?> edges,
         Func<int?, float, IReadOnlyList<(float X, float Z, bool Objective)>> marks, Func<BeaconTarget, bool> guide,
-        NamesTable? names = null)
+        NamesTable? names = null, Func<CursorOptions>? options = null, Func<WalkBindings>? walkKeys = null)
     {
+        this.options = options ?? (() => CursorOptions.Off);
+        this.walkKeys = walkKeys;
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(on);
@@ -124,6 +152,25 @@ public sealed class MapCursor : IInputControls, IStickControls
         Next,
         Previous,
         Guide,
+        Walk,
+    }
+
+    /// <summary>Where the sounds are heard from (#1028): the player's pose moved to the cursor's spot while it is out and
+    /// <see cref="CursorOptions.Listener"/> is on, keeping the player's facing and the camera; null otherwise, for the
+    /// player's own.</summary>
+    public FieldPose? Listener()
+    {
+        Spot? at;
+        lock (gate)
+        {
+            at = spot;
+        }
+        if (at is not { } here || !on() || !options().Listener || field.ReadPose() is not { } pose ||
+            field.MapId() != here.Map)
+        {
+            return null;
+        }
+        return pose with { X = here.X, Y = here.Y, Z = here.Z };
     }
 
     /// <summary>Takes one read of the keys: with the cursor key held in free roam, acts on the arrows and the cursor's
@@ -164,7 +211,7 @@ public sealed class MapCursor : IInputControls, IStickControls
             {
                 Move(arrow.Bearing);
             }
-            else if (Of(key, k.BookmarkKey, f.NextKey, f.PreviousKey, f.GuideKey) is { } act)
+            else if (Of(key, k.BookmarkKey, f.NextKey, f.PreviousKey, f.GuideKey, WalkBinding(w => w.WalkKey)) is { } act)
             {
                 Do(act);
             }
@@ -199,7 +246,10 @@ public sealed class MapCursor : IInputControls, IStickControls
             return buttons;
         }
         (int Button, Act Act)[] chords =
-            [(k.BookmarkButton, Act.Bookmark), (f.NextButton, Act.Next), (f.PreviousButton, Act.Previous), (f.GuideButton, Act.Guide)];
+        [
+            (k.BookmarkButton, Act.Bookmark), (f.NextButton, Act.Next), (f.PreviousButton, Act.Previous),
+            (f.GuideButton, Act.Guide), (WalkBinding(w => w.WalkButton), Act.Walk),
+        ];
         var hidden = 0;
         foreach (var (button, act) in chords)
         {
@@ -207,7 +257,8 @@ public sealed class MapCursor : IInputControls, IStickControls
             {
                 continue;
             }
-            hidden |= button;
+            // The walk chord goes on to auto-walk, which then walks toward the beacon this starts.
+            hidden |= act == Act.Walk ? 0 : button;
             if ((pressed & button) == button)
             {
                 Do(act);
@@ -262,13 +313,18 @@ public sealed class MapCursor : IInputControls, IStickControls
         return active ? sticks.RightAtRest() : sticks;
     }
 
-    private static Act? Of(int key, int bookmark, int next, int previous, int guideKey) =>
+    private static Act? Of(int key, int bookmark, int next, int previous, int guideKey, int walk) =>
         key == 0 ? null
         : key == bookmark ? Act.Bookmark
         : key == next ? Act.Next
         : key == previous ? Act.Previous
         : key == guideKey ? Act.Guide
+        : key == walk ? Act.Walk
         : null;
+
+    // Auto-walk's key or button while CursorOptions.Walk is on, else 0 for none.
+    private int WalkBinding(Func<WalkBindings, int> of) =>
+        walkKeys is not null && options().Walk ? of(walkKeys()) : 0;
 
     // Puts the cursor on the player for source, saying so; false, saying nothing, when it can't be out.
     private bool Begin(int from)
@@ -288,7 +344,7 @@ public sealed class MapCursor : IInputControls, IStickControls
             source = from;
             jump = -1;
         }
-        Say("Map cursor");
+        Say(options().NorthUp ? "Map cursor, north up" : "Map cursor");
         return true;
     }
 
@@ -301,15 +357,18 @@ public sealed class MapCursor : IInputControls, IStickControls
             {
                 return;
             }
-            var heading = CameraFrame.Ahead(pose) + bearing;
-            var distance = MoveSteps * Nearby.UnitsPerStep;
+            var now = options();
+            // North up (#1028): the bearing is on the map's own axes, north +Z and west +X (Nearby.Compass).
+            var heading = now.NorthUp ? bearing : CameraFrame.Ahead(pose) + bearing;
             Spot moved;
+            bool walled;
             lock (gate)
             {
                 if (spot is not { } at)
                 {
                     return;
                 }
+                var distance = Reach(at, heading, now.Walls, out walled);
                 // Kept to a hundredth of a unit, so a move and its way back land where they started.
                 moved = at with
                 {
@@ -318,11 +377,30 @@ public sealed class MapCursor : IInputControls, IStickControls
                 };
                 spot = moved;
             }
-            Say(Describe(moved, pose));
+            Say(walled ? "Wall. " + Describe(moved, pose) : Describe(moved, pose));
         }
         catch (Exception)
         {
         }
+    }
+
+    // How far a move from at along heading goes: MoveSteps, or with walls on, to WallMargin short of the walking map's
+    // wall when that is nearer (walled). Off the walking map, or before it loads, nothing stops it.
+    private double Reach(Spot at, double heading, bool walls, out bool walled)
+    {
+        var full = MoveSteps * Nearby.UnitsPerStep;
+        walled = false;
+        if (!walls || edges(at.Map) is not { } map)
+        {
+            return full;
+        }
+        var way = new Vector2((float)Math.Sin(heading), (float)Math.Cos(heading));
+        if (map.Distance(new Vector3(at.X, at.Y, at.Z), way, (float)full) is not { } wall || wall >= full)
+        {
+            return full;
+        }
+        walled = true;
+        return Math.Max(0, wall - WallMargin);
     }
 
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
@@ -349,7 +427,7 @@ public sealed class MapCursor : IInputControls, IStickControls
                 case Act.Next or Act.Previous:
                     Jump(here.Map, act == Act.Next ? 1 : -1);
                     break;
-                case Act.Guide:
+                case Act.Guide or Act.Walk:
                     Guide(here);
                     break;
             }
@@ -445,8 +523,12 @@ public sealed class MapCursor : IInputControls, IStickControls
         else
         {
             var steps = Nearby.Steps(distance);
+            // North up, a compass point on the map's axes: headings are atan2(x, z) (FieldView.Heading).
+            var direction = options().NorthUp
+                ? Nearby.Compass(Math.Atan2(here.X - pose.X, here.Z - pose.Z))
+                : Nearby.Direction(CameraFrame.Bearing(pose, here.X, here.Z));
             parts.Add(string.Create(CultureInfo.InvariantCulture,
-                $"{steps} {(steps == 1 ? "step" : "steps")} {Nearby.Direction(CameraFrame.Bearing(pose, here.X, here.Z))}"));
+                $"{steps} {(steps == 1 ? "step" : "steps")} {direction}"));
         }
         var line = string.Join(", ", parts);
         return char.ToUpperInvariant(line[0]) + line[1..];

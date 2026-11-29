@@ -94,6 +94,26 @@ public sealed class SonarTests
         Assert.Null(cues.Now(ToneChannel.SonarThird));
     }
 
+    // #1028: a person 900 ahead is out of a 500 radius from the player, but heard from the map cursor 800 ahead.
+    [Fact]
+    public void AListenerPoseHearsFromThereInsteadOfThePlayer()
+    {
+        radius = 500;
+        field.Pose = new FieldPose(0, 0, 0, 0, CameraHeading: 0);
+        field.Units = [new FieldUnit(FieldKind.Person, 0, 0, 900, Id: "p1")];
+        FieldPose? listener = null;
+        var fromCursor = new Sonar(
+            field, cues, () => now, () => on, radius: () => radius, listener: () => listener);
+
+        fromCursor.Tick();
+        Assert.Null(cues.Now(ToneChannel.Sonar));
+
+        listener = new FieldPose(0, 0, 800, 0, CameraHeading: 0);
+        now += Sonar.ScanMilliseconds;
+        fromCursor.Tick();
+        Assert.NotNull(cues.Now(ToneChannel.Sonar));
+    }
+
     [Fact]
     public void StickyVoiceSlotsKeepEachThingOnItsChannelWhenDistancesCross()
     {

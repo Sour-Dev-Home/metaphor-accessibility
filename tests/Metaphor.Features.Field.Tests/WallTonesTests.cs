@@ -66,6 +66,19 @@ public sealed class WallTonesTests
         AssertTone(WallDirection.Right, 100, 1);
     }
 
+    // #1028: with the map cursor 40 units ahead as the listener, the walls are probed from there: ahead 10 off, behind 290.
+    [Fact]
+    public void AListenerPoseMovesWhereTheWallsAreProbedFrom()
+    {
+        var fromCursor = new WallTones(field, cues, announcer, () => now, () => on, () => Limits, _ => edges,
+            listener: () => new FieldPose(0, 0, 40, 0, CameraHeading: 0));
+
+        fromCursor.Tick();
+
+        AssertTone(WallDirection.Ahead, 10, 0);
+        AssertTone(WallDirection.Behind, 290, 0);
+    }
+
     [Fact]
     public void TurningTheCameraTurnsTheTones()
     {

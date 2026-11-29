@@ -30,7 +30,12 @@ public sealed class MapCursorTests
     private readonly MapBookmarks bookmarks;
     private bool on = true;
     private bool guidance = true;
+    private const int KeyH = 0x48;
+    private const int Y = 0x1000;
+
     private IReadOnlyList<(float X, float Z, bool Objective)> marks = [];
+    private CursorOptions options = CursorOptions.Off;
+    private EdgeDistance wall = (_, _, _) => null;
     private readonly MapCursor cursor;
 
     public MapCursorTests()
@@ -38,7 +43,8 @@ public sealed class MapCursorTests
         field.View = new FieldView(0, 0, 0, 0, [new(FieldKind.Door, 0, 0, 500)], MapId: 7, CameraHeading: 0);
         bookmarks = new MapBookmarks(null, saved.Add);
         // Open floor within 1000 units of the player across X, wall beyond.
-        var edges = new NavEdges((_, _, _) => null, _ => null, point => Math.Abs(point.X) < 1000);
+        var edges = new NavEdges(
+            (position, heading, max) => wall(position, heading, max), _ => null, point => Math.Abs(point.X) < 1000);
         cursor = new MapCursor(
             field, announcer, () => on, () => CursorBindings.Default, () => FieldBindings.Default, bookmarks,
             map => map == 7 ? edges : null, (_, _) => marks,
@@ -46,7 +52,8 @@ public sealed class MapCursorTests
             {
                 guided.Add(target);
                 return guidance;
-            });
+            },
+            options: () => options, walkKeys: () => new WalkBindings(KeyH, LB, Y));
     }
 
     private string[] Said() => [.. announcer.Said.Select(said => said.Text)];
@@ -226,6 +233,106 @@ public sealed class MapCursorTests
         Assert.Equal(LB | DpadRight, cursor.Pad(0, LB | DpadRight, made: true));
         Assert.Equal(RightStick(0, 1), cursor.Sticks(0, 0, RightStick(0, 1)));
         Assert.Empty(guided);
+    }
+
+    // #1028: north up, the arrows move on the map's axes (north +Z, west +X) whatever the camera does. The camera looks
+    // along -X here, so its frame would move Up toward -X.
+    [Fact]
+    public void NorthUpTheArrowsMoveNorthWestSouthEastWhateverTheCamera()
+    {
+        field.View = field.View! with { CameraHeading = -Math.PI / 2 };
+        options = new CursorOptions(NorthUp: true);
+
+        Hold(Up, Left);
+
+        Assert.Equal(["Map cursor, north up", "Door, open, 5 steps north", "Open, 7 steps north-west"], Said());
+    }
+
+    [Fact]
+    public void WithoutNorthUpTheArrowsFollowTheCamera()
+    {
+        field.View = field.View! with { CameraHeading = -Math.PI / 2 };
+
+        Hold(Up);
+
+        Assert.Equal(["Map cursor", "Open, 5 steps ahead"], Said());
+    }
+
+    // #1028: the listener moves to the cursor while it is out, keeping the player's facing, and comes back on letting go.
+    [Fact]
+    public void WithTheListenerOptionTheCursorIsWhereSoundsAreHeardFrom()
+    {
+        options = new CursorOptions(Listener: true);
+        Assert.Null(cursor.Listener());
+
+        cursor.Keys([KeyV]);
+        cursor.Keys([KeyV, Up]);
+
+        Assert.Equal(new FieldPose(0, 0, 500, 0, 0), cursor.Listener());
+        cursor.Keys([]);
+        Assert.Null(cursor.Listener());
+    }
+
+    [Fact]
+    public void WithoutTheListenerOptionSoundsStayOnThePlayer()
+    {
+        cursor.Keys([KeyV]);
+        cursor.Keys([KeyV, Up]);
+
+        Assert.Null(cursor.Listener());
+    }
+
+    // #1028: a wall 2.5 steps ahead stops the move half a step short, and says so first.
+    [Fact]
+    public void WithWallsOnAMoveStopsShortOfTheWallSayingWall()
+    {
+        options = new CursorOptions(Walls: true, Listener: true);
+        wall = (_, _, max) => Math.Min(250, max);
+
+        cursor.Keys([KeyV]);
+        cursor.Keys([KeyV, Up]);
+
+        Assert.Equal("Wall. Door, open, 2 steps ahead", Said()[^1]);
+        Assert.Equal(new FieldPose(0, 0, 200, 0, 0), cursor.Listener());
+    }
+
+    [Fact]
+    public void WithWallsOffAMoveGoesThroughTheWall()
+    {
+        wall = (_, _, max) => Math.Min(250, max);
+
+        Hold(Up);
+
+        Assert.Equal("Door, open, 5 steps ahead", Said()[^1]);
+    }
+
+    // #1028: with the walk option, H guides to the cursor and goes on to auto-walk, which walks toward the beep.
+    [Fact]
+    public void WithWalkOnTheWalkKeyGuidesToTheCursorAndGoesOnToAutoWalk()
+    {
+        options = new CursorOptions(Walk: true);
+
+        var handed = Hold(Up, KeyH);
+
+        Assert.Equal([KeyH], handed);
+        Assert.Equal(("the map cursor", 0f, 500f), (guided.Single().Unit.Name, guided.Single().Unit.X, guided.Single().Unit.Z));
+    }
+
+    [Fact]
+    public void WithWalkOffTheWalkKeyStartsNothing()
+    {
+        Assert.Equal([KeyH], Hold(Up, KeyH));
+        Assert.Empty(guided);
+    }
+
+    [Fact]
+    public void WithWalkOnTheWalkChordGuidesToThePadsCursorAndGoesOn()
+    {
+        options = new CursorOptions(Walk: true);
+        cursor.Sticks(0, LB, RightStick(0, 1));
+
+        Assert.Equal(LB | Y, cursor.Pad(0, LB | Y, made: true));
+        Assert.Equal("the map cursor", guided.Single().Unit.Name);
     }
 
     private sealed class CursorField : IFieldReads

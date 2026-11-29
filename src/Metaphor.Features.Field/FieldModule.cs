@@ -86,11 +86,14 @@ public sealed class FieldModule : IFeatureModule
             settings.Current.IsOn(FieldFeature.TurnPings) ? TurnPings.Degrees.From(settings.Current) : null;
         // The wall tones (#830) and route pings (#831), testing; their limits are read on each probe and ping.
         var edges = new MapEdges(navFiles, navMeshes.Load);
+        // While the map cursor is out, the sonar and the wall tones can be heard from it (#1028), made below.
+        MapCursor? mapCursor = null;
+        Func<FieldPose?> listener = () => mapCursor?.Listener();
         var walls = new WallTones(
             field, context.Output(FieldFeature.WallTones).Cues, context.Output(FieldFeature.WallTones).Now,
             () => Environment.TickCount64, () => settings.Current.IsOn(FieldFeature.WallTones),
             () => WallLimits.From(settings.Current), edges.For, floor, log is null ? null : log.FieldRead, samples,
-            placement);
+            placement, listener);
         var routePings = new RoutePings(
             field, context.Output(FieldFeature.RoutePings).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.RoutePings),
@@ -115,7 +118,7 @@ public sealed class FieldModule : IFeatureModule
             field, context.Output(FieldFeature.Sonar).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.Sonar),
             log is null ? null : log.FieldRead, nearbyNames, floor, samples, placement,
-            sonarMode, () => sonarControls?.ChordHeld == true, () => Nearby.RadiusFrom(settings.Current));
+            sonarMode, () => sonarControls?.ChordHeld == true, () => Nearby.RadiusFrom(settings.Current), listener);
         NoteMarks(report, samples, sonar, log is null ? null : log.FieldRead);
         var fieldKeys = settings.Live(FieldBindings.From);
         var sonarKeys = settings.Live(SonarBindings.From);
@@ -171,27 +174,33 @@ public sealed class FieldModule : IFeatureModule
         // chords are its own. The bookmarks file is in the mod's config folder; the walking map loads as the wall
         // tones' does, and the icon points as the objective guidance's.
         var bookmarks = MapBookmarks.Load(context.ConfigFolder, problem => log?.FieldRead(problem));
-        var mapCursor = new MapCursor(
+        // Its #1028 options are each a testing setting, read on each use; the walk option hands auto-walk's key on.
+        var stickKeys = settings.Live(StickBindings.From);
+        WalkBindings WalkKeys() => new(stickKeys().WalkKey, fieldKeys().HoldButtons, stickKeys().WalkButton);
+        mapCursor = new MapCursor(
             field, context.Output(FieldFeature.MapCursor).Now,
             () => settings.Current.IsOn(FieldFeature.MapCursor), settings.Live(CursorBindings.From),
             fieldKeys, bookmarks,
             map => edges.For(map) is { IsCompletedSuccessfully: true } loaded ? loaded.Result : null,
-            objective.Marks, controls.GuideTo, nearbyNames);
+            objective.Marks, controls.GuideTo, nearbyNames,
+            () => new CursorOptions(
+                settings.Current.IsOn(FieldFeature.CursorNorthUp), settings.Current.IsOn(FieldFeature.CursorListener),
+                settings.Current.IsOn(FieldFeature.CursorWalls),
+                settings.Current.IsOn(FieldFeature.CursorWalk) && settings.Current.IsOn(FieldFeature.AutoWalk)),
+            WalkKeys);
         context.AddControls(mapCursor);
         context.AddControls(sonarControls);
         context.AddControls(blockedBump);
         context.AddControls(controls);
         // Scan by direction (#701) and auto-walk (#184), testing: with the blocked bump (#929), the only controls that
         // take the pad's sticks. Each reads its setting on every read, as the stick reads skip settings.Input's gate.
-        var stickKeys = settings.Live(StickBindings.From);
         context.AddControls(new StickScan(
             field, context.Output(FieldFeature.StickScan).Now, feature => settings.Current.IsOn(feature),
             () => stickKeys().ScanKey, () => Nearby.RadiusFrom(settings.Current), nearbyNames));
         var guide = controls;
         context.AddControls(new AutoWalk(
             field, () => guide.GuideBearing, context.Output(FieldFeature.AutoWalk).Now,
-            () => settings.Current.IsOn(FieldFeature.AutoWalk),
-            () => new WalkBindings(stickKeys().WalkKey, fieldKeys().HoldButtons, stickKeys().WalkButton)));
+            () => settings.Current.IsOn(FieldFeature.AutoWalk), WalkKeys));
         // The enemy awareness cues (#649), testing: their sounds through their own keys, the far ear shaded while the
         // head shadow is on (#1035), the line through the setting's gate; each enemy's AI state changes go to the Debug
         // log.
