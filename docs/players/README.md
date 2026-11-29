@@ -16,6 +16,8 @@ so pages here are drafts for testers. Start with [Install the mod](how-to/instal
   setting that stops it.
 - [Check a download](how-to/check-a-download.md) (draft): that a zip of the mod, a release or a dev build, is the
   one CI built.
+- [Use a PlayStation or Switch pad](how-to/use-a-playstation-or-switch-pad.md) (draft): the Steam Input steps that
+  present the pad to the game as an Xbox-style pad.
 - [Keys and what the mod speaks](reference/keys-and-speech.md) (draft): every key and button, what is spoken in
   dialogue, the field and menus, and what works yet.
 - [Settings](reference/settings.md) (draft): every setting in the settings file, to turn off any part of the mod or

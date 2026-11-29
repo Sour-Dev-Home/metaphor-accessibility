@@ -37,6 +37,8 @@ You started the game and heard no message from the mod, or the mod stopped speak
    mod last started. It changes no file or setting beyond what the installer does, and reads nothing over the network.
    The last line names the first thing to fix.
 5. If the check finds nothing wrong and the mod is still silent, [report it](#report-it).
+6. If the only thing wrong is that a PlayStation or Switch pad does nothing,
+   [use it through Steam Input](use-a-playstation-or-switch-pad.md).
 
 ## The mod did not load
 
