@@ -335,6 +335,34 @@ test_rules_stage_passes_clean_repo() {
   expect 0
 }
 
+# #1119: the scan fed git cat-file its object ids as a here-string. On CI's Git Bash one just over 64 KiB (1599
+# files) blocked before git read it, until the job's timeout. Linux bash doesn't hang, so instead a git
+# wrapper fails the run when the id list arrives through a pipe, and the list must come from a file. Small inputs (the
+# known-hashes lookup) pass through.
+test_rules_scan_reads_the_id_list_from_a_file() {
+  new_repo
+  local i real_git
+  real_git="$(command -v git)"
+  mkdir many bin
+  for ((i = 0; i < 200; i++)); do printf '%s\n' "$i" > "many/$i.txt"; done
+  git add many
+  git commit -q -m "many files" --no-verify
+  cat > bin/git << EOF
+#!/usr/bin/env bash
+if [ "\$1 \${2:-}" = "cat-file --batch" ] && [ -p /dev/stdin ]; then
+  input="\$(cat)"
+  lines="\$(printf '%s\n' "\$input" | wc -l)"
+  [ "\$lines" -le 100 ] || { echo "wrapper: \$lines ids through a pipe" >&2; exit 3; }
+  printf '%s\n' "\$input" | exec "$real_git" "\$@"
+fi
+exec "$real_git" "\$@"
+EOF
+  chmod +x bin/git
+  out="$(PATH="$PWD/bin:$PATH" METAPHOR_SCAN_ALL=1 bash "$CHECK" rules 2>&1)"
+  code=$?
+  expect 0 "scan: every tracked file (200)"
+}
+
 test_full_stage_fails_closed_without_a_solution() {
   new_repo
   printf '# notes\n' > notes.md
