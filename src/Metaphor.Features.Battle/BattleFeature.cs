@@ -163,9 +163,10 @@ public enum BattleFeature
         "\"Victory\", \"Escaped\" or \"Defeated\" as a battle ends.")]
     BattleEnd,
 
-    /// <summary>"Gained 240 money and 30 MAG" after a won battle (#166), from the purse at its start and end.</summary>
+    /// <summary>"Gained 240 money, 1240 in all, and 30 MAG" after a won battle (#166), from the purse at its start and end.</summary>
     [SettingKey("speech", "battleRewards", "Battle rewards", Testing = true, Order = 1077, Description = "After a " +
-        "won battle, says the money and MAG it gained: \"Gained 240 money and 30 MAG\".")]
+        "won battle, says the money and MAG it gained and the money you now hold: \"Gained 240 money, 1240 in all, " +
+        "and 30 MAG\".")]
     BattleRewards,
 
     /// <summary>The EXP and archetype EXP of the defeated enemies by the game's enemy tables, said as "Victory" plays
@@ -174,6 +175,11 @@ public enum BattleFeature
         "a battle is won, says the EXP and archetype EXP of the enemies you beat, from the game's enemy tables: " +
         "\"Gained 160 EXP and 60 archetype EXP\". Needs `battleRewards`.")]
     BattleRewardExp,
+
+    /// <summary>The results screen's text after a won battle (#921), from the messages it fetches by serial.</summary>
+    [SettingKey("speech", "battleResultsText", "Battle results text", Testing = true, Order = 1084, Description =
+        "After a won battle, says the results screen's text, such as \"Purification Result\", after \"Victory\".")]
+    BattleResultsText,
 
     /// <summary>How many enemies start a battle stunned (#772, #626), from their condition bits as the start wipe
     /// plays.</summary>

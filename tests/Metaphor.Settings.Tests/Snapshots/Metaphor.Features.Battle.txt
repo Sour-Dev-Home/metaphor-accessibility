@@ -18,6 +18,7 @@ speech.battleMoveNames | Battle move names | off | testing
 speech.battleNumberReset | Battle number reset | off | testing
 speech.battleOutcomes | Battle outcomes | on | done
 speech.battlePartyScreen | Battle party screen | off | testing
+speech.battleResultsText | Battle results text | off | testing
 speech.battleRewardExp | Battle reward EXP | off | testing
 speech.battleRewards | Battle rewards | off | testing
 speech.battleSkillCosts | Battle skill costs | off | testing
