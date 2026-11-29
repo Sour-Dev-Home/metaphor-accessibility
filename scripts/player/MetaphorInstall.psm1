@@ -2036,11 +2036,16 @@ function Remove-Reloaded($Context) {
     Done 'Removed Reloaded-II.' "Folder: $folder"
 }
 
-# 6. The Installed apps entry Register-InstalledApp wrote (#614), and only that key. Kept while its InstallLocation still
-# holds the mod (an earlier step failed), so the player can run the uninstall from Installed apps again.
-function Remove-InstalledApp($Context) {
+# 6. The Installed apps entry Register-InstalledApp wrote (#614), and only that key. Kept while any of FAILEDSTEPS (the
+# Doing of each earlier step that failed) is given, or its InstallLocation still holds the mod, so the player can run
+# the uninstall from Installed apps again (#1081).
+function Remove-InstalledApp($Context, [string[]] $FailedSteps = @()) {
     $key = Get-InstalledAppKey $Context
     if (-not (Test-Path -LiteralPath $key)) { return Unchanged 'The mod is already gone from Installed apps in Windows Settings.' }
+    if ($FailedSteps.Count -gt 0) {
+        return Failed 'Kept the mod in Installed apps in Windows Settings, because an earlier step failed.' `
+            'Do what the failed steps said, then uninstall the mod again from Installed apps.' "Failed: $($FailedSteps -join ' ')"
+    }
     $folder = [string] (Get-Property (Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue) 'InstallLocation')
     $config = if ($folder) { Join-Path $folder 'ModConfig.json' } else { $null }
     $left = $false
@@ -2060,14 +2065,30 @@ function Remove-InstalledApp($Context) {
 }
 
 # The uninstall's steps for CONTEXT (New-InstallContext), in the order install.ps1 -Uninstall runs them, each as
-# Get-InstallStep gives them. All of them run even after one fails.
+# Get-InstallStep gives them. All of them run even after one fails; the last, the Installed apps entry, keeps it when
+# any earlier one, run first, failed (#1081).
 function Get-UninstallStep($Context) {
-    New-InstallStep 'Turning the mod off for the game.' ${function:Disable-Mod} $Context
-    New-InstallStep 'Removing the mod''s folder from Reloaded-II.' ${function:Remove-ModFiles} $Context
-    New-InstallStep 'Removing the mod''s settings from Reloaded-II.' ${function:Remove-ModUserConfig} $Context
-    New-InstallStep 'Removing the desktop shortcut.' ${function:Remove-Shortcut} $Context
-    New-InstallStep 'Checking whether this installer installed Reloaded-II.' ${function:Remove-Reloaded} $Context
-    New-InstallStep 'Removing the mod from Installed apps in Windows Settings.' ${function:Remove-InstalledApp} $Context
+    $earlier = @(
+        New-InstallStep 'Turning the mod off for the game.' ${function:Disable-Mod} $Context
+        New-InstallStep 'Removing the mod''s folder from Reloaded-II.' ${function:Remove-ModFiles} $Context
+        New-InstallStep 'Removing the mod''s settings from Reloaded-II.' ${function:Remove-ModUserConfig} $Context
+        New-InstallStep 'Removing the desktop shortcut.' ${function:Remove-Shortcut} $Context
+        New-InstallStep 'Checking whether this installer installed Reloaded-II.' ${function:Remove-Reloaded} $Context
+    )
+    $failed = New-Object 'Collections.Generic.List[string]'
+    foreach ($step in $earlier) {
+        $run = $step.Run
+        $doing = $step.Doing
+        $step.Run = {
+            $result = & $run
+            if ($result.State -eq 'failed') { $failed.Add($doing) }
+            $result
+        }.GetNewClosure()
+        $step
+    }
+    $remove = ${function:Remove-InstalledApp}
+    $last = { param($Context) & $remove $Context $failed.ToArray() }.GetNewClosure()
+    New-InstallStep 'Removing the mod from Installed apps in Windows Settings.' $last $Context
 }
 
 # The interface, by who calls it. install.ps1: its questions (New-InstallAsker), the run-window check, the context and

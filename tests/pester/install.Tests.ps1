@@ -913,6 +913,23 @@ Describe 'install.ps1 -Uninstall' {
         $shortcut | Should -Exist
     }
 
+    It 'keeps the Installed apps entry when an earlier step failed, though the mod''s folder is gone (#1081)' {
+        Install-Mod
+        $shell = New-Object -ComObject WScript.Shell
+        try { $link = $shell.CreateShortcut($shortcut); $link.TargetPath = Join-Path $root 'notepad.exe'; $link.Save() }
+        finally { [void] [Runtime.InteropServices.Marshal]::ReleaseComObject($shell) }
+        $result = Invoke-Install @('y') -Uninstall
+        $result.ExitCode | Should -Be 1
+        $installed | Should -Not -Exist
+        $result.Output | Should -Match 'Failed: Kept the mod in Installed apps in Windows Settings, because an earlier step failed\.'
+        Test-Path -LiteralPath $appsKey | Should -BeTrue
+        # Once the player has done what the failed step said, the next run removes the entry.
+        Remove-Item -LiteralPath $shortcut -Force
+        $result = Invoke-Install @('y') -Uninstall
+        $result.ExitCode | Should -Be 0 -Because $result.Output
+        Test-Path -LiteralPath $appsKey | Should -BeFalse
+    }
+
     It 'refuses Reloaded-II''s folder when it holds a link, and keeps the question for the next run' {
         (Invoke-Install $freshAnswers).ExitCode | Should -Be 0
         $outside = Join-Path $root 'Precious'
