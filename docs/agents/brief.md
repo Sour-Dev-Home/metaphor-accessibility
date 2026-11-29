@@ -22,26 +22,31 @@ done first, as its own commit ([judgement rule 6](../coding-standards.md#judgeme
    ([Start, step 0](workflow.md#start)).
 2. **Branch from `origin/main`** after `git fetch origin`, unless the brief names an integration branch
    ([Start, step 1](workflow.md#start)). Leave `core.hooksPath` alone.
-3. **Test first**, with the `tdd` skill: the narrow test file while iterating, then `bash scripts/check.sh full` alone
-   in its own call, both summaries read ([Start, steps 2 to 5](workflow.md#start)). After adding a setting run
-   `bash scripts/dev/settings-sync.sh`; it touches only its own
-   project's snapshot file and the regenerated settings page, also after merging `main`
+3. **Test first**, with the `tdd` skill, running only the narrow test file while iterating
+   ([Start, steps 2 to 5](workflow.md#start)). After adding a setting run `bash scripts/dev/settings-sync.sh`; it
+   touches only its own project's snapshot file and the regenerated settings page, also after merging `main`
    ([how](../contributors/README.md#what-youll-deal-with)).
-4. **In the security-review scope** (`scripts/ci/security-stamp.sh`): run `security-reviewer` in the foreground and wait
-   for its stamp before you commit. Never hand back staged, unstamped changes
+4. **Review before the full run**: spawn a read-only reviewer on `git diff origin/main` (it includes uncommitted
+   work), told to disprove that the change meets the issue and AGENTS.md rules 1 and 9, with findings at file:line
+   tagged CONFIRMED or PLAUSIBLE. Wait for it in the turn, fix every CONFIRMED bug, and list what you left in the
+   report. It comes before the PR because auto-merge queues the PR at once (#1042), and before the full run so its
+   fixes don't force a second one.
+5. **One full run**: stage everything (`git add -A`), then run `bash scripts/check.sh full` alone in its own call and
+   read its summary. It records the pass for that staged tree. Any later edit or `git add` makes a new tree that runs
+   in full again, so finish every change first.
+6. **In the security-review scope** (`scripts/ci/security-stamp.sh`): start `security-reviewer` in the foreground on
+   that same staged tree, so its own `full` reuses the pass in seconds, and wait for its stamp before you commit.
+   Never hand back staged, unstamped changes
    ([the guards](workflow.md#hook-loading-install-or-update-code-and-the-guards),
    [the stamp](../contributors/reference/security-review.md#the-stamp)).
-5. **Commit** with a typed subject and a body of at most 5 lines, plus the attribution trailer
+7. **Commit** with a typed subject and a body of at most 5 lines, plus the attribution trailer
    ([commit messages](../contributors/reference/commit-messages.md)).
    A feature that needs a by-ear check merges as testing (default off), not as a held PR
    ([workflow](workflow.md#a-feature-that-needs-a-by-ear-check)).
-6. **Review before the PR**: spawn a read-only reviewer on `git diff origin/main...HEAD`, told to disprove that the
-   change meets the issue and AGENTS.md rules 1 and 9, with findings at file:line tagged CONFIRMED or PLAUSIBLE. Wait
-   for it in the turn, fix every CONFIRMED bug, rerun `check.sh full`, and list what you left in the report.
-   Auto-merge queues the PR at once, so a review after opening it lands after the merge (#1042).
-7. **Deliver**: open a PR whose body says `Closes #<issue>`, then `gh pr merge <n> --auto`
+8. **Deliver**: open a PR whose body says `Closes #<issue>`, then `gh pr merge <n> --auto`
    ([Deliver](workflow.md#deliver)).
-8. **Report** in the length the brief gives, or 150 words ([Report](workflow.md#report)).
+9. **Report** in the length the brief gives, or 150 words ([Report](workflow.md#report)). Send one hand-back, when
+   the PR is open or you're blocked; no interim reports.
 
 Helpers, read-only: `scripts/dev/queue.sh` prints the merge queue's entries, then `pr-status.sh` for every open PR;
 `scripts/dev/pr-status.sh <n...>` prints one line per PR (mergeable, merge state, auto-merge,
