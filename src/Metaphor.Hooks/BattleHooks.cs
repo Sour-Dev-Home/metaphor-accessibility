@@ -22,6 +22,15 @@ internal sealed class BattlePurseMemory(GameDataRead data) : IBattlePurse
     public int? Mag() => data.Mag();
 }
 
+/// <summary>The party units' archetypes as the game data block holds them (#935), read through
+/// <see cref="GameDataRead"/> only.</summary>
+internal sealed class UnitArchetypesMemory(GameDataRead data) : IUnitArchetypes
+{
+    public int LastUnit => GameDataRead.LastUnitNumber;
+
+    public byte[]? Read(int unit) => data.UnitArchetypes(unit);
+}
+
 /// <summary>The party as the game data block holds it (#247): each slot's unit and its HP at unit <c>+0x0C</c>, the
 /// offset session 6 checked (docs/findings/battle-turn-icons-and-ui-components-static.md), and the max HP the last hit
 /// on it showed. Reads through <see cref="GameDataRead"/> and <see cref="ModuleMemoryReader"/> only.</summary>

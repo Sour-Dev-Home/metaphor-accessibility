@@ -153,6 +153,11 @@ public enum MenusFeature
         "Equipment screen's slots and gear.")]
     EquipmentMenu,
 
+    /// <summary>The Equipment character list's rank on the details key (#935), while tested.</summary>
+    [SettingKey("speech", "equipmentRank", "Equipment rank", Testing = true, Order = 1112, Description = "On the " +
+        "Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`.")]
+    EquipmentRank,
+
     /// <summary>The travel map's destinations (#545).</summary>
     [SettingKey("speech", "travelMap", "Travel map", Order = 1120, Description = "Each destination on the travel map.")]
     TravelMap,

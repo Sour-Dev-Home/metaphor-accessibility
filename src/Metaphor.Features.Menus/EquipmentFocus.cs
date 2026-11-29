@@ -1,3 +1,4 @@
+using System.Globalization;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
@@ -125,6 +126,13 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     /// list says it before his archetype.</summary>
     public Func<string?>? ProtagonistName { get; init; }
 
+    /// <summary>The archetype rank of the member a character row names (#935, <see cref="MemberRanks"/>), or null
+    /// when it can't be read.</summary>
+    public Func<string, int?>? RankOf { get; init; }
+
+    /// <summary>Whether the character list's details key says the rank, while tested (#935).</summary>
+    public Func<bool> RanksOn { get; init; } = () => false;
+
     /// <summary>Speaks the focus when an Equipment screen is entered or its focus moves.</summary>
     public void Observe(ScreenEvent change)
     {
@@ -198,10 +206,15 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
 
     /// <summary>The description of the item worn in the focused slot, for the details key (#907): the one the game fetched
     /// after its name. Null on another screen or row, for a slot with none, or when it is off. The slot's item list
-    /// names no row, so it has no description to say <c>[NEEDS VERIFICATION]</c>.</summary>
+    /// names no row, so it has no description to say <c>[NEEDS VERIFICATION]</c>. On the character list, the row's
+    /// member's archetype rank while <see cref="RanksOn"/> (#935); its maximum isn't known, so it isn't said.</summary>
     public string? Details(ScreenEvent focus)
     {
         ArgumentNullException.ThrowIfNull(focus);
+        if (focus.Screen == Characters)
+        {
+            return RankLine(focus.Index);
+        }
         if (serials is null || focus.Screen != Slots || !DescriptionsOn() || focus.Index < 1 || focus.Index > SlotRows)
         {
             return null;
@@ -212,6 +225,25 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
             description = wornDescriptions[focus.Index - 1];
         }
         return description is { } known ? serials.TextOf(known, cleaner!) : null;
+    }
+
+    // "Rank 16" for a character row: row 0 the protagonist's typed name, another the member fetched for it.
+    private string? RankLine(int row)
+    {
+        if (serials is null || RankOf is null || !RanksOn())
+        {
+            return null;
+        }
+        int? named;
+        lock (gate)
+        {
+            named = member;
+        }
+        var name = row == 0 ? ProtagonistName?.Invoke()
+            : named is { } serial ? serials.TextOf(serial, cleaner!) : null;
+        return !string.IsNullOrWhiteSpace(name) && RankOf(name) is { } rank
+            ? string.Create(CultureInfo.InvariantCulture, $"Rank {rank}")
+            : null;
     }
 
     /// <summary>Ends the block being fetched: the item list fetches equipment names too, which aren't worn. A settled
