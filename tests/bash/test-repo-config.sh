@@ -133,6 +133,20 @@ check "slow.yml exists" [ -f "$SLOW" ]
 slow_triggers="$(awk '/^on:/ { on = 1; next } on && /^[^[:space:]#]/ { on = 0 } on && /^  [a-z_]+:/ { print $1 }' "$SLOW")"
 check "slow.yml runs weekly and on demand" [ "$(sort <<<"$slow_triggers" | tr '\n' ' ')" = "schedule: workflow_dispatch: " ]
 
+# The smell report (#1052) files issues: weekly or by hand only, never on a fork, and the only write it asks for is
+# issues, in the job that runs no build.
+SMELLS="$WORKFLOWS/smells.yml"
+check "smells.yml exists" [ -f "$SMELLS" ]
+smells_triggers="$(awk '/^on:/ { on = 1; next } on && /^[^[:space:]#]/ { on = 0 } on && /^  [a-z_]+:/ { print $1 }' "$SMELLS")"
+check "smells.yml runs weekly and on demand" \
+  [ "$(sort <<<"$smells_triggers" | tr '\n' ' ')" = "schedule: workflow_dispatch: " ]
+check "smells.yml's jobs both skip forks and branches other than main" [ "$(grep -cF \
+  "if: github.repository == 'Sour-Dev-Home/metaphor-accessibility' && github.ref == 'refs/heads/main'" "$SMELLS")" -eq 2 ]
+smells_writes="$(grep -E '^[[:space:]]+[a-z-]+: write' "$SMELLS")"
+check "smells.yml writes only issues" [ "$(sed -E 's/^[[:space:]]+([a-z-]+): write.*/\1/' <<<"$smells_writes")" = issues ]
+check "smells.yml's issue-writing job builds nothing" \
+  bash -c 'awk "/^  file:/ { on = 1; next } /^  [a-z]/ { on = 0 } on" "$1" | grep -qE "dotnet|setup-dotnet" && exit 1 || exit 0' _ "$SMELLS"
+
 # Dependabot keeps the pins moving: NuGet packages and Actions, each checked weekly.
 DEPENDABOT="$ROOT/.github/dependabot.yml"
 check "dependabot.yml exists" [ -f "$DEPENDABOT" ]

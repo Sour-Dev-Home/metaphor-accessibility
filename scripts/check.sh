@@ -2,7 +2,7 @@
 # The one check command. Local hooks and CI both run it, so their checks never drift apart.
 # This file holds only main (the stage dispatch, with the pr-body case), the constants, the module loading and the
 # stages that span modules (commits_stage, hooks_path_check, pre_commit_checks). Each concern lives in a module under
-# scripts/check/ (report, run, pool, docs, build, message, review, rules); ADR 0013 says why.
+# scripts/check/ (report, run, pool, docs, build, message, review, rules, size); ADR 0013 says why.
 #
 #   scripts/check.sh fast    repo rules on staged files
 #   scripts/check.sh pre-commit   fast, then formatting, docs and signatures when their files are staged (the hook)
@@ -42,6 +42,8 @@
 #
 # Rules judge the staged blobs in the index, not the working tree, so they see exactly what would be committed.
 # Every step runs even after a failure, so one run shows every problem.
+# pre-commit, rules and full also warn when the change makes a src/ C# file already over 400 lines on origin/main
+# longer (scripts/check/size.sh, #1052); the warning never fails a run.
 # Exit 0 when everything passes (warnings don't fail), 1 when something fails, 2 on a usage error or when a tool is
 # missing or fails to run. The docs stage skips a missing docs tool with a warning unless REQUIRE_DOCS_TOOLS=1 (CI).
 #
@@ -71,6 +73,8 @@ source "$check_dir/check/message.sh" || exit 2
 source "$check_dir/check/review.sh" || exit 2
 # shellcheck source=check/rules.sh
 source "$check_dir/check/rules.sh" || exit 2
+# shellcheck source=check/size.sh
+source "$check_dir/check/size.sh" || exit 2
 
 # main STAGE [ARG]: run one stage, then exit through `finish`.
 main() {
@@ -193,7 +197,7 @@ main() {
     fi
   fi
   scan_files
-  case "$stage" in rules | full) hooks_path_check; functions_block_check ;; esac
+  case "$stage" in rules | full) hooks_path_check; functions_block_check; growth_check ;; esac
   [ "$stage" != pre-commit ] || pre_commit_checks "$merge_hook"
   if [ "$stage" = full ]; then
     if [ -n "$merge_note" ]; then merge_checks; else full_dotnet_checks; fi
@@ -244,6 +248,7 @@ pre_commit_checks() {
         dotnet format whitespace "$solution" --verify-no-changes --include "${staged_cs[@]}") ||
         report "format: files need formatting (run: dotnet format whitespace Metaphor.sln)"
     fi
+    growth_check
   fi
   # Builtin matches on the list, where a grep per check was a start each (#328).
   if [[ $'\n'"$staged"$'\n' == *.md$'\n'* ]]; then
