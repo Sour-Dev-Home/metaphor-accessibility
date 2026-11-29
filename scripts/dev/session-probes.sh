@@ -3,7 +3,7 @@
 # one small file instead of a search of the message log. Reads, each line with its session time and the map last read:
 #   taken (#950)       "capture pickup" lines, only a unit's first and its taken changes, and every "capture chest".
 #   locks (#702)       "capture locks", the lock and action words on every change.
-#   battle-items (#937) "capture battle-items", each row's two ints and the focused one.
+#   battle-items (#937) "capture battle-items", the count, each row's two ints and the focused one.
 #   formation (#922)   "request via=BattlePartyScreen formation-row", the bit beside the name and row said.
 #   archetype (#935)   "capture archetype-rank", what R3's rank read.
 # The last three show the first spoken line from transcript.txt from 0.25 s before (a row is said inside the
@@ -52,7 +52,7 @@ SESSION_TRANSCRIPT="$transcript" awk -v cap=30 -v window=1500 -v lead=250 '
     map = "?"
     order[1] = "taken"; title["taken"] = "taken (#950): pickups (first and taken changes) and chests"
     order[2] = "locks"; title["locks"] = "locks (#702): lock and action words on each change"
-    order[3] = "battle-items"; title["battle-items"] = "battle-items (#937): rows id:second and the focused row"
+    order[3] = "battle-items"; title["battle-items"] = "battle-items (#937): count, rows id:quantity candidate and the focused row"
     order[4] = "formation"; title["formation"] = "formation (#922): Formation bit beside the name and row said"
     order[5] = "archetype"; title["archetype"] = "archetype (#935): R3 rank read"
     said["battle-items"] = said["formation"] = said["archetype"] = 1

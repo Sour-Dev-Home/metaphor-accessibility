@@ -124,18 +124,7 @@ public sealed class CaptureLinesTests
         Assert.Equal("follower-ranks 1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8", CaptureLines.Ranks(ranks));
     }
 
-    // #937: the two words at choice +0x23e8 read as a begin and an end pointer of 8-byte rows, or as a begin and a count.
-    [Theory]
-    [InlineData(0x1000, 0x1018, 3)]
-    [InlineData(0x1000, 0x1000, 0)]
-    [InlineData(0x1000, 0x1004, null)]
-    [InlineData(0x1000, 5, 5)]
-    [InlineData(0x1000, 0x800, null)]
-    [InlineData(0, 0x18, null)]
-    [InlineData(0x1000, 0x1000 + (CaptureLines.MaxBattleItemRows + 1) * 8, null)]
-    public void TheBattleItemRowCountNeedsAnEndOnARowFromTheBegin(long begin, long end, int? count) =>
-        Assert.Equal(count, CaptureLines.BattleItemRowCount(begin, end));
-
+    // #937: the StaticArray at choice +0x23e8: its count at +0x23f0 and rows inline from +0x23f8, each id:quantity candidate.
     [Fact]
     public void ABattleItemLineHasEachRowsTwoIntsAndTheFocusedRow()
     {
@@ -146,19 +135,28 @@ public sealed class CaptureLinesTests
         BinaryPrimitives.WriteInt32LittleEndian(rows.AsSpan(12), -1);
 
         Assert.Equal(
-            "battle-items choice=0xab focus=1 begin=0x1000 end=0x1010 rows=0x4001:3,0x4002:-1 focused=0x4002:-1",
-            CaptureLines.BattleItems(0xab, 1, 0x1000, 0x1010, rows));
+            "battle-items choice=0xab focus=1 array=0x1000 count=2 rows=0x4001:3,0x4002:-1 focused=0x4002:-1",
+            CaptureLines.BattleItems(0xab, 1, 0x1000, 2, rows));
     }
 
     [Fact]
-    public void ABattleItemLineWithoutRowsKeepsTheRawWords() =>
-        Assert.Equal("battle-items choice=0xab focus=0 begin=0x1000 end=0x5 rows=? focused=?",
+    public void ABattleItemLineWithUnreadRowsKeepsTheCount() =>
+        Assert.Equal("battle-items choice=0xab focus=0 array=0x1000 count=5 rows=? focused=?",
             CaptureLines.BattleItems(0xab, 0, 0x1000, 5, []));
 
     [Fact]
     public void ABattleItemLineWithAnEmptyListSaysSo() =>
-        Assert.Equal("battle-items choice=0xab focus=0 begin=0x1000 end=0x1000 rows=- focused=?",
-            CaptureLines.BattleItems(0xab, 0, 0x1000, 0x1000, []));
+        Assert.Equal("battle-items choice=0xab focus=0 array=0x1000 count=0 rows=- focused=?",
+            CaptureLines.BattleItems(0xab, 0, 0x1000, 0, []));
+
+    [Theory]
+    [InlineData(0u, true)]
+    [InlineData(11u, true)]
+    [InlineData(511u, true)]
+    [InlineData(512u, false)]
+    [InlineData(0x43022011u, false)]
+    public void TheBattleItemCountIsBoundedByTheArraysCapacity(uint count, bool fits) =>
+        Assert.Equal(fits, CaptureLines.BattleItemCountFits(count));
 
     // #935: R3's read: the current slot, the rank ArchetypeRank finds and every used slot's first bytes.
     [Fact]

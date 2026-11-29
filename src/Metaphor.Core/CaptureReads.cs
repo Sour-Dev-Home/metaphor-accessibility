@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+
 namespace Metaphor.Core;
 
 /// <summary>The session probes' reads behind <see cref="CaptureLines"/> (#1061), taking the hook layer's memory reads
@@ -6,26 +8,29 @@ namespace Metaphor.Core;
 public static class CaptureReads
 {
     /// <summary>#937: the battle item list's line for the choice at <paramref name="owner"/> with row
-    /// <paramref name="focus"/> focused, or null when either word at <see cref="CaptureLines.BattleItemRowsOffset"/>
-    /// is unreadable. The rows are read only when <see cref="CaptureLines.BattleItemRowCount"/> gives a count, so the
-    /// read is bounded by <see cref="CaptureLines.MaxBattleItemRows"/>.</summary>
-    public static string? BattleItems(long owner, int focus, Func<long, long?> readPointer, Func<long, byte[], bool> readBytes)
+    /// <paramref name="focus"/> focused, or null when the array's 16-byte header at
+    /// <see cref="CaptureLines.BattleItemArrayOffset"/> (vtable, count) is unreadable. The rows are read inline from
+    /// <see cref="CaptureLines.BattleItemRowsOffset"/> only when the count fits the array, so the read is bounded by
+    /// <see cref="CaptureLines.BattleItemCapacity"/> rows.</summary>
+    public static string? BattleItems(long owner, int focus, Func<long, byte[], bool> readBytes)
     {
-        ArgumentNullException.ThrowIfNull(readPointer);
         ArgumentNullException.ThrowIfNull(readBytes);
-        if (readPointer(owner + CaptureLines.BattleItemRowsOffset) is not { } begin ||
-            readPointer(owner + CaptureLines.BattleItemRowsEndOffset) is not { } end)
+        var header = new byte[CaptureLines.BattleItemRowsOffset - CaptureLines.BattleItemArrayOffset];
+        if (!readBytes(owner + CaptureLines.BattleItemArrayOffset, header))
         {
             return null;
         }
-        var rows = CaptureLines.BattleItemRowCount(begin, end) is { } count
+        var array = BinaryPrimitives.ReadInt64LittleEndian(header);
+        var count = BinaryPrimitives.ReadUInt32LittleEndian(
+            header.AsSpan(CaptureLines.BattleItemCountOffset - CaptureLines.BattleItemArrayOffset));
+        var rows = count > 0 && CaptureLines.BattleItemCountFits(count)
             ? new byte[count * CaptureLines.BattleItemRowSize]
             : [];
-        if (rows.Length > 0 && !readBytes(begin, rows))
+        if (rows.Length > 0 && !readBytes(owner + CaptureLines.BattleItemRowsOffset, rows))
         {
             rows = [];
         }
-        return CaptureLines.BattleItems(owner, focus, begin, end, rows);
+        return CaptureLines.BattleItems(owner, focus, array, count, rows);
     }
 }
 
