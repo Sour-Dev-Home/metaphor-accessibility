@@ -25,8 +25,8 @@ public sealed class Landmarks
     /// <summary>How long a chime holds its channel.</summary>
     public const long RingMilliseconds = 600;
 
-    /// <summary>The chime's volume, within the sound cue volume: below the sonar's farthest (<see cref="Sonar.FarVolume"/>
-    /// is 18 at the edge, 85 near).</summary>
+    /// <summary>The chime's volume, within the sound cue volume: just above the sonar at its edge
+    /// (<see cref="Sonar.FarVolume"/>, 18) and far below it near (<see cref="Sonar.NearVolume"/>, 85).</summary>
     public const int Volume = 25;
 
     /// <summary>The fallback tone with no sound file: C5.</summary>
@@ -81,14 +81,15 @@ public sealed class Landmarks
     public static IReadOnlyList<ToneStep> Steps { get; } = [new(523, 220), new(784, 320)];
 
     /// <summary>The landmarks <paramref name="view"/> gives: up to <see cref="MaxLandmarks"/> nearest named exits, at
-    /// any distance.</summary>
+    /// any distance, in name order so the turns keep their order as the player walks.</summary>
     public static IReadOnlyList<FieldUnit> Select(FieldView view)
     {
         ArgumentNullException.ThrowIfNull(view);
         return [.. Nearby.AllWithin(view, NearbyCategory.DoorsAndExits, double.PositiveInfinity)
-            .Where(thing => thing.Unit.Says == NearbyKind.Exit)
+            .Where(thing => thing.Unit is { Says: NearbyKind.Exit, Name: not null })
             .Take(MaxLandmarks)
-            .Select(thing => thing.Unit)];
+            .Select(thing => thing.Unit)
+            .OrderBy(unit => unit.Name, StringComparer.Ordinal)];
     }
 
     /// <summary>Starts the next landmark's chime when one is due and ends one that has rung, or goes quiet when off or
@@ -142,6 +143,7 @@ public sealed class Landmarks
         scanned = false;
         exits = [];
         nextChimeAt = 0;
+        turn = 0;
         if (ringEndsAt is not null)
         {
             ringEndsAt = null;

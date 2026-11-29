@@ -84,6 +84,19 @@ public sealed class LandmarksTests
     }
 
     [Fact]
+    public void ANamelessExitIsNoLandmarkAndTheTurnsGoInNameOrder()
+    {
+        var units = new List<FieldUnit>
+        {
+            new(FieldKind.Door, 500, 0, 0, Id: "n", Called: NearbyKind.Exit), Exit("Zoo", 1000, 0), Exit("Arch", 2000, 0),
+        };
+
+        var picked = Landmarks.Select(new FieldView(0, 0, 0, 0, units));
+
+        Assert.Equal(["Arch", "Zoo"], picked.Select(unit => unit.Name));
+    }
+
+    [Fact]
     public void WithSoundFilesOnTheChimeIsTheGeneratedBell()
     {
         var withFiles = new Landmarks(field, cues, () => now, () => on,

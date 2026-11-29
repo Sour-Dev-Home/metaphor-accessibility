@@ -246,10 +246,28 @@ public sealed class SonarTests
         Assert.Equal(DistanceTiers.SonarPitch(SonarKind.Objects), close.Pitch);
     }
 
+    // #904: with the sound files off the steady tone steps in volume, 55 through the middle third whatever the distance.
+    [Fact]
+    public void InTiersWithoutSoundFilesTheSteadyToneStepsInVolume()
+    {
+        var tiered = new Sonar(field, cues, () => now, () => on, tiers: () => true);
+        field.Units = [new FieldUnit(FieldKind.Person, 1300, 0, 0, Id: "a")];
+        tiered.Tick();
+        Assert.Equal(55, cues.Now(ToneChannel.Sonar)!.Value.Volume);
+        Assert.Null(cues.Now(ToneChannel.Sonar)!.Value.Sample);
+
+        field.Units = [new FieldUnit(FieldKind.Person, 1900, 0, 0, Id: "a")];
+        now += Sonar.ScanMilliseconds;
+        tiered.Tick();
+        Assert.Equal(55, cues.Now(ToneChannel.Sonar)!.Value.Volume);
+    }
+
     [Theory]
     [InlineData(0.0, DistanceTier.Close)]
     [InlineData(0.3, DistanceTier.Close)]
+    [InlineData(1.0 / 3, DistanceTier.Medium)]
     [InlineData(0.5, DistanceTier.Medium)]
+    [InlineData(2.0 / 3, DistanceTier.Far)]
     [InlineData(0.7, DistanceTier.Far)]
     [InlineData(1.0, DistanceTier.Far)]
     public void TheTiersSplitTheRangeInThirds(double fraction, DistanceTier tier) =>

@@ -98,6 +98,20 @@ public sealed class WallTonesTests
         Assert.Equal(DistanceTiers.WallPitch(WallDirection.Behind), behind.Pitch);
     }
 
+    // #904: with the sound files off, the right wall 100 off (of 300) is in the middle third: 65% of 60, steady tone.
+    [Fact]
+    public void InTiersWithoutSoundFilesAMiddleWallStepsTo65Percent()
+    {
+        var tiered = new WallTones(field, cues, announcer, () => now, () => on, () => Limits, _ => edges,
+            tiers: () => true);
+
+        tiered.Tick();
+
+        var right = cues.Now(ToneChannel.WallRight)!.Value;
+        Assert.Equal(39, right.Volume);
+        Assert.Null(right.Sample);
+    }
+
     [Fact]
     public void TurningTheCameraTurnsTheTones()
     {
