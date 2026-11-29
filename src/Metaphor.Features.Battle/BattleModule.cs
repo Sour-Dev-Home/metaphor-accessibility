@@ -121,6 +121,15 @@ public sealed class BattleModule : IFeatureModule
             context.Layouts.Observe(rewards);
             context.AddControls(settings.Input(BattleFeature.BattleRewards, rewards));
         }
+        // The results screen's text (#921), testing, after the rewards' EXP line: both queue as "Victory" plays.
+        var resultsText = new BattleResultsText(
+            serials, context.Cleaner, context.Output(BattleFeature.BattleResultsText).Reader,
+            () => Environment.TickCount64)
+        {
+            On = () => settings.Current.IsOn(BattleFeature.BattleResultsText),
+        };
+        context.Layouts.Observe(resultsText);
+        context.Events.ObserveSerials(resultsText);
         // Leaving the battle scene ends the battle, so the next one numbers its enemies afresh (#750).
         context.AddControls(settings.Input(
             BattleFeature.BattleNumberReset, new BattleEnds(hitLines, context.BattleScene, TimeProvider.System)));

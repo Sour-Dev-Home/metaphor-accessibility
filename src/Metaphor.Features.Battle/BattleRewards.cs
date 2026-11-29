@@ -7,7 +7,9 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle;
 
-/// <summary>Says a won battle's money and MAG (#166): "Gained 240 money and 30 MAG". The purse is read as the battle's
+/// <summary>Says a won battle's money and MAG (#166): "Gained 240 money, 1240 in all, and 30 MAG". The money held
+/// beside the money gained is Unseen Desire's idea (0.1.9 release notes, docs/raw-sources/unseen-desire-0.1.9-2026-11-28.md,
+/// "Battle results"; GPL-3.0 per its docs, idea only, no code read; #921). The purse is read as the battle's
 /// start wipe plays and again after "Victory"; what rose is said, queued, once both have held for
 /// <see cref="SettleMilliseconds"/>. The results screen's numbers aren't drawn through anything the mod reads (the
 /// 2026-11-23 review on #166), so the purse stands in for them. With <see cref="ExpOn"/> the defeated enemies' table EXP and archetype EXP
@@ -133,19 +135,18 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         return keys;
     }
 
-    /// <summary>What a rise in the purse says, or null when nothing rose.</summary>
-    public static string? Says(int money, int mag)
+    /// <summary>What a rise in the purse says, with the money <paramref name="held"/> after it, or null when nothing
+    /// rose.</summary>
+    public static string? Says(int money, int mag, int held)
     {
-        var parts = new List<string>();
-        if (money > 0)
+        var gained = money > 0 ? string.Create(CultureInfo.InvariantCulture, $"{money} money, {held} in all") : null;
+        var magGained = mag > 0 ? string.Create(CultureInfo.InvariantCulture, $"{mag} MAG") : null;
+        return (gained, magGained) switch
         {
-            parts.Add(string.Create(CultureInfo.InvariantCulture, $"{money} money"));
-        }
-        if (mag > 0)
-        {
-            parts.Add(string.Create(CultureInfo.InvariantCulture, $"{mag} MAG"));
-        }
-        return parts.Count == 0 ? null : "Gained " + string.Join(" and ", parts);
+            (null, null) => null,
+            ({ } both, { } then) => $"Gained {both}, and {then}",
+            _ => $"Gained {gained ?? magGained}",
+        };
     }
 
     private void Tick()
@@ -181,7 +182,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
                 return;
             }
             var table = atVictory;
-            said = Says(current.Money - start.Money, current.Mag - start.Mag);
+            said = Says(current.Money - start.Money, current.Mag - start.Mag, current.Money);
             logged = string.Create(CultureInfo.InvariantCulture,
                 $"purse money={current.Money - start.Money} mag={current.Mag - start.Mag} table exp={table?.Exp} aexp={table?.ArchetypeExp} money={table?.Money} magla={table?.Magla}");
             wonAt = null;

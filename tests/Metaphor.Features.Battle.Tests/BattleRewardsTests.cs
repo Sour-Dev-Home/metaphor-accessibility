@@ -44,7 +44,7 @@ public sealed class BattleRewardsTests
         purse.MagNow = 80;
         Wait(BattleRewards.SettleMilliseconds + 200);
 
-        Assert.Equal(["Gained 240 money and 30 MAG"], Said());
+        Assert.Equal(["Gained 240 money, 1240 in all, and 30 MAG"], Said());
         Assert.False(announcer.Said[0].Interrupt);
     }
 
@@ -71,7 +71,7 @@ public sealed class BattleRewardsTests
             withExp.Keys([]);
         }
 
-        Assert.Equal(["Gained 160 EXP and 60 archetype EXP", "Gained 240 money and 30 MAG"], Said());
+        Assert.Equal(["Gained 160 EXP and 60 archetype EXP", "Gained 240 money, 1240 in all, and 30 MAG"], Said());
     }
 
     [Fact]
@@ -108,6 +108,14 @@ public sealed class BattleRewardsTests
 
         Assert.Equal(["Gained 12 MAG"], Said());
     }
+
+    [Theory]
+    [InlineData(240, 0, 1240, "Gained 240 money, 1240 in all")]
+    [InlineData(0, 30, 1000, "Gained 30 MAG")]
+    [InlineData(240, 30, 1240, "Gained 240 money, 1240 in all, and 30 MAG")]
+    [InlineData(0, 0, 1000, null)]
+    public void TheMoneyGainedIsSaidWithTheMoneyHeld(int money, int mag, int held, string? says) =>
+        Assert.Equal(says, BattleRewards.Says(money, mag, held));
 
     [Fact]
     public void AnEscapeOrALossSaysNothing()
