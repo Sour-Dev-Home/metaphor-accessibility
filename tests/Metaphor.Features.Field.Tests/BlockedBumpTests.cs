@@ -10,6 +10,10 @@ public sealed class BlockedBumpTests
 {
     private const int KeyW = 0x57;
 
+    // The decided timings (#929, maintainer decision 2026-11-24), as literals so changing the constants fails here.
+    private const int Threshold = 400;
+    private const int Repeat = 1000;
+
     private readonly NavField field = new();
     private readonly ChannelCues cues = new();
     private readonly List<string> logged = [];
@@ -27,7 +31,7 @@ public sealed class BlockedBumpTests
     public void PlaysGeneratedThudAfterZeroPointFourSecondsAndRepeatsAtMostOncePerSecond()
     {
         bump.Keys([KeyW]);
-        now += BlockedBump.ThresholdMilliseconds - 10;
+        now += Threshold - 10;
         bump.Keys([KeyW]);
         Assert.Empty(cues.Held(ToneChannel.Bump));
 
@@ -38,7 +42,7 @@ public sealed class BlockedBumpTests
         Assert.False(first.Loops);
 
         // Still held: silent at +990 ms, repeats at +1000 ms.
-        now += BlockedBump.RepeatMilliseconds - 10;
+        now += Repeat - 10;
         bump.Keys([KeyW]);
         Assert.Single(cues.Held(ToneChannel.Bump));
 
@@ -50,7 +54,7 @@ public sealed class BlockedBumpTests
         bump.Keys([]);
         now += 200;
         bump.Keys([KeyW]);
-        now += BlockedBump.ThresholdMilliseconds;
+        now += Threshold;
         bump.Keys([KeyW]);
         Assert.Equal(2, cues.Held(ToneChannel.Bump).Count());
     }
@@ -77,7 +81,7 @@ public sealed class BlockedBumpTests
         now += 100;
         field.Pose = new FieldPose(0, 0, 150, 0);
         bump.Keys([KeyW]);
-        now += BlockedBump.ThresholdMilliseconds;
+        now += Threshold;
         bump.Keys([KeyW]);
         Assert.Equal(2, cues.Held(ToneChannel.Bump).Count());
     }
@@ -87,11 +91,47 @@ public sealed class BlockedBumpTests
     {
         var pushed = PadSticks.Rest.WithLeft(0, 1);
 
-        Assert.Equal(pushed, bump.Sticks(0, 0, pushed));
-        now += BlockedBump.ThresholdMilliseconds;
+        // One made read a frame, as the game polls the pad.
+        for (var elapsed = 0; elapsed < Threshold; elapsed += 20)
+        {
+            Assert.Equal(pushed, bump.Sticks(0, 0, pushed));
+            now += 20;
+        }
+        Assert.Empty(cues.Held(ToneChannel.Bump));
         Assert.Equal(pushed, bump.Sticks(0, 0, pushed));
 
         Assert.Single(cues.Held(ToneChannel.Bump));
+    }
+
+    [Fact]
+    public void APadUnpluggedWithItsStickPushedStopsCountingAsMoving()
+    {
+        // The stick was pushed, then the pad's reads stopped: InputFrame hands no not-made read on to Sticks.
+        bump.Sticks(0, 0, PadSticks.Rest.WithLeft(0, 1));
+        for (var i = 0; i < 30; i++)
+        {
+            now += 100;
+            bump.Keys([]);
+        }
+
+        Assert.Empty(cues.Held(ToneChannel.Bump));
+    }
+
+    [Fact]
+    public void AReadNotMadeEndsThePadsHeldStickAtOnce()
+    {
+        // Pushed for 300 ms, then a read not made: 100 ms later the stick is still fresh, so only the removal stops it.
+        for (var i = 0; i < 4; i++)
+        {
+            bump.Sticks(0, 0, PadSticks.Rest.WithLeft(0, 1));
+            now += 100;
+        }
+        now -= 100;
+        bump.Pad(0, 0, made: false);
+        now += 100;
+        bump.Keys([]);
+
+        Assert.Empty(cues.Held(ToneChannel.Bump));
     }
 
     [Fact]
@@ -106,7 +146,7 @@ public sealed class BlockedBumpTests
         // Free roam begins while W is still held: starts fresh and waits 400 ms.
         field.Roaming = true;
         bump.Keys([KeyW]);
-        now += BlockedBump.ThresholdMilliseconds - 10;
+        now += Threshold - 10;
         bump.Keys([KeyW]);
         Assert.Empty(cues.Held(ToneChannel.Bump));
 

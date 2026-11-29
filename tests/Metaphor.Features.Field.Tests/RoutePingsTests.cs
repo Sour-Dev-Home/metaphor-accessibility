@@ -61,6 +61,19 @@ public sealed class RoutePingsTests
     }
 
     [Fact]
+    public void APlace100UnitsToTheLeftPingsHardLeftWithTheNearFieldGlideOn()
+    {
+        // #1035 review: the route aim is where to go, not something passed, so the near-field glide leaves it alone.
+        var nearField = new CuePlacement(() => false, () => 100, () => false, nearFieldPan: () => true);
+        var placed = new RoutePings(
+            field, cues, () => now, () => on, () => RoutePingLimits.Default, placement: nearField);
+
+        placed.Focus(new FieldUnit(FieldKind.Door, 100, 0, 0));
+
+        Assert.Equal(-1, Assert.Single(cues.Held(ToneChannel.Route)).Pan, 6);
+    }
+
+    [Fact]
     public void WithSoundFilesOnAPingPlaysItsKindsFileWholeThenStops()
     {
         var withFiles = new RoutePings(

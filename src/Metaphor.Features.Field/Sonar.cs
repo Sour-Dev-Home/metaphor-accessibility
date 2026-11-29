@@ -134,7 +134,6 @@ public sealed class Sonar
     private readonly NavFloor? floor;
     private readonly NavSamples samples;
     private readonly CuePlacement placement;
-    private readonly Func<FieldPose?>? listenerPose;
     private readonly Slot[] slots = [new(), new(), new()];
     private readonly HashSet<string> heard = new(StringComparer.Ordinal);
     private List<FieldUnit> active = [];
@@ -145,13 +144,11 @@ public sealed class Sonar
     /// <summary>Continuous sonar over <paramref name="field"/> on <paramref name="cues"/>' three sonar channels, timed
     /// by <paramref name="milliseconds"/>, gated by <paramref name="on"/> and <paramref name="mode"/> (with
     /// <paramref name="chordHeld"/> for <see cref="SonarMode.Held"/>), looking out to <paramref name="radius"/> game
-    /// units (#931). <paramref name="listenerPose"/> overrides the listener's position when given (such as the map
-    /// cursor while held, #1028).</summary>
+    /// units (#931).</summary>
     public Sonar(
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, Action<string>? log = null,
         NamesTable? names = null, NavFloor? floor = null, NavSamples? samples = null, CuePlacement? placement = null,
-        Func<SonarMode>? mode = null, Func<bool>? chordHeld = null, Func<double>? radius = null,
-        Func<FieldPose?>? listenerPose = null)
+        Func<SonarMode>? mode = null, Func<bool>? chordHeld = null, Func<double>? radius = null)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
@@ -169,7 +166,6 @@ public sealed class Sonar
         this.mode = mode ?? (() => SonarMode.Always);
         this.chordHeld = chordHeld ?? (() => false);
         this.radius = radius ?? (() => Nearby.Radius);
-        this.listenerPose = listenerPose;
         roam = new FreeRoamGate(field, FreeRoamSettleMilliseconds, milliseconds);
     }
 
@@ -275,7 +271,7 @@ public sealed class Sonar
                 }
                 var now = milliseconds();
                 var maxRadius = Math.Max(Beacon.ArrivalDistance + 1, radius());
-                var pose = ListenerPose();
+                var pose = field.ReadPose();
                 if (pose is null)
                 {
                     Quiet();
@@ -316,7 +312,16 @@ public sealed class Sonar
         }
     }
 
-    private FieldPose? ListenerPose() => listenerPose?.Invoke() ?? field.ReadPose();
+
+    /// <summary>The sonar's active set for an F8 mark (#928): each voice's key in channel order, <c>-</c> for a silent
+    /// one, such as <c>p1|Door@-300,0|-</c>. Keys are ids or kinds and places, never names.</summary>
+    public string ActiveSet()
+    {
+        lock (gate)
+        {
+            return string.Join("|", slots.Select(slot => slot.Key ?? "-"));
+        }
+    }
 
     // Keeps each selected thing on its sticky voice slot so its loop never restarts when ranks cross, silences freed
     // slots, and updates pan, volume, distance/height filter and height pitch on every tick. Called under the gate.
@@ -424,13 +429,24 @@ public sealed class SonarControls : IInputControls
     private readonly IAnnouncer announcer;
     private readonly FreeRoamGate roam;
     private readonly HashSet<int> padHolding = [];
+    /// <summary>What is said when the reload key's read fails; the sounds already loaded keep playing.</summary>
+    public const string ReloadFailedText = "Sounds not reloaded, the old ones still play";
+
+    private readonly Func<Func<string>, Task<string>> run;
     private bool keyHeld;
     private bool reloadWasDown;
+    private Task<string>? reloading;
 
+    /// <summary>The sonar's hold chord and the reload key. <paramref name="reload"/> re-reads the sound files and returns
+    /// the active set's name; it runs through <paramref name="run"/> (<c>Task.Run</c> when null),
+    /// off the game's input thread, as the beacon's route plans do, and its result is said on a later read once done.
+    /// </summary>
     public SonarControls(
         Func<SonarBindings> bindings, Func<FieldBindings> fieldBindings, Func<FieldFeature, bool> isOn,
-        Func<SonarMode> mode, Sonar sonar, IAnnouncer announcer, IFieldReads field, Func<string>? reload = null)
+        Func<SonarMode> mode, Sonar sonar, IAnnouncer announcer, IFieldReads field, Func<string>? reload = null,
+        Func<Func<string>, Task<string>>? run = null)
     {
+        this.run = run ?? Task.Run;
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(fieldBindings);
         ArgumentNullException.ThrowIfNull(isOn);
@@ -496,17 +512,27 @@ public sealed class SonarControls : IInputControls
         var reloadWanted = reload is not null && isOn(FieldFeature.SoundFiles) && b.ReloadSoundsKey != 0;
         var reloadDown = reloadWanted && keys.Contains(b.ReloadSoundsKey);
         var roaming = (sonarDown || reloadDown) && roam.Open();
-        bool doReload;
+        string? reloaded = null;
         lock (gate)
         {
             keyHeld = sonarDown && roaming;
-            doReload = reloadDown && roaming && !reloadWasDown;
+            // One reload at a time; a press while one runs is dropped.
+            if (reloadDown && roaming && !reloadWasDown && reload is not null && reloading is null)
+            {
+                reloading = run(reload);
+            }
             reloadWasDown = reloadDown && roaming;
+            if (reloading is { IsCompleted: true } done)
+            {
+                reloading = null;
+                // A failed read leaves the old sounds in place and says so.
+                reloaded = done.IsCompletedSuccessfully ? $"Sounds reloaded, set {done.Result}" : ReloadFailedText;
+                _ = done.Exception;
+            }
         }
-        if (doReload && reload is not null)
+        if (reloaded is not null)
         {
-            var activeSet = reload();
-            announcer.Announce(new Announcement($"Sounds reloaded, set {activeSet}", Interrupt: true));
+            announcer.Announce(new Announcement(reloaded, Interrupt: true));
         }
         sonar.Tick();
         if (!roaming)

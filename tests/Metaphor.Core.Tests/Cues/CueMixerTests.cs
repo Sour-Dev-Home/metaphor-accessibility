@@ -26,7 +26,7 @@ public sealed class CueMixerTests
         var output = Assert.Single(device.Opened);
         Assert.True(output.Queued > 0);
         var expected = Enumerable.Range(0, output.Frames.Length)
-            .Select(i => (short)Math.Clamp(ally[i] + enemy[i], short.MinValue, short.MaxValue))
+            .Select(i => CueMixer.Limit(ally[i] + enemy[i]))
             .ToArray();
         Assert.Equal(expected, output.Frames);
         Assert.Empty(logged);
@@ -172,7 +172,38 @@ public sealed class CueMixerTests
 
         var output = Assert.Single(device.Opened);
         Assert.True(Peak(Left(output.Buffers[1])) > CueWave.Peak(100));
+        Assert.All(output.Buffers, buffer => Assert.All(buffer, s => Assert.InRange(s, -32766, 32766)));
         Assert.Equal(CueMixer.CueChannels + Enum.GetValues<ToneChannel>().Length, CueMixer.ChannelCount);
+    }
+
+    [Fact]
+    public void ThreeInPhaseSonarVoicesAtFullVolumeAreLimitedNotClipped()
+    {
+        // The worst case the review found: three people voices at 330 Hz, centred, full volume, starting in phase,
+        // sum to about 3 × 0.8 × 32767 × √½ ≈ 55,600 before the limiter.
+        var device = new FakeWaveDevice();
+        using var mixer = new CueMixer(device, logged.Add);
+        foreach (var channel in new[] { ToneChannel.Sonar, ToneChannel.SonarSecond, ToneChannel.SonarThird })
+        {
+            mixer.Hold(channel, new HeldTone(330, 0, 100), 100);
+        }
+        mixer.Pump();
+
+        var output = Assert.Single(device.Opened);
+        Assert.True(Peak(Left(output.Buffers[1])) > CueWave.Peak(100));
+        Assert.All(output.Buffers, buffer => Assert.All(buffer, s => Assert.InRange(s, -32766, 32766)));
+    }
+
+    [Fact]
+    public void TheLimiterPassesOneVoiceUnchangedAndSqueezesASumBelowFullScale()
+    {
+        Assert.Equal(0, CueMixer.Limit(0));
+        Assert.Equal(-26000, CueMixer.Limit(-26000));
+        Assert.Equal((short)CueWave.Peak(100), CueMixer.Limit((int)CueWave.Peak(100)));
+        Assert.InRange(CueMixer.Limit(40000), 30000, 32766);
+        Assert.InRange(CueMixer.Limit(-40000), -32766, -30000);
+        Assert.Equal(32766, CueMixer.Limit(int.MaxValue / 2));
+        Assert.True(CueMixer.Limit(40000) < CueMixer.Limit(50000));
     }
 
     [Fact]

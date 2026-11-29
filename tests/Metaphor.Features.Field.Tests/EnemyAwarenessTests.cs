@@ -46,6 +46,28 @@ public sealed class EnemyAwarenessTests
     }
 
     [Fact]
+    public void TheAlertsFarEarIsShadedOnlyWhileHeadShadowIsOn()
+    {
+        // #1035: the head-shadow setting reaches the one-shot awareness cues, read on each cue.
+        var shadow = false;
+        var shading = new EnemyAwareness(field, cues, said, () => now, () => on, headShadow: () => shadow);
+        void Check(params FieldUnit[] enemies)
+        {
+            field.Units = enemies;
+            now += EnemyAwareness.CheckIntervalMilliseconds;
+            shading.Check();
+        }
+
+        Check(Enemy(500, Patrol));
+        Check(Enemy(500, EnemyAwareness.NoticedState));
+        Check(Enemy(500, Patrol));
+        shadow = true;
+        Check(Enemy(500, EnemyAwareness.NoticedState));
+
+        Assert.Equal([false, true], cues.Shaded.Where((_, i) => cues.Played[i].Cue == Cue.EnemyNoticed));
+    }
+
+    [Fact]
     public void ARequestForTheNoticedStateCountsAsNoticing()
     {
         Read(Enemy(500, Patrol));
@@ -144,6 +166,14 @@ public sealed class EnemyAwarenessTests
         public void Play(Cue cue) => Played.Add((cue, 0));
 
         public void Play(Cue cue, double pan) => Played.Add((cue, pan));
+
+        public List<bool> Shaded { get; } = [];
+
+        public void Play(Cue cue, double pan, bool headShadow)
+        {
+            Shaded.Add(headShadow);
+            Play(cue, pan);
+        }
 
         public void Hold(ToneChannel channel, HeldTone tone)
         {

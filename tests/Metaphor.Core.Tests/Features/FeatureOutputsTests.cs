@@ -35,12 +35,13 @@ public sealed class FeatureOutputsTests
         menus.Reader.Announce(Line("reader"));
         menus.Cues.Play(Cue.AllyHit);
         menus.Cues.Play(Cue.AllyHit, 0.5);
+        menus.Cues.Play(Cue.AllyHit, 0.5, headShadow: true);
         menus.Cues.Hold(ToneChannel.Guidance, new HeldTone(440, 0, 100));
 
         Assert.True(menus.IsOn);
         Assert.Equal(["now"], now.Said.Select(said => said.Text));
         Assert.Equal(["reader"], reader.Said.Select(said => said.Text));
-        Assert.Equal(["play", "play pan", "hold"], cues.Calls);
+        Assert.Equal(["play", "play pan", "play pan shaded", "hold"], cues.Calls);
     }
 
     [Fact]
@@ -56,6 +57,7 @@ public sealed class FeatureOutputsTests
         routed.Announce(Line("routed"));
         menus.Cues.Play(Cue.AllyHit);
         menus.Cues.Play(Cue.AllyHit, 0.5);
+        menus.Cues.Play(Cue.AllyHit, 0.5, headShadow: true);
         menus.Cues.Hold(ToneChannel.Guidance, new HeldTone(440, 0, 100));
         menus.Cues.Silence(ToneChannel.Guidance);
 
@@ -114,6 +116,8 @@ public sealed class FeatureOutputsTests
         public void Play(Cue cue) => Calls.Add("play");
 
         public void Play(Cue cue, double pan) => Calls.Add("play pan");
+
+        public void Play(Cue cue, double pan, bool headShadow) => Calls.Add(headShadow ? "play pan shaded" : "play pan");
 
         public void Hold(ToneChannel channel, HeldTone tone) => Calls.Add("hold");
 
