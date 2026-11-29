@@ -152,7 +152,7 @@ case "$1 $2" in
       printf '%s\t%s\t%s\t%s\n' "$n" "$(cat "$GHDB/$n.state")" "$(cat "$GHDB/$n.author")" "$(cat "$f")"
     done ;;
   "issue view")
-    printf 'body\t%s\n' "$(cat "$GHDB/$3.sha")"
+    printf -- '-\t%s\n' "$(cat "$GHDB/$3.sha")"
     cat "$GHDB/$3.comments" 2> /dev/null || true ;;
   "issue create")
     n=$(($(ls "$GHDB" | grep -c '\.path$') + 100))
@@ -216,6 +216,9 @@ check "file: a forged marker by someone else is ignored" [ "$actions" = "COMMENT
 printf 'mallory\t%s\n' "$new_sha" >> "$GHDB/100.comments"
 file_run "$WORK/grown2.tsv"
 check "file: even when it carries the figures being filed" [ "$actions" = "COMMENT 100" ]
+printf 'body\t%s\n' "$old_sha" >> "$GHDB/100.comments"
+file_run "$WORK/smells.tsv"
+check "file: a comment by a user named body is someone else's too" [ "$actions" = "COMMENT 100" ]
 
 reset_gh
 plant 7 CLOSED app/github-actions src/Metaphor.Demo/Big.cs 0000

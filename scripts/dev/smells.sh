@@ -227,15 +227,16 @@ file_issues() {
     if [ -n "${open[$path]:-}" ]; then
       number="${open[$path]}"
       # The body's sha (the issue's author was checked above), then each comment's author and sha; a comment counts
-      # only from the bot, so a marker someone else writes can't hold back an update.
+      # only from the bot, so a marker someone else writes can't hold back an update. The body's line is labelled "-",
+      # which no GitHub login can be (logins can't start with a hyphen).
       marks="$(gh issue view "$number" --repo "$repo" --json body,comments --jq \
-        '"body\t" + ((.body | capture("<!-- smell-sha: (?<h>[0-9a-f]{64}) -->").h) // ""),
+        '"-\t" +((.body | capture("<!-- smell-sha: (?<h>[0-9a-f]{64}) -->").h) // ""),
           (.comments[] | select(.body | test("<!-- smell-sha: [0-9a-f]{64} -->"))
             | .author.login + "\t" + (.body | capture("<!-- smell-sha: (?<h>[0-9a-f]{64}) -->").h))')" ||
         { echo "smells: could not read #$number" >&2; code=1; continue; }
       last=""
       while IFS=$'\t' read -r author mark; do
-        [ "$author" = body ] || is_bot "$author" || continue
+        [ "$author" = - ] || is_bot "$author" || continue
         [[ "$mark" =~ ^[0-9a-f]{64}$ ]] && last="$mark"
       done <<< "$marks"
       if [ "$last" = "$sha" ]; then
