@@ -246,8 +246,11 @@ Describe 'install.ps1' {
 
     It 'says each step and its result, and ends with the install check' {
         $result = Invoke-Install $freshAnswers
-        foreach ($n in 1..10) { $result.Output | Should -Match "Step $n of 10: " }
-        ([regex]::Matches($result.Output, '(?m)^Done: ')).Count | Should -Be 9
+        foreach ($n in 1..11) { $result.Output | Should -Match "Step $n of 11: " }
+        ([regex]::Matches($result.Output, '(?m)^Done: ')).Count | Should -Be 10
+        $result.Output | Should -Match ([regex]::Escape('How much of the screen can you see? Type none, some or most, then press Enter.'))
+        Get-Content -Raw (Join-Path $reloadedFolder "User/Mods/$modId/settings.json") | ConvertFrom-Json |
+            ForEach-Object { @($_.PSObject.Properties).Count } | Should -Be 0 -Because 'no answer is None, the mod as it comes'
         $result.Output | Should -Match 'Pass: The mod is turned on for the game\.'
         $result.Output | Should -Match 'Problem: The mod has not reported a start'
     }
@@ -265,12 +268,14 @@ Describe 'install.ps1' {
         ([regex]::Matches($result.Output, $enterIsYes)).Count | Should -Be 1
     }
 
-    It 'changes nothing on a second run, says so, and asks only whether to go ahead' {
-        (Invoke-Install $freshAnswers).ExitCode | Should -Be 0
+    It 'changes nothing on a second run, says so, and asks only whether to go ahead and to replace the settings' {
+        (Invoke-Install ($freshAnswers + 'most')).ExitCode | Should -Be 0
+        (Get-Content -Raw (Join-Path $reloadedFolder "User/Mods/$modId/settings.json") | ConvertFrom-Json).soundCues | Should -BeExactly $false
         $before = Get-Snapshot
-        $result = Invoke-Install @('y')
+        $result = Invoke-Install @('y', '')
         $result.ExitCode | Should -Be 0
-        ([regex]::Matches($result.Output, '(?m)^Nothing to do: ')).Count | Should -Be 9
+        $result.Output | Should -Match 'The mod already has a settings file'
+        ([regex]::Matches($result.Output, '(?m)^Nothing to do: ')).Count | Should -Be 10
         $result.Output | Should -Not -Match '(?m)^Done: '
         $result.Output | Should -Not -Match 'no answer given'
         Get-Snapshot | Should -Be $before
@@ -1072,13 +1077,14 @@ Describe 'a refused folder' {
 }
 
 Describe 'Get-InstallStep' {
-    It 'gives the nine steps in order, only the shortcut optional, and keeps the step functions private' {
+    It 'gives the ten steps in order, only the shortcut and the settings optional, and keeps the step functions private' {
         $steps = @(Get-InstallStep ([pscustomobject]@{}))
         $steps.Doing | Should -Be @('Looking for the game.', 'Checking for Reloaded-II, which loads the mod into the game.',
             'Checking Reloaded-II''s settings.', 'Checking for the .NET 9 Desktop Runtime.',
             'Checking for the Visual C++ Redistributable.', 'Checking for Reloaded-II''s hooks library.',
-            'Copying the mod into Reloaded-II.', 'Turning the mod on for the game.', 'Making the desktop shortcut.')
-        $steps.Optional | Should -Be @($false, $false, $false, $false, $false, $false, $false, $false, $true)
+            'Copying the mod into Reloaded-II.', 'Turning the mod on for the game.', 'Making the desktop shortcut.',
+            'Choosing the mod''s settings.')
+        $steps.Optional | Should -Be @($false, $false, $false, $false, $false, $false, $false, $false, $true, $true)
         $exported = (Get-Module MetaphorInstall).ExportedFunctions.Keys
         foreach ($name in 'Select-InstallGame', 'Install-Shortcut', 'Get-ErrorStep', 'Test-Elevated') { $exported | Should -Not -Contain $name }
     }
@@ -1445,6 +1451,137 @@ Describe 'Select-InstallGame in question windows' {
     It 'asks for the path in the console when the Open dialog cannot open' {
         $result = Invoke-Select @() -Pick { throw 'no STA' } -Answers @("`"$($games[0])`"")
         $result.Game | Should -Be $games[0]
+    }
+}
+
+Describe 'Install-SettingsPreset' {
+    BeforeAll {
+        # The settings file each answer writes (#663), as JSON with its keys sorted, so the order doesn't matter.
+        $script:expected = @{
+            None = '{}'
+            Some = '{"field":{"cameraTilt":false,"fieldStrikes":false,"guidance":false,"objectiveGuidance":false,"reach":false,"stunCallouts":false}}'
+            Most = '{"field":{"cameraTilt":false,"fieldStrikes":false,"guidance":false,"nearby":false,"nearbyCategories":false,' +
+                '"objectiveGuidance":false,"reach":false,"stunCallouts":false,"wallTones":false,"whereAmI":false},' +
+                '"soundCues":false,"speech":{"battleLists":false,"battleOrderMenu":false,"calendar":false,"dialogue":false,' +
+                '"itemMenu":false,"menus":false,"nameEntry":false,"saveSlots":false,"shopMenu":false,"systemMenu":false,"travelMap":false}}'
+        }
+        # JSON's objects with their keys sorted, compressed.
+        function ConvertTo-SortedJson($Value) {
+            function Sort-Value($Node) {
+                if ($Node -is [pscustomobject]) {
+                    $sorted = [ordered]@{}
+                    foreach ($name in ($Node.PSObject.Properties.Name | Sort-Object)) { $sorted[$name] = Sort-Value $Node.$name }
+                    return $sorted
+                }
+                $Node
+            }
+            ConvertTo-Json (Sort-Value $Value) -Compress -Depth 10
+        }
+        # Runs Install-SettingsPreset for a Reloaded-II in a fresh test folder. ANSWERS are typed, in a scripted run;
+        # with BUTTONS, the questions are message boxes and BUTTONS the buttons pressed in turn. EXISTING is a settings
+        # file already there.
+        function Invoke-Preset([string[]] $Answers = @(), [int[]] $Buttons, [string] $Existing) {
+            $folder = (New-Item -ItemType Directory (Join-Path $TestDrive (New-Guid))).FullName
+            $script:settings = Join-Path $folder "User\Mods\$modId\settings.json"
+            if ($Existing) { New-Item -ItemType Directory -Force (Split-Path $settings) | Out-Null; Set-Content -LiteralPath $settings $Existing -NoNewline }
+            $script:boxTexts = [Collections.Generic.List[string]]::new()
+            if ($PSBoundParameters.ContainsKey('Buttons')) {
+                $script:presses = [Collections.Generic.Queue[int]]::new([int[]] $Buttons)
+                $asker = New-InstallAsker -Dialogs -MessageBox { param($Text, $Caption, $Flags) $boxTexts.Add($Text); $presses.Dequeue() }
+                $asker.Dialogs = $true
+            }
+            else { $asker = New-InstallAsker -Scripted -Answers $Answers }
+            $context = [pscustomobject]@{ ModId = $modId; Asker = $asker; ConfigPath = (Join-Path $folder 'ReloadedII.json')
+                Loader = [pscustomobject]@{ LauncherPath = (Join-Path $folder 'Reloaded-II.exe') }; Launcher = $null }
+            $step = InModuleScope MetaphorInstall -Parameters @{ Context = $context } { param($Context) Install-SettingsPreset $Context } 6> $null
+            $json = if (Test-Path -LiteralPath $settings) { Get-Content -Raw -LiteralPath $settings } else { $null }
+            [pscustomobject]@{ Step = $step; Json = $json; Sorted = $(if ($json) { ConvertTo-SortedJson ($json | ConvertFrom-Json) }) }
+        }
+    }
+
+    It 'writes the <Answer> preset for the typed answer <Typed>' -ForEach @(
+        @{ Typed = 'none'; Answer = 'None' }, @{ Typed = ''; Answer = 'None' }, @{ Typed = ' Some '; Answer = 'Some' }
+        @{ Typed = 'MOST'; Answer = 'Most' }
+    ) {
+        $result = Invoke-Preset @($Typed)
+        $result.Step.State | Should -Be 'done'
+        $result.Sorted | Should -Be $expected[$Answer]
+        $result.Step.Line | Should -Match "can see $($Answer.ToLowerInvariant()) of the screen"
+        $result.Step.Line | Should -Match 'settings menu on F2'
+    }
+
+    It 'writes the None preset, every part on, when no answer is given' {
+        (Invoke-Preset @()).Sorted | Should -Be $expected.None
+    }
+
+    It 'asks again after an answer that is not one of the three' {
+        (Invoke-Preset @('a little', 'most')).Sorted | Should -Be $expected.Most
+    }
+
+    It 'asks in message boxes: Yes to none is None, the default; No then Yes is Most; No then No is Some' -ForEach @(
+        @{ Buttons = @(6); Answer = 'None' }, @{ Buttons = @(7, 6); Answer = 'Most' }, @{ Buttons = @(7, 7); Answer = 'Some' }
+    ) {
+        $result = Invoke-Preset -Buttons $Buttons
+        $result.Sorted | Should -Be $expected[$Answer]
+        $boxTexts.Count | Should -Be $Buttons.Count
+        $boxTexts[0] | Should -Match '^How much of the screen can you see\? Choose Yes if you can see none of it'
+        foreach ($text in $boxTexts) { $text | Should -Not -Match '\[|\btype\b' }
+    }
+
+    It 'keeps a settings file already there when the player does not choose to replace it' {
+        $mine = '{ "speech": { "menus": false } }'
+        $typed = Invoke-Preset @() -Existing $mine
+        $typed.Step.State | Should -Be 'unchanged'
+        $typed.Json | Should -Be $mine
+        $boxed = Invoke-Preset -Buttons @(7) -Existing $mine
+        $boxed.Json | Should -Be $mine
+        $boxTexts[0] | Should -Match 'already has a settings file'
+    }
+
+    It 'replaces a settings file already there with the preset chosen when the player chooses to, keeping the old one' {
+        $mine = '{ "speech": { "menus": false } }'
+        $result = Invoke-Preset @('yes', 'some') -Existing $mine
+        $result.Step.State | Should -Be 'done'
+        $result.Sorted | Should -Be $expected.Some
+        Get-Content -Raw -LiteralPath "$settings.bak" | Should -Be $mine
+    }
+
+    It 'writes the same file whatever is installed on this computer for the scripted answers' {
+        $first = Invoke-Preset @('some')
+        $decoy = (New-Item -ItemType Directory (Join-Path $TestDrive (New-Guid))).FullName
+        Write-JsonFile (Join-Path $decoy "Reloaded-II\User\Mods\$modId\settings.json") @{ field = @{ nearby = $false } }
+        Write-JsonFile (Join-Path $decoy 'Reloaded-II\ReloadedII.json') @{ ModUserConfigDirectory = (Join-Path $decoy 'Reloaded-II\User\Mods') }
+        $saved = @{ APPDATA = $env:APPDATA; LOCALAPPDATA = $env:LOCALAPPDATA; METAPHOR_RELOADED_EXE = $env:METAPHOR_RELOADED_EXE }
+        try {
+            $env:APPDATA = $decoy; $env:LOCALAPPDATA = $decoy; $env:METAPHOR_RELOADED_EXE = Join-Path $decoy 'Reloaded-II\Reloaded-II.exe'
+            $second = Invoke-Preset @('some')
+        }
+        finally { foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) } }
+        $second.Step.State | Should -Be 'done'
+        $second.Json | Should -Be $first.Json
+    }
+
+    It 'only turns off settings the mod has, and never turns on one still being tested' {
+        $known = @{}
+        foreach ($line in Get-Content (Join-Path $repo 'tests/Metaphor.Settings.Tests/Snapshots/*.txt')) {
+            $parts = $line -split '\s*\|\s*'
+            $known[$parts[0]] = $parts[3]
+        }
+        foreach ($name in 'voicedLines', 'checkForUpdates', 'soundCues', 'soundCueVolume', 'welcomed') { $known[$name] = 'done' }
+        $presets = InModuleScope MetaphorInstall { $SettingsPreset }
+        $presets.Keys | Should -Be @('None', 'Some', 'Most')
+        $leaves = @{}
+        foreach ($preset in $presets.Values) {
+            foreach ($key in $preset.Keys) {
+                if ($preset[$key] -is [Collections.IDictionary]) { foreach ($name in $preset[$key].Keys) { $leaves["$key.$name"] = $preset[$key][$name] } }
+                else { $leaves[$key] = $preset[$key] }
+            }
+        }
+        $leaves.Count | Should -BeGreaterThan 0
+        foreach ($name in $leaves.Keys) {
+            $known.ContainsKey($name) | Should -BeTrue -Because "$name is a setting"
+            $leaves[$name] | Should -BeExactly $false -Because "$name is only ever turned off"
+        }
     }
 }
 

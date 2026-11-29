@@ -279,19 +279,27 @@ function Write-WindowQuestion($Asker, [string] $Question) {
     if ($Asker.Voice -and -not $Asker.ScreenReader) { $Asker.Voice.Speak($Question) }
 }
 
+# QUESTION in ASKER's message box with Yes and No, the default button Yes with YESDEFAULT: $true for Yes, $false for
+# No, $null when the window didn't open. The question is printed with its answer once the window closes.
+function Show-QuestionBox($Asker, [string] $Question, [switch] $YesDefault) {
+    Write-WindowQuestion $Asker $Question
+    $flags = $MessageBoxFlag.YesNo -bor $MessageBoxFlag.Question -bor $MessageBoxFlag.SetForeground
+    if (-not $YesDefault) { $flags = $flags -bor $MessageBoxFlag.SecondDefault }
+    try { $button = & $Asker.MessageBox $Question $QuestionCaption ([UInt32] $flags) }
+    catch { Write-Verbose "the question window did not open: $_"; $button = 0 }
+    if ($button -eq $MessageBoxResult.Yes) { Write-Host "$Question Yes"; return $true }
+    if ($button -eq $MessageBoxResult.No) { Write-Host "$Question No"; return $false }
+    $null
+}
+
 # True for yes to QUESTION, asked through ASKER: Yes or No in a message box, the default button Yes with
 # ENTERMEANSYES; else typed (Format-YesNoQuestion), where Enter alone means no, or yes with ENTERMEANSYES. The window's
 # question is printed with its answer once it closes, so the reader isn't sent a new line while the box is open.
 function Confirm-Question($Asker, [string] $Question, [switch] $EnterMeansYes,
     [ValidateSet('stop', 'skip it')] [string] $Ending = 'stop') {
     if ($Asker.Dialogs) {
-        Write-WindowQuestion $Asker $Question
-        $flags = $MessageBoxFlag.YesNo -bor $MessageBoxFlag.Question -bor $MessageBoxFlag.SetForeground
-        if (-not $EnterMeansYes) { $flags = $flags -bor $MessageBoxFlag.SecondDefault }
-        try { $button = & $Asker.MessageBox $Question $QuestionCaption ([UInt32] $flags) }
-        catch { Write-Verbose "the question window did not open: $_"; $button = 0 }
-        if ($button -eq $MessageBoxResult.Yes) { Write-Host "$Question Yes"; return $true }
-        if ($button -eq $MessageBoxResult.No) { Write-Host "$Question No"; return $false }
+        $pressed = Show-QuestionBox $Asker $Question -YesDefault:$EnterMeansYes
+        if ($null -ne $pressed) { return $pressed }
     }
     $answer = Read-AskerAnswer $Asker (Format-YesNoQuestion $Question -EnterMeansYes:$EnterMeansYes -Ending $Ending)
     if ($EnterMeansYes) { Test-YesOrEnter $answer } else { Test-Yes $answer }
@@ -1634,6 +1642,98 @@ function Install-Shortcut($Context) {
     Done "The desktop shortcut is made: $([IO.Path]::GetFileNameWithoutExtension($ShortcutName))." "Shortcut: $path"
 }
 
+# 10. The mod's settings file, filled in from how much of the screen the player can see (#663, the maintainer's
+# decision of 2026-11-21). Each preset is the file's JSON, in the layout docs/players/reference/settings.md gives; a key
+# left out keeps its default there, so None, which leaves out every one, is the mod as it comes. A preset only turns
+# things off and never turns on a feature still being tested; every setting stays changeable afterwards, in the mod's
+# settings menu or the file.
+$SettingsPreset = [ordered]@{
+    None = [ordered]@{}
+    # Menus, dialogue and battle stay on; the field's automatic call-outs and the guidance beep (the beacon) go.
+    Some = [ordered]@{
+        field = [ordered]@{ reach = $false; stunCallouts = $false; cameraTilt = $false; fieldStrikes = $false
+            guidance = $false; objectiveGuidance = $false }
+    }
+    # Only what is hard to read stays on (small text such as banners and corner advice, tutorials, battle numbers);
+    # the mod's sounds, its menus and dialogue speech and its field navigation go.
+    Most = [ordered]@{
+        soundCues = $false
+        speech = [ordered]@{ menus = $false; dialogue = $false; battleLists = $false; battleOrderMenu = $false
+            itemMenu = $false; calendar = $false; saveSlots = $false; travelMap = $false; systemMenu = $false
+            shopMenu = $false; nameEntry = $false }
+        field = [ordered]@{ nearby = $false; nearbyCategories = $false; whereAmI = $false; guidance = $false
+            objectiveGuidance = $false; reach = $false; stunCallouts = $false; cameraTilt = $false; fieldStrikes = $false
+            wallTones = $false }
+    }
+}
+
+# What each preset means, said in the question and after the file is written.
+$SightAnswer = [ordered]@{
+    None = 'keeps every part of the mod on, as it comes'
+    Some = 'has the mod say menus, dialogue and battle summaries, without the automatic call-outs in the field or the guidance beep'
+    Most = 'has the mod say only what is hard to read, such as small text, tutorials and battle numbers, with its sounds off'
+}
+
+# The mod's settings file: settings.json in its folder in Reloaded-II's user settings for mods, User\Mods beside the
+# launcher unless Reloaded-II names another (reloaded-ii-config-location-2026-11-13.md, as Read-UninstallLoader finds
+# it); $null when Reloaded-II's settings don't name a full path for it.
+function Get-ModSettingsPath($Context) {
+    $folder = [string] (Get-Property $Context.Loader 'ModUserConfigDirectory')
+    if (-not $folder) {
+        $launcher = [string] (Get-Property $Context.Loader 'LauncherPath')
+        if (-not $launcher) { $launcher = $Context.Launcher }
+        if (-not (Test-FullyQualifiedPath $launcher)) { return $null }
+        $folder = Join-Path (Split-Path $launcher) 'User\Mods'
+    }
+    if (-not (Test-FullyQualifiedPath $folder) -or -not $Context.ModId) { return $null }
+    Join-Path (Join-Path $folder $Context.ModId) 'settings.json'
+}
+
+# The answer to "How much of the screen can you see?" through ASKER: None, Some or Most. In message boxes it is two
+# questions with Yes and No, since a message box can't name other buttons; typed, it is one, where Enter alone, or no
+# answer, is None.
+function Read-SightPreset($Asker) {
+    $question = 'How much of the screen can you see?'
+    if ($Asker.Dialogs) {
+        $none = Show-QuestionBox $Asker "$question Choose Yes if you can see none of it: that $($SightAnswer.None). Choose No if you can see some or most of it, and the next question asks which." -YesDefault
+        if ($none -eq $true) { return 'None' }
+        if ($none -eq $false) {
+            $most = Show-QuestionBox $Asker "Can you see most of the screen? Choose Yes for most: that $($SightAnswer.Most). Choose No for some: that $($SightAnswer.Some)."
+            if ($most -eq $true) { return 'Most' }
+            if ($most -eq $false) { return 'Some' }
+        }
+    }
+    $typed = "$question Type none, some or most, then press Enter. None, or Enter alone, $($SightAnswer.None). " +
+        "Some $($SightAnswer.Some). Most $($SightAnswer.Most)."
+    for ($try = 0; $try -lt 3; $try++) {
+        $answer = Read-AskerAnswer $Asker $typed
+        if ($null -eq $answer -or $answer -match '^\s*$') { return 'None' }
+        foreach ($name in $SightAnswer.Keys) { if ($answer -match "^\s*$name\s*$") { return $name } }
+        Write-Host 'That is not one of the answers: none, some or most.'
+    }
+    'None'
+}
+
+# Writes the preset the player chooses to the mod's settings file. A file already there, the player's own or an earlier
+# install's, is replaced only on a yes, and Write-JsonFile keeps the file from before its first replace as
+# settings.json.bak.
+function Install-SettingsPreset($Context) {
+    $path = Get-ModSettingsPath $Context
+    if (-not $path) {
+        return Failed 'The mod''s settings could not be chosen, so it starts with every part on.' `
+            'Start Reloaded-II once, so it writes its settings file again, then run the installer again.' "Settings file: $($Context.ConfigPath)"
+    }
+    if (Test-Path -LiteralPath $path) {
+        $replace = Confirm-Question $Context.Asker ('The mod already has a settings file, from an earlier install or from you. ' +
+            'Replace it with new settings? Yes asks how much of the screen you can see and starts again from that. No keeps your settings as they are.') -Ending 'skip it'
+        if (-not $replace) { return Unchanged 'Your settings for the mod are kept as they are.' "Settings file: $path" }
+    }
+    $preset = Read-SightPreset $Context.Asker
+    Write-JsonFile $path $SettingsPreset[$preset]
+    Done ("The mod's settings are written for a player who can see $($preset.ToLowerInvariant()) of the screen: that $($SightAnswer[$preset]). " +
+        'You can change any of them later, in the mod''s settings menu on F2, or in its settings file.') "Settings file: $path"
+}
+
 # A step for Get-InstallStep: Run calls STEP (a function of this module, so it can reach the module's own functions)
 # with CONTEXT, and turns an error it stops with into a failed step (Get-ErrorStep), dropping whatever the step
 # returned before it stopped, so the player hears one outcome.
@@ -1661,6 +1761,8 @@ function Get-InstallStep($Context) {
     New-InstallStep 'Turning the mod on for the game.' ${function:Enable-Mod} $Context
     # Optional: the mod works without the shortcut, so the install goes on when it can't be made (#466).
     New-InstallStep 'Making the desktop shortcut.' ${function:Install-Shortcut} $Context -Optional
+    # Optional: without the file, the mod starts with every part on (#663).
+    New-InstallStep 'Choosing the mod''s settings.' ${function:Install-SettingsPreset} $Context -Optional
 }
 
 # --- The uninstall's steps -------------------------------------------------------------------------------------------
