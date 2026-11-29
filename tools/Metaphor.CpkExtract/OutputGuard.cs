@@ -1,3 +1,5 @@
+using Microsoft.Win32.SafeHandles;
+
 namespace Metaphor.CpkExtract;
 
 /// <summary>Why the tool refused a path. The message names the rule, never a local path, so it is safe to paste into
@@ -98,17 +100,39 @@ public static class OutputGuard
     /// only as a new file, so nothing that appeared after the checks (a file, or a link to one elsewhere) is written
     /// through. With <paramref name="force"/>, a plain file already there is deleted first; a link there is refused,
     /// never followed. The way there is checked again once the file is open, before any byte is written.</summary>
-    public static void WriteNew(string folder, string file, byte[] bytes, bool force)
+    public static void WriteNew(string folder, string file, byte[] bytes, bool force) =>
+        WriteNew(folder, file, bytes, force, HandlePath.Of);
+
+    /// <summary>As above, with <paramref name="finalPathOf"/> as the question "where does this open handle really
+    /// point?" (the system's answer by default; a test passes a stand-in that answers as if a junction had been swapped
+    /// in after the open). The re-check asks the handle, not the path, so a swap can't fool it; on a mismatch the empty
+    /// file the open created is removed and nothing is written.</summary>
+    public static void WriteNew(string folder, string file, byte[] bytes, bool force, Func<SafeFileHandle, string?> finalPathOf)
     {
         ArgumentNullException.ThrowIfNull(bytes);
+        ArgumentNullException.ThrowIfNull(finalPathOf);
         EnsureInside(folder, file);
         if (force && File.Exists(file))
         {
             File.Delete(file);
         }
-        using var stream = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        EnsureInside(folder, file);
-        stream.Write(bytes);
+        string? stray = null;
+        using (var stream = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        {
+            var actual = finalPathOf(stream.SafeFileHandle);
+            if (actual is not null && string.Equals(actual, Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase))
+            {
+                stream.Write(bytes);
+                return;
+            }
+            stray = actual;
+        }
+        // CreateNew made the file, so it is empty and ours; remove it where the handle really was.
+        if (stray is not null && new FileInfo(stray) is { Exists: true, Length: 0 })
+        {
+            File.Delete(stray);
+        }
+        throw new RefusedPathException("the output file did not open where it was checked (a folder on the way was swapped for a link); nothing was written");
     }
 
     private static bool IsInside(string folder, string path)

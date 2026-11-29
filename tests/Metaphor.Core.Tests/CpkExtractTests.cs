@@ -319,6 +319,48 @@ public sealed class CpkExtractTests : IDisposable
     }
 
     [Fact]
+    public void ListStripsBidiControlCharactersFromNames()
+    {
+        var rlo = ((char)0x202E).ToString();
+        using var archive = CpkArchiveTests.Archive(("dir" + rlo, "a" + (char)0x2066 + "b" + (char)0x200F + "c.bin", Encoding.ASCII.GetBytes("x"), 1));
+        File.WriteAllBytes(Path.Combine(game, "bidi.cpk"), archive.ToArray());
+
+        var (code, output, _) = Run("list", "bidi.cpk");
+
+        Assert.Equal(0, code);
+        Assert.Equal("1\tdir?/a?b?c.bin\n", Slash(output));
+    }
+
+    [Fact]
+    public void TheRecheckAsksTheOpenHandleNotThePath()
+    {
+        // A true race can't be made deterministic, so the handle's answer is a stand-in that says the file landed
+        // outside the folder, as it would after a junction swap; the path itself still looks fine.
+        var folder = Path.Combine(repo, "extracted");
+        Directory.CreateDirectory(folder);
+        var elsewhere = Path.Combine(temp, "elsewhere.bin");
+        File.WriteAllBytes(elsewhere, []);
+        var target = Path.Combine(folder, "swapped.bin");
+
+        Assert.Throws<RefusedPathException>(() => OutputGuard.WriteNew(folder, target, [1, 2, 3], force: false, _ => elsewhere));
+
+        Assert.False(File.Exists(elsewhere));
+        Assert.True(File.ReadAllBytes(target).Length == 0 || !File.Exists(target));
+    }
+
+    [Fact]
+    public void TheRealHandleAnswerMatchesThePathItWasOpenedAt()
+    {
+        var folder = Path.Combine(repo, "extracted");
+        Directory.CreateDirectory(folder);
+        var target = Path.Combine(folder, "ok.bin");
+
+        OutputGuard.WriteNew(folder, target, [4, 5], force: false);
+
+        Assert.Equal([4, 5], File.ReadAllBytes(target));
+    }
+
+    [Fact]
     public void ListStripsControlCharactersFromNames()
     {
         using var archive = CpkArchiveTests.Archive(("dir\u001b[2J", "a\rb\u0007.bin", Encoding.ASCII.GetBytes("x"), 1));

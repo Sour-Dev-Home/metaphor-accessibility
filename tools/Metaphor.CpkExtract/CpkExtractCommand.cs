@@ -45,15 +45,21 @@ public static class CpkExtractCommand
         }
     }
 
-    // An archive's names come from the file: a control character in one could rewrite the terminal (#899).
+    // An archive's names come from the file: a control character in one could rewrite the terminal (#899), and a bidi
+    // format character (U+202A-U+202E, U+2066-U+2069, plus the U+200E/U+200F and U+061C marks) could reorder what is
+    // shown (#983).
     private static string Printable(string name) =>
         string.Create(name.Length, name, (span, text) =>
         {
             for (var i = 0; i < text.Length; i++)
             {
-                span[i] = char.IsControl(text[i]) ? '?' : text[i];
+                span[i] = char.IsControl(text[i]) || IsBidi(text[i]) ? '?' : text[i];
             }
         });
+
+    // Numeric codes, not literals, so this source holds no invisible bidi character itself.
+    private static bool IsBidi(char c) =>
+        c is (>= (char)0x202A and <= (char)0x202E) or (>= (char)0x2066 and <= (char)0x2069) or (char)0x200E or (char)0x200F or (char)0x061C;
 
     private static int List(FileStream archive, string? filter, TextWriter output, TextWriter error)
     {
