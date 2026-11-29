@@ -125,14 +125,14 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     }
 
 #if DEBUG
-    // #937's session probe, Debug builds only: on each input of battle's item list, its rows at the choice's +0x23e8 and
-    // the focused one, logged when that changed, so a session matches each row's second int with the count on screen
-    // (CaptureReads.BattleItems). Two pointer reads and one bounded row read, all through ModuleMemoryReader.
+    // #937's session probe, Debug builds only: on each input of battle's item list, the rows of the choice's +0x23e8
+    // array and the focused one, logged when that changed, so a session matches each row's second int with the count on
+    // screen (CaptureReads.BattleItems). A 16-byte header read and one row read bounded by the array's 511 rows, both
+    // through ModuleMemoryReader.
     private void LogBattleItems(nint manager, string? screenClass, int focus)
     {
         if (log is null || screenClass != BattleItemsClass || screenClasses.Owners.OwnerOf(manager) is not { } owner ||
-            CaptureReads.BattleItems(owner, focus, at => ModuleMemoryReader.ReadPointer((nint)at),
-                (at, into) => ModuleMemoryReader.ReadBytes((nint)at, into)) is not { } line)
+            CaptureReads.BattleItems(owner, focus, (at, into) => ModuleMemoryReader.ReadBytes((nint)at, into)) is not { } line)
         {
             return;
         }
