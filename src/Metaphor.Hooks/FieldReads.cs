@@ -350,7 +350,7 @@ internal sealed class FieldMemory(
             address => ModuleMemoryReader.ReadInt32((nint)address),
             address =>
             {
-                Span<byte> value = stackalloc byte[1];
+                var value = new byte[1];
                 return ModuleMemoryReader.ReadBytes((nint)address, value) ? value[0] : null;
             });
 

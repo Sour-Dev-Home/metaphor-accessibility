@@ -50,12 +50,12 @@ the gather list's units nearest first every 250 ms and logged each one's positio
 `+0xc` and the bit, by the chain above, through `[[fldDatabase+0x107d0+0x8] + n×8]` and
 `[[[G+0xac368]+0x1f8]+0xa0]`. The maintainer's by-ear session of 2026-11-29 logged 104 pickup lines:
 
-- **Verified:** the list at `+0x1d8` (units with positions at `+0x80` around the player), the row at `+0x28c0` (0 to 17
-  on one map, each row's bit one more than the row before), the table at `fldDatabase+0x107d0` with its rows at `+0x8`
+- **Verified:** the list at `+0x1d8` (units with positions at `+0x80` around the player), the row at `+0x28c0` (0 to 21
+  on one map, bits 346 to 367, each row's bit one more than the row before), the table at `fldDatabase+0x107d0` with its rows at `+0x8`
   and each row's bit at `+0xc`, and the bank at `[[G+0xac368]+0x1f8]+0xa0`: bit 295 (row 1) flipped 0 to 1 at
   3242079 ms and bit 294 (row 0) at 3333128 ms, each when the player took that pickup (the maintainer's notes on #950).
-  Bits 523 and 524 were first seen already set, and stayed set on each later load of their map (26 `taken=1`
-  lines in all).
+  On another map bits 519 to 524 (rows 0 to 5) were first seen already set and stayed set on each later load, while
+  bit 525 (row 6) was clear: 2 + 6 × 4 = 26 `taken=1` lines in all.
 - **Read, not settled:** `+0x28c4` was -1 on every line, so the linked case (an `fldGmcObject` at `+0x198`) never ran.
   48 lines had row -1 at position 0,0 while a map loaded; their default row (`table+0x58`) gave bit -1, so what that row
   is for stays `[NEEDS VERIFICATION]`.
