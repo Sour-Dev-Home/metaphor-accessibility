@@ -127,23 +127,15 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
 #if DEBUG
     // #937's session probe, Debug builds only: on each input of battle's item list, its rows at the choice's +0x23e8 and
     // the focused one, logged when that changed, so a session matches each row's second int with the count on screen
-    // (CaptureLines.BattleItems). Two pointer reads and one bounded row read, all through ModuleMemoryReader.
+    // (CaptureReads.BattleItems). Two pointer reads and one bounded row read, all through ModuleMemoryReader.
     private void LogBattleItems(nint manager, string? screenClass, int focus)
     {
         if (log is null || screenClass != BattleItemsClass || screenClasses.Owners.OwnerOf(manager) is not { } owner ||
-            ModuleMemoryReader.ReadPointer((nint)(owner + CaptureLines.BattleItemRowsOffset)) is not { } begin ||
-            ModuleMemoryReader.ReadPointer((nint)(owner + CaptureLines.BattleItemRowsEndOffset)) is not { } end)
+            CaptureReads.BattleItems(owner, focus, at => ModuleMemoryReader.ReadPointer((nint)at),
+                (at, into) => ModuleMemoryReader.ReadBytes((nint)at, into)) is not { } line)
         {
             return;
         }
-        var rows = CaptureLines.BattleItemRowCount(begin, end) is { } count
-            ? new byte[count * CaptureLines.BattleItemRowSize]
-            : [];
-        if (rows.Length > 0 && !ModuleMemoryReader.ReadBytes(begin, rows))
-        {
-            rows = [];
-        }
-        var line = CaptureLines.BattleItems(owner, focus, begin, end, rows);
         if (battleItems.Changed("battle-items", line))
         {
             log.Capture(line);

@@ -125,7 +125,8 @@ public static class CaptureLines
     /// <summary>#937: the battle item list's rows, the list at <c>BTL_ItemSelect</c> <c>+0x23e8</c> walked in 8-byte
     /// steps up to <c>+0x23f0</c>, each row's first <c>int</c> its item ID and its second unknown
     /// (docs/findings/battle-item-list-rows-hold-item-ids-static.md). That the two words are a begin and an end pointer
-    /// is the reading <see cref="BattleItemRowCount"/> takes, <c>[NEEDS VERIFICATION]</c>: the line keeps both raw.</summary>
+    /// is the reading <see cref="BattleItemRowCount"/> tries first, then the second as a count; both are
+    /// <c>[NEEDS VERIFICATION]</c>, so the line keeps both words raw.</summary>
     public const int BattleItemRowsOffset = 0x23e8;
 
     /// <summary>The word the walk ends at.</summary>
@@ -137,13 +138,23 @@ public static class CaptureLines
     /// <summary>A bound that keeps a bad read from becoming a long one; not the game's own size.</summary>
     public const int MaxBattleItemRows = 64;
 
-    /// <summary>The rows between <paramref name="begin"/> and <paramref name="end"/> read as pointers, or null when they
-    /// don't read as a list of whole rows within <see cref="MaxBattleItemRows"/>.</summary>
-    public static int? BattleItemRowCount(long begin, long end) =>
-        begin != 0 && end >= begin && (end - begin) % BattleItemRowSize == 0 &&
-        (end - begin) / BattleItemRowSize <= MaxBattleItemRows
+    /// <summary>The rows from <paramref name="begin"/>: between it and <paramref name="end"/> read as pointers, or, when
+    /// <paramref name="end"/> is below it and within <see cref="MaxBattleItemRows"/>, <paramref name="end"/> itself as
+    /// the count (the finding's other reading, "count <c>+0x23f0</c>"). Null for no begin or neither reading.</summary>
+    public static int? BattleItemRowCount(long begin, long end)
+    {
+        if (begin == 0)
+        {
+            return null;
+        }
+        if (end < begin)
+        {
+            return end is >= 0 and <= MaxBattleItemRows ? (int)end : null;
+        }
+        return (end - begin) % BattleItemRowSize == 0 && (end - begin) / BattleItemRowSize <= MaxBattleItemRows
             ? (int)((end - begin) / BattleItemRowSize)
             : null;
+    }
 
     /// <summary>#937: each row's two <c>int</c>s as <c>id:second</c>, and the focused row's, so a session matches the
     /// second to the count on screen beside the item the mod says. Empty <paramref name="rows"/> when unread.</summary>

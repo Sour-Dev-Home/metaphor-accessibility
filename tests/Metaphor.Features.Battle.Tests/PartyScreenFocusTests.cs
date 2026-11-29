@@ -166,8 +166,8 @@ public sealed class PartyScreenFocusTests
             Said());
     }
 
-    // #922's session probe: each row said logs its Formation bit beside the name and row word it said, also when the
-    // row is said again with a late name.
+    // #922's session probe: a row said logs its Formation bit beside the name and row word it said when that changed,
+    // as when the row is said again with a late name.
     [Fact]
     public void EachRowSaidLogsItsFormationBitBesideTheNameAndRowItSaid()
     {
@@ -187,7 +187,12 @@ public sealed class PartyScreenFocusTests
         logging.Observe(new ScreenEvent(ScreenChange.FocusMoved, BattleScreens.Party, PartyClass, 1, Count: 4));
         now += 20;
         logging.Observe(new SerialResolved(NameFirst + 1, PartyScreenFocus.NameFlags));
+        now += 1_000;
+        logging.Observe(new ScreenEvent(ScreenChange.FocusMoved, BattleScreens.Party, PartyClass, 0, Count: 4));
+        now += 1_000;
+        logging.Observe(new ScreenEvent(ScreenChange.FocusMoved, BattleScreens.Party, PartyClass, 1, Count: 4));
 
+        // Revisiting rows whose bit, row and name are unchanged logs nothing more.
         Assert.Equal(
             [
                 "formation-row index=0 unit=1 rowBit=? says=? name=?",

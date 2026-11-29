@@ -124,12 +124,13 @@ public sealed class CaptureLinesTests
         Assert.Equal("follower-ranks 1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8", CaptureLines.Ranks(ranks));
     }
 
-    // #937: the two words at choice +0x23e8 read as a begin and an end pointer of 8-byte rows, else no count.
+    // #937: the two words at choice +0x23e8 read as a begin and an end pointer of 8-byte rows, or as a begin and a count.
     [Theory]
     [InlineData(0x1000, 0x1018, 3)]
     [InlineData(0x1000, 0x1000, 0)]
     [InlineData(0x1000, 0x1004, null)]
-    [InlineData(0x1000, 5, null)]
+    [InlineData(0x1000, 5, 5)]
+    [InlineData(0x1000, 0x800, null)]
     [InlineData(0, 0x18, null)]
     [InlineData(0x1000, 0x1000 + (CaptureLines.MaxBattleItemRows + 1) * 8, null)]
     public void TheBattleItemRowCountNeedsAnEndOnARowFromTheBegin(long begin, long end, int? count) =>

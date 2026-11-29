@@ -39,6 +39,8 @@ mkdir -p "$SESSION"
 {
   echo "4200 ms Healing Drop, 1 of 2"
   echo "5100 ms Ally, back row, 2 of 4"
+  echo "5700 ms too early"
+  echo "5900 ms Rank 16 of 20"
   echo "9000 ms far after"
 } > "$SESSION/transcript.txt"
 
@@ -54,10 +56,13 @@ check "a chest line is kept" grep -q 'chest unit=0xb0' "$DIGEST"
 check "two locks lines are counted" grep -q 'locks (#702).*: 2 lines' "$DIGEST"
 check "a locks line names its map once" grep -q '3000 ms map=372 lock34CC=0 action34C8=0x20000 freeRoam=0$' "$DIGEST"
 check "a later line carries the map the last locks line read" grep -q '4000 ms map=372 choice=0xab' "$DIGEST"
-check "a battle item row is paired with what was said after it" grep -A1 '4000 ms' "$DIGEST" | grep -q 'said Healing Drop'
-check "a formation line is paired with what was said" grep -A1 '5000 ms' "$DIGEST" | grep -q 'said Ally, back row'
+paired() { grep -A1 "$1" "$DIGEST" | grep -qF "said $2"; } # paired PROBE_TIME SPOKEN: the line after it says SPOKEN
+check "a battle item row is paired with what was said after it" paired '4000 ms' 'Healing Drop'
+check "a formation line is paired with what was said" paired '5000 ms' 'Ally, back row'
 check "the feature's other party lines are left out" bash -c '! grep -q "named=True" "$1"' _ "$DIGEST"
 check "an archetype line is kept" grep -q '6000 ms map=372 unit=3 current=7 rank=16' "$DIGEST"
+check "a line said just before its probe line is paired" paired '6000 ms' 'Rank 16 of 20'
+check "a line said well before is not" bash -c '! grep -q "too early" "$1"' _ "$DIGEST"
 check "a spoken line far from every probe is left out" bash -c '! grep -q "far after" "$1"' _ "$DIGEST"
 check "other probes and records are left out" bash -c '! grep -q "zone enemy\|not a probe\|compile" "$1"' _ "$DIGEST"
 check "no local path in the digest" bash -c '! grep -qF "$1" "$2"' _ "$WORK" "$DIGEST"

@@ -6,7 +6,8 @@
 #   battle-items (#937) "capture battle-items", each row's two ints and the focused one.
 #   formation (#922)   "request via=BattlePartyScreen formation-row", the bit beside the name and row said.
 #   archetype (#935)   "capture archetype-rank", what R3's rank read.
-# The last three show the first spoken line from transcript.txt within 1.5 s after, on the same clock as the message
+# The last three show the first spoken line from transcript.txt from 0.25 s before (a row is said inside the
+# input that logs it) to 1.5 s after, on the same clock as the message
 # log (src/Metaphor.Hooks/ModEntryPoint.cs). The map is the one the last locks line read.
 #
 # Usage: session-probes.sh SESSION_FOLDER
@@ -29,7 +30,7 @@ fi
 out="$folder/session-probes.txt"
 transcript="$folder/transcript.txt"
 [ -f "$transcript" ] || transcript=/dev/null
-awk -v cap=30 -v window=1500 -v tfile="$transcript" '
+awk -v cap=30 -v window=1500 -v lead=250 -v tfile="$transcript" '
   function scrub(s) {
     gsub(/[A-Za-z]:[\\\/]+Users[\\\/]+[^\\\/ ]+/, "<user-path>", s)
     gsub(/\/(home|Users)\/[^\/ ]+/, "<user-path>", s)
@@ -94,7 +95,7 @@ awk -v cap=30 -v window=1500 -v tfile="$transcript" '
         print "  " at[r, i] " ms " scrub(row[r, i])
         if (!(r in said)) continue
         for (j = 1; j <= nt; j++) {
-          if (tms[j] < at[r, i] || tms[j] > at[r, i] + window) continue
+          if (tms[j] < at[r, i] - lead || tms[j] > at[r, i] + window) continue
           t = tl[j]; sub(/^[0-9]+ ms /, "", t); print "    said " scrub(t); break
         }
       }

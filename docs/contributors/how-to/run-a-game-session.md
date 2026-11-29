@@ -74,7 +74,10 @@ changed (#1061). Release builds have none of them.
 | Cutscene lock, #702 | Walk through the 371 to 372 door cutscene, then near enemies | `capture locks` |
 | Battle item counts, #937 | Open battle's item list and move over each row | `capture battle-items` |
 | Formation bit, #922 | On Order > Party, move over each member; note who is in the back row | `request via=BattlePartyScreen formation-row` |
-| Archetype rank, #935 | With `equipmentRank` on, press R3 on each member row of the Equipment character list | `capture archetype-rank` |
+| Archetype rank, #935 | With `equipmentMenu` and `equipmentRank` on, press R3 on each member row of the Equipment character list | `capture archetype-rank` |
+
+A row whose name matches no party unit, or two, reads nothing, so R3 there leaves no `archetype-rank` line; say which
+rows were silent in the issue.
 
 After the session, with `-SaveLog`'s folder:
 
@@ -84,7 +87,7 @@ bash scripts/dev/session-probes.sh <the saved session folder>
 
 It writes `session-probes.txt` there: one section per read, each line with its time and the map the last `locks` line
 read, pickups only when first seen and when their taken bit changes, and for the last three reads the first spoken
-line within 1.5 s after. Compare those with the screen: the second number of the focused item row with its count, the
+line from 0.25 s before to 1.5 s after. Compare those with the screen: the second number of the focused item row with its count, the
 `rowBit` with the row the member stands in, the `rank` with the rank shown. The digest holds game text, so it stays
 outside the repository like the logs.
 
