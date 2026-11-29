@@ -230,7 +230,8 @@ public sealed class CueMixer : IDisposable
     /// </summary>
     public static readonly double LimiterKnee = Math.Ceiling(CueWave.Peak(100));
 
-    // The limiter's ceiling, one step inside full scale, so no sum ever reaches ±32767 and squares off.
+    // The limiter's ceiling, one step inside full scale, so no sum ever reaches ±32767. It is a soft clipper: a very
+    // loud overlap still flattens near the ceiling, but rounded rather than cut off square.
     private const double LimiterCeiling = short.MaxValue - 1;
 
     /// <summary>The summed sample <paramref name="mixed"/> through the soft limiter (#928 review): linear up to

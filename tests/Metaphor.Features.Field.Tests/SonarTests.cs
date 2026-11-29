@@ -264,6 +264,19 @@ public sealed class SonarTests
     }
 
     [Fact]
+    public void AReloadThatFailsSaysSo()
+    {
+        var announcer = new RecordingAnnouncer();
+        var controls = new SonarControls(
+            () => SonarBindings.Default, () => FieldBindings.Default, _ => true, () => mode, sonar, announcer, field,
+            () => "A", run: _ => Task.FromException<string>(new IOException("unreadable")));
+
+        controls.Keys([KeyF5]);
+
+        Assert.Equal([SonarControls.ReloadFailedText], announcer.Said.Select(s => s.Text));
+    }
+
+    [Fact]
     public void AnF8MarkNotesTheSoundSetAndTheSonarsActiveSet()
     {
         // #928: "the active set logged at each F8 mark".

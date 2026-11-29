@@ -120,10 +120,15 @@ public sealed class BlockedBumpTests
     [Fact]
     public void AReadNotMadeEndsThePadsHeldStickAtOnce()
     {
-        bump.Sticks(0, 0, PadSticks.Rest.WithLeft(0, 1));
+        // Pushed for 300 ms, then a read not made: 100 ms later the stick is still fresh, so only the removal stops it.
+        for (var i = 0; i < 4; i++)
+        {
+            bump.Sticks(0, 0, PadSticks.Rest.WithLeft(0, 1));
+            now += 100;
+        }
+        now -= 100;
         bump.Pad(0, 0, made: false);
-        bump.Keys([]);
-        now += Threshold;
+        now += 100;
         bump.Keys([]);
 
         Assert.Empty(cues.Held(ToneChannel.Bump));

@@ -429,6 +429,9 @@ public sealed class SonarControls : IInputControls
     private readonly IAnnouncer announcer;
     private readonly FreeRoamGate roam;
     private readonly HashSet<int> padHolding = [];
+    /// <summary>What is said when the reload key's read fails; the sounds already loaded keep playing.</summary>
+    public const string ReloadFailedText = "Sounds not reloaded, the old ones still play";
+
     private readonly Func<Func<string>, Task<string>> run;
     private bool keyHeld;
     private bool reloadWasDown;
@@ -522,14 +525,14 @@ public sealed class SonarControls : IInputControls
             if (reloading is { IsCompleted: true } done)
             {
                 reloading = null;
-                // A failed read leaves the old sounds in place and says nothing; SoundBank.Load logs its problems.
-                reloaded = done.IsCompletedSuccessfully ? done.Result : null;
+                // A failed read leaves the old sounds in place and says so.
+                reloaded = done.IsCompletedSuccessfully ? $"Sounds reloaded, set {done.Result}" : ReloadFailedText;
                 _ = done.Exception;
             }
         }
         if (reloaded is not null)
         {
-            announcer.Announce(new Announcement($"Sounds reloaded, set {reloaded}", Interrupt: true));
+            announcer.Announce(new Announcement(reloaded, Interrupt: true));
         }
         sonar.Tick();
         if (!roaming)
