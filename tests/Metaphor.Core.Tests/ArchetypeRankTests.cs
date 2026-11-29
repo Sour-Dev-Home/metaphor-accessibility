@@ -2,38 +2,48 @@ using System.Buffers.Binary;
 
 namespace Metaphor.Core.Tests;
 
-/// <summary>#935: the current archetype's rank from a party unit's bytes from <c>+0x94</c>, the archetype's
-/// <c>u16</c> and then its 60 slots. Made-up units.</summary>
+/// <summary>#935: the current archetype's rank from a party unit's bytes from <c>+0x94</c>, the current slot's index
+/// as a <c>u16</c> and then its 60 slots. Junah's and Strohl's slots are the 2026-11-29 capture's
+/// (docs/findings/archetype-rank-slot-and-max-static.md); the rest are made up.</summary>
 [Trait("Category", "Unit")]
 public sealed class ArchetypeRankTests
 {
     [Fact]
-    public void TheRankIsTheCurrentArchetypesSlotsRankByte()
+    public void JunahsRankIsHerCurrentSlotsNotTheSlotWhoseArchetypeIsTheIndex()
     {
-        var unit = Unit(current: 17, (2, Used: true, ClassId: 4, Rank: 9), (5, Used: true, ClassId: 17, Rank: 16));
+        var unit = Unit(current: 4, Slots([47, 35, 4, 5, 36, 48], [20, 20, 20, 11, 14, 20]));
 
-        Assert.Equal(16, ArchetypeRank.Of(unit));
+        // Before the fix the index 4 was read as an archetype ID, found at slot 2: rank 20.
+        Assert.Equal(14, ArchetypeRank.Of(unit));
     }
 
     [Fact]
-    public void AnUnusedSlotOfTheArchetypeIsNotItsRank()
+    public void StrohlsRankIsHisCurrentSlots()
     {
-        var unit = Unit(current: 17, (1, Used: false, ClassId: 17, Rank: 3), (7, Used: true, ClassId: 17, Rank: 12));
+        var unit = Unit(current: 2, Slots([9, 19, 27, 10, 38, 39, 11, 20], [20, 20, 17, 20, 20, 20, 20, 20]));
 
-        Assert.Equal(12, ArchetypeRank.Of(unit));
+        // Before the fix no slot held archetype 2, so it said nothing.
+        Assert.Equal(17, ArchetypeRank.Of(unit));
     }
 
     [Fact]
-    public void AnArchetypeWithNoSlotHasNoRank() =>
-        Assert.Null(ArchetypeRank.Of(Unit(current: 17, (0, Used: true, ClassId: 4, Rank: 9))));
+    public void AnUnusedCurrentSlotHasNoRank() =>
+        Assert.Null(ArchetypeRank.Of(Unit(current: 1, (1, Used: false, ClassId: 17, Rank: 3))));
+
+    [Fact]
+    public void ASlotPastTheLastHasNoRank() =>
+        Assert.Null(ArchetypeRank.Of(Unit(current: 60, (0, Used: true, ClassId: 60, Rank: 9))));
 
     [Fact]
     public void RankZeroIsUnknown() =>
-        Assert.Null(ArchetypeRank.Of(Unit(current: 17, (0, Used: true, ClassId: 17, Rank: 0))));
+        Assert.Null(ArchetypeRank.Of(Unit(current: 0, (0, Used: true, ClassId: 17, Rank: 0))));
 
     [Fact]
     public void AShortReadHasNoRank() =>
         Assert.Null(ArchetypeRank.Of(new byte[ArchetypeRank.Length - 1]));
+
+    private static (int Slot, bool Used, int ClassId, byte Rank)[] Slots(int[] classIds, byte[] ranks) =>
+        [.. classIds.Select((classId, slot) => (slot, true, classId, ranks[slot]))];
 
     private static byte[] Unit(int current, params (int Slot, bool Used, int ClassId, byte Rank)[] slots)
     {
@@ -41,7 +51,7 @@ public sealed class ArchetypeRankTests
         BinaryPrimitives.WriteUInt16LittleEndian(bytes, (ushort)current);
         foreach (var (slot, used, classId, rank) in slots)
         {
-            // The slots start at unit +0x98, 4 bytes after the archetype at +0x94.
+            // The slots start at unit +0x98, 4 bytes after the index at +0x94.
             var at = 4 + slot * 0x5c;
             bytes[at] = used ? (byte)1 : (byte)0;
             BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(at + 4), classId);

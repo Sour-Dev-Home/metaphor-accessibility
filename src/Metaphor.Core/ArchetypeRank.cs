@@ -3,12 +3,11 @@ using System.Buffers.Binary;
 namespace Metaphor.Core;
 
 /// <summary>A party member's current archetype rank (#935), from its unit's bytes from <see cref="Offset"/>: the current
-/// archetype, a <c>u16</c> at unit <c>+0x94</c>, then the archetype slots from <c>+0x98</c>
-/// (<see cref="LearnClassCall"/>). The rank is byte <c>+0x8</c> of the used slot holding the current archetype. Static
-/// leads only, build 548ddc95… (Steam 18330018): <c>0x389ef0</c> searches those slots for the archetype, and
-/// <c>GetClassLevel</c> (<c>0x9078f0</c>) returns byte <c>+0x8</c> of a record found through <c>.text1</c>
-/// (docs/findings/menu-values-party-unit-static.md, sections 1 and 6). That the record is the unit's slot, so this
-/// byte is the rank the screen shows, is <c>[NEEDS VERIFICATION]</c> by ear.</summary>
+/// slot's index, a <c>u16</c> at unit <c>+0x94</c>, then the archetype slots from <c>+0x98</c>
+/// (<see cref="LearnClassCall"/>). The rank is byte <c>+0x8</c> of that slot, when used. Build 548ddc95… (Steam
+/// 18330018): static reads say <c>+0x94</c> is an index, and a 2026-11-29 Debug capture matched slot
+/// <c>[+0x94]</c>'s byte to the screen for six members (docs/findings/archetype-rank-slot-and-max-static.md). Saying it
+/// right is <c>[NEEDS VERIFICATION]</c> by ear.</summary>
 public static class ArchetypeRank
 {
     /// <summary>The current archetype's offset in the unit; the bytes read start here.</summary>
@@ -21,7 +20,7 @@ public static class ArchetypeRank
     public const int Length = LearnClassCall.SlotsOffset - Offset + LearnClassCall.SlotsLength;
 
     /// <summary>The current archetype's rank in <paramref name="unit"/>, read from <see cref="Offset"/>; null for a short
-    /// read, an archetype in no used slot, or rank 0.</summary>
+    /// read, an index past the last slot or at an unused one, or rank 0.</summary>
     public static int? Of(ReadOnlySpan<byte> unit)
     {
         if (unit.Length < Length)
@@ -29,16 +28,12 @@ public static class ArchetypeRank
             return null;
         }
         var current = BinaryPrimitives.ReadUInt16LittleEndian(unit);
-        var slots = unit[(LearnClassCall.SlotsOffset - Offset)..];
-        for (var at = 0; at < LearnClassCall.SlotsLength; at += LearnClassCall.SlotSize)
+        if (current >= LearnClassCall.SlotCount)
         {
-            if ((slots[at] & 1) != 0
-                && BinaryPrimitives.ReadInt32LittleEndian(slots[(at + LearnClassCall.SlotClassOffset)..]) == current)
-            {
-                return slots[at + RankOffset] is > 0 and var rank ? rank : null;
-            }
+            return null;
         }
-        return null;
+        var slot = unit.Slice(LearnClassCall.SlotsOffset - Offset + current * LearnClassCall.SlotSize, LearnClassCall.SlotSize);
+        return (slot[0] & 1) != 0 && slot[RankOffset] is > 0 and var rank ? rank : null;
     }
 }
 

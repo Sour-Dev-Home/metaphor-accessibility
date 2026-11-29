@@ -160,18 +160,18 @@ public sealed class CaptureLinesTests
         Assert.Equal("battle-items choice=0xab focus=0 begin=0x1000 end=0x1000 rows=- focused=?",
             CaptureLines.BattleItems(0xab, 0, 0x1000, 0x1000, []));
 
-    // #935: R3's read: the current archetype, the rank ArchetypeRank finds and every used slot's first bytes.
+    // #935: R3's read: the current slot, the rank ArchetypeRank finds and every used slot's first bytes.
     [Fact]
-    public void AnArchetypeLineHasTheCurrentArchetypeItsRankAndTheUsedSlots()
+    public void AnArchetypeLineHasTheCurrentSlotItsRankAndTheUsedSlots()
     {
         var unit = new byte[ArchetypeRank.Length];
-        BinaryPrimitives.WriteUInt16LittleEndian(unit, 7);
+        BinaryPrimitives.WriteUInt16LittleEndian(unit, 2);
         var slot = LearnClassCall.SlotsOffset - ArchetypeRank.Offset + 2 * LearnClassCall.SlotSize;
         unit[slot] = 1;
         BinaryPrimitives.WriteInt32LittleEndian(unit.AsSpan(slot + LearnClassCall.SlotClassOffset), 7);
         unit[slot + ArchetypeRank.RankOffset] = 16;
 
-        Assert.Equal("archetype-rank unit=3 current=7 rank=16 used=2:7:16:01000000070000001000000000000000",
+        Assert.Equal("archetype-rank unit=3 current=2 rank=16 used=2:7:16:01000000070000001000000000000000",
             CaptureLines.Archetypes(3, unit));
     }
 

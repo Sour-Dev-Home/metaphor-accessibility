@@ -167,8 +167,8 @@ public sealed class MenusModule : IFeatureModule
         {
             ProtagonistName = Protagonist,
             DescriptionsOn = () => settings.Current.IsOn(MenusFeature.GearDescriptions),
-            // The rank on R3, from the unit the row's name matches, while tested (#935).
-            RankOf = context.Find<IUnitArchetypes>() is { } units ? new MemberRanks(units, context.Names.Character).Of : null,
+            // The rank on R3, from unit 1 or the unit the row's name matches, while tested (#935).
+            Ranks = context.Find<IUnitArchetypes>() is { } units ? new MemberRanks(units, context.Names.Character) : null,
             RanksOn = () => settings.Current.IsOn(MenusFeature.EquipmentMenu) && settings.Current.IsOn(MenusFeature.EquipmentRank),
         };
         screens.Observe(equipmentFocus);

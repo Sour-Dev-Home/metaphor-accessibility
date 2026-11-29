@@ -76,8 +76,8 @@ changed (#1061). Release builds have none of them.
 | Formation bit, #922 | On Order > Party, move over each member; note who is in the back row | `request via=BattlePartyScreen formation-row` |
 | Archetype rank, #935 | With `equipmentMenu` and `equipmentRank` on, press R3 on each member row of the Equipment character list | `capture archetype-rank` |
 
-A row whose name matches no party unit, or two, reads nothing, so R3 there leaves no `archetype-rank` line; say which
-rows were silent in the issue.
+The protagonist's row reads unit 1. Another row whose name matches no party unit, or two, reads nothing, so R3 there
+leaves no `archetype-rank` line; say which rows were silent in the issue.
 
 After the session, with `-SaveLog`'s folder:
 

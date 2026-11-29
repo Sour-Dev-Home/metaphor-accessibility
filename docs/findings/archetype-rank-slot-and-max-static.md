@@ -1,7 +1,8 @@
 # Archetype rank tops out at 20, and unit `+0x94` is the current slot's index, not an archetype ID
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
-- **Method:** Opening the shipped executable in a disassembler as-is, accepting that protected parts may be unreadable
+- **Method:** Opening the shipped executable in a disassembler as-is, accepting that protected parts may be unreadable;
+  our own Reloaded-II mod reading the running game's memory and hooking its functions, as those community mods do
 - **Sources:** [`squirrel-script-functions-all-2026-11-16.md`](../raw-sources/squirrel-script-functions-all-2026-11-16.md)
   (`AcquireClass`, `GetClassLevel`); corrects [`menu-values-party-unit-static.md`](menu-values-party-unit-static.md)
   section 6
@@ -20,7 +21,8 @@ record from `.text1` (`0x38a540` jumps to `0x3b2bdc0`). The game keeps the same 
 two places: the character's stock at `G+0x91364` and the unit's slots at unit `+0x98`. `AcquireClass` copies stock into
 a slot once. **New, and a bug in `ArchetypeRank`:** unit `u16 +0x94` is the *index* of the current slot, not an
 archetype ID. So the current rank is slot `[+0x94]`'s byte `+0x8`, and `ArchetypeRank.Of`'s search (`+0x94` compared
-with each slot's `+0x4`) matches only by chance.
+with each slot's `+0x4`) matches only by chance. **Logged (2026-11-29):** a Debug capture confirmed it for six members
+([below](#logged-2026-11-29)); `ArchetypeRank.Of` now reads the slot.
 
 ## Evidence
 
@@ -46,6 +48,29 @@ Live check (one read, Debug): with the Equipment or Archetype screen showing a m
 `u16 +0x94` (expect a small index, not the archetype ID), slot `[+0x94]`'s `+0x8`, and the stock record with the same
 `+0x4` at `G+0x91364 + id × 0x1590 + i × 0x5c`. The one equal to the shown rank is the field to read. A rank-20
 archetype, if any member has one, checks the cap.
+
+## Logged (2026-11-29)
+
+Debug build of the mod, game build above. With `equipmentMenu` and `equipmentRank` on, R3 on each member row of the
+Equipment character list logged one `capture archetype-rank` line (the #1065 probe, `CaptureLines.Archetypes`):
+`unit=N current=C rank=R used=slot:id:rank:hex,...`. For every member, the rank byte of slot `C` was the rank on
+screen. Each line's used slots, in order:
+
+| Unit | `+0x94` | Ranks by slot | Screen | Slot `+0x4` IDs |
+|---|---|---|---|---|
+| 5 | 4 | 20, 20, 20, 11, 14, 20 | 14 | 47, 35, 4, 5, 36, 48 |
+| 2 | 2 | 20, 20, 17, 20, 20, 20, 20, 20 | 17 | 9, 19, 27, 10, 38, 39, 11, 20 |
+| 3 | 8 | 20, 1, 20, 20, 20, 16, 13, 16, 10 | 10 | 14, 9, 4, 15, 5, 30, 16, 17, 6 |
+| 4 | 9 | 20, 20, 11, 10, 20, 20, 12, 20, 10, 16 | 16 | 30, 27, 35, 1, 31, 28, 4, 14, 15, 32 |
+| 6 | 2 | 20, 20, 19 | 19 | 51, 1, 2 |
+| 8 | 3 | 20, 16, 20, 15 | 15 | 55, 9, 19, 20 |
+
+Read as an ID, `+0x94` gave unit 5 slot 2's 20 and no slot for four units; unit 6 matched only because ID 2 sits at
+slot 2. No rank was above 20, which fits the cap. The protagonist's row logged no line: it matched his typed name to
+the units' character names, and none was it. Units 2 to 8 being the six other members makes unit 1 the protagonist's
+likely unit, which `MemberRanks.OfProtagonist` now reads `[NEEDS VERIFICATION]` (the next capture's `unit=1` line).
+
+To repeat: the [session how-to](../contributors/how-to/run-a-game-session.md)'s archetype-rank row.
 
 ## Steps
 

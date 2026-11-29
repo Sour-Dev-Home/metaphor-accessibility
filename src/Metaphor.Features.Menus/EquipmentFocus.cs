@@ -126,9 +126,9 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     /// list says it before his archetype.</summary>
     public Func<string?>? ProtagonistName { get; init; }
 
-    /// <summary>The archetype rank of the member a character row names (#935, <see cref="MemberRanks"/>), or null
-    /// when it can't be read.</summary>
-    public Func<string, int?>? RankOf { get; init; }
+    /// <summary>The archetype ranks of the members the character rows name (#935), or null when they can't be
+    /// read.</summary>
+    public MemberRanks? Ranks { get; init; }
 
     /// <summary>Whether the character list's details key says the rank, while tested (#935).</summary>
     public Func<bool> RanksOn { get; init; } = () => false;
@@ -227,10 +227,10 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         return description is { } known ? serials.TextOf(known, cleaner!) : null;
     }
 
-    // "Rank 16" for a character row: row 0 the protagonist's typed name, another the member fetched for it.
+    // "Rank 16" for a character row: row 0 the protagonist's, another the member fetched for it, by name.
     private string? RankLine(int row)
     {
-        if (serials is null || RankOf is null || !RanksOn())
+        if (serials is null || Ranks is null || !RanksOn())
         {
             return null;
         }
@@ -239,11 +239,9 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         {
             named = member;
         }
-        var name = row == 0 ? ProtagonistName?.Invoke()
-            : named is { } serial ? serials.TextOf(serial, cleaner!) : null;
-        return !string.IsNullOrWhiteSpace(name) && RankOf(name) is { } rank
-            ? string.Create(CultureInfo.InvariantCulture, $"Rank {rank}")
-            : null;
+        var name = row == 0 || named is not { } serial ? null : serials.TextOf(serial, cleaner!);
+        var found = row == 0 ? Ranks.OfProtagonist() : string.IsNullOrWhiteSpace(name) ? null : Ranks.Of(name);
+        return found is { } rank ? string.Create(CultureInfo.InvariantCulture, $"Rank {rank}") : null;
     }
 
     /// <summary>Ends the block being fetched: the item list fetches equipment names too, which aren't worn. A settled
