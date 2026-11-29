@@ -204,4 +204,11 @@ public enum FieldFeature
         "While the map cursor is out, the auto-walk key H (or the auto-walk chord) starts the guidance beep toward " +
         "the cursor and walks you there. Needs auto-walk on and a controller connected.")]
     CursorWalk,
+
+    /// <summary>Distance in three tiers for the sonar and the wall tones (#904, <see cref="DistanceTiers"/>).</summary>
+    [SettingKey("field", "distanceTiers", "Distance tiers", Testing = true, Order = 2330, Description = "The " +
+        "sonar and the wall tones say how near a thing or wall is in three steps instead of a smooth volume: one " +
+        "soft ping when far, a two-tone ping in the middle, a quick double ping when close. Needs " +
+        "`soundFiles` on for the pings; without it the steady tones step in volume.")]
+    DistanceTiers,
 }

@@ -185,6 +185,7 @@ the game.
 | `cursorListener` | While the map cursor is out, the sonar and the wall tones sound as if you stood where it is. Still being tested. | testing, off |
 | `cursorWalls` | A map cursor move stops just short of a wall on the walking map and says Wall first. Still being tested. | testing, off |
 | `cursorWalk` | While the map cursor is out, the auto-walk key H (or the auto-walk chord) starts the guidance beep toward the cursor and walks you there. Needs auto-walk on and a controller connected. Still being tested. | testing, off |
+| `distanceTiers` | The sonar and the wall tones say how near a thing or wall is in three steps instead of a smooth volume: one soft ping when far, a two-tone ping in the middle, a quick double ping when close. Needs `soundFiles` on for the pings; without it the steady tones step in volume. Still being tested. | testing, off |
 
 ## Report
 

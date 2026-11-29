@@ -93,7 +93,7 @@ public sealed class FieldModule : IFeatureModule
             field, context.Output(FieldFeature.WallTones).Cues, context.Output(FieldFeature.WallTones).Now,
             () => Environment.TickCount64, () => settings.Current.IsOn(FieldFeature.WallTones),
             () => WallLimits.From(settings.Current), edges.For, floor, log is null ? null : log.FieldRead, samples,
-            placement, listener);
+            placement, listener, () => settings.Current.IsOn(FieldFeature.DistanceTiers));
         var routePings = new RoutePings(
             field, context.Output(FieldFeature.RoutePings).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.RoutePings),
@@ -118,7 +118,8 @@ public sealed class FieldModule : IFeatureModule
             field, context.Output(FieldFeature.Sonar).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.Sonar),
             log is null ? null : log.FieldRead, nearbyNames, floor, samples, placement,
-            sonarMode, () => sonarControls?.ChordHeld == true, () => Nearby.RadiusFrom(settings.Current), listener);
+            sonarMode, () => sonarControls?.ChordHeld == true, () => Nearby.RadiusFrom(settings.Current), listener,
+            () => settings.Current.IsOn(FieldFeature.DistanceTiers));
         NoteMarks(report, samples, sonar, log is null ? null : log.FieldRead);
         var fieldKeys = settings.Live(FieldBindings.From);
         var sonarKeys = settings.Live(SonarBindings.From);

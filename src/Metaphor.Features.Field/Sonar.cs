@@ -89,6 +89,7 @@ public sealed class Sonar
     private readonly Func<bool> chordHeld;
     private readonly Func<double> radius;
     private readonly Func<FieldPose?>? listener;
+    private readonly Func<bool> tiers;
     private readonly Action<string>? log;
     private readonly NamesTable names;
     private readonly FreeRoamGate roam;
@@ -106,14 +107,16 @@ public sealed class Sonar
     /// by <paramref name="milliseconds"/>, gated by <paramref name="on"/> and <paramref name="mode"/> (with
     /// <paramref name="chordHeld"/> for <see cref="SonarMode.Held"/>), looking out to <paramref name="radius"/> game
     /// units (#931). <paramref name="listener"/>, when it gives a pose, is where it is heard from instead of the player:
-    /// the map cursor's (#1028, <see cref="MapCursor.Listener"/>).</summary>
+    /// the map cursor's (#1028, <see cref="MapCursor.Listener"/>). While <paramref name="tiers"/> says so, distance plays
+    /// in three tiers instead (#904, <see cref="DistanceTiers"/>).</summary>
     public Sonar(
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, Action<string>? log = null,
         NamesTable? names = null, NavFloor? floor = null, NavSamples? samples = null, CuePlacement? placement = null,
         Func<SonarMode>? mode = null, Func<bool>? chordHeld = null, Func<double>? radius = null,
-        Func<FieldPose?>? listener = null)
+        Func<FieldPose?>? listener = null, Func<bool>? tiers = null)
     {
         this.listener = listener;
+        this.tiers = tiers ?? (() => false);
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
         ArgumentNullException.ThrowIfNull(milliseconds);
@@ -158,21 +161,20 @@ public sealed class Sonar
     /// <summary>The volume for a ground <paramref name="distance"/> within <paramref name="maxRadius"/>:
     /// <see cref="NearVolume"/> at <see cref="Beacon.ArrivalDistance"/> or nearer, falling linearly to
     /// <see cref="FarVolume"/> at the radius.</summary>
-    public static int Volume(double distance, double maxRadius = Nearby.Radius)
-    {
-        var span = Math.Max(1, maxRadius - Beacon.ArrivalDistance);
-        var t = Math.Clamp((distance - Beacon.ArrivalDistance) / span, 0, 1);
-        return NearVolume - (int)Math.Round((NearVolume - FarVolume) * t);
-    }
+    public static int Volume(double distance, double maxRadius = Nearby.Radius) =>
+        NearVolume - (int)Math.Round((NearVolume - FarVolume) * Fraction(distance, maxRadius));
+
+    /// <summary>How far along a ground <paramref name="distance"/> is from <see cref="Beacon.ArrivalDistance"/> (0) to
+    /// <paramref name="maxRadius"/> (1).</summary>
+    public static double Fraction(double distance, double maxRadius = Nearby.Radius) =>
+        Math.Clamp((distance - Beacon.ArrivalDistance) / Math.Max(1, maxRadius - Beacon.ArrivalDistance), 0, 1);
 
     /// <summary>The low-pass cutoff for a ground <paramref name="distance"/> within <paramref name="maxRadius"/> and a
     /// vertical offset <paramref name="height"/> (#928: farther is duller; above is brighter, below is duller).
     /// </summary>
     public static double CutoffHertz(double distance, double height = 0, double maxRadius = Nearby.Radius)
     {
-        var span = Math.Max(1, maxRadius - Beacon.ArrivalDistance);
-        var t = Math.Clamp((distance - Beacon.ArrivalDistance) / span, 0, 1);
-        var cutoff = NearCutoffHertz * Math.Pow(FarCutoffHertz / NearCutoffHertz, t);
+        var cutoff = NearCutoffHertz * Math.Pow(FarCutoffHertz / NearCutoffHertz, Fraction(distance, maxRadius));
         if (height >= Nearby.HeightThreshold)
         {
             return Math.Min(NearCutoffHertz, cutoff * 1.6);
@@ -317,7 +319,9 @@ public sealed class Sonar
             var dz = unit.Z - pose.Z;
             var distance = Math.Sqrt((dx * dx) + (dz * dz));
             var height = unit.Y - pose.Y;
-            var volume = Volume(distance, maxRadius) * share / 100;
+            // In tiers (#904) the tier's ping pattern and fixed volume say the distance, and the filter stays open.
+            DistanceTier? tier = tiers() ? DistanceTiers.Of(Fraction(distance, maxRadius)) : null;
+            var volume = (tier is { } step ? DistanceTiers.SonarVolume(step) : Volume(distance, maxRadius)) * share / 100;
             if (volume <= 0)
             {
                 if (slots[index].Key is not null)
@@ -328,11 +332,12 @@ public sealed class Sonar
                 continue;
             }
             var pitch = PitchForHeight(height);
-            var cutoff = CutoffHertz(distance, height, maxRadius);
-            var sample = samples.For(kind);
+            var cutoff = CutoffHertz(tier is null ? distance : 0, height, maxRadius);
+            var tierSample = tier is { } at ? samples.For(at, wall: false) : null;
+            var sample = tierSample ?? samples.For(kind);
             var baseTone = new HeldTone(
                 Hertz(kind) * pitch, 0, volume, sample, Loops: true, Broadband: true, CutoffHertz: cutoff,
-                Pitch: pitch);
+                Pitch: tierSample is null ? pitch : pitch * DistanceTiers.SonarPitch(kind));
             var placed = placement.Toward(baseTone, pose, unit.X, unit.Y, unit.Z);
             slots[index].Key = key;
             if (slots[index].Tone != placed)

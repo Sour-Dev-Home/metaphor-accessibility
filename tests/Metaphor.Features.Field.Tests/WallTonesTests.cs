@@ -79,6 +79,25 @@ public sealed class WallTonesTests
         AssertTone(WallDirection.Behind, 290, 0);
     }
 
+    // #904: in tiers the wall 50 off (of 300) plays the close loop at the full wall volume, the one 250 off the far
+    // loop at 35% of it and a fourth lower.
+    [Fact]
+    public void InTiersEachWallPlaysItsTiersLoopAtTheTiersVolume()
+    {
+        var tiered = new WallTones(field, cues, announcer, () => now, () => on, () => Limits, _ => edges,
+            samples: new NavSamples(NavSamplesTests.Shipped, () => true), tiers: () => true);
+
+        tiered.Tick();
+
+        var ahead = cues.Now(ToneChannel.Wall)!.Value;
+        var behind = cues.Now(ToneChannel.WallBehind)!.Value;
+        Assert.Same(NavSamplesTests.Shipped.Find("wall-tier-close.wav"), ahead.Sample);
+        Assert.Equal(60, ahead.Volume);
+        Assert.Same(NavSamplesTests.Shipped.Find("wall-tier-far.wav"), behind.Sample);
+        Assert.Equal(21, behind.Volume);
+        Assert.Equal(DistanceTiers.WallPitch(WallDirection.Behind), behind.Pitch);
+    }
+
     [Fact]
     public void TurningTheCameraTurnsTheTones()
     {

@@ -66,6 +66,10 @@ public sealed class NavSamples
     /// </summary>
     public static string BumpFileName(int set = 1) => WithSet("bump", set);
 
+    /// <summary>The loop a distance tier plays (#904): <c>tier-far.wav</c> for the sonar, <c>wall-tier-far.wav</c>
+    /// for the walls; one set only, so set B plays these too.</summary>
+    public static string FileName(DistanceTier tier, bool wall) => $"{(wall ? "wall-tier" : "tier")}-{Lower(tier)}.wav";
+
     /// <summary>Replaces the loaded bank in place (#928 reload key), returning how many files loaded.</summary>
     public int Reload(Func<SoundBank> load)
     {
@@ -83,6 +87,10 @@ public sealed class NavSamples
 
     /// <summary>The wall direction's loop, or null for its tone.</summary>
     public CueSample? For(WallDirection direction) => FindGated(s => FileName(direction, s));
+
+    /// <summary>A distance tier's loop for the sonar or, when <paramref name="wall"/>, the walls (#904); null for the
+    /// steady tone.</summary>
+    public CueSample? For(DistanceTier tier, bool wall) => FindGated(_ => FileName(tier, wall));
 
     /// <summary>The route ping kind's sound, or null for its notes.</summary>
     public CueSample? For(RoutePingKind kind) => FindGated(s => FileName(kind, s));

@@ -223,6 +223,38 @@ public sealed class SonarTests
         Assert.Null(cues.Now(ToneChannel.Sonar)!.Value.Sample);
     }
 
+    // #904: in tiers the distance picks one of three ping loops at a fixed volume, with the distance filter open.
+    [Fact]
+    public void InTiersTheDistancePicksATierLoopAtItsFixedVolume()
+    {
+        var samples = new NavSamples(NavSamplesTests.Shipped, () => true);
+        var tiered = new Sonar(field, cues, () => now, () => on, samples: samples, tiers: () => true);
+        field.Units = [new FieldUnit(FieldKind.Person, 2800, 0, 0, Id: "a")];
+
+        tiered.Tick();
+        var far = cues.Now(ToneChannel.Sonar)!.Value;
+        Assert.Same(NavSamplesTests.Shipped.Find("tier-far.wav"), far.Sample);
+        Assert.Equal(DistanceTiers.SonarVolume(DistanceTier.Far), far.Volume);
+        Assert.Equal(Sonar.NearCutoffHertz, far.CutoffHertz);
+
+        field.Units = [new FieldUnit(FieldKind.Chest, 300, 0, 0, Id: "a")];
+        now += Sonar.ScanMilliseconds;
+        tiered.Tick();
+        var close = cues.Now(ToneChannel.Sonar)!.Value;
+        Assert.Same(NavSamplesTests.Shipped.Find("tier-close.wav"), close.Sample);
+        Assert.Equal(Sonar.NearVolume, close.Volume);
+        Assert.Equal(DistanceTiers.SonarPitch(SonarKind.Objects), close.Pitch);
+    }
+
+    [Theory]
+    [InlineData(0.0, DistanceTier.Close)]
+    [InlineData(0.3, DistanceTier.Close)]
+    [InlineData(0.5, DistanceTier.Medium)]
+    [InlineData(0.7, DistanceTier.Far)]
+    [InlineData(1.0, DistanceTier.Far)]
+    public void TheTiersSplitTheRangeInThirds(double fraction, DistanceTier tier) =>
+        Assert.Equal(tier, DistanceTiers.Of(fraction));
+
     [Fact]
     public void SonarControlsDriveHeldChordAndReloadSoundSet()
     {
