@@ -45,7 +45,7 @@ scripts that do lock input, but it doesn't cover doors.
   ORed by `0x6bab40`, `0x20` by `fldPlayer::vf7` (`0x685e0e`). The bit `0x8` the 2026-11-24 probe paused on has no
   OR in readable code.
 - `FldPlayerSetIsForceMove` dynamic-casts `[player+0x3110]` from `fldCharaCtrl_Base` to `fldCharaCtrl_Pad` and writes
-  its argument to `+0xb0`. The RTTI also names `fldCharaCtrl_Field`, `_Member`, `_Npc`, `_Enemy`, `_EnemyPad` and
+  1 or 0 (its argument `!= 0`) to `+0xb0`. The RTTI also names `fldCharaCtrl_Field`, `_Member`, `_Npc`, `_Enemy`, `_EnemyPad` and
   `_Battle`.
 - Door script functions (`FldDoorIsAnimEnd`, `0x8dafd0`; `FldDoorSetAction`, `0x8db060`) find the door by
   `fldGmcDoor +0x9f8` in the list at `[[0x2ee7510]+0x20]+0x158` and hand off to `0x970a90` or a `.text1` thunk; no

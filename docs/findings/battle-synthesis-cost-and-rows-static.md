@@ -38,7 +38,7 @@ it, so "table × 2" is unsupported. Partners + 1 is just as consistent with the 
 - **The skill.** `0x3d4c20(id)` returns the first `u16` of `0x3e1510(id)` = `base+0x2ec19d0 + (id − 1) × 0x60`. Its
   result goes to `0x387c30` and `0x3e13f0`, the skill table getter, so that `u16` is the skill ID. The row's name is
   that skill's `SkillName_*`.
-- **HP cost.** `0xf2afd0(id, chara)` returns 0 when `0x3d4400(skill)` is 1. Otherwise it gets `unit = 0x3b0eb0(chara)`
+- **HP cost.** `0xf2afd0(id, chara)` returns 0 when `0x3d4400(skill)` (a stub into `.text1`, `0x4453ea0`) is 1. Otherwise it gets `unit = 0x3b0eb0(chara)`
   and tail-jumps to `0x387ca0` → `0x383a20(unit, 0, id)` → `0x3837d0(unit, 0, skill)` (disasm of `0xf2afd0` shows the
   arguments). For cost type 1, `0x3837d0` takes `maxHP = 0x46555e0(unit)` (a `.text1` thunk), then
   `(maxHP & 0xffff) × u16[+0x6] / 100 + u16[+0x8]`, with integer division. The passive `0x496` takes 10 off the percent.
