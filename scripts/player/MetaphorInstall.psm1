@@ -1184,15 +1184,15 @@ function Test-SamePath([string] $A, [string] $B) {
 # What install.ps1 passes every step, and what the steps find for the later ones (Launcher, Loader, ModsFolder,
 # AppsFolder, GameExe). ASKER (New-InstallAsker) asks the questions; SAY takes a printed line and a spoken one.
 function New-InstallContext([string] $ReleaseFolder, [string] $PinsPath, [string] $ConfigPath, [string] $ReloadedFolder,
-    [string] $SteamRoot, [string] $Desktop, [string] $DotnetRoot, [string] $VcRuntimeKey, [string] $WorkFolder,
-    $Asker, [scriptblock] $Say) {
+    [string] $SteamRoot, [string] $Desktop, [string] $DotnetRoot, [string] $VcRuntimeKey, [string] $InstalledAppsRoot,
+    [string] $WorkFolder, $Asker, [scriptblock] $Say) {
     $modConfig = Read-Json (Join-Path $ReleaseFolder 'ModConfig.json')
     [pscustomobject]@{
         ReleaseFolder = $ReleaseFolder; Pins = (Read-Json $PinsPath); ConfigPath = $ConfigPath
         ReloadedFolder = $ReloadedFolder; SteamRoot = $SteamRoot; Desktop = $Desktop; DotnetRoot = $DotnetRoot
-        VcRuntimeKey = $VcRuntimeKey; WorkFolder = $WorkFolder; Asker = $Asker; Say = $Say
+        VcRuntimeKey = $VcRuntimeKey; InstalledAppsRoot = $InstalledAppsRoot; WorkFolder = $WorkFolder; Asker = $Asker; Say = $Say
         ModId = [string] $modConfig.ModId; ModName = [string] (Get-Property $modConfig 'ModName')
-        ModVersion = [string] (Get-Property $modConfig 'ModVersion')
+        ModVersion = [string] (Get-Property $modConfig 'ModVersion'); ModAuthor = [string] (Get-Property $modConfig 'ModAuthor')
         Launcher = $null; Loader = $null; ModsFolder = $null; AppsFolder = $null; GameExe = $null; InstalledMod = $null
         # The uninstall's (Resolve-UninstallLoader).
         LoaderState = $null; ReloadedRoot = $null; UserConfigFolder = $null
@@ -1617,7 +1617,7 @@ function Enable-Mod($Context) {
     Done 'The game is added to Reloaded-II with the mod turned on.' "Game settings: $path"
 }
 
-# 9. A desktop shortcut that starts the game through Reloaded-II with its mods (--launch, as Reloaded-II's FAQ gives it:
+# 10. A desktop shortcut that starts the game through Reloaded-II with its mods (--launch, as Reloaded-II's FAQ gives it:
 # reloaded-ii-launch-and-logs-2026-11-13.md). Rewritten only when it points elsewhere.
 function Install-Shortcut($Context) {
     $path = Join-Path $Context.Desktop $ShortcutName
@@ -1642,7 +1642,7 @@ function Install-Shortcut($Context) {
     Done "The desktop shortcut is made: $([IO.Path]::GetFileNameWithoutExtension($ShortcutName))." "Shortcut: $path"
 }
 
-# 10. The mod's settings file, filled in from how much of the screen the player can see (#663, the maintainer's
+# 11. The mod's settings file, filled in from how much of the screen the player can see (#663, the maintainer's
 # decision of 2026-11-21). Each preset is the file's JSON, in the layout docs/players/reference/settings.md gives; a key
 # left out keeps its default there, so None, which leaves out every one, is the mod as it comes. A preset only turns
 # things off and never turns on a feature still being tested; every setting stays changeable afterwards, in the mod's
@@ -1736,6 +1736,61 @@ function Install-SettingsPreset($Context) {
         'You can change any of them later, in the mod''s settings menu on F2, or in its settings file.') "Settings file: $path"
 }
 
+# 9. The mod's entry in Windows' Installed apps (#614): the key named after the mod's id under the context's
+# InstalledAppsRoot, HKCU's Uninstall key unless a test gives its own. Per user, so no administrator rights; anything
+# not under HKCU is refused before a write. Its values: DisplayName, DisplayVersion, Publisher (ModConfig.json's ModName,
+# ModVersion, ModAuthor), InstallLocation (the installed mod's folder), NoModify and NoRepair (so Uninstall is the one
+# action), and UninstallString, which runs the installed uninstall.cmd as File Explorer does.
+function Get-InstalledAppKey($Context) {
+    $root = [string] $Context.InstalledAppsRoot
+    if ($root -notmatch '^HKCU:\\') { throw "the Installed apps entry goes under HKCU:\ only, not under $root" }
+    # An empty id would name the Uninstall key itself, which holds every other program's entry, and '..' its parent.
+    $id = [string] $Context.ModId
+    if ($id -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or $id -match '\.\.') { throw "the mod's id, '$id', can't name an Installed apps entry" }
+    Join-Path $root $id
+}
+
+# cmd.exe from System32 by its full path; /d skips cmd's AutoRun commands, and /v:off a DelayedExpansion setting that
+# would read a ! in the path. Its doubled quotes keep the inner quoted path
+# whole, spaces, brackets and ampersands included: cmd /c drops only the outer pair. cmd still reads %NAME% in the line
+# as a variable, so Register-InstalledApp refuses a folder with a percent sign.
+function Get-UninstallCommand([string] $ModFolder) {
+    "`"$([Environment]::SystemDirectory)\cmd.exe`" /d /v:off /c `"`"$(Join-Path $ModFolder 'uninstall.cmd')`"`""
+}
+
+function Register-InstalledApp($Context) {
+    $key = Get-InstalledAppKey $Context
+    $folder = [string] $Context.InstalledMod
+    if ($folder.Contains('%')) {
+        return Failed 'The mod''s folder has a percent sign in its path, which Windows'' uninstall command would misread, so the installer did not add the mod to Installed apps.' `
+            'Report it with the alpha feedback form, with what the installer printed.' "Folder: $folder"
+    }
+    $text = [ordered]@{
+        DisplayName = $Context.ModName; DisplayVersion = $Context.ModVersion; Publisher = $Context.ModAuthor
+        InstallLocation = $folder; UninstallString = (Get-UninstallCommand $folder)
+    }
+    $numbers = [ordered]@{ NoModify = 1; NoRepair = 1 }
+    $existing = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
+    $differs = @(foreach ($name in @($text.Keys) + @($numbers.Keys)) {
+            $want = if ($text.Contains($name)) { [string] $text[$name] } else { [string] $numbers[$name] }
+            if ([string] (Get-Property $existing $name) -cne $want) { $name }
+        })
+    if ($existing -and $differs.Count -eq 0) { return Unchanged 'The mod is already in Installed apps in Windows Settings.' "Key: $key" }
+    $created = -not (Test-Path -LiteralPath $key)
+    try {
+        if ($created) { New-Item -Path $key -ErrorAction Stop | Out-Null }
+        foreach ($name in $text.Keys) { New-ItemProperty -LiteralPath $key -Name $name -Value ([string] $text[$name]) -PropertyType String -Force -ErrorAction Stop | Out-Null }
+        foreach ($name in $numbers.Keys) { New-ItemProperty -LiteralPath $key -Name $name -Value $numbers[$name] -PropertyType DWord -Force -ErrorAction Stop | Out-Null }
+    }
+    catch {
+        # A key this step made is taken away again, so a refused write leaves no half-written entry.
+        if ($created) { Remove-Item -LiteralPath $key -Recurse -Force -ErrorAction SilentlyContinue }
+        return Failed 'Windows did not let the installer add the mod to Installed apps in Windows Settings.' `
+            'Run the installer again. If it stops here again, report it with the alpha feedback form, with what the installer printed.' "Key: $key. $_"
+    }
+    Done 'The mod is in Installed apps in Windows Settings, which can uninstall it too.' "Key: $key"
+}
+
 # A step for Get-InstallStep: Run calls STEP (a function of this module, so it can reach the module's own functions)
 # with CONTEXT, and turns an error it stops with into a failed step (Get-ErrorStep), dropping whatever the step
 # returned before it stopped, so the player hears one outcome.
@@ -1761,6 +1816,7 @@ function Get-InstallStep($Context) {
     New-InstallStep 'Checking for Reloaded-II''s hooks library.' ${function:Install-HooksLibrary} $Context
     New-InstallStep 'Copying the mod into Reloaded-II.' ${function:Install-ModFiles} $Context
     New-InstallStep 'Turning the mod on for the game.' ${function:Enable-Mod} $Context
+    New-InstallStep 'Adding the mod to Installed apps in Windows Settings.' ${function:Register-InstalledApp} $Context
     # Optional: the mod works without the shortcut, so the install goes on when it can't be made (#466).
     New-InstallStep 'Making the desktop shortcut.' ${function:Install-Shortcut} $Context -Optional
     # Optional: without the file, the mod starts with every part on (#663).
@@ -1771,8 +1827,8 @@ function Get-InstallStep($Context) {
 # install.ps1 -Uninstall (#575) runs these in order, says each one, and goes on past one that fails, since each removes
 # one thing. Each returns a step as the installer's do. They remove only what the installer puts in place, found as it
 # finds it, and only inside Reloaded-II's folder, the launcher's (Get-RemovalProblem): the mod's folder in the mods
-# folder, its user settings, its entry in the game's EnabledMods, the desktop shortcut, and on a yes the Reloaded-II
-# this installer put in place. The runtimes stay: the installer can't tell that it installed them, and other programs
+# folder, its user settings, its entry in the game's EnabledMods, the desktop shortcut, on a yes the Reloaded-II this
+# installer put in place, and its Installed apps entry (in the registry, under HKCU only). The runtimes stay: the installer can't tell that it installed them, and other programs
 # may use them; install.ps1 says so.
 
 # Why removing PATH is unsafe, or $null when it isn't. PATH must lie inside ROOT (or be ROOT, with ALLOWROOT), ROOT must
@@ -1977,6 +2033,29 @@ function Remove-Reloaded($Context) {
     Done 'Removed Reloaded-II.' "Folder: $folder"
 }
 
+# 6. The Installed apps entry Register-InstalledApp wrote (#614), and only that key. Kept while its InstallLocation still
+# holds the mod (an earlier step failed), so the player can run the uninstall from Installed apps again.
+function Remove-InstalledApp($Context) {
+    $key = Get-InstalledAppKey $Context
+    if (-not (Test-Path -LiteralPath $key)) { return Unchanged 'The mod is already gone from Installed apps in Windows Settings.' }
+    $folder = [string] (Get-Property (Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue) 'InstallLocation')
+    $config = if ($folder) { Join-Path $folder 'ModConfig.json' } else { $null }
+    $left = $false
+    if ($config -and (Test-Path -LiteralPath $config -PathType Leaf)) {
+        try { $left = [string] (Get-Property (Read-Json $config) 'ModId') -eq $Context.ModId } catch { $left = $false }
+    }
+    if ($left) {
+        return Failed 'Kept the mod in Installed apps in Windows Settings, because its folder is still there.' `
+            'Do what the failed steps said, then uninstall the mod again from Installed apps.' "Folder: $folder"
+    }
+    try { Remove-Item -LiteralPath $key -Recurse -Force -ErrorAction Stop }
+    catch {
+        return Failed 'Windows did not let the uninstall remove the mod from Installed apps in Windows Settings.' `
+            'Run the uninstall again. If it stops here again, report it with the alpha feedback form, with what the installer printed.' "Key: $key. $_"
+    }
+    Done 'Removed the mod from Installed apps in Windows Settings.' "Key: $key"
+}
+
 # The uninstall's steps for CONTEXT (New-InstallContext), in the order install.ps1 -Uninstall runs them, each as
 # Get-InstallStep gives them. All of them run even after one fails.
 function Get-UninstallStep($Context) {
@@ -1985,6 +2064,7 @@ function Get-UninstallStep($Context) {
     New-InstallStep 'Removing the mod''s settings from Reloaded-II.' ${function:Remove-ModUserConfig} $Context
     New-InstallStep 'Removing the desktop shortcut.' ${function:Remove-Shortcut} $Context
     New-InstallStep 'Checking whether this installer installed Reloaded-II.' ${function:Remove-Reloaded} $Context
+    New-InstallStep 'Removing the mod from Installed apps in Windows Settings.' ${function:Remove-InstalledApp} $Context
 }
 
 # The interface, by who calls it. install.ps1: its questions (New-InstallAsker), the run-window check, the context and

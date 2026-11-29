@@ -72,6 +72,9 @@ param(
     # The registry key the Visual C++ Redistributable (x64) records its version in
     # (docs/raw-sources/spoken-installer-sources-2026-11-19.md).
     [string] $VcRuntimeKey = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64',
+    # The per-user registry key whose subkeys Windows lists in Installed apps (#614); the mod's entry goes in it. Only a
+    # key under HKCU is accepted.
+    [string] $InstalledAppsRoot = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
     # What may be downloaded: URLs, file names and SHA-256s. Defaults to install-pins.json beside this script.
     [string] $Pins = '',
     # Remove the mod instead of installing it.
@@ -147,7 +150,7 @@ try {
     $workFolder = (New-Item -ItemType Directory (Join-Path ([IO.Path]::GetTempPath()) "metaphor-install-$([guid]::NewGuid())")).FullName
     $context = New-InstallContext -ReleaseFolder $PSScriptRoot -PinsPath $Pins -ConfigPath $ReloadedConfig `
         -ReloadedFolder $ReloadedFolder -SteamRoot $SteamRoot -Desktop $Desktop -DotnetRoot $DotnetRoot `
-        -VcRuntimeKey $VcRuntimeKey -WorkFolder $workFolder -Asker $asker -Say $say
+        -VcRuntimeKey $VcRuntimeKey -InstalledAppsRoot $InstalledAppsRoot -WorkFolder $workFolder -Asker $asker -Say $say
     if ($Uninstall) { exit (Invoke-Uninstall $context) }
 
     Out-Line "Installer for $($context.ModName) $($context.ModVersion)."

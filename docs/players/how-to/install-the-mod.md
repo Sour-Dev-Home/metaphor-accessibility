@@ -43,7 +43,8 @@ page for you and says each one as it goes. It needs no clicks in Reloaded-II's w
    Open window appears: choose `METAPHOR.exe` in the game's install folder, or press `Escape` to stop.
 5. It finds the game, installs Reloaded-II 1.31.0 if you don't have it (in your user folder, no admin rights needed),
    installs the .NET 9 Desktop Runtime and the Visual C++ Redistributable if they're missing, copies the mod in, turns
-   it on for the game, and puts a shortcut called "Metaphor ReFantazio with accessibility" on your desktop. The two
+   it on for the game, adds the mod to Installed apps in Windows Settings, and puts a shortcut called "Metaphor
+   ReFantazio with accessibility" on your desktop. The two
    runtimes need admin rights: when it installs one, Windows asks for permission, and you answer yes there too.
    Last, it asks how much of the screen you can see, in two Yes or No questions. Yes to the first, the default, means
    none: every part of the mod stays on. After a No, the second asks whether you can see most of the screen: Yes has
@@ -177,6 +178,9 @@ supports that, and to speech alone where it doesn't.
 The mod's folder holds `uninstall.cmd`, which starts the same installer to remove the mod. It says each step as the
 install does.
 
+The mod also appears in Installed apps in Windows Settings, as Metaphor Accessibility. You can remove it from there:
+choose Uninstall, and the same uninstall starts, from step 3 below.
+
 1. Close the game and Reloaded-II.
 2. Open the mod's folder in File Explorer: the unzipped folder you downloaded, or the mod's folder in Reloaded-II's
    mods folder, which the uninstall then removes. Move to `uninstall.cmd` with the arrow keys, or type `uninstall`, and
@@ -184,9 +188,10 @@ install does.
    blocking the file; unblock it as for the installer.
 3. A window with a Yes and a No button asks "Uninstall the mod?" and says what it does, as the install's questions do.
    Press `Y` for Yes. The focus starts on No, so `Enter` alone, or `N`, stops without changing anything.
-4. It says five steps, each starting with "Done", "Nothing to remove" or "Failed": it turns the mod off for the game in
+4. It says six steps, each starting with "Done", "Nothing to remove" or "Failed": it turns the mod off for the game in
    Reloaded-II, keeping your other mods on; removes the mod's folder and the mod's settings from Reloaded-II; deletes
-   the desktop shortcut "Metaphor ReFantazio with accessibility"; and checks Reloaded-II.
+   the desktop shortcut "Metaphor ReFantazio with accessibility"; checks Reloaded-II; and removes the mod from
+   Installed apps.
 5. If the installer installed Reloaded-II, a second window asks "Remove Reloaded-II too?". That also removes every other
    mod and game you added to Reloaded-II, so press `Enter` alone (No) to keep it, or `Y` to remove it. A
    Reloaded-II you installed yourself is kept without asking.
@@ -242,7 +247,7 @@ issue if it does.
   downloaded zip.
 - `[NEEDS VERIFICATION]` Braille with a display, and where `settings.json` lands on your machine. The keys and spoken
   lines are marked on their own page.
-- `[NEEDS VERIFICATION]` The uninstall, by ear.
+- `[NEEDS VERIFICATION]` The uninstall, by ear, and started from Installed apps (#614).
 
 ## Appendix: install by hand
 

@@ -81,6 +81,10 @@ BeforeAll {
         $script:dotnet = Join-Path $root 'dotnet'
         $script:vcKeyPath = "Software\MetaphorInstallTest-$(New-Guid)"
         $script:vcKey = "HKCU:\$vcKeyPath\x64"
+        # A stand-in for HKCU's Uninstall key, which Installed apps lists (#614); the tests never touch the real one.
+        $script:appsRoot = "HKCU:\$vcKeyPath\Uninstall"
+        New-Item -Path $appsRoot -Force | Out-Null
+        $script:appsKey = "$appsRoot\$modId"
 
         $downloads = New-Item -ItemType Directory -Force (Join-Path $root 'Downloads-server')
         New-Zip (Join-Path $downloads 'Release.zip') @{ 'Reloaded-II.exe' = 'stand-in launcher'; 'LICENSE.txt' = 'stand-in' }
@@ -103,7 +107,7 @@ BeforeAll {
         New-Item -ItemType Directory -Force $release | Out-Null
         foreach ($file in $shipped) { Copy-Item -LiteralPath (Join-Path $repo "scripts/player/$file") $release }
         Write-JsonFile (Join-Path $release 'ModConfig.json') @{ ModId = $modId; ModName = 'Metaphor Accessibility'
-            ModVersion = '0.1.0'; ModDll = 'Metaphor.Hooks.dll' }
+            ModVersion = '0.1.0'; ModDll = 'Metaphor.Hooks.dll'; ModAuthor = 'metaphor-accessibility contributors' }
         Set-Content -LiteralPath (Join-Path $release 'Metaphor.Hooks.dll') -Value 'stand-in mod' -NoNewline
         New-Item -ItemType Directory -Force (Join-Path $release 'licenses') | Out-Null
         Set-Content -LiteralPath (Join-Path $release 'licenses/LICENSE.txt') -Value 'stand-in licence' -NoNewline
@@ -154,7 +158,7 @@ BeforeAll {
         $script = Join-Path $Folder 'install.ps1'
         $common = "$(if ($FromLauncher) { '-FromLauncher ' })-NoSpeech -ReloadedConfig $(ConvertTo-Literal $config) -ReloadedFolder $(ConvertTo-Literal $reloadedFolder) " +
             "-SteamRoot $(ConvertTo-Literal $steam) -Desktop $(ConvertTo-Literal $desktop) -DotnetRoot $(ConvertTo-Literal $dotnet) " +
-            "-VcRuntimeKey $(ConvertTo-Literal $vcKey) -Pins $(ConvertTo-Literal $pins)"
+            "-VcRuntimeKey $(ConvertTo-Literal $vcKey) -InstalledAppsRoot $(ConvertTo-Literal $appsRoot) -Pins $(ConvertTo-Literal $pins)"
         if ($Uninstall) { $common += ' -Uninstall' }
         $vars = @{ METAPHOR_RELOADED_EXE = $null; METAPHOR_GAME_EXE = $null; CI = $null }
         foreach ($name in 'FILES', 'UNSIGNED', 'ALLOW_ADMIN') {
@@ -242,12 +246,35 @@ Describe 'install.ps1' {
         $shortcut = Get-Shortcut (Join-Path $desktop 'Metaphor ReFantazio with accessibility.lnk')
         $shortcut.Target | Should -Be $launcher
         $shortcut.Arguments | Should -Be "--launch `"$game`""
+
+        $entry = Get-ItemProperty -LiteralPath $appsKey
+        $folder = Join-Path $reloadedFolder "Mods\$modId"
+        $entry.DisplayName | Should -BeExactly 'Metaphor Accessibility'
+        $entry.DisplayVersion | Should -BeExactly '0.1.0'
+        $entry.Publisher | Should -BeExactly 'metaphor-accessibility contributors'
+        $entry.InstallLocation | Should -BeExactly $folder
+        $entry.UninstallString | Should -BeExactly "`"$([Environment]::SystemDirectory)\cmd.exe`" /d /v:off /c `"`"$folder\uninstall.cmd`"`""
+        $entry.NoModify | Should -Be 1
+        $entry.NoRepair | Should -Be 1
+    }
+
+    # #614: never HKLM, and a refused entry stops the install before the steps after it.
+    It 'stops at the Installed apps step when its key is outside HKCU, and writes nothing there' {
+        $script:appsRoot = "HKLM:\Software\MetaphorInstallTest-$(New-Guid)"
+        $result = Invoke-Install $freshAnswers
+        $result.ExitCode | Should -Be 1
+        $result.Output | Should -Match 'Failed: This step stopped with an error\.'
+        $result.Output | Should -Match 'The installer stopped at step 9, so the steps after it did not run\.'
+        $result.Output | Should -Not -Match 'Step 10 of 11'
+        Test-Path -LiteralPath $appsRoot | Should -BeFalse
+        Join-Path $desktop 'Metaphor ReFantazio with accessibility.lnk' | Should -Not -Exist
     }
 
     It 'says each step and its result, and ends with the install check' {
         $result = Invoke-Install $freshAnswers
-        foreach ($n in 1..11) { $result.Output | Should -Match "Step $n of 11: " }
-        ([regex]::Matches($result.Output, '(?m)^Done: ')).Count | Should -Be 10
+        foreach ($n in 1..12) { $result.Output | Should -Match "Step $n of 12: " }
+        $result.Output | Should -Match 'Done: The mod is in Installed apps in Windows Settings'
+        ([regex]::Matches($result.Output, '(?m)^Done: ')).Count | Should -Be 11
         $result.Output | Should -Match ([regex]::Escape('How much of the screen can you see? Type none, some or most, then press Enter.'))
         Get-Content -Raw (Join-Path $reloadedFolder "User/Mods/$modId/settings.json") | ConvertFrom-Json |
             ForEach-Object { @($_.PSObject.Properties).Count } | Should -Be 0 -Because 'no answer is None, the mod as it comes'
@@ -275,7 +302,8 @@ Describe 'install.ps1' {
         $result = Invoke-Install @('y', '')
         $result.ExitCode | Should -Be 0
         $result.Output | Should -Match 'The mod already has a settings file'
-        ([regex]::Matches($result.Output, '(?m)^Nothing to do: ')).Count | Should -Be 10
+        ([regex]::Matches($result.Output, '(?m)^Nothing to do: ')).Count | Should -Be 11
+        $result.Output | Should -Match 'Nothing to do: The mod is already in Installed apps in Windows Settings\.'
         $result.Output | Should -Not -Match '(?m)^Done: '
         $result.Output | Should -Not -Match 'no answer given'
         Get-Snapshot | Should -Be $before
@@ -659,6 +687,30 @@ exit 3
         $result.ExitCode | Should -Be 1
     }
 
+    # #614: Installed apps runs uninstall.cmd from the installed mod's folder, which the uninstall deletes. cmd reads a
+    # batch file a line at a time, so it then lost the exit code and printed an error instead of waiting for a key.
+    It 'waits and passes on the exit code when install.ps1 deletes the launcher''s own folder' -Skip:(
+        $Name -ne 'uninstall.cmd' -or -not (Get-Command powershell.exe -ErrorAction SilentlyContinue)) {
+        $folder = New-LauncherFolder
+        Set-Content -LiteralPath (Join-Path $folder 'install.ps1') -Encoding ascii -Value (
+            "Set-Location -LiteralPath ([IO.Path]::GetTempPath()); Remove-Item -LiteralPath `$PSScriptRoot -Recurse -Force; exit 3")
+        $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $folder $Name))
+        $start.Environment['METAPHOR_INSTALL_TEST_ALLOW_ADMIN'] = '1'
+        $start.WorkingDirectory = $TestDrive
+        $start.UseShellExecute = $false
+        $start.RedirectStandardInput = $true
+        $start.RedirectStandardOutput = $true
+        $start.RedirectStandardError = $true
+        $process = [Diagnostics.Process]::Start($start)
+        $process.StandardInput.Close()
+        $errors = $process.StandardError.ReadToEnd()
+        [void] $process.StandardOutput.ReadToEnd()
+        if (-not $process.WaitForExit(120000)) { $process.Kill(); throw "$Name did not finish" }
+        $folder | Should -Not -Exist
+        $errors | Should -BeNullOrEmpty
+        $process.ExitCode | Should -Be 3
+    }
+
     It 'ships in the package, ASCII only, with Windows line endings' {
         $project = Get-Content -Raw -LiteralPath (Join-Path $repo 'src/Metaphor.Hooks/Metaphor.Hooks.csproj')
         $project | Should -Match ([regex]::Escape("../../scripts/player/$Name"))
@@ -722,6 +774,9 @@ Describe 'install.ps1 -Uninstall' {
         $result.Output | Should -Match 'Done: Removed the mod''s folder from Reloaded-II\.'
         $result.Output | Should -Match 'Done: Removed the mod''s settings from Reloaded-II\.'
         $result.Output | Should -Match 'Done: Removed the desktop shortcut'
+        $result.Output | Should -Match 'Done: Removed the mod from Installed apps in Windows Settings\.'
+        Test-Path -LiteralPath $appsKey | Should -BeFalse
+        Test-Path -LiteralPath $appsRoot | Should -BeTrue
         $result.Output | Should -Match 'Nothing to remove: Kept Reloaded-II, which this installer did not install'
         $result.Output | Should -Match 'Kept the \.NET 9 Desktop Runtime and the Visual C\+\+ Redistributable'
         $result.Output | Should -Match 'The uninstall is done\.'
@@ -731,7 +786,7 @@ Describe 'install.ps1 -Uninstall' {
     It 'says each step, and asks before it starts in the plain words the install uses (#473)' {
         Install-Mod
         $result = Invoke-Install @('y') -Uninstall
-        foreach ($n in 1..5) { $result.Output | Should -Match "Step $n of 5: " }
+        foreach ($n in 1..6) { $result.Output | Should -Match "Step $n of 6: " }
         $enterIsNo = [regex]::Escape('Type yes and press Enter to go on, or press Enter alone to stop.')
         $result.Output | Should -Match "$uninstallQuestion.* $enterIsNo"
         $result.Output | Should -Not -Match '\[[yY]/[nN]\]'
@@ -956,13 +1011,118 @@ Describe 'Read-UninstallLoader' {
 }
 
 Describe 'Get-UninstallStep' {
-    It 'gives the five steps in order, and keeps the step functions private' {
+    It 'gives the six steps in order, and keeps the step functions private' {
         $steps = @(Get-UninstallStep ([pscustomobject]@{}))
         $steps.Doing | Should -Be @('Turning the mod off for the game.', 'Removing the mod''s folder from Reloaded-II.',
             'Removing the mod''s settings from Reloaded-II.', 'Removing the desktop shortcut.',
-            'Checking whether this installer installed Reloaded-II.')
+            'Checking whether this installer installed Reloaded-II.', 'Removing the mod from Installed apps in Windows Settings.')
         $exported = (Get-Module MetaphorInstall).ExportedFunctions.Keys
         foreach ($name in 'Disable-Mod', 'Remove-ModFiles', 'Remove-Shortcut', 'Remove-Reloaded', 'Get-RemovalProblem') { $exported | Should -Not -Contain $name }
+    }
+}
+
+# The Installed apps entry (#614), against a stand-in Uninstall key under HKCU; never the real one.
+Describe 'the Installed apps entry' {
+    BeforeAll {
+        function Invoke-EntryStep([string] $Name) {
+            InModuleScope MetaphorInstall -Parameters @{ Context = $context; Name = $Name } {
+                param($Context, $Name)
+                & (New-InstallStep 'Testing.' (Get-Item "function:$Name").ScriptBlock $Context).Run
+            }
+        }
+    }
+    BeforeEach {
+        $script:testKey = "HKCU:\Software\MetaphorInstallTest-$(New-Guid)"
+        $script:appsRoot = "$testKey\Uninstall"
+        New-Item -Path $appsRoot -Force | Out-Null
+        $script:appsKey = "$appsRoot\$modId"
+        $name = "Mod folder & co (x86) $([char]0x00E9)$([char]0x00FC) $([char]0x65E5)$([char]0x672C)"
+        $script:folder = (New-Item -ItemType Directory -Force (Join-Path $TestDrive "$(New-Guid)/$name")).FullName
+        $script:context = [pscustomobject]@{ InstalledAppsRoot = $appsRoot; ModId = $modId; ModName = 'Metaphor Accessibility'
+            ModVersion = '0.1.0'; ModAuthor = 'contributors'; InstalledMod = $folder }
+    }
+    AfterEach { Remove-Item -LiteralPath $testKey -Recurse -Force -ErrorAction SilentlyContinue }
+
+    It 'writes an uninstall command that runs uninstall.cmd in a folder with spaces, brackets, an ampersand and non-ASCII letters' {
+        Set-Content -LiteralPath (Join-Path $folder 'uninstall.cmd') -Encoding ascii -Value "@echo off`r`necho ran> `"%~dp0ran.txt`""
+        (Invoke-EntryStep 'Register-InstalledApp').State | Should -Be 'done'
+        $command = (Get-ItemProperty -LiteralPath $appsKey).UninstallString
+        # How Windows starts it: CreateProcess on the whole line, the program's quoted path first.
+        $command -match '^"([^"]+)" (.+)$' | Should -BeTrue
+        $start = [Diagnostics.ProcessStartInfo]::new($Matches[1], $Matches[2])
+        $start.UseShellExecute = $false
+        $process = [Diagnostics.Process]::Start($start)
+        if (-not $process.WaitForExit(60000)) { $process.Kill(); throw 'the uninstall command did not finish' }
+        Join-Path $folder 'ran.txt' | Should -Exist
+    }
+
+    It 'says nothing changed when the entry is already the same' {
+        (Invoke-EntryStep 'Register-InstalledApp').State | Should -Be 'done'
+        (Invoke-EntryStep 'Register-InstalledApp').State | Should -Be 'unchanged'
+        $context.ModVersion = '0.2.0'
+        (Invoke-EntryStep 'Register-InstalledApp').State | Should -Be 'done'
+        (Get-ItemProperty -LiteralPath $appsKey).DisplayVersion | Should -BeExactly '0.2.0'
+    }
+
+    It 'refuses a key outside HKCU, to write or to remove, without touching it' {
+        $context.InstalledAppsRoot = "HKLM:\Software\MetaphorInstallTest-$(New-Guid)"
+        foreach ($name in 'Register-InstalledApp', 'Remove-InstalledApp') {
+            $step = Invoke-EntryStep $name
+            $step.State | Should -Be 'failed'
+            $step.Detail | Should -Match 'HKCU'
+        }
+        Test-Path -LiteralPath $context.InstalledAppsRoot | Should -BeFalse
+    }
+
+    It 'refuses a mod id that would name the Uninstall key itself or climb out of it, leaving it in place' {
+        Set-ItemProperty -LiteralPath $appsRoot -Name Other -Value 'another program'
+        foreach ($id in '', '.', '..', 'a\..\..', 'x\y') {
+            $context.ModId = $id
+            foreach ($name in 'Register-InstalledApp', 'Remove-InstalledApp') { (Invoke-EntryStep $name).State | Should -Be 'failed' }
+        }
+        (Get-ItemProperty -LiteralPath $appsRoot).Other | Should -Be 'another program'
+    }
+
+    It 'refuses a folder with a percent sign, which cmd would read as a variable' {
+        $context.InstalledMod = Join-Path $TestDrive '100%USERNAME%'
+        $step = Invoke-EntryStep 'Register-InstalledApp'
+        $step.State | Should -Be 'failed'
+        $step.Line | Should -Match 'percent sign'
+        Test-Path -LiteralPath $appsKey | Should -BeFalse
+    }
+
+    It 'fails, and leaves no half-written entry, when Windows refuses a write' {
+        Mock -ModuleName MetaphorInstall New-ItemProperty { throw [UnauthorizedAccessException]::new('refused') }
+        $step = Invoke-EntryStep 'Register-InstalledApp'
+        $step.State | Should -Be 'failed'
+        $step.Line | Should -Match 'did not let the installer add the mod to Installed apps'
+        Test-Path -LiteralPath $appsKey | Should -BeFalse
+    }
+
+    It 'removes the entry once the mod''s folder is gone, and keeps the Uninstall key itself' {
+        (Invoke-EntryStep 'Register-InstalledApp').State | Should -Be 'done'
+        (Invoke-EntryStep 'Remove-InstalledApp').State | Should -Be 'done'
+        Test-Path -LiteralPath $appsKey | Should -BeFalse
+        Test-Path -LiteralPath $appsRoot | Should -BeTrue
+        (Invoke-EntryStep 'Remove-InstalledApp').State | Should -Be 'unchanged'
+    }
+
+    It 'keeps the entry while the mod''s folder is still there, so the uninstall can be run from it again' {
+        (Invoke-EntryStep 'Register-InstalledApp').State | Should -Be 'done'
+        Write-JsonFile (Join-Path $folder 'ModConfig.json') @{ ModId = $modId }
+        $step = Invoke-EntryStep 'Remove-InstalledApp'
+        $step.State | Should -Be 'failed'
+        $step.Line | Should -Match 'folder is still there'
+        Test-Path -LiteralPath $appsKey | Should -BeTrue
+    }
+
+    It 'fails when Windows refuses the removal' {
+        (Invoke-EntryStep 'Register-InstalledApp').State | Should -Be 'done'
+        Mock -ModuleName MetaphorInstall Remove-Item { throw [UnauthorizedAccessException]::new('refused') }
+        $step = Invoke-EntryStep 'Remove-InstalledApp'
+        $step.State | Should -Be 'failed'
+        $step.Line | Should -Match 'did not let the uninstall remove the mod from Installed apps'
+        Test-Path -LiteralPath $appsKey | Should -BeTrue
     }
 }
 
@@ -1077,21 +1237,22 @@ Describe 'a refused folder' {
 }
 
 Describe 'Get-InstallStep' {
-    It 'gives the ten steps in order, only the shortcut and the settings optional, and keeps the step functions private' {
+    It 'gives the eleven steps in order, only the shortcut and the settings optional, and keeps the step functions private' {
         $steps = @(Get-InstallStep ([pscustomobject]@{}))
         $steps.Doing | Should -Be @('Looking for the game.', 'Checking for Reloaded-II, which loads the mod into the game.',
             'Checking Reloaded-II''s settings.', 'Checking for the .NET 9 Desktop Runtime.',
             'Checking for the Visual C++ Redistributable.', 'Checking for Reloaded-II''s hooks library.',
-            'Copying the mod into Reloaded-II.', 'Turning the mod on for the game.', 'Making the desktop shortcut.',
+            'Copying the mod into Reloaded-II.', 'Turning the mod on for the game.',
+            'Adding the mod to Installed apps in Windows Settings.', 'Making the desktop shortcut.',
             'Choosing the mod''s settings.')
-        $steps.Optional | Should -Be @($false, $false, $false, $false, $false, $false, $false, $false, $true, $true)
+        $steps.Optional | Should -Be @($false, $false, $false, $false, $false, $false, $false, $false, $false, $true, $true)
         $exported = (Get-Module MetaphorInstall).ExportedFunctions.Keys
         foreach ($name in 'Select-InstallGame', 'Install-Shortcut', 'Get-ErrorStep', 'Test-Elevated') { $exported | Should -Not -Contain $name }
     }
 
     It 'turns an error a step stops with into a failed step' {
         $context = [pscustomobject]@{ Desktop = (Join-Path $TestDrive 'desktop'); Launcher = (Join-Path $TestDrive 'notepad.exe'); GameExe = 'METAPHOR.exe' }
-        $step = & (@(Get-InstallStep $context)[8]).Run
+        $step = & (@(Get-InstallStep $context)[9]).Run
         $step.State | Should -Be 'failed'
         $step.Line | Should -Be 'This step stopped with an error.'
         $step.Detail | Should -Match 'not Reloaded-II\.exe'
