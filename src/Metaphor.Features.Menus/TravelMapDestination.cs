@@ -16,6 +16,10 @@ public sealed class TravelMapDestination
     /// <summary>How long the same destination stays unsaid after it was last shown.</summary>
     public const long RepeatMilliseconds = 2000;
 
+    /// <summary>Called after each destination is said; the world map's first-time tip hangs on it (#1099), whose store
+    /// says it once.</summary>
+    public Action? FirstRead { get; init; }
+
     private readonly IMessageByReference messages;
     private readonly IAnnouncer announcer;
     private readonly TextCleaner cleaner;
@@ -58,6 +62,8 @@ public sealed class TravelMapDestination
         }
         var said = string.Join(". ", parts);
         announcer.Announce(new Announcement(said, Interrupt: true));
+        // The first destination read is the first open of the world map: its first-time tip queues after it (#1099).
+        FirstRead?.Invoke();
         return said;
     }
 

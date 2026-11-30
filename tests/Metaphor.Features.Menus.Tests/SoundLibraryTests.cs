@@ -34,7 +34,7 @@ public sealed class SoundLibraryTests
             () => SettingsMenuBindings.Default,
             () => MenuBindings.Default,
             () => true,
-            () => true)
+            _ => true)
         {
             ExtraRows = () => libraryOn ? rows : [],
             QuietPreview = library.Quiet,
@@ -62,6 +62,50 @@ public sealed class SoundLibraryTests
             library.Play(entry);
             Assert.Equal(before + 1, cues.PlayedCues.Count + cues.HeldTones.Count);
         }
+    }
+
+    [Fact]
+    public void TheGaveUpCuePlaysItsDesignedFileWhenTheFolderHasOne()
+    {
+        // #1085: the library plays set 1's designed give-up sound; a cue with no file plays its notes.
+        var folder = Directory.CreateTempSubdirectory("sound-library-").FullName;
+        try
+        {
+            File.WriteAllBytes(Path.Combine(folder, "enemy-gave-up.wav"), MonoWav(4410));
+            var library = new SoundLibrary(cues, () => SoundBank.Load(folder, _ => { }));
+
+            library.Play(SoundLibrary.ForCue(Cue.EnemyGaveUp));
+            library.Play(SoundLibrary.ForCue(Cue.EnemyNoticed));
+
+            Assert.Equal([Cue.EnemyGaveUp, Cue.EnemyNoticed], cues.PlayedCues);
+            Assert.Equal(["enemy-gave-up.wav", null], cues.Samples);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private static byte[] MonoWav(int frames)
+    {
+        var wav = new byte[44 + (frames * 2)];
+        "RIFF"u8.CopyTo(wav);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(wav.AsSpan(4), wav.Length - 8);
+        "WAVEfmt "u8.CopyTo(wav.AsSpan(8));
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(wav.AsSpan(16), 16);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(wav.AsSpan(20), 1);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(wav.AsSpan(22), 1);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(wav.AsSpan(24), CueWave.SampleRate);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(wav.AsSpan(28), CueWave.SampleRate * 2);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(wav.AsSpan(32), 2);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(wav.AsSpan(34), 16);
+        "data"u8.CopyTo(wav.AsSpan(36));
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(wav.AsSpan(40), frames * 2);
+        for (var i = 0; i < frames; i++)
+        {
+            System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(wav.AsSpan(44 + (i * 2)), 8000);
+        }
+        return wav;
     }
 
     [Fact]
@@ -146,6 +190,14 @@ public sealed class SoundLibraryTests
         public void Play(Cue cue) => PlayedCues.Add(cue);
 
         public void Play(Cue cue, double pan) => PlayedCues.Add(cue);
+
+        public List<string?> Samples { get; } = [];
+
+        public void Play(Cue cue, double pan, bool headShadow, CueSample? sample)
+        {
+            Samples.Add(sample?.Name);
+            PlayedCues.Add(cue);
+        }
 
         public void Hold(ToneChannel channel, HeldTone tone) => HeldTones.Add((channel, tone));
 

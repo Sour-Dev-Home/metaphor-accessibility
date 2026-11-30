@@ -117,12 +117,15 @@ public sealed class FieldModule : IFeatureModule
         // comes from its controls, made below.
         SonarControls? sonarControls = null;
         Func<SonarMode> sonarMode = () => (SonarMode)Sonar.ModeLimit.From(settings.Current);
+        var sonarSpeech = context.Output(FieldFeature.Sonar).Now;
         var sonar = new Sonar(
             field, context.Output(FieldFeature.Sonar).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.Sonar),
             log is null ? null : log.FieldRead, nearbyNames, floor, samples, placement,
             sonarMode, () => sonarControls?.ChordHeld == true, () => Nearby.RadiusFrom(settings.Current), listener,
-            () => settings.Current.IsOn(FieldFeature.DistanceTiers), () => SonarLimits.From(settings.Current));
+            () => settings.Current.IsOn(FieldFeature.DistanceTiers), () => SonarLimits.From(settings.Current),
+            // A first-time tip for each kind, the first time it sounds (#1099).
+            SonarTips.OnSounded(context.Tips, () => settings.Current, sonarSpeech));
         NoteMarks(report, samples, sonar, log is null ? null : log.FieldRead);
         var fieldKeys = settings.Live(FieldBindings.From);
         var sonarKeys = settings.Live(SonarBindings.From);
@@ -213,12 +216,13 @@ public sealed class FieldModule : IFeatureModule
             () => settings.Current.IsOn(FieldFeature.AutoWalk), WalkKeys);
         context.AddControls(autoWalk);
         // The enemy awareness cues (#649), testing: their sounds through their own keys, the far ear shaded while the
-        // head shadow is on (#1035), the line through the setting's gate; each enemy's AI state changes go to the Debug
+        // head shadow is on (#1035), the give-up cue from sound set 1's designed file (#1085), the line through the
+        // setting's gate; each enemy's AI state changes go to the Debug
         // log.
         context.AddControls(new EnemyAwareness(
             field, context.Output(FieldFeature.EnemyAwareness).Cues, context.Output(FieldFeature.EnemyAwareness).Now,
             () => Environment.TickCount64, () => settings.Current.IsOn(FieldFeature.EnemyAwareness),
-            log is null ? null : log.FieldRead, () => settings.Current.IsOn(FieldFeature.HeadShadow)));
+            log is null ? null : log.FieldRead, () => settings.Current.IsOn(FieldFeature.HeadShadow), samples));
         context.AddKeys(FieldKeys.All);
         // LB and RB held back in free roam until let go, so the reader's and the list's chords open no screen (#811),
         // testing.

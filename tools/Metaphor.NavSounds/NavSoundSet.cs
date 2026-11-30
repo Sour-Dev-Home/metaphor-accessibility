@@ -9,8 +9,9 @@ public sealed record NavSound(string Name, byte[] Wav);
 /// itself, each with an explicit per-sound gain so loudness differences survive without peak normalisation on load:
 /// continuous steady loops for the sonar's kinds (#928: voice-like murmur for people, crystalline shimmer for objects,
 /// airy filtered draft for exits), pleasant warm pads for the four wall-tone loops (#830, #928), struck notes for the
-/// route pings (#831), a low percussive thud for the blocked-bump cue (#929), and shortlisted A/B variants (<c>-b</c>
-/// files) for live in-game comparison (#928).
+/// route pings (#831), a low percussive thud for the blocked-bump cue (#929), and set 2's <c>-b</c> files (#928): A/B
+/// variants of the walls, route pings and bump, and the earlier sonar. Set 1's sonar and the give-up cue are designed (<see cref="Recipes"/>,
+/// #1085, ADR 0030); set 2 keeps the steady sonar loops they replaced.
 /// <para>The idea of generating the kit with a script, and the sight sounds' descriptions ("dense steady sizzle" and
 /// "dense irregular impulses, 3 ms bursts"), come from Grim Dark's <c>tools/gen_hazard_cues.py</c> (Austin Hicks,
 /// https://github.com/ahicks92/grimdark, Zlib, commit <c>1cbe1732e9</c>), as read in
@@ -42,7 +43,8 @@ public static class NavSoundSet
     /// <summary>Every sound across sets A (1) and B (2), in name order.</summary>
     public static IReadOnlyList<NavSound> Render()
     {
-        var sounds = new List<NavSound>();
+        // Set 1's designed cues (#1085): the sonar's three kinds and the give-up cue, each from its recipe.
+        var sounds = Recipes.All.Select(recipe => new NavSound(recipe.Name, Synth.Wav(recipe.Render(), 0))).ToList();
         foreach (var set in new[] { 1, 2 })
         {
             RenderSet(sounds, set);
@@ -67,27 +69,36 @@ public static class NavSoundSet
         return [.. sounds.OrderBy(sound => sound.Name, StringComparer.Ordinal)];
     }
 
-    private static void RenderSet(List<NavSound> sounds, int set)
+    // Set 2's sonar (#1085): the steady loops set 1 had before the designed sounds, byte for byte (their seeds are
+    // still set 1's). The -b variants they were compared with are gone.
+    private static void RenderEarlierSonar(List<NavSound> sounds)
     {
-        var b = set == 2;
+        const int set = 2;
+        const uint was = 1;
         var sonarSeconds = (int)(Sonar.LoopMilliseconds / 1000);
         // People: synthesized voice-like formant murmur (#928, no recordings).
         var people = Synth.Murmur(
-            sonarSeconds, Seed + (uint)(set * 10), b ? 156 : 138, PeopleGain,
-            firstFormant: b ? 580 : 510, secondFormant: b ? 1320 : 1160);
+            sonarSeconds, Seed + (was * 10), 138, PeopleGain, firstFormant: 510, secondFormant: 1160);
         sounds.Add(new(NavSamples.FileName(SonarKind.People, set), Synth.Wav(people, 0)));
 
         // Objects: gentle crystalline shimmer (warm high tone + airy filtered-noise halo).
         var objects = Synth.FilteredNoise(
-            sonarSeconds, Seed + (uint)(set * 20), b ? 2400 : 1950, 0.16,
-            (int)Sonar.Hertz(SonarKind.Objects) / (b ? 2 : 1), b ? 0.62 : 0.70, ObjectsGain);
+            sonarSeconds, Seed + (was * 20), 1950, 0.16, (int)Sonar.Hertz(SonarKind.Objects), 0.70, ObjectsGain);
         sounds.Add(new(NavSamples.FileName(SonarKind.Objects, set), Synth.Wav(objects, 0)));
 
         // Exits: soft doorway breeze of band-passed air blended with a low anchor tone.
         var exits = Synth.FilteredNoise(
-            sonarSeconds, Seed + (uint)(set * 30), b ? 950 : 760, 0.28,
-            (int)Sonar.Hertz(SonarKind.Exits), b ? 0.35 : 0.45, ExitsGain);
+            sonarSeconds, Seed + (was * 30), 760, 0.28, (int)Sonar.Hertz(SonarKind.Exits), 0.45, ExitsGain);
         sounds.Add(new(NavSamples.FileName(SonarKind.Exits, set), Synth.Wav(exits, 0)));
+    }
+
+    private static void RenderSet(List<NavSound> sounds, int set)
+    {
+        var b = set == 2;
+        if (b)
+        {
+            RenderEarlierSonar(sounds);
+        }
 
         // Wall tones: pleasant warm pads (#928), 2-second seamless chorus loops.
         foreach (var direction in Enum.GetValues<WallDirection>())

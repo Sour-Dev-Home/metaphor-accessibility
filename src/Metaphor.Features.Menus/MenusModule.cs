@@ -278,9 +278,19 @@ public sealed class MenusModule : IFeatureModule
         context.Provide(new PopupOnScreen(
             () => settings.Current.IsOn(MenusFeature.Tutorials) ? tutorialPopups.OnScreen : null));
         context.Provide<IPadWatcher>(settingsQuestion);
+        var travelMapSpeech = context.Output(MenusFeature.TravelMap).Through(reader);
         context.Provide(new TravelMapDestination(
-            context.FilesById, context.Output(MenusFeature.TravelMap).Through(reader), cleaner,
-            () => Environment.TickCount64));
+            context.FilesById, travelMapSpeech, cleaner,
+            () => Environment.TickCount64)
+        {
+            FirstRead = () =>
+            {
+                if (settings.Current.IsOn(MenusFeature.TravelMap))
+                {
+                    tips.Say(WorldMapTip.Id, WorldMapTip.Text, context.Output(MenusFeature.TravelMap).Now);
+                }
+            },
+        });
         context.Provide(new FieldMapName(context.Output(MenusFeature.PlaceNames).Through(reader), cleaner));
     }
 
@@ -298,8 +308,8 @@ public sealed class MenusModule : IFeatureModule
         context.AddKeys(MenuKeys.All);
         var menuKeys = settings.Live(SettingsMenuBindings.From);
         var editor = new SettingsEditor(context.SettingsStore, settings);
-        var tips = new TipStore(() => settings.Current, editor.Set);
-        IReadOnlyList<PlayerSetting> tipRows = [new ReplayTipsRow(tips, context.Output(MenusFeature.SettingsMenu).Now)];
+        var tips = context.Tips;
+        var tipRow = new ReplayTipsRow(tips, context.Output(MenusFeature.SettingsMenu).Now) { SubGroup = ReplayTipsRow.Group };
         var setup = new FirstLaunchSetup(
             TitleMenuFocus.Screen, () => settings.Current, editor.Set,
             context.Output(MenusFeature.FirstLaunchSetup).Now,
@@ -314,14 +324,14 @@ public sealed class MenusModule : IFeatureModule
                 problem => context.Log?.MenuNote("sound library: " + problem)));
         var libraryRows = soundLibrary.Rows();
         var settingsMenu = new SettingsMenu(
-            () => PlayerSettings.Rows(
+            () => ReplayTipsRow.Into(PlayerSettings.Rows(
                 settings.Catalogue, SettingsMenu.KeyRows(context.Keys),
-                feature => feature is MenusFeature.SettingsMenu),
+                feature => feature is MenusFeature.SettingsMenu), tipRow),
             () => settings.Current, editor.Set, context.Output(MenusFeature.SettingsMenu).Now,
             menuKeys, settings.Live(now => MenuBindings.From(now, 0, 0)),
             () => settings.Current.IsOn(MenusFeature.SettingsMenu),
-            // The settings menu's own rows never count as a first focus.
-            () => new PositionSpeech(() => settings.Current).Say(false))
+            // Opening the menu is a first focus on its first row (#1082); moving between rows is not.
+            new PositionSpeech(() => settings.Current).Say)
         {
             // The layout line on opening, while tested (#927).
             SayIntro = () => settings.Current.IsOn(MenusFeature.SettingsMenuIntro),
@@ -332,9 +342,9 @@ public sealed class MenusModule : IFeatureModule
             // Then the setup's row, while tested (#876).
             ExtraRows = () => [
                 .. settings.Current.IsOn(MenusFeature.SoundLibrary) ? libraryRows : [],
-                .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : [],
-                .. tipRows],
+                .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : []],
             QuietPreview = soundLibrary.Quiet,
+            Opened = () => tips.Say(SettingsMenu.TipId, SettingsMenu.TipText, context.Output(MenusFeature.SettingsMenu).Now),
         };
         var menuOpen = ShoulderTaps.MenuOpen(context.Screens, context.Cursors);
         var battle = context.BattleScene;
@@ -385,5 +395,9 @@ public sealed class NameEntryModule : IFeatureModule
         var readBack = new NameReadBack(
             nameEntry.ReadBack, speech, context.Settings.Live(now => MenuBindings.From(now, 0, 0)));
         context.AddControls(context.Settings.Input(MenusFeature.NameReadBack, readBack));
+        // ADR 0028's one translated press (#1106): the pad's A on this screen becomes one Enter.
+        context.Provide(new NameEntryEnter(
+            nameEntry.OnScreen, () => context.Settings.Current.IsOn(MenusFeature.NameEntryPadEnter),
+            () => Environment.TickCount64));
     }
 }

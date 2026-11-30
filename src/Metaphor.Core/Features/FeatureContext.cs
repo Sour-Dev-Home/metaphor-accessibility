@@ -24,6 +24,7 @@ public sealed class FeatureContext
     private readonly List<KeyEntry> keys = [];
     private readonly Dictionary<Type, object> ports = [];
     private FeatureOutputs? outputs;
+    private TipStore? tips;
 
     /// <summary>The settings in force, and the gates each feature speaks and takes keys through (#661).</summary>
     public required SettingsReloader Settings { get; init; }
@@ -117,6 +118,10 @@ public sealed class FeatureContext
 
     /// <summary>The settings file, for the settings menu to change (#754); none unless the hook layer has one.</summary>
     public ISettingsStore SettingsStore { get; init; } = new NoSettingsStore();
+
+    /// <summary>The first-time tips' one store (#1109, #1099), shared by every module so a tip is said once whoever
+    /// says it; it writes through <see cref="SettingsStore"/>.</summary>
+    public TipStore Tips => tips ??= new TipStore(() => Settings.Current, new SettingsEditor(SettingsStore, Settings).Set);
 
     /// <summary>The game's own volume, for the settings menu to lower while open (#927); none unless the hook layer
     /// has one.</summary>

@@ -95,6 +95,62 @@ public sealed class InputFrameTests
         Assert.Equal(A, frame.Pad(0, A, made: true).Buttons);
     }
 
+    // #1086: typed text reaches the game as window messages, not through the keyboard read, so while the settings
+    // menu keeps the keys a character message is kept too; other messages, and characters once it closes, pass.
+    [Theory]
+    [InlineData(0x102)] // WM_CHAR
+    [InlineData(0x103)] // WM_DEADCHAR
+    [InlineData(0x106)] // WM_SYSCHAR
+    [InlineData(0x107)] // WM_SYSDEADCHAR
+    [InlineData(0x109)] // WM_UNICHAR
+    [InlineData(0x286)] // WM_IME_CHAR
+    [InlineData(0x7_0000_0102)] // WM_CHAR with the register's undefined upper half set (rule 9)
+    public void WhileBlockedTheGameGetsNoTypedCharacter(long message)
+    {
+        var block = new Block { BlocksKeys = true };
+        var frame = new InputFrame(game, screens, [menus, dialogue], null, null, null, block: block);
+
+        Assert.False(frame.PassesWindowMessage(message));
+        block.BlocksKeys = false;
+        Assert.True(frame.PassesWindowMessage(message));
+    }
+
+    [Theory]
+    [InlineData(0x100)] // WM_KEYDOWN
+    [InlineData(0x101)] // WM_KEYUP
+    [InlineData(0x10)] // WM_CLOSE
+    public void WhileBlockedOtherWindowMessagesPass(long message)
+    {
+        var frame = new InputFrame(
+            game, screens, [menus], null, null, null, block: new Block { BlocksPad = true, BlocksKeys = true });
+
+        Assert.True(frame.PassesWindowMessage(message));
+    }
+
+    [Fact]
+    public void WithoutABlockEveryWindowMessagePasses() => Assert.True(Frame().PassesWindowMessage(0x102));
+
+    // #1086: a key watcher speaks for the game's screen (the name entry's Enter hint), so while the settings menu
+    // already keeps the keys it hears none; the read that opens the menu still reaches it.
+    [Fact]
+    public void WhileBlockedAKeyWatcherHearsNothing()
+    {
+        var watcher = new Watcher();
+        var block = new Block();
+        menus.OnKeys = keys =>
+        {
+            block.BlocksKeys = true;
+            return keys;
+        };
+        var frame = new InputFrame(game, screens, [menus], watcher, null, null, block: block);
+
+        frame.Keys([0x71]);
+        frame.Keys([0x0D]);
+
+        Assert.Equal(["113"], watcher.Seen);
+        Assert.Equal(["keys 113", "keys 13"], menus.Seen);
+    }
+
     // #597: the mark key works on every screen, so its controls take each read before the menus', and what they drop
     // reaches neither the menus nor the game.
     [Fact]
@@ -403,6 +459,135 @@ public sealed class InputFrameTests
         frame.Pad(0, RB, made: true);
         frame.Sticks(0, RB, pushed, made: true);
         Assert.Equal(RB, frame.Pad(0, 0, made: true).Buttons);
+    }
+
+    // #1106, ADR 0028: the pad's A on name entry hands the next keyboard read one Enter, its code added to the keys.
+    private const int PadA = NameEntryEnter.A;
+
+    private (InputFrame Frame, Block Block) EnterFrame(bool nameEntryUp = true, IInputControls? controls = null)
+    {
+        var block = new Block();
+        var enter = new NameEntryEnter(() => nameEntryUp, () => true, () => 0);
+        return (new InputFrame(game, screens, [controls ?? menus], null, null, null, block: block, enter: enter), block);
+    }
+
+    [Fact]
+    public void APressOnNameEntryHandsTheNextKeyboardReadOneEnter()
+    {
+        var (frame, _) = EnterFrame();
+
+        Assert.Equal(PadA, frame.Pad(0, PadA, made: true).Buttons);
+        var first = frame.Keys([0x10]);
+        var second = frame.Keys([0x10]);
+
+        Assert.True(first.Enter);
+        Assert.Equal([0x10, 0x0D], first.Keys);
+        Assert.False(second.Enter);
+        Assert.Equal([0x10], second.Keys);
+    }
+
+    [Fact]
+    public void AHeldOnNameEntryHandsNoSecondEnter()
+    {
+        var (frame, _) = EnterFrame();
+        frame.Pad(0, PadA, made: true);
+        frame.Keys([]);
+
+        frame.Pad(0, PadA, made: true);
+
+        Assert.False(frame.Keys([]).Enter);
+    }
+
+    [Fact]
+    public void AElsewhereHandsNoEnterAndReachesTheGameUnchanged()
+    {
+        var (frame, _) = EnterFrame(nameEntryUp: false);
+
+        Assert.Equal(PadA, frame.Pad(0, PadA, made: true).Buttons);
+        var keys = frame.Keys([]);
+
+        Assert.False(keys.Enter);
+        Assert.Empty(keys.Keys);
+    }
+
+    [Fact]
+    public void NoEnterIsHandedWithoutAPress()
+    {
+        var (frame, _) = EnterFrame();
+
+        frame.Pad(0, B, made: true);
+
+        Assert.False(frame.Keys([]).Enter);
+        Assert.False(frame.Keys([0x41]).Enter);
+    }
+
+    [Fact]
+    public void AnAKeptByAControlForTheModIsNoPress()
+    {
+        var (frame, _) = EnterFrame(controls: new Controls { OnPad = buttons => buttons & ~PadA });
+
+        frame.Pad(0, PadA, made: true);
+
+        Assert.False(frame.Keys([]).Enter);
+    }
+
+    [Fact]
+    public void WhileBlockedAPressHandsNoEnterNowOrAfter()
+    {
+        var (frame, block) = EnterFrame();
+        block.BlocksPad = true;
+        frame.Pad(0, PadA, made: true);
+        block.BlocksPad = false;
+        Assert.False(frame.Keys([]).Enter);
+
+        frame.Pad(0, 0, made: true);
+        frame.Pad(0, PadA, made: true);
+        block.BlocksKeys = true;
+        Assert.False(frame.Keys([]).Enter);
+        block.BlocksKeys = false;
+        Assert.False(frame.Keys([]).Enter);
+    }
+
+    [Fact]
+    public void AnAHeldThroughTheBlockIsNoPressOnceItLifts()
+    {
+        var (frame, block) = EnterFrame();
+        block.BlocksPad = true;
+        frame.Pad(0, PadA, made: true);
+        block.BlocksPad = false;
+
+        frame.Pad(0, PadA, made: true);
+
+        Assert.False(frame.Keys([]).Enter);
+    }
+
+    [Fact]
+    public void AKeyboardReadNotMadeGetsNoEnter()
+    {
+        var (frame, _) = EnterFrame();
+        frame.Pad(0, PadA, made: true);
+
+        var keys = frame.Keys([], made: false);
+
+        Assert.False(keys.Enter);
+        Assert.Empty(keys.Keys);
+        Assert.False(frame.Keys([]).Enter);
+    }
+
+    [Fact]
+    public void AnEnterAlreadyHeldOrAFullListIsNotAddedTwice()
+    {
+        var (frame, _) = EnterFrame();
+        frame.Pad(0, PadA, made: true);
+        var held = frame.Keys([0x0D]);
+        frame.Pad(0, 0, made: true);
+        frame.Pad(0, PadA, made: true);
+        var full = frame.Keys([1, 2, 3, 4, 5, 6]);
+
+        Assert.True(held.Enter);
+        Assert.Equal([0x0D], held.Keys);
+        Assert.True(full.Enter);
+        Assert.Equal([1, 2, 3, 4, 5, 6], full.Keys);
     }
 
     private sealed class StickControls(Func<PadSticks, PadSticks> onSticks) : Controls, IStickControls

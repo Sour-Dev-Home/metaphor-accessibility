@@ -25,8 +25,10 @@ public static class SonarBurst
         var shaped = new float[loop];
         for (var i = 0; i < sound; i++)
         {
+            // A file shorter than the sound (#1085's 500 ms notes under a longer field.sonarLength) ends in silence
+            // rather than striking again.
             var raw = source is { Samples.Length: > 0 } file
-                ? file.Samples[i % file.Samples.Length]
+                ? (i < file.Samples.Length ? file.Samples[i] : 0)
                 : FallbackGain * (float)Math.Sin(2 * Math.PI * hertz * i / CueWave.SampleRate);
             var edge = Math.Min(Math.Min(i, sound - 1 - i), fade) / (double)fade;
             var envelope = (float)Math.Sin(Math.Clamp(edge, 0, 1) * Math.PI / 2);

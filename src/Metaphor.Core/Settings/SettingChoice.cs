@@ -17,6 +17,9 @@ public sealed record SettingChoice(
     /// <summary>Where its row sits among the choices, smallest first.</summary>
     public int Order { get; init; }
 
+    /// <summary>The settings menu's sub-group for it when its section is long (#1098); null for none.</summary>
+    public string? SubGroup { get; init; }
+
     /// <summary>The level an older file's <c>true</c> means, when the key was once on or off (null for none).</summary>
     public int? TrueIs { get; init; }
 
@@ -77,6 +80,7 @@ public static class SpokenChoices
             "first focus only, the \"of 37\" on the first item of a list; never, the name alone. In the file: " +
             "always, firstFocus or never. An older file's true and false mean always and never.",
         Order = 900,
+        SubGroup = "Menus",
         TrueIs = (int)PositionLevel.Always,
         FalseIs = (int)PositionLevel.Never,
     };

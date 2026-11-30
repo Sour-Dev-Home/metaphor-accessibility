@@ -536,6 +536,18 @@ public sealed class SonarTests
     }
 
     [Fact]
+    public void ASoundLongerThanItsFileIsSilentAfterTheFileEndsRatherThanStruckAgain()
+    {
+        // #1085: the designed files are 500 ms, field.sonarLength goes to 1000 ms; a wrap would strike the note twice.
+        var file = CueSample.FromSamples("note.wav", [.. Enumerable.Repeat(0.5f, 441)]);
+
+        var shaped = SonarBurst.Make("sonar-people", file, 330, 3000, 1000, 0, 0);
+
+        Assert.Contains(shaped.Samples[..441].ToArray(), s => s != 0);
+        Assert.All(shaped.Samples[441..].ToArray(), s => Assert.Equal(0, s));
+    }
+
+    [Fact]
     public void LeavingFreeRoamSilencesEverySonarVoiceImmediately()
     {
         field.Units = [new FieldUnit(FieldKind.Person, 300, 0, 0), new FieldUnit(FieldKind.Door, -300, 0, 0)];

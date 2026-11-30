@@ -67,8 +67,10 @@ While it is being tested, turn it on once in the settings file with `{ "speech":
 ([settings](settings.md)). Then press `F2`, or hold `LT` and `RT` and press `View`, on any screen. The mod says "Mod
 settings", the section and the first setting. `Up` and `Down` move, and each setting says its name and value. `Left`
 and `Right` change it, with `Shift` for bigger steps on a number, and the mod saves it to `settings.json` at once and
-says "saved". `F` or `R3` says what the setting does. `Page Down` and `Page Up`, or `RB` and `LB`, jump to the next or
-previous section. Keys are listed too, but are changed in the file for now. With `soundLibrary` on (testing), a Sound library section
+says "saved". `F` or `R3` says what the setting does. The long sections, Speech and Field, are split into groups
+such as Battle or Map cursor. `Page Down` and `Page Up`, or `RT` and `LT`, jump to the next or previous group, and the
+mod says its name; in a short section they jump a whole section. `Shift` with `Page Down` and `Page Up`, or `RB` and
+`LB`, jump to the next or previous section. The position, such as "3 of 12", counts within the group. Keys are listed too, but are changed in the file for now. With `soundLibrary` on (testing), a Sound library section
 at the end plays each mod sound cue with its name and what it means. `Escape` or `B` closes the menu. While it is
 open, the game gets none of your keys or buttons. `[NEEDS VERIFICATION]` By ear in the game.
 

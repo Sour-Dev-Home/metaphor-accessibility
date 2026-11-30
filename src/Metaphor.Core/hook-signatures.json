@@ -182,6 +182,13 @@
     "evidence": "Our reading of the exe: where MsgIsSelectWindowOpened jumps, in .ecode (docs/raw-sources/dialogue-window-flag-2026-11-16.md); one match on disk; matched once in memory and read on every pad read for 35 minutes in session 5 (docs/raw-sources/dialogue-window-flag-session5-2026-11-17.md); read only, never hooked or called"
   },
   {
+    "name": "GameWindowProc",
+    "section": ".ecode",
+    "pattern": "48 89 5C 24 18 55 56 41 54 41 55 41 56 48 8B EC 48 81 EC 80 00 00 00 4D 8B E9 49 8B F0 44 8B F2 4C 8B E1 85 D2 74 31 4C 89 4C 24 20 4D 8B C8 44 8B C2 48 8B D1 48 8D 4D B8 E8 ?? ?? ?? ?? 80 7D",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe: the game window's procedure, which takes the character messages TranslateMessage posts (docs/findings/window-proc-typed-text.md); one match on disk at rva 0x10c2880 (tools/Metaphor.SignatureCheck/window-proc-probes.json); not yet checked in memory"
+  },
+  {
     "name": "KeyboardRead",
     "section": ".ecode",
     "pattern": "40 53 48 81 EC 20 01 00 00 C5 FA 10 05 ?? ?? ?? ?? C5 F8 2F 05 ?? ?? ?? ?? 48 8B DA 0F 82 ?? ?? ?? ?? 80 3D ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ?? 48 8D 4C 24 20 48 89 B4 24 38 01 00 00 FF 15 ?? ?? ?? ?? 33 C0 F6 44 24 3B 80",

@@ -378,7 +378,7 @@ public static class Synth
         (short)Math.Clamp(Math.Round(sample * short.MaxValue), short.MinValue, short.MaxValue);
 
     /// <summary>A seeded xorshift generator: the same seed gives the same values, from -1 to 1.</summary>
-    private sealed class Noise(uint seed)
+    internal sealed class Noise(uint seed)
     {
         private uint state = seed == 0 ? 0x9E3779B9u : seed;
 

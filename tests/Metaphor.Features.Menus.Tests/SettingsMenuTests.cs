@@ -32,6 +32,7 @@ public sealed class SettingsMenuTests
         new(new SilentAnnouncer(), SettingCatalogue.Of<MenusFeature>(), _ => { });
     private readonly TextStore store = new();
     private bool positions = true;
+    private bool firstFocusOnly;
     private SettingsMenu? built;
 
     private SettingsMenu Menu => built ??= new SettingsMenu(
@@ -44,7 +45,8 @@ public sealed class SettingsMenuTests
             new KeySetting(PlayerSettings.Keys, "Repeat the last line", _ => "R"),
         ],
         () => settings.Current, new SettingsEditor(store, settings).Set, said,
-        () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, () => positions)
+        () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true,
+        firstFocus => positions || (firstFocusOnly && firstFocus))
     {
         SayIntro = () => sayIntro,
         QuietGame = () => quietGame,
@@ -88,6 +90,19 @@ public sealed class SettingsMenuTests
     }
 
     [Fact]
+    public void WithPositionsOnFirstFocusTheOpeningRowSaysItsPositionAndTheNextDoesNot()
+    {
+        positions = false;
+        firstFocusOnly = true;
+
+        Press(F2);
+        Assert.Equal("Mod settings. General. Voiced lines, auto, 1 of 4", Last);
+
+        Press(Down);
+        Assert.Equal("Update check, on", Last);
+    }
+
+    [Fact]
     public void WithPositionsOffARowIsItsNameAndValue()
     {
         positions = false;
@@ -122,6 +137,91 @@ public sealed class SettingsMenuTests
         Press(PageDown);
         Assert.Equal("Speech. Menus, on, 1 of 2", Last);
         Press(PageDown);
+        Assert.Equal("Keys. Repeat the last line, R, 1 of 1", Last);
+    }
+
+    // #1098: a long section's rows in sub-groups. Page Down and RT step through the sub-groups, saying the section on
+    // entering it and the sub-group on entering that; Shift with Page Down and RB still jump a whole section; the
+    // position counts within the sub-group.
+    private SettingsMenu Grouped() => new(
+        () => [
+            .. PlayerSettings.GeneralSettings,
+            Speech("Dialogue", "Dialogue"),
+            Speech("Narration", "Dialogue"),
+            Speech("Battle hits", "Battle"),
+            new KeySetting(PlayerSettings.Keys, "Repeat the last line", _ => "R"),
+        ],
+        () => settings.Current, new SettingsEditor(store, settings).Set, said,
+        () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true,
+        firstFocus => positions || (firstFocusOnly && firstFocus));
+
+    private static ToggleSetting Speech(string spoken, string group) =>
+        new("Speech", spoken, "", ["speech", spoken], _ => true) { SubGroup = group };
+
+    private static void Tap(SettingsMenu menu, params int[] keys)
+    {
+        menu.Keys(keys);
+        menu.Keys([]);
+    }
+
+    [Fact]
+    public void PageDownStepsThroughTheSubGroupsAndSaysEachOnEntering()
+    {
+        var menu = Grouped();
+        Tap(menu, F2);
+
+        Tap(menu, PageDown);
+        Assert.Equal("Speech, Dialogue. Dialogue, on, 1 of 2", Last);
+        Tap(menu, PageDown);
+        Assert.Equal("Battle. Battle hits, on, 1 of 1", Last);
+        Tap(menu, PageDown);
+        Assert.Equal("Keys. Repeat the last line, R, 1 of 1", Last);
+        Tap(menu, 0x21);
+        Assert.Equal("Speech, Battle. Battle hits, on, 1 of 1", Last);
+    }
+
+    [Fact]
+    public void ShiftWithPageDownStillJumpsAWholeSection()
+    {
+        var menu = Grouped();
+        Tap(menu, F2);
+
+        Tap(menu, Shift, PageDown);
+        Assert.Equal("Speech, Dialogue. Dialogue, on, 1 of 2", Last);
+        Tap(menu, Shift, PageDown);
+        Assert.Equal("Keys. Repeat the last line, R, 1 of 1", Last);
+    }
+
+    [Fact]
+    public void DownIntoTheNextSubGroupSaysItsName()
+    {
+        var menu = Grouped();
+        Tap(menu, F2);
+        Tap(menu, PageDown);
+
+        Tap(menu, Down);
+        Assert.Equal("Narration, on, 2 of 2", Last);
+        Tap(menu, Down);
+        Assert.Equal("Battle. Battle hits, on, 1 of 1", Last);
+    }
+
+    [Fact]
+    public void RtAndLtStepThroughTheSubGroupsAndRbStillJumpsASection()
+    {
+        var menu = Grouped();
+        Tap(menu, F2);
+
+        menu.Pad(0, RT, made: true);
+        menu.Pad(0, 0, made: true);
+        Assert.Equal("Speech, Dialogue. Dialogue, on, 1 of 2", Last);
+        menu.Pad(0, RT, made: true);
+        menu.Pad(0, 0, made: true);
+        Assert.Equal("Battle. Battle hits, on, 1 of 1", Last);
+        menu.Pad(0, LT, made: true);
+        menu.Pad(0, 0, made: true);
+        Assert.Equal("Dialogue. Dialogue, on, 1 of 2", Last);
+        menu.Pad(0, 0x0800, made: true);
+        menu.Pad(0, 0, made: true);
         Assert.Equal("Keys. Repeat the last line, R, 1 of 1", Last);
     }
 
@@ -265,9 +365,10 @@ public sealed class SettingsMenuTests
         Press(F2);
 
         Assert.Equal(
-            "Mod settings. 3 sections: General, Speech, Keys. Page Down and Page Up, or RB and LB, move between " +
-            "them. Up and Down move, Left is off or less, Right is on or more, Escape or B closes. General. Voiced " +
-            "lines, auto, 1 of 4",
+            "Mod settings. 3 sections: General, Speech, Keys. Shift with Page Down and Page Up, or RB and LB, move " +
+            "between them. Long sections have groups: Page Down and Page Up, or RT and LT, move between groups. Up " +
+            "and Down move, Left is off or less, Right is on or more, Escape or B closes. General. Voiced lines, " +
+            "auto, 1 of 4",
             Last);
     }
 

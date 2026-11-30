@@ -87,6 +87,8 @@ public sealed class FeatureModulesTests
         Assert.IsType<StickScan>(field[^3]);
         Assert.IsType<AutoWalk>(field[^2]);
         Assert.IsType<EnemyAwareness>(field[^1]);
+        // #1085: the awareness cues get the field's sound files, so the give-up cue can play its designed sound.
+        Assert.NotSame(NavSamples.None, ((EnemyAwareness)field[^1]).Samples);
         Assert.True(controls.ToList().FindIndex(control => control is MarkKey)
             < controls.ToList().FindIndex(control => control is FieldControls));
     }
@@ -231,6 +233,22 @@ public sealed class FeatureModulesTests
         var listed = InHookOrder().Select(module => module.GetType()).Order(new ByName()).ToList();
 
         Assert.Equal(SettingsReference.AllFeatures.Modules().Select(module => module.GetType()), listed);
+    }
+
+    // #1098: Speech and Field are long enough for sub-groups, and every one of their settings declares one, so none
+    // falls under "Other"; the shorter sections stay flat.
+    [Fact]
+    public void TheLongSectionsSplitIntoTheirDeclaredSubGroups()
+    {
+        var rows = PlayerSettings.Rows(SettingCatalogue.From(InHookOrder()), []);
+        IEnumerable<string?> SubGroups(string section) =>
+            rows.Where(row => row.Section == section).Select(row => row.SubGroup).Distinct();
+
+        Assert.Equal(["Dialogue", "Menus", "Battle", "Tutorials and notices", "Mod settings and keys"],
+            SubGroups("Speech"));
+        Assert.Equal(["Finding things", "Guidance", "Enemies and controls", "Sound and walls", "Map cursor"],
+            SubGroups("Field"));
+        Assert.All(rows.Where(row => row.Section is not ("Speech" or "Field")), row => Assert.Null(row.SubGroup));
     }
 
     private static FeatureContext Register(bool withReport, IBattlePurse? purse = null) =>

@@ -211,6 +211,13 @@ public sealed class BattleModule : IFeatureModule
         };
         context.AddControls(settings.Input(
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattleCommandWheel, wheel)));
+        // The first battle's tip on the wheel and the R3 hold (#1099), queued, with the wheel.
+        context.AddControls(settings.Input(
+            BattleFeature.BattleHits, settings.Input(
+                BattleFeature.BattleCommandWheel,
+                new FirstBattleTip(
+                    context.BattleScene, context.Tips, () => settings.Current,
+                    context.Output(BattleFeature.BattleCommandWheel).Now, TimeProvider.System))));
         RegisterListsAndParty(context, hitLines, costSource, costLoad);
         context.AddKeys(BattleKeys.All);
         // The chords' LB is held back until it's let go, then tapped to the game if no chord came (#811).

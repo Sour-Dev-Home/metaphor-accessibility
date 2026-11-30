@@ -8,13 +8,13 @@ Decided by the maintainer in a grilling on 2026-11-29, for
 [#1106](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1106) (name entry by pad: A becomes Enter).
 
 The mod may send a key to the game only to translate a press the player has just made. It never starts a press on its
-own, and it is single-player only (AGENTS.md rule 5). Nothing injects input today.
+own, and it is single-player only (AGENTS.md rule 5).
 
 Each allowed case is a row in this table; a new case is added by editing the table, in a reviewed change.
 
-| Screen | From button | To key | Issue |
-| --- | --- | --- | --- |
-| Name entry | A | Enter | [#1106](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1106) |
+| Screen | From button | To key | Path | Setting | Issue |
+| --- | --- | --- | --- | --- | --- |
+| Name entry | A | Enter | `KeyboardRead`: mask bit `0x400` and code `0x0D`, one read ([finding](../findings/name-entry-enter-keyboard-read-logged.md)) | `nameEntryPadEnter` (testing) | [#1106](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1106) |
 
 The injection lives in the hook layer, behind the build check (architecture rules 6 and 8 in
 [coding standards](../coding-standards.md)), and so inside the security-review scope.
