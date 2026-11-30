@@ -47,8 +47,8 @@ public sealed record ModSettings
     /// <summary>Whether the mod plays its sound cues (#636, ADR 0019). On by default.</summary>
     public bool SoundCues { get; init; } = true;
 
-    /// <summary>How loud the sound cues are, 0 (silent) to 100 (#636). 50 by default.</summary>
-    public int SoundCueVolume { get; init; } = 50;
+    /// <summary>How loud the sound cues are, 0 (silent) to 100 (#636). 60 by default.</summary>
+    public int SoundCueVolume { get; init; } = 60;
 
     /// <summary>Whether the first-launch welcome has been said (#617). The mod sets it in the file after saying it;
     /// false says it again on the next launch.</summary>

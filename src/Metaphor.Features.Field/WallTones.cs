@@ -21,10 +21,10 @@ public enum WallDirection
 /// cue volume) as its wall nears.</summary>
 public readonly record struct WallLimits(int RangeUnits, int Volume)
 {
-    /// <summary>The defaults: about three steps, and 90, the level the sound library's wall rows were heard at beside
-    /// the sonar's (#1084, #1136). At 50 the steady hum went unheard (#1155); that level was the cause is
+    /// <summary>The defaults: about three steps, and 100, the level the sound library's wall rows are set to beside
+    /// the sonar's (#1084, #1136, #1151). At 50 the steady hum went unheard (#1155); that level was the cause is
     /// [NEEDS VERIFICATION] by ear.</summary>
-    public static WallLimits Default { get; } = new(300, 90);
+    public static WallLimits Default { get; } = new(300, 100);
 
     /// <summary>The range's slider (#754): 50 to 2000 units, in steps of 50.</summary>
     public static SliderLimit Range { get; } = new("field", "wallRange", Default.RangeUnits, 50, 2000, 50)

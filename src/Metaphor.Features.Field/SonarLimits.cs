@@ -58,7 +58,7 @@ public readonly record struct SonarLimits(
     };
 
     /// <summary>The settings file's <c>limits.field.sonarLoudest</c>.</summary>
-    public static SliderLimit LoudestSlider { get; } = new("field", "sonarLoudest", 60, 20, 100, 5)
+    public static SliderLimit LoudestSlider { get; } = new("field", "sonarLoudest", 70, 20, 100, 5)
     {
         Spoken = "Sonar loudest volume",
         Description = "How loud the sonar (`sonar`) is for a thing close by, within the sound cue volume.",
@@ -66,7 +66,7 @@ public readonly record struct SonarLimits(
     };
 
     /// <summary>The settings file's <c>limits.field.sonarQuietest</c>.</summary>
-    public static SliderLimit QuietestSlider { get; } = new("field", "sonarQuietest", 18, 0, 60, 2)
+    public static SliderLimit QuietestSlider { get; } = new("field", "sonarQuietest", 28, 0, 60, 2)
     {
         Spoken = "Sonar quietest volume",
         Description = "How loud the sonar (`sonar`) is for a thing at the edge of the nearby list's range.",

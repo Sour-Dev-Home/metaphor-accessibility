@@ -8,7 +8,7 @@ namespace Metaphor.Features.Menus;
 /// and the fuller description (meaning and sound) on the details key.</summary>
 public sealed record SoundLibraryEntry(
     string Spoken, string Meaning, string Description, Cue? Cue = null, ToneChannel? Channel = null,
-    string? SampleFile = null, IReadOnlyList<ToneStep>? FallbackSteps = null, double Pan = 0, int Volume = 90);
+    string? SampleFile = null, IReadOnlyList<ToneStep>? FallbackSteps = null, double Pan = 0, int Volume = 100);
 
 /// <summary>A sound library section in the mod's settings menu (#906, #651): lists every mod sound cue (<see cref="Cue"/>
 /// and the field navigation sounds from <c>docs/players/reference/sound-cues.md</c>) and plays it on focus, and again on
@@ -81,7 +81,7 @@ public sealed class SoundLibrary
             "The way to what you asked the mod to guide you to in the field: from the side it is on, high ahead and low behind, faster as you near it.",
             Channel: ToneChannel.Guidance,
             FallbackSteps: [new ToneStep(660, 90)],
-            Volume: 85),
+            Volume: 95),
         new(
             "Sonar: person",
             "a person near you in the field",
