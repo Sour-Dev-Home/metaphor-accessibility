@@ -15,7 +15,7 @@ public enum SonarKind
 
 /// <summary>The redesigned field sonar (#827, #928, maintainer decisions 2026-11-24): continuous per-thing steady
 /// voices fixed in the stereo field, up to <see cref="MaxVoices"/> nearest things at once and at most
-/// <see cref="SonarLimits.PerKind"/> (one) of the same kind within the nearby list's radius (#931), each sounding once
+/// <see cref="SonarLimits.PerKind"/> (two) of the same kind within the nearby list's radius (#931), each sounding once
 /// per loop (#1110, <see cref="SonarLimits"/>: every pacing and volume value is a setting). People play a synthesized
 /// voice-like murmur, objects a gentle shimmer and exits a soft filtered breeze (<see cref="NavSamples"/>; distinct
 /// fallback pitches when sound files are off). Farther things play both quieter and duller (a distance low-pass), and

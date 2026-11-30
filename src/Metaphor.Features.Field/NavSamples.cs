@@ -34,13 +34,13 @@ public sealed class NavSamples
 
     /// <summary>The settings file's <c>limits.field.soundSet</c> (#928): 1 for set A, 2 for set B (<c>-b.wav</c>), 3 for
     /// set C (<c>-c.wav</c>, #1085 round 2, sonar only; its other sounds are set A's).</summary>
-    public static SliderLimit SoundSet { get; } = new("field", "soundSet", 1, 1, 3, 1)
+    public static SliderLimit SoundSet { get; } = new("field", "soundSet", 3, 1, 3, 1)
     {
         Spoken = "Sound set",
-        Description = "Which navigation sound set (`soundFiles`) plays: 1 is the designed sounds (a mallet for people, " +
+        Description = "Which navigation sound set (`soundFiles`) plays: 1 is the first designed sounds (a mallet for people, " +
             "a bell for objects, a plucked string for exits, and a bending give-up cue), 2 the earlier ones, and 3 " +
             "set 1 with layered sonar sounds an octave apart (a long low tone for exits, a swelling bell hum for " +
-            "objects, two mallet notes for people), being tested.",
+            "objects, two mallet notes for people), the default.",
         Order = 95,
     };
 

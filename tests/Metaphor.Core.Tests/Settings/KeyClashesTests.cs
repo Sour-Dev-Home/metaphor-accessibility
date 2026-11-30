@@ -111,4 +111,13 @@ public sealed class KeyClashesTests
         Assert.Single(announcer.Said);
         Assert.Single(logged);
     }
+
+    // #1166: F2's rebinding asks the same question the load does.
+    [Theory]
+    [InlineData(KeyPlaces.Field, KeyPlaces.Battle, false)]
+    [InlineData(KeyPlaces.Field, KeyPlaces.Field | KeyPlaces.Battle, true)]
+    [InlineData(KeyPlaces.Anywhere, KeyPlaces.Battle, true)]
+    [InlineData(KeyPlaces.Anywhere, KeyPlaces.SettingsMenu, false)]
+    public void PlacesOverlapWhereBothKeysWork(KeyPlaces first, KeyPlaces second, bool overlap) =>
+        Assert.Equal(overlap, KeyClashes.Overlap(first, second));
 }

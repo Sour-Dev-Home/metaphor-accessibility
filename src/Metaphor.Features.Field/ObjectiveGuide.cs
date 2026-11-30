@@ -12,7 +12,8 @@ public sealed record ObjectiveAnswer(BeaconTarget? Target, string? Text);
 
 /// <summary>Finds where the beacon guides for "guide me to the objective" (#652): the current field objective's row
 /// (<see cref="MainMissionFlags.CurrentIndex"/>), the current map's field (<c>MapData.bin</c>'s file numbers), that
-/// field's markers for the row (<see cref="MapIconPoints"/>) converted to world <c>x, z</c> by
+/// field's markers for the row (<see cref="MapIconPoints"/>), plus its kind-5 points for the current dungeon row
+/// (<see cref="DungeonMissionFlags.CurrentRow"/>, #1097), converted to world <c>x, z</c> by
 /// <see cref="IMapToWorld"/>, and the hand-written waypoints for the row (our own data, ADR 0016); the nearest of
 /// them. Its key is in <see cref="FieldControls"/>. On game build 548ddc95… (Steam build 18330018)
 /// (docs/findings/objective-map-icon-points-static.md, docs/findings/minimap-data-converts-map-points-to-world.md); a
@@ -33,6 +34,10 @@ public sealed class ObjectiveGuide
 
     /// <summary>What is said when the field has no marker and no waypoint for the objective.</summary>
     public const string NoMarkerText = "No objective marker in this area";
+
+    /// <summary>Said when the field has no icon points at all, such as the opening area, where walking on starts the
+    /// next scene (#1097).</summary>
+    public const string NoPointsText = "No marker here; explore to continue";
 
     /// <summary>What is said when the player already stands at the nearest one.</summary>
     public const string ArrivedText = "Already at the objective";
@@ -136,7 +141,8 @@ public sealed class ObjectiveGuide
         }
         if (places.Count == 0)
         {
-            return new(null, markers.Count == 0 ? NoMarkerText : toWorld.Loading ? LoadingText : NotReadyText);
+            return new(null, markers.Count > 0 ? toWorld.Loading ? LoadingText : NotReadyText
+                : loaded is { Points.Count: 0 } ? NoPointsText : NoMarkerText);
         }
         var (x, z) = places.MinBy(place => Ground(pose, place.X, place.Z));
         if (Beacon.Arrived(Math.Sqrt(Ground(pose, x, z)), inReach: false))
@@ -198,8 +204,8 @@ public sealed class ObjectiveGuide
 
     /// <summary>Every icon point of map <paramref name="map"/>'s field that converts to world from a player at height
     /// <paramref name="height"/>, for the map cursor (#877): its ground position and whether it is a marker of the
-    /// current objective. Empty while the field's points or its conversion load, or for an unknown map. Only kind 4's
-    /// meaning is known (docs/findings/objective-map-icon-points-static.md); the other kinds are
+    /// current objective. Empty while the field's points or its conversion load, or for an unknown map. Kind 4's meaning
+    /// is known and kind 5's fits one capture (docs/findings/objective-map-icon-points-static.md); the other kinds are
     /// <c>[NEEDS VERIFICATION]</c>.</summary>
     public IReadOnlyList<(float X, float Z, bool Objective)> Marks(int? map, float height)
     {
@@ -208,20 +214,33 @@ public sealed class ObjectiveGuide
             return [];
         }
         var row = objectives() is { } table ? MainMissionFlags.CurrentIndex(storyFlag, table) : null;
+        var dungeon = DungeonMissionFlags.CurrentRow(storyFlag);
         var spot = new MapSpot(id, MapIconPoints.FieldName(file.A, file.B), height);
         var marks = new List<(float X, float Z, bool Objective)>();
         foreach (var point in loaded.Points)
         {
             if (toWorld.ToWorld(spot, point.X, point.Y) is { } world)
             {
-                marks.Add((world.X, world.Z, point.Kind == MapIconPoints.MissionKind && point.Index == row));
+                marks.Add((world.X, world.Z, Marks(point, row, dungeon)));
             }
         }
         return marks;
     }
 
-    private static IEnumerable<MapIconPoint> Markers(FieldIconPoints? loaded, int row) =>
-        loaded is null ? [] : loaded.Points.Where(point => point.Kind == MapIconPoints.MissionKind && point.Index == row);
+    private IEnumerable<MapIconPoint> Markers(FieldIconPoints? loaded, int row)
+    {
+        if (loaded is null)
+        {
+            return [];
+        }
+        var dungeon = DungeonMissionFlags.CurrentRow(storyFlag);
+        return loaded.Points.Where(point => Marks(point, row, dungeon));
+    }
+
+    // A kind-4 point of the field mission row, or a kind-5 point of the dungeon mission row (#1097).
+    private static bool Marks(MapIconPoint point, int? row, int? dungeon) =>
+        (point.Kind == MapIconPoints.MissionKind && point.Index == row) ||
+        (point.Kind == DungeonMissionFlags.Kind && point.Index == dungeon);
 
     private static double Ground(FieldPose pose, float x, float z)
     {

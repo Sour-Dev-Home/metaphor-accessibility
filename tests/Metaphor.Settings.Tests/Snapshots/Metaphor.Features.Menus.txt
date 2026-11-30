@@ -3,6 +3,7 @@ report.silentScreens | Silent screen list | on | done
 speech.archetypeTree | Archetype Tree | on | done
 speech.autosaveNotice | Autosave notice | on | done
 speech.battleConfirms | Confirm prompts | off | testing
+speech.battleItemCounts | Item counts | off | testing
 speech.battleItemTabs | Item tabs | on | done
 speech.battleListViews | List views | on | done
 speech.battleLists | Lists | on | done
@@ -13,10 +14,11 @@ speech.equipmentMenu | Equipment menu | off | testing
 speech.equipmentRank | Equipment rank | off | testing
 speech.firstLaunchSetup | First-launch setup | off | testing
 speech.followerList | Follower list | on | done
-speech.gearDescriptions | Item and gear descriptions | off | testing
+speech.gearDescriptions | Item and gear descriptions | on | done
 speech.itemMenu | Item menu | on | done
 speech.keyConfigBindings | Key Configuration bindings | off | testing
 speech.keyHelp | Key help | on | done
+speech.keyRebinding | Change keys in F2 | off | testing
 speech.learnedSettingValues | Learned setting values | on | done
 speech.levelUpPoints | Level-up points | off | testing
 speech.loadMessage | Load message | on | done

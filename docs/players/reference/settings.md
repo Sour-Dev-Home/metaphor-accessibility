@@ -75,7 +75,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleHpMp` | In a battle, `M` says each party member's HP and MP. Needs `battleHits`. Still being tested. | testing, off |
 | `battleLists` | Battle's skill and item lists, row by row. Separate from `menus`. | `true` |
 | `battleSkillCosts` | Says what a skill costs after its name in the battle skill list and Synthesis list, such as "4 MP" or "15 percent HP". The Synthesis list says its turn icons too. Needs `battleLists`. Still being tested. | testing, off |
-| `battleSynthesis` | Says each Synthesis in battle by name with its position, and `F` reads its description. Needs `battleLists`. Still being tested. | testing, off |
+| `battleSynthesis` | Says each Synthesis in battle by name with its position, and `F` reads its description. Needs `battleLists`. | `true` |
 | `battleAffinities` | After an enemy's HP on `K`, `J` and the target cursor, says the affinities you have found by hitting it with a skill: "weak to Fire, resists Ice". Needs `battleEnemyKeys` or `battleTargetSpeech`. | `true` |
 | `battleAffinitiesFoundOnly` | The affinities line says only what you have found in play this session. Off reveals every affinity from the game's tables, found or not. Needs `battleAffinities`. | `true` |
 | `battleListViews` | Names the rows of battle's skill and item lists after a wrap to the bottom, not only their positions. Needs `battleLists`. | `true` |
@@ -84,7 +84,8 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleConfirms` | Battle's Retry and confirm prompts: the question, then Yes or No. Still being tested. | testing, off |
 | `battlePartyScreen` | On the battle Order menu's Party screen, says each member's name, HP, MP and front or back row with their position, and the name of each reserve ally you can swap in. Still being tested. | testing, off |
 | `itemMenu` | The Item screen's rows and its party-member list. | `true` |
-| `gearDescriptions` | The description of the focused row on the Item screen, and of the gear worn in a slot on the Equipment screen, on the details key (F, or R3 on the pad). Needs `menus`. Still being tested. | testing, off |
+| `battleItemCounts` | How many of each item you hold, said after its name in the battle item list. Needs `battleLists`. Still being tested. | testing, off |
+| `gearDescriptions` | The description of the focused row on the Item screen, and of the gear worn in a slot on the Equipment screen, on the details key (F, or R3 on the pad). Needs `menus`. | `true` |
 | `calendar` | The Calendar's day grid. | `true` |
 | `questList` | Each quest's name on the quest list, and an opened quest's name and description. Needs `menus`. | `true` |
 | `followerList` | Each follower's name and archetype on the Followers list. Needs `menus`. | `true` |
@@ -92,19 +93,19 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `levelUpPoints` | The level-up screen where you spend points: its heading and each stat's name, and the stat's description on the details key. Needs `menus`. Still being tested. | testing, off |
 | `battleBanners` | The short banner during a battle turn: a boss warning, a stat change. | `true` |
 | `battleBannerNames` | Says who a battle banner is about: "Bow Scourge Malmorta cannot move due to Stun!". Off leaves the name out. Needs `battleBanners`. | `true` |
-| `battleTurnLine` | Says "Your turn" with the actions left, or "Enemy turn", as each side's turn starts in a battle. Still being tested. | testing, off |
+| `battleTurnLine` | Says "Your turn" with the actions left, or "Enemy turn", as each side's turn starts in a battle. | `true` |
 | `battleMoveNames` | Says the skill a battle's move banner shows as it is used, an enemy's or the party's own, before its hits. Still being tested. | testing, off |
 | `battleStart` | Says "Ambushed" when a battle starts with the enemy striking first. | `true` |
-| `battleStartStun` | As a battle starts, says how many enemies are stunned: "All 3 enemies stunned" or "1 of 3 enemies stunned". Still being tested. | testing, off |
+| `battleStartStun` | As a battle starts, says how many enemies are stunned: "All 3 enemies stunned" or "1 of 3 enemies stunned". | `true` |
 | `battleEnd` | Says "Victory", "Escaped" or "Defeated" as a battle ends. Still being tested. | testing, off |
 | `battleRewards` | After a won battle, says the money and MAG it gained and the money you now hold: "Gained 240 money, 1240 in all, and 30 MAG". Still being tested. | testing, off |
 | `battleFormation` | In a battle, says "row changed" with the member when a party member moves between the front and back row, and "Strohl, in for Hulkenberg" when a reserve ally is swapped in. Still being tested. | testing, off |
-| `battleRewardExp` | As a battle is won, says the EXP and archetype EXP of the enemies you beat, from the game's enemy tables: "Gained 160 EXP and 60 archetype EXP". Needs `battleRewards`. Still being tested. | testing, off |
+| `battleRewardExp` | Just after a battle is won, says the EXP, archetype EXP, money and MAG of the enemies you beat, from the game's enemy tables: "Gained 160 EXP, 60 archetype EXP, 125 money and 350 MAG". The repeat key says it again while the results are up. Needs `battleRewards`. Still being tested. | testing, off |
 | `saveSlots` | The save and load screens' slots. | `true` |
 | `saveSlotDetails` | Each save and load slot's date and playtime, read from its save file; the details key adds the weekday and time of day. Still being tested. | testing, off |
 | `battleEnemyLooks` | In a battle, `I` says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An enemy with none yet says so. Needs `battleHits`. Still being tested. | testing, off |
-| `battleCommandWheel` | In a battle, `C`, or `LB` held with D-pad `Up`, or `R3` held, says the command wheel's commands with the key or button for each: the keyboard's keys on `C`, the controller's buttons on the chord and `R3`. A quick `R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs `battleHits`. Still being tested. | testing, off |
-| `battleResultsText` | After a won battle, says the results screen's text, such as "Purification Result", after "Victory". Still being tested. | testing, off |
+| `battleCommandWheel` | In a battle, `C`, or `LB` held with D-pad `Up`, or `R3` held, says the command wheel's commands with the key or button for each: the keyboard's keys on `C`, the controller's buttons on the chord and `R3`. A quick `R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs `battleHits`. | `true` |
+| `battleResultsText` | After a won battle, says the results screen's text, such as "You have reportable quests.", after "Victory" and the rewards. Still being tested. | testing, off |
 | `battleRankUps` | After a won battle, says each member whose archetype ranked up, with the old and new rank: "Hulkenberg's archetype ranked up, 9 to 10". Still being tested. | testing, off |
 | `learnedSettingValues` | The System rows whose setting the mod has not pinned saying their value on change, learned as you change them. Needs `menus`. | `true` |
 | `settingsHelp` | The game's help line for the focused row on a Settings page, on the details key (F, or R3 on the pad). The line is the one the game fetched for the row, so a row you have not moved to yet says no more. Needs `menus`. | `true` |
@@ -144,6 +145,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `settingsMenuIntro` | As the mod's settings menu opens, its sections and the keys that move between them. Needs `settingsMenu`. Still being tested. | testing, off |
 | `settingsMenuQuietGame` | While the mod's settings menu is open, the game's own volume drops to about a third, so the menu is easier to hear, and comes back when it closes. The mod's sounds drop with it; your screen reader doesn't. If the game ends while it is lower, the next start puts it back; after removing the mod, the Windows volume mixer resets it. Needs `settingsMenu`. Still being tested. | testing, off |
 | `soundLibrary` | In the mod's settings menu, under Sounds and volume, Hear the sounds lists every mod sound cue and plays it as you focus it or press Enter or A, with its name and what it means. Needs `settingsMenu`. | `true` |
+| `keyRebinding` | In the mod's settings menu, under Controls and keys, a row for each mod key, saying where it works. Enter or A, then the new key, changes it; Escape or B cancels; Delete or X puts it back to its default. A key another action uses in the same place asks to swap them. Pad chords and Ctrl keys stay as they are. Needs `settingsMenu`. Still being tested. | testing, off |
 | `keyHelp` | The help key, F1, or LT and RT held then Y on the pad: says the mod's keys that work where you are now, with their current bindings. | `true` |
 | `menuKeysOnOpen` | As the game's menus open, after the first screen's own line, the mod's keys that work in menus, with your bindings. Not on the title screen. Off leaves them to the help key. Still being tested. | testing, off |
 | `padSpeechStop` | Pressing a controller button stops whatever announcement is being read before what that button brings up is said. Triggers (LT and RT) and held chord buttons (LB and RB) do not stop speech. | `true` |
@@ -168,7 +170,7 @@ the game.
 | `stunCallouts` | The callout when a field enemy near you is stunned: "Enemy stunned". | `true` |
 | `shoulderHold` | In the field, LB and RB reach the game when you let go, so LB with RB (the reader) and LB with the D-pad open neither the popularity ranking nor the map. Tapped alone, they still open them. | `true` |
 | `cameraTilt` | "Camera looking down" or "Camera looking up" when the camera tilts past a limit, "Camera level" when it comes back, and the camera's tilt at the end of "where am I". The limits are in `limits`. | `true` |
-| `sonar` | Continuous steady sounds fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within `field.nearbyRadius`: with `soundFiles`, a mallet note for people, a bell for objects and a plucked string for exits in sound set 1, quieter and duller farther off, higher above you and lower below (`limits.field.sonarMode` chooses always, held chord or off; the settings menu's one Sonar row sets both). Still being tested. | testing, off |
+| `sonar` | Continuous steady sounds fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within `field.nearbyRadius`: with `soundFiles`, a mallet note for people, a bell for objects and a plucked string for exits in sound set 1, quieter and duller farther off, higher above you and lower below (`limits.field.sonarMode` chooses always, held chord or off; the settings menu's one Sonar row sets both). | `true` |
 | `wallTones` | A low steady tone for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps the mod has no walking map for, which it says once. The range and volume are in `limits`. | `true` |
 | `routePings` | A ping from the direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes from the next corner when the way bends, one low note when there is no path. Its volume is in `limits`. Still being tested. | testing, off |
 | `soundFiles` | The sonar, wall tones, route pings and enemy gave-up sound play the mod's generated sound sets (`field.soundSet` in `limits`, F5 to reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its plain tone. | `true` |
@@ -184,7 +186,7 @@ the game.
 | `stickScan` | Hold RB and push the right stick: the nearest thing that way is said, such as "Left: Chest, 3 steps left", and the camera stays still. U says the nearest thing ahead, left, right and behind. Still being tested. | testing, off |
 | `autoWalk` | While the guidance beep guides, H, or LB with Y on the pad, walks you toward it by pushing the left stick for you. Any button, key or stick you press stops it, and so does arriving, a line, a menu, a battle or a new area. Needs a controller connected. Still being tested. | testing, off |
 | `mapCursor` | Hold V and use the arrow keys, or hold LB and push the right stick, to move a cursor over the map 5 steps at a time: it says what is there, open floor or wall, and how far and which way it is from you. Let go and it is back on you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Down and Up) jump to this map's bookmarks, and G (LB with D-pad Right) guides you there with the beep. Still being tested. | testing, off |
-| `blockedBump` | A low thud when you hold a move key or the left stick in the field and go nowhere for 0.4 seconds, at most once a second. Still being tested. | testing, off |
+| `blockedBump` | A low thud when you hold a move key or the left stick in the field and go nowhere for 0.4 seconds, at most once a second. | `true` |
 | `nearFieldPan` | Softens left-right pan within close range so a nearby person, chest or door glides smoothly across the stereo field as you walk past instead of jumping ear to ear. Still being tested. | testing, off |
 | `sharpCentrePan` | Steepens stereo pan near straight ahead so a sound slightly off-centre moves onto its side sooner, making straight-ahead alignment easier to hear. Still being tested. | testing, off |
 | `headShadow` | Keeps the far ear quieter, sub-millisecond delayed and low-passed instead of silent at full pan, like a head's shadow when HRTF is off. Still being tested. | testing, off |
@@ -195,7 +197,7 @@ the game.
 | `distanceTiers` | The sonar and the wall tones say how near a thing or wall is in three steps instead of a smooth volume: one soft ping when far, a two-tone ping in the middle, a quick double ping when close. Needs `soundFiles` on for the pings; without it the steady tones step in volume. Still being tested. | testing, off |
 | `landmarks` | A quiet chime from each of the 4 nearest named exits on the map, however far, one at a time every few seconds, so you can tell which way they are. A map with no named exit has none. Still being tested. | testing, off |
 | `pickups` | Things to pick up on the ground in the nearby list, as "Item" under chests and items, and in the sonar as objects. One you have taken drops out on the next press or scan. | `true` |
-| `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music. Noise is testing. Needs `distanceTiers` off. | `"tone"` |
+| `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music. Needs `distanceTiers` off. | `"noise"` |
 
 ## Report
 
@@ -246,11 +248,11 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `battle.commandWheelHold` | How long, in milliseconds, `R3` is held alone in a battle before it says the command wheel (`battleCommandWheel`) instead of reaching the game as a tap (Auto Battle). Raise it if a quick press says the wheel. 100 to 1000, in steps of 50. | `400` |
 | `cues.sonarVolume` | How loud the field sonar's sounds and the landmark chimes are, as a share of `soundCueVolume` (the master). Wall tones and route pings have their own, `field.wallVolume` and `field.routePingVolume`. 0 to 100, in steps of 5. | `100` |
 | `field.sonarMode` | When the field sonar (`sonar`) plays: 0 is off, 1 is always on in free roam, and 2 plays only while the sonar key or pad chord is held. The settings menu's Sonar row says it as Off, Always or While held, from this and `sonar`. 0 to 2, in steps of 1. | `1` |
-| `field.sonarPerKind` | The most things of one kind (people, objects, exits) the sonar (`sonar`) sounds at once. 1 to 2, in steps of 1. | `1` |
+| `field.sonarPerKind` | The most things of one kind (people, objects, exits) the sonar (`sonar`) sounds at once. 1 to 2, in steps of 1. | `2` |
 | `field.sonarVoices` | The most things the sonar (`sonar`) sounds at once, nearest first. 1 to 3, in steps of 1. | `3` |
 | `field.sonarLoop` | How many seconds pass before each sonar (`sonar`) sound comes round again. At least 3, so three sounds of up to a second each always fit one spacing apart. 3 to 8, in steps of 1. | `3` |
 | `field.sonarSpacing` | The least time between the starts of two sonar (`sonar`) sounds in one loop, in milliseconds. 300 to 1000, in steps of 100. | `1000` |
-| `field.soundSet` | Which navigation sound set (`soundFiles`) plays: 1 is the designed sounds (a mallet for people, a bell for objects, a plucked string for exits, and a bending give-up cue), 2 the earlier ones, and 3 set 1 with layered sonar sounds an octave apart (a long low tone for exits, a swelling bell hum for objects, two mallet notes for people), being tested. 1 to 3, in steps of 1. | `1` |
+| `field.soundSet` | Which navigation sound set (`soundFiles`) plays: 1 is the first designed sounds (a mallet for people, a bell for objects, a plucked string for exits, and a bending give-up cue), 2 the earlier ones, and 3 set 1 with layered sonar sounds an octave apart (a long low tone for exits, a swelling bell hum for objects, two mallet notes for people), the default. 1 to 3, in steps of 1. | `3` |
 | `field.sonarLength` | How long each sonar (`sonar`) sound lasts, fading in and out, in milliseconds. 200 to 1000, in steps of 100. | `500` |
 | `field.sonarLoudest` | How loud the sonar (`sonar`) is for a thing close by, within the sound cue volume. 20 to 100, in steps of 5. | `70` |
 | `field.sonarQuietest` | How loud the sonar (`sonar`) is for a thing at the edge of the nearby list's range. 0 to 60, in steps of 2. | `28` |
@@ -279,7 +281,7 @@ read as one list, without its group names.
 | Menus › Screens | `speech.menus`, `speech.positions`, `speech.itemMenu`, `speech.skillMenu`, `speech.partyMenu`, `speech.saveSlots`, `speech.shopMenu`, `speech.travelMap`, `speech.calendar`, `speech.questList`, `speech.archetypeTree`, `speech.nameEntry` |
 | Menus › Screen details, advanced | `speech.returnToTitleQuestion`, `speech.brightnessQuestion`, `speech.skipSceneQuestion`, `speech.menuPrompts`, `speech.quickMenuHelp`, `speech.quickMenuHelpOnFocus`, `speech.gearDescriptions`, `speech.levelUpPoints`, `speech.saveSlotDetails`, `speech.learnedSettingValues`, `speech.settingsHelp`, `speech.keyConfigBindings`, `speech.nameReadBack`, `speech.equipmentMenu`, `speech.equipmentRank`, `speech.systemMenu`, `speech.followerList` |
 | Battle › Hits and enemies | `speech.battleHits`, `speech.battleHitSpeech`, `speech.battleOutcomes`, `speech.battleEnemyKeys`, `speech.battleEnemyPad`, `speech.battleEnemyMaxHp`, `speech.battleAffinities`, `speech.battleAffinitiesFoundOnly`, `limits.battle.statusHold`, `speech.battleTargetSpeech`, `speech.battleHitNumbers`, `speech.battleEnemyTarget`, `speech.battleEnemyList`, `speech.battleNumberReset`, `speech.battleHpMp`, `speech.battleEnemyLooks` |
-| Battle › Lists and orders | `speech.battleLists`, `speech.battleListViews`, `speech.battleItemTabs`, `speech.battleOrderMenu`, `limits.battle.commandWheelHold`, `speech.battleSkillCosts`, `speech.battleSynthesis`, `speech.battleConfirms`, `speech.battlePartyScreen`, `speech.battleCommandWheel` |
+| Battle › Lists and orders | `speech.battleLists`, `speech.battleListViews`, `speech.battleItemTabs`, `speech.battleItemCounts`, `speech.battleOrderMenu`, `limits.battle.commandWheelHold`, `speech.battleSkillCosts`, `speech.battleSynthesis`, `speech.battleConfirms`, `speech.battlePartyScreen`, `speech.battleCommandWheel` |
 | Battle › Turns and results | `speech.battleBanners`, `speech.battleBannerNames`, `speech.battleStart`, `speech.battleStartStun`, `speech.battleTurnLine`, `speech.battleMoveNames`, `speech.battleFormation`, `speech.battleEnd`, `speech.battleRewards`, `speech.battleRewardExp`, `speech.battleResultsText`, `speech.battleRankUps` |
 | Exploring › Finding things | `field.nearby`, `limits.field.nearbyRadius`, `field.nearbyCategories`, `field.whereAmI`, `field.reach`, `field.pickups`, `field.compass`, `field.stickScan`, `field.landmarks` |
 | Exploring › Finding things, advanced | `field.nearbyHeight` |
@@ -294,7 +296,11 @@ read as one list, without its group names.
 | Sounds and volume › Volume, advanced | `sounds.allyHit.on`, `sounds.allyHit.volume`, `sounds.enemyHit.on`, `sounds.enemyHit.volume`, `sounds.mark.on`, `sounds.mark.volume`, `sounds.enemyNoticed.on`, `sounds.enemyNoticed.volume`, `sounds.enemyGaveUp.on`, `sounds.enemyGaveUp.volume`, `limits.field.sonarLoudest`, `limits.field.sonarQuietest`, `limits.field.soundSet` |
 | Sounds and volume › Hear the sounds | `speech.soundLibrary`, each sound, one row per sound (while `speech.soundLibrary` is on) |
 | Controls and keys › Controls | `speech.padSpeechStop`, `field.shoulderHold`, `limits.shoulders.tapLength`, `speech.nameEntryPadEnter` |
-| Controls and keys › Keys | Hear the key list (an action), every key (read-only and hidden for now, see Keys) |
+| Controls and keys › Keys | Hear the key list (an action), every key (read-only and hidden for now, see Keys), `speech.keyRebinding`, Reset all keys (an action, while `speech.keyRebinding` is on) |
+| Controls and keys › Menu keys | a row per key that works anywhere or in menus (while `speech.keyRebinding` is on) |
+| Controls and keys › Dialogue keys | a row per dialogue key (while `speech.keyRebinding` is on) |
+| Controls and keys › Exploring keys | a row per exploring key (while `speech.keyRebinding` is on) |
+| Controls and keys › Battle keys | a row per battle key (while `speech.keyRebinding` is on) |
 | Help and tips › Help | `preset`, `speech.keyHelp`, `speech.tutorials`, `speech.welcome`, `speech.loadMessage`, `checkForUpdates`, `speech.updateNotice`, Replay tips (an action), `speech.settingsMenuAdvanced`, `speech.firstLaunchSetup`, Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.tutorialGuidance`, `speech.tutorialKeyHint` |
 | Help and tips › Help, advanced | `speech.menuKeysOnOpen`, `speech.settingsMenuIntro`, `speech.tutorialList` |
 | Help and tips › Reporting, advanced | `report.markKey`, `report.silentScreens` |
@@ -302,10 +308,13 @@ read as one list, without its group names.
 ## Keys
 
 In the settings menu, Controls and keys has a "Hear the key list" row: press `Enter` or `A` on it and the menu closes
-and says every key and what it does, as one list. Keys can't be changed in the menu yet.
+and says every key and what it does, as one list. While "Change keys in F2" is on (still being tested), each key has its
+own row there: `Enter` or `A`, then the new key, changes it; `Delete` or `X` puts it back. Mod keys act alongside the
+game's own: the menu doesn't check the game's keys.
 
 Each key and button the mod uses can be moved, inside a `keys` object, then the feature's object. A key is a letter,
-a digit, or F1 to F12, written in quotes: `"Q"`, `"7"`, `"F5"`. Pad buttons are their names, joined by a plus sign when
+a digit, F1 to F24, a named key such as `"Space"`, `"Delete"` or `"Numpad3"`, or any other key's Windows code in hex,
+written in quotes: `"Q"`, `"7"`, `"F5"`, `"0xBA"`. Pad buttons are their names, joined by a plus sign when
 held together: `"LB+RB"`. `"none"` leaves an action without a key or button.
 
 The button names are A, B, X, Y, LB, RB, LT, RT, Start, Back, LS and RS for pressing the left or right stick, and

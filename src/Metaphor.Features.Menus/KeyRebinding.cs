@@ -1,0 +1,180 @@
+using System.Text.Json;
+using Metaphor.Core.Settings;
+
+namespace Metaphor.Features.Menus;
+
+/// <summary>F2's key rows (#1166, the maintainer's decisions of 2026-11-30): a row for each keyboard key and each single
+/// pad button (<see cref="ModKey.ButtonRebindable"/>) a mod key reads, said with where it works, then "Reset all keys".
+/// Pad chords, Ctrl keys, fixed keys and the keys in <c>fixedKeys</c> (the open-settings key) have none. A new binding
+/// that clashes with an active key in the same place (<see cref="KeyClashes.Overlap"/>) asks to swap; the same key in
+/// another place is fine.</summary>
+public sealed class KeyRebinding
+{
+    private readonly IReadOnlyList<KeyEntry> entries;
+    private readonly List<KeyBindingRow> keyRows = [];
+
+    /// <param name="entries">Every listed key, as registered.</param>
+    /// <param name="fixedKeys">Keys F2 never changes, though they claim their key in a clash.</param>
+    /// <param name="keyName">A key's name on the player's keyboard (Windows' name, #589), or null for none.</param>
+    public KeyRebinding(IEnumerable<KeyEntry> entries, IEnumerable<BoundKey> fixedKeys, Func<int, string?> keyName)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        ArgumentNullException.ThrowIfNull(fixedKeys);
+        ArgumentNullException.ThrowIfNull(keyName);
+        this.entries = [.. entries];
+        var fixedPaths = fixedKeys.Select(Path).ToHashSet(StringComparer.Ordinal);
+        List<(BoundKey Binding, string Does, KeyPlaces Places)> found = [];
+        foreach (var entry in this.entries.Where(entry => entry.Key.Fixed is null && !entry.Key.Hidden))
+        {
+            var key = entry.Key;
+            if (key.Key is { } bound && !key.WithCtrl && !fixedPaths.Contains(Path(bound)))
+            {
+                Add(found, bound, key.Does, entry.Places);
+            }
+            if (key.Button is { } button && key.Hold is null && key.ButtonRebindable && !fixedPaths.Contains(Path(button)))
+            {
+                Add(found, button, key.Does, entry.Places);
+            }
+        }
+        // A binding another entry reads too works in that entry's places as well, such as R3, which also says what a
+        // setting does in F2.
+        foreach (var entry in this.entries.Where(entry => entry.Key.Fixed is null && !entry.Key.Hidden))
+        {
+            var key = entry.Key;
+            foreach (var bound in new[] { key.WithCtrl ? null : key.Key, key.Hold is null ? key.Button : null })
+            {
+                var at = bound is null ? -1 : found.FindIndex(row => Path(row.Binding) == Path(bound));
+                if (at >= 0)
+                {
+                    found[at] = found[at] with { Places = found[at].Places | entry.Places };
+                }
+            }
+        }
+        keyRows.AddRange(found.Select(row => new KeyBindingRow(this, row.Binding, row.Does, row.Places, keyName)));
+        Rows = [.. keyRows, new ResetAllKeysRow(keyRows)];
+    }
+
+    /// <summary>The key rows in registration order, then "Reset all keys".</summary>
+    public IReadOnlyList<PlayerSetting> Rows { get; }
+
+    /// <summary>What binding <paramref name="row"/> to <paramref name="code"/> does: a change to save, one that asks to
+    /// swap first, or a refusal when the code is a key F2 can't move. <paramref name="reset"/> words it as a reset.
+    /// </summary>
+    internal (SettingChange? Change, string? Refusal) Bind(KeyBindingRow row, ModSettings now, int code, bool reset)
+    {
+        var name = row.Name(code);
+        if (TakesAMenuKey(row, code))
+        {
+            return (null, $"{name} is one of the settings menu's own keys. Nothing changed.");
+        }
+        var clashes = Clashes(row.Binding, row.Places, now, code, Path(row.Binding));
+        if (clashes.Count == 0)
+        {
+            return (Write(row, code) with { Said = reset ? $"{row.Does}, back to {name}." : $"{row.Does}, {name}, saved." },
+                null);
+        }
+        if (clashes.Count > 1)
+        {
+            return (null, $"{name} is {string.Join(" and ", clashes.Select(clash => clash.Does))}. Nothing changed.");
+        }
+        var clash = clashes[0];
+        if (keyRows.FirstOrDefault(other => Path(other.Binding) == Path(clash.Binding)) is not { } other)
+        {
+            return (null, $"{name} is {clash.Does}, which can't be changed here. Nothing changed.");
+        }
+        // The other key takes this row's old one, which mustn't clash where the other works either.
+        var old = row.Binding.From(now);
+        var oldName = other.Name(old);
+        if (TakesAMenuKey(other, old))
+        {
+            return (null, $"{name} is {clash.Does}, which can't take {oldName}, one of the settings menu's own keys. " +
+                "Nothing changed.");
+        }
+        if (Clashes(other.Binding, other.Places, now, old, Path(other.Binding), Path(row.Binding)) is [var third, ..])
+        {
+            return (null,
+                $"{name} is {clash.Does}, and {oldName} is {third.Does}, so they can't swap. Nothing changed.");
+        }
+        return (Write(row, code) with
+        {
+            Also = [Write(other, old)],
+            Ask = $"{name} is {clash.Does}. Swap them? Yes or no.",
+            Said = $"{row.Does}, {name}, and {clash.Does}, {oldName}, saved.",
+        }, null);
+    }
+
+    /// <summary>The change setting <paramref name="row"/>'s binding to <paramref name="code"/>.</summary>
+    internal static SettingChange Write(KeyBindingRow row, int code) =>
+        new(["keys", row.Binding.Group, row.Binding.Name], JsonSerializer.Serialize(
+            row.Binding.Buttons ? BindingNames.ButtonsName(code) : BindingNames.KeyName(code)));
+
+    // Every active binding, other than those in skipped, that reads the code in a place shared with places, once per
+    // binding; as KeyClashes does at load, Debug-only keys, fixed keys, Ctrl keys, keys whose feature is off and unbound
+    // holds claim nothing.
+    private List<(BoundKey Binding, string Does)> Clashes(
+        BoundKey binding, KeyPlaces places, ModSettings now, int code, params string[] skipped)
+    {
+        List<(BoundKey Binding, string Does)> found = [];
+        if (code == 0)
+        {
+            return found;
+        }
+        foreach (var entry in entries)
+        {
+            var key = entry.Key;
+            if (key.Hidden || key.Fixed is not null || !now.IsOn(entry.Feature) || !KeyClashes.Overlap(entry.Places, places))
+            {
+                continue;
+            }
+            BoundKey? hit = null;
+            if (!binding.Buttons && key.Key is { } bound && !key.WithCtrl && bound.From(now) == code)
+            {
+                hit = bound;
+            }
+            if (binding.Buttons && key.Button is { } button)
+            {
+                var hold = key.Hold is null ? 0 : key.Hold.From(now);
+                if ((key.Hold is null || hold != 0) && (hold | button.From(now)) == code)
+                {
+                    hit = button;
+                }
+            }
+            if (hit is null)
+            {
+                continue;
+            }
+            var path = Path(hit);
+            if (!skipped.Contains(path) && found.All(each => Path(each.Binding) != path))
+            {
+                found.Add((hit, key.Does));
+            }
+        }
+        return found;
+    }
+
+    // A key that works in F2 can't take the menu's own keys, or it would take them from the menu.
+    private static bool TakesAMenuKey(KeyBindingRow row, int code) =>
+        row.Places.HasFlag(KeyPlaces.SettingsMenu) &&
+        (row.Binding.Buttons ? (code & SettingsMenuButtons) != 0 : SettingsMenuKeyCodes.Contains(code));
+
+    // The settings menu's own keys and buttons (SettingsMenu.Input.cs): moving, changing, Enter, Escape, the groups and
+    // sections, Delete, and Y and N for its questions; A, B, X, the D-pad and the shoulders on the pad.
+    private static readonly HashSet<int> SettingsMenuKeyCodes =
+        [0x0D, 0x1B, 0x21, 0x22, 0x25, 0x26, 0x27, 0x28, 0x2E, 0x4E, 0x59];
+
+    private const int SettingsMenuButtons = 0x4000 | 0x2000 | 0x8000 | 0x0010 | 0x0040 | 0x0080 | 0x0020 | 0x0400 |
+        0x0800 | 0x0100 | 0x0200;
+
+    private static void Add(List<(BoundKey Binding, string Does, KeyPlaces Places)> found, BoundKey binding, string does, KeyPlaces places)
+    {
+        var at = found.FindIndex(row => Path(row.Binding) == Path(binding));
+        if (at < 0)
+        {
+            found.Add((binding, does, places));
+            return;
+        }
+        found[at] = found[at] with { Places = found[at].Places | places };
+    }
+
+    private static string Path(BoundKey binding) => $"{binding.Group}.{binding.Name}";
+}

@@ -56,9 +56,9 @@ public sealed class FeatureModulesTests
         var context = Register(withReport: false);
         var additions = Assert.IsType<BattleListAdditions>(context.Find<BattleListAdditions>());
 
-        Assert.False(additions.SynthesisOn());
-        context.Settings.Load("""{ "speech": { "battleSynthesis": true } }""");
         Assert.True(additions.SynthesisOn());
+        context.Settings.Load("""{ "speech": { "battleSynthesis": false } }""");
+        Assert.False(additions.SynthesisOn());
         Assert.Null(additions.CostOf(1, turnIcons: false));
     }
 
@@ -78,7 +78,8 @@ public sealed class FeatureModulesTests
             InHookOrder().SelectMany(module => registered.Added[module.GetType()]),
             controls);
         // The menus' module starts with the mark key, which is not gated, so before every other control.
-        Assert.IsType<MarkKey>(registered.Added[typeof(MenusModule)][0]);
+        // Behind the key rows' pause (#1166).
+        Assert.IsType<MarkKey>(Assert.IsType<RebindingPause>(registered.Added[typeof(MenusModule)][0]).Inner);
         // The field's controls end the field module's, then the stick scan and auto-walk (#701, #184), which take the
         // pad what the field's chords leave, then the enemy awareness cues, which only watch the reads; the field takes
         // its read after the mark key.
@@ -89,7 +90,7 @@ public sealed class FeatureModulesTests
         Assert.IsType<EnemyAwareness>(field[^1]);
         // #1085: the awareness cues get the field's sound files, so the give-up cue can play its designed sound.
         Assert.NotSame(NavSamples.None, ((EnemyAwareness)field[^1]).Samples);
-        Assert.True(controls.ToList().FindIndex(control => control is MarkKey)
+        Assert.True(controls.ToList().FindIndex(control => control is RebindingPause { Inner: MarkKey })
             < controls.ToList().FindIndex(control => control is FieldControls));
     }
 
@@ -120,8 +121,8 @@ public sealed class FeatureModulesTests
         var with = Registered(withReport: true);
         var without = Registered(withReport: false);
 
-        Assert.Single(with.Context.Controls.OfType<MarkKey>());
-        Assert.Empty(without.Context.Controls.OfType<MarkKey>());
+        Assert.Single(with.Context.Controls.OfType<RebindingPause>(), pause => pause.Inner is MarkKey);
+        Assert.DoesNotContain(without.Context.Controls.OfType<RebindingPause>(), pause => pause.Inner is MarkKey);
         foreach (var module in InHookOrder())
         {
             var type = module.GetType();
@@ -147,6 +148,33 @@ public sealed class FeatureModulesTests
         Assert.Equal(0, holds() & ShoulderTaps.Triggers);
         context.Settings.Load("""{ "speech": { "settingsMenu": true, "keyHelp": false } }""");
         Assert.Equal(ShoulderTaps.Triggers, holds() & ShoulderTaps.Triggers);
+    }
+
+    // #1166, decision 8: F2 lists the key rows only while "Change keys in F2" is on.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FTwoListsTheKeyRowsOnlyWhileChangeKeysIsOn(bool on)
+    {
+        var context = Register(withReport: false);
+        var said = (RecordingAnnouncer)context.Announcer;
+        var menu = context.Find<IInputBlock>() is EitherInputBlock block ? block.Blocks.OfType<SettingsMenu>().Single() : null;
+        Assert.NotNull(menu);
+        const int F2 = 0x71;
+        const int Down = 0x28;
+        menu.Keys([F2]);
+        menu.Keys([]);
+        // Loaded after opening: the opening tip's write goes to a store with no file, which puts the defaults back.
+        context.Settings.Load($$"""{ "speech": { "keyRebinding": {{(on ? "true" : "false")}} } }""");
+
+        for (var i = 0; i < 400; i++)
+        {
+            menu.Keys([Down]);
+            menu.Keys([]);
+        }
+
+        Assert.Equal(on, said.Said.Any(line => line.Text.Contains("Next enemy and its HP, ", StringComparison.Ordinal) &&
+            line.Text.Contains(", in battle", StringComparison.Ordinal)));
     }
 
     // #868: in each place, the help says every listed key that works there, as bound now.
@@ -197,6 +225,9 @@ public sealed class FeatureModulesTests
         var with = Registered(withReport: true, purse: new NoPurse());
 
         Assert.Equal(without.Added[typeof(BattleModule)].Count + 1, with.Added[typeof(BattleModule)].Count);
+        // #1092: and the results line for the repeat key.
+        Assert.Null(Register(withReport: true).Find<BattleResultsOnScreen>());
+        Assert.NotNull(Register(withReport: true, purse: new NoPurse()).Find<BattleResultsOnScreen>());
         foreach (var module in InHookOrder().Where(module => module is not BattleModule))
         {
             Assert.Equal(without.Added[module.GetType()].Count, with.Added[module.GetType()].Count);
@@ -235,7 +266,7 @@ public sealed class FeatureModulesTests
         report.Mark(1);
         Assert.True(report.WaitForWrites(TimeSpan.FromSeconds(10)));
 
-        Assert.Contains("mark sonar soundSet=A active=-|-|- number=1", text.ToString(), StringComparison.Ordinal);
+        Assert.Contains("mark sonar soundSet=C active=-|-|- number=1", text.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

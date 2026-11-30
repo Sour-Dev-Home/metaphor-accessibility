@@ -69,7 +69,7 @@ public enum BattleFeature
 
     /// <summary>The command wheel read aloud (#252, the maintainer's decision of 2026-11-24): its commands and the
     /// button or key for each, on <c>C</c>, LB held with D-pad Up, or R3 held (#1094).</summary>
-    [SettingKey("speech", "battleCommandWheel", "Command wheel", Testing = true, Order = 1083, Description =
+    [SettingKey("speech", "battleCommandWheel", "Command wheel", Order = 1083, Description =
         "In a battle, `C`, or `LB` held with D-pad `Up`, or `R3` held, says the command wheel's commands with the " +
         "key or button for each: the keyboard's keys on `C`, the controller's buttons on the chord and `R3`. A quick " +
         "`R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs " +
@@ -101,7 +101,7 @@ public enum BattleFeature
     BattleSkillCosts,
 
     /// <summary>The battle Synthesis list's rows, as the skill list's (#260).</summary>
-    [SettingKey("speech", "battleSynthesis", "Synthesis list", Testing = true, Order = 1042, Description =
+    [SettingKey("speech", "battleSynthesis", "Synthesis list", Order = 1042, Description =
         "Says each Synthesis in battle by name with its position, and `F` reads its description. Needs " +
         "`battleLists`.")]
     BattleSynthesis,
@@ -152,7 +152,7 @@ public enum BattleFeature
     BattleBannerNames,
 
     /// <summary>"Your turn, 4 actions" or "Enemy turn" as each side's turn starts (#252).</summary>
-    [SettingKey("speech", "battleTurnLine", "Turn line", Testing = true, Order = 1072, Description = "Says " +
+    [SettingKey("speech", "battleTurnLine", "Turn line", Order = 1072, Description = "Says " +
         "\"Your turn\" with the actions left, or \"Enemy turn\", as each side's turn starts in a battle.")]
     BattleTurnLine,
 
@@ -172,16 +172,18 @@ public enum BattleFeature
         "and 30 MAG\".")]
     BattleRewards,
 
-    /// <summary>The EXP and archetype EXP of the defeated enemies by the game's enemy tables, said as "Victory" plays
-    /// (#166, #921). Whether the results screen scales them is <c>[NEEDS VERIFICATION]</c>.</summary>
-    [SettingKey("speech", "battleRewardExp", "Reward EXP", Testing = true, Order = 1079, Description = "As " +
-        "a battle is won, says the EXP and archetype EXP of the enemies you beat, from the game's enemy tables: " +
-        "\"Gained 160 EXP and 60 archetype EXP\". Needs `battleRewards`.")]
+    /// <summary>The EXP, archetype EXP, money and MAG of the defeated enemies by the game's enemy tables, said just
+    /// after "Victory" (#166, #921, #1092). Whether the results screen scales them is <c>[NEEDS VERIFICATION]</c>.</summary>
+    [SettingKey("speech", "battleRewardExp", "Reward EXP", Testing = true, Order = 1079, Description = "Just " +
+        "after a battle is won, says the EXP, archetype EXP, money and MAG of the enemies you beat, from the game's " +
+        "enemy tables: \"Gained 160 EXP, 60 archetype EXP, 125 money and 350 MAG\". The repeat key says it again " +
+        "while the results are up. Needs `battleRewards`.")]
     BattleRewardExp,
 
     /// <summary>The results screen's text after a won battle (#921), from the messages it fetches by serial.</summary>
     [SettingKey("speech", "battleResultsText", "Results text", Testing = true, Order = 1084, Description =
-        "After a won battle, says the results screen's text, such as \"Purification Result\", after \"Victory\".")]
+        "After a won battle, says the results screen's text, such as \"You have reportable quests.\", after " +
+        "\"Victory\" and the rewards.")]
     BattleResultsText,
 
     /// <summary>"Hulkenberg's archetype ranked up, 9 to 10" after a won battle (#1093), from the units' ranks at its
@@ -193,7 +195,7 @@ public enum BattleFeature
 
     /// <summary>How many enemies start a battle stunned (#772, #626), from their condition bits as the start wipe
     /// plays.</summary>
-    [SettingKey("speech", "battleStartStun", "Start stun", Testing = true, Order = 1075, Description = "As " +
+    [SettingKey("speech", "battleStartStun", "Start stun", Order = 1075, Description = "As " +
         "a battle starts, says how many enemies are stunned: \"All 3 enemies stunned\" or \"1 of 3 enemies " +
         "stunned\".")]
     BattleStartStun,

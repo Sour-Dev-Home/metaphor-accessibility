@@ -14,6 +14,10 @@ public sealed record SettingChange(IReadOnlyList<string> Path, string Json)
     /// <summary>A question the menu asks, Yes or No, before it writes this change and <see cref="Also"/> (#1174); null
     /// for none. The Preset row asks it when the player's own changes would be replaced.</summary>
     public string? Ask { get; init; }
+
+    /// <summary>What the menu says once it is saved, in place of the row's value and "saved"; null for that (#1166:
+    /// "Next enemy, K, saved.").</summary>
+    public string? Said { get; init; }
 }
 
 /// <summary>One setting a player can change, as the settings menu lists it (#754): its section, the name it is said

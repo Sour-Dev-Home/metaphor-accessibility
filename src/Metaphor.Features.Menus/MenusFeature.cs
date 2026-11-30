@@ -47,7 +47,7 @@ public enum MenusFeature
 
     /// <summary>An item's or worn gear's description on the details key (#907). Separate from the item and equipment
     /// menus while it is tested.</summary>
-    [SettingKey("speech", "gearDescriptions", "Item and gear descriptions", Testing = true, Order = 1052,
+    [SettingKey("speech", "gearDescriptions", "Item and gear descriptions", Order = 1052,
         Description = "The description of the focused row on the Item screen, and of the gear worn in a slot on the " +
         "Equipment screen, on the details key (F, or R3 on the pad). Needs `menus`.")]
     GearDescriptions,
@@ -68,6 +68,11 @@ public enum MenusFeature
     [SettingKey("speech", "battleItemTabs", "Item tabs", Order = 1046, Description =
         "The tab's name when the battle item list opens or you switch tabs with LB or RB. Needs `battleLists`.")]
     BattleItemTabs,
+
+    /// <summary>The battle item list's counts (#937). Separate from the battle lists while it is tested.</summary>
+    [SettingKey("speech", "battleItemCounts", "Item counts", Testing = true, Order = 1051, Description =
+        "How many of each item you hold, said after its name in the battle item list. Needs `battleLists`.")]
+    BattleItemCounts,
 
     /// <summary>Battle's Order menu and its Tactics submenu (#771). Separate from the menus while it is tested.</summary>
     [SettingKey("speech", "battleOrderMenu", "Order menu", Order = 1047, Description =
@@ -273,6 +278,14 @@ public enum MenusFeature
         "doesn't. If the game ends while it is lower, the next start puts it back; after removing the mod, the " +
         "Windows volume mixer resets it. Needs `settingsMenu`.")]
     SettingsMenuQuietGame,
+
+    /// <summary>Changing the mod's keys in the settings menu (#1166).</summary>
+    [SettingKey("speech", "keyRebinding", "Change keys in F2", Testing = true, Order = 1239, Description =
+        "In the mod's settings menu, under Controls and keys, a row for each mod key, saying where it works. Enter or " +
+        "A, then the new key, changes it; Escape or B cancels; Delete or X puts it back to its default. A key another " +
+        "action uses in the same place asks to swap them. Pad chords and Ctrl keys stay as they are. Needs " +
+        "`settingsMenu`.")]
+    KeyRebinding,
 
     /// <summary>The settings menu's "Hear the sounds" rows, in Sounds and volume (#906, #651, #1174).</summary>
     [SettingKey("speech", "soundLibrary", "Hear the sounds", Order = 1238,
