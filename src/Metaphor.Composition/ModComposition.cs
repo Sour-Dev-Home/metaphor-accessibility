@@ -58,6 +58,9 @@ public sealed record GameReads
 
     /// <summary>Opens the game's archive read-only (#690).</summary>
     public required Func<Stream> OpenArchive { get; init; }
+
+    /// <summary>A key's name for the player's keyboard layout by its virtual-key code, or null (#589).</summary>
+    public Func<int, string?> KeyName { get; init; } = _ => null;
 }
 
 /// <summary>What the composition hands back to the hook layer: the stores and event sources the hooks feed, and the
@@ -186,6 +189,7 @@ public static class ModComposition
             Names = names,
             Cleaner = cleaner,
             LastDevice = lastDevice,
+            KeyName = reads.KeyName,
             Tutorials = tutorials,
             BattleParty = reads.BattleParty,
             BattleScene = reads.BattleScene,

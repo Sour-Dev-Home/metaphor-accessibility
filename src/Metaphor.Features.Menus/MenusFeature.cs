@@ -138,6 +138,14 @@ public enum MenusFeature
         "line is the one the game fetched for the row, so a row you have not moved to yet says no more. Needs `menus`.")]
     SettingsHelp,
 
+    /// <summary>Key Configuration's bindings and rebinding (#589, #564). Separate from the menus while it is tested.
+    /// </summary>
+    [SettingKey("speech", "keyConfigBindings", "Key Configuration bindings", Testing = true, Order = 1096, Description =
+        "On the game's Key Configuration page, each action's key or mouse button and its place, the device tab's " +
+        "name when it changes, the prompt when you rebind, and only the new key once it is set. Off says the action " +
+        "and its column and row. Needs `menus`.")]
+    KeyConfigBindings,
+
     /// <summary>The name entry screen (#585).</summary>
     [SettingKey("speech", "nameEntry", "Name entry", Order = 1100, Description = "The name entry screen: its title, " +
         "each letter you type, and when a name is refused.")]

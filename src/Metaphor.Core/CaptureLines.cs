@@ -127,6 +127,17 @@ public static class CaptureLines
     /// "Victory".</summary>
     public static string Purse(int? money, int? mag) => Text($"purse money={Number(money)} mag={Number(mag)}");
 
+    /// <summary>#564: Key Configuration's rebind state while nothing moves its cursor: the choice's mode
+    /// (<see cref="Menus.SettingsPages.KeyConfigModeOffset"/>, 2 while waiting for a key), the prompt's serial, the cell
+    /// being rebound, the device tab and sub-tab, and the staged binding's bytes
+    /// (<see cref="Menus.KeyConfigTable"/>, docs/findings/key-config-bindings-and-capture-static.md).</summary>
+    public static string KeyConfigWait(
+        long choice, int? mode, int? prompt, int? cell, int? device, int? subTab, ReadOnlySpan<byte> staged) =>
+        Text($"keyconfig choice=0x{choice:x} mode={Number(mode)} prompt={Hex(prompt)} cell={Number(cell)} ") +
+        Text($"device={Number(device)} subtab={Number(subTab)} staged={(staged.IsEmpty ? "?" : Convert.ToHexStringLower(staged))}");
+
+    private static string Hex(int? value) => value is { } read ? Text($"0x{read:x}") : "?";
+
     /// <summary>#937: the battle item list's rows, a <c>fw::StaticArray&lt;datItemContents_tag,511&gt;</c> at
     /// <c>BTL_ItemSelect</c> <c>+0x23e8</c>: its vtable here, its <c>uint</c> count at <c>+0x23f0</c> and its rows inline
     /// from <c>+0x23f8</c>, 8 bytes each, the first <c>int</c> the item ID and the second the quantity candidate

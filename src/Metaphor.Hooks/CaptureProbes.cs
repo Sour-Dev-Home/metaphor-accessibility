@@ -1,6 +1,7 @@
 #if DEBUG
 using System.Diagnostics.CodeAnalysis;
 using Metaphor.Core;
+using Metaphor.Core.Menus;
 using Metaphor.Features.Field;
 
 namespace Metaphor.Hooks;
@@ -24,6 +25,9 @@ namespace Metaphor.Hooks;
 /// <item>#199: the follower rank array (<see cref="GameDataRead.FollowerRanks"/>).</item>
 /// <item>#1092: the purse's money and MAG (<see cref="GameDataRead.Money"/>, <see cref="GameDataRead.Mag"/>;
 /// docs/findings/battle-results-rewards-static.md), on every change, to time a battle's money against "Victory".</item>
+/// <item>#564: the last Key Configuration choice's rebind state (<see cref="CaptureLines.KeyConfigWait"/>; mode, prompt
+/// serial, cell being rebound, device tab, sub-tab, staged binding; docs/findings/key-config-bindings-and-capture-static.md),
+/// which no cursor input shows while the game waits for a key.</item>
 /// </list></summary>
 internal sealed class CaptureProbes
 {
@@ -37,6 +41,7 @@ internal sealed class CaptureProbes
     private readonly FieldGlobal world;
     private readonly FieldGlobal database;
     private readonly GameDataRead data;
+    private readonly KeyConfigChoice keyConfig;
     private readonly InputStateChanges changes = new();
     private readonly InputStateChanges pickups = new();
     private readonly Dictionary<nint, byte[]> chests = [];
@@ -48,6 +53,7 @@ internal sealed class CaptureProbes
         world = services.FieldWorld;
         database = services.FieldDatabase;
         data = services.GameData;
+        keyConfig = services.KeyConfigChoice;
     }
 
     /// <summary>Starts the poll on a background thread, or returns null when there's no message log or field read.</summary>
@@ -70,6 +76,7 @@ internal sealed class CaptureProbes
             Guarded(Locks);
             Guarded(Ranks);
             Guarded(Purse);
+            Guarded(KeyConfigWait);
             if (Manager() is { } manager && field.ReadPose() is { } player)
             {
                 Guarded(() => Zone(manager, player));
@@ -112,6 +119,25 @@ internal sealed class CaptureProbes
     }
 
     private void Purse() => Write("purse", CaptureLines.Purse(data.Money(), data.Mag()));
+
+    // #564: the last Key Configuration choice's rebind state, which no cursor input shows while the game waits for a
+    // key. Five 32-bit reads and one 12-byte read through ModuleMemoryReader.
+    private void KeyConfigWait()
+    {
+        var choice = keyConfig.Current;
+        if (choice == 0)
+        {
+            return;
+        }
+        var staged = new byte[3 * sizeof(int)];
+        Write("keyconfig", CaptureLines.KeyConfigWait(
+            choice, ModuleMemoryReader.ReadInt32(choice + SettingsPages.KeyConfigModeOffset),
+            ModuleMemoryReader.ReadInt32(choice + KeyConfigTable.PromptOffset),
+            ModuleMemoryReader.ReadInt32(choice + KeyConfigTable.BindingCellOffset),
+            ModuleMemoryReader.ReadInt32(choice + KeyConfigTable.DeviceOffset),
+            ModuleMemoryReader.ReadInt32(choice + KeyConfigTable.SubTabOffset),
+            ModuleMemoryReader.ReadBytes(choice + KeyConfigTable.StagedOffset, staged) ? staged : []));
+    }
 
     private void Zone(nint manager, FieldPose player)
     {

@@ -35,11 +35,13 @@ public enum ScreenChange
 /// (<see cref="CursorInput.Grid"/>, #563), null on any other. <paramref name="Values"/> is a settings page's values
 /// (<see cref="CursorInput.Values"/>, #96), null on any other screen. <paramref name="SayPositions"/> is whether
 /// the "of total" is spoken after an item (#664); on unless the player turned it off. <paramref name="RowId"/> is the
-/// game's own number for the focused row (<see cref="CursorInput.RowId"/>, #806), null on a list that keeps none.</summary>
+/// game's own number for the focused row (<see cref="CursorInput.RowId"/>, #806), null on a list that keeps none.
+/// <paramref name="KeyCell"/> is Key Configuration's focused cell (<see cref="CursorInput.KeyCell"/>, #589), null on any
+/// other screen or when unreadable.</summary>
 public sealed record ScreenEvent(
     ScreenChange Change, Screen? Screen, string ScreenClass, int Index, int? Count = null, int? Mode = null,
     bool OffList = false, GridCursor? Grid = null, SettingValues? Values = null, bool SayPositions = true,
-    int? RowId = null)
+    int? RowId = null, KeyConfigCell? KeyCell = null)
 {
     /// <summary>The focus's position as a screen says it: "n of total", or "n" when the game's count can't be read or
     /// <see cref="SayPositions"/> is off (#664: the "of total" is left out).</summary>
@@ -96,7 +98,9 @@ public interface IScreenDetails
 /// its first row, both at index 0 (#560); and on a grid cursor, its count changing on the same cell, as when Key
 /// Configuration's sub-tab changes (#589); and the focused row's own number (<see cref="CursorInput.RowId"/>)
 /// changing on the same item, as when the tutorial list's tab changes (#806). A settings page's values (<see cref="CursorInput.Values"/>) changing with
-/// nothing else is a value change (#96); values that stop being read keep the last ones read. A screen outside the
+/// nothing else is a value change (#96); values that stop being read keep the last ones read. Key Configuration's cell
+/// (<see cref="CursorInput.KeyCell"/>) on another device tab or sub-tab is a focus move, and its binding changing with
+/// nothing else a value change (#589, #564); a cell that stops being read keeps the last one read. A screen outside the
 /// menus told its manager's same input twice running (so shown again after going quiet) is entered afresh.
 /// </summary>
 public sealed class MenuScreens : ICursorObserver
@@ -114,6 +118,7 @@ public sealed class MenuScreens : ICursorObserver
     private GridCursor? currentGrid;
     private int? currentRowId;
     private SettingValues? currentValues;
+    private KeyConfigCell? currentKeyCell;
     private bool menusOpen;
 
     private readonly Func<bool, bool> sayPositions;
@@ -160,11 +165,15 @@ public sealed class MenuScreens : ICursorObserver
             if (screenClass == currentClass && (!outside || input.Manager == currentManager))
             {
                 var values = input.Values ?? currentValues;
+                var cell = input.KeyCell ?? currentKeyCell;
                 var focusMoved = input.Index != currentIndex || input.Mode != currentMode
                     || input.OffList != currentOffList || (input.Grid is not null && input.Count != currentCount)
-                    || input.RowId != currentRowId;
+                    || input.RowId != currentRowId
+                    || (cell is not null && currentKeyCell is { } before
+                        && (cell.Device != before.Device || cell.SubTab != before.SubTab));
                 if (focusMoved)
                 {
+                    // The cell as read now: a moved focus whose cell is unread carries none, not the last one's.
                     changes = [Change(ScreenChange.FocusMoved, screenClass, input, values)];
                 }
                 else if (outside && shownAgain)
@@ -175,19 +184,21 @@ public sealed class MenuScreens : ICursorObserver
                 }
                 else
                 {
-                    if (Equals(values, currentValues))
+                    if (Equals(values, currentValues) && Equals(cell, currentKeyCell))
                     {
                         return;
                     }
-                    changes = [Change(ScreenChange.ValueChanged, screenClass, input, values)];
+                    changes = [Change(ScreenChange.ValueChanged, screenClass, input, values, cell)];
                 }
                 currentValues = values;
+                currentKeyCell = cell;
             }
             else
             {
                 var entered = Change(ScreenChange.Entered, screenClass, input, input.Values);
                 changes = currentClass is { } left ? [Current(ScreenChange.Left, left), entered] : [entered];
                 currentValues = input.Values;
+                currentKeyCell = input.KeyCell;
             }
             currentClass = screenClass;
             currentManager = input.Manager;
@@ -257,11 +268,14 @@ public sealed class MenuScreens : ICursorObserver
     // The current focus as a change to screenClass; called under the gate.
     private ScreenEvent Current(ScreenChange change, string screenClass) =>
         new(change, known.GetValueOrDefault(screenClass), screenClass, currentIndex, currentCount, currentMode,
-            currentOffList, currentGrid, currentValues, sayPositions(change == ScreenChange.Entered), currentRowId);
+            currentOffList, currentGrid, currentValues, sayPositions(change == ScreenChange.Entered), currentRowId,
+            currentKeyCell);
 
-    private ScreenEvent Change(ScreenChange change, string screenClass, CursorInput input, SettingValues? values) =>
+    private ScreenEvent Change(
+        ScreenChange change, string screenClass, CursorInput input, SettingValues? values, KeyConfigCell? cell = null) =>
         new(change, known.GetValueOrDefault(screenClass), screenClass, input.Index, input.Count, input.Mode,
-            input.OffList, input.Grid, values, sayPositions(change == ScreenChange.Entered), input.RowId);
+            input.OffList, input.Grid, values, sayPositions(change == ScreenChange.Entered), input.RowId,
+            cell ?? input.KeyCell);
 
     [SuppressMessage("Design", "CA1031", Justification = "One observer's failure must not keep the change from the others, or reach the game.")]
     private static void TellEach(IScreenObserver[] observers, ScreenEvent change)
