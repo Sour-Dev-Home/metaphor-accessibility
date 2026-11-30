@@ -1,0 +1,206 @@
+using System.Buffers.Binary;
+using Metaphor.Core;
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Menus;
+
+namespace Metaphor.Features.Battle.Tests;
+
+/// <summary>The archetype rank-up screen after a battle (#1093): each unit's current archetype and rank at the start
+/// wipe against the same after "Victory", a rise said once it holds. Hulkenberg's 9 to 10 is the 2026-11-30 by-ear
+/// session's; the units' bytes and archetype numbers are made up.</summary>
+[Trait("Category", "Unit")]
+public sealed class ArchetypeRankUpsTests
+{
+    private const int Hulkenberg = 3;
+
+    private readonly RecordingAnnouncer announcer = new();
+    private readonly ManualTime time = new();
+    private readonly FakeUnits units = new();
+    private readonly List<string> logged = [];
+    private readonly ArchetypeRankUps rankUps;
+
+    public ArchetypeRankUpsTests()
+    {
+        units.Set(1, archetype: 1, rank: 12);
+        units.Set(Hulkenberg, archetype: 20, rank: 9);
+        rankUps = new ArchetypeRankUps(units, unit => unit switch
+        {
+            1 => "Will",
+            Hulkenberg => "Hulkenberg",
+            _ => null,
+        }, announcer, time)
+        {
+            Log = logged.Add,
+        };
+    }
+
+    private List<string> Said() => [.. announcer.Said.Select(said => said.Text)];
+
+    private void Start() => rankUps.Played(new LayoutAnimation(BattleStartLine.Layout, 906));
+
+    private void Ended(int animation) => rankUps.Played(new LayoutAnimation(BattleEndLine.Layout, animation));
+
+    private void Wait(long milliseconds)
+    {
+        for (var waited = 0L; waited < milliseconds; waited += 50)
+        {
+            time.Advance(50);
+            rankUps.Keys([]);
+        }
+    }
+
+    [Fact]
+    public void ARankUpAfterAWinIsSaidWithWhoAndTheOldAndNewRank()
+    {
+        Start();
+        Ended(BattleEndLine.VictoryAnimation);
+        // The results stay up past a minute before the A that applies the rewards (79 s on 2026-11-30).
+        Wait(80_000);
+        units.Set(Hulkenberg, archetype: 20, rank: 10);
+        Wait(ArchetypeRankUps.SettleMilliseconds + 500);
+
+        Assert.Equal(["Hulkenberg's archetype ranked up, 9 to 10"], Said());
+        Assert.False(announcer.Said[0].Interrupt);
+        Assert.Equal(["rankup unit=3 archetype=20 from=9 to=10"], logged);
+    }
+
+    [Fact]
+    public void TwoMembersRankingUpAreBothSaidOnce()
+    {
+        Start();
+        Ended(BattleEndLine.VictoryAnimation);
+        Wait(1_000);
+        units.Set(1, archetype: 1, rank: 13);
+        units.Set(Hulkenberg, archetype: 20, rank: 10);
+        Wait(ArchetypeRankUps.SettleMilliseconds + 500);
+        Wait(5_000);
+
+        Assert.Equal(
+            ["Will's archetype ranked up, 12 to 13", "Hulkenberg's archetype ranked up, 9 to 10"], Said());
+    }
+
+    [Fact]
+    public void NoRankUpSaysNothing()
+    {
+        Start();
+        Ended(BattleEndLine.VictoryAnimation);
+        Wait(10_000);
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void AnEscapeWatchesNothing()
+    {
+        Start();
+        Ended(BattleEndLine.EscapedAnimation);
+        units.Set(Hulkenberg, archetype: 20, rank: 10);
+        Wait(5_000);
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void AnEndingAfterVictoryStopsTheWatch()
+    {
+        Start();
+        Ended(BattleEndLine.VictoryAnimation);
+        Ended(BattleEndLine.DefeatedAnimation);
+        units.Set(Hulkenberg, archetype: 20, rank: 10);
+        Wait(5_000);
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void AVictoryWithNoStartOfItsOwnIsNotComparedWithALostBattle()
+    {
+        Start();
+        Ended(BattleEndLine.DefeatedAnimation);
+        units.Set(Hulkenberg, archetype: 20, rank: 10);
+        Ended(BattleEndLine.VictoryAnimation);
+        Wait(5_000);
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void ARankRisingLaterIsSaidThenAndTheFirstOnlyOnce()
+    {
+        Start();
+        Ended(BattleEndLine.VictoryAnimation);
+        units.Set(Hulkenberg, archetype: 20, rank: 10);
+        Wait(ArchetypeRankUps.SettleMilliseconds + 500);
+        units.Set(1, archetype: 1, rank: 13);
+        Wait(ArchetypeRankUps.SettleMilliseconds + 500);
+
+        Assert.Equal(
+            ["Hulkenberg's archetype ranked up, 9 to 10", "Will's archetype ranked up, 12 to 13"], Said());
+    }
+
+    [Fact]
+    public void ARiseIsNotSaidBeforeItHolds()
+    {
+        Start();
+        Ended(BattleEndLine.VictoryAnimation);
+        units.Set(Hulkenberg, archetype: 20, rank: 10);
+        Wait(ArchetypeRankUps.SettleMilliseconds - 100);
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void AnotherArchetypeIsNotARankUp()
+    {
+        Start();
+        Ended(BattleEndLine.VictoryAnimation);
+        units.Set(Hulkenberg, archetype: 21, rank: 12);
+        Wait(5_000);
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void AnUnnamedMemberStillHasTheRankSaid()
+    {
+        units.Set(5, archetype: 30, rank: 2);
+        Start();
+        Ended(BattleEndLine.VictoryAnimation);
+        units.Set(5, archetype: 30, rank: 3);
+        Wait(ArchetypeRankUps.SettleMilliseconds + 500);
+
+        Assert.Equal(["Archetype ranked up, 2 to 3"], Said());
+    }
+
+    [Fact]
+    public void TheWatchEndsAfterItsLimit()
+    {
+        Start();
+        Ended(BattleEndLine.VictoryAnimation);
+        Wait(ArchetypeRankUps.WaitMilliseconds + 1_000);
+        units.Set(Hulkenberg, archetype: 20, rank: 10);
+        Wait(5_000);
+
+        Assert.Empty(Said());
+    }
+
+    private sealed class FakeUnits : IUnitArchetypes
+    {
+        private readonly Dictionary<int, byte[]> bytes = [];
+
+        public int LastUnit => 8;
+
+        public void Set(int unit, int archetype, byte rank)
+        {
+            // The current slot's index (0) at +0x94, then slot 0 from +0x98: used bit, archetype at +0x4, rank at +0x8.
+            var unitBytes = new byte[ArchetypeRank.Length];
+            BinaryPrimitives.WriteUInt16LittleEndian(unitBytes, 0);
+            unitBytes[4] = 1;
+            BinaryPrimitives.WriteInt32LittleEndian(unitBytes.AsSpan(8), archetype);
+            unitBytes[12] = rank;
+            bytes[unit] = unitBytes;
+        }
+
+        public byte[]? Read(int unit) => bytes.TryGetValue(unit, out var unitBytes) ? unitBytes : null;
+    }
+}

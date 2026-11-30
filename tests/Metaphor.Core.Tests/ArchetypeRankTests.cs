@@ -28,6 +28,14 @@ public sealed class ArchetypeRankTests
     }
 
     [Fact]
+    public void TheCurrentSlotGivesItsArchetypeWithItsRank()
+    {
+        var unit = Unit(current: 2, Slots([9, 19, 27, 10], [20, 20, 17, 20]));
+
+        Assert.Equal(new ArchetypeSlot(27, 17), ArchetypeRank.Current(unit));
+    }
+
+    [Fact]
     public void AnUnusedCurrentSlotHasNoRank() =>
         Assert.Null(ArchetypeRank.Of(Unit(current: 1, (1, Used: false, ClassId: 17, Rank: 3))));
 

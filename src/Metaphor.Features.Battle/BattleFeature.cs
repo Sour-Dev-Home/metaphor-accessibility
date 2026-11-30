@@ -186,6 +186,13 @@ public enum BattleFeature
         "\"Victory\" and the rewards.")]
     BattleResultsText,
 
+    /// <summary>"Hulkenberg's archetype ranked up, 9 to 10" after a won battle (#1093), from the units' ranks at its
+    /// start and end.</summary>
+    [SettingKey("speech", "battleRankUps", "Rank ups", Testing = true, Order = 1085, Description = "After a " +
+        "won battle, says each member whose archetype ranked up, with the old and new rank: \"Hulkenberg's " +
+        "archetype ranked up, 9 to 10\".")]
+    BattleRankUps,
+
     /// <summary>How many enemies start a battle stunned (#772, #626), from their condition bits as the start wipe
     /// plays.</summary>
     [SettingKey("speech", "battleStartStun", "Start stun", Order = 1075, Description = "As " +

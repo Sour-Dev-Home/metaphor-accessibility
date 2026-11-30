@@ -18,6 +18,7 @@ speech.battleMoveNames | Move names | off | testing
 speech.battleNumberReset | Number reset | off | testing
 speech.battleOutcomes | Outcomes | on | done
 speech.battlePartyScreen | Party screen | off | testing
+speech.battleRankUps | Rank ups | off | testing
 speech.battleResultsText | Results text | off | testing
 speech.battleRewardExp | Reward EXP | off | testing
 speech.battleRewards | Rewards | off | testing
