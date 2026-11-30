@@ -48,6 +48,24 @@ So the mod could read a focused row's item ID from the choice, but not its quant
 list open, read the Debug build's `capture battle-items` lines (count, then each row's `id:second`) and compare each
 row's second `int` with the count the row shows. If it matches, the quantity is that `int`; if not, call the count from a hook on the part's draw.
 
+## The count (live capture, 2026-11-30)
+
+Evidence: the maintainer's by-ear session of 2026-11-30 evening, Debug build, main 53c3c73b, game build `548ddc95…`
+(Steam 18330018), late-game save; the `capture battle-items` line is in
+[the #937 comment](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/937#issuecomment-7292534339):
+
+```
+4064252 ms capture battle-items ... count=14 rows=0x401f:11,0x4020:7471110,0x4021:7143430,0x4022:4,0x4023:3,0x4024:8,0x4025:5,0x4027:32516,... focused=0x401f:11
+```
+
+The screen showed Robust Remedy 11, Ailment Absolution 6, Vitamin Relaxant 6, so the shown count is in the low bits of
+each row's second `int`: `11` = `0x0000000B`, `7471110` = `0x00720006`, `7143430` = `0x006D0006`. The mod reads the low
+byte of the focused row's second `int`, at choice `+0x23f8 + row * 8 + 4`, when the row count at `+0x23f0` holds the row.
+
+- **Low byte or low 16 bits:** `[NEEDS VERIFICATION]`; telling them apart needs a count above 255, if the game allows one.
+- **The high bits** (`0x72`, `0x6D`, and `0x7F` in `32516` = `0x7F04`): what they hold is `[NEEDS VERIFICATION]`.
+- **That the cursor's `top + row` indexes the rows on every tab:** `[NEEDS VERIFICATION]` by ear.
+
 ## Steps
 
 Ghidra 12.2 shared project (`scripts/dev/ghidra.ps1 batch`), build above, 2026-11-24:
