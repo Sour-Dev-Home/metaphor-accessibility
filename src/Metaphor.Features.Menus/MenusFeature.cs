@@ -171,9 +171,10 @@ public enum MenusFeature
         "details key (F, or R3 on the pad).")]
     SkillMenu,
 
-    /// <summary>The Party, Status and Tactics screens' focus (#218).</summary>
+    /// <summary>The Party, Status and Tactics screens' focus (#218, #1101, #1103).</summary>
     [SettingKey("speech", "partyMenu", "Party menu", SubGroup = "Menus", Order = 1116, Description = "The Party " +
-        "screen's members, a member's Status page and the Tactics options.")]
+        "screen's members with their HP, MP and row, a member's Status page, and the Tactics options, the details key " +
+        "(F, or R3 on the pad) saying the one focused's description.")]
     PartyMenu,
 
     /// <summary>The travel map's destinations (#545).</summary>

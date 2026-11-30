@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 
@@ -17,26 +18,64 @@ public sealed class PartyFocusTests
     private const int Settle = 0x1;
     private static readonly string[] MemberTexts = ["Strohl", "Hulkenberg", "Heismay"];
 
+    // Made-up labels in the game's shapes (docs/raw-sources/camp-party-tactics-message-log-2026-11-29.md): the members'
+    // CharaName_PCnn_, and the Tactics options' labels at 100 to 105 and their descriptions at 106 to 111.
+    private static readonly string[] MemberLabels = ["CharaName_PC02_Stroll", "CharaName_PC03_Hulkenberg", "CharaName_PC04_Haizame"];
+    private const int TacticsFirst = 100;
+    private const int Moved = 0x14;
+
     private readonly RecordingAnnouncer announcer = new();
     private readonly MessageEvents messages = new();
     private readonly CursorEvents cursors = new();
+    private readonly FakeParty party = new();
+    private readonly PartyFocus focus;
+    private bool detailsOn = true;
 
     public PartyFocusTests()
     {
-        var serials = new MessageSerials([new SerialRange(MessageSerials.CharacterNames, 0, 3)]);
+        var serials = new MessageSerials([
+            new SerialRange(MessageSerials.CharacterNames, 0, 3),
+            new SerialRange("message/system/System_Message.msg", TacticsFirst, 12),
+        ]);
         var screens = new MenuScreens(KnownScreens.All);
         screens.MenusRead(open: true);
-        var focus = new PartyFocus(serials, announcer, new TextCleaner(TextCleanerRules.None)) { ProtagonistName = () => "Will" };
+        focus = new PartyFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
+        {
+            ProtagonistName = () => "Will",
+            PartySlots = party,
+            DetailsOn = () => detailsOn,
+        };
         cursors.Observe(focus);
         cursors.Observe(screens);
         screens.Observe(focus);
         screens.Observe(new UnknownScreenFocus(announcer));
         messages.ObserveFiles(serials);
         messages.ObserveSerials(focus);
-        var source = string.Join("\n\n", MemberTexts.Select((text, at) =>
-            $"//--------\n@CharaName_{at:000}\n{{\n{text}\n<WAIT>\n}}"));
-        messages.Compiled(new MessageFileCompiled("EN/message/CharaName.msg", 21, source));
+        messages.Compiled(new MessageFileCompiled("EN/message/CharaName.msg", 21,
+            Source(MemberLabels.Zip(MemberTexts))));
+        var tactics = Enumerable.Range(1, 6).Select(n => ($"System_Battle_Tactics_{n:00}", $"Option {n}"))
+            .Concat(Enumerable.Range(1, 6).Select(n => ($"System_Battle_Tactics_Text{n:00}", $"What option {n} does")));
+        messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message.msg", 22, Source(tactics)));
     }
+
+    private static string Source(IEnumerable<(string Label, string Text)> messages) => string.Join("\n\n",
+        messages.Select(each => $"//--------\n@{each.Label}\n{{\n{each.Text}\n<WAIT>\n}}"));
+
+    // The list's fetches as it opens or refreshes: option 2 first, then 1 and 3 to 6, each label then its description.
+    private void TacticsFetched()
+    {
+        // The headings _07 and _08 the opening fetches with flags 8, which aren't options; made up at 106 and 107.
+        messages.Resolved(new SerialResolved(TacticsFirst + 6, 8));
+        messages.Resolved(new SerialResolved(TacticsFirst + 7, 8));
+        foreach (var option in new[] { 2, 1, 3, 4, 5, 6 })
+        {
+            messages.Resolved(new SerialResolved(TacticsFirst + option - 1, PartyFocus.TacticsLabelFlags));
+            messages.Resolved(new SerialResolved(TacticsFirst + 5 + option, PartyFocus.TacticsTextFlags));
+        }
+    }
+
+    private string? TacticsDetails(int index) =>
+        focus.Details(new ScreenEvent(ScreenChange.FocusMoved, PartyFocus.Tactics, TacticsClass, index, 6));
 
     private void Fetched(params int[] serials)
     {
@@ -46,8 +85,8 @@ public sealed class PartyFocusTests
         }
     }
 
-    private void Cursor(string screenClass, int index, int? count, long manager = 0xa0) =>
-        cursors.Handled(new CursorInput(manager, ClassRva: 0x100, Settle, Result: 1, Top: index, Row: 0, Flags: 0x46,
+    private void Cursor(string screenClass, int index, int? count, long manager = 0xa0, int command = Settle) =>
+        cursors.Handled(new CursorInput(manager, ClassRva: 0x100, command, Result: 1, Top: index, Row: 0, Flags: 0x46,
             screenClass, count));
 
     private IEnumerable<string> Said() => announcer.Said.Select(said => said.Text);
@@ -121,5 +160,61 @@ public sealed class PartyFocusTests
             PartyClass));
 
         Assert.Equal(["Party, Will, 1"], Said());
+    }
+
+    [Fact]
+    public void APartyRowInAPartySlotSaysItsHpMpAndRowAfterItsName()
+    {
+        // #1101: unit 3 is Hulkenberg's (CharaName_PC03_), unit 1 the protagonist's; Heismay (unit 4) is in no slot.
+        party.Members =
+        [
+            new PartyMember(0, 1, 300, 310, 90, 0),
+            new PartyMember(1, 3, 527, 527, 544, PartyMember.BackRowBit),
+        ];
+        Fetched(0, 1, 2);
+        Cursor(PartyClass, 0, count: 4);
+        Cursor(PartyClass, 2, count: 4);
+        Cursor(PartyClass, 3, count: 4);
+
+        Assert.Equal(
+        [
+            "Party, Will, 300 of 310 HP, 90 MP, front row, 1 of 4",
+            "Hulkenberg, 527 of 527 HP, 544 MP, back row, 3 of 4",
+            "Heismay, 4 of 4",
+        ], Said());
+    }
+
+    [Fact]
+    public void TacticsSaysEachOptionsLabelTheListFetchedInScreenOrder()
+    {
+        TacticsFetched();
+        Cursor(TacticsClass, 0, count: 6, manager: 0xc0);
+        Cursor(TacticsClass, 1, count: 6, manager: 0xc0, command: Moved);
+        Cursor(TacticsClass, 1, count: 6, manager: 0xc0);
+        Cursor(TacticsClass, 2, count: 6, manager: 0xc0, command: Moved);
+        TacticsFetched();
+        Cursor(TacticsClass, 2, count: 6, manager: 0xc0);
+
+        Assert.Equal(["Tactics, Option 2, 1 of 6", "Option 1, 2 of 6", "Option 3, 3 of 6"], Said());
+    }
+
+    [Fact]
+    public void TheDetailsKeyOnTacticsSaysTheFocusedOptionsDescription()
+    {
+        TacticsFetched();
+        Cursor(TacticsClass, 0, count: 6, manager: 0xc0);
+
+        Assert.Equal("What option 2 does", TacticsDetails(0));
+        Assert.Equal("What option 6 does", TacticsDetails(5));
+        Assert.Null(focus.Details(new ScreenEvent(ScreenChange.FocusMoved, PartyFocus.Party, PartyClass, 0, 4)));
+        detailsOn = false;
+        Assert.Null(TacticsDetails(0));
+    }
+
+    private sealed class FakeParty : IBattleParty
+    {
+        public IReadOnlyList<PartyMember> Members { get; set; } = [];
+
+        IReadOnlyList<PartyMember> IBattleParty.Members() => Members;
     }
 }
