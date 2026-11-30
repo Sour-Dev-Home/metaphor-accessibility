@@ -21,14 +21,20 @@ public sealed class SkillFocusTests
     private readonly RecordingAnnouncer announcer = new();
     private readonly MessageEvents messages = new();
     private readonly CursorEvents cursors = new();
+    // Whether a focus says "of total", by whether it is a first focus (#664); always, unless a test says otherwise.
+    private Func<bool, bool> positions = _ => true;
 
     public SkillFocusTests()
     {
         var serials = new MessageSerials(
             [new SerialRange(MessageSerials.CharacterNames, 0, 3), new SerialRange(MessageSerials.SkillNames, SkillFirst, 4)]);
-        var screens = new MenuScreens(KnownScreens.All);
+        var screens = new MenuScreens(KnownScreens.All, first => positions(first));
         screens.MenusRead(open: true);
-        var focus = new SkillFocus(serials, announcer, new TextCleaner(TextCleanerRules.None)) { ProtagonistName = () => "Will" };
+        var focus = new SkillFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
+        {
+            ProtagonistName = () => "Will",
+            SayPositions = first => positions(first),
+        };
         cursors.Observe(focus);
         cursors.Observe(screens);
         screens.Observe(focus);
@@ -100,6 +106,23 @@ public sealed class SkillFocusTests
         Cursor(SkillsClass, 0, count: 2, manager: 0xd0);
 
         Assert.Equal(["Agi, 1 of 2", "Synthesis, Garu, 1 of 1", "Archetype, Agi, 1 of 2"], Said());
+    }
+
+    // #1082: under speech.positions = firstFocus, a tab switch shows the tab's list afresh and says its position, on
+    // the same row or another; a move after it doesn't.
+    [Fact]
+    public void WithFirstFocusOpeningTheListAndEachTabSwitchSayThePosition()
+    {
+        positions = first => first;
+        Fetched(SkillFirst, SkillFirst + 1, SkillFirst + 2);
+        Cursor(SkillsClass, 0, count: 3, manager: 0xb0);
+        Cursor(SkillsClass, 2, count: 3, manager: 0xb0);
+        Fetched(SkillFirst + 3);
+        Cursor(SkillsClass, 0, count: 1, manager: 0xb0);
+        Fetched(SkillFirst, SkillFirst + 1);
+        Cursor(SkillsClass, 0, count: 2, manager: 0xd0);
+
+        Assert.Equal(["Agi, 1 of 3", "Zio", "Synthesis, Garu, 1 of 1", "Archetype, Agi, 1 of 2"], Said());
     }
 
     [Fact]

@@ -2,9 +2,8 @@ namespace Metaphor.Core.Settings;
 
 /// <summary>The one place that decides whether an item's "of total" is spoken (#664): every screen and list asks
 /// <see cref="Say"/> rather than reading the setting itself, so a level of the setting applies everywhere it is
-/// asked. Not yet asked by the nearby list, the message log or the map bookmarks, which say their own counts; lists
-/// that rebuild their own events for a late name (shop, skill, item) ask with no first focus, so first focus only
-/// leaves them without a position.</summary>
+/// asked. Not yet asked by the nearby list, the message log or the map bookmarks, which say their own counts. The shop,
+/// skill and item lists ask a tab switch as a first focus, as it shows the tab's list afresh (#1082).</summary>
 public sealed class PositionSpeech(Func<ModSettings> settings)
 {
     /// <summary>The level now, read on every call so a change applies at once.</summary>

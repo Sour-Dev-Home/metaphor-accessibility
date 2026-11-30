@@ -29,6 +29,8 @@ public sealed class ItemTabsTests
     private readonly MessageEvents messages = new();
     private readonly CursorEvents cursors;
     private long now = 50_000;
+    // Whether a focus says "of total", by whether it is a first focus (#664); always, unless a test says otherwise.
+    private Func<bool, bool> positions = _ => true;
 
     public ItemTabsTests()
     {
@@ -39,9 +41,12 @@ public sealed class ItemTabsTests
             new SerialRange(MessageSerials.EquipmentNames, EquipmentFirst, 2),
             new SerialRange(MessageSerials.CharacterNames, 0, 8),
         ]);
-        var screens = new MenuScreens(KnownScreens.All);
+        var screens = new MenuScreens(KnownScreens.All, first => positions(first));
         screens.MenusRead(open: true);
-        var focus = new ItemFocus(serials, announcer, new TextCleaner(TextCleanerRules.None));
+        var focus = new ItemFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
+        {
+            SayPositions = first => positions(first),
+        };
         // The focus hears each cursor input before the screens turn it into a screen event, as MenusModule wires it.
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -156,6 +161,32 @@ public sealed class ItemTabsTests
         Settled(0, 0, count: 1);
 
         Assert.Equal(["Item, Text 1369, Item 0, 1 of 10", "Text 1371, Nugget, 1 of 1"], Said());
+    }
+
+    // #1082: under speech.positions = firstFocus, a tab switch shows the tab's list afresh and says its position, on
+    // the same row or another; a move after it doesn't.
+    [Fact]
+    public void WithFirstFocusOpeningTheListAndEachTabSwitchSayThePosition()
+    {
+        positions = first => first;
+        Batch(Items(0, 8));
+        Settled(0, 0, count: 10);
+        Batch(Exchange);
+        Settled(0, 0, count: 1);
+        Batch(Items(0, 8));
+        Settled(0, 0, count: 10);
+        Move(2, 0, count: 10);
+        Batch(Items(0, 8));
+        Settled(2, 0, count: 10);
+        Batch(Exchange);
+        Settled(0, 0, count: 1);
+
+        Assert.Equal(
+            [
+                "Item, Text 1369, Item 0, 1 of 10", "Text 1371, Nugget, 1 of 1", "Text 1369, Item 0, 1 of 10", "Item 2",
+                "Text 1371, Nugget, 1 of 1",
+            ],
+            Said());
     }
 
     [Fact]

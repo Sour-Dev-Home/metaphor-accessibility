@@ -58,8 +58,9 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// <summary>The protagonist's name as the player typed it, or null when it can't be read.</summary>
     public Func<string?>? ProtagonistName { get; init; }
 
-    /// <summary>Whether a row says "of total" (#664), for the events this class makes itself; on by default.</summary>
-    public Func<bool> SayPositions { get; init; } = () => true;
+    /// <summary>Whether a row says "of total" (#664) on a tab switch, asked as a first focus (#1082): the switch shows
+    /// the tab's list afresh, as entering does. On by default.</summary>
+    public Func<bool, bool> SayPositions { get; init; } = _ => true;
 
     /// <summary>Speaks the focus when a Skill screen is entered or its focus moves.</summary>
     public void Observe(ScreenEvent change)
@@ -78,7 +79,8 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
                 tab = tabToSay;
                 tabToSay = null;
             }
-            announcer.Announce(new Announcement(SkillLine(tab, change), Interrupt: true));
+            var focus = tab is null ? change : change with { SayPositions = SayPositions(true) };
+            announcer.Announce(new Announcement(SkillLine(tab, focus), Interrupt: true));
             return;
         }
         var heading = change.Change == ScreenChange.Entered && change.Screen == Characters ? $"{Characters.Name}, " : "";
@@ -110,7 +112,7 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
         {
             var change = new ScreenEvent(ScreenChange.FocusMoved, Skills, Skills.ScreenClass, input.Index, input.Count)
             {
-                SayPositions = SayPositions(),
+                SayPositions = SayPositions(true),
             };
             announcer.Announce(new Announcement(SkillLine(name, change), Interrupt: true));
             return;

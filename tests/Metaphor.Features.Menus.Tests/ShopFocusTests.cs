@@ -32,6 +32,8 @@ public sealed class ShopFocusTests
     private readonly MessageEvents messages = new();
     private readonly CursorEvents cursors;
     private long now = 50_000;
+    // Whether a focus says "of total", by whether it is a first focus (#664); always, unless a test says otherwise.
+    private Func<bool, bool> positions = _ => true;
 
     public ShopFocusTests()
     {
@@ -41,9 +43,12 @@ public sealed class ShopFocusTests
             new SerialRange(MessageSerials.ItemNames, ItemFirst, 5),
             new SerialRange(MessageSerials.EquipmentNames, EquipmentFirst, 4),
         ]);
-        var screens = new MenuScreens(KnownScreens.All);
+        var screens = new MenuScreens(KnownScreens.All, first => positions(first));
         screens.MenusRead(open: true);
-        var focus = new ShopFocus(serials, announcer, new TextCleaner(TextCleanerRules.None));
+        var focus = new ShopFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
+        {
+            SayPositions = first => positions(first),
+        };
         // The focus hears each cursor input before the screens turn it into a screen event, as MenusModule wires it.
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -210,6 +215,30 @@ public sealed class ShopFocusTests
 
         Assert.Equal(
             ["Shop, Text 1492, 2 of 4", "Text 1371, Text 1412, 1 of 2", "Text 1369, Tonic, 1 of 5", "Text 1374, 1 of 3"],
+            Said());
+    }
+
+    // #1082: under speech.positions = firstFocus, opening the list and each Sell tab switch say the position, on the
+    // same row or another; a move after one doesn't.
+    [Fact]
+    public void WithFirstFocusOpeningTheListAndEachTabSwitchSayThePosition()
+    {
+        positions = first => first;
+        Cursor(TopClass, 1, count: 4);
+        SellBatch(1412, Nugget);
+        Cursor(ListClass, 0, count: 2);
+        now += 10;
+        SellBatch(ItemFirst, ItemFirst + 1);
+        Cursor(ListClass, 0, count: 5);
+        now += 10;
+        Cursor(ListClass, 1, count: 5);
+        now += 10;
+        SellBatch(1412, Nugget);
+        Cursor(ListClass, 0, count: 2);
+
+        Assert.Equal(
+            ["Shop, Text 1492, 2 of 4", "Text 1371, Text 1412, 1 of 2", "Text 1369, Tonic, 1 of 5", "Salve",
+                "Text 1371, Text 1412, 1 of 2"],
             Said());
     }
 
