@@ -112,7 +112,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `nameEntryPadEnter` | On the name entry screen, pressing A on the pad also presses Enter once, so you can finish typing a name with only a controller. Nothing else is pressed for you, and A on other screens is unchanged. Still being tested. | testing, off |
 | `equipmentMenu` | The Equipment screen's slots and gear. Still being tested. | testing, off |
 | `equipmentRank` | On the Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`. Still being tested. | testing, off |
-| `skillMenu` | The Skill screen's characters, their skills and the Archetype or Synthesis tab. | `true` |
+| `skillMenu` | The Skill screen's characters, their skills and the Archetype or Synthesis tab, and a skill's description on the details key (F, or R3 on the pad). | `true` |
 | `partyMenu` | The Party screen's members, a member's Status page and the Tactics options. | `true` |
 | `travelMap` | Each destination on the travel map. | `true` |
 | `systemMenu` | The System menu's rows. | `true` |

@@ -11,18 +11,22 @@ namespace Metaphor.Features.Menus;
 /// member's name and position. Each cuts off the last. Row 0 of a character list is the protagonist, by his typed name
 /// (<see cref="ProtagonistName"/>); another row is named from the members the list fetched (<see cref="MemberRun"/>),
 /// a skill from the skill names it fetched for the rows on view (<see cref="FetchedRows"/>). A row whose name isn't
-/// known is said by its position. Costs and descriptions are #159. Safe to call from several threads.</summary>
+/// known is said by its position. The details key reads a skill's description (<see cref="Details"/>); costs are #1104.
+/// Safe to call from several threads.</summary>
 /// <remarks>Classes on build 548ddc95 (Steam 18330018), each reached through <c>ChoiceGetCursor</c> in vtable slot 11
 /// (docs/findings/camp-skill-party-status-tactics-screens-static.md; the first two logged in
 /// docs/raw-sources/screen-class-session-2026-11-17.md). <c>[NEEDS VERIFICATION]</c> by ear: that the character lists
-/// fetch their members as the Item target list does, that row 0 is the protagonist, that the skill list fetches its
-/// rows' names with flags 9 as battle's does (#247), and the tab switch (<see cref="SkillTabs"/>).</remarks>
+/// fetch their members as the Item target list does, that row 0 is the protagonist, and the tab switch
+/// (<see cref="SkillTabs"/>). The skill list fetched its rows' names with flags 9 in the session of 2026-11-29
+/// (docs/raw-sources/camp-skill-list-message-log-2026-11-29.md).</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.SkillMenu)]
-public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver
+public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
 {
-    /// <summary>The flags the skill list fetches a row's name with, as battle's skill list does (#247)
-    /// <c>[NEEDS VERIFICATION]</c>.</summary>
+    /// <summary>The flags the skill list fetches a row's name with, as battle's skill list does (#247).</summary>
     public const int NameFlags = 9;
+
+    /// <summary>The flags the skill list fetches a row's description with (#1104).</summary>
+    public const int DescriptionFlags = 7;
 
     /// <summary>Skill's character list, by its owner's class on build 548ddc95.</summary>
     public static Screen Characters { get; } = new("Skill", "SkillCharaSelChoice@ope@ui@app");
@@ -44,6 +48,9 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
     private readonly SkillTabs tabs = new(Skills.ScreenClass);
     private readonly Lock gate = new();
     private string? tabToSay;
+    // Each skill's description by its name's serial, and the name fetched last, for the next description to pair with.
+    private readonly Dictionary<int, int> descriptions = [];
+    private int? lastName;
 
     public SkillFocus(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner)
     {
@@ -61,6 +68,9 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// <summary>Whether a row says "of total" (#664) on a tab switch, asked as a first focus (#1082): the switch shows
     /// the tab's list afresh, as entering does. On by default.</summary>
     public Func<bool, bool> SayPositions { get; init; } = _ => true;
+
+    /// <summary>Whether the Skill screen speaks now, read at each details press; on by default.</summary>
+    public Func<bool> On { get; init; } = () => true;
 
     /// <summary>Speaks the focus when a Skill screen is entered or its focus moves.</summary>
     public void Observe(ScreenEvent change)
@@ -87,13 +97,54 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
         announcer.Announce(new Announcement(heading + MemberLine(change), Interrupt: true));
     }
 
-    /// <summary>Takes each member and skill name the game fetches.</summary>
+    /// <summary>The focused skill's description for the details key (#1104): the one the list fetched right after the
+    /// skill's name. Null on another screen, for a skill with none, or while <see cref="On"/> is off.</summary>
+    /// <remarks>On build 548ddc95 the skill list fetched each row's name with flags 9 then its description with flags 7,
+    /// row by row (docs/raw-sources/camp-skill-list-message-log-2026-11-29.md). No skill-cost request was logged on
+    /// this screen in that session; where its cost can be read is <c>[NEEDS VERIFICATION]</c> (#1104).</remarks>
+    public string? Details(ScreenEvent focus)
+    {
+        ArgumentNullException.ThrowIfNull(focus);
+        if (focus.Screen != Skills || !On() || rows.SerialAt(focus.Index) is not { } name)
+        {
+            return null;
+        }
+        int description;
+        lock (gate)
+        {
+            if (!descriptions.TryGetValue(name, out description))
+            {
+                return null;
+            }
+        }
+        return serials.TextOf(description, cleaner);
+    }
+
+    /// <summary>Takes each member and skill name the game fetches, and each skill's description after its name.</summary>
     public void Observe(SerialResolved resolve)
     {
-        if (!members.Fetched(serials, resolve) && resolve.Flags == NameFlags
-            && serials.InFile(resolve.Serial, MessageSerials.SkillNames))
+        if (members.Fetched(serials, resolve))
+        {
+            return;
+        }
+        if (resolve.Flags == NameFlags && serials.InFile(resolve.Serial, MessageSerials.SkillNames))
         {
             rows.Fetched(resolve.Serial);
+            lock (gate)
+            {
+                lastName = resolve.Serial;
+            }
+        }
+        else if (resolve.Flags == DescriptionFlags && serials.InFile(resolve.Serial, MessageSerials.SkillDescriptions))
+        {
+            lock (gate)
+            {
+                if (lastName is { } name)
+                {
+                    descriptions[name] = resolve.Serial;
+                    lastName = null;
+                }
+            }
         }
     }
 

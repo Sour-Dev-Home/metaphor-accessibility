@@ -18,22 +18,29 @@ public sealed class SkillFocusTests
     private static readonly string[] MemberTexts = ["Strohl", "Hulkenberg", "Heismay"];
     private static readonly string[] SkillTexts = ["Agi", "Dia", "Zio", "Garu"];
 
+    private const int DescriptionFirst = 7835;
+    private static readonly string[] DescriptionTexts = ["Light fire damage", "Heals a little", "Light shock damage", "Wind"];
+
     private readonly RecordingAnnouncer announcer = new();
     private readonly MessageEvents messages = new();
     private readonly CursorEvents cursors = new();
+    private readonly SkillFocus focus;
     // Whether a focus says "of total", by whether it is a first focus (#664); always, unless a test says otherwise.
     private Func<bool, bool> positions = _ => true;
+    private bool on = true;
 
     public SkillFocusTests()
     {
         var serials = new MessageSerials(
-            [new SerialRange(MessageSerials.CharacterNames, 0, 3), new SerialRange(MessageSerials.SkillNames, SkillFirst, 4)]);
+            [new SerialRange(MessageSerials.CharacterNames, 0, 3), new SerialRange(MessageSerials.SkillNames, SkillFirst, 4),
+                new SerialRange(MessageSerials.SkillDescriptions, DescriptionFirst, 4)]);
         var screens = new MenuScreens(KnownScreens.All, first => positions(first));
         screens.MenusRead(open: true);
-        var focus = new SkillFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
+        focus = new SkillFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
         {
             ProtagonistName = () => "Will",
             SayPositions = first => positions(first),
+            On = () => on,
         };
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -43,6 +50,53 @@ public sealed class SkillFocusTests
         messages.ObserveSerials(focus);
         Compile("EN/message/CharaName.msg", "CharaName", MemberTexts);
         Compile("EN/message/system/Skill_Message_1.msg", "SkillName", SkillTexts);
+        Compile("EN/message/system/Skill_Message_2.msg", "SkillText", DescriptionTexts);
+    }
+
+    // The skill list fetches each row's name (flags 9) then its description (flags 7), row by row
+    // (docs/raw-sources/camp-skill-list-message-log-2026-11-29.md); the descriptions here sit in a different order.
+    private void FetchedWithDescriptions(params (int Name, int Description)[] rows)
+    {
+        foreach (var (name, description) in rows)
+        {
+            messages.Resolved(new SerialResolved(name, 9));
+            messages.Resolved(new SerialResolved(description, 7));
+        }
+    }
+
+    private static ScreenEvent SkillsFocus(int index, int count) =>
+        new(ScreenChange.FocusMoved, SkillFocus.Skills, SkillsClass, index, count);
+
+    [Fact]
+    public void TheDetailsKeyReadsTheDescriptionFetchedAfterTheFocusedSkillsName()
+    {
+        FetchedWithDescriptions((SkillFirst, DescriptionFirst + 2), (SkillFirst + 1, DescriptionFirst));
+        Cursor(SkillsClass, 0, count: 2, manager: 0xb0);
+        Cursor(SkillsClass, 1, count: 2, manager: 0xb0);
+
+        Assert.Equal("Light shock damage", focus.Details(SkillsFocus(0, 2)));
+        Assert.Equal("Light fire damage", focus.Details(SkillsFocus(1, 2)));
+    }
+
+    [Fact]
+    public void TheDetailsKeyHasNothingForASkillWithNoFetchedDescriptionOrAnotherScreen()
+    {
+        Fetched(SkillFirst);
+        FetchedWithDescriptions((SkillFirst + 1, DescriptionFirst + 1));
+        Cursor(SkillsClass, 0, count: 2, manager: 0xb0);
+
+        Assert.Null(focus.Details(SkillsFocus(0, 2)));
+        Assert.Null(focus.Details(new ScreenEvent(ScreenChange.FocusMoved, SkillFocus.Characters, CharactersClass, 1, 2)));
+    }
+
+    [Fact]
+    public void TheDetailsKeyHasNothingWhileTheSkillScreenIsOff()
+    {
+        FetchedWithDescriptions((SkillFirst, DescriptionFirst));
+        Cursor(SkillsClass, 0, count: 1, manager: 0xb0);
+        on = false;
+
+        Assert.Null(focus.Details(SkillsFocus(0, 1)));
     }
 
     private void Compile(string path, string label, string[] texts) =>
