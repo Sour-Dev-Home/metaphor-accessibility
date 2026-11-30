@@ -28,6 +28,7 @@ public sealed class PartyFocusTests
     private readonly MessageEvents messages = new();
     private readonly CursorEvents cursors = new();
     private readonly FakeParty party = new();
+    private readonly List<string> probeLines = [];
     private readonly PartyFocus focus;
     private bool detailsOn = true;
 
@@ -44,6 +45,7 @@ public sealed class PartyFocusTests
             ProtagonistName = () => "Will",
             PartySlots = party,
             DetailsOn = () => detailsOn,
+            Log = probeLines.Add,
         };
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -185,6 +187,36 @@ public sealed class PartyFocusTests
     }
 
     [Fact]
+    public void AReservePartyRowSaysItsUnitRecordsHpMpAndRow()
+    {
+        // #1101 by ear 2026-11-30: Strohl (unit 2) sat in no slot (slots held units 1, 5, 8 and 3), so his row said only
+        // his name. A reserve's unit record is read by its unit number instead.
+        party.Members = [new PartyMember(0, 1, 300, 310, 90, 0)];
+        party.Reserves = [new PartyMember(-1, 2, 480, null, 120, 0)];
+        Fetched(0, 1);
+        Cursor(PartyClass, 1, count: 4);
+        Cursor(PartyClass, 2, count: 4);
+
+        Assert.Equal(["Party, Strohl, 480 HP, 120 MP, front row, 2 of 4", "Hulkenberg, 3 of 4"], Said());
+    }
+
+    [Fact]
+    public void EachPartyRowLogsItsLabelUnitAndWhatItSaidOncePerChange()
+    {
+        party.Reserves = [new PartyMember(-1, 2, 480, null, 120, 0)];
+        Fetched(0, 1);
+        Cursor(PartyClass, 1, count: 4);
+        Cursor(PartyClass, 1, count: 4);
+        Cursor(PartyClass, 2, count: 4);
+
+        Assert.Equal(
+        [
+            "party-row index=1 label=CharaName_PC02_Stroll unit=2 says=\"480 HP, 120 MP, front row\"",
+            "party-row index=2 label=CharaName_PC03_Hulkenberg unit=3 says=\"\"",
+        ], probeLines);
+    }
+
+    [Fact]
     public void TacticsSaysEachOptionsLabelTheListFetchedInScreenOrder()
     {
         TacticsFetched();
@@ -215,6 +247,12 @@ public sealed class PartyFocusTests
     {
         public IReadOnlyList<PartyMember> Members { get; set; } = [];
 
+        // Units in no party slot, which only Member reads.
+        public IReadOnlyList<PartyMember> Reserves { get; set; } = [];
+
         IReadOnlyList<PartyMember> IBattleParty.Members() => Members;
+
+        PartyMember? IBattleParty.Member(int unit) =>
+            Members.Concat(Reserves).FirstOrDefault(member => member.Unit == unit);
     }
 }
