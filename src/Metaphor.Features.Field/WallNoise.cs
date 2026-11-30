@@ -43,14 +43,14 @@ public static class WallNoise
             CueSample.FromSamples($"wall-noise-{direction}", Generate(1085 + (int)direction))))
         .ToArray();
 
-    /// <summary>The settings file's <c>field.wallSound</c>: tone (the default while noise is tested) or noise.</summary>
+    /// <summary>The settings file's <c>field.wallSound</c>: tone or noise (the default).</summary>
     public static SettingChoice Choice { get; } = new(
-        "field", "wallSound", ["tone", "noise"], ["tone", "noise"], (int)WallSound.Tone)
+        "field", "wallSound", ["tone", "noise"], ["tone", "noise"], (int)WallSound.Noise)
     {
         Spoken = "Wall sound",
         Description = "What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an " +
             "unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the " +
-            "music. Noise is testing. Needs `distanceTiers` off.",
+            "music. Needs `distanceTiers` off.",
         Order = 2105,
     };
 

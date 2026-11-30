@@ -28,7 +28,7 @@ public sealed class SonarTests
 
     public SonarTests() => sonar = new Sonar(
         field, cues, () => now, () => on, logged.Add, mode: () => mode, chordHeld: () => chordHeld,
-        radius: () => radius);
+        radius: () => radius, limits: () => SonarLimits.Default with { PerKind = 1 });
 
     [Fact]
     public void EachKindHasItsOwnTimbreAndEnemiesAreLeftOut()
@@ -57,7 +57,7 @@ public sealed class SonarTests
     }
 
     [Fact]
-    public void VoicesUpToThreeNearestWithAtMostTwoOfAKindInsideRadius()
+    public void VoicesUpToThreeNearestWithOneOfAKindWhenPerKindIsOne()
     {
         field.Pose = new FieldPose(0, 0, 0, 0, CameraHeading: 0);
         field.Units =
@@ -94,12 +94,12 @@ public sealed class SonarTests
         Assert.Null(cues.Now(ToneChannel.SonarThird));
     }
 
-    // #1110: the defaults are one sound per kind, a 3 s loop of 500 ms sounds 1 s apart, 60 loudest and 18 quietest.
+    // #1110, #1085: the defaults are two sounds per kind, a 3 s loop of 500 ms sounds 1 s apart, 60 loudest and 18 quietest.
     [Fact]
-    public void TheDefaultsAreQuieterSlowerAndOneSoundPerKind()
+    public void TheDefaultsAreQuieterSlowerAndTwoSoundsPerKind()
     {
         var limits = SonarLimits.Default;
-        Assert.Equal(1, limits.PerKind);
+        Assert.Equal(2, limits.PerKind);
         Assert.Equal(3, limits.Voices);
         Assert.Equal(3000, limits.LoopMilliseconds);
         Assert.Equal(Sonar.LoopMilliseconds, limits.LoopMilliseconds);

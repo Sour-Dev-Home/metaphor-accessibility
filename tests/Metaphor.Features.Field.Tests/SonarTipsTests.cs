@@ -90,13 +90,13 @@ public sealed class SonarTipsTests
     public void TheTipNamesTheSonarKeyAsBoundNow()
     {
         Assert.Equal(
-            "That mallet note is a person nearby; in the settings the sonar can sound only while you hold Z, or LB with X " +
+            "That pair of mallet notes is a person nearby; in the settings the sonar can sound only while you hold Z, or LB with X " +
             "on the pad. Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.",
             SonarTips.Text(SonarKind.People, ModSettings.Defaults));
 
         file = """{ "keys": { "field": { "sonarKey": "G", "sonarButton": "none" } } }""";
         Assert.Equal(
-            "That low wooden pluck is an exit nearby; in the settings the sonar can sound only while you hold G. Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.",
+            "That long low pluck is an exit nearby; in the settings the sonar can sound only while you hold G. Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.",
             SonarTips.Text(SonarKind.Exits, Current));
     }
 
@@ -106,7 +106,7 @@ public sealed class SonarTipsTests
         file = """{ "limits": { "field": { "sonarMode": 2 } } }""";
 
         Assert.Equal(
-            "That bell note is an object or a pickup nearby; the sonar sounds while you hold Z, or LB with X on the pad. " +
+            "That bell-like hum is an object or a pickup nearby; the sonar sounds while you hold Z, or LB with X on the pad. " +
             "Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.",
             SonarTips.Text(SonarKind.Objects, Current));
     }

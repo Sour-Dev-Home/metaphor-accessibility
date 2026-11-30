@@ -40,7 +40,7 @@ stop speech.
 | Say every enemy's HP in one line | `L` | `LB` held, then D-pad `Right` | In a battle |
 | Say the party's HP and MP (testing) | `M` | none yet | In a battle |
 | Say what the enemy looks like (testing) | `I` | none yet | In a battle |
-| Say the command wheel's commands and their keys (testing) | `C` | `LB` held, then D-pad `Up`; or hold `R3` | In a battle |
+| Say the command wheel's commands and their keys | `C` | `LB` held, then D-pad `Up`; or hold `R3` | In a battle |
 | Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | Hold `View` and `Menu` together for 1 second | Anywhere in the game |
 | Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear), testing) | `F2` | `LT` and `RT` held, then `View` | Anywhere in the game |
 | Say the mod's keys that work here (testing) | `F1` | `LT` and `RT` held, then `Y` | Anywhere in the game |
@@ -151,7 +151,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - `K` and `J`, or `LB` with D-pad `Down` for the next, step to the next or previous enemy and say it, such as "Second
   enemy, 50 of 300", or "50 left" when its full HP isn't known. With `battleEnemyMaxHp` off they say only the number,
   "Second enemy, 50". With no enemy hit yet: "No enemy hit yet".
-- Testing, with `battleCommandWheel` on: `C` says the command wheel's commands with the keyboard key for each,
+- With `battleCommandWheel` on (the default): `C` says the command wheel's commands with the keyboard key for each,
   "Archetype E, Melee F, Guard H, ...", and `LB` with D-pad `Up`, or `R3` held for 400 ms, says them with the
   controller's buttons. A quick `R3` press still reaches the game as Auto Battle, as you let go; the setting
   `commandWheelHold` sets how long a hold is.

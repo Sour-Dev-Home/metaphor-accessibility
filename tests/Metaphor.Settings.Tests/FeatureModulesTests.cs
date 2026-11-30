@@ -56,9 +56,9 @@ public sealed class FeatureModulesTests
         var context = Register(withReport: false);
         var additions = Assert.IsType<BattleListAdditions>(context.Find<BattleListAdditions>());
 
-        Assert.False(additions.SynthesisOn());
-        context.Settings.Load("""{ "speech": { "battleSynthesis": true } }""");
         Assert.True(additions.SynthesisOn());
+        context.Settings.Load("""{ "speech": { "battleSynthesis": false } }""");
+        Assert.False(additions.SynthesisOn());
         Assert.Null(additions.CostOf(1, turnIcons: false));
     }
 
@@ -266,7 +266,7 @@ public sealed class FeatureModulesTests
         report.Mark(1);
         Assert.True(report.WaitForWrites(TimeSpan.FromSeconds(10)));
 
-        Assert.Contains("mark sonar soundSet=A active=-|-|- number=1", text.ToString(), StringComparison.Ordinal);
+        Assert.Contains("mark sonar soundSet=C active=-|-|- number=1", text.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

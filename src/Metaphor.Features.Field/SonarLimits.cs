@@ -45,7 +45,7 @@ public readonly record struct SonarLimits(
     public int Every(SonarKind kind) => kind == SonarKind.Exits ? Math.Max(1, ExitEvery) : 1;
 
     /// <summary>The settings file's <c>limits.field.sonarPerKind</c>.</summary>
-    public static SliderLimit PerKindSlider { get; } = new("field", "sonarPerKind", 1, 1, 2, 1)
+    public static SliderLimit PerKindSlider { get; } = new("field", "sonarPerKind", 2, 1, 2, 1)
     {
         Spoken = "Sonar sounds per kind",
         Description = "The most things of one kind (people, objects, exits) the sonar (`sonar`) sounds at once.",

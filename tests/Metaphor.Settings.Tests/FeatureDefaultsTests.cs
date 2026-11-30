@@ -191,6 +191,48 @@ public sealed class FeatureDefaultsTests
         Assert.True(ModSettings.Defaults.IsOn(BattleFeature.BattleEnemyPad));
     }
 
+    // Passed by ear on 2026-11-30 (#772, #1094, #1088, #923, #1200; main 53c3c73b), so each ships on (#1165).
+    [Theory]
+    [InlineData(BattleFeature.BattleTurnLine)]
+    [InlineData(BattleFeature.BattleStartStun)]
+    [InlineData(BattleFeature.BattleCommandWheel)]
+    [InlineData(BattleFeature.BattleSynthesis)]
+    public void BattleFeaturesThatPassedByEarAreOnByDefault(BattleFeature feature)
+    {
+        Assert.False(SettingKey.Of(feature).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(feature));
+    }
+
+    [Fact]
+    public void GearDescriptionsAndTheBlockedBumpPassedByEarAndAreOnByDefault()
+    {
+        Assert.False(SettingKey.Of(MenusFeature.GearDescriptions).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(MenusFeature.GearDescriptions));
+        Assert.False(SettingKey.Of(FieldFeature.BlockedBump).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.BlockedBump));
+    }
+
+    // Passed by ear on 2026-11-30 with set 3 and two per kind (#1085, #1165); its mode stays Always.
+    [Fact]
+    public void TheSonarPassedByEarAndIsOnByDefaultAlways()
+    {
+        Assert.False(SettingKey.Of(FieldFeature.Sonar).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.Sonar));
+        Assert.Equal((int)SonarMode.Always, Sonar.ModeLimit.Default);
+    }
+
+    // The maintainer's decision on #1085 (2026-11-30): sound set 3, noise walls, two sonar sounds per kind. Noise
+    // plays only with distance tiers off, and tiers are testing (off in a release), so noise is what players hear.
+    [Fact]
+    public void TheNavigationSoundDefaultsAreSetThreeNoiseWallsAndTwoSonarSoundsPerKind()
+    {
+        Assert.Equal(3, NavSamples.SoundSet.Default);
+        Assert.Equal(WallSound.Noise, WallNoise.From(ModSettings.Defaults));
+        Assert.Equal(2, SonarLimits.PerKindSlider.Default);
+        Assert.True(SettingKey.Of(FieldFeature.DistanceTiers).Testing);
+        Assert.False(ModSettings.Defaults.IsOn(FieldFeature.DistanceTiers));
+    }
+
     [Fact]
     public void AFeatureIsOffInANormalInstallExactlyWhenItsKeyMarksItTesting()
     {

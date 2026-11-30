@@ -57,7 +57,7 @@ public enum FieldFeature
     CameraTilt,
 
     /// <summary>The continuous field sonar for nearby people, objects and exits (#827, #928).</summary>
-    [SettingKey("field", "sonar", "Sonar", Testing = true, Order = 2090, Description = "Continuous steady sounds " +
+    [SettingKey("field", "sonar", "Sonar", Order = 2090, Description = "Continuous steady sounds " +
         "fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within " +
         "`field.nearbyRadius`: with `soundFiles`, a mallet note for people, a bell for objects and a plucked string " +
         "for exits in sound set 1, " +
@@ -162,7 +162,7 @@ public enum FieldFeature
     MapCursor,
 
     /// <summary>The blocked-bump thud when move input is held in free roam with no position change (#929).</summary>
-    [SettingKey("field", "blockedBump", "Blocked bump sound", Testing = true, Order = 2250, Description = "A low " +
+    [SettingKey("field", "blockedBump", "Blocked bump sound", Order = 2250, Description = "A low " +
         "thud when you hold a move key or the left stick in the field and go nowhere for 0.4 seconds, at most once " +
         "a second.")]
     BlockedBump,

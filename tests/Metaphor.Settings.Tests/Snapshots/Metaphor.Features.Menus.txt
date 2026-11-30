@@ -14,7 +14,7 @@ speech.equipmentMenu | Equipment menu | off | testing
 speech.equipmentRank | Equipment rank | off | testing
 speech.firstLaunchSetup | First-launch setup | off | testing
 speech.followerList | Follower list | on | done
-speech.gearDescriptions | Item and gear descriptions | off | testing
+speech.gearDescriptions | Item and gear descriptions | on | done
 speech.itemMenu | Item menu | on | done
 speech.keyConfigBindings | Key Configuration bindings | off | testing
 speech.keyHelp | Key help | on | done
