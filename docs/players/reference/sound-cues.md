@@ -4,7 +4,7 @@ The mod plays a few short sounds of its own, so you know what happened before th
 Most last less than a fifth of a second, and all play alongside your screen reader's speech. This page lists every
 sound and what it means.
 
-`[NEEDS VERIFICATION by ear]` The sounds have not been heard in the game yet.
+Heard in the game on 2026-11-29.
 
 ## The sounds
 
@@ -25,9 +25,9 @@ sound and what it means.
 
 A simple way to remember them: low and falling is bad news for you, high and rising is good news.
 
-Testing, with `soundLibrary` on in `speech`: the mod's settings menu (`F2`, or `LT` and `RT` held then `View`) adds a
+With `soundLibrary` on in `speech` (the default): the mod's settings menu (`F2`, or `LT` and `RT` held then `View`) adds a
 Sound library section at the end. Moving to a row plays that sound and says its name and what it means; `Enter` or `A`
-plays it again, and `F` or `R3` reads the full description. `[NEEDS VERIFICATION by ear]`
+plays it again, and `F` or `R3` reads the full description.
 
 ## Turn the sounds off or change their volume
 
