@@ -205,10 +205,10 @@ public sealed class BattleListFocus : IScreenObserver, ISerialResolveObserver, I
     /// <summary>The focused row's description for the details key (#247): the description fetched from the list's
     /// descriptions file right after the row's name. Null on another screen or for a row with none.</summary>
     /// <remarks>On build 548ddc95 the item list, opening, fetched each row's name then its description, row by row
-    /// (name 5143, description 5916, name 5144, description 5917: the maintainer's by-ear run of 2026-11-21). That the
-    /// skill list fetches them in the same order is <c>[NEEDS VERIFICATION]</c>; its names and descriptions don't sit
-    /// at the same file positions (docs/findings/item-skill-message-serials-static.md), so positions can't pair them.
-    /// The skill's cost is not read.</remarks>
+    /// (name 5143, description 5916, name 5144, description 5917: the maintainer's by-ear run of 2026-11-21). The skill
+    /// and Synthesis lists did too (docs/raw-sources/camp-skill-list-message-log-2026-11-29.md); the key speaking them
+    /// is <c>[NEEDS VERIFICATION]</c> by ear. Their names and descriptions sit at different file positions
+    /// (docs/findings/item-skill-message-serials-static.md), so positions can't pair them. The cost is not read.</remarks>
     public string? Details(ScreenEvent focus)
     {
         ArgumentNullException.ThrowIfNull(focus);

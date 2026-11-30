@@ -181,6 +181,7 @@ public sealed class MenusModule : IFeatureModule
         {
             ProtagonistName = Protagonist,
             SayPositions = SayPositions,
+            On = () => settings.Current.IsOn(MenusFeature.SkillMenu),
         };
         screens.Observe(skillFocus);
         events.ObserveSerials(skillFocus);
@@ -254,10 +255,10 @@ public sealed class MenusModule : IFeatureModule
         // The level-up screen's details are its stat's description (#624).
         // The Item and Equipment screens', the quick menu's and the settings pages' are the row's description or help line
         // the game fetched (#907, #560).
-        // The Archetype Tree's are the focused archetype's study state (#933); the Tactics list's the option's description
-        // (#1103).
+        // The Archetype Tree's are the focused archetype's study state (#933); the Skill list's the skill's description
+        // (#1104); the Tactics list's the option's description (#1103).
         IScreenDetails[] details =
-            [.. battleLists, levelUp, itemFocus, equipmentFocus, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus];
+            [.. battleLists, levelUp, itemFocus, equipmentFocus, skillFocus, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus];
         var menuControls = new MenuControls(menuBindings, screens, reader, details, context.Cursors.CalledRecently);
         screens.Observe(menuControls);
         context.Cursors.Observe(slots);

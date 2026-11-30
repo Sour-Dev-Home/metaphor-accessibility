@@ -167,7 +167,8 @@ public enum MenusFeature
 
     /// <summary>The Skill screen's focus (#215).</summary>
     [SettingKey("speech", "skillMenu", "Skill menu", SubGroup = "Menus", Order = 1114, Description = "The Skill " +
-        "screen's characters, their skills and the Archetype or Synthesis tab.")]
+        "screen's characters, their skills and the Archetype or Synthesis tab, and a skill's description on the " +
+        "details key (F, or R3 on the pad).")]
     SkillMenu,
 
     /// <summary>The Party, Status and Tactics screens' focus (#218, #1101, #1103).</summary>
