@@ -63,8 +63,11 @@ public sealed class SoundLibrary
         Cue.EnemyGaveUp => new(
             "Enemy gave up",
             "a field enemy gave up the search",
-            "A field enemy that noticed you gave up the search. Three lower notes falling, from the enemy's side.",
-            Cue: Cue.EnemyGaveUp),
+            "A field enemy that noticed you gave up the search. Three lower notes falling, from the enemy's side. " +
+            "With navigation sound files on and sound set 1, they ring into each other and bend down at the end; this " +
+            "plays that sound.",
+            Cue: Cue.EnemyGaveUp,
+            SampleFile: "enemy-gave-up.wav"),
         _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, $"Cue.{cue} has no SoundLibrary entry"),
     };
 
@@ -169,7 +172,8 @@ public sealed class SoundLibrary
         Quiet();
         if (entry.Cue is { } cue)
         {
-            cues.Play(cue);
+            // A cue with a designed sound (#1085) plays its file when the folder has it, else its notes.
+            cues.Play(cue, 0, headShadow: false, entry.SampleFile is { } designed ? bank().Find(designed) : null);
             return;
         }
         if (entry.Channel is not { } channel)

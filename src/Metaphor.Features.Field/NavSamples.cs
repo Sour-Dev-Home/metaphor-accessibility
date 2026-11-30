@@ -36,7 +36,8 @@ public sealed class NavSamples
     public static SliderLimit SoundSet { get; } = new("field", "soundSet", 1, 1, 2, 1)
     {
         Spoken = "Navigation sound set",
-        Description = "Which navigation sound set (`soundFiles`) plays, for A/B comparison: 1 is set A, 2 is set B.",
+        Description = "Which navigation sound set (`soundFiles`) plays: 1 is the designed sounds (a mallet for people, " +
+            "a bell for objects, a plucked string for exits, and a bending give-up cue), 2 the earlier ones.",
         Order = 95,
     };
 
@@ -73,6 +74,9 @@ public sealed class NavSamples
     /// <summary>The landmark chime's file (#905), one set only.</summary>
     public const string LandmarkFileName = "landmark.wav";
 
+    /// <summary>The designed give-up cue's file (#1085), set 1 only: set 2 plays the cue's notes.</summary>
+    public const string EnemyGaveUpFileName = "enemy-gave-up.wav";
+
     /// <summary>Replaces the loaded bank in place (#928 reload key), returning how many files loaded.</summary>
     public int Reload(Func<SoundBank> load)
     {
@@ -97,6 +101,11 @@ public sealed class NavSamples
 
     /// <summary>The landmark chime (#905), <see cref="LandmarkFileName"/>; null for its tone.</summary>
     public CueSample? Landmark() => FindGated(_ => LandmarkFileName);
+
+    /// <summary>A one-shot cue's designed sound (#1085) in set 1, or null for its notes: only
+    /// <see cref="Cue.EnemyGaveUp"/> has one so far.</summary>
+    public CueSample? For(Cue cue) =>
+        cue == Cue.EnemyGaveUp && on() && ActiveSet == 1 ? FindFromBank(_ => EnemyGaveUpFileName) : null;
 
     /// <summary>The route ping kind's sound, or null for its notes.</summary>
     public CueSample? For(RoutePingKind kind) => FindGated(s => FileName(kind, s));
