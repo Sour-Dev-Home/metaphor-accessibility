@@ -118,6 +118,14 @@ public sealed class FeatureOutput
             }
         }
 
+        public void Play(Cue cue, double pan, bool headShadow, CueSample? sample)
+        {
+            if (on())
+            {
+                inner.Play(cue, pan, headShadow, sample);
+            }
+        }
+
         public void Hold(ToneChannel channel, HeldTone tone)
         {
             if (on())

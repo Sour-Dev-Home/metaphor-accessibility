@@ -63,11 +63,11 @@ public sealed class NavSoundFilesTests
     }
 
     [Fact]
-    public void SonarLoopsLastTwoSecondsAndBumpMatchesThudDuration()
+    public void SetTwosSonarLoopsLastALoopAndBumpMatchesThudDuration()
     {
         var rendered = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => sound.Wav);
 
-        Assert.Equal(Sonar.LoopMilliseconds * Synth.SampleRate / 1000 * 4, rendered["sonar-people.wav"].Length - 44);
+        Assert.Equal(Sonar.LoopMilliseconds * Synth.SampleRate / 1000 * 4, rendered["sonar-people-b.wav"].Length - 44);
         Assert.Equal(BlockedBump.ThudMilliseconds * Synth.SampleRate / 1000 * 4, rendered["bump.wav"].Length - 44);
     }
 
@@ -93,7 +93,7 @@ public sealed class NavSoundFilesTests
     {
         var sounds = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => Left(sound.Wav));
 
-        foreach (var loopName in new[] { "sonar-people.wav", "sonar-objects.wav", "sonar-exits.wav", "wall-ahead.wav" })
+        foreach (var loopName in new[] { "sonar-people-b.wav", "sonar-objects-b.wav", "sonar-exits-b.wav", "wall-ahead.wav" })
         {
             var loop = sounds[loopName];
             Assert.True(Math.Abs(loop[0] - loop[^1]) < 2500, $"{loopName} loop seam jumped by {loop[0] - loop[^1]}");
@@ -103,6 +103,73 @@ public sealed class NavSoundFilesTests
         Assert.Equal(0, bump[^1]);
         Assert.True(bump.Max(s => Math.Abs((int)s)) > 8000);
         Assert.All(sounds.Values, samples => Assert.DoesNotContain(samples, s => Math.Abs((int)s) >= short.MaxValue));
+    }
+
+    [Theory]
+    [InlineData("sonar-people.wav", Recipes.SonarMilliseconds)]
+    [InlineData("sonar-objects.wav", Recipes.SonarMilliseconds)]
+    [InlineData("sonar-exits.wav", Recipes.SonarMilliseconds)]
+    [InlineData("enemy-gave-up.wav", Recipes.EnemyGaveUpMilliseconds)]
+    public void EachRecipeLastsItsLengthStartsAndEndsSilentAndPeaksAtItsPeakUnclipped(string name, int milliseconds)
+    {
+        // #1085: a sonar sound lasts field.sonarLength's 500 ms default; nothing reaches full scale.
+        var recipe = Recipes.All.Single(r => r.Name == name);
+        var samples = recipe.Render();
+
+        Assert.Equal(milliseconds * Synth.SampleRate / 1000, samples.Length);
+        Assert.Equal(0, samples[0]);
+        Assert.Equal(0, samples[^1]);
+        Assert.Equal(recipe.Peak, samples.Max(Math.Abs), 9);
+        Assert.InRange(recipe.Peak, 0.1, 0.8);
+        // A sonar sound's soft attack and release: its first and last 5 ms stay well under the peak.
+        var edge = 5 * Synth.SampleRate / 1000;
+        if (name.StartsWith("sonar-", StringComparison.Ordinal))
+        {
+            Assert.All(samples[..edge].Concat(samples[^edge..]), s => Assert.True(Math.Abs(s) < recipe.Peak / 2));
+        }
+    }
+
+    [Fact]
+    public void SetOneIsTheDesignedSonarAndSetTwoTheSteadyLoopsItReplaced()
+    {
+        var rendered = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => sound.Wav);
+
+        Assert.Equal(["sonar-people.wav", "sonar-objects.wav", "sonar-exits.wav", "enemy-gave-up.wav"],
+            Recipes.All.Select(recipe => recipe.Name));
+        Assert.Equal(NavSamples.EnemyGaveUpFileName, Recipes.EnemyGaveUp.Name);
+        foreach (var kind in Enum.GetValues<SonarKind>())
+        {
+            var recipe = Recipes.All.Single(r => r.Name == NavSamples.FileName(kind, 1));
+            Assert.Equal(Synth.Wav(recipe.Render(), 0), rendered[NavSamples.FileName(kind, 1)]);
+            Assert.Equal(Sonar.LoopMilliseconds * Synth.SampleRate / 1000 * 4, rendered[NavSamples.FileName(kind, 2)].Length - 44);
+        }
+        // Set 2 plays the give-up cue's notes, so it has no file there.
+        Assert.DoesNotContain("enemy-gave-up-b.wav", rendered.Keys);
+    }
+
+    [Fact]
+    public void ThreeSonarVoicesAtOnceStayBelowFullScale()
+    {
+        // #1085: the mixer sums the sonar's voices; even the loudest set the limits allow (sonarVoices' maximum, at
+        // most sonarPerKind's maximum of a kind) struck together at full volume can't clip.
+        var voices = new[] { Recipes.SonarPeople, Recipes.SonarObjects, Recipes.SonarExits }.Select(r => r.Render()).ToList();
+        var loudest = voices.Select(v => v.Max(Math.Abs))
+            .SelectMany(peak => Enumerable.Repeat(peak, SonarLimits.PerKindSlider.Max))
+            .OrderDescending().Take(SonarLimits.VoicesSlider.Max).Sum();
+
+        Assert.True(loudest < 1, $"the loudest sonar voices sum to {loudest}");
+        Assert.All(Enumerable.Range(0, voices[0].Length), i => Assert.True(Math.Abs(voices.Sum(v => v[i])) < 1));
+    }
+
+    [Fact]
+    public void TheGaveUpCueBendsDownNearItsEnd()
+    {
+        // Zero crossings per 40 ms: the last note's pitch falls, so the end crosses less often than just before the bend.
+        var samples = Recipes.EnemyGaveUp.Render();
+        int Crossings(int fromMs) => Enumerable.Range(fromMs * 441 / 10, 40 * 441 / 10)
+            .Count(i => samples[i] < 0 != samples[i + 1] < 0);
+
+        Assert.True(Crossings(300) < Crossings(170), $"{Crossings(300)} at the end, {Crossings(170)} before the bend");
     }
 
     [Fact]

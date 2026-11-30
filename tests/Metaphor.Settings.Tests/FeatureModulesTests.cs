@@ -87,6 +87,8 @@ public sealed class FeatureModulesTests
         Assert.IsType<StickScan>(field[^3]);
         Assert.IsType<AutoWalk>(field[^2]);
         Assert.IsType<EnemyAwareness>(field[^1]);
+        // #1085: the awareness cues get the field's sound files, so the give-up cue can play its designed sound.
+        Assert.NotSame(NavSamples.None, ((EnemyAwareness)field[^1]).Samples);
         Assert.True(controls.ToList().FindIndex(control => control is MarkKey)
             < controls.ToList().FindIndex(control => control is FieldControls));
     }

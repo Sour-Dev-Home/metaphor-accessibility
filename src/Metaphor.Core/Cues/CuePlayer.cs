@@ -77,6 +77,11 @@ public interface ICuePlayer
     /// A player that can't shade plays it as <see cref="Play(Cue, double)"/>.</summary>
     void Play(Cue cue, double pan, bool headShadow) => Play(cue, pan);
 
+    /// <summary>Plays the cue as <see cref="Play(Cue, double, bool)"/>, but as <paramref name="sample"/> (a designed
+    /// sound from <c>data/sounds</c>, #1085) instead of its notes when one is given; the cue's own setting still
+    /// decides whether and how loud. A player that can't play samples plays the notes.</summary>
+    void Play(Cue cue, double pan, bool headShadow, CueSample? sample) => Play(cue, pan, headShadow);
+
     /// <summary>Starts the tone on <paramref name="channel"/>, or changes the one held there.</summary>
     void Hold(ToneChannel channel, HeldTone tone);
 
@@ -119,7 +124,8 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
 
     private readonly CueMixer mixer;
     private readonly Func<ModSettings> settings;
-    private readonly ConcurrentQueue<(Cue Cue, double Pan, int Volume, bool HeadShadow)> waiting = new();
+    private readonly ConcurrentQueue<(Cue Cue, double Pan, int Volume, bool HeadShadow, CueSample? Sample)> waiting =
+        new();
     private readonly ToneRequest?[] requests = new ToneRequest?[Enum.GetValues<ToneChannel>().Length];
     private readonly HeldTone?[] held = new HeldTone?[Enum.GetValues<ToneChannel>().Length];
     private readonly Dictionary<(Cue Cue, int Volume), short[]> rendered = [];
@@ -144,7 +150,9 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
 
     public void Play(Cue cue, double pan) => Play(cue, pan, headShadow: false);
 
-    public void Play(Cue cue, double pan, bool headShadow)
+    public void Play(Cue cue, double pan, bool headShadow) => Play(cue, pan, headShadow, sample: null);
+
+    public void Play(Cue cue, double pan, bool headShadow, CueSample? sample)
     {
         var now = settings();
         // Each cue's own setting is a share of the sound cue volume (#661).
@@ -160,7 +168,7 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
             Interlocked.Decrement(ref waitingCount);
             return;
         }
-        waiting.Enqueue((cue, pan, volume, headShadow));
+        waiting.Enqueue((cue, pan, volume, headShadow, sample));
         Wake();
     }
 
@@ -212,7 +220,9 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
                 Interlocked.Decrement(ref waitingCount);
                 try
                 {
-                    var samples = Rendered(next.Cue, next.Volume);
+                    var samples = next.Sample is { } designed
+                        ? Scaled(designed, next.Volume)
+                        : Rendered(next.Cue, next.Volume);
                     mixer.Play(CueWave.Stereo(samples, next.Pan, next.HeadShadow));
                 }
 #pragma warning disable CA1031 // An exception ending this thread would end the game: a bad cue is logged and skipped.
@@ -267,6 +277,19 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
             rendered[(cue, volume)] = samples;
         }
         return samples;
+    }
+
+    // A designed sound (#1085) at the volume's square, as CueWave.Peak, without MaxPeak: the file carries its own peak.
+    private static short[] Scaled(CueSample sample, int volume)
+    {
+        var gain = short.MaxValue * (volume / 100.0) * (volume / 100.0);
+        var source = sample.Samples;
+        var scaled = new short[source.Length];
+        for (var i = 0; i < source.Length; i++)
+        {
+            scaled[i] = (short)Math.Clamp(Math.Round(source[i] * gain), short.MinValue, short.MaxValue);
+        }
+        return scaled;
     }
 }
 

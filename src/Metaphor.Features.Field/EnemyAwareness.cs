@@ -49,6 +49,11 @@ public sealed class EnemyAwareness : IInputControls
     private readonly Func<bool> on;
     private readonly Action<string>? log;
     private readonly Func<bool> headShadow;
+    private readonly NavSamples samples;
+
+    /// <summary>Where the cues' designed sounds come from (#1085); <see cref="NavSamples.None"/> when none were given.
+    /// </summary>
+    public NavSamples Samples => samples;
     private readonly FreeRoamGate roam;
     private readonly List<Followed> followed = [];
     private long checkedAt;
@@ -59,12 +64,14 @@ public sealed class EnemyAwareness : IInputControls
     /// <paramref name="announcer"/>, keep time by <paramref name="milliseconds"/>, act only while <paramref name="on"/>
     /// says so, and write each enemy's state changes to <paramref name="log"/> when there is one (Debug builds). Each
     /// cue's far ear is shaded while <paramref name="headShadow"/> says so (<see cref="FieldFeature.HeadShadow"/>,
-    /// #1035), read on each cue; off when null.</summary>
+    /// #1035), read on each cue; off when null. A cue with a designed sound in <paramref name="samples"/> (#1085)
+    /// plays that sound instead of its notes.</summary>
     public EnemyAwareness(
         IFieldReads field, ICuePlayer cues, IAnnouncer announcer, Func<long> milliseconds, Func<bool> on,
-        Action<string>? log = null, Func<bool>? headShadow = null)
+        Action<string>? log = null, Func<bool>? headShadow = null, NavSamples? samples = null)
     {
         this.headShadow = headShadow ?? (() => false);
+        this.samples = samples ?? NavSamples.None;
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
         ArgumentNullException.ThrowIfNull(announcer);
@@ -121,7 +128,7 @@ public sealed class EnemyAwareness : IInputControls
         var shaded = heard.Count > 0 && headShadow();
         foreach (var (cue, pan) in heard)
         {
-            cues.Play(cue, pan, shaded);
+            cues.Play(cue, pan, shaded, samples.For(cue));
         }
         if (heard.Any(sound => sound.Cue == Cue.EnemyNoticed))
         {
