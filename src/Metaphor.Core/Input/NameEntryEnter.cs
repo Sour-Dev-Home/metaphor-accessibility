@@ -1,11 +1,14 @@
 namespace Metaphor.Core.Input;
 
 /// <summary>The one press the mod translates (#1106, ADR 0028's table): the pad's A, pressed while a name entry screen is
-/// up, becomes one Enter on the next keyboard read, so a player with only a controller can confirm the name. The pad
-/// read sees the press (<see cref="Pad"/>) and the keyboard read takes it (<see cref="TakeEnter"/>): once a press, never
-/// again while A is held, and never without a press. A press the keyboard read doesn't take within
-/// <see cref="TakeWithinMilliseconds"/>, or by then off the screen, is dropped, so a late read can't press Enter on its
-/// own. Locked: the pad and keyboard reads may be on different threads.</summary>
+/// up, becomes one Enter press on the keyboard reads, so a player with only a controller can confirm the name. The pad
+/// read sees the press (<see cref="Pad"/>) and the keyboard reads take it (<see cref="TakeEnter"/>): Enter held over
+/// <see cref="HoldReads"/> reads, as a real press is, then let go; once a press, never again while A is held, and never
+/// without a press. A press the keyboard read doesn't take within <see cref="TakeWithinMilliseconds"/>, or by then off
+/// the screen, is dropped, so a late read can't press Enter on its own. The hold ends early on the first read that is
+/// off the screen, with the setting off, kept from the game, or past <see cref="HoldWithinMilliseconds"/>. The read after
+/// a hold's last always lets Enter go, and a press made during a hold or on that read is dropped, so two presses never
+/// run together into one long one. Locked: the pad and keyboard reads may be on different threads.</summary>
 public sealed class NameEntryEnter
 {
     /// <summary>The game's own bit for A in the pad mask (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).
@@ -15,12 +18,23 @@ public sealed class NameEntryEnter
     /// <summary>How long a press waits for a keyboard read: a few frames.</summary>
     public const long TakeWithinMilliseconds = 100;
 
+    /// <summary>How many keyboard reads the Enter is held for: the shortest real Enter press the name entry took, while
+    /// an Enter on one read alone was ignored (docs/findings/name-entry-enter-held-over-reads.md).</summary>
+    public const int HoldReads = 22;
+
+    /// <summary>The longest a hold lasts, however few reads came: about five times the 93 ms a real press's
+    /// <see cref="HoldReads"/> reads took (the same finding), room for reads as slow as one a frame at 60 frames a
+    /// second, so only reads that stall end the hold early rather than holding Enter on.</summary>
+    public const long HoldWithinMilliseconds = 500;
+
     private readonly Func<bool> nameEntryUp;
     private readonly Func<bool> on;
     private readonly Func<long> milliseconds;
     private readonly HashSet<int> heldOn = [];
     private readonly Lock gate = new();
     private long? pressedAt;
+    private long holdStartedAt;
+    private int holdLeft;
 
     /// <summary>Translates while <paramref name="on"/> (its setting) and <paramref name="nameEntryUp"/> both say so,
     /// timed by <paramref name="milliseconds"/>.</summary>
@@ -58,18 +72,46 @@ public sealed class NameEntryEnter
         }
     }
 
-    /// <summary>Whether this keyboard read hands the game an Enter: true once for each press, while the screen is still
-    /// up and the setting on.</summary>
-    public bool TakeEnter()
+    /// <summary>Whether this keyboard read hands the game an Enter: true on each read of a press's hold, while the
+    /// screen is still up and the setting on. A read that doesn't <paramref name="reach"/> the game (not made, or kept
+    /// by the block) gets none, and ends the hold or drops the press waiting for it.</summary>
+    public bool TakeEnter(bool reach = true)
     {
         lock (gate)
         {
+            if (holdLeft > 0)
+            {
+                // A press during the hold, or on its release read, would run on from it as one long press.
+                pressedAt = null;
+                return Hold(reach);
+            }
             if (pressedAt is not { } at)
             {
                 return false;
             }
             pressedAt = null;
-            return milliseconds() - at <= TakeWithinMilliseconds && on() && nameEntryUp();
+            var now = milliseconds();
+            if (now - at > TakeWithinMilliseconds)
+            {
+                return false;
+            }
+            holdStartedAt = now;
+            // The held reads and the release read after them.
+            holdLeft = HoldReads + 1;
+            return Hold(reach);
         }
+    }
+
+    // One read of the hold, under the gate: Enter while every condition still holds and the release read isn't yet
+    // due, else the hold ends here.
+    private bool Hold(bool reach)
+    {
+        if (!reach || milliseconds() - holdStartedAt > HoldWithinMilliseconds || !on() || !nameEntryUp())
+        {
+            holdLeft = 0;
+            return false;
+        }
+        holdLeft--;
+        return holdLeft > 0;
     }
 }

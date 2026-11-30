@@ -471,19 +471,30 @@ public sealed class InputFrameTests
         return (new InputFrame(game, screens, [controls ?? menus], null, null, null, block: block, enter: enter), block);
     }
 
+    // Reads the keys until one hands no Enter, and returns the answers that did.
+    private static List<KeysAnswer> HeldEnter(InputFrame frame, IReadOnlyList<int> keys)
+    {
+        var held = new List<KeysAnswer>();
+        while (held.Count <= 10 * NameEntryEnter.HoldReads && frame.Keys(keys) is { Enter: true } answer)
+        {
+            held.Add(answer);
+        }
+        return held;
+    }
+
     [Fact]
-    public void APressOnNameEntryHandsTheNextKeyboardReadOneEnter()
+    public void APressOnNameEntryHoldsEnterOverTheNextKeyboardReadsThenLetsGo()
     {
         var (frame, _) = EnterFrame();
 
         Assert.Equal(PadA, frame.Pad(0, PadA, made: true).Buttons);
-        var first = frame.Keys([0x10]);
-        var second = frame.Keys([0x10]);
+        var held = HeldEnter(frame, [0x10]);
+        var after = frame.Keys([0x10]);
 
-        Assert.True(first.Enter);
-        Assert.Equal([0x10, 0x0D], first.Keys);
-        Assert.False(second.Enter);
-        Assert.Equal([0x10], second.Keys);
+        Assert.Equal(NameEntryEnter.HoldReads, held.Count);
+        Assert.All(held, answer => Assert.Equal([0x10, 0x0D], answer.Keys));
+        Assert.False(after.Enter);
+        Assert.Equal([0x10], after.Keys);
     }
 
     [Fact]
@@ -491,9 +502,35 @@ public sealed class InputFrameTests
     {
         var (frame, _) = EnterFrame();
         frame.Pad(0, PadA, made: true);
-        frame.Keys([]);
+        HeldEnter(frame, []);
 
         frame.Pad(0, PadA, made: true);
+
+        Assert.False(frame.Keys([]).Enter);
+    }
+
+    [Fact]
+    public void TheBlockEndsAHeldEnter()
+    {
+        var (frame, block) = EnterFrame();
+        frame.Pad(0, PadA, made: true);
+        Assert.True(frame.Keys([]).Enter);
+
+        block.BlocksKeys = true;
+        Assert.False(frame.Keys([]).Enter);
+        block.BlocksKeys = false;
+
+        Assert.False(frame.Keys([]).Enter);
+    }
+
+    [Fact]
+    public void AKeyboardReadNotMadeEndsAHeldEnter()
+    {
+        var (frame, _) = EnterFrame();
+        frame.Pad(0, PadA, made: true);
+        Assert.True(frame.Keys([]).Enter);
+
+        Assert.False(frame.Keys([], made: false).Enter);
 
         Assert.False(frame.Keys([]).Enter);
     }
@@ -580,8 +617,6 @@ public sealed class InputFrameTests
         var (frame, _) = EnterFrame();
         frame.Pad(0, PadA, made: true);
         var held = frame.Keys([0x0D]);
-        frame.Pad(0, 0, made: true);
-        frame.Pad(0, PadA, made: true);
         var full = frame.Keys([1, 2, 3, 4, 5, 6]);
 
         Assert.True(held.Enter);

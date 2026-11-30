@@ -84,8 +84,8 @@ public readonly record struct KeysAnswer(IReadOnlyList<int> Keys, long? Window, 
 /// clears bits or drops keys from the read, so the hook's write-back can't add input the game didn't see, with one
 /// exception: the shoulder taps (#811, <see cref="ShoulderTaps"/>), applied after every control, hand on a tap of LB or
 /// RB for a few reads after the player let go of it, a press the game held back but did see; and the one translated
-/// press of ADR 0028 (#1106, <see cref="NameEntryEnter"/>): the player's A on name entry hands the next keyboard read
-/// one Enter. The sticks are their own
+/// press of ADR 0028 (#1106, <see cref="NameEntryEnter"/>): the player's A on name entry hands the next keyboard reads
+/// one Enter press, held over several reads. The sticks are their own
 /// answer (<see cref="Sticks"/>): a control may hand the game a stick at rest, or the left stick pushed for auto-walk
 /// (#184), and never a button. It keeps no state of its
 /// own; the controls and the taps lock theirs, so any of the game's threads may call it.</summary>
@@ -132,8 +132,8 @@ public sealed class InputFrame
     /// each pad read after the controls: they see a held shoulder, the game a tap of it on release (#811), and once it
     /// is handed to the game as a hold the controls stop seeing it (#835). While <paramref name="block"/> says so, the
     /// game gets nothing from a read, after the controls have taken it (#754). <paramref name="enter"/>, when given,
-    /// hears each pad read as the game gets it and may hand one keyboard read an Enter (#1106); never while the block
-    /// keeps either read.</summary>
+    /// hears each pad read as the game gets it and may hand the keyboard reads one Enter press (#1106); never while the
+    /// block keeps either read.</summary>
     public InputFrame(
         IGameInputState game, MenuScreens screens, IReadOnlyList<IInputControls> controls, IKeyWatcher? watcher,
         IPadWatcher? padWatcher, LastInputDevice? lastDevice, Func<bool>? typing = null, ShoulderTaps? taps = null,
@@ -211,7 +211,8 @@ public sealed class InputFrame
 
     /// <summary>Takes one read of the keys held down and returns the keys to hand the game: <paramref name="keys"/>
     /// itself when none is dropped, or the ones kept, in their order. A read the game reports as not
-    /// <paramref name="made"/> (it cleared the state) gets no Enter for an A on name entry (#1106).</summary>
+    /// <paramref name="made"/> (it cleared the state) gets no Enter for an A on name entry (#1106), and ends one held.
+    /// </summary>
     public KeysAnswer Keys(IReadOnlyList<int> keys, bool made = true)
     {
         ArgumentNullException.ThrowIfNull(keys);
@@ -233,8 +234,8 @@ public sealed class InputFrame
         {
             handed = control.Keys(handed);
         }
-        // Taken even while blocked, so a press made before the block can't come out after it.
-        var addEnter = enter?.TakeEnter() == true && made;
+        // Taken even while blocked, so a press made before the block can't come out after it, nor a hold go on past it.
+        var addEnter = enter?.TakeEnter(reach: made && block?.BlocksKeys != true) == true;
         if (block?.BlocksKeys == true)
         {
             return new([], window, Blocked: true);
