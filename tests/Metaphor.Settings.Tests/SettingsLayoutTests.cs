@@ -15,6 +15,7 @@ public sealed class SettingsLayoutTests
             SettingCatalogue.From(SettingsReference.AllFeatures.Modules()),
             [new KeySetting(PlayerSettings.Keys, "Repeat the last line", _ => "R")],
             feature => feature is MenusFeature.SettingsMenu),
+        new Fake(SettingsLayout.PresetKey, "Preset"),
         new Fake(SettingsLayout.ReplayTipsKey, "Replay tips"),
         new Fake(SettingsLayout.SetupKey, "Run the first-launch setup again"),
         new Fake(SettingsLayout.HearTheSoundsKey, "Enemy hit"),
@@ -65,7 +66,7 @@ public sealed class SettingsLayoutTests
         var start = rows.Where(row => row.Section == SettingsLayout.Start).ToList();
 
         Assert.Equal(
-            ["Voiced lines", "Speaker names", "Positions", "Sound cue volume", "Battle hit detail", "Replay tips",
+            ["Preset", "Voiced lines", "Speaker names", "Positions", "Sound cue volume", "Battle hit detail", "Replay tips",
                 "Run the first-launch setup again", "Show advanced settings"],
             start.Select(row => row.Spoken));
         Assert.All(start, row => Assert.Single(

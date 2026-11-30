@@ -1647,28 +1647,23 @@ function Install-Shortcut($Context) {
 # left out keeps its default there, so None, which leaves out every one, is the mod as it comes. A preset only turns
 # things off and never turns on a feature still being tested; every setting stays changeable afterwards, in the mod's
 # settings menu or the file.
-$SettingsPreset = [ordered]@{
-    None = [ordered]@{}
-    # Menus, dialogue, battle and the wall tones stay on; the field's automatic call-outs, its corner advice and the
-    # guidance beep (the beacon) go. No preset touches speech.positions (the maintainer's mapping of 2026-11-29).
-    Some = [ordered]@{
-        field = [ordered]@{ reach = $false; stunCallouts = $false; cameraTilt = $false; fieldStrikes = $false
-            guidance = $false; objectiveGuidance = $false; cornerAdvice = $false }
+#
+# The lists live in settings-presets.json beside this module, the one source the mod's F2 Preset row reads too (it
+# embeds the same file, #1174). None leaves every key out. Some turns off the field's automatic call-outs, its corner
+# advice and the guidance beep (the beacon), leaving menus, dialogue, battle and the wall tones on. Most turns off the
+# mod's sounds, its menu and dialogue speech, place names, autosave notice, battle banners and start, its field
+# navigation, call-outs, corner advice and shoulder hold, leaving tutorials, battle hits, affinities and every key not
+# listed on. No preset touches speech.positions (the maintainer's mapping of 2026-11-29).
+function ConvertTo-PresetTable($Node) {
+    $table = [ordered]@{}
+    foreach ($property in $Node.PSObject.Properties) {
+        $table[$property.Name] = if ($property.Value -is [pscustomobject]) { ConvertTo-PresetTable $property.Value } else { $property.Value }
     }
-    # Tutorials, battle hits, affinities and every key not listed stay on; the mod's sounds, its menus, dialogue speech,
-    # place names, autosave notice, battle banners and start, its field navigation, call-outs, corner advice and shoulder
-    # hold go.
-    Most = [ordered]@{
-        soundCues = $false
-        speech = [ordered]@{ menus = $false; dialogue = $false; battleLists = $false; battleOrderMenu = $false
-            itemMenu = $false; calendar = $false; saveSlots = $false; travelMap = $false; systemMenu = $false
-            shopMenu = $false; nameEntry = $false; placeNames = $false; autosaveNotice = $false; battleBanners = $false
-            battleStart = $false }
-        field = [ordered]@{ nearby = $false; nearbyCategories = $false; whereAmI = $false; guidance = $false
-            objectiveGuidance = $false; reach = $false; stunCallouts = $false; cameraTilt = $false; fieldStrikes = $false
-            wallTones = $false; cornerAdvice = $false; shoulderHold = $false }
-    }
+    $table
 }
+# A copy of this module without the file (a test's, or a partial one) still imports; only choosing settings fails.
+$SettingsPresetFile = Join-Path $PSScriptRoot 'settings-presets.json'
+$SettingsPreset = if (Test-Path -LiteralPath $SettingsPresetFile) { ConvertTo-PresetTable (Read-Json $SettingsPresetFile) } else { $null }
 
 # What each preset means, said in the question and after the file is written.
 $SightAnswer = [ordered]@{
@@ -1724,6 +1719,10 @@ function Read-SightPreset($Asker) {
 # install's, is replaced only on a yes, and Write-JsonFile keeps the file from before its first replace as
 # settings.json.bak.
 function Install-SettingsPreset($Context) {
+    if (-not $SettingsPreset) {
+        return Failed 'The mod''s settings could not be chosen, so it starts with every part on.' `
+            'Download the mod again: its settings-presets.json is missing beside the installer.' "Missing: $SettingsPresetFile"
+    }
     $path = Get-ModSettingsPath $Context
     if (-not $path) {
         return Failed 'The mod''s settings could not be chosen, so it starts with every part on.' `

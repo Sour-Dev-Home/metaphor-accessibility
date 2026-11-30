@@ -24,6 +24,9 @@ public static partial class SettingsLayout
 
     public const string Help = "Help and tips";
 
+    /// <summary>The <see cref="PlayerSetting.Key"/> of the "Preset" row (<see cref="PresetRow"/>).</summary>
+    public const string PresetKey = "preset";
+
     /// <summary>The <see cref="PlayerSetting.Key"/> of the "Replay tips" row.</summary>
     public const string ReplayTipsKey = "replayTips";
 

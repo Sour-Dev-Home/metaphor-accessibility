@@ -40,9 +40,13 @@ internal static class SettingsMenuWiring
                 problem => context.Log?.MenuNote("sound library: " + problem)));
         var libraryRows = soundLibrary.Rows();
         var settingsMenu = new SettingsMenu(
-            () => [.. PlayerSettings.Rows(
-                settings.Catalogue, SettingsMenu.KeyRows(context.Keys),
-                feature => feature is MenusFeature.SettingsMenu), tipRow],
+            () =>
+            {
+                var rows = PlayerSettings.Rows(
+                    settings.Catalogue, SettingsMenu.KeyRows(context.Keys), feature => feature is MenusFeature.SettingsMenu);
+                // The Preset row reads the rows, so it is made from them (#1174).
+                return [.. rows, tipRow, new PresetRow(rows)];
+            },
             () => settings.Current, editor.Set, context.Output(MenusFeature.SettingsMenu).Now,
             menuKeys, settings.Live(now => MenuBindings.From(now, 0, 0)),
             () => settings.Current.IsOn(MenusFeature.SettingsMenu),

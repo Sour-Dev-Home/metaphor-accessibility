@@ -1,0 +1,23 @@
+{
+  "None": {},
+  "Some": {
+    "field": {
+      "reach": false, "stunCallouts": false, "cameraTilt": false, "fieldStrikes": false,
+      "guidance": false, "objectiveGuidance": false, "cornerAdvice": false
+    }
+  },
+  "Most": {
+    "soundCues": false,
+    "speech": {
+      "menus": false, "dialogue": false, "battleLists": false, "battleOrderMenu": false,
+      "itemMenu": false, "calendar": false, "saveSlots": false, "travelMap": false, "systemMenu": false,
+      "shopMenu": false, "nameEntry": false, "placeNames": false, "autosaveNotice": false, "battleBanners": false,
+      "battleStart": false
+    },
+    "field": {
+      "nearby": false, "nearbyCategories": false, "whereAmI": false, "guidance": false,
+      "objectiveGuidance": false, "reach": false, "stunCallouts": false, "cameraTilt": false, "fieldStrikes": false,
+      "wallTones": false, "cornerAdvice": false, "shoulderHold": false
+    }
+  }
+}

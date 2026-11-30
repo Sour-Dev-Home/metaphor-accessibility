@@ -40,6 +40,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     private IReadOnlyList<PlayerSetting>? listed;
     private int padKept;
     private bool open;
+    private (PlayerSetting Row, SettingChange Change)? asking;
     private int index;
     private long? window;
 
@@ -196,6 +197,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     private void Close()
     {
         open = false;
+        asking = null;
         QuietPreview();
         Volume.Restore();
         Say("Settings closed.");
@@ -291,6 +293,36 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
             Say(row.Value(settings()));
             return;
         }
+        if (change.Ask is { } question)
+        {
+            // Nothing is written until the player says Yes (#1174).
+            asking = (row, change);
+            Say(question);
+            return;
+        }
+        Commit(row, change);
+    }
+
+    // Yes or No to a change's question: Yes writes it, No leaves every setting as it was; any other press asks again.
+    private void Answer(bool? yes)
+    {
+        var (row, change) = asking!.Value;
+        if (yes is null)
+        {
+            Say(change.Ask!);
+            return;
+        }
+        asking = null;
+        if (yes == true)
+        {
+            Commit(row, change);
+            return;
+        }
+        Say("Nothing changed.");
+    }
+
+    private void Commit(PlayerSetting row, SettingChange change)
+    {
         var saved = save(change.Path, change.Json) && change.Also.All(also => save(also.Path, also.Json));
         // A change can show or hide rows ("Show advanced settings", #1174): the focus stays on the same row, found by
         // its section, key and name, as its sub-group can change when its section splits or turns flat.

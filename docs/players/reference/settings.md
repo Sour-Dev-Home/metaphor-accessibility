@@ -269,7 +269,7 @@ read as one list, without its group names.
 
 | F2 section | Settings in the file |
 |---|---|
-| Start | `voicedLines`, `speech.speakerNames`, `speech.positions`, `soundCueVolume`, `speech.battleHitSpeech`, Replay tips (an action), Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.settingsMenuAdvanced` |
+| Start | `preset`, `voicedLines`, `speech.speakerNames`, `speech.positions`, `soundCueVolume`, `speech.battleHitSpeech`, Replay tips (an action), Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.settingsMenuAdvanced` |
 | Dialogue and story › Lines and choices | `speech.dialogue`, `voicedLines`, `speech.speakerNames`, `speech.choiceCount`, `speech.choiceDelay`, `speech.windowCloseStop`, `speech.dialogueKeys`, `speech.messageLog` |
 | Dialogue and story › Lines and choices, advanced | `speech.narration`, `speech.movieSubtitles` |
 | Dialogue and story › Names and places | `speech.termNames`, `speech.buttonNames`, `speech.placeNames`, `speech.autosaveNotice` |
@@ -293,7 +293,7 @@ read as one list, without its group names.
 | Sounds and volume › Hear the sounds | `speech.soundLibrary`, the sound library's sounds (while `speech.soundLibrary` is on) |
 | Controls and keys › Controls | `speech.padSpeechStop`, `field.shoulderHold`, `limits.shoulders.tapLength`, `speech.nameEntryPadEnter` |
 | Controls and keys › Keys | every key (read-only, see Keys) |
-| Help and tips › Help | `speech.keyHelp`, `speech.tutorials`, `speech.welcome`, `speech.loadMessage`, `checkForUpdates`, `speech.updateNotice`, Replay tips (an action), `speech.settingsMenuAdvanced`, `speech.firstLaunchSetup`, Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.tutorialGuidance`, `speech.tutorialKeyHint` |
+| Help and tips › Help | `preset`, `speech.keyHelp`, `speech.tutorials`, `speech.welcome`, `speech.loadMessage`, `checkForUpdates`, `speech.updateNotice`, Replay tips (an action), `speech.settingsMenuAdvanced`, `speech.firstLaunchSetup`, Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.tutorialGuidance`, `speech.tutorialKeyHint` |
 | Help and tips › Help, advanced | `speech.menuKeysOnOpen`, `speech.settingsMenuIntro`, `speech.tutorialList` |
 | Help and tips › Reporting, advanced | `report.markKey`, `report.silentScreens` |
 

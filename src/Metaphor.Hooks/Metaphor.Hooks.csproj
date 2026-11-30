@@ -56,7 +56,7 @@
          data/sounds/ in the mod folder. -->
     <None Include="../../data/sounds/*.wav" Link="data/sounds/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
-    <None Include="../../scripts/player/check-install.ps1;../../scripts/player/install.ps1;../../scripts/player/install.cmd;../../scripts/player/uninstall.cmd;../../scripts/player/MetaphorInstall.psm1;../../scripts/player/install-pins.json"
+    <None Include="../../scripts/player/check-install.ps1;../../scripts/player/install.ps1;../../scripts/player/install.cmd;../../scripts/player/uninstall.cmd;../../scripts/player/MetaphorInstall.psm1;../../scripts/player/install-pins.json;../../scripts/player/settings-presets.json"
           Link="%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 

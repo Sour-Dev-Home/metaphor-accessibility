@@ -43,6 +43,9 @@ plays it again, and `F` or `R3` reads the full description.
 4. To turn the sounds off, change `true` to `false`. To change how loud they are, change `60` to a whole number from 0,
    silent, to 100, the loudest. Save the file.
 
+In the settings menu there is one row, "Sound cue volume", and 0 means off: it has no row for `soundCues`. A file with
+`"soundCues": false` shows 0 there, and raising the volume sets `soundCues` back to `true`.
+
 The change applies at once, and the mod says "Sound cues: on" or "Sound cues: off", or "Sound cue volume:" and the new
 number. You don't need to restart the game.
 

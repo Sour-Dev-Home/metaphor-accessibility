@@ -9,7 +9,7 @@ public static partial class SettingsLayout
     /// A key with no row in the menu, such as the setup's while it is off, is skipped.</summary>
     public static IReadOnlyList<string> StartKeys { get; } =
     [
-        "voicedLines", "speech.speakerNames", "speech.positions", "soundCueVolume", "speech.battleHitSpeech",
+        PresetKey, "voicedLines", "speech.speakerNames", "speech.positions", "soundCueVolume", "speech.battleHitSpeech",
         ReplayTipsKey, SetupKey, AdvancedKey,
     ];
 
@@ -95,7 +95,7 @@ public static partial class SettingsLayout
             [KeySetting.RowsKey],
             []),
         new(Help, "Help",
-            ["speech.keyHelp", "speech.tutorials", "speech.welcome", "speech.loadMessage", "checkForUpdates",
+            [PresetKey, "speech.keyHelp", "speech.tutorials", "speech.welcome", "speech.loadMessage", "checkForUpdates",
                 "speech.updateNotice", ReplayTipsKey, AdvancedKey, "speech.firstLaunchSetup", SetupKey,
                 "speech.tutorialGuidance", "speech.tutorialKeyHint"],
             ["speech.menuKeysOnOpen", "speech.settingsMenuIntro", "speech.tutorialList"]),
