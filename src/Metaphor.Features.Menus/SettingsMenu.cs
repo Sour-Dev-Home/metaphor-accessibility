@@ -126,8 +126,12 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     private IReadOnlyList<PlayerSetting> ActiveRows()
     {
         var extra = ExtraRows();
-        return extra.Count == 0 ? BaseRows : [.. BaseRows, .. extra];
+        return Layout(extra.Count == 0 ? BaseRows : [.. BaseRows, .. extra]);
     }
+
+    /// <summary>Puts every row in the menu's order, asked on each read: <see cref="SettingsLayout.Arrange"/> with the
+    /// advanced level in force (#1174). As given by default.</summary>
+    public Func<IReadOnlyList<PlayerSetting>, IReadOnlyList<PlayerSetting>> Layout { get; init; } = rows => rows;
 
     /// <summary>Extra rows appended while their own setting is on, such as <see cref="SoundLibrary"/> (#906).</summary>
     public Func<IReadOnlyList<PlayerSetting>> ExtraRows { get; init; } = () => [];
@@ -177,7 +181,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     /// <summary>The game's volume, lowered while open (#927).</summary>
     public IVolumeDuck Volume { get; init; } = NoVolumeDuck.Instance;
 
-    // "6 sections: General, Speech, ... Shift with Page Down and Page Up, or RB and LB, move between them. ..." (#927,
+    // "8 sections: Start, Dialogue and story, ... Shift with Page Down and Page Up, or RB and LB, move between them. ..." (#927,
     // #1098).
     private static string Intro(IReadOnlyList<PlayerSetting> active)
     {
@@ -243,8 +247,8 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     private static bool SameGroup(PlayerSetting first, PlayerSetting second) =>
         first.Section == second.Section && first.SubGroup == second.SubGroup;
 
-    // What is said on reaching a row from another (null: from nowhere): "Speech, Battle. " entering a section,
-    // "Battle. " entering another sub-group of the same section, nothing within one group.
+    // What is said on reaching a row from another (null: from nowhere): "Battle, Hits and enemies. " entering a
+    // section, "Lists and orders. " entering another sub-group of the same section, nothing within one group.
     private static string Heading(PlayerSetting? from, PlayerSetting to) =>
         from is not null && from.Section == to.Section
             ? from.SubGroup == to.SubGroup || to.SubGroup is null ? "" : $"{to.SubGroup}. "
@@ -287,7 +291,14 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
             Say(row.Value(settings()));
             return;
         }
-        Say(save(change.Path, change.Json) ? $"{row.Value(settings())}, saved." : "Not saved.");
+        var saved = save(change.Path, change.Json);
+        // A change can show or hide rows ("Show advanced settings", #1174): the focus stays on the same row, found by
+        // its section, key and name, as its sub-group can change when its section splits or turns flat.
+        var now = ActiveRows();
+        var still = Enumerable.Range(0, now.Count).FirstOrDefault(
+            i => now[i].Section == row.Section && now[i].Key == row.Key && now[i].Spoken == row.Spoken, -1);
+        index = still >= 0 ? still : Math.Clamp(index, 0, Math.Max(0, now.Count - 1));
+        Say(saved ? $"{row.Value(settings())}, saved." : "Not saved.");
     }
 
     private void ReadMore()
@@ -308,13 +319,16 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
         }
     }
 
-    // "Positions, on, 1 of 42", the position within the row's sub-group, or its section when that is flat (#1098).
+    // "Positions, on, 1 of 42", the position within the row's sub-group, or its section when that is flat (#1098); the
+    // qualifiers after the value (#1174): "Pickups, off, testing", "Battle outcomes, on, needs Battle hits".
     private string Line(IReadOnlyList<PlayerSetting> active, int at, bool firstFocus = false)
     {
         var row = active[at];
         var section = active.Select((each, i) => (each, i)).Where(pair => SameGroup(pair.each, row)).ToList();
-        var value = row.Testing ? $"testing, {row.Value(settings())}" : row.Value(settings());
-        var line = $"{row.Spoken}, {value}";
+        var now = settings();
+        var testing = row.Testing ? ", testing" : "";
+        var needs = SettingNeed.Unmet(row, now) is { } unmet ? $", {unmet}" : "";
+        var line = $"{row.Spoken}, {row.Value(now)}{testing}{needs}";
         if (!positions(firstFocus))
         {
             return line;

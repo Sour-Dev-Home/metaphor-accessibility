@@ -52,7 +52,6 @@ public static class WallNoise
             "unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the " +
             "music. Noise is testing. With `distanceTiers` on, the tier pings play either way.",
         Order = 2105,
-        SubGroup = "Sound and walls",
     };
 
     /// <summary>The wall sound <paramref name="settings"/> give.</summary>

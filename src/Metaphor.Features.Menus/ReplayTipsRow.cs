@@ -8,27 +8,10 @@ namespace Metaphor.Features.Menus;
 [FeatureSetting<MenusFeature>(MenusFeature.SettingsMenu)]
 public sealed record ReplayTipsRow(TipStore Tips, IAnnouncer Announcer)
     : PlayerSetting(
-        PlayerSettings.SectionOf("speech"), "Replay tips", "Says every first-time tip again at its trigger."), IActionRow
+        SettingsLayout.Help, "Replay tips", "Says every first-time tip again at its trigger."), IActionRow
 {
-    /// <summary>The sub-group it sits in, with the settings menu's own rows (#1098, #1123).</summary>
-    public const string Group = "Mod settings and keys";
-
-    /// <summary>The rows with this one after the last row of its sub-group, so its section stays together; at the end
-    /// when the sub-group has no row.</summary>
-    public static IReadOnlyList<PlayerSetting> Into(IReadOnlyList<PlayerSetting> rows, ReplayTipsRow row)
-    {
-        ArgumentNullException.ThrowIfNull(rows);
-        ArgumentNullException.ThrowIfNull(row);
-        var last = -1;
-        for (var i = 0; i < rows.Count; i++)
-        {
-            if (rows[i].Section == row.Section && rows[i].SubGroup == row.SubGroup)
-            {
-                last = i;
-            }
-        }
-        return last < 0 ? [.. rows, row] : [.. rows.Take(last + 1), row, .. rows.Skip(last + 1)];
-    }
+    /// <summary>Placed in Start and in Help and tips by <see cref="SettingsLayout"/> (#1174).</summary>
+    public override string Key => SettingsLayout.ReplayTipsKey;
 
     public override string Value(ModSettings settings) => "press Enter or A";
 

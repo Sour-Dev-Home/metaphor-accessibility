@@ -194,9 +194,16 @@ public sealed class PlayerSettingsTests
         Assert.All(flat, row => Assert.Null(row.SubGroup));
     }
 
+    // #1174: "Needs `fresh`." in a description makes its row need that feature, said by its spoken name.
     [Fact]
-    public void ASubGroupDeclaredOnAKeyReachesItsRow() =>
-        Assert.Equal("Sample", SettingKey.Of(SampleFeature.Grouped).SubGroup);
+    public void ARowNeedsTheFeatureItsDescriptionNames()
+    {
+        var need = Assert.Single(Row("Dependent").Needs);
+
+        Assert.Equal("Fresh", need.Spoken);
+        Assert.Equal([SampleFeature.Fresh], need.AnyOf);
+        Assert.Empty(Row("Menus").Needs);
+    }
 
     private static PlayerSetting Row(string spoken) => Rows().Single(row => row.Spoken == spoken);
 

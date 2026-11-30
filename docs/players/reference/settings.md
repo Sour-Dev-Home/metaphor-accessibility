@@ -148,6 +148,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `positions` | How much of an item's place is said, in lists, menus and choices: always, "Tonic, 3 of 37"; first focus only, the "of 37" on the first item of a list; never, the name alone. In the file: always, firstFocus or never. An older file's true and false mean always and never. | `"always"` |
 | `battleHitSpeech` | What each battle hit says: summary, the target and the number, "Second enemy, 45"; numbers, the number alone, with the hit sound placed from the left for the first enemy or party member through to the right for the last, so an attack on every enemy stays short; both, the summary with the placed sound. Numbers and both are testing: they act as summary unless `battleHitNumbers` is on. Needs `battleHits`. | `"summary"` |
 | `speakerNames` | When a dialogue line says its speaker: unvoiced lines only (the default), on an unvoiced line's first and when the speaker changes, and never on a voiced line; on change, on a conversation's first line and when the speaker changes; always, on every line (a voiced line read by name only still names on change); never, the line alone. The repeat key and the speaker key still say who. | `"unvoiced"` |
+| `settingsMenuAdvanced` | Whether the settings menu lists its advanced rows too, such as each menu's questions and help lines, the sonar's timing and each sound's own volume: off or on, or true or false. Off by default. | `"off"` |
 
 ## Field
 
@@ -258,6 +259,43 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.behindMuffleDegrees` | How far round from straight ahead, in degrees either way, a navigation sound must come from to be muffled as behind you (`behindMuffle`). 90 to 170, in steps of 5. | `100` |
 | `field.turnPingDegrees` | How far the camera must turn, in degrees, for the sonar's or a route ping's last sound to play again (`turnPings`). 10 to 90, in steps of 5. | `30` |
 | `field.nearbyRadius` | How far the nearby list looks (`nearby`), in steps. 5 to 60, in steps of 5. | `30` |
+
+## Where each setting is in F2
+
+The settings menu (F2) lists the settings by task, not by the file's objects. Start repeats a few rows from
+their own sections for a new player. Rows marked advanced are listed only while "Show advanced settings"
+(`speech.settingsMenuAdvanced`) is on. A testing row is listed last in its group. A section of 15 rows or fewer is
+read as one list, without its group names.
+
+| F2 section | Settings in the file |
+|---|---|
+| Start | `voicedLines`, `speech.speakerNames`, `speech.positions`, `soundCueVolume`, `speech.battleHitSpeech`, Replay tips (an action), Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.settingsMenuAdvanced` |
+| Dialogue and story › Lines and choices | `speech.dialogue`, `voicedLines`, `speech.speakerNames`, `speech.choiceCount`, `speech.choiceDelay`, `speech.windowCloseStop`, `speech.dialogueKeys`, `speech.messageLog` |
+| Dialogue and story › Lines and choices, advanced | `speech.narration`, `speech.movieSubtitles` |
+| Dialogue and story › Names and places | `speech.termNames`, `speech.buttonNames`, `speech.placeNames`, `speech.autosaveNotice` |
+| Dialogue and story › Names and places, advanced | `speech.nameStandIn`, `speech.moreTermNames` |
+| Menus › Screens | `speech.menus`, `speech.positions`, `speech.itemMenu`, `speech.skillMenu`, `speech.partyMenu`, `speech.saveSlots`, `speech.shopMenu`, `speech.travelMap`, `speech.calendar`, `speech.questList`, `speech.archetypeTree`, `speech.nameEntry` |
+| Menus › Screen details, advanced | `speech.returnToTitleQuestion`, `speech.brightnessQuestion`, `speech.skipSceneQuestion`, `speech.menuPrompts`, `speech.quickMenuHelp`, `speech.quickMenuHelpOnFocus`, `speech.gearDescriptions`, `speech.levelUpPoints`, `speech.saveSlotDetails`, `speech.learnedSettingValues`, `speech.settingsHelp`, `speech.nameReadBack`, `speech.equipmentMenu`, `speech.equipmentRank`, `speech.systemMenu`, `speech.followerList` |
+| Battle › Hits and enemies | `speech.battleHits`, `speech.battleHitSpeech`, `speech.battleOutcomes`, `speech.battleEnemyKeys`, `speech.battleEnemyPad`, `speech.battleEnemyMaxHp`, `speech.battleAffinities`, `speech.battleAffinitiesFoundOnly`, `limits.battle.statusHold`, `speech.battleTargetSpeech`, `speech.battleHitNumbers`, `speech.battleEnemyTarget`, `speech.battleEnemyList`, `speech.battleNumberReset`, `speech.battleHpMp`, `speech.battleEnemyLooks` |
+| Battle › Lists and orders | `speech.battleLists`, `speech.battleListViews`, `speech.battleItemTabs`, `speech.battleOrderMenu`, `limits.battle.commandWheelHold`, `speech.battleSkillCosts`, `speech.battleSynthesis`, `speech.battleConfirms`, `speech.battlePartyScreen`, `speech.battleCommandWheel` |
+| Battle › Turns and results | `speech.battleBanners`, `speech.battleBannerNames`, `speech.battleStart`, `speech.battleStartStun`, `speech.battleTurnLine`, `speech.battleMoveNames`, `speech.battleFormation`, `speech.battleEnd`, `speech.battleRewards`, `speech.battleRewardExp`, `speech.battleResultsText` |
+| Exploring › Finding things | `field.nearby`, `limits.field.nearbyRadius`, `field.nearbyCategories`, `field.whereAmI`, `field.reach`, `field.pickups`, `field.compass`, `field.stickScan`, `field.distanceTiers`, `field.landmarks` |
+| Exploring › Finding things, advanced | `field.nearbyHeight` |
+| Exploring › Guidance | `field.guidance`, `field.objectiveGuidance`, `field.guidancePause`, `field.cornerAdvice`, `field.routePings`, `field.autoWalk` |
+| Exploring › Guidance, advanced | `field.turnPings`, `limits.field.turnPingDegrees` |
+| Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `limits.field.sonarMode`, `field.soundFiles`, `field.blockedBump` |
+| Exploring › Walls and sonar, advanced | `field.behindMuffle`, `limits.field.behindMuffleDegrees`, `field.heightPan`, `field.nearFieldPan`, `field.sharpCentrePan`, `field.headShadow`, `limits.field.sonarExitEvery`, `limits.field.sonarPitch`, `limits.field.sonarPerKind`, `limits.field.sonarVoices`, `limits.field.sonarLoop`, `limits.field.sonarSpacing`, `limits.field.sonarLength` |
+| Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.enemyAwareness` |
+| Exploring › Map cursor | `field.mapCursor`, `field.cursorNorthUp`, `field.cursorListener`, `field.cursorWalls`, `field.cursorWalk` |
+| Exploring › Camera, advanced | `field.cameraTilt`, `limits.field.cameraDownDegrees`, `limits.field.cameraUpDegrees`, `limits.field.cameraMarginDegrees` |
+| Sounds and volume › Volume | `soundCueVolume`, `soundCues`, `limits.cues.sonarVolume`, `limits.cues.guidanceVolume`, `limits.field.wallVolume`, `limits.field.routePingVolume`, `limits.cues.otherVolume`, `speech.settingsMenuQuietGame` |
+| Sounds and volume › Volume, advanced | `sounds.allyHit.on`, `sounds.allyHit.volume`, `sounds.enemyHit.on`, `sounds.enemyHit.volume`, `sounds.mark.on`, `sounds.mark.volume`, `sounds.enemyNoticed.on`, `sounds.enemyNoticed.volume`, `sounds.enemyGaveUp.on`, `sounds.enemyGaveUp.volume`, `limits.field.sonarLoudest`, `limits.field.sonarQuietest`, `limits.field.soundSet` |
+| Sounds and volume › Hear the sounds | `speech.soundLibrary`, the sound library's sounds (while `speech.soundLibrary` is on) |
+| Controls and keys › Controls | `speech.padSpeechStop`, `field.shoulderHold`, `limits.shoulders.tapLength`, `speech.nameEntryPadEnter` |
+| Controls and keys › Keys | every key (read-only, see Keys) |
+| Help and tips › Help | `speech.keyHelp`, `speech.tutorials`, `speech.welcome`, `speech.loadMessage`, `checkForUpdates`, `speech.updateNotice`, Replay tips (an action), `speech.settingsMenuAdvanced`, `speech.firstLaunchSetup`, Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.tutorialGuidance`, `speech.tutorialKeyHint` |
+| Help and tips › Help, advanced | `speech.menuKeysOnOpen`, `speech.settingsMenuIntro`, `speech.tutorialList` |
+| Help and tips › Reporting, advanced | `report.markKey`, `report.silentScreens` |
 
 ## Keys
 

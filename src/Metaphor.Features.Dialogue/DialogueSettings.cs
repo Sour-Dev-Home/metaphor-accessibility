@@ -34,6 +34,5 @@ public static class DialogueSettings
             "first line and when the speaker changes; always, on every line (a voiced line read by name only still " +
             "names on change); never, the line alone. The repeat key and the speaker key still say who.",
         Order = 1186,
-        SubGroup = "Dialogue",
     };
 }

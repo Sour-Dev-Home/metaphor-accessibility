@@ -296,6 +296,9 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
         : PlayerSetting(FirstLaunchSetup.Section, "Run the first-launch setup again", "Closes the settings menu and asks again for " +
             "full or brief speech, then says where the settings and the key help are."), IActionRow
     {
+        // In Start and in Help and tips (#1174).
+        public override string Key => SettingsLayout.SetupKey;
+
         public override string Value(ModSettings settings) => "press Enter or A";
 
         public override SettingChange? Change(ModSettings settings, int steps) => null;

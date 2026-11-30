@@ -15,9 +15,20 @@ public abstract record PlayerSetting(string Section, string Spoken, string Descr
     /// <summary>A feature still waiting for its by-ear check (#783): the menu says "testing".</summary>
     public bool Testing { get; init; }
 
-    /// <summary>The sub-group it sits in within a long section (#1098), such as "Battle" in Speech; null in a section
-    /// short enough to stay flat (<see cref="PlayerSettings.SubGroupsOver"/> rows or fewer).</summary>
+    /// <summary>The sub-group it sits in within a long section (#1098), such as "Hits and enemies" in Battle; null in a
+    /// section short enough to stay flat (<see cref="PlayerSettings.SubGroupsOver"/> rows or fewer).</summary>
     public string? SubGroup { get; init; }
+
+    /// <summary>Listed only while "Show advanced settings" is on (#1174, <see cref="SettingsLayout"/>).</summary>
+    public bool Advanced { get; init; }
+
+    /// <summary>The settings it needs on, from its description's "Needs `x`." (#1174): while one is off, the menu says
+    /// "needs" and its name after the value.</summary>
+    public IReadOnlyList<SettingNeed> Needs { get; init; } = [];
+
+    /// <summary>What <see cref="SettingsLayout"/> places it by: its path in the file joined with dots, such as
+    /// <c>speech.dialogue</c>, or a name of its own for a row with no path.</summary>
+    public virtual string Key => Spoken;
 
     /// <summary>Its value now, as said: "on", "auto", "50".</summary>
     public abstract string Value(ModSettings settings);
@@ -38,6 +49,8 @@ public sealed record ToggleSetting(
     string Section, string Spoken, string Description, IReadOnlyList<string> Path, Func<ModSettings, bool> Read)
     : PlayerSetting(Section, Spoken, Description)
 {
+    public override string Key => string.Join('.', Path);
+
     public override string Value(ModSettings settings) => Read(settings) ? "on" : "off";
 
     public override SettingChange? Change(ModSettings settings, int steps) =>
@@ -57,6 +70,8 @@ public sealed record ChoiceSetting(
     /// <summary>How many of the names the settings offer, from the first; all when null (a gated level, #664).
     /// </summary>
     public Func<ModSettings, int>? Offered { get; init; }
+
+    public override string Key => string.Join('.', Path);
 
     public override string Value(ModSettings settings) => SaidAs[Read(settings)];
 
@@ -80,6 +95,8 @@ public sealed record NumberSetting(
     Func<ModSettings, int> Read)
     : PlayerSetting(Section, Spoken, Description)
 {
+    public override string Key => string.Join('.', Path);
+
     public override string Value(ModSettings settings) => Read(settings).ToString(CultureInfo.InvariantCulture);
 
     public override SettingChange? Change(ModSettings settings, int steps)
@@ -95,6 +112,11 @@ public sealed record NumberSetting(
 public sealed record KeySetting(string Section, string Spoken, Func<ModSettings, string> Read)
     : PlayerSetting(Section, Spoken, "Keys are changed in settings.json, in its keys object.")
 {
+    /// <summary>The <see cref="PlayerSetting.Key"/> every key row shares.</summary>
+    public const string RowsKey = "keys";
+
+    public override string Key => RowsKey;
+
     public override string Value(ModSettings settings) => Read(settings);
 
     public override SettingChange? Change(ModSettings settings, int steps) => null;
@@ -132,9 +154,10 @@ public static class PlayerSettings
             "to 100.", ["soundCueVolume"], 0, 100, 5, settings => settings.SoundCueVolume),
     ];
 
-    /// <summary>Every row, in the reference's order: the general settings, each feature group's toggles, the sounds,
-    /// the limits, then <paramref name="keys"/>, read-only. A feature in <paramref name="hidden"/> isn't listed.
-    /// </summary>
+    /// <summary>Every row, in the reference's order: the general settings, each feature group's toggles then its
+    /// choices, the sounds, the limits, then <paramref name="keys"/>, read-only; each in its file group's section, with
+    /// the settings it needs (#1174). <see cref="SettingsLayout.Arrange"/> puts them in the menu's sections. A feature
+    /// in <paramref name="hidden"/> isn't listed.</summary>
     public static IReadOnlyList<PlayerSetting> Rows(
         SettingCatalogue catalogue, IEnumerable<PlayerSetting> keys, Func<Enum, bool>? hidden = null)
     {
@@ -142,52 +165,50 @@ public static class PlayerSettings
         ArgumentNullException.ThrowIfNull(keys);
         List<PlayerSetting> rows = [.. GeneralSettings];
         var features = catalogue.Features.Where(feature => hidden?.Invoke(feature) != true)
-            .Select(feature => (Feature: feature, Key: SettingKey.Of(feature)));
-        // Grouped in the order the groups first appear, as the reference's sections are.
-        foreach (var group in features.GroupBy(pair => pair.Key.Group))
+            .Select(feature => (Feature: feature, Key: SettingKey.Of(feature))).ToList();
+        // Grouped in the order the groups first appear, as the reference's sections are; a choice in a group none of
+        // whose features is listed comes after them.
+        var groups = features.Select(pair => pair.Key.Group).Concat(catalogue.Choices.Select(choice => choice.Group))
+            .Distinct(StringComparer.Ordinal);
+        foreach (var group in groups)
         {
-            var section = SectionOf(group.Key);
-            List<PlayerSetting> grouped = [.. group.Select(pair => new ToggleSetting(
-                section, pair.Key.Spoken, pair.Key.Description, [pair.Key.Group, pair.Key.Name],
+            var section = SectionOf(group);
+            rows.AddRange(features.Where(pair => pair.Key.Group == group).Select(pair => new ToggleSetting(
+                section, pair.Key.Spoken, pair.Key.Description, [group, pair.Key.Name],
                 settings => settings.IsOn(pair.Feature))
             {
                 Testing = pair.Key.Testing,
-                SubGroup = pair.Key.SubGroup,
-            })];
-            grouped.AddRange(catalogue.Choices.Where(choice => choice.Group == group.Key).Select(choice =>
-                new ChoiceSetting(
-                    section, choice.Spoken, choice.Description, [choice.Group, choice.Name], choice.Names,
-                    choice.SaidAs, choice.From)
-                {
-                    Offered = choice.Available,
-                    SubGroup = choice.SubGroup,
-                }));
-            rows.AddRange(SubGrouped(grouped));
-        }
-        // A choice in a group none of whose features is listed has a section of its own.
-        var featureGroups = features.Select(pair => pair.Key.Group).ToHashSet(StringComparer.Ordinal);
-        foreach (var group in catalogue.Choices.Where(choice => !featureGroups.Contains(choice.Group))
-            .GroupBy(choice => choice.Group))
-        {
-            rows.AddRange(SubGrouped([.. group.Select(choice => new ChoiceSetting(
-                SectionOf(choice.Group), choice.Spoken, choice.Description, [choice.Group, choice.Name], choice.Names,
-                choice.SaidAs, choice.From)
+                Needs = SettingNeed.Of(pair.Key.Description, group, catalogue),
+            }));
+            rows.AddRange(catalogue.Choices.Where(choice => choice.Group == group).Select(choice => new ChoiceSetting(
+                section, choice.Spoken, choice.Description, [group, choice.Name], choice.Names, choice.SaidAs,
+                choice.From)
             {
                 Offered = choice.Available,
-                SubGroup = choice.SubGroup,
-            })]));
+                Needs = SettingNeed.Of(choice.Description, group, catalogue),
+            }));
         }
         foreach (var cue in Enum.GetValues<Cue>())
         {
             var key = SettingKey.Of(cue);
+            var needs = SettingNeed.Of(key.Description, key.Group, catalogue);
             rows.Add(new ToggleSetting(Sounds, key.Spoken, key.Description, ["sounds", key.Name, "on"],
-                settings => settings.Sound(cue).On));
+                settings => settings.Sound(cue).On)
+            {
+                Needs = needs,
+            });
             rows.Add(new NumberSetting(Sounds, $"{key.Spoken} volume", $"How loud it is, as a share of the sound cue " +
-                "volume.", ["sounds", key.Name, "volume"], 0, 100, 5, settings => settings.Sound(cue).Volume));
+                "volume.", ["sounds", key.Name, "volume"], 0, 100, 5, settings => settings.Sound(cue).Volume)
+            {
+                Needs = needs,
+            });
         }
         rows.AddRange(catalogue.Limits.Select(limit => new NumberSetting(
             Limits, limit.Spoken, limit.Description, ["limits", limit.Group, limit.Name], limit.Min, limit.Max,
-            limit.Step, limit.From)));
+            limit.Step, limit.From)
+        {
+            Needs = SettingNeed.Of(limit.Description, limit.Group, catalogue),
+        }));
         rows.AddRange(keys);
         return rows;
     }

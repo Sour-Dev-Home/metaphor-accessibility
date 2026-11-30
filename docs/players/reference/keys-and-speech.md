@@ -67,11 +67,17 @@ While it is being tested, turn it on once in the settings file with `{ "speech":
 ([settings](settings.md)). Then press `F2`, or hold `LT` and `RT` and press `View`, on any screen. The mod says "Mod
 settings", the section and the first setting. `Up` and `Down` move, and each setting says its name and value. `Left`
 and `Right` change it, with `Shift` for bigger steps on a number, and the mod saves it to `settings.json` at once and
-says "saved". `F` or `R3` says what the setting does. The long sections, Speech and Field, are split into groups
-such as Battle or Map cursor. `Page Down` and `Page Up`, or `RT` and `LT`, jump to the next or previous group, and the
-mod says its name; in a short section they jump a whole section. `Shift` with `Page Down` and `Page Up`, or `RB` and
-`LB`, jump to the next or previous section. The position, such as "3 of 12", counts within the group. Keys are listed too, but are changed in the file for now. With `soundLibrary` on (the default), a Sound library section
-at the end plays each mod sound cue with its name and what it means. `Escape` or `B` closes the menu. While it is
+says "saved". `F` or `R3` says what the setting does. The sections follow what you are doing: Start, Dialogue and
+story, Menus, Battle, Exploring, Sounds and volume, Controls and keys, and Help and tips. Start holds the few settings
+a new player changes most; each is also in its own section. The long sections are split into groups such as Hits and
+enemies or Map cursor. `Page Down` and `Page Up`, or `RT` and `LT`, jump to the next or previous group, and the mod
+says its name; in a short section they jump a whole section. `Shift` with `Page Down` and `Page Up`, or `RB` and `LB`,
+jump to the next or previous section. The position, such as "3 of 12", counts within the group. Some rarely changed
+settings are listed only while "Show advanced settings", in Start and in Help and tips, is on. A feature still being
+tested says so after its value: "Sonar, off, testing"; it is listed last in its group. A setting that needs another one
+on says so while that one is off: "Battle outcomes, on, needs Battle hits". Keys are listed too, in Controls and keys,
+but are changed in the file for now. With `soundLibrary` on (the default), Sounds and volume ends with Hear the sounds,
+which plays each mod sound cue with its name and what it means. `Escape` or `B` closes the menu. While it is
 open, the game gets none of your keys or buttons. `[NEEDS VERIFICATION]` By ear in the game.
 
 ### First-launch setup: full or brief speech
@@ -81,7 +87,7 @@ title screen, the mod says that its speech works and asks how much lists and men
 which says positions such as "3 of 37"; `Escape` or `B` picks brief, which says just the name. The mod saves your
 answer (the `positions` setting) and says which keys open the mod's settings and say the keys where you are. Any other
 key or button skips the setup. While it asks, the game gets none of your keys or buttons. To run it again, open the
-mod's settings, go to the Setup section at the end, and press `Enter` or `A` on "Run the first-launch setup again".
+mod's settings, which open on Start, and press `Enter` or `A` on "Run the first-launch setup again".
 If you turned the setting on after your first launch, the welcome has already been said, so the setup runs only from
 that row. `[NEEDS VERIFICATION]` By ear in the game.
 
