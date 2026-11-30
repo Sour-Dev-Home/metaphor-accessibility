@@ -34,7 +34,7 @@ public sealed class SoundLibraryTests
             () => SettingsMenuBindings.Default,
             () => MenuBindings.Default,
             () => true,
-            () => true)
+            _ => true)
         {
             ExtraRows = () => libraryOn ? rows : [],
             QuietPreview = library.Quiet,
