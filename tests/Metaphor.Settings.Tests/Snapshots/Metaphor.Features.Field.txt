@@ -22,7 +22,7 @@ field.nearby | Nearby list | on | done
 field.nearbyCategories | Nearby categories | on | done
 field.nearbyHeight | Nearby height | off | testing
 field.objectiveGuidance | Objective guidance | on | done
-field.pickups | Pickups | off | testing
+field.pickups | Pickups | on | done
 field.reach | Reach callouts | on | done
 field.routePings | Route pings | off | testing
 field.sharpCentrePan | Sharper centre pan | off | testing

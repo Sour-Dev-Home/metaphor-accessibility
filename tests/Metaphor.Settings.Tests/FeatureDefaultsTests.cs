@@ -144,6 +144,14 @@ public sealed class FeatureDefaultsTests
         });
     }
 
+    // Passed by ear on 2026-11-29 (Debug, main b6f85a8f, build 548ddc95, #1156), so pickups ship on.
+    [Fact]
+    public void PickupsPassedByEarAndAreOnByDefault()
+    {
+        Assert.False(SettingKey.Of(FieldFeature.Pickups).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.Pickups));
+    }
+
     // LB with the D-pad passed by ear on 2026-11-24 (build 2fdf9f63, #811), so the enemy pad chords ship on.
     [Fact]
     public void TheEnemyPadChordsPassedByEarAndAreOnByDefault()
