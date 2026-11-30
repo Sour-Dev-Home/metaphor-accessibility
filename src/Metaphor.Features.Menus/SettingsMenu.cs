@@ -17,37 +17,10 @@ namespace Metaphor.Features.Menus;
 /// are let go, so the game never sees half a press. Opened while a dialogue line is up, its first line waits behind the
 /// one being read instead of cutting it off. Safe to call from any of the game's threads.</summary>
 [FeatureSetting<MenusFeature>(MenusFeature.SettingsMenu)]
-public sealed class SettingsMenu : IWindowInputControls, IInputBlock
+public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
 {
     /// <summary>What the menu calls itself as it opens.</summary>
     public const string Name = "Mod settings";
-
-    // Virtual-key codes (VK_* in WinUser.h, Windows SDK 10.0.26100.0). The game's keyboard read lists each when held:
-    // it skips only codes in two bit tables, below 32 (0xF7E71000, which leaves Enter 0x0D and Escape 0x1B) and from
-    // 0xA6, so the arrows, Page Up and Down and either Shift (0xA0, 0xA1) are listed
-    // (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, build 548ddc95).
-    private const int Enter = 0x0D;
-    private const int Escape = 0x1B;
-    private const int PageUp = 0x21;
-    private const int PageDown = 0x22;
-    private const int Left = 0x25;
-    private const int Up = 0x26;
-    private const int Right = 0x27;
-    private const int Down = 0x28;
-    private const int LeftShift = 0xA0;
-    private const int RightShift = 0xA1;
-
-    // The game's pad mask on build 548ddc95 (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).
-    private const int PadUp = 0x0010;
-    private const int PadDown = 0x0040;
-    private const int PadLeft = 0x0080;
-    private const int PadRight = 0x0020;
-    private const int PadA = 0x4000;
-    private const int PadB = 0x2000;
-    private const int PadLb = 0x0400;
-    private const int PadRb = 0x0800;
-    private const int PadLt = 0x0100;
-    private const int PadRt = 0x0200;
 
     /// <summary>How many steps Shift moves a number by (#754).</summary>
     public const int ShiftSteps = 5;
@@ -137,158 +110,6 @@ public sealed class SettingsMenu : IWindowInputControls, IInputBlock
         }
     }
 
-    public void WindowRead(long? currentMessage)
-    {
-        lock (gate)
-        {
-            window = currentMessage;
-        }
-    }
-
-    public int Pad(int pad, int buttons, bool made)
-    {
-        if (!made)
-        {
-            return buttons;
-        }
-        lock (gate)
-        {
-            var down = buttons & ~padsBefore.GetValueOrDefault(pad);
-            padsBefore[pad] = buttons;
-            padKept &= buttons;
-            if (!open)
-            {
-                var now = bindings();
-                if (now.ChordButtons != 0 && now.SettingsButton != 0 &&
-                    (buttons & now.ChordButtons) == now.ChordButtons && (down & now.SettingsButton) != 0)
-                {
-                    Open();
-                    return 0;
-                }
-                return buttons & ~padKept;
-            }
-            var said = details().DetailsButtons;
-            if ((down & PadB) != 0)
-            {
-                Close();
-                padKept = buttons;
-            }
-            else if ((down & PadUp) != 0)
-            {
-                Move(-1);
-            }
-            else if ((down & PadDown) != 0)
-            {
-                Move(1);
-            }
-            else if ((down & PadLeft) != 0)
-            {
-                Change(-1);
-            }
-            else if ((down & PadRight) != 0)
-            {
-                Change(1);
-            }
-            else if ((down & PadA) != 0)
-            {
-                Activate();
-            }
-            else if ((down & PadLb) != 0)
-            {
-                Section(-1);
-            }
-            else if ((down & PadRb) != 0)
-            {
-                Section(1);
-            }
-            else if ((down & PadLt) != 0)
-            {
-                Group(-1);
-            }
-            else if ((down & PadRt) != 0)
-            {
-                Group(1);
-            }
-            else if (said != 0 && (buttons & said) == said && (down & said) != 0)
-            {
-                ReadMore();
-            }
-            return 0;
-        }
-    }
-
-    public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
-    {
-        ArgumentNullException.ThrowIfNull(keys);
-        lock (gate)
-        {
-            var down = keys.Where(key => !keysBefore.Contains(key)).ToList();
-            keysBefore.Clear();
-            keysBefore.UnionWith(keys);
-            keysKept.IntersectWith(keys);
-            var openKey = bindings().SettingsKey;
-            if (!open)
-            {
-                if (openKey != 0 && down.Contains(openKey))
-                {
-                    Open();
-                    return [];
-                }
-                return keysKept.Count == 0 ? keys : [.. keys.Where(key => !keysKept.Contains(key))];
-            }
-            var shift = keys.Contains(LeftShift) || keys.Contains(RightShift);
-            var steps = shift ? ShiftSteps : 1;
-            var more = details().DetailsKey;
-            foreach (var key in down)
-            {
-                if (key == Escape || (openKey != 0 && key == openKey))
-                {
-                    Close();
-                    keysKept.UnionWith(keys);
-                    break;
-                }
-                switch (key)
-                {
-                    case Up:
-                        Move(-1);
-                        break;
-                    case Down:
-                        Move(1);
-                        break;
-                    case Left:
-                        Change(-steps);
-                        break;
-                    case Right:
-                        Change(steps);
-                        break;
-                    case Enter:
-                        Activate();
-                        break;
-                    // Page Up and Page Down step through the sub-groups (#1098); with Shift, the sections.
-                    case PageUp when shift:
-                        Section(-1);
-                        break;
-                    case PageDown when shift:
-                        Section(1);
-                        break;
-                    case PageUp:
-                        Group(-1);
-                        break;
-                    case PageDown:
-                        Group(1);
-                        break;
-                    default:
-                        if (more != 0 && key == more)
-                        {
-                            ReadMore();
-                        }
-                        break;
-                }
-            }
-            return [];
-        }
-    }
-
     /// <summary>The key list's rows (#754): each listed key once, said with its bindings, read-only. A fixed key (the
     /// menu's own arrows) and a Debug-only one aren't settings, so aren't listed.</summary>
     public static IEnumerable<PlayerSetting> KeyRows(IEnumerable<KeyEntry> keys)
@@ -305,8 +126,12 @@ public sealed class SettingsMenu : IWindowInputControls, IInputBlock
     private IReadOnlyList<PlayerSetting> ActiveRows()
     {
         var extra = ExtraRows();
-        return extra.Count == 0 ? BaseRows : [.. BaseRows, .. extra];
+        return Layout(extra.Count == 0 ? BaseRows : [.. BaseRows, .. extra]);
     }
+
+    /// <summary>Puts every row in the menu's order, asked on each read: <see cref="SettingsLayout.Arrange"/> with the
+    /// advanced level in force (#1174). As given by default.</summary>
+    public Func<IReadOnlyList<PlayerSetting>, IReadOnlyList<PlayerSetting>> Layout { get; init; } = rows => rows;
 
     /// <summary>Extra rows appended while their own setting is on, such as <see cref="SoundLibrary"/> (#906).</summary>
     public Func<IReadOnlyList<PlayerSetting>> ExtraRows { get; init; } = () => [];
@@ -356,7 +181,7 @@ public sealed class SettingsMenu : IWindowInputControls, IInputBlock
     /// <summary>The game's volume, lowered while open (#927).</summary>
     public IVolumeDuck Volume { get; init; } = NoVolumeDuck.Instance;
 
-    // "6 sections: General, Speech, ... Shift with Page Down and Page Up, or RB and LB, move between them. ..." (#927,
+    // "8 sections: Start, Dialogue and story, ... Shift with Page Down and Page Up, or RB and LB, move between them. ..." (#927,
     // #1098).
     private static string Intro(IReadOnlyList<PlayerSetting> active)
     {
@@ -422,8 +247,8 @@ public sealed class SettingsMenu : IWindowInputControls, IInputBlock
     private static bool SameGroup(PlayerSetting first, PlayerSetting second) =>
         first.Section == second.Section && first.SubGroup == second.SubGroup;
 
-    // What is said on reaching a row from another (null: from nowhere): "Speech, Battle. " entering a section,
-    // "Battle. " entering another sub-group of the same section, nothing within one group.
+    // What is said on reaching a row from another (null: from nowhere): "Battle, Hits and enemies. " entering a
+    // section, "Lists and orders. " entering another sub-group of the same section, nothing within one group.
     private static string Heading(PlayerSetting? from, PlayerSetting to) =>
         from is not null && from.Section == to.Section
             ? from.SubGroup == to.SubGroup || to.SubGroup is null ? "" : $"{to.SubGroup}. "
@@ -466,7 +291,14 @@ public sealed class SettingsMenu : IWindowInputControls, IInputBlock
             Say(row.Value(settings()));
             return;
         }
-        Say(save(change.Path, change.Json) ? $"{row.Value(settings())}, saved." : "Not saved.");
+        var saved = save(change.Path, change.Json);
+        // A change can show or hide rows ("Show advanced settings", #1174): the focus stays on the same row, found by
+        // its section, key and name, as its sub-group can change when its section splits or turns flat.
+        var now = ActiveRows();
+        var still = Enumerable.Range(0, now.Count).FirstOrDefault(
+            i => now[i].Section == row.Section && now[i].Key == row.Key && now[i].Spoken == row.Spoken, -1);
+        index = still >= 0 ? still : Math.Clamp(index, 0, Math.Max(0, now.Count - 1));
+        Say(saved ? $"{row.Value(settings())}, saved." : "Not saved.");
     }
 
     private void ReadMore()
@@ -487,13 +319,16 @@ public sealed class SettingsMenu : IWindowInputControls, IInputBlock
         }
     }
 
-    // "Positions, on, 1 of 42", the position within the row's sub-group, or its section when that is flat (#1098).
+    // "Positions, on, 1 of 42", the position within the row's sub-group, or its section when that is flat (#1098); the
+    // qualifiers after the value (#1174): "Pickups, off, testing", "Battle outcomes, on, needs Battle hits".
     private string Line(IReadOnlyList<PlayerSetting> active, int at, bool firstFocus = false)
     {
         var row = active[at];
         var section = active.Select((each, i) => (each, i)).Where(pair => SameGroup(pair.each, row)).ToList();
-        var value = row.Testing ? $"testing, {row.Value(settings())}" : row.Value(settings());
-        var line = $"{row.Spoken}, {value}";
+        var now = settings();
+        var testing = row.Testing ? ", testing" : "";
+        var needs = SettingNeed.Unmet(row, now) is { } unmet ? $", {unmet}" : "";
+        var line = $"{row.Spoken}, {row.Value(now)}{testing}{needs}";
         if (!positions(firstFocus))
         {
             return line;

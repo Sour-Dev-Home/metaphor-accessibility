@@ -114,6 +114,40 @@ public static class SettingsPage
         |---|---|---|
         """;
 
+    private const string MenuSection = """
+        ## Where each setting is in F2
+
+        The settings menu (F2) lists the settings by task, not by the file's objects. Start repeats a few rows from
+        their own sections for a new player. Rows marked advanced are listed only while "Show advanced settings"
+        (`speech.settingsMenuAdvanced`) is on. A testing row is listed last in its group. A section of 15 rows or fewer is
+        read as one list, without its group names.
+
+        | F2 section | Settings in the file |
+        |---|---|
+        """;
+
+    // What a row with no key in the file is called on the page.
+    private static readonly Dictionary<string, string> NotInTheFile = new(StringComparer.Ordinal)
+    {
+        [KeySetting.RowsKey] = "every key (read-only, see Keys)",
+        [SettingsLayout.HearTheSoundsKey] = "the sound library's sounds (while `speech.soundLibrary` is on)",
+        [SettingsLayout.ReplayTipsKey] = "Replay tips (an action)",
+        [SettingsLayout.SetupKey] = "Run the first-launch setup again (while `speech.firstLaunchSetup` is on)",
+    };
+
+    // One row per section, sub-group and level, in F2's order (#1174).
+    private static IEnumerable<string> MenuRows()
+    {
+        static string Name(string key) => NotInTheFile.TryGetValue(key, out var name) ? name : $"`{key}`";
+        yield return $"| {SettingsLayout.Start} | {string.Join(", ", SettingsLayout.StartKeys.Select(Name))} |";
+        foreach (var group in SettingsLayout.Places.GroupBy(place => (place.Section, place.SubGroup, place.Advanced)))
+        {
+            var (section, subGroup, advanced) = group.Key;
+            var where = (subGroup is null ? section : $"{section} › {subGroup}") + (advanced ? ", advanced" : "");
+            yield return $"| {where} | {string.Join(", ", group.Select(place => Name(place.Key)))} |";
+        }
+    }
+
     private const string Tail = """
         ## Keys
 
@@ -225,6 +259,7 @@ public static class SettingsPage
         }
         Block(page, SoundsSection, Enum.GetValues<Cue>().Select(cue => Sound(SettingKey.Of(cue))));
         Block(page, LimitsSection, features.Limits.Select(Row));
+        Block(page, MenuSection, MenuRows());
         Block(page, Tail);
         return page.ToString().TrimEnd('\n') + "\n";
     }

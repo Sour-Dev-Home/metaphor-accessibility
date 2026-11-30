@@ -25,7 +25,7 @@ internal static class SettingsMenuWiring
         var tips = context.Tips;
         // A tip is heard once spoken in full where the backend can tell (#1109), polled on each input read.
         context.AddControls(new TipTicks(tips));
-        var tipRow = new ReplayTipsRow(tips, context.Output(MenusFeature.SettingsMenu).Now) { SubGroup = ReplayTipsRow.Group };
+        var tipRow = new ReplayTipsRow(tips, context.Output(MenusFeature.SettingsMenu).Now);
         var setup = new FirstLaunchSetup(
             TitleMenuFocus.Screen, () => settings.Current, editor.Set,
             context.Output(MenusFeature.FirstLaunchSetup).Now,
@@ -40,9 +40,9 @@ internal static class SettingsMenuWiring
                 problem => context.Log?.MenuNote("sound library: " + problem)));
         var libraryRows = soundLibrary.Rows();
         var settingsMenu = new SettingsMenu(
-            () => ReplayTipsRow.Into(PlayerSettings.Rows(
+            () => [.. PlayerSettings.Rows(
                 settings.Catalogue, SettingsMenu.KeyRows(context.Keys),
-                feature => feature is MenusFeature.SettingsMenu), tipRow),
+                feature => feature is MenusFeature.SettingsMenu), tipRow],
             () => settings.Current, editor.Set, context.Output(MenusFeature.SettingsMenu).Now,
             menuKeys, settings.Live(now => MenuBindings.From(now, 0, 0)),
             () => settings.Current.IsOn(MenusFeature.SettingsMenu),
@@ -60,6 +60,8 @@ internal static class SettingsMenuWiring
                 .. settings.Current.IsOn(MenusFeature.SoundLibrary) ? libraryRows : [],
                 .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : []],
             QuietPreview = soundLibrary.Quiet,
+            // Sections by task, Start first, advanced rows while shown (#1174).
+            Layout = rows => SettingsLayout.Arrange(rows, SettingsMenuLevel.Shown(settings.Current)),
             Opened = () => tips.Say(SettingsMenu.TipId, SettingsMenu.TipText, context.Output(MenusFeature.SettingsMenu).Now),
         };
         var menuOpen = ShoulderTaps.MenuOpen(context.Screens, context.Cursors);

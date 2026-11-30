@@ -249,6 +249,9 @@ public sealed class SoundLibrary
     private sealed record Row(SoundLibrary Library, SoundLibraryEntry Entry)
         : PlayerSetting(SoundLibrary.Section, Entry.Spoken, Entry.Description), IPreviewRow
     {
+        // In Sounds and volume, "Hear the sounds" (#1174).
+        public override string Key => SettingsLayout.HearTheSoundsKey;
+
         public override string Value(ModSettings settings) => Entry.Meaning;
 
         public override SettingChange? Change(ModSettings settings, int steps) => null;

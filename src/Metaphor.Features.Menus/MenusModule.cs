@@ -20,8 +20,9 @@ public sealed class MenusModule : IFeatureModule
     public IEnumerable<Enum> Settings =>
         Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature);
 
-    /// <summary>The positions level (#664), which every project's lists and choices read.</summary>
-    public IEnumerable<SettingChoice> Choices => [SpokenChoices.Positions];
+    /// <summary>The positions level (#664), which every project's lists and choices read, and the settings menu's
+    /// advanced level (#1174).</summary>
+    public IEnumerable<SettingChoice> Choices => [SpokenChoices.Positions, SettingsMenuLevel.Advanced];
 
     // Core's sliders that no one feature owns: the shoulder tap length (the field's and the battle's chords) and the
     // one-shot sounds' volume (hits and the mark sound).

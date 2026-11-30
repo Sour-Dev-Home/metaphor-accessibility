@@ -3,19 +3,12 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus.Tests;
 
-/// <summary>The "Replay tips" row sits in Speech's "Mod settings and keys" sub-group, not in Setup (#1109, #1123).
-/// </summary>
+/// <summary>The "Replay tips" row sits in Start and in Help and tips, not in Setup (#1109, #1174).</summary>
 [Trait("Category", "Unit")]
 public sealed class ReplayTipsRowTests
 {
     private static ReplayTipsRow Row() =>
-        new(new TipStore(() => ModSettings.Parse("{}", SettingCatalogue.Empty, _ => { }), (_, _) => true), new RecordingAnnouncer())
-        {
-            SubGroup = ReplayTipsRow.Group,
-        };
-
-    private static ToggleSetting Speech(string spoken, string group) =>
-        new("Speech", spoken, "", ["speech", spoken], _ => true) { SubGroup = group };
+        new(new TipStore(() => ModSettings.Parse("{}", SettingCatalogue.Empty, _ => { }), (_, _) => true), new RecordingAnnouncer());
 
     [Fact]
     public void ItsConfirmationIsQueuedAfterTheMenusCloseLineNotInterruptingIt()
@@ -32,27 +25,12 @@ public sealed class ReplayTipsRowTests
     }
 
     [Fact]
-    public void ItIsInTheSpeechSectionAndTheModSettingsAndKeysSubGroup()
+    public void ItIsInStartAndInHelpAndTips()
     {
-        var row = Row();
+        var placed = SettingsLayout.Arrange([Row()], advanced: false);
 
-        Assert.Equal("Speech", row.Section);
-        Assert.Equal("Mod settings and keys", row.SubGroup);
-    }
-
-    [Fact]
-    public void ItGoesAfterTheLastRowOfItsSubGroup()
-    {
-        PlayerSetting[] rows =
-        [
-            Speech("Battle hits", "Battle"), Speech("Settings menu", ReplayTipsRow.Group),
-            Speech("Sound library", ReplayTipsRow.Group), Speech("Menus", "Menus"),
-        ];
-        var row = Row();
-
-        var placed = ReplayTipsRow.Into(rows, row);
-
-        Assert.Equal(["Battle hits", "Settings menu", "Sound library", "Replay tips", "Menus"],
-            placed.Select(each => each.Spoken));
+        Assert.Equal(
+            [(SettingsLayout.Start, (string?)null), (SettingsLayout.Help, null)],
+            placed.Select(row => (row.Section, row.SubGroup)));
     }
 }

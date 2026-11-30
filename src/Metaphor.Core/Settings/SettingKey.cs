@@ -22,10 +22,6 @@ public sealed class SettingKeyAttribute(string group, string name, string spoken
     /// changed settings in. Unique across every feature project.</summary>
     public int Order { get; init; }
 
-    /// <summary>The sub-group the settings menu lists it under when its section is long (#1098), a name a player knows
-    /// by ear, such as "Battle"; empty for none.</summary>
-    public string SubGroup { get; init; } = "";
-
     public string Group { get; } = group;
 
     public string Name { get; } = name;
@@ -55,9 +51,6 @@ public sealed record SettingKey(string Group, string Name, string Spoken, bool T
     /// <summary>The setting's place among the features' rows.</summary>
     public int Order { get; init; }
 
-    /// <summary>The settings menu's sub-group for it (#1098); null for none.</summary>
-    public string? SubGroup { get; init; }
-
     /// <summary>The key of a member of a feature enum, or of a <see cref="Cue"/>.</summary>
     public static SettingKey Of(Enum setting)
     {
@@ -69,7 +62,6 @@ public sealed record SettingKey(string Group, string Name, string Spoken, bool T
         {
             Description = attribute.Description,
             Order = attribute.Order,
-            SubGroup = attribute.SubGroup.Length == 0 ? null : attribute.SubGroup,
         };
     }
 }

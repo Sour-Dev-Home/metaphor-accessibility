@@ -7,57 +7,57 @@ namespace Metaphor.Features.Field;
 public enum FieldFeature
 {
     /// <summary>The nearby list and its pad steps (#181).</summary>
-    [SettingKey("field", "nearby", "Nearby list", SubGroup = "Finding things", Order = 2000, Description = "The nearby list: N, or LB with Down " +
+    [SettingKey("field", "nearby", "Nearby list", Order = 2000, Description = "The nearby list: N, or LB with Down " +
         "and Up on the D-pad.")]
     Nearby,
 
     /// <summary>The nearby list's categories and their keys (#697, #661).</summary>
-    [SettingKey("field", "nearbyCategories", "Nearby categories", SubGroup = "Finding things", Order = 2010, Description = "The nearby list's " +
+    [SettingKey("field", "nearbyCategories", "Nearby categories", Order = 2010, Description = "The nearby list's " +
         "categories: `]` and `[`, or the pad chord if you bind one.")]
     NearbyCategories,
 
     /// <summary>"Where am I" (#181).</summary>
-    [SettingKey("field", "whereAmI", "Where am I", SubGroup = "Finding things", Order = 2020, Description = "\"Where am I\": L, or LB with Left " +
+    [SettingKey("field", "whereAmI", "Where am I", Order = 2020, Description = "\"Where am I\": L, or LB with Left " +
         "on the D-pad.")]
     WhereAmI,
 
     /// <summary>The guidance beep toward a nearby thing, and its keys (#183).</summary>
-    [SettingKey("field", "guidance", "Guidance beep", SubGroup = "Guidance", Order = 2030, Description = "The guidance beep toward a nearby " +
+    [SettingKey("field", "guidance", "Guidance beep", Order = 2030, Description = "The guidance beep toward a nearby " +
         "thing: G, or LB with Right on the D-pad.")]
     Guidance,
 
     /// <summary>The guidance beep pausing while the game has control and settling before it returns (#702, #709), not
     /// ending. Separate from the beep while it is tested.</summary>
-    [SettingKey("field", "guidancePause", "Guidance pause", SubGroup = "Guidance", Order = 2040, Description = "The beep " +
+    [SettingKey("field", "guidancePause", "Guidance pause", Order = 2040, Description = "The beep " +
         "pausing, not ending, while the game has control (a cutscene or a line), and coming back once free roam has " +
         "held. Needs `guidance`.")]
     GuidancePause,
 
     /// <summary>The callout when a door or chest comes into reach (#644).</summary>
-    [SettingKey("field", "reach", "Reach callouts", SubGroup = "Finding things", Order = 2050, Description = "The callout when a door or chest " +
+    [SettingKey("field", "reach", "Reach callouts", Order = 2050, Description = "The callout when a door or chest " +
         "comes into reach: \"Door, in reach\".")]
     Reach,
 
     /// <summary>The callout when a field enemy is stunned (#772).</summary>
-    [SettingKey("field", "stunCallouts", "Stun callouts", SubGroup = "Enemies and controls", Order = 2060, Description = "The callout " +
+    [SettingKey("field", "stunCallouts", "Stun callouts", Order = 2060, Description = "The callout " +
         "when a field enemy near you is stunned: \"Enemy stunned\".")]
     StunCallouts,
 
     /// <summary>LB and RB held back in free roam until let go, then tapped to the game if no chord came (#811).
     /// </summary>
-    [SettingKey("field", "shoulderHold", "Shoulder hold or tap", SubGroup = "Enemies and controls", Order = 2070, Description = "In " +
+    [SettingKey("field", "shoulderHold", "Shoulder hold or tap", Order = 2070, Description = "In " +
         "the field, LB and RB reach the game when you let go, so LB with RB (the reader) and LB with the D-pad open " +
         "neither the popularity ranking nor the map. Tapped alone, they still open them.")]
     ShoulderHold,
 
     /// <summary>The camera-tilt warning and the tilt line in "where am I" (#828).</summary>
-    [SettingKey("field", "cameraTilt", "Camera tilt", SubGroup = "Finding things", Order = 2080, Description = "\"Camera looking " +
+    [SettingKey("field", "cameraTilt", "Camera tilt", Order = 2080, Description = "\"Camera looking " +
         "down\" or \"Camera looking up\" when the camera tilts past a limit, \"Camera level\" when it comes back, and " +
         "the camera's tilt at the end of \"where am I\". The limits are in `limits`.")]
     CameraTilt,
 
     /// <summary>The continuous field sonar for nearby people, objects and exits (#827, #928).</summary>
-    [SettingKey("field", "sonar", "Sonar", Testing = true, SubGroup = "Sound and walls", Order = 2090, Description = "Continuous steady sounds " +
+    [SettingKey("field", "sonar", "Sonar", Testing = true, Order = 2090, Description = "Continuous steady sounds " +
         "fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within " +
         "`field.nearbyRadius`: with `soundFiles`, a mallet note for people, a bell for objects and a plucked string " +
         "for exits in sound set 1, " +
@@ -66,20 +66,20 @@ public enum FieldFeature
     Sonar,
 
     /// <summary>The wall tones ahead, behind, left and right of the camera (#830).</summary>
-    [SettingKey("field", "wallTones", "Wall tones", SubGroup = "Sound and walls", Order = 2100, Description = "A low steady tone " +
+    [SettingKey("field", "wallTones", "Wall tones", Order = 2100, Description = "A low steady tone " +
         "for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps " +
         "the mod has no walking map for, which it says once. The range and volume are in `limits`.")]
     WallTones,
 
     /// <summary>The route ping toward the place the nearby list steps to (#831).</summary>
-    [SettingKey("field", "routePings", "Route pings", Testing = true, SubGroup = "Guidance", Order = 2110, Description = "A ping from the " +
+    [SettingKey("field", "routePings", "Route pings", Testing = true, Order = 2110, Description = "A ping from the " +
         "direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes " +
         "from the next corner when the way bends, one low note when there is no path. Its volume is in `limits`.")]
     RoutePings,
 
     /// <summary>The sonar, wall tones and route pings playing the mod's sound files instead of plain tones (#841,
     /// #928).</summary>
-    [SettingKey("field", "soundFiles", "Navigation sound files", Testing = true, SubGroup = "Sound and walls", Order = 2120, Description = "The " +
+    [SettingKey("field", "soundFiles", "Navigation sound files", Testing = true, Order = 2120, Description = "The " +
         "sonar, wall tones, route pings and enemy gave-up sound play the mod's generated sound sets (`field.soundSet` " +
         "in `limits`, F5 to " +
         "reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its " +
@@ -87,66 +87,66 @@ public enum FieldFeature
     SoundFiles,
 
     /// <summary>The sound and line when a field enemy notices you, and the sound when it gives up (#649).</summary>
-    [SettingKey("field", "enemyAwareness", "Enemy awareness", Testing = true, SubGroup = "Enemies and controls", Order = 2130, Description = "A sharp " +
+    [SettingKey("field", "enemyAwareness", "Enemy awareness", Testing = true, Order = 2130, Description = "A sharp " +
         "sound from the enemy's side and \"Enemy noticed you\" when a field enemy near you notices you, and a softer " +
         "falling sound when it gives up the search. Each sound has its own key in `sounds`.")]
     EnemyAwareness,
 
     /// <summary>"Guide me to the objective": the guidance beep toward the current objective's marker (#652).</summary>
-    [SettingKey("field", "objectiveGuidance", "Objective guidance", SubGroup = "Guidance", Order = 2140, Description = "O " +
+    [SettingKey("field", "objectiveGuidance", "Objective guidance", Order = 2140, Description = "O " +
         "starts the guidance beep toward the current objective's marker on this map, or a waypoint the mod's data " +
         "gives; G stops it. Says \"Objective guidance isn't ready for this area\" on a map the game gives no minimap, " +
         "where the mod can't place the marker.")]
     ObjectiveGuidance,
 
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
-    [SettingKey("field", "fieldStrikes", "Field strike callouts", SubGroup = "Enemies and controls", Order = 2150, Description = "\"Hit\" " +
+    [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Hit\" " +
         "when a strike of yours takes HP from a field enemy near you, and \"Defeated\" when it takes the last.")]
     FieldStrikes,
 
     /// <summary>The top-left corner advice from Gallica and the party (#587).</summary>
-    [SettingKey("field", "cornerAdvice", "Corner advice", SubGroup = "Guidance", Order = 2160, Description = "The advice " +
+    [SettingKey("field", "cornerAdvice", "Corner advice", Order = 2160, Description = "The advice " +
         "Gallica and the party give in the top-left corner as you roam, with the speaker's name, after the line " +
         "before it.")]
     CornerAdvice,
 
     /// <summary>The navigation sounds muffled when they come from behind the camera (#903).</summary>
-    [SettingKey("field", "behindMuffle", "Behind muffle", Testing = true, SubGroup = "Sound and walls", Order = 2170, Description = "The sonar, " +
+    [SettingKey("field", "behindMuffle", "Behind muffle", Testing = true, Order = 2170, Description = "The sonar, " +
         "route pings, wall tones and guidance beep sound duller and a little quieter when they come from behind " +
         "the screen's facing, so front and back differ. The angle is in `limits`.")]
     BehindMuffle,
 
     /// <summary>A recent route ping playing again when the camera turns (#831).</summary>
-    [SettingKey("field", "turnPings", "Turn pings", Testing = true, SubGroup = "Guidance", Order = 2180, Description = "When you turn the " +
+    [SettingKey("field", "turnPings", "Turn pings", Testing = true, Order = 2180, Description = "When you turn the " +
         "camera, a recent route ping plays again from its new side, so turning tells you whether a sound is ahead or " +
         "behind. The angle is in `limits`.")]
     TurnPings,
 
     /// <summary>The navigation sounds moving toward the centre the farther above or below you they are (#650).</summary>
-    [SettingKey("field", "heightPan", "Height pan", Testing = true, SubGroup = "Sound and walls", Order = 2190, Description = "The sonar, route " +
+    [SettingKey("field", "heightPan", "Height pan", Testing = true, Order = 2190, Description = "The sonar, route " +
         "pings and guidance beep sit nearer the centre the farther above or below you their source is.")]
     HeightPan,
 
     /// <summary>"Above" or "below" in the nearby list for a thing on another level (#650).</summary>
-    [SettingKey("field", "nearbyHeight", "Nearby height", Testing = true, SubGroup = "Finding things", Order = 2200, Description = "The nearby " +
+    [SettingKey("field", "nearbyHeight", "Nearby height", Testing = true, Order = 2200, Description = "The nearby " +
         "list says \"above\" or \"below\" after the direction of a thing well above or below you, such as on " +
         "another floor.")]
     NearbyHeight,
 
     /// <summary>Compass points in the nearby list instead of directions from the screen (#700).</summary>
-    [SettingKey("field", "compass", "Compass directions", Testing = true, SubGroup = "Finding things", Order = 2210, Description = "The nearby " +
+    [SettingKey("field", "compass", "Compass directions", Testing = true, Order = 2210, Description = "The nearby " +
         "list says compass points, such as \"north-east\", from the map's own axes instead of directions from the " +
         "screen, so they stay the same however the camera turns. North is the top of the game's map.")]
     Compass,
 
     /// <summary>Scan by direction: RB and the right stick, or the scan key (#701).</summary>
-    [SettingKey("field", "stickScan", "Scan by direction", Testing = true, SubGroup = "Finding things", Order = 2220, Description = "Hold RB " +
+    [SettingKey("field", "stickScan", "Scan by direction", Testing = true, Order = 2220, Description = "Hold RB " +
         "and push the right stick: the nearest thing that way is said, such as \"Left: Chest, 3 steps left\", and " +
         "the camera stays still. U says the nearest thing ahead, left, right and behind.")]
     StickScan,
 
     /// <summary>Auto-walk toward the guidance beep (#184).</summary>
-    [SettingKey("field", "autoWalk", "Auto-walk", Testing = true, SubGroup = "Guidance", Order = 2230, Description = "While the " +
+    [SettingKey("field", "autoWalk", "Auto-walk", Testing = true, Order = 2230, Description = "While the " +
         "guidance beep guides, H, or LB with Y on the pad, walks you toward it by pushing the left stick for you. " +
         "Any button, key or stick you press stops it, and so does arriving, a line, a menu, a battle or a new area. " +
         "Needs a controller connected.")]
@@ -154,7 +154,7 @@ public enum FieldFeature
 
     /// <summary>The map cursor with bookmarks (#877): a cursor the player moves over the map to hear what is where.
     /// </summary>
-    [SettingKey("field", "mapCursor", "Map cursor", Testing = true, SubGroup = "Map cursor", Order = 2240, Description = "Hold V and use " +
+    [SettingKey("field", "mapCursor", "Map cursor", Testing = true, Order = 2240, Description = "Hold V and use " +
         "the arrow keys, or hold LB and push the right stick, to move a cursor over the map 5 steps at a time: it " +
         "says what is there, open floor or wall, and how far and which way it is from you. Let go and it is back on " +
         "you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Down and Up) " +
@@ -162,53 +162,53 @@ public enum FieldFeature
     MapCursor,
 
     /// <summary>The blocked-bump thud when move input is held in free roam with no position change (#929).</summary>
-    [SettingKey("field", "blockedBump", "Blocked bump sound", Testing = true, SubGroup = "Sound and walls", Order = 2250, Description = "A low " +
+    [SettingKey("field", "blockedBump", "Blocked bump sound", Testing = true, Order = 2250, Description = "A low " +
         "thud when you hold a move key or the left stick in the field and go nowhere for 0.4 seconds, at most once " +
         "a second.")]
     BlockedBump,
 
     /// <summary>Near-field lateral pan glide (#1035).</summary>
-    [SettingKey("field", "nearFieldPan", "Near-field pan glide", Testing = true, SubGroup = "Sound and walls", Order = 2260, Description = "Softens " +
+    [SettingKey("field", "nearFieldPan", "Near-field pan glide", Testing = true, Order = 2260, Description = "Softens " +
         "left-right pan within close range so a nearby person, chest or door glides smoothly across the stereo " +
         "field as you walk past instead of jumping ear to ear.")]
     NearFieldPan,
 
     /// <summary>Steeper centre pan slope near straight ahead (#1035).</summary>
-    [SettingKey("field", "sharpCentrePan", "Sharper centre pan", Testing = true, SubGroup = "Sound and walls", Order = 2270, Description = "Steepens " +
+    [SettingKey("field", "sharpCentrePan", "Sharper centre pan", Testing = true, Order = 2270, Description = "Steepens " +
         "stereo pan near straight ahead so a sound slightly off-centre moves onto its side sooner, making " +
         "straight-ahead alignment easier to hear.")]
     SharpCentrePan,
 
     /// <summary>Head-shadow far ear with HRTF off (#1035).</summary>
-    [SettingKey("field", "headShadow", "Head-shadow far ear", Testing = true, SubGroup = "Sound and walls", Order = 2280, Description = "Keeps the " +
+    [SettingKey("field", "headShadow", "Head-shadow far ear", Testing = true, Order = 2280, Description = "Keeps the " +
         "far ear quieter, sub-millisecond delayed and low-passed instead of silent at full pan, like a head's " +
         "shadow when HRTF is off.")]
     HeadShadow,
 
     /// <summary>The map cursor moves on the map's compass axes, not the camera's (#1028).</summary>
-    [SettingKey("field", "cursorNorthUp", "Map cursor north up", Testing = true, SubGroup = "Map cursor", Order = 2290, Description = "The " +
+    [SettingKey("field", "cursorNorthUp", "Map cursor north up", Testing = true, Order = 2290, Description = "The " +
         "map cursor's arrow keys move it north, west, south and east whatever the camera does, and it says which " +
         "way it is from you as a compass point.")]
     CursorNorthUp,
 
     /// <summary>The sonar and the wall tones heard from the map cursor (#1028).</summary>
-    [SettingKey("field", "cursorListener", "Hear from the map cursor", Testing = true, SubGroup = "Map cursor", Order = 2300, Description =
+    [SettingKey("field", "cursorListener", "Hear from the map cursor", Testing = true, Order = 2300, Description =
         "While the map cursor is out, the sonar and the wall tones sound as if you stood where it is.")]
     CursorListener,
 
     /// <summary>Walls stop the map cursor (#1028).</summary>
-    [SettingKey("field", "cursorWalls", "Walls stop the map cursor", Testing = true, SubGroup = "Map cursor", Order = 2310, Description = "A " +
+    [SettingKey("field", "cursorWalls", "Walls stop the map cursor", Testing = true, Order = 2310, Description = "A " +
         "map cursor move stops just short of a wall on the walking map and says Wall first.")]
     CursorWalls,
 
     /// <summary>Auto-walk to the map cursor (#1028).</summary>
-    [SettingKey("field", "cursorWalk", "Auto-walk to the map cursor", Testing = true, SubGroup = "Map cursor", Order = 2320, Description =
+    [SettingKey("field", "cursorWalk", "Auto-walk to the map cursor", Testing = true, Order = 2320, Description =
         "While the map cursor is out, the auto-walk key H (or the auto-walk chord) starts the guidance beep toward " +
         "the cursor and walks you there. Needs auto-walk on and a controller connected.")]
     CursorWalk,
 
     /// <summary>Distance in three tiers for the sonar and the wall tones (#904, <see cref="DistanceTiers"/>).</summary>
-    [SettingKey("field", "distanceTiers", "Distance tiers", Testing = true, SubGroup = "Finding things", Order = 2330, Description = "The " +
+    [SettingKey("field", "distanceTiers", "Distance tiers", Testing = true, Order = 2330, Description = "The " +
         "sonar and the wall tones say how near a thing or wall is in three steps instead of a smooth volume: one " +
         "soft ping when far, a two-tone ping in the middle, a quick double ping when close. Needs " +
         "`soundFiles` on for the pings; without it the steady tones step in volume.")]
@@ -216,14 +216,14 @@ public enum FieldFeature
 
     /// <summary>A quiet chime from the map's nearest exits, far or near (#905, <see cref="Field.Landmarks"/>).
     /// </summary>
-    [SettingKey("field", "landmarks", "Landmarks", Testing = true, SubGroup = "Finding things", Order = 2340, Description = "A quiet chime " +
+    [SettingKey("field", "landmarks", "Landmarks", Testing = true, Order = 2340, Description = "A quiet chime " +
         "from each of the 4 nearest named exits on the map, however far, one at a time every few seconds, so you " +
         "can tell which way they are. A map with no named exit has none.")]
     Landmarks,
 
     /// <summary>Pickups (gather points) in the nearby list and the sonar as items, taken ones left out (#949, #950,
     /// <see cref="PickupsGate"/>).</summary>
-    [SettingKey("field", "pickups", "Pickups", SubGroup = "Finding things", Order = 2350, Description = "Things to pick up " +
+    [SettingKey("field", "pickups", "Pickups", Order = 2350, Description = "Things to pick up " +
         "on the ground in the nearby list, as \"Item\" under chests and items, and in the sonar as objects. One you " +
         "have taken drops out on the next press or scan.")]
     Pickups,
