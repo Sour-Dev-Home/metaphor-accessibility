@@ -213,7 +213,7 @@ do. The other steps still run. Reloaded-II's settings file in your AppData folde
 Use the Alpha feedback form on the project's issues page. Everything is keyboard only; you need a free GitHub account
 to file it, and the mod itself sends nothing anywhere.
 
-1. When something goes wrong in the game, press `F8`, the
+1. When something goes wrong in the game, press `F8`, or on a controller hold `View` and `Menu` for a second: the
    [mark key](../reference/keys-and-speech.md#mark-key-note-a-moment-for-your-report): two short clicks, and a marker
    with the time goes into the log.
 2. Find `report-log.txt`, and `report-log.previous.txt` beside it, which is the log of the game start before. If you

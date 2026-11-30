@@ -41,8 +41,8 @@ public sealed class MenusModule : IFeatureModule
         var log = context.Log;
         // Watch every module's listed keys for duplicate bindings at startup and reload (#755).
         settings.WatchKeys(context.Keys);
-        // The mark key (#597) takes each read first, on every screen: its toggle and binding read live; keyboard only
-        // until the pad layer (#688). None unless the report log is open.
+        // The mark key (#597) takes each read first, on every screen: its toggle and binding read live, and the pad chord (#1167)
+        // too. None unless the report log is open.
         if (context.Report is { } report)
         {
             context.AddControls(new MarkKey(() => settings.Current, context.Output(MenusFeature.MarkKey).Cues, report));

@@ -21,7 +21,7 @@ sound and what it means.
 | Sound files (testing: `soundFiles`) | The sonar, wall tones, route pings and enemy gave-up sound, played from the mod's generated sound sets in `data/sounds` (`field.soundSet`: `1` or `2`; `F5` reloads from disk). | Set `1`: a soft mallet note for people, a bell for objects and a low plucked string for exits, and the enemy gave-up cue below; set `2`: the earlier murmur, shimmer and draft loops, and the gave-up cue's plain notes. Warm pads for the walls, struck notes for route pings. A missing or damaged file plays its plain tone. |
 | Enemy noticed (testing: `enemyAwareness`) | A field enemy near you noticed you. The mod also says "Enemy noticed you". | Two quick high notes leaping up, from the enemy's side. |
 | Enemy gave up (testing: `enemyAwareness`) | A field enemy that noticed you gave up the search. | Three lower notes falling, from the enemy's side; with `soundFiles` on and sound set `1`, they ring into each other and bend down at the end. |
-| Mark | You pressed the mark key, F8, and the mod wrote a marker to its report log. | Two short high clicks on the same note. |
+| Mark | You pressed the mark key, F8, or held View and Menu on the controller for a second, and the mod wrote a marker to its report log. | Two short high clicks on the same note. |
 
 A simple way to remember them: low and falling is bad news for you, high and rising is good news.
 
