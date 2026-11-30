@@ -242,12 +242,13 @@ public sealed class ObjectiveGuideTests
         var line = Guide().Describe("place", Map, new FieldPose(-2269.44f, 24, 8609.8f, 0));
 
         Assert.Equal("objective place map=7 field=f_0001_002 player=(-2269.4,24,8609.8) row=1 flag=0x1166 " +
-            "conversion=none waypoints=1 variant1=False points=(1478,1025 k=4 i=1) (7,8 k=5 i=0) " +
+            "dungeonFlags=none kind5=i=0->0x3c0c:0 conversion=none waypoints=1 variant1=False points=(1478,1025 k=4 i=1) (7,8 k=5 i=0) " +
             "world=(1478,1025)->none", line);
     }
 
     [Fact]
     public void DescribeSaysWhatIsUnknown() =>
-        Assert.Equal("objective key map=? field=? player=? row=1 flag=0x1166 conversion=none waypoints=0 " +
+        Assert.Equal("objective key map=? field=? player=? row=1 flag=0x1166 dungeonFlags=none kind5=none " +
+            "conversion=none waypoints=0 " +
             "variant1=False points=no field world=none", Guide().Describe("key", null, null));
 }

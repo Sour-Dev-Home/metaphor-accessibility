@@ -6,7 +6,7 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Core;
 
 /// <summary>The capture build's message-log lines: Debug-only probes that log what a by-ear session needs to pin a
-/// blocked issue's read (#693, #949, #950, #702, #930, #809, #253, #199, #937, #935). Numbers and class names only, no game text.
+/// blocked issue's read (#693, #949, #950, #702, #930, #809, #253, #199, #937, #935, #1092). Numbers and class names only, no game text.
 /// Each line starts with its probe's name, which the session checklist names. Debug builds only: no Release assembly
 /// calls this type (<c>Rules.DebugOnlyTypes</c> in the architecture tests). Every offset is a static lead on game build
 /// 548ddc95… (Steam build 18330018) and <c>[NEEDS VERIFICATION]</c> until a session reads it; each one's source is
@@ -121,6 +121,11 @@ public static class CaptureLines
         }
         return "follower-ranks " + string.Join(',', values);
     }
+
+    /// <summary>#1092: the purse, the game data block's money (<c>+0x22c58</c>) and MAG (<c>+0x233fc</c>)
+    /// (docs/findings/battle-results-rewards-static.md), so a session times when a battle's money lands against
+    /// "Victory".</summary>
+    public static string Purse(int? money, int? mag) => Text($"purse money={Number(money)} mag={Number(mag)}");
 
     /// <summary>#937: the battle item list's rows, a <c>fw::StaticArray&lt;datItemContents_tag,511&gt;</c> at
     /// <c>BTL_ItemSelect</c> <c>+0x23e8</c>: its vtable here, its <c>uint</c> count at <c>+0x23f0</c> and its rows inline

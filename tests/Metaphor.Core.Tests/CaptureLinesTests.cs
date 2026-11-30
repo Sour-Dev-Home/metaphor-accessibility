@@ -124,6 +124,14 @@ public sealed class CaptureLinesTests
         Assert.Equal("follower-ranks 1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8", CaptureLines.Ranks(ranks));
     }
 
+    [Fact]
+    public void APurseLineGivesTheMoneyAndMag() =>
+        Assert.Equal("purse money=1240 mag=30", CaptureLines.Purse(1240, 30));
+
+    [Fact]
+    public void APurseLineMarksAnUnreadValue() =>
+        Assert.Equal("purse money=? mag=?", CaptureLines.Purse(null, null));
+
     // #937: the StaticArray at choice +0x23e8: its count at +0x23f0 and rows inline from +0x23f8, each id:quantity candidate.
     [Fact]
     public void ABattleItemLineHasEachRowsTwoIntsAndTheFocusedRow()

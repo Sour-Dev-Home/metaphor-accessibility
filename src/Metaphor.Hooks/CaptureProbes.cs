@@ -22,6 +22,8 @@ namespace Metaphor.Hooks;
 /// <item>#702: the player's lock words (<see cref="IFieldReads.PlayerLocks"/>) with free roam and the map, on every
 /// change rather than only at the beacon's pause and resume.</item>
 /// <item>#199: the follower rank array (<see cref="GameDataRead.FollowerRanks"/>).</item>
+/// <item>#1092: the purse's money and MAG (<see cref="GameDataRead.Money"/>, <see cref="GameDataRead.Mag"/>;
+/// docs/findings/battle-results-rewards-static.md), on every change, to time a battle's money against "Victory".</item>
 /// </list></summary>
 internal sealed class CaptureProbes
 {
@@ -67,6 +69,7 @@ internal sealed class CaptureProbes
         {
             Guarded(Locks);
             Guarded(Ranks);
+            Guarded(Purse);
             if (Manager() is { } manager && field.ReadPose() is { } player)
             {
                 Guarded(() => Zone(manager, player));
@@ -107,6 +110,8 @@ internal sealed class CaptureProbes
             Write("ranks", CaptureLines.Ranks(ranks));
         }
     }
+
+    private void Purse() => Write("purse", CaptureLines.Purse(data.Money(), data.Mag()));
 
     private void Zone(nint manager, FieldPose player)
     {
