@@ -278,9 +278,19 @@ public sealed class MenusModule : IFeatureModule
         context.Provide(new PopupOnScreen(
             () => settings.Current.IsOn(MenusFeature.Tutorials) ? tutorialPopups.OnScreen : null));
         context.Provide<IPadWatcher>(settingsQuestion);
+        var travelMapSpeech = context.Output(MenusFeature.TravelMap).Through(reader);
         context.Provide(new TravelMapDestination(
-            context.FilesById, context.Output(MenusFeature.TravelMap).Through(reader), cleaner,
-            () => Environment.TickCount64));
+            context.FilesById, travelMapSpeech, cleaner,
+            () => Environment.TickCount64)
+        {
+            FirstRead = () =>
+            {
+                if (settings.Current.IsOn(MenusFeature.TravelMap))
+                {
+                    tips.Say(WorldMapTip.Id, WorldMapTip.Text, context.Output(MenusFeature.TravelMap).Now);
+                }
+            },
+        });
         context.Provide(new FieldMapName(context.Output(MenusFeature.PlaceNames).Through(reader), cleaner));
     }
 
@@ -298,7 +308,7 @@ public sealed class MenusModule : IFeatureModule
         context.AddKeys(MenuKeys.All);
         var menuKeys = settings.Live(SettingsMenuBindings.From);
         var editor = new SettingsEditor(context.SettingsStore, settings);
-        var tips = new TipStore(() => settings.Current, editor.Set);
+        var tips = context.Tips;
         var tipRow = new ReplayTipsRow(tips, context.Output(MenusFeature.SettingsMenu).Now) { SubGroup = ReplayTipsRow.Group };
         var setup = new FirstLaunchSetup(
             TitleMenuFocus.Screen, () => settings.Current, editor.Set,
@@ -334,6 +344,7 @@ public sealed class MenusModule : IFeatureModule
                 .. settings.Current.IsOn(MenusFeature.SoundLibrary) ? libraryRows : [],
                 .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : []],
             QuietPreview = soundLibrary.Quiet,
+            Opened = () => tips.Say(SettingsMenu.TipId, SettingsMenu.TipText, context.Output(MenusFeature.SettingsMenu).Now),
         };
         var menuOpen = ShoulderTaps.MenuOpen(context.Screens, context.Cursors);
         var battle = context.BattleScene;
