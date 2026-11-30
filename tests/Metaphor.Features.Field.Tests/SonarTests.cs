@@ -154,7 +154,7 @@ public sealed class SonarTests
             new FieldUnit(FieldKind.Door, 0, 0, 800, Id: "d1"),
             new FieldUnit(FieldKind.Chest, 0, 0, 900, Id: "c1"),
         ];
-        sonar.Tick();
+        EveryLoop().Tick();
 
         var limits = SonarLimits.Default;
         var starts = new[] { ToneChannel.Sonar, ToneChannel.SonarSecond, ToneChannel.SonarThird }
@@ -180,8 +180,9 @@ public sealed class SonarTests
     public void AVoiceStartingLateKeepsItsPlaceOnTheLoopClock()
     {
         now = 1000;
+        var spaced = EveryLoop();
         field.Units = [new FieldUnit(FieldKind.Person, 200, 0, 0, Id: "p1")];
-        sonar.Tick();
+        spaced.Tick();
         var first = cues.Now(ToneChannel.Sonar)!.Value.Sample!;
 
         now = 1000 + 1400;
@@ -190,7 +191,7 @@ public sealed class SonarTests
             new FieldUnit(FieldKind.Person, 200, 0, 0, Id: "p1"),
             new FieldUnit(FieldKind.Door, 0, 0, 800, Id: "d1"),
         ];
-        sonar.Tick();
+        spaced.Tick();
         Assert.Same(first, cues.Now(ToneChannel.Sonar)!.Value.Sample);
         var door = cues.Now(ToneChannel.SonarSecond)!.Value.Sample!;
 
@@ -213,6 +214,10 @@ public sealed class SonarTests
         var offsets = Enumerable.Range(0, 3).Select(i => Sonar.OffsetOf(i, tightest)).ToList();
         Assert.Equal([0, 1000, 2000], offsets);
     }
+
+    // A sonar whose exits sound every loop, as before #1085's every-second-loop default, for the spacing tests.
+    private Sonar EveryLoop() => new(
+        field, cues, () => now, () => on, limits: () => SonarLimits.Default with { ExitEvery = 1 });
 
     private static double StartOf(CueSample sample)
     {
