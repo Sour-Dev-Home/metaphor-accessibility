@@ -23,13 +23,23 @@ public sealed class WallNoiseTests
     private readonly ChannelCues cues = new();
     private readonly Task<NavEdges?> edges = Task.FromResult<NavEdges?>(new(Box, _ => new NavCell(0, 1, 2)));
     private WallSound sound = WallSound.Noise;
-    private bool tiered;
     private long now = 1000;
     private readonly WallTones walls;
 
     public WallNoiseTests() =>
         walls = new WallTones(field, cues, new SaidList(), () => now, () => true, () => Limits, _ => edges,
-            samples: new NavSamples(NavSamplesTests.Shipped, () => true), tiers: () => tiered, sound: () => sound);
+            samples: new NavSamples(NavSamplesTests.Shipped, () => true), sound: () => sound);
+
+    // #1211: noise is the default when no sound is given, and nothing else (tiers are gone) can turn it off.
+    [Fact]
+    public void WithNoSoundGivenTheWallsPlayNoise()
+    {
+        var plain = new WallTones(field, cues, new SaidList(), () => now, () => true, () => Limits, _ => edges);
+
+        plain.Tick();
+
+        Assert.Equal(WallNoise.Loop(WallDirection.Ahead), cues.Now(ToneChannel.Wall)!.Value.Sample);
+    }
 
     [Fact]
     public void OnlyTheNearestTwoWallsSoundEachItsOwnNoiseLoop()
@@ -94,17 +104,6 @@ public sealed class WallNoiseTests
             Assert.Same(NavSamplesTests.Shipped.Find(NavSamples.FileName(direction)), tone.Sample);
             Assert.Equal(WallTones.Hertz(direction), tone.Hertz);
         }
-    }
-
-    [Fact]
-    public void WithTiersOnEveryWallKeepsItsTierPing()
-    {
-        tiered = true;
-        walls.Tick();
-
-        Assert.Same(NavSamplesTests.Shipped.Find("wall-tier-close.wav"), cues.Now(ToneChannel.Wall)!.Value.Sample);
-        Assert.All(Enum.GetValues<WallDirection>(), direction =>
-            Assert.NotNull(cues.Now(WallTones.Channel(direction))));
     }
 
     [Fact]

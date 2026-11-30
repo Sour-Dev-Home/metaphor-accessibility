@@ -46,10 +46,6 @@ is the default since 2026-11-30 (#1085); the code describes it as "for an A/B ag
 In sets 1 and 3 each sonar note plays for `limits.field.sonarLength` (500 ms by default) with a soft fade in and out;
 set 3's files play whole. [NEEDS VERIFICATION] whether set 3's sounds are heard in the order and spacing the code gives.
 
-Three-step distance: with `field.distanceTiers` (in testing; needs `soundFiles`), the sonar and walls say how near a thing is in
-three steps instead of a smooth volume. Far is one soft ping a second. Medium is a high then a lower ping close
-together, repeating every second. Close is a quick double ping, every half second.
-
 The sonar's first-time tips are spoken once, the first time each kind sounds. They say what the sound is and which key
 holds the sonar.
 

@@ -59,22 +59,21 @@ public sealed class SettingsLayoutTests
     public void TheSectionsComeInTheTasksOrder(bool advanced) =>
         Assert.Equal(SettingsLayout.Sections, Arranged(advanced).Select(row => row.Section).Distinct());
 
-    // #1201: Wall sound = noise is ignored while Distance tiers is on, so the row says so and the two sit together.
+    // #1211: Distance tiers is gone. A settings file that still has it loads without a problem, and the Wall sound row
+    // no longer says it needs anything.
     [Fact]
-    public void WallSoundSaysItNeedsDistanceTiersOffAndSitsBesideThatRow()
+    public void WallSoundNeedsNothingAndAnOldDistanceTiersKeyIsIgnored()
     {
         var rows = Arranged(advanced: false);
         var wall = rows.First(row => row.Spoken == "Wall sound");
-        var tiers = rows.First(row => row.Spoken == "Distance tiers");
         var catalogue = SettingCatalogue.From(SettingsReference.AllFeatures.Modules());
+        var problems = new List<string>();
+        var old = ModSettings.Parse("""{ "field": { "distanceTiers": true } }""", catalogue, problems.Add)
+            .WithTesting(true);
 
-        Assert.Equal("Walls and sonar", tiers.SubGroup);
-        Assert.Equal(wall.SubGroup, tiers.SubGroup);
-        Assert.Equal("needs Distance tiers off",
-            SettingNeed.Unmet(wall, ModSettings.Parse("""{ "field": { "distanceTiers": true } }""", catalogue, _ => { })
-                .WithTesting(true)));
-        Assert.Null(SettingNeed.Unmet(
-            wall, ModSettings.Parse("""{ "field": { "distanceTiers": false } }""", catalogue, _ => { }).WithTesting(true)));
+        Assert.Empty(problems);
+        Assert.DoesNotContain(rows, row => row.Spoken == "Distance tiers");
+        Assert.Null(SettingNeed.Unmet(wall, old));
         Assert.Contains(Arranged(advanced: true), row => row.Spoken == "Sound set");
         Assert.DoesNotContain(Arranged(advanced: true), row => row.Spoken == "Navigation sound set");
     }

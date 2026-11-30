@@ -4,7 +4,7 @@ namespace Metaphor.Core.Settings;
 
 /// <summary>A setting a row needs on (#1174): met while any of <see cref="AnyOf"/> is on, said as <see cref="Spoken"/>
 /// when it isn't, as in "Outcomes, on, needs Hits". With <see cref="Off"/> (#1201) it is met while none is on, said as
-/// "needs Distance tiers off".</summary>
+/// "needs Sonar off".</summary>
 public sealed partial record SettingNeed(IReadOnlyList<Enum> AnyOf, string Spoken)
 {
     /// <summary>The setting has to be off, from the description's "Needs `x` off."</summary>

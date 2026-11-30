@@ -67,7 +67,6 @@ public sealed partial class Sonar
     private readonly Func<bool> chordHeld;
     private readonly Func<double> radius;
     private readonly Func<FieldPose?>? listener;
-    private readonly Func<bool> tiers;
     private readonly Func<SonarLimits> limits;
     private readonly Action<string>? log;
     private readonly NamesTable names;
@@ -88,19 +87,17 @@ public sealed partial class Sonar
     /// by <paramref name="milliseconds"/>, gated by <paramref name="on"/> and <paramref name="mode"/> (with
     /// <paramref name="chordHeld"/> for <see cref="SonarMode.Held"/>), looking out to <paramref name="radius"/> game
     /// units (#931). <paramref name="listener"/>, when it gives a pose, is where it is heard from instead of the player:
-    /// the map cursor's (#1028, <see cref="MapCursor.Listener"/>). While <paramref name="tiers"/> says so, distance plays
-    /// in three tiers instead (#904, <see cref="DistanceTiers"/>).</summary>
+    /// the map cursor's (#1028, <see cref="MapCursor.Listener"/>).</summary>
     public Sonar(
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, Action<string>? log = null,
         NamesTable? names = null, NavFloor? floor = null, NavSamples? samples = null, CuePlacement? placement = null,
         Func<SonarMode>? mode = null, Func<bool>? chordHeld = null, Func<double>? radius = null,
-        Func<FieldPose?>? listener = null, Func<bool>? tiers = null, Func<SonarLimits>? limits = null,
+        Func<FieldPose?>? listener = null, Func<SonarLimits>? limits = null,
         Action<SonarKind>? sounded = null)
     {
         this.sounded = sounded;
         this.limits = limits ?? (() => SonarLimits.Default);
         this.listener = listener;
-        this.tiers = tiers ?? (() => false);
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
         ArgumentNullException.ThrowIfNull(milliseconds);
@@ -283,12 +280,7 @@ public sealed partial class Sonar
             var dz = unit.Z - pose.Z;
             var distance = Math.Sqrt((dx * dx) + (dz * dz));
             var height = unit.Y - pose.Y;
-            // In tiers (#904) the tier's ping pattern and fixed volume say the distance, and the filter stays open.
-            DistanceTier? tier = tiers() ? DistanceTiers.Of(Fraction(distance, maxRadius)) : null;
-            var level = tier is { } step
-                ? DistanceTiers.SonarVolume(step) * limits.Loudest / NearVolume
-                : Volume(distance, maxRadius, limits.Loudest, limits.Quietest);
-            var volume = level * share / 100;
+            var volume = Volume(distance, maxRadius, limits.Loudest, limits.Quietest) * share / 100;
             if (volume <= 0)
             {
                 if (slots[index].Key is not null)
@@ -300,22 +292,18 @@ public sealed partial class Sonar
             }
             // The pitch setting (#1085) scales playback with the height's shift, so no file is rebuilt.
             var pitch = PitchForHeight(height) * limits.PitchRatio;
-            var cutoff = CutoffHertz(tier is null ? distance : 0, height, maxRadius);
-            var tierSample = tier is { } at ? samples.For(at, wall: false) : null;
+            var cutoff = CutoffHertz(distance, height, maxRadius);
             var file = samples.For(kind);
             // One sound per loop (#1110): a file's sound, or the synthesized fallback, cut to the chosen length, faded in
             // and out and set on this voice's offset of the loop. Set 3 plays its files whole, keeping their own
-            // envelopes, and exits sound only every few loops (#1085). Distance tiers play their own ping patterns.
+            // envelopes, and exits sound only every few loops (#1085).
             var whole = samples.WholeMilliseconds(file);
             var sound = whole ?? limits.SoundMilliseconds;
             var own = limits with { SoundMilliseconds = sound, LoopMilliseconds = limits.LoopMilliseconds * limits.Every(kind) };
-            var sample = tierSample ?? (tier is null
-                ? slots[index].Burst(
-                    kind, file, Hertz(kind), own.LoopMilliseconds, sound, OffsetOf(index, own), now, faded: whole is null)
-                : file);
+            var sample = slots[index].Burst(
+                kind, file, Hertz(kind), own.LoopMilliseconds, sound, OffsetOf(index, own), now, faded: whole is null);
             var baseTone = new HeldTone(
-                Hertz(kind) * pitch, 0, volume, sample, Loops: true, Broadband: true, CutoffHertz: cutoff,
-                Pitch: tierSample is null ? pitch : pitch * DistanceTiers.SonarPitch(kind));
+                Hertz(kind) * pitch, 0, volume, sample, Loops: true, Broadband: true, CutoffHertz: cutoff, Pitch: pitch);
             var placed = placement.Toward(baseTone, pose, unit.X, unit.Y, unit.Z);
             slots[index].Key = key;
             if (slots[index].Tone != placed)

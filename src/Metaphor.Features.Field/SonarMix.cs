@@ -6,8 +6,8 @@ namespace Metaphor.Features.Field;
 /// distance and height, and each kind's fallback pitch. Pure functions, split from <c>Sonar.cs</c> (#1085).</summary>
 public sealed partial class Sonar
 {
-    /// <summary>The volume at <see cref="Beacon.ArrivalDistance"/> or nearer on the curve route pings and distance
-    /// tiers scale from; the sonar's own loudest volume is its setting (<see cref="SonarLimits.Loudest"/>, 70).
+    /// <summary>The volume at <see cref="Beacon.ArrivalDistance"/> or nearer on the curve route pings
+    /// scale from; the sonar's own loudest volume is its setting (<see cref="SonarLimits.Loudest"/>, 70).
     /// </summary>
     public const int NearVolume = 85;
 
