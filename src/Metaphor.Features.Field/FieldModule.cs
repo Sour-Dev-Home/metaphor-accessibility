@@ -23,6 +23,9 @@ public sealed class FieldModule : IFeatureModule
         CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps, .. SonarLimits.Sliders,
     ];
 
+    // The walls' sound, tone or noise (#1085).
+    public IEnumerable<SettingChoice> Choices => [WallNoise.Choice];
+
     public void Register(FeatureContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -96,7 +99,10 @@ public sealed class FieldModule : IFeatureModule
             field, context.Output(FieldFeature.WallTones).Cues, context.Output(FieldFeature.WallTones).Now,
             () => Environment.TickCount64, () => settings.Current.IsOn(FieldFeature.WallTones),
             () => WallLimits.From(settings.Current), edges.For, floor, log is null ? null : log.FieldRead, samples,
-            placement, listener, () => settings.Current.IsOn(FieldFeature.DistanceTiers));
+            placement, listener, () => settings.Current.IsOn(FieldFeature.DistanceTiers),
+            () => WallNoise.From(settings.Current));
+        // The noise loops (#1085) are made off the game's threads, ready for when the setting picks noise.
+        _ = Task.Run(WallNoise.Warm);
         var routePings = new RoutePings(
             field, context.Output(FieldFeature.RoutePings).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.RoutePings),
