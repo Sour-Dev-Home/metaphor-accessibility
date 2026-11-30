@@ -6,12 +6,12 @@
   [`key-config-actions-session-2026-11-21.md`](../raw-sources/key-config-actions-session-2026-11-21.md); builds on
   [`settings-screens-inventory-static.md`](settings-screens-inventory-static.md)
 - **Functions:**
-  - unnamed, at 0x7fe0b0 | 0x7fe0b0 | .ecode | Settings | known only | `ConfigMenuChoiceKeyConfig::vf27`'s body: runs the rebind states 2 (waiting), 3 (clash dialog) and 4 (leaving dialog). | finding; docs/findings/battle-enemy-list-order-and-update-hook-static.md
-  - unnamed, at 0x7fc2e0 | 0x7fc2e0 | .ecode | Settings | known only | Starts or ends a rebind: sets the mode, the cell being rebound and the prompt's serial. | finding; docs/findings/battle-enemy-list-order-and-update-hook-static.md
-  - unnamed, at 0x7f4140 | 0x7f4140 | .ecode | Settings | known only | The confirm press on the page: starts a rebind on a cell, or the unassigned-keys question on the OK button. | finding; docs/findings/battle-enemy-list-order-and-update-hook-static.md
-  - unnamed, at 0x7f8af0 | 0x7f8af0 | .ecode | Settings | known only | Sets the sub-tab at `+0x8f0`, resets the same cursor and rebuilds the rows. | finding; docs/findings/battle-enemy-list-order-and-update-hook-static.md
-  - unnamed, at 0x7f8d70 | 0x7f8d70 | .ecode | Settings | known only | Sets the device tab at `+0x8ec`, resets the same cursor and rebuilds the rows. | finding; docs/findings/battle-enemy-list-order-and-update-hook-static.md
-  - fw::StaticArray<app::ui::KeyConfigListInfo,2>::vf2 | 0x800c60 | .ecode | Settings | known only | Returns the row's cells, `this + 0x10`. | finding; docs/findings/battle-enemy-list-order-and-update-hook-static.md
+  - unnamed, at 0x7fe0b0 | 0x7fe0b0 | .ecode | Settings | known only | `ConfigMenuChoiceKeyConfig::vf27`'s body: runs the rebind states 2 (waiting), 3 (clash dialog) and 4 (leaving dialog). | finding
+  - unnamed, at 0x7fc2e0 | 0x7fc2e0 | .ecode | Settings | known only | Starts or ends a rebind: sets the mode, the cell being rebound and the prompt's serial. | finding
+  - unnamed, at 0x7f4140 | 0x7f4140 | .ecode | Settings | known only | The confirm press on the page: starts a rebind on a cell, or the unassigned-keys question on the OK button. | finding
+  - unnamed, at 0x7f8af0 | 0x7f8af0 | .ecode | Settings | known only | Sets the sub-tab at `+0x8f0`, resets the same cursor and rebuilds the rows. | finding
+  - unnamed, at 0x7f8d70 | 0x7f8d70 | .ecode | Settings | known only | Sets the device tab at `+0x8ec`, resets the same cursor and rebuilds the rows. | finding
+  - fw::StaticArray<app::ui::KeyConfigListInfo,2>::vf2 | 0x800c60 | .ecode | Settings | known only | Returns the row's cells, `this + 0x10`. | finding
 
 For #589 and #564, #558's check 7. `ConfigMenuChoiceKeyConfig`'s choice keeps the shown sub-tab's cells in an array of
 20 rows of 2 at `+0x3e8`, each cell an action and one binding per device. `+0x8ec` is the device tab (0 keyboard, 1
@@ -23,7 +23,8 @@ numbered, are `[NEEDS VERIFICATION]`.
 ## Evidence
 
 Addresses are RVAs. Offsets are from the choice (`ConfigMenuChoiceKeyConfig`, vtable `0x1820e28`). The functions are
-in `.ecode` (`0x1000`–`0x17c0000`); the calls they make above `0xd000000` (`thunk_FUN_14d…`, `thunk_FUN_14e…`) go into
+in `.ecode` (`0x1000`–`0x17c0000` in the section table, as
+[`battle-enemy-list-order-and-update-hook-static.md`](battle-enemy-list-order-and-update-hook-static.md) reads it); the calls they make above `0xd000000` (`thunk_FUN_14d…`, `thunk_FUN_14e…`) go into
 `.text1` and weren't read.
 
 - **The rows.** The confirm press (`0x7f4140`) reads the grid cursor's column (`+0xec`) and line (`+0xf0`) and adds a
