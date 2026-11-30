@@ -197,6 +197,64 @@ check "a declared path changed: runs" ran test-a.sh
 (cd "$FAKE" && git checkout -q notes.md)
 run_fake --reuse
 check "the tree changed during the last run: nothing was recorded, so the suite runs again" ran test-a.sh
+
+# The keys cover the pwsh, Pester and bash versions: a new one runs every declared suite again. A stand-in pwsh prints
+# $PWSH_VERSION, then $PESTER_VERSIONS.
+mkdir -p "$WORK/pbin"
+printf '#!/usr/bin/env bash\necho "${PWSH_VERSION:-7.5.0}"\nfor v in ${PESTER_VERSIONS:-5.7.1}; do echo "$v"; done\n' > "$WORK/pbin/pwsh"
+chmod +x "$WORK/pbin/pwsh"
+(cd "$FAKE" && git checkout -q . && git clean -fdq tests scripts && echo five >> scripts/x.sh && git add -A &&
+  git commit -q -m "fix: x versions") || exit 2
+PATH="$WORK/pbin:$PATH" run_fake --reuse
+PATH="$WORK/pbin:$PATH" run_fake --reuse
+check "versions: unchanged, reused" skipped test-a.sh
+PWSH_VERSION=7.6.0 PATH="$WORK/pbin:$PATH" run_fake --reuse
+check "a new pwsh version: the suite runs again" ran test-a.sh
+PWSH_VERSION=7.6.0 PATH="$WORK/pbin:$PATH" run_fake --reuse
+check "the new pwsh version's pass is reused" skipped test-a.sh
+PWSH_VERSION=7.6.0 PESTER_VERSIONS="5.7.1 6.0.0" PATH="$WORK/pbin:$PATH" run_fake --reuse
+check "a new Pester version: the suite runs again" ran test-a.sh
+out="$(cd "$FAKE" && source scripts/check/suite-pass.sh && a="$(suite_seed linux 5.2.15 scripts/x.sh | git hash-object --stdin)" &&
+  b="$(suite_seed linux 5.2.21 scripts/x.sh | git hash-object --stdin)" && [ "$a" != "$b" ] && echo differ)"
+check "a new bash version changes the key" [ "$out" = differ ]
+
+# In Git Bash with WSL (a stand-in wsl.exe), the lookup runs there first and WSL gets only the suites to run, with their
+# keys (--only) and the tree the keys were taken on (--tree); a run whose suites are all reused never starts WSL.
+mkdir -p "$WORK/wbin"
+cat > "$WORK/wbin/wsl.exe" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  *--list*) echo metaphor-checks ;;
+  *BASH_VERSION*) echo "${WSL_BASH:-5.2.15}" ;;
+  *) echo "$*" >> "$SEEN/wsl"; exit "${WSL_CODE:-0}" ;;
+esac
+STUB
+chmod +x "$WORK/wbin/wsl.exe"
+wsl_fake() { # wsl_fake [ARGS...]: run the runner as Git Bash with WSL set up; sets out and code; $SEEN/wsl has the hand-off.
+  rm -f "$SEEN"/*
+  out="$(cd "$WORK" && env -u METAPHOR_NO_WSL OSTYPE=msys PATH="$WORK/wbin:$WORK/pbin:$PATH" \
+    bash checkout/scripts/check/run-check-suites.sh "$@" 2>&1)"
+  code=$?
+}
+wsl_fake --reuse
+check "WSL: the first run hands over every suite" grep -q -- '--only tests/bash/test-a.sh=' "$SEEN/wsl"
+check "WSL: with the tree and without --reuse" grep -q -- '--tree [0-9a-f]\{40\}.*' "$SEEN/wsl"
+check "WSL: no --reuse in WSL" [ "$(grep -c -- '--reuse' "$SEEN/wsl")" -eq 0 ]
+check "WSL: the suites ran nowhere here" [ ! -e "$SEEN/test-a.sh" ]
+spec="$(grep -o -- '--only tests/bash/test-a.sh=[0-9a-f]*' "$SEEN/wsl")"
+tree="$(grep -o -- '--tree [0-9a-f]*' "$SEEN/wsl")"
+# What WSL would do with it: run those suites and record their passes under those keys.
+# shellcheck disable=SC2086 # spec and tree are two words each
+(cd "$WORK" && OSTYPE=linux-gnu bash checkout/scripts/check/run-check-suites.sh $spec $tree > /dev/null 2>&1)
+check "WSL side: the --only suite ran" ran test-a.sh
+wsl_fake --reuse
+check "WSL: a recorded suite isn't handed over" [ "$(grep -c -- 'tests/bash/test-a.sh' "$SEEN/wsl")" -eq 0 ]
+check "WSL: the others still are" grep -q -- '--only tests/bash/test-b.sh' "$SEEN/wsl"
+WSL_BASH=5.3.0 wsl_fake --reuse
+check "WSL: a new bash version in the distro hands it over again" grep -q -- '--only tests/bash/test-a.sh=' "$SEEN/wsl"
+wsl_fake
+check "WSL, no --reuse: no lookup, the arguments as given" grep -qv -- '--only' "$SEEN/wsl"
+
 run_fake --bogus
 check "an unknown argument: exit 2" [ "$code" -eq 2 ]
 

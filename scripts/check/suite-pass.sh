@@ -26,10 +26,29 @@ suite_reads() {
   reads="${reads#"${reads%%[![:space:]]*}"}"
   [ -z "$reads" ] || echo "$reads"
 }
-# suite_seed RUNNER_FILE...: print what every key covers: the shell the suites run in (a pass in WSL doesn't serve Git
-# Bash) and the index entries of the runner's own files.
+suite_pwsh_version="" suite_pesters=() suite_scanned=""
+# suite_pwsh_scan: once, set suite_pwsh_version ("none" without pwsh) and suite_pesters (every Pester version pwsh
+# finds, oldest first), from one pwsh start.
+suite_pwsh_scan() {
+  [ -z "$suite_scanned" ] || return 0
+  suite_scanned=1 suite_pwsh_version=none suite_pesters=()
+  command -v pwsh > /dev/null || return 0
+  local out
+  out="$(pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()
+    Get-Module Pester -ListAvailable | Sort-Object Version -Unique | ForEach-Object { $_.Version.ToString() }' 2> /dev/null)" ||
+    return 0
+  mapfile -t suite_pesters <<< "${out//$'\r'/}"
+  suite_pwsh_version="${suite_pesters[0]:-none}"
+  suite_pesters=("${suite_pesters[@]:1}")
+}
+# suite_seed SHELL BASH_VERSION RUNNER_FILE...: print what every key covers: the shell the suites run in and its bash
+# version (a pass in WSL doesn't serve Git Bash), the pwsh and Pester versions (suite_pwsh_scan), and the index entries
+# of the runner's own files. A new bash, pwsh or Pester changes every key, so every suite runs again.
 suite_seed() {
-  echo "${OSTYPE:-unknown}"
+  local shell="$1" bash_version="$2"
+  shift 2
+  suite_pwsh_scan
+  echo "shell ${shell:-unknown} bash $bash_version pwsh $suite_pwsh_version pester ${suite_pesters[*]}"
   git ls-files -s -- "$@"
 }
 # suite_key FILE SEED: print FILE's key, the hash of SEED and the index entries of FILE and its declared paths; exit 1

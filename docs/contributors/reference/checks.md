@@ -60,7 +60,8 @@ clean tree skips a suite whose declared paths, own file and runner are unchanged
 C#-only change reruns the build, xUnit and format and leaves the script suites alone. A suite with no `# reads:`
 line always runs ([`suite-pass.sh`](../../../scripts/check/suite-pass.sh)), and so does every suite in CI, with
 `METAPHOR_FULL_TESTS=1`, or with an untracked file under a declared path. When unsure what a suite reads, declare
-more.
+more. Every key also covers the bash, pwsh and Pester versions, so upgrading one reruns every suite. The lookup
+runs in Git Bash, where git is fast; with WSL set up, WSL is handed only the check-script suites that must run.
 
 On a merge, committed or staged with `MERGE_HEAD` present, a local `full` reuses the parents' recorded passes
 ([ADR 0021](../../adr/0021-merge-checks-reuse-parent-passes.md)). It runs the repo rules, then only what both sides'

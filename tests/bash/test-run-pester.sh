@@ -65,8 +65,8 @@ PS1
 # fails when FILE ends in $FAIL_FILE. dotnet: records each call.
 cat > "$WORK/bin/pwsh" <<'STUB'
 #!/usr/bin/env bash
-# The precheck asks for the Pester versions installed: PESTER_VERSIONS (default 6.2.0, the pin; empty for none), CRLF-ended.
-case "$*" in *ListAvailable*) for v in ${PESTER_VERSIONS-6.2.0}; do printf '%s\r\n' "$v"; done; exit 0 ;; esac
+# The precheck asks for pwsh's version (PWSH_VERSION, default 7.5.0), then the Pester versions installed: PESTER_VERSIONS (default 6.2.0, the pin; empty for none), CRLF-ended.
+case "$*" in *ListAvailable*) printf '%s\r\n' "${PWSH_VERSION-7.5.0}"; for v in ${PESTER_VERSIONS-6.2.0}; do printf '%s\r\n' "$v"; done; exit 0 ;; esac
 printf '%s\n%s\n' "$*" "${METAPHOR_PESTER_RUN:-}" > "$SEEN/command" # the Pester run, which a console-giving pwsh starts
 temp_ok=no
 [ -d "$TEMP" ] && [ "$TEMP" = "$TMP" ] && temp_ok=yes
@@ -238,6 +238,14 @@ check "once it passes, its pass is reused" skipped_file one.Tests.ps1
 echo "# changed" >> "$FAKE/scripts/check/pool.sh" && (cd "$FAKE" && git -c core.autocrlf=false add -A)
 run_fake --reuse
 check "a runner file changed: the file runs again" ran_file one.Tests.ps1
+run_fake --reuse
+check "unchanged: reused again" skipped_file one.Tests.ps1
+PWSH_VERSION=7.6.0 run_fake --reuse
+check "a new pwsh version: the file runs again" ran_file one.Tests.ps1
+PWSH_VERSION=7.6.0 run_fake --reuse
+check "the new pwsh version's pass is reused" skipped_file one.Tests.ps1
+PWSH_VERSION=7.6.0 PESTER_VERSIONS='6.2.0 6.3.0' run_fake --reuse
+check "a new Pester version: the file runs again" ran_file one.Tests.ps1
 
 # The real files: each one that builds the stand-in game skips the build when run-pester.sh has built it, so its
 # processes don't each start MSBuild. CI runs the files directly, where they still build it.

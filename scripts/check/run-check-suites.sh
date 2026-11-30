@@ -37,22 +37,83 @@ if [ "${1:-}" = --list ]; then
   exit 0
 fi
 
+select="" reuse="" only_tree="" only=()
+args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+  case "${args[i]}" in
+    --select) select=1 ;;
+    --reuse) reuse=1 ;;
+    # --only SUITE[=KEY] and --tree ID: the Git Bash side's lookup handed over to WSL (wsl_plan below): run just these
+    # suites, record each one's pass under its KEY when the tree is still ID.
+    --only) i=$((i + 1)) && [ "$i" -lt "${#args[@]}" ] && only+=("${args[i]}") || exit 2 ;;
+    --tree) i=$((i + 1)) && [ "$i" -lt "${#args[@]}" ] && only_tree="${args[i]}" || exit 2 ;;
+    *) echo "run-check-suites: unknown argument ${args[i]}" >&2; exit 2 ;;
+  esac
+done
+
+# --reuse (#1120, `check.sh full` on a clean tree): a suite whose `# reads:` paths are unchanged since it last passed
+# here doesn't run (scripts/check/suite-pass.sh). Every suite's key also covers this runner's files and what every
+# suite sources first.
+# shellcheck source=suite-pass.sh
+source "$ROOT/scripts/check/suite-pass.sh" || exit 2
+runner_files=(scripts/check/run-check-suites.sh scripts/check/pool.sh scripts/check/live-log.sh scripts/check/wsl-run.sh
+  scripts/check/suite-pass.sh scripts/check/suite-env.sh scripts/check/suite.gitconfig scripts/setup/wsl-tools.txt
+  .gitattributes)
+declare -A suite_keys=()
+reused_suites=()
+# reuse_lookup SEED: keep in suites the ones that must run, with their keys in suite_keys; list the rest in reused_suites,
+# and exit 0 when none is left.
+reuse_lookup() {
+  local suite key kept=()
+  for suite in "${suites[@]}"; do
+    if key="$(suite_key "$suite" "$1")"; then
+      if suite_cached "$suite" "$key"; then reused_suites+=("$suite") && continue; fi
+      suite_keys[$suite]="$key"
+    fi
+    kept+=("$suite")
+  done
+  [ "${#reused_suites[@]}" -eq 0 ] ||
+    echo "reused the passes of ${#reused_suites[@]} suites whose declared paths are unchanged: ${reused_suites[*]}"
+  [ "${#kept[@]}" -gt 0 ] ||
+    { echo "check-script suites: 0 passed, 0 failed, ${#reused_suites[@]} reused (0 s)"; exit 0; }
+  suites=("${kept[@]}")
+}
+# wsl_plan ARGS...: scripts/check/wsl-run.sh calls it, in Git Bash with WSL ready, before handing the run over. With
+# --reuse the lookup happens here: git is slow in WSL over /mnt/c, and fast here. WSL gets only the suites to run
+# (--only), with their keys and the tree they were taken on. wsl_args is what it runs with.
+wsl_plan() {
+  wsl_args=()
+  local arg bash_version seed suite
+  for arg in "$@"; do [ "$arg" = --reuse ] || wsl_args+=("$arg"); done
+  [ -n "$reuse" ] && [ "${#only[@]}" -eq 0 ] || return 0
+  cd "$ROOT" || return 0
+  suite_list
+  suite_pwsh_scan
+  bash_version="$(wsl_bash_version)" && suite_reuse_start && seed="$(suite_seed wsl "$bash_version" "${runner_files[@]}")" ||
+    return 0
+  local all=("${suites[@]}")
+  reuse_lookup "$seed"
+  wsl_args+=(--tree "$suite_reuse_tree")
+  for suite in "${suites[@]}"; do wsl_args+=(--only "$suite${suite_keys[$suite]:+=${suite_keys[$suite]}}"); done
+  # If WSL turns out unusable, the run goes on here from the start.
+  suites=("${all[@]}") reused_suites=() suite_keys=()
+}
 # shellcheck source=wsl-run.sh
 source "$ROOT/scripts/check/wsl-run.sh"
 cd "$ROOT" || exit 2
 suite_list
+if [ "${#only[@]}" -gt 0 ]; then
+  suites=()
+  for arg in "${only[@]}"; do
+    suites+=("${arg%%=*}")
+    [[ "$arg" != *=* ]] || suite_keys[${arg%%=*}]="${arg#*=}"
+  done
+  suite_reuse_tree="$only_tree"
+fi
 
 # skip_check_tests: exit 0 when --select applies and nothing test-check.sh covers changed. Only Git Bash without WSL
 # (the source above came back there), outside CI and without METAPHOR_FULL_TESTS; without origin/main the change is
 # unknown, so it runs.
-select="" reuse=""
-for arg in "$@"; do
-  case "$arg" in
-    --select) select=1 ;;
-    --reuse) reuse=1 ;;
-    *) echo "run-check-suites: unknown argument $arg" >&2; exit 2 ;;
-  esac
-done
 skip_check_tests() {
   local base selected
   [ -n "$select" ] || return 1
@@ -69,30 +130,10 @@ if skip_check_tests; then
     "minutes in Git Bash (scripts/setup/setup-wsl.ps1 sets WSL up, where it takes seconds)"
 fi
 
-# --reuse (#1120, `check.sh full` on a clean tree): a suite whose `# reads:` paths are unchanged since it last passed
-# here doesn't run (scripts/check/suite-pass.sh). Every suite's key also covers this runner's files and what every
-# suite sources first.
-# shellcheck source=suite-pass.sh
-source "$ROOT/scripts/check/suite-pass.sh" || exit 2
-runner_files=(scripts/check/run-check-suites.sh scripts/check/pool.sh scripts/check/live-log.sh scripts/check/wsl-run.sh
-  scripts/check/suite-pass.sh scripts/check/suite-env.sh scripts/check/suite.gitconfig scripts/setup/wsl-tools.txt
-  .gitattributes)
-declare -A suite_keys=()
-reused_suites=()
-if [ -n "$reuse" ] && suite_reuse_start && seed="$(suite_seed "${runner_files[@]}")"; then
-  kept=()
-  for suite in "${suites[@]}"; do
-    if key="$(suite_key "$suite" "$seed")"; then
-      if suite_cached "$suite" "$key"; then reused_suites+=("$suite") && continue; fi
-      suite_keys[$suite]="$key"
-    fi
-    kept+=("$suite")
-  done
-  [ "${#reused_suites[@]}" -eq 0 ] ||
-    echo "reused the passes of ${#reused_suites[@]} suites whose declared paths are unchanged: ${reused_suites[*]}"
-  [ "${#kept[@]}" -gt 0 ] ||
-    { echo "check-script suites: 0 passed, 0 failed, ${#reused_suites[@]} reused (0 s)"; exit 0; }
-  suites=("${kept[@]}")
+# --reuse without WSL, or in it without a plan (--only): the lookup runs here.
+if [ -n "$reuse" ] && [ "${#only[@]}" -eq 0 ]; then
+  suite_pwsh_scan
+  suite_reuse_start && seed="$(suite_seed "$OSTYPE" "$BASH_VERSION" "${runner_files[@]}")" && reuse_lookup "$seed"
 fi
 
 logs="$(mktemp -d)" || { echo "run-check-suites: could not create a temporary folder" >&2; exit 2; }

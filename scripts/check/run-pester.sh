@@ -45,7 +45,11 @@ source scripts/check/suite-pass.sh || exit 2
 runner_files=(scripts/check/run-pester.sh scripts/check/pool.sh scripts/check/live-log.sh scripts/check/suite-pass.sh
   scripts/setup/onboard.ps1 'tests/pester/*.psm1')
 declare -A file_key=()
-if [ -n "$reuse" ] && suite_reuse_start && seed="$(suite_seed "${runner_files[@]}")"; then
+# pwsh and Pester first, once: the keys cover their versions (a new Pester or pwsh re-runs every file), and the check
+# below needs the same list.
+suite_pwsh_scan
+command -v pwsh > /dev/null || { echo "run-pester: pwsh isn't on PATH" >&2; exit 2; }
+if [ -n "$reuse" ] && suite_reuse_start && seed="$(suite_seed "$OSTYPE" "$BASH_VERSION" "${runner_files[@]}")"; then
   kept=() reused_files=()
   for file in "${files[@]}"; do
     if key="$(suite_key "$file" "$seed")"; then
@@ -59,15 +63,12 @@ if [ -n "$reuse" ] && suite_reuse_start && seed="$(suite_seed "${runner_files[@]
   [ "${#kept[@]}" -gt 0 ] || { echo "run-pester: 0 files ran, ${#reused_files[@]} reused"; exit 0; }
   files=("${kept[@]}")
 fi
-command -v pwsh > /dev/null || { echo "run-pester: pwsh isn't on PATH" >&2; exit 2; }
 
 # Pester 5 or later (#456): Windows PowerShell's Pester 3 is on pwsh's module path too, and without a newer one its
 # Invoke-Pester loads and fails every file. Checked once here, so a missing one is one clear message. The import below
 # loads the newest; one other than the pin onboarding installs (and CI uses) only gets a warning.
 pin="$(sed -n "s/^\$pesterVersion = '\([0-9.]*\)'.*/\1/p" scripts/setup/onboard.ps1 2> /dev/null)"
-mapfile -t pesters < <(pwsh -NoProfile -Command \
-  'Get-Module Pester -ListAvailable | Sort-Object Version -Unique | ForEach-Object { $_.Version.ToString() }')
-pesters=("${pesters[@]//[[:space:]]/}") pin="${pin//[[:space:]]/}" newest=""
+pesters=("${suite_pesters[@]//[[:space:]]/}") pin="${pin//[[:space:]]/}" newest=""
 [ "${#pesters[@]}" -eq 0 ] || newest="${pesters[-1]}"
 if ! [[ "$newest" =~ ^([0-9]+)\. ]] || [ "${BASH_REMATCH[1]}" -lt 5 ]; then
   found="${pesters[*]}"
