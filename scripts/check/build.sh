@@ -4,7 +4,8 @@
 # record_pass, full_kinds, full_tree, take_lock and timed_step from run.sh.
 #
 # Run globals: full_dotnet_checks reads `solution` and `full_tree_id`, which main sets; pre_push_stage sets `reused`,
-# which main resets (its `root` and `solution` are local); both read `failures`, which report updates. `check_dir` is
+# which main resets (its `root` and `solution` are local), and writes in main's `tmp`; both read `failures`, which
+# report updates. `check_dir` is
 # check.sh's constant, which pre_push_stage, run_selected_pester and full_dotnet_checks read. Reads GITHUB_ACTIONS,
 # METAPHOR_FULL_TESTS, SKIP_SCRIPT_TESTS and METAPHOR_GAME_EXE; exports DOTNET_CLI_TELEMETRY_OPTOUT and DOTNET_NOLOGO.
 # What a change runs is scripts/ci/what-runs.sh's to say (#413).
@@ -179,7 +180,9 @@ pre_push_stage() {
   done
   [ "$pushed" -eq 1 ] || return 0
   if [ "$unknown" -eq 0 ]; then
-    selection="$(sed '/^$/d' <<< "$changed" | bash "$check_dir/ci/what-runs.sh")" ||
+    # The list from a file, never a here-string: in Git Bash one over 64 KiB blocks before its reader starts (#1119).
+    printf '%s' "$changed" > "$tmp/pushed" || die "could not list the files changed in the push"
+    selection="$(sed '/^$/d' < "$tmp/pushed" | bash "$check_dir/ci/what-runs.sh")" ||
       die "could not tell what the pushed change runs (scripts/ci/what-runs.sh)"
     if ! grep -qE '^(compile|pester) ' <<< "$selection"; then
       echo "pre-push: no code changes, so the build and tests were skipped"

@@ -2916,6 +2916,194 @@ test_rules_process_starts_do_not_grow_with_the_file_count() {
   expect 0 "starts"
 }
 
+# #1130: lists that grow with the repo never reach a reader as a here-string. In Git Bash one over 64 KiB blocked before
+# its reader started (#1119); Linux and this suite's bash don't hang, but they hand a reader a large here-string as
+# bash's deleted here-document file (sh-thd.*), which the guard below tells apart from a pipe or a real file.
+
+# herestring_guard: from here on, `read` and `mapfile` (in this shell and every bash it starts) and the PATH's sed and
+# sha256sum log to $HS_LOG when their stdin is a here-string's file. `read` looks once every 500 calls, which still sees
+# every list of over 64 KiB, as such a list has more than 1000 lines. Call it inside $(...) or a test's own subshell.
+herestring_guard() {
+  local tool real
+  HS_LOG="$WORK/herestrings.log"
+  : > "$HS_LOG"
+  mkdir -p "$WORK/hs-bin"
+  for tool in sed sha256sum; do
+    real="$(command -v "$tool")"
+    printf '%s\n' '#!/usr/bin/env bash' \
+      "[[ \"\$(readlink /proc/\$\$/fd/0)\" != *sh-thd* ]] || echo \"$tool read a here-string\" >> \"\$HS_LOG\"" \
+      "exec \"$real\" \"\$@\"" > "$WORK/hs-bin/$tool"
+    chmod +x "$WORK/hs-bin/$tool"
+  done
+  PATH="$WORK/hs-bin:$PATH"
+  hs_look() { [[ "$(readlink "/proc/$BASHPID/fd/0")" != *sh-thd* ]] || echo "$1 read a here-string" >> "$HS_LOG"; }
+  read() {
+    hs_reads=$((${hs_reads:-0} + 1))
+    [ $((hs_reads % 500)) -ne 1 ] || hs_look read
+    builtin read "$@"
+  }
+  mapfile() { hs_look mapfile; builtin mapfile "$@"; }
+  export HS_LOG PATH
+  export -f hs_look read mapfile
+}
+
+# expect_no_herestrings: the guard logged nothing.
+expect_no_herestrings() {
+  out="$(cat "$HS_LOG")" code=0
+  expect_absent "here-string"
+}
+
+# long_names N PREFIX: N paths of over 40 bytes each, so 1700 of them make a list of over 64 KiB.
+long_names() {
+  local i
+  for ((i = 0; i < $1; i++)); do printf '%s/a-long-file-name-to-make-a-big-list-%04d.txt\n' "$2" "$i"; done
+}
+
+# plant N PREFIX: create long_names N PREFIX.
+plant() {
+  local path
+  mkdir -p "$2"
+  while IFS= read -r path; do printf 'x\n' > "$path"; done < <(long_names "$1" "$2")
+}
+
+# Each test already runs in its own subshell (run_test), so the guard ends with it.
+test_herestring_guard_flags_a_large_herestring() {
+  local long line
+  new_repo
+  herestring_guard
+  long="$(long_names 1700 docs)"
+  while IFS= read -r line; do :; done <<< "$long"
+  sed -n '$p' <<< "$long" > /dev/null
+  out="$(cat "$HS_LOG")" code=0
+  expect 0 "read read a here-string" "sed read a here-string"
+}
+
+test_pre_push_reads_a_large_change_list_from_a_file() {
+  push_repo readme2.txt
+  plant 1700 docs
+  git add . && git commit -q -m "docs: many"
+  HEAD="$(git rev-parse HEAD)"
+  herestring_guard
+  run_pre_push "$HEAD" "$BASE"
+  expect 0 "no code changes"
+  expect_no_herestrings
+}
+
+test_pre_commit_reads_a_large_staged_list_from_a_file() {
+  new_repo
+  plant 1700 notes
+  printf 'class A {}\n' > A.cs
+  git add .
+  herestring_guard
+  run_check pre-commit
+  expect 0 "formatting wasn't checked"
+  expect_no_herestrings
+}
+
+test_full_on_a_merge_reads_a_large_side_from_a_file() {
+  # At the root: pass_merge_repo makes each file's folder with an mkdir start, slow in Git Bash.
+  pass_merge_repo "$(long_names 1700 docs | tr '/\n' '- ')" CHANGELOG.md
+  herestring_guard
+  run_merge_full
+  expect 0 "relying on the recorded passes"
+  expect_no_herestrings
+}
+
+test_what_runs_job_reads_a_large_diff_from_a_file() {
+  local base
+  new_repo
+  printf 'x\n' > readme.txt
+  git add . && git commit -q -m "docs: first"
+  base="$(git rev-parse HEAD)"
+  plant 1700 src
+  git add . && git commit -q -m "feat: many"
+  herestring_guard
+  out="$(EVENT_NAME=pull_request GITHUB_OUTPUT='' bash "$ROOT/scripts/ci/what-runs.sh" --job code "$base" \
+    "$(git rev-parse HEAD)" 2>&1)"
+  code=$?
+  expect 0 "run=true"
+  expect_no_herestrings
+}
+
+test_review_of_a_large_clean_merge_from_main_reads_no_herestring() {
+  merge_repo
+  git switch -q mainline
+  plant 1700 scripts
+  git add . && git commit -q --no-verify -m "feat: many scripts" -m "Security-Review-Skipped: reviewed on main"
+  git update-ref refs/remotes/origin/main HEAD
+  git switch -q feature
+  herestring_guard
+  merge_main
+  expect 0 "security review: not needed, a clean merge from main"
+  expect_no_herestrings
+}
+
+test_scope_hash_of_a_large_scope_reads_no_herestring() {
+  local want
+  new_repo
+  plant 1700 scripts
+  git add .
+  want="$(git ls-files -s -- scripts/ | awk -F'\t' '{ split($1, m, " "); print m[1], m[2], $2 }' | sha256sum)"
+  herestring_guard
+  out="$(bash "$STAMP" hash 2>&1)"
+  code=$?
+  expect 0 "${want%% *}"
+  expect_no_herestrings
+}
+
+# fake_tool NAME STATUS FORMAT: a docs tool that prints FORMAT (a printf format taking one number) for 1 to 1700, then
+# exits STATUS.
+fake_tool() {
+  cat > "$WORK/$1" << EOF
+#!/usr/bin/env bash
+for ((i = 1; i <= 1700; i++)); do printf '$3\n' "\$i"; done
+exit $2
+EOF
+  chmod +x "$WORK/$1"
+}
+
+test_docs_checks_read_large_findings_from_a_file() {
+  new_repo
+  mkdir -p tools/docs "$WORK/tmpdir"
+  : > tools/docs/.markdownlint-cli2.jsonc
+  : > tools/docs/.vale.ini
+  fake_tool lint 1 'docs/a-long-file-name-to-make-a-big-list.md:%d error MD013/line-length a long line found here'
+  fake_tool vale 0 'docs/a-long-file-name-to-make-a-big-list.md:%d:1:Project.Filler:a filler word found here'
+  fake_tool lychee 2 '[ERROR] file:///docs/a-long-file-name-to-make-a-big-list.md (at %d:1) | a missing file here'
+  herestring_guard
+  root="$PWD" tmp="$WORK/tmpdir" failures=0 warnings=0
+  out="$(check_lint "$WORK/lint" x.md 2>&1; check_style "$WORK/vale" x.md 2>&1; check_links "$WORK/lychee" x.md 2>&1)"
+  code=0
+  expect 0 "big-list.md:1700: MD013" "big-list.md:1700: a filler word" "broken link: :1700:"
+  expect_no_herestrings
+}
+
+test_functions_block_check_reads_large_findings_from_a_file() {
+  new_repo
+  mkdir -p scripts/dev "$WORK/tmpdir" "$WORK/pwsh-bin"
+  : > scripts/dev/known-functions.ps1
+  fake_tool pwsh-bin/pwsh 1 'docs/findings/a-long-finding-name-for-a-big-list.md: entry %d cites no source'
+  herestring_guard
+  root="$PWD" tmp="$WORK/tmpdir" failures=0 warnings=0
+  out="$(PATH="$WORK/pwsh-bin:$PATH" functions_block_check 2>&1)"
+  code=0
+  expect 0 "functions block: docs/findings/a-long-finding-name-for-a-big-list.md: entry 1700 cites no source"
+  expect_no_herestrings
+}
+
+# #1119: nothing waits in silence. A step that outlasts the watchdog names itself, a quick one doesn't, and a
+# stopped watchdog never holds a capture open.
+test_watchdog_names_a_step_that_outlasts_it() {
+  local began=$SECONDS
+  out="$(step_times=() failed_steps=() live_log="" METAPHOR_WATCHDOG_SECONDS=1
+    timed_step slow-step sleep 2 2>&1
+    timed_step quick-step true 2>&1)"
+  code=0
+  [ $((SECONDS - began)) -le 4 ] || { code=1; out+=" (took $((SECONDS - began)) s)"; }
+  expect 0 "still waiting on slow-step after 1s"
+  expect_absent "after 3s" "quick-step"
+}
+
 # Each test runs in its own subshell, with its own temp folder and its own counters, several at a time (#314: the suite
 # took tens of minutes in one process on Windows, where every git and bash start is slow). Each prints
 # "[done/total] NAME ok|FAIL (seconds s)" as it finishes, also into the clone's live log (scripts/check/live-log.sh), which

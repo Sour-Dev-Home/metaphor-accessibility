@@ -5,7 +5,8 @@
 # and report from report.sh.
 #
 # Run globals: merge_plan sets merge_note, merge_dotnet, merge_pester and merge_check, which main reads and resets
-# (merge_note); merge_checks reads `solution`, `root`, `full_tree_id` and `failures`. `check_dir` is check.sh's
+# (merge_note); merge_checks reads `solution`, `root`, `full_tree_id` and `failures`; merge_side writes in `tmp`.
+# `check_dir` is check.sh's
 # constant. Reads GITHUB_ACTIONS, METAPHOR_FULL_TESTS and SKIP_SCRIPT_TESTS.
 
 merge_note="" merge_dotnet="" merge_pester="" merge_check=""
@@ -39,7 +40,9 @@ merge_side() {
   files="$(git diff --name-only --no-renames "$1" "$2")" || return 1
   [ -n "$files" ] || return 0
   deleted="$(git diff --name-only --no-renames --diff-filter=D "$1" "$2")" || return 1
-  bash "$check_dir/ci/what-runs.sh" <<< "$files" || return 1
+  # From a file, never a here-string: in Git Bash one over 64 KiB blocks before its reader starts (#1119).
+  printf '%s\n' "$files" > "$tmp/merge-side" || return 1
+  bash "$check_dir/ci/what-runs.sh" < "$tmp/merge-side" || return 1
   [ -z "$deleted" ] || echo "check-tests ${deleted%%$'\n'*} deleted (a CODEOWNERS path may name it)"
 }
 

@@ -62,12 +62,14 @@ scope_hash() {
   if [ -n "${1:-}" ]; then
     # Against the empty tree, which lists the same mode, blob and path as ls-tree, but takes wildcard pathspecs.
     listing="$(git diff-tree -r "$empty_tree" "$1" -- "${paths[@]}")" || die "could not list the scope in $1"
-    listing="$(fields 1 3 <<<"$listing")"
+    listing="$(printf '%s\n' "$listing" | fields 1 3)"
   else
     listing="$(git ls-files -s -- "${scope[@]}")" || die "could not list the staged scope"
-    listing="$(fields 0 1 <<<"$listing")"
+    listing="$(printf '%s\n' "$listing" | fields 0 1)"
   fi
-  listing="$(sha256sum <<<"$listing")" || die "could not hash the scope"
+  # Through pipes, never here-strings: in Git Bash a here-string over 64 KiB blocks before its reader starts (#1119),
+  # where a pipe's writer runs beside its reader. printf '%s\n' sends the bytes <<< did, so the hash stays the same.
+  listing="$(printf '%s\n' "$listing" | sha256sum)" || die "could not hash the scope"
   echo "${listing%% *}"
 }
 
@@ -156,7 +158,8 @@ scope_changes() {
 }
 
 # in_list PATH LIST: exit 0 when PATH is one of LIST's lines.
-in_list() { [ -n "$1" ] && grep -qxF -- "$1" <<<"$2"; }
+# A builtin match, never grep on a here-string: in Git Bash one over 64 KiB blocks before its reader starts (#1119).
+in_list() { [ -n "$1" ] && [[ $'\n'"$2"$'\n' == *$'\n'"$1"$'\n'* ]]; }
 
 # clean_merge [COMMIT]: exit 0 when COMMIT (or the merge being committed) is a clean merge from main, per scope path
 # against the parents' merge base: a path kept from one parent is clean only when the other left it as the base had it,
@@ -191,12 +194,12 @@ clean_merge() {
   while IFS= read -r path; do
     [ -z "$path" ] && continue
     ! in_list "$path" "$theirs" && ! in_list "$path" "$ours_side" || return 1
-  done <<<"$ours"
+  done < <(printf '%s\n' "$ours") # a pipe, never a here-string (as in in_list)
   # Differing from the second parent means the first's version: clean only if main left it alone.
   while IFS= read -r path; do
     [ -z "$path" ] && continue
     ! in_list "$path" "$theirs_side" || return 1
-  done <<<"$theirs"
+  done < <(printf '%s\n' "$theirs")
   return 0
 }
 
