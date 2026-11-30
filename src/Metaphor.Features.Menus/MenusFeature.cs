@@ -146,8 +146,9 @@ public enum MenusFeature
     /// <summary>Key Configuration's bindings and rebinding (#589, #564). Separate from the menus while it is tested.
     /// </summary>
     [SettingKey("speech", "keyConfigBindings", "Key Configuration bindings", Testing = true, Order = 1096, Description =
-        "On the game's Key Configuration page, each action's key or mouse button and its place, the device tab's " +
-        "name when it changes, the prompt when you rebind, and only the new key once it is set. Off says the action " +
+        "On the game's Key Configuration page, each action's key, mouse button or controller button and its place, " +
+        "the device and sub-tab names when they change, the prompt when you rebind, and only the new key once it is " +
+        "set. A controller button not yet checked is said by its number. Off says the action " +
         "and its column and row. Needs `menus`.")]
     KeyConfigBindings,
 

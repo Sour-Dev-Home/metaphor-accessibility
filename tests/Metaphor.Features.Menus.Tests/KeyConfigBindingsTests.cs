@@ -34,16 +34,19 @@ public sealed class KeyConfigBindingsTests
             Label("System_category_name_PC_05", "Keys Page"), Label("System_mid_subject_name_key_PC_15", "Board"),
             Label("System_mid_subject_name_key_PC_16", "Rodent"), Label("System_mid_subject_name_key_PC_17", "Pad"),
             Label("System_mid_subject_name_key_PC_01", "Tab Alpha"), Label("System_Keybind_name_PC_32", "Act One"),
-            Label("System_Keybind_name_PC_33", "Act Two"))));
+            Label("System_Keybind_name_PC_33", "Act Two"), Label("System_mid_subject_name_key_PC_03", "Tab Field"),
+            Label("System_mid_subject_name_key_PC_04", "Tab Dungeon"), Label("System_Keybind_name_PC_92", "Act Field"),
+            Label("System_Keybind_name_PC_93", "Act Dungeon"))));
     }
 
     private static string Label(string label, string text) => $"//--------\n@{label}\n{{\n{text}\n<WAIT>\n}}";
 
-    private void Cell(int column, int device, int binding, int line = 0, int count = 23, bool? onButton = null) =>
+    private void Cell(int column, int device, int binding, int line = 0, int count = 23, bool? onButton = null,
+        int subTab = 0) =>
         cursors.Handled(new CursorInput(0xc0, GridCursor.ClassRva, Command: 0x1, Result: 1, Top: (line * 2) + column,
             Row: 0, Flags: 0x46, KeyConfigPage, count,
             Grid: GridCursor.Of(columns: 2, column, line, scroll: 0, page: 0, pageStride: 0), OnButton: onButton,
-            KeyCell: new KeyConfigCell(device, SubTab: 0, Action: 7, binding)));
+            KeyCell: new KeyConfigCell(device, subTab, Action: 7, binding)));
 
     private IEnumerable<string> Said() => announcer.Said.Select(said => said.Text);
 
@@ -87,13 +90,32 @@ public sealed class KeyConfigBindingsTests
     }
 
     [Fact]
-    public void AControllerBindingIsLeftOutUntilItsNumberingIsKnown()
+    public void AControllerBindingIsSaidByItsButton()
     {
-        Cell(column: 0, KeyConfigTable.Controller, binding: 5);
-        Cell(column: 1, KeyConfigTable.Controller, binding: 6);
-        Cell(column: 1, KeyConfigTable.Controller, binding: 7);
+        Cell(column: 0, KeyConfigTable.Controller, binding: 0x1000);
+        Cell(column: 1, KeyConfigTable.Controller, binding: 0x2000);
 
-        Assert.Equal(["Keys Page, Pad, Tab Alpha, Act One, 1 of 23", "Act Two, 2 of 23"], Said());
+        Assert.Equal(["Keys Page, Pad, Tab Alpha, Act One, Y, 1 of 23", "Act Two, button 0x2000, 2 of 23"], Said());
+    }
+
+    [Fact]
+    public void FieldAndDungeonAreToldByTheSubTabNumberThoughTheyShareACount()
+    {
+        // Field and Dungeon both have 14 cells; the by-ear walk of 2026-11-30 numbered them 2 and 3 (#589).
+        Cell(column: 0, KeyConfigTable.Keyboard, binding: 0x41, count: 14, subTab: 2);
+
+        Cell(column: 0, KeyConfigTable.Keyboard, binding: 0x41, count: 14, subTab: 3);
+
+        Assert.Equal(["Keys Page, Board, Tab Field, Act Field, A, 1 of 14", "Tab Dungeon, Act Dungeon, A, 1 of 14"],
+            Said());
+    }
+
+    [Fact]
+    public void ASubTabNumberThatDisagreesWithTheCountNamesNoActions()
+    {
+        Cell(column: 0, KeyConfigTable.Keyboard, binding: 0x41, count: 14, subTab: 0);
+
+        Assert.Equal(["Keys Page, Board, A, 1 of 14"], Said());
     }
 
     [Fact]

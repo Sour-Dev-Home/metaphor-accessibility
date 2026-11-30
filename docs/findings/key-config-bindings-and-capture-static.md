@@ -3,7 +3,8 @@
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Opening the shipped executable in a disassembler as-is, accepting that protected parts may be unreadable
 - **Sources:** [`key-config-capture-session-2026-11-21.md`](../raw-sources/key-config-capture-session-2026-11-21.md),
-  [`key-config-actions-session-2026-11-21.md`](../raw-sources/key-config-actions-session-2026-11-21.md); builds on
+  [`key-config-actions-session-2026-11-21.md`](../raw-sources/key-config-actions-session-2026-11-21.md); the by-ear
+  walk of 2026-11-30 (#589's comments of that evening); builds on
   [`settings-screens-inventory-static.md`](settings-screens-inventory-static.md)
 - **Functions:**
   - unnamed, at 0x7fe0b0 | 0x7fe0b0 | .ecode | Settings | known only | `ConfigMenuChoiceKeyConfig::vf27`'s body: runs the rebind states 2 (waiting), 3 (clash dialog) and 4 (leaving dialog). | finding
@@ -17,8 +18,8 @@ For #589 and #564, #558's check 7. `ConfigMenuChoiceKeyConfig`'s choice keeps th
 20 rows of 2 at `+0x3e8`, each cell an action and one binding per device. `+0x8ec` is the device tab (0 keyboard, 1
 mouse, 2 controller) and `+0x8f0` the sub-tab; switching either keeps the same cursor manager and rebuilds the array.
 A rebind sets the mode at `+0x914` to 2, the cell being rebound at `+0x918`, and the prompt's serial at `+0x860`; the
-game then runs no cursor input until it ends. Which sub-tab each `+0x8f0` number is, and how a controller binding is
-numbered, are `[NEEDS VERIFICATION]`.
+game then runs no cursor input until it ends. By ear on 2026-11-30, the `+0x8f0` numbers 0 to 4 are Common, Event,
+Field, Dungeon and Battle, and a controller binding is a pad button bit mask, six of its bits pinned (below).
 
 ## Evidence
 
@@ -83,6 +84,45 @@ in batch files:
 4. `disasm 0x800c60`; `decompile 0x7f8af0`, `0x7f8c20`, `0x7f8d70`, `0x7f8ea0`.
 
 The decompiled output stayed in `out/ghidra/` (rule 4).
+
+## By ear, 2026-11-30
+
+The maintainer's Debug session on game build `548ddc95…` (Steam build 18330018), main `53c3c73b`, `keyConfigBindings`
+on, default bindings; tables from #589's comments of 2026-11-30 evening, with the `keyconfig-state` lines
+they quote. On the Keyboard tab each cell's key was said as drawn (W, S, Num 4, a rebind to K), so a key binding is the
+virtual-key code.
+
+Sub-tabs, cycled with RT, one F8 mark each (`at=+0x8e8` dwords: cell count, device tab, sub-tab):
+
+| Sub-tab | `+0x8f0` | Cells |
+| --- | --- | --- |
+| Common | 0 | 23 |
+| Event | 1 | 3 |
+| Field | 2 | 14 |
+| Dungeon | 3 | 14 |
+| Battle | 4 | 12 |
+
+The session's own log ties the 14-cell action lists of
+[`key-config-actions-session-2026-11-21.md`](../raw-sources/key-config-actions-session-2026-11-21.md) to the numbers:
+the last `at=+0x8e8` line before `System_Keybind_name_PC_93` (the `_04` list's first) resolves at 5534429 ms reads
+`0e000000 00000000 03000000` (5532297 ms), so the `_04` list is Dungeon's (3) and `_03` Field's (2); the labels
+`System_mid_subject_name_key_PC_03` and `_04` resolve as "Field" and "Dungeon" (5329360 ms).
+
+Controller bindings (the cell's `+0x4`) against the default button the maintainer named, or the mod's pad log:
+
+| Button | `+0x4` | Seen on |
+| --- | --- | --- |
+| A | `0x4000` | Common's Confirm, 17 of 23 (the pad's confirm press logs `buttons=0x4000`, #1089) |
+| X | `0x8000` | the X attack in the #1154 capture's pad log |
+| Y | `0x1000` | Event's Auto Advance (`5616600 ms at=+0x408 bytes=17000000 00100000 …`) |
+| LT | `0x0100` | Common's Switch Page / List 2 (Left), 15 of 23 |
+| Menu | `0x0008` | Event's Skip / Fast Forward (`5629285 ms at=+0x41c`) |
+| R3 | `0x0004` | Event's Memorandum (`5631796 ms at=+0x440`) |
+
+All six agree with the pad read's mask
+([`pad-and-keyboard-state-2026-11-16.md`](../raw-sources/pad-and-keyboard-state-2026-11-16.md)). That the other bits
+(B, RT, LB, RB, View, L3, the D-pad) also follow that mask here is `[NEEDS VERIFICATION]`; the mod says them as
+"button" and the bit's value until a cell with a known default pins each.
 
 ## What a session settles
 
