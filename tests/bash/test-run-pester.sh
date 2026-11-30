@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/check/ tests/pester/
 # Black-box tests for scripts/check/run-pester.sh (#348): it builds the stand-in game once, splits each Pester file into one
 # process per test (a file whose Describe has its own BeforeAll runs whole), runs them at once, each with its own
 # temporary folder, and reports per file. Stand-ins for pwsh and dotnet record what they were asked to run.
@@ -29,7 +30,8 @@ lacks_in_command() { ! grep -qF -- "$1" "$SEEN/command"; }
 FAKE="$WORK/checkout"
 mkdir -p "$FAKE/scripts/check" "$FAKE/scripts/setup" "$FAKE/tests/pester" "$FAKE/installer/Metaphor.Installer" "$WORK/bin" "$WORK/seen"
 : > "$FAKE/installer/Metaphor.Installer/Metaphor.Installer.csproj"
-cp "$ROOT/scripts/check/run-pester.sh" "$ROOT/scripts/check/live-log.sh" "$ROOT/scripts/check/pool.sh" "$FAKE/scripts/check/"
+cp "$ROOT/scripts/check/run-pester.sh" "$ROOT/scripts/check/live-log.sh" "$ROOT/scripts/check/pool.sh" \
+  "$ROOT/scripts/check/suite-pass.sh" "$FAKE/scripts/check/"
 # The Pester pin, where run-pester.sh reads it: onboard.ps1's line, CRLF-ended as a Windows checkout has it.
 printf "\$pesterVersion = '6.2.0'\r\n" > "$FAKE/scripts/setup/onboard.ps1"
 cat > "$FAKE/tests/pester/split.Tests.ps1" <<'PS1'
@@ -63,8 +65,8 @@ PS1
 # fails when FILE ends in $FAIL_FILE. dotnet: records each call.
 cat > "$WORK/bin/pwsh" <<'STUB'
 #!/usr/bin/env bash
-# The precheck asks for the Pester versions installed: PESTER_VERSIONS (default 6.2.0, the pin; empty for none), CRLF-ended.
-case "$*" in *ListAvailable*) for v in ${PESTER_VERSIONS-6.2.0}; do printf '%s\r\n' "$v"; done; exit 0 ;; esac
+# The precheck asks for pwsh's version (PWSH_VERSION, default 7.5.0), then the Pester versions installed: PESTER_VERSIONS (default 6.2.0, the pin; empty for none), CRLF-ended.
+case "$*" in *ListAvailable*) printf '%s\r\n' "${PWSH_VERSION-7.5.0}"; for v in ${PESTER_VERSIONS-6.2.0}; do printf '%s\r\n' "$v"; done; exit 0 ;; esac
 printf '%s\n%s\n' "$*" "${METAPHOR_PESTER_RUN:-}" > "$SEEN/command" # the Pester run, which a console-giving pwsh starts
 temp_ok=no
 [ -d "$TEMP" ] && [ "$TEMP" = "$TMP" ] && temp_ok=yes
@@ -201,6 +203,49 @@ printf '%s\n' 'tests/pester/one.Tests.ps1 50' > "$times"
 METAPHOR_TEST_JOBS=1 run_fake
 check "a file with no record starts before the rest" [ "$(head -n 1 "$SEEN/order")" != tests/pester/one.Tests.ps1 ]
 check "the record covers every file again" [ "$(wc -l < "$times")" -eq 3 ]
+
+# --reuse (#1120, `full` on a clean tree): a file that declares what it reads (`# reads:`) doesn't run while those paths,
+# the file and the runner's files are unchanged since it passed here; an undeclared file always runs.
+ran_file() { grep -q "^tests/pester/$1|" <<< "$calls"; }
+skipped_file() { ! ran_file "$1"; }
+{ echo '# reads: scripts/setup/onboard.ps1'; cat "$FAKE/tests/pester/one.Tests.ps1"; } > "$WORK/one" &&
+  mv "$WORK/one" "$FAKE/tests/pester/one.Tests.ps1" && (cd "$FAKE" && git -c core.autocrlf=false add -A) || exit 2
+run_fake --reuse
+check "reuse, first run: the declared file runs" ran_file one.Tests.ps1
+run_fake --reuse
+check "reuse: passes" [ "$code" -eq 0 ]
+check "reuse: the declared file's pass is reused" skipped_file one.Tests.ps1
+check "reuse: says which" has "reused the passes of 1 files whose declared paths are unchanged: tests/pester/one.Tests.ps1"
+check "reuse: an undeclared file runs every time" ran_file split.Tests.ps1
+run_fake
+check "without --reuse: the declared file runs" ran_file one.Tests.ps1
+run_fake --reuse tests/pester/one.Tests.ps1
+check "every file reused: passes" [ "$code" -eq 0 ]
+check "every file reused: starts no Pester" [ -z "$calls" ]
+check "every file reused: builds nothing" [ ! -e "$SEEN/dotnet" ]
+check "every file reused: says so" has "run-pester: 0 files ran, 1 reused"
+echo "# changed" >> "$FAKE/scripts/setup/onboard.ps1"
+run_fake --reuse
+check "a working tree that differs from the index: the file runs" ran_file one.Tests.ps1
+(cd "$FAKE" && git -c core.autocrlf=false add -A)
+FAIL_FILE=one.Tests.ps1 run_fake --reuse
+check "a declared path changed: the file runs again" ran_file one.Tests.ps1
+check "a failing run fails" [ "$code" -eq 1 ]
+run_fake --reuse
+check "a failing run's key isn't recorded: the file runs again" ran_file one.Tests.ps1
+run_fake --reuse
+check "once it passes, its pass is reused" skipped_file one.Tests.ps1
+echo "# changed" >> "$FAKE/scripts/check/pool.sh" && (cd "$FAKE" && git -c core.autocrlf=false add -A)
+run_fake --reuse
+check "a runner file changed: the file runs again" ran_file one.Tests.ps1
+run_fake --reuse
+check "unchanged: reused again" skipped_file one.Tests.ps1
+PWSH_VERSION=7.6.0 run_fake --reuse
+check "a new pwsh version: the file runs again" ran_file one.Tests.ps1
+PWSH_VERSION=7.6.0 run_fake --reuse
+check "the new pwsh version's pass is reused" skipped_file one.Tests.ps1
+PWSH_VERSION=7.6.0 PESTER_VERSIONS='6.2.0 6.3.0' run_fake --reuse
+check "a new Pester version: the file runs again" ran_file one.Tests.ps1
 
 # The real files: each one that builds the stand-in game skips the build when run-pester.sh has built it, so its
 # processes don't each start MSBuild. CI runs the files directly, where they still build it.

@@ -1,3 +1,7 @@
+# reads: scripts/ src/Metaphor.Hooks/ src/Metaphor.Core/ data/ LICENSE tools/Metaphor.SignatureCheck/ tests/Metaphor.StandInGame/
+# src/ narrowed: smoke and spike build only the stand-in game (src/Metaphor.Core, line 11) and read the default project
+# src/Metaphor.Hooks (scripts/dev/GameSession.psm1 lines 197, 208); no test here deploys, so nothing publishes the mod.
+# reads: Directory.* global.json .editorconfig
 # Tests for scripts/dev/session.ps1's smoke and spike verbs, run against the stand-in launcher and game
 # (tests/Metaphor.StandInGame). Run: Invoke-Pester tests/pester (Pester 5 or later).
 

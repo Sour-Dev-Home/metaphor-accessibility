@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/
 # Black-box tests for scripts/check/check-status.sh and the run log in scripts/check.sh (issue #269): the lock free, held,
 # held by a dead process and with waiters, the run log's limit and its content, and the --short speed.
 set -uo pipefail

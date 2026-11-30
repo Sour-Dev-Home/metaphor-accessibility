@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/ci/ scripts/githooks/ .github/workflows/
 # CI's pre-push-hook job (#655): scripts/ci/pre-push-hook.sh runs the pre-push hook through a real `git push`, so a
 # failure only git's hook environment causes (#672: git's exec path first on PATH) fails it; the job runs when what-runs
 # says so (cases in tests/bash/test-what-runs.sh) and the required `scripts` check reads its result. Writes only to its

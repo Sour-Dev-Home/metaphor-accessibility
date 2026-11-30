@@ -1,3 +1,4 @@
+# reads: scripts/player/ scripts/setup/setup-wsl.ps1
 # Tests for the game locator and the console questions in scripts/player/MetaphorInstall.psm1, against stand-in Steam
 # libraries and Reloaded-II configs in the test folder. Run: Invoke-Pester tests/pester (Pester 5 or later).
 

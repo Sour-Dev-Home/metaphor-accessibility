@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/check/pool.sh
 # Tests for scripts/check/pool.sh (#367), the worker pool scripts/check/run-pester.sh, scripts/check/run-check-suites.sh and
 # tests/check/test-check.sh share: at most JOBS jobs at once, each job's output in its own file, a callback with each
 # job's exit code and time as it finishes, and every way a job can go wrong (a failure, a crash, a kill, a job the pool

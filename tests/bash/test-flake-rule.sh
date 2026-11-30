@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/ci/ .github/workflows/
 # Tests for the flake rule (#655): scripts/ci/retry-test.sh retries a failed test command once and records a pass on
 # the retry; scripts/ci/flake-report.sh turns the records into #629's comment, as data; and the workflows use them only
 # where they may: CI's test steps, never the build, security or repo-rules guards, and the report workflow with the

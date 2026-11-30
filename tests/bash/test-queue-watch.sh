@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/ci/queue-watch.sh
 # Black-box tests for scripts/ci/queue-watch.sh with a fake `gh` that serves fixtures and logs what it was asked to do.
 # The fake ignores --jq and prints the fixture, already in the shape the jq filter produces. It keeps the markers of the
 # comments it was given, as GitHub would, so a second run sees them.

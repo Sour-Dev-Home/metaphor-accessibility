@@ -1,3 +1,4 @@
+# reads: scripts/setup/ scripts/player/ scripts/check/wsl-run.sh
 # Tests for scripts/setup/setup-wsl.ps1 (#341, #360, #402). Each test runs the script in a child pwsh -NonInteractive, with
 # stand-in functions for wsl.exe and Get-CimInstance defined first (a function wins over an application of the same
 # name), so nothing touches the machine's WSL. The wsl.exe stand-in logs its arguments to calls.log and answers

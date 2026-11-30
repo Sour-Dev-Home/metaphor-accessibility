@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/check/stage-timing.sh
 # Black-box tests for scripts/check/stage-timing.sh: durations, the budget warning and the CI jobs table.
 set -uo pipefail
 

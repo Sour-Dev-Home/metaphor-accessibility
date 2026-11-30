@@ -1,3 +1,4 @@
+# reads: src/Metaphor.Hooks/ Directory.* global.json .editorconfig
 # Tests that a local Release build maps the checkout's path out of its outputs (#600): Directory.Build.props turns on
 # ContinuousIntegrationBuild for Release outside CI too, so build-release.sh's rebuild at another path matches.
 # Evaluates the property with the pinned SDK; no build, no network.

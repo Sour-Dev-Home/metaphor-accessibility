@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/ .github/ tests/check/ tools/ .claude/
 # Black-box tests for scripts/check.sh: each test plants content in a temporary git repo, runs the check there and
 # asserts the exit code and the message.
 set -uo pipefail
@@ -1507,7 +1508,7 @@ fi
 exit 0
 EOF
 for stand_in in check/run-pester.sh check/run-check-suites.sh setup/install-docs-tools.sh; do
-  printf '#!/usr/bin/env bash\necho "%s" >> "$MERGE_LOG"\n' "$stand_in" > "$MERGE_GATE/$stand_in"
+  printf '#!/usr/bin/env bash\necho "%s $*" >> "$MERGE_LOG"\n' "$stand_in" > "$MERGE_GATE/$stand_in"
 done
 chmod +x "$MERGE_GATE/bin/dotnet"
 
@@ -1603,6 +1604,8 @@ test_full_on_a_merge_changing_scripts_on_both_sides_runs_the_script_suites() {
   run_merge_full
   expect 0
   expect_calls check/run-pester.sh "check/run-check-suites.sh" setup/install-docs-tools.sh
+  # Each runner still skips a suite on its own recorded pass (#1120).
+  expect_calls "check/run-pester.sh --reuse" "check/run-check-suites.sh --select --reuse"
   expect_no_calls dotnet
 }
 
@@ -2451,7 +2454,8 @@ GUARD_FILES=(scripts/check.sh scripts/check/report.sh scripts/check/run.sh scrip
   scripts/ci/game-content.sha256 scripts/check/tree-hash.sh scripts/ci/what-runs.sh
   scripts/check/stage-timing.sh scripts/setup/install-docs-tools.sh scripts/ci/conflict-alert.sh
   scripts/check/check-status.sh scripts/check/run-pester.sh scripts/check/live-log.sh
-  scripts/check/wsl-run.sh scripts/check/run-check-suites.sh scripts/setup/wsl-tools.txt scripts/setup/setup-wsl.ps1
+  scripts/check/wsl-run.sh scripts/check/run-check-suites.sh scripts/check/suite-pass.sh scripts/setup/wsl-tools.txt
+  scripts/setup/setup-wsl.ps1
   scripts/githooks/pre-commit scripts/githooks/pre-push
   scripts/githooks/commit-msg scripts/githooks/post-commit scripts/githooks/post-merge scripts/githooks/pre-merge-commit
   scripts/ci/security-stamp.sh scripts/ci/github-outage.sh scripts/ci/vuln-audit.sh .github/workflows/ci.yml

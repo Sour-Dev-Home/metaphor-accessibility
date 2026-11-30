@@ -25,6 +25,13 @@ wsl_fallback() {
     "(docs/contributors/how-to/set-up-a-clone.md#run-the-check-script-suites-in-wsl)."
 }
 
+# wsl_bash_version: print the distro's bash version, which a pass recorded there is keyed by (scripts/check/suite-pass.sh).
+wsl_bash_version() {
+  local version
+  version="$(WSL_UTF8=1 MSYS_NO_PATHCONV=1 wsl.exe --distribution "$wsl_distro" --exec /bin/bash -c 'echo "$BASH_VERSION"' \
+    2> /dev/null)" && version="${version//$'\r'/}" && [ -n "$version" ] && echo "$version"
+}
+
 # wsl_reexec ARGS...: the Git Bash side. Run the calling suite in the distro and exit with its code, or return.
 wsl_reexec() {
   case "${OSTYPE:-}" in msys* | cygwin*) ;; *) return 0 ;; esac
@@ -37,6 +44,10 @@ wsl_reexec() {
     { wsl_fallback "WSL has no $wsl_distro distro"; return 0; }
   suite="$(cd "${BASH_SOURCE[2]%/*}" && pwd)/${BASH_SOURCE[2]##*/}"
   [[ "$suite" == "$ROOT/"* ]] || { wsl_fallback "$suite is outside $ROOT"; return 0; }
+  # The caller's wsl_plan, when it has one (scripts/check/run-check-suites.sh's reuse lookup, done here in Git Bash where
+  # git is fast), sets wsl_args, the arguments the suite gets in the distro; it may end the run itself.
+  wsl_args=("$@")
+  ! declare -F wsl_plan > /dev/null || wsl_plan "$@"
   win_root="$(cd "$ROOT" && { pwd -W 2> /dev/null || pwd; })" # pwd -W: Git Bash's C:/... form
   # MSYS_NO_PATHCONV, MSYS2_ARG_CONV_EXCL: pass the arguments to wsl.exe as they are, not as Windows paths. WSLENV
   # carries the job count over, and this shell's pid for the live log (scripts/check/live-log.sh), so that
@@ -55,7 +66,7 @@ wsl_reexec() {
   METAPHOR_TEST_JOBS="${METAPHOR_TEST_JOBS:-}" METAPHOR_LIVE_PID=$$ MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' \
     WSLENV="METAPHOR_TEST_JOBS:METAPHOR_LIVE_PID$live_env${WSLENV:+:$WSLENV}" \
     wsl.exe --distribution "$wsl_distro" --cd "$win_root" --exec /bin/bash scripts/check/wsl-run.sh inside \
-    "${suite#"$ROOT/"}" "$@"
+    "${suite#"$ROOT/"}" "${wsl_args[@]}"
   code=$?
   # A missing tool: the distro side has printed the notice.
   [ "$code" -eq "$wsl_missing_code" ] || exit "$code"

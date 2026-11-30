@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: .github/workflows/
 # CI's pester-varied-setup job runs only when what it tests changed, and nightly (#655); the required `scripts` check
 # reads its result and never lets a skip pass where it should have run. What-runs' selection itself is in
 # tests/bash/test-what-runs.sh. Reads the repository, writes nothing.

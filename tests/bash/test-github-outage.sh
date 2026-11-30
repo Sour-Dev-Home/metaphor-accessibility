@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/ci/github-outage.sh tests/fixtures/outage/ scripts/check/check-status.sh
 # Black-box tests for scripts/ci/github-outage.sh (issue #312): classifying recorded outage and real-failure output, a
 # push that fails during an outage and is parked, a real rejection that is not, the resume after recovery, and a second
 # resume that does nothing. `gh` is a stub on PATH; the remote is a local bare repository.

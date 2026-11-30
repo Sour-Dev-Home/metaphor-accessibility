@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # check.sh's merge reuse (#728, docs/adr/0021-merge-checks-reuse-parent-passes.md): `full` on a merge whose parents'
 # trees have recorded passes runs only what both parents' changes reach. Sourced by check.sh's full only; it uses
-# cached_pass, record_pass, full_tree, take_lock and timed_step from run.sh, build_selected and run_selected_tests from build.sh,
-# and report from report.sh.
+# cached_pass, record_pass, full_tree, take_lock and timed_step from run.sh, build_selected, run_selected_tests and
+# suite_reuse_arg from build.sh, and report from report.sh.
 #
 # Run globals: merge_plan sets merge_note, merge_dotnet, merge_pester and merge_check, which main reads and resets
 # (merge_note); merge_checks reads `solution`, `root`, `full_tree_id` and `failures`; merge_side writes in `tmp`.
@@ -134,13 +134,15 @@ merge_checks() {
     echo "full: .NET build and tests reused: no project's inputs changed on both sides"
   fi
   if [ -n "$merge_pester" ]; then
-    timed_step pester bash "$check_dir/check/run-pester.sh" ||
+    # shellcheck disable=SC2046 # suite_reuse_arg (build.sh) prints one word or none
+    timed_step pester bash "$check_dir/check/run-pester.sh" $(suite_reuse_arg) ||
       report "tests: smoke or deploy script tests failed (run: bash scripts/check/run-pester.sh)"
   else
     echo "full: Pester tests reused: one side changed nothing they read"
   fi
   if [ -n "$merge_check" ]; then
-    timed_step check-scripts bash "$check_dir/check/run-check-suites.sh" --select ||
+    # shellcheck disable=SC2046 # suite_reuse_arg (build.sh) prints one word or none
+    timed_step check-scripts bash "$check_dir/check/run-check-suites.sh" --select $(suite_reuse_arg) ||
       report "tests: check-script suites failed (run: bash scripts/check/run-check-suites.sh)"
   else
     echo "full: check-script suites reused: one side changed nothing they read"
