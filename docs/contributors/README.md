@@ -252,6 +252,7 @@ merge queue; [security model](explanation/security-model.md), each security deci
 [TLOU2's accessibility options](explanation/tlou2-accessibility-feasibility.md), which of them this mod can have;
 [installer exe options](explanation/installer-exe-options.md), the ways to build the installer exe, compared;
 [height and front/back cues](explanation/elevation-and-front-back-cues.md), what to try before HRTF;
+[sound palette research](explanation/sound-palette-research.md), the field sounds' roles and musical layering, to grill;
 [offline narration voice](explanation/offline-narration-voice.md), which text-to-speech model can pre-render cutscene clips;
 [Reloaded-II's updater](explanation/reloaded-ii-updater.md), why updates stay with our installer.
 
