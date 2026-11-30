@@ -18,6 +18,20 @@ public sealed class ReplayTipsRowTests
         new("Speech", spoken, "", ["speech", spoken], _ => true) { SubGroup = group };
 
     [Fact]
+    public void ItsConfirmationIsQueuedAfterTheMenusCloseLineNotInterruptingIt()
+    {
+        var announcer = new RecordingAnnouncer();
+        var row = new ReplayTipsRow(
+            new TipStore(() => ModSettings.Parse("{}", SettingCatalogue.Empty, _ => { }), (_, _) => true), announcer);
+
+        row.Run();
+
+        var said = Assert.Single(announcer.Said);
+        Assert.Equal("Tips will be said again.", said.Text);
+        Assert.False(said.Interrupt);
+    }
+
+    [Fact]
     public void ItIsInTheSpeechSectionAndTheModSettingsAndKeysSubGroup()
     {
         var row = Row();
