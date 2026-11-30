@@ -109,6 +109,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `settingsHelp` | The game's help line for the focused row on a Settings page, on the details key (F, or R3 on the pad). The line is the one the game fetched for the row, so a row you have not moved to yet says no more. Needs `menus`. | `true` |
 | `nameEntry` | The name entry screen: its title, each letter you type, and when a name is refused. | `true` |
 | `nameReadBack` | On the name entry screen, the details button (R3) saying the name typed so far. Needs `nameEntry`. | `true` |
+| `nameEntryPadEnter` | On the name entry screen, pressing A on the pad also presses Enter once, so you can finish typing a name with only a controller. Nothing else is pressed for you, and A on other screens is unchanged. Still being tested. | testing, off |
 | `equipmentMenu` | The Equipment screen's slots and gear. Still being tested. | testing, off |
 | `equipmentRank` | On the Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`. Still being tested. | testing, off |
 | `skillMenu` | The Skill screen's characters, their skills and the Archetype or Synthesis tab. | `true` |

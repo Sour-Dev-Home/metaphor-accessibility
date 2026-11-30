@@ -461,6 +461,135 @@ public sealed class InputFrameTests
         Assert.Equal(RB, frame.Pad(0, 0, made: true).Buttons);
     }
 
+    // #1106, ADR 0028: the pad's A on name entry hands the next keyboard read one Enter, its code added to the keys.
+    private const int PadA = NameEntryEnter.A;
+
+    private (InputFrame Frame, Block Block) EnterFrame(bool nameEntryUp = true, IInputControls? controls = null)
+    {
+        var block = new Block();
+        var enter = new NameEntryEnter(() => nameEntryUp, () => true, () => 0);
+        return (new InputFrame(game, screens, [controls ?? menus], null, null, null, block: block, enter: enter), block);
+    }
+
+    [Fact]
+    public void APressOnNameEntryHandsTheNextKeyboardReadOneEnter()
+    {
+        var (frame, _) = EnterFrame();
+
+        Assert.Equal(PadA, frame.Pad(0, PadA, made: true).Buttons);
+        var first = frame.Keys([0x10]);
+        var second = frame.Keys([0x10]);
+
+        Assert.True(first.Enter);
+        Assert.Equal([0x10, 0x0D], first.Keys);
+        Assert.False(second.Enter);
+        Assert.Equal([0x10], second.Keys);
+    }
+
+    [Fact]
+    public void AHeldOnNameEntryHandsNoSecondEnter()
+    {
+        var (frame, _) = EnterFrame();
+        frame.Pad(0, PadA, made: true);
+        frame.Keys([]);
+
+        frame.Pad(0, PadA, made: true);
+
+        Assert.False(frame.Keys([]).Enter);
+    }
+
+    [Fact]
+    public void AElsewhereHandsNoEnterAndReachesTheGameUnchanged()
+    {
+        var (frame, _) = EnterFrame(nameEntryUp: false);
+
+        Assert.Equal(PadA, frame.Pad(0, PadA, made: true).Buttons);
+        var keys = frame.Keys([]);
+
+        Assert.False(keys.Enter);
+        Assert.Empty(keys.Keys);
+    }
+
+    [Fact]
+    public void NoEnterIsHandedWithoutAPress()
+    {
+        var (frame, _) = EnterFrame();
+
+        frame.Pad(0, B, made: true);
+
+        Assert.False(frame.Keys([]).Enter);
+        Assert.False(frame.Keys([0x41]).Enter);
+    }
+
+    [Fact]
+    public void AnAKeptByAControlForTheModIsNoPress()
+    {
+        var (frame, _) = EnterFrame(controls: new Controls { OnPad = buttons => buttons & ~PadA });
+
+        frame.Pad(0, PadA, made: true);
+
+        Assert.False(frame.Keys([]).Enter);
+    }
+
+    [Fact]
+    public void WhileBlockedAPressHandsNoEnterNowOrAfter()
+    {
+        var (frame, block) = EnterFrame();
+        block.BlocksPad = true;
+        frame.Pad(0, PadA, made: true);
+        block.BlocksPad = false;
+        Assert.False(frame.Keys([]).Enter);
+
+        frame.Pad(0, 0, made: true);
+        frame.Pad(0, PadA, made: true);
+        block.BlocksKeys = true;
+        Assert.False(frame.Keys([]).Enter);
+        block.BlocksKeys = false;
+        Assert.False(frame.Keys([]).Enter);
+    }
+
+    [Fact]
+    public void AnAHeldThroughTheBlockIsNoPressOnceItLifts()
+    {
+        var (frame, block) = EnterFrame();
+        block.BlocksPad = true;
+        frame.Pad(0, PadA, made: true);
+        block.BlocksPad = false;
+
+        frame.Pad(0, PadA, made: true);
+
+        Assert.False(frame.Keys([]).Enter);
+    }
+
+    [Fact]
+    public void AKeyboardReadNotMadeGetsNoEnter()
+    {
+        var (frame, _) = EnterFrame();
+        frame.Pad(0, PadA, made: true);
+
+        var keys = frame.Keys([], made: false);
+
+        Assert.False(keys.Enter);
+        Assert.Empty(keys.Keys);
+        Assert.False(frame.Keys([]).Enter);
+    }
+
+    [Fact]
+    public void AnEnterAlreadyHeldOrAFullListIsNotAddedTwice()
+    {
+        var (frame, _) = EnterFrame();
+        frame.Pad(0, PadA, made: true);
+        var held = frame.Keys([0x0D]);
+        frame.Pad(0, 0, made: true);
+        frame.Pad(0, PadA, made: true);
+        var full = frame.Keys([1, 2, 3, 4, 5, 6]);
+
+        Assert.True(held.Enter);
+        Assert.Equal([0x0D], held.Keys);
+        Assert.True(full.Enter);
+        Assert.Equal([1, 2, 3, 4, 5, 6], full.Keys);
+    }
+
     private sealed class StickControls(Func<PadSticks, PadSticks> onSticks) : Controls, IStickControls
     {
         public List<string> Sticked { get; } = [];
