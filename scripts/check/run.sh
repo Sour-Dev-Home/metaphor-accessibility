@@ -7,8 +7,9 @@
 # reused), `run_logged`, `timed` and `live_log`; appends to `step_times` and `failed_steps`; sets `locked` and `waited`, which main resets,
 # and exports METAPHOR_CHECK_HELD, the slot it holds.
 # `check_dir` is check.sh's constant: `timing_script` is computed from it when this file is sourced, so check.sh sets
-# check_dir before loading it. Reads SKIP_SCRIPT_TESTS, METAPHOR_CHECK_LOCK, METAPHOR_CHECK_SLOTS, METAPHOR_CHECK_POLL
-# and TMPDIR. Private to this module: git_local_env, which timed_step fills once.
+# check_dir before loading it. Reads SKIP_SCRIPT_TESTS, METAPHOR_CHECK_LOCK, METAPHOR_CHECK_SLOTS, METAPHOR_CHECK_POLL,
+# METAPHOR_WATCHDOG_SECONDS and TMPDIR. Private to this module: git_local_env, which timed_step fills once, and
+# watchdog_pid, which watchdog_start and watchdog_stop keep.
 
 # The pass cache (issue #241): "<stage> <tree>" lines in this clone's git dir, never a shared path. A pass is reused only
 # for the identical tree, so any change, staged or committed, runs the checks again. A `full` pass also covers pre-push.
@@ -63,9 +64,11 @@ timed_step() {
   [ -n "${git_local_env:-}" ] ||
     git_local_env="$(git rev-parse --local-env-vars 2> /dev/null)" ||
     git_local_env="GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY"
+  watchdog_start "$name"
   # shellcheck disable=SC2086 # one variable name per word
   (unset $git_local_env && exec "$@")
   code=$?
+  watchdog_stop
   step_times+=("$name=$((SECONDS - began))s")
   [ "$code" -eq 0 ] || failed_steps+=("$name")
   # full's steps go to the live log (scripts/check/live-log.sh) as they finish.
@@ -107,8 +110,35 @@ log_run() { # log_run EXIT_CODE
   common="$(git rev-parse --path-format=absolute --git-common-dir 2> /dev/null)" || return 0
   [ -z "$common" ] || prepend_bounded "$common/check-run-history" "$line" 500
 }
+# watchdog_start LABEL: until watchdog_stop, say on stderr what the run waits on after METAPHOR_WATCHDOG_SECONDS
+# (default 60) without a result, then again after twice as long each time, six times at most, so no step hangs in
+# silence and none floods a log (#1119, #1130). The sleep holds no pipe of the caller's, so a killed watchdog never
+# keeps a $(...) capture open.
+watchdog_start() {
+  local after="${METAPHOR_WATCHDOG_SECONDS:-60}"
+  watchdog_stop
+  (
+    slept=0 notes=0 pid="" # a subshell's own: main's `waited` is the slot wait's
+    trap '[ -z "$pid" ] || kill "$pid" 2> /dev/null; exit 0' TERM
+    while [ "$notes" -lt 6 ]; do
+      sleep "$after" < /dev/null > /dev/null 2>&1 &
+      pid=$!
+      wait "$pid"
+      slept=$((slept + after)) notes=$((notes + 1)) after=$((after * 2))
+      echo "check: still waiting on $1 after ${slept}s, with no result yet" >&2
+    done
+  ) < /dev/null > /dev/null &
+  watchdog_pid=$!
+}
+watchdog_stop() { # watchdog_stop: end watchdog_start's watchdog, if one runs
+  [ -n "${watchdog_pid:-}" ] || return 0
+  kill "$watchdog_pid" 2> /dev/null
+  wait "$watchdog_pid" 2> /dev/null
+  watchdog_pid=""
+}
 finish() {
   local code=$?
+  watchdog_stop
   rm -rf "${tmp:-}"
   # github-outage.sh's classify matches this line's start (#321).
   [ "${#step_times[@]}" -eq 0 ] || echo "step times: ${step_times[*]}"

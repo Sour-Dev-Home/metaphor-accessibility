@@ -39,7 +39,7 @@ set -uo pipefail
 
 # job JOB BASE HEAD: the --job mode.
 job() {
-  local kind files
+  local kind files list
   case "${1:-}" in
     code) kind=code ;;
     scripts) kind=pester ;;
@@ -60,10 +60,13 @@ job() {
     *) emit true ;;
   esac
   [ -n "${2:-}" ] && [ -n "${3:-}" ] || emit true
-  files="$(git diff --name-only "$2...$3")" || emit true
-  [ -n "$files" ] || emit true
+  # The list in a file, never a here-string: in Git Bash one over 64 KiB blocks before its reader starts (#1119).
+  list="$(mktemp)" || emit true
+  trap 'rm -f "$list"' EXIT
+  git diff --name-only "$2...$3" > "$list" || emit true
+  [ -s "$list" ] || emit true
   # Captured first: under pipefail, grep -q's early exit would fail the pipe and read as "false".
-  files="$(select_runs <<< "$files")" || emit true
+  files="$(select_runs < "$list")" || emit true
   if grep -q "^$kind " <<< "$files"; then emit true; else emit false; fi
 }
 

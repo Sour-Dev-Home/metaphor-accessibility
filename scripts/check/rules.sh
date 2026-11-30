@@ -189,7 +189,7 @@ functions_block_check() {
     else
       report "functions block: $line"
     fi
-  done <<< "$result"
+  done < <(printf '%s\n' "$result") # a pipe, never a here-string: one over 64 KiB blocks in Git Bash (#1119)
   [[ "$result" == *failed:* ]] || report "functions blocks: known-functions.ps1 -Check exited $status without saying why"
 }
 
