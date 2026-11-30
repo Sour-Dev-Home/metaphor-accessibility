@@ -56,8 +56,9 @@ public readonly record struct WallLimits(int RangeUnits, int Volume)
 /// on its own tone channel, louder as its wall nears and silent beyond the range. Directions are the shared frame's
 /// (<see cref="CameraFrame"/>, #823: the listener at the player, turned by the camera's horizontal angle, pitch
 /// ignored): plain stereo pan, ahead higher than the sides and the sides higher than behind, since stereo alone can't
-/// tell ahead from behind. The distance is the map's navmesh, <see cref="Core.Navigation.WalkGraph.DistanceToWall"/>
-/// (docs/findings/field-wall-probe-raycast-static.md): no hook and no game call. It starts from the nearest cell, since
+/// tell ahead from behind. With <see cref="WallSound.Noise"/> (#1085) only the nearest two walls sound, each an unpitched
+/// noise hum (<see cref="WallNoise"/>) with the same pan, muffle and level. The distance is the map's navmesh,
+/// <see cref="Core.Navigation.WalkGraph.DistanceToWall"/> (docs/findings/field-wall-probe-raycast-static.md): no hook and no game call. It starts from the nearest cell, since
 /// the player stands in the eroded border along a wall, and adds the agent radius the cells are shrunk by (#830). Its
 /// edges also mark ledges and drops, and miss doors and people. Where the map has no navmesh the tones are
 /// silent, said once per map and written to the Debug log.
@@ -98,6 +99,7 @@ public sealed class WallTones
     private readonly CuePlacement placement;
     private readonly Func<FieldPose?>? listener;
     private readonly Func<bool> tiers;
+    private readonly Func<WallSound> sound;
     private readonly NavSamples samples;
     private readonly HashSet<int> saidNone = [];
     private int? loggedMap;
@@ -114,15 +116,18 @@ public sealed class WallTones
     /// <paramref name="samples"/> in place of its tone when it gives one (#841), placed by <paramref name="placement"/>
     /// (#903). <paramref name="listener"/>, when it gives a pose, is where the walls are probed from instead of the
     /// player: the map cursor's (#1028, <see cref="MapCursor.Listener"/>). While <paramref name="tiers"/> says so, the
-    /// distance plays in three tiers instead (#904, <see cref="DistanceTiers"/>).</summary>
+    /// distance plays in three tiers instead (#904, <see cref="DistanceTiers"/>). <paramref name="sound"/>, read on each
+    /// probe, picks tones or the noise hum on the nearest two walls (#1085, <see cref="WallNoise"/>); tones when absent.
+    /// </summary>
     public WallTones(
         IFieldReads field, ICuePlayer cues, IAnnouncer announcer, Func<long> milliseconds, Func<bool> on,
         Func<WallLimits> limits, Func<int, Task<NavEdges?>> edges, NavFloor? floor = null,
         Action<string>? log = null, NavSamples? samples = null, CuePlacement? placement = null,
-        Func<FieldPose?>? listener = null, Func<bool>? tiers = null)
+        Func<FieldPose?>? listener = null, Func<bool>? tiers = null, Func<WallSound>? sound = null)
     {
         this.listener = listener;
         this.tiers = tiers ?? (() => false);
+        this.sound = sound ?? (() => WallSound.Tone);
         this.samples = samples ?? NavSamples.None;
         this.placement = placement ?? CuePlacement.Plain;
         ArgumentNullException.ThrowIfNull(field);
@@ -253,21 +258,27 @@ public sealed class WallTones
         var share = floor?.WallPercent() ?? 100;
         var ahead = CameraFrame.Ahead(pose);
         var position = new Vector3(pose.X, pose.Y, pose.Z);
-        var distances = new float?[Directions.Length];
-        foreach (var direction in Directions)
+        var distances = Directions.Select(direction =>
         {
             var heading = ahead + Bearing(direction);
-            var edge = walls.Distance(position, new Vector2((float)Math.Sin(heading), (float)Math.Cos(heading)),
+            return walls.Distance(position, new Vector2((float)Math.Sin(heading), (float)Math.Cos(heading)),
                 limit.RangeUnits);
-            distances[(int)direction] = edge;
+        }).ToArray();
+        var tiered = tiers();
+        // The noise hum (#1085 round 2) plays on the nearest two walls only; tiers keep their pings on all four.
+        var noise = !tiered && sound() == WallSound.Noise;
+        var nearest = noise ? Nearest(distances) : null;
+        foreach (var direction in Directions)
+        {
+            var edge = distances[(int)direction];
             // In tiers (#904) the tier's ping pattern and fixed share of the wall volume say the distance.
-            DistanceTier? tier = tiers() && edge is { } near && limit.RangeUnits > 0
+            DistanceTier? tier = tiered && edge is { } near && limit.RangeUnits > 0
                 ? DistanceTiers.Of(near / limit.RangeUnits)
                 : null;
             var volume = tier is { } step
                 ? DistanceTiers.WallVolume(step, limit.Volume)
-                : edge is { } far ? Volume(far, limit) : 0;
-            Set(direction, volume * share / 100, tier);
+                : edge is { } far && (nearest is null || nearest.Contains(direction)) ? Volume(far, limit) : 0;
+            Set(direction, volume * share / 100, tier, noise);
         }
         LogProbe(map, walls, position, distances);
         return null;
@@ -292,15 +303,28 @@ public sealed class WallTones
             $"wall probe map={map} at={position.X:0},{position.Y:0},{position.Z:0} start={start} ahead/behind/left/right={each}"));
     }
 
-    // Holds a direction's tone at a volume, or silences it at 0; only a change reaches the cue player.
-    private void Set(WallDirection direction, int volume, DistanceTier? tier = null)
+    /// <summary>The two directions whose walls are nearest, of those in range (<paramref name="distances"/> in
+    /// <see cref="WallDirection"/> order, null beyond the range); a tie keeps the earlier direction.</summary>
+    public static IReadOnlySet<WallDirection> Nearest(IReadOnlyList<float?> distances)
+    {
+        ArgumentNullException.ThrowIfNull(distances);
+        return Directions.Where(direction => distances[(int)direction] is not null)
+            .OrderBy(direction => distances[(int)direction])
+            .Take(2)
+            .ToHashSet();
+    }
+
+    // Holds a direction's tone, or its noise loop, at a volume, or silences it at 0; only a change reaches the cue
+    // player.
+    private void Set(WallDirection direction, int volume, DistanceTier? tier = null, bool noise = false)
     {
         var i = (int)direction;
         var tierSample = tier is { } at && volume > 0 ? samples.For(at, wall: true) : null;
+        var loop = tierSample ?? (noise ? WallNoise.Loop(direction) : samples.For(direction));
         // The wall behind is muffled while the behind-muffle is on (#903).
         HeldTone? tone = volume > 0
             ? placement.Place(
-                new HeldTone(Hertz(direction), 0, volume, tierSample ?? samples.For(direction), Loops: true,
+                new HeldTone(Hertz(direction), 0, volume, loop, Loops: true,
                     Broadband: true, Pitch: tierSample is null ? 1 : DistanceTiers.WallPitch(direction)),
                 Bearing(direction))
             : null;

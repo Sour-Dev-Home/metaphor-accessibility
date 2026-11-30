@@ -192,6 +192,7 @@ the game.
 | `distanceTiers` | The sonar and the wall tones say how near a thing or wall is in three steps instead of a smooth volume: one soft ping when far, a two-tone ping in the middle, a quick double ping when close. Needs `soundFiles` on for the pings; without it the steady tones step in volume. Still being tested. | testing, off |
 | `landmarks` | A quiet chime from each of the 4 nearest named exits on the map, however far, one at a time every few seconds, so you can tell which way they are. A map with no named exit has none. Still being tested. | testing, off |
 | `pickups` | Things to pick up on the ground in the nearby list, as "Item" under chests and items, and in the sonar as objects. One you have taken drops out on the next press or scan. | `true` |
+| `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music. Noise is testing. With `distanceTiers` on, the tier pings play either way. | `"tone"` |
 
 ## Report
 
