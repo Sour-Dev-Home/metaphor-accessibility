@@ -125,7 +125,7 @@ public sealed class FieldModule : IFeatureModule
             sonarMode, () => sonarControls?.ChordHeld == true, () => Nearby.RadiusFrom(settings.Current), listener,
             () => settings.Current.IsOn(FieldFeature.DistanceTiers), () => SonarLimits.From(settings.Current),
             // A first-time tip for each kind, the first time it sounds (#1099).
-            kind => context.Tips.Say(SonarTips.Id(kind), SonarTips.Text(kind, settings.Current), sonarSpeech));
+            SonarTips.OnSounded(context.Tips, () => settings.Current, sonarSpeech));
         NoteMarks(report, samples, sonar, log is null ? null : log.FieldRead);
         var fieldKeys = settings.Live(FieldBindings.From);
         var sonarKeys = settings.Live(SonarBindings.From);

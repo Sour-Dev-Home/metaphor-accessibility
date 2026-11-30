@@ -101,6 +101,7 @@ public sealed class Sonar
     private readonly Slot[] slots = [new(), new(), new()];
     private readonly HashSet<string> heard = new(StringComparer.Ordinal);
     private readonly Action<SonarKind>? sounded;
+    private readonly List<SonarKind> soundedNow = [];
     private List<FieldUnit> active = [];
     private int? heardMap;
     private bool scanned;
@@ -244,6 +245,22 @@ public sealed class Sonar
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it goes quiet.")]
     public void Tick()
     {
+        TickLocked();
+        SonarKind[] toAnnounce;
+        lock (gate)
+        {
+            toAnnounce = [.. soundedNow];
+            soundedNow.Clear();
+        }
+        // Outside the lock (#1141): speaking from inside it could stall the audio tick or deadlock on the speech path.
+        foreach (var kind in toAnnounce)
+        {
+            sounded?.Invoke(kind);
+        }
+    }
+
+    private void TickLocked()
+    {
         lock (gate)
         {
             try
@@ -374,8 +391,8 @@ public sealed class Sonar
             {
                 slots[index].Tone = placed;
                 cues.Hold(VoiceChannels[index], placed);
-                // The first time a kind sounds, a first-time tip says what it is (#1099).
-                sounded?.Invoke(kind);
+                // The first time a kind sounds, a first-time tip says what it is (#1099); said after the lock is released.
+                soundedNow.Add(kind);
             }
             if (log is not null && heard.Add(key))
             {

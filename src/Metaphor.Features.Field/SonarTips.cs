@@ -1,3 +1,4 @@
+using Metaphor.Core.Announcements;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
@@ -10,6 +11,14 @@ namespace Metaphor.Features.Field;
 /// examine, so pickups.</summary>
 public static class SonarTips
 {
+    /// <summary>What the sonar calls when a kind first sounds: says its tip once, queued, through <paramref name="tips"/>.</summary>
+    public static Action<SonarKind> OnSounded(TipStore tips, Func<ModSettings> settings, IAnnouncer announcer)
+    {
+        ArgumentNullException.ThrowIfNull(tips);
+        ArgumentNullException.ThrowIfNull(settings);
+        return kind => tips.Say(Id(kind), Text(kind, settings()), announcer);
+    }
+
     /// <summary>The tip's id in the list of tips heard.</summary>
     public static string Id(SonarKind kind) => $"sonar-{kind.ToString().ToLowerInvariant()}";
 

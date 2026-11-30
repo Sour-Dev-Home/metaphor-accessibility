@@ -21,7 +21,44 @@ public sealed class SonarTipsTests
         var tips = new TipStore(() => Current, (path, value) => (file = SettingsText.Set(file, path, value)) is not null);
         return new Sonar(
             field, cues, () => now += 1100, () => true, chordHeld: () => true,
-            sounded: kind => tips.Say(SonarTips.Id(kind), SonarTips.Text(kind, Current), said));
+            sounded: SonarTips.OnSounded(tips, () => Current, said));
+    }
+
+    [Fact]
+    public void TheCallbackRunsAfterTheSonarReleasesItsLock()
+    {
+        field.Pose = new FieldPose(0, 0, 0, 0, CameraHeading: 0);
+        field.Units = [new FieldUnit(FieldKind.Person, 200, 0, 0, Id: "p1")];
+        Sonar? sonar = null;
+        var reached = false;
+        sonar = new Sonar(
+            field, cues, () => now += 1100, () => true, chordHeld: () => true,
+            sounded: _ =>
+            {
+                // Another thread needs the sonar's lock; it can only get it if this callback runs outside it.
+                var other = new Thread(() => { sonar!.ActiveSet(); reached = true; });
+                other.Start();
+                Assert.True(other.Join(TimeSpan.FromSeconds(5)), "the callback ran while the sonar held its lock");
+            });
+
+        sonar.Tick();
+
+        Assert.True(reached);
+    }
+
+    [Fact]
+    public void TheModulesCallbackSavesTheTipAndQueuesItOnce()
+    {
+        var tips = new TipStore(() => Current, (path, value) => (file = SettingsText.Set(file, path, value)) is not null);
+        var sounded = SonarTips.OnSounded(tips, () => Current, said);
+
+        sounded(SonarKind.Exits);
+        sounded(SonarKind.Exits);
+
+        var line = Assert.Single(said.Said);
+        Assert.False(line.Interrupt);
+        Assert.Contains("exit", line.Text);
+        Assert.Contains("sonar-exits", file);
     }
 
     [Fact]
