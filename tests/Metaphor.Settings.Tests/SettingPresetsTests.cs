@@ -1,3 +1,4 @@
+using Metaphor.Core.Announcements;
 using Metaphor.Core.Settings;
 using Metaphor.Features.Menus;
 
@@ -85,6 +86,65 @@ public sealed class SettingPresetsTests
         }
 
         Assert.Equal(spoken, row.Value(Parse(json)));
+    }
+
+    // #1198: through the menu, a preset is one write, so the watcher's reload of each write finds nothing to announce
+    // (it said "Shoulder hold or tap: on" and then off mid-preset) and no half-written file can read as Custom.
+    [Theory]
+    [InlineData(null, "Some sight", "Most sight")]
+    [InlineData("""{ "speech": { "calendar": false } }""", "Full", "Some sight", "Most sight")]
+    public void EveryPresetChosenInTheMenuReadsBackAsItselfInOneQuietWrite(string? start, params string[] chosen)
+    {
+        var heard = new RecordingAnnouncer();
+        var said = new RecordingAnnouncer();
+        var reloader = new SettingsReloader(heard, Catalogue, _ => { });
+        var store = new HistoryStore { Text = start };
+        reloader.Load(start);
+        var editor = new SettingsEditor(store, reloader);
+        IReadOnlyList<PlayerSetting> rows = [new PresetRow(Rows), .. Rows];
+        var menu = new SettingsMenu(
+            () => rows, () => reloader.Current, editor.Set, said, () => SettingsMenuBindings.Default,
+            () => MenuBindings.Default, () => true, _ => false)
+        {
+            SaveAll = editor.SetAll,
+        };
+        menu.Keys([0x71]);
+        menu.Keys([]);
+
+        foreach (var spoken in chosen)
+        {
+            var before = store.History.Count;
+            menu.Keys([0x0D]);
+            menu.Keys([]);
+            if (said.Said[^1].Text.Contains("Yes or no?", StringComparison.Ordinal))
+            {
+                menu.Keys([0x0D]);
+                menu.Keys([]);
+            }
+            Assert.Equal($"{spoken}, saved.", said.Said[^1].Text);
+            Assert.Equal(spoken, new PresetRow(Rows).Value(reloader.Current));
+            Assert.Equal(before + 1, store.History.Count);
+            foreach (var text in store.History.Skip(before))
+            {
+                reloader.Reload(text);
+            }
+        }
+        Assert.Empty(heard.Said);
+    }
+
+    private sealed class HistoryStore : ISettingsStore
+    {
+        public List<string> History { get; } = [];
+
+        public string? Text { get; set; }
+
+        public string? Read() => Text;
+
+        public void Write(string text)
+        {
+            Text = text;
+            History.Add(text);
+        }
     }
 
     [Fact]

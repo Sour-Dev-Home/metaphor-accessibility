@@ -96,6 +96,11 @@ public sealed partial class SettingsMenu
             else if ((down & PadA) != 0)
             {
                 Activate();
+                if (!open)
+                {
+                    // A row that closed the menu on A (#1199): the held A stays kept until let go, as after B.
+                    padKept = buttons;
+                }
             }
             else if ((down & PadLb) != 0)
             {
@@ -173,6 +178,10 @@ public sealed partial class SettingsMenu
                         break;
                     case Enter:
                         Activate();
+                        if (!open)
+                        {
+                            keysKept.UnionWith(keys);
+                        }
                         break;
                     // Page Up and Page Down step through the sub-groups (#1098); with Shift, the sections.
                     case PageUp when shift:

@@ -36,7 +36,7 @@ public sealed class NavSamples
     /// set C (<c>-c.wav</c>, #1085 round 2, sonar only; its other sounds are set A's).</summary>
     public static SliderLimit SoundSet { get; } = new("field", "soundSet", 1, 1, 3, 1)
     {
-        Spoken = "Navigation sound set",
+        Spoken = "Sound set",
         Description = "Which navigation sound set (`soundFiles`) plays: 1 is the designed sounds (a mallet for people, " +
             "a bell for objects, a plucked string for exits, and a bending give-up cue), 2 the earlier ones, and 3 " +
             "set 1 with layered sonar sounds an octave apart (a long low tone for exits, a swelling bell hum for " +

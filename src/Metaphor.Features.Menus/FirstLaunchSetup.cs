@@ -311,7 +311,11 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
 /// of changing a setting (#876).</summary>
 internal interface IActionRow
 {
-    /// <summary>Does the row's action; the menu has closed.</summary>
+    /// <summary>Whether the menu closes before <see cref="Run"/>; false for a row that speaks with it open (#1199).
+    /// </summary>
+    bool ClosesMenu => true;
+
+    /// <summary>Does the row's action; the menu has closed unless <see cref="ClosesMenu"/> is false.</summary>
     void Run();
 }
 

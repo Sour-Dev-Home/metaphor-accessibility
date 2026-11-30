@@ -179,6 +179,10 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     /// back whatever this says now.</summary>
     public Func<bool> QuietGame { get; init; } = () => false;
 
+    /// <summary>Saves a change and its <see cref="SettingChange.Also"/> keys in one write (#1198); unset, each key is
+    /// saved on its own through the constructor's save.</summary>
+    public Func<IReadOnlyList<SettingChange>, bool>? SaveAll { get; init; }
+
     /// <summary>The game's volume, lowered while open (#927).</summary>
     public IVolumeDuck Volume { get; init; } = NoVolumeDuck.Instance;
 
@@ -264,8 +268,12 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
         index = Math.Clamp(index, 0, Math.Max(0, active.Count - 1));
         if (active[index] is IActionRow action)
         {
-            // Its action speaks after the menu has closed (#876).
-            Close();
+            // Its action speaks after the menu has closed (#876); a row that keeps it open (the key list, #1199) says
+            // its line with it open.
+            if (action.ClosesMenu)
+            {
+                Close();
+            }
             action.Run();
             return;
         }
@@ -323,7 +331,9 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
 
     private void Commit(PlayerSetting row, SettingChange change)
     {
-        var saved = save(change.Path, change.Json) && change.Also.All(also => save(also.Path, also.Json));
+        var saved = SaveAll is { } all
+            ? all([change, .. change.Also])
+            : save(change.Path, change.Json) && change.Also.All(also => save(also.Path, also.Json));
         // A change can show or hide rows ("Show advanced settings", #1174): the focus stays on the same row, found by
         // its section, key and name, as its sub-group can change when its section splits or turns flat.
         var now = ActiveRows();
