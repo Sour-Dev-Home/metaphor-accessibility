@@ -27,6 +27,20 @@ public sealed class SettingNeedTests
         Assert.False(need.Met(Settings("""{ "speech": { "dialogue": false, "menus": false } }""")));
     }
 
+    // #1201: "Needs `x` off." is met while x is off, and the menu says "needs Dialogue off" while it is on.
+    [Fact]
+    public void AnOffNeedIsMetWhileTheSettingIsOffAndSaidWithOff()
+    {
+        var need = Assert.Single(Of("Says it. Needs `dialogue` off."));
+        var row = new ToggleSetting("Speech", "Row", "", ["speech", "row"], _ => true) { Needs = [need] };
+
+        Assert.True(need.Off);
+        Assert.True(need.Met(Settings("""{ "speech": { "dialogue": false } }""")));
+        Assert.False(need.Met(Settings("{}")));
+        Assert.Equal("needs Dialogue off", SettingNeed.Unmet(row, Settings("{}")));
+        Assert.Null(SettingNeed.Unmet(row, Settings("""{ "speech": { "dialogue": false } }""")));
+    }
+
     [Fact]
     public void APathNamesAFeatureInAnotherGroup() =>
         Assert.Equal("Nearby list", Assert.Single(Of("Needs `field.nearby`.")).Spoken);

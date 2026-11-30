@@ -586,6 +586,58 @@ public sealed class SettingsMenuTests
         Assert.Equal("Full, saved.", Last);
     }
 
+    // #1199: a row that closes F2 on A keeps the button from the game until it is let go.
+    [Fact]
+    public void ARowThatClosesTheMenuKeepsTheHeldAButtonFromTheGameUntilItIsLetGo()
+    {
+        var menu = new SettingsMenu(
+            () => [new ReplayTipsRow(new TipStore(() => settings.Current, (_, _) => true), said)], () => settings.Current,
+            new SettingsEditor(store, settings).Set, said,
+            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false);
+        Tap(menu, F2);
+
+        Assert.Equal(0, menu.Pad(0, PadA, made: true));
+        Assert.False(menu.IsOpen);
+        Assert.Equal(0, menu.Pad(0, PadA, made: true));
+        Assert.True(menu.BlocksPad);
+        Assert.Equal(0, menu.Pad(0, 0, made: true));
+        Assert.False(menu.BlocksPad);
+        Assert.Equal(PadA, menu.Pad(0, PadA, made: true));
+    }
+
+    [Fact]
+    public void ARowThatClosesTheMenuKeepsTheHeldEnterFromTheGameUntilItIsLetGo()
+    {
+        var menu = new SettingsMenu(
+            () => [new ReplayTipsRow(new TipStore(() => settings.Current, (_, _) => true), said)], () => settings.Current,
+            new SettingsEditor(store, settings).Set, said,
+            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false);
+        Tap(menu, F2);
+
+        menu.Keys([Enter]);
+        Assert.False(menu.IsOpen);
+        Assert.Empty(menu.Keys([Enter]));
+        Assert.Empty(menu.Keys([]));
+        Assert.Equal([Enter], menu.Keys([Enter]));
+    }
+
+    // #1199, the maintainer's decision: the key list is read with F2 open, so nothing closes under the held A.
+    [Fact]
+    public void TheKeyListIsReadWithTheMenuStillOpen()
+    {
+        var menu = new SettingsMenu(
+            () => [new KeyListRow([new KeySetting(PlayerSettings.Keys, "Repeat the last line", _ => "R")], () => settings.Current, said)],
+            () => settings.Current, new SettingsEditor(store, settings).Set, said,
+            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false);
+        Tap(menu, F2);
+
+        Assert.Equal(0, menu.Pad(0, PadA, made: true));
+
+        Assert.True(menu.IsOpen);
+        Assert.Equal("Repeat the last line, R.", Last);
+        Assert.True(said.Said[^1].Interrupt);
+    }
+
     private sealed class TextStore : ISettingsStore
     {
         public string? Text { get; set; }

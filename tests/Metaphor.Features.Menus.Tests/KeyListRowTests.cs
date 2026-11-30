@@ -16,7 +16,7 @@ public sealed class KeyListRowTests
     ];
 
     [Fact]
-    public void ItSaysEveryKeyRowAsTheRowWouldSayItInTheSameOrderAsOneListQueuedAfterTheClose()
+    public void ItSaysEveryKeyRowAsTheRowWouldSayItInTheSameOrderAsOneListInterrupting()
     {
         var announcer = new RecordingAnnouncer();
         var row = new KeyListRow(Keys(), () => Now, announcer);
@@ -25,7 +25,7 @@ public sealed class KeyListRowTests
 
         var said = Assert.Single(announcer.Said);
         Assert.Equal("Repeat the last line, R. Mark, none.", said.Text);
-        Assert.False(said.Interrupt);
+        Assert.True(said.Interrupt);
     }
 
     [Fact]

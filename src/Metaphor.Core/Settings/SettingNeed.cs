@@ -3,14 +3,18 @@ using System.Text.RegularExpressions;
 namespace Metaphor.Core.Settings;
 
 /// <summary>A setting a row needs on (#1174): met while any of <see cref="AnyOf"/> is on, said as <see cref="Spoken"/>
-/// when it isn't, as in "Outcomes, on, needs Hits".</summary>
+/// when it isn't, as in "Outcomes, on, needs Hits". With <see cref="Off"/> (#1201) it is met while none is on, said as
+/// "needs Distance tiers off".</summary>
 public sealed partial record SettingNeed(IReadOnlyList<Enum> AnyOf, string Spoken)
 {
+    /// <summary>The setting has to be off, from the description's "Needs `x` off."</summary>
+    public bool Off { get; init; }
+
     /// <summary>Whether <paramref name="settings"/> meet it.</summary>
     public bool Met(ModSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        return AnyOf.Any(settings.IsOn);
+        return Off ? !AnyOf.Any(settings.IsOn) : AnyOf.Any(settings.IsOn);
     }
 
     /// <summary>What a row says after its value while a need of it isn't met: "needs Hits"; null when every
@@ -18,7 +22,7 @@ public sealed partial record SettingNeed(IReadOnlyList<Enum> AnyOf, string Spoke
     public static string? Unmet(PlayerSetting row, ModSettings settings)
     {
         ArgumentNullException.ThrowIfNull(row);
-        return row.Needs.FirstOrDefault(need => !need.Met(settings)) is { } unmet ? $"needs {unmet.Spoken}" : null;
+        return row.Needs.FirstOrDefault(need => !need.Met(settings)) is { } unmet ? $"needs {unmet.Spoken}{(unmet.Off ? " off" : "")}" : null;
     }
 
     /// <summary>The needs a <paramref name="description"/> states, as the settings reference writes them: a sentence
@@ -41,9 +45,10 @@ public sealed partial record SettingNeed(IReadOnlyList<Enum> AnyOf, string Spoke
         {
             return [];
         }
+        var off = match.Groups["off"].Success;
         return match.Groups["keys"].Value.Contains(" or ", StringComparison.Ordinal)
-            ? [new([.. keys.Select(key => key.Feature)], string.Join(" or ", keys.Select(key => key.Spoken)))]
-            : [.. keys.Select(key => new SettingNeed([key.Feature], key.Spoken))];
+            ? [new([.. keys.Select(key => key.Feature)], string.Join(" or ", keys.Select(key => key.Spoken))) { Off = off }]
+            : [.. keys.Select(key => new SettingNeed([key.Feature], key.Spoken) { Off = off })];
     }
 
     private static (Enum Feature, string Spoken)? Feature(string key, string group, SettingCatalogue catalogue)
@@ -55,7 +60,7 @@ public sealed partial record SettingNeed(IReadOnlyList<Enum> AnyOf, string Spoke
             .FirstOrDefault();
     }
 
-    [GeneratedRegex(@"Needs (?<keys>`[\w.]+`(?: (?:and|or) `[\w.]+`)*)\.")]
+    [GeneratedRegex(@"Needs (?<keys>`[\w.]+`(?: (?:and|or) `[\w.]+`)*)(?<off> off)?\.")]
     private static partial Regex Sentence();
 
     [GeneratedRegex(@"`([\w.]+)`")]

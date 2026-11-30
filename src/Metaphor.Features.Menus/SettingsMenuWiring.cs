@@ -60,6 +60,8 @@ internal static class SettingsMenuWiring
             // Opening the menu is a first focus on its first row (#1082); moving between rows is not.
             new PositionSpeech(() => settings.Current).Say)
         {
+            // A preset's keys go in one write (#1198).
+            SaveAll = editor.SetAll,
             // The layout line on opening, while tested (#927).
             SayIntro = () => settings.Current.IsOn(MenusFeature.SettingsMenuIntro),
             // The game's volume lowered while open, through Windows' per-app volume, while tested (#927).
