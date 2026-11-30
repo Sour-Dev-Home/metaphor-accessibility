@@ -30,6 +30,10 @@ public static class OwnerStates
     // #851 (docs/findings/battle-item-list-tab-index-static.md).
     private static readonly OwnerStateSpan[] BattleItems = [new(0x4440, 0x80)];
 
+    // The Equipment swap's character IDs (array +0x498, count +0x4a0, IDs from +0x4a8), #1105
+    // (docs/findings/equipment-swap-rows-are-character-ids-static.md).
+    private static readonly OwnerStateSpan[] EquipSwap = [new(0x498, 0x60)];
+
     /// <summary>The spans to log for <paramref name="screenClass"/>, none for a class with none.</summary>
     public static IReadOnlyList<OwnerStateSpan> Of(string? screenClass) => screenClass switch
     {
@@ -38,6 +42,7 @@ public static class OwnerStates
         "EquipClassDetailChoice@ope@ui@app" or "StatusMenuClassDetailChoice@ope@ui@app"
             or "AcademiaClassDetailChoice@ope@ui@app" => ArchetypeDetails,
         "BTL_ItemSelect@ope@ui@app" => BattleItems,
+        EquipSwapMembers.ScreenClass => EquipSwap,
         _ => None,
     };
 }
