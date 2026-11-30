@@ -255,6 +255,7 @@ full_dotnet_checks() {
   fi
   # Record only a clean pass of an unchanged tree (nothing edited while the checks ran), under the kind full_kinds reads.
   if [ "$failures" -eq 0 ] && [ -n "${full_tree_id:-}" ] && [ "$(full_tree)" = "$full_tree_id" ]; then
-    record_pass "$(full_kinds | cut -d ' ' -f 1)" "$full_tree_id"
+    # The summary first: the stamp needs both, so a run cut short between them leaves no pass without its summary.
+    record_summary "$full_tree_id" && record_pass "$(full_kinds | cut -d ' ' -f 1)" "$full_tree_id"
   fi
 }

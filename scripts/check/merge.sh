@@ -150,7 +150,10 @@ merge_checks() {
   if [ "$failures" -eq 0 ] && [ -n "${full_tree_id:-}" ] && [ "$(full_tree)" = "$full_tree_id" ]; then
     # A plan that ran nothing took no slot; the record is written under one, as every other full's is.
     take_lock
+    # The summary first (the stamp needs both), carrying the warnings of the parent passes this run relied on.
+    local _ p1 p2
+    read -r _ p1 p2 <<< "$merge_note"
     # shellcheck disable=SC2086 # the note's words are the record's fields
-    record_pass full "$full_tree_id" $merge_note
+    record_summary "$full_tree_id" "$p1" "$p2" && record_pass full "$full_tree_id" $merge_note
   fi
 }

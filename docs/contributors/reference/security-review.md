@@ -22,9 +22,13 @@ folder and a `.cjs` or `.mjs` one runs code.
 
 A commit touching the scope needs a [stamp](../../../GLOSSARY.md#review-and-ci):
 
-1. Stage the change, then run the `security-reviewer` agent. When it finds nothing critical or important, its last step
-   runs `scripts/ci/security-stamp.sh stamp`, which hashes the staged scope into a stamp under `.git/`. With no
-   command the script prints its usage and exits 2; `stamped` checks the stamp against the staged scope.
+1. Stage the change, run `bash scripts/check.sh full` on it, then run the `security-reviewer` agent. The reviewer
+   doesn't run the checks: it reads the last full's summary, `check-full-summary.<tree>` in the worktree's git folder next to
+   the pass record `check-pass-cache`, for warnings (personal information, game content, missing private patterns).
+   When it finds nothing critical or important, its last step runs `scripts/ci/security-stamp.sh stamp`, which
+   refuses (exit 2, naming `bash scripts/check.sh full`) unless `check-pass-cache` records a passing `full` for the
+   staged tree, then hashes the staged scope into a stamp under `.git/`. With no command the script prints its usage
+   and exits 2; `stamped` checks the stamp against the staged scope.
 2. Commit. The pre-commit hook refuses the commit unless the stamp matches the staged scope, so any edit after the
    review needs a new one. The commit-msg hook appends `Security-Review: <hash>`. The stamp is single-use: the
    post-commit and post-merge hooks remove it once a commit carries its trailer, or commits the stamped scope without
@@ -105,4 +109,5 @@ it can't stamp: work in the scope goes through a Claude Code session.
 
 These rules match the command text Claude Code sees, so another spelling of the same command can slip past them. The
 stamp guards against a forgotten review, not a determined one: anyone can run the stamp script, and CI checks the
-trailer, not that a review happened. They are a strong guard, not a guarantee.
+trailer, not that a review happened. The recorded full pass is local and unauthenticated, like the stamp itself, so it
+catches honest mistakes, not deliberate forgery; the merge queue's CI is the backstop. They are a strong guard, not a guarantee.

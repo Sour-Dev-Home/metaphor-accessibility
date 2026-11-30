@@ -94,6 +94,8 @@ read_private_patterns() {
     [ "${REQUIRE_PRIVATE_PATTERNS:-}" = 1 ] && die "no private patterns, but REQUIRE_PRIVATE_PATTERNS=1 (is the secret set?)"
     echo "warning: no private patterns, so personal information is checked against general patterns only." \
       "Copy .claude/pii-patterns.example.txt to .claude/pii-patterns.txt and fill it in." >&2
+    # Not through warn(): its count and annotations would change. The summary still carries it (#1122).
+    warning_log+=("no private patterns, so personal information is checked against general patterns only")
   fi
 }
 

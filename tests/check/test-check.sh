@@ -1571,6 +1571,9 @@ test_full_on_a_changelog_only_merge_reuses_both_parents_passes() {
   tree="$(git rev-parse "HEAD^{tree}")"
   out="$(cat "$(git rev-parse --absolute-git-dir)/check-pass-cache")"
   expect 0 "full $tree merge $BRANCH_TREE $MAIN_TREE"
+  # The pass's summary is kept beside the record for the security reviewer (#1122).
+  out="$(cat "$(git rev-parse --absolute-git-dir)/check-full-summary.$tree")"
+  expect 0 "tree $tree" "warnings: "
   run_merge_full
   expect 0 "reused the recorded pass for tree $tree"
 }
@@ -1615,6 +1618,30 @@ test_full_on_a_merge_records_nothing_when_a_check_fails() {
   expect 1 "build: failed"
   out="$(cat "$(git rev-parse --absolute-git-dir)/check-pass-cache")"
   expect_absent "merge"
+}
+
+# The summary is written before the pass: when it can't be written, no pass is recorded (#1122).
+test_full_on_a_merge_writes_the_summary_before_the_pass() {
+  pass_merge_repo CHANGELOG.md src/A/A.cs
+  local tree
+  tree="$(git rev-parse "HEAD^{tree}")"
+  mkdir "$(git rev-parse --absolute-git-dir)/check-full-summary.$tree.new" # a write to this path fails
+  run_merge_full
+  out="$(cat "$(git rev-parse --absolute-git-dir)/check-pass-cache")"
+  expect_absent "full $tree merge"
+}
+
+# A merge's summary carries the warnings of the parent passes it relied on, or says one has no summary.
+test_full_on_a_merge_carries_a_reused_passs_warning() {
+  pass_merge_repo CHANGELOG.md src/A/A.cs
+  local tree dir
+  tree="$(git rev-parse "HEAD^{tree}")" dir="$(git rev-parse --absolute-git-dir)"
+  printf 'tree %s\nstep times: none\nwarnings: 1\nwarning: no private patterns, so personal information is checked against general patterns only\n' \
+    "$BRANCH_TREE" > "$dir/check-full-summary.$BRANCH_TREE"
+  run_merge_full
+  out="$(cat "$dir/check-full-summary.$tree")"
+  expect 0 "reused pass of tree $BRANCH_TREE: no private patterns" \
+    "reused pass of tree $MAIN_TREE has no recorded summary"
 }
 
 # A conflict resolved by hand matches neither parent, so what reads it runs; a changelog line reaches nothing in full.
@@ -1729,6 +1756,20 @@ review_repo() {
   stage_file "${1:-src/Metaphor.Hooks/Hooks/Speech.ps1}"
 }
 
+# record_full_pass: record a passing full for the staged tree, as check.sh does, so the stamp (#1122) accepts it.
+record_full_pass() {
+  local dir tree
+  dir="$(git rev-parse --absolute-git-dir)" tree="$(git write-tree)"
+  printf 'tree %s\nstep times: none\nwarnings: 0\n' "$tree" > "$dir/check-full-summary.$tree"
+  echo "full $tree" >> "$dir/check-pass-cache"
+}
+
+# stamp_scope: the stamp for the staged tree, after the full pass it requires.
+stamp_scope() {
+  record_full_pass
+  bash "$STAMP" stamp
+}
+
 # stage_file FILE [TEXT]: write TEXT (default: a random line) to FILE and stage it.
 stage_file() {
   parent_dir "$1"
@@ -1758,7 +1799,7 @@ test_review_refuses_a_scope_commit_without_a_stamp() {
 test_review_passes_a_stamped_scope_commit_and_adds_its_trailer() {
   local hash
   review_repo scripts/dev/session.ps1
-  bash "$STAMP" stamp > /dev/null
+  stamp_scope > /dev/null
   hash="$(bash "$STAMP" hash)"
   commit "feat: reviewed session script"
   expect 0
@@ -1767,9 +1808,42 @@ test_review_passes_a_stamped_scope_commit_and_adds_its_trailer() {
   expect 0
 }
 
+test_stamp_refuses_a_tree_with_no_recorded_full_pass() {
+  review_repo
+  out="$(bash "$STAMP" stamp 2>&1)" code=$?
+  expect 2 "no recorded passing full" "bash scripts/check.sh full"
+  expect_stamp absent
+}
+
+test_stamp_refuses_a_pass_whose_summary_is_missing() {
+  review_repo
+  record_full_pass
+  rm -f "$(git rev-parse --absolute-git-dir)/check-full-summary.$(git write-tree)"
+  out="$(bash "$STAMP" stamp 2>&1)" code=$?
+  expect 2 "no recorded summary" "bash scripts/check.sh full"
+  expect_stamp absent
+}
+
+test_stamp_accepts_a_tree_with_a_recorded_full_pass() {
+  review_repo
+  record_full_pass
+  out="$(bash "$STAMP" stamp 2>&1)" code=$?
+  expect 0 "security review stamped"
+  expect_stamp present
+}
+
+test_stamp_refuses_a_stale_pass_after_the_staged_tree_changes() {
+  review_repo
+  record_full_pass
+  stage_file src/Metaphor.Hooks/Hooks/Speech.ps1 "changed after the full"
+  out="$(bash "$STAMP" stamp 2>&1)" code=$?
+  expect 2 "no recorded passing full"
+  expect_stamp absent
+}
+
 test_review_refuses_an_edit_after_stamping() {
   review_repo
-  bash "$STAMP" stamp > /dev/null
+  stamp_scope > /dev/null
   stage_file src/Metaphor.Hooks/Hooks/Speech.ps1 "changed after the review"
   commit "feat: hook changed after review"
   expect 1 "no matching stamp"
@@ -1786,12 +1860,12 @@ expect_stamp() {
 # A stamp is single-use: the post-commit hook spends it on the commit carrying its trailer (#246).
 test_stamp_is_spent_by_the_commit_it_reviewed() {
   review_repo docs/notes.txt
-  bash "$STAMP" stamp > /dev/null
+  stamp_scope > /dev/null
   commit "docs: unscoped first" # carries no trailer, so the stamp stays
   expect 0
   expect_stamp present
   stage_file "$SPEECH"
-  bash "$STAMP" stamp > /dev/null
+  stamp_scope > /dev/null
   commit "feat: reviewed hook"
   expect 0
   expect_stamp absent
@@ -1804,7 +1878,7 @@ test_stamp_is_spent_by_the_commit_it_reviewed() {
 # records the stamped scope spends the stamp, so a later merge can't pass as stamped on it.
 test_stamp_is_spent_by_a_scope_commit_without_its_trailer() {
   review_repo
-  bash "$STAMP" stamp > /dev/null
+  stamp_scope > /dev/null
   git commit -q --no-verify -m "feat: hook, hooks bypassed"
   expect_stamp absent
 }
@@ -1813,7 +1887,7 @@ test_stamp_is_spent_by_a_scope_commit_without_its_trailer() {
 test_stamp_is_spent_by_a_merge_that_commits_itself() {
   merge_repo "$SPEECH" "main${LINES#1}" "$SPEECH" "${LINES%9}branch" # both sides' hunks: needs a stamp
   git merge -q --no-commit origin/main > /dev/null 2>&1
-  bash "$STAMP" stamp > /dev/null # reviews the result the merge below reproduces
+  stamp_scope > /dev/null # reviews the result the merge below reproduces
   git merge --abort
   merge_main
   expect 0
@@ -1828,7 +1902,7 @@ test_stamp_survives_a_fast_forward() {
   stage_file docs/more.txt
   commit "docs: more"
   git switch -q -
-  bash "$STAMP" stamp > /dev/null
+  stamp_scope > /dev/null
   out="$(git merge -q --ff-only ahead 2>&1)"
   code=$?
   expect 0
@@ -1837,7 +1911,7 @@ test_stamp_survives_a_fast_forward() {
 
 test_stamp_survives_a_commit_refused_at_its_message() {
   review_repo
-  bash "$STAMP" stamp > /dev/null
+  stamp_scope > /dev/null
   commit "not typed"
   expect 1 "subject needs a type prefix"
   expect_stamp present
@@ -1872,7 +1946,7 @@ test_review_leaves_commits_outside_the_scope_alone() {
 
 test_review_replaces_a_hand_written_trailer() {
   review_repo
-  bash "$STAMP" stamp > /dev/null
+  stamp_scope > /dev/null
   commit $'feat: reviewed hook\n\nSecurity-Review-Skipped: written by hand'
   expect 0
   expect_message "Security-Review: $(bash "$STAMP" hash HEAD)"
@@ -1884,7 +1958,7 @@ test_review_replaces_a_hand_written_trailer() {
 
 test_review_message_keeps_its_shape_with_the_trailer() {
   review_repo
-  bash "$STAMP" stamp > /dev/null
+  stamp_scope > /dev/null
   commit $'feat: reviewed hook\n\nWhy.\n\nCo-Authored-By: Someone <someone@example.com>'
   expect 0
   run_check commits HEAD~1..HEAD
@@ -1913,7 +1987,7 @@ test_commits_stage_passes_reviewed_skipped_and_unscoped_commits() {
   local base
   review_repo
   base="$(git rev-parse HEAD)"
-  bash "$STAMP" stamp > /dev/null
+  stamp_scope > /dev/null
   commit "feat: reviewed"
   stage_file scripts/dev/session.ps1
   SECURITY_REVIEW_SKIP="by hand" git commit -q -m "fix: skipped" > /dev/null 2>&1
@@ -1945,7 +2019,7 @@ merge_repo() {
   git update-ref refs/remotes/origin/main "$main"
   git switch -q -c feature HEAD~1
   stage_file "${3:-$SPEECH}" "${4:-speech from the branch}"
-  bash "$STAMP" stamp > /dev/null
+  stamp_scope > /dev/null
   commit "feat: reviewed speech change" # spends the stamp, so the merges below are judged without it
   expect 0
 }
@@ -2006,7 +2080,7 @@ test_review_passes_a_stamped_scope_conflict_resolution() {
   merge_repo "$SPEECH" "speech from main"
   git merge -q origin/main > /dev/null 2>&1
   stage_file "$SPEECH" "both, resolved by hand"
-  bash "$STAMP" stamp > /dev/null
+  stamp_scope > /dev/null
   commit "chore: merge main"
   expect 0
   expect_message "Security-Review: $(bash "$STAMP" hash HEAD)"
@@ -2085,7 +2159,7 @@ test_commits_stage_ignores_old_trailerless_merges_below_a_reviewed_head() {
   stage_file "$SPEECH" "resolved before the rule"
   git commit -q --no-verify -m "chore: merge main"
   stage_file "$SPEECH" "reviewed since"
-  bash "$STAMP" stamp > /dev/null
+  stamp_scope > /dev/null
   commit "feat: reviewed on top"
   run_check commits "$main..HEAD"
   expect 0
@@ -2132,7 +2206,7 @@ chmod +x "$FAKE_BIN/gh"
 outside_repo() {
   review_repo "${1:-src/Metaphor.Hooks/Hooks/Speech.ps1}"
   base="$(git rev-parse HEAD)" # review_repo staged the change; review and commit it here
-  bash "$STAMP" stamp > /dev/null
+  stamp_scope > /dev/null
   git commit -q -m "feat: reviewed change" > /dev/null 2>&1 || out="could not commit the reviewed change" code=1
 }
 
@@ -2707,6 +2781,7 @@ test_stamp_script_with_no_command_prints_usage_and_writes_no_stamp() {
 
 test_stamp_script_stamp_writes_a_stamp_that_matches() {
   review_repo
+  record_full_pass
   out="$(bash "$STAMP" stamp 2>&1)"
   code=$?
   expect 0 "security review stamped: $(bash "$STAMP" hash)"

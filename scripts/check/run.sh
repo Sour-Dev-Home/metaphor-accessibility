@@ -31,6 +31,38 @@ record_pass() { # record_pass STAGE TREE [NOTE...]: keep the last 50 passes
   file="$(pass_cache)"
   { echo "$*"; cat "$file" 2> /dev/null || true; } | head -n 50 > "$file.new" && mv "$file.new" "$file"
 }
+# record_summary TREE: keep the last full's summary beside the pass cache (#1122), for the security reviewer to read
+# instead of running full again: the tree, the step times and every warning (personal information, game content,
+# missing private patterns). A failed rule is no pass, so a recorded pass has no failures to list. A reused pass keeps
+# the file as it was; the reviewer compares its tree line with the staged tree.
+record_summary() {
+  local file warning tree dir carried=() line this
+  dir="$(dirname "$(pass_cache)")"
+  file="$dir/check-full-summary.$1" this="$1"
+  # A merge's full relies on its parents' passes (merge.sh), so their warnings are carried in: from each reused pass's
+  # summary, or a warning saying there is none. "-" is a parent without a pass.
+  shift
+  for tree in "$@"; do
+    [ -n "$tree" ] && [ "$tree" != - ] || continue
+    if [ -f "$dir/check-full-summary.$tree" ]; then
+      while IFS= read -r line; do
+        line="${line%$'\r'}"
+        [[ "$line" != "warning: "* ]] || carried+=("reused pass of tree $tree: ${line#warning: }")
+      done < "$dir/check-full-summary.$tree"
+    else
+      carried+=("reused pass of tree $tree has no recorded summary, so its warnings are unknown")
+    fi
+  done
+  [ "${#carried[@]}" -eq 0 ] || warning_log+=("${carried[@]}")
+  # Keyed by tree, so a reused older pass still finds its own summary; the newest 20 stay.
+  ls -t "$(dirname "$file")"/check-full-summary.* 2> /dev/null | tail -n +21 | while IFS= read -r warning; do rm -f "$warning"; done
+  {
+    echo "tree $this"
+    echo "step times: ${step_times[*]:-none}"
+    echo "warnings: ${#warning_log[@]}"
+    for warning in ${warning_log[@]+"${warning_log[@]}"}; do echo "warning: $warning"; done
+  } > "$file.new" && mv "$file.new" "$file"
+}
 # full_kinds: print the kind this full records, then the kinds it may reuse. A full with SKIP_SCRIPT_TESTS=1 (CI's,
 # whose own jobs run the script tests) records full-skipped, which serves only another skipped run, never a plain full.
 full_kinds() {

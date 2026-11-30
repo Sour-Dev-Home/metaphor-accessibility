@@ -11,6 +11,7 @@ die() {
 
 failures=0
 warnings=0
+warning_log=() # every warning's text, kept for the pass's summary (record_summary, run.sh)
 
 report() {
   echo "$1"
@@ -24,6 +25,7 @@ warn() {
   file="${file//\\//}"
   echo "warning: $message"
   warnings=$((warnings + 1))
+  warning_log+=("$message")
   if [ "${GITHUB_ACTIONS:-}" = true ]; then
     # Workflow commands need % escaped everywhere, and , and : in properties too.
     message="${message//%/%25}"
