@@ -129,8 +129,9 @@ public static class SettingsPage
     // What a row with no key in the file is called on the page.
     private static readonly Dictionary<string, string> NotInTheFile = new(StringComparer.Ordinal)
     {
-        [KeySetting.RowsKey] = "every key (read-only, see Keys)",
-        [SettingsLayout.HearTheSoundsKey] = "the sound library's sounds (while `speech.soundLibrary` is on)",
+        [KeySetting.RowsKey] = "every key (read-only and hidden for now, see Keys)",
+        [SettingsLayout.KeyListKey] = "Hear the key list (an action)",
+        [SettingsLayout.HearTheSoundsKey] = "each sound, one row per sound (while `speech.soundLibrary` is on)",
         [SettingsLayout.ReplayTipsKey] = "Replay tips (an action)",
         [SettingsLayout.SetupKey] = "Run the first-launch setup again (while `speech.firstLaunchSetup` is on)",
     };
@@ -150,6 +151,9 @@ public static class SettingsPage
 
     private const string Tail = """
         ## Keys
+
+        In the settings menu, Controls and keys has a "Hear the key list" row: press `Enter` or `A` on it and the menu closes
+        and says every key and what it does, as one list. Keys can't be changed in the menu yet.
 
         Each key and button the mod uses can be moved, inside a `keys` object, then the feature's object. A key is a letter,
         a digit, or F1 to F12, written in quotes: `"Q"`, `"7"`, `"F5"`. Pad buttons are their names, joined by a plus sign when

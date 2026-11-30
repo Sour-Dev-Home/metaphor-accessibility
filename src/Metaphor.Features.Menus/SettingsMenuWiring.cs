@@ -8,6 +8,10 @@ namespace Metaphor.Features.Menus;
 /// <summary>Wires the mod's settings menu, the help key and the first-launch setup for <see cref="MenusModule"/>.</summary>
 internal static class SettingsMenuWiring
 {
+    /// <summary>Whether F2 lists the read-only key rows. Off (#1174, decision 7): "Hear the key list" says them instead,
+    /// until F2 can change keys (#1166). Set it to true to show them again.</summary>
+    private const bool ShowKeyRows = false;
+
     // The mod's settings menu (#754) and the help key (#868), while tested, after the mark key: the help first, so it
     // answers in the menu too, then the menu, which keeps each read from every later control and, through the input
     // block, from the game while it's open. Both speak straight to speech, not through the reader switch, so they
@@ -26,6 +30,9 @@ internal static class SettingsMenuWiring
         // A tip is heard once spoken in full where the backend can tell (#1109), polled on each input read.
         context.AddControls(new TipTicks(tips));
         var tipRow = new ReplayTipsRow(tips, context.Output(MenusFeature.SettingsMenu).Now);
+        // Read when the row runs, so the keys the menu hides (#1174) are said all the same.
+        var keyRows = SettingsMenu.KeyRows(context.Keys);
+        var keyListRow = new KeyListRow(keyRows, () => settings.Current, context.Output(MenusFeature.SettingsMenu).Now);
         var setup = new FirstLaunchSetup(
             TitleMenuFocus.Screen, () => settings.Current, editor.Set,
             context.Output(MenusFeature.FirstLaunchSetup).Now,
@@ -43,9 +50,9 @@ internal static class SettingsMenuWiring
             () =>
             {
                 var rows = PlayerSettings.Rows(
-                    settings.Catalogue, SettingsMenu.KeyRows(context.Keys), feature => feature is MenusFeature.SettingsMenu);
+                    settings.Catalogue, ShowKeyRows ? keyRows : [], feature => feature is MenusFeature.SettingsMenu);
                 // The Preset row reads the rows, so it is made from them (#1174).
-                return [.. rows, tipRow, new PresetRow(rows)];
+                return [.. rows, tipRow, keyListRow, new PresetRow(rows)];
             },
             () => settings.Current, editor.Set, context.Output(MenusFeature.SettingsMenu).Now,
             menuKeys, settings.Live(now => MenuBindings.From(now, 0, 0)),

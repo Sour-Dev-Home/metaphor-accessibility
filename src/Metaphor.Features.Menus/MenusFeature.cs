@@ -266,10 +266,10 @@ public enum MenusFeature
         "Windows volume mixer resets it. Needs `settingsMenu`.")]
     SettingsMenuQuietGame,
 
-    /// <summary>The settings menu's sound library section (#906, #651).</summary>
-    [SettingKey("speech", "soundLibrary", "Sound library", Order = 1238,
-        Description = "In the mod's settings menu, a Sound library section that lists every mod sound cue and plays " +
-        "it as you focus it or press Enter or A, with its name and what it means. Needs `settingsMenu`.")]
+    /// <summary>The settings menu's "Hear the sounds" rows, in Sounds and volume (#906, #651, #1174).</summary>
+    [SettingKey("speech", "soundLibrary", "Hear the sounds", Order = 1238,
+        Description = "In the mod's settings menu, under Sounds and volume, Hear the sounds lists every mod sound cue " +
+        "and plays it as you focus it or press Enter or A, with its name and what it means. Needs `settingsMenu`.")]
     SoundLibrary,
 
     /// <summary>The help key, which says the mod's keys for where the player is (#868).</summary>

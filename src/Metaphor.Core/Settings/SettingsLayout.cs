@@ -33,7 +33,10 @@ public static partial class SettingsLayout
     /// <summary>The <see cref="PlayerSetting.Key"/> of the row that runs the first-launch setup again.</summary>
     public const string SetupKey = "setup";
 
-    /// <summary>The <see cref="PlayerSetting.Key"/> every sound library preview row shares.</summary>
+    /// <summary>The <see cref="PlayerSetting.Key"/> of the "Hear the key list" row.</summary>
+    public const string KeyListKey = "keyList";
+
+    /// <summary>The <see cref="PlayerSetting.Key"/> every "Hear the sounds" preview row shares.</summary>
     public const string HearTheSoundsKey = "hearTheSounds";
 
     /// <summary>The "Show advanced settings" row's key: its path in the file.</summary>

@@ -41,7 +41,7 @@ speech.settingsMenuQuietGame | Settings menu quiets the game | off | testing
 speech.shopMenu | Shop menu | on | done
 speech.skillMenu | Skill menu | on | done
 speech.skipSceneQuestion | Skip scene question | off | testing
-speech.soundLibrary | Sound library | on | done
+speech.soundLibrary | Hear the sounds | on | done
 speech.systemMenu | System menu | on | done
 speech.travelMap | Travel map | on | done
 speech.tutorialGuidance | Tutorial guidance | off | testing
