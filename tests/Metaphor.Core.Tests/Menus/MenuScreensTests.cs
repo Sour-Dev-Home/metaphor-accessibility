@@ -146,6 +146,66 @@ public sealed class MenuScreensTests
             seen.Select(change => (change.Change, change.Count ?? -1)));
     }
 
+    // #589: a device tab switch, or Field to Dungeon (both 14 cells), keeps the index and the count; the cell's device or
+    // sub-tab changing is a focus move.
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(0, 3)]
+    public void AKeyConfigCellOnAnotherTabIsAFocusMove(int device, int subTab)
+    {
+        var (screens, seen) = Watched();
+
+        screens.Observe(KeyCellInput(new KeyConfigCell(0, 2, 50, 65)));
+        screens.Observe(KeyCellInput(new KeyConfigCell(device, subTab, 50, 65)));
+
+        Assert.Equal(
+            [(ScreenChange.Entered, 0), (ScreenChange.FocusMoved, device)],
+            seen.Select(change => (change.Change, change.KeyCell?.Device ?? -1)));
+    }
+
+    // #564: a rebind leaves the focus where it was and changes the cell's binding: a value change carrying the new one.
+    [Fact]
+    public void AKeyConfigCellsNewBindingIsAValueChange()
+    {
+        var (screens, seen) = Watched();
+
+        screens.Observe(KeyCellInput(new KeyConfigCell(0, 2, 50, 65)));
+        screens.Observe(KeyCellInput(new KeyConfigCell(0, 2, 50, 66)));
+        screens.Observe(KeyCellInput(new KeyConfigCell(0, 2, 50, 66)));
+
+        Assert.Equal(
+            [(ScreenChange.Entered, 65), (ScreenChange.ValueChanged, 66)],
+            seen.Select(change => (change.Change, change.KeyCell?.Binding ?? -1)));
+    }
+
+    [Fact]
+    public void AKeyConfigCellThatStopsBeingReadChangesNothing()
+    {
+        var (screens, seen) = Watched();
+
+        screens.Observe(KeyCellInput(new KeyConfigCell(0, 2, 50, 65)));
+        screens.Observe(KeyCellInput(null));
+
+        Assert.Equal([ScreenChange.Entered], seen.Select(change => change.Change));
+    }
+
+    [Fact]
+    public void AMoveToACellThatCantBeReadCarriesNoCell()
+    {
+        var (screens, seen) = Watched();
+
+        screens.Observe(KeyCellInput(new KeyConfigCell(0, 2, 50, 65)));
+        screens.Observe(KeyCellInput(null, column: 1));
+
+        Assert.Equal(
+            [(ScreenChange.Entered, 65), (ScreenChange.FocusMoved, -1)],
+            seen.Select(change => (change.Change, change.KeyCell?.Binding ?? -1)));
+    }
+
+    private static CursorInput KeyCellInput(KeyConfigCell? cell, int column = 0) =>
+        new(0xa0, GridCursor.ClassRva, Command: 0x1, Result: 1, Top: column, Row: 0, Flags: 0x46, ItemClass, Count: 14,
+            Grid: GridCursor.Of(columns: 2, column, line: 0, scroll: 0, page: 0, pageStride: 0), KeyCell: cell);
+
     [Fact]
     public void AListWhoseCountChangesOnTheSameItemIsNotAFocusMove()
     {

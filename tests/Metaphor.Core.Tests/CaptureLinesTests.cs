@@ -132,6 +132,19 @@ public sealed class CaptureLinesTests
     public void APurseLineMarksAnUnreadValue() =>
         Assert.Equal("purse money=? mag=?", CaptureLines.Purse(null, null));
 
+    // #564: the controller's prompt (0x2e1e) while waiting on cell 4, with the staged pad, mouse and key bindings.
+    [Fact]
+    public void AKeyConfigLineGivesTheRebindState() =>
+        Assert.Equal(
+            "keyconfig choice=0x40656ce0 mode=2 prompt=0x2e1e cell=4 device=2 subtab=0 staged=010000000000000010270000",
+            CaptureLines.KeyConfigWait(0x40656ce0, 2, 0x2e1e, 4, 2, 0, [1, 0, 0, 0, 0, 0, 0, 0, 0x10, 0x27, 0, 0]));
+
+    [Fact]
+    public void AKeyConfigLineMarksWhatWasNotRead() =>
+        Assert.Equal(
+            "keyconfig choice=0x10 mode=? prompt=? cell=? device=? subtab=? staged=?",
+            CaptureLines.KeyConfigWait(0x10, null, null, null, null, null, []));
+
     // #937: the StaticArray at choice +0x23e8: its count at +0x23f0 and rows inline from +0x23f8, each id:quantity candidate.
     [Fact]
     public void ABattleItemLineHasEachRowsTwoIntsAndTheFocusedRow()

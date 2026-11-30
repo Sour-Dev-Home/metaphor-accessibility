@@ -22,6 +22,13 @@ public sealed record KeyConfigTab(string NameLabel, IReadOnlyList<string> Action
         new("System_mid_subject_name_key_PC_21", Actions(5, 4, 3, 2, 7, 1, 6, 16, 15, 10, 9, 8)),
     ];
 
+    /// <summary>The message label naming a device tab as the choice numbers it (<c>KeyConfigTable.Keyboard</c>, mouse,
+    /// controller), or null for another number. The labels' texts are Keyboard, Mouse and Controller in the 2026-11-21
+    /// session (docs/raw-sources/key-config-capture-session-2026-11-21.md); the numbers are the choice's
+    /// (docs/findings/key-config-bindings-and-capture-static.md).</summary>
+    public static string? DeviceLabel(int device) =>
+        device is >= 0 and <= 2 ? $"System_mid_subject_name_key_PC_{15 + device}" : null;
+
     /// <summary>The sub-tab of <paramref name="tabs"/> with <paramref name="count"/> cells, or null when none has or the
     /// count is unread.</summary>
     public static KeyConfigTab? Of(IReadOnlyList<KeyConfigTab> tabs, int? count)

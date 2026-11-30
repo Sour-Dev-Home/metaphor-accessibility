@@ -15,6 +15,7 @@ speech.firstLaunchSetup | First-launch setup | off | testing
 speech.followerList | Follower list | on | done
 speech.gearDescriptions | Item and gear descriptions | off | testing
 speech.itemMenu | Item menu | on | done
+speech.keyConfigBindings | Key Configuration bindings | off | testing
 speech.keyHelp | Key help | on | done
 speech.learnedSettingValues | Learned setting values | on | done
 speech.levelUpPoints | Level-up points | off | testing

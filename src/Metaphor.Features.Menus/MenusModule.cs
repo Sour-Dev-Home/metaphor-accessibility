@@ -89,7 +89,14 @@ public sealed class MenusModule : IFeatureModule
         screens.Observe(new SettingsFocus(library, menuSpeech, cleaner)
         {
             LearnRowIds = () => settings.Current.IsOn(MenusFeature.LearnedSettingValues),
+            KeyBindings = () => settings.Current.IsOn(MenusFeature.KeyConfigBindings),
+            KeyName = context.KeyName,
         });
+        // Key Configuration's "press a key" prompt when a rebind starts (#564), while tested.
+        var keyPrompt = new KeyConfigPrompt(
+            serials, context.Output(MenusFeature.Menus, MenusFeature.KeyConfigBindings).Through(reader), cleaner);
+        screens.Observe(keyPrompt);
+        events.ObserveSerials(keyPrompt);
         screens.Observe(new QuickMenuFocus(library, menuSpeech, cleaner));
         screens.Observe(new SystemMenuFocus(serials, context.Output(MenusFeature.SystemMenu).Through(reader), cleaner));
         screens.Observe(

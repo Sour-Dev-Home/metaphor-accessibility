@@ -140,6 +140,9 @@ internal sealed record HookServices
     /// cursor hook asks it for each input.</summary>
     public ScreenClassLookup ScreenClasses { get; init; } = new();
 
+    /// <summary>The Key Configuration choice the menu cursor hook last saw, for the capture poll (#564).</summary>
+    public KeyConfigChoice KeyConfigChoice { get; init; } = new();
+
     /// <summary>The messages the game fetches by serial (#584), from the files it compiled; empty unless the message
     /// file hook is feeding it.</summary>
     public MessageSerials Serials { get; init; } = new([]);
@@ -234,6 +237,7 @@ internal sealed record HookServices
             VoiceLanguage = voiceLanguage.Read,
             StoryFlag = gameData.StoryFlag,
             OpenArchive = OpenArchive,
+            KeyName = WindowsKeyNames.Of,
         };
         var composed = ModComposition.Compose(
             modules, reads, stoppable, cues, settings, report, log, modFolder, modLog, store, gameVolume, configFolder);
