@@ -28,7 +28,7 @@ public sealed class BlockedBump : IInputControls, IStickControls
     public const double ThudHertz = 90;
 
     /// <summary>Volume of the bump thud within the sound cue volume.</summary>
-    public const int ThudVolume = 85;
+    public const int ThudVolume = 100;
 
     /// <summary>Distance in game units that counts as movement and resets the blocked timer. The mod's own guess: that
     /// walking covers more than 15 units in <see cref="ThresholdMilliseconds"/> is <c>[NEEDS VERIFICATION]</c>, as no
