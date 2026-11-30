@@ -1,4 +1,6 @@
+using System.Globalization;
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
@@ -8,23 +10,43 @@ namespace Metaphor.Features.Menus;
 /// <summary>Speaks the camp Party, Status and Tactics screens' focus (#218), each cutting off the last. Party: "Party" on
 /// entry, then each member's name and position ("n of total", or "n" when the game's count can't be read), row 0 the
 /// protagonist by his typed name (<see cref="ProtagonistName"/>), another row named from the members the list fetched
-/// (<see cref="MemberRun"/>). Status: "Status" and the character's name on entry, the Party row's when the page fetched
-/// none; then on each move the member it fetched, as switching character. Tactics: "Tactics" on entry, then each
-/// option's position of <see cref="TacticsOptions"/> when the game's count can't be read. A name that isn't known is left
-/// out, never another row's. Values (HP, conditions, Front/Back, "party is full") are #156. Safe to call from several
-/// threads.</summary>
+/// (<see cref="MemberRun"/>), then a member in a party slot's HP, MP and row as Order > Party says them (#1101,
+/// <see cref="PartyMember.Says"/>). Status: "Status" and the character's name on entry, the Party row's when the page
+/// fetched none; then on each move the member it fetched, as switching character. Tactics: "Tactics" on entry, then
+/// each option's label the list fetched and its position of <see cref="TacticsOptions"/> when the game's count can't be
+/// read; the details key says the description under it (#1103). A name that isn't known is left out, never another
+/// row's. Conditions and "party is full" are #156. Safe to call from several threads.</summary>
 /// <remarks>Classes on build 548ddc95 (Steam 18330018), each reached through <c>ChoiceGetCursor</c> in vtable slot 11
 /// (docs/findings/camp-skill-party-status-tactics-screens-static.md; logged in
 /// docs/raw-sources/screen-class-session-2026-11-17.md and paired with Status in
 /// docs/raw-sources/screen-class-link-2026-11-17.md). Tactics' six options are its six <c>ListInfoItem</c> entries
-/// and layout parts (same finding). <c>[NEEDS VERIFICATION]</c> by ear (session #497, stop 1): that the Party list
-/// fetches its members as the Item target list does and row 0 is the protagonist, that switching character on Status
-/// moves its cursor and fetches the member's name, and the Tactics options' labels, which aren't spoken.</remarks>
+/// and layout parts (same finding). The 2026-11-29 session log (docs/raw-sources/camp-party-tactics-message-log-2026-11-29.md)
+/// shows the Party list fetching its seven other members' names in one run before its first cursor record, row 0 the
+/// protagonist's unfetched; the Tactics list fetching its six labels (flags 9), each followed by its description
+/// (flags 7), in screen order before the settled cursor record of an opening or a refresh; and units 3, 5 and 8 going by
+/// the names labelled <c>PC03</c>, <c>PC05</c> and <c>PC08</c>. <c>[NEEDS VERIFICATION]</c> by ear: that the other
+/// members' units are their labels' <c>PCnn</c> too, that switching character on Status moves its cursor and fetches the
+/// member's name, and the details line on Tactics.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.PartyMenu)]
-public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver
+public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
 {
     /// <summary>The Tactics list's options (docs/findings/camp-skill-party-status-tactics-screens-static.md).</summary>
     public const int TacticsOptions = 6;
+
+    /// <summary>The flags the Tactics list fetches its option labels with, and the descriptions under them
+    /// (docs/raw-sources/camp-party-tactics-message-log-2026-11-29.md).</summary>
+    public const int TacticsLabelFlags = 9;
+
+    /// <inheritdoc cref="TacticsLabelFlags"/>
+    public const int TacticsTextFlags = 7;
+
+    /// <summary>The protagonist's unit, which names no row (<see cref="MemberRanks.ProtagonistUnit"/>).</summary>
+    public const int ProtagonistUnit = MemberRanks.ProtagonistUnit;
+
+    // The options' labels are System_Battle_Tactics_NN, their descriptions System_Battle_Tactics_TextNN; a member's name
+    // CharaName_PCnn_<name>, whose nn is its character's unit.
+    private const string TacticsLabel = "System_Battle_Tactics_";
+    private const string CharacterLabel = "CharaName_PC";
 
     /// <summary>Party's member list, by its owner's class on build 548ddc95.</summary>
     public static Screen Party { get; } = new("Party", "StatusCharaSelChoice@ope@ui@app");
@@ -43,6 +65,8 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     private readonly TextCleaner cleaner;
     private readonly MemberRun members = new();
     private readonly Lock gate = new();
+    private readonly FetchedRows tacticsLabels = new(Tactics.ScreenClass);
+    private readonly FetchedRows tacticsTexts = new(Tactics.ScreenClass);
 
     // The member fetched since the last cursor input, the one the input before this screen event took, and the name the
     // Party row last focused said, for the Status page it opens.
@@ -64,6 +88,13 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// <summary>The protagonist's name as the player typed it, or null when it can't be read.</summary>
     public Func<string?>? ProtagonistName { get; init; }
 
+    /// <summary>The party slots' members, whose HP, MP and row a Party row says (#1101); none when not given.</summary>
+    public IBattleParty? PartySlots { get; init; }
+
+    /// <summary>Whether the details key says the focused Tactics option's description, from its setting; on when not
+    /// given.</summary>
+    public Func<bool> DetailsOn { get; init; } = () => true;
+
     /// <summary>Speaks the focus when one of the three screens is entered or its focus moves.</summary>
     public void Observe(ScreenEvent change)
     {
@@ -83,7 +114,7 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
             {
                 partyName = name;
             }
-            line = change.Positioned(heading, name);
+            line = change.Positioned([heading, name, .. MemberDetails(change.Index)]);
         }
         else if (change.Screen == Status)
         {
@@ -96,14 +127,28 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
         }
         else
         {
-            line = (change.Count is null ? change with { Count = TacticsOptions } : change).Positioned(heading);
+            line = (change.Count is null ? change with { Count = TacticsOptions } : change)
+                .Positioned(heading, Text(tacticsLabels.SerialAt(change.Index)));
         }
         announcer.Announce(new Announcement(line, Interrupt: true));
     }
 
-    /// <summary>Takes each member name the game fetches.</summary>
+    /// <summary>The focused Tactics option's description for the details key, or null on another screen, before it was
+    /// fetched, or when <see cref="DetailsOn"/> is off.</summary>
+    public string? Details(ScreenEvent focus)
+    {
+        ArgumentNullException.ThrowIfNull(focus);
+        return focus.Screen == Tactics && DetailsOn() ? Text(tacticsTexts.SerialAt(focus.Index)) : null;
+    }
+
+    /// <summary>Takes each member name and Tactics option the game fetches.</summary>
     public void Observe(SerialResolved resolve)
     {
+        if (TacticsRows(resolve) is { } rows)
+        {
+            rows.Fetched(resolve.Serial);
+            return;
+        }
         lock (gate)
         {
             // On the Status page a member's name is the page's character, not a Party row, so it leaves the run alone.
@@ -120,6 +165,8 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     public void Observe(CursorInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
+        tacticsLabels.Cursor(input);
+        tacticsTexts.Cursor(input);
         if (input.IsMove)
         {
             return;
@@ -134,6 +181,45 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
 
     private string? MemberName(int row) =>
         row == 0 ? ProtagonistName?.Invoke() : Text(members.At(row));
+
+    // A Party row's HP, MP and row (#1101): its character's unit is its name label's PCnn, row 0 the protagonist's unit
+    // 1; a member in no party slot says none.
+    private IReadOnlyList<string?> MemberDetails(int row)
+    {
+        var unit = row == 0 ? ProtagonistUnit : UnitOf(members.At(row));
+        return unit is { } known && PartySlots?.Members().FirstOrDefault(member => member.Unit == known) is { } found
+            ? found.Says()
+            : [];
+    }
+
+    private int? UnitOf(int? serial)
+    {
+        if (serial is not { } known || serials.FindBySerial(known)?.Label is not { } label
+            || !label.StartsWith(CharacterLabel, StringComparison.Ordinal))
+        {
+            return null;
+        }
+        var end = label.IndexOf('_', CharacterLabel.Length);
+        return int.TryParse(label.AsSpan(CharacterLabel.Length, (end < 0 ? label.Length : end) - CharacterLabel.Length),
+            NumberStyles.None, CultureInfo.InvariantCulture, out var unit) ? unit : null;
+    }
+
+    // The option labels (flags 9) and the descriptions under them (flags 7), each fetched as the list opens or refreshes.
+    private FetchedRows? TacticsRows(SerialResolved resolve)
+    {
+        if (serials.FindBySerial(resolve.Serial)?.Label is not { } label
+            || !label.StartsWith(TacticsLabel, StringComparison.Ordinal))
+        {
+            return null;
+        }
+        var text = label.AsSpan(TacticsLabel.Length).StartsWith("Text", StringComparison.Ordinal);
+        return resolve.Flags switch
+        {
+            TacticsLabelFlags when !text => tacticsLabels,
+            TacticsTextFlags when text => tacticsTexts,
+            _ => null,
+        };
+    }
 
     private string? Text(int? serial) => serial is { } known ? serials.TextOf(known, cleaner) : null;
 }

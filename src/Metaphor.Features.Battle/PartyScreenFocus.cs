@@ -10,7 +10,7 @@ namespace Metaphor.Features.Battle;
 
 /// <summary>Speaks the battle Order menu's Party screen (#258): on entering "Party, Junah, 120 HP, 40 MP, back row, 2 of
 /// 4", then on each focus move the row alone, each cutting off the last. A row is the party slot at its index, its HP, MP
-/// and row read from the unit record (<see cref="IBattleParty"/>, <see cref="RowSays"/>); its name is the <c>CharaName</c> message the screen fetched by
+/// and row read from the unit record (<see cref="IBattleParty"/>, <see cref="PartyMember.Says"/>); its name is the <c>CharaName</c> message the screen fetched by
 /// serial (flags 9) just after the cursor landed on it, kept by the slot's character, so a later visit or a swap keeps
 /// it. The protagonist, for whom no name is fetched, is said by his typed name. Safe to call from several threads.
 /// </summary>
@@ -173,19 +173,6 @@ public sealed class PartyScreenFocus : IScreenObserver, ISerialResolveObserver
         }
     }
 
-    /// <summary>The row a member's Formation bit names (#922), taking set as the back row. That is a guess,
-    /// <c>[NEEDS VERIFICATION]</c> by ear on a member moved to each row: on build 548ddc95… the static notes leave it
-    /// open. <c>SetBattlePartyFormation</c> sets the bit for a script argument of 0
-    /// (docs/findings/battle-party-swap-and-formation-static.md), and a clear bit is Front only if input action 89 is
-    /// D-pad Up (docs/findings/battle-formation-bit-skill-row-rule-static.md). If the check hears the rows swapped, flip
-    /// the two arms. Null when the flags weren't read.</summary>
-    public static string? RowSays(bool? rowBit) => rowBit switch
-    {
-        true => "back row",
-        false => "front row",
-        null => null,
-    };
-
     // #922's session probe (Debug builds, whose message log is the only Log): a member's Formation bit beside the name
     // and row said, when that changed for the member since its last line.
     private void LogFormation(int index, PartyMember member, string? formation, string? name)
@@ -213,21 +200,15 @@ public sealed class PartyScreenFocus : IScreenObserver, ISerialResolveObserver
 
     private Announcement Line(ScreenEvent change, PartyMember? member)
     {
-        string? hp = null;
-        string? mp = null;
-        string? name = null;
-        string? formation = null;
+        string?[] parts = [null];
         if (member is not null)
         {
-            name = NameOf(member.Unit);
-            hp = member.HpMax is { } max
-                ? string.Create(CultureInfo.InvariantCulture, $"{member.Hp} of {max} HP")
-                : string.Create(CultureInfo.InvariantCulture, $"{member.Hp} HP");
-            mp = member.Mp is { } points ? string.Create(CultureInfo.InvariantCulture, $"{points} MP") : null;
-            formation = RowSays(member.RowBit);
-            LogFormation(change.Index, member, formation, name);
+            var name = NameOf(member.Unit);
+            var says = member.Says();
+            LogFormation(change.Index, member, PartyMember.RowSays(member.RowBit), name);
+            parts = [name, .. says];
         }
-        var row = change.Positioned(name, hp, mp, formation);
+        var row = change.Positioned(parts);
         return new Announcement(
             change.Change == ScreenChange.Entered ? $"{BattleScreens.Party.Name}, {row}" : row, Interrupt: true);
     }
