@@ -12,17 +12,21 @@ namespace Metaphor.Features.Battle;
 /// "Battle results"; GPL-3.0 per its docs, idea only, no code read; #921). The purse is read as the battle's
 /// start wipe plays and again after "Victory"; what rose is said, queued, once both have held for
 /// <see cref="SettleMilliseconds"/>. The results screen's numbers aren't drawn through anything the mod reads (the
-/// 2026-11-23 review on #166), so the purse stands in for them. With <see cref="ExpOn"/> the defeated enemies' table EXP and archetype EXP
-/// (<see cref="TableRewards"/>) are said as "Victory" plays, since the purse rises only as the results close, 43 s
-/// later in the 2026-11-24 session (#921); spoils aren't read yet. Takes each input read
-/// only as a clock, at most once every <see cref="ReadEveryMilliseconds"/>, and only for
-/// <see cref="WaitMilliseconds"/> after a win. Every read reaches the game unchanged. Safe to call from several
+/// 2026-11-23 review on #166), so the purse stands in for them. With <see cref="ExpOn"/> the defeated enemies' table EXP,
+/// archetype EXP, money and MAG (<see cref="TableRewards"/>) make the results line, said
+/// <see cref="ResultsDelayMilliseconds"/> after "Victory" (#1092), since the purse rises only as the results close, 43 s
+/// later in the 2026-11-24 session (#921) and 79 s in the 2026-11-30 one; spoils aren't read yet. What queues
+/// <see cref="Behind"/> it waits for it, and it stays <see cref="OnScreen"/> for the repeat key until the purse rises.
+/// Takes each input read only as a clock, at most once every <see cref="ReadEveryMilliseconds"/> for the purse, and
+/// only for <see cref="WaitMilliseconds"/> after a win. Every read reaches the game unchanged. Safe to call from several
 /// threads.</summary>
 /// <remarks>Build 548ddc95… (Steam build 18330018): money and MAG are the game data block's <c>int</c>s at
 /// <c>+0x22c58</c> and <c>+0x233fc</c> (docs/findings/money-follower-rank-and-shop-static.md,
 /// docs/findings/menu-values-party-unit-static.md); the start wipe and victory animations are in
 /// docs/findings/battle-turn-side-start-and-end-layouts-logged.md. When the game adds the rewards, before or after the
-/// results screen, is <c>[NEEDS VERIFICATION]</c> by ear (docs/findings/battle-results-rewards-static.md).</remarks>
+/// results screen, is <c>[NEEDS VERIFICATION]</c> by ear (docs/findings/battle-results-rewards-static.md), and so is
+/// whether the screen's money and MAG are the tables' (docs/findings/enemy-tables-affinities-exp-drops.md, "Rewards"):
+/// a Debug build logs both once the purse rises.</remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleRewards, BattleFeature.BattleRewardExp)]
 public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
 {
@@ -32,19 +36,33 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
     /// <summary>How long a changed purse holds before it is said: a guess to check by ear.</summary>
     public const long SettleMilliseconds = 500;
 
-    /// <summary>How long after a win the purse is watched.</summary>
-    public const long WaitMilliseconds = 60_000;
+    /// <summary>How long after a win the purse is watched: past the 79 s the results stayed up on 2026-11-30.</summary>
+    public const long WaitMilliseconds = 180_000;
+
+    /// <summary>How long after "Victory" the results line waits (#1092): queued as "Victory" played on 2026-11-30, with
+    /// the game's victory sounds, only its last words were heard. That session (the by-ear comment on #1092; Debug, main
+    /// 53c3c73b, game build 548ddc95…, Steam 18330018) logged cues 42 and 1090 in the same millisecond as
+    /// "Victory", 43, 440 and 0 about 2 s later, and 44, 52 and 10504 up to 7 s later. That the sounds masked it, and
+    /// that this delay clears them, is <c>[NEEDS VERIFICATION]</c> by ear.</summary>
+    public const long ResultsDelayMilliseconds = 2_500;
 
     private readonly IBattlePurse purse;
     private readonly IAnnouncer announcer;
     private readonly TimeProvider time;
     private readonly Lock gate = new();
+    private readonly List<(IAnnouncer Through, Announcement Line)> queuedBehind = [];
     private (int Money, int Mag)? atStart;
     private (int Exp, int ArchetypeExp, int Money, int Magla)? atVictory;
     private long? wonAt;
     private long lastRead = long.MinValue / 2;
     private (int Money, int Mag)? changed;
     private long changedSince;
+    private string? pending;
+    private long pendingAt;
+    private bool releasing;
+    private bool purseCloses;
+    private string? shown;
+    private long shownUntil;
 
     /// <summary>Rewards read from <paramref name="purse"/> and said through <paramref name="announcer"/>, timed by
     /// <paramref name="time"/>.</summary>
@@ -61,6 +79,28 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
     /// <inheritdoc/>
     public IReadOnlyCollection<string> Layouts { get; } = [BattleStartLine.Layout, BattleEndLine.Layout];
 
+    /// <summary>The results line while the results screen is up (#1092), for the repeat key: from when it is said until
+    /// the purse rises, a new battle starts or <see cref="WaitMilliseconds"/> after "Victory"; null otherwise.</summary>
+    public string? OnScreen
+    {
+        get
+        {
+            var now = Now();
+            lock (gate)
+            {
+                return now <= shownUntil ? shown : null;
+            }
+        }
+    }
+
+    /// <summary>An announcer that says through <paramref name="next"/>, but while the results line waits, holds each
+    /// line until it has been said (#1092).</summary>
+    public IAnnouncer Behind(IAnnouncer next)
+    {
+        ArgumentNullException.ThrowIfNull(next);
+        return new HeldBehind(this, next);
+    }
+
     /// <summary>A start wipe takes the purse; "Victory" starts the watch; another ending stops it.</summary>
     public void Played(LayoutAnimation played)
     {
@@ -73,6 +113,9 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
                 atStart = start;
                 wonAt = null;
                 changed = null;
+                pending = null;
+                shown = null;
+                queuedBehind.Clear();
             }
         }
         else if (played.Layout == BattleEndLine.Layout &&
@@ -80,47 +123,67 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
                 or BattleEndLine.DefeatedAnimation)
         {
             var won = played.Animation == BattleEndLine.VictoryAnimation;
-            // The defeated enemies' table values, taken as "Victory" plays, before the battle's enemies are forgotten,
-            // and said at once: the purse rises only as the results close (#921).
-            var table = won && ExpOn() ? TableRewards?.Invoke() : null;
+            // The defeated enemies' table values, taken as "Victory" plays, before the battle's enemies are forgotten;
+            // the purse rises only as the results close (#921).
+            var table = won && On() && ExpOn() ? TableRewards?.Invoke() : null;
+            var line = table is { } values
+                ? ResultsSays(values.Exp, values.ArchetypeExp, values.Money, values.Magla)
+                : null;
+            var now = Now();
             lock (gate)
             {
-                wonAt = won && atStart is not null ? Now() : null;
+                wonAt = won && atStart is not null ? now : null;
                 changed = null;
                 // Kept for the Debug log beside the purse, to check whether the results screen scales them.
                 atVictory = table;
-            }
-            if (table is { } values && ExpSays(values.Exp, values.ArchetypeExp) is { } exp)
-            {
-                announcer.Announce(new Announcement(exp, Interrupt: false));
+                pending = line;
+                pendingAt = now + ResultsDelayMilliseconds;
+                // Only a purse that will rise takes the line off the screen again, so only then is it offered.
+                purseCloses = wonAt is not null && table is { } rise && rise.Money + rise.Magla > 0;
+                shown = null;
+                shownUntil = now + WaitMilliseconds;
+                queuedBehind.Clear();
             }
         }
     }
 
-    /// <summary>What the table's EXP says, or null when none.</summary>
-    public static string? ExpSays(int exp, int archetypeExp)
+    /// <summary>The results line from the table's EXP, archetype EXP, money and MAG (#1092), or null when none.</summary>
+    public static string? ResultsSays(int exp, int archetypeExp, int money, int mag)
     {
         var parts = new List<string>();
-        if (exp > 0)
+        void Add(int amount, string what)
         {
-            parts.Add(string.Create(CultureInfo.InvariantCulture, $"{exp} EXP"));
+            if (amount > 0)
+            {
+                parts.Add(string.Create(CultureInfo.InvariantCulture, $"{amount} {what}"));
+            }
         }
-        if (archetypeExp > 0)
+        Add(exp, "EXP");
+        Add(archetypeExp, "archetype EXP");
+        Add(money, "money");
+        Add(mag, "MAG");
+        return parts.Count switch
         {
-            parts.Add(string.Create(CultureInfo.InvariantCulture, $"{archetypeExp} archetype EXP"));
-        }
-        return parts.Count == 0 ? null : "Gained " + string.Join(" and ", parts);
+            0 => null,
+            1 => "Gained " + parts[0],
+            _ => "Gained " + string.Join(", ", parts[..^1]) + " and " + parts[^1],
+        };
     }
 
     /// <summary>The defeated enemies' EXP, archetype EXP, money and magla by the enemy tables (#166), or null when
     /// unknown; none when unset.</summary>
     public Func<(int Exp, int ArchetypeExp, int Money, int Magla)?>? TableRewards { get; init; }
 
-    /// <summary>Whether the table's EXP is said (<see cref="BattleFeature.BattleRewardExp"/>); off when unset.</summary>
+    /// <summary>Whether the results line is said (<see cref="BattleFeature.BattleRewardExp"/>); off when unset.</summary>
     public Func<bool> ExpOn { get; init; } = () => false;
 
+    /// <summary>Whether the rewards are on (<see cref="BattleFeature.BattleRewards"/>), which gates the input reads that
+    /// say the results line; off, no results line waits, so nothing is held <see cref="Behind"/> it. On when unset.
+    /// </summary>
+    public Func<bool> On { get; init; } = () => true;
+
     /// <summary>Hears the table's values beside the purse's (Debug builds), to check whether the results screen scales
-    /// them; none when null.</summary>
+    /// them, and when the results line is said; none when null.</summary>
     public Action<string>? Log { get; init; }
 
     public int Pad(int pad, int buttons, bool made)
@@ -152,47 +215,34 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
     private void Tick()
     {
         var now = Now();
+        List<(IAnnouncer Through, Announcement Line)> due = [];
         string? said = null;
         string? logged = null;
         lock (gate)
         {
-            if (wonAt is not { } won || atStart is not { } start || now - lastRead < ReadEveryMilliseconds)
+            if (pending is { } line && now >= pendingAt)
             {
-                return;
+                due.Add((announcer, new Announcement(line, Interrupt: false)));
+                due.AddRange(queuedBehind);
+                queuedBehind.Clear();
+                pending = null;
+                // Lines sent behind while these are said still wait for them; see Release.
+                releasing = true;
+                shown = purseCloses ? line : null;
+                logged = string.Create(CultureInfo.InvariantCulture, $"results line said after {now - (pendingAt - ResultsDelayMilliseconds)} ms");
             }
-            lastRead = now;
-            if (now - won > WaitMilliseconds)
+            if (logged is null)
             {
-                wonAt = null;
-                return;
+                (said, logged) = WatchPurse(now);
             }
-            if (Read() is not { } current || current == start)
-            {
-                changed = null;
-                return;
-            }
-            if (changed != current)
-            {
-                changed = current;
-                changedSince = now;
-                return;
-            }
-            if (now - changedSince < SettleMilliseconds)
-            {
-                return;
-            }
-            var table = atVictory;
-            said = Says(current.Money - start.Money, current.Mag - start.Mag, current.Money);
-            logged = string.Create(CultureInfo.InvariantCulture,
-                $"purse money={current.Money - start.Money} mag={current.Mag - start.Mag} table exp={table?.Exp} aexp={table?.ArchetypeExp} money={table?.Money} magla={table?.Magla}");
-            wonAt = null;
-            atStart = null;
-            changed = null;
-            atVictory = null;
         }
         if (logged is not null)
         {
             Log?.Invoke(logged);
+        }
+        if (due.Count > 0)
+        {
+            Release(due);
         }
         if (said is not null)
         {
@@ -200,8 +250,91 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         }
     }
 
+    /// <summary>Says <paramref name="due"/>, then whatever was sent behind meanwhile, until none is left; only then do
+    /// lines sent behind go straight through.</summary>
+    private void Release(List<(IAnnouncer Through, Announcement Line)> due)
+    {
+        while (true)
+        {
+            foreach (var (through, line) in due)
+            {
+                through.Announce(line);
+            }
+            lock (gate)
+            {
+                if (queuedBehind.Count == 0)
+                {
+                    releasing = false;
+                    return;
+                }
+                due = [.. queuedBehind];
+                queuedBehind.Clear();
+            }
+        }
+    }
+
+    /// <summary>Reads the purse while watched and returns what its settled rise says and logs; the caller holds the
+    /// gate.</summary>
+    private (string? Said, string? Logged) WatchPurse(long now)
+    {
+        if (wonAt is not { } won || atStart is not { } start || now - lastRead < ReadEveryMilliseconds)
+        {
+            return (null, null);
+        }
+        lastRead = now;
+        if (now - won > WaitMilliseconds)
+        {
+            wonAt = null;
+            return (null, null);
+        }
+        if (Read() is not { } current || current == start)
+        {
+            changed = null;
+            return (null, null);
+        }
+        // The purse rises as the results close, so the results line leaves the screen.
+        shown = null;
+        if (changed != current)
+        {
+            changed = current;
+            changedSince = now;
+            return (null, null);
+        }
+        if (now - changedSince < SettleMilliseconds)
+        {
+            return (null, null);
+        }
+        var table = atVictory;
+        var said = Says(current.Money - start.Money, current.Mag - start.Mag, current.Money);
+        var logged = string.Create(CultureInfo.InvariantCulture,
+            $"purse money={current.Money - start.Money} mag={current.Mag - start.Mag} table exp={table?.Exp} aexp={table?.ArchetypeExp} money={table?.Money} magla={table?.Magla}");
+        wonAt = null;
+        atStart = null;
+        changed = null;
+        atVictory = null;
+        return (said, logged);
+    }
+
     private (int Money, int Mag)? Read() =>
         purse.Money() is { } money && purse.Mag() is { } mag ? (money, mag) : null;
 
     private long Now() => time.GetUtcNow().ToUnixTimeMilliseconds();
+
+    /// <summary>Holds what is said through it while the results line waits.</summary>
+    private sealed class HeldBehind(BattleRewards rewards, IAnnouncer next) : IAnnouncer
+    {
+        public void Announce(Announcement announcement)
+        {
+            ArgumentNullException.ThrowIfNull(announcement);
+            lock (rewards.gate)
+            {
+                if (rewards.pending is not null || rewards.releasing)
+                {
+                    rewards.queuedBehind.Add((next, announcement));
+                    return;
+                }
+            }
+            next.Announce(announcement);
+        }
+    }
 }

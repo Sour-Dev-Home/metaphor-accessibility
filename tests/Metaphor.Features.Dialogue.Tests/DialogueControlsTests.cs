@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Features;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
@@ -353,6 +354,31 @@ public sealed class DialogueControlsTests
         Assert.Equal(A, withPopUp.Pad(0, X | A));
 
         Assert.Equal([Said("Page 2 of 3. Second.")], announcer.Said);
+    }
+
+    // #1092, by ear 2026-11-30: X on the battle results screen replayed nothing.
+    [Fact]
+    public void OnTheBattleResultsScreenXRepeatsTheResultsLineAndAPopUpComesFirst()
+    {
+        string? popUp = null;
+        var results = (string?)"Gained 160 EXP, 60 archetype EXP, 125 money and 350 MAG";
+        var withResults = new DialogueControls(
+            DialogueBindings.Default, history, reader, announcer,
+            onScreen: DialogueControls.OnScreen(
+                new PopupOnScreen(() => popUp), new BattleResultsOnScreen(() => results)));
+
+        Assert.Equal(A, withResults.Pad(0, X | A));
+        withResults.Pad(0, 0);
+        popUp = "Walking About, 1 page.";
+        withResults.Pad(0, X);
+        withResults.Pad(0, 0);
+        popUp = null;
+        results = null;
+
+        Assert.Equal(X, withResults.Pad(0, X));
+        Assert.Equal([Said("Gained 160 EXP, 60 archetype EXP, 125 money and 350 MAG"), Said("Walking About, 1 page.")],
+            announcer.Said);
+        Assert.Null(DialogueControls.OnScreen(null, null));
     }
 
     [Fact]

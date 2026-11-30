@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
@@ -116,6 +117,11 @@ public sealed class DialogueControls : IWindowInputControls
         this.reader = reader;
         this.announcer = announcer;
     }
+
+    /// <summary>What the repeat binding says over the dialogue: the pop-up on screen, else the battle results line
+    /// (#1092); null when neither is provided.</summary>
+    public static Func<string?>? OnScreen(PopupOnScreen? popup, BattleResultsOnScreen? results) =>
+        popup is null && results is null ? null : () => popup?.Said ?? results?.Said;
 
     /// <summary>One read of the message the dialogue window holds (<c>[W+0x60]</c>): non-zero while a line or a choice
     /// is on screen, 0 once the window closes, and null when it couldn't be read, which counts as closed. Game build
