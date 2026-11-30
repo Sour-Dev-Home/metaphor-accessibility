@@ -67,7 +67,8 @@ check "the reviewer itself stops without a stamp" [ "$code" -eq 0 ]
 stop "$repo" Explore
 check "a read-only agent passes" [ "$code" -eq 0 ]
 
-(cd "$repo" && bash "$STAMP" stamp > /dev/null)
+(cd "$repo" && echo "full $(git write-tree)" >> "$(git rev-parse --absolute-git-dir)/check-pass-cache" &&
+  bash "$STAMP" stamp > /dev/null)
 stop "$repo"
 check "staged scope file with its stamp: passes" [ "$code" -eq 0 ]
 

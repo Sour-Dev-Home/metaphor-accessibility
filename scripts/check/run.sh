@@ -31,6 +31,22 @@ record_pass() { # record_pass STAGE TREE [NOTE...]: keep the last 50 passes
   file="$(pass_cache)"
   { echo "$*"; cat "$file" 2> /dev/null || true; } | head -n 50 > "$file.new" && mv "$file.new" "$file"
 }
+# record_summary TREE: keep the last full's summary beside the pass cache (#1122), for the security reviewer to read
+# instead of running full again: the tree, the step times and every warning (personal information, game content,
+# missing private patterns). A failed rule is no pass, so a recorded pass has no failures to list. A reused pass keeps
+# the file as it was; the reviewer compares its tree line with the staged tree.
+record_summary() {
+  local file warning
+  file="$(dirname "$(pass_cache)")/check-full-summary.$1"
+  # Keyed by tree, so a reused older pass still finds its own summary; the newest 20 stay.
+  ls -t "$(dirname "$file")"/check-full-summary.* 2> /dev/null | tail -n +21 | while IFS= read -r warning; do rm -f "$warning"; done
+  {
+    echo "tree $1"
+    echo "step times: ${step_times[*]:-none}"
+    echo "warnings: ${#warning_log[@]}"
+    for warning in ${warning_log[@]+"${warning_log[@]}"}; do echo "warning: $warning"; done
+  } > "$file.new" && mv "$file.new" "$file"
+}
 # full_kinds: print the kind this full records, then the kinds it may reuse. A full with SKIP_SCRIPT_TESTS=1 (CI's,
 # whose own jobs run the script tests) records full-skipped, which serves only another skipped run, never a plain full.
 full_kinds() {

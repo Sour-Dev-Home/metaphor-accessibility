@@ -42,7 +42,9 @@ done first, as its own commit ([judgement rule 6](../coding-standards.md#judgeme
    read its summary. It records the pass for that staged tree. Any later edit or `git add` makes a new tree that runs
    in full again, so finish every change first.
 6. **In the security-review scope** (`scripts/ci/security-stamp.sh`): start `security-reviewer` in the foreground on
-   that same staged tree, so its own `full` reuses the pass in seconds, and wait for its stamp before you commit.
+   that same staged tree and wait for its stamp before you commit. It reads the full's summary
+   (`check-full-summary.<tree>` beside the pass record in the git folder) and starts no run; the stamp refuses without a
+   recorded full for the staged tree.
    Never hand back staged, unstamped changes
    ([the guards](workflow.md#hook-loading-install-or-update-code-and-the-guards),
    [the stamp](../contributors/reference/security-review.md#the-stamp)).

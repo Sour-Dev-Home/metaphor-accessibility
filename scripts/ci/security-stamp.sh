@@ -214,6 +214,13 @@ cd "$root" || die "could not enter $root" # git lists paths relative to the curr
 
 case "${1:-}" in
   stamp)
+    # The stamp needs a recorded passing `full` for this exact staged tree (#1122): the pass check.sh keeps in
+    # check-pass-cache ("full <tree>" lines, scripts/check/run.sh). A pass of another tree is stale, so any edit or
+    # `git add` after the run needs a new one. The reviewer reads the run's summary (check-full-summary.<tree>, same folder).
+    tree="$(git write-tree)" || die "could not read the staged tree"
+    if ! grep -qE "^full $tree( |\$)" "$git_dir/check-pass-cache" 2> /dev/null; then
+      die "no recorded passing full for the staged tree $tree; stage everything (git add -A) and run: bash scripts/check.sh full"
+    fi
     hash="$(scope_hash)" || exit 2
     printf '%s\n' "$hash" > "$stamp_file" || die "could not write $stamp_file"
     echo "security review stamped: $hash" ;;

@@ -152,5 +152,6 @@ merge_checks() {
     take_lock
     # shellcheck disable=SC2086 # the note's words are the record's fields
     record_pass full "$full_tree_id" $merge_note
+    record_summary "$full_tree_id"
   fi
 }

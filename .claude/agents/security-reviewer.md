@@ -15,13 +15,13 @@ the surrounding code too, not just the changed lines.
 
 ## Always check
 
-1. **Run the checks.** Run `bash scripts/check.sh full` alone in its own call and wait for it; past 180 s
-   it moves to the background, so wait for its completion notification and never poll (`docs/agents/workflow.md`,
-   Start step 4). Finish your report once it has returned. When the caller already ran `full` on the same staged
-   tree, `full` reuses that recorded pass in seconds ("reused the recorded pass for tree ..."); never run `rules` on
-   its own, which takes 25-40 minutes on Windows and `full` already covers. It reads the git index, so
-   changes under review must be staged or committed first; say so if they aren't. Every `personal information:`, `game content` or failed architecture
-   test line is a finding. If it warns that private patterns are missing, report that too.
+1. **Read the recorded full; don't start a run.** The caller's `bash scripts/check.sh full` keeps its summary in
+   `check-full-summary.<tree>` in this worktree's git folder (`git rev-parse --absolute-git-dir`), next to the pass record
+   `check-pass-cache`. Read the one named for `git write-tree` (the staged tree); if it is missing or its `tree` line differs,
+   report that no full is recorded for the staged tree and stop without stamping. Never run `full` or
+   `rules` yourself (`rules` takes 25-40 minutes on Windows); `security-stamp.sh stamp` refuses without a recorded
+   passing full anyway. Every `personal information:` or `game content` warning, and a warning that private
+   patterns are missing, is a finding. A failed rule or architecture test is no recorded pass, so none shows here.
 2. **Game content.** Nothing from the game may be committed or released (`AGENTS.md` rule 4). The checks catch game
    files by folder, extension, size and known hash; look for what they can't see: decompiled output beyond a short
    explanatory snippet in a note, assets renamed or converted, and release or packaging scripts that could sweep in
