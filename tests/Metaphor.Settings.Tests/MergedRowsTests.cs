@@ -19,7 +19,8 @@ public sealed class MergedRowsTests
     private static ModSettings Parse(string json) => ModSettings.Parse(json, Catalogue, _ => { });
 
     [Theory]
-    [InlineData("{}", "off")]
+    [InlineData("{}", "always")]
+    [InlineData("""{ "field": { "sonar": false } }""", "off")]
     [InlineData("""{ "field": { "sonar": true } }""", "always")]
     [InlineData("""{ "field": { "sonar": true }, "limits": { "field": { "sonarMode": 1 } } }""", "always")]
     [InlineData("""{ "field": { "sonar": true }, "limits": { "field": { "sonarMode": 2 } } }""", "while held")]

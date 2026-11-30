@@ -69,7 +69,7 @@ public enum BattleFeature
 
     /// <summary>The command wheel read aloud (#252, the maintainer's decision of 2026-11-24): its commands and the
     /// button or key for each, on <c>C</c>, LB held with D-pad Up, or R3 held (#1094).</summary>
-    [SettingKey("speech", "battleCommandWheel", "Command wheel", Testing = true, Order = 1083, Description =
+    [SettingKey("speech", "battleCommandWheel", "Command wheel", Order = 1083, Description =
         "In a battle, `C`, or `LB` held with D-pad `Up`, or `R3` held, says the command wheel's commands with the " +
         "key or button for each: the keyboard's keys on `C`, the controller's buttons on the chord and `R3`. A quick " +
         "`R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs " +
@@ -101,7 +101,7 @@ public enum BattleFeature
     BattleSkillCosts,
 
     /// <summary>The battle Synthesis list's rows, as the skill list's (#260).</summary>
-    [SettingKey("speech", "battleSynthesis", "Synthesis list", Testing = true, Order = 1042, Description =
+    [SettingKey("speech", "battleSynthesis", "Synthesis list", Order = 1042, Description =
         "Says each Synthesis in battle by name with its position, and `F` reads its description. Needs " +
         "`battleLists`.")]
     BattleSynthesis,
@@ -152,7 +152,7 @@ public enum BattleFeature
     BattleBannerNames,
 
     /// <summary>"Your turn, 4 actions" or "Enemy turn" as each side's turn starts (#252).</summary>
-    [SettingKey("speech", "battleTurnLine", "Turn line", Testing = true, Order = 1072, Description = "Says " +
+    [SettingKey("speech", "battleTurnLine", "Turn line", Order = 1072, Description = "Says " +
         "\"Your turn\" with the actions left, or \"Enemy turn\", as each side's turn starts in a battle.")]
     BattleTurnLine,
 
@@ -186,7 +186,7 @@ public enum BattleFeature
 
     /// <summary>How many enemies start a battle stunned (#772, #626), from their condition bits as the start wipe
     /// plays.</summary>
-    [SettingKey("speech", "battleStartStun", "Start stun", Testing = true, Order = 1075, Description = "As " +
+    [SettingKey("speech", "battleStartStun", "Start stun", Order = 1075, Description = "As " +
         "a battle starts, says how many enemies are stunned: \"All 3 enemies stunned\" or \"1 of 3 enemies " +
         "stunned\".")]
     BattleStartStun,

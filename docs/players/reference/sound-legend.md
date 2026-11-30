@@ -20,28 +20,28 @@ come from how each sound is made. Where the code doesn't say, the page says so w
   have their own volume under it, in [the settings reference](settings.md#sounds).
 - `soundFiles` (on by default) plays the mod's generated sound sets from `data/sounds`. With it off, or when a file is
   missing, the mod plays plain tones instead.
-- The sound set is `limits.field.soundSet`: 1 (the default), 2 or 3. It changes the sonar, wall pads, route pings and
+- The sound set is `limits.field.soundSet`: 3 (the default), 1 or 2. It changes the sonar, wall pads, route pings and
   blocked bump as described below.
 
 ## The sonar: people, objects and exits
 
-The sonar sounds up to 3 of the nearest things in the field at once, and at most 1 of a kind by default
+The sonar sounds up to 3 of the nearest things in the field at once, and at most 2 of a kind by default
 (`limits.field.sonarVoices`, `limits.field.sonarPerKind`). Each thing sounds once per loop of 3 seconds by default
 (`limits.field.sonarLoop`), and exits only every second loop (`limits.field.sonarExitEvery`). It is controlled by
-`field.sonar` (in testing), and `limits.field.sonarMode` says when: 1 always (the default), 2 only while the sonar key is held, 0 off.
+`field.sonar`, and `limits.field.sonarMode` says when: 1 always (the default), 2 only while the sonar key is held, 0 off.
 Its volume is `limits.cues.sonarVolume`; `limits.field.sonarPitch` shifts every sonar sound up or down by up to 6
 semitones if it clashes with the music. Objects include chests, items and things to examine.
 
 Each kind has its own pitch, so you can tell people, objects and exits apart without looking:
 
-| Kind | Sound set 1 (default) | Sound set 2 | Sound set 3 |
+| Kind | Sound set 1 | Sound set 2 | Sound set 3 (default) |
 |---|---|---|---|
 | People | A soft marimba (mallet) note, in the middle of the range (E4). | A steady, voice-like murmur, in the middle. | Two short marimba notes 200 ms apart, the second a little lighter, two octaves above the exits (E5). |
 | Objects | A glockenspiel (bell) note, high and bright (B5), a little quieter than the others. | A gentle, crystalline shimmer, high. | A bell-like hum that swells in and out over one second with a slow flutter (3 Hz), an octave above the exits (E4). |
 | Exits | A low, soft wooden pluck (E3). | A soft breeze of filtered air over a low tone, low. | One long, low plucked tone that rises slowly and rings for 1.8 seconds (E3), the lowest layer. |
 
-Sets 1 and 3 share everything but the sonar, so set 3 differs from set 1 only in the layered sonar sounds. Set 3 is
-being tested; the code describes it as "for an A/B against set 1" (`tools/Metaphor.NavSounds/SetThreeRecipes.cs`).
+Sets 1 and 3 share everything but the sonar, so set 3 differs from set 1 only in the layered sonar sounds. Set 3
+is the default since 2026-11-30 (#1085); the code describes it as "for an A/B against set 1" (`tools/Metaphor.NavSounds/SetThreeRecipes.cs`).
 
 In sets 1 and 3 each sonar note plays for `limits.field.sonarLength` (500 ms by default) with a soft fade in and out;
 set 3's files play whole. [NEEDS VERIFICATION] whether set 3's sounds are heard in the order and spacing the code gives.
@@ -61,10 +61,10 @@ silent at the edge of the range.
 
 `field.wallSound` picks what they sound like:
 
-- **tone** (the default): one warm, steady pad for each side that has a wall near, in the direction of the wall. The
+- **tone** (the other choice): one warm, steady pad for each side that has a wall near, in the direction of the wall. The
   pitch tells ahead from behind, which stereo alone can't: highest ahead (C4), lower to the left and right (G3), lowest
   behind (C3). In sound set 2 each pad is higher (a major third up, as the code builds it).
-- **noise** (testing): a quiet, pitchless hum of low noise, between about 110 and 220 Hz, on the nearest two walls only.
+- **noise** (the default): a quiet, pitchless hum of low noise, between about 110 and 220 Hz, on the nearest two walls only.
   With no pitch it can't clash with the music's key. [NEEDS VERIFICATION] by ear, as the code itself notes.
 
 ## Route pings
@@ -97,7 +97,7 @@ With `field.enemyAwareness`, from the side the enemy is on, each with its own se
 
 ## Blocked bump
 
-With `field.blockedBump` (in testing): a short low thud when you hold a move key or the left stick for 0.4 seconds
+With `field.blockedBump`: a short low thud when you hold a move key or the left stick for 0.4 seconds
 without moving, at most once a second until you move again. Set 2's thud is made at a slightly different pitch and length; [NEEDS VERIFICATION] how it sounds different.
 
 ## Battle sounds

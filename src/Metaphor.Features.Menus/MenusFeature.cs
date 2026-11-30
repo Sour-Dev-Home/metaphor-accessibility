@@ -47,7 +47,7 @@ public enum MenusFeature
 
     /// <summary>An item's or worn gear's description on the details key (#907). Separate from the item and equipment
     /// menus while it is tested.</summary>
-    [SettingKey("speech", "gearDescriptions", "Item and gear descriptions", Testing = true, Order = 1052,
+    [SettingKey("speech", "gearDescriptions", "Item and gear descriptions", Order = 1052,
         Description = "The description of the focused row on the Item screen, and of the gear worn in a slot on the " +
         "Equipment screen, on the details key (F, or R3 on the pad). Needs `menus`.")]
     GearDescriptions,
