@@ -79,7 +79,7 @@ public enum FieldFeature
 
     /// <summary>The sonar, wall tones and route pings playing the mod's sound files instead of plain tones (#841,
     /// #928).</summary>
-    [SettingKey("field", "soundFiles", "Navigation sound files", Testing = true, Order = 2120, Description = "The " +
+    [SettingKey("field", "soundFiles", "Navigation sound files", Order = 2120, Description = "The " +
         "sonar, wall tones, route pings and enemy gave-up sound play the mod's generated sound sets (`field.soundSet` " +
         "in `limits`, F5 to " +
         "reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its " +
