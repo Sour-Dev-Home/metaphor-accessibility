@@ -41,6 +41,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     private int padKept;
     private bool open;
     private (PlayerSetting Row, SettingChange Change)? asking;
+    private (KeyBindingRow Row, long Since)? capturing;
     private int index;
     private long? window;
 
@@ -202,6 +203,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     {
         open = false;
         asking = null;
+        capturing = null;
         QuietPreview();
         Volume.Restore();
         Say("Settings closed.");
@@ -266,6 +268,13 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     {
         var active = ActiveRows();
         index = Math.Clamp(index, 0, Math.Max(0, active.Count - 1));
+        if (active[index] is KeyBindingRow key)
+        {
+            // #1166: the next press binds, Escape or B cancels, and so does 10 s without one.
+            capturing = (key, MillisecondsNow());
+            Say(key.Binding.Buttons ? $"Press the new button for {key.Does}." : $"Press the new key for {key.Does}.");
+            return;
+        }
         if (active[index] is IActionRow action)
         {
             // Its action speaks after the menu has closed (#876); a row that keeps it open (the key list, #1199) says
@@ -340,7 +349,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
         var still = Enumerable.Range(0, now.Count).FirstOrDefault(
             i => now[i].Section == row.Section && now[i].Key == row.Key && now[i].Spoken == row.Spoken, -1);
         index = still >= 0 ? still : Math.Clamp(index, 0, Math.Max(0, now.Count - 1));
-        Say(saved ? $"{row.Value(settings())}, saved." : "Not saved.");
+        Say(saved ? change.Said ?? $"{row.Value(settings())}, saved." : "Not saved.");
     }
 
     private void ReadMore()

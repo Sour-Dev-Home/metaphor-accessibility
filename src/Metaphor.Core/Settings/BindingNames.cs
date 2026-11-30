@@ -36,9 +36,18 @@ public static class BindingNames
 
     private static readonly FrozenDictionary<int, string> KeyNames = NamedKeys.ToFrozenDictionary(key => key.Code, key => key.Name);
 
-    // The codes the game's keyboard read walks (the raw source above); a hex name outside them is no key.
+    // The codes the game's keyboard read lists (the raw source above): 8 to 0xEF, less those in its two skip tables,
+    // 0xF7E71000 for codes below 32 and 0x1FFFFFE003FFFF from 0xA6. A hex name for any other code is no key.
     private const int FirstListedKey = 0x08;
     private const int LastListedKey = 0xEF;
+    private const uint SkippedBelow32 = 0xF7E71000;
+    private const ulong SkippedFromA6 = 0x1FFFFFE003FFFF;
+
+    /// <summary>Whether the game's keyboard read lists <paramref name="code"/> when it is held.</summary>
+    public static bool Listed(int code) =>
+        code is >= FirstListedKey and <= LastListedKey &&
+        (code >= 32 || (SkippedBelow32 & (1u << code)) == 0) &&
+        (code < 0xA6 || code - 0xA6 >= 64 || (SkippedFromA6 & (1ul << (code - 0xA6))) == 0);
 
     // Bits of the game's 16-bit pad mask by XInput button, on game build 548ddc95 (Steam build 18330018):
     // docs/raw-sources/pad-and-keyboard-state-2026-11-16.md. The triggers count as held past 30.
@@ -142,7 +151,7 @@ public static class BindingNames
         }
         return name.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
             int.TryParse(name.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var hex) &&
-            hex is >= FirstListedKey and <= LastListedKey
+            Listed(hex)
                 ? hex
                 : null;
     }

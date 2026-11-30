@@ -8,10 +8,6 @@ namespace Metaphor.Features.Menus;
 /// <summary>Wires the mod's settings menu, the help key and the first-launch setup for <see cref="MenusModule"/>.</summary>
 internal static class SettingsMenuWiring
 {
-    /// <summary>Whether F2 lists the read-only key rows. Off (#1174, decision 7): "Hear the key list" says them instead,
-    /// until F2 can change keys (#1166). Set it to true to show them again.</summary>
-    private const bool ShowKeyRows = false;
-
     // The mod's settings menu (#754) and the help key (#868), while tested, after the mark key: the help first, so it
     // answers in the menu too, then the menu, which keeps each read from every later control and, through the input
     // block, from the game while it's open. Both speak straight to speech, not through the reader switch, so they
@@ -20,7 +16,7 @@ internal static class SettingsMenuWiring
     // (the mark key, added earlier, still works while it asks); its row in the
     // menu runs it again. Returns the help, which the menus' keys on opening say from (#1029), and the first-time tips'
     // store, whose "Replay tips" row is in the menu (#1109).
-    internal static (KeyHelp Help, TipStore Tips) Register(FeatureContext context)
+    internal static (KeyHelp Help, TipStore Tips, SettingsMenu Menu) Register(FeatureContext context)
     {
         var settings = context.Settings;
         context.AddKeys(MenuKeys.All);
@@ -46,11 +42,14 @@ internal static class SettingsMenuWiring
                 Path.Combine(context.ModFolder, "data", "sounds"),
                 problem => context.Log?.MenuNote("sound library: " + problem)));
         var libraryRows = soundLibrary.Rows();
+        KeyRebinding? rebinding = null;
         var settingsMenu = new SettingsMenu(
             () =>
             {
+                // The read-only key rows stay out (#1174, decision 7): "Hear the key list" says them, and the
+                // changeable rows below come in with "Change keys in F2" (#1166).
                 var rows = PlayerSettings.Rows(
-                    settings.Catalogue, ShowKeyRows ? keyRows : [], feature => feature is MenusFeature.SettingsMenu);
+                    settings.Catalogue, [], feature => feature is MenusFeature.SettingsMenu);
                 // The Preset row reads the rows, so it is made from them (#1174).
                 return [.. rows, tipRow, keyListRow, new PresetRow(rows)];
             },
@@ -69,9 +68,13 @@ internal static class SettingsMenuWiring
             Volume = context.GameVolume,
             // The sound library section (#906, #651), while tested.
             // Then the setup's row, while tested (#876).
+            // Then the key rows, while tested (#1166), made at the first opening, when every module has listed its keys.
             ExtraRows = () => [
                 .. settings.Current.IsOn(MenusFeature.SoundLibrary) ? libraryRows : [],
-                .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : []],
+                .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : [],
+                .. settings.Current.IsOn(MenusFeature.KeyRebinding)
+                    ? (rebinding ??= new KeyRebinding(context.Keys, [MenuKeys.SettingsKey], context.KeyName)).Rows
+                    : []],
             QuietPreview = soundLibrary.Quiet,
             // Sections by task, Start first, advanced rows while shown (#1174).
             Layout = rows => SettingsLayout.Arrange(rows, SettingsMenuLevel.Shown(settings.Current)),
@@ -85,13 +88,14 @@ internal static class SettingsMenuWiring
                 ? KeyPlaces.SettingsMenu
                 : (menuOpen() ? KeyPlaces.Menu : KeyPlaces.None) | (battle.InBattle() ? KeyPlaces.Battle : KeyPlaces.None));
         context.AddControls(settings.Input(MenusFeature.FirstLaunchSetup, setup));
-        context.AddControls(settings.Input(MenusFeature.KeyHelp, help));
+        // The help leaves each read to the menu while a key row waits (#1166), so F1 can be bound.
+        context.AddControls(settings.Input(MenusFeature.KeyHelp, new RebindingPause(help, () => settingsMenu.TakesEveryKey)));
         context.AddControls(settings.Input(MenusFeature.SettingsMenu, settingsMenu));
         context.Provide<IInputBlock>(new EitherInputBlock(settingsMenu, setup));
         context.AddShoulderHold(() =>
             settings.Current.IsOn(MenusFeature.SettingsMenu) || settings.Current.IsOn(MenusFeature.KeyHelp)
                 ? menuKeys().ChordButtons & ShoulderTaps.Holdable
                 : 0);
-        return (help, tips);
+        return (help, tips, settingsMenu);
     }
 }

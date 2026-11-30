@@ -27,15 +27,35 @@ public sealed class BindingNamesTests
     public void EveryCodeTheKeyboardReadListsReadsBackToItself()
     {
         // The game's keyboard read walks codes 8 to 0xEF (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).
-        foreach (var code in Enumerable.Range(8, 0xEF - 8 + 1))
+        foreach (var code in Enumerable.Range(8, 0xEF - 8 + 1).Where(BindingNames.Listed))
         {
             Assert.Equal(code, BindingNames.Key(BindingNames.KeyName(code)));
         }
     }
 
+    // The raw source's two skip tables: Shift, Ctrl and Alt by their shared codes, Escape listed, the browser keys and
+    // 0xC3 to 0xDA skipped, the brackets and OEM keys listed.
+    [Theory]
+    [InlineData(0x10, false)]
+    [InlineData(0x12, false)]
+    [InlineData(0x0C, false)]
+    [InlineData(0x1B, true)]
+    [InlineData(0x0D, true)]
+    [InlineData(0xA6, false)]
+    [InlineData(0xB7, false)]
+    [InlineData(0xBA, true)]
+    [InlineData(0xC3, false)]
+    [InlineData(0xDA, false)]
+    [InlineData(0xDB, true)]
+    [InlineData(0xEF, true)]
+    public void OnlyTheCodesTheKeyboardReadListsAreKeys(int code, bool listed) =>
+        Assert.Equal(listed, BindingNames.Listed(code));
+
     [Theory]
     [InlineData("0x00")]
     [InlineData("0xFF")]
+    [InlineData("0x10")]
+    [InlineData("0xB0")]
     [InlineData("0xZZ")]
     [InlineData("Ctrl")]
     public void ANameOutsideTheKeyboardReadIsNoKey(string name) => Assert.Null(BindingNames.Key(name));

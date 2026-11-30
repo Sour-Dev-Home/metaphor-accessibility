@@ -36,6 +36,13 @@ public static partial class SettingsLayout
     /// <summary>The <see cref="PlayerSetting.Key"/> of the "Hear the key list" row.</summary>
     public const string KeyListKey = "keyList";
 
+    /// <summary>The <see cref="PlayerSetting.Key"/> of the "Reset all keys" row (#1166).</summary>
+    public const string ResetAllKeysKey = "resetAllKeys";
+
+    /// <summary>The <see cref="PlayerSetting.Key"/> F2's key rows share in each sub-group (#1166): where the key works,
+    /// <c>menus</c> (anywhere, menus or the settings menu), <c>dialogue</c>, <c>field</c> or <c>battle</c>.</summary>
+    public static string KeyRowsKey(string where) => $"keyRows.{where}";
+
     /// <summary>The <see cref="PlayerSetting.Key"/> every "Hear the sounds" preview row shares.</summary>
     public const string HearTheSoundsKey = "hearTheSounds";
 

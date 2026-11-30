@@ -56,6 +56,10 @@ public sealed record ModKey(string Does, BoundKey? Key = null, BoundKey? Button 
     /// <summary>A key only Debug builds act on: listed so the bindings are all known, never said.</summary>
     public bool Hidden { get; init; }
 
+    /// <summary>Its single pad <see cref="Button"/> can be changed in F2 (#1166: R3 for details, L3 for the battle
+    /// status); every other pad binding is a chord and stays fixed there.</summary>
+    public bool ButtonRebindable { get; init; }
+
     /// <summary>"Repeat the last line: R, or X on the pad"; null when nothing is bound to it.</summary>
     public string? Said(ModSettings settings)
     {
