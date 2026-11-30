@@ -39,10 +39,13 @@ public static class SonarTips
         var mode = (SonarMode)Sonar.ModeLimit.From(settings);
         if (keys is null)
         {
-            return $"{meaning}.";
+            return $"{meaning}.{WhereToHear}";
         }
         return mode == SonarMode.Held
-            ? $"{meaning}; the sonar sounds while you hold {keys}."
-            : $"{meaning}; in the settings the sonar can sound only while you hold {keys}.";
+            ? $"{meaning}; the sonar sounds while you hold {keys}.{WhereToHear}"
+            : $"{meaning}; in the settings the sonar can sound only while you hold {keys}.{WhereToHear}";
     }
+
+    // Spoken, so it can't link to the sound legend page (#1085); the settings menu plays every sound.
+    private const string WhereToHear = " Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.";
 }

@@ -91,11 +91,12 @@ public sealed class SonarTipsTests
     {
         Assert.Equal(
             "That murmur is a person nearby; in the settings the sonar can sound only while you hold Z, or LB with X " +
-            "on the pad.", SonarTips.Text(SonarKind.People, ModSettings.Defaults));
+            "on the pad. Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.",
+            SonarTips.Text(SonarKind.People, ModSettings.Defaults));
 
         file = """{ "keys": { "field": { "sonarKey": "G", "sonarButton": "none" } } }""";
         Assert.Equal(
-            "That breeze is an exit nearby; in the settings the sonar can sound only while you hold G.",
+            "That breeze is an exit nearby; in the settings the sonar can sound only while you hold G. Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.",
             SonarTips.Text(SonarKind.Exits, Current));
     }
 
@@ -105,7 +106,8 @@ public sealed class SonarTipsTests
         file = """{ "limits": { "field": { "sonarMode": 2 } } }""";
 
         Assert.Equal(
-            "That shimmer is an object or a pickup nearby; the sonar sounds while you hold Z, or LB with X on the pad.",
+            "That shimmer is an object or a pickup nearby; the sonar sounds while you hold Z, or LB with X on the pad. " +
+            "Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.",
             SonarTips.Text(SonarKind.Objects, Current));
     }
 }
