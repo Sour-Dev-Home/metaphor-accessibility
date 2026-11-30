@@ -294,6 +294,13 @@
     "evidence": "Our reading of the exe in Ghidra 12.2: UUIC_Battle_TargetCursor's vtable slot 4 (vtable 0x2250280 in .udata), in .ecode at rva 0xf26ec0, which focuses the target slot it is given; its three neighbours anchor the 13 bytes; one match on disk (tools/Metaphor.SignatureCheck/battle-turn-probes.json, docs/findings/battle-target-cursor-index-static.md); not yet checked in memory"
   },
   {
+    "name": "TargetCursorLayoutFocus",
+    "section": ".ecode",
+    "pattern": "40 53 48 83 EC 20 48 8B 41 60 48 83 C1 60 8B DA 3B 51 08 73 1F FF 50 10 4C 69 C3 20 68 00 00 4C 03 C0 49 8B C8 49 8B 10 48 83 C4 20 5B 48 FF A2 A0 00 00 00 FF 50 10 4C 8B C0 48 8B C8 48 8B 10 48 83 C4 20 5B 48 FF A2 A0 00 00 00",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: the target cursor layout's focus, in .ecode at rva 0xaea700, which UUIC_Battle_TargetCursor's slot 4 jumps to; its whole 0x4c-byte body; one match on disk (tools/Metaphor.SignatureCheck/battle-turn-probes.json, docs/findings/battle-target-cursor-index-static.md); a Debug probe, not yet checked in memory"
+  },
+  {
     "name": "TutorialWindowUpdate",
     "section": ".ecode",
     "pattern": "41 56 48 83 EC 30 83 79 18 03 4C 8B F1 0F 84 ?? ?? ?? ?? 48 8B 01 FF 50 08 84 C0 0F 84 ?? ?? ?? ?? 41 8B 4E 18 48 89 5C 24 50",

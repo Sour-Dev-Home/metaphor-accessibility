@@ -90,4 +90,32 @@ public sealed class DevOnlyHookTests
 
         Assert.Equal(true, attribute.Properties.SingleOrDefault(p => p.Name == "DevOnly").Argument.Value);
     }
+
+    /// <summary>The target cursor layout's focus probe (#253) is Debug evidence for why the target cursor's vtable slot
+    /// never fires, so a Release build never installs it.</summary>
+    [Fact]
+    public void TheTargetCursorLayoutProbeIsDevelopmentOnly()
+    {
+        var hook = Scanned.Load(Rules.HookLayer).MainModule.GetType("Metaphor.Hooks.TargetCursorLayoutFocusListener");
+        Assert.NotNull(hook);
+        var attribute = hook.CustomAttributes.Single(a => a.AttributeType.FullName == "Metaphor.Hooks.GameHookAttribute");
+
+        Assert.Equal(true, attribute.Properties.SingleOrDefault(p => p.Name == "DevOnly").Argument.Value);
+    }
+
+    /// <summary>The target cursor hook logs a call before it tells the feature (#253): an observer that throws used to
+    /// stop the Debug line too, so a silent log couldn't tell "never called" from "called and failed".</summary>
+    [Fact]
+    public void TheTargetCursorHookLogsBeforeTellingTheFeature()
+    {
+        var onCall = Scanned.Load(Rules.HookLayer).MainModule.GetType("Metaphor.Hooks.BattleTargetCursorHook").Methods
+            .Single(method => method.Name == "OnCall");
+        var calls = onCall.Body.Instructions
+            .Where(i => i.OpCode.Code is Code.Call or Code.Callvirt)
+            .Select(i => ((Mono.Cecil.MethodReference)i.Operand).Name)
+            .ToList();
+
+        Assert.True(calls.IndexOf("Log") >= 0 && calls.IndexOf("Log") < calls.IndexOf("Focused"),
+            $"OnCall calls {string.Join(", ", calls)}");
+    }
 }
