@@ -93,6 +93,26 @@ public sealed class FeatureModulesTests
             < controls.ToList().FindIndex(control => control is FieldControls));
     }
 
+    // The first-time tips are polled on each input read, so a tip is heard only once spoken in full (#1109), and the
+    // speech's progress reaches them through the stoppable announcer.
+    [Fact]
+    public void TheMenusPollTheTipsOnEachReadAndTheSpeechProgressIsPassedOn()
+    {
+        var registered = Registered(withReport: false);
+
+        Assert.Single(registered.Context.Controls.OfType<TipTicks>());
+        var progress = new SilentProgress();
+        Assert.Same(progress, new StoppableAnnouncer(new SilentAnnouncer(), () => { }, progress).Progress);
+        Assert.Same(SpeechProgress.CantTell, new StoppableAnnouncer(new SilentAnnouncer(), () => { }).Progress);
+    }
+
+    private sealed class SilentProgress : ISpeechProgress
+    {
+        public long Cuts => 0;
+
+        public bool? IsSpeaking() => false;
+    }
+
     // Only the mark key needs the report: without one that module has one control fewer and no other module changes.
     [Fact]
     public void WithoutAReportOnlyTheMarkKeyIsMissing()

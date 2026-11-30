@@ -121,7 +121,8 @@ public sealed class FeatureContext
 
     /// <summary>The first-time tips' one store (#1109, #1099), shared by every module so a tip is said once whoever
     /// says it; it writes through <see cref="SettingsStore"/>.</summary>
-    public TipStore Tips => tips ??= new TipStore(() => Settings.Current, new SettingsEditor(SettingsStore, Settings).Set);
+    public TipStore Tips => tips ??= new TipStore(
+        () => Settings.Current, new SettingsEditor(SettingsStore, Settings).Set, Stoppable.Progress, TimeProvider.System);
 
     /// <summary>The game's own volume, for the settings menu to lower while open (#927); none unless the hook layer
     /// has one.</summary>

@@ -42,6 +42,40 @@ public sealed class SwitchingAnnouncerTests : IDisposable
     }
 
     [Fact]
+    public void IsSpeakingIsTheCurrentBackendsAnswerAndNullWhereItCannotTell()
+    {
+        var speech = Start(null, oneCore);
+        Assert.Null(speech.IsSpeaking()); // OneCore's fake can't tell by default
+
+        oneCore.Speaking = true;
+        Assert.True(speech.IsSpeaking());
+        oneCore.Speaking = false;
+        Assert.False(speech.IsSpeaking());
+        oneCore.Throws = true;
+        Assert.Null(speech.IsSpeaking());
+        Assert.Null(Start(null, null).IsSpeaking());
+    }
+
+    [Fact]
+    public void AnInterruptingLineAStopAndASwitchEachCountACutAndAQueuedLineDoesNot()
+    {
+        var speech = Start(null, oneCore);
+        speech.Announce(Line("queued"));
+        Assert.Equal(0, speech.Cuts);
+
+        speech.Announce(new Announcement("now", Interrupt: true));
+        speech.StopSpeaking();
+        Assert.Equal(2, speech.Cuts);
+
+        running = new FakeBackend("NVDA");
+        clock.Advance(SwitchingAnnouncer.ProbeInterval);
+        speech.Announce(Line("probe"));
+        RunQueued();
+        Assert.Equal("NVDA", speech.BackendName);
+        Assert.Equal(3, speech.Cuts);
+    }
+
+    [Fact]
     public void ScreenReaderStartedLaterGetsTheNextLineAndTheSwitchIsLoggedOnce()
     {
         var speech = Start(null, oneCore);
@@ -405,6 +439,10 @@ public sealed class SwitchingAnnouncerTests : IDisposable
             Stops++;
             return Status;
         }
+
+        public bool? Speaking { get; set; }
+
+        public bool? IsSpeaking() => Throws ? throw new InvalidOperationException() : Speaking;
 
         public bool DisposeThrows { get; set; }
 
