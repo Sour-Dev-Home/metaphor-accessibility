@@ -36,7 +36,7 @@ A file that turns off menu speech and the nearby list, and moves the repeat key 
 | `voicedLines` | What is said for lines the actors speak: `auto`, `nameOnly`, `fullLine` or `nothing`. See [change how voiced lines are read](../how-to/change-how-voiced-lines-are-read.md). | `auto` |
 | `checkForUpdates` | Whether the mod asks GitHub once per launch for a newer release. See [turn off the update check](../how-to/turn-off-the-update-check.md). | `true` |
 | `soundCues` | Whether the mod plays its sound cues at all. | `true` |
-| `soundCueVolume` | How loud the sound cues are, a whole number from 0, silent, to 100. | `50` |
+| `soundCueVolume` | How loud the sound cues are, a whole number from 0, silent, to 100. | `60` |
 | `welcomed` | Whether the welcome has been said. The mod sets it to `true` itself after the first launch; set it to `false` to hear the welcome again next time. | `false` |
 
 ## Features still being tested
@@ -235,8 +235,8 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.cameraUpDegrees` | How far up before "Camera looking up", in degrees. 1 to 89, in steps of 5. | `20` |
 | `field.cameraMarginDegrees` | How far back inside a limit the camera comes before "Camera level", in degrees. 0 to 30, in steps of 1. | `5` |
 | `field.wallRange` | How near a wall comes before its tone starts (`wallTones`), in the game's units, about 100 a step. 50 to 2000, in steps of 50. | `300` |
-| `field.wallVolume` | How loud a wall tone is right at the wall. 0 to 100, in steps of 5. | `90` |
-| `field.routePingVolume` | How loud a route ping is from a place in reach (`routePings`); farther places are quieter. 0 to 100, in steps of 5. | `85` |
+| `field.wallVolume` | How loud a wall tone is right at the wall. 0 to 100, in steps of 5. | `100` |
+| `field.routePingVolume` | How loud a route ping is from a place in reach (`routePings`); farther places are quieter. 0 to 100, in steps of 5. | `95` |
 | `shoulders.tapLength` | How long, in milliseconds, a lone `LB` or `RB` press holds the button down for the game when you let go, in the field (`shoulderHold`) and in a battle, where the mod keeps a held shoulder for its chords, a lone `LT` or `RT` press while `settingsMenu` or `keyHelp` holds them for its chord, and an `L3` tap in a battle while `battleHits` holds it for its status read. Raise it if the game misses taps. 20 to 200, in steps of 10. | `50` |
 | `battle.statusHold` | How long, in milliseconds, `L3` is held alone in a battle before it says the party's HP (`battleHits`) instead of reaching the game as a tap (Retry). Raise it if a quick press says the status. 100 to 1000, in steps of 50. | `300` |
 | `battle.commandWheelHold` | How long, in milliseconds, `R3` is held alone in a battle before it says the command wheel (`battleCommandWheel`) instead of reaching the game as a tap (Auto Battle). Raise it if a quick press says the wheel. 100 to 1000, in steps of 50. | `400` |
@@ -248,8 +248,8 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.sonarSpacing` | The least time between the starts of two sonar (`sonar`) sounds in one loop, in milliseconds. 300 to 1000, in steps of 100. | `1000` |
 | `field.soundSet` | Which navigation sound set (`soundFiles`) plays: 1 is the designed sounds (a mallet for people, a bell for objects, a plucked string for exits, and a bending give-up cue), 2 the earlier ones. 1 to 2, in steps of 1. | `1` |
 | `field.sonarLength` | How long each sonar (`sonar`) sound lasts, fading in and out, in milliseconds. 200 to 1000, in steps of 100. | `500` |
-| `field.sonarLoudest` | How loud the sonar (`sonar`) is for a thing close by, within the sound cue volume. 20 to 100, in steps of 5. | `60` |
-| `field.sonarQuietest` | How loud the sonar (`sonar`) is for a thing at the edge of the nearby list's range. 0 to 60, in steps of 2. | `18` |
+| `field.sonarLoudest` | How loud the sonar (`sonar`) is for a thing close by, within the sound cue volume. 20 to 100, in steps of 5. | `70` |
+| `field.sonarQuietest` | How loud the sonar (`sonar`) is for a thing at the edge of the nearby list's range. 0 to 60, in steps of 2. | `28` |
 | `cues.guidanceVolume` | How loud the guidance beep is, as a share of `soundCueVolume`. 0 to 100, in steps of 5. | `100` |
 | `cues.otherVolume` | How loud the one-shot sounds are (hits and the mark sound), as a share of `soundCueVolume`. 0 to 100, in steps of 5. | `100` |
 | `field.behindMuffleDegrees` | How far round from straight ahead, in degrees either way, a navigation sound must come from to be muffled as behind you (`behindMuffle`). 90 to 170, in steps of 5. | `100` |

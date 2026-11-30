@@ -25,8 +25,8 @@ public enum RoutePingKind
 /// falls with distance as the sonar's pings do.</summary>
 public readonly record struct RoutePingLimits(int Volume)
 {
-    /// <summary>The default: as loud as the sonar's nearest ping.</summary>
-    public static RoutePingLimits Default { get; } = new(Sonar.NearVolume);
+    /// <summary>The default: 95, 10 above the sonar's nearest ping (#1151).</summary>
+    public static RoutePingLimits Default { get; } = new(95);
 
     /// <summary>The volume's slider (#754): 0 to 100, in steps of 5.</summary>
     public static SliderLimit Loudness { get; } = new("field", "routePingVolume", Default.Volume, 0, 100, 5)

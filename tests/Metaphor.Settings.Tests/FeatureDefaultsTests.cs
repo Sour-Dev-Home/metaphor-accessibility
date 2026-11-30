@@ -152,6 +152,21 @@ public sealed class FeatureDefaultsTests
         Assert.True(ModSettings.Defaults.IsOn(FieldFeature.Pickups));
     }
 
+    // #1151: every sound default is 10 up from before, capped at 100; a player's saved values still win.
+    [Fact]
+    public void EverySoundDefaultVolumeIsTenAboveTheOldOne()
+    {
+        var defaults = ModSettings.Defaults;
+
+        Assert.Equal(60, defaults.SoundCueVolume);
+        Assert.Equal(70, SonarLimits.LoudestSlider.Default);
+        Assert.Equal(28, SonarLimits.QuietestSlider.Default);
+        Assert.Equal(100, WallLimits.Loudness.Default);
+        Assert.Equal(95, RoutePingLimits.Loudness.Default);
+        Assert.Equal(100, new SoundLibraryEntry("x", "x", "x").Volume);
+        Assert.Equal(95, SoundLibrary.Entries.Single(e => e.Channel == ToneChannel.Guidance).Volume);
+    }
+
     // LB with the D-pad passed by ear on 2026-11-24 (build 2fdf9f63, #811), so the enemy pad chords ship on.
     [Fact]
     public void TheEnemyPadChordsPassedByEarAndAreOnByDefault()

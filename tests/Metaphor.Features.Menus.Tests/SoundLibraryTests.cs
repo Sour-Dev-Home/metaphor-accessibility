@@ -161,7 +161,7 @@ public sealed class SoundLibraryTests
 
         var (_, tone) = Assert.Single(cues.HeldTones);
         Assert.False(tone.Loops);
-        Assert.Equal(90, tone.Volume);
+        Assert.Equal(100, tone.Volume);
         Assert.NotNull(tone.Sample);
     }
 

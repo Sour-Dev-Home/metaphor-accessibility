@@ -109,12 +109,12 @@ public sealed class ModSettingsTests
     public void SoundCuesAreOnAtAModerateVolumeByDefault()
     {
         Assert.True(Parse("{}").SoundCues);
-        Assert.Equal(50, Parse("{}").SoundCueVolume);
+        Assert.Equal(60, Parse("{}").SoundCueVolume);
         Assert.Empty(logged);
     }
 
     [Theory]
-    [InlineData("""{ "soundCues": false }""", false, 50)]
+    [InlineData("""{ "soundCues": false }""", false, 60)]
     [InlineData("""{ "soundCues": true, "soundCueVolume": 0 }""", true, 0)]
     [InlineData("""{ "soundCueVolume": 100 }""", true, 100)]
     [InlineData("""{ "soundCueVolume": 35 }""", true, 35)]
@@ -130,16 +130,16 @@ public sealed class ModSettingsTests
     [Theory]
     [InlineData("""{ "soundCues": "off" }""", "settings file: \"soundCues\" is not true or false; using true")]
     [InlineData("""{ "soundCues": 0 }""", "settings file: \"soundCues\" is not true or false; using true")]
-    [InlineData("""{ "soundCueVolume": 101 }""", "settings file: \"soundCueVolume\" is not a whole number from 0 to 100; using 50")]
-    [InlineData("""{ "soundCueVolume": -1 }""", "settings file: \"soundCueVolume\" is not a whole number from 0 to 100; using 50")]
-    [InlineData("""{ "soundCueVolume": 40.5 }""", "settings file: \"soundCueVolume\" is not a whole number from 0 to 100; using 50")]
-    [InlineData("""{ "soundCueVolume": "40" }""", "settings file: \"soundCueVolume\" is not a whole number from 0 to 100; using 50")]
+    [InlineData("""{ "soundCueVolume": 101 }""", "settings file: \"soundCueVolume\" is not a whole number from 0 to 100; using 60")]
+    [InlineData("""{ "soundCueVolume": -1 }""", "settings file: \"soundCueVolume\" is not a whole number from 0 to 100; using 60")]
+    [InlineData("""{ "soundCueVolume": 40.5 }""", "settings file: \"soundCueVolume\" is not a whole number from 0 to 100; using 60")]
+    [InlineData("""{ "soundCueVolume": "40" }""", "settings file: \"soundCueVolume\" is not a whole number from 0 to 100; using 60")]
     public void AnUnusableSoundCueSettingIsItsDefaultAndLogged(string json, string reason)
     {
         var settings = Parse(json);
 
         Assert.True(settings.SoundCues);
-        Assert.Equal(50, settings.SoundCueVolume);
+        Assert.Equal(60, settings.SoundCueVolume);
         Assert.Equal([reason], logged);
     }
 

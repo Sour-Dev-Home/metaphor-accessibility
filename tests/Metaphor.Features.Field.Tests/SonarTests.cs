@@ -106,10 +106,10 @@ public sealed class SonarTests
         Assert.Equal(1000, limits.SpacingMilliseconds);
         Assert.InRange(limits.SpacingMilliseconds, 300, int.MaxValue);
         Assert.InRange(limits.SoundMilliseconds, 400, 600);
-        Assert.Equal(60, limits.Loudest);
-        Assert.Equal(18, limits.Quietest);
-        Assert.Equal(60, Sonar.Volume(0, Nearby.Radius, limits.Loudest, limits.Quietest));
-        Assert.Equal(18, Sonar.Volume(Nearby.Radius, Nearby.Radius, limits.Loudest, limits.Quietest));
+        Assert.Equal(70, limits.Loudest);
+        Assert.Equal(28, limits.Quietest);
+        Assert.Equal(70, Sonar.Volume(0, Nearby.Radius, limits.Loudest, limits.Quietest));
+        Assert.Equal(28, Sonar.Volume(Nearby.Radius, Nearby.Radius, limits.Loudest, limits.Quietest));
     }
 
     [Fact]

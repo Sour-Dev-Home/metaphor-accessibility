@@ -381,10 +381,10 @@ public sealed class SettingsMenuTests
         Press(Down);
 
         Press(Right);
-        Assert.Equal("55, saved.", Last);
+        Assert.Equal("65, saved.", Last);
         Press(Shift, Left);
-        Assert.Equal("30, saved.", Last);
-        Assert.Equal(30, settings.Current.SoundCueVolume);
+        Assert.Equal("40, saved.", Last);
+        Assert.Equal(40, settings.Current.SoundCueVolume);
     }
 
     [Fact]

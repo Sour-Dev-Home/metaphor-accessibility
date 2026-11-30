@@ -37,7 +37,7 @@ public sealed class Sonar
     public const long LoopMilliseconds = 3000;
 
     /// <summary>The volume at <see cref="Beacon.ArrivalDistance"/> or nearer on the curve route pings and distance
-    /// tiers scale from; the sonar's own loudest volume is its setting (<see cref="SonarLimits.Loudest"/>, 60).
+    /// tiers scale from; the sonar's own loudest volume is its setting (<see cref="SonarLimits.Loudest"/>, 70).
     /// </summary>
     public const int NearVolume = 85;
 
