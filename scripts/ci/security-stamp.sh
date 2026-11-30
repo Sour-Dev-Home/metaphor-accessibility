@@ -221,6 +221,9 @@ case "${1:-}" in
     if ! grep -qE "^full $tree( |\$)" "$git_dir/check-pass-cache" 2> /dev/null; then
       die "no recorded passing full for the staged tree $tree; stage everything (git add -A) and run: bash scripts/check.sh full"
     fi
+    # The pass is written after its summary, so a pass with no summary is a run that didn't finish.
+    [ -f "$git_dir/check-full-summary.$tree" ] ||
+      die "the full pass for the staged tree $tree has no recorded summary (check-full-summary.$tree); run again: bash scripts/check.sh full"
     hash="$(scope_hash)" || exit 2
     printf '%s\n' "$hash" > "$stamp_file" || die "could not write $stamp_file"
     echo "security review stamped: $hash" ;;

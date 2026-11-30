@@ -36,12 +36,28 @@ record_pass() { # record_pass STAGE TREE [NOTE...]: keep the last 50 passes
 # missing private patterns). A failed rule is no pass, so a recorded pass has no failures to list. A reused pass keeps
 # the file as it was; the reviewer compares its tree line with the staged tree.
 record_summary() {
-  local file warning
-  file="$(dirname "$(pass_cache)")/check-full-summary.$1"
+  local file warning tree dir carried=() line this
+  dir="$(dirname "$(pass_cache)")"
+  file="$dir/check-full-summary.$1" this="$1"
+  # A merge's full relies on its parents' passes (merge.sh), so their warnings are carried in: from each reused pass's
+  # summary, or a warning saying there is none. "-" is a parent without a pass.
+  shift
+  for tree in "$@"; do
+    [ -n "$tree" ] && [ "$tree" != - ] || continue
+    if [ -f "$dir/check-full-summary.$tree" ]; then
+      while IFS= read -r line; do
+        line="${line%$'\r'}"
+        [[ "$line" != "warning: "* ]] || carried+=("reused pass of tree $tree: ${line#warning: }")
+      done < "$dir/check-full-summary.$tree"
+    else
+      carried+=("reused pass of tree $tree has no recorded summary, so its warnings are unknown")
+    fi
+  done
+  [ "${#carried[@]}" -eq 0 ] || warning_log+=("${carried[@]}")
   # Keyed by tree, so a reused older pass still finds its own summary; the newest 20 stay.
   ls -t "$(dirname "$file")"/check-full-summary.* 2> /dev/null | tail -n +21 | while IFS= read -r warning; do rm -f "$warning"; done
   {
-    echo "tree $1"
+    echo "tree $this"
     echo "step times: ${step_times[*]:-none}"
     echo "warnings: ${#warning_log[@]}"
     for warning in ${warning_log[@]+"${warning_log[@]}"}; do echo "warning: $warning"; done

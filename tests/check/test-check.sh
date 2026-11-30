@@ -1620,6 +1620,30 @@ test_full_on_a_merge_records_nothing_when_a_check_fails() {
   expect_absent "merge"
 }
 
+# The summary is written before the pass: when it can't be written, no pass is recorded (#1122).
+test_full_on_a_merge_writes_the_summary_before_the_pass() {
+  pass_merge_repo CHANGELOG.md src/A/A.cs
+  local tree
+  tree="$(git rev-parse "HEAD^{tree}")"
+  mkdir "$(git rev-parse --absolute-git-dir)/check-full-summary.$tree.new" # a write to this path fails
+  run_merge_full
+  out="$(cat "$(git rev-parse --absolute-git-dir)/check-pass-cache")"
+  expect_absent "full $tree merge"
+}
+
+# A merge's summary carries the warnings of the parent passes it relied on, or says one has no summary.
+test_full_on_a_merge_carries_a_reused_passs_warning() {
+  pass_merge_repo CHANGELOG.md src/A/A.cs
+  local tree dir
+  tree="$(git rev-parse "HEAD^{tree}")" dir="$(git rev-parse --absolute-git-dir)"
+  printf 'tree %s\nstep times: none\nwarnings: 1\nwarning: no private patterns, so personal information is checked against general patterns only\n' \
+    "$BRANCH_TREE" > "$dir/check-full-summary.$BRANCH_TREE"
+  run_merge_full
+  out="$(cat "$dir/check-full-summary.$tree")"
+  expect 0 "reused pass of tree $BRANCH_TREE: no private patterns" \
+    "reused pass of tree $MAIN_TREE has no recorded summary"
+}
+
 # A conflict resolved by hand matches neither parent, so what reads it runs; a changelog line reaches nothing in full.
 test_full_on_a_merge_in_progress_with_a_resolved_changelog_reuses_the_passes() {
   pass_merge_repo "CHANGELOG.md src/B/B.cs" "CHANGELOG.md src/A/A.cs"
@@ -1734,7 +1758,10 @@ review_repo() {
 
 # record_full_pass: record a passing full for the staged tree, as check.sh does, so the stamp (#1122) accepts it.
 record_full_pass() {
-  echo "full $(git write-tree)" >> "$(git rev-parse --absolute-git-dir)/check-pass-cache"
+  local dir tree
+  dir="$(git rev-parse --absolute-git-dir)" tree="$(git write-tree)"
+  printf 'tree %s\nstep times: none\nwarnings: 0\n' "$tree" > "$dir/check-full-summary.$tree"
+  echo "full $tree" >> "$dir/check-pass-cache"
 }
 
 # stamp_scope: the stamp for the staged tree, after the full pass it requires.
@@ -1785,6 +1812,15 @@ test_stamp_refuses_a_tree_with_no_recorded_full_pass() {
   review_repo
   out="$(bash "$STAMP" stamp 2>&1)" code=$?
   expect 2 "no recorded passing full" "bash scripts/check.sh full"
+  expect_stamp absent
+}
+
+test_stamp_refuses_a_pass_whose_summary_is_missing() {
+  review_repo
+  record_full_pass
+  rm -f "$(git rev-parse --absolute-git-dir)/check-full-summary.$(git write-tree)"
+  out="$(bash "$STAMP" stamp 2>&1)" code=$?
+  expect 2 "no recorded summary" "bash scripts/check.sh full"
   expect_stamp absent
 }
 

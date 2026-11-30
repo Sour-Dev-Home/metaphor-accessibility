@@ -20,8 +20,10 @@ the surrounding code too, not just the changed lines.
    `check-pass-cache`. Read the one named for `git write-tree` (the staged tree); if it is missing or its `tree` line differs,
    report that no full is recorded for the staged tree and stop without stamping. Never run `full` or
    `rules` yourself (`rules` takes 25-40 minutes on Windows); `security-stamp.sh stamp` refuses without a recorded
-   passing full anyway. Every `personal information:` or `game content` warning, and a warning that private
-   patterns are missing, is a finding. A failed rule or architecture test is no recorded pass, so none shows here.
+   passing full anyway. A pass means no personal-information or game-content line was found: those fail the run, so
+   they never reach a summary. The summary carries the remaining warnings, such as missing private patterns, and
+   those carried from the parent passes of a merge's full (`reused pass of tree ...`, including one with no summary);
+   each is a finding.
 2. **Game content.** Nothing from the game may be committed or released (`AGENTS.md` rule 4). The checks catch game
    files by folder, extension, size and known hash; look for what they can't see: decompiled output beyond a short
    explanatory snippet in a note, assets renamed or converted, and release or packaging scripts that could sweep in
