@@ -1,4 +1,5 @@
 using System.Globalization;
+using Metaphor.Core;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
@@ -10,7 +11,7 @@ namespace Metaphor.Features.Menus;
 /// <summary>Speaks the camp Party, Status and Tactics screens' focus (#218), each cutting off the last. Party: "Party" on
 /// entry, then each member's name and position ("n of total", or "n" when the game's count can't be read), row 0 the
 /// protagonist by his typed name (<see cref="ProtagonistName"/>), another row named from the members the list fetched
-/// (<see cref="MemberRun"/>), then a member in a party slot's HP, MP and row as Order > Party says them (#1101,
+/// (<see cref="MemberRun"/>), then the member's HP, MP and row, in a party slot or a reserve, as Order > Party says them (#1101,
 /// <see cref="PartyMember.Says"/>). Status: "Status" and the character's name on entry, the Party row's when the page
 /// fetched none; then on each move the member it fetched, as switching character. Tactics: "Tactics" on entry, then
 /// each option's label the list fetched and its position of <see cref="TacticsOptions"/> when the game's count can't be
@@ -65,6 +66,7 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     private readonly TextCleaner cleaner;
     private readonly MemberRun members = new();
     private readonly Lock gate = new();
+    private readonly InputStateChanges rowLines = new();
     private readonly FetchedRows tacticsLabels = new(Tactics.ScreenClass);
     private readonly FetchedRows tacticsTexts = new(Tactics.ScreenClass);
 
@@ -88,8 +90,12 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// <summary>The protagonist's name as the player typed it, or null when it can't be read.</summary>
     public Func<string?>? ProtagonistName { get; init; }
 
-    /// <summary>The party slots' members, whose HP, MP and row a Party row says (#1101); none when not given.</summary>
+    /// <summary>The party's members, in a slot or a reserve, whose HP, MP and row a Party row says (#1101); none when not
+    /// given.</summary>
     public IBattleParty? PartySlots { get; init; }
+
+    /// <summary>Where the Debug build's <c>party-row</c> probe lines go (#1101); none when null.</summary>
+    public Action<string>? Log { get; init; }
 
     /// <summary>Whether the details key says the focused Tactics option's description, from its setting; on when not
     /// given.</summary>
@@ -183,19 +189,38 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
         row == 0 ? ProtagonistName?.Invoke() : Text(members.At(row));
 
     // A Party row's HP, MP and row (#1101): its character's unit is its name label's PCnn, row 0 the protagonist's unit
-    // 1; a member in no party slot says none.
+    // 1. A reserve's too: the 2026-11-30 session's slots held units 1, 5, 8 and 3, so Strohl's row said only his name
+    // (docs/raw-sources/camp-party-reserve-rows-message-log-2026-11-30.md). A unit that can't be read says none.
     private IReadOnlyList<string?> MemberDetails(int row)
     {
-        var unit = row == 0 ? ProtagonistUnit : UnitOf(members.At(row));
-        return unit is { } known && PartySlots?.Members().FirstOrDefault(member => member.Unit == known) is { } found
-            ? found.Says()
-            : [];
+        var label = row == 0 ? null : LabelOf(members.At(row));
+        var unit = row == 0 ? ProtagonistUnit : UnitOf(label);
+        var says = unit is { } known && PartySlots?.Member(known) is { } found ? found.Says() : (IReadOnlyList<string?>)[];
+        LogRow(row, label, unit, says);
+        return says;
     }
 
-    private int? UnitOf(int? serial)
+    // #1101's session probe (Debug builds, whose message log is the only Log): a row's name label, the unit read from
+    // it and what its record said, when that changed for the row since its last line.
+    private void LogRow(int row, string? label, int? unit, IReadOnlyList<string?> says)
     {
-        if (serial is not { } known || serials.FindBySerial(known)?.Label is not { } label
-            || !label.StartsWith(CharacterLabel, StringComparison.Ordinal))
+        if (Log is null)
+        {
+            return;
+        }
+        var line = string.Create(CultureInfo.InvariantCulture,
+            $"party-row index={row} label={label ?? "?"} unit={(unit is { } known ? known.ToString(CultureInfo.InvariantCulture) : "?")} says=\"{string.Join(", ", says.OfType<string>())}\"");
+        if (rowLines.Changed(row.ToString(CultureInfo.InvariantCulture), line))
+        {
+            Log(line);
+        }
+    }
+
+    private string? LabelOf(int? serial) => serial is { } known ? serials.FindBySerial(known)?.Label : null;
+
+    private static int? UnitOf(string? label)
+    {
+        if (label is null || !label.StartsWith(CharacterLabel, StringComparison.Ordinal))
         {
             return null;
         }
