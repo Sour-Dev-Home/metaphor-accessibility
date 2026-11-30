@@ -291,7 +291,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
             Say(row.Value(settings()));
             return;
         }
-        var saved = save(change.Path, change.Json);
+        var saved = save(change.Path, change.Json) && change.Also.All(also => save(also.Path, also.Json));
         // A change can show or hide rows ("Show advanced settings", #1174): the focus stays on the same row, found by
         // its section, key and name, as its sub-group can change when its section splits or turns flat.
         var now = ActiveRows();
@@ -320,7 +320,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     }
 
     // "Positions, on, 1 of 42", the position within the row's sub-group, or its section when that is flat (#1098); the
-    // qualifiers after the value (#1174): "Pickups, off, testing", "Battle outcomes, on, needs Battle hits".
+    // qualifiers after the value (#1174): "Pickups, off, testing", "Outcomes, on, needs Hits".
     private string Line(IReadOnlyList<PlayerSetting> active, int at, bool firstFocus = false)
     {
         var row = active[at];

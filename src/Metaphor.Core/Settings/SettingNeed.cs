@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Metaphor.Core.Settings;
 
 /// <summary>A setting a row needs on (#1174): met while any of <see cref="AnyOf"/> is on, said as <see cref="Spoken"/>
-/// when it isn't, as in "Battle outcomes, on, needs Battle hits".</summary>
+/// when it isn't, as in "Outcomes, on, needs Hits".</summary>
 public sealed partial record SettingNeed(IReadOnlyList<Enum> AnyOf, string Spoken)
 {
     /// <summary>Whether <paramref name="settings"/> meet it.</summary>
@@ -13,7 +13,7 @@ public sealed partial record SettingNeed(IReadOnlyList<Enum> AnyOf, string Spoke
         return AnyOf.Any(settings.IsOn);
     }
 
-    /// <summary>What a row says after its value while a need of it isn't met: "needs Battle hits"; null when every
+    /// <summary>What a row says after its value while a need of it isn't met: "needs Hits"; null when every
     /// one is.</summary>
     public static string? Unmet(PlayerSetting row, ModSettings settings)
     {

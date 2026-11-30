@@ -53,29 +53,29 @@ public enum MenusFeature
     GearDescriptions,
 
     /// <summary>Battle's skill and item lists, row by row (#247). Separate from the menus.</summary>
-    [SettingKey("speech", "battleLists", "Battle lists", Order = 1040, Description = "Battle's skill and item lists, " +
+    [SettingKey("speech", "battleLists", "Lists", Order = 1040, Description = "Battle's skill and item lists, " +
         "row by row. Separate from `menus`.")]
     BattleLists,
 
     /// <summary>Battle lists' rows named from a whole view the game fetched again, as after a wrap (#737). Separate
     /// from the battle lists while it is tested.</summary>
-    [SettingKey("speech", "battleListViews", "Battle list views", Order = 1045, Description =
+    [SettingKey("speech", "battleListViews", "List views", Order = 1045, Description =
         "Names the rows of battle's skill and item lists after a wrap to the bottom, not only their positions. Needs " +
         "`battleLists`.")]
     BattleListViews,
 
     /// <summary>The battle item list's tab names (#851). Separate from the battle lists while it is tested.</summary>
-    [SettingKey("speech", "battleItemTabs", "Battle item tabs", Order = 1046, Description =
+    [SettingKey("speech", "battleItemTabs", "Item tabs", Order = 1046, Description =
         "The tab's name when the battle item list opens or you switch tabs with LB or RB. Needs `battleLists`.")]
     BattleItemTabs,
 
     /// <summary>Battle's Order menu and its Tactics submenu (#771). Separate from the menus while it is tested.</summary>
-    [SettingKey("speech", "battleOrderMenu", "Battle order menu", Order = 1047, Description =
+    [SettingKey("speech", "battleOrderMenu", "Order menu", Order = 1047, Description =
         "Battle's Order menu, opened with LB, and its Tactics submenu.")]
     BattleOrderMenu,
 
     /// <summary>Battle's Retry and other confirm prompts (#262, #257), their question and Yes or No.</summary>
-    [SettingKey("speech", "battleConfirms", "Battle confirm prompts", Testing = true, Order = 1048, Description =
+    [SettingKey("speech", "battleConfirms", "Confirm prompts", Testing = true, Order = 1048, Description =
         "Battle's Retry and confirm prompts: the question, then Yes or No.")]
     BattleConfirms,
 

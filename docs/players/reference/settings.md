@@ -35,8 +35,8 @@ A file that turns off menu speech and the nearby list, and moves the repeat key 
 |---|---|---|
 | `voicedLines` | What is said for lines the actors speak: `auto`, `nameOnly`, `fullLine` or `nothing`. See [change how voiced lines are read](../how-to/change-how-voiced-lines-are-read.md). | `auto` |
 | `checkForUpdates` | Whether the mod asks GitHub once per launch for a newer release. See [turn off the update check](../how-to/turn-off-the-update-check.md). | `true` |
-| `soundCues` | Whether the mod plays its sound cues at all. | `true` |
-| `soundCueVolume` | How loud the sound cues are, a whole number from 0, silent, to 100. | `60` |
+| `soundCues` | Whether the mod plays its sound cues at all. The settings menu has no row for it: its sound volume at 0 means off, and a file with `false` here shows 0 there. | `true` |
+| `soundCueVolume` | How loud the mod's sounds are, a whole number from 0, off, to 100. | `60` |
 | `welcomed` | Whether the welcome has been said. The mod sets it to `true` itself after the first launch; set it to `false` to hear the welcome again next time. | `false` |
 
 ## Features still being tested
@@ -166,7 +166,7 @@ the game.
 | `stunCallouts` | The callout when a field enemy near you is stunned: "Enemy stunned". | `true` |
 | `shoulderHold` | In the field, LB and RB reach the game when you let go, so LB with RB (the reader) and LB with the D-pad open neither the popularity ranking nor the map. Tapped alone, they still open them. | `true` |
 | `cameraTilt` | "Camera looking down" or "Camera looking up" when the camera tilts past a limit, "Camera level" when it comes back, and the camera's tilt at the end of "where am I". The limits are in `limits`. | `true` |
-| `sonar` | Continuous steady sounds fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within `field.nearbyRadius`: with `soundFiles`, a mallet note for people, a bell for objects and a plucked string for exits in sound set 1, quieter and duller farther off, higher above you and lower below (`field.sonarMode` chooses always, held chord or off). Still being tested. | testing, off |
+| `sonar` | Continuous steady sounds fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within `field.nearbyRadius`: with `soundFiles`, a mallet note for people, a bell for objects and a plucked string for exits in sound set 1, quieter and duller farther off, higher above you and lower below (`limits.field.sonarMode` chooses always, held chord or off; the settings menu's one Sonar row sets both). Still being tested. | testing, off |
 | `wallTones` | A low steady tone for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps the mod has no walking map for, which it says once. The range and volume are in `limits`. | `true` |
 | `routePings` | A ping from the direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes from the next corner when the way bends, one low note when there is no path. Its volume is in `limits`. Still being tested. | testing, off |
 | `soundFiles` | The sonar, wall tones, route pings and enemy gave-up sound play the mod's generated sound sets (`field.soundSet` in `limits`, F5 to reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its plain tone. Still being tested. | testing, off |
@@ -243,7 +243,7 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `battle.statusHold` | How long, in milliseconds, `L3` is held alone in a battle before it says the party's HP (`battleHits`) instead of reaching the game as a tap (Retry). Raise it if a quick press says the status. 100 to 1000, in steps of 50. | `300` |
 | `battle.commandWheelHold` | How long, in milliseconds, `R3` is held alone in a battle before it says the command wheel (`battleCommandWheel`) instead of reaching the game as a tap (Auto Battle). Raise it if a quick press says the wheel. 100 to 1000, in steps of 50. | `400` |
 | `cues.sonarVolume` | How loud the field sonar's sounds and the landmark chimes are, as a share of `soundCueVolume` (the master). Wall tones and route pings have their own, `field.wallVolume` and `field.routePingVolume`. 0 to 100, in steps of 5. | `100` |
-| `field.sonarMode` | When the field sonar (`sonar`) plays: 0 is off, 1 is always on in free roam, and 2 plays only while the sonar key or pad chord is held. 0 to 2, in steps of 1. | `1` |
+| `field.sonarMode` | When the field sonar (`sonar`) plays: 0 is off, 1 is always on in free roam, and 2 plays only while the sonar key or pad chord is held. The settings menu's Sonar row says it as Off, Always or While held, from this and `sonar`. 0 to 2, in steps of 1. | `1` |
 | `field.sonarPerKind` | The most things of one kind (people, objects, exits) the sonar (`sonar`) sounds at once. 1 to 2, in steps of 1. | `1` |
 | `field.sonarVoices` | The most things the sonar (`sonar`) sounds at once, nearest first. 1 to 3, in steps of 1. | `3` |
 | `field.sonarLoop` | How many seconds pass before each sonar (`sonar`) sound comes round again. At least 3, so three sounds of up to a second each always fit one spacing apart. 3 to 8, in steps of 1. | `3` |
@@ -283,12 +283,12 @@ read as one list, without its group names.
 | Exploring › Finding things, advanced | `field.nearbyHeight` |
 | Exploring › Guidance | `field.guidance`, `field.objectiveGuidance`, `field.guidancePause`, `field.cornerAdvice`, `field.routePings`, `field.autoWalk` |
 | Exploring › Guidance, advanced | `field.turnPings`, `limits.field.turnPingDegrees` |
-| Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `limits.field.sonarMode`, `field.soundFiles`, `field.blockedBump` |
+| Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `field.soundFiles`, `field.blockedBump` |
 | Exploring › Walls and sonar, advanced | `field.behindMuffle`, `limits.field.behindMuffleDegrees`, `field.heightPan`, `field.nearFieldPan`, `field.sharpCentrePan`, `field.headShadow`, `limits.field.sonarExitEvery`, `limits.field.sonarPitch`, `limits.field.sonarPerKind`, `limits.field.sonarVoices`, `limits.field.sonarLoop`, `limits.field.sonarSpacing`, `limits.field.sonarLength` |
 | Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.enemyAwareness` |
 | Exploring › Map cursor | `field.mapCursor`, `field.cursorNorthUp`, `field.cursorListener`, `field.cursorWalls`, `field.cursorWalk` |
 | Exploring › Camera, advanced | `field.cameraTilt`, `limits.field.cameraDownDegrees`, `limits.field.cameraUpDegrees`, `limits.field.cameraMarginDegrees` |
-| Sounds and volume › Volume | `soundCueVolume`, `soundCues`, `limits.cues.sonarVolume`, `limits.cues.guidanceVolume`, `limits.field.wallVolume`, `limits.field.routePingVolume`, `limits.cues.otherVolume`, `speech.settingsMenuQuietGame` |
+| Sounds and volume › Volume | `soundCueVolume`, `limits.cues.sonarVolume`, `limits.cues.guidanceVolume`, `limits.field.wallVolume`, `limits.field.routePingVolume`, `limits.cues.otherVolume`, `speech.settingsMenuQuietGame` |
 | Sounds and volume › Volume, advanced | `sounds.allyHit.on`, `sounds.allyHit.volume`, `sounds.enemyHit.on`, `sounds.enemyHit.volume`, `sounds.mark.on`, `sounds.mark.volume`, `sounds.enemyNoticed.on`, `sounds.enemyNoticed.volume`, `sounds.enemyGaveUp.on`, `sounds.enemyGaveUp.volume`, `limits.field.sonarLoudest`, `limits.field.sonarQuietest`, `limits.field.soundSet` |
 | Sounds and volume › Hear the sounds | `speech.soundLibrary`, the sound library's sounds (while `speech.soundLibrary` is on) |
 | Controls and keys › Controls | `speech.padSpeechStop`, `field.shoulderHold`, `limits.shoulders.tapLength`, `speech.nameEntryPadEnter` |

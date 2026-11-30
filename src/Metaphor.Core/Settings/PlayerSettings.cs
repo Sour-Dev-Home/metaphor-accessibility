@@ -5,7 +5,12 @@ namespace Metaphor.Core.Settings;
 
 /// <summary>A change to the settings file: <see cref="Path"/>, object names from the top, set to <see cref="Json"/>.
 /// </summary>
-public sealed record SettingChange(IReadOnlyList<string> Path, string Json);
+public sealed record SettingChange(IReadOnlyList<string> Path, string Json)
+{
+    /// <summary>Changes written after this one, for a row that stands for two keys (#1174): the Sonar row's toggle
+    /// and mode, the master volume and the older "Sound cues" flag.</summary>
+    public IReadOnlyList<SettingChange> Also { get; init; } = [];
+}
 
 /// <summary>One setting a player can change, as the settings menu lists it (#754): its section, the name it is said
 /// by, what it does, its value said aloud, and the change a press makes. The rows come from the same declarations the
@@ -97,14 +102,54 @@ public sealed record NumberSetting(
 {
     public override string Key => string.Join('.', Path);
 
+    /// <summary>A change written with each move, from the settings now and the new value (null for none): the master
+    /// volume turning an older file's <c>soundCues: false</c> back on (#1174).</summary>
+    public Func<ModSettings, int, SettingChange?>? Companion { get; init; }
+
     public override string Value(ModSettings settings) => Read(settings).ToString(CultureInfo.InvariantCulture);
 
     public override SettingChange? Change(ModSettings settings, int steps)
     {
         var now = Read(settings);
         var next = Math.Clamp(now + (steps * Step), Min, Max);
-        return next == now ? null : new(Path, next.ToString(CultureInfo.InvariantCulture));
+        if (next == now)
+        {
+            return null;
+        }
+        var change = new SettingChange(Path, next.ToString(CultureInfo.InvariantCulture));
+        return Companion?.Invoke(settings, next) is { } also ? change with { Also = [also] } : change;
     }
+}
+
+/// <summary>A setting kept in two keys of the file, shown as one row (#1174): a feature's on or off and its mode, such
+/// as the sonar's. The words (<paramref name="Words"/>) are the first for off, then the mode numbers from 1. The two
+/// keys stay as they are, so an older file works as it was: off whenever the toggle is off or the mode is 0. A move
+/// stops at either end (#959); Enter steps on and wraps.</summary>
+public sealed record ModeSetting(
+    string Section, string Spoken, string Description, IReadOnlyList<string> TogglePath,
+    IReadOnlyList<string> ModePath, IReadOnlyList<string> Words, Func<ModSettings, int> Read)
+    : PlayerSetting(Section, Spoken, Description)
+{
+    public override string Key => string.Join('.', TogglePath);
+
+    public override string Value(ModSettings settings) => Words[Read(settings)];
+
+    public override SettingChange? Change(ModSettings settings, int steps)
+    {
+        var now = Read(settings);
+        var next = Math.Clamp(now + Math.Sign(steps), 0, Words.Count - 1);
+        return next == now ? null : To(next);
+    }
+
+    public override SettingChange? Activate(ModSettings settings) => To((Read(settings) + 1) % Words.Count);
+
+    // Off turns the toggle off and leaves the mode; a mode sets it and turns the toggle on.
+    private SettingChange To(int mode) => mode == 0
+        ? new(TogglePath, "false")
+        : new SettingChange(ModePath, mode.ToString(CultureInfo.InvariantCulture))
+        {
+            Also = [new(TogglePath, "true")],
+        };
 }
 
 /// <summary>A key binding, said but not changed here (#754's decision: "edit settings.json to change" until #564).
@@ -148,10 +193,13 @@ public static class PlayerSettings
             settings => (int)settings.VoicedLines),
         new ToggleSetting(General, "Update check", "Whether the mod asks GitHub once per launch for a newer release.",
             ["checkForUpdates"], settings => settings.CheckForUpdates),
-        new ToggleSetting(General, "Sound cues", "Whether the mod plays its sound cues at all.", ["soundCues"],
-            settings => settings.SoundCues),
-        new NumberSetting(General, "Sound cue volume", "How loud the sound cues are, a whole number from 0, silent, " +
-            "to 100.", ["soundCueVolume"], 0, 100, 5, settings => settings.SoundCueVolume),
+        // 0 is off (#1174): an older file's "soundCues": false reads as 0, and raising the volume turns the flag back
+        // on, so the file never keeps the sounds silent behind a volume the player can hear in F2.
+        new NumberSetting(General, "Sound cue volume", "How loud the mod's sounds are, a whole number from 0, off, " +
+            "to 100.", ["soundCueVolume"], 0, 100, 5, settings => settings.SoundCues ? settings.SoundCueVolume : 0)
+        {
+            Companion = (settings, next) => next > 0 && !settings.SoundCues ? new(["soundCues"], "true") : null,
+        },
     ];
 
     /// <summary>Every row, in the reference's order: the general settings, each feature group's toggles then its
@@ -173,13 +221,8 @@ public static class PlayerSettings
         foreach (var group in groups)
         {
             var section = SectionOf(group);
-            rows.AddRange(features.Where(pair => pair.Key.Group == group).Select(pair => new ToggleSetting(
-                section, pair.Key.Spoken, pair.Key.Description, [group, pair.Key.Name],
-                settings => settings.IsOn(pair.Feature))
-            {
-                Testing = pair.Key.Testing,
-                Needs = SettingNeed.Of(pair.Key.Description, group, catalogue),
-            }));
+            rows.AddRange(features.Where(pair => pair.Key.Group == group).Select(pair => ToggleRow(
+                catalogue, section, group, pair.Feature, pair.Key)));
             rows.AddRange(catalogue.Choices.Where(choice => choice.Group == group).Select(choice => new ChoiceSetting(
                 section, choice.Spoken, choice.Description, [group, choice.Name], choice.Names, choice.SaidAs,
                 choice.From)
@@ -203,7 +246,7 @@ public static class PlayerSettings
                 Needs = needs,
             });
         }
-        rows.AddRange(catalogue.Limits.Select(limit => new NumberSetting(
+        rows.AddRange(catalogue.Limits.Where(limit => limit.FoldedInto is null).Select(limit => new NumberSetting(
             Limits, limit.Spoken, limit.Description, ["limits", limit.Group, limit.Name], limit.Min, limit.Max,
             limit.Step, limit.From)
         {
@@ -211,6 +254,29 @@ public static class PlayerSettings
         }));
         rows.AddRange(keys);
         return rows;
+    }
+
+    // A feature's toggle, or, when a limit is folded into it (#1174), one row with the limit's words.
+    private static PlayerSetting ToggleRow(
+        SettingCatalogue catalogue, string section, string group, Enum feature, SettingKey key)
+    {
+        var needs = SettingNeed.Of(key.Description, group, catalogue);
+        if (catalogue.Limits.SingleOrDefault(limit => Equals(limit.FoldedInto, feature)) is { } limit)
+        {
+            return new ModeSetting(
+                section, key.Spoken, key.Description, [group, key.Name], ["limits", limit.Group, limit.Name],
+                limit.Words, settings => settings.IsOn(feature) ? limit.From(settings) : 0)
+            {
+                Testing = key.Testing,
+                Needs = needs,
+            };
+        }
+        return new ToggleSetting(
+            section, key.Spoken, key.Description, [group, key.Name], settings => settings.IsOn(feature))
+        {
+            Testing = key.Testing,
+            Needs = needs,
+        };
     }
 
     /// <summary>A section with more rows than this is split into its rows' sub-groups (#1098); a shorter one stays

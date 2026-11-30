@@ -75,7 +75,7 @@ says its name; in a short section they jump a whole section. `Shift` with `Page 
 jump to the next or previous section. The position, such as "3 of 12", counts within the group. Some rarely changed
 settings are listed only while "Show advanced settings", in Start and in Help and tips, is on. A feature still being
 tested says so after its value: "Sonar, off, testing"; it is listed last in its group. A setting that needs another one
-on says so while that one is off: "Battle outcomes, on, needs Battle hits". Keys are listed too, in Controls and keys,
+on says so while that one is off: "Outcomes, on, needs Hits". Keys are listed too, in Controls and keys,
 but are changed in the file for now. With `soundLibrary` on (the default), Sounds and volume ends with Hear the sounds,
 which plays each mod sound cue with its name and what it means. `Escape` or `B` closes the menu. While it is
 open, the game gets none of your keys or buttons. `[NEEDS VERIFICATION]` By ear in the game.

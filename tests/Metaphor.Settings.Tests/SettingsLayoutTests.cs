@@ -101,7 +101,7 @@ public sealed class SettingsLayoutTests
 
     [Fact]
     public void ADependentNamesItsParent() =>
-        Assert.Equal("Battle hits", Assert.Single(Rows.Single(row => row.Spoken == "Battle outcomes").Needs).Spoken);
+        Assert.Equal("Hits", Assert.Single(Rows.Single(row => row.Spoken == "Outcomes").Needs).Spoken);
 
     private sealed record Fake(string Name, string Said) : PlayerSetting("Elsewhere", Said, "")
     {
