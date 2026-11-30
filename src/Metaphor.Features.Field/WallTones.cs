@@ -21,9 +21,10 @@ public enum WallDirection
 /// cue volume) as its wall nears.</summary>
 public readonly record struct WallLimits(int RangeUnits, int Volume)
 {
-    /// <summary>The defaults, the mod's own guess until a by-ear session tunes them: about three steps, and quieter
-    /// than the sonar's nearest ping.</summary>
-    public static WallLimits Default { get; } = new(300, 50);
+    /// <summary>The defaults: about three steps, and 90, the level the sound library's wall rows were heard at beside
+    /// the sonar's (#1084, #1136). At 50 the steady hum went unheard (#1155); that level was the cause is
+    /// [NEEDS VERIFICATION] by ear.</summary>
+    public static WallLimits Default { get; } = new(300, 90);
 
     /// <summary>The range's slider (#754): 50 to 2000 units, in steps of 50.</summary>
     public static SliderLimit Range { get; } = new("field", "wallRange", Default.RangeUnits, 50, 2000, 50)
@@ -170,8 +171,10 @@ public sealed class WallTones
         _ => 196,
     };
 
-    /// <summary>The volume for a wall <paramref name="distance"/> away: the limit's volume at the wall, falling in a
-    /// straight line to 0 at its range and beyond.</summary>
+    /// <summary>The volume for a wall <paramref name="distance"/> away: the limit's volume at the wall, falling to 0 at
+    /// its range and beyond so that its amplitude falls in a straight line. The mixer squares a volume into its
+    /// gain, so a volume falling in a straight line put a wall a third of the way out at under half its
+    /// amplitude (#1155).</summary>
     public static int Volume(double distance, WallLimits limits)
     {
         if (limits.RangeUnits <= 0 || double.IsNaN(distance))
@@ -179,7 +182,7 @@ public sealed class WallTones
             return 0;
         }
         var t = Math.Clamp(distance / limits.RangeUnits, 0, 1);
-        return (int)Math.Round(limits.Volume * (1 - t));
+        return (int)Math.Round(limits.Volume * Math.Sqrt(1 - t));
     }
 
     /// <summary>Probes the four directions when a probe is due, and sets each tone. A read that throws silences them, so
