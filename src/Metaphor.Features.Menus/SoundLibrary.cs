@@ -19,7 +19,7 @@ public sealed record SoundLibraryEntry(
 public sealed class SoundLibrary
 {
     /// <summary>The settings menu section heading.</summary>
-    public const string Section = "Sound library";
+    public const string Section = "Hear the sounds";
 
     private readonly ICuePlayer cues;
     private readonly Func<SoundBank> bank;

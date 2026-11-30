@@ -18,6 +18,7 @@ public sealed class SettingsLayoutTests
         new Fake(SettingsLayout.PresetKey, "Preset"),
         new Fake(SettingsLayout.ReplayTipsKey, "Replay tips"),
         new Fake(SettingsLayout.SetupKey, "Run the first-launch setup again"),
+        new Fake(SettingsLayout.KeyListKey, "Hear the key list"),
         new Fake(SettingsLayout.HearTheSoundsKey, "Enemy hit"),
     ];
 

@@ -92,7 +92,7 @@ public static partial class SettingsLayout
             ["speech.padSpeechStop", "field.shoulderHold", "limits.shoulders.tapLength", "speech.nameEntryPadEnter"],
             []),
         new(Controls, "Keys",
-            [KeySetting.RowsKey],
+            [KeyListKey, KeySetting.RowsKey],
             []),
         new(Help, "Help",
             [PresetKey, "speech.keyHelp", "speech.tutorials", "speech.welcome", "speech.loadMessage", "checkForUpdates",
