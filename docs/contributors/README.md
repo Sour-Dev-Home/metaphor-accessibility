@@ -253,7 +253,8 @@ merge queue; [security model](explanation/security-model.md), each security deci
 [installer exe options](explanation/installer-exe-options.md), the ways to build the installer exe, compared;
 [height and front/back cues](explanation/elevation-and-front-back-cues.md), what to try before HRTF;
 [offline narration voice](explanation/offline-narration-voice.md), which text-to-speech model can pre-render cutscene clips;
-[Reloaded-II's updater](explanation/reloaded-ii-updater.md), why updates stay with our installer.
+[Reloaded-II's updater](explanation/reloaded-ii-updater.md), why updates stay with our installer;
+[a new player's path through Chapter 1](explanation/new-player-path-chapter-1.md), each beat's status and the gaps.
 
 Notes on the game go in [`findings/`](../findings/README.md), citing sources saved in
 [`raw-sources/`](../raw-sources/README.md); decisions in [`adr/`](../adr/); terms in [`GLOSSARY.md`](../../GLOSSARY.md).
