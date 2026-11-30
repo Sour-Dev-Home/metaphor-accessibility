@@ -18,7 +18,7 @@ come from how each sound is made. Where the code doesn't say, the page says so w
   lowest. The sonar and the walls get quieter while the guidance beep or a route ping plays.
 - The master volume is `soundCueVolume`. The sonar, guidance beep, wall tones, route pings and one-shot sounds each
   have their own volume under it, in [the settings reference](settings.md#sounds).
-- `soundFiles` (in testing) plays the mod's generated sound sets from `data/sounds`. With it off, or when a file is
+- `soundFiles` (on by default) plays the mod's generated sound sets from `data/sounds`. With it off, or when a file is
   missing, the mod plays plain tones instead.
 - The sound set is `limits.field.soundSet`: 1 (the default), 2 or 3. It changes the sonar, wall pads, route pings and
   blocked bump as described below.

@@ -6,8 +6,8 @@ namespace Metaphor.Features.Field;
 /// <summary>The sonar's first-time tips (#1099, <see cref="TipStore"/>): one sentence the first time each kind of thing
 /// sounds, saying what the sound is and how the sonar's key works. The key is read from its binding
 /// (<see cref="FieldKeys.All"/>), so a rebinding changes the tip; whether the key matters depends on the mode
-/// (<see cref="SonarMode"/>): the key only works in held mode. The sounds are those <see cref="Sonar"/> describes: a
-/// murmur for people, a shimmer for objects and a breeze for exits. Objects include chests, items and things to
+/// (<see cref="SonarMode"/>): the key only works in held mode. The tip names the sound the player hears: the active
+/// sound set's when <see cref="FieldFeature.SoundFiles"/> is on, else a plain tone. Objects include chests, items and things to
 /// examine, so pickups.</summary>
 public static class SonarTips
 {
@@ -26,12 +26,7 @@ public static class SonarTips
     public static string Text(SonarKind kind, ModSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        var meaning = kind switch
-        {
-            SonarKind.People => "That murmur is a person nearby",
-            SonarKind.Objects => "That shimmer is an object or a pickup nearby",
-            _ => "That breeze is an exit nearby",
-        };
+        var meaning = Meaning(kind, settings);
         var keys = FieldKeys.All
             .Select(entry => entry.Key)
             .First(key => key.Key?.Name == "sonarKey")
@@ -44,6 +39,34 @@ public static class SonarTips
         return mode == SonarMode.Held
             ? $"{meaning}; the sonar sounds while you hold {keys}.{WhereToHear}"
             : $"{meaning}; in the settings the sonar can sound only while you hold {keys}.{WhereToHear}";
+    }
+
+    // What each sound is called, from docs/players/reference/sound-legend.md: plain tones with soundFiles off, else the
+    // active set's sounds (1 mallet, bell, pluck; 2 murmur, shimmer, breeze; 3 mallet pair, bell-like hum, long pluck).
+    private static string Meaning(SonarKind kind, ModSettings settings)
+    {
+        var (sound, what) = kind switch
+        {
+            SonarKind.People => ("", "a person"),
+            SonarKind.Objects => ("", "an object or a pickup"),
+            _ => ("", "an exit"),
+        };
+        if (settings.IsOn(FieldFeature.SoundFiles))
+        {
+            sound = (NavSamples.SoundSet.From(settings), kind) switch
+            {
+                (2, SonarKind.People) => "murmur",
+                (2, SonarKind.Objects) => "shimmer",
+                (2, _) => "breeze",
+                (3, SonarKind.People) => "pair of mallet notes",
+                (3, SonarKind.Objects) => "bell-like hum",
+                (3, _) => "long low pluck",
+                (_, SonarKind.People) => "mallet note",
+                (_, SonarKind.Objects) => "bell note",
+                _ => "low wooden pluck",
+            };
+        }
+        return $"That {(sound.Length == 0 ? "tone" : sound)} is {what} nearby";
     }
 
     // Spoken, so it can't link to the sound legend page (#1085); the settings menu plays every sound.

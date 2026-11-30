@@ -152,6 +152,14 @@ public sealed class FeatureDefaultsTests
         Assert.True(ModSettings.Defaults.IsOn(FieldFeature.Pickups));
     }
 
+    // Passed by ear on 2026-11-29 (#1085, #1165), so the navigation sound files ship on.
+    [Fact]
+    public void NavigationSoundFilesPassedByEarAndAreOnByDefault()
+    {
+        Assert.False(SettingKey.Of(FieldFeature.SoundFiles).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.SoundFiles));
+    }
+
     // Passed by ear on 2026-11-29 (#1084, #1137), so the F2 sound library ships on.
     [Fact]
     public void SoundLibraryPassedByEarAndIsOnByDefault()
