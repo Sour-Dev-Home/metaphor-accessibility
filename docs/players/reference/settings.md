@@ -109,10 +109,11 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `settingsHelp` | The game's help line for the focused row on a Settings page, on the details key (F, or R3 on the pad). The line is the one the game fetched for the row, so a row you have not moved to yet says no more. Needs `menus`. | `true` |
 | `nameEntry` | The name entry screen: its title, each letter you type, and when a name is refused. | `true` |
 | `nameReadBack` | On the name entry screen, the details button (R3) saying the name typed so far. Needs `nameEntry`. | `true` |
+| `nameEntryPadEnter` | On the name entry screen, pressing A on the pad also presses Enter once, so you can finish typing a name with only a controller. Nothing else is pressed for you, and A on other screens is unchanged. Still being tested. | testing, off |
 | `equipmentMenu` | The Equipment screen's slots and gear. Still being tested. | testing, off |
 | `equipmentRank` | On the Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`. Still being tested. | testing, off |
 | `skillMenu` | The Skill screen's characters, their skills and the Archetype or Synthesis tab. | `true` |
-| `partyMenu` | The Party screen's members, a member's Status page and the Tactics options. | `true` |
+| `partyMenu` | The Party screen's members with their HP, MP and row, a member's Status page, and the Tactics options, the details key (F, or R3 on the pad) saying the one focused's description. | `true` |
 | `travelMap` | Each destination on the travel map. | `true` |
 | `systemMenu` | The System menu's rows. | `true` |
 | `shopMenu` | The shop's top menu and its Buy and Sell lists. | `true` |
@@ -164,10 +165,10 @@ the game.
 | `stunCallouts` | The callout when a field enemy near you is stunned: "Enemy stunned". | `true` |
 | `shoulderHold` | In the field, LB and RB reach the game when you let go, so LB with RB (the reader) and LB with the D-pad open neither the popularity ranking nor the map. Tapped alone, they still open them. | `true` |
 | `cameraTilt` | "Camera looking down" or "Camera looking up" when the camera tilts past a limit, "Camera level" when it comes back, and the camera's tilt at the end of "where am I". The limits are in `limits`. | `true` |
-| `sonar` | Continuous steady sounds fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within `field.nearbyRadius`: a voice-like murmur for people, a shimmer for objects and a soft draft for exits, quieter and duller farther off, higher above you and lower below (`field.sonarMode` chooses always, held chord or off). Still being tested. | testing, off |
+| `sonar` | Continuous steady sounds fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within `field.nearbyRadius`: with `soundFiles`, a mallet note for people, a bell for objects and a plucked string for exits in sound set 1, quieter and duller farther off, higher above you and lower below (`field.sonarMode` chooses always, held chord or off). Still being tested. | testing, off |
 | `wallTones` | A low steady tone for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps the mod has no walking map for, which it says once. The range and volume are in `limits`. | `true` |
 | `routePings` | A ping from the direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes from the next corner when the way bends, one low note when there is no path. Its volume is in `limits`. Still being tested. | testing, off |
-| `soundFiles` | The sonar, wall tones and route pings play the mod's generated sound sets (`field.soundSet` in `limits`, F5 to reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its plain tone. Still being tested. | testing, off |
+| `soundFiles` | The sonar, wall tones, route pings and enemy gave-up sound play the mod's generated sound sets (`field.soundSet` in `limits`, F5 to reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its plain tone. Still being tested. | testing, off |
 | `enemyAwareness` | A sharp sound from the enemy's side and "Enemy noticed you" when a field enemy near you notices you, and a softer falling sound when it gives up the search. Each sound has its own key in `sounds`. Still being tested. | testing, off |
 | `objectiveGuidance` | O starts the guidance beep toward the current objective's marker on this map, or a waypoint the mod's data gives; G stops it. Says "Objective guidance isn't ready for this area" on a map the game gives no minimap, where the mod can't place the marker. | `true` |
 | `fieldStrikes` | "Hit" when a strike of yours takes HP from a field enemy near you, and "Defeated" when it takes the last. | `true` |
@@ -245,7 +246,7 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.sonarVoices` | The most things the sonar (`sonar`) sounds at once, nearest first. 1 to 3, in steps of 1. | `3` |
 | `field.sonarLoop` | How many seconds pass before each sonar (`sonar`) sound comes round again. At least 3, so three sounds of up to a second each always fit one spacing apart. 3 to 8, in steps of 1. | `3` |
 | `field.sonarSpacing` | The least time between the starts of two sonar (`sonar`) sounds in one loop, in milliseconds. 300 to 1000, in steps of 100. | `1000` |
-| `field.soundSet` | Which navigation sound set (`soundFiles`) plays, for A/B comparison: 1 is set A, 2 is set B. 1 to 2, in steps of 1. | `1` |
+| `field.soundSet` | Which navigation sound set (`soundFiles`) plays: 1 is the designed sounds (a mallet for people, a bell for objects, a plucked string for exits, and a bending give-up cue), 2 the earlier ones. 1 to 2, in steps of 1. | `1` |
 | `field.sonarLength` | How long each sonar (`sonar`) sound lasts, fading in and out, in milliseconds. 200 to 1000, in steps of 100. | `500` |
 | `field.sonarLoudest` | How loud the sonar (`sonar`) is for a thing close by, within the sound cue volume. 20 to 100, in steps of 5. | `60` |
 | `field.sonarQuietest` | How loud the sonar (`sonar`) is for a thing at the edge of the nearby list's range. 0 to 60, in steps of 2. | `18` |

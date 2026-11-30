@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/dev/require-stamp-before-handback.sh scripts/ci/security-stamp.sh
 # Tests for scripts/dev/require-stamp-before-handback.sh (#999), the SubagentStop hook: it blocks a hand-back (exit 2)
 # while scope files are staged with no stamp, and lets every other stop through quietly.
 set -uo pipefail

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/dev/session-marks.sh
 # Black-box tests for scripts/dev/session-marks.sh with a made-up session folder and report log.
 set -uo pipefail
 

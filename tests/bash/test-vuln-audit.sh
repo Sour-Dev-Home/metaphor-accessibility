@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/ci/vuln-audit.sh
 # Black-box tests for scripts/ci/vuln-audit.sh scan (#324): the vulnerability audit reads only committed lock files, with
 # our own scanner config, so a project file or a config the PR plants can't change what it reports. A fake scanner
 # records its arguments; the real one runs only in CI.

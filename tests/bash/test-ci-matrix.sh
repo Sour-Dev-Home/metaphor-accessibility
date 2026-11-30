@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: .github/workflows/ tests/pester/
 # CI's `pester` job runs one matrix entry per tests/pester/*.Tests.ps1 file (#314). A test file missing from the matrix
 # would silently stop running in CI, so the two lists must agree. And setup-dotnet's package cache only where the job
 # restores packages (#655). Reads the repository; writes only its own temporary folder.

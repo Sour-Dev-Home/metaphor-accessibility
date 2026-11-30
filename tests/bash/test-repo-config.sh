@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: .github/ scripts/ src/Metaphor.Hooks/
 # Checks the committed repository settings against the repo itself: the main ruleset's required checks must name CI
 # jobs (a renamed job never reports, so every PR would wait forever), and every CODEOWNERS path must exist (a moved
 # folder silently loses its owner). It also holds the supply-chain rules: actions pinned to commits, read-only

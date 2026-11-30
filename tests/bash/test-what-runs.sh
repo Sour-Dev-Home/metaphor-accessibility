@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# No reads line on purpose (#1120): it reads every .csproj in the checkout, so it runs on every change.
 # Tests for scripts/ci/what-runs.sh (#413): what a change runs, locally (#243) and in CI's jobs (#100).
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

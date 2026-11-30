@@ -1,3 +1,4 @@
+# reads: scripts/dev/known-functions.ps1
 # Tests for scripts/dev/known-functions.ps1 (#716), on made-up findings, signatures and builds in a scratch repository:
 # no real finding or game identifier.
 

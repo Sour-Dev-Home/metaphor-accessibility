@@ -1,3 +1,4 @@
+# reads: scripts/player/ src/Metaphor.Hooks/
 # Tests for scripts/player/check-install.ps1 and the check in scripts/player/MetaphorInstall.psm1 (#283), against
 # stand-ins in the test folder: a release folder laid out as the package is, a Reloaded-II config with its apps and
 # mods folders, a game exe, and a screen-reader probe that finds none. No build, no network, no speech.

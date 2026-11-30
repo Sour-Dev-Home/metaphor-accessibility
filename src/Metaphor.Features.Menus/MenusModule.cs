@@ -47,7 +47,7 @@ public sealed class MenusModule : IFeatureModule
         {
             context.AddControls(new MarkKey(() => settings.Current, context.Output(MenusFeature.MarkKey).Cues, report));
         }
-        var (help, tips) = RegisterSettingsMenu(context);
+        var (help, tips) = SettingsMenuWiring.Register(context);
         // Opt-in controller speech stop (#1036), after the settings menu so its own keys and close aren't cut off, and
         // before downstream controls so whatever the press opens speaks after the stop.
         context.AddControls(settings.Input(
@@ -166,6 +166,8 @@ public sealed class MenusModule : IFeatureModule
         var equipmentFocus = new EquipmentFocus(serials, context.Output(MenusFeature.EquipmentMenu).Through(reader), cleaner)
         {
             ProtagonistName = Protagonist,
+            // The swap's rows are character IDs (#1105).
+            MemberName = context.Names.Character,
             DescriptionsOn = () => settings.Current.IsOn(MenusFeature.GearDescriptions),
             // The rank on R3, from unit 1 or the unit the row's name matches, while tested (#935).
             Ranks = context.Find<IUnitArchetypes>() is { } units ? new MemberRanks(units, context.Names.Character) : null,
@@ -186,6 +188,8 @@ public sealed class MenusModule : IFeatureModule
         var partyFocus = new PartyFocus(serials, context.Output(MenusFeature.PartyMenu).Through(reader), cleaner)
         {
             ProtagonistName = Protagonist,
+            PartySlots = context.BattleParty,
+            DetailsOn = () => settings.Current.IsOn(MenusFeature.PartyMenu),
         };
         screens.Observe(partyFocus);
         events.ObserveSerials(partyFocus);
@@ -250,8 +254,10 @@ public sealed class MenusModule : IFeatureModule
         // The level-up screen's details are its stat's description (#624).
         // The Item and Equipment screens', the quick menu's and the settings pages' are the row's description or help line
         // the game fetched (#907, #560).
-        // The Archetype Tree's are the focused archetype's study state (#933).
-        IScreenDetails[] details = [.. battleLists, levelUp, itemFocus, equipmentFocus, quickHelp, settingsHelp, archetypeTree, saveSlots];
+        // The Archetype Tree's are the focused archetype's study state (#933); the Tactics list's the option's description
+        // (#1103).
+        IScreenDetails[] details =
+            [.. battleLists, levelUp, itemFocus, equipmentFocus, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus];
         var menuControls = new MenuControls(menuBindings, screens, reader, details, context.Cursors.CalledRecently);
         screens.Observe(menuControls);
         context.Cursors.Observe(slots);
@@ -278,81 +284,20 @@ public sealed class MenusModule : IFeatureModule
         context.Provide(new PopupOnScreen(
             () => settings.Current.IsOn(MenusFeature.Tutorials) ? tutorialPopups.OnScreen : null));
         context.Provide<IPadWatcher>(settingsQuestion);
+        var travelMapSpeech = context.Output(MenusFeature.TravelMap).Through(reader);
         context.Provide(new TravelMapDestination(
-            context.FilesById, context.Output(MenusFeature.TravelMap).Through(reader), cleaner,
-            () => Environment.TickCount64));
-        context.Provide(new FieldMapName(context.Output(MenusFeature.PlaceNames).Through(reader), cleaner));
-    }
-
-    // The mod's settings menu (#754) and the help key (#868), while tested, after the mark key: the help first, so it
-    // answers in the menu too, then the menu, which keeps each read from every later control and, through the input
-    // block, from the game while it's open. Both speak straight to speech, not through the reader switch, so they
-    // work with the reader off. Their chord's triggers are held back while either is on (#754). The first-launch
-    // setup (#876) takes each read before both, while tested, so any key that reaches it and isn't an answer skips it
-    // (the mark key, added earlier, still works while it asks); its row in the
-    // menu runs it again. Returns the help, which the menus' keys on opening say from (#1029), and the first-time tips'
-    // store, whose "Replay tips" row is in the menu (#1109).
-    private static (KeyHelp Help, TipStore Tips) RegisterSettingsMenu(FeatureContext context)
-    {
-        var settings = context.Settings;
-        context.AddKeys(MenuKeys.All);
-        var menuKeys = settings.Live(SettingsMenuBindings.From);
-        var editor = new SettingsEditor(context.SettingsStore, settings);
-        // A tip is heard once spoken in full where the backend can tell (#1109), polled on each input read.
-        var tips = new TipStore(() => settings.Current, editor.Set, context.Stoppable.Progress, TimeProvider.System);
-        context.AddControls(new TipTicks(tips));
-        var tipRow = new ReplayTipsRow(tips, context.Output(MenusFeature.SettingsMenu).Now) { SubGroup = ReplayTipsRow.Group };
-        var setup = new FirstLaunchSetup(
-            TitleMenuFocus.Screen, () => settings.Current, editor.Set,
-            context.Output(MenusFeature.FirstLaunchSetup).Now,
-            () => settings.Current.IsOn(MenusFeature.FirstLaunchSetup));
-        context.Screens.Observe(setup);
-        IReadOnlyList<PlayerSetting> setupRows = [setup.Row()];
-        SoundBank? loadedBank = null;
-        var soundLibrary = new SoundLibrary(
-            context.Output(MenusFeature.SoundLibrary).Cues,
-            () => loadedBank ??= SoundBank.Load(
-                Path.Combine(context.ModFolder, "data", "sounds"),
-                problem => context.Log?.MenuNote("sound library: " + problem)));
-        var libraryRows = soundLibrary.Rows();
-        var settingsMenu = new SettingsMenu(
-            () => ReplayTipsRow.Into(PlayerSettings.Rows(
-                settings.Catalogue, SettingsMenu.KeyRows(context.Keys),
-                feature => feature is MenusFeature.SettingsMenu), tipRow),
-            () => settings.Current, editor.Set, context.Output(MenusFeature.SettingsMenu).Now,
-            menuKeys, settings.Live(now => MenuBindings.From(now, 0, 0)),
-            () => settings.Current.IsOn(MenusFeature.SettingsMenu),
-            // Opening the menu is a first focus on its first row (#1082); moving between rows is not.
-            new PositionSpeech(() => settings.Current).Say)
+            context.FilesById, travelMapSpeech, cleaner,
+            () => Environment.TickCount64)
         {
-            // The layout line on opening, while tested (#927).
-            SayIntro = () => settings.Current.IsOn(MenusFeature.SettingsMenuIntro),
-            // The game's volume lowered while open, through Windows' per-app volume, while tested (#927).
-            QuietGame = () => settings.Current.IsOn(MenusFeature.SettingsMenuQuietGame),
-            Volume = context.GameVolume,
-            // The sound library section (#906, #651), while tested.
-            // Then the setup's row, while tested (#876).
-            ExtraRows = () => [
-                .. settings.Current.IsOn(MenusFeature.SoundLibrary) ? libraryRows : [],
-                .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : []],
-            QuietPreview = soundLibrary.Quiet,
-        };
-        var menuOpen = ShoulderTaps.MenuOpen(context.Screens, context.Cursors);
-        var battle = context.BattleScene;
-        var help = new KeyHelp(
-            context.Keys, () => settings.Current, context.Output(MenusFeature.KeyHelp).Now, menuKeys,
-            () => settingsMenu.IsOpen
-                ? KeyPlaces.SettingsMenu
-                : (menuOpen() ? KeyPlaces.Menu : KeyPlaces.None) | (battle.InBattle() ? KeyPlaces.Battle : KeyPlaces.None));
-        context.AddControls(settings.Input(MenusFeature.FirstLaunchSetup, setup));
-        context.AddControls(settings.Input(MenusFeature.KeyHelp, help));
-        context.AddControls(settings.Input(MenusFeature.SettingsMenu, settingsMenu));
-        context.Provide<IInputBlock>(new EitherInputBlock(settingsMenu, setup));
-        context.AddShoulderHold(() =>
-            settings.Current.IsOn(MenusFeature.SettingsMenu) || settings.Current.IsOn(MenusFeature.KeyHelp)
-                ? menuKeys().ChordButtons & ShoulderTaps.Holdable
-                : 0);
-        return (help, tips);
+            FirstRead = () =>
+            {
+                if (settings.Current.IsOn(MenusFeature.TravelMap))
+                {
+                    tips.Say(WorldMapTip.Id, WorldMapTip.Text, context.Output(MenusFeature.TravelMap).Now);
+                }
+            },
+        });
+        context.Provide(new FieldMapName(context.Output(MenusFeature.PlaceNames).Through(reader), cleaner));
     }
 
     private static int HeldModifiers(IReadOnlyList<Func<int>> holds)
@@ -386,5 +331,9 @@ public sealed class NameEntryModule : IFeatureModule
         var readBack = new NameReadBack(
             nameEntry.ReadBack, speech, context.Settings.Live(now => MenuBindings.From(now, 0, 0)));
         context.AddControls(context.Settings.Input(MenusFeature.NameReadBack, readBack));
+        // ADR 0028's one translated press (#1106): the pad's A on this screen becomes one Enter.
+        context.Provide(new NameEntryEnter(
+            nameEntry.OnScreen, () => context.Settings.Current.IsOn(MenusFeature.NameEntryPadEnter),
+            () => Environment.TickCount64));
     }
 }

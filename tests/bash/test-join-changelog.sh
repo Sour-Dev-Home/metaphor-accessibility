@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/release/join-changelog.sh
 # Black-box tests for scripts/release/join-changelog.sh (#758): the release recipe that joins changelog.d/ fragments
 # into CHANGELOG.md. Joining is deterministic, the fragments are removed, an empty set is handled, the kinds map to
 # headings, and lines left under "## Unreleased" by older PRs are kept (both ways work during the transition).

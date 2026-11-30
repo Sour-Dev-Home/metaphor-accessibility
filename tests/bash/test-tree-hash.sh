@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/check/tree-hash.sh
 # Black-box tests for scripts/check/tree-hash.sh: the hash must depend on file paths and bytes only.
 set -uo pipefail
 

@@ -1,3 +1,4 @@
+# reads: scripts/release/ installer/ Directory.* global.json .editorconfig
 # Tests for scripts/release/installer-exe.ps1 (#608, #613) and the exe it builds, with a stand-in release zip whose
 # install.ps1 records how it was started. Builds the launcher with the pinned SDK; no network beyond its restore.
 

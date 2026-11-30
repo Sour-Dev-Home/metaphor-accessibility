@@ -90,6 +90,23 @@ public sealed class EnemyAwarenessTests
     }
 
     [Fact]
+    public void GivingUpPlaysItsDesignedSoundWhenTheSoundFilesHaveOne()
+    {
+        // #1085: the give-up cue plays enemy-gave-up.wav from set 1; the notice keeps its notes.
+        var designed = new EnemyAwareness(
+            field, cues, said, () => now, () => on, samples: new NavSamples(NavSamplesTests.Shipped, () => true));
+        foreach (var enemy in new[] { Enemy(-500, Patrol), Enemy(-400, EnemyAwareness.NoticedState), Enemy(-350, Patrol) })
+        {
+            field.Units = [enemy];
+            now += EnemyAwareness.CheckIntervalMilliseconds;
+            designed.Check();
+        }
+
+        Assert.Equal([Cue.EnemyNoticed, Cue.EnemyGaveUp], cues.Played.Select(p => p.Cue));
+        Assert.Equal([null, NavSamples.EnemyGaveUpFileName], cues.Samples);
+    }
+
+    [Fact]
     public void ChasingThroughOtherStatesIsNotGivingUp()
     {
         Read(Enemy(500, Patrol));
@@ -173,6 +190,14 @@ public sealed class EnemyAwarenessTests
         {
             Shaded.Add(headShadow);
             Play(cue, pan);
+        }
+
+        public List<string?> Samples { get; } = [];
+
+        public void Play(Cue cue, double pan, bool headShadow, CueSample? sample)
+        {
+            Samples.Add(sample?.Name);
+            Play(cue, pan, headShadow);
         }
 
         public void Hold(ToneChannel channel, HeldTone tone)

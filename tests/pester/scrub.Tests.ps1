@@ -1,3 +1,4 @@
+# reads: scripts/dev/ChapterScrub.psm1 scripts/dev/scrub.ps1
 # Tests for scripts/dev/scrub.ps1 (ChapterScrub.psm1), on a 12-second video made here from ffmpeg's own test patterns:
 # never game footage. Ollama is mocked, so no test needs it or reaches the network.
 

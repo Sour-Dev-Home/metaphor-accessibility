@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/dev/smells.sh scripts/check/size.sh
 # Tests for the smell report (#1052), scripts/dev/smells.sh: `report` lists src/ files over the line threshold, the
 # methods the .NET code-metrics rules flag (from a planted build log, and from a real build when dotnet is on PATH) and
 # long parameter lists; `file` opens one refactor: issue per offending file and comments on it when its figures change,

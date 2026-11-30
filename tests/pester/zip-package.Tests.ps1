@@ -1,3 +1,4 @@
+# reads: scripts/release/ scripts/player/ .gitattributes
 # Tests for scripts/release/zip-package.ps1 (#308) with a stand-in package folder: no build, no network.
 
 BeforeAll {

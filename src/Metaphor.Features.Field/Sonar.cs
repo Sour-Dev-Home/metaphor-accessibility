@@ -100,6 +100,8 @@ public sealed class Sonar
     private readonly CuePlacement placement;
     private readonly Slot[] slots = [new(), new(), new()];
     private readonly HashSet<string> heard = new(StringComparer.Ordinal);
+    private readonly Action<SonarKind>? sounded;
+    private readonly List<SonarKind> soundedNow = [];
     private List<FieldUnit> active = [];
     private int? heardMap;
     private bool scanned;
@@ -115,8 +117,10 @@ public sealed class Sonar
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, Action<string>? log = null,
         NamesTable? names = null, NavFloor? floor = null, NavSamples? samples = null, CuePlacement? placement = null,
         Func<SonarMode>? mode = null, Func<bool>? chordHeld = null, Func<double>? radius = null,
-        Func<FieldPose?>? listener = null, Func<bool>? tiers = null, Func<SonarLimits>? limits = null)
+        Func<FieldPose?>? listener = null, Func<bool>? tiers = null, Func<SonarLimits>? limits = null,
+        Action<SonarKind>? sounded = null)
     {
+        this.sounded = sounded;
         this.limits = limits ?? (() => SonarLimits.Default);
         this.listener = listener;
         this.tiers = tiers ?? (() => false);
@@ -240,6 +244,22 @@ public sealed class Sonar
     /// <see cref="SonarMode.Off"/>, unheld in <see cref="SonarMode.Held"/>, or out of free roam.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it goes quiet.")]
     public void Tick()
+    {
+        TickLocked();
+        SonarKind[] toAnnounce;
+        lock (gate)
+        {
+            toAnnounce = [.. soundedNow];
+            soundedNow.Clear();
+        }
+        // Outside the lock (#1141): speaking from inside it could stall the audio tick or deadlock on the speech path.
+        foreach (var kind in toAnnounce)
+        {
+            sounded?.Invoke(kind);
+        }
+    }
+
+    private void TickLocked()
     {
         lock (gate)
         {
@@ -371,6 +391,8 @@ public sealed class Sonar
             {
                 slots[index].Tone = placed;
                 cues.Hold(VoiceChannels[index], placed);
+                // The first time a kind sounds, a first-time tip says what it is (#1099); said after the lock is released.
+                soundedNow.Add(kind);
             }
             if (log is not null && heard.Add(key))
             {

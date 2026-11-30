@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: tools/slow/
 # Tests tools/slow/survivors.mjs: the Markdown list of surviving mutants the slow suite puts on its run page.
 set -uo pipefail
 

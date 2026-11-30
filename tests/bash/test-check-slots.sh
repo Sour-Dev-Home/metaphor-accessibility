@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/
 # Black-box tests for the build-check slots in scripts/check.sh (issue #281): METAPHOR_CHECK_SLOTS slots (default 2),
 # slot 1 at METAPHOR_CHECK_LOCK itself and slot N at "<lock>.N", a waiter when all are held, dead-holder takeover per
 # slot, and SLOTS=1 behaving as the single lock did. A stand-in `dotnet` records which slots exist while it runs.

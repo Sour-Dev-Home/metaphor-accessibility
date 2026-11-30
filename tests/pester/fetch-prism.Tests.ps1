@@ -1,3 +1,4 @@
+# reads: scripts/dev/fetch-prism.ps1 src/Metaphor.Hooks/prism.json
 # Tests for scripts/dev/fetch-prism.ps1, with a fake pin and a zip built here: no network, no real Prism.
 
 BeforeAll {

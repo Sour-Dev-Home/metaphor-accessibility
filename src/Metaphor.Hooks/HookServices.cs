@@ -83,6 +83,10 @@ internal sealed record HookServices
     /// codes of a name being typed, and the input frame keeps those keys from the mod's bindings (#807).</summary>
     public Func<bool> NameEntryUp { get; init; } = () => false;
 
+    /// <summary>The pad's A on name entry as one Enter (#1106, ADR 0028), shared by the pad and keyboard hooks' frames,
+    /// or nothing.</summary>
+    public NameEntryEnter? NameEntryEnter { get; init; }
+
     /// <summary>Reads the message the dialogue window holds (#232); the loader locates what it reads (#300).</summary>
     public DialogueWindowPointer DialogueWindow { get; init; } = new();
 
@@ -271,6 +275,7 @@ internal sealed record HookServices
             PadWatcher = context.Find<IPadWatcher>(),
             LastDevice = composed.LastDevice,
             NameEntryUp = nameEntry is null ? () => false : nameEntry.OnScreen,
+            NameEntryEnter = context.Find<NameEntryEnter>(),
             GameData = gameData,
             CharacterTable = characterTable,
             FollowerTable = followerTable,

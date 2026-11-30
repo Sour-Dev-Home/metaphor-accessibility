@@ -1,3 +1,7 @@
+# reads: scripts/ src/ data/ LICENSE tools/Metaphor.SignatureCheck/ tests/Metaphor.StandInGame/
+# src/ stays whole: the test at line 107 deploys the real mod, which publishes src/Metaphor.Hooks and every project it
+# references (all of src/).
+# reads: Directory.* global.json .editorconfig
 # Tests for scripts/dev/session.ps1's deploy, run and status verbs, run against the stand-in launcher and game
 # (tests/Metaphor.StandInGame) and a stand-in mod project built in the test folder. Run: Invoke-Pester tests/pester
 # (Pester 5 or later).

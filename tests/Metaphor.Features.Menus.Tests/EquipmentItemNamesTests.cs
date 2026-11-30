@@ -15,8 +15,15 @@ public sealed class EquipmentItemNamesTests
     private const string ItemsClass = "EquipMenuItemList@ope@ui@app";
     private const int Settle = 0x1;
     private const int MoveDown = 0x15;
-    private const int First = 1470;
-    private const int Count = 50;
+    private const string SwapClass = "EquipSwapCharaSelChoice@ope@ui@app";
+    private const int Step = 0x14;
+    private const int First = 1458;
+    private const int Count = 62;
+
+    // The armour and gear lists' header, MainMenu_Equip_06 ("DEF", serial 1463, flags 8), fetched before their rows
+    // (2026-11-29 session, docs/findings/equipment-item-list-refetches-its-view.md).
+    private const int ListHeader = 1463;
+    private const int Member = 7;
     private const int Seeker = 9441;
     private const int ArmourSlotLabel = 1512;
     private const int FirstArmour = 2600;
@@ -33,9 +40,12 @@ public sealed class EquipmentItemNamesTests
             new SerialRange("message/system/System_Message.msg", First, Count),
             new SerialRange(MessageSerials.EquipmentNames, FirstArmour, Armours),
             new SerialRange(MessageSerials.ArchetypeNames, Seeker, 1),
+            new SerialRange(MessageSerials.CharacterNames, Member, 1),
         ]);
         messages.ObserveFiles(serials);
-        var source = string.Join("\n\n", Enumerable.Range(0, Count).Select(at => Entry($"System_General_{at:00}", $"Text {at + First}")));
+        var source = string.Join("\n\n", Enumerable.Range(0, Count).Select(at => Entry(
+            at + First == ListHeader ? "MainMenu_Equip_06" : $"System_General_{at:00}", $"Text {at + First}")));
+        messages.Compiled(new MessageFileCompiled("EN/message/CharaName.msg", 1, Entry("CharaName_PC04_Haizame", "Heismay")));
         messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message.msg", 21, source));
         messages.Compiled(new MessageFileCompiled("EN/message/system/Equip_Message_1.msg", 12, string.Join("\n\n",
             Enumerable.Range(0, Armours).Select(at => Entry($"ArmorName_{at:00}", at == 0 ? "Worn mail" : $"Armour {at}")))));
@@ -80,7 +90,89 @@ public sealed class EquipmentItemNamesTests
         }
     }
 
+    // The member's block the game fetches again on the item list (2026-11-29 session): the member, the archetype and the
+    // worn armour after its slot label.
+    private void Block()
+    {
+        messages.Resolved(new SerialResolved(Member, 9));
+        messages.Resolved(new SerialResolved(Seeker, 8));
+        messages.Resolved(new SerialResolved(ArmourSlotLabel, 21));
+        messages.Resolved(new SerialResolved(Worn, 8));
+    }
+
+    // The list's header and its rows' names, after the block.
+    private void Header(params int[] names)
+    {
+        messages.Resolved(new SerialResolved(ListHeader, 8));
+        Fetch(names);
+    }
+
     private IEnumerable<string> Said() => announcer.Said.Select(said => said.Text);
+
+    // 2026-11-29, 6244322 ms: Heismay's armour list fetched the block again, then the header and the five names.
+    [Fact]
+    public void NamesFetchedAfterTheBlockTheListFetchesAgainNameTheRows()
+    {
+        Block();
+        Cursor(SlotsClass, 2, 0, count: 5);
+        Block();
+        Header(2601, 2602, 2603, 2604, 2605);
+        Cursor(ItemsClass, 5, 0, count: 18);
+        Cursor(ItemsClass, 4, 0, count: 18);
+
+        Assert.Equal(["Worn mail, 6 of 18", "Armour 5, 5 of 18"], Said().TakeLast(2));
+    }
+
+    // 6250301 ms: scrolling one row fetched the block and every row on view again, not only the new one.
+    [Fact]
+    public void AScrollThatFetchesTheWholeViewAgainNamesItsRows()
+    {
+        OpenArmourList(Worn, top: 5, count: 18, 2601, 2602, 2603, 2604, 2605);
+        Cursor(ItemsClass, 5, 1, count: 18, command: Step);
+        Block();
+        Header(2602, 2603, 2604, 2605, 2606);
+        Cursor(ItemsClass, 5, 1, count: 18);
+        Cursor(ItemsClass, 0, 1, count: 18, command: MoveDown);
+        Cursor(ItemsClass, 0, 1, count: 18);
+
+        Assert.Equal(["Armour 6, 7 of 18", "Armour 2, 2 of 18"], Said().TakeLast(2));
+    }
+
+    // 6238717 ms: back from the swap at index 1, the list fetched its view again; the worn row stays where it opened.
+    [Fact]
+    public void BackFromTheSwapTheWornRowStaysWhereTheListOpened()
+    {
+        OpenArmourList(Worn, top: 2, count: 39, 2601, 2602, 2603, 2604, 2605);
+        Cursor(ItemsClass, 1, 0, count: 39, command: MoveDown);
+        Cursor(ItemsClass, 1, 0, count: 39);
+        Cursor(SwapClass, 0, 0, count: 1);
+        Block();
+        Header(2601, 2602, 2603, 2604, 2605);
+        Cursor(ItemsClass, 1, 0, count: 39);
+        Cursor(ItemsClass, 2, 0, count: 39, command: Step);
+        Cursor(ItemsClass, 2, 0, count: 39);
+
+        Assert.Equal(["Armour 2, 2 of 39", "Worn mail, 3 of 39"], Said().TakeLast(2));
+    }
+
+    // 6200850-6201700 ms: the gear list's opening, where the log's 2-second repeat gate would hide a block fetched again
+    // before the header, then a move off the worn row that fetched the block from its archetype and no names.
+    [Fact]
+    public void AMoveThatFetchesOnlyTheBlockKeepsTheNames()
+    {
+        Block();
+        Cursor(SlotsClass, 2, 0, count: 5);
+        Block();
+        Header(2601, 2602, 2603, 2604, 2605);
+        Cursor(ItemsClass, 2, 0, count: 39);
+        Cursor(ItemsClass, 3, 0, count: 39, command: Step);
+        messages.Resolved(new SerialResolved(Seeker, 8));
+        messages.Resolved(new SerialResolved(ArmourSlotLabel, 21));
+        messages.Resolved(new SerialResolved(Worn, 8));
+        Cursor(ItemsClass, 3, 0, count: 39);
+
+        Assert.Equal("Armour 3, 4 of 39", Said().Last());
+    }
 
     // #923: "6 of 18", "5 of 18" and "1 of 18", positions only.
     [Fact]

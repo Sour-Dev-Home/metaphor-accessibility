@@ -59,7 +59,8 @@ public enum FieldFeature
     /// <summary>The continuous field sonar for nearby people, objects and exits (#827, #928).</summary>
     [SettingKey("field", "sonar", "Sonar", Testing = true, SubGroup = "Sound and walls", Order = 2090, Description = "Continuous steady sounds " +
         "fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within " +
-        "`field.nearbyRadius`: a voice-like murmur for people, a shimmer for objects and a soft draft for exits, " +
+        "`field.nearbyRadius`: with `soundFiles`, a mallet note for people, a bell for objects and a plucked string " +
+        "for exits in sound set 1, " +
         "quieter and duller farther off, higher above you and lower below (`field.sonarMode` chooses always, held " +
         "chord or off).")]
     Sonar,
@@ -79,7 +80,8 @@ public enum FieldFeature
     /// <summary>The sonar, wall tones and route pings playing the mod's sound files instead of plain tones (#841,
     /// #928).</summary>
     [SettingKey("field", "soundFiles", "Navigation sound files", Testing = true, SubGroup = "Sound and walls", Order = 2120, Description = "The " +
-        "sonar, wall tones and route pings play the mod's generated sound sets (`field.soundSet` in `limits`, F5 to " +
+        "sonar, wall tones, route pings and enemy gave-up sound play the mod's generated sound sets (`field.soundSet` " +
+        "in `limits`, F5 to " +
         "reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its " +
         "plain tone.")]
     SoundFiles,

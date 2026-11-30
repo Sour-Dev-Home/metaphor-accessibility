@@ -274,6 +274,23 @@ public sealed class CuePlayerTests
     }
 
     [Fact]
+    public void ACueGivenItsDesignedSoundPlaysThatSoundAtTheVolumesSquare()
+    {
+        // #1085: a designed cue's WAV stands in for its notes, scaled like CueWave.Peak but without MaxPeak, since the
+        // generator gave the file its own peak.
+        var device = new FakeWaveDevice { Instant = true };
+        var settings = ModSettings.Defaults with { SoundCueVolume = 50 };
+        var sample = TestWav.Sample(TestWav.Sine(441, peak: 20000));
+        using (var player = new CuePlayer(device, () => settings, logged.Add))
+        {
+            player.Play(Cue.EnemyGaveUp, -0.5, headShadow: false, sample);
+        }
+
+        short[] scaled = [.. sample.Samples.ToArray().Select(s => (short)Math.Round(s * (short.MaxValue * 0.25)))];
+        Assert.Equal(CueWave.Stereo(scaled, -0.5), device.Opened.Single().Frames);
+    }
+
+    [Fact]
     public void AOneShotCueWithHeadShadowKeepsItsFarEarShaded()
     {
         // #1035: a positional one-shot asked for with head shadow plays CueWave's shaded stereo, far ear audible.

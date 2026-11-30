@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/release/package-mod.sh scripts/check/tree-hash.sh
 # Checks that a release package never carries a session switch (#783): scripts/release/package-mod.sh --list refuses a
 # folder holding an opt-in-*.txt file, which turns on testing features and development hooks. No build, no network.
 set -uo pipefail

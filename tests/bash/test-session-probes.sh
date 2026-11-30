@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/dev/session-probes.sh
 # Black-box tests for scripts/dev/session-probes.sh with a made-up session folder and message log.
 set -uo pipefail
 
