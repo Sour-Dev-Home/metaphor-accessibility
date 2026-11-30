@@ -9,6 +9,8 @@ public sealed partial class SettingsMenu
     // (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, build 548ddc95).
     private const int Enter = 0x0D;
     private const int Escape = 0x1B;
+    private const int KeyN = 0x4E;
+    private const int KeyY = 0x59;
     private const int PageUp = 0x21;
     private const int PageDown = 0x22;
     private const int Left = 0x25;
@@ -59,6 +61,15 @@ public sealed partial class SettingsMenu
                     return 0;
                 }
                 return buttons & ~padKept;
+            }
+            if (asking is not null)
+            {
+                // A Yes or No question (#1174): A is Yes, B is No, any other press asks again.
+                if (down != 0)
+                {
+                    Answer((down & PadA) != 0 ? true : (down & PadB) != 0 ? false : null);
+                }
+                return 0;
             }
             var said = details().DetailsButtons;
             if ((down & PadB) != 0)
@@ -134,6 +145,12 @@ public sealed partial class SettingsMenu
             var more = details().DetailsKey;
             foreach (var key in down)
             {
+                if (asking is not null)
+                {
+                    // A Yes or No question (#1174): Y or Enter is Yes, N or Escape is No, any other key asks again.
+                    Answer(key is KeyY or Enter ? true : key is KeyN or Escape ? false : null);
+                    continue;
+                }
                 if (key == Escape || (openKey != 0 && key == openKey))
                 {
                     Close();

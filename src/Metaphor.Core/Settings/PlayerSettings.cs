@@ -10,6 +10,10 @@ public sealed record SettingChange(IReadOnlyList<string> Path, string Json)
     /// <summary>Changes written after this one, for a row that stands for two keys (#1174): the Sonar row's toggle
     /// and mode, the master volume and the older "Sound cues" flag.</summary>
     public IReadOnlyList<SettingChange> Also { get; init; } = [];
+
+    /// <summary>A question the menu asks, Yes or No, before it writes this change and <see cref="Also"/> (#1174); null
+    /// for none. The Preset row asks it when the player's own changes would be replaced.</summary>
+    public string? Ask { get; init; }
 }
 
 /// <summary>One setting a player can change, as the settings menu lists it (#754): its section, the name it is said

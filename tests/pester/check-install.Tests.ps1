@@ -8,7 +8,7 @@ BeforeAll {
     $script:repo = (Resolve-Path "$PSScriptRoot/../..").Path
     Import-Module (Join-Path $repo 'scripts/player/MetaphorInstall.psm1') -Force
     # The files the package ships for the check, beside the mod's own (src/Metaphor.Hooks/Metaphor.Hooks.csproj).
-    $script:shipped = 'check-install.ps1', 'MetaphorInstall.psm1'
+    $script:shipped = 'check-install.ps1', 'MetaphorInstall.psm1', 'settings-presets.json'
     $script:modId = 'metaphor.accessibility'
 
     function Get-Sha256([string] $Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }

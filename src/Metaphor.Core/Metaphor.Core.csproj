@@ -8,6 +8,8 @@
   <ItemGroup>
     <EmbeddedResource Include="known-game-builds.json" LogicalName="Metaphor.Core.known-game-builds.json" />
     <EmbeddedResource Include="hook-signatures.json" LogicalName="Metaphor.Core.hook-signatures.json" />
+    <!-- The installer's settings presets (#663), the one source the F2 Preset row reads too (#1174). -->
+    <EmbeddedResource Include="../../scripts/player/settings-presets.json" LogicalName="Metaphor.Core.settings-presets.json" />
     <!-- FastLZ's MIT licence, for the decompressor ported in Navigation/FastLz.cs (#179); it ships with the mod. -->
     <None Include="licenses/fastlz/LICENSE.MIT" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />

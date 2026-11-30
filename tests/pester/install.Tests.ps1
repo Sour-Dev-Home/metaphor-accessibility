@@ -10,7 +10,7 @@ BeforeAll {
     $script:repo = (Resolve-Path "$PSScriptRoot/../..").Path
     Import-Module (Join-Path $repo 'scripts/player/MetaphorInstall.psm1') -Force
     # What the package ships for the installer and the check, beside the mod's own files (Metaphor.Hooks.csproj).
-    $script:shipped = 'install.ps1', 'install.cmd', 'uninstall.cmd', 'MetaphorInstall.psm1', 'install-pins.json', 'check-install.ps1'
+    $script:shipped = 'install.ps1', 'install.cmd', 'uninstall.cmd', 'MetaphorInstall.psm1', 'install-pins.json', 'settings-presets.json', 'check-install.ps1'
     $script:modId = 'metaphor.accessibility'
     $script:pwsh = (Get-Process -Id $PID).Path
 
@@ -1690,6 +1690,14 @@ Describe 'Install-SettingsPreset' {
         $result.Sorted | Should -Be $expected[$Answer]
         $result.Step.Line | Should -Match "can see $($Answer.ToLowerInvariant()) of the screen"
         $result.Step.Line | Should -Match 'settings menu on F2'
+    }
+
+    It 'fails the step, and writes nothing, when the module has no settings-presets.json beside it' {
+        InModuleScope MetaphorInstall { $script:Saved = $SettingsPreset; $script:SettingsPreset = $null }
+        try { $result = Invoke-Preset @('most') }
+        finally { InModuleScope MetaphorInstall { $script:SettingsPreset = $script:Saved } }
+        $result.Step.State | Should -Be 'failed'
+        $result.Json | Should -BeNullOrEmpty
     }
 
     It 'keeps battle affinities on under Most and wall tones on under Some (the maintainer''s mapping of 2026-11-29)' {

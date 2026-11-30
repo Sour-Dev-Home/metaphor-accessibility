@@ -520,6 +520,72 @@ public sealed class SettingsMenuTests
         Assert.True(said.Said[^1].Interrupt);
     }
 
+    // The Preset row (#1174) over one real toggle: with the Menus speech off and the sound cues on, no preset matches.
+    private SettingsMenu PresetMenu()
+    {
+        IReadOnlyList<PlayerSetting> menus =
+            [new ToggleSetting("Speech", "Menus", "", ["speech", "menus"], now => now.IsOn(MenusFeature.Menus))];
+        store.Text = """{ "speech": { "menus": false } }""";
+        settings.Load(store.Text);
+        var menu = new SettingsMenu(
+            () => [new PresetRow(menus), .. menus], () => settings.Current, new SettingsEditor(store, settings).Set, said,
+            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false);
+        Tap(menu, F2);
+        return menu;
+    }
+
+    [Fact]
+    public void ChoosingAPresetOverCustomChangesAsksFirstAndYesWritesIt()
+    {
+        var menu = PresetMenu();
+        Assert.Contains("Preset, Custom", said.Said[^1].Text);
+        var before = store.Text;
+
+        Tap(menu, Enter);
+        Assert.Contains("Yes or no?", Last);
+        Assert.Equal(before, store.Text);
+        Tap(menu, Down);
+        Assert.Contains("Yes or no?", Last);
+        Assert.Equal(before, store.Text);
+
+        Tap(menu, Enter);
+        Assert.Equal("Full, saved.", Last);
+        Assert.True(settings.Current.IsOn(MenusFeature.Menus));
+    }
+
+    [Fact]
+    public void NoLeavesEverythingAsItWasAndTheMenuOpen()
+    {
+        var menu = PresetMenu();
+        var before = store.Text;
+        Tap(menu, Enter);
+
+        Tap(menu, Escape);
+
+        Assert.True(menu.IsOpen);
+        Assert.Equal("Nothing changed.", Last);
+        Assert.Equal(before, store.Text);
+        Assert.False(settings.Current.IsOn(MenusFeature.Menus));
+    }
+
+    [Fact]
+    public void APadAnswersYesWithAAndNoWithB()
+    {
+        var menu = PresetMenu();
+        menu.Pad(0, PadA, made: true);
+        menu.Pad(0, 0, made: true);
+        Assert.Contains("Yes or no?", Last);
+
+        menu.Pad(0, PadB, made: true);
+        menu.Pad(0, 0, made: true);
+        Assert.Equal("Nothing changed.", Last);
+        Assert.True(menu.IsOpen);
+        menu.Pad(0, PadA, made: true);
+        menu.Pad(0, 0, made: true);
+        menu.Pad(0, PadA, made: true);
+        Assert.Equal("Full, saved.", Last);
+    }
+
     private sealed class TextStore : ISettingsStore
     {
         public string? Text { get; set; }
