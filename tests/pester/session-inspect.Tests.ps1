@@ -1,3 +1,4 @@
+# reads: scripts/dev/ scripts/player/ src/ tests/Metaphor.StandInGame/ Directory.* global.json .editorconfig
 # Tests for scripts/dev/session.ps1's inspect verb, and status's view of the inspector, run against the stand-in game
 # acting as the Debug mod's live inspector (tests/Metaphor.StandInGame/InspectorStandIn.cs): the same commands over a
 # pipe, from a fake 0x400-byte module at 0x140000000 holding deadbeef at +0x10 and a pointer to +0x100 at +0x40.

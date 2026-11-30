@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/dev/prune-worktrees.sh
 # Black-box tests for scripts/dev/prune-worktrees.sh in a temporary repository with a bare "origin" and a fake `gh` that
 # serves the merged PRs from $FIX/merged (already in the shape the script's filter produces: branch, tab, commit).
 set -uo pipefail

@@ -1,3 +1,5 @@
+# reads: scripts/ src/ data/ LICENSE tools/Metaphor.SignatureCheck/ tests/Metaphor.StandInGame/
+# reads: Directory.* global.json .editorconfig
 # Tests for scripts/dev/session.ps1's deploy, run and status verbs, run against the stand-in launcher and game
 # (tests/Metaphor.StandInGame) and a stand-in mod project built in the test folder. Run: Invoke-Pester tests/pester
 # (Pester 5 or later).

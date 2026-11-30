@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/
 # Black-box tests for the pass cache in scripts/check.sh (issue #241): `full` reuses a recorded pass on an identical
 # tree, and `pre-push` takes the build lock only when it builds. A stand-in `dotnet` counts its calls.
 set -uo pipefail

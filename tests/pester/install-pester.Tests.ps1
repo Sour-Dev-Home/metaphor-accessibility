@@ -1,3 +1,4 @@
+# reads: scripts/setup/install-pester.ps1
 # Tests for scripts/setup/install-pester.ps1 (#477). Save-PSResource is mocked, so nothing is downloaded or installed:
 # it "saves" a stand-in package, either a copy of the Pester running these tests (signed by its publisher) or an
 # unsigned one, and the script installs into a module folder under TestDrive.

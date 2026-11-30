@@ -54,6 +54,14 @@ hash; `full` or `pre-push` on an identical tree says it reused the pass and skip
 machine-wide build slot only when it builds, so a docs-only push never waits on it. Run `full`, then push: with no
 recorded pass and every slot busy, `pre-push` stops at once instead of waiting, since a waiting push is cut (exit 141).
 
+Each script suite also keeps a pass of its own (#1120). A Pester file or check-script suite lists the tracked paths
+it reads on `# reads:` lines near its top, for example `# reads: scripts/player/ src/Metaphor.Hooks/`. `full` on a
+clean tree skips a suite whose declared paths, own file and runner are unchanged since it last passed there, so a
+C#-only change reruns the build, xUnit and format and leaves the script suites alone. A suite with no `# reads:`
+line always runs ([`suite-pass.sh`](../../../scripts/check/suite-pass.sh)), and so does every suite in CI, with
+`METAPHOR_FULL_TESTS=1`, or with an untracked file under a declared path. When unsure what a suite reads, declare
+more.
+
 On a merge, committed or staged with `MERGE_HEAD` present, a local `full` reuses the parents' recorded passes
 ([ADR 0021](../../adr/0021-merge-checks-reuse-parent-passes.md)). It runs the repo rules, then only what both sides'
 changes reach by [`what-runs.sh`](../../../scripts/ci/what-runs.sh)'s map: a project changed on both sides builds and

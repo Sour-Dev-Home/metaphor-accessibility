@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/dev/settings-sync.sh
 # Black-box tests for scripts/dev/settings-sync.sh in a temporary tree with a fake `dotnet`. The fake's `test` compares
 # each snapshot in the tree to $FIX/expected/<project>.txt and prints the real test's failure message for the first
 # difference, plus a Failed line per name in $FIX/wiring; its `run` appends to $WORK/ran.

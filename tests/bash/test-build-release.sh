@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/release/ scripts/check/tree-hash.sh
 # Black-box tests for scripts/release/build-release.sh (#310), the one recipe CI's gate and the release workflow use to build the
 # players' zip. A stand-in `dotnet` and `pwsh` replace the build and the zip (tests/pester/zip-package.Tests.ps1 covers
 # the real zip), so these check what the script decides: the build names the commit as clean, the zip gets the

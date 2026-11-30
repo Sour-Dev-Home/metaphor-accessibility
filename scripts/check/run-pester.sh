@@ -27,14 +27,39 @@
 # when a test fails, or when its processes ran fewer tests than it has. Exit 0 when every file passes, 1 when any
 # fails, 2 when Pester can't start (no pwsh, or no Pester 5 or later: it says what it found and how to install it).
 #
-#   bash scripts/check/run-pester.sh [FILE...]    METAPHOR_TEST_JOBS=N runs N processes at once (default: pool_default_jobs)
+#   bash scripts/check/run-pester.sh [--reuse] [FILE...]    METAPHOR_TEST_JOBS=N runs N processes at once (default: pool_default_jobs)
 set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 2
-command -v pwsh > /dev/null || { echo "run-pester: pwsh isn't on PATH" >&2; exit 2; }
+reuse=""
+[ "${1:-}" != --reuse ] || { reuse=1; shift; }
 files=("$@")
 [ "${#files[@]}" -gt 0 ] || mapfile -t files < <(git ls-files 'tests/pester/*.Tests.ps1')
 [ "${#files[@]}" -gt 0 ] || { echo "run-pester: no test files" >&2; exit 2; }
+
+# --reuse (#1120, `check.sh full` on a clean tree): a file whose `# reads:` paths are unchanged since it last passed
+# here doesn't run (scripts/check/suite-pass.sh). Every file's key also covers this runner's own files and the shared
+# Pester modules the files import.
+# shellcheck source=suite-pass.sh
+source scripts/check/suite-pass.sh || exit 2
+runner_files=(scripts/check/run-pester.sh scripts/check/pool.sh scripts/check/live-log.sh scripts/check/suite-pass.sh
+  scripts/setup/onboard.ps1 'tests/pester/*.psm1')
+declare -A file_key=()
+if [ -n "$reuse" ] && suite_reuse_start && seed="$(suite_seed "${runner_files[@]}")"; then
+  kept=() reused_files=()
+  for file in "${files[@]}"; do
+    if key="$(suite_key "$file" "$seed")"; then
+      if suite_cached "$file" "$key"; then reused_files+=("$file") && continue; fi
+      file_key[$file]="$key"
+    fi
+    kept+=("$file")
+  done
+  [ "${#reused_files[@]}" -eq 0 ] ||
+    echo "run-pester: reused the passes of ${#reused_files[@]} files whose declared paths are unchanged: ${reused_files[*]}"
+  [ "${#kept[@]}" -gt 0 ] || { echo "run-pester: 0 files ran, ${#reused_files[@]} reused"; exit 0; }
+  files=("${kept[@]}")
+fi
+command -v pwsh > /dev/null || { echo "run-pester: pwsh isn't on PATH" >&2; exit 2; }
 
 # Pester 5 or later (#456): Windows PowerShell's Pester 3 is on pwsh's module path too, and without a newer one its
 # Invoke-Pester loads and fails every file. Checked once here, so a missing one is one clear message. The import below
@@ -208,6 +233,12 @@ for f in "${!files[@]}"; do
 done
 [ "$times" = /dev/null ] || { for name in "${!last[@]}"; do echo "$name ${last[$name]}"; done | sort > "$tmp/times" &&
   mv "$tmp/times" "$times"; }
+# Record each declared file that passed, under the key taken before it ran, while the tree is still the one it ran on.
+passes=()
+for f in "${!files[@]}"; do
+  [ -n "${file_code[f]:-}" ] || [ -z "${file_key[${files[f]}]:-}" ] || passes+=("${files[f]} ${file_key[${files[f]}]}")
+done
+[ "${#passes[@]}" -eq 0 ] || ! suite_reuse_valid || suite_record "${passes[@]}"
 echo "run-pester: $((${#files[@]} - failed)) files passed, $failed failed"
 live_end "$((failed > 0))"
 [ "$failed" -eq 0 ]

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/ .github/workflows/ tests/bash/ tests/check/test-check.sh
 # Black-box tests for scripts/check/run-check-suites.sh (issue #336): it runs tests/check/test-check.sh and every
 # tests/bash/test-*.sh at once, prints each one's summary line and a failing one's whole output, and fails when any
 # fails; only test-check.sh gets the live log. CI's repo-rules job and `check.sh full` both run it, so a suite can't run
@@ -30,7 +31,7 @@ lacks() { [[ "$out" != *"$1"* ]]; }
 FAKE="$WORK/checkout"
 mkdir -p "$FAKE/scripts/check" "$FAKE/scripts/ci" "$FAKE/tests/check" "$FAKE/tests/bash" "$WORK/seen"
 cp "$ROOT/scripts/check/run-check-suites.sh" "$ROOT/scripts/check/wsl-run.sh" "$ROOT/scripts/check/live-log.sh" \
-  "$ROOT/scripts/check/pool.sh" "$FAKE/scripts/check/"
+  "$ROOT/scripts/check/pool.sh" "$ROOT/scripts/check/suite-pass.sh" "$FAKE/scripts/check/"
 # Each also counts how many suites are running as it starts ($SEEN/concurrent), and is killed when it's $KILL_SUITE or
 # prints nothing when it's $EMPTY_SUITE.
 for suite in tests/check/test-check.sh tests/bash/test-b.sh tests/bash/test-a.sh; do
@@ -44,6 +45,7 @@ sleep 0.3
 rm -f "$SEEN/running.$name"
 if [ "$name" = "${EMPTY_SUITE:-}" ]; then exit 0; fi
 echo "$name: a progress line"
+if [ "$name" = "${EDIT_SUITE:-}" ]; then echo edited >> "$EDIT_FILE"; fi
 if [ "$name" = "${KILL_SUITE:-}" ]; then kill -9 $$; fi
 if [ "$name" = "${FAIL_SUITE:-}" ]; then echo "$name tests: 0 passed, 1 failed"; exit 1; fi
 echo "$name tests: 1 passed, 0 failed"
@@ -139,6 +141,72 @@ check "no WSL, a check script changed: no skip line" lacks "skipped"
 OSTYPE=msys run_fake --select
 check "no WSL, no origin/main: runs test-check.sh" [ -e "$SEEN/test-check.sh" ]
 
+# --reuse (#1120, `full` on a clean tree): a suite that declares what it reads (`# reads:`) doesn't run while those
+# paths, the suite and the runner's files are unchanged since it passed here. An undeclared suite, or one whose declared
+# path matches no tracked file, always runs; so does every suite without --reuse, or when the tree differs from the index.
+ran() { [ -e "$SEEN/$1" ]; }
+skipped() { [ ! -e "$SEEN/$1" ]; }
+(cd "$FAKE" && sed -i '1a # reads: scripts/x.sh' tests/bash/test-a.sh && sed -i '1a # reads: missing/' tests/bash/test-b.sh &&
+  git add -A && git commit -q -m "test: declare") || exit 2
+run_fake --reuse
+check "reuse, first run: every suite runs" ran test-a.sh
+run_fake --reuse
+check "reuse: passes" [ "$code" -eq 0 ]
+check "reuse: a declared suite's pass is reused" skipped test-a.sh
+check "reuse: says which" has "reused the passes of 1 suites whose declared paths are unchanged: tests/bash/test-a.sh"
+check "reuse: the total counts it" has "check-script suites: 2 passed, 0 failed, 1 reused"
+check "reuse: an undeclared suite runs every time" ran test-check.sh
+check "reuse: a declared path that matches nothing runs every time" ran test-b.sh
+run_fake
+check "without --reuse: the declared suite runs" ran test-a.sh
+(cd "$FAKE" && mkdir -p src && echo 'class A {}' > src/A.cs && git add -A && git commit -q -m "feat: c#") || exit 2
+run_fake --reuse
+check "a change outside its declared paths (C# only): the suite's pass is reused" skipped test-a.sh
+echo three >> "$FAKE/scripts/x.sh"
+run_fake --reuse
+check "a working tree that differs from the index: the suite runs" ran test-a.sh
+(cd "$FAKE" && git add -A && git commit -q -m "fix: x") || exit 2
+FAIL_SUITE=test-a.sh run_fake --reuse
+check "a declared path changed: the suite runs again" ran test-a.sh
+check "a failing suite fails the run" [ "$code" -eq 1 ]
+run_fake --reuse
+check "a failing run records nothing: the suite runs again" ran test-a.sh
+run_fake --reuse
+check "once it passes, its pass is reused" skipped test-a.sh
+(cd "$FAKE" && echo '# changed' >> tests/bash/test-a.sh && git add -A && git commit -q -m "test: a") || exit 2
+run_fake --reuse
+check "the suite itself changed: it runs again" ran test-a.sh
+(cd "$FAKE" && echo '# changed' >> scripts/check/pool.sh && git add -A && git commit -q -m "fix: pool") || exit 2
+run_fake --reuse
+check "a runner file changed: it runs again" ran test-a.sh
+run_fake --reuse --select
+check "--reuse and --select together: reused" skipped test-a.sh
+(cd "$FAKE" && sed -i 's|^# reads: scripts/x.sh$|# reads: scripts/x.sh scripts/new/|' tests/bash/test-a.sh &&
+  mkdir -p scripts/new && echo seed > scripts/new/seed.sh && git add tests/bash/test-a.sh scripts/new/seed.sh &&
+  git commit -q -m "test: new dir") || exit 2
+echo new > "$FAKE/scripts/new/y.sh"
+run_fake --reuse
+run_fake --reuse
+check "an untracked file under a declared path: the suite runs every time" ran test-a.sh
+rm -f "$FAKE/scripts/new/y.sh"
+# An edit while the suites run (test-b.sh writes a file): the keys taken at the start may not hold, so none is recorded.
+(cd "$FAKE" && git checkout -q notes.md && echo four >> scripts/x.sh && git add -A && git commit -q -m "fix: x again") ||
+  exit 2
+EDIT_SUITE=test-b.sh EDIT_FILE="$FAKE/notes.md" run_fake --reuse
+check "a declared path changed: runs" ran test-a.sh
+(cd "$FAKE" && git checkout -q notes.md)
+run_fake --reuse
+check "the tree changed during the last run: nothing was recorded, so the suite runs again" ran test-a.sh
+run_fake --bogus
+check "an unknown argument: exit 2" [ "$code" -eq 2 ]
+
+# The real suites: each declared path matches a tracked file, or the suite would quietly run every time.
+out="$(cd "$ROOT" && source scripts/check/suite-pass.sh && for suite in tests/check/test-check.sh tests/bash/test-*.sh \
+  tests/pester/*.Tests.ps1; do
+  [ -z "$(suite_reads "$suite")" ] || suite_key "$suite" "" > /dev/null || echo "$suite"
+done)"
+check "every real declaration matches tracked files" [ -z "$out" ]
+
 # The real list: every suite file, so a new one runs in CI and in `full` with no list to edit.
 out="$(bash "$ROOT/scripts/check/run-check-suites.sh" --list)"
 check "the real list is every suite file" [ "$out" = "$(cd "$ROOT" && printf '%s\n' tests/check/test-check.sh \
@@ -186,11 +254,19 @@ full_again() { # full_again: `full` again in the same repo; sets out and code.
 
 run_full
 check "full: passes" [ "$code" -eq 0 ]
-check "full: runs the suites, selecting where WSL is missing" [ "$(cat "$SUITES_LOG" 2> /dev/null)" = "ran --select" ]
+check "full: runs the suites, selecting where WSL is missing, reusing declared passes" \
+  [ "$(cat "$SUITES_LOG" 2> /dev/null)" = "ran --select --reuse" ]
 # The clone's docs tools (#353): installing them isn't a test, so a skipped full installs them too; CI installs its own.
 check "full: installs the docs tools" [ "$(cat "$DOCS_LOG" 2> /dev/null)" = "docs tools " ]
 check "full: times them" has "check-scripts="
 check "full: six steps in the live log" grep -q '^== start full 6 ' "$WORK/repo/.git/check-live-log"
+echo two >> "$WORK/repo/notes.md"
+full_again
+check "full on a working tree that differs from the index: reuses no suite's pass" \
+  [ "$(cat "$SUITES_LOG" 2> /dev/null)" = "ran --select" ]
+(cd "$WORK/repo" && git add -A)
+METAPHOR_FULL_TESTS=1 full_again
+check "full with METAPHOR_FULL_TESTS: reuses no suite's pass" [ "$(cat "$SUITES_LOG" 2> /dev/null)" = "ran --select" ]
 
 SUITES_CODE=1 run_full
 check "full: a failing suite fails it" [ "$code" -eq 1 ]

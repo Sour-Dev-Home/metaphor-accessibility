@@ -222,6 +222,9 @@ pre_push_stage() {
 
 # full_dotnet_checks: the .NET part of the full stage. Tests and formatting still run after a failed build, so one run
 # shows everything.
+# suite_reuse_arg: print --reuse when full may skip a script suite on its own recorded pass (#1120): on a clean tree
+# (full_tree_id set) without METAPHOR_FULL_TESTS. CI's jobs call the runners themselves, without it.
+suite_reuse_arg() { [ -z "${full_tree_id:-}" ] || [ -n "${METAPHOR_FULL_TESTS:-}" ] || echo --reuse; }
 full_dotnet_checks() {
   export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
   # In CI, restore fails when a lock file no longer matches its project: the security job audits the lock files
@@ -239,12 +242,15 @@ full_dotnet_checks() {
     report "format: files need formatting (run: dotnet format whitespace Metaphor.sln)"
   # The scripts' own Pester tests, against the stand-in game (no game needed). Pester 5 or later, every
   # test of every file, each file split across processes run at once (scripts/check/run-pester.sh). Then the check-script
-  # suites (scripts/check/run-check-suites.sh).
+  # suites (scripts/check/run-check-suites.sh). On a clean tree both get --reuse: a suite whose declared paths are
+  # unchanged since it last passed here doesn't run (#1120, scripts/check/suite-pass.sh).
   # CI sets SKIP_SCRIPT_TESTS=1 because its own jobs run both.
   if [ -z "${SKIP_SCRIPT_TESTS:-}" ]; then
-    timed_step pester bash "$check_dir/check/run-pester.sh" ||
+    # shellcheck disable=SC2046 # suite_reuse_arg prints one word or none
+    timed_step pester bash "$check_dir/check/run-pester.sh" $(suite_reuse_arg) ||
       report "tests: smoke or deploy script tests failed (run: bash scripts/check/run-pester.sh)"
-    timed_step check-scripts bash "$check_dir/check/run-check-suites.sh" --select ||
+    # shellcheck disable=SC2046 # suite_reuse_arg prints one word or none
+    timed_step check-scripts bash "$check_dir/check/run-check-suites.sh" --select $(suite_reuse_arg) ||
       report "tests: check-script suites failed (run: bash scripts/check/run-check-suites.sh)"
   fi
   # Record only a clean pass of an unchanged tree (nothing edited while the checks ran), under the kind full_kinds reads.

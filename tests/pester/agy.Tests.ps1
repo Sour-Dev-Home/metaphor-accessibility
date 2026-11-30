@@ -1,3 +1,4 @@
+# reads: scripts/setup/ .claude/settings.json
 # Tests for scripts/setup/agy.ps1 and its deny rules, scripts/setup/agy-settings.json (#1031).
 # The rules: command(...) matches word by word as a prefix (Antigravity's docs,
 # https://antigravity.google/docs/permissions.md, read 2026-11-27), and command(regex:...) against the whole command

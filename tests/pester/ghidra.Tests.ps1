@@ -1,3 +1,4 @@
+# reads: scripts/dev/ghidra.ps1 scripts/dev/ReloadedDev.psm1 scripts/player/
 # Tests for scripts/dev/ghidra.ps1's one-time move of the Ghidra project from ghidra/ to out/ghidra/ (#411), in a
 # stand-in clone with no Ghidra, so the script stops right after the move. Run: Invoke-Pester tests/pester (Pester 5+).
 

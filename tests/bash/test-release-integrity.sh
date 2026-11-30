@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: .github/workflows/ docs/players/how-to/check-a-download.md
 # Checks CI's release dry run (#308) and the release workflow (#310) against the rules they exist for: every main build
 # and every release zips the package with one recipe, a separate job that runs none of the repository's code attests
 # the zip and verifies it with the command the players' how-to gives, no other job can sign, and only a tag on `main`

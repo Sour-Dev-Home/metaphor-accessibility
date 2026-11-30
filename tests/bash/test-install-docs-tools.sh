@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/setup/install-docs-tools.sh tools/docs/
 # Black-box tests for scripts/setup/install-docs-tools.sh's downloads (#458): curl gets connect and total timeouts, a
 # failed download says a proxy may be why and how to point curl at it, and what's fetched and how it's checked don't
 # change. curl is a stand-in on PATH, so nothing touches the network; --bin mode keeps the install out of the clone.

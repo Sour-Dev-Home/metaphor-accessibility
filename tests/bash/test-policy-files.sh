@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: LICENSE docs/LICENSE AGENTS.md CLAUDE.md .github/ tools/docs/ scripts/check/docs.sh scripts/githooks/
 # Checks the policy files a contributor or GitHub looks for: the licenses (GPL-3.0 for code at the root, where GitHub
 # detects it; CC BY 4.0 for docs), SECURITY.md, the code of conduct, the issue templates, and AGENTS.md as the one
 # agent instruction file that CLAUDE.md only imports.

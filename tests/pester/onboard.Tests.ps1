@@ -1,3 +1,5 @@
+# reads: scripts/setup/ scripts/player/ scripts/dev/ReloadedDev.psm1 global.json .claude/pii-patterns.example.txt
+# reads: docs/contributors/how-to/set-up-a-clone.md
 # Tests for scripts/setup/onboard.ps1, run in a stand-in clone: a real git repository holding the script and stand-ins for
 # the scripts it calls (setup-wsl.ps1, claude.ps1, session.ps1, ghidra.ps1, install-docs-tools.sh, check.sh), with
 # stand-ins for dotnet, gh, winget, npm, claude, setx and notepad first on PATH, a stand-in Steam library and a stand-in

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/check/ tests/check/test-check.sh tests/bash/
 # Tests for scripts/check/suite-env.sh (#455): under a contributor's hostile global git config and shell (commit
 # signing with an unusable signer, failing global hooks, another default branch, the check's switches exported), a
 # suite's scratch repos still commit and push, and every suite sources it.

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/check/wsl-run.sh
 # Black-box tests for scripts/check/wsl-run.sh (issue #341): a suite sourcing it from Git Bash (OSTYPE=msys here) runs in the
 # metaphor-checks distro through a stand-in wsl.exe, or falls back to Git Bash with a notice when METAPHOR_NO_WSL is
 # set, WSL is missing, the distro is missing or a tool is; on Linux it runs where it is. Then the distro side: a

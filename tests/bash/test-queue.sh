@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/dev/queue.sh scripts/dev/pr-status.sh
 # Black-box tests for scripts/dev/queue.sh with a fake `gh` that serves made-up fixtures and logs every call. The fake
 # ignores --jq and prints each fixture already in the shape the script's filter produces.
 set -uo pipefail

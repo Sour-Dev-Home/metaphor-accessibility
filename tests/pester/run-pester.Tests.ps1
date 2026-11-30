@@ -1,3 +1,4 @@
+# reads: scripts/check/ scripts/setup/onboard.ps1
 # Tests for scripts/check/run-pester.sh with the real pwsh and Pester, for what a stand-in pwsh can't show
 # (tests/bash/test-run-pester.sh has the rest).
 

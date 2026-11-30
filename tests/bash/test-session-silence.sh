@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/dev/session-silence.sh
 # Black-box tests for scripts/dev/session-silence.sh with a made-up session folder (#660).
 set -uo pipefail
 

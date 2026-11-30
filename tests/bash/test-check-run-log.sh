@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: scripts/
 # Black-box tests for check.sh's run log (issue #747): a failing run names its failing steps, a linked worktree's run
 # reaches the common git dir's history, and both logs stay bounded under concurrent runs. A stand-in `dotnet` fails
 # when its first argument (restore, build, test, format) is in DOTNET_FAIL_ON.
