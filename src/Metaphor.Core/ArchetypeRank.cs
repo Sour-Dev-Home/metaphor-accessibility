@@ -21,7 +21,11 @@ public static class ArchetypeRank
 
     /// <summary>The current archetype's rank in <paramref name="unit"/>, read from <see cref="Offset"/>; null for a short
     /// read, an index past the last slot or at an unused one, or rank 0.</summary>
-    public static int? Of(ReadOnlySpan<byte> unit)
+    public static int? Of(ReadOnlySpan<byte> unit) => Current(unit)?.Rank;
+
+    /// <summary>The current slot's archetype (its <c>int</c> at slot <c>+0x4</c>) and rank in <paramref name="unit"/>
+    /// (#1093), null when <see cref="Of"/> is. Which name the archetype number goes by is <c>[NEEDS VERIFICATION]</c>.</summary>
+    public static ArchetypeSlot? Current(ReadOnlySpan<byte> unit)
     {
         if (unit.Length < Length)
         {
@@ -33,9 +37,14 @@ public static class ArchetypeRank
             return null;
         }
         var slot = unit.Slice(LearnClassCall.SlotsOffset - Offset + current * LearnClassCall.SlotSize, LearnClassCall.SlotSize);
-        return (slot[0] & 1) != 0 && slot[RankOffset] is > 0 and var rank ? rank : null;
+        return (slot[0] & 1) != 0 && slot[RankOffset] is > 0 and var rank
+            ? new ArchetypeSlot(BinaryPrimitives.ReadInt32LittleEndian(slot[LearnClassCall.SlotClassOffset..]), rank)
+            : null;
     }
 }
+
+/// <summary>A unit's current archetype number and its rank (<see cref="ArchetypeRank.Current"/>).</summary>
+public readonly record struct ArchetypeSlot(int Archetype, int Rank);
 
 /// <summary>Reads a party unit's bytes from <see cref="ArchetypeRank.Offset"/> (#935).</summary>
 public interface IUnitArchetypes

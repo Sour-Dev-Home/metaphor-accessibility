@@ -1,3 +1,4 @@
+using Metaphor.Core;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
@@ -125,6 +126,22 @@ public sealed class BattleModule : IFeatureModule
             };
             context.Layouts.Observe(rewards);
             context.AddControls(settings.Input(BattleFeature.BattleRewards, rewards));
+        }
+        // The archetype rank-up screen after a win (#1093), testing, from the units' ranks at its start and end; unit 1
+        // is the protagonist, who goes by the name typed for him (MemberRanks).
+        if (context.Find<IUnitArchetypes>() is { } unitArchetypes)
+        {
+            var rankUps = new ArchetypeRankUps(
+                unitArchetypes,
+                unit => unit == 1 ? context.Names.Typed(TypedName.Hero) ?? context.Names.Character(unit)
+                    : context.Names.Character(unit),
+                context.Output(BattleFeature.BattleRankUps).Reader,
+                TimeProvider.System)
+            {
+                Log = log is null ? null : text => log.Requested("ArchetypeRankUps", text),
+            };
+            context.Layouts.Observe(rankUps);
+            context.AddControls(settings.Input(BattleFeature.BattleRankUps, rankUps));
         }
         // The results screen's text (#921), testing, after the rewards' EXP line: both queue as "Victory" plays.
         var resultsText = new BattleResultsText(
