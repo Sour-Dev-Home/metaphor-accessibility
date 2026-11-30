@@ -15,6 +15,10 @@ public abstract record PlayerSetting(string Section, string Spoken, string Descr
     /// <summary>A feature still waiting for its by-ear check (#783): the menu says "testing".</summary>
     public bool Testing { get; init; }
 
+    /// <summary>The sub-group it sits in within a long section (#1098), such as "Battle" in Speech; null in a section
+    /// short enough to stay flat (<see cref="PlayerSettings.SubGroupsOver"/> rows or fewer).</summary>
+    public string? SubGroup { get; init; }
+
     /// <summary>Its value now, as said: "on", "auto", "50".</summary>
     public abstract string Value(ModSettings settings);
 
@@ -143,29 +147,36 @@ public static class PlayerSettings
         foreach (var group in features.GroupBy(pair => pair.Key.Group))
         {
             var section = SectionOf(group.Key);
-            rows.AddRange(group.Select(pair => new ToggleSetting(
+            List<PlayerSetting> grouped = [.. group.Select(pair => new ToggleSetting(
                 section, pair.Key.Spoken, pair.Key.Description, [pair.Key.Group, pair.Key.Name],
                 settings => settings.IsOn(pair.Feature))
             {
                 Testing = pair.Key.Testing,
-            }));
-            rows.AddRange(catalogue.Choices.Where(choice => choice.Group == group.Key).Select(choice =>
+                SubGroup = pair.Key.SubGroup,
+            })];
+            grouped.AddRange(catalogue.Choices.Where(choice => choice.Group == group.Key).Select(choice =>
                 new ChoiceSetting(
                     section, choice.Spoken, choice.Description, [choice.Group, choice.Name], choice.Names,
                     choice.SaidAs, choice.From)
                 {
                     Offered = choice.Available,
+                    SubGroup = choice.SubGroup,
                 }));
+            rows.AddRange(SubGrouped(grouped));
         }
         // A choice in a group none of whose features is listed has a section of its own.
         var featureGroups = features.Select(pair => pair.Key.Group).ToHashSet(StringComparer.Ordinal);
-        rows.AddRange(catalogue.Choices.Where(choice => !featureGroups.Contains(choice.Group)).Select(choice =>
-            new ChoiceSetting(
+        foreach (var group in catalogue.Choices.Where(choice => !featureGroups.Contains(choice.Group))
+            .GroupBy(choice => choice.Group))
+        {
+            rows.AddRange(SubGrouped([.. group.Select(choice => new ChoiceSetting(
                 SectionOf(choice.Group), choice.Spoken, choice.Description, [choice.Group, choice.Name], choice.Names,
                 choice.SaidAs, choice.From)
             {
                 Offered = choice.Available,
-            }));
+                SubGroup = choice.SubGroup,
+            })]));
+        }
         foreach (var cue in Enum.GetValues<Cue>())
         {
             var key = SettingKey.Of(cue);
@@ -179,6 +190,25 @@ public static class PlayerSettings
             limit.Step, limit.From)));
         rows.AddRange(keys);
         return rows;
+    }
+
+    /// <summary>A section with more rows than this is split into its rows' sub-groups (#1098); a shorter one stays
+    /// flat.</summary>
+    public const int SubGroupsOver = 15;
+
+    /// <summary>The name a row without a declared sub-group is listed under in a split section.</summary>
+    public const string OtherSubGroup = "Other";
+
+    /// <summary>One section's rows as the menu lists them (#1098): flat when there are <see cref="SubGroupsOver"/> or
+    /// fewer, each sub-group cleared; else each sub-group's rows together, the sub-groups in the order they first
+    /// appear and the rows in theirs, a row without one under <see cref="OtherSubGroup"/>.</summary>
+    public static IEnumerable<PlayerSetting> SubGrouped(IReadOnlyList<PlayerSetting> section)
+    {
+        ArgumentNullException.ThrowIfNull(section);
+        return section.Count <= SubGroupsOver
+            ? section.Select(row => row with { SubGroup = null })
+            : section.Select(row => row with { SubGroup = row.SubGroup ?? OtherSubGroup })
+                .GroupBy(row => row.SubGroup, StringComparer.Ordinal).SelectMany(group => group);
     }
 
     /// <summary>The section a feature group's toggles sit in: its name with a capital, as the reference's headings.

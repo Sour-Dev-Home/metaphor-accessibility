@@ -31,6 +31,7 @@ public static class BattleChoices
             "sound. Numbers and both are testing: they act as summary unless `battleHitNumbers` is on. Needs " +
             "`battleHits`.",
         Order = 1032,
+        SubGroup = "Battle",
         // "numbers" and "both" are Testing: only with battleHitNumbers on (the maintainer's call of 2026-11-29).
         Gate = BattleFeature.BattleHitNumbers,
         GatedFrom = (int)HitSpeechLevel.Numbers,
