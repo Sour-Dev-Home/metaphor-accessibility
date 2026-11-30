@@ -14,7 +14,11 @@ public static class BattleKeys
     [
         new(KeyPlaces.Battle, BattleFeature.BattleHits, new(
             "Say each party member's HP and the enemies hit so far",
-            new("battle", "statusKey", Defaults.StatusKey), new("battle", "statusButtons", Defaults.StatusButtons))),
+            new("battle", "statusKey", Defaults.StatusKey), new("battle", "statusButtons", Defaults.StatusButtons))
+        {
+            // L3 alone, so F2 can change it (#1166).
+            ButtonRebindable = true,
+        }),
         new(KeyPlaces.Battle, BattleFeature.BattleHpMp, new(
             "Say each party member's HP and MP", new("battle", "hpMpKey", Defaults.HpMpKey))),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyKeys, new(

@@ -44,6 +44,24 @@ public sealed class KeyListTests
         AssertListed(SettingsMenuBindings.From, MenuKeys.All);
     }
 
+    // #1166, decision 1: F2 changes keyboard keys and the two single pad buttons, R3 for details and L3 for the battle
+    // status; never the open-settings key, a Ctrl key or a pad chord.
+    [Fact]
+    public void FTwoChangesTheKeysAndOnlyTheTwoSinglePadButtons()
+    {
+        var rows = new KeyRebinding(
+                [.. MenuKeys.All, .. DialogueKeys.All, .. FieldKeys.All, .. BattleKeys.All], [MenuKeys.SettingsKey],
+                _ => null)
+            .Rows.OfType<KeyBindingRow>().ToList();
+
+        Assert.Equal(
+            ["battle.statusButtons", "menus.detailsButtons"],
+            rows.Where(row => row.Binding.Buttons).Select(row => $"{row.Binding.Group}.{row.Binding.Name}").Order());
+        Assert.DoesNotContain(rows, row => row.Binding.Name is "settingsMenuKey" or "nameReadBackKey" or "identifyKey");
+        Assert.Single(rows, row => row.Binding.Name == "readerKey");
+        Assert.Equal(rows.Count, rows.DistinctBy(row => (row.Section, row.Key, row.Spoken)).Count());
+    }
+
     // Planted: a list missing one key fails.
     [Fact]
     public void AListMissingAKeyFails() =>

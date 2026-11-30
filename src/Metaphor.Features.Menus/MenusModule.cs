@@ -44,11 +44,17 @@ public sealed class MenusModule : IFeatureModule
         settings.WatchKeys(context.Keys);
         // The mark key (#597) takes each read first, on every screen: its toggle and binding read live, and the pad chord (#1167)
         // too. None unless the report log is open.
+        // It leaves each read to the settings menu while a key row there waits for a new key (#1166), so F8 can be bound;
+        // the menu is made after it, so it is asked through settingsMenu.
+        SettingsMenu? settingsMenu = null;
         if (context.Report is { } report)
         {
-            context.AddControls(new MarkKey(() => settings.Current, context.Output(MenusFeature.MarkKey).Cues, report));
+            context.AddControls(new RebindingPause(
+                new MarkKey(() => settings.Current, context.Output(MenusFeature.MarkKey).Cues, report),
+                () => settingsMenu?.TakesEveryKey == true));
         }
-        var (help, tips) = SettingsMenuWiring.Register(context);
+        var (help, tips, menu) = SettingsMenuWiring.Register(context);
+        settingsMenu = menu;
         // Opt-in controller speech stop (#1036), after the settings menu so its own keys and close aren't cut off, and
         // before downstream controls so whatever the press opens speaks after the stop.
         context.AddControls(settings.Input(

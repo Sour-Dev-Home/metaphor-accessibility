@@ -143,6 +143,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `settingsMenuIntro` | As the mod's settings menu opens, its sections and the keys that move between them. Needs `settingsMenu`. Still being tested. | testing, off |
 | `settingsMenuQuietGame` | While the mod's settings menu is open, the game's own volume drops to about a third, so the menu is easier to hear, and comes back when it closes. The mod's sounds drop with it; your screen reader doesn't. If the game ends while it is lower, the next start puts it back; after removing the mod, the Windows volume mixer resets it. Needs `settingsMenu`. Still being tested. | testing, off |
 | `soundLibrary` | In the mod's settings menu, under Sounds and volume, Hear the sounds lists every mod sound cue and plays it as you focus it or press Enter or A, with its name and what it means. Needs `settingsMenu`. | `true` |
+| `keyRebinding` | In the mod's settings menu, under Controls and keys, a row for each mod key, saying where it works. Enter or A, then the new key, changes it; Escape or B cancels; Delete or X puts it back to its default. A key another action uses in the same place asks to swap them. Pad chords and Ctrl keys stay as they are. Needs `settingsMenu`. Still being tested. | testing, off |
 | `keyHelp` | The help key, F1, or LT and RT held then Y on the pad: says the mod's keys that work where you are now, with their current bindings. | `true` |
 | `menuKeysOnOpen` | As the game's menus open, after the first screen's own line, the mod's keys that work in menus, with your bindings. Not on the title screen. Off leaves them to the help key. Still being tested. | testing, off |
 | `padSpeechStop` | Pressing a controller button stops whatever announcement is being read before what that button brings up is said. Triggers (LT and RT) and held chord buttons (LB and RB) do not stop speech. | `true` |
@@ -293,7 +294,11 @@ read as one list, without its group names.
 | Sounds and volume › Volume, advanced | `sounds.allyHit.on`, `sounds.allyHit.volume`, `sounds.enemyHit.on`, `sounds.enemyHit.volume`, `sounds.mark.on`, `sounds.mark.volume`, `sounds.enemyNoticed.on`, `sounds.enemyNoticed.volume`, `sounds.enemyGaveUp.on`, `sounds.enemyGaveUp.volume`, `limits.field.sonarLoudest`, `limits.field.sonarQuietest`, `limits.field.soundSet` |
 | Sounds and volume › Hear the sounds | `speech.soundLibrary`, each sound, one row per sound (while `speech.soundLibrary` is on) |
 | Controls and keys › Controls | `speech.padSpeechStop`, `field.shoulderHold`, `limits.shoulders.tapLength`, `speech.nameEntryPadEnter` |
-| Controls and keys › Keys | Hear the key list (an action), every key (read-only and hidden for now, see Keys) |
+| Controls and keys › Keys | Hear the key list (an action), every key (read-only and hidden for now, see Keys), `speech.keyRebinding`, Reset all keys (an action, while `speech.keyRebinding` is on) |
+| Controls and keys › Menu keys | a row per key that works anywhere or in menus (while `speech.keyRebinding` is on) |
+| Controls and keys › Dialogue keys | a row per dialogue key (while `speech.keyRebinding` is on) |
+| Controls and keys › Exploring keys | a row per exploring key (while `speech.keyRebinding` is on) |
+| Controls and keys › Battle keys | a row per battle key (while `speech.keyRebinding` is on) |
 | Help and tips › Help | `preset`, `speech.keyHelp`, `speech.tutorials`, `speech.welcome`, `speech.loadMessage`, `checkForUpdates`, `speech.updateNotice`, Replay tips (an action), `speech.settingsMenuAdvanced`, `speech.firstLaunchSetup`, Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.tutorialGuidance`, `speech.tutorialKeyHint` |
 | Help and tips › Help, advanced | `speech.menuKeysOnOpen`, `speech.settingsMenuIntro`, `speech.tutorialList` |
 | Help and tips › Reporting, advanced | `report.markKey`, `report.silentScreens` |
@@ -301,10 +306,13 @@ read as one list, without its group names.
 ## Keys
 
 In the settings menu, Controls and keys has a "Hear the key list" row: press `Enter` or `A` on it and the menu closes
-and says every key and what it does, as one list. Keys can't be changed in the menu yet.
+and says every key and what it does, as one list. While "Change keys in F2" is on (still being tested), each key has its
+own row there: `Enter` or `A`, then the new key, changes it; `Delete` or `X` puts it back. Mod keys act alongside the
+game's own: the menu doesn't check the game's keys.
 
 Each key and button the mod uses can be moved, inside a `keys` object, then the feature's object. A key is a letter,
-a digit, or F1 to F12, written in quotes: `"Q"`, `"7"`, `"F5"`. Pad buttons are their names, joined by a plus sign when
+a digit, F1 to F24, a named key such as `"Space"`, `"Delete"` or `"Numpad3"`, or any other key's Windows code in hex,
+written in quotes: `"Q"`, `"7"`, `"F5"`, `"0xBA"`. Pad buttons are their names, joined by a plus sign when
 held together: `"LB+RB"`. `"none"` leaves an action without a key or button.
 
 The button names are A, B, X, Y, LB, RB, LT, RT, Start, Back, LS and RS for pressing the left or right stick, and

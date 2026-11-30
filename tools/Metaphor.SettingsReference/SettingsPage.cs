@@ -131,6 +131,11 @@ public static class SettingsPage
     {
         [KeySetting.RowsKey] = "every key (read-only and hidden for now, see Keys)",
         [SettingsLayout.KeyListKey] = "Hear the key list (an action)",
+        [SettingsLayout.ResetAllKeysKey] = "Reset all keys (an action, while `speech.keyRebinding` is on)",
+        [SettingsLayout.KeyRowsKey("menus")] = "a row per key that works anywhere or in menus (while `speech.keyRebinding` is on)",
+        [SettingsLayout.KeyRowsKey("dialogue")] = "a row per dialogue key (while `speech.keyRebinding` is on)",
+        [SettingsLayout.KeyRowsKey("field")] = "a row per exploring key (while `speech.keyRebinding` is on)",
+        [SettingsLayout.KeyRowsKey("battle")] = "a row per battle key (while `speech.keyRebinding` is on)",
         [SettingsLayout.HearTheSoundsKey] = "each sound, one row per sound (while `speech.soundLibrary` is on)",
         [SettingsLayout.ReplayTipsKey] = "Replay tips (an action)",
         [SettingsLayout.SetupKey] = "Run the first-launch setup again (while `speech.firstLaunchSetup` is on)",
@@ -153,10 +158,13 @@ public static class SettingsPage
         ## Keys
 
         In the settings menu, Controls and keys has a "Hear the key list" row: press `Enter` or `A` on it and the menu closes
-        and says every key and what it does, as one list. Keys can't be changed in the menu yet.
+        and says every key and what it does, as one list. While "Change keys in F2" is on (still being tested), each key has its
+        own row there: `Enter` or `A`, then the new key, changes it; `Delete` or `X` puts it back. Mod keys act alongside the
+        game's own: the menu doesn't check the game's keys.
 
         Each key and button the mod uses can be moved, inside a `keys` object, then the feature's object. A key is a letter,
-        a digit, or F1 to F12, written in quotes: `"Q"`, `"7"`, `"F5"`. Pad buttons are their names, joined by a plus sign when
+        a digit, F1 to F24, a named key such as `"Space"`, `"Delete"` or `"Numpad3"`, or any other key's Windows code in hex,
+        written in quotes: `"Q"`, `"7"`, `"F5"`, `"0xBA"`. Pad buttons are their names, joined by a plus sign when
         held together: `"LB+RB"`. `"none"` leaves an action without a key or button.
 
         The button names are A, B, X, Y, LB, RB, LT, RT, Start, Back, LS and RS for pressing the left or right stick, and
