@@ -67,7 +67,8 @@ public sealed class DialogueModule : IFeatureModule
         var subtitles = new MovieSubtitles(
             dialogue,
             () => settings.Current.IsOn(DialogueFeature.Dialogue)
-                && settings.Current.IsOn(DialogueFeature.MovieSubtitles));
+                && settings.Current.IsOn(DialogueFeature.MovieSubtitles),
+            context.VoiceLanguage);
         events.ObserveFiles(subtitles);
         context.Layouts.Observe(subtitles);
         // A choice's prompt, spoken as it opens, isn't spoken again when the window shows it (#541).

@@ -74,6 +74,66 @@ public sealed class SpeakerNamesTests
         Assert.Equal(["Ada", "Ada: Two."], Said());
     }
 
+    // #1153: a player who knows the cast knows the voice, so a voiced line says no name; an unvoiced one keeps it.
+    [Fact]
+    public void UnvoicedOnlyIsTheDefault()
+    {
+        Assert.Equal(SpeakerNameLevel.UnvoicedOnly, (SpeakerNameLevel)DialogueSettings.SpeakerNames.Default);
+    }
+
+    [Fact]
+    public void UnvoicedOnlySaysNoNameOnAVoicedLineEvenWhenTheSpeakerChanges()
+    {
+        var dialogue = Dialogue(File("unvoiced"));
+
+        dialogue.Show("Ada", "<VOICE \"v_e01_001_000_00_c051\">\nOne.");
+        dialogue.Show("Bo", "<VOICE \"v_e01_002_000_00_c051\">\nTwo.");
+
+        Assert.Equal(["One.", "Two."], Said());
+    }
+
+    [Fact]
+    public void UnvoicedOnlyKeepsTheNameOnAnUnvoicedLine()
+    {
+        var dialogue = Dialogue(File("unvoiced"));
+
+        dialogue.Show("Ada", "One.");
+        dialogue.Show("Ada", "Two.");
+        dialogue.Show("Bo", "Three.");
+
+        Assert.Equal(["Ada: One.", "Two.", "Bo: Three."], Said());
+    }
+
+    [Fact]
+    public void UnvoicedOnlyWithNameOnlyVoicedLinesSaysNothingOnAVoicedLine()
+    {
+        var dialogue = Dialogue(File("unvoiced"), VoicedLinesMode.NameOnly);
+
+        dialogue.Show("Ada", "<VOICE \"v_e01_001_000_00_c051\">\nOne.");
+        dialogue.Show("Bo", "Two.");
+
+        Assert.Equal(["Bo: Two."], Said());
+    }
+
+    [Fact]
+    public void RepeatSaysTheNameWithAVoicedLineUnderUnvoicedOnly()
+    {
+        var history = new DialogueHistory();
+        var dialogue = new DialogueAnnouncer(
+            announcer, new TextCleaner(TextCleanerRules.None), history, () => VoicedLinesMode.FullLine)
+        {
+            SpeakerNames = () => SpeakerNameLevel.UnvoicedOnly,
+        };
+        dialogue.Show("Ada", "<VOICE \"v_e01_001_000_00_c051\">\nOne.");
+        var controls = new DialogueControls(DialogueBindings.Default, history, new DialogueReader(announcer), announcer);
+        controls.WindowRead(0x1315afe20);
+
+        controls.Pad(0, 0);
+        controls.Pad(0, 0x8000);
+
+        Assert.Equal(["One.", "Ada: One."], Said());
+    }
+
     [Fact]
     public void NeverSaysTheLineAlone()
     {

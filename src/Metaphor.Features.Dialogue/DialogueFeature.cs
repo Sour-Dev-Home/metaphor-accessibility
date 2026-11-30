@@ -77,7 +77,8 @@ public enum DialogueFeature
     /// tested.</summary>
     [SettingKey("speech", "movieSubtitles", "Movie subtitles", Testing = true, SubGroup = "Dialogue", Order = 1218, Description = "The " +
         "subtitles of animated cutscenes, such as the opening movie, said without a speaker, after the line being " +
-        "said rather than over it. Needs `dialogue`.")]
+        "said rather than over it, and only when the voice language differs from the text language (Japanese " +
+        "voices with English text); with the same language, or an unknown voice, nothing is said. Needs `dialogue`.")]
     MovieSubtitles,
 
     /// <summary>The game's message log read line by line as the player moves through it (#685). Its own setting while
