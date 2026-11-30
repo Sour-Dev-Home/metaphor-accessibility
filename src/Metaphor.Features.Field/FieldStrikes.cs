@@ -9,7 +9,10 @@ namespace Metaphor.Features.Field;
 /// "Defeated" when it reaches 0. The HP is <see cref="FieldUnit.Hp"/>, which the game's field-damage handler
 /// (<c>fldEnemy::vf58</c>) lowers and <c>FldEnemyIsDead</c> tests against 0 on game build 548ddc95… (Steam build
 /// 18330018); high confidence in code, but that a strike of the player's is what lowers it, and that a defeated enemy
-/// is still read at 0, are [NEEDS VERIFICATION] (docs/findings/field-enemy-strikes-and-notice-static.md). Only the
+/// is still read at 0, are [NEEDS VERIFICATION] (docs/findings/field-enemy-strikes-and-notice-static.md). It isn't only
+/// the player's: on 2026-11-29 a scripted escape lowered it three times with no attack pressed (#1154), so a drop is
+/// said only within <see cref="AttackWindowMilliseconds"/> of the player's field attack, which the field controls hand
+/// on from each pad and keyboard read (<see cref="Pad"/>, <see cref="Keys"/>). Only the
 /// enemies the nearby list reads, within its radius, are seen. "Stunned" is <see cref="StunCallouts"/>'s; "Battle!",
 /// the strike's reach and the Result box aren't found yet.
 /// <para>The field controls call <see cref="Check"/> on every keyboard read. It reads the field only in free roam and at
@@ -38,6 +41,26 @@ public sealed class FieldStrikes
     /// between two reads at running speed (about 700 units a second, <see cref="Beacon.ArrivalDistance"/>).</summary>
     public const double SameEnemyDistance = 200;
 
+    /// <summary>The field attack on the pad (#1154): X, <c>0x8000</c> in the game's pad mask on game build 548ddc95…
+    /// (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md); that X attacks in the field is the narration of
+    /// docs/raw-sources/battle-inventory-2026-11-17.md ("X attacks, RT assists"), on the game's default binding. That
+    /// source names no pad make, so that its X is the Xbox X (not a PlayStation Cross, which XInput reports as A) is
+    /// [NEEDS VERIFICATION]; the by-ear check on #1154 settles it. A remapped attack isn't followed. Should become a setting after the settings reorganisation (#1174).</summary>
+    public const int PadAttackButton = 0x8000;
+
+    /// <summary>The field attack on the keyboard, as a virtual-key code; 0 watches none. No finding or source pins the
+    /// default keyboard or mouse field attack [NEEDS VERIFICATION], and a mouse button never reaches the mod's keyboard
+    /// read (it lists virtual keys from 8 up, docs/raw-sources/pad-and-keyboard-state-2026-11-16.md), so until one is
+    /// pinned a keyboard-and-mouse player's strikes say nothing. Should become a setting after #1174.</summary>
+    public const int KeyboardAttackKey = 0;
+
+    /// <summary>How long after the attack button was last down an HP drop is still the player's strike (#1154): 1.5 s.
+    /// It covers the swing reaching the enemy plus a <see cref="CheckIntervalMilliseconds"/> read, while a drop the
+    /// game scripts without a strike (2026-11-29: three in 330 ms, 17 s after the notice, no attack pressed) falls
+    /// outside it. How long the swing takes to land is [NEEDS VERIFICATION]; the by-ear check on #1154 settles it.
+    /// Should become a setting after #1174 if the check asks for one.</summary>
+    public const long AttackWindowMilliseconds = 1500;
+
     private readonly Lock gate = new();
     private readonly IFieldReads field;
     private readonly FreeRoamGate roam;
@@ -47,6 +70,7 @@ public sealed class FieldStrikes
     private readonly List<Followed> followed = [];
     private long checkedAt;
     private bool checkedOnce;
+    private long? attackAt;
 
     /// <summary>Callouts that read <paramref name="field"/>, speak through <paramref name="announcer"/>, keep time by
     /// <paramref name="milliseconds"/> and write each drop, as numbers, to <paramref name="log"/> when there is one
@@ -61,6 +85,35 @@ public sealed class FieldStrikes
         this.announcer = announcer;
         this.milliseconds = milliseconds;
         this.log = log;
+    }
+
+    /// <summary>Takes one made pad read's <paramref name="buttons"/>: <see cref="PadAttackButton"/> down marks the
+    /// player's attack now.</summary>
+    public void Pad(int buttons)
+    {
+        if ((buttons & PadAttackButton) != 0)
+        {
+            Attacked();
+        }
+    }
+
+    /// <summary>Takes one read of the keys held down: <see cref="KeyboardAttackKey"/> among them marks the player's
+    /// attack now.</summary>
+    public void Keys(IReadOnlyList<int> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        if (KeyboardAttackKey != 0 && keys.Contains(KeyboardAttackKey))
+        {
+            Attacked();
+        }
+    }
+
+    private void Attacked()
+    {
+        lock (gate)
+        {
+            attackAt = milliseconds();
+        }
     }
 
     /// <summary>Reads the field when a check is due and the player roams freely, and says the strongest result since the
@@ -97,6 +150,7 @@ public sealed class FieldStrikes
     {
         var hit = false;
         var defeated = false;
+        var attacked = attackAt is { } pressed && now - pressed <= AttackWindowMilliseconds;
         var claimed = new HashSet<Followed>();
         foreach (var unit in view.Units)
         {
@@ -113,10 +167,10 @@ public sealed class FieldStrikes
             }
             else if (hp < match.Hp)
             {
-                defeated |= hp <= 0;
-                hit |= hp > 0;
+                defeated |= attacked && hp <= 0;
+                hit |= attacked && hp > 0;
                 match.HitAt = now;
-                Log(view, unit, match.Hp, hp);
+                Log(view, unit, match.Hp, hp, now);
             }
             claimed.Add(match);
             match.At(unit, hp, now);
@@ -133,15 +187,18 @@ public sealed class FieldStrikes
         return defeated ? DefeatedText : hit ? HitText : null;
     }
 
-    private void Log(FieldView view, FieldUnit unit, int before, int after)
+    private void Log(FieldView view, FieldUnit unit, int before, int after, long now)
     {
         if (log is null)
         {
             return;
         }
         var (distance, bearing, _) = Nearby.Measure(view.Pose, unit, view.DoorReachValue);
+        var attackAgo = attackAt is { } at
+            ? string.Create(CultureInfo.InvariantCulture, $"{now - at}ms")
+            : "none";
         log(string.Create(CultureInfo.InvariantCulture,
-            $"strike hp={before}->{after} distance={distance:0.#} bearing={bearing:0.###} heightDiff={unit.Y - view.Y:0.#} stunned={unit.Stunned} at=({unit.X:0.#},{unit.Z:0.#}) player=({view.X:0.#},{view.Z:0.#})"));
+            $"strike hp={before}->{after} distance={distance:0.#} bearing={bearing:0.###} heightDiff={unit.Y - view.Y:0.#} stunned={unit.Stunned} at=({unit.X:0.#},{unit.Z:0.#}) player=({view.X:0.#},{view.Z:0.#}) attackAgo={attackAgo}"));
     }
 
     private sealed class Followed
