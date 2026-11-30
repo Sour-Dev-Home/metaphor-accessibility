@@ -172,16 +172,18 @@ public enum BattleFeature
         "and 30 MAG\".")]
     BattleRewards,
 
-    /// <summary>The EXP and archetype EXP of the defeated enemies by the game's enemy tables, said as "Victory" plays
-    /// (#166, #921). Whether the results screen scales them is <c>[NEEDS VERIFICATION]</c>.</summary>
-    [SettingKey("speech", "battleRewardExp", "Reward EXP", Testing = true, Order = 1079, Description = "As " +
-        "a battle is won, says the EXP and archetype EXP of the enemies you beat, from the game's enemy tables: " +
-        "\"Gained 160 EXP and 60 archetype EXP\". Needs `battleRewards`.")]
+    /// <summary>The EXP, archetype EXP, money and MAG of the defeated enemies by the game's enemy tables, said just
+    /// after "Victory" (#166, #921, #1092). Whether the results screen scales them is <c>[NEEDS VERIFICATION]</c>.</summary>
+    [SettingKey("speech", "battleRewardExp", "Reward EXP", Testing = true, Order = 1079, Description = "Just " +
+        "after a battle is won, says the EXP, archetype EXP, money and MAG of the enemies you beat, from the game's " +
+        "enemy tables: \"Gained 160 EXP, 60 archetype EXP, 125 money and 350 MAG\". The repeat key says it again " +
+        "while the results are up. Needs `battleRewards`.")]
     BattleRewardExp,
 
     /// <summary>The results screen's text after a won battle (#921), from the messages it fetches by serial.</summary>
     [SettingKey("speech", "battleResultsText", "Results text", Testing = true, Order = 1084, Description =
-        "After a won battle, says the results screen's text, such as \"Purification Result\", after \"Victory\".")]
+        "After a won battle, says the results screen's text, such as \"You have reportable quests.\", after " +
+        "\"Victory\" and the rewards.")]
     BattleResultsText,
 
     /// <summary>How many enemies start a battle stunned (#772, #626), from their condition bits as the start wipe

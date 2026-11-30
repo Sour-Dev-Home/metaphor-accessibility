@@ -46,6 +46,8 @@ public sealed class DialogueModule : IFeatureModule
         // the repeat binding says its page again; the menus' module, which registers first, provides it.
         var dialogueBindings = settings.Live(DialogueBindings.From);
         var popup = context.Find<PopupOnScreen>();
+        // Then the battle results line while its screen is up (#1092); the battle module registers first too.
+        var onScreen = DialogueControls.OnScreen(popup, context.Find<BattleResultsOnScreen>());
         var controls = new DialogueControls(
             dialogueBindings, history, reader, windowSpeech.Through(dialogueOutput.Now),
             () =>
@@ -53,7 +55,7 @@ public sealed class DialogueModule : IFeatureModule
                 dialogue.EndConversation();
                 gameOver.WindowClosed();
             },
-            windowSpeech, popup is null ? null : () => popup.Said,
+            windowSpeech, onScreen,
             () => settings.Current.IsOn(DialogueFeature.WindowCloseStop));
         // Lines and choices name each speaker as the screen shows it (#81).
         var (lines, choices) = DialogueSpeech.Shown(

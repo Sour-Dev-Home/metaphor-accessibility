@@ -197,6 +197,9 @@ public sealed class FeatureModulesTests
         var with = Registered(withReport: true, purse: new NoPurse());
 
         Assert.Equal(without.Added[typeof(BattleModule)].Count + 1, with.Added[typeof(BattleModule)].Count);
+        // #1092: and the results line for the repeat key.
+        Assert.Null(Register(withReport: true).Find<BattleResultsOnScreen>());
+        Assert.NotNull(Register(withReport: true, purse: new NoPurse()).Find<BattleResultsOnScreen>());
         foreach (var module in InHookOrder().Where(module => module is not BattleModule))
         {
             Assert.Equal(without.Added[module.GetType()].Count, with.Added[module.GetType()].Count);
