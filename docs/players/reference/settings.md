@@ -113,7 +113,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `equipmentMenu` | The Equipment screen's slots and gear. Still being tested. | testing, off |
 | `equipmentRank` | On the Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`. Still being tested. | testing, off |
 | `skillMenu` | The Skill screen's characters, their skills and the Archetype or Synthesis tab. | `true` |
-| `partyMenu` | The Party screen's members, a member's Status page and the Tactics options. | `true` |
+| `partyMenu` | The Party screen's members with their HP, MP and row, a member's Status page, and the Tactics options, the details key (F, or R3 on the pad) saying the one focused's description. | `true` |
 | `travelMap` | Each destination on the travel map. | `true` |
 | `systemMenu` | The System menu's rows. | `true` |
 | `shopMenu` | The shop's top menu and its Buy and Sell lists. | `true` |

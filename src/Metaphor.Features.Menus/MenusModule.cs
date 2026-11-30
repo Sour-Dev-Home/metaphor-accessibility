@@ -188,6 +188,8 @@ public sealed class MenusModule : IFeatureModule
         var partyFocus = new PartyFocus(serials, context.Output(MenusFeature.PartyMenu).Through(reader), cleaner)
         {
             ProtagonistName = Protagonist,
+            PartySlots = context.BattleParty,
+            DetailsOn = () => settings.Current.IsOn(MenusFeature.PartyMenu),
         };
         screens.Observe(partyFocus);
         events.ObserveSerials(partyFocus);
@@ -252,8 +254,10 @@ public sealed class MenusModule : IFeatureModule
         // The level-up screen's details are its stat's description (#624).
         // The Item and Equipment screens', the quick menu's and the settings pages' are the row's description or help line
         // the game fetched (#907, #560).
-        // The Archetype Tree's are the focused archetype's study state (#933).
-        IScreenDetails[] details = [.. battleLists, levelUp, itemFocus, equipmentFocus, quickHelp, settingsHelp, archetypeTree, saveSlots];
+        // The Archetype Tree's are the focused archetype's study state (#933); the Tactics list's the option's description
+        // (#1103).
+        IScreenDetails[] details =
+            [.. battleLists, levelUp, itemFocus, equipmentFocus, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus];
         var menuControls = new MenuControls(menuBindings, screens, reader, details, context.Cursors.CalledRecently);
         screens.Observe(menuControls);
         context.Cursors.Observe(slots);
