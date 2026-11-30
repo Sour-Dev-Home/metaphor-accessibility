@@ -110,7 +110,7 @@ internal sealed class CaptureProbes
 
     private void Zone(nint manager, FieldPose player)
     {
-        if (Nearest(manager, FieldMemory.EnemyList, player) is not { } nearest)
+        if (Nearest(manager, FieldUnitScan.EnemyList, player) is not { } nearest)
         {
             return;
         }
@@ -127,7 +127,7 @@ internal sealed class CaptureProbes
 
     private void Pickups(nint manager, FieldPose player)
     {
-        var near = Units(manager, FieldMemory.PickupList)
+        var near = Units(manager, FieldUnitScan.PickupList)
             .Select(unit => (Unit: unit, At: ModuleMemoryReader.ReadVector3(unit + FieldMemory.Position)))
             .Where(u => u.At is { } at && Distance(at, player) <= Nearby.MaxRadius)
             .OrderBy(u => Distance(u.At!.Value, player))
@@ -145,7 +145,7 @@ internal sealed class CaptureProbes
 
     private void Chest(nint manager, FieldPose player)
     {
-        if (Nearest(manager, FieldMemory.ChestList, player) is not { } nearest)
+        if (Nearest(manager, FieldUnitScan.ChestList, player) is not { } nearest)
         {
             return;
         }
