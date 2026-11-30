@@ -221,7 +221,7 @@ public enum FieldFeature
 
     /// <summary>Pickups (gather points) in the nearby list and the sonar as items, taken ones left out (#949, #950,
     /// <see cref="PickupsGate"/>).</summary>
-    [SettingKey("field", "pickups", "Pickups", Testing = true, Order = 2350, Description = "Things to pick up " +
+    [SettingKey("field", "pickups", "Pickups", SubGroup = "Finding things", Testing = true, Order = 2350, Description = "Things to pick up " +
         "on the ground in the nearby list, as \"Item\" under chests and items, and in the sonar as objects. One you " +
         "have taken drops out on the next press or scan.")]
     Pickups,
