@@ -246,10 +246,12 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.sonarVoices` | The most things the sonar (`sonar`) sounds at once, nearest first. 1 to 3, in steps of 1. | `3` |
 | `field.sonarLoop` | How many seconds pass before each sonar (`sonar`) sound comes round again. At least 3, so three sounds of up to a second each always fit one spacing apart. 3 to 8, in steps of 1. | `3` |
 | `field.sonarSpacing` | The least time between the starts of two sonar (`sonar`) sounds in one loop, in milliseconds. 300 to 1000, in steps of 100. | `1000` |
-| `field.soundSet` | Which navigation sound set (`soundFiles`) plays: 1 is the designed sounds (a mallet for people, a bell for objects, a plucked string for exits, and a bending give-up cue), 2 the earlier ones. 1 to 2, in steps of 1. | `1` |
+| `field.soundSet` | Which navigation sound set (`soundFiles`) plays: 1 is the designed sounds (a mallet for people, a bell for objects, a plucked string for exits, and a bending give-up cue), 2 the earlier ones, and 3 set 1 with layered sonar sounds an octave apart (a long low tone for exits, a swelling bell hum for objects, two mallet notes for people), being tested. 1 to 3, in steps of 1. | `1` |
 | `field.sonarLength` | How long each sonar (`sonar`) sound lasts, fading in and out, in milliseconds. 200 to 1000, in steps of 100. | `500` |
 | `field.sonarLoudest` | How loud the sonar (`sonar`) is for a thing close by, within the sound cue volume. 20 to 100, in steps of 5. | `70` |
 | `field.sonarQuietest` | How loud the sonar (`sonar`) is for a thing at the edge of the nearby list's range. 0 to 60, in steps of 2. | `28` |
+| `field.sonarExitEvery` | Exits sound in the sonar (`sonar`) once every this many loops; people and objects every loop. 1 to 4, in steps of 1. | `2` |
+| `field.sonarPitch` | Shifts every sonar (`sonar`) sound up or down by this many semitones, 0 unchanged, for when it clashes with the music. Walls aren't affected. -6 to 6, in steps of 1. | `0` |
 | `cues.guidanceVolume` | How loud the guidance beep is, as a share of `soundCueVolume`. 0 to 100, in steps of 5. | `100` |
 | `cues.otherVolume` | How loud the one-shot sounds are (hits and the mark sound), as a share of `soundCueVolume`. 0 to 100, in steps of 5. | `100` |
 | `field.behindMuffleDegrees` | How far round from straight ahead, in degrees either way, a navigation sound must come from to be muffled as behind you (`behindMuffle`). 90 to 170, in steps of 5. | `100` |

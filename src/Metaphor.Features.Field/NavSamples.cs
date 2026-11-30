@@ -5,8 +5,8 @@ namespace Metaphor.Features.Field;
 
 /// <summary>The generated navigation sounds (#841, #928, #929) the sonar, the wall tones, the route pings and the
 /// blocked-bump cue play: the files <c>tools/Metaphor.NavSounds</c> writes to <c>data/sounds/</c>, which ship in the
-/// mod folder in two shortlisted A/B sets (<see cref="SoundSet"/>). Each lookup gives the active set's file while
-/// <see cref="FieldFeature.SoundFiles"/> is on and the file loaded (falling back to set A when a set-B file is
+/// mod folder in three sets for A/B checks (<see cref="SoundSet"/>). Each lookup gives the active set's file while
+/// <see cref="FieldFeature.SoundFiles"/> is on and the file loaded (falling back to set A when another set's file is
 /// missing); null otherwise, and the feature then plays its synthesized tone, so a missing or malformed file is never
 /// silence. <see cref="Reload"/> re-reads the folder live so sound edits can be compared in-game.</summary>
 public sealed class NavSamples
@@ -19,7 +19,7 @@ public sealed class NavSamples
     private int loggedSet;
 
     /// <summary>The sounds in <paramref name="bank"/>, played while <paramref name="on"/> says so, choosing set A (1)
-    /// or B (2) from <paramref name="set"/> on each lookup and reporting changes to <paramref name="onSetLogged"/>.
+    /// to C (3) from <paramref name="set"/> on each lookup and reporting changes to <paramref name="onSetLogged"/>.
     /// </summary>
     public NavSamples(SoundBank bank, Func<bool> on, Func<int>? set = null, Action<string>? onSetLogged = null)
     {
@@ -32,12 +32,15 @@ public sealed class NavSamples
         NoteActiveSet();
     }
 
-    /// <summary>The settings file's <c>limits.field.soundSet</c> (#928): 1 for set A, 2 for set B (<c>-b.wav</c>).</summary>
-    public static SliderLimit SoundSet { get; } = new("field", "soundSet", 1, 1, 2, 1)
+    /// <summary>The settings file's <c>limits.field.soundSet</c> (#928): 1 for set A, 2 for set B (<c>-b.wav</c>), 3 for
+    /// set C (<c>-c.wav</c>, #1085 round 2, sonar only; its other sounds are set A's).</summary>
+    public static SliderLimit SoundSet { get; } = new("field", "soundSet", 1, 1, 3, 1)
     {
         Spoken = "Navigation sound set",
         Description = "Which navigation sound set (`soundFiles`) plays: 1 is the designed sounds (a mallet for people, " +
-            "a bell for objects, a plucked string for exits, and a bending give-up cue), 2 the earlier ones.",
+            "a bell for objects, a plucked string for exits, and a bending give-up cue), 2 the earlier ones, and 3 " +
+            "set 1 with layered sonar sounds an octave apart (a long low tone for exits, a swelling bell hum for " +
+            "objects, two mallet notes for people), being tested.",
         Order = 95,
     };
 
@@ -45,14 +48,20 @@ public sealed class NavSamples
     /// constructor reads, so static initialisation order matters.</summary>
     public static NavSamples None { get; } = new(SoundBank.Empty, () => false);
 
-    /// <summary>The active sound-set number, 1 or 2.</summary>
-    public int ActiveSet => Math.Clamp(set(), 1, 2);
+    /// <summary>The active sound-set number, 1 to 3.</summary>
+    public int ActiveSet => Math.Clamp(set(), 1, WholeSet);
 
-    /// <summary>The active sound set's label, <c>A</c> or <c>B</c>, logged on F8 marks and reloads (#928).</summary>
-    public string ActiveSetName => ActiveSet == 2 ? "B" : "A";
-
-    /// <summary>The file a sonar kind plays: <c>sonar-people.wav</c> in set 1, <c>sonar-people-b.wav</c> in set 2.
+    /// <summary>The active sound set's label, <c>A</c>, <c>B</c> or <c>C</c>, logged on F8 marks and reloads (#928).
     /// </summary>
+    public string ActiveSetName => Name(ActiveSet);
+
+    /// <summary>How long the sonar plays <paramref name="file"/>, a sound this set gave: the whole file in set 3, whose
+    /// sounds carry their own lengths and envelopes (#1085), or null for the sonar length setting's cut.</summary>
+    public int? WholeMilliseconds(CueSample? file) =>
+        ActiveSet == WholeSet && file is { Samples.Length: > 0 } ? file.Milliseconds : null;
+
+    /// <summary>The file a sonar kind plays: <c>sonar-people.wav</c> in set 1, <c>sonar-people-b.wav</c> in set 2,
+    /// <c>sonar-people-c.wav</c> in set 3.</summary>
     public static string FileName(SonarKind kind, int set = 1) => WithSet($"sonar-{Lower(kind)}", set);
 
     /// <summary>The loop a wall direction plays: <c>wall-ahead.wav</c> in set 1, <c>wall-ahead-b.wav</c> in set 2.
@@ -102,10 +111,10 @@ public sealed class NavSamples
     /// <summary>The landmark chime (#905), <see cref="LandmarkFileName"/>; null for its tone.</summary>
     public CueSample? Landmark() => FindGated(_ => LandmarkFileName);
 
-    /// <summary>A one-shot cue's designed sound (#1085) in set 1, or null for its notes: only
+    /// <summary>A one-shot cue's designed sound (#1085) in sets 1 and 3, or null for its notes: only
     /// <see cref="Cue.EnemyGaveUp"/> has one so far.</summary>
     public CueSample? For(Cue cue) =>
-        cue == Cue.EnemyGaveUp && on() && ActiveSet == 1 ? FindFromBank(_ => EnemyGaveUpFileName) : null;
+        cue == Cue.EnemyGaveUp && on() && ActiveSet != 2 ? FindFromBank(_ => EnemyGaveUpFileName) : null;
 
     /// <summary>The route ping kind's sound, or null for its notes.</summary>
     public CueSample? For(RoutePingKind kind) => FindGated(s => FileName(kind, s));
@@ -141,12 +150,27 @@ public sealed class NavSamples
         }
         if (report)
         {
-            onSetLogged?.Invoke(chosen == 2 ? "B" : "A");
+            onSetLogged?.Invoke(Name(chosen));
         }
         return chosen;
     }
 
-    private static string WithSet(string stem, int set) => set == 2 ? $"{stem}-b.wav" : $"{stem}.wav";
+    // Set 3 (#1085 round 2) is the highest set and the one whose sonar files play whole.
+    private const int WholeSet = 3;
+
+    private static string Name(int set) => set switch
+    {
+        2 => "B",
+        WholeSet => "C",
+        _ => "A",
+    };
+
+    private static string WithSet(string stem, int set) => set switch
+    {
+        2 => $"{stem}-b.wav",
+        WholeSet => $"{stem}-c.wav",
+        _ => $"{stem}.wav",
+    };
 
 #pragma warning disable CA1308 // The files are named in lower case; nothing compares these names as identifiers.
     private static string Lower(Enum value) => value.ToString().ToLowerInvariant();

@@ -12,10 +12,38 @@ namespace Metaphor.Features.Field;
 /// <param name="SoundMilliseconds">How long each sound lasts, fading in and out.</param>
 /// <param name="Loudest">The volume at <see cref="Beacon.ArrivalDistance"/> or nearer.</param>
 /// <param name="Quietest">The volume at the nearby list's radius.</param>
+/// <param name="ExitEvery">Exits sound once every this many loops (#1085), the other kinds every loop.</param>
+/// <param name="PitchSemitones">Shifts every sonar sound's playback pitch by this many semitones (#1085).</param>
 public readonly record struct SonarLimits(
     int PerKind, int Voices, int LoopMilliseconds, int SpacingMilliseconds, int SoundMilliseconds, int Loudest,
-    int Quietest)
+    int Quietest, int ExitEvery = 2, int PitchSemitones = 0)
 {
+    /// <summary>The settings file's <c>limits.field.sonarExitEvery</c> (#1085): the long exit tone every second loop
+    /// by default, so it doesn't crowd the others.</summary>
+    public static SliderLimit ExitEverySlider { get; } = new("field", "sonarExitEvery", 2, 1, 4, 1)
+    {
+        Spoken = "Sonar exit loops",
+        Description = "Exits sound in the sonar (`sonar`) once every this many loops; people and objects every loop.",
+        Order = 99,
+    };
+
+    /// <summary>The settings file's <c>limits.field.sonarPitch</c> (#1085), in semitones: moves the sonar off a key
+    /// that clashes with the music, at playback, without changing the sound files.</summary>
+    public static SliderLimit PitchSlider { get; } = new("field", "sonarPitch", 0, -6, 6, 1)
+    {
+        Spoken = "Sonar pitch",
+        Description = "Shifts every sonar (`sonar`) sound up or down by this many semitones, 0 unchanged, for when " +
+            "it clashes with the music. Walls aren't affected.",
+        Order = 99,
+    };
+
+    /// <summary>The playback rate the pitch shift gives: 2 to the power of a twelfth per semitone.</summary>
+    public double PitchRatio => Math.Pow(2, PitchSemitones / 12.0);
+
+    /// <summary>How many loops apart <paramref name="kind"/> sounds: <see cref="ExitEvery"/> for exits, 1 for the
+    /// others; never below 1.</summary>
+    public int Every(SonarKind kind) => kind == SonarKind.Exits ? Math.Max(1, ExitEvery) : 1;
+
     /// <summary>The settings file's <c>limits.field.sonarPerKind</c>.</summary>
     public static SliderLimit PerKindSlider { get; } = new("field", "sonarPerKind", 1, 1, 2, 1)
     {
@@ -75,7 +103,8 @@ public readonly record struct SonarLimits(
 
     /// <summary>The sliders, for the field's settings list.</summary>
     public static IReadOnlyList<SliderLimit> Sliders { get; } =
-        [PerKindSlider, VoicesSlider, LoopSeconds, Spacing, Length, LoudestSlider, QuietestSlider];
+        [PerKindSlider, VoicesSlider, LoopSeconds, Spacing, Length, LoudestSlider, QuietestSlider, ExitEverySlider,
+            PitchSlider];
 
     /// <summary>The defaults, as set before any settings file.</summary>
     public static SonarLimits Default => From(ModSettings.Defaults);
@@ -83,5 +112,6 @@ public readonly record struct SonarLimits(
     /// <summary>The limits <paramref name="settings"/> give.</summary>
     public static SonarLimits From(ModSettings settings) => new(
         PerKindSlider.From(settings), VoicesSlider.From(settings), LoopSeconds.From(settings) * 1000,
-        Spacing.From(settings), Length.From(settings), LoudestSlider.From(settings), QuietestSlider.From(settings));
+        Spacing.From(settings), Length.From(settings), LoudestSlider.From(settings), QuietestSlider.From(settings),
+        ExitEverySlider.From(settings), PitchSlider.From(settings));
 }

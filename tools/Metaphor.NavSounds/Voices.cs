@@ -126,6 +126,35 @@ public static class Voices
         return Finish(samples, attackMilliseconds, releaseMilliseconds, peak);
     }
 
+    /// <summary>A bell-like hum (#1085 set 3): steady sine <paramref name="partials"/> on <paramref name="hertz"/> (their
+    /// decay times unused) under one swell, rising from silence to full and back over <paramref name="milliseconds"/>
+    /// (a raised sine), with a tremolo of <paramref name="tremoloHertz"/> taking up to <paramref name="tremoloDepth"/>
+    /// (0 to 1) off the level.</summary>
+    public static double[] Hum(
+        double hertz, int milliseconds, IReadOnlyList<Overtone> partials, double peak, double tremoloHertz,
+        double tremoloDepth)
+    {
+        ArgumentNullException.ThrowIfNull(partials);
+        var length = Frames(milliseconds);
+        var mix = new double[length];
+        for (var i = 0; i < length; i++)
+        {
+            var seconds = i / (double)Synth.SampleRate;
+            var tone = 0.0;
+            foreach (var partial in partials)
+            {
+                if (hertz * partial.Ratio <= CueWave.BroadbandHertz)
+                {
+                    tone += partial.Level * Synth.Sin(hertz * partial.Ratio * seconds);
+                }
+            }
+            var swell = Square(Synth.Sin(i / (2.0 * Math.Max(1, length - 1))));
+            var tremolo = 1 - (tremoloDepth * Square(Synth.Sin(tremoloHertz * seconds / 2)));
+            mix[i] = tone * swell * tremolo;
+        }
+        return Finish(mix, attackMilliseconds: 0, releaseMilliseconds: 0, peak);
+    }
+
     /// <summary>The number of samples in <paramref name="milliseconds"/>.</summary>
     public static int Frames(int milliseconds) => (int)((long)milliseconds * Synth.SampleRate / 1000);
 

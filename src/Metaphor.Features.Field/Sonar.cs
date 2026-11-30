@@ -295,16 +295,21 @@ public sealed partial class Sonar
                 }
                 continue;
             }
-            var pitch = PitchForHeight(height);
+            // The pitch setting (#1085) scales playback with the height's shift, so no file is rebuilt.
+            var pitch = PitchForHeight(height) * limits.PitchRatio;
             var cutoff = CutoffHertz(tier is null ? distance : 0, height, maxRadius);
             var tierSample = tier is { } at ? samples.For(at, wall: false) : null;
+            var file = samples.For(kind);
             // One sound per loop (#1110): a file's sound, or the synthesized fallback, cut to the chosen length, faded in
-            // and out and set on this voice's offset of the loop. Distance tiers play their own ping patterns.
+            // and out and set on this voice's offset of the loop. Set 3 plays its files whole, keeping their own
+            // envelopes, and exits sound only every few loops (#1085). Distance tiers play their own ping patterns.
+            var whole = samples.WholeMilliseconds(file);
+            var sound = whole ?? limits.SoundMilliseconds;
+            var own = limits with { SoundMilliseconds = sound, LoopMilliseconds = limits.LoopMilliseconds * limits.Every(kind) };
             var sample = tierSample ?? (tier is null
                 ? slots[index].Burst(
-                    kind, samples.For(kind), Hertz(kind), limits.LoopMilliseconds, limits.SoundMilliseconds,
-                    OffsetOf(index, limits), now)
-                : samples.For(kind));
+                    kind, file, Hertz(kind), own.LoopMilliseconds, sound, OffsetOf(index, own), now, faded: whole is null)
+                : file);
             var baseTone = new HeldTone(
                 Hertz(kind) * pitch, 0, volume, sample, Loops: true, Broadband: true, CutoffHertz: cutoff,
                 Pitch: tierSample is null ? pitch : pitch * DistanceTiers.SonarPitch(kind));
@@ -349,7 +354,7 @@ public sealed partial class Sonar
 
     private sealed class Slot
     {
-        private (SonarKind Kind, CueSample? Source, int Loop, int Sound, int Offset)? shapedFor;
+        private (SonarKind Kind, CueSample? Source, int Loop, int Sound, int Offset, bool Fade)? shapedFor;
         private CueSample? shaped;
 
         public string? Key { get; set; }
@@ -360,13 +365,13 @@ public sealed partial class Sonar
         /// stays equal and the loop never restarts under the player; remade, on the loop's clock, when something does.
         /// </summary>
         public CueSample Burst(
-            SonarKind kind, CueSample? source, double hertz, int loop, int sound, int offset, long now)
+            SonarKind kind, CueSample? source, double hertz, int loop, int sound, int offset, long now, bool faded)
         {
-            var wanted = (kind, source, loop, sound, offset);
+            var wanted = (kind, source, loop, sound, offset, faded);
             if (shaped is null || shapedFor != wanted)
             {
                 shapedFor = wanted;
-                shaped = SonarBurst.Make($"sonar-{kind}", source, hertz, loop, sound, offset, now);
+                shaped = SonarBurst.Make($"sonar-{kind}", source, hertz, loop, sound, offset, now, faded);
             }
             return shaped;
         }

@@ -40,11 +40,13 @@ public static class NavSoundSet
     private const double TierGain = 0.60;
     private const double LandmarkGain = 0.50;
 
-    /// <summary>Every sound across sets A (1) and B (2), in name order.</summary>
+    /// <summary>Every sound across sets A (1), B (2) and C (3), in name order.</summary>
     public static IReadOnlyList<NavSound> Render()
     {
         // Set 1's designed cues (#1085): the sonar's three kinds and the give-up cue, each from its recipe.
-        var sounds = Recipes.All.Select(recipe => new NavSound(recipe.Name, Synth.Wav(recipe.Render(), 0))).ToList();
+        // Set 3's sonar (#1085 round 2) the same way; its other sounds are set 1's.
+        var sounds = Recipes.All.Concat(SetThreeRecipes.All)
+            .Select(recipe => new NavSound(recipe.Name, Synth.Wav(recipe.Render(), 0))).ToList();
         foreach (var set in new[] { 1, 2 })
         {
             RenderSet(sounds, set);
