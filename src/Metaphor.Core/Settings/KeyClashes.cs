@@ -110,6 +110,10 @@ public static class KeyClashes
             $"settings file: \"keys.{firstPath}\" and \"keys.{secondPath}\" are both bound to {binding} " +
                 $"({firstAction}, {secondAction}); leaving \"keys.{secondPath}\" unbound");
 
+    /// <summary>Whether keys in <paramref name="first"/> and <paramref name="second"/> can be pressed in the same place,
+    /// <see cref="KeyPlaces.Anywhere"/> standing for every place outside the settings menu.</summary>
+    public static bool Overlap(KeyPlaces first, KeyPlaces second) => (Expand(first) & Expand(second)) != 0;
+
     private static KeyPlaces Expand(KeyPlaces places) =>
         places.HasFlag(KeyPlaces.Anywhere) ? places | EverywhereOutsideSettings : places;
 

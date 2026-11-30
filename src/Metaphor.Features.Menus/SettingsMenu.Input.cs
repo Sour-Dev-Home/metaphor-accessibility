@@ -17,6 +17,7 @@ public sealed partial class SettingsMenu
     private const int Up = 0x26;
     private const int Right = 0x27;
     private const int Down = 0x28;
+    private const int Delete = 0x2E;
     private const int LeftShift = 0xA0;
     private const int RightShift = 0xA1;
 
@@ -27,6 +28,7 @@ public sealed partial class SettingsMenu
     private const int PadRight = 0x0020;
     private const int PadA = 0x4000;
     private const int PadB = 0x2000;
+    private const int PadX = 0x8000;
     private const int PadLb = 0x0400;
     private const int PadRb = 0x0800;
     private const int PadLt = 0x0100;
@@ -61,6 +63,20 @@ public sealed partial class SettingsMenu
                     return 0;
                 }
                 return buttons & ~padKept;
+            }
+            CaptureTimeout();
+            if (capturing is { } capture)
+            {
+                // A key row waiting (#1166): B cancels; a pad row binds the next button, a key row waits for a key.
+                if ((down & PadB) != 0)
+                {
+                    CancelCapture();
+                }
+                else if (capture.Row.Binding.Buttons && down != 0)
+                {
+                    Bind(capture.Row, down & -down, reset: false);
+                }
+                return 0;
             }
             if (asking is not null)
             {
@@ -118,6 +134,10 @@ public sealed partial class SettingsMenu
             {
                 Group(1);
             }
+            else if ((down & PadX) != 0 && Reset())
+            {
+                // A key row's default back (#1166).
+            }
             else if (said != 0 && (buttons & said) == said && (down & said) != 0)
             {
                 ReadMore();
@@ -148,8 +168,30 @@ public sealed partial class SettingsMenu
             var shift = keys.Contains(LeftShift) || keys.Contains(RightShift);
             var steps = shift ? ShiftSteps : 1;
             var more = details().DetailsKey;
+            CaptureTimeout();
+            // A key pressed with the Enter that starts a wait isn't its answer: only a later read's press is.
+            var waiting = capturing is not null;
             foreach (var key in down)
             {
+                if (capturing is { } capture)
+                {
+                    if (!waiting)
+                    {
+                        continue;
+                    }
+                    // A key row waiting (#1166): Escape cancels; a key row binds the next key but a modifier alone.
+                    if (key == Escape)
+                    {
+                        CancelCapture();
+                        break;
+                    }
+                    if (!capture.Row.Binding.Buttons && !IsModifier(key))
+                    {
+                        Bind(capture.Row, key, reset: false);
+                        break;
+                    }
+                    continue;
+                }
                 if (asking is not null)
                 {
                     // A Yes or No question (#1174): Y or Enter is Yes, N or Escape is No, any other key asks again.
@@ -195,6 +237,8 @@ public sealed partial class SettingsMenu
                         break;
                     case PageDown:
                         Group(1);
+                        break;
+                    case Delete when Reset():
                         break;
                     default:
                         if (more != 0 && key == more)

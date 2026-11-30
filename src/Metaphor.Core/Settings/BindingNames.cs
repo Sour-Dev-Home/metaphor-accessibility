@@ -11,14 +11,43 @@ public static class BindingNames
     public const string None = "none";
 
     // Windows virtual-key codes (VK_* in WinUser.h, Windows SDK 10.0.26100.0): letters are their capital's ASCII code,
-    // digits their ASCII code, F1 to F12 0x70 to 0x7B, [ VK_OEM_4 0xDB and ] VK_OEM_6 0xDD (US layout). The game's keyboard read lists codes like these:
-    // docs/raw-sources/pad-and-keyboard-state-2026-11-16.md.
-    private static readonly FrozenDictionary<string, int> KeyCodes = Enumerable.Range('A', 26)
+    // digits their ASCII code, F1 to F24 0x70 to 0x87, [ VK_OEM_4 0xDB and ] VK_OEM_6 0xDD (US layout), and the named
+    // keys below by their VK_* names. The game's keyboard read lists codes 8 to 0xEF:
+    // docs/raw-sources/pad-and-keyboard-state-2026-11-16.md. A code with no name here is written as its hex, "0xBA"
+    // (#1166), since F2 binds any key that read lists.
+    private static readonly (string Name, int Code)[] NamedKeys = [.. Enumerable.Range('A', 26)
         .Select(code => (Name: ((char)code).ToString(), Code: code))
         .Concat(Enumerable.Range('0', 10).Select(code => (Name: ((char)code).ToString(), Code: code)))
-        .Concat(Enumerable.Range(1, 12).Select(n => (Name: string.Create(CultureInfo.InvariantCulture, $"F{n}"), Code: 0x6F + n)))
-        .Concat([(Name: "[", Code: 0xDB), (Name: "]", Code: 0xDD)])
-        .ToFrozenDictionary(key => key.Name, key => key.Code, StringComparer.OrdinalIgnoreCase);
+        .Concat(Enumerable.Range(1, 24).Select(n => (Name: string.Create(CultureInfo.InvariantCulture, $"F{n}"), Code: 0x6F + n)))
+        .Concat(Enumerable.Range(0, 10).Select(n => (Name: string.Create(CultureInfo.InvariantCulture, $"Numpad{n}"), Code: 0x60 + n)))
+        .Concat([
+            (Name: "[", Code: 0xDB), (Name: "]", Code: 0xDD), (Name: "Backspace", Code: 0x08), (Name: "Tab", Code: 0x09),
+            (Name: "Enter", Code: 0x0D), (Name: "Pause", Code: 0x13), (Name: "CapsLock", Code: 0x14),
+            (Name: "Space", Code: 0x20), (Name: "PageUp", Code: 0x21), (Name: "PageDown", Code: 0x22),
+            (Name: "End", Code: 0x23), (Name: "Home", Code: 0x24), (Name: "Left", Code: 0x25), (Name: "Up", Code: 0x26),
+            (Name: "Right", Code: 0x27), (Name: "Down", Code: 0x28), (Name: "PrintScreen", Code: 0x2C),
+            (Name: "Insert", Code: 0x2D), (Name: "Delete", Code: 0x2E), (Name: "NumpadMultiply", Code: 0x6A),
+            (Name: "NumpadAdd", Code: 0x6B), (Name: "NumpadSubtract", Code: 0x6D), (Name: "NumpadDecimal", Code: 0x6E),
+            (Name: "NumpadDivide", Code: 0x6F), (Name: "NumLock", Code: 0x90), (Name: "ScrollLock", Code: 0x91),
+        ])];
+
+    private static readonly FrozenDictionary<string, int> KeyCodes =
+        NamedKeys.ToFrozenDictionary(key => key.Name, key => key.Code, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly FrozenDictionary<int, string> KeyNames = NamedKeys.ToFrozenDictionary(key => key.Code, key => key.Name);
+
+    // The codes the game's keyboard read lists (the raw source above): 8 to 0xEF, less those in its two skip tables,
+    // 0xF7E71000 for codes below 32 and 0x1FFFFFE003FFFF from 0xA6. A hex name for any other code is no key.
+    private const int FirstListedKey = 0x08;
+    private const int LastListedKey = 0xEF;
+    private const uint SkippedBelow32 = 0xF7E71000;
+    private const ulong SkippedFromA6 = 0x1FFFFFE003FFFF;
+
+    /// <summary>Whether the game's keyboard read lists <paramref name="code"/> when it is held.</summary>
+    public static bool Listed(int code) =>
+        code is >= FirstListedKey and <= LastListedKey &&
+        (code >= 32 || (SkippedBelow32 & (1u << code)) == 0) &&
+        (code < 0xA6 || code - 0xA6 >= 64 || (SkippedFromA6 & (1ul << (code - 0xA6))) == 0);
 
     // Bits of the game's 16-bit pad mask by XInput button, on game build 548ddc95 (Steam build 18330018):
     // docs/raw-sources/pad-and-keyboard-state-2026-11-16.md. The triggers count as held past 30.
@@ -67,8 +96,24 @@ public static class BindingNames
         {
             return "right bracket";
         }
-        return KeyCodes.FirstOrDefault(pair => pair.Value == code).Key
-            ?? string.Create(CultureInfo.InvariantCulture, $"key {code}");
+        return KeyNames.GetValueOrDefault(code) ?? string.Create(CultureInfo.InvariantCulture, $"key {code}");
+    }
+
+    /// <summary>The name the settings file stores a key's code by (#1166): its name, "K", "F5", "Space", or its hex,
+    /// "0xBA", when it has none; <see cref="None"/> for 0.</summary>
+    public static string KeyName(int code) =>
+        code == 0
+            ? None
+            : KeyNames.GetValueOrDefault(code) ?? string.Create(CultureInfo.InvariantCulture, $"0x{code:X2}");
+
+    /// <summary>The name the settings file stores a pad mask by, its buttons joined by <c>+</c> in the file's order,
+    /// "LT+RT"; <see cref="None"/> for 0.</summary>
+    public static string ButtonsName(int mask)
+    {
+        var names = ButtonBits.Where(pair => (pair.Value & mask) != 0).OrderBy(pair => Array.FindIndex(
+            SaidButtons, button => string.Equals(button.Name, pair.Key, StringComparison.OrdinalIgnoreCase)))
+            .Select(pair => pair.Key).ToList();
+        return names.Count == 0 ? None : string.Join('+', names);
     }
 
     /// <summary>A pad mask as said, its buttons joined by "and": "LT and RT"; null for none.</summary>
@@ -96,7 +141,19 @@ public static class BindingNames
         {
             return 0;
         }
-        return name is not null && KeyCodes.TryGetValue(name, out var code) ? code : null;
+        if (name is null)
+        {
+            return null;
+        }
+        if (KeyCodes.TryGetValue(name, out var code))
+        {
+            return code;
+        }
+        return name.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
+            int.TryParse(name.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var hex) &&
+            Listed(hex)
+                ? hex
+                : null;
     }
 
     /// <summary>The pad mask of button names joined by <c>+</c>, held together, in any case; 0 for

@@ -1,4 +1,7 @@
 using Metaphor.Core.Settings;
+using Metaphor.Features.Battle;
+using Metaphor.Features.Dialogue;
+using Metaphor.Features.Field;
 using Metaphor.Features.Menus;
 
 namespace Metaphor.Settings.Tests;
@@ -20,7 +23,22 @@ public sealed class SettingsLayoutTests
         new Fake(SettingsLayout.SetupKey, "Run the first-launch setup again"),
         new Fake(SettingsLayout.KeyListKey, "Hear the key list"),
         new Fake(SettingsLayout.HearTheSoundsKey, "Enemy hit"),
+        .. new KeyRebinding(
+            [.. MenuKeys.All, .. DialogueKeys.All, .. FieldKeys.All, .. BattleKeys.All], [MenuKeys.SettingsKey],
+            _ => null).Rows,
     ];
+
+    // #1166, decision 2: the key rows in Controls and keys, in sub-groups by where they work, after the key list.
+    [Fact]
+    public void TheKeyRowsSitInSubGroupsAfterTheKeyList()
+    {
+        var controls = Arranged(advanced: false).Where(row => row.Section == SettingsLayout.Controls).ToList();
+
+        Assert.Equal(
+            ["Controls", "Keys", "Menu keys", "Dialogue keys", "Exploring keys", "Battle keys"],
+            controls.Select(row => row.SubGroup).Distinct());
+        Assert.Equal("Hear the key list", controls.First(row => row.SubGroup == "Keys").Spoken);
+    }
 
     private static IReadOnlyList<PlayerSetting> Arranged(bool advanced) => SettingsLayout.Arrange(Rows, advanced);
 

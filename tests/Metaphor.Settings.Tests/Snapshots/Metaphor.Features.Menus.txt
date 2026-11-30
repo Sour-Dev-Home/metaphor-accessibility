@@ -18,6 +18,7 @@ speech.gearDescriptions | Item and gear descriptions | off | testing
 speech.itemMenu | Item menu | on | done
 speech.keyConfigBindings | Key Configuration bindings | off | testing
 speech.keyHelp | Key help | on | done
+speech.keyRebinding | Change keys in F2 | off | testing
 speech.learnedSettingValues | Learned setting values | on | done
 speech.levelUpPoints | Level-up points | off | testing
 speech.loadMessage | Load message | on | done
