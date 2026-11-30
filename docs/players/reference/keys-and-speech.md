@@ -41,7 +41,7 @@ stop speech.
 | Say the party's HP and MP (testing) | `M` | none yet | In a battle |
 | Say what the enemy looks like (testing) | `I` | none yet | In a battle |
 | Say the command wheel's commands and their keys (testing) | `C` | `LB` held, then D-pad `Up`; or hold `R3` | In a battle |
-| Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | none | Anywhere in the game |
+| Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | Hold `View` and `Menu` together for 1 second | Anywhere in the game |
 | Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear), testing) | `F2` | `LT` and `RT` held, then `View` | Anywhere in the game |
 | Say the mod's keys that work here (testing) | `F1` | `LT` and `RT` held, then `Y` | Anywhere in the game |
 
@@ -54,8 +54,8 @@ spoken details for menu entries. Until details arrive, the menu key says "No mor
 `F8` on the keyboard, anywhere in the game: when something was wrong or the mod said nothing, press it. The mod plays
 two short clicks and writes a numbered marker with the time to `report-log.txt`, such as `mark number=2
 session=0:12:03`, so whoever reads your report finds that moment. The game never sees `F8` while the mark key is on.
-There is no controller button yet. Whether the game uses `F8` for anything is `[NEEDS VERIFICATION]`; you can move the
-mark key in the settings file.
+On the controller, hold `View` and `Menu` together for 1 second: the same two clicks and the same marker, once per hold; a tap does nothing. The game sees neither button while both are down. Whether the game uses `F8` for anything is `[NEEDS VERIFICATION]`; you can move the
+mark key and the chord in the settings file (`report.markKey`, `report.markButtons`).
 
 The mod also lists in the same log each screen and each menu move it said nothing for, by the screen's name inside the
 game's code, the position and the list's length, at most 200 a session. Both only write to the log; nothing is sent

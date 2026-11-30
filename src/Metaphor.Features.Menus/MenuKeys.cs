@@ -60,6 +60,9 @@ public static class MenuKeys
     /// <summary><c>keys.report.markKey</c>.</summary>
     public static BoundKey MarkKey { get; } = new("report", "markKey", Menus.MarkKey.DefaultKey);
 
+    /// <summary><c>keys.report.markButtons</c> (#1167), held for a second.</summary>
+    public static BoundKey MarkButtons { get; } = new("report", "markButtons", Menus.MarkKey.DefaultButtons);
+
     /// <summary><c>keys.dialogue.readerKey</c>, the dialogue's reader binding, which the menus toggle with too.</summary>
     public static BoundKey ReaderKey { get; } = new("dialogue", "readerKey", ReaderBinding.Default.Key);
 
@@ -89,7 +92,7 @@ public static class MenuKeys
         new(KeyPlaces.Anywhere, MenusFeature.SettingsMenu, Settings),
         new(KeyPlaces.Anywhere | KeyPlaces.SettingsMenu, MenusFeature.KeyHelp, Help),
         new(KeyPlaces.Anywhere | KeyPlaces.SettingsMenu, MenusFeature.MarkKey,
-            new("Write a marker to the report log", MarkKey)),
+            new("Write a marker to the report log (pad: hold for 1 second)", MarkKey, MarkButtons)),
         new(KeyPlaces.Menu, MenusFeature.Menus, new("Read the focused item's details", DetailsKey, DetailsButtons)),
         new(KeyPlaces.Menu, MenusFeature.Menus, new("Turn the reader on or off", ReaderKey, ReaderButtons)),
         new(KeyPlaces.Menu, MenusFeature.NameReadBack,

@@ -298,7 +298,8 @@ public enum MenusFeature
 
     /// <summary>The mark key, which writes a marker to the report log (#597).</summary>
     [SettingKey("report", "markKey", "Mark key", Order = 3000, Description = "The mark key, F8: writes a numbered " +
-        "marker with the time to the report log and plays the mark sound. Off leaves F8 to the game.")]
+        "marker with the time to the report log and plays the mark sound; on the controller, hold View and Menu for a " +
+        "second. Off leaves F8 and the pad chord to the game.")]
     MarkKey,
 
     /// <summary>The report log's list of screens and focus moves the mod said nothing for (#597).</summary>

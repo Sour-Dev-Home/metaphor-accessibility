@@ -17,7 +17,9 @@ public sealed class MarkKeyTests
     private readonly Cues cues = new();
     private ModSettings settings = ModSettings.Defaults;
 
-    private MarkKey Key() => new(() => settings, cues, report);
+    private long now;
+
+    private MarkKey Key() => new(() => settings, cues, report, () => now);
 
     [Fact]
     public void ThePressWritesAMarkerAndPlaysTheCue()
@@ -74,8 +76,114 @@ public sealed class MarkKeyTests
         Assert.Empty(cues.Played);
     }
 
+    private const int Chord = 0x0009;
+
     [Fact]
-    public void PadReadsPassThroughUntilTheControllerLayerLands() => Assert.Equal(0x0400, Key().Pad(0, 0x0400, made: true));
+    public void OtherPadButtonsPassThrough() => Assert.Equal(0x0400, Key().Pad(0, 0x0400, made: true));
+
+    [Fact]
+    public void TheChordHeldForASecondWritesOneMarkerAndPlaysTheCue()
+    {
+        var key = Key();
+
+        key.Pad(0, Chord, made: true);
+        now = 999;
+        key.Pad(0, Chord, made: true);
+        Assert.Empty(report.Marks);
+        now = 1000;
+        key.Pad(0, Chord, made: true);
+        now = 5000;
+        key.Pad(0, Chord, made: true);
+
+        Assert.Equal([1], report.Marks);
+        Assert.Equal([Cue.Mark], cues.Played);
+    }
+
+    [Fact]
+    public void ATapOfTheChordWritesNothing()
+    {
+        var key = Key();
+
+        key.Pad(0, Chord, made: true);
+        now = 400;
+        key.Pad(0, Chord, made: true);
+        key.Pad(0, 0, made: true);
+        now = 5000;
+        key.Pad(0, 0x0001, made: true);
+
+        Assert.Empty(report.Marks);
+    }
+
+    [Fact]
+    public void LettingGoAndHoldingAgainMarksAgain()
+    {
+        var key = Key();
+
+        key.Pad(0, Chord, made: true);
+        now = 1000;
+        key.Pad(0, Chord, made: true);
+        key.Pad(0, 0, made: true);
+        key.Pad(0, Chord, made: true);
+        now = 2000;
+        key.Pad(0, Chord, made: true);
+
+        Assert.Equal([1, 2], report.Marks);
+    }
+
+    [Fact]
+    public void TheGameNeverSeesTheChordButOneButtonAloneGoesThrough()
+    {
+        var key = Key();
+
+        Assert.Equal(0x0400, key.Pad(0, Chord | 0x0400, made: true));
+        Assert.Equal(0x0008, key.Pad(0, 0x0008, made: true));
+    }
+
+    [Fact]
+    public void ANotMadeReadFiresNothing()
+    {
+        var key = Key();
+
+        key.Pad(0, Chord, made: false);
+        now = 5000;
+        Assert.Equal(Chord, key.Pad(0, Chord, made: false));
+
+        Assert.Empty(report.Marks);
+    }
+
+    [Fact]
+    public void TurnedOffTheChordGoesToTheGame()
+    {
+        settings = ModSettings.Parse(
+            """{ "report": { "markKey": false } }""", SettingCatalogue.Of<MenusFeature>(), _ => { });
+        var key = Key();
+
+        key.Pad(0, Chord, made: true);
+        now = 5000;
+
+        Assert.Equal(Chord, key.Pad(0, Chord, made: true));
+        Assert.Empty(report.Marks);
+    }
+
+    [Fact]
+    public void TheSettingsFileMovesTheChord()
+    {
+        settings = ModSettings.Parse(
+            """{ "keys": { "report": { "markButtons": "LS+RS" } } }""", SettingCatalogue.Of<MenusFeature>(), _ => { });
+        var key = Key();
+
+        key.Pad(0, Chord, made: true);
+        now = 5000;
+        key.Pad(0, Chord, made: true);
+        Assert.Empty(report.Marks);
+        key.Pad(0, 0x0006, made: true);
+        now = 6000;
+        key.Pad(0, 0x0006, made: true);
+        now = 7000;
+        key.Pad(0, 0x0006, made: true);
+
+        Assert.Equal([1], report.Marks);
+    }
 
     private sealed class Report : ISessionReport
     {
