@@ -34,6 +34,7 @@ public sealed record ReplayTipsRow(TipStore Tips, IAnnouncer Announcer)
 
     public override SettingChange? Change(ModSettings settings, int steps) => null;
 
+    // Queued, not interrupting: the menu has just said "Settings closed." (#1152), which an interrupt would cut off.
     public void Run() => Announcer.Announce(new Announcement(
-        Tips.Replay() ? "Tips will be said again." : "Not saved.", Interrupt: true));
+        Tips.Replay() ? "Tips will be said again." : "Not saved.", Interrupt: false));
 }
