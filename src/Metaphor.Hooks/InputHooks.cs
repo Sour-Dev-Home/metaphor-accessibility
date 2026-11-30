@@ -20,8 +20,9 @@ namespace Metaphor.Hooks;
 // WriteProcessMemory on this process into the state the original has just filled, and the frame's answer only clears
 // bits or drops keys from it (while the settings menu is open, #754, all of them, the keyboard's fixed-key mask at +0
 // too), but for a shoulder tap (#811): LB or RB set for a few pad reads after the player let go
-// of it, in the same 16-bit mask. The pad hook also hands the frame the sticks the original wrote after the mask, and
-// writes back the ones a stick control changed (#701, #184): a stick at rest, or the left stick pushed for auto-walk,
+// of it, in the same 16-bit mask, and for ADR 0028's one translated press (#1106): the player's A on name entry sets
+// Enter in one keyboard read, its mask bit at +0 and its code in the list (NameEntryEnter). The pad hook also hands
+// the frame the sticks the original wrote after the mask, and writes back the ones a stick control changed (#701, #184): a stick at rest, or the left stick pushed for auto-walk,
 // each axis within the original's 0 to 255. WriteProcessMemory fails instead of faulting, but it also writes through read-only pages,
 // so it is safe only on memory known to be the game's own writable data, never on an arbitrary pointer. In Debug builds
 // each change of a read is logged, as #58's input spike did (numbers only, no game text). The functions, their arguments
@@ -40,11 +41,11 @@ internal sealed class GameInputReads(DialogueWindowPointer window, MenusOpenRead
     /// read in the feature modules' order (#784): the mark key, the menus, the battle status and enemy HP keys (#631),
     /// the dialogue, the field (#181); and its key and pad watchers. While a name entry screen is up, the keys that
     /// type a name reach no control (#807). The shoulder taps take each pad read after the controls (#811). While the
-    /// settings menu is open the game gets nothing (#754).</summary>
+    /// settings menu is open the game gets nothing (#754). The pad's A on name entry becomes one Enter (#1106).</summary>
     public static InputFrame Frame(HookServices services) =>
         new(new GameInputReads(services.DialogueWindow, services.MenusOpen), services.MenuScreens, services.Controls,
             services.KeyWatcher, services.PadWatcher, services.LastDevice, services.NameEntryUp, services.ShoulderTaps,
-            services.InputBlock);
+            services.InputBlock, services.NameEntryEnter);
 }
 
 /// <summary>The pad read: <c>(32-bit pad number, pointer to the game's pad state) → al</c>; it writes the game's own
@@ -212,6 +213,9 @@ internal sealed class KeyboardReadHook : IGameHook, IChangesBehaviour
     private const int CountOffset = 4;
     private const int SlotsOffset = 8;
 
+    // Enter's bit in the fixed-key mask at +0 (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).
+    private const int EnterBit = 0x400;
+
     private static readonly nint CurrentProcess = -1;
 
     private readonly InputFrame frame;
@@ -257,15 +261,24 @@ internal sealed class KeyboardReadHook : IGameHook, IChangesBehaviour
             {
                 var keys = GameKeyList.Read(count, slots);
                 // The window is read here too: the keyboard may be read on frames, or a thread, the pad isn't.
-                var answer = frame.Keys(keys);
+                var answer = frame.Keys(keys, made: (result & 0xFF) != 0);
                 var handed = answer.Keys;
+                // ADR 0028's one translated press (#1106): the player's A on name entry, as one read of Enter, set as
+                // a real Enter sets it, its mask bit and its code (docs/findings/name-entry-enter-keyboard-read-logged.md;
+                // which of the two the screen reads is [NEEDS VERIFICATION]). Only on a read the original made.
+                if (answer.Enter && ModuleMemoryReader.ReadInt32(state) is { } mask && (mask & EnterBit) == 0)
+                {
+                    var bits = new byte[4];
+                    BinaryPrimitives.WriteInt32LittleEndian(bits, mask | EnterBit);
+                    WriteProcessMemory(CurrentProcess, state, bits, 4, out _);
+                }
                 // While the settings menu keeps every key (#754), the fixed-key mask at +0 (Escape, the arrows, Enter)
                 // is cleared too: the same 4 bytes of the state the original has just filled.
                 if (answer.Blocked && ModuleMemoryReader.ReadInt32(state) is { } fixedKeys && fixedKeys != 0)
                 {
                     WriteProcessMemory(CurrentProcess, state, new byte[4], 4, out _);
                 }
-                if (handed.Count != keys.Count)
+                if (!handed.SequenceEqual(keys))
                 {
                     // The count and the slots after it, in one write.
                     var written = new byte[SlotsOffset - CountOffset + GameKeyList.Slots];
@@ -278,7 +291,7 @@ internal sealed class KeyboardReadHook : IGameHook, IChangesBehaviour
                     // On a name entry screen the held keys may spell the player's name (#585): counts only then.
                     var hide = nameEntryUp();
                     var text = string.Create(CultureInfo.InvariantCulture,
-                        $"keys=0x{ModuleMemoryReader.ReadInt32(state) ?? 0:x8} held={Codes(keys, hide)} handed={Codes(handed, hide)} returned={result & 0xFF}");
+                        $"keys=0x{ModuleMemoryReader.ReadInt32(state) ?? 0:x8} held={Codes(keys, hide)} handed={Codes(handed, hide)} returned={result & 0xFF}{(answer.Enter ? " translated=enter" : "")}");
 #if DEBUG
                     // The capture build (#930): on name entry, whether Enter's code is held, without the other keys.
                     if (hide)

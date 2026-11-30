@@ -385,5 +385,9 @@ public sealed class NameEntryModule : IFeatureModule
         var readBack = new NameReadBack(
             nameEntry.ReadBack, speech, context.Settings.Live(now => MenuBindings.From(now, 0, 0)));
         context.AddControls(context.Settings.Input(MenusFeature.NameReadBack, readBack));
+        // ADR 0028's one translated press (#1106): the pad's A on this screen becomes one Enter.
+        context.Provide(new NameEntryEnter(
+            nameEntry.OnScreen, () => context.Settings.Current.IsOn(MenusFeature.NameEntryPadEnter),
+            () => Environment.TickCount64));
     }
 }

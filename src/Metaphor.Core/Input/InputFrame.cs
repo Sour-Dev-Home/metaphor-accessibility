@@ -72,8 +72,10 @@ public readonly record struct PadAnswer(int Buttons, long? Window);
 
 /// <summary>What the frame hands the game for one keyboard read, and the window read it was decided on.
 /// <paramref name="Blocked"/> says every key is kept from the game (#754), the fixed keys too (Escape, the arrows,
-/// Enter: the mask the game keeps beside its key list, docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).</summary>
-public readonly record struct KeysAnswer(IReadOnlyList<int> Keys, long? Window, bool Blocked = false);
+/// Enter: the mask the game keeps beside its key list, docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).
+/// <paramref name="Enter"/> says this read hands the game an Enter for the player's A on name entry (#1106,
+/// <see cref="NameEntryEnter"/>): its code is in <paramref name="Keys"/>, and the hook sets its mask bit too.</summary>
+public readonly record struct KeysAnswer(IReadOnlyList<int> Keys, long? Window, bool Blocked = false, bool Enter = false);
 
 /// <summary>The per-frame input rules (#301), behind the pad and keyboard hooks: on each read it hands the dialogue
 /// controls a read of the window and the menu screens a read of whether the menus are open, then the read to the menu
@@ -81,7 +83,9 @@ public readonly record struct KeysAnswer(IReadOnlyList<int> Keys, long? Window, 
 /// them. A pad read the game reports as not made (#225) fires nothing and comes back unchanged. The answer only ever
 /// clears bits or drops keys from the read, so the hook's write-back can't add input the game didn't see, with one
 /// exception: the shoulder taps (#811, <see cref="ShoulderTaps"/>), applied after every control, hand on a tap of LB or
-/// RB for a few reads after the player let go of it, a press the game held back but did see. The sticks are their own
+/// RB for a few reads after the player let go of it, a press the game held back but did see; and the one translated
+/// press of ADR 0028 (#1106, <see cref="NameEntryEnter"/>): the player's A on name entry hands the next keyboard read
+/// one Enter. The sticks are their own
 /// answer (<see cref="Sticks"/>): a control may hand the game a stick at rest, or the left stick pushed for auto-walk
 /// (#184), and never a button. It keeps no state of its
 /// own; the controls and the taps lock theirs, so any of the game's threads may call it.</summary>
@@ -98,6 +102,7 @@ public sealed class InputFrame
     private readonly Func<bool>? typing;
     private readonly ShoulderTaps? taps;
     private readonly IInputBlock? block;
+    private readonly NameEntryEnter? enter;
 
     public InputFrame(IGameInputState game, MenuScreens screens, IInputControls menus, IWindowInputControls dialogue)
         : this(game, screens, menus, dialogue, NoControls)
@@ -126,12 +131,15 @@ public sealed class InputFrame
     /// reader off (#807); other keys, such as F8, go to the controls as usual. <paramref name="taps"/>, when given, takes
     /// each pad read after the controls: they see a held shoulder, the game a tap of it on release (#811), and once it
     /// is handed to the game as a hold the controls stop seeing it (#835). While <paramref name="block"/> says so, the
-    /// game gets nothing from a read, after the controls have taken it (#754).</summary>
+    /// game gets nothing from a read, after the controls have taken it (#754). <paramref name="enter"/>, when given,
+    /// hears each pad read as the game gets it and may hand one keyboard read an Enter (#1106); never while the block
+    /// keeps either read.</summary>
     public InputFrame(
         IGameInputState game, MenuScreens screens, IReadOnlyList<IInputControls> controls, IKeyWatcher? watcher,
         IPadWatcher? padWatcher, LastInputDevice? lastDevice, Func<bool>? typing = null, ShoulderTaps? taps = null,
-        IInputBlock? block = null)
+        IInputBlock? block = null, NameEntryEnter? enter = null)
     {
+        this.enter = enter;
         this.typing = typing;
         this.taps = taps;
         this.block = block;
@@ -162,7 +170,14 @@ public sealed class InputFrame
             handed = control.Pad(pad, handed, made);
         }
         handed &= buttons;
-        return made && block?.BlocksPad == true ? new(0, window) : new(shoulders.Game(handed), window);
+        if (made && block?.BlocksPad == true)
+        {
+            enter?.Pad(pad, buttons, made, kept: true);
+            return new(0, window);
+        }
+        // What the game gets: an A a control kept for the mod is no press of the game's.
+        enter?.Pad(pad, handed, made);
+        return new(shoulders.Game(handed), window);
     }
 
     /// <summary>Takes one read of <paramref name="pad"/>'s <paramref name="sticks"/>, after <see cref="Pad"/> took its
@@ -195,8 +210,9 @@ public sealed class InputFrame
     }
 
     /// <summary>Takes one read of the keys held down and returns the keys to hand the game: <paramref name="keys"/>
-    /// itself when none is dropped, or the ones kept, in their order.</summary>
-    public KeysAnswer Keys(IReadOnlyList<int> keys)
+    /// itself when none is dropped, or the ones kept, in their order. A read the game reports as not
+    /// <paramref name="made"/> (it cleared the state) gets no Enter for an A on name entry (#1106).</summary>
+    public KeysAnswer Keys(IReadOnlyList<int> keys, bool made = true)
     {
         ArgumentNullException.ThrowIfNull(keys);
         var window = ReadState();
@@ -217,8 +233,23 @@ public sealed class InputFrame
         {
             handed = control.Keys(handed);
         }
-        return block?.BlocksKeys == true ? new([], window, Blocked: true) : new(Kept(keys, handed, typed), window);
+        // Taken even while blocked, so a press made before the block can't come out after it.
+        var addEnter = enter?.TakeEnter() == true && made;
+        if (block?.BlocksKeys == true)
+        {
+            return new([], window, Blocked: true);
+        }
+        var kept = Kept(keys, handed, typed);
+        return addEnter ? new(WithEnter(kept), window, Enter: true) : new(kept, window);
     }
+
+    // Windows' virtual-key code for Enter, which the game's key list holds while it is down
+    // (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).
+    private const int EnterCode = 0x0D;
+
+    // The keys handed on plus Enter's code, unless it is there already or the list is full; the mask bit still says it.
+    private static IReadOnlyList<int> WithEnter(IReadOnlyList<int> keys) =>
+        keys.Contains(EnterCode) || keys.Count >= GameKeyList.Slots ? keys : [.. keys, EnterCode];
 
     /// <summary>Takes one message to the game's window and says whether the game gets it (#1086): typed text reaches
     /// the game as character messages, not through the keyboard read (docs/findings/window-proc-typed-text.md), so

@@ -148,6 +148,13 @@ public enum MenusFeature
         "name entry screen, the details button (R3) saying the name typed so far. Needs `nameEntry`.")]
     NameReadBack,
 
+    /// <summary>The pad's A as Enter on the name entry screen (#1106, ADR 0028), the mod's one translated press.
+    /// Testing until a by-ear check on a pad.</summary>
+    [SettingKey("speech", "nameEntryPadEnter", "Name entry A as Enter", Testing = true, SubGroup = "Menus", Order = 1106,
+        Description = "On the name entry screen, pressing A on the pad also presses Enter once, so you can finish " +
+        "typing a name with only a controller. Nothing else is pressed for you, and A on other screens is unchanged.")]
+    NameEntryPadEnter,
+
     /// <summary>The Equipment screen's focus (#217). Separate from the menus while it is tested.</summary>
     [SettingKey("speech", "equipmentMenu", "Equipment menu", Testing = true, SubGroup = "Menus", Order = 1110, Description = "The " +
         "Equipment screen's slots and gear.")]
