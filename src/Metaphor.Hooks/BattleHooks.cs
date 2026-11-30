@@ -56,15 +56,34 @@ internal sealed class BattlePartyMemory(GameDataRead data) : IBattleParty, IBatt
         var members = new List<PartyMember>();
         for (var slot = 0; slot < GameDataRead.SlotCount; slot++)
         {
-            if (data.SlotUnit(slot) is { } unit && data.UnitAddress(unit) is { } address &&
-                ModuleMemoryReader.ReadInt32(address + HpAt) is { } hp)
+            if (data.SlotUnit(slot) is { } unit && Read(slot, unit) is { } member)
             {
-                members.Add(new PartyMember(slot, unit, hp, maxByUnit.TryGetValue(address, out var max) ? max : null,
-                    ModuleMemoryReader.ReadInt32(address + MpAt), ModuleMemoryReader.ReadInt32(address + FlagsAt)));
+                members.Add(member);
             }
         }
         return members;
     }
+
+    // A reserve's record is read at the same unit address as a slot's (#1101): 0x3b0eb0 takes any unit number 1 to 19
+    // (docs/findings/battle-party-units-static.md, build 548ddc95…). That it holds the reserve's live HP, MP and row is
+    // [NEEDS VERIFICATION] by ear; PartyFocus's Debug party-row line logs what it read.
+    public PartyMember? Member(int unit)
+    {
+        for (var slot = 0; slot < GameDataRead.SlotCount; slot++)
+        {
+            if (data.SlotUnit(slot) == unit)
+            {
+                return Read(slot, unit);
+            }
+        }
+        return Read(-1, unit);
+    }
+
+    private PartyMember? Read(int slot, int unit) =>
+        data.UnitAddress(unit) is { } address && ModuleMemoryReader.ReadInt32(address + HpAt) is { } hp
+            ? new PartyMember(slot, unit, hp, maxByUnit.TryGetValue(address, out var max) ? max : null,
+                ModuleMemoryReader.ReadInt32(address + MpAt), ModuleMemoryReader.ReadInt32(address + FlagsAt))
+            : null;
 
     public int? Hp(long record) => record == 0 ? null : ModuleMemoryReader.ReadInt32((nint)record + HpAt);
 
