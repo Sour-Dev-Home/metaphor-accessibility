@@ -54,6 +54,18 @@ public sealed record ModSettings
     /// false says it again on the next launch.</summary>
     public bool Welcomed { get; init; }
 
+    /// <summary>The settings file's key for the tips already heard (#1109).</summary>
+    public const string TipsHeardKey = "tipsHeard";
+
+    // The ids, sorted and newline-joined, so settings read twice from the same file compare equal.
+    private string TipsHeard { get; init; } = string.Empty;
+
+    /// <summary>The ids of the first-time tips already said (#1109, <see cref="TipStore"/>).</summary>
+    public IReadOnlyList<string> HeardTips => TipsHeard.Length == 0 ? [] : TipsHeard.Split('\n');
+
+    /// <summary>Whether the tip <paramref name="id"/> has been said.</summary>
+    public bool HasHeardTip(string id) => HeardTips.Contains(id, StringComparer.Ordinal);
+
     // Only what the file sets: a feature or cue it doesn't name is on at full volume, a binding it doesn't name is the
     // feature's default. Compared by value, so the same file read twice gives equal settings.
     private SettingMap<Enum, bool> Toggles { get; init; } = SettingMap<Enum, bool>.Empty;
@@ -157,6 +169,7 @@ public sealed record ModSettings
                 SoundCues = ReadSoundCues(document.RootElement, log),
                 SoundCueVolume = ReadSoundCueVolume(document.RootElement, log),
                 Welcomed = ReadWelcomed(document.RootElement, log),
+                TipsHeard = ReadTipsHeard(document.RootElement, log),
                 Toggles = ReadToggles(document.RootElement, features, log),
                 Sounds = ReadSounds(document.RootElement, log),
                 Bindings = ReadBindings(document.RootElement, log),
@@ -247,6 +260,30 @@ public sealed record ModSettings
         }
         log($"settings file: \"{WelcomeFlag.Key}\" is not true or false; using true");
         return true;
+    }
+
+    // An array of tip ids; anything else is no tips heard, with a log line.
+    private static string ReadTipsHeard(JsonElement root, Action<string> log)
+    {
+        if (!root.TryGetProperty(TipsHeardKey, out var value))
+        {
+            return string.Empty;
+        }
+        if (value.ValueKind != JsonValueKind.Array)
+        {
+            log($"settings file: \"{TipsHeardKey}\" is not a list; using none");
+            return string.Empty;
+        }
+        return string.Join('\n', value.EnumerateArray()
+            .Where(item => item.ValueKind == JsonValueKind.String && item.GetString() is { Length: > 0 })
+            .Select(item => item.GetString()!).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>The JSON array text for a list of tip ids, as the file keeps them.</summary>
+    public static string TipsJson(IEnumerable<string> ids)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        return JsonSerializer.Serialize(ids.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray());
     }
 
     // Each feature's true or false in its group's object; anything else leaves it on and says why.

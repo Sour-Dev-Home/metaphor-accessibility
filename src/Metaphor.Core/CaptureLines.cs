@@ -64,7 +64,7 @@ public static class CaptureLines
 
     /// <summary>Bit <paramref name="bit"/> mod 8 of a flag bank byte, as the game's bank set and test (<c>0x70cf20</c>,
     /// <c>0x70d3f0</c>) address it: byte <c>n &gt;&gt; 3</c>, bit <c>n &amp; 7</c>.</summary>
-    public static bool BitSet(byte value, int bit) => (value >> (bit & 7) & 1) != 0;
+    public static bool BitSet(byte value, int bit) => GatherPoint.BitSet(value, bit);
 
     /// <summary>#950: the nearest chest's block, whole the first time (<paramref name="before"/> empty), then only the
     /// bytes that changed, as <c>+offset:old&gt;new</c>.</summary>
@@ -122,46 +122,35 @@ public static class CaptureLines
         return "follower-ranks " + string.Join(',', values);
     }
 
-    /// <summary>#937: the battle item list's rows, the list at <c>BTL_ItemSelect</c> <c>+0x23e8</c> walked in 8-byte
-    /// steps up to <c>+0x23f0</c>, each row's first <c>int</c> its item ID and its second unknown
-    /// (docs/findings/battle-item-list-rows-hold-item-ids-static.md). That the two words are a begin and an end pointer
-    /// is the reading <see cref="BattleItemRowCount"/> tries first, then the second as a count; both are
-    /// <c>[NEEDS VERIFICATION]</c>, so the line keeps both words raw.</summary>
-    public const int BattleItemRowsOffset = 0x23e8;
+    /// <summary>#937: the battle item list's rows, a <c>fw::StaticArray&lt;datItemContents_tag,511&gt;</c> at
+    /// <c>BTL_ItemSelect</c> <c>+0x23e8</c>: its vtable here, its <c>uint</c> count at <c>+0x23f0</c> and its rows inline
+    /// from <c>+0x23f8</c>, 8 bytes each, the first <c>int</c> the item ID and the second the quantity candidate
+    /// (docs/findings/battle-item-list-rows-hold-item-ids-static.md). The 2026-11-29 capture's
+    /// <c>end=0x430220110000000b</c> was this count (11) and 4 unused bytes, not a pointer.</summary>
+    public const int BattleItemArrayOffset = 0x23e8;
 
-    /// <summary>The word the walk ends at.</summary>
-    public const int BattleItemRowsEndOffset = 0x23f0;
+    /// <summary>The array's row count, a <c>uint</c>.</summary>
+    public const int BattleItemCountOffset = 0x23f0;
+
+    /// <summary>The first row, inline: the array's data slot returns <c>this + 0x10</c>.</summary>
+    public const int BattleItemRowsOffset = 0x23f8;
 
     /// <summary>One row's bytes: two <c>int</c>s.</summary>
     public const int BattleItemRowSize = 8;
 
-    /// <summary>A bound that keeps a bad read from becoming a long one; not the game's own size.</summary>
-    public const int MaxBattleItemRows = 64;
+    /// <summary>The array's capacity (its slot 3 returns <c>0x1ff</c>), so a count above it is a bad read.</summary>
+    public const int BattleItemCapacity = 511;
 
-    /// <summary>The rows from <paramref name="begin"/>: between it and <paramref name="end"/> read as pointers, or, when
-    /// <paramref name="end"/> is below it and within <see cref="MaxBattleItemRows"/>, <paramref name="end"/> itself as
-    /// the count (the finding's other reading, "count <c>+0x23f0</c>"). Null for no begin or neither reading.</summary>
-    public static int? BattleItemRowCount(long begin, long end)
-    {
-        if (begin == 0)
-        {
-            return null;
-        }
-        if (end < begin)
-        {
-            return end is >= 0 and <= MaxBattleItemRows ? (int)end : null;
-        }
-        return (end - begin) % BattleItemRowSize == 0 && (end - begin) / BattleItemRowSize <= MaxBattleItemRows
-            ? (int)((end - begin) / BattleItemRowSize)
-            : null;
-    }
+    /// <summary>Whether <paramref name="count"/> fits the array, so its rows are worth reading.</summary>
+    public static bool BattleItemCountFits(uint count) => count <= BattleItemCapacity;
 
-    /// <summary>#937: each row's two <c>int</c>s as <c>id:second</c>, and the focused row's, so a session matches the
-    /// second to the count on screen beside the item the mod says. Empty <paramref name="rows"/> when unread.</summary>
-    public static string BattleItems(long choice, int focus, long begin, long end, ReadOnlySpan<byte> rows)
+    /// <summary>#937: each row's two <c>int</c>s as <c>id:quantity candidate</c>, and the focused row's, so a session
+    /// matches the second to the count on screen beside the item the mod says. Empty <paramref name="rows"/> when
+    /// unread.</summary>
+    public static string BattleItems(long choice, int focus, long array, uint count, ReadOnlySpan<byte> rows)
     {
-        var head = Text($"battle-items choice=0x{choice:x} focus={focus} begin=0x{begin:x} end=0x{end:x}");
-        if (BattleItemRowCount(begin, end) == 0)
+        var head = Text($"battle-items choice=0x{choice:x} focus={focus} array=0x{array:x} count={count}");
+        if (count == 0)
         {
             return head + " rows=- focused=?";
         }

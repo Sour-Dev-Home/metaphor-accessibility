@@ -48,6 +48,32 @@ public sealed class SpeakerNamesTests
         Assert.Equal(["Ada: One.", "Ada: Two."], Said());
     }
 
+    // #1090: with always, each voiced line of a name-only conversation said the name alone ("Scheming Man" 11 times in
+    // 7 s, 2026-11-29 session). There's no line to attach it to, so it is said only when the speaker changes.
+    [Fact]
+    public void AlwaysNamesANameOnlyVoicedLineOnlyWhenTheSpeakerChanges()
+    {
+        var dialogue = Dialogue(File("always"), VoicedLinesMode.NameOnly);
+
+        dialogue.Show("Ada", "<VOICE \"v_e01_001_000_00_c051\">\nOne.");
+        dialogue.Show("Ada", "<VOICE \"v_e01_002_000_00_c051\">\nTwo.");
+        dialogue.Show("Ada", "<VOICE \"v_e01_003_000_00_c051\">\nThree.");
+        dialogue.Show("Bo", "<VOICE \"v_e01_004_000_00_c051\">\nFour.");
+
+        Assert.Equal(["Ada", "Bo"], Said());
+    }
+
+    [Fact]
+    public void AlwaysStillNamesAnUnvoicedLineInANameOnlyConversation()
+    {
+        var dialogue = Dialogue(File("always"), VoicedLinesMode.NameOnly);
+
+        dialogue.Show("Ada", "<VOICE \"v_e01_001_000_00_c051\">\nOne.");
+        dialogue.Show("Ada", "Two.");
+
+        Assert.Equal(["Ada", "Ada: Two."], Said());
+    }
+
     [Fact]
     public void NeverSaysTheLineAlone()
     {

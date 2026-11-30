@@ -47,7 +47,7 @@ public sealed class MenusModule : IFeatureModule
         {
             context.AddControls(new MarkKey(() => settings.Current, context.Output(MenusFeature.MarkKey).Cues, report));
         }
-        var help = RegisterSettingsMenu(context);
+        var (help, tips) = RegisterSettingsMenu(context);
         // Opt-in controller speech stop (#1036), after the settings menu so its own keys and close aren't cut off, and
         // before downstream controls so whatever the press opens speaks after the stop.
         context.AddControls(settings.Input(
@@ -201,7 +201,7 @@ public sealed class MenusModule : IFeatureModule
         // The mod's keys for menus as they open, queued after the first screen's line and prompt, while tested (#1029).
         screens.Observe(new MenuKeysOnOpen(
             () => help.KeysIn(KeyPlaces.Menu), context.Output(MenusFeature.MenuKeysOnOpen).Through(reader),
-            () => screens.MenusOpen, TitleMenuFocus.Screen));
+            () => screens.MenusOpen, TitleMenuFocus.Screen, tips));
         // The save and load slots (#622): their lists come unnamed, so the slot screens name them before the screens,
         // from the prompts the serial hook hands MessageEvents (2026-11-22 review, finding 5).
         var slots = new SlotScreens(screens);
@@ -290,13 +290,16 @@ public sealed class MenusModule : IFeatureModule
     // work with the reader off. Their chord's triggers are held back while either is on (#754). The first-launch
     // setup (#876) takes each read before both, while tested, so any key that reaches it and isn't an answer skips it
     // (the mark key, added earlier, still works while it asks); its row in the
-    // menu runs it again. Returns the help, which the menus' keys on opening say from (#1029).
-    private static KeyHelp RegisterSettingsMenu(FeatureContext context)
+    // menu runs it again. Returns the help, which the menus' keys on opening say from (#1029), and the first-time tips'
+    // store, whose "Replay tips" row is in the menu (#1109).
+    private static (KeyHelp Help, TipStore Tips) RegisterSettingsMenu(FeatureContext context)
     {
         var settings = context.Settings;
         context.AddKeys(MenuKeys.All);
         var menuKeys = settings.Live(SettingsMenuBindings.From);
         var editor = new SettingsEditor(context.SettingsStore, settings);
+        var tips = new TipStore(() => settings.Current, editor.Set);
+        IReadOnlyList<PlayerSetting> tipRows = [new ReplayTipsRow(tips, context.Output(MenusFeature.SettingsMenu).Now)];
         var setup = new FirstLaunchSetup(
             TitleMenuFocus.Screen, () => settings.Current, editor.Set,
             context.Output(MenusFeature.FirstLaunchSetup).Now,
@@ -329,7 +332,8 @@ public sealed class MenusModule : IFeatureModule
             // Then the setup's row, while tested (#876).
             ExtraRows = () => [
                 .. settings.Current.IsOn(MenusFeature.SoundLibrary) ? libraryRows : [],
-                .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : []],
+                .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : [],
+                .. tipRows],
             QuietPreview = soundLibrary.Quiet,
         };
         var menuOpen = ShoulderTaps.MenuOpen(context.Screens, context.Cursors);
@@ -347,7 +351,7 @@ public sealed class MenusModule : IFeatureModule
             settings.Current.IsOn(MenusFeature.SettingsMenu) || settings.Current.IsOn(MenusFeature.KeyHelp)
                 ? menuKeys().ChordButtons & ShoulderTaps.Holdable
                 : 0);
-        return help;
+        return (help, tips);
     }
 
     private static int HeldModifiers(IReadOnlyList<Func<int>> holds)

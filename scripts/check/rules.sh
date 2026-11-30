@@ -195,7 +195,7 @@ functions_block_check() {
 
 # scan_files: the file rules on the entries list_entries wrote to $tmp/entries.
 scan_files() {
-  local scan_started=$SECONDS entry meta hash size i n path lower line idlist hash_them=0
+  local scan_started=$SECONDS entry meta hash size i n path lower line hash_them=0
   local -A known=()
   blobs="$tmp/blobs"
   read_known_hashes
@@ -225,8 +225,10 @@ scan_files() {
     # SHA-256 when there are known hashes to match), and writes each note's header lines (those before its first "## "
     # heading) to $tmp/headers as "<n>:<line>". One perl start where a sha256sum and an awk pass, each behind an xargs
     # and two subshells, were eight (#328).
-    printf -v idlist '%s\n' "${ids[@]}"
-    git cat-file --batch <<< "${idlist%$'\n'}" | perl -e '
+    # The ids from a file, never a here-string: in Git Bash a here-string just over 64 KiB (1599 ids, 65559 bytes)
+    # blocked before git read it, so the scan hung silently until CI's timeout (#1119).
+    printf '%s\n' "${ids[@]}" > "$tmp/ids" || die "could not list the files to check"
+    git cat-file --batch < "$tmp/ids" | perl -e '
       binmode STDIN;
       my ($dir, $hash_them, $headers, @notes) = @ARGV;
       my %note = map { $_ => 1 } @notes;

@@ -31,6 +31,15 @@ public sealed class CueSample
     /// <summary>How long it plays, rounded up to a whole millisecond.</summary>
     public int Milliseconds => (int)Math.Ceiling(samples.Length * 1000.0 / CueWave.SampleRate);
 
+    /// <summary>A sound made in code (#1110): <paramref name="samples"/>, mono from -1 to 1 at
+    /// <see cref="CueWave.SampleRate"/>, named <paramref name="name"/>. Silence is allowed.</summary>
+    public static CueSample FromSamples(string name, float[] samples)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(samples);
+        return new CueSample(name, samples);
+    }
+
     /// <summary>The sound in <paramref name="wav"/>, a WAV file's bytes, named <paramref name="name"/>; or null, with
     /// what is wrong with it in <paramref name="problem"/>.</summary>
     public static CueSample? Parse(string name, ReadOnlySpan<byte> wav, out string? problem)

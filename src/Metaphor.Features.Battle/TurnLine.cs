@@ -8,7 +8,8 @@ namespace Metaphor.Features.Battle;
 
 /// <summary>The turn line (#252): "Your turn, 4 actions" as the player's turn starts, with ", 1 half action" for half
 /// icons, and "Enemy turn" as the enemy's does, cutting off any hit lines still queued: queued, it came behind 17 of them
-/// by ear on 2026-11-23 (build 4d936b2 Debug, Steam 18330018). A turn starts when the side changes or the full icons
+/// by ear on 2026-11-23 (build 4d936b2 Debug, Steam 18330018). A battle's first turn line queues instead, so it
+/// doesn't cut off the battle-start lines (#772, by ear 2026-11-29, main cd3a2886 Debug, build 548ddc95…). A turn starts when the side changes or the full icons
 /// rise, as a new turn refills them. Any other change in the player's icons is said, queued, as the new count ("2
 /// actions, 3 half actions", #695, #936) once it has held for <see cref="SettleMilliseconds"/>. The idea of speaking turn-economy changes comes
 /// from Arcana, the Persona 3 Reload accessibility mod (ChipsAhoiMcCoy/arcana, Zlib, <c>main</c> at
@@ -41,6 +42,7 @@ public sealed class TurnLine : IInputControls
     private long sceneAsked = long.MinValue / 2;
     private long iconsRead = long.MinValue / 2;
     private bool inBattle;
+    private bool firstTurnPending;
     private TurnIcons? last;
     // The icons last said, and a mid-turn change waiting to settle.
     private TurnIcons? spoken;
@@ -97,7 +99,17 @@ public sealed class TurnLine : IInputControls
             if (now - sceneAsked >= AskSceneEveryMilliseconds)
             {
                 sceneAsked = now;
+                var was = inBattle;
                 inBattle = scene.InBattle();
+                firstTurnPending |= inBattle && !was;
+                if (!inBattle)
+                {
+                    // A new battle's first icons are a turn start, even if they match the last battle's.
+                    last = null;
+                    spoken = null;
+                    pending = null;
+                    firstTurnPending = false;
+                }
             }
             if (!inBattle || now - iconsRead < ReadEveryMilliseconds)
             {
@@ -121,7 +133,10 @@ public sealed class TurnLine : IInputControls
             if (started)
             {
                 said = Says(turn);
-                interrupt = true;
+                // A battle's first turn queues behind the battle-start lines (#772, by ear 2026-11-29); later turns cut
+                // off the last turn's leftovers (#252).
+                interrupt = !firstTurnPending;
+                firstTurnPending = false;
                 spoken = turn;
                 pending = null;
             }

@@ -40,8 +40,52 @@ public sealed class TurnLineTests
         Frames(300);
 
         Assert.Equal(["Your turn, 4 actions", "Enemy turn"], Said());
-        // #252, by ear 2026-11-23: queued, "Your turn" came behind 17 hit lines.
-        Assert.All(announcer.Said, said => Assert.True(said.Interrupt));
+        // #252, by ear 2026-11-23: queued, a later turn's line came behind 17 hit lines.
+        Assert.True(announcer.Said[1].Interrupt);
+    }
+
+    [Fact]
+    public void ABattlesFirstTurnLineQueuesBehindTheBattleStartLines()
+    {
+        // #772, by ear 2026-11-29: "All 3 enemies stunned" and "Opening Volley" were cut off by "Your turn, 4 actions".
+        announcer.Announce(new Announcement("All 3 enemies stunned", Interrupt: false));
+        announcer.Announce(new Announcement("Opening Volley", Interrupt: false));
+        icons.Now = new TurnIcons(0, 4, 0);
+        Frames(300);
+
+        Assert.Equal(["All 3 enemies stunned", "Opening Volley", "Your turn, 4 actions"], Said());
+        Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
+    }
+
+    [Fact]
+    public void ANewBattlesFirstTurnQueuesAgainAfterTheSceneLeftBattle()
+    {
+        icons.Now = new TurnIcons(0, 4, 0);
+        Frames(300);
+        icons.Now = new TurnIcons(1, 3, 0);
+        Frames(300);
+        scene.On = false;
+        Frames(2000);
+        scene.On = true;
+        icons.Now = new TurnIcons(0, 4, 0);
+        Frames(2000);
+
+        Assert.Equal(["Your turn, 4 actions", "Enemy turn", "Your turn, 4 actions"], Said());
+        Assert.Equal([false, true, false], announcer.Said.Select(said => said.Interrupt));
+    }
+
+    [Fact]
+    public void ANewBattleWithTheSameIconsAsTheLastOneStillSaysItsFirstTurnQueued()
+    {
+        icons.Now = new TurnIcons(0, 4, 0);
+        Frames(300);
+        scene.On = false;
+        Frames(2000);
+        scene.On = true;
+        Frames(2000);
+
+        Assert.Equal(["Your turn, 4 actions", "Your turn, 4 actions"], Said());
+        Assert.False(announcer.Said[1].Interrupt);
     }
 
     [Fact]

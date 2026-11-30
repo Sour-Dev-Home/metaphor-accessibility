@@ -8,7 +8,8 @@ public enum SpeakerNameLevel
     /// <summary>On a conversation's first line and when the speaker changes (#539, #873). Today's.</summary>
     OnChange,
 
-    /// <summary>On every line.</summary>
+    /// <summary>On every line said in full; a voiced line read by name only says it on change, as there's no line to
+    /// attach it to (#1090).</summary>
     Always,
 
     /// <summary>On none: the line alone. The history and the speaker key still have the name.</summary>
@@ -25,7 +26,7 @@ public static class DialogueSettings
     {
         Spoken = "Speaker names",
         Description = "When a dialogue line says its speaker: on change, on a conversation's first line and when the " +
-            "speaker changes; always, on every line; never, the line alone (the speaker key still says who).",
+            "speaker changes; always, on every line (a voiced line read by name only still names on change); never, the line alone (the speaker key still says who).",
         Order = 1186,
         SubGroup = "Dialogue",
     };
