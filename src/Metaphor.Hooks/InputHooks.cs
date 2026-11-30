@@ -297,6 +297,14 @@ internal sealed class KeyboardReadHook : IGameHook, IChangesBehaviour
                     if (hide)
                     {
                         text += " " + CaptureLines.Enter(keys);
+                        CaptureRead(state, keys, answer.Enter);
+                    }
+                    else
+                    {
+                        lock (readCapture)
+                        {
+                            readCapture.Reset();
+                        }
                     }
 #endif
                     if (changes.Changed("keyboard", text))
@@ -311,6 +319,38 @@ internal sealed class KeyboardReadHook : IGameHook, IChangesBehaviour
         }
         return result;
     }
+
+#if DEBUG
+    // The capture build (#1106): on name entry, the state read back after the mod's write, as the read returns it, with
+    // the read's time and caller, for the lines KeyboardReadCapture picks. The caller is CallerAddress's first
+    // candidate, which may come from its stack scan and be a stale return address: [NEEDS VERIFICATION].
+    private readonly KeyboardReadCapture readCapture = new();
+    private readonly CallerAddress caller = new();
+
+    private void CaptureRead(nint state, IReadOnlyList<int> before, bool injected)
+    {
+        var slots = new byte[GameKeyList.Slots];
+        var after = ModuleMemoryReader.ReadInt32(state + CountOffset) is { } count &&
+            ModuleMemoryReader.ReadBytes(state + SlotsOffset, slots)
+                ? GameKeyList.Read(count, slots)
+                : [];
+        var trace = caller.Find();
+        var from = trace.Candidates.Count > 0
+            ? string.Create(CultureInfo.InvariantCulture, $"0x{trace.Candidates[0].ReturnRva:x}")
+            : "?";
+        var sample = new KeyboardReadSample(before, injected, ModuleMemoryReader.ReadInt32(state) ?? 0, after, from);
+        var microseconds = System.Diagnostics.Stopwatch.GetElapsedTime(0).Ticks / TimeSpan.TicksPerMicrosecond;
+        IReadOnlyList<string> lines;
+        lock (readCapture)
+        {
+            lines = readCapture.Read(microseconds, sample);
+        }
+        foreach (var line in lines)
+        {
+            log!.Capture(line);
+        }
+    }
+#endif
 
     private static string Codes(IReadOnlyList<int> keys, bool countOnly) =>
         keys.Count == 0 ? "-"

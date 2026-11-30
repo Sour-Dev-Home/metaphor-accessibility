@@ -40,6 +40,8 @@ public sealed class DebugOnlyCaptureProbesTests
     [Theory]
     [InlineData("Metaphor.Core.ArchetypeCapture")]
     [InlineData("Metaphor.Core.CaptureReads")]
+    // The name entry keyboard reads (#1106).
+    [InlineData("Metaphor.Core.Input.KeyboardReadCapture")]
     public void TheHookLayerUsesTheSessionProbeReadsOnlyInADebugBuild(string type)
     {
         var hookLayer = Scanned.Load(Rules.HookLayer);
