@@ -18,6 +18,8 @@
   <ItemGroup>
     <!-- The core tests' made-up .NAV files, so the wall tones run on a real walk graph (#830). -->
     <Compile Include="..\Metaphor.Core.Tests\Navigation\NavBytes.cs" Link="NavBytes.cs" />
+    <!-- The core tests' recording wave device, so a wall tone's level is measured through the real mixer (#1155). -->
+    <Compile Include="..\Metaphor.Core.Tests\Cues\FakeWaveDevice.cs" Link="FakeWaveDevice.cs" />
   </ItemGroup>
 
   <ItemGroup>

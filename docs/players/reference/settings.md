@@ -235,7 +235,7 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.cameraUpDegrees` | How far up before "Camera looking up", in degrees. 1 to 89, in steps of 5. | `20` |
 | `field.cameraMarginDegrees` | How far back inside a limit the camera comes before "Camera level", in degrees. 0 to 30, in steps of 1. | `5` |
 | `field.wallRange` | How near a wall comes before its tone starts (`wallTones`), in the game's units, about 100 a step. 50 to 2000, in steps of 50. | `300` |
-| `field.wallVolume` | How loud a wall tone is right at the wall. 0 to 100, in steps of 5. | `50` |
+| `field.wallVolume` | How loud a wall tone is right at the wall. 0 to 100, in steps of 5. | `90` |
 | `field.routePingVolume` | How loud a route ping is from a place in reach (`routePings`); farther places are quieter. 0 to 100, in steps of 5. | `85` |
 | `shoulders.tapLength` | How long, in milliseconds, a lone `LB` or `RB` press holds the button down for the game when you let go, in the field (`shoulderHold`) and in a battle, where the mod keeps a held shoulder for its chords, a lone `LT` or `RT` press while `settingsMenu` or `keyHelp` holds them for its chord, and an `L3` tap in a battle while `battleHits` holds it for its status read. Raise it if the game misses taps. 20 to 200, in steps of 10. | `50` |
 | `battle.statusHold` | How long, in milliseconds, `L3` is held alone in a battle before it says the party's HP (`battleHits`) instead of reaching the game as a tap (Retry). Raise it if a quick press says the status. 100 to 1000, in steps of 50. | `300` |

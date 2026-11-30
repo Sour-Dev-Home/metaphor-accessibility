@@ -3,6 +3,7 @@ using Metaphor.Core.Announcements;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Navigation;
 using Metaphor.Core.Settings;
+using Metaphor.Core.Tests.Cues;
 using Metaphor.Core.Tests.Navigation;
 
 namespace Metaphor.Features.Field.Tests;
@@ -49,7 +50,7 @@ public sealed class WallTonesTests
     public void VolumeGrowsAsTheWallNearsAndIsSilentBeyondTheRange()
     {
         Assert.Equal(60, WallTones.Volume(0, Limits));
-        Assert.Equal(30, WallTones.Volume(150, Limits));
+        Assert.Equal(42, WallTones.Volume(150, Limits));
         Assert.Equal(0, WallTones.Volume(300, Limits));
         Assert.Equal(0, WallTones.Volume(900, Limits));
         Assert.True(WallTones.Volume(50, Limits) > WallTones.Volume(100, Limits));
@@ -301,6 +302,80 @@ public sealed class WallTonesTests
         var alongZ = heading.Y > 1e-6f ? (MaxZ - position.Z) / heading.Y
             : heading.Y < -1e-6f ? (MinZ - position.Z) / heading.Y : float.PositiveInfinity;
         return Math.Min(maxDistance, Math.Min(alongX, alongZ));
+    }
+
+    // #1155: with tiers off, a wall 87 ahead (the by-ear session's probe) at the default limits reaches the device within
+    // 6 dB of the sound library's wall preview at volume 90, heard at the sonar rows' level (#1084, #1136). At the old
+    // defaults it came out 16 dB under it, and was heard as silence.
+    [Fact]
+    public void WithTiersOffANearWallHumsWithinSixDecibelsOfThePreviewHeardByEar()
+    {
+        var device = new FakeWaveDevice();
+        using var mixer = new CueMixer(device, logged.Add);
+        var limits = WallLimits.From(ModSettings.Defaults);
+        var hum = new WallTones(field, new MixerCues(mixer, ModSettings.Defaults.SoundCueVolume), announcer, () => now,
+            () => on, () => limits, _ => Task.FromResult<NavEdges?>(new((_, heading, max) => heading.Y > 0.5f ? 87 : null,
+                _ => new NavCell(0, 1, 2))),
+            samples: new NavSamples(NavSamplesTests.Shipped, () => true), tiers: () => false);
+
+        hum.Tick();
+        var heard = Rms(device, mixer);
+        mixer.Hold(ToneChannel.Wall, new HeldTone(WallTones.Hertz(WallDirection.Ahead), 0, 90,
+            NavSamplesTests.Shipped.Find("wall-ahead.wav"), Loops: true, Broadband: true),
+            ModSettings.Defaults.SoundCueVolume, restart: true);
+        var preview = Rms(device, mixer);
+
+        Assert.InRange(heard / preview, 0.5, 1.0);
+    }
+
+    // #1155: switching tiers mid-session changes each wall's sound at the next probe, both ways, with no reload.
+    [Fact]
+    public void SwitchingTiersMidSessionChangesTheWallSoundAtTheNextProbeBothWays()
+    {
+        var tiered = false;
+        var switching = new WallTones(field, cues, announcer, () => now, () => on, () => Limits, _ => edges,
+            samples: new NavSamples(NavSamplesTests.Shipped, () => true), tiers: () => tiered);
+        var steady = NavSamplesTests.Shipped.Find("wall-ahead.wav");
+        var close = NavSamplesTests.Shipped.Find("wall-tier-close.wav");
+
+        switching.Tick();
+        Assert.Same(steady, cues.Now(ToneChannel.Wall)!.Value.Sample);
+        Assert.Equal(WallTones.Volume(50, Limits), cues.Now(ToneChannel.Wall)!.Value.Volume);
+
+        tiered = true;
+        now += WallTones.ProbeMilliseconds;
+        switching.Tick();
+        Assert.Same(close, cues.Now(ToneChannel.Wall)!.Value.Sample);
+        Assert.Equal(Limits.Volume, cues.Now(ToneChannel.Wall)!.Value.Volume);
+
+        tiered = false;
+        now += WallTones.ProbeMilliseconds;
+        switching.Tick();
+        Assert.Same(steady, cues.Now(ToneChannel.Wall)!.Value.Sample);
+        Assert.Equal(WallTones.Volume(50, Limits), cues.Now(ToneChannel.Wall)!.Value.Volume);
+        Assert.Equal(1.0, cues.Now(ToneChannel.Wall)!.Value.Pitch);
+    }
+
+    // The left ear's RMS over two buffers after the held tone's glide in, then the mixer's voices stopped.
+    private static double Rms(FakeWaveDevice device, CueMixer mixer)
+    {
+        mixer.Pump();
+        var output = device.Opened[^1];
+        var skip = output.Frames.Length;
+        for (var i = 0; i < 3; i++)
+        {
+            output.Finish(CueMixer.Slots);
+            mixer.Pump();
+        }
+        var left = output.Frames.Skip(skip + (2 * CueMixer.FramesPerSlot)).Where((_, i) => i % 2 == 0).ToArray();
+        Assert.NotEmpty(left);
+        mixer.Silence(ToneChannel.Wall);
+        for (var i = 0; i < 3; i++)
+        {
+            output.Finish(CueMixer.Slots);
+            mixer.Pump();
+        }
+        return Math.Sqrt(left.Average(sample => (double)sample * sample));
     }
 
     [Fact]

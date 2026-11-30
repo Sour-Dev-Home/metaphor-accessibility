@@ -50,6 +50,23 @@ internal sealed class ChannelCues : ICuePlayer
     public void Silence(ToneChannel channel) => Calls.Add((channel, null));
 }
 
+/// <summary>Holds each tone straight on a real <see cref="CueMixer"/>, as the cue player's tone loop does for a wall
+/// channel (kind volume 100), so a test can measure what reaches the device (#1155).</summary>
+internal sealed class MixerCues(CueMixer mixer, int masterVolume) : ICuePlayer
+{
+    public void Play(Cue cue)
+    {
+    }
+
+    public void Play(Cue cue, double pan)
+    {
+    }
+
+    public void Hold(ToneChannel channel, HeldTone tone) => mixer.Hold(channel, tone, masterVolume, restart: true);
+
+    public void Silence(ToneChannel channel) => mixer.Silence(channel);
+}
+
 /// <summary>Records what is said.</summary>
 internal sealed class SaidList : IAnnouncer
 {
