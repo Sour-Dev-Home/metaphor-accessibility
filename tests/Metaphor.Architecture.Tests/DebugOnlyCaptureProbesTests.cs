@@ -62,4 +62,16 @@ public sealed class DebugOnlyCaptureProbesTests
 
         Assert.Equal(Rules.IsDebugBuild(hookLayer), calls);
     }
+
+    // The purse line (#1092): the poll writes it in a Debug build, and no Release build reaches it.
+    [Fact]
+    public void TheHookLayerWritesThePurseLineOnlyInADebugBuild()
+    {
+        var hookLayer = Scanned.Load(Rules.HookLayer);
+
+        var calls = hookLayer.MainModule.GetMemberReferences().OfType<Mono.Cecil.MethodReference>()
+            .Any(called => called.DeclaringType.FullName == "Metaphor.Core.CaptureLines" && called.Name == "Purse");
+
+        Assert.Equal(Rules.IsDebugBuild(hookLayer), calls);
+    }
 }

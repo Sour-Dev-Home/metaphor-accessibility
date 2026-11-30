@@ -147,7 +147,8 @@ public sealed class ObjectiveGuide
     }
 
     /// <summary>The Debug log record for a marker walk (#652): what asked (<paramref name="why"/>), the map and its
-    /// field, the player's world position, the objective's row and flag, whether the field has a conversion, its
+    /// field, the player's world position, the objective's row and flag, the dungeon mission flags and each kind-5
+    /// point's row flag (<see cref="DungeonMissionFlags"/>, #1097), whether the field has a conversion, its
     /// waypoints for the row, and every icon point of the field, raw. Numbers only.</summary>
     public string Describe(string why, int? map, FieldPose? pose)
     {
@@ -170,7 +171,7 @@ public sealed class ObjectiveGuide
             ? World(converted, walked, Markers(loaded, current), pose?.Y ?? 0)
             : "none";
         return string.Create(CultureInfo.InvariantCulture,
-            $"objective {why} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field} player={player} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} conversion={conversion} waypoints={written} variant1={loaded?.HasVariant == true} points={state} world={world}");
+            $"objective {why} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field} player={player} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={DungeonMissionFlags.Top(storyFlag)} kind5={DungeonMissionFlags.Points(loaded?.Points, storyFlag)} conversion={conversion} waypoints={written} variant1={loaded?.HasVariant == true} points={state} world={world}");
     }
 
     // Each marker's world point and its distance to the nearest walkable cell's middle: (1045,295)->(-3,16589)r=12,
