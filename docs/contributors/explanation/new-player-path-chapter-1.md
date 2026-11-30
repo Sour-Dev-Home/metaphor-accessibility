@@ -34,7 +34,7 @@ built, or built but testing (off in a release), or failed by ear; **missing**, n
   is said again; the first-menu tip is unconfirmed. "Replay tips" works but closes F2 silently (#1152).
 - **The F2 settings menu** is on by default (`settingsMenu`, [settings](../../players/reference/settings.md)).
   Sections, sub-groups (PgUp and PgDn, LT and RT) and first-focus positions passed by ear 2026-11-29 (#1123, #1138).
-  Keys are listed but change only in the file (no issue yet). The sound library (#906) is testing; its previews play at
+  Keys are listed but change only in the file (no issue yet). The sound library (#906) is on by default; its previews play at
   the sonar's volume (#1136), and every default is to rise by 10 (#1151).
 - **Help keys.** F1 says the keys for the current place (#868, testing); F8 marks a moment for a report, with no pad
   button yet (no issue yet). Tutorial pop-ups can end with "From the mod:" (#1030, testing).

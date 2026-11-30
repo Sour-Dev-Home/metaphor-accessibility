@@ -267,7 +267,7 @@ public enum MenusFeature
     SettingsMenuQuietGame,
 
     /// <summary>The settings menu's sound library section (#906, #651).</summary>
-    [SettingKey("speech", "soundLibrary", "Sound library", Testing = true, SubGroup = "Mod settings and keys", Order = 1238,
+    [SettingKey("speech", "soundLibrary", "Sound library", SubGroup = "Mod settings and keys", Order = 1238,
         Description = "In the mod's settings menu, a Sound library section that lists every mod sound cue and plays " +
         "it as you focus it or press Enter or A, with its name and what it means. Needs `settingsMenu`.")]
     SoundLibrary,

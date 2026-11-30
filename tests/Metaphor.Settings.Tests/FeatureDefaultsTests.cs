@@ -152,6 +152,14 @@ public sealed class FeatureDefaultsTests
         Assert.True(ModSettings.Defaults.IsOn(FieldFeature.Pickups));
     }
 
+    // Passed by ear on 2026-11-29 (#1084, #1137), so the F2 sound library ships on.
+    [Fact]
+    public void SoundLibraryPassedByEarAndIsOnByDefault()
+    {
+        Assert.False(SettingKey.Of(MenusFeature.SoundLibrary).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(MenusFeature.SoundLibrary));
+    }
+
     // #1151: every sound default is 10 up from before, capped at 100; a player's saved values still win.
     [Fact]
     public void EverySoundDefaultVolumeIsTenAboveTheOldOne()

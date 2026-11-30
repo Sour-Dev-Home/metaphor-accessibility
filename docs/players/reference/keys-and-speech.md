@@ -70,7 +70,7 @@ and `Right` change it, with `Shift` for bigger steps on a number, and the mod sa
 says "saved". `F` or `R3` says what the setting does. The long sections, Speech and Field, are split into groups
 such as Battle or Map cursor. `Page Down` and `Page Up`, or `RT` and `LT`, jump to the next or previous group, and the
 mod says its name; in a short section they jump a whole section. `Shift` with `Page Down` and `Page Up`, or `RB` and
-`LB`, jump to the next or previous section. The position, such as "3 of 12", counts within the group. Keys are listed too, but are changed in the file for now. With `soundLibrary` on (testing), a Sound library section
+`LB`, jump to the next or previous section. The position, such as "3 of 12", counts within the group. Keys are listed too, but are changed in the file for now. With `soundLibrary` on (the default), a Sound library section
 at the end plays each mod sound cue with its name and what it means. `Escape` or `B` closes the menu. While it is
 open, the game gets none of your keys or buttons. `[NEEDS VERIFICATION]` By ear in the game.
 
