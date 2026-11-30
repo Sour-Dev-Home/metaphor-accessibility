@@ -100,6 +100,7 @@ public sealed class Sonar
     private readonly CuePlacement placement;
     private readonly Slot[] slots = [new(), new(), new()];
     private readonly HashSet<string> heard = new(StringComparer.Ordinal);
+    private readonly Action<SonarKind>? sounded;
     private List<FieldUnit> active = [];
     private int? heardMap;
     private bool scanned;
@@ -115,8 +116,10 @@ public sealed class Sonar
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, Action<string>? log = null,
         NamesTable? names = null, NavFloor? floor = null, NavSamples? samples = null, CuePlacement? placement = null,
         Func<SonarMode>? mode = null, Func<bool>? chordHeld = null, Func<double>? radius = null,
-        Func<FieldPose?>? listener = null, Func<bool>? tiers = null, Func<SonarLimits>? limits = null)
+        Func<FieldPose?>? listener = null, Func<bool>? tiers = null, Func<SonarLimits>? limits = null,
+        Action<SonarKind>? sounded = null)
     {
+        this.sounded = sounded;
         this.limits = limits ?? (() => SonarLimits.Default);
         this.listener = listener;
         this.tiers = tiers ?? (() => false);
@@ -371,6 +374,8 @@ public sealed class Sonar
             {
                 slots[index].Tone = placed;
                 cues.Hold(VoiceChannels[index], placed);
+                // The first time a kind sounds, a first-time tip says what it is (#1099).
+                sounded?.Invoke(kind);
             }
             if (log is not null && heard.Add(key))
             {

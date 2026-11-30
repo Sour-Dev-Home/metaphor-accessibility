@@ -325,11 +325,26 @@ public sealed class SettingsMenu : IWindowInputControls, IInputBlock
         var reading = window is { } message && message != 0;
         var intro = SayIntro() ? $" {Intro(active)}" : "";
         Say($"{Name}.{intro} {Heading(null, active[index])}{Line(active, index, firstFocus: true)}", interrupt: !reading);
+        // The first-time tip queues after the opening line (#1099).
+        Opened();
         if (QuietGame())
         {
             Volume.Duck();
         }
     }
+
+    /// <summary>Called after each opening's line is said; the first-time tip for the menu's group and section keys
+    /// hangs on it (#1099), whose store says it once.</summary>
+    public Action Opened { get; init; } = () => { };
+
+    /// <summary>The first-time tip for the menu's keys (#1099): Page Up and Page Down, and LT and RT, step through
+    /// sub-groups; with Shift, and LB and RB, through sections (#1098, #1123). The keys are fixed, as the layout line
+    /// (<see cref="Intro"/>) names them.</summary>
+    public const string TipText = "In settings, Page Down and Page Up, or RT and LT, move between groups, and Shift with " +
+        "them, or RB and LB, move between sections.";
+
+    /// <summary>The tip's id in the list of tips heard.</summary>
+    public const string TipId = "settings-menu";
 
     /// <summary>Whether opening says the layout first (#927), read at each opening; off by default.</summary>
     public Func<bool> SayIntro { get; init; } = () => false;
