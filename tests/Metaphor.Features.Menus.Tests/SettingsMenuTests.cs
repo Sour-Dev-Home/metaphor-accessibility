@@ -32,6 +32,7 @@ public sealed class SettingsMenuTests
         new(new SilentAnnouncer(), SettingCatalogue.Of<MenusFeature>(), _ => { });
     private readonly TextStore store = new();
     private bool positions = true;
+    private bool firstFocusOnly;
     private SettingsMenu? built;
 
     private SettingsMenu Menu => built ??= new SettingsMenu(
@@ -44,7 +45,8 @@ public sealed class SettingsMenuTests
             new KeySetting(PlayerSettings.Keys, "Repeat the last line", _ => "R"),
         ],
         () => settings.Current, new SettingsEditor(store, settings).Set, said,
-        () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, () => positions)
+        () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true,
+        firstFocus => positions || (firstFocusOnly && firstFocus))
     {
         SayIntro = () => sayIntro,
         QuietGame = () => quietGame,
@@ -85,6 +87,19 @@ public sealed class SettingsMenuTests
         Assert.False(Menu.BlocksKeys);
         Assert.False(Menu.BlocksPad);
         Assert.Empty(said.Said);
+    }
+
+    [Fact]
+    public void WithPositionsOnFirstFocusTheOpeningRowSaysItsPositionAndTheNextDoesNot()
+    {
+        positions = false;
+        firstFocusOnly = true;
+
+        Press(F2);
+        Assert.Equal("Mod settings. General. Voiced lines, auto, 1 of 4", Last);
+
+        Press(Down);
+        Assert.Equal("Update check, on", Last);
     }
 
     [Fact]
@@ -137,7 +152,8 @@ public sealed class SettingsMenuTests
             new KeySetting(PlayerSettings.Keys, "Repeat the last line", _ => "R"),
         ],
         () => settings.Current, new SettingsEditor(store, settings).Set, said,
-        () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, () => positions);
+        () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true,
+        firstFocus => positions || (firstFocusOnly && firstFocus));
 
     private static ToggleSetting Speech(string spoken, string group) =>
         new("Speech", spoken, "", ["speech", spoken], _ => true) { SubGroup = group };

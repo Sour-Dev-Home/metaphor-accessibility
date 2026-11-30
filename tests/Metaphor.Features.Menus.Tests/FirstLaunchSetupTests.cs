@@ -203,7 +203,7 @@ public sealed class FirstLaunchSetupTests
     {
         var menu = new SettingsMenu(
             () => [.. PlayerSettings.GeneralSettings], () => settings.Current, new SettingsEditor(store, settings).Set,
-            said, () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, () => false)
+            said, () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false)
         {
             ExtraRows = () => [Setup.Row()],
         };
@@ -225,7 +225,7 @@ public sealed class FirstLaunchSetupTests
     {
         var menu = new SettingsMenu(
             () => [.. PlayerSettings.GeneralSettings], () => settings.Current, new SettingsEditor(store, settings).Set,
-            said, () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, () => false)
+            said, () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false)
         {
             ExtraRows = () => [Setup.Row()],
         };

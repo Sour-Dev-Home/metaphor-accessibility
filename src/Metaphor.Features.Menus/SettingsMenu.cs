@@ -60,7 +60,7 @@ public sealed class SettingsMenu : IWindowInputControls, IInputBlock
     private readonly Func<SettingsMenuBindings> bindings;
     private readonly Func<MenuBindings> details;
     private readonly Func<bool> on;
-    private readonly Func<bool> positions;
+    private readonly Func<bool, bool> positions;
     private readonly Dictionary<int, int> padsBefore = [];
     private readonly HashSet<int> keysBefore = [];
     private readonly HashSet<int> keysKept = [];
@@ -79,11 +79,11 @@ public sealed class SettingsMenu : IWindowInputControls, IInputBlock
     /// <param name="bindings">The open key and chord, read on each read.</param>
     /// <param name="details">The menus' details binding, which reads a row's description here too.</param>
     /// <param name="on">Whether the feature is on: off, it closes and hands every read on.</param>
-    /// <param name="positions">Whether the "n of total" is said (<see cref="SpokenChoices.Positions"/>).</param>
+    /// <param name="positions">Whether the "n of total" is said, asked with whether this is a first focus (<see cref="PositionSpeech.Say"/>, #1082).</param>
     public SettingsMenu(
         Func<IReadOnlyList<PlayerSetting>> rows, Func<ModSettings> settings, Func<IReadOnlyList<string>, string, bool> save,
         IAnnouncer speech, Func<SettingsMenuBindings> bindings, Func<MenuBindings> details, Func<bool> on,
-        Func<bool> positions)
+        Func<bool, bool> positions)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(settings);
@@ -324,7 +324,7 @@ public sealed class SettingsMenu : IWindowInputControls, IInputBlock
         // A dialogue line being read is let finish: the menu's first line queues behind it.
         var reading = window is { } message && message != 0;
         var intro = SayIntro() ? $" {Intro(active)}" : "";
-        Say($"{Name}.{intro} {Heading(null, active[index])}{Line(active, index)}", interrupt: !reading);
+        Say($"{Name}.{intro} {Heading(null, active[index])}{Line(active, index, firstFocus: true)}", interrupt: !reading);
         if (QuietGame())
         {
             Volume.Duck();
@@ -473,13 +473,13 @@ public sealed class SettingsMenu : IWindowInputControls, IInputBlock
     }
 
     // "Positions, on, 1 of 42", the position within the row's sub-group, or its section when that is flat (#1098).
-    private string Line(IReadOnlyList<PlayerSetting> active, int at)
+    private string Line(IReadOnlyList<PlayerSetting> active, int at, bool firstFocus = false)
     {
         var row = active[at];
         var section = active.Select((each, i) => (each, i)).Where(pair => SameGroup(pair.each, row)).ToList();
         var value = row.Testing ? $"testing, {row.Value(settings())}" : row.Value(settings());
         var line = $"{row.Spoken}, {value}";
-        if (!positions())
+        if (!positions(firstFocus))
         {
             return line;
         }
