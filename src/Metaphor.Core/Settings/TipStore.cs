@@ -4,32 +4,65 @@ namespace Metaphor.Core.Settings;
 
 /// <summary>First-time tips (#1109, ADR 0029): one short sentence, queued and never interrupting, said once and
 /// remembered in the settings file as <c>"tipsHeard": ["id", ...]</c>, beside <c>welcomed</c>
-/// (<see cref="WelcomeFlag"/>). The speech layer (<see cref="IAnnouncer"/>, <see cref="ISpeechBackend"/>) has no
-/// completion report, and no saved source shows Prism offering one <c>[NEEDS VERIFICATION]</c>, so a tip is marked
-/// heard when queued, not when finished: a tip cut off by the next line is not said again (gap, #1109). A write that fails is still remembered
-/// for this run, so the tip doesn't repeat on every trigger; it is said again next launch.
-/// <see cref="Replay"/> forgets every tip. Safe to call from several threads.</summary>
+/// (<see cref="WelcomeFlag"/>). A tip is marked heard only once spoken in full: Prism has no finished event, only a
+/// polling "is speaking" on some backends (<c>docs/raw-sources/prism-is-speaking-2026-11-29.md</c>), so
+/// <see cref="Tick"/>, on each input read, asks <see cref="ISpeechProgress"/> at most once per
+/// <see cref="PollInterval"/> while a tip is pending. The tip is heard once the backend has been quiet for
+/// <see cref="QuietTime"/> after speaking with no cut since the tip was queued; a cut (an interrupting line, a stop, a
+/// change of backend) forgets it, so its next trigger says it again, unless the backend had already been quiet for
+/// <see cref="CutGrace"/>, when the tip had finished. The quiet time is there because the backend may read "not
+/// speaking" in the gap between two queued lines, such as the screen's line and the tip, and how long that gap is
+/// wasn't measured <c>[NEEDS VERIFICATION]</c>. Speech the screen reader cuts on its own, such as NVDA's silence key,
+/// isn't a cut the mod sees, so a tip cut that way counts as heard. Where the backend can't tell (JAWS, NVDA without
+/// <c>NvdaController3</c>), or a tip waits past <see cref="MaxWait"/> as a stuck "speaking" would, it is heard when
+/// queued, as before. A write that fails is still remembered for this run, so the tip doesn't repeat on every trigger;
+/// it is said again next launch. <see cref="Replay"/> forgets every tip. Safe to call from several threads.</summary>
 public sealed class TipStore
 {
+    /// <summary>How often, at most, a pending tip asks the backend whether it is speaking.</summary>
+    public static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(150);
+
+    /// <summary>How long the backend must read "not speaking" in a row before a pending tip counts as finished.</summary>
+    public static readonly TimeSpan QuietTime = TimeSpan.FromMilliseconds(600);
+
+    /// <summary>How long the backend must already have read "not speaking" for a cut to find the tip finished rather
+    /// than cut off: longer than a gap between queued lines is taken to be <c>[NEEDS VERIFICATION]</c>.</summary>
+    public static readonly TimeSpan CutGrace = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>How long a tip stays pending at most before it counts as heard.</summary>
+    public static readonly TimeSpan MaxWait = TimeSpan.FromSeconds(30);
+
     private readonly Func<ModSettings> settings;
     private readonly Func<IReadOnlyList<string>, string, bool> set;
+    private readonly ISpeechProgress progress;
+    private readonly TimeProvider clock;
     private readonly Lock gate = new();
     private readonly HashSet<string> saidThisRun = new(StringComparer.Ordinal);
+    private readonly List<Pending> pending = [];
+    private int pendingCount;
+    private long lastPoll;
 
     /// <param name="settings">The settings in force now.</param>
     /// <param name="set">Writes one setting's JSON value at a path, as <see cref="SettingsEditor.Set"/> does; false
     /// when it couldn't.</param>
-    public TipStore(Func<ModSettings> settings, Func<IReadOnlyList<string>, string, bool> set)
+    /// <param name="progress">What the speech layer tells of its progress; by default nothing, so a tip is heard
+    /// when queued.</param>
+    /// <param name="clock">Times the poll, the quiet time and the cap.</param>
+    public TipStore(
+        Func<ModSettings> settings, Func<IReadOnlyList<string>, string, bool> set,
+        ISpeechProgress? progress = null, TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(set);
         this.settings = settings;
         this.set = set;
+        this.progress = progress ?? SpeechProgress.CantTell;
+        this.clock = clock ?? TimeProvider.System;
     }
 
     /// <summary>Says <paramref name="text"/> queued through <paramref name="announcer"/> if the tip
-    /// <paramref name="id"/> is still due, and remembers it. False when it was already heard or the text is empty.
-    /// </summary>
+    /// <paramref name="id"/> is still due, and remembers it once heard. False when it was already heard or is pending,
+    /// or the text is empty.</summary>
     public bool Say(string id, string? text, IAnnouncer announcer)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -44,10 +77,77 @@ public sealed class TipStore
             {
                 return false;
             }
+            // Before the tip is queued, so a cut that lands between the two counts against it.
+            var cuts = progress.Cuts;
+            var canTell = progress.IsSpeaking() is not null;
             announcer.Announce(new Announcement(text, Interrupt: false));
-            // A failed write is said again next launch; saidThisRun keeps this run from repeating it.
-            set([ModSettings.TipsHeardKey], ModSettings.TipsJson(settings().HeardTips.Append(id)));
+            if (canTell)
+            {
+                pending.Add(new Pending(id, cuts, clock.GetTimestamp()));
+                Volatile.Write(ref pendingCount, pending.Count);
+            }
+            else
+            {
+                MarkHeard(id);
+            }
             return true;
+        }
+    }
+
+    /// <summary>One input read: while a tip is pending, asks the backend at most once per <see cref="PollInterval"/>
+    /// and marks the tip heard, or forgets it when cut. Costs one read when nothing is pending.</summary>
+    public void Tick()
+    {
+        if (Volatile.Read(ref pendingCount) == 0)
+        {
+            return;
+        }
+        lock (gate)
+        {
+            var now = clock.GetTimestamp();
+            if (pending.Count == 0 || clock.GetElapsedTime(lastPoll, now) < PollInterval)
+            {
+                return;
+            }
+            lastPoll = now;
+            var cuts = progress.Cuts;
+            var speaking = progress.IsSpeaking();
+            for (var i = pending.Count - 1; i >= 0; i--)
+            {
+                var tip = pending[i];
+                if (cuts != tip.Cuts)
+                {
+                    if (tip.SpokeAt is { } last && tip.QuietAt is { } quiet && clock.GetElapsedTime(last, quiet) >= CutGrace)
+                    {
+                        MarkHeard(tip.Id); // Already quiet a while before the cut: it had finished.
+                    }
+                    else
+                    {
+                        saidThisRun.Remove(tip.Id); // Cut off: its next trigger says it again.
+                    }
+                }
+                else if (speaking is null || clock.GetElapsedTime(tip.Queued, now) >= MaxWait)
+                {
+                    MarkHeard(tip.Id); // Can't tell any more, or stuck: as before, heard.
+                }
+                else if (speaking.Value)
+                {
+                    tip.SpokeAt = now;
+                    tip.QuietAt = null;
+                    continue;
+                }
+                else if (tip.SpokeAt is not { } spoke || clock.GetElapsedTime(spoke, now) < QuietTime)
+                {
+                    tip.QuietAt = tip.SpokeAt is null ? null : now;
+                    continue; // Not started yet, or perhaps the gap before the next queued line.
+                }
+                else
+                {
+                    MarkHeard(tip.Id);
+                }
+                pending.RemoveAt(i);
+            }
+            Volatile.Write(ref pendingCount, pending.Count);
         }
     }
 
@@ -58,7 +158,24 @@ public sealed class TipStore
         lock (gate)
         {
             saidThisRun.Clear();
+            pending.Clear();
+            Volatile.Write(ref pendingCount, 0);
             return set([ModSettings.TipsHeardKey], "[]");
         }
+    }
+
+    // A failed write is said again next launch; saidThisRun keeps this run from repeating it.
+    private void MarkHeard(string id) =>
+        set([ModSettings.TipsHeardKey], ModSettings.TipsJson(settings().HeardTips.Append(id)));
+
+    /// <summary>A tip queued and not yet heard: the cuts when it was queued, when, and the last poll that read
+    /// "speaking".</summary>
+    private sealed class Pending(string id, long cuts, long queued)
+    {
+        public string Id { get; } = id;
+        public long Cuts { get; } = cuts;
+        public long Queued { get; } = queued;
+        public long? SpokeAt { get; set; }
+        public long? QuietAt { get; set; }
     }
 }

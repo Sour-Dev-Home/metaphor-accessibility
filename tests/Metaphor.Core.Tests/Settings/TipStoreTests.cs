@@ -82,4 +82,163 @@ public sealed class TipStoreTests
         Assert.Empty(Current.HeardTips);
         Assert.Contains(logged, line => line.Contains("tipsHeard", StringComparison.Ordinal));
     }
+
+    private readonly FakeProgress progress = new();
+    private readonly FakeClock clock = new();
+
+    private TipStore Listening() => new(() => Current, Set, progress, clock);
+
+    /// <summary>One input read, a poll's interval after the last.</summary>
+    private void Frame(TipStore tips, bool? speaking)
+    {
+        progress.Speaking = speaking;
+        clock.Advance(TipStore.PollInterval);
+        tips.Tick();
+    }
+
+    [Fact]
+    public void ATipSpokenToTheEndIsHeardOnlyOnceTheBackendHasBeenQuietAWhile()
+    {
+        var tips = Listening();
+        progress.Speaking = true; // the screen's own line, before the tip
+        tips.Say("a", "One.", said);
+        Assert.False(Current.HasHeardTip("a"));
+
+        Frame(tips, true);
+        Frame(tips, false); // a gap between the screen's line and the tip: not yet heard
+        Frame(tips, true);
+        Assert.False(Current.HasHeardTip("a"));
+
+        for (var quiet = TimeSpan.Zero; quiet <= TipStore.QuietTime; quiet += TipStore.PollInterval)
+        {
+            Frame(tips, false);
+        }
+
+        Assert.True(Current.HasHeardTip("a"));
+    }
+
+    [Fact]
+    public void ATipCutOffIsNotHeardAndIsSaidAgainOnTheNextTrigger()
+    {
+        var tips = Listening();
+        progress.Speaking = true;
+        tips.Say("a", "One.", said);
+        Assert.False(tips.Say("a", "One.", said)); // pending: not said twice at once
+        Frame(tips, true);
+        progress.Cuts++; // the player moved on: an interrupting line
+        Frame(tips, true);
+        for (var quiet = TimeSpan.Zero; quiet <= TipStore.QuietTime; quiet += TipStore.PollInterval)
+        {
+            Frame(tips, false);
+        }
+
+        Assert.False(Current.HasHeardTip("a"));
+        Assert.True(tips.Say("a", "One.", said));
+        Assert.Equal(2, said.Said.Count);
+    }
+
+    [Fact]
+    public void ACutAfterTheTipHasFallenQuietAWhileFindsItHeardButOneInAShortGapDoesNot()
+    {
+        var finished = Listening();
+        progress.Speaking = true;
+        finished.Say("a", "One.", said);
+        Frame(finished, true);
+        for (var quiet = TipStore.PollInterval; quiet <= TipStore.CutGrace; quiet += TipStore.PollInterval)
+        {
+            Frame(finished, false);
+        }
+        progress.Cuts++; // the player moved on just after the tip ended
+        Frame(finished, true);
+        Assert.True(Current.HasHeardTip("a"));
+
+        var gap = Listening();
+        gap.Say("b", "Two.", said);
+        Frame(gap, true);
+        Frame(gap, false); // one poll of quiet: maybe only the gap before the tip
+        progress.Cuts++;
+        Frame(gap, true);
+        Assert.False(Current.HasHeardTip("b"));
+    }
+
+    [Fact]
+    public void ABackendThatCannotTellMarksTheTipHeardWhenQueued()
+    {
+        var tips = Listening();
+        progress.Speaking = null;
+        tips.Say("a", "One.", said);
+
+        Assert.True(Current.HasHeardTip("a"));
+    }
+
+    [Fact]
+    public void AStuckSpeakingMarksTheTipHeardAfterTheCap()
+    {
+        var tips = Listening();
+        progress.Speaking = true;
+        tips.Say("a", "One.", said);
+        for (var waited = TimeSpan.Zero; waited < TipStore.MaxWait; waited += TipStore.PollInterval)
+        {
+            Assert.False(Current.HasHeardTip("a"));
+            Frame(tips, true);
+        }
+        Frame(tips, true);
+
+        Assert.True(Current.HasHeardTip("a"));
+    }
+
+    [Fact]
+    public void TheBackendIsAskedAtMostOncePerPollInterval()
+    {
+        var tips = Listening();
+        progress.Speaking = true;
+        tips.Say("a", "One.", said);
+        var asked = progress.Asked;
+        tips.Tick();
+        tips.Tick();
+        Assert.Equal(asked, progress.Asked);
+
+        clock.Advance(TipStore.PollInterval);
+        tips.Tick();
+        Assert.Equal(asked + 1, progress.Asked);
+    }
+
+    [Fact]
+    public void ReplayDropsAPendingTip()
+    {
+        var tips = Listening();
+        progress.Speaking = true;
+        tips.Say("a", "One.", said);
+        tips.Replay();
+        for (var quiet = TimeSpan.Zero; quiet <= TipStore.QuietTime + TipStore.PollInterval; quiet += TipStore.PollInterval)
+        {
+            Frame(tips, quiet == TimeSpan.Zero);
+        }
+
+        Assert.False(Current.HasHeardTip("a"));
+    }
+
+    private sealed class FakeProgress : ISpeechProgress
+    {
+        public bool? Speaking { get; set; }
+        public long Cuts { get; set; }
+        public int Asked { get; private set; }
+
+        public bool? IsSpeaking()
+        {
+            Asked++;
+            return Speaking;
+        }
+    }
+
+    private sealed class FakeClock : TimeProvider
+    {
+        private long ticks;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp() => ticks;
+
+        public void Advance(TimeSpan by) => ticks += by.Ticks;
+    }
 }

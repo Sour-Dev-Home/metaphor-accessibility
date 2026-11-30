@@ -18,6 +18,10 @@ public interface ISpeechBackend : IDisposable
     /// <summary>Stops what is being said, as an interrupting line does before its text, and says nothing after
     /// (<c>docs/raw-sources/prism-backend-stop-2026-11-21.md</c>).</summary>
     int StopSpeaking();
+
+    /// <summary>Whether it is speaking now, or null when this backend can't tell (#1109,
+    /// <see cref="ISpeechProgress.IsSpeaking"/>).</summary>
+    bool? IsSpeaking() => null;
 }
 
 /// <summary>The announcer that moves to a screen reader started after the game, and back to the Windows voice when it
@@ -26,8 +30,9 @@ public interface ISpeechBackend : IDisposable
 /// since quit is said again on the backend it moves to, the last such line only; a line that failed on a reader still
 /// running isn't, since NVDA's <c>output</c> fails the same way when its braille failed after the speech
 /// (<c>docs/raw-sources/prism-backend-redetection-2026-11-20.md</c>). Every change of backend is logged as
-/// <c>speech: name</c>.</summary>
-public sealed class SwitchingAnnouncer : IAnnouncer
+/// <c>speech: name</c>. It reports its progress (#1109): the current backend's "is speaking" where that backend can
+/// tell, and a cut for each interrupting line, stop and change of backend.</summary>
+public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
 {
     /// <summary>How often, at most, it looks for a screen reader.</summary>
     public static readonly TimeSpan ProbeInterval = TimeSpan.FromSeconds(3);
@@ -47,6 +52,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer
     private bool lineFailed;
     private bool probing;
     private long lastProbe;
+    private long cuts;
 
     /// <param name="screenReader">The screen reader started at load, or null.</param>
     /// <param name="fallback">The Windows voice started at load, used whenever no screen reader is running; or null.
@@ -125,6 +131,34 @@ public sealed class SwitchingAnnouncer : IAnnouncer
         }
     }
 
+    public long Cuts
+    {
+        get
+        {
+            lock (gate)
+            {
+                return cuts;
+            }
+        }
+    }
+
+    /// <summary>The current backend's answer, null when it can't tell or the query throws. Never throws.</summary>
+    [SuppressMessage("Design", "CA1031", Justification = "Speech failing must never reach the game.")]
+    public bool? IsSpeaking()
+    {
+        try
+        {
+            lock (gate)
+            {
+                return current?.IsSpeaking();
+            }
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     [SuppressMessage("Design", "CA1031", Justification = "Speech failing must never reach the game.")]
     public void Announce(Announcement announcement)
     {
@@ -179,6 +213,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer
             lock (gate)
             {
                 unsaid = null;
+                cuts++;
                 current?.StopSpeaking();
             }
         }
@@ -194,6 +229,10 @@ public sealed class SwitchingAnnouncer : IAnnouncer
         if (current is null)
         {
             return false;
+        }
+        if (announcement.Interrupt)
+        {
+            cuts++;
         }
         if (route.TriesOutput)
         {
@@ -251,6 +290,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer
                         Release(found);
                     }
                     current = fallback;
+                    cuts++;
                     route = new OutputRoute();
                     unsaid = null;
                 }
@@ -268,6 +308,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer
     {
         var renamed = next?.Name != previous?.Name;
         current = next;
+        cuts++; // What the previous backend had queued may not be said.
         route = new OutputRoute();
         if (releasePrevious)
         {

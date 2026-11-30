@@ -14,13 +14,18 @@ public sealed class StoppableAnnouncer : IAnnouncer
 
     /// <param name="speech">Where every announcement is said.</param>
     /// <param name="stop">Stops what <paramref name="speech"/> is saying; must not throw.</param>
-    public StoppableAnnouncer(IAnnouncer speech, Action stop)
+    /// <param name="progress">What the speech behind it can tell of its progress (#1109); none by default.</param>
+    public StoppableAnnouncer(IAnnouncer speech, Action stop, ISpeechProgress? progress = null)
     {
         ArgumentNullException.ThrowIfNull(speech);
         ArgumentNullException.ThrowIfNull(stop);
         this.speech = speech;
         this.stop = stop;
+        Progress = progress ?? SpeechProgress.CantTell;
     }
+
+    /// <summary>Whether the speech behind it is still speaking, and its cuts (#1109).</summary>
+    public ISpeechProgress Progress { get; }
 
     public void Announce(Announcement announcement)
     {

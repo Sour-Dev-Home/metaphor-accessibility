@@ -298,7 +298,9 @@ public sealed class MenusModule : IFeatureModule
         context.AddKeys(MenuKeys.All);
         var menuKeys = settings.Live(SettingsMenuBindings.From);
         var editor = new SettingsEditor(context.SettingsStore, settings);
-        var tips = new TipStore(() => settings.Current, editor.Set);
+        // A tip is heard once spoken in full where the backend can tell (#1109), polled on each input read.
+        var tips = new TipStore(() => settings.Current, editor.Set, context.Stoppable.Progress, TimeProvider.System);
+        context.AddControls(new TipTicks(tips));
         var tipRow = new ReplayTipsRow(tips, context.Output(MenusFeature.SettingsMenu).Now) { SubGroup = ReplayTipsRow.Group };
         var setup = new FirstLaunchSetup(
             TitleMenuFocus.Screen, () => settings.Current, editor.Set,

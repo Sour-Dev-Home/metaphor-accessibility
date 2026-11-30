@@ -30,6 +30,9 @@ internal sealed unsafe class PrismSpeech
     private const int ScreenReaderCount = 3;
 
     private const byte ConfigVersion = 4; // PRISM_CONFIG_VERSION in prism.h v0.18.3
+
+    // PRISM_BACKEND_SUPPORTS_IS_SPEAKING in prism.h v0.18.3 (docs/raw-sources/prism-is-speaking-2026-11-29.md).
+    private const ulong SupportsIsSpeaking = 1UL << 6;
     private const string PinResource = "Metaphor.Hooks.prism.json";
 
     // PrismConfig in prism.h v0.18.3; blittable, 56 bytes on x64.
@@ -54,6 +57,8 @@ internal sealed unsafe class PrismSpeech
     private readonly delegate* unmanaged[Cdecl]<nint, byte*, byte, int> speak;
     private readonly delegate* unmanaged[Cdecl]<nint, byte*, byte, int> output;
     private readonly delegate* unmanaged[Cdecl]<nint, int> stop;
+    private readonly delegate* unmanaged[Cdecl]<nint, ulong> features;
+    private readonly delegate* unmanaged[Cdecl]<nint, byte*, int> isSpeaking;
 
     private PrismSpeech(
         nint context,
@@ -62,7 +67,9 @@ internal sealed unsafe class PrismSpeech
         delegate* unmanaged[Cdecl]<nint, void> free,
         delegate* unmanaged[Cdecl]<nint, byte*, byte, int> speak,
         delegate* unmanaged[Cdecl]<nint, byte*, byte, int> output,
-        delegate* unmanaged[Cdecl]<nint, int> stop)
+        delegate* unmanaged[Cdecl]<nint, int> stop,
+        delegate* unmanaged[Cdecl]<nint, ulong> features,
+        delegate* unmanaged[Cdecl]<nint, byte*, int> isSpeaking)
     {
         this.context = context;
         this.create = create;
@@ -71,6 +78,8 @@ internal sealed unsafe class PrismSpeech
         this.speak = speak;
         this.output = output;
         this.stop = stop;
+        this.features = features;
+        this.isSpeaking = isSpeaking;
     }
 
     /// <summary>Starts speech from <paramref name="modFolder"/>'s <c>prism.dll</c>, or says why it couldn't. Started,
@@ -107,6 +116,11 @@ internal sealed unsafe class PrismSpeech
             var output = (delegate* unmanaged[Cdecl]<nint, byte*, byte, int>)NativeLibrary.GetExport(library, "prism_backend_output");
             // prism.h v0.18.3 lines 413-414 (docs/raw-sources/prism-backend-stop-2026-11-21.md).
             var stop = (delegate* unmanaged[Cdecl]<nint, int>)NativeLibrary.GetExport(library, "prism_backend_stop");
+            // prism.h v0.18.3: uint64_t prism_backend_get_features(PrismBackend *), and
+            // PrismError prism_backend_is_speaking(PrismBackend *, bool *), C's 1-byte bool
+            // (docs/raw-sources/prism-is-speaking-signatures-2026-11-29.md).
+            var features = (delegate* unmanaged[Cdecl]<nint, ulong>)NativeLibrary.GetExport(library, "prism_backend_get_features");
+            var isSpeaking = (delegate* unmanaged[Cdecl]<nint, byte*, int>)NativeLibrary.GetExport(library, "prism_backend_is_speaking");
 
             var config = configInit();
             if (config.Version != ConfigVersion)
@@ -123,7 +137,7 @@ internal sealed unsafe class PrismSpeech
                 return (null, "prism_init failed");
             }
 
-            var prism = new PrismSpeech(context, create, initialize, free, speak, output, stop);
+            var prism = new PrismSpeech(context, create, initialize, free, speak, output, stop, features, isSpeaking);
             // StartWith releases the screen reader if starting the voice throws (#681).
             return (SwitchingAnnouncer.StartWith(
                 () => prism.FirstStarted(0, ScreenReaderCount),
@@ -153,7 +167,9 @@ internal sealed unsafe class PrismSpeech
             }
             if (initialize(candidate) == 0) // PRISM_OK
             {
-                return new Backend(this, candidate, name);
+                // Read once: NVDA's answer is an RPC round trip, and sets the bit only with NvdaController3.
+                var canTell = (features(candidate) & SupportsIsSpeaking) != 0;
+                return new Backend(this, candidate, name, canTell);
             }
             free(candidate);
         }
@@ -171,7 +187,7 @@ internal sealed unsafe class PrismSpeech
 
     /// <summary>One started Prism backend. <see cref="SwitchingAnnouncer"/> calls it under its lock, so a backend
     /// is never spoken through and freed at once.</summary>
-    private sealed class Backend(PrismSpeech prism, nint handle, string name) : ISpeechBackend
+    private sealed class Backend(PrismSpeech prism, nint handle, string name, bool canTell) : ISpeechBackend
     {
         private nint handle = handle;
 
@@ -182,6 +198,18 @@ internal sealed unsafe class PrismSpeech
         public int Speak(string text, bool interrupt) => Call(prism.speak, text, interrupt);
 
         public int StopSpeaking() => handle == 0 ? 1 : prism.stop(handle); // 1: PRISM_ERROR_NOT_INITIALIZED
+
+        /// <summary>Prism's polling query, only where the backend's feature bit says it works (#1109); null
+        /// otherwise, or when the query fails.</summary>
+        public bool? IsSpeaking()
+        {
+            if (!canTell || handle == 0)
+            {
+                return null;
+            }
+            byte speaking = 0;
+            return prism.isSpeaking(handle, &speaking) == 0 ? speaking != 0 : null; // 0: PRISM_OK
+        }
 
         public void Dispose()
         {

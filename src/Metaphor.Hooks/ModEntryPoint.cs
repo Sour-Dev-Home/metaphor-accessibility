@@ -35,7 +35,7 @@ public sealed class ModEntryPoint : IMod
         var started = Process.GetCurrentProcess().StartTime; // the report log's clock (#763)
         announcer = new TranscriptAnnouncer(announcer, folder, () => (long)(DateTime.Now - started).TotalMilliseconds);
 #endif
-        return new StoppableAnnouncer(announcer, speech is null ? () => { } : speech.StopSpeaking);
+        return new StoppableAnnouncer(announcer, speech is null ? () => { } : speech.StopSpeaking, speech);
     }
 
     /// <summary>The report log a player attaches to a bug report (#188), fresh each run, in every build, cleaned by
