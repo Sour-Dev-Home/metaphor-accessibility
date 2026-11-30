@@ -34,9 +34,13 @@ public static class NavSoundSet
     private const double PeopleGain = 0.58;
     private const double ObjectsGain = 0.52;
     private const double ExitsGain = 0.50;
+    // Left, right and behind were quiet by ear (#1200): +5 dB (0.42 to 0.75), measured A-weighted (sides -29.6 dB,
+    // behind -33.5 against the sonar's people sound at -23.3). Ahead was fine, so it keeps WallGain.
     private const double WallGain = 0.42;
+    private const double WallSideGain = 0.75;
     private const double RouteGain = 0.80;
-    private const double BumpGain = 0.78;
+    // The thud's gain tops out at 1; the rest of the +5 dB is BlockedBump.ThudVolume (#1200).
+    private const double BumpGain = 1.0;
     private const double TierGain = 0.60;
     private const double LandmarkGain = 0.50;
 
@@ -106,7 +110,8 @@ public static class NavSoundSet
         foreach (var direction in Enum.GetValues<WallDirection>())
         {
             var hertz = (int)WallTones.Hertz(direction);
-            var pad = Synth.WarmPad(b ? (hertz * 5 / 4) : hertz, 2, WallGain, detuneCycles: b ? 2 : 1);
+            var gain = direction == WallDirection.Ahead ? WallGain : WallSideGain;
+            var pad = Synth.WarmPad(b ? (hertz * 5 / 4) : hertz, 2, gain, detuneCycles: b ? 2 : 1);
             var pan = direction switch
             {
                 WallDirection.Left => -1.0,
