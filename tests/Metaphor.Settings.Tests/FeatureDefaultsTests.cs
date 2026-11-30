@@ -221,16 +221,13 @@ public sealed class FeatureDefaultsTests
         Assert.Equal((int)SonarMode.Always, Sonar.ModeLimit.Default);
     }
 
-    // The maintainer's decision on #1085 (2026-11-30): sound set 3, noise walls, two sonar sounds per kind. Noise
-    // plays only with distance tiers off, and tiers are testing (off in a release), so noise is what players hear.
+    // The maintainer's decision on #1085 (2026-11-30): sound set 3, noise walls, two sonar sounds per kind.
     [Fact]
     public void TheNavigationSoundDefaultsAreSetThreeNoiseWallsAndTwoSonarSoundsPerKind()
     {
         Assert.Equal(3, NavSamples.SoundSet.Default);
         Assert.Equal(WallSound.Noise, WallNoise.From(ModSettings.Defaults));
         Assert.Equal(2, SonarLimits.PerKindSlider.Default);
-        Assert.True(SettingKey.Of(FieldFeature.DistanceTiers).Testing);
-        Assert.False(ModSettings.Defaults.IsOn(FieldFeature.DistanceTiers));
     }
 
     [Fact]

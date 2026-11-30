@@ -8,7 +8,6 @@ field.cursorListener | Hear from the map cursor | off | testing
 field.cursorNorthUp | Map cursor north up | off | testing
 field.cursorWalk | Auto-walk to the map cursor | off | testing
 field.cursorWalls | Walls stop the map cursor | off | testing
-field.distanceTiers | Distance tiers | off | testing
 field.enemyAwareness | Enemy awareness | off | testing
 field.fieldStrikes | Field strike callouts | on | done
 field.guidance | Guidance beep | on | done

@@ -50,7 +50,7 @@ public static class WallNoise
         Spoken = "Wall sound",
         Description = "What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an " +
             "unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the " +
-            "music. Needs `distanceTiers` off.",
+            "music.",
         Order = 2105,
     };
 

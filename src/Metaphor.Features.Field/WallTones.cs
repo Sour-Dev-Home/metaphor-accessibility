@@ -98,7 +98,6 @@ public sealed class WallTones
     private readonly HeldTone?[] playing = new HeldTone?[Directions.Length];
     private readonly CuePlacement placement;
     private readonly Func<FieldPose?>? listener;
-    private readonly Func<bool> tiers;
     private readonly Func<WallSound> sound;
     private readonly NavSamples samples;
     private readonly HashSet<int> saidNone = [];
@@ -115,19 +114,18 @@ public sealed class WallTones
     /// navmesh outcome to <paramref name="log"/> when there is one (Debug builds). Each direction loops its sound from
     /// <paramref name="samples"/> in place of its tone when it gives one (#841), placed by <paramref name="placement"/>
     /// (#903). <paramref name="listener"/>, when it gives a pose, is where the walls are probed from instead of the
-    /// player: the map cursor's (#1028, <see cref="MapCursor.Listener"/>). While <paramref name="tiers"/> says so, the
-    /// distance plays in three tiers instead (#904, <see cref="DistanceTiers"/>). <paramref name="sound"/>, read on each
-    /// probe, picks tones or the noise hum on the nearest two walls (#1085, <see cref="WallNoise"/>); tones when absent.
+    /// player: the map cursor's (#1028, <see cref="MapCursor.Listener"/>). <paramref name="sound"/>, read on each
+    /// probe, picks tones or the noise hum on the nearest two walls (#1085, <see cref="WallNoise"/>); noise, the
+    /// default, when absent.
     /// </summary>
     public WallTones(
         IFieldReads field, ICuePlayer cues, IAnnouncer announcer, Func<long> milliseconds, Func<bool> on,
         Func<WallLimits> limits, Func<int, Task<NavEdges?>> edges, NavFloor? floor = null,
         Action<string>? log = null, NavSamples? samples = null, CuePlacement? placement = null,
-        Func<FieldPose?>? listener = null, Func<bool>? tiers = null, Func<WallSound>? sound = null)
+        Func<FieldPose?>? listener = null, Func<WallSound>? sound = null)
     {
         this.listener = listener;
-        this.tiers = tiers ?? (() => false);
-        this.sound = sound ?? (() => WallSound.Tone);
+        this.sound = sound ?? (() => WallSound.Noise);
         this.samples = samples ?? NavSamples.None;
         this.placement = placement ?? CuePlacement.Plain;
         ArgumentNullException.ThrowIfNull(field);
@@ -264,21 +262,14 @@ public sealed class WallTones
             return walls.Distance(position, new Vector2((float)Math.Sin(heading), (float)Math.Cos(heading)),
                 limit.RangeUnits);
         }).ToArray();
-        var tiered = tiers();
-        // The noise hum (#1085 round 2) plays on the nearest two walls only; tiers keep their pings on all four.
-        var noise = !tiered && sound() == WallSound.Noise;
+        // The noise hum (#1085 round 2) plays on the nearest two walls only.
+        var noise = sound() == WallSound.Noise;
         var nearest = noise ? Nearest(distances) : null;
         foreach (var direction in Directions)
         {
             var edge = distances[(int)direction];
-            // In tiers (#904) the tier's ping pattern and fixed share of the wall volume say the distance.
-            DistanceTier? tier = tiered && edge is { } near && limit.RangeUnits > 0
-                ? DistanceTiers.Of(near / limit.RangeUnits)
-                : null;
-            var volume = tier is { } step
-                ? DistanceTiers.WallVolume(step, limit.Volume)
-                : edge is { } far && (nearest is null || nearest.Contains(direction)) ? Volume(far, limit) : 0;
-            Set(direction, volume * share / 100, tier, noise);
+            var volume = edge is { } far && (nearest is null || nearest.Contains(direction)) ? Volume(far, limit) : 0;
+            Set(direction, volume * share / 100, noise);
         }
         LogProbe(map, walls, position, distances);
         return null;
@@ -316,16 +307,15 @@ public sealed class WallTones
 
     // Holds a direction's tone, or its noise loop, at a volume, or silences it at 0; only a change reaches the cue
     // player.
-    private void Set(WallDirection direction, int volume, DistanceTier? tier = null, bool noise = false)
+    private void Set(WallDirection direction, int volume, bool noise = false)
     {
         var i = (int)direction;
-        var tierSample = tier is { } at && volume > 0 ? samples.For(at, wall: true) : null;
-        var loop = tierSample ?? (noise ? WallNoise.Loop(direction) : samples.For(direction));
+        var loop = noise ? WallNoise.Loop(direction) : samples.For(direction);
         // The wall behind is muffled while the behind-muffle is on (#903).
         HeldTone? tone = volume > 0
             ? placement.Place(
                 new HeldTone(Hertz(direction), 0, volume, loop, Loops: true,
-                    Broadband: true, Pitch: tierSample is null ? 1 : DistanceTiers.WallPitch(direction)),
+                    Broadband: true),
                 Bearing(direction))
             : null;
         if (playing[i] == tone)
