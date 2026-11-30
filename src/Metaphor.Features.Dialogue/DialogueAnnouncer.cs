@@ -110,14 +110,19 @@ public sealed class DialogueAnnouncer
             lastSpeaker = name;
         }
         // Who is named (#664): on change as above, every line, or none.
+        // A line is voiced when its message carries a full-reading VOICE clip (#551), the cue the game's own text pairs
+        // with the line; no new memory read (#1153). A voiced line whose clip is not a full reading (VoiceClips) counts
+        // as unvoiced and keeps its name.
+        var voiced = VoiceClips.ReadsTheWholeLine(line);
         var named = SpeakerNames() switch
         {
             SpeakerNameLevel.Always => true,
             SpeakerNameLevel.Never => false,
+            SpeakerNameLevel.UnvoicedOnly => changed && !voiced,
             _ => changed,
         };
         var said = named ? full : text;
-        var mode = VoiceClips.ReadsTheWholeLine(line) ? Effective(voicedLines()) : VoicedLinesMode.FullLine;
+        var mode = voiced ? Effective(voicedLines()) : VoicedLinesMode.FullLine;
         switch (mode)
         {
             case VoicedLinesMode.Nothing:

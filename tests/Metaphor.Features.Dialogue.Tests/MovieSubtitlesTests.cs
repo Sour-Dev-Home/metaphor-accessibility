@@ -1,6 +1,7 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Dialogue.Tests;
 
@@ -18,9 +19,37 @@ public sealed class MovieSubtitlesTests
     private readonly MovieSubtitles subtitles;
     private bool on = true;
 
+    // The subtitles are the English text; Japanese voices differ from it (#1150).
+    private VoiceLanguage voice = VoiceLanguage.Japanese;
+
     public MovieSubtitlesTests() =>
         subtitles = new MovieSubtitles(
-            new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), history), () => on);
+            new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), history), () => on, () => voice);
+
+    // #1150: with the voice in the text's language the subtitle only repeats the voice, over it.
+    [Theory]
+    [InlineData(VoiceLanguage.English)]
+    [InlineData(VoiceLanguage.Unknown)]
+    public void WithTheVoiceInTheTextLanguageOrUnknownNothingIsSaid(VoiceLanguage language)
+    {
+        voice = language;
+        subtitles.Observe(new MessageFileCompiled(Opening, 40, File("opening", 25)));
+
+        LineFades(5);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    [Fact]
+    public void WithADifferentVoiceLanguageEachLineIsQueuedAfterTheOneBeingSaidNeverOverIt()
+    {
+        subtitles.Observe(new MessageFileCompiled(Opening, 40, File("opening", 25)));
+
+        LineFades(2);
+
+        Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
+        Assert.Equal(3, announcer.Said.Count);
+    }
 
     private static string File(string prefix, int count) => string.Concat(
         Enumerable.Range(1, count).Select(n => $"@MES_{prefix}_{n:000}\n{{\n<NS>Louis<NE>\n{prefix} line {n}.\n}}\n"));
