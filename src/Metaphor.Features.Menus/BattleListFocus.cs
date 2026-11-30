@@ -126,9 +126,13 @@ public sealed class BattleListFocus : IScreenObserver, ISerialResolveObserver, I
     /// <summary>The screen this one speaks.</summary>
     public Screen Screen { get; }
 
-    /// <summary>What is said after a row's name, by the row's name serial: a skill's cost (#692 (b)) or how many of an
-    /// item the party holds (#937), or null for none; read at each line. Null, nothing is said.</summary>
+    /// <summary>What is said after a row's name, by the row's name serial: a skill's cost (#692 (b)), or null for none;
+    /// read at each line. Null, nothing is said.</summary>
     public Func<int, string?>? RowCost { get; init; }
+
+    /// <summary>What is said after a row's name, by the focus: how many of an item the party holds (#937), or null for
+    /// none; read at each line, after <see cref="RowCost"/>. Null, nothing is said.</summary>
+    public Func<ScreenEvent, string?>? FocusCost { get; private init; }
 
     /// <summary>Whether the list speaks now (#260: the Synthesis list's own setting); read at each line and details
     /// press. Null, always.</summary>
@@ -185,12 +189,12 @@ public sealed class BattleListFocus : IScreenObserver, ISerialResolveObserver, I
     /// <summary>The item list as <see cref="Items(MessageSerials, IAnnouncer, TextCleaner, Func{long}, Func{bool}?)"/>,
     /// whose tabs say their names while <paramref name="tabsOn"/> (#851): the tab the list's tab field
     /// (<see cref="ScreenEvent.Mode"/>, <see cref="ScreenModes"/>) holds, by <see cref="FirstItemTabSerial"/>.</summary>
-    /// <remarks><paramref name="rowQuantity"/> is how many of a row's item the party holds, by the row's name serial, or
-    /// null when it isn't known (#937), said as "you have n" after the name; read at each line. Null, none is said.
-    /// </remarks>
+    /// <remarks>While <paramref name="countsOn"/> (#937), a row's count follows its name: the low byte of the focused
+    /// row's second value (<see cref="ScreenEvent.RowId"/>, <see cref="BattleItemRows"/>), said as a bare number, and
+    /// nothing when the hook couldn't read it. Null, none is said.</remarks>
     public static BattleListFocus Items(
         MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner, Func<long> millisecondsNow,
-        Func<bool>? viewsOn, Func<bool>? tabsOn, Func<int, int?>? rowQuantity = null) =>
+        Func<bool>? viewsOn, Func<bool>? tabsOn, Func<bool>? countsOn = null) =>
         new(ItemList, MessageSerials.ItemNames, MessageSerials.ItemDescriptions, serials, announcer, cleaner,
             millisecondsNow, viewsOn)
         {
@@ -198,8 +202,10 @@ public sealed class BattleListFocus : IScreenObserver, ISerialResolveObserver, I
                 : focus => tabsOn() && focus.Mode is { } tab && tab is >= 0 and < ItemTabs
                     ? serials.TextOf(FirstItemTabSerial + tab, cleaner)
                     : null,
-            RowCost = rowQuantity is null ? null
-                : name => rowQuantity(name) is { } held ? $"you have {held}" : null,
+            FocusCost = countsOn is null ? null
+                : focus => countsOn() && focus.RowId is { } second
+                    ? BattleItemRows.CountOf(second).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    : null,
         };
 
     /// <summary>The focused row's description for the details key (#247): the description fetched from the list's
@@ -604,7 +610,7 @@ public sealed class BattleListFocus : IScreenObserver, ISerialResolveObserver, I
     // A row's cost is said only with its name: one said by its position has no name serial to go by.
     private Announcement? LineFor(ScreenEvent focus) =>
         rows.TryGetValue(focus.Index, out var row) && serials.TextOf(row, cleaner) is var name
-            ? Line(focus, name, name is null ? null : RowCost?.Invoke(row))
+            ? Line(focus, name, name is null ? null : RowCost?.Invoke(row) ?? FocusCost?.Invoke(focus))
             : null;
 
     // The line for a focus whose row's name can't be told: its position alone.

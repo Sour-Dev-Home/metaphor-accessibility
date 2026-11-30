@@ -122,6 +122,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             grid ? null
             : screenClass == TutorialList.ScreenClass ? ReadTutorialNumber(manager, top + row)
             : screenClass == EquipSwapMembers.ScreenClass ? ReadSwapMember(manager, top + row)
+            : screenClass == BattleItemRows.ScreenClass ? ReadBattleItemSecond(manager, top + row)
             : null,
             keyConfig ? ReadKeyCell(manager, cells) : null));
         LogSettingsCopy(copy);
@@ -180,6 +181,16 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     private int? ReadTutorialNumber(nint manager, int row) =>
         screenClasses.Owners.OwnerOf(manager) is { } owner
             && TutorialList.NumberOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + TutorialList.CountOffset)))
+                is { } offset
+            ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
+            : null;
+
+    // Battle's item list's focused row's second value (#937), whose low byte is the count: the array's row count at the
+    // choice's +0x23f0, then that row's second int only when the count holds the row (BattleItemRows). Two bounded
+    // 32-bit reads through ModuleMemoryReader, as the tutorial list's.
+    private int? ReadBattleItemSecond(nint manager, int row) =>
+        screenClasses.Owners.OwnerOf(manager) is { } owner
+            && BattleItemRows.SecondOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + CaptureLines.BattleItemCountOffset)))
                 is { } offset
             ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
             : null;

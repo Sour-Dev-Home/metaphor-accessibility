@@ -3,6 +3,7 @@ report.silentScreens | Silent screen list | on | done
 speech.archetypeTree | Archetype Tree | on | done
 speech.autosaveNotice | Autosave notice | on | done
 speech.battleConfirms | Confirm prompts | off | testing
+speech.battleItemCounts | Item counts | off | testing
 speech.battleItemTabs | Item tabs | on | done
 speech.battleListViews | List views | on | done
 speech.battleLists | Lists | on | done
