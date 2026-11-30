@@ -89,6 +89,15 @@ They fit the way out toward the district that holds the objective, so a beacon p
 district by district [NEEDS VERIFICATION]. Rows with no point in chapter 1: 1 ("Walk to the Royal Capital"), 4 and 6
 ("Choose a destination", the travel map), 5, 7, 12, 15, 18, 21, 24, 28 (resting), 8, 10, 16, 17, 19, 25, 27.
 
+### Kind 5: dungeon mission rows, one capture
+
+The 138 kind-5 points have no name and sit only on `f_015x` fields. One Debug capture on this build (#1097, 2026-11-30,
+the probe from #1180: the O key's `field objective key` line, which reads flags through `StoryFlag`) fits their index
+being a `Mission_Dungeon_Data.bin` row whose flag is `0x3c0c + index`: on `f_0150_004` the only point was
+`(1784,1264) k=5 i=1`, with dungeon flags `0x3c0d,0x3c0c` set. The maintainer reads that point as the cutscene trigger
+that leads on. So the mod guides to the kind-5 points of the highest set row. That this holds past that area is
+[NEEDS VERIFICATION]. `f_0150_001` has no `mip_*` file at all.
+
 ### Where the positions live: not in the mission tables or the link table
 
 - `Mission_Main_Data.bin` (`MSN_M`, 12 rows of `0x14`: MD5, `u16` flag) and `Mission_Dungeon_Data.bin` (`MSN_D`, 141
