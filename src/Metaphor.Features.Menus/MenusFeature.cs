@@ -69,6 +69,11 @@ public enum MenusFeature
         "The tab's name when the battle item list opens or you switch tabs with LB or RB. Needs `battleLists`.")]
     BattleItemTabs,
 
+    /// <summary>The battle item list's counts (#937). Separate from the battle lists while it is tested.</summary>
+    [SettingKey("speech", "battleItemCounts", "Item counts", Testing = true, Order = 1051, Description =
+        "How many of each item you hold, said after its name in the battle item list. Needs `battleLists`.")]
+    BattleItemCounts,
+
     /// <summary>Battle's Order menu and its Tactics submenu (#771). Separate from the menus while it is tested.</summary>
     [SettingKey("speech", "battleOrderMenu", "Order menu", Order = 1047, Description =
         "Battle's Order menu, opened with LB, and its Tactics submenu.")]

@@ -244,9 +244,10 @@ public sealed class MenusModule : IFeatureModule
                 serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
                 name => additions.CostOf(name, turnIcons: true), additions.SynthesisOn),
             // The item list's tabs say their names behind their own setting while tested (#851).
-            // Each row's quantity, once the battle project has a source for it (#937).
+            // Each row's count, behind its own setting while tested (#937).
             BattleListFocus.Items(serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
-                () => settings.Current.IsOn(MenusFeature.BattleItemTabs), additions.QuantityOf),
+                () => settings.Current.IsOn(MenusFeature.BattleItemTabs),
+                () => settings.Current.IsOn(MenusFeature.BattleItemCounts)),
         ];
         foreach (var list in battleLists)
         {
