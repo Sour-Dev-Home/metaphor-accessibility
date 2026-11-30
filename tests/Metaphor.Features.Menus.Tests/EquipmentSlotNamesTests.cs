@@ -64,6 +64,7 @@ public sealed class EquipmentSlotNamesTests
         var focus = new EquipmentFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
         {
             ProtagonistName = () => protagonist,
+            MemberName = character => character == 2 ? "Member 2" : null,
         };
         // As MenusModule wires it: the focus hears each cursor record before the menu screens do.
         cursors.Observe(focus);
@@ -153,6 +154,21 @@ public sealed class EquipmentSlotNamesTests
         Cursor(SwapClass, 0, count: 1);
 
         Assert.Equal("Text 1478, 1 of 1", Said().Last());
+    }
+
+    // #1105: "Change whose equipment? 1 of 1" with no member (2026-11-29 session, 6202689 ms).
+    [Theory]
+    [InlineData(2, "Text 1478, Member 2, 1 of 1")]
+    [InlineData(EquipSwapMembers.Protagonist, "Text 1478, Typed, 1 of 1")]
+    [InlineData(5, "Text 1478, 1 of 1")]
+    public void TheSwapSaysTheMemberItsRowHolds(int character, string line)
+    {
+        protagonist = "Typed";
+        Cursor(SlotsClass, 1, count: 5);
+        cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, Settle, Result: 1, Top: 0, Row: 0, Flags: 0x66,
+            SwapClass, Count: 1, RowId: character));
+
+        Assert.Equal(line, Said().Last());
     }
 
     [Fact]

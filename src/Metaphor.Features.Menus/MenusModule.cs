@@ -166,6 +166,8 @@ public sealed class MenusModule : IFeatureModule
         var equipmentFocus = new EquipmentFocus(serials, context.Output(MenusFeature.EquipmentMenu).Through(reader), cleaner)
         {
             ProtagonistName = Protagonist,
+            // The swap's rows are character IDs (#1105).
+            MemberName = context.Names.Character,
             DescriptionsOn = () => settings.Current.IsOn(MenusFeature.GearDescriptions),
             // The rank on R3, from unit 1 or the unit the row's name matches, while tested (#935).
             Ranks = context.Find<IUnitArchetypes>() is { } units ? new MemberRanks(units, context.Names.Character) : null,

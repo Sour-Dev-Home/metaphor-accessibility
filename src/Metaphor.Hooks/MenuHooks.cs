@@ -115,7 +115,10 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             grid ? ReadGrid(manager) : null,
             grid && screenClass == SettingsPages.KeyConfigClass ? KeyConfigOnButton(manager) : null,
             copy is { } read ? SettingValues.Of(read.Bytes) : null,
-            screenClass == TutorialList.ScreenClass && !grid ? ReadTutorialNumber(manager, top + row) : null));
+            grid ? null
+            : screenClass == TutorialList.ScreenClass ? ReadTutorialNumber(manager, top + row)
+            : screenClass == EquipSwapMembers.ScreenClass ? ReadSwapMember(manager, top + row)
+            : null));
         LogSettingsCopy(copy);
         LogKeyConfigState(manager, screenClass);
         LogOwnerStates(manager, screenClass);
@@ -172,6 +175,15 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     private int? ReadTutorialNumber(nint manager, int row) =>
         screenClasses.Owners.OwnerOf(manager) is { } owner
             && TutorialList.NumberOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + TutorialList.CountOffset)))
+                is { } offset
+            ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
+            : null;
+
+    // The Equipment swap's focused row's character ID (#1105): the owner's row count, then that row's ID only when the
+    // count holds the row (EquipSwapMembers). Two bounded 32-bit reads through ModuleMemoryReader, as the tutorial list's.
+    private int? ReadSwapMember(nint manager, int row) =>
+        screenClasses.Owners.OwnerOf(manager) is { } owner
+            && EquipSwapMembers.IdOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + EquipSwapMembers.CountOffset)))
                 is { } offset
             ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
             : null;
