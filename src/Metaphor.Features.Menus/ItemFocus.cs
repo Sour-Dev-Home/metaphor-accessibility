@@ -58,6 +58,8 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
     private readonly ListTabs tabs;
     private readonly Lock gate = new();
     private string? tabToSay;
+    // A tab switch that moved the focus, told by the menu screens' next move: a first focus on the tab's list (#1082).
+    private bool switchToSay;
     private readonly MemberRun party = new();
 
     // Each row's description by its name's serial, and the name fetched last, for the next description to pair with.
@@ -98,12 +100,16 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
             return;
         }
         string? tab;
+        bool switched;
         lock (gate)
         {
             tab = tabToSay;
+            switched = switchToSay;
             tabToSay = null;
+            switchToSay = false;
         }
-        announcer.Announce(new Announcement(heading + RowLine(tab, change), Interrupt: true));
+        var focus = switched ? change with { SayPositions = SayPositions(true) } : change;
+        announcer.Announce(new Announcement(heading + RowLine(tab, focus), Interrupt: true));
     }
 
     /// <summary>Takes each row name the game fetches, and notes the tab names that end the list's batch.</summary>
@@ -192,7 +198,7 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
         {
             var change = new ScreenEvent(ScreenChange.FocusMoved, List, List.ScreenClass, input.Index, input.Count)
             {
-                SayPositions = SayPositions(),
+                SayPositions = SayPositions(true),
             };
             announcer.Announce(new Announcement(RowLine(tab, change), Interrupt: true));
             return;
@@ -200,6 +206,7 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
         lock (gate)
         {
             tabToSay = tab;
+            switchToSay = true;
         }
     }
 
@@ -207,8 +214,9 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
     /// says it, since his name isn't a message.</summary>
     public Func<string?>? ProtagonistName { get; init; }
 
-    /// <summary>Whether a row says "of total" (#664), for the events this class makes itself; on by default.</summary>
-    public Func<bool> SayPositions { get; init; } = () => true;
+    /// <summary>Whether a row says "of total" (#664) on a tab switch, asked as a first focus (#1082): the switch shows
+    /// the tab's list afresh, as entering does. On by default.</summary>
+    public Func<bool, bool> SayPositions { get; init; } = _ => true;
 
     // "<member>, n of total": row 0 is the protagonist, by his typed name, and row n the n-th party member the list last
     // fetched.

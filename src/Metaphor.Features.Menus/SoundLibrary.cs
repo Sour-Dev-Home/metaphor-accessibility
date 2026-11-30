@@ -109,8 +109,7 @@ public sealed class SoundLibrary
             "A wall or walkable edge ahead of you in the field: the highest of the four steady wall tones, louder as it nears.",
             Channel: ToneChannel.Wall,
             SampleFile: "wall-ahead.wav",
-            FallbackSteps: [new ToneStep(262, 350)],
-            Volume: 50),
+            FallbackSteps: [new ToneStep(262, 350)]),
         new(
             "Wall left",
             "a wall to your left in the field",
@@ -118,8 +117,7 @@ public sealed class SoundLibrary
             Channel: ToneChannel.WallLeft,
             SampleFile: "wall-left.wav",
             FallbackSteps: [new ToneStep(196, 350)],
-            Pan: -1,
-            Volume: 50),
+            Pan: -1),
         new(
             "Wall right",
             "a wall to your right in the field",
@@ -127,16 +125,14 @@ public sealed class SoundLibrary
             Channel: ToneChannel.WallRight,
             SampleFile: "wall-right.wav",
             FallbackSteps: [new ToneStep(196, 350)],
-            Pan: 1,
-            Volume: 50),
+            Pan: 1),
         new(
             "Wall behind",
             "a wall behind you in the field",
             "A wall or walkable edge behind you in the field: the lowest of the four steady wall tones, louder as it nears.",
             Channel: ToneChannel.WallBehind,
             SampleFile: "wall-behind.wav",
-            FallbackSteps: [new ToneStep(131, 350)],
-            Volume: 50),
+            FallbackSteps: [new ToneStep(131, 350)]),
         new(
             "Route ping: straight",
             "a straight path to the nearby place",

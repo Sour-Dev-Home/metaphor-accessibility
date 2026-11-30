@@ -148,6 +148,23 @@ public sealed class SoundLibraryTests
         Assert.Contains(ToneChannel.Sonar, cues.Silenced);
     }
 
+    [Theory]
+    [InlineData(ToneChannel.Wall)]
+    [InlineData(ToneChannel.WallBehind)]
+    [InlineData(ToneChannel.WallLeft)]
+    [InlineData(ToneChannel.WallRight)]
+    public void AWallToneRowPlaysOnceThroughAsLoudAsTheOtherRows(ToneChannel channel)
+    {
+        var entry = SoundLibrary.Entries.Single(e => e.Channel == channel);
+
+        new SoundLibrary(cues).Play(entry);
+
+        var (_, tone) = Assert.Single(cues.HeldTones);
+        Assert.False(tone.Loops);
+        Assert.Equal(90, tone.Volume);
+        Assert.NotNull(tone.Sample);
+    }
+
     [Fact]
     public void WithSoundLibraryOffItsSectionIsOmitted()
     {

@@ -124,12 +124,14 @@ check_lint() {
   output="$("$markdownlint" --config "$config" -- "$@" 2>&1)"
   status=$?
   [ "$status" -le 1 ] || die "markdownlint failed to run: $output"
+  # The findings through a pipe, never a here-string: in Git Bash one over 64 KiB blocks before its reader starts
+  # (#1119), where a pipe's writer runs beside its reader.
   while IFS= read -r line; do
     line="${line%$'\r'}"
     # path:line[:column] severity rule/name description
     [[ "$line" =~ ^([^:]+):([0-9]+)(:[0-9]+)?\ [a-z]+\ (MD[0-9]+.*)$ ]] || continue
     warn "${BASH_REMATCH[1]}:${BASH_REMATCH[2]}: ${BASH_REMATCH[4]}" "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
-  done <<<"$output"
+  done < <(printf '%s\n' "$output") # a pipe, as in check_lint
 }
 
 # check_style VALE FILE...: warn on each Vale finding, such as a word from tools/docs/.vale/styles/Project/Filler.yml.
@@ -145,7 +147,7 @@ check_style() {
     # path:line:column:rule:message
     [[ "$line" =~ ^([^:]+):([0-9]+):[0-9]+:[^:]+:(.*)$ ]] || continue
     warn "${BASH_REMATCH[1]}:${BASH_REMATCH[2]}: ${BASH_REMATCH[3]}" "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
-  done <<<"$output"
+  done < <(printf '%s\n' "$output") # a pipe, as in check_lint
 }
 
 # url_encode PATH: print PATH percent-encoded byte by byte, keeping / and : (C:/...). lychee's --remap splits on
@@ -233,7 +235,7 @@ check_links() {
       report "broken link: $current:$where: $target ($reason)"
       found=1
     fi
-  done <<<"$output"
+  done < <(printf '%s\n' "$output") # a pipe, as in check_lint
   # lychee found something this parser can't read (its output format changed): fail rather than pass quietly.
   [ "$found" -eq 1 ] || die "lychee reported broken links in a format this script can't read: $output"
 }

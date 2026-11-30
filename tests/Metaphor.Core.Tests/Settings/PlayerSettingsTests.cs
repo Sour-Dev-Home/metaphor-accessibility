@@ -173,6 +173,31 @@ public sealed class PlayerSettingsTests
         Assert.Contains(rows, row => row.Spoken == "Menus");
     }
 
+    // #1098: a long section lists each sub-group's rows together, in the order the sub-groups first appear; a short
+    // one stays flat, its rows' sub-groups cleared.
+    [Fact]
+    public void ALongSectionListsItsSubGroupsTogetherAndAShortOneStaysFlat()
+    {
+        static PlayerSetting Toggle(int n, string? group) =>
+            new ToggleSetting("Speech", $"Row {n}", "", ["speech", $"row{n}"], _ => true) { SubGroup = group };
+        var mixed = Enumerable.Range(0, PlayerSettings.SubGroupsOver + 1)
+            .Select(n => Toggle(n, n == 3 ? null : n % 2 == 0 ? "Dialogue" : "Battle")).ToList();
+
+        var split = PlayerSettings.SubGrouped(mixed).ToList();
+        var flat = PlayerSettings.SubGrouped(mixed.Take(PlayerSettings.SubGroupsOver).ToList()).ToList();
+
+        Assert.Equal(["Dialogue", "Battle", PlayerSettings.OtherSubGroup],
+            split.Select(row => row.SubGroup).Distinct());
+        Assert.Equal(["Row 0", "Row 2", "Row 4"], split.Take(3).Select(row => row.Spoken));
+        Assert.Equal("Row 3", split.Single(row => row.SubGroup == PlayerSettings.OtherSubGroup).Spoken);
+        Assert.Equal(mixed.Take(PlayerSettings.SubGroupsOver).Select(row => row.Spoken), flat.Select(row => row.Spoken));
+        Assert.All(flat, row => Assert.Null(row.SubGroup));
+    }
+
+    [Fact]
+    public void ASubGroupDeclaredOnAKeyReachesItsRow() =>
+        Assert.Equal("Sample", SettingKey.Of(SampleFeature.Grouped).SubGroup);
+
     private static PlayerSetting Row(string spoken) => Rows().Single(row => row.Spoken == spoken);
 
     private sealed class SampleModule : IFeatureModule

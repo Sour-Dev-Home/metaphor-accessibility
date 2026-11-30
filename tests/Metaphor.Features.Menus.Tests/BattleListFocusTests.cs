@@ -681,6 +681,20 @@ public sealed class BattleListFocusTests
         Assert.Equal(["Synthesis, Frost, 1 of 1", "Skills, Spark, 1 of 2"], Said());
     }
 
+    // #1088, the by-ear run of 2026-11-29: backing out of the Order menu to the commands tells nothing, so the Order
+    // menu stays current while the Synthesis list fetches its names; the list's Entered then said nothing.
+    [Fact]
+    public void TheSynthesisListOpenedAfterTheOrderMenuSaysItsFirstRow()
+    {
+        Cursor(BattleOrderFocus.Orders.ScreenClass, 0, count: 3, manager: 0xb0);
+        now += 2_000;
+        Fetched(SkillFirst + 1, SkillFirst + 2);
+
+        Cursor(SynthesisClass, 0, count: 2, manager: 0xd0);
+
+        Assert.Equal(["Synthesis, Gust, 1 of 2"], Said().Where(said => said.StartsWith("Synthesis", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void TheSynthesisListIsAKnownScreenShownOutsideTheMenus()
     {

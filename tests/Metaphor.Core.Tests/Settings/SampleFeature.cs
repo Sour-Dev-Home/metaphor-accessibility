@@ -17,6 +17,9 @@ public enum SampleFeature
 
     [SettingKey("speech", "fresh", "Fresh", Testing = true, Order = 4, Description = "A new feature.")]
     Fresh,
+
+    [SettingKey("speech", "grouped", "Grouped", SubGroup = "Sample", Order = 5, Description = "One in a sub-group.")]
+    Grouped,
 }
 
 /// <summary>The sample features as the settings reader takes them.</summary>

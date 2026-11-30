@@ -196,7 +196,10 @@ main() {
         die "could not install the docs tools (run: bash scripts/setup/install-docs-tools.sh)"
     fi
   fi
+  # The scan prints nothing until it ends; a stall there once waited silently for CI's timeout (#1119).
+  watchdog_start "the file scan (git cat-file)"
   scan_files
+  watchdog_stop
   case "$stage" in rules | full) hooks_path_check; functions_block_check; branch_growth_check ;; esac
   [ "$stage" != pre-commit ] || pre_commit_checks "$merge_hook"
   if [ "$stage" = full ]; then
@@ -235,9 +238,13 @@ commits_stage() {
 # touch them stays instant. Formatting reads the working tree, not the index: close enough for a hook, and CI checks the
 # commit itself.
 pre_commit_checks() {
-  local staged staged_cs=() line
-  staged="$(git diff --cached --name-only --diff-filter=ACMR)" || die "could not list the staged files"
-  while IFS= read -r line; do [[ "$line" != *.cs ]] || staged_cs+=("$line"); done <<< "$staged"
+  local staged="" staged_cs=() line
+  # The list in a file, never a here-string: in Git Bash one over 64 KiB blocks before its reader starts (#1119).
+  git diff --cached --name-only --diff-filter=ACMR > "$tmp/staged" || die "could not list the staged files"
+  while IFS= read -r line; do
+    staged+="$line"$'\n'
+    [[ "$line" != *.cs ]] || staged_cs+=("$line")
+  done < "$tmp/staged"
   if [ "${#staged_cs[@]}" -gt 0 ]; then
     if [ ! -f "$solution" ]; then
       warn "no ${solution##*/} at the repository root, so formatting wasn't checked"

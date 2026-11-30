@@ -95,6 +95,62 @@ public sealed class InputFrameTests
         Assert.Equal(A, frame.Pad(0, A, made: true).Buttons);
     }
 
+    // #1086: typed text reaches the game as window messages, not through the keyboard read, so while the settings
+    // menu keeps the keys a character message is kept too; other messages, and characters once it closes, pass.
+    [Theory]
+    [InlineData(0x102)] // WM_CHAR
+    [InlineData(0x103)] // WM_DEADCHAR
+    [InlineData(0x106)] // WM_SYSCHAR
+    [InlineData(0x107)] // WM_SYSDEADCHAR
+    [InlineData(0x109)] // WM_UNICHAR
+    [InlineData(0x286)] // WM_IME_CHAR
+    [InlineData(0x7_0000_0102)] // WM_CHAR with the register's undefined upper half set (rule 9)
+    public void WhileBlockedTheGameGetsNoTypedCharacter(long message)
+    {
+        var block = new Block { BlocksKeys = true };
+        var frame = new InputFrame(game, screens, [menus, dialogue], null, null, null, block: block);
+
+        Assert.False(frame.PassesWindowMessage(message));
+        block.BlocksKeys = false;
+        Assert.True(frame.PassesWindowMessage(message));
+    }
+
+    [Theory]
+    [InlineData(0x100)] // WM_KEYDOWN
+    [InlineData(0x101)] // WM_KEYUP
+    [InlineData(0x10)] // WM_CLOSE
+    public void WhileBlockedOtherWindowMessagesPass(long message)
+    {
+        var frame = new InputFrame(
+            game, screens, [menus], null, null, null, block: new Block { BlocksPad = true, BlocksKeys = true });
+
+        Assert.True(frame.PassesWindowMessage(message));
+    }
+
+    [Fact]
+    public void WithoutABlockEveryWindowMessagePasses() => Assert.True(Frame().PassesWindowMessage(0x102));
+
+    // #1086: a key watcher speaks for the game's screen (the name entry's Enter hint), so while the settings menu
+    // already keeps the keys it hears none; the read that opens the menu still reaches it.
+    [Fact]
+    public void WhileBlockedAKeyWatcherHearsNothing()
+    {
+        var watcher = new Watcher();
+        var block = new Block();
+        menus.OnKeys = keys =>
+        {
+            block.BlocksKeys = true;
+            return keys;
+        };
+        var frame = new InputFrame(game, screens, [menus], watcher, null, null, block: block);
+
+        frame.Keys([0x71]);
+        frame.Keys([0x0D]);
+
+        Assert.Equal(["113"], watcher.Seen);
+        Assert.Equal(["keys 113", "keys 13"], menus.Seen);
+    }
+
     // #597: the mark key works on every screen, so its controls take each read before the menus', and what they drop
     // reaches neither the menus nor the game.
     [Fact]

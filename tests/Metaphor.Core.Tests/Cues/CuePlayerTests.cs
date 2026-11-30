@@ -233,6 +233,24 @@ public sealed class CuePlayerTests
         Assert.InRange(Math.Abs((int)output.Frames[^1]), 0, 1);
     }
 
+    [Theory]
+    [InlineData(ToneChannel.Wall)]
+    [InlineData(ToneChannel.WallBehind)]
+    [InlineData(ToneChannel.WallLeft)]
+    [InlineData(ToneChannel.WallRight)]
+    public void AWallToneHeldOnceThroughSoundsAtTheLibrarysVolume(ToneChannel channel)
+    {
+        var device = new FakeWaveDevice { Instant = true };
+        using var player = new CuePlayer(device, () => ModSettings.Defaults, logged.Add);
+        var sample = TestWav.Sample([.. Enumerable.Repeat(short.MaxValue, CueMixer.FramesPerSlot * 3)]);
+
+        player.Hold(channel, new HeldTone(262, 0, 50, sample, Loops: false, Broadband: true));
+
+        Assert.True(device.Writes.Wait(Wait));
+        var output = device.Opened.Single();
+        Assert.True(SpinWait.SpinUntil(() => output.Buffers.ToArray().Any(b => b.Any(s => s != 0)), Wait));
+    }
+
     [Fact]
     public void ASampleThatDoesntLoopPlaysOnceForEachHold()
     {
