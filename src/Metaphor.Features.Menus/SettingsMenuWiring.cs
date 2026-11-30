@@ -1,8 +1,6 @@
-using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
-using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
