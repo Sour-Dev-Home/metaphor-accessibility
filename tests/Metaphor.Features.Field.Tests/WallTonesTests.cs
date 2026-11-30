@@ -212,6 +212,29 @@ public sealed class WallTonesTests
         Assert.All(Enum.GetValues<WallDirection>(), direction => Assert.Null(cues.Now(WallTones.Channel(direction))));
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void APreviewHeldOnAWallChannelWhileTheTonesAreGatedOffIsLeftAlone(bool roaming, bool setting)
+    {
+        walls.Tick();
+        field.Roaming = roaming;
+        on = setting;
+        walls.Tick();
+        var preview = new HeldTone(262, 0, 50);
+
+        foreach (var direction in Enum.GetValues<WallDirection>())
+        {
+            cues.Hold(WallTones.Channel(direction), preview);
+        }
+        now += 500;
+        walls.Tick();
+        walls.Tick();
+
+        Assert.All(Enum.GetValues<WallDirection>(), direction =>
+            Assert.Equal(preview, cues.Now(WallTones.Channel(direction))));
+    }
+
     [Fact]
     public void TheTonesDuckWhileTheGuidanceBeepGuides()
     {
