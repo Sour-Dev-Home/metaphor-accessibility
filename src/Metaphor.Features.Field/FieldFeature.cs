@@ -61,8 +61,8 @@ public enum FieldFeature
         "fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within " +
         "`field.nearbyRadius`: with `soundFiles`, a mallet note for people, a bell for objects and a plucked string " +
         "for exits in sound set 1, " +
-        "quieter and duller farther off, higher above you and lower below (`field.sonarMode` chooses always, held " +
-        "chord or off).")]
+        "quieter and duller farther off, higher above you and lower below (`limits.field.sonarMode` chooses " +
+        "always, held chord or off; the settings menu's one Sonar row sets both).")]
     Sonar,
 
     /// <summary>The wall tones ahead, behind, left and right of the camera (#830).</summary>

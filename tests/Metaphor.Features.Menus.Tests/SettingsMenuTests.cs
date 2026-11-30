@@ -73,7 +73,7 @@ public sealed class SettingsMenuTests
         Assert.Empty(Menu.Keys([F2]));
 
         Assert.True(Menu.IsOpen);
-        Assert.Equal("Mod settings. General. Voiced lines, auto, 1 of 4", Last);
+        Assert.Equal("Mod settings. General. Voiced lines, auto, 1 of 3", Last);
         Assert.True(said.Said[^1].Interrupt);
         Assert.True(Menu.BlocksKeys);
         Assert.True(Menu.BlocksPad);
@@ -96,7 +96,7 @@ public sealed class SettingsMenuTests
         firstFocusOnly = true;
 
         Press(F2);
-        Assert.Equal("Mod settings. General. Voiced lines, auto, 1 of 4", Last);
+        Assert.Equal("Mod settings. General. Voiced lines, auto, 1 of 3", Last);
 
         Press(Down);
         Assert.Equal("Update check, on", Last);
@@ -118,8 +118,7 @@ public sealed class SettingsMenuTests
         Press(F2);
 
         Press(Down);
-        Assert.Equal("Update check, on, 2 of 4", Last);
-        Press(Down);
+        Assert.Equal("Update check, on, 2 of 3", Last);
         Press(Down);
         Press(Down);
         Assert.Equal("Speech. Menus, on, 1 of 2", Last);
@@ -368,7 +367,7 @@ public sealed class SettingsMenuTests
             "Mod settings. 3 sections: General, Speech, Keys. Shift with Page Down and Page Up, or RB and LB, move " +
             "between them. Long sections have groups: Page Down and Page Up, or RT and LT, move between groups. Up " +
             "and Down move, Left is off or less, Right is on or more, Escape or B closes. General. Voiced lines, " +
-            "auto, 1 of 4",
+            "auto, 1 of 3",
             Last);
     }
 
@@ -378,13 +377,29 @@ public sealed class SettingsMenuTests
         Press(F2);
         Press(Down);
         Press(Down);
-        Press(Down);
 
         Press(Right);
         Assert.Equal("65, saved.", Last);
         Press(Shift, Left);
         Assert.Equal("40, saved.", Last);
         Assert.Equal(40, settings.Current.SoundCueVolume);
+    }
+
+    [Fact]
+    public void RaisingTheVolumeOfAnOlderFileWithSoundCuesOffWritesBothKeys()
+    {
+        store.Text = """{ "soundCues": false, "soundCueVolume": 40 }""";
+        settings.Load(store.Text);
+        Press(F2);
+        Press(Down);
+        Press(Down);
+        Assert.Equal("Sound cue volume, 0, 3 of 3", Last);
+
+        Press(Right);
+
+        Assert.Equal("5, saved.", Last);
+        Assert.True(settings.Current.SoundCues);
+        Assert.Equal(5, settings.Current.SoundCueVolume);
     }
 
     [Fact]
@@ -398,7 +413,7 @@ public sealed class SettingsMenuTests
         Press(Up);
         Press(Up);
         Press(Up);
-        Assert.Equal("General. Sound cue volume, 100, 4 of 4", Last);
+        Assert.Equal("General. Sound cue volume, 100, 3 of 3", Last);
 
         Press(Right);
 

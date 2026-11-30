@@ -17,6 +17,15 @@ public sealed record SliderLimit(string Group, string Name, int Default, int Min
     /// <summary>Where its row sits among the limits, smallest first.</summary>
     public int Order { get; init; }
 
+    /// <summary>The feature whose menu row this limit is part of (#1174), or null for a row of its own: the sonar's
+    /// mode is the Sonar row's value, not a row beside it. The file keeps both keys. Needs <see cref="Words"/>.
+    /// </summary>
+    public Enum? FoldedInto { get; init; }
+
+    /// <summary>What the folded row says for each value from 0 to <see cref="Max"/>: "off", "always", "while held".
+    /// </summary>
+    public IReadOnlyList<string> Words { get; init; } = [];
+
     /// <summary><c>group.name</c>, as the settings reference names it.</summary>
     public string Path => $"{Group}.{Name}";
 

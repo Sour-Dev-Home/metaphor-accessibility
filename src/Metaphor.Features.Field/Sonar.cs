@@ -48,8 +48,11 @@ public sealed partial class Sonar
     {
         Spoken = "Sonar mode",
         Description = "When the field sonar (`sonar`) plays: 0 is off, 1 is always on in free roam, and 2 plays only " +
-            "while the sonar key or pad chord is held.",
+            "while the sonar key or pad chord is held. The settings menu's Sonar row says it as Off, Always or While " +
+            "held, from this and `sonar`.",
         Order = 90,
+        FoldedInto = FieldFeature.Sonar,
+        Words = ["off", "always", "while held"],
     };
 
     private static readonly ToneChannel[] VoiceChannels =

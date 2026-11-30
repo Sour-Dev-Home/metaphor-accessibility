@@ -85,8 +85,8 @@ public static class SettingsPage
         |---|---|---|
         | `voicedLines` | What is said for lines the actors speak: `auto`, `nameOnly`, `fullLine` or `nothing`. See [change how voiced lines are read](../how-to/change-how-voiced-lines-are-read.md). | `auto` |
         | `checkForUpdates` | Whether the mod asks GitHub once per launch for a newer release. See [turn off the update check](../how-to/turn-off-the-update-check.md). | `true` |
-        | `soundCues` | Whether the mod plays its sound cues at all. | `true` |
-        | `soundCueVolume` | How loud the sound cues are, a whole number from 0, silent, to 100. | `60` |
+        | `soundCues` | Whether the mod plays its sound cues at all. The settings menu has no row for it: its sound volume at 0 means off, and a file with `false` here shows 0 there. | `true` |
+        | `soundCueVolume` | How loud the mod's sounds are, a whole number from 0, off, to 100. | `60` |
         | `welcomed` | Whether the welcome has been said. The mod sets it to `true` itself after the first launch; set it to `false` to hear the welcome again next time. | `false` |
 
         ## Features still being tested
