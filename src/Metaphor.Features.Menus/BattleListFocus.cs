@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
@@ -118,9 +119,9 @@ public sealed class BattleListFocus : IScreenObserver, ISerialResolveObserver, I
     public static Screen SynthesisList { get; } =
         new("Synthesis", "BTL_SyentesisSkillList@ope@ui@app", OutsideMenus: true);
 
-    // The battle lists: backing out of one to battle's commands tells nothing, so another stays current until its own
-    // cursor settles.
-    private static readonly Screen[] BattleLists = [SkillList, ItemList, SynthesisList];
+    // Every battle screen known on build 548ddc95 has a BTL_ class (its lists, Order menu, Party, Reserve, confirms).
+    private static bool IsBattleScreen(string screenClass) =>
+        screenClass.StartsWith(ShoulderTaps.BattleMenuPrefix, StringComparison.Ordinal);
 
     /// <summary>The screen this one speaks.</summary>
     public Screen Screen { get; }
@@ -237,16 +238,15 @@ public sealed class BattleListFocus : IScreenObserver, ISerialResolveObserver, I
         {
             if (change.Screen != Screen)
             {
-                // While another screen is current (a field menu, the title), its fetches are none of this list's. The
-                // other battle list is the exception: backing out of it to battle's commands tells nothing, as they are
-                // no screen, so it stays current until this list's cursor settles, after this list fetched its names
-                // (by-ear run of 2026-11-21). Its own fetches are from other files, which this list ignores anyway.
+                // While another screen is current (a field menu, the title), its fetches are none of this list's. Any
+                // other battle screen is the exception: backing out of it to battle's commands tells nothing, as they
+                // are no screen, so it stays current until this list's cursor settles, after this list fetched its
+                // names (another list in the by-ear run of 2026-11-21, the Order menu in 2026-11-29's, #1088).
                 if (change.Change == ScreenChange.Entered)
                 {
                     Forget();
                     onList = false;
-                    var otherList = change.Screen is { } shownList && BattleLists.Contains(shownList);
-                    Volatile.Write(ref otherScreen, !otherList);
+                    Volatile.Write(ref otherScreen, !IsBattleScreen(change.ScreenClass));
                 }
                 else if (change.Change == ScreenChange.Left)
                 {

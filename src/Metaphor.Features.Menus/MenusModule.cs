@@ -97,8 +97,8 @@ public sealed class MenusModule : IFeatureModule
             new BattleConfirmFocus(library, context.Output(MenusFeature.BattleConfirms).Through(reader), cleaner));
         // The shop's top menu and its Buy and Sell lists, each row by the name the game fetched for it (#736, #197).
         var positions = new PositionSpeech(() => settings.Current);
-        // These make their own events for a late name, never a first focus.
-        bool SayPositions() => positions.Say(false);
+        // These tell a tab switch as a first focus on the tab's list (#1082).
+        bool SayPositions(bool firstFocus) => positions.Say(firstFocus);
         var shopFocus = new ShopFocus(serials, context.Output(MenusFeature.ShopMenu).Through(reader), cleaner)
         {
             SayPositions = SayPositions,

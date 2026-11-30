@@ -68,9 +68,13 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
     private int topIndex = -1;
     private bool selling;
     private string? tabToSay;
+    // A Sell tab switch that moved the focus, told by the menu screens' next move: a first focus on the tab's list
+    // (#1082).
+    private bool switchToSay;
 
-    /// <summary>Whether a row says "of total" (#664), for the events this class makes itself; on by default.</summary>
-    public Func<bool> SayPositions { get; init; } = () => true;
+    /// <summary>Whether a row says "of total" (#664) on a Sell tab switch, asked as a first focus (#1082): the switch
+    /// shows the tab's list afresh, as entering does. On by default.</summary>
+    public Func<bool, bool> SayPositions { get; init; } = _ => true;
 
     public ShopFocus(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner)
     {
@@ -108,12 +112,19 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
         }
         else
         {
+            bool switched;
             lock (gate)
             {
                 tab = tabToSay;
+                switched = switchToSay;
                 tabToSay = null;
+                switchToSay = false;
             }
             serial = rows.SerialAt(change.Index);
+            if (switched)
+            {
+                change = change with { SayPositions = SayPositions(true) };
+            }
         }
         var heading = change.Change == ScreenChange.Entered && change.Screen == Top ? $"{Top.Name}, " : "";
         announcer.Announce(new Announcement(heading + Line(tab, serial, change), Interrupt: true));
@@ -170,7 +181,7 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
         {
             var change = new ScreenEvent(ScreenChange.FocusMoved, List, List.ScreenClass, input.Index, input.Count)
             {
-                SayPositions = SayPositions(),
+                SayPositions = SayPositions(true),
             };
             announcer.Announce(new Announcement(Line(tab, rows.SerialAt(input.Index), change), Interrupt: true));
             return;
@@ -178,6 +189,7 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
         lock (gate)
         {
             tabToSay = tab;
+            switchToSay = true;
         }
     }
 
