@@ -1,10 +1,20 @@
 namespace Metaphor.Features.Field.Tests;
 
-/// <summary>The Debug record of the dungeon mission rows' flags and the kind-5 icon points (#1097): made-up flag
-/// states only.</summary>
+/// <summary>The current dungeon mission row and the Debug record of the rows' flags and the kind-5 icon points
+/// (#1097): made-up flag states only.</summary>
 [Trait("Category", "Unit")]
 public sealed class DungeonMissionFlagsTests
 {
+    [Fact]
+    public void TheCurrentRowIsTheHighestSetFlagsRow()
+    {
+        HashSet<int> set = [0x3c0c, 0x3c0d, 0x3c99];
+
+        Assert.Equal(1, DungeonMissionFlags.CurrentRow(flag => set.Contains(flag)));
+        Assert.Null(DungeonMissionFlags.CurrentRow(_ => false));
+        Assert.Null(DungeonMissionFlags.CurrentRow(flag => flag == 0x3c98 ? null : set.Contains(flag)));
+    }
+
     [Fact]
     public void TopListsTheHighestSetFlagsFirstUpToFour()
     {

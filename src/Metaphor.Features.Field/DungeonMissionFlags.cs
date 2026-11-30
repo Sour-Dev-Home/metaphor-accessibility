@@ -2,14 +2,32 @@ using System.Globalization;
 
 namespace Metaphor.Features.Field;
 
-/// <summary>What the Debug objective record says about the dungeon mission rows (#1097), so a session can settle what
-/// icon point kind 5 is. <c>Mission_Dungeon_Data.bin</c> (<c>MSN_D</c>) has 141 rows, each with a <c>u16</c> flag from
-/// <c>0x3c0c</c> up (docs/findings/objective-map-icon-points-static.md, game build 548ddc95…, Steam build 18330018).
-/// That a kind-5 point's index is an <c>MSN_D</c> row, so its flag is <c>0x3c0c + index</c>, and that the current
-/// dungeon row is the highest set flag, are <c>[NEEDS VERIFICATION]</c>: these lines are for that check and drive
-/// nothing. Numbers only.</summary>
+/// <summary>The dungeon mission rows that place icon point kind 5 (#1097). <c>Mission_Dungeon_Data.bin</c>
+/// (<c>MSN_D</c>) has 141 rows, each with a <c>u16</c> flag from <c>0x3c0c</c> up
+/// (docs/findings/objective-map-icon-points-static.md, game build 548ddc95…, Steam build 18330018). One capture on
+/// that build fits a kind-5 point's index being an <c>MSN_D</c> row (flag <c>0x3c0c + index</c>) and the current row
+/// being the highest set flag: on <c>f_0150_004</c> the only point was index 1 with flags <c>0x3c0d</c> and
+/// <c>0x3c0c</c> set (#1097, 2026-11-30). Wider than that one area it is <c>[NEEDS VERIFICATION]</c>.</summary>
 public static class DungeonMissionFlags
 {
+    /// <summary>The current dungeon mission row: the highest set flag's row, or null when none is set or one above it
+    /// couldn't be read.</summary>
+    public static int? CurrentRow(Func<int, bool?> storyFlag)
+    {
+        ArgumentNullException.ThrowIfNull(storyFlag);
+        for (var row = Rows - 1; row >= 0; row--)
+        {
+            switch (storyFlag(FirstFlag + row))
+            {
+                case null:
+                    return null;
+                case true:
+                    return row;
+            }
+        }
+        return null;
+    }
+
     /// <summary>The first row's flag.</summary>
     public const int FirstFlag = 0x3c0c;
 
