@@ -95,7 +95,7 @@ public sealed class KeyConfigBindingsTests
         Cell(column: 0, KeyConfigTable.Controller, binding: 0x1000);
         Cell(column: 1, KeyConfigTable.Controller, binding: 0x2000);
 
-        Assert.Equal(["Keys Page, Pad, Tab Alpha, Act One, Y, 1 of 23", "Act Two, button 0x2000, 2 of 23"], Said());
+        Assert.Equal(["Keys Page, Pad, Tab Alpha, Act One, Y, 1 of 23", "Act Two, B, 2 of 23"], Said());
     }
 
     [Fact]
