@@ -36,6 +36,7 @@ public static class KnownScreens
         BattleListFocus.SkillList,
         BattleListFocus.ItemList,
         BattleListFocus.SynthesisList,
+        BattleAnalyzeFocus.Screen,
         .. BattleOrderFocus.Screens,
         // Spoken by the battle project's party screen (#258).
         BattleScreens.Party,

@@ -45,7 +45,7 @@ public static partial class SettingsLayout
             []),
         new(Battle, "Lists and orders",
             ["speech.battleLists", "speech.battleListViews", "speech.battleItemTabs", "speech.battleItemCounts",
-                "speech.battleOrderMenu",
+                "speech.battleAnalyse", "speech.battleOrderMenu",
                 "limits.battle.commandWheelHold", "speech.battleSkillCosts", "speech.battleSynthesis",
                 "speech.battleConfirms", "speech.battlePartyScreen", "speech.battleCommandWheel"],
             []),

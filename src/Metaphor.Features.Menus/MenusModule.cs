@@ -268,6 +268,12 @@ public sealed class MenusModule : IFeatureModule
             screens.Observe(list);
             events.ObserveSerials(list);
         }
+        // Battle's Analyse screen (#255), behind its own setting while tested.
+        var analyse = new BattleAnalyzeFocus(
+            serials, context.Output(MenusFeature.BattleAnalyse).Through(reader), cleaner, () => Environment.TickCount64,
+            () => settings.Current.IsOn(MenusFeature.BattleAnalyse));
+        screens.Observe(analyse);
+        events.ObserveSerials(analyse);
         screens.Observe(new UnknownScreenFocus(menuSpeech, context.Unknowns));
         var menuBindings = settings.Live(now =>
         {
@@ -282,7 +288,7 @@ public sealed class MenusModule : IFeatureModule
         // The Archetype Tree's are the focused archetype's study state (#933); the Skill list's the skill's description
         // (#1104); the Tactics list's the option's description (#1103).
         IScreenDetails[] details =
-            [.. battleLists, levelUp, itemFocus, equipmentFocus, skillFocus, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus];
+            [.. battleLists, analyse, levelUp, itemFocus, equipmentFocus, skillFocus, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus];
         var menuControls = new MenuControls(menuBindings, screens, reader, details, context.Cursors.CalledRecently);
         screens.Observe(menuControls);
         context.Cursors.Observe(slots);
