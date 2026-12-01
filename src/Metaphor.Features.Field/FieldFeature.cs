@@ -265,9 +265,16 @@ public enum FieldFeature
         "usual. Controller only; the keyboard's movement keys aren't slowed.")]
     SlowWalk,
 
+    /// <summary>The sizzle near an unaware field enemy's sight (#693, <see cref="SightZoneWarning"/>).</summary>
+    [SettingKey("field", "sightZones", "Enemy sight zones", Testing = true, Order = 2400, Description = "A soft " +
+        "sizzle from a field enemy's side when you come near the edge of what it can see before it has noticed you, " +
+        "louder the nearer the edge and loudest inside it, so you can sneak up behind it or keep clear. It stops " +
+        "once an enemy notices you. Not heard behind an enemy. Follows `sonarVolume`.")]
+    SightZones,
+
     /// <summary>The game's objects (<c>fldGmcObject</c>) in the nearby list and the sonar as things to examine (#949,
     /// <see cref="OptInListsGate"/>).</summary>
-    [SettingKey("field", "examineObjects", "Objects to examine", Testing = true, Order = 2400, Description = "The " +
+    [SettingKey("field", "examineObjects", "Objects to examine", Testing = true, Order = 2410, Description = "The " +
         "nearby list also lists the game's field objects as \"Something to examine\" under Examine, and the sonar " +
         "sounds them as objects.")]
     ExamineObjects,

@@ -14,6 +14,7 @@ public sealed class OwnerStatesTests
     [InlineData("StatusMenuClassDetailChoice@ope@ui@app", 0x1700)]
     [InlineData("AcademiaClassDetailChoice@ope@ui@app", 0x1700)]
     [InlineData("BTL_ItemSelect@ope@ui@app", 0x4440)]
+    [InlineData("ConfigBrightnessChoice@ope@ui@app", 0x3d8)]
     public void EachLeadsChoiceLogsItsFields(string screenClass, int first) =>
         Assert.Equal(first, OwnerStates.Of(screenClass)[0].Offset);
 
@@ -28,7 +29,7 @@ public sealed class OwnerStatesTests
         string[] classes =
         [
             "SystemTutorialChoice@ope@ui@app", "ResultDistributionPointChoice@ope@ui@app",
-            "EquipClassDetailChoice@ope@ui@app", "BTL_ItemSelect@ope@ui@app",
+            "EquipClassDetailChoice@ope@ui@app", "BTL_ItemSelect@ope@ui@app", "ConfigBrightnessChoice@ope@ui@app",
         ];
         Assert.All(classes.SelectMany(OwnerStates.Of), span => Assert.InRange(span.Length, 1, OwnerStates.MaxLength));
     }

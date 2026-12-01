@@ -252,6 +252,11 @@ public sealed class FieldModule : IFeatureModule
             field, context.Output(FieldFeature.StrikeReach).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.StrikeReach), () => settings.Current.IsOn(FieldFeature.HeadShadow),
             samples));
+        // The sight-zone warning (#693), testing: a held sizzle near an unaware enemy's sight, quiet once one notices.
+        context.AddControls(new SightZoneWarning(
+            field, context.Output(FieldFeature.SightZones).Cues, () => Environment.TickCount64,
+            () => settings.Current.IsOn(FieldFeature.SightZones), () => settings.Current.IsOn(FieldFeature.HeadShadow),
+            samples));
         context.AddKeys(FieldKeys.All);
         // LB and RB held back in free roam until let go, so the reader's and the list's chords open no screen (#811),
         // testing.

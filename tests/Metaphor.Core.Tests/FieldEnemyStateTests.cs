@@ -59,6 +59,50 @@ public sealed class FieldEnemyStateTests
         Assert.Equal(((int?)null, (int?)null), Ai());
     }
 
+    // Zone 1 as logged on 2026-11-30 (#693): origin, forward, axis, then radius 1700 and half-angle 3π/8.
+    private static byte[] Zone(float radius = 1700, float angle = 1.1781f)
+    {
+        var zone = new byte[FieldEnemyState.SightZoneLength];
+        float[] values = [100, 20, -300, 0, -0.6f, 0, 0.8f, 0, 0, 1, 0, 0, radius, angle];
+        for (var i = 0; i < values.Length; i++)
+        {
+            BitConverter.TryWriteBytes(zone.AsSpan(i * 4), values[i]);
+        }
+        return zone;
+    }
+
+    private EnemySight? Sight(byte[]? zone) =>
+        FieldEnemyState.Sight(Enemy, address => pointers.TryGetValue(address, out var p) ? p : null,
+            (address, into) =>
+            {
+                if (zone is null || address != Controller + FieldEnemyState.SightZoneOffset)
+                {
+                    return false;
+                }
+                zone.CopyTo(into, 0);
+                return true;
+            });
+
+    [Fact]
+    public void ItsSightIsZoneOnesOriginForwardRadiusAndHalfAngle()
+    {
+        var sight = Sight(Zone())!.Value;
+
+        Assert.Equal((100f, 20f, -300f), (sight.X, sight.Y, sight.Z));
+        Assert.Equal((-0.6f, 0.8f), (sight.ForwardX, sight.ForwardZ));
+        Assert.Equal(1700f, sight.Radius);
+        Assert.Equal(1.1781f, sight.HalfAngle);
+    }
+
+    [Fact]
+    public void AnUnreadOrEmptyZoneOrNoControllerGivesNoSight()
+    {
+        Assert.Null(Sight(null));
+        Assert.Null(Sight(Zone(radius: 0)));
+        pointers[Enemy + FieldEnemyState.ControllerOffset] = 0;
+        Assert.Null(Sight(Zone()));
+    }
+
     [Fact]
     public void ItThrowsOnAMissingReader() =>
         Assert.Throws<ArgumentNullException>(() => FieldEnemyState.Describe(Enemy, null!, _ => 0));
