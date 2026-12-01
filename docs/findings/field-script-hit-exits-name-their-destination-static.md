@@ -64,7 +64,9 @@ field. `f_0150_004`'s eight `c001` volumes (thin walls along the path) call `Fun
 the Royal Capital that row 1 "Walk to the Royal Capital" names. `f_0150_002`'s `e_3` calls `(138, 6)`. Town districts
 (`f_0001_001`) leave by doors (`.doortbl`, link rows), not script volumes: their one script call is an event's.
 
-**Not settled:**
+**Not settled** (the first two are taken further in
+[`field-script-exits-open-by-story-flags-static.md`](field-script-exits-open-by-story-flags-static.md), where the
+engine-side check stays [NEEDS VERIFICATION]):
 
 - Whether a script exit's function checks a flag first, so the volume does nothing yet [NEEDS VERIFICATION]: the parse
   reads the call's arguments, not the branches around it. `c002` runs a cutscene first, which fits an exit that works

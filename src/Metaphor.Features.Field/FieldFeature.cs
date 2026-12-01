@@ -102,9 +102,11 @@ public enum FieldFeature
     /// <summary>The objective key guiding to the exit that leads on when the area has no marker (#1215).</summary>
     [SettingKey("field", "objectiveExits", "Objective exits", Testing = true, Order = 2145, Description = "When " +
         "the current objective has no marker in this area, O guides to the exit that leads on instead, from the " +
-        "game's own area triggers (not doors): \"Guiding to the exit that leads on\", the nearest such trigger. Only " +
-        "where every such trigger goes to the same place; otherwise O says there's no marker as before. Whether a " +
-        "trigger already works at that point in the story isn't checked yet.")]
+        "game's own area triggers (not doors): \"Guiding to the exit that leads on\", the nearest such trigger that " +
+        "works at this point in the story. Where they go to different places, the one into an area with the " +
+        "objective's marker, once that area's markers are read (from the second press); with none, O says there's " +
+        "no marker as before. The sonar's exit sound plays this " +
+        "trigger ahead of the nearest door.")]
     ObjectiveExits,
 
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>

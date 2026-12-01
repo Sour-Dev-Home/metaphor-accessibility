@@ -133,7 +133,9 @@ public sealed class FieldModule : IFeatureModule
             sonarMode, () => sonarControls?.ChordHeld == true, () => SonarLimits.RangeFrom(settings.Current), listener,
             () => SonarLimits.From(settings.Current),
             // A first-time tip for each kind, the first time it sounds (#1099).
-            SonarTips.OnSounded(context.Tips, () => settings.Current, sonarSpeech));
+            SonarTips.OnSounded(context.Tips, () => settings.Current, sonarSpeech),
+            // The exit that leads on takes the exit voice ahead of the nearest door (#1215), with its testing setting.
+            view => objective.ExitLeadingOn(view.MapId, view.Pose));
         NoteMarks(report, samples, sonar, log is null ? null : log.FieldRead);
         var fieldKeys = settings.Live(FieldBindings.From);
         var sonarKeys = settings.Live(SonarBindings.From);

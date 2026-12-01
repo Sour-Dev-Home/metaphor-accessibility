@@ -94,6 +94,42 @@ public sealed class SonarTests
         Assert.Null(cues.Now(ToneChannel.SonarThird));
     }
 
+    // #1215: the exit that leads on takes the exit voice ahead of a nearer door, while it is within range.
+    [Fact]
+    public void TheExitThatLeadsOnIsHeardBeforeTheNearestDoor()
+    {
+        var door = new FieldUnit(FieldKind.Door, 0, 0, 100, Id: "d1");
+        var person = new FieldUnit(FieldKind.Person, 200, 0, 0, Id: "p1");
+        var view = new FieldView(0, 0, 0, 0, [door, person]);
+        var leadsOn = new FieldUnit(FieldKind.Door, 0, 0, 900, "the exit that leads on", Id: "exit-leads-on", Called: NearbyKind.Exit);
+
+        Assert.Equal([leadsOn, person], Sonar.Select(view, Nearby.Radius, perKind: 1, voices: 3, leadsOn));
+        Assert.Equal([door, person], Sonar.Select(view, 500, perKind: 1, voices: 3, leadsOn));
+        Assert.Equal([door, person], Sonar.Select(view, Nearby.Radius, perKind: 1, voices: 3));
+    }
+
+    [Fact]
+    public void TheSonarAsksForTheExitThatLeadsOnEachScan()
+    {
+        field.Pose = new FieldPose(0, 0, 0, 0, CameraHeading: 0);
+        field.Units = [new FieldUnit(FieldKind.Door, -100, 0, 0, Id: "d1")];
+        var asked = 0;
+        var leading = new Sonar(field, cues, () => now, () => on, logged.Add, mode: () => mode,
+            limits: () => SonarLimits.Default with { PerKind = 1 },
+            leadsOn: _ =>
+            {
+                asked++;
+                return new FieldUnit(FieldKind.Door, 300, 0, 0, Id: "exit-leads-on", Called: NearbyKind.Exit);
+            });
+
+        leading.Tick();
+
+        // The exit at +x sounds on the left, as p1 does above; the door on the right is left out.
+        Assert.Equal(1, asked);
+        Assert.Equal(-1, cues.Now(ToneChannel.Sonar)!.Value.Pan, 6);
+        Assert.Null(cues.Now(ToneChannel.SonarSecond));
+    }
+
     // #1110, #1085: the defaults are two sounds per kind, a 3 s loop of 500 ms sounds 1 s apart, 70 loudest and 14 quietest.
     [Fact]
     public void TheDefaultsAreQuieterSlowerAndTwoSoundsPerKind()
