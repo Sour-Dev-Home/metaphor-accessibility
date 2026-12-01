@@ -37,6 +37,7 @@ public sealed class ShopFocusTests
     private readonly CursorEvents cursors;
     private readonly ShopFocus focus;
     private bool descriptionsOn = true;
+    private bool valuesOn = true;
     private long now = 50_000;
     // Whether a focus says "of total", by whether it is a first focus (#664); always, unless a test says otherwise.
     private Func<bool, bool> positions = _ => true;
@@ -56,6 +57,7 @@ public sealed class ShopFocusTests
         {
             SayPositions = first => positions(first),
             DescriptionsOn = () => descriptionsOn,
+            ValuesOn = () => valuesOn,
         };
         // The focus hears each cursor input before the screens turn it into a screen event, as MenusModule wires it.
         cursors.Observe(focus);
@@ -346,4 +348,45 @@ public sealed class ShopFocusTests
 
         Assert.Null(Details(0));
     }
+
+    [Fact]
+    public void AListRowSaysItsPriceAndOwnedCountBeforeItsPosition()
+    {
+        Fetched(301, 300);
+        ShopCursor(1, new ShopRow(0x1001, 3, 120));
+
+        Assert.Equal(["Tonic, 120 money, owned 3, 2 of 14"], Said());
+    }
+
+    [Fact]
+    public void ARowSaysNoPriceWhenTheSettingIsOffOrItsRecordIsUnread()
+    {
+        Fetched(301, 300);
+        valuesOn = false;
+        ShopCursor(1, new ShopRow(0x1001, 3, 120));
+        valuesOn = true;
+        now += 10;
+        ShopCursor(0, null);
+
+        Assert.Equal(["Tonic, 2 of 14", "Salve, 1 of 14"], Said());
+    }
+
+    [Fact]
+    public void ASellTabSwitchOnTheSameRowSaysTheNewTabsRowValuesAndSellAllSaysNone()
+    {
+        Cursor(TopClass, 1, count: 4);
+        SellBatch(1412, Nugget);
+        ShopCursor(0, new ShopRow(ShopRows.NoItem, 0, 900), count: 2);
+        now += 10;
+        SellBatch(ItemFirst, ItemFirst + 1);
+        ShopCursor(0, new ShopRow(0x1000, 2, 60), count: 5);
+
+        Assert.Equal(
+            ["Shop, Text 1492, 2 of 4", "Text 1371, Text 1412, 1 of 2", "Text 1369, Tonic, 60 money, owned 2, 1 of 5"],
+            Said());
+    }
+
+    private void ShopCursor(int index, ShopRow? row, int count = 14) =>
+        cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, Settle, Result: 1, Top: index, Row: 0, Flags: 0x46,
+            ListClass, Count: count, ShopRow: row));
 }

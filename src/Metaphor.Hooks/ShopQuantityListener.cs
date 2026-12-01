@@ -1,10 +1,12 @@
 using System.Globalization;
 using Metaphor.Core;
+using Metaphor.Core.Menus;
 
 namespace Metaphor.Hooks;
 
-/// <summary>Issue #197's probe, development only: logs the shop's quantity window after each up or down press, so a
-/// session can tell where the count lives before the quantity is spoken. <c>0xe70900</c>, which
+/// <summary>Issue #197, development only until heard (as #625's learn hook): logs the shop's quantity window after each
+/// up or down press, and hands a <c>PurchaseNumSelectChoice</c>'s count and unit price to
+/// <see cref="HookServices.ShopQuantity"/> to be spoken (testing <c>shopValues</c>). <c>0xe70900</c>, which
 /// <c>PurchaseNumSelectChoice</c>'s up/down event handler (<c>0xe7af70</c>) jumps to with <c>rcx</c> = its lambda
 /// <c>+ 0x8</c>, the slot holding the choice, and <c>rdx</c> the event; it steps the count at choice <c>+0x418</c>
 /// (<c>int</c>), between 1 and the maximum at <c>+0x41c</c>, and the unit price is at <c>+0x424</c> (<c>int</c>). Our
@@ -18,14 +20,17 @@ internal sealed class ShopQuantityListener : IGameHook, IObserves4WithResult
 {
     private const int Count = 0x418;
     private const int UnitPrice = 0x424;
+    private const string QuantityClass = "PurchaseNumSelectChoice@ope@ui@app";
 
     private readonly MessageLog? log;
+    private readonly IShopQuantityObserver? quantity;
     private readonly ClassNames names = new();
 
     public ShopQuantityListener(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
         log = services.Log;
+        quantity = services.ShopQuantity;
     }
 
     public string SignatureName => "PurchaseCountStep";
@@ -34,14 +39,20 @@ internal sealed class ShopQuantityListener : IGameHook, IObserves4WithResult
     /// unread.</summary>
     public void Observe(nint first, nint second, nint third, nint fourth, nint result)
     {
-        if (log is null || ModuleMemoryReader.ReadPointer(first) is not { } choice || choice == 0)
+        if ((log is null && quantity is null) || ModuleMemoryReader.ReadPointer(first) is not { } choice || choice == 0)
         {
             return;
         }
         var count = ModuleMemoryReader.ReadInt32(choice + Count);
         var price = ModuleMemoryReader.ReadInt32(choice + UnitPrice);
-        log.MenuNote(string.Create(CultureInfo.InvariantCulture,
-            $"quantity this=0x{choice:x} class={names.Of(choice) ?? "?"} count={Text(count)} price={Text(price)}"));
+        var type = names.Of(choice);
+        log?.MenuNote(string.Create(CultureInfo.InvariantCulture,
+            $"quantity this=0x{choice:x} class={type ?? "?"} count={Text(count)} price={Text(price)}"));
+        // Only the quantity choice's own fields are spoken: another class at this slot would mean a misread.
+        if (type == QuantityClass)
+        {
+            quantity?.Stepped(count ?? -1, price ?? -1);
+        }
     }
 
     private static string Text(int? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "?";
