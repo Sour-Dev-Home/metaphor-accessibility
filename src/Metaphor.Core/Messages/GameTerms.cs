@@ -79,7 +79,7 @@ public sealed partial class GameTerms
     // Icons sit against the text beside them ("<PAD_ICON 10>Licenses"), so their stand-in is spaced off.
     private static readonly HashSet<string> Icons = new(StringComparer.Ordinal)
     {
-        "PAD_ICON", "SELECT_ICON", "SHOP_ICON", "FOLLOWER_ICON", "MONEY_ICON", "WEATHER_ICON",
+        "PAD_ICON", "SELECT_ICON", "FOLLOWER_ICON", "MONEY_ICON", "WEATHER_ICON",
     };
 
     private static readonly TextCleaner Plain = new(TextCleanerRules.None);
@@ -168,6 +168,11 @@ public sealed partial class GameTerms
         {
             return null;
         }
+        if (tag == ShopIcon)
+        {
+            // The facility's name after it already says it ("shop Weapon Shop", by ear 2026-12-01c, #108).
+            return "";
+        }
         var parts = arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (IconFormTerms.Contains(tag) && parts.Length == 2 && Number(parts[1]) == IconForm)
         {
@@ -194,6 +199,7 @@ public sealed partial class GameTerms
     }
 
     private const string PadIcon = "PAD_ICON";
+    private const string ShopIcon = "SHOP_ICON";
 
     private string? Found(string tag, string[] parts, bool more)
     {

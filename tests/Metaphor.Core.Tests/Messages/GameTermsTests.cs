@@ -88,7 +88,6 @@ public sealed class GameTermsTests
     [InlineData("<ATTRIBUTE 65535 1> damage", "attribute damage", "ATTRIBUTE 65535 1")]
     [InlineData("an action in <V 0>. Overwrite?", "an action in value. Overwrite?", "V 0")]
     [InlineData("Press <PAD_ICON 13> to attack", "Press button to attack", "PAD_ICON 13")]
-    [InlineData("<SHOP_ICON 2>Weapons", "shop Weapons", "SHOP_ICON 2")]
     [InlineData("<SELECT_ICON 3>", "icon", "SELECT_ICON 3")]
     [InlineData("<FOLLOWER_ICON 1>", "follower", "FOLLOWER_ICON 1")]
     [InlineData("<MONEY_ICON>500", "money 500", "MONEY_ICON ")]
@@ -99,6 +98,18 @@ public sealed class GameTermsTests
 
         Assert.Equal(spoken, cleaner.Clean(text));
         Assert.Equal([reported], missing);
+    }
+
+    // #108, 2026-12-01c, by ear: "include the shop Weapon Shop, shop Armour Shop, ..." The facility's name says it.
+    [Theory]
+    [InlineData("include the <SHOP_ICON 1>Weapon Shop, <SHOP_ICON 2>Armour Shop", "include the Weapon Shop, Armour Shop")]
+    [InlineData("<SHOP_ICON 2>Weapons", "Weapons")]
+    [InlineData("the <SHOP_ICON 3> General Store", "the General Store")]
+    public void AShopIconSaysNothingAndLeavesNoDoubledSpace(string text, string spoken)
+    {
+        var (cleaner, _) = Cleaner();
+
+        Assert.Equal(spoken, cleaner.Clean(text));
     }
 
     // The master-bonus and level-up lines (#108, 2026-12-01 session): which slot holds the amount isn't settled, so
