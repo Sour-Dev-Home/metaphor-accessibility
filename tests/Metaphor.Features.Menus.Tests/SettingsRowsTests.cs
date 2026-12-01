@@ -14,6 +14,8 @@ public sealed class SettingsRowsTests
     private const string SystemPcFile = "EN/message/system/System_Message_PC.msg";
     private const string SystemPage = "?$ConfigMenuChoicePcT@$0HG@@ope@ui@app";
     private const string SoundPage = "?$ConfigMenuChoicePcT@$0HH@@ope@ui@app";
+    private const string GraphicsPage = "?$ConfigMenuChoicePcT@$0HI@@ope@ui@app";
+    private const string DisplayPage = "?$ConfigMenuChoicePcT@$0HJ@@ope@ui@app";
     private const int Settle = 0x1;
 
     private static readonly TimeSpan Settled = TimeSpan.FromMilliseconds(200);
@@ -344,17 +346,19 @@ public sealed class SettingsRowsTests
     }
 
     // #770, by ear on 2026-11-22: the System page's on/off rows say Off and On, not 0 and 1, and Button Display says
-    // Auto and Type 1 to 4, not 0 to 4, once their setting is learned; a slider such as Camera Speed keeps its number.
+    // Auto and Type 1 to 4, not 0 to 4; a slider such as Camera Speed keeps its number. Their settings are pinned since
+    // #1087, so the change is to the row's own setting.
     [Theory]
-    [InlineData(20, 13, 1, "On")]
-    [InlineData(20, 0, 0, "Off")]
-    [InlineData(20, 9, 1, "On")]
-    [InlineData(20, 18, 0, "Auto")]
-    [InlineData(20, 18, 3, "Type 3")]
-    [InlineData(24, 22, 2, "Type 2")]
-    [InlineData(24, 16, 0, "Off")]
-    [InlineData(20, 8, 64, "64")]
-    public void TheSystemPagesLearnedRowsSayTheirChoicesOnThisBuild(int count, int index, int value, string said)
+    [InlineData(20, 13, 19, 1, "On")]
+    [InlineData(20, 0, 3, 0, "Off")]
+    [InlineData(20, 9, 16, 1, "On")]
+    [InlineData(20, 18, 29, 0, "Auto")]
+    [InlineData(20, 18, 29, 3, "Type 3")]
+    [InlineData(24, 22, 29, 2, "Type 2")]
+    [InlineData(24, 16, 19, 0, "Off")]
+    [InlineData(20, 8, 15, 64, "64")]
+    public void TheSystemPagesRowsSayTheirChoicesOnChangeOnThisBuild(
+        int count, int index, int id, int value, string said)
     {
         var library = new MessageLibrary();
         var screens = new MenuScreens(SettingsFocus.Screens);
@@ -365,9 +369,9 @@ public sealed class SettingsRowsTests
         var start = value == 0 ? 1 : 0;
 
         screens.Observe(new CursorInput(0xb0, 0x100, Settle, 1, Top: index, Row: 0, Flags: 0x47, SystemPage, count,
-            Values: Values((9, start))));
+            Values: Values((id, start))));
         screens.Observe(new CursorInput(0xb0, 0x100, Settle, 1, Top: index, Row: 0, Flags: 0x47, SystemPage, count,
-            Values: Values((9, value))));
+            Values: Values((id, value))));
         clock.Advance(Settled);
 
         Assert.Equal(said, Said().Last());
@@ -413,6 +417,104 @@ public sealed class SettingsRowsTests
             Values: Values((5, 9), (17, 1), (18, 1), (22, 9), (27, 77), (28, 52))));
 
         Assert.Equal(said, pinned.Said[^1].Text);
+    }
+
+    // #1087: the rows pinned from the 2026-11-22 to 11-29 sessions say their value on focus, before any change
+    // (docs/raw-sources/settings-values-sessions-2026-11-22-to-29.md). Every setting is set to its ID plus 100, except
+    // the on/off and choice rows' settings, set to 1, so each row says its own setting.
+    [Theory]
+    [InlineData(SystemPage, 20, 0, "On, 1 of 20")]
+    [InlineData(SystemPage, 20, 1, "On, 2 of 20")]
+    [InlineData(SystemPage, 20, 2, "On, 3 of 20")]
+    [InlineData(SystemPage, 20, 3, "On, 4 of 20")]
+    [InlineData(SystemPage, 20, 4, "On, 5 of 20")]
+    [InlineData(SystemPage, 20, 8, "115, 9 of 20")]
+    [InlineData(SystemPage, 20, 10, "On, 11 of 20")]
+    [InlineData(SystemPage, 20, 14, "On, 15 of 20")]
+    [InlineData(SystemPage, 20, 15, "16 of 20")]
+    [InlineData(SystemPage, 20, 18, "Type 1, 19 of 20")]
+    [InlineData(SystemPage, 20, 19, "1, 20 of 20")]
+    [InlineData(SystemPage, 24, 0, "On, 1 of 24")]
+    [InlineData(SystemPage, 24, 1, "On, 2 of 24")]
+    [InlineData(SystemPage, 24, 2, "3 of 24")]
+    [InlineData(SystemPage, 24, 11, "115, 12 of 24")]
+    [InlineData(SystemPage, 24, 23, "1, 24 of 24")]
+    [InlineData(SoundPage, 6, 0, "100, 1 of 6")]
+    [InlineData(SoundPage, 6, 1, "101, 2 of 6")]
+    [InlineData(SoundPage, 6, 2, "102, 3 of 6")]
+    [InlineData(SoundPage, 6, 3, "On, 4 of 6")]
+    [InlineData(SoundPage, 6, 4, "135, 5 of 6")]
+    [InlineData(SoundPage, 6, 5, "6 of 6")]
+    [InlineData(GraphicsPage, 6, 0, "121, 1 of 6")]
+    [InlineData(GraphicsPage, 6, 2, "3 of 6")]
+    [InlineData(DisplayPage, 4, 3, "On, 4 of 4")]
+    [InlineData(DisplayPage, 4, 1, "2 of 4")]
+    public void EveryPinnedRowSaysItsValueOnFocusOnThisBuild(string page, int count, int index, string said)
+    {
+        Assert.Equal(said, SaidOnFocus(page, count, index, tested: true));
+    }
+
+    // With speech.settingsValues off (testing), the #1087 rows say what they said before it: name and position only;
+    // the rows pinned before it keep their value.
+    [Theory]
+    [InlineData(SystemPage, 20, 0, "1 of 20")]
+    [InlineData(SystemPage, 20, 8, "9 of 20")]
+    [InlineData(SystemPage, 20, 11, "2, 12 of 20")]
+    [InlineData(SystemPage, 24, 1, "2 of 24")]
+    [InlineData(SoundPage, 6, 0, "1 of 6")]
+    [InlineData(GraphicsPage, 6, 0, "1 of 6")]
+    [InlineData(DisplayPage, 4, 3, "4 of 4")]
+    public void WithoutTheTestedSettingTheNewRowsSayNoValue(string page, int count, int index, string said)
+    {
+        Assert.Equal(said, SaidOnFocus(page, count, index, tested: false));
+    }
+
+    // A row's focus on a fresh page, every setting at its ID plus 100 except the on/off and choice settings, at 1.
+    private static string SaidOnFocus(string page, int count, int index, bool tested)
+    {
+        var pinned = new RecordingAnnouncer();
+        var screens = new MenuScreens(SettingsFocus.Screens);
+        screens.MenusRead(open: true);
+        screens.Observe(new SettingsFocus(new MessageLibrary(), pinned, new TextCleaner(TextCleanerRules.None))
+        {
+            TestedRowIds = () => tested,
+        });
+        int[] onOrChoice = [3, 5, 6, 10, 11, 12, 13, 14, 16, 18, 19, 20, 23, 29, 43, 47, 50];
+        var values = Enumerable.Range(0, SettingValues.Count)
+            .Select(id => (id, onOrChoice.Contains(id) ? 1 : id == 17 ? 2 : id + 100)).ToArray();
+
+        screens.Observe(new CursorInput(0xb0, 0x100, Settle, 1, Top: index, Row: 0, Flags: 0x47, page, count,
+            Values: Values(values)));
+
+        return pinned.Said[^1].Text;
+    }
+
+    // #1087: Sound's device list moved its dword from a large number to -1, so its pages learn no row's setting.
+    [Fact]
+    public void SoundsDeviceListLearnsNoValueOnThisBuild()
+    {
+        var pinned = new RecordingAnnouncer();
+        var screens = new MenuScreens(SettingsFocus.Screens);
+        screens.MenusRead(open: true);
+        screens.Observe(new SettingsFocus(
+            new MessageLibrary(), pinned, new TextCleaner(TextCleanerRules.None), SettingsPageRows.Steam18330018,
+            KeyConfigTab.Steam18330018, clock)
+        {
+            TestedRowIds = () => true,
+        });
+
+        foreach (var device in new[] { 900000, -1 })
+        {
+            screens.Observe(new CursorInput(0xb0, 0x100, Settle, 1, Top: 5, Row: 0, Flags: 0x47, SoundPage, 6,
+                Values: Values((36, device))));
+        }
+        clock.Advance(Settled);
+        screens.Observe(new CursorInput(0xb0, 0x100, Settle, 1, Top: 4, Row: 0, Flags: 0x47, SoundPage, 6,
+            Values: Values((36, -1))));
+        screens.Observe(new CursorInput(0xb0, 0x100, Settle, 1, Top: 5, Row: 0, Flags: 0x47, SoundPage, 6,
+            Values: Values((36, -1))));
+
+        Assert.Equal("6 of 6", pinned.Said[^1].Text);
     }
 
     [Fact]
