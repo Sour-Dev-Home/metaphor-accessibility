@@ -132,6 +132,22 @@ public sealed class BattleEnemyHpTests
     }
 
     [Fact]
+    public void AnEnemyAtItsMaxHpSaysMaxAndWithMaxOffTheBareNumber()
+    {
+        var say = true;
+        var full = new BattleEnemyHp(() => BattleBindings.Default, hits, scene, announcer) { SayMaxHp = () => say };
+        hits.Observe(new BattleHit(0xa0, 0, 1200, Number, BattleSide.Enemy, HpMax: 1200));
+        full.Keyboard.Keys([]);
+
+        full.Keyboard.Keys([KeyK]);
+        full.Keyboard.Keys([]);
+        say = false;
+        full.Keyboard.Keys([KeyK]);
+
+        Assert.Equal(["Enemy, 1200 max", "Enemy, 1200"], Said());
+    }
+
+    [Fact]
     public void KStepsToEachEnemyInTurnSayingItsHpAndIsHidden()
     {
         TwoEnemiesHit();

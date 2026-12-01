@@ -45,9 +45,7 @@ public sealed class BattleHpMp : IInputControls
     {
         var members = party.Members().OrderBy(member => member.Slot).Select(member =>
         {
-            var hp = member.HpMax is { } max
-                ? string.Create(CultureInfo.InvariantCulture, $"{member.Hp} of {max} HP")
-                : string.Create(CultureInfo.InvariantCulture, $"{member.Hp} HP");
+            var hp = $"{HpWording.Of(member.Hp, member.HpMax)} HP";
             var mp = member.Mp is { } points ? string.Create(CultureInfo.InvariantCulture, $", {points} MP") : "";
             return hits.MemberSays(member.Slot, member.Unit, hp + mp);
         }).ToList();

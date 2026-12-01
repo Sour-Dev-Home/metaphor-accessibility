@@ -32,6 +32,16 @@ public sealed class BattleHpMpTests
     }
 
     [Fact]
+    public void AMemberAtItsMaxHpSaysMax()
+    {
+        party.Now = [new PartyMember(0, 3, 550, 550, 30)];
+
+        key.Keys([KeyM]);
+
+        Assert.Equal("Rowan 550 max HP, 30 MP", announcer.Said.Single().Text);
+    }
+
+    [Fact]
     public void InABattleMSaysEachMembersHpAndMpAndIsHidden()
     {
         party.Now = [new PartyMember(1, 7, 50, null, 12), new PartyMember(0, 3, 89, 120, 30)];

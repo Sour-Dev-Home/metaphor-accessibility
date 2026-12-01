@@ -181,7 +181,7 @@ public sealed class PartyFocusTests
         Assert.Equal(
         [
             "Party, Will, 300 of 310 HP, 90 MP, front row, 1 of 4",
-            "Hulkenberg, 527 of 527 HP, 544 MP, back row, 3 of 4",
+            "Hulkenberg, 527 max HP, 544 MP, back row, 3 of 4",
             "Heismay, 4 of 4",
         ], Said());
     }

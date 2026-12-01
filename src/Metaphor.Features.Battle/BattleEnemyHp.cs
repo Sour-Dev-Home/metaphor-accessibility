@@ -239,7 +239,7 @@ public sealed class BattleEnemyHp
         (enemy.Hp ?? units?.Hp(enemy.Target), enemy.HpMax) switch
         {
             ({ } hp, { } max) when sayMax =>
-                string.Create(CultureInfo.InvariantCulture, $"{enemy.Label}, {hp} of {max}"),
+                $"{enemy.Label}, {HpWording.Of(hp, max)}",
             ({ } hp, _) when !sayMax => string.Create(CultureInfo.InvariantCulture, $"{enemy.Label}, {hp}"),
             ({ } hp, _) => string.Create(CultureInfo.InvariantCulture, $"{enemy.Label}, {hp} left"),
             _ => $"{enemy.Label}, not hit yet",

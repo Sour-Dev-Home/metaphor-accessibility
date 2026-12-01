@@ -77,13 +77,11 @@ public sealed record PartyMember(int Slot, int Unit, int Hp, int? HpMax, int? Mp
     /// <summary>The Formation bit, or null when the flags weren't read.</summary>
     public bool? RowBit => Flags is { } flags ? (flags & BackRowBit) != 0 : null;
 
-    /// <summary>What the Party screens say of the member (#922, #1101): "527 of 527 HP" ("527 HP" before a hit showed the
+    /// <summary>What the Party screens say of the member (#922, #1101): "527 max HP" ("527 HP" before a hit showed the
     /// max), "544 MP" when read, and its row when its flags were read (<see cref="RowSays"/>).</summary>
     public IReadOnlyList<string?> Says() =>
     [
-        HpMax is { } max
-            ? string.Create(CultureInfo.InvariantCulture, $"{Hp} of {max} HP")
-            : string.Create(CultureInfo.InvariantCulture, $"{Hp} HP"),
+        $"{HpWording.Of(Hp, HpMax)} HP",
         Mp is { } points ? string.Create(CultureInfo.InvariantCulture, $"{points} MP") : null,
         RowSays(RowBit),
     ];
