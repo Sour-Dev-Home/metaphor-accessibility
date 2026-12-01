@@ -158,6 +158,9 @@ public sealed class GameTermsTests
     [InlineData("Hold <PAD_ICON 7> to dash", "Hold RT to dash")]
     [InlineData("Press <PAD_ICON 12> to dodge", "Press B to dodge")]
     [InlineData("<PAD_ICON 6>Fae Sight", "LT Fae Sight")]
+    // docs/raw-sources/button-defaults-by-ear-2026-11-30.md: 9 RB, 10 Y in the first town's tutorial.
+    [InlineData("Press <PAD_ICON 9> to open the local map", "Press RB to open the local map")]
+    [InlineData("try pressing <PAD_ICON 10>", "try pressing Y")]
     public void OnAControllerAPinnedButtonIconSaysTheButtonTheScreenDraws(string text, string spoken)
     {
         var missing = new List<string>();

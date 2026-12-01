@@ -68,6 +68,13 @@ public sealed class CommandWheelTests
         Assert.StartsWith("Archetype Y, Melee X, Guard B, Synthesis A", announcer.Said.Single().Text);
     }
 
+    // docs/raw-sources/button-defaults-by-ear-2026-11-30.md: Item is the Menu button and Pass RB by default (#1094).
+    [Fact]
+    public void ThePadLineSaysItemsAndPasssDefaultButtons()
+    {
+        Assert.Contains("Synthesis A, Item Menu, Pass RB, Retry L3", CommandWheel.PadLine);
+    }
+
     [Fact]
     public void HeldDownItSpeaksOnce()
     {

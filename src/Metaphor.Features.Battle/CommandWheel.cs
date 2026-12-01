@@ -17,8 +17,9 @@ namespace Metaphor.Features.Battle;
 /// read's L3 does (#925). The game so sees a tap's press at the release rather than as it goes down.</summary>
 /// <remarks>The pad's buttons are the wheel's on-screen ones (docs/raw-sources/battle-inventory-2026-11-17.md, build
 /// 548ddc95…): Archetype Y, Melee X, Guard B, Synthesis A, Retry L3 (the maintainer's note of 2026-11-24 on #925),
-/// Auto Battle R3, Analyse LT, Assist RT, Tactics LB, and the D-pad's Formation and Target. Item's and Pass's pad
-/// buttons were not read, so they are said by name alone, <c>[NEEDS VERIFICATION]</c>. The keyboard's keys are the
+/// Auto Battle R3, Analyse LT, Assist RT, Tactics LB, and the D-pad's Formation and Target. Item's and Pass's are the
+/// default bindings, Menu and RB (docs/raw-sources/button-defaults-by-ear-2026-11-30.md); a player who remaps them
+/// still hears the defaults, since the binding table is read only on Key Configuration. The keyboard's keys are the
 /// game's bindings screen, read aloud on 2026-11-22 (docs/raw-sources/battle-key-bindings-2026-11-22.md), matched to
 /// the wheel's names: Skill is Archetype, Wield Arms Melee, Raise Defences Guard, Yield Turn Pass. The wheel is said as
 /// a fixed list, so a command the game greys out for a turn is still in it. That the game's auto-battle takes the
@@ -31,8 +32,8 @@ public sealed class CommandWheel : IInputControls
         "Analyse T, Assist 5, Status 2, Auto Battle 3, Tactics Tab";
 
     /// <summary>What the pad chord says.</summary>
-    public const string PadLine = "Archetype Y, Melee X, Guard B, Synthesis A, Item, Pass, Retry L3, Analyse LT, " +
-        "Assist RT, Auto Battle R3, Tactics LB, Formation D-pad up and down, Target D-pad left and right";
+    public const string PadLine = "Archetype Y, Melee X, Guard B, Synthesis A, Item Menu, Pass RB, Retry L3, " +
+        "Analyse LT, Assist RT, Auto Battle R3, Tactics LB, Formation D-pad up and down, Target D-pad left and right";
 
     /// <summary>How long R3 is held alone before it says the wheel rather than tap the game, by default: 400 ms, the
     /// maintainer's decision of 2026-11-29 on #1094.</summary>

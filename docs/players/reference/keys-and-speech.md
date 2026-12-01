@@ -165,8 +165,8 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - Testing, with `battleEnemyLooks` on: `I` says what the enemy the keys are on looks like, from descriptions written
   for the mod. None is written yet, so for now it says the enemy's name and "no description yet".
 - In a battle the game keeps `F` (Wield Arms) and a quick right stick press (auto-battle).
-- `[NEEDS VERIFICATION]` By ear: the command wheel's line, and the controller buttons for Item and Pass, which it says
-  by name alone.
+- The command wheel's controller line says the default buttons, Item on Menu and Pass on RB, even if you've remapped
+  them in the game's Key Configuration.
 
 ### Menus
 
