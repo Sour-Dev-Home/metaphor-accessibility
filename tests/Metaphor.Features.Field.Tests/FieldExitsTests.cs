@@ -27,7 +27,11 @@ public sealed class FieldExitsTests
         return bytes;
     }
 
-    internal static byte[] Table(int unused, params (string Volume, string Function)[] rows)
+    internal static byte[] Table(int unused, params (string Volume, string Function)[] rows) =>
+        Table(unused, [.. rows.Select(row => (row.Volume, row.Function, 0xffff, 0xffff))]);
+
+    // A row's flags: the one that must be on at +0x30 and the one its firing sets at +0x32; 0xffff is none.
+    internal static byte[] Table(int unused, params (string Volume, string Function, int Requires, int Done)[] rows)
     {
         var bytes = new byte[0x10 + ((rows.Length + unused) * FieldExits.RowSize)];
         "HITTBL"u8.ToArray().CopyTo(bytes, 0);
@@ -36,13 +40,20 @@ public sealed class FieldExitsTests
         {
             var at = 0x10 + (i * FieldExits.RowSize);
             bytes.AsSpan(at + 0x20, 0x20).Fill(0xff);
+            BitConverter.GetBytes((ushort)rows[i].Requires).CopyTo(bytes, at + 0x30);
+            BitConverter.GetBytes((ushort)rows[i].Done).CopyTo(bytes, at + 0x32);
             Encoding.ASCII.GetBytes(rows[i].Volume).CopyTo(bytes, at + 0x40);
             Encoding.ASCII.GetBytes(rows[i].Function).CopyTo(bytes, at + 0x60);
         }
         return bytes;
     }
 
-    private static FieldExit Exit(string volume, float x, float z, int map) => new(volume, x, 0, z, new(map, 0));
+    private static FieldExit Exit(string volume, float x, float z, int map, int? requires = null, int? done = null) =>
+        new(volume, x, 0, z, new(map, 0), requires, done);
+
+    private static readonly HashSet<int> On = [0x1168, 0x2928];
+
+    private static bool? Flag(int flag) => flag == 0x9999 ? null : On.Contains(flag);
 
     [Fact]
     public void EachVolumeGivesItsNameAndCentre()
@@ -71,7 +82,16 @@ public sealed class FieldExitsTests
 
         Assert.NotNull(table);
         Assert.Equal(2, table.Count);
-        Assert.Equal("c002", table["collision_002"]);
+        Assert.Equal(new HitRow("c002", null, null), table["collision_002"]);
+    }
+
+    [Fact]
+    public void TheTableGivesTheFlagEachVolumeNeedsAndTheOneItSets()
+    {
+        // f_0001_001's Col_e02_002_001: needs 0x1168 on, sets 0x1929 when it fires.
+        var table = FieldExits.ParseTable(Table(0, ("collision_e02_002_001", "Col_e02_002_001", 0x1168, 0x1929)));
+
+        Assert.Equal(new HitRow("Col_e02_002_001", 0x1168, 0x1929), table!["collision_e02_002_001"]);
     }
 
     [Fact]
@@ -88,10 +108,46 @@ public sealed class FieldExitsTests
     {
         var exits = FieldExits.Join(
             [("collision_000", 26797, 500, -13104), ("collision_002", 9409, 2300, -19199), ("collision_009", 0, 0, 0)],
-            new Dictionary<string, string> { ["collision_000"] = "c000", ["collision_002"] = "c002" },
+            new Dictionary<string, HitRow> { ["collision_000"] = new("c000", null, null), ["collision_002"] = new("c002", null, 0x292e) },
             new Dictionary<string, MapCall> { ["c002"] = new(151, 0), ["c009"] = new(1, 1) });
 
-        Assert.Equal([new FieldExit("collision_002", 9409, 2300, -19199, new(151, 0))], exits);
+        Assert.Equal([new FieldExit("collision_002", 9409, 2300, -19199, new(151, 0), null, 0x292e)], exits);
+    }
+
+    [Fact]
+    public void AnExitIsOpenWhileItsNeededFlagIsOnAndItsDoneFlagOff()
+    {
+        Assert.True(FieldExits.IsOpen(Exit("free", 0, 0, 1), Flag));
+        Assert.True(FieldExits.IsOpen(Exit("ready", 0, 0, 1, requires: 0x1168, done: 0x1929), Flag));
+        Assert.False(FieldExits.IsOpen(Exit("locked", 0, 0, 1, requires: 0x1169), Flag));
+        Assert.False(FieldExits.IsOpen(Exit("used", 0, 0, 1, done: 0x2928), Flag));
+        // An unread flag doesn't close the exit.
+        Assert.True(FieldExits.IsOpen(Exit("unread", 0, 0, 1, requires: 0x9999, done: 0x9999), Flag));
+    }
+
+    [Fact]
+    public void ALockedOrUsedExitIsNotAWayOnSoTheOpenOneLeads()
+    {
+        var exits = new[] { Exit("locked", 1, 0, 2, requires: 0x1169), Exit("used", 2, 0, 3, done: 0x2928), Exit("open", 50, 0, 4) };
+
+        Assert.Equal("open", FieldExits.LeadingOn(exits, 151, 0, 0, Flag)?.Volume);
+        Assert.Null(FieldExits.LeadingOn(exits.Take(2), 151, 0, 0, Flag));
+    }
+
+    [Fact]
+    public void AmongExitsToDifferentMapsTheOneToTheObjectivesFieldLeadsOn()
+    {
+        var exits = new[] { Exit("near", 10, 0, 2), Exit("toward", 90, 0, 3), Exit("toward-far", 500, 0, 3) };
+
+        Assert.Equal("toward", FieldExits.LeadingOn(exits, 151, 0, 0, Flag, map => map == 3)?.Volume);
+        Assert.Null(FieldExits.LeadingOn(exits, 151, 0, 0, Flag, map => map == 9));
+    }
+
+    [Fact]
+    public void TheLogMarksEachExitsFlagsAndWhetherItIsOpen()
+    {
+        Assert.Equal("c001->1/0@(5,0,6)[done 0x2928=1 shut] e->1/0@(5,0,6)[need 0x1168=1 done 0x9999=? open] f->1/0@(5,0,6)",
+            FieldExits.Describe([Exit("c001", 5, 6, 1, done: 0x2928), Exit("e", 5, 6, 1, 0x1168, 0x9999), Exit("f", 5, 6, 1)], Flag));
     }
 
     [Fact]
