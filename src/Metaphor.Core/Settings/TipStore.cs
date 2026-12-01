@@ -9,7 +9,8 @@ namespace Metaphor.Core.Settings;
 /// <see cref="Tick"/>, on each input read, asks <see cref="ISpeechProgress"/> at most once per
 /// <see cref="PollInterval"/> while a tip is pending. The tip is heard once the backend has been quiet for
 /// <see cref="QuietTime"/> after speaking with no cut since the tip was queued; a cut (an interrupting line, a stop, a
-/// change of backend) forgets it, so its next trigger says it again, unless the backend had already been quiet for
+/// change of backend) leaves it unheard, so a trigger at least <see cref="RetryAfter"/> after it was queued says it once more
+/// (a second cut leaves it for the next run), unless the backend had already been quiet for
 /// <see cref="CutGrace"/>, when the tip had finished. The quiet time is there because the backend may read "not
 /// speaking" in the gap between two queued lines, such as the screen's line and the tip, and how long that gap is
 /// wasn't measured <c>[NEEDS VERIFICATION]</c>. Speech the screen reader cuts on its own, such as NVDA's silence key,
@@ -32,12 +33,18 @@ public sealed class TipStore
     /// <summary>How long a tip stays pending at most before it counts as heard.</summary>
     public static readonly TimeSpan MaxWait = TimeSpan.FromSeconds(30);
 
+    /// <summary>How long after a cut tip was queued it may be queued once more; a second cut leaves it for the next
+    /// run, so a tip that triggers every loop doesn't repeat (#1243).</summary>
+    public static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(60);
+
     private readonly Func<ModSettings> settings;
     private readonly Func<IReadOnlyList<string>, string, bool> set;
     private readonly ISpeechProgress progress;
     private readonly TimeProvider clock;
     private readonly Lock gate = new();
     private readonly HashSet<string> saidThisRun = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, long> retryFrom = new(StringComparer.Ordinal);
+    private readonly HashSet<string> retried = new(StringComparer.Ordinal);
     private readonly List<Pending> pending = [];
     private int pendingCount;
     private long lastPoll;
@@ -61,8 +68,8 @@ public sealed class TipStore
     }
 
     /// <summary>Says <paramref name="text"/> queued through <paramref name="announcer"/> if the tip
-    /// <paramref name="id"/> is still due, and remembers it once heard. False when it was already heard or is pending,
-    /// or the text is empty.</summary>
+    /// <paramref name="id"/> is still due, and remembers it once heard. False when it was already heard, is pending, was cut
+    /// and is not yet due a retry (or has had it), or the text is empty.</summary>
     public bool Say(string id, string? text, IAnnouncer announcer)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -73,9 +80,20 @@ public sealed class TipStore
         }
         lock (gate)
         {
-            if (settings().HasHeardTip(id) || !saidThisRun.Add(id))
+            if (settings().HasHeardTip(id))
             {
                 return false;
+            }
+            if (!saidThisRun.Add(id))
+            {
+                // Only a cut tip, once, and not before RetryAfter since it was queued, is said again.
+                if (!retryFrom.TryGetValue(id, out var queuedAt)
+                    || clock.GetElapsedTime(queuedAt, clock.GetTimestamp()) < RetryAfter)
+                {
+                    return false;
+                }
+                retryFrom.Remove(id);
+                retried.Add(id);
             }
             // Before the tip is queued, so a cut that lands between the two counts against it.
             var cuts = progress.Cuts;
@@ -123,7 +141,11 @@ public sealed class TipStore
                     }
                     else
                     {
-                        saidThisRun.Remove(tip.Id); // Cut off: its next trigger says it again.
+                        // Cut off: said again once, after RetryAfter; then left for the next run (#1243).
+                        if (!retried.Contains(tip.Id))
+                        {
+                            retryFrom[tip.Id] = tip.Queued;
+                        }
                     }
                 }
                 else if (speaking is null || clock.GetElapsedTime(tip.Queued, now) >= MaxWait)
@@ -158,6 +180,8 @@ public sealed class TipStore
         lock (gate)
         {
             saidThisRun.Clear();
+            retryFrom.Clear();
+            retried.Clear();
             pending.Clear();
             Volatile.Write(ref pendingCount, 0);
             return set([ModSettings.TipsHeardKey], "[]");

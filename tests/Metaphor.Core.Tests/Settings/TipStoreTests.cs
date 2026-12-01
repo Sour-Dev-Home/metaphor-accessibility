@@ -133,8 +133,27 @@ public sealed class TipStoreTests
         }
 
         Assert.False(Current.HasHeardTip("a"));
+        Assert.False(tips.Say("a", "One.", said)); // too soon after it was queued
+        clock.Advance(TipStore.RetryAfter);
         Assert.True(tips.Say("a", "One.", said));
         Assert.Equal(2, said.Said.Count);
+    }
+
+    [Fact]
+    public void ATipCutOnEveryTriggerIsQueuedAtMostTwiceInARun()
+    {
+        var tips = Listening();
+        progress.Speaking = true;
+        for (var elapsed = TimeSpan.Zero; elapsed < TimeSpan.FromMinutes(2); elapsed += TimeSpan.FromMilliseconds(500))
+        {
+            tips.Say("a", "One.", said);
+            progress.Cuts++; // every trigger's line is cut by the next speech
+            Frame(tips, true);
+            clock.Advance(TimeSpan.FromMilliseconds(350));
+        }
+
+        Assert.Equal(2, said.Said.Count);
+        Assert.False(Current.HasHeardTip("a")); // left for the next run
     }
 
     [Fact]
