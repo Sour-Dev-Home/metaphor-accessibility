@@ -235,6 +235,11 @@ public sealed class FieldModule : IFeatureModule
             field, context.Output(FieldFeature.EnemyAwareness).Cues, context.Output(FieldFeature.EnemyAwareness).Now,
             () => Environment.TickCount64, () => settings.Current.IsOn(FieldFeature.EnemyAwareness),
             log is null ? null : log.FieldRead, () => settings.Current.IsOn(FieldFeature.HeadShadow), samples));
+        // The strike-in-reach cue (#186), testing: its sound through its own key, sound set 1's designed file.
+        context.AddControls(new StrikeReach(
+            field, context.Output(FieldFeature.StrikeReach).Cues, () => Environment.TickCount64,
+            () => settings.Current.IsOn(FieldFeature.StrikeReach), () => settings.Current.IsOn(FieldFeature.HeadShadow),
+            samples));
         context.AddKeys(FieldKeys.All);
         // LB and RB held back in free roam until let go, so the reader's and the list's chords open no screen (#811),
         // testing.

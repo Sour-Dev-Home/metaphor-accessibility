@@ -82,6 +82,9 @@ public sealed class NavSamples
     /// <summary>The designed give-up cue's file (#1085), set 1 only: set 2 plays the cue's notes.</summary>
     public const string EnemyGaveUpFileName = "enemy-gave-up.wav";
 
+    /// <summary>The designed strike-in-reach cue's file (#186), set 1 only, as the give-up cue's.</summary>
+    public const string StrikeInReachFileName = "strike-in-reach.wav";
+
     /// <summary>Replaces the loaded bank in place (#928 reload key), returning how many files loaded.</summary>
     public int Reload(Func<SoundBank> load)
     {
@@ -104,9 +107,17 @@ public sealed class NavSamples
     public CueSample? Landmark() => FindGated(_ => LandmarkFileName);
 
     /// <summary>A one-shot cue's designed sound (#1085) in sets 1 and 3, or null for its notes: only
-    /// <see cref="Cue.EnemyGaveUp"/> has one so far.</summary>
-    public CueSample? For(Cue cue) =>
-        cue == Cue.EnemyGaveUp && on() && ActiveSet != 2 ? FindFromBank(_ => EnemyGaveUpFileName) : null;
+    /// <see cref="Cue.EnemyGaveUp"/> and <see cref="Cue.StrikeInReach"/> (#186) have one so far.</summary>
+    public CueSample? For(Cue cue)
+    {
+        var name = cue switch
+        {
+            Cue.EnemyGaveUp => EnemyGaveUpFileName,
+            Cue.StrikeInReach => StrikeInReachFileName,
+            _ => null,
+        };
+        return name is not null && on() && ActiveSet != 2 ? FindFromBank(_ => name) : null;
+    }
 
     /// <summary>The route ping kind's sound, or null for its notes.</summary>
     public CueSample? For(RoutePingKind kind) => FindGated(s => FileName(kind, s));

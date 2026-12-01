@@ -36,20 +36,23 @@ public sealed class NavSamplesTests
     }
 
     [Fact]
-    public void OnlyTheGaveUpCueHasADesignedSoundAndOnlyInSetOne()
+    public void OnlyTheGaveUpAndStrikeInReachCuesHaveADesignedSoundAndNotInSetTwo()
     {
-        // #1085: set 1 is the designed set; set 2 is today's, where the cue plays its notes.
+        // #1085, #186: set 1 is the designed set; set 2 is today's, where the cues play their notes.
         var activeSet = 1;
         var on = true;
         var samples = new NavSamples(Shipped, () => on, () => activeSet);
 
         Assert.Equal(NavSamples.EnemyGaveUpFileName, samples.For(Cue.EnemyGaveUp)?.Name);
+        Assert.Equal(NavSamples.StrikeInReachFileName, samples.For(Cue.StrikeInReach)?.Name);
         Assert.Null(samples.For(Cue.EnemyNoticed));
         activeSet = 2;
         Assert.Null(samples.For(Cue.EnemyGaveUp));
+        Assert.Null(samples.For(Cue.StrikeInReach));
         activeSet = 1;
         on = false;
         Assert.Null(samples.For(Cue.EnemyGaveUp));
+        Assert.Null(samples.For(Cue.StrikeInReach));
     }
 
     [Fact]

@@ -7,7 +7,8 @@ namespace Metaphor.NavSounds;
 /// Changing a recipe changes its file's bytes, and <c>NavSoundFilesTests</c> fails until the set is rebuilt.</summary>
 public sealed record Recipe(string Name, double Peak, Func<double[]> Render);
 
-/// <summary>The designed cues of sound set 1 (#1085, round 1): the sonar's three kinds and the give-up cue. Each sonar
+/// <summary>The designed cues of sound set 1 (#1085, round 1): the sonar's three kinds, the give-up cue and the
+/// strike-in-reach cue (#186). Each sonar
 /// sound is one note of <see cref="SonarMilliseconds"/> at its kind's pitch, softly attacked and released; the sonar
 /// plays the first <c>field.sonarLength</c> of it with its own fades (#1110), silent after the file ends. Any three
 /// sonar voices' peaks sum below full scale, so the most the sonar plays at once cannot clip the mixer.</summary>
@@ -18,6 +19,9 @@ public static class Recipes
 
     /// <summary>How long the give-up cue lasts: longer than its notes' 150 ms, so it can ring and bend.</summary>
     public const int EnemyGaveUpMilliseconds = 360;
+
+    /// <summary>How long the strike-in-reach cue lasts: its notes' 90 ms and a short ring.</summary>
+    public const int StrikeInReachMilliseconds = 240;
 
     // People are the warm middle, objects bright and high (so quieter for the same loudness), exits low (so louder).
     // Each at most a third, so any three voices (up to two of a kind, field.sonarPerKind) sum below full scale.
@@ -33,6 +37,14 @@ public static class Recipes
     private const double C5 = 523.251;
     private const double A4 = 440;
     private const double WholeToneDown = 0.890899;
+
+    // Level-matched to the give-up cue by RMS (#186, NavSoundFilesTests): a bell's quick decay needs a higher peak.
+    private const double StrikeInReachPeak = 0.8;
+
+    // D6, A6, D7 as in CueCatalogue.
+    private const double D6 = 1174.659;
+    private const double A6 = 1760;
+    private const double D7 = 2349.318;
 
     /// <summary>People: a warm marimba note at the people's pitch.</summary>
     public static Recipe SonarPeople { get; } = new(
@@ -63,6 +75,15 @@ public static class Recipes
             EnemyGaveUpMilliseconds, [new(E5, 0), new(C5, 70, 0.9), new(A4, 140, 0.85)], EnemyGaveUpPeak,
             attackMilliseconds: 4, releaseMilliseconds: 70, bend: new(220, 360, WholeToneDown)));
 
+    /// <summary>"Strike in reach" (#186): the cue's three rising notes on a bell, struck 30 ms apart so they ring
+    /// together into a bright chord, short enough to come and go before the player swings.</summary>
+    public static Recipe StrikeInReach { get; } = new(
+        NavSamples.StrikeInReachFileName, StrikeInReachPeak,
+        () => Voices.Bell(
+            StrikeInReachMilliseconds, [new(D6, 0, 0.8), new(A6, 30, 0.9), new(D7, 60)], StrikeInReachPeak,
+            attackMilliseconds: 3, releaseMilliseconds: 80));
+
     /// <summary>Every recipe, sonar first.</summary>
-    public static IReadOnlyList<Recipe> All { get; } = [SonarPeople, SonarObjects, SonarExits, EnemyGaveUp];
+    public static IReadOnlyList<Recipe> All { get; } =
+        [SonarPeople, SonarObjects, SonarExits, EnemyGaveUp, StrikeInReach];
 }
