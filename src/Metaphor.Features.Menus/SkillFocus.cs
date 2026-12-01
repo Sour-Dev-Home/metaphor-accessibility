@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
@@ -68,6 +69,12 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// <summary>Whether a row says "of total" (#664) on a tab switch, asked as a first focus (#1082): the switch shows
     /// the tab's list afresh, as entering does. On by default.</summary>
     public Func<bool, bool> SayPositions { get; init; } = _ => true;
+
+    /// <summary>The cost said after a skill's name, from its name's serial (#1104): the battle skill list's lookup
+    /// (<see cref="BattleListAdditions.CostOf"/>), so it needs the battle cost setting on too. None says no cost.
+    /// That the camp list's name serials resolve to the same labels the battle list's do is <c>[NEEDS VERIFICATION]</c>
+    /// by ear (build 548ddc95, Steam 18330018).</summary>
+    public Func<int, string?>? CostOf { get; init; }
 
     /// <summary>Whether the Skill screen speaks now, read at each details press; on by default.</summary>
     public Func<bool> On { get; init; } = () => true;
@@ -174,8 +181,12 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
         }
     }
 
-    private string SkillLine(string? tab, ScreenEvent change) =>
-        change.Positioned(tab, rows.SerialAt(change.Index) is { } serial ? serials.TextOf(serial, cleaner) : null);
+    private string SkillLine(string? tab, ScreenEvent change)
+    {
+        var serial = rows.SerialAt(change.Index);
+        return change.Positioned(
+            tab, serial is { } name ? serials.TextOf(name, cleaner) : null, serial is { } costed ? CostOf?.Invoke(costed) : null);
+    }
 
     private string MemberLine(ScreenEvent change) =>
         change.Positioned(change.Index == 0 ? ProtagonistName?.Invoke()
