@@ -2,6 +2,7 @@ report.markKey | Mark key | on | done
 report.silentScreens | Silent screen list | on | done
 speech.archetypeTree | Archetype Tree | on | done
 speech.autosaveNotice | Autosave notice | on | done
+speech.battleAnalyse | Analyse screen | off | testing
 speech.battleConfirms | Confirm prompts | off | testing
 speech.battleItemCounts | Item counts | off | testing
 speech.battleItemTabs | Item tabs | on | done
