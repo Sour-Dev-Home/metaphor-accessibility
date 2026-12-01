@@ -205,6 +205,72 @@ public sealed class EnemyAffinities : IBattleHitObserver
         return sum;
     }
 
+    /// <summary>What battle's Analyse screen shows for the enemy named by <paramref name="nameSerial"/> (#255): its
+    /// affinities as <see cref="Says"/> gives them (none while off), its table level, and the HP now of each of
+    /// <paramref name="enemies"/> told apart as that name's row ("Weak to Fire. Level 67. HP 357 of 1440"). With no
+    /// such unit, the level alone when the name has one row; null when the tables aren't loaded, the serial isn't an
+    /// enemy name, or its row is unknown.</summary>
+    /// <remarks>The screen gives the name, not the unit: every living unit of the name is said, and two units of one
+    /// name but different rows say nothing. That the table's level is the screen's is <c>[NEEDS VERIFICATION]</c>.
+    /// </remarks>
+    public string? Analysed(int nameSerial, IReadOnlyList<ListedEnemy> enemies)
+    {
+        ArgumentNullException.ThrowIfNull(enemies);
+        if (tables() is not { } read || enemyLabel(nameSerial) is not { } label)
+        {
+            return null;
+        }
+        var ids = read.IdsOf(MessageLibrary.LabelHash(label));
+        int? id = null;
+        var hps = new List<int>();
+        int mask;
+        lock (gate)
+        {
+            Current();
+            foreach (var enemy in enemies)
+            {
+                // A defeated unit isn't on the screen, so it neither counts nor tells the row.
+                var now = Units?.Hp(enemy.Target) ?? enemy.Hp;
+                var max = enemy.HpMax ?? (enemy.Hp is null ? Units?.Hp(enemy.Target) : null);
+                if (now is <= 0 || IdOf(read, enemy.Target, max) is not { } identity || !ids.Contains(identity.Id))
+                {
+                    continue;
+                }
+                if (id is { } first && first != identity.Id)
+                {
+                    Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+                        $"analyse serial={nameSerial} ids={first},{identity.Id}: one name, two rows"));
+                    return null;
+                }
+                id = identity.Id;
+                if (now is { } hp)
+                {
+                    hps.Add(hp);
+                }
+            }
+            id ??= ids.Count == 1 ? ids[0] : null;
+            mask = id is { } known && On() ? FoundOnly() ? Found(known) : -1 : 0;
+        }
+        if (id is not { } rowId || read.Row(rowId) is not { } row)
+        {
+            return null;
+        }
+        Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+            $"analyse serial={nameSerial} id={rowId} level={row.Level} units={hps.Count} found=0x{mask:x}"));
+        var parts = new List<string>();
+        if (Describe(row, mask) is { } affinities)
+        {
+            parts.Add(char.ToUpperInvariant(affinities[0]) + affinities[1..]);
+        }
+        parts.Add(string.Create(CultureInfo.InvariantCulture, $"Level {row.Level}"));
+        if (hps.Count > 0)
+        {
+            parts.Add(string.Create(CultureInfo.InvariantCulture,
+                $"HP {Join([.. hps.Select(hp => hp.ToString(CultureInfo.InvariantCulture))])} of {row.MaxHp}"));
+        }
+        return string.Join(". ", parts);
+    }
+
     /// <summary>The affinities of <paramref name="row"/> among the elements set in <paramref name="mask"/> (bit n for
     /// element n), grouped: weak, resists, nulls, repels, drains; null when none.</summary>
     public static string? Describe(EnemyRow row, int mask)

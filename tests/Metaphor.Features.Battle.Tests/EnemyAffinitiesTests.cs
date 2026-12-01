@@ -18,6 +18,7 @@ public sealed class EnemyAffinitiesTests
     private const long Bone = 0xA0;
     private const long Slime = 0xB0;
     private const int BoneSerial = 500;
+    private const int SlimeSerial = 501;
 
     private readonly ManualTime time = new();
     private readonly HitLines hits;
@@ -48,6 +49,7 @@ public sealed class EnemyAffinitiesTests
         for (var id = 0; id < maxHp.Length; id++)
         {
             var row = enemy.AsSpan(id * EnemyTables.EnemyRowSize);
+            BinaryPrimitives.WriteUInt32LittleEndian(row[0x4..], 67);
             BinaryPrimitives.WriteUInt32LittleEndian(row[0x8..], (uint)maxHp[id]);
             BinaryPrimitives.WriteUInt16LittleEndian(row[0x26..], (ushort)exp[id]);
             BinaryPrimitives.WriteUInt16LittleEndian(row[0x28..], (ushort)(exp[id] / 2));
@@ -231,6 +233,71 @@ public sealed class EnemyAffinitiesTests
             announcer.Said.Select(said => said.Text));
     }
 
+    private EnemyAffinities Analysing(TableIds units, bool on = true) =>
+        new(Tables, () => hits.Battle, () => time.GetUtcNow().ToUnixTimeMilliseconds(),
+            serial => serial switch { BoneSerial => "EnemyName_Bone", SlimeSerial => "EnemyName_Slime", _ => null })
+        {
+            On = () => on,
+            FoundOnly = () => foundOnly,
+            Units = units,
+        };
+
+    [Fact]
+    public void AnalyseSaysTheNamedUnitsFoundAffinitiesLevelAndHp()
+    {
+        // #255: the Analyse page's enemy name is this battle's Bone, by its record's table id.
+        var units = new TableIds { [Bone] = 1, [Slime] = 3 };
+        units.Hps[Bone] = 1140;
+        var analyse = Analysing(units);
+        analyse.Move(Fire);
+        var hit = new BattleHit(Bone, -300, 1140, Number, BattleSide.Enemy, HpMax: 1440);
+        hits.Observe(hit);
+        analyse.Observe(hit);
+
+        Assert.Equal("Weak to Fire. Level 67. HP 1140 of 1440", analyse.Analysed(BoneSerial, hits.AllEnemies()));
+    }
+
+    [Fact]
+    public void AnalyseSaysNoUnfoundAffinityAndEveryHpOfTheName()
+    {
+        var units = new TableIds { [Bone] = 1, [Slime] = 1 };
+        units.Hps[Bone] = 1140;
+        units.Hps[Slime] = 1440;
+        hits.Observe(new BattleHit(Bone, -300, 1140, Number, BattleSide.Enemy, HpMax: 1440));
+
+        Assert.Equal("Level 67. HP 1140 and 1440 of 1440", Analysing(units).Analysed(BoneSerial, hits.AllEnemies()));
+        foundOnly = false;
+        Assert.Equal("Level 67. HP 1140 and 1440 of 1440",
+            Analysing(units, on: false).Analysed(BoneSerial, hits.AllEnemies()));
+        Assert.Equal("Weak to Fire, resists Ice, nulls Electric. Level 67. HP 1140 and 1440 of 1440",
+            Analysing(units).Analysed(BoneSerial, hits.AllEnemies()));
+    }
+
+    [Fact]
+    public void AnalyseLeavesOutADefeatedUnitAndSaysNothingForOneNameOnTwoRows()
+    {
+        // Bone names ids 1 and 2: a living unit of each is two rows, so which one the screen shows is unknown.
+        var units = new TableIds { [Bone] = 1, [Slime] = 2 };
+        units.Hps[Bone] = 1440;
+        units.Hps[Slime] = 1320;
+        Assert.Null(Analysing(units).Analysed(BoneSerial, hits.AllEnemies()));
+
+        units.Hps[Slime] = 0;
+        Assert.Equal("Level 67. HP 1440 of 1440", Analysing(units).Analysed(BoneSerial, hits.AllEnemies()));
+    }
+
+    [Fact]
+    public void AnalyseOfANameNotInBattleSaysTheTableOnlyWhenItNamesOneId()
+    {
+        // Bone names ids 1 and 2; no unit here is told apart, so which one is unknown. Slime names id 3 alone.
+        var units = new TableIds();
+        foundOnly = false;
+
+        Assert.Null(Analysing(units).Analysed(BoneSerial, hits.AllEnemies()));
+        Assert.Equal("Level 67", Analysing(units).Analysed(SlimeSerial, hits.AllEnemies()));
+        Assert.Null(Analysing(units).Analysed(999, hits.AllEnemies()));
+    }
+
     [Fact]
     public void DescribeGroupsByAffinity()
     {
@@ -253,7 +320,10 @@ public sealed class EnemyAffinitiesTests
     // Each record's table id, as the hook reads it at record +0x8; no HP read.
     private sealed class TableIds : Dictionary<long, int>, IBattleUnits
     {
-        public int? Hp(long record) => null;
+        // Each record's HP now; none unless set.
+        public Dictionary<long, int> Hps { get; } = [];
+
+        public int? Hp(long record) => Hps.TryGetValue(record, out var hp) ? hp : null;
 
         public int? Mp(long record) => null;
 
