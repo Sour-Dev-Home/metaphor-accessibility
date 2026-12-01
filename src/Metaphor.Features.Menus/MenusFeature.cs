@@ -354,6 +354,12 @@ public enum MenusFeature
         Description = "The question B on the Screen Brightness setting asks before Yes and No. Needs `menus`.")]
     BrightnessQuestion,
 
+    /// <summary>Each New Game difficulty's description (#1271). Separate from the menus while it is tested.</summary>
+    [SettingKey("speech", "difficultyDescriptions", "Difficulty descriptions", Testing = true, Order = 1019,
+        Description = "What each difficulty on New Game's list says about itself, said after its name and again on the " +
+        "details key (F, or R3 on the pad). Needs `menus`.")]
+    DifficultyDescriptions,
+
     /// <summary>The mark key, which writes a marker to the report log (#597).</summary>
     [SettingKey("report", "markKey", "Mark key", Order = 3000, Description = "The mark key, F8: writes a numbered " +
         "marker with the time to the report log and plays the mark sound; on the controller, hold View and Menu for a " +

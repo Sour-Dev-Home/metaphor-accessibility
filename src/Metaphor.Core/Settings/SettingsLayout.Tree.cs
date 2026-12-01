@@ -32,7 +32,7 @@ public static partial class SettingsLayout
         new(Menus, "Screen details",
             [],
             ["speech.returnToTitleQuestion", "speech.brightnessQuestion", "speech.skipSceneQuestion",
-                "speech.menuPrompts", "speech.quickMenuHelp", "speech.quickMenuHelpOnFocus", "speech.gearDescriptions",
+                "speech.menuPrompts", "speech.quickMenuHelp", "speech.quickMenuHelpOnFocus", "speech.difficultyDescriptions", "speech.gearDescriptions",
                 "speech.levelUpPoints", "speech.newSkillView", "speech.saveSlotDetails", "speech.learnedSettingValues", "speech.settingsValues",
                 "speech.settingsHelp",
                 "speech.keyConfigBindings", "speech.nameReadBack", "speech.equipmentMenu", "speech.equipmentRank", "speech.skillMenuCosts", "speech.systemMenu",

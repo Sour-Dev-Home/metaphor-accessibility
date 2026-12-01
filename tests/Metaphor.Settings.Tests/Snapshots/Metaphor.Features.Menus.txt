@@ -11,6 +11,7 @@ speech.battleLists | Lists | on | done
 speech.battleOrderMenu | Order menu | on | done
 speech.brightnessQuestion | Brightness question | off | testing
 speech.calendar | Calendar | on | done
+speech.difficultyDescriptions | Difficulty descriptions | off | testing
 speech.equipmentMenu | Equipment menu | off | testing
 speech.equipmentRank | Equipment rank | off | testing
 speech.firstLaunchSetup | First-launch setup | off | testing
