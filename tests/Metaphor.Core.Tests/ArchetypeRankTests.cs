@@ -48,6 +48,20 @@ public sealed class ArchetypeRankTests
         Assert.Null(ArchetypeRank.Of(Unit(current: 0, (0, Used: true, ClassId: 17, Rank: 0))));
 
     [Fact]
+    public void TheCurrentSlotGivesItsIndexAndExp()
+    {
+        // Unit 4 in the 2026-12-01 capture: slot 9's EXP, unit +0x3e0, was 30258 (#1092).
+        var unit = Unit(current: 9, (9, Used: true, ClassId: 32, Rank: 16));
+        BinaryPrimitives.WriteInt32LittleEndian(unit.AsSpan(4 + 9 * 0x5c + 0xc), 30258);
+
+        Assert.Equal((9, 30258), ArchetypeRank.CurrentExp(unit));
+    }
+
+    [Fact]
+    public void AnUnusedCurrentSlotHasNoExp() =>
+        Assert.Null(ArchetypeRank.CurrentExp(Unit(current: 1, (1, Used: false, ClassId: 17, Rank: 3))));
+
+    [Fact]
     public void AShortReadHasNoRank() =>
         Assert.Null(ArchetypeRank.Of(new byte[ArchetypeRank.Length - 1]));
 

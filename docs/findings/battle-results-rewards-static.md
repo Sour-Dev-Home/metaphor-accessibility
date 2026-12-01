@@ -2,7 +2,8 @@
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Opening the shipped executable in a disassembler as-is, accepting that protected parts may be unreadable
-- **Sources:** none, see Steps; builds on
+- **Sources:** see Steps, and
+  [`battle-exp-capture-by-ear-2026-12-01.md`](../raw-sources/battle-exp-capture-by-ear-2026-12-01.md) for the EXP; builds on
   [`money-follower-rank-and-shop-static.md`](money-follower-rank-and-shop-static.md),
   [`menu-values-party-unit-static.md`](menu-values-party-unit-static.md) and
   [`enemy-stun-break-and-battle-condition-static.md`](enemy-stun-break-and-battle-condition-static.md)
@@ -54,6 +55,26 @@ read. Static only.
 - **Probe**: a Debug build now logs the game data block's changed `int`s (`capture data +0x… old>new`, first
   `0xac370` bytes, a word left out after 8 changes). The unit records sit in that block (`+0x228`, `0x16A8` each), so
   an EXP rise there would show; whether the known affinities live in it is open.
+
+## 2026-12-01: the awarded EXP, logged
+
+The probe's line from the by-ear session of 2026-12-01 (Debug on main `6487b762`, build above;
+[`battle-exp-capture-by-ear-2026-12-01.md`](../raw-sources/battle-exp-capture-by-ear-2026-12-01.md)) answers the EXP:
+
+- **Character EXP** is the `int` at unit `+0x24`. Units 1 to 5 and 8 each rose by the screen's 1067, so every member
+  gains the same number, reserve members too.
+- **Archetype EXP** is the current slot's EXP: each unit's other word sits at `+0xa4 + i × 0x5c`, slot `i`'s `+0xc`
+  ([`archetype-rank-slot-and-max-static.md`](archetype-rank-slot-and-max-static.md)), and rose by the screen's 467. The
+  slot matches the `u16 +0x94` that note's 2026-11-29 capture logged for units 2, 3, 4, 5 and 8; unit 1's
+  `[NEEDS VERIFICATION]`.
+- **When:** the line came at 241954 ms, 447 ms before the purse's line (said 500 ms after the purse holds), so the EXP
+  lands as the results close, around when the purse rises, not when "Victory" plays. The money's own change isn't in
+  the saved line, so which comes first is `[NEEDS VERIFICATION]`; the mod reads the EXP when the purse's line is due.
+  A win that changes neither money nor MAG says no EXP.
+
+So `speech.battleRewardExp` (testing) reads every unit's `+0x24` and current slot at the start wipe and as the purse's
+rise settles, and says the largest rise in the purse's line. That the screen's EXP is always the largest rise (a
+level-capped or knocked-out member, an archetype changed mid-battle) is `[NEEDS VERIFICATION]` by ear.
 
 ## For the next session
 
