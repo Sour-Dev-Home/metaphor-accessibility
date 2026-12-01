@@ -10,6 +10,12 @@ namespace Metaphor.Features.Field;
 /// <param name="Text">What to say when there is no target.</param>
 public sealed record ObjectiveAnswer(BeaconTarget? Target, string? Text);
 
+/// <summary>Where the objective key guides when the field has no marker for the objective (#1215): the exit that leads
+/// on, from the field's script-hit exits, while <paramref name="IsOn"/> (the testing setting) says so.</summary>
+/// <param name="Exits">Each field's script-hit exits.</param>
+/// <param name="IsOn">Whether the fallback is on, read on each press.</param>
+public sealed record ExitFallback(FieldExitSource Exits, Func<bool> IsOn);
+
 /// <summary>Finds where the beacon guides for "guide me to the objective" (#652): the current field objective's row
 /// (<see cref="MainMissionFlags.CurrentIndex"/>), the current map's field (<c>MapData.bin</c>'s file numbers), that
 /// field's markers for the row (<see cref="MapIconPoints"/>), plus its kind-5 points for the current dungeon row
@@ -20,7 +26,7 @@ public sealed record ObjectiveAnswer(BeaconTarget? Target, string? Text);
 /// map with no minimap record and no override says <see cref="NotReadyText"/>. The row join is
 /// [NEEDS VERIFICATION] until a marker stop confirms it. In a Debug build each press of the key and of "where am I"
 /// logs what the check needs (<see cref="Describe"/>). Safe to call from several threads.</summary>
-[FeatureSetting<FieldFeature>(FieldFeature.ObjectiveGuidance)]
+[FeatureSetting<FieldFeature>(FieldFeature.ObjectiveGuidance, FieldFeature.ObjectiveExits)]
 public sealed class ObjectiveGuide
 {
     /// <summary>What is said when the field has markers but no fitted conversion, or the map isn't known.</summary>
@@ -59,6 +65,7 @@ public sealed class ObjectiveGuide
     private readonly IMapToWorld toWorld;
     private readonly IReadOnlyList<ObjectiveWaypoint> waypoints;
     private readonly Func<int, int, WalkGraph?>? mesh;
+    private readonly ExitFallback? exits;
     private readonly Lock gate = new();
     private long? polledAt;
 
@@ -66,14 +73,16 @@ public sealed class ObjectiveGuide
     /// through <paramref name="objectives"/> (null while it loads), each map's field file numbers through
     /// <paramref name="fieldOf"/>, the field's markers from <paramref name="points"/>, converts them with
     /// <paramref name="toWorld"/>, and adds <paramref name="waypoints"/>. The Debug log measures each converted marker
-    /// against field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s walk graph from <paramref name="mesh"/> (null while it loads).
+    /// against field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s walk graph from <paramref name="mesh"/> (null while it loads). With
+    /// <paramref name="exits"/>, a field with no marker for the objective guides to its exit that leads on (#1215).
     /// </summary>
     public ObjectiveGuide(
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf,
         MapIconPointSource points, IMapToWorld toWorld, IReadOnlyList<ObjectiveWaypoint> waypoints,
-        Func<int, int, WalkGraph?>? mesh = null)
+        Func<int, int, WalkGraph?>? mesh = null, ExitFallback? exits = null)
     {
         this.mesh = mesh;
+        this.exits = exits;
         ArgumentNullException.ThrowIfNull(storyFlag);
         ArgumentNullException.ThrowIfNull(objectives);
         ArgumentNullException.ThrowIfNull(fieldOf);
@@ -106,6 +115,10 @@ public sealed class ObjectiveGuide
         if (map() is { } id && fieldOf(id) is { } file)
         {
             _ = points.For(file.A, file.B);
+            if (exits is { } fallback && fallback.IsOn())
+            {
+                _ = fallback.Exits.For(file.A, file.B);
+            }
         }
     }
 
@@ -139,6 +152,10 @@ public sealed class ObjectiveGuide
                 places.Add(world);
             }
         }
+        if (places.Count == 0 && loaded is not null && markers.Count == 0 && ExitAnswer(id, file, pose) is { } exit)
+        {
+            return exit;
+        }
         if (places.Count == 0)
         {
             return new(null, markers.Count > 0 ? toWorld.Loading ? LoadingText : NotReadyText
@@ -150,6 +167,27 @@ public sealed class ObjectiveGuide
             return new(null, ArrivedText);
         }
         return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, pose.Y, z, TargetName), null), null);
+    }
+
+    // With the fallback on (#1215): the exit that leads on, "loading" while the field's exits are read, or null to say
+    // what is said without it.
+    private ObjectiveAnswer? ExitAnswer(int map, (int A, int B) file, FieldPose pose)
+    {
+        if (exits is not { } fallback || !fallback.IsOn())
+        {
+            return null;
+        }
+        if (fallback.Exits.For(file.A, file.B) is not { } found)
+        {
+            return fallback.Exits.Loading(file.A, file.B) ? new(null, LoadingText) : null;
+        }
+        if (FieldExits.LeadingOn(found, map, pose.X, pose.Z) is not { } exit)
+        {
+            return null;
+        }
+        return Beacon.Arrived(Math.Sqrt(Ground(pose, exit.X, exit.Z)), inReach: false)
+            ? new(null, ArrivedText)
+            : new(new BeaconTarget(new FieldUnit(FieldKind.Person, exit.X, exit.Y, exit.Z, FieldExits.TargetName), null), null);
     }
 
     /// <summary>The Debug log record for a marker walk (#652): what asked (<paramref name="why"/>), the map and its
@@ -177,7 +215,21 @@ public sealed class ObjectiveGuide
             ? World(converted, walked, Markers(loaded, current), pose?.Y ?? 0)
             : "none";
         return string.Create(CultureInfo.InvariantCulture,
-            $"objective {why} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field} player={player} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={DungeonMissionFlags.Top(storyFlag)} kind5={DungeonMissionFlags.Points(loaded?.Points, storyFlag)} conversion={conversion} waypoints={written} variant1={loaded?.HasVariant == true} points={state} world={world}");
+            $"objective {why} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field} player={player} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={DungeonMissionFlags.Top(storyFlag)} kind5={DungeonMissionFlags.Points(loaded?.Points, storyFlag)} conversion={conversion} waypoints={written} variant1={loaded?.HasVariant == true} points={state} world={world}{Exits(file)}");
+    }
+
+    // " exits=collision_002->151/0@(9409,2300,-19199)" with the fallback (#1215): "off" with its setting off, "loading"
+    // or "unreadable"; nothing without it.
+    private string Exits((int A, int B)? file)
+    {
+        if (exits is not { } fallback)
+        {
+            return "";
+        }
+        var state = !fallback.IsOn() ? "off" : file is not { } asked ? "no field"
+            : fallback.Exits.For(asked.A, asked.B) is { } found ? FieldExits.Describe(found)
+            : fallback.Exits.Loading(asked.A, asked.B) ? "loading" : "unreadable";
+        return " exits=" + state;
     }
 
     // Each marker's world point and its distance to the nearest walkable cell's middle: (1045,295)->(-3,16589)r=12,

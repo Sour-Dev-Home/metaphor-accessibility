@@ -177,9 +177,16 @@ public sealed class MenusModule : IFeatureModule
         context.Cursors.Observe(followerFocus);
         screens.Observe(new CalendarFocus(context.Output(MenusFeature.Calendar).Through(reader)));
         // The Equipment screens name their rows from the block of names the game fetches for the focused character (#217).
-        // Each cursor record ends the block (#216).
+        // Each cursor record ends the block (#216). The equipment tables, from the player's own archive on the first
+        // input read with the screens on, name the item list's rows by item ID (#923) and give the stats (#932), both
+        // while the screens are tested.
+        var equipmentTables = new EquipmentTableSource(
+            context.OpenArchive, line => log?.Requested("EquipmentTables", line));
+        context.AddControls(settings.Input(MenusFeature.EquipmentMenu, new StartOnFirstInput(equipmentTables.Start)));
         var equipmentFocus = new EquipmentFocus(serials, context.Output(MenusFeature.EquipmentMenu).Through(reader), cleaner)
         {
+            Equipment = equipmentTables,
+            EquipmentOn = () => settings.Current.IsOn(MenusFeature.EquipmentMenu),
             ProtagonistName = Protagonist,
             // The swap's rows are character IDs (#1105).
             MemberName = context.Names.Character,

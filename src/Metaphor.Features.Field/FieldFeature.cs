@@ -99,6 +99,14 @@ public enum FieldFeature
         "where the mod can't place the marker.")]
     ObjectiveGuidance,
 
+    /// <summary>The objective key guiding to the exit that leads on when the area has no marker (#1215).</summary>
+    [SettingKey("field", "objectiveExits", "Objective exits", Testing = true, Order = 2145, Description = "When " +
+        "the current objective has no marker in this area, O guides to the exit that leads on instead, from the " +
+        "game's own area triggers (not doors): \"Guiding to the exit that leads on\", the nearest such trigger. Only " +
+        "where every such trigger goes to the same place; otherwise O says there's no marker as before. Whether a " +
+        "trigger already works at that point in the story isn't checked yet.")]
+    ObjectiveExits,
+
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
     [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Hit\" " +
         "when a strike of yours takes HP from a field enemy near you, and \"Defeated\" when it takes the last. " +

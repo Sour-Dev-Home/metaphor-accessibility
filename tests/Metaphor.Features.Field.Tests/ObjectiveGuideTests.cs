@@ -305,6 +305,147 @@ public sealed class ObjectiveGuideTests
             "world=(1478,1025)->none", line);
     }
 
+    // #1215: f_0150_001's one script exit, collision_002, loads map 151; map 7 stands in for map 137.
+    private bool exitsOn = true;
+    private Func<Func<IReadOnlyList<FieldExit>?>, Task<IReadOnlyList<FieldExit>?>> exitRun = load => Task.FromResult(load());
+
+    private void Exits(params (string Volume, float X, float Z, int Map)[] exits)
+    {
+        archive[FieldExits.HitPath(1, 2)] = FieldExitsTests.Hits([.. exits.Select(exit => (exit.Volume, exit.X, 0f, exit.Z))]);
+        archive[FieldExits.TablePath(1, 2)] = FieldExitsTests.Table(0, [.. exits.Select(exit => (exit.Volume, "f" + exit.Volume))]);
+        archive[FieldExits.ScriptPath(1, 2)] = SquirrelMapCallsTests.Script(new("main", [], [],
+            [.. exits.Select(exit => SquirrelMapCallsTests.Exit("f" + exit.Volume, exit.Map, 0))]));
+    }
+
+    private ObjectiveGuide GuideWithExits() => new(
+        flag => set.Contains(flag), () => rows, map => map == Map ? (1, 2) : null,
+        new MapIconPointSource(path => archive.GetValueOrDefault(path), _ => { }, run), conversion, waypoints,
+        (a, b) => (a, b) == (1, 2) ? graph : null,
+        new ExitFallback(new FieldExitSource((path, _) => archive.GetValueOrDefault(path), _ => { }, exitRun), () => exitsOn));
+
+    [Fact]
+    public void WithNoMarkerTheExitThatLeadsOnIsTheTarget()
+    {
+        conversion = Fit(0, 0, 1, 1);
+        Exits(("collision_002", 9409, -19198.8f, 151));
+
+        var target = GuideWithExits().Find(Map, At(24272.8f, -13257.2f)).Target!.Unit;
+
+        Assert.Equal((9409f, -19198.8f, FieldExits.TargetName), (target.X, target.Z, target.Name));
+    }
+
+    [Fact]
+    public void TheExitFallbackIsOffWithItsSetting()
+    {
+        conversion = Fit(0, 0, 1, 1);
+        Exits(("collision_002", 9409, -19198.8f, 151));
+        exitsOn = false;
+
+        Assert.Equal(ObjectiveGuide.NoPointsText, GuideWithExits().Find(Map, At(0, 0)).Text);
+    }
+
+    [Fact]
+    public void AMarkerForTheObjectiveWinsOverTheExit()
+    {
+        conversion = Fit(0, 0, 10, 10);
+        Points((100, 100, 4, 1));
+        Exits(("collision_002", 10, 10, 151));
+
+        Assert.Equal(ObjectiveGuide.TargetName, GuideWithExits().Find(Map, At(0, 0)).Target!.Unit.Name);
+    }
+
+    [Fact]
+    public void AMarkerThatCantBePlacedSaysSoRatherThanGuidingToAnExit()
+    {
+        Points((100, 100, 4, 1));
+        Exits(("collision_002", 10, 10, 151));
+
+        Assert.Equal(ObjectiveGuide.NotReadyText, GuideWithExits().Find(Map, At(0, 0)).Text);
+    }
+
+    [Fact]
+    public void ExitsToDifferentMapsKeepTheNoMarkerLine()
+    {
+        conversion = Fit(0, 0, 1, 1);
+        Exits(("a", 10, 10, 1), ("b", 20, 20, 2));
+
+        Assert.Equal(ObjectiveGuide.NoPointsText, GuideWithExits().Find(Map, At(0, 0)).Text);
+    }
+
+    [Fact]
+    public void ExitsStillLoadingSayLoading()
+    {
+        conversion = Fit(0, 0, 1, 1);
+        Exits(("collision_002", 10, 10, 151));
+        exitRun = _ => new TaskCompletionSource<IReadOnlyList<FieldExit>?>().Task;
+
+        Assert.Equal(ObjectiveGuide.LoadingText, GuideWithExits().Find(Map, At(0, 0)).Text);
+    }
+
+    [Fact]
+    public void AMarkerFileThatCantBeReadDoesntGuideToAnExit()
+    {
+        conversion = Fit(0, 0, 1, 1);
+        archive[MapIconPoints.ArchivePath(1, 2, 0)] = [1, 2];
+        Exits(("collision_002", 10, 10, 151));
+
+        Assert.Equal(ObjectiveGuide.NoMarkerText, GuideWithExits().Find(Map, At(0, 0)).Text);
+    }
+
+    [Fact]
+    public void ExitsThatCantBeReadKeepTheNoMarkerLine()
+    {
+        conversion = Fit(0, 0, 1, 1);
+        archive[FieldExits.HitPath(1, 2)] = [1, 2];
+        archive[FieldExits.TablePath(1, 2)] = [1, 2];
+        archive[FieldExits.ScriptPath(1, 2)] = [1, 2];
+        var guide = GuideWithExits();
+
+        Assert.Equal(ObjectiveGuide.NoPointsText, guide.Find(Map, At(0, 0)).Text);
+        Assert.EndsWith(" exits=unreadable", guide.Describe("key", Map, null), StringComparison.Ordinal);
+        Assert.EndsWith(" exits=no field", guide.Describe("key", null, null), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void StandingAtTheExitSaysArrived()
+    {
+        conversion = Fit(0, 0, 1, 1);
+        Exits(("collision_002", 10, 10, 151));
+
+        Assert.Equal(ObjectiveGuide.ArrivedText, GuideWithExits().Find(Map, At(10, 10)).Text);
+    }
+
+    [Fact]
+    public void DescribeListsTheFieldsExitsWhenTheFallbackIsOn()
+    {
+        Exits(("collision_002", 9409, -19198.8f, 151));
+
+        Assert.EndsWith(" exits=collision_002->151/0@(9409,0,-19199)", GuideWithExits().Describe("key", Map, null),
+            StringComparison.Ordinal);
+        exitsOn = false;
+        Assert.EndsWith(" world=none exits=off", GuideWithExits().Describe("key", Map, null), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PollReadsTheFieldsExitsAheadWhenTheFallbackIsOn()
+    {
+        var reads = 0;
+        exitRun = load =>
+        {
+            reads++;
+            return Task.FromResult(load());
+        };
+        var guide = GuideWithExits();
+        exitsOn = false;
+
+        guide.Poll(() => Map, 0);
+        var whileOff = reads;
+        exitsOn = true;
+        guide.Poll(() => Map, 5000);
+
+        Assert.Equal((0, 1), (whileOff, reads));
+    }
+
     [Fact]
     public void DescribeSaysWhatIsUnknown() =>
         Assert.Equal("objective key map=? field=? player=? row=1 flag=0x1166 dungeonFlags=none kind5=none " +
