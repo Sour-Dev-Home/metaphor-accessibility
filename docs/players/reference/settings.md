@@ -214,9 +214,10 @@ the game.
 | `sonarGrid` | The sonar (`sonar`) gives people, objects and exits their own turns in one round, packed one spacing apart, so no two of its sounds play at once and a round is only as long as the sounds in it. Replaces the loop length (`sonarLoop`). Still being tested. | testing, off |
 | `peopleReach` | The reach callout (`reach`) says people too as you come up to them, by name when the nearby list knows it: "Testa, in reach", or "Person, in reach". Someone walking along with you isn't said. Still being tested. | testing, off |
 | `lockPause` | Field sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to the next map, and come back when the lock ends. Still being tested. | testing, off |
-| `sightZones` | A soft sizzle from a field enemy's side when you come near the edge of what it can see before it has noticed you, louder the nearer the edge and loudest inside it, so you can sneak up behind it or keep clear. It stops once an enemy notices you. Not heard behind an enemy. Follows `sonarVolume`. Still being tested. | testing, off |
+| `sightZones` | A soft sound (`sightZoneSound`) from a field enemy's side when you come near the edge of what it can see before it has noticed you, louder the nearer the edge and loudest inside it, so you can sneak up behind it or keep clear. It stops once an enemy notices you. Not heard behind an enemy. Follows `sonarVolume`. Still being tested. | testing, off |
 | `examineObjects` | The nearby list also lists the game's field objects as "Something to examine" under Examine, and the sonar sounds them as objects. Still being tested. | testing, off |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music; pad, a soft low chord-like voice on the nearest two walls, brighter than the noise so the behind muffle (`behindMuffle`) dulls it clearly. Testing. | `"noise"` |
+| `sightZoneSound` | What the enemy sight-zone warning (`sightZones`) plays: pulse, a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush that rises and falls; sizzle, the first sound, a dense crackle. Testing. | `"pulse"` |
 
 ## Report
 
@@ -310,7 +311,7 @@ read as one list, without its group names.
 | Exploring › Guidance, advanced | `field.objectiveExits`, `field.lockPause`, `field.turnPings`, `limits.field.turnPingDegrees` |
 | Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `limits.field.sonarRange`, `field.soundFiles`, `field.blockedBump` |
 | Exploring › Walls and sonar, advanced | `field.behindMuffle`, `limits.field.behindMuffleDegrees`, `field.heightPan`, `field.nearFieldPan`, `field.sharpCentrePan`, `field.headShadow`, `limits.field.sonarExitEvery`, `limits.field.sonarPitch`, `limits.field.sonarPerKind`, `limits.field.sonarVoices`, `limits.field.sonarLoop`, `limits.field.sonarSpacing`, `limits.field.sonarLength`, `field.sonarGrid` |
-| Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.enemyAwareness`, `field.strikeReach`, `field.sightZones` |
+| Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.enemyAwareness`, `field.strikeReach`, `field.sightZones`, `field.sightZoneSound` |
 | Exploring › Map cursor | `field.mapCursor`, `field.cursorNorthUp`, `field.cursorListener`, `field.cursorWalls`, `field.cursorWalk` |
 | Exploring › Camera, advanced | `field.cameraTilt`, `limits.field.cameraDownDegrees`, `limits.field.cameraUpDegrees`, `limits.field.cameraMarginDegrees` |
 | Sounds and volume › Volume | `soundCueVolume`, `limits.cues.sonarVolume`, `limits.cues.guidanceVolume`, `limits.field.wallVolume`, `limits.field.routePingVolume`, `limits.cues.otherVolume`, `speech.settingsMenuQuietGame` |

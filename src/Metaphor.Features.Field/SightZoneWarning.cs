@@ -5,7 +5,7 @@ using Metaphor.Core.Input;
 
 namespace Metaphor.Features.Field;
 
-/// <summary>The sight-zone warning (#693): a soft held sizzle from an awake field enemy that hasn't noticed the player,
+/// <summary>The sight-zone warning (#693): a soft held sound from an awake field enemy that hasn't noticed the player,
 /// while the player is within <see cref="Margin"/> of the edge of its sight or inside it, louder nearer the edge, so a
 /// blind player can sneak up for a first strike or keep clear. Its sight is <see cref="FieldUnit.Sight"/>, the zone the
 /// game's own sector test reads: a radius across the ground and a half-angle either side of the enemy's facing, settled
@@ -13,11 +13,13 @@ namespace Metaphor.Features.Field;
 /// (docs/findings/field-enemy-sight-sector-angle-static.md). That the player is seen the moment they cross it, and
 /// that walls and height hide them as this ignores, are [NEEDS VERIFICATION].
 /// <para>It goes quiet once any read enemy has noticed (its state or the one it is asked to change to is in
-/// <see cref="NoticedStates"/>), so <see cref="EnemyAwareness"/>'s cue takes over; whether a chase passes through other
-/// states it would miss is [NEEDS VERIFICATION]. Like that cue it needs the AI state, which only Debug builds read, so
+/// <see cref="NoticedStates"/>), so <see cref="EnemyAwareness"/>'s cue takes over; a chase's later states 3 and 4
+/// aren't among them, so it may sound again once the chase leaves the attack
+/// (docs/findings/field-enemy-chase-states.md). Like that cue it needs the AI state, which only Debug builds read, so
 /// it is heard only in by-ear sessions until the states are settled. Nothing plays behind an enemy: past
 /// <see cref="AngleMargin"/> outside its half-angle, however close, since that is where a first strike comes from.</para>
-/// <para>The sound is <c>sight-zone.wav</c> from <c>tools/Metaphor.NavSounds</c> (ADR 0030), looped, at
+/// <para>The sound is the one <c>field.sightZoneSound</c> chooses (<see cref="SightZoneSounds"/>), from
+/// <c>tools/Metaphor.NavSounds</c> (ADR 0030), looped, at
 /// <see cref="EdgeVolume"/> within the sonar's volume, about the sonar's people sound at its loudest; or a tone at
 /// <see cref="Hertz"/> with the sound files off. The idea is Arcana's "Shadow sight" (Persona 3 Reload access mod,
 /// github.com/ChipsAhoiMcCoy/arcana, Zlib, <c>main</c> at <c>ed3b005f</c>, <c>src/sight.cpp</c>), a sizzle from the
@@ -55,10 +57,10 @@ public sealed class SightZoneWarning : IInputControls
     /// <summary>The fallback tone with no sound file: E4, broadband.</summary>
     public const double Hertz = 330;
 
-    /// <summary>The states that mean the enemy has noticed: the one <c>FldEnemySetAIState_Discover</c> requests
-    /// (<see cref="EnemyAwareness.NoticedState"/>, 30) and the one the state choice asks for when the perception test
-    /// passes (31, docs/findings/field-enemy-sight-zones-static.md). [NEEDS VERIFICATION]</summary>
-    public static IReadOnlySet<int> NoticedStates { get; } = new HashSet<int> { EnemyAwareness.NoticedState, 31 };
+    /// <summary>The states that mean the enemy has noticed: <see cref="EnemyAwareness.NoticedStates"/>, the attack
+    /// (5, 6), the discovery (30) and the perception test's choice (31) (docs/findings/field-enemy-chase-states.md).
+    /// </summary>
+    public static IReadOnlySet<int> NoticedStates => EnemyAwareness.NoticedStates;
 
     /// <summary>The first of <see cref="NoticedStates"/>, for tests.</summary>
     public const int NoticedState = EnemyAwareness.NoticedState;
@@ -70,8 +72,9 @@ public sealed class SightZoneWarning : IInputControls
     private readonly Func<bool> on;
     private readonly Func<bool> headShadow;
     private readonly NavSamples samples;
+    private readonly Func<SightZoneSound> sound;
 
-    /// <summary>Where the sizzle comes from; <see cref="NavSamples.None"/> when no sound files were given.</summary>
+    /// <summary>Where the warning's sound comes from; <see cref="NavSamples.None"/> when no sound files were given.</summary>
     public NavSamples Samples => samples;
     private readonly FreeRoamGate roam;
     private long checkedAt;
@@ -81,11 +84,13 @@ public sealed class SightZoneWarning : IInputControls
     /// <summary>A sight-zone warning that reads <paramref name="field"/>, holds its sound on <paramref name="cues"/>,
     /// keeps time by <paramref name="milliseconds"/> and acts only while <paramref name="on"/> says so. Its far ear is
     /// shaded while <paramref name="headShadow"/> says so (#1035), off when null; with a sound in
-    /// <paramref name="samples"/> it plays that instead of its tone.</summary>
+    /// <paramref name="samples"/> it plays that instead of its tone: the one <paramref name="sound"/> names on each read
+    /// (<c>field.sightZoneSound</c>), the pulse when null.</summary>
     public SightZoneWarning(
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, Func<bool>? headShadow = null,
-        NavSamples? samples = null)
+        NavSamples? samples = null, Func<SightZoneSound>? sound = null)
     {
+        this.sound = sound ?? (() => SightZoneSound.Pulse);
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
         ArgumentNullException.ThrowIfNull(milliseconds);
@@ -134,7 +139,7 @@ public sealed class SightZoneWarning : IInputControls
                 var pan = CameraFrame.Pan(CameraFrame.Bearing(view.Pose, near.Unit.X, near.Unit.Z));
                 holding = true;
                 cues.Hold(ToneChannel.SightZone, new HeldTone(
-                    Hertz, pan, Volume(near.Edge), samples.SightZone(), Loops: true, Broadband: true,
+                    Hertz, pan, Volume(near.Edge), samples.SightZone(sound()), Loops: true, Broadband: true,
                     HeadShadow: headShadow()));
             }
             catch (Exception)

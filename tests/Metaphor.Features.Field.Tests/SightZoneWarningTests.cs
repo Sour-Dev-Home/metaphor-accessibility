@@ -94,6 +94,10 @@ public sealed class SightZoneWarningTests
     [InlineData(31, null)]
     [InlineData(8, 30)]
     [InlineData(8, 31)]
+    // #649, 2026-12-01c: a chase that starts straight in state 5 (attack) or 6 (attack wait), never 30 or 31.
+    [InlineData(5, null)]
+    [InlineData(6, null)]
+    [InlineData(11, 5)]
     public void OnceItHasNoticedItIsSilent(int state, int? requested)
     {
         Assert.NotNull(Read(Facing(-100)));

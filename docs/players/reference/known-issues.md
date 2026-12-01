@@ -12,8 +12,9 @@ Most important first.
 - **Battle targeting says only the enemy's name**, and only with the testing setting `battleTargetSpeech` on. Not yet its
   HP, or which one it is when several enemies share a name.
   [#253](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/253)
-- **The "enemy noticed you" cue misses some chases.** The sound for an enemy's sight zone works, but its sound is
-  temporary and will change. [#649](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/649),
+- **The "enemy noticed you" cue may still miss some chases.** It now also plays when an enemy goes straight into an
+  attack, which isn't yet checked by ear. The sight-zone sound has three new candidates (`field.sightZoneSound`) being
+  compared. [#649](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/649),
   [#693](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/693)
 - **Poison is not announced properly.** A hit that poisons an enemy can say nothing, and a new condition is said only as a
   number.

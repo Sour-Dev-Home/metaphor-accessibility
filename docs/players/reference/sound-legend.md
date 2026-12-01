@@ -106,10 +106,15 @@ With `field.strikeReach`, from the side the enemy is on:
 
 With `field.sightZones`, from the side the enemy is on:
 
-- **Enemy sight zone**: a soft, dense sizzle while you are near the edge of what a field enemy can see and it hasn't
+- **Enemy sight zone**: a sound that plays while you are near the edge of what a field enemy can see and it hasn't
   noticed you. It grows louder as you near the edge and is loudest inside it. It doesn't play behind an enemy, so
-  silence close behind one means you can sneak up for the first strike. It stops once any enemy notices you. Its
-  volume follows `sonarVolume`; with `soundFiles` off it is a plain tone.
+  silence close behind one means you can sneak up for the first strike. It stops while any enemy is noticing or
+  attacking you. Its volume follows `sonarVolume`; with `soundFiles` off it is a plain tone. `field.sightZoneSound`
+  picks the sound, all at the same level:
+  - **pulse** (the default): a soft mid tone, G4, that swells in and out two and a half times a second.
+  - **thump**: a muted low double thump, like a slow heartbeat, once a second.
+  - **swell**: a breathy, unpitched rush around 700 Hz that rises and falls every two seconds.
+  - **sizzle**: the first sound, dense short bursts of noise, like crackling.
 
 ## Blocked bump
 

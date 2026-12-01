@@ -24,8 +24,8 @@ public sealed class FieldModule : IFeatureModule
         .. SonarLimits.Sliders,
     ];
 
-    // The walls' sound, tone or noise (#1085).
-    public IEnumerable<SettingChoice> Choices => [WallNoise.Choice];
+    // The walls' sound, tone or noise (#1085); the sight-zone warning's sound (#693).
+    public IEnumerable<SettingChoice> Choices => [WallNoise.Choice, SightZoneSounds.Choice];
 
     public void Register(FeatureContext context)
     {
@@ -250,7 +250,7 @@ public sealed class FieldModule : IFeatureModule
         context.AddControls(new SightZoneWarning(
             field, context.Output(FieldFeature.SightZones).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.SightZones), () => settings.Current.IsOn(FieldFeature.HeadShadow),
-            samples));
+            samples, () => SightZoneSounds.From(settings.Current)));
         context.AddKeys(FieldKeys.All);
         // LB and RB held back in free roam until let go, so the reader's and the list's chords open no screen (#811),
         // testing.
