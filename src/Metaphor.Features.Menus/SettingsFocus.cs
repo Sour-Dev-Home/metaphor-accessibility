@@ -352,7 +352,7 @@ public sealed class SettingsFocus : IScreenObserver
         {
             return pinned;
         }
-        if (!LearnRowIds())
+        if (!LearnRowIds() || !pageRows.LearnsRowIds)
         {
             return null;
         }
@@ -367,7 +367,7 @@ public sealed class SettingsFocus : IScreenObserver
     // moving teach nothing, so the row stays silent.
     private void Learn(SettingsPageRows? pageRows, ScreenEvent change, SettingValues? before)
     {
-        if (pageRows is null || before is null || change.Values is null || !LearnRowIds()
+        if (pageRows is null || before is null || change.Values is null || !LearnRowIds() || !pageRows.LearnsRowIds
             || RowId(pageRows, change.Index) is not null)
         {
             return;
