@@ -28,11 +28,11 @@ public sealed class SettingsHelpTests
         var serials = new MessageSerials([
             new SerialRange("message/system/System_Message.msg", OptionFirst, 120),
             new SerialRange("message/system/System_Message_PC.msg", TipsFirst, 8),
-            new SerialRange("message/system/System_Subject_PC.msg", SubjectFirst, 4),
+            new SerialRange("message/system/System_Subject_PC.msg", SubjectFirst - 1, 6),
         ]);
         messages.ObserveFiles(serials);
         messages.Compiled(new MessageFileCompiled("EN/message/system/System_Subject_PC.msg", 23, string.Join("\n\n",
-            Enumerable.Range(0, 4).Select(at => Entry($"System_subject_name_PC_{at + 29:00}", $"Row {at + 29}")))));
+            Enumerable.Range(0, 6).Select(at => Entry($"System_subject_name_PC_{at + 28:00}", $"Row {at + 28}")))));
         messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message.msg", 21, string.Join("\n\n",
             Enumerable.Range(0, 120).Select(at => Entry($"System_Option_{at:000}", $"Option {at}")))));
         messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message_PC.msg", 22, string.Join("\n\n",
@@ -80,6 +80,29 @@ public sealed class SettingsHelpTests
         Cursor(0, count: 6);
 
         Assert.Equal("Option 75", Details(0, count: 6));
+    }
+
+    [Fact]
+    public void APageOpenBurstOfEveryRowsNameAndHelpTiesTheFocusedRowsOwnLine()
+    {
+        // 2026-12-01c, Sound Settings: every row's name then its help, in pairs (a row with none, here PC_33), then the settle at
+        // row 0, count 6 (docs/raw-sources/settings-help-page-open-burst-2026-12-01c.md).
+        Fetch(SubjectFirst);
+        Fetch(OptionFirst + 75);
+        Fetch(SubjectFirst + 1);
+        Fetch(OptionFirst + 76);
+        Fetch(SubjectFirst + 2);
+        Fetch(OptionFirst + 77);
+        Fetch(OptionFirst + 93);
+        Fetch(OptionFirst + 94);
+        Fetch(SubjectFirst - 1);
+        Fetch(TipsFirst + 3);
+        Fetch(SubjectFirst + 4);
+        Fetch(SubjectFirst + 3);
+        Fetch(TipsFirst + 7);
+        Cursor(0, count: 6, screenClass: SettingsPages.Classes[1]);
+
+        Assert.Equal("Option 75", Details(0, count: 6, screenClass: SettingsPages.Classes[1]));
     }
 
     [Fact]
