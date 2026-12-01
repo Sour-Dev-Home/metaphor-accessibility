@@ -20,8 +20,9 @@ public sealed class MenusModule : IFeatureModule
     public IEnumerable<Enum> Settings =>
         Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature);
 
-    /// <summary>The positions level (#664), which every project's lists and choices read.</summary>
-    public IEnumerable<SettingChoice> Choices => [SpokenChoices.Positions];
+    /// <summary>The positions level (#664), which every project's lists and choices read, and the settings menu's
+    /// advanced level (#1174).</summary>
+    public IEnumerable<SettingChoice> Choices => [SpokenChoices.Positions, SettingsMenuLevel.Advanced];
 
     // Core's sliders that no one feature owns: the shoulder tap length (the field's and the battle's chords) and the
     // one-shot sounds' volume (hits and the mark sound).
@@ -43,11 +44,17 @@ public sealed class MenusModule : IFeatureModule
         settings.WatchKeys(context.Keys);
         // The mark key (#597) takes each read first, on every screen: its toggle and binding read live, and the pad chord (#1167)
         // too. None unless the report log is open.
+        // It leaves each read to the settings menu while a key row there waits for a new key (#1166), so F8 can be bound;
+        // the menu is made after it, so it is asked through settingsMenu.
+        SettingsMenu? settingsMenu = null;
         if (context.Report is { } report)
         {
-            context.AddControls(new MarkKey(() => settings.Current, context.Output(MenusFeature.MarkKey).Cues, report));
+            context.AddControls(new RebindingPause(
+                new MarkKey(() => settings.Current, context.Output(MenusFeature.MarkKey).Cues, report),
+                () => settingsMenu?.TakesEveryKey == true));
         }
-        var (help, tips) = SettingsMenuWiring.Register(context);
+        var (help, tips, menu) = SettingsMenuWiring.Register(context);
+        settingsMenu = menu;
         // Opt-in controller speech stop (#1036), after the settings menu so its own keys and close aren't cut off, and
         // before downstream controls so whatever the press opens speaks after the stop.
         context.AddControls(settings.Input(
@@ -88,7 +95,14 @@ public sealed class MenusModule : IFeatureModule
         screens.Observe(new SettingsFocus(library, menuSpeech, cleaner)
         {
             LearnRowIds = () => settings.Current.IsOn(MenusFeature.LearnedSettingValues),
+            KeyBindings = () => settings.Current.IsOn(MenusFeature.KeyConfigBindings),
+            KeyName = context.KeyName,
         });
+        // Key Configuration's "press a key" prompt when a rebind starts (#564), while tested.
+        var keyPrompt = new KeyConfigPrompt(
+            serials, context.Output(MenusFeature.Menus, MenusFeature.KeyConfigBindings).Through(reader), cleaner);
+        screens.Observe(keyPrompt);
+        events.ObserveSerials(keyPrompt);
         screens.Observe(new QuickMenuFocus(library, menuSpeech, cleaner));
         screens.Observe(new SystemMenuFocus(serials, context.Output(MenusFeature.SystemMenu).Through(reader), cleaner));
         screens.Observe(
@@ -191,6 +205,7 @@ public sealed class MenusModule : IFeatureModule
             ProtagonistName = Protagonist,
             PartySlots = context.BattleParty,
             DetailsOn = () => settings.Current.IsOn(MenusFeature.PartyMenu),
+            Log = log is null ? null : text => log.Requested("CampParty", text),
         };
         screens.Observe(partyFocus);
         events.ObserveSerials(partyFocus);
@@ -235,9 +250,10 @@ public sealed class MenusModule : IFeatureModule
                 serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
                 name => additions.CostOf(name, turnIcons: true), additions.SynthesisOn),
             // The item list's tabs say their names behind their own setting while tested (#851).
-            // Each row's quantity, once the battle project has a source for it (#937).
+            // Each row's count, behind its own setting while tested (#937).
             BattleListFocus.Items(serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
-                () => settings.Current.IsOn(MenusFeature.BattleItemTabs), additions.QuantityOf),
+                () => settings.Current.IsOn(MenusFeature.BattleItemTabs),
+                () => settings.Current.IsOn(MenusFeature.BattleItemCounts)),
         ];
         foreach (var list in battleLists)
         {

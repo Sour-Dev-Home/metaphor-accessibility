@@ -87,4 +87,8 @@ public sealed record PartyMember(int Slot, int Unit, int Hp, int? HpMax, int? Mp
 public interface IBattleParty
 {
     IReadOnlyList<PartyMember> Members();
+
+    /// <summary>Unit <paramref name="unit"/>'s member, in a party slot or a reserve (#1101); null when unreadable. A
+    /// reserve's <see cref="PartyMember.Slot"/> is -1. By default only the slots' members.</summary>
+    PartyMember? Member(int unit) => Members().FirstOrDefault(member => member.Unit == unit);
 }

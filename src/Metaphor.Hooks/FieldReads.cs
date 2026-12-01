@@ -68,18 +68,6 @@ internal sealed class FieldMemory(
     private const int DoorReachOffset = 0x58;
     internal const int MaxPerList = 1024;
 
-    // Each list's begin offset in M; its end is 8 bytes on (docs/raw-sources/field-actors-2026-11-16.md).
-    internal const int EnemyList = 0x18;
-    internal const int ChestList = 0x118;
-    // fldGmcGather, the pickups (#949): read in memory on 2026-11-29
-    // (docs/findings/field-gather-points-and-taken-state-static.md).
-    internal const int PickupList = 0x1d8;
-    // Read's lists; the pickups are read apart, by ReadPickups (#1127).
-    private static readonly (FieldKind Kind, int Begin)[] Lists =
-    [
-        (FieldKind.Enemy, EnemyList), (FieldKind.Person, 0x98), (FieldKind.Chest, ChestList), (FieldKind.Door, 0x158),
-    ];
-
     // fldNpc: the NpcID kind at +0x3630 and, for kind 7, the NpcID index at +0x365c (FldNpcGetCharaID's 0x67a650).
     private const int NpcBlock = 0x3630;
     private const int NpcBlockSize = 0x30;
@@ -107,6 +95,7 @@ internal sealed class FieldMemory(
     private readonly CallerAddress module = new();
     // The idle scene's vtable once its class name has matched; a pointer-sized field is read and written whole.
     private nint idleVtable;
+    private FieldUnitScan? scan;
 
     public bool InFreeRoam() =>
         !menus.IsOpen() && window.Read() is null or 0 && SceneIsIdle();
@@ -129,47 +118,38 @@ internal sealed class FieldMemory(
     public int? MapId() =>
         database.Object() is { } db ? ModuleMemoryReader.ReadInt32(db + MapIdOffset) : null;
 
-    public FieldView? Read()
-    {
-        if (ReadPose() is not { } pose || UnitManager() is not { } manager)
+    // Which lists a read walks, and the one manager read it shares with ReadPickups (#1179).
+    public FieldView? Read() => Scan().Read(
+        manager => PoseAt((nint)manager),
+        (pose, units) =>
         {
-            return null;
-        }
-        var units = new List<FieldUnit>();
-        foreach (var (kind, begin) in Lists)
-        {
-            ReadList(manager, kind, begin, (pose.X, pose.Y, pose.Z), units);
-        }
-        int? doorValue = database.Object() is { } db && ModuleMemoryReader.ReadInt32(db + DoorReachOffset) is { } value &&
-            value != -1 ? value : null;
-        return new FieldView(
-            pose.X, pose.Y, pose.Z, pose.Heading, units, doorValue, MapId(), pose.CameraHeading, pose.CameraPitch);
-    }
+            int? doorValue = database.Object() is { } db &&
+                ModuleMemoryReader.ReadInt32(db + DoorReachOffset) is { } value && value != -1 ? value : null;
+            return new FieldView(
+                pose.X, pose.Y, pose.Z, pose.Heading, units, doorValue, MapId(), pose.CameraHeading, pose.CameraPitch);
+        });
 
     // The pickups apart from Read's lists, so that only PickupsGate reads them and only while field.pickups is on
     // (#1127): with it off, no pickup list, link or taken bit is read.
-    public IReadOnlyList<FieldUnit> ReadPickups(FieldView around)
-    {
-        ArgumentNullException.ThrowIfNull(around);
-        if (UnitManager() is not { } manager)
-        {
-            return [];
-        }
-        var units = new List<FieldUnit>();
-        ReadList(manager, FieldKind.Pickup, PickupList, (around.X, around.Y, around.Z), units);
-        return units;
-    }
+    public IReadOnlyList<FieldUnit> ReadPickups(FieldView around) => Scan().ReadPickups(around);
 
     // The beacon's poll (#183): the same reads as Read's player, and no allocation.
-    public FieldPose? ReadPose()
+    public FieldPose? ReadPose() => UnitManager() is { } manager ? PoseAt(manager) : null;
+
+    private FieldPose? PoseAt(nint manager)
     {
-        if (UnitManager() is not { } manager || Pose(manager) is not { } pose)
+        if (Pose(manager) is not { } pose)
         {
             return null;
         }
         var (heading, pitch) = Camera();
         return pose with { CameraHeading = heading, CameraPitch = pitch };
     }
+
+    // Made on first use, since its reads are this instance's; one instance is kept, so its last view is.
+    private FieldUnitScan Scan() => LazyInitializer.EnsureInitialized(ref scan, () => new FieldUnitScan(
+        () => UnitManager(),
+        (manager, kind, begin, player, into) => ReadList((nint)manager, kind, begin, player, into)));
 
     // The camera object [[fldWorld+0x10]+0x0], its eye at +0x60 and look-at at +0x70: the session-6 reader's chain, its
     // view heading that of look-at − eye and its pitch (#828) that vector's angle above the ground, since moving the

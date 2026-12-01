@@ -1,3 +1,4 @@
+using Metaphor.Core;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
@@ -113,7 +114,9 @@ public sealed class BattleModule : IFeatureModule
         }
         context.Layouts.Observe(new BattleStartLine(context.Output(BattleFeature.BattleStart).Reader));
         context.Layouts.Observe(new BattleEndLine(context.Output(BattleFeature.BattleEnd).Reader));
-        // The money and MAG a won battle gave (#166), testing, from the purse at its start and end.
+        // The money and MAG a won battle gave (#166), testing, from the purse at its start and end; the results line
+        // (#1092) from the enemy tables, which the results screen's text queues behind.
+        var resultsSpeech = context.Output(BattleFeature.BattleResultsText).Reader;
         if (context.Find<IBattlePurse>() is { } purse)
         {
             var rewards = new BattleRewards(
@@ -121,14 +124,36 @@ public sealed class BattleModule : IFeatureModule
             {
                 TableRewards = () => affinities.Rewards(hitLines.AllEnemies()),
                 ExpOn = () => settings.Current.IsOn(BattleFeature.BattleRewardExp),
+                On = () => settings.Current.IsOn(BattleFeature.BattleRewards),
                 Log = log is null ? null : text => log.Requested("BattleRewards", text),
             };
+            // Observed before the results text, so a line it holds for "Victory" finds the results line waiting.
             context.Layouts.Observe(rewards);
             context.AddControls(settings.Input(BattleFeature.BattleRewards, rewards));
+            resultsSpeech = rewards.Behind(resultsSpeech);
+            // The repeat key says the results line while the screen is up (#1092).
+            context.Provide(new BattleResultsOnScreen(
+                () => settings.Current.IsOn(BattleFeature.BattleRewards) ? rewards.OnScreen : null));
         }
-        // The results screen's text (#921), testing, after the rewards' EXP line: both queue as "Victory" plays.
+        // The archetype rank-up screen after a win (#1093), testing, from the units' ranks at its start and end; unit 1
+        // is the protagonist, who goes by the name typed for him (MemberRanks).
+        if (context.Find<IUnitArchetypes>() is { } unitArchetypes)
+        {
+            var rankUps = new ArchetypeRankUps(
+                unitArchetypes,
+                unit => unit == 1 ? context.Names.Typed(TypedName.Hero) ?? context.Names.Character(unit)
+                    : context.Names.Character(unit),
+                context.Output(BattleFeature.BattleRankUps).Reader,
+                TimeProvider.System)
+            {
+                Log = log is null ? null : text => log.Requested("ArchetypeRankUps", text),
+            };
+            context.Layouts.Observe(rankUps);
+            context.AddControls(settings.Input(BattleFeature.BattleRankUps, rankUps));
+        }
+        // The results screen's text (#921), testing, after the results line.
         var resultsText = new BattleResultsText(
-            serials, context.Cleaner, context.Output(BattleFeature.BattleResultsText).Reader,
+            serials, context.Cleaner, resultsSpeech,
             () => Environment.TickCount64)
         {
             On = () => settings.Current.IsOn(BattleFeature.BattleResultsText),

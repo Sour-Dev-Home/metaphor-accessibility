@@ -85,8 +85,8 @@ public static class SettingsPage
         |---|---|---|
         | `voicedLines` | What is said for lines the actors speak: `auto`, `nameOnly`, `fullLine` or `nothing`. See [change how voiced lines are read](../how-to/change-how-voiced-lines-are-read.md). | `auto` |
         | `checkForUpdates` | Whether the mod asks GitHub once per launch for a newer release. See [turn off the update check](../how-to/turn-off-the-update-check.md). | `true` |
-        | `soundCues` | Whether the mod plays its sound cues at all. | `true` |
-        | `soundCueVolume` | How loud the sound cues are, a whole number from 0, silent, to 100. | `60` |
+        | `soundCues` | Whether the mod plays its sound cues at all. The settings menu has no row for it: its sound volume at 0 means off, and a file with `false` here shows 0 there. | `true` |
+        | `soundCueVolume` | How loud the mod's sounds are, a whole number from 0, off, to 100. | `60` |
         | `welcomed` | Whether the welcome has been said. The mod sets it to `true` itself after the first launch; set it to `false` to hear the welcome again next time. | `false` |
 
         ## Features still being tested
@@ -114,11 +114,57 @@ public static class SettingsPage
         |---|---|---|
         """;
 
+    private const string MenuSection = """
+        ## Where each setting is in F2
+
+        The settings menu (F2) lists the settings by task, not by the file's objects. Start repeats a few rows from
+        their own sections for a new player. Rows marked advanced are listed only while "Show advanced settings"
+        (`speech.settingsMenuAdvanced`) is on. A testing row is listed last in its group. A section of 15 rows or fewer is
+        read as one list, without its group names.
+
+        | F2 section | Settings in the file |
+        |---|---|
+        """;
+
+    // What a row with no key in the file is called on the page.
+    private static readonly Dictionary<string, string> NotInTheFile = new(StringComparer.Ordinal)
+    {
+        [KeySetting.RowsKey] = "every key (read-only and hidden for now, see Keys)",
+        [SettingsLayout.KeyListKey] = "Hear the key list (an action)",
+        [SettingsLayout.ResetAllKeysKey] = "Reset all keys (an action, while `speech.keyRebinding` is on)",
+        [SettingsLayout.KeyRowsKey("menus")] = "a row per key that works anywhere or in menus (while `speech.keyRebinding` is on)",
+        [SettingsLayout.KeyRowsKey("dialogue")] = "a row per dialogue key (while `speech.keyRebinding` is on)",
+        [SettingsLayout.KeyRowsKey("field")] = "a row per exploring key (while `speech.keyRebinding` is on)",
+        [SettingsLayout.KeyRowsKey("battle")] = "a row per battle key (while `speech.keyRebinding` is on)",
+        [SettingsLayout.HearTheSoundsKey] = "each sound, one row per sound (while `speech.soundLibrary` is on)",
+        [SettingsLayout.ReplayTipsKey] = "Replay tips (an action)",
+        [SettingsLayout.SetupKey] = "Run the first-launch setup again (while `speech.firstLaunchSetup` is on)",
+    };
+
+    // One row per section, sub-group and level, in F2's order (#1174).
+    private static IEnumerable<string> MenuRows()
+    {
+        static string Name(string key) => NotInTheFile.TryGetValue(key, out var name) ? name : $"`{key}`";
+        yield return $"| {SettingsLayout.Start} | {string.Join(", ", SettingsLayout.StartKeys.Select(Name))} |";
+        foreach (var group in SettingsLayout.Places.GroupBy(place => (place.Section, place.SubGroup, place.Advanced)))
+        {
+            var (section, subGroup, advanced) = group.Key;
+            var where = (subGroup is null ? section : $"{section} › {subGroup}") + (advanced ? ", advanced" : "");
+            yield return $"| {where} | {string.Join(", ", group.Select(place => Name(place.Key)))} |";
+        }
+    }
+
     private const string Tail = """
         ## Keys
 
+        In the settings menu, Controls and keys has a "Hear the key list" row: press `Enter` or `A` on it and the menu closes
+        and says every key and what it does, as one list. While "Change keys in F2" is on (still being tested), each key has its
+        own row there: `Enter` or `A`, then the new key, changes it; `Delete` or `X` puts it back. Mod keys act alongside the
+        game's own: the menu doesn't check the game's keys.
+
         Each key and button the mod uses can be moved, inside a `keys` object, then the feature's object. A key is a letter,
-        a digit, or F1 to F12, written in quotes: `"Q"`, `"7"`, `"F5"`. Pad buttons are their names, joined by a plus sign when
+        a digit, F1 to F24, a named key such as `"Space"`, `"Delete"` or `"Numpad3"`, or any other key's Windows code in hex,
+        written in quotes: `"Q"`, `"7"`, `"F5"`, `"0xBA"`. Pad buttons are their names, joined by a plus sign when
         held together: `"LB+RB"`. `"none"` leaves an action without a key or button.
 
         The button names are A, B, X, Y, LB, RB, LT, RT, Start, Back, LS and RS for pressing the left or right stick, and
@@ -225,6 +271,7 @@ public static class SettingsPage
         }
         Block(page, SoundsSection, Enum.GetValues<Cue>().Select(cue => Sound(SettingKey.Of(cue))));
         Block(page, LimitsSection, features.Limits.Select(Row));
+        Block(page, MenuSection, MenuRows());
         Block(page, Tail);
         return page.ToString().TrimEnd('\n') + "\n";
     }

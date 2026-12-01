@@ -120,12 +120,12 @@ internal sealed class BattleTargetCursorHook : IGameHook, IChangesBehaviour
             written == (nuint)bytes.Length;
     }
 
+    // The Debug line comes first and in its own try (#253): a feature that throws must not hide that the game called.
     private nint OnCall(nint cursor, nint slot)
     {
+        var index = (int)(uint)slot;
         try
         {
-            var index = (int)(uint)slot;
-            observer.Focused(cursor, index);
             if (log is not null)
             {
                 Log(cursor, index);
@@ -134,7 +134,27 @@ internal sealed class BattleTargetCursorHook : IGameHook, IChangesBehaviour
         catch (Exception)
         {
         }
+        try
+        {
+            observer.Focused(cursor, index);
+        }
+        catch (Exception e)
+        {
+            LogFailure(e);
+        }
         return original!(cursor, slot);
+    }
+
+    // Debug builds: the exception's type only, no game text.
+    private void LogFailure(Exception e)
+    {
+        try
+        {
+            log?.Requested(SignatureName, "observer threw " + e.GetType().Name);
+        }
+        catch (Exception)
+        {
+        }
     }
 
     // Debug builds: each change of cursor or slot, with how many meshes the cursor's layout has (6 or 10), for the
@@ -151,5 +171,56 @@ internal sealed class BattleTargetCursorHook : IGameHook, IChangesBehaviour
             : null;
         log!.Requested(SignatureName, string.Create(CultureInfo.InvariantCulture,
             $"cursor=0x{cursor:x} slot={index} meshes={(meshes is { } m ? m.ToString(CultureInfo.InvariantCulture) : "?")}"));
+    }
+}
+
+/// <summary>A Debug probe for #253: the target cursor layout's focus, <c>0xaea700</c> in <c>.ecode</c> on build
+/// 548ddc95… (Steam build 18330018), <c>void (TargetCursorLayout* layout, uint index)</c>, the function
+/// <see cref="BattleTargetCursorHook"/>'s slot 4 jumps to. Its one analysed caller is that slot, but a reference from
+/// <c>.xcode</c> also names it, and in play (2026-11-24 and 2026-11-30) the swapped slot never fired, so this logs every
+/// change of layout or index with the layout's class, its mesh count and the calling code: if it fires on a target move,
+/// the focus reaches the layout without slot 4 (docs/findings/battle-target-cursor-index-static.md). A full function
+/// body, no relative operand in its first 16 bytes. Only reads: the loader's adapter calls the original unchanged
+/// (rule 14). Never installs in a Release build.</summary>
+[GameHook(GameBuilds.Steam18330018, DevOnly = true)]
+internal sealed class TargetCursorLayoutFocusListener : IGameHook, IObserves3
+{
+    private const int MeshesAt = 0x68;
+
+    private readonly MessageLog? log;
+    private readonly ClassNames names = new();
+    private readonly CallerAddress caller = new();
+    private readonly Lock gate = new();
+    private nint lastLayout;
+    private int lastIndex = -1;
+
+    public TargetCursorLayoutFocusListener(HookServices services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        log = services.Log;
+    }
+
+    public string SignatureName => "TargetCursorLayoutFocus";
+
+    /// <summary>Observed before the focus runs; only <paramref name="layout"/> and the low half of
+    /// <paramref name="index"/> are arguments, the third is whatever the register held.</summary>
+    public void Observe(nint layout, nint index, nint third)
+    {
+        if (log is null)
+        {
+            return;
+        }
+        var slot = (int)(uint)index;
+        lock (gate)
+        {
+            if (layout == lastLayout && slot == lastIndex)
+            {
+                return;
+            }
+            (lastLayout, lastIndex) = (layout, slot);
+        }
+        var meshes = ModuleMemoryReader.ReadInt32(layout + MeshesAt);
+        log.Requested(SignatureName, string.Create(CultureInfo.InvariantCulture,
+            $"layout=0x{layout:x} class={names.Of(layout) ?? "?"} index={slot} meshes={(meshes is { } m ? m.ToString(CultureInfo.InvariantCulture) : "?")} {caller.Find()}"));
     }
 }

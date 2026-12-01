@@ -296,6 +296,9 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
         : PlayerSetting(FirstLaunchSetup.Section, "Run the first-launch setup again", "Closes the settings menu and asks again for " +
             "full or brief speech, then says where the settings and the key help are."), IActionRow
     {
+        // In Start and in Help and tips (#1174).
+        public override string Key => SettingsLayout.SetupKey;
+
         public override string Value(ModSettings settings) => "press Enter or A";
 
         public override SettingChange? Change(ModSettings settings, int steps) => null;
@@ -308,7 +311,11 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
 /// of changing a setting (#876).</summary>
 internal interface IActionRow
 {
-    /// <summary>Does the row's action; the menu has closed.</summary>
+    /// <summary>Whether the menu closes before <see cref="Run"/>; false for a row that speaks with it open (#1199).
+    /// </summary>
+    bool ClosesMenu => true;
+
+    /// <summary>Does the row's action; the menu has closed unless <see cref="ClosesMenu"/> is false.</summary>
     void Run();
 }
 

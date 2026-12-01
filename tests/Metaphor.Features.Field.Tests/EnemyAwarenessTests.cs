@@ -119,6 +119,48 @@ public sealed class EnemyAwarenessTests
     }
 
     [Fact]
+    public void EachEnemyThatNoticesPlaysTheSoundButTheVoiceComesOncePerChase()
+    {
+        Read(Enemy(500, Patrol), Enemy(-500, Patrol), Enemy(5000, Patrol));
+        Read(Enemy(480, EnemyAwareness.NoticedState), Enemy(-500, Patrol), Enemy(5000, Patrol));
+        Read(Enemy(460, EnemyAwareness.NoticedState), Enemy(-480, EnemyAwareness.NoticedState), Enemy(5000, Patrol));
+
+        Assert.Equal([Cue.EnemyNoticed, Cue.EnemyNoticed], cues.Played.Select(p => p.Cue));
+        Assert.Single(said.Said);
+
+        // Everyone gives up; the next notice is a new chase, with sound and voice again.
+        Read(Enemy(460, Patrol), Enemy(-480, Patrol), Enemy(5000, Patrol));
+        Read(Enemy(460, Patrol), Enemy(-480, Patrol), Enemy(5000, EnemyAwareness.NoticedState));
+
+        Assert.Equal(
+            [Cue.EnemyNoticed, Cue.EnemyNoticed, Cue.EnemyGaveUp, Cue.EnemyGaveUp, Cue.EnemyNoticed],
+            cues.Played.Select(p => p.Cue));
+        Assert.Equal(2, said.Said.Count);
+    }
+
+    [Fact]
+    public void OneEnemyLosingYouWhileAnotherChasesKeepsTheChaseGoing()
+    {
+        Read(Enemy(500, Patrol), Enemy(-500, Patrol));
+        Read(Enemy(480, EnemyAwareness.NoticedState), Enemy(-500, Patrol));
+        Read(Enemy(460, Patrol), Enemy(-500, EnemyAwareness.NoticedState));
+
+        Assert.Equal([Cue.EnemyNoticed, Cue.EnemyGaveUp, Cue.EnemyNoticed], cues.Played.Select(p => p.Cue));
+        Assert.Single(said.Said);
+    }
+
+    [Fact]
+    public void AChaseForgottenAfterALongPauseDoesNotSilenceTheNextNoticesVoice()
+    {
+        Read(Enemy(500, Patrol), Enemy(-5000, Patrol));
+        Read(Enemy(480, EnemyAwareness.NoticedState), Enemy(-5000, Patrol));
+        now += EnemyAwareness.ForgetMilliseconds;
+        Read(Enemy(9000, Patrol), Enemy(-5000, EnemyAwareness.NoticedState));
+
+        Assert.Equal(2, said.Said.Count);
+    }
+
+    [Fact]
     public void TwoEnemiesAreFollowedApartByWhereTheyStand()
     {
         Read(Enemy(500, Patrol), Enemy(-500, Patrol));

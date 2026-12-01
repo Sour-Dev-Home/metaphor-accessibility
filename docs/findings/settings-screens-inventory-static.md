@@ -141,8 +141,8 @@ entry's position in the file. While Settings was open, session 1 logged `resolve
   digits, 65–90 the letters, 96–111 the keypad, 112–123 F1–F12, 160–165 Shift, Ctrl and Alt, and 186–226 the
   punctuation keys. So a keyboard or mouse binding has no message text. The mod has to name the key from its code (as
   Windows' `GetKeyNameText` does, for the player's layout). Controller bindings presumably use the pad icons
-  (`PAD_ICON` tags and `_btn_*` images) `[NEEDS VERIFICATION]`. Where the binding table lives in memory is
-  `[NEEDS VERIFICATION]`.
+  (`PAD_ICON` tags and `_btn_*` images) `[NEEDS VERIFICATION]`. Where the binding table lives in memory:
+  [`key-config-bindings-and-capture-static.md`](key-config-bindings-and-capture-static.md).
 - **The capture state** is a prompt, not a page. One message per device asks for the new input:
   - `System_message_PC_20`/`_21` (keyboard, with Esc or with Cancel), `_38` (mouse) and `_39` (controller);
   - `_25`–`_27`, a shorter "input the key / mouse button / button" set;
@@ -154,8 +154,8 @@ entry's position in the file. While Settings was open, session 1 logged `resolve
 
   The exe names `_22` and `_40`–`_44` as strings, so it builds those itself. `ConfigMenuChoiceKeyConfig::vf65`
   (`0x7feca0`) is `_DecideNextState_InterruptChoiceEnd`: it reads an interrupt dialog's return data (`ID`,
-  `IsCancel`). `vf41` (`0x7fb690`) branches on `choice+0x908` (a byte) and `choice+0x914` (1 is a mode). Which field
-  marks "waiting for a key" is `[NEEDS VERIFICATION]`.
+  `IsCancel`). `vf41` (`0x7fb690`) branches on `choice+0x908` (a byte) and `choice+0x914` (1 is a mode). `+0x914`
+  reading 2 marks "waiting for a key" ([`key-config-bindings-and-capture-static.md`](key-config-bindings-and-capture-static.md)).
 
 ### Confirm dialogs
 

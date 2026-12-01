@@ -4,8 +4,9 @@ using Metaphor.Core.Messages;
 
 namespace Metaphor.Features.Battle.Tests;
 
-/// <summary>The results screen's text (#921), as the 2026-11-24 log ran: "Purification Result", <c>Shop_Other_15</c>
-/// and <c>System_QUEST_GET</c> fetched about a second before "Victory", fetched again later. Made-up texts.</summary>
+/// <summary>The results screen's text (#921), as the 2026-11-24 log ran: <c>Shop_Other_13</c>, <c>Shop_Other_15</c>
+/// and <c>System_QUEST_GET</c> fetched about a second before "Victory", fetched again later. Only the quest line is
+/// said (#1092). Made-up texts.</summary>
 [Trait("Category", "Unit")]
 public sealed class BattleResultsTextTests
 {
@@ -14,7 +15,7 @@ public sealed class BattleResultsTextTests
     [
         ("Shop_Other_12", "Not results text"),
         ("Shop_Other_13", "Purification Result"),
-        ("Shop_Other_15", "Second results line"),
+        ("Shop_Other_15", "Required Materials"),
         ("System_QUEST_GET", "You have reportable quests"),
     ];
 
@@ -40,42 +41,54 @@ public sealed class BattleResultsTextTests
     private void Ended(int animation) => results.Played(new LayoutAnimation(BattleEndLine.Layout, animation));
 
     [Fact]
-    public void TheResultsTextFetchedBeforeVictoryIsSaidOnceInOrderAsVictoryPlays()
+    public void TheQuestLineFetchedBeforeVictoryIsSaidOnceAsVictoryPlays()
     {
         Start();
-        Fetched("Shop_Other_13");
         Fetched("Shop_Other_12");
-        Fetched("Shop_Other_15");
-        Fetched("Shop_Other_13");
         now += 900;
+        Fetched("System_QUEST_GET");
         Fetched("System_QUEST_GET");
 
         Assert.Empty(Said());
         now += 100;
         Ended(BattleEndLine.VictoryAnimation);
 
-        Assert.Equal(["Purification Result", "Second results line", "You have reportable quests"], Said());
-        Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
+        Assert.Equal(["You have reportable quests"], Said());
+        Assert.False(announcer.Said[0].Interrupt);
     }
 
     [Fact]
-    public void ResultsTextFetchedAfterVictoryIsSaidAsItComesAndNeverTwice()
+    public void RequiredMaterialsAndPurificationResultAreNeverSaid()
+    {
+        // #1092, by ear 2026-11-30: both headings were queued within 1 ms of "Victory" though the results screen
+        // doesn't show them; the maintainer's decision is to say neither until their screen is known.
+        Start();
+        Fetched("Shop_Other_15");
+        Fetched("Shop_Other_13");
+        Ended(BattleEndLine.VictoryAnimation);
+        now += 300;
+        Fetched("Shop_Other_15");
+        Fetched("Shop_Other_13");
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void TheQuestLineFetchedAfterVictoryIsSaidAsItComesAndNeverTwice()
     {
         Start();
-        Fetched("Shop_Other_13");
         Ended(BattleEndLine.VictoryAnimation);
         now += 2_000;
         Fetched("System_QUEST_GET");
-        Fetched("Shop_Other_13");
         Fetched("System_QUEST_GET");
 
-        Assert.Equal(["Purification Result", "You have reportable quests"], Said());
+        Assert.Equal(["You have reportable quests"], Said());
     }
 
     [Fact]
     public void NothingIsSaidOutsideABattleOrAfterItsWatch()
     {
-        Fetched("Shop_Other_13");
+        Fetched("System_QUEST_GET");
         Ended(BattleEndLine.VictoryAnimation);
         Assert.False(results.Listening);
 
@@ -83,7 +96,7 @@ public sealed class BattleResultsTextTests
         Assert.True(results.Listening);
         Ended(BattleEndLine.VictoryAnimation);
         now += BattleResultsText.WaitMilliseconds + 1;
-        Fetched("Shop_Other_15");
+        Fetched("System_QUEST_GET");
 
         Assert.Empty(Said());
         Assert.False(results.Listening);
@@ -95,9 +108,9 @@ public sealed class BattleResultsTextTests
     public void ABattleNotWonSaysNoResultsText(int animation)
     {
         Start();
-        Fetched("Shop_Other_13");
+        Fetched("System_QUEST_GET");
         Ended(animation);
-        Fetched("Shop_Other_15");
+        Fetched("System_QUEST_GET");
         Ended(BattleEndLine.VictoryAnimation);
 
         Assert.Empty(Said());
@@ -107,13 +120,13 @@ public sealed class BattleResultsTextTests
     public void EachBattleSaysItsOwnResultsText()
     {
         Start();
-        Fetched("Shop_Other_13");
+        Fetched("System_QUEST_GET");
         Ended(BattleEndLine.VictoryAnimation);
         Start();
-        Fetched("Shop_Other_13");
+        Fetched("System_QUEST_GET");
         Ended(BattleEndLine.VictoryAnimation);
 
-        Assert.Equal(["Purification Result", "Purification Result"], Said());
+        Assert.Equal(["You have reportable quests", "You have reportable quests"], Said());
     }
 
     [Fact]
@@ -124,7 +137,7 @@ public sealed class BattleResultsTextTests
             On = () => false,
         };
         off.Played(new LayoutAnimation(BattleStartLine.Layout, 906));
-        off.Observe(new SerialResolved(First + 1, 6));
+        off.Observe(new SerialResolved(First + 3, 6));
         off.Played(new LayoutAnimation(BattleEndLine.Layout, BattleEndLine.VictoryAnimation));
 
         Assert.False(off.Listening);

@@ -1,0 +1,118 @@
+# Sound legend
+
+Every sound the mod makes, in words: what it means, what it sounds like, when it plays and which setting controls it.
+[Sound cues](sound-cues.md) is the short list of the one-shot sounds and how to turn them off; this page goes further
+into the field's navigation sounds (the sonar, walls, route pings) and what changes between sound sets.
+
+To hear them rather than read about them, open the mod's settings menu (`F2`), go to **Sounds and volume**, then
+**Hear the sounds**. Moving to a row plays that sound and says what it means.
+
+Checked against the mod's code on 2026-11-30. Nothing here has been checked by ear for this page; the descriptions
+come from how each sound is made. Where the code doesn't say, the page says so with `[NEEDS VERIFICATION]`.
+
+## How the sounds are laid out
+
+- Sounds come from the side the thing is on: left things in the left ear, right things in the right. The sonar is also
+  higher in pitch for things above you and lower for things below, and quieter and duller the farther away.
+- Three layers stay apart by pitch: the guidance beep is highest, the sonar sits below it, and the wall sounds sit
+  lowest. The sonar and the walls get quieter while the guidance beep or a route ping plays.
+- The master volume is `soundCueVolume`. The sonar, guidance beep, wall tones, route pings and one-shot sounds each
+  have their own volume under it, in [the settings reference](settings.md#sounds).
+- `soundFiles` (on by default) plays the mod's generated sound sets from `data/sounds`. With it off, or when a file is
+  missing, the mod plays plain tones instead.
+- The sound set is `limits.field.soundSet`: 3 (the default), 1 or 2. It changes the sonar, wall pads, route pings and
+  blocked bump as described below.
+
+## The sonar: people, objects and exits
+
+The sonar sounds up to 3 of the nearest things in the field at once, and at most 2 of a kind by default
+(`limits.field.sonarVoices`, `limits.field.sonarPerKind`). Each thing sounds once per loop of 3 seconds by default
+(`limits.field.sonarLoop`), and exits only every second loop (`limits.field.sonarExitEvery`). It is controlled by
+`field.sonar`, and `limits.field.sonarMode` says when: 1 always (the default), 2 only while the sonar key is held, 0 off.
+Its volume is `limits.cues.sonarVolume`; `limits.field.sonarPitch` shifts every sonar sound up or down by up to 6
+semitones if it clashes with the music. Objects include chests, items and things to examine.
+
+Each kind has its own pitch, so you can tell people, objects and exits apart without looking:
+
+| Kind | Sound set 1 | Sound set 2 | Sound set 3 (default) |
+|---|---|---|---|
+| People | A soft marimba (mallet) note, in the middle of the range (E4). | A steady, voice-like murmur, in the middle. | Two short marimba notes 200 ms apart, the second a little lighter, two octaves above the exits (E5). |
+| Objects | A glockenspiel (bell) note, high and bright (B5), a little quieter than the others. | A gentle, crystalline shimmer, high. | A bell-like hum that swells in and out over one second with a slow flutter (3 Hz), an octave above the exits (E4). |
+| Exits | A low, soft wooden pluck (E3). | A soft breeze of filtered air over a low tone, low. | One long, low plucked tone that rises slowly and rings for 1.8 seconds (E3), the lowest layer. |
+
+Sets 1 and 3 share everything but the sonar, so set 3 differs from set 1 only in the layered sonar sounds. Set 3
+is the default since 2026-11-30 (#1085); the code describes it as "for an A/B against set 1" (`tools/Metaphor.NavSounds/SetThreeRecipes.cs`).
+
+In sets 1 and 3 each sonar note plays for `limits.field.sonarLength` (500 ms by default) with a soft fade in and out;
+set 3's files play whole. [NEEDS VERIFICATION] whether set 3's sounds are heard in the order and spacing the code gives.
+
+The sonar's first-time tips are spoken once, the first time each kind sounds. They say what the sound is and which key
+holds the sonar.
+
+## Walls and the edge of where you can walk
+
+Controlled by `field.wallTones`; the volume is `limits.field.wallVolume` and the range, where a wall starts to sound,
+`limits.field.wallRange` (about three steps by default). A wall tone is louder as the wall gets nearer and falls to
+silent at the edge of the range.
+
+`field.wallSound` picks what they sound like:
+
+- **tone** (the other choice): one warm, steady pad for each side that has a wall near, in the direction of the wall. The
+  pitch tells ahead from behind, which stereo alone can't: highest ahead (C4), lower to the left and right (G3), lowest
+  behind (C3). In sound set 2 each pad is higher (a major third up, as the code builds it).
+- **noise** (the default): a quiet, pitchless hum of low noise, between about 110 and 220 Hz, on the nearest two walls only.
+  With no pitch it can't clash with the music's key. [NEEDS VERIFICATION] by ear, as the code itself notes.
+
+## Route pings
+
+With `field.routePings` (in testing; sounds from `soundFiles`): after you step to a place in the nearby list, one struck
+ping from the way to go. Its volume is `limits.field.routePingVolume`.
+
+- **Straight:** two quick high notes, from straight ahead.
+- **The way bends:** two rising notes, from the next corner.
+- **No path:** one low note, from the place itself.
+
+Set 1's pings are bright and struck; set 2's are hollow. [NEEDS VERIFICATION] exact note pitches; the code gives the
+three patterns in `RoutePings.Steps`.
+
+## Guidance beep
+
+With `field.guidance`, a short repeating beep toward the thing you asked the mod to guide you to. It comes from the
+side the thing is on, higher straight ahead (A5) and an octave lower straight behind (A4), and repeats faster as you
+get closer. Its volume is `limits.cues.guidanceVolume`.
+
+## Enemies in the field
+
+With `field.enemyAwareness`, from the side the enemy is on, each with its own setting under `sounds`:
+
+- **Enemy noticed** (`sounds.enemyNoticed`): two quick notes leaping up, sharp and high. The mod also says "Enemy
+  noticed you".
+- **Enemy gave up** (`sounds.enemyGaveUp`): three notes falling, lower and gentler. With `soundFiles` on in sound set 1
+  or 3 the notes are soft marimba strokes that ring into each other and bend down a whole tone at the end; in set 2 they
+  are plain notes.
+
+## Blocked bump
+
+With `field.blockedBump`: a short low thud when you hold a move key or the left stick for 0.4 seconds
+without moving, at most once a second until you move again. Set 2's thud is made at a slightly different pitch and length; [NEEDS VERIFICATION] how it sounds different.
+
+## Battle sounds
+
+Played just before the damage number is read (`sounds.allyHit`, `sounds.enemyHit`, each with `on` and `volume`):
+
+- **Ally hit:** two low notes falling, a descending fifth (A4 then D4), like "uh-oh".
+- **Enemy hit:** two high notes rising, a rising fifth (A5 then E6), shorter and brighter.
+- **Placed hit:** with `speech.battleHitSpeech` set to numbers or both, the hit sound comes from left to right
+  by which enemy or party member was hit.
+
+The rule of thumb: low and falling is bad news for you, high and rising is good news.
+
+## Mark
+
+The mark key (`F8`, or View and Menu held for a second) writes a marker to the report log and plays two short, high
+clicks on one note. Setting: `sounds.mark`.
+
+## Not described
+
+Landmark chimes (`field.landmarks`, a soft round bell) and turn pings (`limits.field.turnPingDegrees`: a sound that
+repeats when the camera turns far enough) exist in the code; their wording is `[NEEDS VERIFICATION]` here.

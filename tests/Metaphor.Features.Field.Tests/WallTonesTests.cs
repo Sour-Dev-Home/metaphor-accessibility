@@ -34,7 +34,7 @@ public sealed class WallTonesTests
 
     public WallTonesTests() =>
         walls = new WallTones(field, cues, announcer, () => now, () => on, () => Limits, _ => edges,
-            new NavFloor(() => now, () => guiding), logged.Add);
+            new NavFloor(() => now, () => guiding), logged.Add, sound: () => WallSound.Tone);
 
     [Fact]
     public void EachDirectionHasItsOwnChannelAndAheadIsHigherThanBehind()
@@ -72,45 +72,12 @@ public sealed class WallTonesTests
     public void AListenerPoseMovesWhereTheWallsAreProbedFrom()
     {
         var fromCursor = new WallTones(field, cues, announcer, () => now, () => on, () => Limits, _ => edges,
-            listener: () => new FieldPose(0, 0, 40, 0, CameraHeading: 0));
+            listener: () => new FieldPose(0, 0, 40, 0, CameraHeading: 0), sound: () => WallSound.Tone);
 
         fromCursor.Tick();
 
         AssertTone(WallDirection.Ahead, 10, 0);
         AssertTone(WallDirection.Behind, 290, 0);
-    }
-
-    // #904: in tiers the wall 50 off (of 300) plays the close loop at the full wall volume, the one 250 off the far
-    // loop at 35% of it and a fourth lower.
-    [Fact]
-    public void InTiersEachWallPlaysItsTiersLoopAtTheTiersVolume()
-    {
-        var tiered = new WallTones(field, cues, announcer, () => now, () => on, () => Limits, _ => edges,
-            samples: new NavSamples(NavSamplesTests.Shipped, () => true), tiers: () => true);
-
-        tiered.Tick();
-
-        var ahead = cues.Now(ToneChannel.Wall)!.Value;
-        var behind = cues.Now(ToneChannel.WallBehind)!.Value;
-        Assert.Same(NavSamplesTests.Shipped.Find("wall-tier-close.wav"), ahead.Sample);
-        Assert.Equal(60, ahead.Volume);
-        Assert.Same(NavSamplesTests.Shipped.Find("wall-tier-far.wav"), behind.Sample);
-        Assert.Equal(21, behind.Volume);
-        Assert.Equal(DistanceTiers.WallPitch(WallDirection.Behind), behind.Pitch);
-    }
-
-    // #904: with the sound files off, the right wall 100 off (of 300) is in the middle third: 65% of 60, steady tone.
-    [Fact]
-    public void InTiersWithoutSoundFilesAMiddleWallStepsTo65Percent()
-    {
-        var tiered = new WallTones(field, cues, announcer, () => now, () => on, () => Limits, _ => edges,
-            tiers: () => true);
-
-        tiered.Tick();
-
-        var right = cues.Now(ToneChannel.WallRight)!.Value;
-        Assert.Equal(39, right.Volume);
-        Assert.Null(right.Sample);
     }
 
     [Fact]
@@ -304,11 +271,11 @@ public sealed class WallTonesTests
         return Math.Min(maxDistance, Math.Min(alongX, alongZ));
     }
 
-    // #1155: with tiers off, a wall 87 ahead (the by-ear session's probe) at the default limits reaches the device within
+    // #1155: with the tone sound, a wall 87 ahead (the by-ear session's probe) at the default limits reaches the device within
     // 6 dB of the sound library's wall preview at volume 90, heard at the sonar rows' level (#1084, #1136). At the old
     // defaults it came out 16 dB under it, and was heard as silence.
     [Fact]
-    public void WithTiersOffANearWallHumsWithinSixDecibelsOfThePreviewHeardByEar()
+    public void ANearWallToneIsWithinSixDecibelsOfThePreviewHeardByEarWithinSixDecibelsOfThePreviewHeardByEar()
     {
         var device = new FakeWaveDevice();
         using var mixer = new CueMixer(device, logged.Add);
@@ -316,7 +283,7 @@ public sealed class WallTonesTests
         var hum = new WallTones(field, new MixerCues(mixer, ModSettings.Defaults.SoundCueVolume), announcer, () => now,
             () => on, () => limits, _ => Task.FromResult<NavEdges?>(new((_, heading, max) => heading.Y > 0.5f ? 87 : null,
                 _ => new NavCell(0, 1, 2))),
-            samples: new NavSamples(NavSamplesTests.Shipped, () => true), tiers: () => false);
+            samples: new NavSamples(NavSamplesTests.Shipped, () => true), sound: () => WallSound.Tone);
 
         hum.Tick();
         var heard = Rms(device, mixer);
@@ -328,27 +295,27 @@ public sealed class WallTonesTests
         Assert.InRange(heard / preview, 0.5, 1.0);
     }
 
-    // #1155: switching tiers mid-session changes each wall's sound at the next probe, both ways, with no reload.
+    // #1155: switching the wall sound mid-session changes each wall's sound at the next probe, both ways, with no
+    // reload; the volume is the continuous distance curve either way (#1211).
     [Fact]
-    public void SwitchingTiersMidSessionChangesTheWallSoundAtTheNextProbeBothWays()
+    public void SwitchingTheWallSoundMidSessionChangesTheSoundAtTheNextProbeBothWays()
     {
-        var tiered = false;
+        var sound = WallSound.Tone;
         var switching = new WallTones(field, cues, announcer, () => now, () => on, () => Limits, _ => edges,
-            samples: new NavSamples(NavSamplesTests.Shipped, () => true), tiers: () => tiered);
+            samples: new NavSamples(NavSamplesTests.Shipped, () => true), sound: () => sound);
         var steady = NavSamplesTests.Shipped.Find("wall-ahead.wav");
-        var close = NavSamplesTests.Shipped.Find("wall-tier-close.wav");
 
         switching.Tick();
         Assert.Same(steady, cues.Now(ToneChannel.Wall)!.Value.Sample);
         Assert.Equal(WallTones.Volume(50, Limits), cues.Now(ToneChannel.Wall)!.Value.Volume);
 
-        tiered = true;
+        sound = WallSound.Noise;
         now += WallTones.ProbeMilliseconds;
         switching.Tick();
-        Assert.Same(close, cues.Now(ToneChannel.Wall)!.Value.Sample);
-        Assert.Equal(Limits.Volume, cues.Now(ToneChannel.Wall)!.Value.Volume);
+        Assert.Same(WallNoise.Loop(WallDirection.Ahead), cues.Now(ToneChannel.Wall)!.Value.Sample);
+        Assert.Equal(WallTones.Volume(50, Limits), cues.Now(ToneChannel.Wall)!.Value.Volume);
 
-        tiered = false;
+        sound = WallSound.Tone;
         now += WallTones.ProbeMilliseconds;
         switching.Tick();
         Assert.Same(steady, cues.Now(ToneChannel.Wall)!.Value.Sample);
@@ -383,7 +350,7 @@ public sealed class WallTonesTests
     {
         var filesOn = true;
         var withFiles = new WallTones(field, cues, announcer, () => now, () => on, () => Limits, _ => edges,
-            samples: new NavSamples(NavSamplesTests.Shipped, () => filesOn));
+            samples: new NavSamples(NavSamplesTests.Shipped, () => filesOn), sound: () => WallSound.Tone);
 
         withFiles.Tick();
         foreach (var direction in Enum.GetValues<WallDirection>())
@@ -408,7 +375,7 @@ public sealed class WallTonesTests
         // #903: the wall behind is always behind; the muffle setting changing alone is a change the player hears.
         var muffle = true;
         var muffled = new WallTones(field, cues, announcer, () => now, () => on, () => Limits, _ => edges,
-            placement: new CuePlacement(() => muffle, () => 100, () => false));
+            placement: new CuePlacement(() => muffle, () => 100, () => false), sound: () => WallSound.Tone);
 
         muffled.Tick();
         var behind = cues.Now(WallTones.Channel(WallDirection.Behind))!.Value;

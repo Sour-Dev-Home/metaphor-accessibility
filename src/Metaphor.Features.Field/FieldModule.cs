@@ -99,8 +99,7 @@ public sealed class FieldModule : IFeatureModule
             field, context.Output(FieldFeature.WallTones).Cues, context.Output(FieldFeature.WallTones).Now,
             () => Environment.TickCount64, () => settings.Current.IsOn(FieldFeature.WallTones),
             () => WallLimits.From(settings.Current), edges.For, floor, log is null ? null : log.FieldRead, samples,
-            placement, listener, () => settings.Current.IsOn(FieldFeature.DistanceTiers),
-            () => WallNoise.From(settings.Current));
+            placement, listener, () => WallNoise.From(settings.Current));
         // The noise loops (#1085) are made off the game's threads, ready for when the setting picks noise.
         _ = Task.Run(WallNoise.Warm);
         var routePings = new RoutePings(
@@ -129,7 +128,7 @@ public sealed class FieldModule : IFeatureModule
             () => settings.Current.IsOn(FieldFeature.Sonar),
             log is null ? null : log.FieldRead, nearbyNames, floor, samples, placement,
             sonarMode, () => sonarControls?.ChordHeld == true, () => Nearby.RadiusFrom(settings.Current), listener,
-            () => settings.Current.IsOn(FieldFeature.DistanceTiers), () => SonarLimits.From(settings.Current),
+            () => SonarLimits.From(settings.Current),
             // A first-time tip for each kind, the first time it sounds (#1099).
             SonarTips.OnSounded(context.Tips, () => settings.Current, sonarSpeech));
         NoteMarks(report, samples, sonar, log is null ? null : log.FieldRead);

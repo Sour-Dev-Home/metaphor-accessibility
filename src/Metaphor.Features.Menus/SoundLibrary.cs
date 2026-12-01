@@ -19,7 +19,7 @@ public sealed record SoundLibraryEntry(
 public sealed class SoundLibrary
 {
     /// <summary>The settings menu section heading.</summary>
-    public const string Section = "Sound library";
+    public const string Section = "Hear the sounds";
 
     private readonly ICuePlayer cues;
     private readonly Func<SoundBank> bank;
@@ -249,6 +249,9 @@ public sealed class SoundLibrary
     private sealed record Row(SoundLibrary Library, SoundLibraryEntry Entry)
         : PlayerSetting(SoundLibrary.Section, Entry.Spoken, Entry.Description), IPreviewRow
     {
+        // In Sounds and volume, "Hear the sounds" (#1174).
+        public override string Key => SettingsLayout.HearTheSoundsKey;
+
         public override string Value(ModSettings settings) => Entry.Meaning;
 
         public override SettingChange? Change(ModSettings settings, int steps) => null;

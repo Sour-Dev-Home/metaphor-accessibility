@@ -34,13 +34,13 @@ public sealed class NavSamples
 
     /// <summary>The settings file's <c>limits.field.soundSet</c> (#928): 1 for set A, 2 for set B (<c>-b.wav</c>), 3 for
     /// set C (<c>-c.wav</c>, #1085 round 2, sonar only; its other sounds are set A's).</summary>
-    public static SliderLimit SoundSet { get; } = new("field", "soundSet", 1, 1, 3, 1)
+    public static SliderLimit SoundSet { get; } = new("field", "soundSet", 3, 1, 3, 1)
     {
-        Spoken = "Navigation sound set",
-        Description = "Which navigation sound set (`soundFiles`) plays: 1 is the designed sounds (a mallet for people, " +
+        Spoken = "Sound set",
+        Description = "Which navigation sound set (`soundFiles`) plays: 1 is the first designed sounds (a mallet for people, " +
             "a bell for objects, a plucked string for exits, and a bending give-up cue), 2 the earlier ones, and 3 " +
             "set 1 with layered sonar sounds an octave apart (a long low tone for exits, a swelling bell hum for " +
-            "objects, two mallet notes for people), being tested.",
+            "objects, two mallet notes for people), the default.",
         Order = 95,
     };
 
@@ -76,10 +76,6 @@ public sealed class NavSamples
     /// </summary>
     public static string BumpFileName(int set = 1) => WithSet("bump", set);
 
-    /// <summary>The loop a distance tier plays (#904): <c>tier-far.wav</c> for the sonar, <c>wall-tier-far.wav</c>
-    /// for the walls; one set only, so set B plays these too.</summary>
-    public static string FileName(DistanceTier tier, bool wall) => $"{(wall ? "wall-tier" : "tier")}-{Lower(tier)}.wav";
-
     /// <summary>The landmark chime's file (#905), one set only.</summary>
     public const string LandmarkFileName = "landmark.wav";
 
@@ -103,10 +99,6 @@ public sealed class NavSamples
 
     /// <summary>The wall direction's loop, or null for its tone.</summary>
     public CueSample? For(WallDirection direction) => FindGated(s => FileName(direction, s));
-
-    /// <summary>A distance tier's loop for the sonar or, when <paramref name="wall"/>, the walls (#904); null for the
-    /// steady tone.</summary>
-    public CueSample? For(DistanceTier tier, bool wall) => FindGated(_ => FileName(tier, wall));
 
     /// <summary>The landmark chime (#905), <see cref="LandmarkFileName"/>; null for its tone.</summary>
     public CueSample? Landmark() => FindGated(_ => LandmarkFileName);

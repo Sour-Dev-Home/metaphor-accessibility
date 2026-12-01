@@ -36,6 +36,15 @@ public sealed class SettingsEditor(ISettingsStore store, SettingsReloader settin
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(value);
+        return SetAll([new SettingChange(path, value)]);
+    }
+
+    /// <summary>Sets every change in order and writes the file once (#1198), so the watcher never reads a file with only
+    /// some of a row's keys written, which announced a change of its own and read back as Custom. False when any change
+    /// can't be made; nothing is written then.</summary>
+    public bool SetAll(IReadOnlyList<SettingChange> changes)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
         lock (gate)
         {
             string? before;
@@ -47,7 +56,16 @@ public sealed class SettingsEditor(ISettingsStore store, SettingsReloader settin
             {
                 return false;
             }
-            if (SettingsText.Set(before, path, value) is not { } after)
+            var after = before;
+            foreach (var change in changes)
+            {
+                if (SettingsText.Set(after, change.Path, change.Json) is not { } next)
+                {
+                    return false;
+                }
+                after = next;
+            }
+            if (after is null)
             {
                 return false;
             }

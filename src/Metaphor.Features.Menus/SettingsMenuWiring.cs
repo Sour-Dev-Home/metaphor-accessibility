@@ -16,7 +16,7 @@ internal static class SettingsMenuWiring
     // (the mark key, added earlier, still works while it asks); its row in the
     // menu runs it again. Returns the help, which the menus' keys on opening say from (#1029), and the first-time tips'
     // store, whose "Replay tips" row is in the menu (#1109).
-    internal static (KeyHelp Help, TipStore Tips) Register(FeatureContext context)
+    internal static (KeyHelp Help, TipStore Tips, SettingsMenu Menu) Register(FeatureContext context)
     {
         var settings = context.Settings;
         context.AddKeys(MenuKeys.All);
@@ -25,7 +25,10 @@ internal static class SettingsMenuWiring
         var tips = context.Tips;
         // A tip is heard once spoken in full where the backend can tell (#1109), polled on each input read.
         context.AddControls(new TipTicks(tips));
-        var tipRow = new ReplayTipsRow(tips, context.Output(MenusFeature.SettingsMenu).Now) { SubGroup = ReplayTipsRow.Group };
+        var tipRow = new ReplayTipsRow(tips, context.Output(MenusFeature.SettingsMenu).Now);
+        // Read when the row runs, so the keys the menu hides (#1174) are said all the same.
+        var keyRows = SettingsMenu.KeyRows(context.Keys);
+        var keyListRow = new KeyListRow(keyRows, () => settings.Current, context.Output(MenusFeature.SettingsMenu).Now);
         var setup = new FirstLaunchSetup(
             TitleMenuFocus.Screen, () => settings.Current, editor.Set,
             context.Output(MenusFeature.FirstLaunchSetup).Now,
@@ -39,16 +42,25 @@ internal static class SettingsMenuWiring
                 Path.Combine(context.ModFolder, "data", "sounds"),
                 problem => context.Log?.MenuNote("sound library: " + problem)));
         var libraryRows = soundLibrary.Rows();
+        KeyRebinding? rebinding = null;
         var settingsMenu = new SettingsMenu(
-            () => ReplayTipsRow.Into(PlayerSettings.Rows(
-                settings.Catalogue, SettingsMenu.KeyRows(context.Keys),
-                feature => feature is MenusFeature.SettingsMenu), tipRow),
+            () =>
+            {
+                // The read-only key rows stay out (#1174, decision 7): "Hear the key list" says them, and the
+                // changeable rows below come in with "Change keys in F2" (#1166).
+                var rows = PlayerSettings.Rows(
+                    settings.Catalogue, [], feature => feature is MenusFeature.SettingsMenu);
+                // The Preset row reads the rows, so it is made from them (#1174).
+                return [.. rows, tipRow, keyListRow, new PresetRow(rows)];
+            },
             () => settings.Current, editor.Set, context.Output(MenusFeature.SettingsMenu).Now,
             menuKeys, settings.Live(now => MenuBindings.From(now, 0, 0)),
             () => settings.Current.IsOn(MenusFeature.SettingsMenu),
             // Opening the menu is a first focus on its first row (#1082); moving between rows is not.
             new PositionSpeech(() => settings.Current).Say)
         {
+            // A preset's keys go in one write (#1198).
+            SaveAll = editor.SetAll,
             // The layout line on opening, while tested (#927).
             SayIntro = () => settings.Current.IsOn(MenusFeature.SettingsMenuIntro),
             // The game's volume lowered while open, through Windows' per-app volume, while tested (#927).
@@ -56,10 +68,16 @@ internal static class SettingsMenuWiring
             Volume = context.GameVolume,
             // The sound library section (#906, #651), while tested.
             // Then the setup's row, while tested (#876).
+            // Then the key rows, while tested (#1166), made at the first opening, when every module has listed its keys.
             ExtraRows = () => [
                 .. settings.Current.IsOn(MenusFeature.SoundLibrary) ? libraryRows : [],
-                .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : []],
+                .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : [],
+                .. settings.Current.IsOn(MenusFeature.KeyRebinding)
+                    ? (rebinding ??= new KeyRebinding(context.Keys, [MenuKeys.SettingsKey], context.KeyName)).Rows
+                    : []],
             QuietPreview = soundLibrary.Quiet,
+            // Sections by task, Start first, advanced rows while shown (#1174).
+            Layout = rows => SettingsLayout.Arrange(rows, SettingsMenuLevel.Shown(settings.Current)),
             Opened = () => tips.Say(SettingsMenu.TipId, SettingsMenu.TipText, context.Output(MenusFeature.SettingsMenu).Now),
         };
         var menuOpen = ShoulderTaps.MenuOpen(context.Screens, context.Cursors);
@@ -70,13 +88,14 @@ internal static class SettingsMenuWiring
                 ? KeyPlaces.SettingsMenu
                 : (menuOpen() ? KeyPlaces.Menu : KeyPlaces.None) | (battle.InBattle() ? KeyPlaces.Battle : KeyPlaces.None));
         context.AddControls(settings.Input(MenusFeature.FirstLaunchSetup, setup));
-        context.AddControls(settings.Input(MenusFeature.KeyHelp, help));
+        // The help leaves each read to the menu while a key row waits (#1166), so F1 can be bound.
+        context.AddControls(settings.Input(MenusFeature.KeyHelp, new RebindingPause(help, () => settingsMenu.TakesEveryKey)));
         context.AddControls(settings.Input(MenusFeature.SettingsMenu, settingsMenu));
         context.Provide<IInputBlock>(new EitherInputBlock(settingsMenu, setup));
         context.AddShoulderHold(() =>
             settings.Current.IsOn(MenusFeature.SettingsMenu) || settings.Current.IsOn(MenusFeature.KeyHelp)
                 ? menuKeys().ChordButtons & ShoulderTaps.Holdable
                 : 0);
-        return (help, tips);
+        return (help, tips, settingsMenu);
     }
 }

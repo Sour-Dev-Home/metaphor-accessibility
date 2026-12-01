@@ -24,6 +24,31 @@ public sealed class NavSoundFilesTests
     }
 
     [Fact]
+    public void TheSideAndBehindWallTonesAndTheBumpAreRaisedFiveDecibelsAndAheadStays()
+    {
+        // #1200: by ear the left, right and behind tones were quiet and the bump a little soft. Peaks before: behind
+        // 0.235, ahead 0.234, bump 0.454 (A-weighted RMS: sides -29.6 dB, behind -33.5, ahead -27.1, people -23.3).
+        var sounds = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => sound.Wav);
+
+        Assert.InRange(Peak(sounds["wall-behind.wav"]), 0.40, 0.44);
+        Assert.InRange(Peak(sounds["wall-left.wav"]), 0.56, 0.62);
+        Assert.InRange(Peak(sounds["wall-right.wav"]), 0.56, 0.62);
+        Assert.InRange(Peak(sounds["wall-ahead.wav"]), 0.22, 0.25);
+        Assert.InRange(Peak(sounds["bump.wav"]), 0.55, 0.62);
+        Assert.Equal(100, BlockedBump.ThudVolume);
+    }
+
+    private static double Peak(byte[] wav)
+    {
+        var peak = 0;
+        for (var at = 44; at + 1 < wav.Length; at += 2)
+        {
+            peak = Math.Max(peak, Math.Abs((int)BinaryPrimitives.ReadInt16LittleEndian(wav.AsSpan(at))));
+        }
+        return peak / 32768.0;
+    }
+
+    [Fact]
     public void TheSameParametersGiveTheSameBytes()
     {
         var first = NavSoundSet.Render();

@@ -16,8 +16,11 @@ namespace Metaphor.Features.Battle;
 [FeatureSetting<BattleFeature>(BattleFeature.BattleResultsText)]
 public sealed class BattleResultsText : ILayoutAnimationObserver, ISerialResolveObserver
 {
-    /// <summary>The <c>System_Message.msg</c> labels the results screen fetched in the 2026-11-24 log.</summary>
-    public static IReadOnlyList<string> Labels { get; } = ["Shop_Other_13", "Shop_Other_15", "System_QUEST_GET"];
+    /// <summary>The <c>System_Message.msg</c> labels said from the results screen's fetches in the 2026-11-24 log. The
+    /// same fetches' <c>Shop_Other_13</c> and <c>Shop_Other_15</c> ("Purification Result", "Required Materials") are
+    /// left out: by ear on 2026-11-30 they were said though the screen doesn't show them, and the maintainer's decision
+    /// on #1092 is to say neither until the screen they belong to is known <c>[NEEDS VERIFICATION]</c>.</summary>
+    public static IReadOnlyList<string> Labels { get; } = ["System_QUEST_GET"];
 
     /// <summary>How long after "Victory" the fetches are heard: the purse watch's span.</summary>
     public const long WaitMilliseconds = BattleRewards.WaitMilliseconds;

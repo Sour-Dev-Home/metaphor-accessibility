@@ -21,7 +21,8 @@ namespace Metaphor.Hooks;
 // bits or drops keys from it (while the settings menu is open, #754, all of them, the keyboard's fixed-key mask at +0
 // too), but for a shoulder tap (#811): LB or RB set for a few pad reads after the player let go
 // of it, in the same 16-bit mask, and for ADR 0028's one translated press (#1106): the player's A on name entry sets
-// Enter in one keyboard read, its mask bit at +0 and its code in the list (NameEntryEnter). The pad hook also hands
+// Enter on the keyboard reads, held over as many as a real press is (NameEntryEnter.HoldReads), its mask bit at +0
+// and its code in the list. The pad hook also hands
 // the frame the sticks the original wrote after the mask, and writes back the ones a stick control changed (#701, #184): a stick at rest, or the left stick pushed for auto-walk,
 // each axis within the original's 0 to 255. WriteProcessMemory fails instead of faulting, but it also writes through read-only pages,
 // so it is safe only on memory known to be the game's own writable data, never on an arbitrary pointer. In Debug builds
@@ -41,7 +42,7 @@ internal sealed class GameInputReads(DialogueWindowPointer window, MenusOpenRead
     /// read in the feature modules' order (#784): the mark key, the menus, the battle status and enemy HP keys (#631),
     /// the dialogue, the field (#181); and its key and pad watchers. While a name entry screen is up, the keys that
     /// type a name reach no control (#807). The shoulder taps take each pad read after the controls (#811). While the
-    /// settings menu is open the game gets nothing (#754). The pad's A on name entry becomes one Enter (#1106).</summary>
+    /// settings menu is open the game gets nothing (#754). The pad's A on name entry becomes one Enter press (#1106).</summary>
     public static InputFrame Frame(HookServices services) =>
         new(new GameInputReads(services.DialogueWindow, services.MenusOpen), services.MenuScreens, services.Controls,
             services.KeyWatcher, services.PadWatcher, services.LastDevice, services.NameEntryUp, services.ShoulderTaps,
@@ -263,8 +264,9 @@ internal sealed class KeyboardReadHook : IGameHook, IChangesBehaviour
                 // The window is read here too: the keyboard may be read on frames, or a thread, the pad isn't.
                 var answer = frame.Keys(keys, made: (result & 0xFF) != 0);
                 var handed = answer.Keys;
-                // ADR 0028's one translated press (#1106): the player's A on name entry, as one read of Enter, set as
-                // a real Enter sets it, its mask bit and its code (docs/findings/name-entry-enter-keyboard-read-logged.md;
+                // ADR 0028's one translated press (#1106): the player's A on name entry, each read of its held Enter set
+                // as a real Enter sets it, its mask bit and its code (docs/findings/name-entry-enter-keyboard-read-logged.md
+                // and name-entry-enter-held-over-reads.md;
                 // which of the two the screen reads is [NEEDS VERIFICATION]). Only on a read the original made.
                 if (answer.Enter && ModuleMemoryReader.ReadInt32(state) is { } mask && (mask & EnterBit) == 0)
                 {

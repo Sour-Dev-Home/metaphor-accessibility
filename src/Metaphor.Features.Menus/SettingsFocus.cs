@@ -12,17 +12,27 @@ namespace Metaphor.Features.Menus;
 /// then its value where <see cref="SettingsPageRows"/> knows its setting, then its position (#560, #96), or "OK, button"
 /// on the button after the last row, and when the focused row's value changes, only the new value; on Key Configuration, its category text
 /// on opening, then each grid cell's action where <see cref="KeyConfigTab"/> knows it, its column and row (#563), the
-/// sub-tab's name when it changes, and "OK, button" on its OK button (#589). Each
+/// sub-tab's name when it changes, and "OK, button" on its OK button (#589); with <see cref="KeyBindings"/> on, each cell
+/// as its action, its binding and its position, the device tab's name when it changes, and only a new binding (#564). Each
 /// announcement cuts off the last. The text is looked up at run time (<see cref="MessageLibrary"/>), so nothing here is
 /// game content. Safe to call from several threads.</summary>
 /// <remarks>Labels, classes and which row opens which page on build 548ddc95:
 /// docs/raw-sources/settings-category-labels-session1-2026-11-20.md.</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.Menus, MenusFeature.LearnedSettingValues)]
+[FeatureSetting<MenusFeature>(MenusFeature.Menus, MenusFeature.LearnedSettingValues, MenusFeature.KeyConfigBindings)]
 public sealed class SettingsFocus : IScreenObserver
 {
     /// <summary>Whether a row with no pinned setting ID says a value by the ID learned at run time
     /// (<see cref="MenusFeature.LearnedSettingValues"/>, #770). On unless set.</summary>
     public Func<bool> LearnRowIds { get; init; } = () => true;
+
+    /// <summary>Whether Key Configuration says each cell as "action, binding, n of total", the device tab on a switch
+    /// and only a new binding on a rebind (<see cref="MenusFeature.KeyConfigBindings"/>, #589, #564), in place of the
+    /// action with its column and row. Off unless set.</summary>
+    public Func<bool> KeyBindings { get; init; } = () => false;
+
+    /// <summary>A key's name for the player's layout by its virtual-key code, or null (<see cref="KeyBindingNames"/>).
+    /// </summary>
+    public Func<int, string?> KeyName { get; init; } = _ => null;
 
     // The category list, opened from the title or the field's quick menu, and from the main menu in play: one list.
     private static readonly Screen List = new("Settings", "?$ConfigTopChoicePc@VConfigTopChoicePcLayoutInit@ui@app@@@ope@ui@app");
@@ -67,6 +77,8 @@ public sealed class SettingsFocus : IScreenObserver
     // Key Configuration's count at its last change, so a sub-tab is said when it changes (#589).
     private readonly Lock gate = new();
     private int? keyConfigCount;
+    private KeyConfigCell? keyConfigCell;
+    private (int Index, int? Count, bool OffList)? lastKeyFocus;
 
     // The focused row's value as last said, so a change says only a new value (#96).
     private int? lastValue;
@@ -163,8 +175,12 @@ public sealed class SettingsFocus : IScreenObserver
         }
         if (change.Screen == KeyConfig)
         {
-            var said = KeyConfigFocus(change);
-            return change.Change == ScreenChange.Entered ? Join(CategoryText(KeyConfigCategory), said) : said;
+            var said = KeyBindings() ? KeyConfigBindings(change)
+                : change.Change == ScreenChange.ValueChanged || OnlyTheCellsTabMoved(change) ? null
+                : KeyConfigFocus(change);
+            return said is not null && change.Change == ScreenChange.Entered
+                ? Join(CategoryText(KeyConfigCategory), said)
+                : said;
         }
         var page = Array.IndexOf(Pages, change.Screen);
         if (page < 0)
@@ -181,7 +197,7 @@ public sealed class SettingsFocus : IScreenObserver
 
     // Key Configuration's focus (#589): "OK, button" on its OK button, else the cell's action when its sub-tab is known
     // and the cell's position; the sub-tab's name first on opening and when the grid's count changes, as it does with
-    // the sub-tab. The sub-tab is told by the count (KeyConfigTab), so only on the grid.
+    // the sub-tab. The sub-tab is told by the count (KeyConfigTab), so only on the grid, not Field or Dungeon.
     private string KeyConfigFocus(ScreenEvent change)
     {
         bool tabChanged;
@@ -197,6 +213,50 @@ public sealed class SettingsFocus : IScreenObserver
         var tab = change.Grid is null ? null : KeyConfigTab.Of(tabs, change.Count);
         var cell = Join(Text(tab?.ActionLabel(change.Index)), Cell(change));
         return tabChanged ? Join(Text(tab?.NameLabel), cell) : cell;
+    }
+
+    // With KeyBindings off, a focus move with the same index, count and button as the last Key Configuration event: only
+    // the cell's device tab or sub-tab changed (MenuScreens, #589), which this speech didn't hear before; kept silent.
+    private bool OnlyTheCellsTabMoved(ScreenEvent change)
+    {
+        lock (gate)
+        {
+            var same = change.Change == ScreenChange.FocusMoved && lastKeyFocus == (change.Index, change.Count, change.OffList);
+            lastKeyFocus = (change.Index, change.Count, change.OffList);
+            return same;
+        }
+    }
+
+    // Key Configuration with its bindings (#589, #564), after #96's decisions: a cell as "<action>, <binding>, n of
+    // total"; the device tab's name first on opening and when it changes, then the sub-tab's as KeyConfigFocus says it;
+    // and on a rebind (a value change) only the new binding. Each part is left out when it isn't known.
+    private string? KeyConfigBindings(ScreenEvent change)
+    {
+        var cell = change.KeyCell;
+        bool tabChanged;
+        bool deviceChanged;
+        lock (gate)
+        {
+            var entered = change.Change == ScreenChange.Entered;
+            tabChanged = entered || change.Count != keyConfigCount
+                || (cell is not null && keyConfigCell is { } before && cell.SubTab != before.SubTab);
+            deviceChanged = entered || (cell is not null && keyConfigCell is { } last && cell.Device != last.Device);
+            keyConfigCount = change.Count;
+            keyConfigCell = cell ?? keyConfigCell;
+        }
+        var binding = cell is null ? null : KeyBindingNames.Of(cell.Device, cell.Binding, KeyName);
+        if (change.Change == ScreenChange.ValueChanged)
+        {
+            return change.OffList ? null : binding;
+        }
+        var device = deviceChanged && cell is not null ? Text(KeyConfigTab.DeviceLabel(cell.Device)) : null;
+        if (change.OffList)
+        {
+            return Join(device, OkButton);
+        }
+        var tab = change.Grid is null ? null : KeyConfigTab.Of(tabs, cell, change.Count);
+        var said = change.Positioned(Text(tab?.ActionLabel(change.Index)), binding);
+        return Join(device, Join(tabChanged ? Text(tab?.NameLabel) : null, said));
     }
 
     // "<name>, <value>, n of total" (#96), each part left out when it isn't known.

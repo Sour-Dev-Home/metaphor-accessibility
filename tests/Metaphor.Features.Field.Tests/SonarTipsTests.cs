@@ -90,12 +90,13 @@ public sealed class SonarTipsTests
     public void TheTipNamesTheSonarKeyAsBoundNow()
     {
         Assert.Equal(
-            "That murmur is a person nearby; in the settings the sonar can sound only while you hold Z, or LB with X " +
-            "on the pad.", SonarTips.Text(SonarKind.People, ModSettings.Defaults));
+            "That pair of mallet notes is a person nearby; in the settings the sonar can sound only while you hold Z, or LB with X " +
+            "on the pad. Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.",
+            SonarTips.Text(SonarKind.People, ModSettings.Defaults));
 
         file = """{ "keys": { "field": { "sonarKey": "G", "sonarButton": "none" } } }""";
         Assert.Equal(
-            "That breeze is an exit nearby; in the settings the sonar can sound only while you hold G.",
+            "That long low pluck is an exit nearby; in the settings the sonar can sound only while you hold G. Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.",
             SonarTips.Text(SonarKind.Exits, Current));
     }
 
@@ -105,7 +106,33 @@ public sealed class SonarTipsTests
         file = """{ "limits": { "field": { "sonarMode": 2 } } }""";
 
         Assert.Equal(
-            "That shimmer is an object or a pickup nearby; the sonar sounds while you hold Z, or LB with X on the pad.",
+            "That bell-like hum is an object or a pickup nearby; the sonar sounds while you hold Z, or LB with X on the pad. " +
+            "Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.",
             SonarTips.Text(SonarKind.Objects, Current));
+    }
+
+    [Theory]
+    [InlineData(1, "mallet note", "bell note", "low wooden pluck")]
+    [InlineData(2, "murmur", "shimmer", "breeze")]
+    [InlineData(3, "pair of mallet notes", "bell-like hum", "long low pluck")]
+    public void EachSoundSetNamesItsOwnSounds(int set, string person, string objects, string exit)
+    {
+        file = $$"""{ "limits": { "field": { "soundSet": {{set}} } } }""";
+
+        Assert.StartsWith($"That {person} is a person nearby", SonarTips.Text(SonarKind.People, Current));
+        Assert.StartsWith($"That {objects} is an object or a pickup nearby", SonarTips.Text(SonarKind.Objects, Current));
+        Assert.StartsWith($"That {exit} is an exit nearby", SonarTips.Text(SonarKind.Exits, Current));
+        Assert.EndsWith("Hear the sounds.", SonarTips.Text(SonarKind.Exits, Current));
+    }
+
+    [Fact]
+    public void WithSoundFilesOffTheTipsSayTone()
+    {
+        file = """{ "field": { "soundFiles": false }, "limits": { "field": { "soundSet": 2 } } }""";
+
+        var off = ModSettings.Parse(file, SettingCatalogue.Of<FieldFeature>(), _ => { });
+        Assert.StartsWith("That tone is a person nearby", SonarTips.Text(SonarKind.People, off));
+        Assert.StartsWith("That tone is an object or a pickup nearby", SonarTips.Text(SonarKind.Objects, off));
+        Assert.StartsWith("That tone is an exit nearby", SonarTips.Text(SonarKind.Exits, off));
     }
 }

@@ -109,15 +109,28 @@ public sealed class SoundLibraryTests
     }
 
     [Fact]
+    public void EverySoundIsARowInHearTheSoundsInSoundsAndVolumeAfterTheLayout()
+    {
+        var rows = SettingsLayout.Arrange(new SoundLibrary(cues).Rows(), advanced: false);
+
+        Assert.Equal(SoundLibrary.Entries.Select(entry => entry.Spoken), rows.Select(row => row.Spoken));
+        Assert.All(rows, row =>
+        {
+            Assert.Equal(SettingsLayout.Sounds, row.Section);
+            Assert.Equal("Hear the sounds", row.SubGroup);
+        });
+    }
+
+    [Fact]
     public void FocusingAndActivatingSoundLibraryRowsPlaysCuesSpeaksMeaningAndSilencesOnMoveOrClose()
     {
         var menu = MakeMenu();
         Press(menu, F2);
 
-        // PageUp from General jumps to the last section: Sound library.
+        // PageUp from General jumps to the last section: Hear the sounds (this menu has no layout).
         Press(menu, PageUp);
         Assert.Equal(
-            $"Sound library. Ally hit, someone in your party was hit, 1 of {SoundLibrary.Entries.Count}",
+            $"Hear the sounds. Ally hit, someone in your party was hit, 1 of {SoundLibrary.Entries.Count}",
             said.Said[^1].Text);
         Assert.Equal([Cue.AllyHit], cues.PlayedCues);
 

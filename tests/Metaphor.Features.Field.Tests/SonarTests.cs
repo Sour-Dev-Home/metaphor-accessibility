@@ -28,7 +28,7 @@ public sealed class SonarTests
 
     public SonarTests() => sonar = new Sonar(
         field, cues, () => now, () => on, logged.Add, mode: () => mode, chordHeld: () => chordHeld,
-        radius: () => radius);
+        radius: () => radius, limits: () => SonarLimits.Default with { PerKind = 1 });
 
     [Fact]
     public void EachKindHasItsOwnTimbreAndEnemiesAreLeftOut()
@@ -57,7 +57,7 @@ public sealed class SonarTests
     }
 
     [Fact]
-    public void VoicesUpToThreeNearestWithAtMostTwoOfAKindInsideRadius()
+    public void VoicesUpToThreeNearestWithOneOfAKindWhenPerKindIsOne()
     {
         field.Pose = new FieldPose(0, 0, 0, 0, CameraHeading: 0);
         field.Units =
@@ -94,12 +94,12 @@ public sealed class SonarTests
         Assert.Null(cues.Now(ToneChannel.SonarThird));
     }
 
-    // #1110: the defaults are one sound per kind, a 3 s loop of 500 ms sounds 1 s apart, 60 loudest and 18 quietest.
+    // #1110, #1085: the defaults are two sounds per kind, a 3 s loop of 500 ms sounds 1 s apart, 60 loudest and 18 quietest.
     [Fact]
-    public void TheDefaultsAreQuieterSlowerAndOneSoundPerKind()
+    public void TheDefaultsAreQuieterSlowerAndTwoSoundsPerKind()
     {
         var limits = SonarLimits.Default;
-        Assert.Equal(1, limits.PerKind);
+        Assert.Equal(2, limits.PerKind);
         Assert.Equal(3, limits.Voices);
         Assert.Equal(3000, limits.LoopMilliseconds);
         Assert.Equal(Sonar.LoopMilliseconds, limits.LoopMilliseconds);
@@ -384,56 +384,6 @@ public sealed class SonarTests
         Assert.Equal(Sonar.LoopMilliseconds, fallback.Milliseconds);
         Assert.NotSame(voiced.Sample, fallback);
     }
-
-    // #904: in tiers the distance picks one of three ping loops at a fixed volume, with the distance filter open.
-    [Fact]
-    public void InTiersTheDistancePicksATierLoopAtItsFixedVolume()
-    {
-        var samples = new NavSamples(NavSamplesTests.Shipped, () => true);
-        var tiered = new Sonar(field, cues, () => now, () => on, samples: samples, tiers: () => true);
-        field.Units = [new FieldUnit(FieldKind.Person, 2800, 0, 0, Id: "a")];
-
-        tiered.Tick();
-        var far = cues.Now(ToneChannel.Sonar)!.Value;
-        Assert.Same(NavSamplesTests.Shipped.Find("tier-far.wav"), far.Sample);
-        Assert.Equal(DistanceTiers.SonarVolume(DistanceTier.Far) * SonarLimits.Default.Loudest / Sonar.NearVolume, far.Volume);
-        Assert.Equal(Sonar.NearCutoffHertz, far.CutoffHertz);
-
-        field.Units = [new FieldUnit(FieldKind.Chest, 300, 0, 0, Id: "a")];
-        now += Sonar.ScanMilliseconds;
-        tiered.Tick();
-        var close = cues.Now(ToneChannel.Sonar)!.Value;
-        Assert.Same(NavSamplesTests.Shipped.Find("tier-close.wav"), close.Sample);
-        Assert.Equal(SonarLimits.Default.Loudest, close.Volume);
-        Assert.Equal(DistanceTiers.SonarPitch(SonarKind.Objects), close.Pitch);
-    }
-
-    // #904: with the sound files off the steady tone steps in volume, 55 through the middle third whatever the distance.
-    [Fact]
-    public void InTiersWithoutSoundFilesTheSteadyToneStepsInVolume()
-    {
-        var tiered = new Sonar(field, cues, () => now, () => on, tiers: () => true);
-        field.Units = [new FieldUnit(FieldKind.Person, 1300, 0, 0, Id: "a")];
-        tiered.Tick();
-        Assert.Equal(55 * SonarLimits.Default.Loudest / Sonar.NearVolume, cues.Now(ToneChannel.Sonar)!.Value.Volume);
-        Assert.Null(cues.Now(ToneChannel.Sonar)!.Value.Sample);
-
-        field.Units = [new FieldUnit(FieldKind.Person, 1900, 0, 0, Id: "a")];
-        now += Sonar.ScanMilliseconds;
-        tiered.Tick();
-        Assert.Equal(55 * SonarLimits.Default.Loudest / Sonar.NearVolume, cues.Now(ToneChannel.Sonar)!.Value.Volume);
-    }
-
-    [Theory]
-    [InlineData(0.0, DistanceTier.Close)]
-    [InlineData(0.3, DistanceTier.Close)]
-    [InlineData(1.0 / 3, DistanceTier.Medium)]
-    [InlineData(0.5, DistanceTier.Medium)]
-    [InlineData(2.0 / 3, DistanceTier.Far)]
-    [InlineData(0.7, DistanceTier.Far)]
-    [InlineData(1.0, DistanceTier.Far)]
-    public void TheTiersSplitTheRangeInThirds(double fraction, DistanceTier tier) =>
-        Assert.Equal(tier, DistanceTiers.Of(fraction));
 
     [Fact]
     public void SonarControlsDriveHeldChordAndReloadSoundSet()

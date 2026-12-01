@@ -60,6 +60,10 @@ public sealed class EnemyAwareness : IInputControls
     private bool checkedOnce;
     private int numbered;
 
+    // A chase runs from the first notice until every followed enemy has given up; the voice says it once per chase.
+    private bool chasing;
+    private bool newChase;
+
     /// <summary>Awareness cues that read <paramref name="field"/>, play on <paramref name="cues"/>, speak through
     /// <paramref name="announcer"/>, keep time by <paramref name="milliseconds"/>, act only while <paramref name="on"/>
     /// says so, and write each enemy's state changes to <paramref name="log"/> when there is one (Debug builds). Each
@@ -103,6 +107,7 @@ public sealed class EnemyAwareness : IInputControls
     public void Check()
     {
         List<(Cue Cue, double Pan)> heard;
+        bool speak;
         lock (gate)
         {
             var now = milliseconds();
@@ -119,6 +124,7 @@ public sealed class EnemyAwareness : IInputControls
                     return;
                 }
                 heard = Follow(view, now);
+                speak = newChase;
             }
             catch (Exception)
             {
@@ -130,7 +136,7 @@ public sealed class EnemyAwareness : IInputControls
         {
             cues.Play(cue, pan, shaded, samples.For(cue));
         }
-        if (heard.Any(sound => sound.Cue == Cue.EnemyNoticed))
+        if (speak)
         {
             announcer.Announce(new Announcement(NoticedText, Interrupt: false));
         }
@@ -141,6 +147,8 @@ public sealed class EnemyAwareness : IInputControls
     private List<(Cue Cue, double Pan)> Follow(FieldView view, long now)
     {
         var heard = new List<(Cue Cue, double Pan)>();
+        newChase = false;
+        chasing = followed.Any(f => f.Noticed && now - f.SeenAt < ForgetMilliseconds);
         var pose = view.Pose;
         var taken = new HashSet<Followed>();
         foreach (var unit in view.Units)
@@ -173,9 +181,15 @@ public sealed class EnemyAwareness : IInputControls
             if (one.See(unit, now) is { } cue)
             {
                 heard.Add((cue, pan));
+                if (cue == Cue.EnemyNoticed && !chasing)
+                {
+                    chasing = true;
+                    newChase = true;
+                }
             }
         }
         followed.RemoveAll(f => now - f.SeenAt >= ForgetMilliseconds);
+        chasing = followed.Any(f => f.Noticed);
         return heard;
     }
 

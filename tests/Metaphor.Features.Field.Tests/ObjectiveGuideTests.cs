@@ -160,6 +160,65 @@ public sealed class ObjectiveGuideTests
         Assert.EndsWith(" world=(97,198)->(30,20)r=?", Guide().Describe("key", Map, null), StringComparison.Ordinal);
     }
 
+    // #1097's capture on f_0150_004 (game build 548ddc95…, Steam 18330018): minimap record 161 (15119,3145,20), a
+    // kind-5 point (1784,1264) index 1, dungeon flags 0x3c0d and 0x3c0c set, field row 1.
+    private void LoggedDungeonArea()
+    {
+        set.UnionWith([0x3c0c, 0x3c0d]);
+        conversion = new MiniMapFrameSource(
+            () => (MiniMapFramesTests.Sets((Map, [(161, 0)])), MiniMapFramesTests.Data((161, 15119, 3145, 20))), _ => { },
+            MiniMapFramesTests.Inline);
+    }
+
+    [Fact]
+    public void AKindFivePointOfTheCurrentDungeonRowIsTheTarget()
+    {
+        LoggedDungeonArea();
+        Points((1784, 1264, 5, 1));
+
+        var unit = Guide().Find(Map, At(3175.9f, -19265.4f)).Target!.Unit;
+
+        Assert.Equal((-20561f, -22135f), (unit.X, unit.Z));
+    }
+
+    [Fact]
+    public void AKindFivePointOfAnEarlierDungeonRowIsNotTheTarget()
+    {
+        LoggedDungeonArea();
+        Points((1784, 1264, 5, 0), (10, 10, 4, 2));
+
+        Assert.Equal(ObjectiveGuide.NoMarkerText, Guide().Find(Map, At(0, 0)).Text);
+    }
+
+    [Fact]
+    public void AKindFivePointWithNoDungeonFlagSetIsNotTheTarget()
+    {
+        Points((1784, 1264, 5, 1));
+        conversion = Fit(0, 0, 1, 1);
+
+        Assert.Equal(ObjectiveGuide.NoMarkerText, Guide().Find(Map, At(0, 0)).Text);
+    }
+
+    [Fact]
+    public void TheMapCursorAndTheLogMarkTheCurrentKindFivePoint()
+    {
+        LoggedDungeonArea();
+        Points((1784, 1264, 5, 1), (1784, 1264, 5, 0));
+
+        Assert.Equal([(-20561f, -22135f, true), (-20561f, -22135f, false)], Guide().Marks(Map, 10));
+        Assert.EndsWith(" world=(1784,1264)->(-20561,-22135)r=?", Guide().Describe("key", Map, null),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AFieldWithNoIconPointsSaysToExplore()
+    {
+        // f_0150_001 has no icon point file: "0 icon points (no file)".
+        conversion = Fit(0, 0, 1, 1);
+
+        Assert.Equal(ObjectiveGuide.NoPointsText, Guide().Find(Map, At(0, 0)).Text);
+    }
+
     [Fact]
     public void AnUnknownFieldIsNotReady() =>
         Assert.Equal(ObjectiveGuide.NotReadyText, Guide().Find(Map + 1, At(0, 0)).Text);
@@ -242,12 +301,13 @@ public sealed class ObjectiveGuideTests
         var line = Guide().Describe("place", Map, new FieldPose(-2269.44f, 24, 8609.8f, 0));
 
         Assert.Equal("objective place map=7 field=f_0001_002 player=(-2269.4,24,8609.8) row=1 flag=0x1166 " +
-            "conversion=none waypoints=1 variant1=False points=(1478,1025 k=4 i=1) (7,8 k=5 i=0) " +
+            "dungeonFlags=none kind5=i=0->0x3c0c:0 conversion=none waypoints=1 variant1=False points=(1478,1025 k=4 i=1) (7,8 k=5 i=0) " +
             "world=(1478,1025)->none", line);
     }
 
     [Fact]
     public void DescribeSaysWhatIsUnknown() =>
-        Assert.Equal("objective key map=? field=? player=? row=1 flag=0x1166 conversion=none waypoints=0 " +
+        Assert.Equal("objective key map=? field=? player=? row=1 flag=0x1166 dungeonFlags=none kind5=none " +
+            "conversion=none waypoints=0 " +
             "variant1=False points=no field world=none", Guide().Describe("key", null, null));
 }

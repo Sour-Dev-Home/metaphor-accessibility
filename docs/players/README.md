@@ -24,6 +24,8 @@ so pages here are drafts for testers. Start with [Install the mod](how-to/instal
   move its keys. Everything is on by default.
 - [Sound cues](reference/sound-cues.md) (draft): the short sounds the mod plays, what each means, and how to turn them
   off or change their volume.
+- [Sound legend](reference/sound-legend.md) (draft): every mod sound in words, what it means, what it sounds like,
+  when it plays and which setting controls it.
 
 Player pages must work with a screen reader: headings for structure, link text that makes sense on its own, and no
 information given only by an image or a colour.

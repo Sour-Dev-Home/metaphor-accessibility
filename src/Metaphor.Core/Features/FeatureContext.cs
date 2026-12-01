@@ -98,6 +98,10 @@ public sealed class FeatureContext
     /// <summary>Which device the last input came from (#623).</summary>
     public required LastInputDevice LastDevice { get; init; }
 
+    /// <summary>A key's name for the player's keyboard layout by its Windows virtual-key code, or null when it has none
+    /// (#589); never null itself.</summary>
+    public Func<int, string?> KeyName { get; init; } = _ => null;
+
     /// <summary>The game's tutorial table, once loaded (#118).</summary>
     public required TutorialTableSource Tutorials { get; init; }
 

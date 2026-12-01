@@ -93,7 +93,11 @@ public static class MenuKeys
         new(KeyPlaces.Anywhere | KeyPlaces.SettingsMenu, MenusFeature.KeyHelp, Help),
         new(KeyPlaces.Anywhere | KeyPlaces.SettingsMenu, MenusFeature.MarkKey,
             new("Write a marker to the report log (pad: hold for 1 second)", MarkKey, MarkButtons)),
-        new(KeyPlaces.Menu, MenusFeature.Menus, new("Read the focused item's details", DetailsKey, DetailsButtons)),
+        // R3 alone, so F2 can change it (#1166).
+        new(KeyPlaces.Menu, MenusFeature.Menus, new("Read the focused item's details", DetailsKey, DetailsButtons)
+        {
+            ButtonRebindable = true,
+        }),
         new(KeyPlaces.Menu, MenusFeature.Menus, new("Turn the reader on or off", ReaderKey, ReaderButtons)),
         new(KeyPlaces.Menu, MenusFeature.NameReadBack,
             new("On the name entry screen, read back the name typed", NameReadBackKey, DetailsButtons)

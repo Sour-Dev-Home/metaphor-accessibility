@@ -43,7 +43,7 @@ internal sealed class MenusOpenRead : IReadsGlobal
 /// Each input carries its screen class from <see cref="ScreenClassLookup"/> (#208), its list's item count (#289) and its
 /// owner's mode for a choice that serves two lists (#210), each null when unreadable, and on the grid cursor class its
 /// cell (#563), whose index is that class's own getter's, on Key Configuration whether its OK button has the focus
-/// (#589), on a settings page its values (#96), and on the System tutorial list the focused row's tutorial number
+/// and the focused cell's device tab, sub-tab, action and binding (#589), on a settings page its values (#96), and on the System tutorial list the focused row's tutorial number
 /// (#806).</summary>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
@@ -74,6 +74,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     private readonly ChangedBytes settingsCopies = new();
     private readonly ChangedBytes keyConfigStates = new();
     private readonly ChangedBytes ownerStates = new();
+    private readonly KeyConfigChoice keyConfigChoice;
 #if DEBUG
     // Battle's item list (#937's probe), as run-time type information names it.
     private const string BattleItemsClass = "BTL_ItemSelect@ope@ui@app";
@@ -86,6 +87,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         events = services.Cursors;
         screenClasses = services.ScreenClasses;
         log = services.Log;
+        keyConfigChoice = services.KeyConfigChoice;
         using var process = Process.GetCurrentProcess();
         // Without the main module the class is logged as unreadable; the loader isn't stopped.
         moduleBase = process.MainModule?.BaseAddress;
@@ -108,19 +110,23 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             : null;
         var screenClass = screenClasses.Of(manager);
         var grid = classRva == GridCursor.ClassRva;
+        var cells = grid ? ReadGrid(manager) : null;
+        var keyConfig = grid && screenClass == SettingsPages.KeyConfigClass;
         var copy = ReadSettingsCopy(manager, screenClass);
         events.Handled(new CursorInput(
             manager, classRva, commandValue, (int)result, top, row, ModuleMemoryReader.ReadInt32(manager + FlagsOffset) ?? 0,
             screenClass, ModuleMemoryReader.ReadInt32(manager + CountOffset), screenClasses.ModeOf(manager, screenClass),
-            grid ? ReadGrid(manager) : null,
-            grid && screenClass == SettingsPages.KeyConfigClass ? KeyConfigOnButton(manager) : null,
+            cells,
+            keyConfig ? KeyConfigOnButton(manager) : null,
             copy is { } read ? SettingValues.Of(read.Bytes) : null,
             grid ? null
             : screenClass == TutorialList.ScreenClass ? ReadTutorialNumber(manager, top + row)
             : screenClass == EquipSwapMembers.ScreenClass ? ReadSwapMember(manager, top + row)
-            : null));
+            : screenClass == BattleItemRows.ScreenClass ? ReadBattleItemSecond(manager, top + row)
+            : null,
+            keyConfig ? ReadKeyCell(manager, cells) : null));
         LogSettingsCopy(copy);
-        LogKeyConfigState(manager, screenClass);
+        LogKeyConfigState(manager, screenClass, cells);
         LogOwnerStates(manager, screenClass);
 #if DEBUG
         LogBattleItems(manager, screenClass, top + row);
@@ -179,6 +185,16 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
             : null;
 
+    // Battle's item list's focused row's second value (#937), whose low byte is the count: the array's row count at the
+    // choice's +0x23f0, then that row's second int only when the count holds the row (BattleItemRows). Two bounded
+    // 32-bit reads through ModuleMemoryReader, as the tutorial list's.
+    private int? ReadBattleItemSecond(nint manager, int row) =>
+        screenClasses.Owners.OwnerOf(manager) is { } owner
+            && BattleItemRows.SecondOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + CaptureLines.BattleItemCountOffset)))
+                is { } offset
+            ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
+            : null;
+
     // The Equipment swap's focused row's character ID (#1105): the owner's row count, then that row's ID only when the
     // count holds the row (EquipSwapMembers). Two bounded 32-bit reads through ModuleMemoryReader, as the tutorial list's.
     private int? ReadSwapMember(nint manager, int row) =>
@@ -222,22 +238,67 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             ? ModuleMemoryReader.ReadInt32((nint)(owner + SettingsPages.KeyConfigModeOffset))
             : null);
 
-    // Debug builds only (the log is null in Release): Key Configuration's choice fields when they changed since its
-    // last input, so a session shows which marks "waiting for a key" (#564, #558's check 7). One bounded read through
-    // ModuleMemoryReader; nothing when the owner is unknown or the read fails.
-    private void LogKeyConfigState(nint manager, string? screenClass)
+    // Key Configuration's focused cell (#589): its choice's device tab and sub-tab, then the cell at the grid's row and
+    // column in the choice's rows, its action and that device's binding (KeyConfigTable, game build 548ddc95…). Only on
+    // the first page of a two-column grid, as the choice indexes its rows. At most eight bounded 32-bit reads through
+    // ModuleMemoryReader; null when the owner is unknown, a read fails or the cell is outside the rows read.
+    private KeyConfigCell? ReadKeyCell(nint manager, GridCursor? grid)
     {
-        if (log is null || screenClass != SettingsPages.KeyConfigClass
-            || screenClasses.Owners.OwnerOf(manager) is not { } owner)
+        if (grid is not { Columns: KeyConfigTable.CellsToARow, Page: 0 } || KeyConfigOwner(manager) is not { } owner
+            || ModuleMemoryReader.ReadInt32(owner + KeyConfigTable.DeviceOffset) is not { } device
+            || KeyConfigTable.BindingOffset(device) is not { } binding
+            || ModuleMemoryReader.ReadInt32(owner + KeyConfigTable.SubTabOffset) is not { } subTab
+            || KeyConfigCellOffset(owner, grid) is not { } cell)
+        {
+            return null;
+        }
+        return ModuleMemoryReader.ReadInt32(owner + cell) is { } action
+            && ModuleMemoryReader.ReadInt32(owner + cell + binding) is { } bound
+            ? new KeyConfigCell(device, subTab, action, bound)
+            : null;
+    }
+
+    // Where the grid's cell sits in Key Configuration's choice, from its rows' count and its row's cell count; null when
+    // a count is unread or the cell is outside them.
+    private static nint? KeyConfigCellOffset(nint owner, GridCursor grid) =>
+        KeyConfigTable.RowStart(grid.Row) is { } row
+            && KeyConfigTable.CellOffset(grid.Row, grid.Column,
+                ModuleMemoryReader.ReadInt32(owner + KeyConfigTable.RowCountOffset),
+                ModuleMemoryReader.ReadInt32(owner + (nint)row + KeyConfigTable.RowCellCountOffset)) is { } cell
+            ? (nint)cell
+            : null;
+
+    private nint? KeyConfigOwner(nint manager) =>
+        screenClasses.Owners.OwnerOf(manager) is { } owner ? (nint)owner : null;
+
+    // Debug builds only (the log is null in Release): Key Configuration's choice fields when they changed since its
+    // last input, so a session shows which marks "waiting for a key" (#564, #558's check 7); and its cell count, device
+    // tab and sub-tab, and the focused cell's action and three bindings (#589), so a session ties each to what is on
+    // screen. Three bounded reads through ModuleMemoryReader; nothing when the owner is unknown or a read fails. The
+    // owner is also kept for the capture poll, which reads the rebind state while the cursor is still (#564).
+    private void LogKeyConfigState(nint manager, string? screenClass, GridCursor? grid)
+    {
+        if (log is null || screenClass != SettingsPages.KeyConfigClass || KeyConfigOwner(manager) is not { } owner)
         {
             return;
         }
-        // An array, not stackalloc: a stack buffer's loads are raw-memory reads outside the reader (architecture rule 10).
-        var bytes = new byte[SettingsPages.KeyConfigStateLength];
-        if (ModuleMemoryReader.ReadBytes((nint)(owner + SettingsPages.KeyConfigStateOffset), bytes)
-            && keyConfigStates.Changed(owner, bytes) is { } hex)
+        keyConfigChoice.Current = owner;
+        LogKeyConfigSpan(owner, owner, SettingsPages.KeyConfigStateOffset, SettingsPages.KeyConfigStateLength);
+        LogKeyConfigSpan(owner, owner + 1, KeyConfigTable.CellCountOffset, KeyConfigTable.TabsLength);
+        if (grid is { Columns: KeyConfigTable.CellsToARow, Page: 0 } && KeyConfigCellOffset(owner, grid) is { } cell)
         {
-            log.KeyConfigState(owner, SettingsPages.KeyConfigStateOffset, hex);
+            // One key for whichever cell has the focus, so each move logs the cell it lands on.
+            LogKeyConfigSpan(owner, owner + 2, (int)cell, KeyConfigTable.CellStride);
+        }
+    }
+
+    private void LogKeyConfigSpan(nint owner, long key, int at, int length)
+    {
+        // An array, not stackalloc: a stack buffer's loads are raw-memory reads outside the reader (architecture rule 10).
+        var bytes = new byte[length];
+        if (ModuleMemoryReader.ReadBytes(owner + at, bytes) && keyConfigStates.Changed(key, bytes) is { } hex)
+        {
+            log?.KeyConfigState(owner, at, hex);
         }
     }
 

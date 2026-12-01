@@ -9,6 +9,7 @@
 - **Functions:**
   - BattleTargetCursorFocus | 0xf26ec0 | .ecode | Battle | hooked | `UUIC_Battle_TargetCursor` slot 4: focuses target slot `index`. | finding
   - UUIC_Battle_TargetCursor vtable | 0x2250280 | .udata | Battle | hooked | 14 slots; slot 4 at `+0x20` is swapped (#253). | finding
+  - TargetCursorLayoutFocus | 0xaea700 | .ecode | Battle | hooked | Focuses mesh `index` of a `TargetCursorLayout`; slot 4 jumps here. A Debug probe (#253). | finding
 
 `UUIC_Battle_TargetCursor` (vtable `0x2250280`) holds no `CursorManager`, so the shared cursor hook never sees it
 (#247, 2026-11-20). Its slot 4, `0xf26ec0` (`BattleTargetCursorFocus`, our name), takes `(this, uint index)` and
@@ -95,3 +96,26 @@ and putting `PAGE_READONLY` back (#253) installs it; the game ran on with no fau
 8. `VirtualQueryEx` on `0x1422502a0` from a separate PowerShell process (query access only).
 9. A Debug build that put the swap result and `GetLastPInvokeError` in the install error (not committed), then the fix:
    the loader log reads `hook BattleTargetCursorHook installed at module offset 0xf26ec0`.
+
+## Silent in play, 2026-11-30
+
+Same build, Debug mod build `53c3c73b`, by-ear session of 2026-11-30 (#253). The swap installs and slot 4 never fires:
+
+- The report log has `hook BattleTargetCursorHook installed at module offset 0xf26ec0` and `hooks 41/41`; the hook
+  throws unless the swap succeeded, so slot 4 held the wrapper.
+- The message log has no `via=BattleTargetCursorFocus` line all session, though the hook logs every change of cursor
+  or slot in a Debug build, and the D-pad moved the target in several battles (for example 4174685-4175933 ms and
+  4330255-4331976 ms). But the hook told the feature before it logged, in one `try`, so a feature that threw would
+  have hidden the line too: "never called" is likely, not proven. The hook now logs first, and logs
+  `observer threw <type>` on a failure.
+- Some of those moves resolve the new target's name (`resolve via=GetMessageBySerial ... label=EnemyName_...`), but not
+  every one, so that isn't a target read either.
+- `callers 0xaea700` lists slot 4's jump and a data reference from `0x14c77b7c`, in `.xcode` (`0x14c08000`, by the
+  section table), not followed. Whether the game reaches the layout's focus some other way is `[NEEDS VERIFICATION]`:
+  `TargetCursorLayoutFocusListener` (Debug only, `0xaea700`, its whole `0x4c`-byte body matched once on disk) logs
+  `via=TargetCursorLayoutFocus` with the layout, its class, the index, the mesh count and the caller on each change.
+
+10. `scripts/dev/ghidra.ps1 batch`: `callers 0xaea700`, `rtti 0xaea700`, `disasm 0xaea700`,
+    `vtable app::ui::TargetCursorLayout` (vtable `0x2168d88`).
+11. `--bytes <exe> 0xaea700 0x50`; `--probes` on `battle-turn-probes.json`: `TargetCursorLayoutFocus` one match at
+    rva `0xaea700`. The section table from the exe's PE header: `.xcode` at `0x14c08000`, `0x140a3c` long.

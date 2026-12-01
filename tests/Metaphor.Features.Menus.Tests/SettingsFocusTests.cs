@@ -216,12 +216,19 @@ public sealed class SettingsFocusTests
     }
 
     [Fact]
-    public void NoTwoKnownSubTabsShareACount()
+    public void NoTwoKnownSubTabsShareANumber()
     {
-        // The count is all that tells a sub-tab, so a shared one would name the wrong actions.
-        var counts = KeyConfigTab.Steam18330018.Select(tab => tab.ActionLabels.Count).ToList();
+        var numbers = KeyConfigTab.Steam18330018.Select(tab => tab.SubTab).ToList();
 
-        Assert.Equal(counts.Count, counts.Distinct().Count());
+        Assert.Equal([0, 1, 2, 3, 4], numbers.Order());
+    }
+
+    [Fact]
+    public void ACountTwoSubTabsShareTellsNoSubTab()
+    {
+        // Field and Dungeon both have 14 cells, so the count alone would name the wrong actions on one of them.
+        Assert.Null(KeyConfigTab.Of(KeyConfigTab.Steam18330018, 14));
+        Assert.Equal(1, KeyConfigTab.Of(KeyConfigTab.Steam18330018, 3)?.SubTab);
     }
 
     [Fact]
