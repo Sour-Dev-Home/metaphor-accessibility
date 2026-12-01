@@ -1,0 +1,48 @@
+# A field enemy can start a chase straight in AI state 5 or 6, so "noticed" is 5, 6, 30 or 31
+
+- **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
+- **Method:** Our own Reloaded-II mod reading the running game's memory and hooking its functions, as those community
+  mods do (the Debug build's `field enemy ai` log lines)
+- **Sources:** [`field-enemy-awareness-static.md`](field-enemy-awareness-static.md),
+  [`field-enemy-strikes-and-notice-static.md`](field-enemy-strikes-and-notice-static.md),
+  [`field-enemy-sight-zones-static.md`](field-enemy-sight-zones-static.md)
+- **Functions:** none
+
+For #649 and #693. Every enemy's controller builds the same 40-state table (`fldCharaCtrl_Enemy::vf3`), so a state
+index means the same for every enemy type; types differ in which states they pass through. An enemy notices the player
+either through state 30 or 31, or by going **straight from a calm state into 5 or 6**. In the order of the 40 names
+in `.udata` those are `Attack` and `AttackWait`, which fits everything logged. The mod's "noticed" test is now any of
+5, 6, 30 or 31, current or requested. States 3 and 4 carry a chase on, but enemies also sit in them far from the
+player, so they're left out.
+
+## Evidence
+
+- **By ear, 2026-12-01c** (Debug, main `91885fd6`). At F8 mark 31 (3502800 ms) the maintainer was spotted and chased,
+  and the game played its own alert. The circling enemy (calm states 10 and 11) logged `11->5` at 321 units,
+  then `5->6`, `6->3`, `3->4` and `4->3`, and never 30 or 31, so the old test (30 only) played no cue.
+- **The six Debug logs of 2026-11-29 to 2026-12-01c** (kept local):
+  - 31 changes go from a calm state (0, 1, 2, 8, 9, 10 or 11) straight into 5 or 6, at 274 to 2492 units from the
+    player (median 715). Of the 57 changes out of 5 or 6, 16 go between the two, 39 into 3, 4, 38, 28, 23,
+    35 or 14, and only 2 back to a calm state (0).
+  - 51 changes go from a calm state into 30 or 31, then into 3, 4 or 38 (once `31->5`), as #649's first design
+    expected.
+  - 15 of the 16 moves from 3 or 4 into 5 or 6 are by an enemy first read in 3 or 4, and 21 moves go from 5 or 6 back
+    into 3 or 4 mid-chase. So 3 and 4 are never taken as the calm state an enemy gives up into.
+  - 73 first reads find an enemy already in 3 or 4 more than 3000 units away (up to 5775), and `28->3` and `28->4`
+    happen 4400 to 5600 units away. So 3 and 4 alone aren't a notice.
+- **The names fit the low indices.** 8 and 9 alternate like `Patrol` and `PatrolWait`, and 10 and 11 like
+  `CirclePatrol` and `CirclePatrolWait`. The stagger code in `fldEnemy::vf58` skips states 5 and 6
+  ([strikes finding](field-enemy-strikes-and-notice-static.md)), which fits an attack in progress. Once, a circling
+  enemy went `10->2` (`Discover` in that order) and then `2->5` at 1222 units. 2 is left out until it repeats.
+  The names are a fit, not a proof: `[NEEDS VERIFICATION]` for every name, 5 and 6 included, and 30 and 31 would be
+  `Appear` and `SwordStart` in that order.
+- **Not settled.** When a chase ends. The enemy at mark 31 hadn't returned to a calm state when the log stopped, and
+  others end through 38, 15 or 1. The give-up edge (back in the calm state, never 3 or 4) is `[NEEDS VERIFICATION]`.
+
+## Steps
+
+1. Debug build with `field.enemyAwareness` on (it logs every enemy state change within the nearby radius, five times a
+   second). Play, and press F8 when an enemy notices you.
+2. In each session folder, `grep "field enemy ai" message-log.txt`. Count the changes with
+   `grep -o "state=[^ ]*" | sort | uniq -c`, and read the distance at the end of each line.
+3. `scripts/dev/session-marks.sh <session folder> <report-log>` puts the F8 marks beside the log.

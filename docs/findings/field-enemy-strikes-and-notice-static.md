@@ -81,8 +81,9 @@ aiPending=<byte C+0x2ee> hp=<u32>` (`src/Metaphor.Core/FieldEnemyState.cs`). It 
 With the testing setting `field.enemyAwareness` on (#649), a Debug build also reads each enemy within the nearby
 list's radius five times a second and logs every change of its state or pending request, with no key pressed:
 `enemy ai n=<enemy> state=<old>-><new> requested=<pending or -> calm=<state before it noticed> noticed=<0|1>
-at=(x,z) distance=<d>`. Its cue takes state 30 (current or requested) as "noticed" and the return to the calm state
-as "gave up"; both are guesses until such a log, beside the screen, settles them. `[NEEDS VERIFICATION]`
+at=(x,z) distance=<d>`. Its cue takes states 5, 6, 30 and 31 (current or requested) as "noticed"
+([chase states](field-enemy-chase-states.md), from the 2026-11-29 to 12-01c logs) and the return to the calm state
+as "gave up", which is still a guess. `[NEEDS VERIFICATION]`
 
 A Debug build also reads each nearby enemy's HP ten times a second for the testing setting `fieldStrikes` (#696), which
 says "Hit" on a drop and "Defeated" at 0, and logs `strike hp=<before>-><after> distance=<d> bearing=<b> heightDiff=<h>

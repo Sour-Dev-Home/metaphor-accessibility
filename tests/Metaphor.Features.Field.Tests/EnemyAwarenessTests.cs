@@ -76,6 +76,48 @@ public sealed class EnemyAwarenessTests
         Assert.Equal([Cue.EnemyNoticed], cues.Played.Select(p => p.Cue));
     }
 
+    [Theory]
+    // #649, by ear 2026-12-01c: a circling enemy (10/11) went 11 -> 5 -> 6 -> 3 -> 4 while it chased, never 30;
+    // standing ones go 0 -> 5 or 6. And 31, the perception test's choice, as 8 -> 31 -> 3 in earlier logs.
+    [InlineData(11, 5)]
+    [InlineData(0, 6)]
+    [InlineData(8, 31)]
+    public void GoingStraightToAttackOrTheSeenStateIsNoticing(int calm, int noticed)
+    {
+        Read(Enemy(500, calm));
+        Read(Enemy(480, noticed));
+
+        Assert.Equal([Cue.EnemyNoticed], cues.Played.Select(p => p.Cue));
+        Assert.Equal([EnemyAwareness.NoticedText], said.Said.Select(a => a.Text));
+    }
+
+    [Theory]
+    // States 3 and 4 run a chase, but enemies also sit in them thousands of units away (first read at 3000 to 5800 in
+    // the 2026-11-29 to 12-01c logs), so on their own they aren't a notice.
+    [InlineData(8, 3)]
+    [InlineData(10, 4)]
+    public void ApproachingOrNavigatingFromCalmIsNotNoticing(int calm, int moving)
+    {
+        Read(Enemy(500, calm));
+        Read(Enemy(480, moving));
+
+        Assert.Empty(cues.Played);
+    }
+
+    [Theory]
+    // In the logs, 15 of 16 moves from 3 or 4 into 5 or 6 came from an enemy first read in 3 or 4, and 21 moves go back
+    // from 5 or 6 into 3 or 4 mid-chase: that return is not giving up.
+    [InlineData(4, 6)]
+    [InlineData(3, 5)]
+    public void AChaseFirstReadInApproachOrNaviDoesNotGiveUpWhenItReturnsThere(int moving, int attack)
+    {
+        Read(Enemy(500, moving));
+        Read(Enemy(480, attack));
+        Read(Enemy(460, moving));
+
+        Assert.Equal([Cue.EnemyNoticed], cues.Played.Select(p => p.Cue));
+    }
+
     [Fact]
     public void BackInItsPatrolItGaveUpWithASoundAndNoLine()
     {

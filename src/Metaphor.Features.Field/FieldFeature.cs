@@ -260,10 +260,10 @@ public enum FieldFeature
         "the next map, and come back when the lock ends.")]
     LockPause,
 
-    /// <summary>The sizzle near an unaware field enemy's sight (#693, <see cref="SightZoneWarning"/>).</summary>
+    /// <summary>The sound near an unaware field enemy's sight (#693, <see cref="SightZoneWarning"/>).</summary>
     [SettingKey("field", "sightZones", "Enemy sight zones", Testing = true, Order = 2400, Description = "A soft " +
-        "sizzle from a field enemy's side when you come near the edge of what it can see before it has noticed you, " +
-        "louder the nearer the edge and loudest inside it, so you can sneak up behind it or keep clear. It stops " +
+        "sound (`sightZoneSound`) from a field enemy's side when you come near the edge of what it can see before " +
+        "it has noticed you, louder the nearer the edge and loudest inside it, so you can sneak up behind it or keep clear. It stops " +
         "once an enemy notices you. Not heard behind an enemy. Follows `sonarVolume`.")]
     SightZones,
 

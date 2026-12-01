@@ -64,8 +64,10 @@ public static class NavSoundSet
         sounds.Add(new("sight-hidden-right.wav", Synth.Wav(hidden, 1)));
         // The sight-zone warning (#693) loops this sizzle; at volume 100 its RMS is about -24 dBFS, near the sonar's
         // people sound (-22.3), where at 60 it was -32.9 and lost under the field's other loops.
-        sounds.Add(new(NavSamples.SightZoneFileName,
-            Synth.Wav(Synth.Bursts(Seed + 1, 3, 1000.0 / 35, 0.5, 0, SightZoneVolume), 0)));
+        var sizzle = Synth.Bursts(Seed + 1, 3, 1000.0 / 35, 0.5, 0, SightZoneVolume);
+        sounds.Add(new(NavSamples.SightZoneFileName, Synth.Wav(sizzle, 0)));
+        // Its smoother candidates (#693, field.sightZoneSound), at the sizzle's level.
+        sounds.AddRange(SightZoneRecipes.All(sizzle));
         // Landmark chime (#905), one set: a soft sine bell, quieter and rounder than the struck route pings.
         sounds.Add(new(NavSamples.LandmarkFileName, Synth.Wav(Synth.NotesWithGain(Landmarks.Steps, LandmarkGain), 0)));
         return [.. sounds.OrderBy(sound => sound.Name, StringComparer.Ordinal)];
