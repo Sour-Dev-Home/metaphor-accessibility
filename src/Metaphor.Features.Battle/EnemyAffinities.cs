@@ -179,32 +179,6 @@ public sealed class EnemyAffinities : IBattleHitObserver
         }
     }
 
-    /// <summary>The table's EXP and archetype EXP over <paramref name="enemies"/>, and its money and magla, or null
-    /// when the tables aren't loaded or any enemy isn't told apart.</summary>
-    public (int Exp, int ArchetypeExp, int Money, int Magla)? Rewards(IReadOnlyList<ListedEnemy> enemies)
-    {
-        ArgumentNullException.ThrowIfNull(enemies);
-        if (tables() is not { } read || enemies.Count == 0)
-        {
-            return null;
-        }
-        (int Exp, int ArchetypeExp, int Money, int Magla) sum = default;
-        lock (gate)
-        {
-            Current();
-            foreach (var enemy in enemies)
-            {
-                if (IdOf(read, enemy.Target, enemy.HpMax) is not { } identity || read.Row(identity.Id) is not { } row)
-                {
-                    return null;
-                }
-                sum = (sum.Exp + row.Exp, sum.ArchetypeExp + row.ArchetypeExp, sum.Money + row.Money,
-                    sum.Magla + row.Magla);
-            }
-        }
-        return sum;
-    }
-
     /// <summary>What battle's Analyse screen shows for the enemy named by <paramref name="nameSerial"/> (#255): its
     /// affinities as <see cref="Says"/> gives them (none while off), its table level, and the HP now of each of
     /// <paramref name="enemies"/> told apart as that name's row ("Weak to Fire. Level 67. HP 357 of 1440"). With no

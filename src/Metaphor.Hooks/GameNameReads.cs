@@ -127,6 +127,33 @@ internal sealed class GameDataRead : IReadsGlobal
         var ranks = new byte[CaptureLines.FollowerRanksLength];
         return Data() is { } data && ModuleMemoryReader.ReadBytes(data + FollowerRanksAt, ranks) ? ranks : null;
     }
+
+    // The block's length the diff reads (#255, #1092): through the flag banks pointer, the furthest field the mod reads
+    // in it. Where its end is isn't known; past this, other memory would be diffed.
+    private const int ReadPage = 0x1000;
+
+    /// <summary>The bytes of the block the diff reads.</summary>
+    public const int DiffedLength = FlagBanksAt + 8;
+
+    /// <summary>Reads the block's first <see cref="DiffedLength"/> bytes into <paramref name="block"/> a page at a time;
+    /// a page that can't be read keeps what <paramref name="block"/> held. False when the block isn't located.</summary>
+    public bool ReadBlock(Span<byte> block)
+    {
+        if (block.Length != DiffedLength || Data() is not { } data)
+        {
+            return false;
+        }
+        Span<byte> page = stackalloc byte[ReadPage];
+        for (var at = 0; at < block.Length; at += ReadPage)
+        {
+            var part = page[..Math.Min(ReadPage, block.Length - at)];
+            if (ModuleMemoryReader.ReadBytes(data + at, part))
+            {
+                part.CopyTo(block[at..]);
+            }
+        }
+        return true;
+    }
 #endif
 
     // The flag banks (#949, #950): the pointer at G+0xac368, which 0x3b0b20 returns (Ghidra 12.2, decompile 0x3b0b20,

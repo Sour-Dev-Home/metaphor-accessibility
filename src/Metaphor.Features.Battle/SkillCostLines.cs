@@ -94,7 +94,7 @@ public sealed class SkillCostLines
 
 /// <summary>Starts reading the enemy tables (#164, #166) on the first input read it gets, as
 /// <see cref="SkillCostLoad"/> does; every read reaches the game unchanged.</summary>
-[FeatureSetting<BattleFeature>(BattleFeature.BattleAffinities, BattleFeature.BattleRewardExp)]
+[FeatureSetting<BattleFeature>(BattleFeature.BattleAffinities)]
 public sealed class EnemyTableLoad(EnemyTableSource source) : IInputControls
 {
     private int started;

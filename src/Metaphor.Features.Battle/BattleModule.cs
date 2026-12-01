@@ -40,11 +40,10 @@ public sealed class BattleModule : IFeatureModule
         };
         var units = context.Find<IBattleUnits>();
         // The enemy tables from the player's own archive (#164, #166), read off the game's thread on the first input
-        // read with affinities or reward EXP on; each enemy's affinities found in play, tracked this game session.
+        // read with affinities or enemy looks on; each enemy's affinities found in play, tracked this game session.
         var enemyTables = new EnemyTableSource(context.OpenArchive, line => log?.Requested("EnemyTables", line));
         var tableLoad = new EnemyTableLoad(enemyTables);
         context.AddControls(settings.Input(BattleFeature.BattleAffinities, tableLoad));
-        context.AddControls(settings.Input(BattleFeature.BattleRewardExp, tableLoad));
         context.AddControls(settings.Input(BattleFeature.BattleEnemyLooks, tableLoad));
         // The mod's own descriptions of each enemy's look, by name (#699), shipped in this assembly.
         var looks = EnemyLooks.Embedded();
@@ -123,15 +122,14 @@ public sealed class BattleModule : IFeatureModule
         }
         context.Layouts.Observe(new BattleStartLine(context.Output(BattleFeature.BattleStart).Reader));
         context.Layouts.Observe(new BattleEndLine(context.Output(BattleFeature.BattleEnd).Reader));
-        // The money and MAG a won battle gave (#166), testing, from the purse at its start and end; the results line
-        // (#1092) from the enemy tables, which the results screen's text queues behind.
+        // The money and MAG a won battle gave (#166), testing, from the purse at its start and end. The results line's
+        // awarded EXP (#1092) isn't read yet: the enemy tables' sums weren't it (2026-12-01 by ear), so it's unset.
         var resultsSpeech = context.Output(BattleFeature.BattleResultsText).Reader;
         if (context.Find<IBattlePurse>() is { } purse)
         {
             var rewards = new BattleRewards(
                 purse, context.Output(BattleFeature.BattleRewards).Reader, TimeProvider.System)
             {
-                TableRewards = () => affinities.Rewards(hitLines.AllEnemies()),
                 ExpOn = () => settings.Current.IsOn(BattleFeature.BattleRewardExp),
                 On = () => settings.Current.IsOn(BattleFeature.BattleRewards),
                 Log = log is null ? null : text => log.Requested("BattleRewards", text),

@@ -172,12 +172,12 @@ public enum BattleFeature
         "and 30 MAG\".")]
     BattleRewards,
 
-    /// <summary>The EXP, archetype EXP, money and MAG of the defeated enemies by the game's enemy tables, said just
-    /// after "Victory" (#166, #921, #1092). Whether the results screen scales them is <c>[NEEDS VERIFICATION]</c>.</summary>
+    /// <summary>The EXP and archetype EXP the results screen awards, said just after "Victory" (#166, #921, #1092). The
+    /// enemy tables' sums weren't what the screen showed (2026-12-01 by ear), and the screen's own values aren't read
+    /// yet, so nothing is said for now.</summary>
     [SettingKey("speech", "battleRewardExp", "Reward EXP", Testing = true, Order = 1079, Description = "Just " +
-        "after a battle is won, says the EXP, archetype EXP, money and MAG of the enemies you beat, from the game's " +
-        "enemy tables: \"Gained 160 EXP, 60 archetype EXP, 125 money and 350 MAG\". The repeat key says it again " +
-        "while the results are up. Needs `battleRewards`.")]
+        "after a battle is won, will say the EXP and archetype EXP gained: \"Gained 160 EXP and 60 archetype EXP\". " +
+        "Not read yet, so it says nothing for now; money and MAG are `battleRewards`'. Needs `battleRewards`.")]
     BattleRewardExp,
 
     /// <summary>The results screen's text after a won battle (#921), from the messages it fetches by serial.</summary>

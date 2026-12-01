@@ -48,11 +48,11 @@ public sealed class BattleRewardsTests
         Assert.False(announcer.Said[0].Interrupt);
     }
 
-    private (int Exp, int ArchetypeExp, int Money, int Magla)? table = (160, 60, 125, 350);
+    private (int Exp, int ArchetypeExp)? awarded = (160, 60);
 
-    private BattleRewards WithTable(bool expOn = true) => new(purse, announcer, time)
+    private BattleRewards WithExp(bool expOn = true) => new(purse, announcer, time)
     {
-        TableRewards = () => table,
+        AwardedExp = () => awarded,
         ExpOn = () => expOn,
     };
 
@@ -74,7 +74,7 @@ public sealed class BattleRewardsTests
     [Fact]
     public void WithRewardExpOnTheResultsLineIsSaidAfterVictoryHasPlayedAndThePurseAfter()
     {
-        var withExp = WithTable();
+        var withExp = WithExp();
         Won(withExp);
         // #1092, by ear 2026-11-30: queued as "Victory" played, with the game's victory sounds, only its end was heard.
         Assert.Empty(Said());
@@ -82,22 +82,22 @@ public sealed class BattleRewardsTests
         Assert.Empty(Said());
         Wait(withExp, 100);
 
-        Assert.Equal(["Gained 160 EXP, 60 archetype EXP, 125 money and 350 MAG"], Said());
+        Assert.Equal(["Gained 160 EXP and 60 archetype EXP"], Said());
         Assert.False(announcer.Said[0].Interrupt);
-        table = null;
+        awarded = null;
         purse.MoneyNow = 1240;
         purse.MagNow = 80;
         Wait(withExp, BattleRewards.SettleMilliseconds * 3);
 
         Assert.Equal(
-            ["Gained 160 EXP, 60 archetype EXP, 125 money and 350 MAG", "Gained 240 money, 1240 in all, and 30 MAG"],
+            ["Gained 160 EXP and 60 archetype EXP", "Gained 240 money, 1240 in all, and 30 MAG"],
             Said());
     }
 
     [Fact]
     public void WhatQueuesBehindTheResultsLineWaitsForIt()
     {
-        var withExp = WithTable();
+        var withExp = WithExp();
         var behind = withExp.Behind(announcer);
         Won(withExp);
         // The quest line came 280 ms after "Victory" on 2026-11-30.
@@ -107,14 +107,14 @@ public sealed class BattleRewardsTests
         Wait(withExp, BattleRewards.ResultsDelayMilliseconds);
         behind.Announce(new Announcement("Later", Interrupt: false));
 
-        Assert.Equal(["Gained 160 EXP, 60 archetype EXP, 125 money and 350 MAG", "You have reportable quests", "Later"],
+        Assert.Equal(["Gained 160 EXP and 60 archetype EXP", "You have reportable quests", "Later"],
             Said());
     }
 
     [Fact]
     public void WithNoResultsLineWhatQueuesBehindIsSaidAtOnce()
     {
-        var off = WithTable(expOn: false);
+        var off = WithExp(expOn: false);
         Won(off);
         off.Behind(announcer).Announce(new Announcement("You have reportable quests", Interrupt: false));
 
@@ -127,7 +127,7 @@ public sealed class BattleRewardsTests
     {
         var off = new BattleRewards(purse, announcer, time)
         {
-            TableRewards = () => table,
+            AwardedExp = () => awarded,
             ExpOn = () => true,
             On = () => false,
         };
@@ -140,7 +140,7 @@ public sealed class BattleRewardsTests
     [Fact]
     public void ANewBattleDropsAResultsLineNotYetSaid()
     {
-        var withExp = WithTable();
+        var withExp = WithExp();
         var behind = withExp.Behind(announcer);
         Won(withExp);
         behind.Announce(new Announcement("You have reportable quests", Interrupt: false));
@@ -153,11 +153,11 @@ public sealed class BattleRewardsTests
     [Fact]
     public void TheResultsLineIsOnScreenFromWhenItIsSaidUntilThePurseRises()
     {
-        var withExp = WithTable();
+        var withExp = WithExp();
         Won(withExp);
         Assert.Null(withExp.OnScreen);
         Wait(withExp, BattleRewards.ResultsDelayMilliseconds);
-        Assert.Equal("Gained 160 EXP, 60 archetype EXP, 125 money and 350 MAG", withExp.OnScreen);
+        Assert.Equal("Gained 160 EXP and 60 archetype EXP", withExp.OnScreen);
         // 2026-11-30: the purse rose 79 s after "Victory", as the results closed.
         Wait(withExp, 79_000);
         Assert.NotNull(withExp.OnScreen);
@@ -167,13 +167,13 @@ public sealed class BattleRewardsTests
         Wait(withExp, BattleRewards.SettleMilliseconds * 2);
 
         Assert.Equal(
-            ["Gained 160 EXP, 60 archetype EXP, 125 money and 350 MAG", "Gained 240 money, 1240 in all"], Said());
+            ["Gained 160 EXP and 60 archetype EXP", "Gained 240 money, 1240 in all"], Said());
     }
 
     [Fact]
     public void TheResultsLineLeavesTheScreenWithTheWatchOrANewBattle()
     {
-        var withExp = WithTable();
+        var withExp = WithExp();
         Won(withExp);
         Wait(withExp, BattleRewards.WaitMilliseconds + 100);
         Assert.Null(withExp.OnScreen);
@@ -185,23 +185,15 @@ public sealed class BattleRewardsTests
         Assert.Null(withExp.OnScreen);
     }
 
-    // The purse's rise is what takes the line off the screen; with none to come, X would stay the mod's.
+    // The purse's rise is what takes the line off the screen; with no purse read to watch, X would stay the mod's.
     [Fact]
-    public void WithNoPurseRiseToCloseItTheResultsLineIsNeverOnScreen()
+    public void WithNoPurseToCloseItTheResultsLineIsNeverOnScreen()
     {
-        table = (160, 60, 0, 0);
-        var noMoney = WithTable();
-        Won(noMoney);
-        Wait(noMoney, BattleRewards.ResultsDelayMilliseconds);
-        Assert.Equal(["Gained 160 EXP and 60 archetype EXP"], Said());
-        Assert.Null(noMoney.OnScreen);
-
-        table = (160, 60, 125, 350);
         purse.MoneyNow = null;
-        var unread = WithTable();
+        var unread = WithExp();
         Won(unread);
         Wait(unread, BattleRewards.ResultsDelayMilliseconds);
-        Assert.Equal(2, Said().Count);
+        Assert.Equal(["Gained 160 EXP and 60 archetype EXP"], Said());
         Assert.Null(unread.OnScreen);
     }
 
@@ -213,35 +205,51 @@ public sealed class BattleRewardsTests
         IAnnouncer? behind = null;
         var said = new RecordingAnnouncer();
         var during = new DuringAnnounce(said, () => behind!.Announce(new Announcement("Quest", Interrupt: false)));
-        withExp = new BattleRewards(purse, during, time) { TableRewards = () => table, ExpOn = () => true };
+        withExp = new BattleRewards(purse, during, time) { AwardedExp = () => awarded, ExpOn = () => true };
         behind = withExp.Behind(said);
         Won(withExp);
         Wait(withExp, BattleRewards.ResultsDelayMilliseconds);
 
-        Assert.Equal(["Gained 160 EXP, 60 archetype EXP, 125 money and 350 MAG", "Quest"],
+        Assert.Equal(["Gained 160 EXP and 60 archetype EXP", "Quest"],
             said.Said.Select(line => line.Text));
     }
 
+    // Money and MAG come only from the purse's line, so they are said once (2026-12-01 by ear, #1092).
     [Theory]
-    [InlineData(160, 60, 125, 350, "Gained 160 EXP, 60 archetype EXP, 125 money and 350 MAG")]
-    [InlineData(160, 60, 0, 0, "Gained 160 EXP and 60 archetype EXP")]
-    [InlineData(160, 0, 125, 350, "Gained 160 EXP, 125 money and 350 MAG")]
-    [InlineData(0, 0, 125, 0, "Gained 125 money")]
-    [InlineData(0, 0, 0, 0, null)]
-    public void TheResultsLineSaysWhatTheTableGives(int exp, int archetypeExp, int money, int mag, string? says) =>
-        Assert.Equal(says, BattleRewards.ResultsSays(exp, archetypeExp, money, mag));
+    [InlineData(160, 60, "Gained 160 EXP and 60 archetype EXP")]
+    [InlineData(160, 0, "Gained 160 EXP")]
+    [InlineData(0, 60, "Gained 60 archetype EXP")]
+    [InlineData(0, 0, null)]
+    public void TheResultsLineSaysTheAwardedExpOnly(int exp, int archetypeExp, string? says) =>
+        Assert.Equal(says, BattleRewards.ResultsSays(exp, archetypeExp));
+
+    // The enemy tables' sums weren't what the screen awarded (2026-12-01 by ear, #1092): no source is read yet, so the
+    // module leaves the EXP unset and a win says only the purse's line.
+    [Fact]
+    public void WithNoAwardedExpReadAWinSaysOnlyThePurse()
+    {
+        var unset = new BattleRewards(purse, announcer, time) { ExpOn = () => true };
+        Won(unset);
+        Wait(unset, BattleRewards.ResultsDelayMilliseconds);
+        Assert.Empty(Said());
+        purse.MoneyNow = 1444;
+        purse.MagNow = 1609;
+        Wait(unset, BattleRewards.SettleMilliseconds * 3);
+
+        Assert.Equal(["Gained 444 money, 1444 in all, and 1559 MAG"], Said());
+    }
 
     [Fact]
     public void RewardExpOffOrUnknownSaysNoExpLine()
     {
         var off = new BattleRewards(purse, announcer, time)
         {
-            TableRewards = () => (160, 60, 125, 350),
+            AwardedExp = () => (160, 60),
             ExpOn = () => false,
         };
         var unknown = new BattleRewards(purse, announcer, time)
         {
-            TableRewards = () => null,
+            AwardedExp = () => null,
             ExpOn = () => true,
         };
         foreach (var each in new[] { off, unknown })
