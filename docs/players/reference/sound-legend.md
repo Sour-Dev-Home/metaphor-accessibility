@@ -25,9 +25,12 @@ come from how each sound is made. Where the code doesn't say, the page says so w
 
 ## The sonar: people, objects and exits
 
-The sonar sounds up to 3 of the nearest things in the field at once, and at most 2 of a kind by default
+The sonar sounds up to 3 of the nearest things in the field at once, within 40 steps by default
+(`limits.field.sonarRange`; the nearby list keeps its own range), and at most 2 of a kind by default
 (`limits.field.sonarVoices`, `limits.field.sonarPerKind`). Each thing sounds once per loop of 3 seconds by default
-(`limits.field.sonarLoop`), and exits only every second loop (`limits.field.sonarExitEvery`). It is controlled by
+(`limits.field.sonarLoop`), and exits only every second loop (`limits.field.sonarExitEvery`). The testing beat grid
+(`field.sonarGrid`) instead gives each sound its own turn, one spacing apart, so a round is only as long as the
+sounds in it. It is controlled by
 `field.sonar`, and `limits.field.sonarMode` says when: 1 always (the default), 2 only while the sonar key is held, 0 off.
 Its volume is `limits.cues.sonarVolume`; `limits.field.sonarPitch` shifts every sonar sound up or down by up to 6
 semitones if it clashes with the music. Objects include chests, items and things to examine.

@@ -127,7 +127,7 @@ public sealed class FieldModule : IFeatureModule
             field, context.Output(FieldFeature.Sonar).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.Sonar),
             log is null ? null : log.FieldRead, nearbyNames, floor, samples, placement,
-            sonarMode, () => sonarControls?.ChordHeld == true, () => Nearby.RadiusFrom(settings.Current), listener,
+            sonarMode, () => sonarControls?.ChordHeld == true, () => SonarLimits.RangeFrom(settings.Current), listener,
             () => SonarLimits.From(settings.Current),
             // A first-time tip for each kind, the first time it sounds (#1099).
             SonarTips.OnSounded(context.Tips, () => settings.Current, sonarSpeech));

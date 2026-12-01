@@ -196,6 +196,7 @@ the game.
 | `cursorWalk` | While the map cursor is out, the auto-walk key H (or the auto-walk chord) starts the guidance beep toward the cursor and walks you there. Needs auto-walk on and a controller connected. Still being tested. | testing, off |
 | `landmarks` | A quiet chime from each of the 4 nearest named exits on the map, however far, one at a time every few seconds, so you can tell which way they are. A map with no named exit has none. Still being tested. | testing, off |
 | `pickups` | Things to pick up on the ground in the nearby list, as "Item" under chests and items, and in the sonar as objects. One you have taken drops out on the next press or scan. | `true` |
+| `sonarGrid` | The sonar (`sonar`) gives people, objects and exits their own turns in one round, packed one spacing apart, so no two of its sounds play at once and a round is only as long as the sounds in it. Replaces the loop length (`sonarLoop`). Still being tested. | testing, off |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music. | `"noise"` |
 
 ## Report
@@ -252,9 +253,10 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.sonarLoop` | How many seconds pass before each sonar (`sonar`) sound comes round again. At least 3, so three sounds of up to a second each always fit one spacing apart. 3 to 8, in steps of 1. | `3` |
 | `field.sonarSpacing` | The least time between the starts of two sonar (`sonar`) sounds in one loop, in milliseconds. 300 to 1000, in steps of 100. | `1000` |
 | `field.soundSet` | Which navigation sound set (`soundFiles`) plays: 1 is the first designed sounds (a mallet for people, a bell for objects, a plucked string for exits, and a bending give-up cue), 2 the earlier ones, and 3 set 1 with layered sonar sounds an octave apart (a long low tone for exits, a swelling bell hum for objects, two mallet notes for people), the default. 1 to 3, in steps of 1. | `3` |
+| `field.sonarRange` | How far the sonar (`sonar`) listens, in steps. The nearby list has its own range. 5 to 60, in steps of 5. | `40` |
 | `field.sonarLength` | How long each sonar (`sonar`) sound lasts, fading in and out, in milliseconds. 200 to 1000, in steps of 100. | `500` |
 | `field.sonarLoudest` | How loud the sonar (`sonar`) is for a thing close by, within the sound cue volume. 20 to 100, in steps of 5. | `70` |
-| `field.sonarQuietest` | How loud the sonar (`sonar`) is for a thing at the edge of the nearby list's range. 0 to 60, in steps of 2. | `28` |
+| `field.sonarQuietest` | How loud the sonar (`sonar`) is for a thing at the edge of its range. 0 to 60, in steps of 2. | `14` |
 | `field.sonarExitEvery` | Exits sound in the sonar (`sonar`) once every this many loops; people and objects every loop. 1 to 4, in steps of 1. | `2` |
 | `field.sonarPitch` | Shifts every sonar (`sonar`) sound up or down by this many semitones, 0 unchanged, for when it clashes with the music. Walls aren't affected. -6 to 6, in steps of 1. | `0` |
 | `cues.guidanceVolume` | How loud the guidance beep is, as a share of `soundCueVolume`. 0 to 100, in steps of 5. | `100` |
@@ -286,8 +288,8 @@ read as one list, without its group names.
 | Exploring › Finding things, advanced | `field.nearbyHeight` |
 | Exploring › Guidance | `field.guidance`, `field.objectiveGuidance`, `field.guidancePause`, `field.cornerAdvice`, `field.routePings`, `field.autoWalk` |
 | Exploring › Guidance, advanced | `field.turnPings`, `limits.field.turnPingDegrees` |
-| Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `field.soundFiles`, `field.blockedBump` |
-| Exploring › Walls and sonar, advanced | `field.behindMuffle`, `limits.field.behindMuffleDegrees`, `field.heightPan`, `field.nearFieldPan`, `field.sharpCentrePan`, `field.headShadow`, `limits.field.sonarExitEvery`, `limits.field.sonarPitch`, `limits.field.sonarPerKind`, `limits.field.sonarVoices`, `limits.field.sonarLoop`, `limits.field.sonarSpacing`, `limits.field.sonarLength` |
+| Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `limits.field.sonarRange`, `field.soundFiles`, `field.blockedBump` |
+| Exploring › Walls and sonar, advanced | `field.behindMuffle`, `limits.field.behindMuffleDegrees`, `field.heightPan`, `field.nearFieldPan`, `field.sharpCentrePan`, `field.headShadow`, `limits.field.sonarExitEvery`, `limits.field.sonarPitch`, `limits.field.sonarPerKind`, `limits.field.sonarVoices`, `limits.field.sonarLoop`, `limits.field.sonarSpacing`, `limits.field.sonarLength`, `field.sonarGrid` |
 | Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.enemyAwareness` |
 | Exploring › Map cursor | `field.mapCursor`, `field.cursorNorthUp`, `field.cursorListener`, `field.cursorWalls`, `field.cursorWalk` |
 | Exploring › Camera, advanced | `field.cameraTilt`, `limits.field.cameraDownDegrees`, `limits.field.cameraUpDegrees`, `limits.field.cameraMarginDegrees` |

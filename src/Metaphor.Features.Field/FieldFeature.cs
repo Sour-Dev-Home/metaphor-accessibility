@@ -220,4 +220,11 @@ public enum FieldFeature
         "on the ground in the nearby list, as \"Item\" under chests and items, and in the sonar as objects. One you " +
         "have taken drops out on the next press or scan.")]
     Pickups,
+
+    /// <summary>The sonar's shared beat grid (#1085, <see cref="SonarGrid"/>).</summary>
+    [SettingKey("field", "sonarGrid", "Sonar beat grid", Testing = true, Order = 2360, Description = "The sonar " +
+        "(`sonar`) gives people, objects and exits their own turns in one round, packed one spacing apart, so no " +
+        "two of its sounds play at once and a round is only as long as the sounds in it. Replaces the loop length " +
+        "(`sonarLoop`).")]
+    SonarGrid,
 }

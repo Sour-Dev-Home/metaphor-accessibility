@@ -176,7 +176,7 @@ public sealed class FeatureDefaultsTests
 
         Assert.Equal(60, defaults.SoundCueVolume);
         Assert.Equal(70, SonarLimits.LoudestSlider.Default);
-        Assert.Equal(28, SonarLimits.QuietestSlider.Default);
+        Assert.Equal(14, SonarLimits.QuietestSlider.Default);
         Assert.Equal(100, WallLimits.Loudness.Default);
         Assert.Equal(95, RoutePingLimits.Loudness.Default);
         Assert.Equal(100, new SoundLibraryEntry("x", "x", "x").Volume);

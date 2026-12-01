@@ -94,7 +94,7 @@ public sealed class SonarTests
         Assert.Null(cues.Now(ToneChannel.SonarThird));
     }
 
-    // #1110, #1085: the defaults are two sounds per kind, a 3 s loop of 500 ms sounds 1 s apart, 60 loudest and 18 quietest.
+    // #1110, #1085: the defaults are two sounds per kind, a 3 s loop of 500 ms sounds 1 s apart, 70 loudest and 14 quietest.
     [Fact]
     public void TheDefaultsAreQuieterSlowerAndTwoSoundsPerKind()
     {
@@ -107,9 +107,9 @@ public sealed class SonarTests
         Assert.InRange(limits.SpacingMilliseconds, 300, int.MaxValue);
         Assert.InRange(limits.SoundMilliseconds, 400, 600);
         Assert.Equal(70, limits.Loudest);
-        Assert.Equal(28, limits.Quietest);
+        Assert.Equal(14, limits.Quietest);
         Assert.Equal(70, Sonar.Volume(0, Nearby.Radius, limits.Loudest, limits.Quietest));
-        Assert.Equal(28, Sonar.Volume(Nearby.Radius, Nearby.Radius, limits.Loudest, limits.Quietest));
+        Assert.Equal(14, Sonar.Volume(Nearby.Radius, Nearby.Radius, limits.Loudest, limits.Quietest));
     }
 
     [Fact]
