@@ -26,7 +26,7 @@ public enum SonarKind
 /// <para>The idea of a field sonar comes from Arcana, the Persona 3 Reload accessibility mod
 /// (https://github.com/ChipsAhoiMcCoy/arcana, ChipsAhoiMcCoy, Zlib); idea only, no code copied (CREDITS.md).</para>
 /// </summary>
-[FeatureSetting<FieldFeature>(FieldFeature.Sonar)]
+[FeatureSetting<FieldFeature>(FieldFeature.Sonar, FieldFeature.SonarGrid)]
 public sealed partial class Sonar
 {
     /// <summary>The most things the sonar voices at once (#928).</summary>
@@ -264,6 +264,7 @@ public sealed partial class Sonar
                 cues.Silence(VoiceChannels[i]);
             }
         }
+        var sounding = new List<(FieldUnit Unit, string Key, int Index, SonarKind Kind, double Distance, int Volume)>();
         foreach (var unit in active)
         {
             var key = Key(unit);
@@ -279,7 +280,6 @@ public sealed partial class Sonar
             var dx = unit.X - pose.X;
             var dz = unit.Z - pose.Z;
             var distance = Math.Sqrt((dx * dx) + (dz * dz));
-            var height = unit.Y - pose.Y;
             var volume = Volume(distance, maxRadius, limits.Loudest, limits.Quietest) * share / 100;
             if (volume <= 0)
             {
@@ -290,6 +290,21 @@ public sealed partial class Sonar
                 }
                 continue;
             }
+            // Claimed now, so a later thing in this pass doesn't take the same free slot.
+            slots[index].Key = key;
+            sounding.Add((unit, key, index, kind, distance, volume));
+        }
+        // The shared beat grid (#1085, testing) places every sounding voice in one dense round; without it each voice
+        // keeps its channel's offset of the loop setting.
+        var grid = limits.Grid
+            ? SonarGrid.Plan(
+                [.. sounding.Select(s => new SonarGrid.Voice(
+                    s.Index, s.Kind, samples.WholeMilliseconds(samples.For(s.Kind)) ?? limits.SoundMilliseconds))],
+                limits)
+            : null;
+        foreach (var (unit, key, index, kind, distance, volume) in sounding)
+        {
+            var height = unit.Y - pose.Y;
             // The pitch setting (#1085) scales playback with the height's shift, so no file is rebuilt.
             var pitch = PitchForHeight(height) * limits.PitchRatio;
             var cutoff = CutoffHertz(distance, height, maxRadius);
@@ -300,12 +315,11 @@ public sealed partial class Sonar
             var whole = samples.WholeMilliseconds(file);
             var sound = whole ?? limits.SoundMilliseconds;
             var own = limits with { SoundMilliseconds = sound, LoopMilliseconds = limits.LoopMilliseconds * limits.Every(kind) };
-            var sample = slots[index].Burst(
-                kind, file, Hertz(kind), own.LoopMilliseconds, sound, OffsetOf(index, own), now, faded: whole is null);
+            var (offset, loop) = grid?[index] ?? new SonarGrid.Place(OffsetOf(index, own), own.LoopMilliseconds);
+            var sample = slots[index].Burst(kind, file, Hertz(kind), loop, sound, offset, now, faded: whole is null);
             var baseTone = new HeldTone(
                 Hertz(kind) * pitch, 0, volume, sample, Loops: true, Broadband: true, CutoffHertz: cutoff, Pitch: pitch);
             var placed = placement.Toward(baseTone, pose, unit.X, unit.Y, unit.Z);
-            slots[index].Key = key;
             if (slots[index].Tone != placed)
             {
                 slots[index].Tone = placed;

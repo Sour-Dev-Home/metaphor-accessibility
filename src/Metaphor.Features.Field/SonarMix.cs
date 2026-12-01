@@ -48,12 +48,14 @@ public sealed partial class Sonar
         NearVolume - (int)Math.Round((NearVolume - FarVolume) * Fraction(distance, maxRadius));
 
     /// <summary>The sonar's volume for a ground <paramref name="distance"/> (#1110): <paramref name="loudest"/> at
-    /// <see cref="Beacon.ArrivalDistance"/> or nearer, falling linearly to <paramref name="quietest"/> (never above
-    /// <paramref name="loudest"/>) at the radius.</summary>
+    /// <see cref="Beacon.ArrivalDistance"/> or nearer, falling to <paramref name="quietest"/> (never above
+    /// <paramref name="loudest"/>) at the radius on a curve that drops fastest close by (#1085: the square of the
+    /// distance left, so near and middle differ more than on a straight line).</summary>
     public static int Volume(double distance, double maxRadius, int loudest, int quietest)
     {
         var low = Math.Min(quietest, loudest);
-        return loudest - (int)Math.Round((loudest - low) * Fraction(distance, maxRadius));
+        var left = 1 - Fraction(distance, maxRadius);
+        return low + (int)Math.Round((loudest - low) * left * left);
     }
 
     /// <summary>How far along a ground <paramref name="distance"/> is from <see cref="Beacon.ArrivalDistance"/> (0) to

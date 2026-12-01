@@ -27,6 +27,7 @@ field.routePings | Route pings | off | testing
 field.sharpCentrePan | Sharper centre pan | off | testing
 field.shoulderHold | Shoulder hold or tap | on | done
 field.sonar | Sonar | on | done
+field.sonarGrid | Sonar beat grid | off | testing
 field.soundFiles | Navigation sound files | on | done
 field.stickScan | Scan by direction | off | testing
 field.stunCallouts | Stun callouts | on | done

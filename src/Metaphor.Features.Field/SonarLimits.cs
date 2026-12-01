@@ -11,13 +11,27 @@ namespace Metaphor.Features.Field;
 /// <param name="SpacingMilliseconds">The least time between the starts of two sounds in one loop.</param>
 /// <param name="SoundMilliseconds">How long each sound lasts, fading in and out.</param>
 /// <param name="Loudest">The volume at <see cref="Beacon.ArrivalDistance"/> or nearer.</param>
-/// <param name="Quietest">The volume at the nearby list's radius.</param>
+/// <param name="Quietest">The volume at the sonar's range (<see cref="RangeSteps"/>).</param>
 /// <param name="ExitEvery">Exits sound once every this many loops (#1085), the other kinds every loop.</param>
 /// <param name="PitchSemitones">Shifts every sonar sound's playback pitch by this many semitones (#1085).</param>
+/// <param name="Grid">Times the voices on <see cref="SonarGrid"/>'s shared beat grid instead of
+/// <see cref="LoopMilliseconds"/> (#1085, testing as <see cref="FieldFeature.SonarGrid"/>).</param>
 public readonly record struct SonarLimits(
     int PerKind, int Voices, int LoopMilliseconds, int SpacingMilliseconds, int SoundMilliseconds, int Loudest,
-    int Quietest, int ExitEvery = 2, int PitchSemitones = 0)
+    int Quietest, int ExitEvery = 2, int PitchSemitones = 0, bool Grid = false)
 {
+    /// <summary>The settings file's <c>limits.field.sonarRange</c> (#1085), in steps: the sonar's own range, a little
+    /// wider than the nearby list's 30 by default, so widening it leaves the list alone.</summary>
+    public static SliderLimit RangeSteps { get; } = new("field", "sonarRange", 40, 5, 60, 5)
+    {
+        Spoken = "Sonar range",
+        Description = "How far the sonar (`sonar`) listens, in steps. The nearby list has its own range.",
+        Order = 95,
+    };
+
+    /// <summary>The sonar range <paramref name="settings"/> give, in game units.</summary>
+    public static double RangeFrom(ModSettings settings) => RangeSteps.From(settings) * Nearby.UnitsPerStep;
+
     /// <summary>The settings file's <c>limits.field.sonarExitEvery</c> (#1085): the long exit tone every second loop
     /// by default, so it doesn't crowd the others.</summary>
     public static SliderLimit ExitEverySlider { get; } = new("field", "sonarExitEvery", 2, 1, 4, 1)
@@ -94,24 +108,28 @@ public readonly record struct SonarLimits(
     };
 
     /// <summary>The settings file's <c>limits.field.sonarQuietest</c>.</summary>
-    public static SliderLimit QuietestSlider { get; } = new("field", "sonarQuietest", 28, 0, 60, 2)
+    public static SliderLimit QuietestSlider { get; } = new("field", "sonarQuietest", 14, 0, 60, 2)
     {
         Spoken = "Sonar quietest volume",
-        Description = "How loud the sonar (`sonar`) is for a thing at the edge of the nearby list's range.",
+        Description = "How loud the sonar (`sonar`) is for a thing at the edge of its range.",
         Order = 98,
     };
 
     /// <summary>The sliders, for the field's settings list.</summary>
     public static IReadOnlyList<SliderLimit> Sliders { get; } =
         [PerKindSlider, VoicesSlider, LoopSeconds, Spacing, Length, LoudestSlider, QuietestSlider, ExitEverySlider,
-            PitchSlider];
+            PitchSlider, RangeSteps];
 
     /// <summary>The defaults, as set before any settings file.</summary>
     public static SonarLimits Default => From(ModSettings.Defaults);
 
     /// <summary>The limits <paramref name="settings"/> give.</summary>
-    public static SonarLimits From(ModSettings settings) => new(
-        PerKindSlider.From(settings), VoicesSlider.From(settings), LoopSeconds.From(settings) * 1000,
-        Spacing.From(settings), Length.From(settings), LoudestSlider.From(settings), QuietestSlider.From(settings),
-        ExitEverySlider.From(settings), PitchSlider.From(settings));
+    public static SonarLimits From(ModSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return new(
+            PerKindSlider.From(settings), VoicesSlider.From(settings), LoopSeconds.From(settings) * 1000,
+            Spacing.From(settings), Length.From(settings), LoudestSlider.From(settings), QuietestSlider.From(settings),
+            ExitEverySlider.From(settings), PitchSlider.From(settings), settings.IsOn(FieldFeature.SonarGrid));
+    }
 }
