@@ -101,7 +101,7 @@ each rule on every assembly built from `src/`. Each test plants a violation to p
     original, so no hook calls the hooking library or catches every exception itself. A hook that lists `Calls` takes
     them in `UseCalls`. A hook that changes the game's behaviour is written the long way: it implements
     `IChangesBehaviour` instead of a shape, and creates, activates and guards its hook itself, still under rules 8–11
-    (`InputHooks.cs`).
+    (`PadReadHook.cs`).
 15. **Hooks in `.text1` stay opt-in.** A `[GameHook]` type whose signature is in the exe's `.text1` section, by the
     `section` in `hook-signatures.json`, sets `OptInFile` or `DevOnly = true`, in every build
     ([ADR 0010](adr/0010-text1-hooks-stay-opt-in.md)).
