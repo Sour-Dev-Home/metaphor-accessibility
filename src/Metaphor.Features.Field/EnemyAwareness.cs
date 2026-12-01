@@ -11,12 +11,11 @@ namespace Metaphor.Features.Field;
 /// you' once; when it gives up, a softer falling sound, no speech"). It reads each nearby enemy's AI state,
 /// <see cref="FieldUnit.AiState"/>, which only Debug builds read, so it is heard only in by-ear sessions until a
 /// session settles the states.
-/// <para>Which states mean what is [NEEDS VERIFICATION] on game build 548ddc95… (Steam build 18330018): the only lead is
-/// <c>FldEnemySetAIState_Discover</c>, which requests state <see cref="NoticedState"/>
-/// (docs/findings/field-enemy-awareness-static.md). So an enemy notices when its state, or the state it is asked to
-/// change to, becomes <see cref="NoticedState"/>; and it gives up when it is back in the state it was in before it
-/// noticed, its patrol, whatever that index is. Debug builds log each enemy's every state change, so the next session's
-/// log settles both edges (docs/findings/field-enemy-strikes-and-notice-static.md's checklist).</para>
+/// <para>An enemy notices when its state, or the state it is asked to change to, is one of <see cref="NoticedStates"/>,
+/// pinned from the Debug session logs on game build 548ddc95… (Steam build 18330018)
+/// (docs/findings/field-enemy-chase-states.md); and it gives up when it is back in the state it was in before it
+/// noticed, its patrol, whatever that index is, which is still [NEEDS VERIFICATION]. Debug builds log each enemy's
+/// every state change.</para>
 /// <para>The field's input chain calls <see cref="Keys"/> on every keyboard read; it reads the field only in free roam,
 /// at most once per <see cref="CheckIntervalMilliseconds"/>. Enemies carry no id, so one is followed by where it
 /// stands: the enemy nearest where a followed one was, within <see cref="SameEnemyDistance"/>, is that one, and one
@@ -30,6 +29,16 @@ public sealed class EnemyAwareness : IInputControls
     /// <summary>The state <c>FldEnemySetAIState_Discover</c> requests (<c>0x1e</c>); taken as "noticed you".
     /// [NEEDS VERIFICATION]</summary>
     public const int NoticedState = 30;
+
+    /// <summary>The states that mean an enemy has noticed the player, current or requested, on game build 548ddc95…
+    /// (Steam build 18330018): 5 and 6, which a chase can start in straight from a calm state (by ear 2026-12-01c;
+    /// the names <c>Attack</c> and <c>AttackWait</c> are [NEEDS VERIFICATION]); <see cref="NoticedState"/>; and 31,
+    /// the perception test's choice (docs/findings/field-enemy-chase-states.md).</summary>
+    public static IReadOnlySet<int> NoticedStates { get; } = new HashSet<int> { 5, 6, NoticedState, 31 };
+
+    /// <summary>States 3 and 4, which carry a chase on but also occur far from the player, so they are neither a notice
+    /// nor a calm state to give up into (docs/findings/field-enemy-chase-states.md).</summary>
+    public static IReadOnlySet<int> ChaseStates { get; } = new HashSet<int> { 3, 4 };
 
     /// <summary>How far an enemy may move between two reads and still be the one followed: a chase is quick.</summary>
     public const double SameEnemyDistance = 300;
@@ -228,7 +237,8 @@ public sealed class EnemyAwareness : IInputControls
         public Cue? See(FieldUnit unit, long now)
         {
             (x, z, SeenAt, State, Requested, seen) = (unit.X, unit.Z, now, unit.AiState, unit.AiRequested, true);
-            var alert = State == NoticedState || Requested == NoticedState;
+            var alert = (State is { } state && NoticedStates.Contains(state)) ||
+                (Requested is { } requested && NoticedStates.Contains(requested));
             if (!Noticed && alert)
             {
                 Noticed = true;
@@ -239,7 +249,8 @@ public sealed class EnemyAwareness : IInputControls
                 Noticed = false;
                 return Cue.EnemyGaveUp;
             }
-            if (!Noticed && !alert)
+            // 3 and 4 carry a chase on, so an enemy first read in one hasn't shown its calm state yet.
+            if (!Noticed && !alert && !(State is { } moving && ChaseStates.Contains(moving)))
             {
                 Calm = State;
             }
