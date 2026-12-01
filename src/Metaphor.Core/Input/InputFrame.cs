@@ -96,6 +96,7 @@ public sealed class InputFrame
     private readonly IInputControls[] controls;
     private readonly IWindowInputControls[] windowControls;
     private readonly IStickControls[] stickControls;
+    private readonly IMouseControls[] mouseControls;
     private readonly IKeyWatcher? watcher;
     private readonly IPadWatcher? padWatcher;
     private readonly LastInputDevice? lastDevice;
@@ -151,6 +152,7 @@ public sealed class InputFrame
         this.controls = [.. controls];
         windowControls = [.. this.controls.OfType<IWindowInputControls>()];
         stickControls = [.. this.controls.OfType<IStickControls>()];
+        mouseControls = [.. this.controls.OfType<IMouseControls>()];
         this.watcher = watcher;
         this.padWatcher = padWatcher;
         this.lastDevice = lastDevice;
@@ -254,10 +256,23 @@ public sealed class InputFrame
 
     /// <summary>Takes one message to the game's window and says whether the game gets it (#1086): typed text reaches
     /// the game as character messages, not through the keyboard read (docs/findings/window-proc-typed-text.md), so
-    /// while the block keeps the keys a character message is kept too. Only the message's low 32 bits are its code.</summary>
-    public bool PassesWindowMessage(long message) =>
+    /// while the block keeps the keys a character message is kept too. Only the message's low 32 bits are its code. A
+    /// mouse button going down (<see cref="MouseButtons.Down"/>) is handed to the controls that take one
+    /// (<see cref="IMouseControls"/>, #1154) and always reaches the game.</summary>
+    public bool PassesWindowMessage(long message)
+    {
+        var code = (uint)(message & 0xFFFF_FFFF);
+        if (MouseButtons.Down(code) is { } button)
+        {
+            foreach (var control in mouseControls)
+            {
+                control.MouseDown(button);
+            }
+            return true;
+        }
         // The message first: it is cheap, and the block may take a lock, which no other message should wait on.
-        !CarriesACharacter((uint)(message & 0xFFFF_FFFF)) || block?.BlocksKeys != true;
+        return !CarriesACharacter(code) || block?.BlocksKeys != true;
+    }
 
     // WM_CHAR, WM_DEADCHAR, WM_SYSCHAR, WM_SYSDEADCHAR, WM_UNICHAR and WM_IME_CHAR (WinUser.h, Windows SDK).
     private static bool CarriesACharacter(uint message) => message is 0x102 or 0x103 or 0x106 or 0x107 or 0x109 or 0x286;

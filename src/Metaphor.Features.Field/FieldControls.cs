@@ -25,7 +25,7 @@ namespace Metaphor.Features.Field;
 [FeatureSetting<FieldFeature>(
     FieldFeature.Nearby, FieldFeature.NearbyCategories, FieldFeature.WhereAmI, FieldFeature.Guidance,
     FieldFeature.GuidancePause, FieldFeature.CameraTilt, FieldFeature.ObjectiveGuidance)]
-public sealed class FieldControls : IInputControls
+public sealed class FieldControls : IInputControls, IMouseControls
 {
     /// <summary>How long the pad's place on the list lasts after a step; the next step after that starts again at the
     /// nearest.</summary>
@@ -39,6 +39,7 @@ public sealed class FieldControls : IInputControls
     private readonly IAnnouncer announcer;
     private readonly Action<string>? log;
     private readonly MissionLine? mission;
+    private readonly FieldStrikes? strikes;
     private readonly IReadOnlyList<Action> eachKeyboardRead;
     private readonly NearbyListControl list;
     private readonly WhereAmIControl whereAmI;
@@ -86,7 +87,8 @@ public sealed class FieldControls : IInputControls
     /// <paramref name="walls"/> tick on each keyboard read too (#830), and <paramref name="routePings"/> ping each place
     /// the list steps to (#831). The objective key starts the beacon toward <paramref name="objective"/>'s answer
     /// (#652) while <see cref="FieldFeature.ObjectiveGuidance"/> is on, and with a log "where am I" also writes its
-    /// record. <paramref name="strikes"/>' check runs on each keyboard read when there is one (#696). The beep is placed
+    /// record. <paramref name="strikes"/>' check runs on each keyboard read when there is one (#696), and it takes each
+    /// made pad read and mouse press, for the player's attack (#1154). The beep is placed
     /// by <paramref name="placement"/> (#903, #650). <paramref name="nearbyRadius"/> gives the list's radius in game
     /// units on each use (#931); <see cref="Nearby.Radius"/> when null.</summary>
     public FieldControls(
@@ -109,6 +111,7 @@ public sealed class FieldControls : IInputControls
         this.announcer = announcer;
         this.log = log;
         this.mission = mission;
+        this.strikes = strikes;
         // The checks each keyboard read runs, in the order they always ran.
         eachKeyboardRead = [.. new Action?[]
         {
@@ -155,6 +158,7 @@ public sealed class FieldControls : IInputControls
             beacon.Tick();
             return buttons;
         }
+        strikes?.Pad(buttons);
         var bindings = liveBindings();
         var listOn = isOn(FieldFeature.Nearby);
         var holding = Holds(buttons, bindings.HoldButtons);
@@ -190,6 +194,10 @@ public sealed class FieldControls : IInputControls
             (placeHeld ? bindings.PlaceButton : 0) | (guideHeld ? bindings.GuideButton : 0) |
             (categoryHeld ? bindings.CategoryButton : 0) | (objectiveHeld ? bindings.ObjectiveButton : 0));
     }
+
+    /// <summary>Hands one press of a mouse <paramref name="button"/> to the strike callouts, for the player's attack
+    /// (#1154).</summary>
+    public void MouseDown(MouseButton button) => strikes?.Mouse(button);
 
     /// <summary>Takes one read of the keys held down, acts on a press, moves the beacon on, and returns the keys to hand
     /// on: without the field's keys while held in free roam.</summary>

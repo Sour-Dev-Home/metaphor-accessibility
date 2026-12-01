@@ -130,6 +130,48 @@ public sealed class InputFrameTests
     [Fact]
     public void WithoutABlockEveryWindowMessagePasses() => Assert.True(Frame().PassesWindowMessage(0x102));
 
+    // #1154: the PC field attack is a mouse button, which only the window's messages carry.
+    [Theory]
+    [InlineData(0x201, MouseButton.Left)] // WM_LBUTTONDOWN
+    [InlineData(0x203, MouseButton.Left)] // WM_LBUTTONDBLCLK
+    [InlineData(0x204, MouseButton.Right)] // WM_RBUTTONDOWN
+    [InlineData(0x206, MouseButton.Right)] // WM_RBUTTONDBLCLK
+    [InlineData(0x207, MouseButton.Middle)] // WM_MBUTTONDOWN
+    [InlineData(0x1_0000_0204, MouseButton.Right)] // only the low 32 bits are the message
+    public void AMouseButtonPressReachesTheMouseControlsAndTheGame(long message, MouseButton button)
+    {
+        var mouse = new Mouse();
+        var frame = new InputFrame(game, screens, [menus, mouse], null, null, null);
+
+        Assert.True(frame.PassesWindowMessage(message));
+        Assert.Equal([button], mouse.Pressed);
+    }
+
+    [Theory]
+    [InlineData(0x202)] // WM_LBUTTONUP
+    [InlineData(0x205)] // WM_RBUTTONUP
+    [InlineData(0x200)] // WM_MOUSEMOVE
+    [InlineData(0x100)] // WM_KEYDOWN
+    public void OtherWindowMessagesPressNoMouseButton(long message)
+    {
+        var mouse = new Mouse();
+        var frame = new InputFrame(game, screens, [mouse], null, null, null);
+
+        Assert.True(frame.PassesWindowMessage(message));
+        Assert.Empty(mouse.Pressed);
+    }
+
+    private sealed class Mouse : IInputControls, IMouseControls
+    {
+        public List<MouseButton> Pressed { get; } = [];
+
+        public int Pad(int pad, int buttons, bool made) => buttons;
+
+        public IReadOnlyList<int> Keys(IReadOnlyList<int> keys) => keys;
+
+        public void MouseDown(MouseButton button) => Pressed.Add(button);
+    }
+
     // #1086: a key watcher speaks for the game's screen (the name entry's Enter hint), so while the settings menu
     // already keeps the keys it hears none; the read that opens the menu still reaches it.
     [Fact]

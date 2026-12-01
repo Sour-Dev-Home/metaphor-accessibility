@@ -101,7 +101,8 @@ public enum FieldFeature
 
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
     [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Hit\" " +
-        "when a strike of yours takes HP from a field enemy near you, and \"Defeated\" when it takes the last.")]
+        "when a strike of yours takes HP from a field enemy near you, and \"Defeated\" when it takes the last. " +
+        "\"Chain hit\" or \"Chain defeated\" when an enemy's explosion after your strike hurts one.")]
     FieldStrikes,
 
     /// <summary>The top-left corner advice from Gallica and the party (#587).</summary>
