@@ -38,11 +38,12 @@ public enum ScreenChange
 /// game's own number for the focused row (<see cref="CursorInput.RowId"/>, #806), null on a list that keeps none.
 /// <paramref name="KeyCell"/> is Key Configuration's focused cell (<see cref="CursorInput.KeyCell"/>, #589), null on any
 /// other screen or when unreadable. <paramref name="LevelUp"/> is the level-up point screen's fields
-/// (<see cref="CursorInput.LevelUp"/>, #624), null on any other screen.</summary>
+/// (<see cref="CursorInput.LevelUp"/>, #624), null on any other screen. <paramref name="RowItemId"/> is battle's item
+/// list's focused item ID (<see cref="CursorInput.RowItemId"/>, #1272), null elsewhere.</summary>
 public sealed record ScreenEvent(
     ScreenChange Change, Screen? Screen, string ScreenClass, int Index, int? Count = null, int? Mode = null,
     bool OffList = false, GridCursor? Grid = null, SettingValues? Values = null, bool SayPositions = true,
-    int? RowId = null, KeyConfigCell? KeyCell = null, LevelUpPoints? LevelUp = null)
+    int? RowId = null, KeyConfigCell? KeyCell = null, LevelUpPoints? LevelUp = null, int? RowItemId = null)
 {
     /// <summary>The focus's position as a screen says it: "n of total", or "n" when the game's count can't be read or
     /// <see cref="SayPositions"/> is off (#664: the "of total" is left out).</summary>
@@ -120,6 +121,7 @@ public sealed class MenuScreens : ICursorObserver
     private bool currentOffList;
     private GridCursor? currentGrid;
     private int? currentRowId;
+    private int? currentRowItemId;
     private SettingValues? currentValues;
     private KeyConfigCell? currentKeyCell;
     private LevelUpPoints? currentLevelUp;
@@ -173,7 +175,7 @@ public sealed class MenuScreens : ICursorObserver
                 var levelUp = input.LevelUp ?? currentLevelUp;
                 var focusMoved = input.Index != currentIndex || input.Mode != currentMode
                     || input.OffList != currentOffList || (input.Grid is not null && input.Count != currentCount)
-                    || input.RowId != currentRowId
+                    || input.RowId != currentRowId || input.RowItemId != currentRowItemId
                     || (cell is not null && currentKeyCell is { } before
                         && (cell.Device != before.Device || cell.SubTab != before.SubTab));
                 if (focusMoved)
@@ -215,6 +217,7 @@ public sealed class MenuScreens : ICursorObserver
             currentOffList = input.OffList;
             currentGrid = input.Grid;
             currentRowId = input.RowId;
+            currentRowItemId = input.RowItemId;
         }
         var each = Volatile.Read(ref observers);
         foreach (var change in changes)
@@ -276,14 +279,14 @@ public sealed class MenuScreens : ICursorObserver
     private ScreenEvent Current(ScreenChange change, string screenClass) =>
         new(change, known.GetValueOrDefault(screenClass), screenClass, currentIndex, currentCount, currentMode,
             currentOffList, currentGrid, currentValues, sayPositions(change == ScreenChange.Entered), currentRowId,
-            currentKeyCell, currentLevelUp);
+            currentKeyCell, currentLevelUp, currentRowItemId);
 
     private ScreenEvent Change(
         ScreenChange change, string screenClass, CursorInput input, SettingValues? values, KeyConfigCell? cell = null,
         LevelUpPoints? levelUp = null) =>
         new(change, known.GetValueOrDefault(screenClass), screenClass, input.Index, input.Count, input.Mode,
             input.OffList, input.Grid, values, sayPositions(change == ScreenChange.Entered), input.RowId,
-            cell ?? input.KeyCell, levelUp ?? input.LevelUp);
+            cell ?? input.KeyCell, levelUp ?? input.LevelUp, input.RowItemId);
 
     [SuppressMessage("Design", "CA1031", Justification = "One observer's failure must not keep the change from the others, or reach the game.")]
     private static void TellEach(IScreenObserver[] observers, ScreenEvent change)

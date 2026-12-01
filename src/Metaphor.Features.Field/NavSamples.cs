@@ -83,6 +83,9 @@ public sealed class NavSamples
     /// <summary>The landmark chime's file (#905), one set only.</summary>
     public const string LandmarkFileName = "landmark.wav";
 
+    /// <summary>The sight-zone sizzle's file (#693), one set only.</summary>
+    public const string SightZoneFileName = "sight-zone.wav";
+
     /// <summary>The designed give-up cue's file (#1085), set 1 only: set 2 plays the cue's notes.</summary>
     public const string EnemyGaveUpFileName = "enemy-gave-up.wav";
 
@@ -113,6 +116,9 @@ public sealed class NavSamples
 
     /// <summary>The landmark chime (#905), <see cref="LandmarkFileName"/>; null for its tone.</summary>
     public CueSample? Landmark() => FindGated(_ => LandmarkFileName);
+
+    /// <summary>The sight-zone sizzle (#693), <see cref="SightZoneFileName"/>; null for its tone.</summary>
+    public CueSample? SightZone() => FindGated(_ => SightZoneFileName);
 
     /// <summary>A one-shot cue's designed sound (#1085) in sets 1 and 3, or null for its notes: only
     /// <see cref="Cue.EnemyGaveUp"/> and <see cref="Cue.StrikeInReach"/> (#186) have one so far.</summary>

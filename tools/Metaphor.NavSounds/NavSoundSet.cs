@@ -42,13 +42,15 @@ public static class NavSoundSet
     // The thud's gain tops out at 1; the rest of the +5 dB is BlockedBump.ThudVolume (#1200).
     private const double BumpGain = 1.0;
     private const double LandmarkGain = 0.50;
+    private const int SightZoneVolume = 100;
 
     /// <summary>Every sound across sets A (1), B (2) and C (3), in name order.</summary>
     public static IReadOnlyList<NavSound> Render()
     {
         // Set 1's designed cues (#1085): the sonar's three kinds and the give-up cue, each from its recipe.
         // Set 3's sonar (#1085 round 2) the same way; its other sounds are set 1's.
-        var sounds = Recipes.All.Concat(SetThreeRecipes.All)
+        // The enemy hit slot sounds (#855), one set.
+        var sounds = Recipes.All.Concat(SetThreeRecipes.All).Concat(HitSlotRecipes.All)
             .Select(recipe => new NavSound(recipe.Name, Synth.Wav(recipe.Render(), 0))).ToList();
         foreach (var set in new[] { 1, 2 })
         {
@@ -56,11 +58,14 @@ public static class NavSoundSet
         }
         // The walls' pad (#1085, #903), one set: field.wallSound's third voice.
         sounds.AddRange(WallPadRecipes.All());
-        // Sight sounds stand in for the cues Arcana's sight/ set covered and nothing plays them yet.
+        // Sight sounds stand in for the cues Arcana's sight/ set covered; nothing plays the hidden ones yet.
         var hidden = Synth.Bursts(Seed, 3, 1000.0 / 80, 0, 260, 60);
         sounds.Add(new("sight-hidden-left.wav", Synth.Wav(hidden, -1)));
         sounds.Add(new("sight-hidden-right.wav", Synth.Wav(hidden, 1)));
-        sounds.Add(new("sight-zone.wav", Synth.Wav(Synth.Bursts(Seed + 1, 3, 1000.0 / 35, 0.5, 0, 60), 0)));
+        // The sight-zone warning (#693) loops this sizzle; at volume 100 its RMS is about -24 dBFS, near the sonar's
+        // people sound (-22.3), where at 60 it was -32.9 and lost under the field's other loops.
+        sounds.Add(new(NavSamples.SightZoneFileName,
+            Synth.Wav(Synth.Bursts(Seed + 1, 3, 1000.0 / 35, 0.5, 0, SightZoneVolume), 0)));
         // Landmark chime (#905), one set: a soft sine bell, quieter and rounder than the struck route pings.
         sounds.Add(new(NavSamples.LandmarkFileName, Synth.Wav(Synth.NotesWithGain(Landmarks.Steps, LandmarkGain), 0)));
         return [.. sounds.OrderBy(sound => sound.Name, StringComparer.Ordinal)];

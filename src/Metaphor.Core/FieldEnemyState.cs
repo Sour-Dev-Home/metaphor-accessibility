@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Metaphor.Core;
 
-// Issues #649 and #696: what the nearby list's Debug log record adds for each field enemy, so a session can tell which
+// Issues #649, #693 and #696: what the nearby list's Debug log record adds for each field enemy, so a session can tell which
 // AI state index is which behaviour and what a field strike does to HP. Read on game build 548ddc95 (Steam 18330018)
 // in the shared Ghidra project; none of it is confirmed in a running game yet
 // (docs/findings/field-enemy-strikes-and-notice-static.md, docs/findings/field-enemy-awareness-static.md).
@@ -66,5 +66,48 @@ public static class FieldEnemyState
         return (current, requested);
     }
 
+    /// <summary>The enemy at <paramref name="enemy"/>'s sight zone 1 (#693), read through <paramref name="readBytes"/>
+    /// from its controller; null when the controller or the zone can't be read, or the zone has no radius yet.
+    /// </summary>
+    public static EnemySight? Sight(long enemy, Func<long, long?> readPointer, Func<long, byte[], bool> readBytes)
+    {
+        ArgumentNullException.ThrowIfNull(readPointer);
+        ArgumentNullException.ThrowIfNull(readBytes);
+        var zone = new byte[SightZoneLength];
+        if (readPointer(enemy + ControllerOffset) is not { } controller || controller == 0 ||
+            !readBytes(controller + SightZoneOffset, zone))
+        {
+            return null;
+        }
+        float At(int offset) => BitConverter.ToSingle(zone, offset);
+        var radius = At(0x30);
+        return radius > 0 && float.IsFinite(radius)
+            ? new EnemySight(At(0x00), At(0x04), At(0x08), At(0x10), At(0x18), radius, At(0x34))
+            : null;
+    }
+
+    /// <summary>Zone 1 of the enemy's sight on its controller: origin, forward and axis vectors (16 bytes each), then
+    /// the radius and half-angle floats (docs/findings/field-enemy-sight-zones-static.md).</summary>
+    public const int SightZoneOffset = 0x1c0;
+
+    /// <summary>How many bytes of the zone <see cref="Sight"/> reads.</summary>
+    public const int SightZoneLength = 0x38;
+
     private static string Text(int? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "?";
 }
+
+/// <summary>A field enemy's sight zone 1 (#693), as plain values: the game's own sector test (<c>0x13eb400</c>) sees a
+/// point whose distance across the ground from (<paramref name="X"/>, <paramref name="Z"/>) is at most
+/// <paramref name="Radius"/> and whose direction is at most <paramref name="HalfAngle"/> radians off the forward
+/// (<paramref name="ForwardX"/>, <paramref name="ForwardZ"/>), the test skipped when the angle is 2π or more
+/// (docs/findings/field-enemy-sight-sector-angle-static.md). The zone's axis is taken as up: every logged one was.
+/// </summary>
+/// <param name="X">The zone's origin, in the field's units.</param>
+/// <param name="Y">Its height.</param>
+/// <param name="Z">Its other ground axis.</param>
+/// <param name="ForwardX">The enemy's flattened facing, as the zone holds it.</param>
+/// <param name="ForwardZ">Its other ground axis.</param>
+/// <param name="Radius">How far it sees.</param>
+/// <param name="HalfAngle">How far either side of its facing it sees, in radians.</param>
+public readonly record struct EnemySight(
+    float X, float Y, float Z, float ForwardX, float ForwardZ, float Radius, float HalfAngle);

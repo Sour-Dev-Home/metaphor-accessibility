@@ -421,7 +421,8 @@ public sealed class SettingsRowsTests
 
     // #1087: the rows pinned from the 2026-11-22 to 11-29 sessions say their value on focus, before any change
     // (docs/raw-sources/settings-values-sessions-2026-11-22-to-29.md). Every setting is set to its ID plus 100, except
-    // the on/off and choice rows' settings, set to 1, so each row says its own setting.
+    // the on/off and choice rows' settings, set to 1, so each row says its own setting. Voice Selection's languages are
+    // message text, absent here, so it says the number.
     [Theory]
     [InlineData(SystemPage, 20, 0, "On, 1 of 20")]
     [InlineData(SystemPage, 20, 1, "On, 2 of 20")]
@@ -442,7 +443,7 @@ public sealed class SettingsRowsTests
     [InlineData(SoundPage, 6, 0, "100, 1 of 6")]
     [InlineData(SoundPage, 6, 1, "101, 2 of 6")]
     [InlineData(SoundPage, 6, 2, "102, 3 of 6")]
-    [InlineData(SoundPage, 6, 3, "On, 4 of 6")]
+    [InlineData(SoundPage, 6, 3, "1, 4 of 6")]
     [InlineData(SoundPage, 6, 4, "135, 5 of 6")]
     [InlineData(SoundPage, 6, 5, "6 of 6")]
     [InlineData(GraphicsPage, 6, 0, "121, 1 of 6")]

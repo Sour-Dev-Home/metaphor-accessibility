@@ -100,6 +100,13 @@ internal sealed class FieldMemory(
     public bool InFreeRoam() =>
         !menus.IsOpen() && window.Read() is null or 0 && SceneIsIdle();
 
+    // The player's input-lock word, a 32-bit read at +0x34CC, non-zero while the game holds the controls: seen at 128, 8,
+    // 1026 and 262144 with the idle scene still reading as free roam in the session logs of 2026-11-29 to 2026-12-01
+    // (game build 548ddc95, Steam 18330018). Only read behind field.lockPause, via InputLockGate.
+    public bool InputLocked() =>
+        UnitManager() is { } manager && ModuleMemoryReader.ReadPointer(manager) is { } player && player != 0 &&
+        ModuleMemoryReader.ReadInt32(player + 0x34CC) is { } word && word != 0;
+
     // Debug builds only (#702's probe): the player's input-lock count (+0x34CC, what FldPlayerIsInputLock reads) and
     // action flags (+0x34C8), both read as raw 32-bit values, on game build 548ddc95 (Steam 18330018)
     // (docs/raw-sources/field-state-and-map-2026-11-16.md, field-state-map-session6-2026-11-17.md). Never in Release.
@@ -253,6 +260,7 @@ internal sealed class FieldMemory(
             var (name, raw, id) = Identify(kind, unit);
             var stunned = kind == FieldKind.Enemy && EnemyStunned(unit);
             int? aiState = null, aiRequested = null;
+            EnemySight? sight = null;
             // Every build (#696): the strike callouts passed by ear on 2026-11-24 and read this HP in Release too.
             var hp = kind == FieldKind.Enemy ? EnemyHp(unit) : null;
 #if DEBUG
@@ -262,10 +270,14 @@ internal sealed class FieldMemory(
             {
                 (aiState, aiRequested) = FieldEnemyState.Ai(unit, address => ModuleMemoryReader.ReadPointer((nint)address),
                     address => ModuleMemoryReader.ReadInt32((nint)address));
+                // Its sight zone 1 (#693), for the sight-zone warning, which needs the AI state above to stay quiet
+                // once the enemy has noticed (docs/findings/field-enemy-sight-sector-angle-static.md).
+                sight = FieldEnemyState.Sight(unit, address => ModuleMemoryReader.ReadPointer((nint)address),
+                    (address, into) => ModuleMemoryReader.ReadBytes((nint)address, into));
             }
 #endif
             units.Add(new FieldUnit(kind, at.X, at.Y, at.Z, name, raw, id, Stunned: stunned, AiState: aiState,
-                AiRequested: aiRequested, Hp: hp, Taken: taken));
+                AiRequested: aiRequested, Hp: hp, Taken: taken, Sight: sight));
         }
     }
 

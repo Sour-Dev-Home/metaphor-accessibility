@@ -24,6 +24,15 @@ public enum BattleFeature
         "Off, those levels act as \"summary\". Needs `battleHits`.")]
     BattleHitNumbers,
 
+    /// <summary>A sound of its own for each enemy slot before a number-only hit (#855, <see cref="PlacedHitCue"/>),
+    /// instead of the placed hit sound, whose left-to-right place follows the list order rather than the screen (#750).
+    /// </summary>
+    [SettingKey("speech", "battleHitSlotSounds", "Hit slot sounds", Testing = true, Order = 1054, Description =
+        "With the \"numbers\" or \"both\" level of `battleHitSpeech`, an enemy's hit plays its slot's own sound, in " +
+        "the centre: one quick note for the first enemy, two for the second, up to six, each higher. Off, the hit " +
+        "sound is placed left to right. Needs `battleHitNumbers`.")]
+    BattleHitSlotSounds,
+
     /// <summary>The battle's enemy list from its start (#750, #253): hits numbered by the list, and the enemy HP keys
     /// stepping through every enemy, hit or not, with "n of total".</summary>
     [SettingKey("speech", "battleEnemyList", "Enemy list", Testing = true, Order = 1034, Description =
@@ -139,6 +148,11 @@ public enum BattleFeature
     [SettingKey("speech", "battleMoveNames", "Move names", Testing = true, Order = 1073, Description = "Says " +
         "the skill a battle's move banner shows as it is used, an enemy's or the party's own, before its hits.")]
     BattleMoveNames,
+
+    /// <summary>The item a battle's item banner shows, by name (#1272).</summary>
+    [SettingKey("speech", "battleItemBanners", "Item banners", Testing = true, Order = 1087, Description = "Says " +
+        "the item a battle's item banner shows as it is used, such as \"Poison Stinger\", before its hits.")]
+    BattleItemBanners,
 
     /// <summary>The in-turn situation banner: a boss warning, a stat change (#692, #661).</summary>
     [SettingKey("speech", "battleBanners", "Banners", Order = 1070, Description = "The short " +

@@ -245,4 +245,30 @@ public enum FieldFeature
         "two of its sounds play at once and a round is only as long as the sounds in it. Replaces the loop length " +
         "(`sonarLoop`).")]
     SonarGrid,
+
+    /// <summary>People in the reach callout (#1168, <see cref="ReachCallouts"/>).</summary>
+    [SettingKey("field", "peopleReach", "People reach callouts", Testing = true, Order = 2370, Description = "The " +
+        "reach callout (`reach`) says people too as you come up to them, by name when the nearby list knows it: " +
+        "\"Testa, in reach\", or \"Person, in reach\". Someone walking along with you isn't said.")]
+    PeopleReach,
+
+    /// <summary>Field sounds also going quiet while the player's input-lock word is non-zero, as in a door's walk to the
+    /// next map (#702, <see cref="InputLockGate"/>).</summary>
+    [SettingKey("field", "lockPause", "Quiet while locked", Testing = true, Order = 2380, Description = "Field " +
+        "sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to " +
+        "the next map, and come back when the lock ends.")]
+    LockPause,
+
+    /// <summary>Slow walk (#957): LB with A held scales the player's own left stick down.</summary>
+    [SettingKey("field", "slowWalk", "Slow walk", Testing = true, Order = 2390, Description = "Hold LB and A " +
+        "while you push the left stick to walk slowly: the game gets a lighter push than yours. Let go to move as " +
+        "usual. Controller only; the keyboard's movement keys aren't slowed.")]
+    SlowWalk,
+
+    /// <summary>The sizzle near an unaware field enemy's sight (#693, <see cref="SightZoneWarning"/>).</summary>
+    [SettingKey("field", "sightZones", "Enemy sight zones", Testing = true, Order = 2400, Description = "A soft " +
+        "sizzle from a field enemy's side when you come near the edge of what it can see before it has noticed you, " +
+        "louder the nearer the edge and loudest inside it, so you can sneak up behind it or keep clear. It stops " +
+        "once an enemy notices you. Not heard behind an enemy. Follows `sonarVolume`.")]
+    SightZones,
 }

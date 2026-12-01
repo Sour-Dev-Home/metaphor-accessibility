@@ -104,6 +104,12 @@
       "metaphor.core": {
         "type": "Project"
       },
+      "metaphor.features.battle": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Core": "[1.0.0, )"
+        }
+      },
       "metaphor.features.field": {
         "type": "Project",
         "dependencies": {
@@ -114,6 +120,7 @@
         "type": "Project",
         "dependencies": {
           "Metaphor.Core": "[1.0.0, )",
+          "Metaphor.Features.Battle": "[1.0.0, )",
           "Metaphor.Features.Field": "[1.0.0, )"
         }
       }

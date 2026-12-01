@@ -16,10 +16,10 @@ public static class CaptureLines
     /// <summary>Zone 1 of a field enemy's sight on its controller: origin, forward and axis vectors (16 bytes each),
     /// then radius and angle floats, <c>C+0x1c0</c> to <c>C+0x1f8</c> (docs/findings/field-enemy-sight-zones-static.md).
     /// </summary>
-    public const int ZoneStart = 0x1c0;
+    public const int ZoneStart = FieldEnemyState.SightZoneOffset;
 
     /// <summary>How many bytes of the zone <see cref="Zone"/> reads.</summary>
-    public const int ZoneLength = 0x38;
+    public const int ZoneLength = FieldEnemyState.SightZoneLength;
 
     /// <summary>The start of a chest's block the opened-state diff covers (docs/findings/field-units-names-exits-static.md,
     /// stop 3).</summary>

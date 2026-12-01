@@ -38,7 +38,8 @@ is `[NEEDS VERIFICATION]` until a Debug session reads it.
 A sight-zone sound needs, per enemy in range: the zone 1 origin, forward, radius and angle (`C+0x1c0` to `C+0x1f4`),
 and the player's position. The distance to the zone's edge is then plain geometry in a plain library, and the wall
 test is the mod's own navmesh or the game's ray result. Before building it, a Debug session should log the four values
-for one enemy while it turns, to settle the angle's unit and that `C+0x1d0` follows the enemy's facing.
+for one enemy while it turns, to settle the angle's unit and that `C+0x1d0` follows the enemy's facing. The unit is
+now settled, a half-angle in radians ([`field-enemy-sight-sector-angle-static.md`](field-enemy-sight-sector-angle-static.md)).
 
 ## Steps
 
