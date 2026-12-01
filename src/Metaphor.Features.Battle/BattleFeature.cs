@@ -203,8 +203,8 @@ public enum BattleFeature
     /// <summary>The EXP and archetype EXP a won battle awards (#166, #921, #1092), the party units' rise across it, said
     /// in the money line as the results close, when the units' EXP rises (2026-12-01 capture).</summary>
     [SettingKey("speech", "battleRewardExp", "Reward EXP", Testing = true, Order = 1079, Description = "As the " +
-        "results close, adds the EXP and archetype EXP a won battle gave to the money line: \"Gained 1067 EXP, 467 " +
-        "archetype EXP, 444 money, 704933 in all, and 1559 MAG\". Needs `battleRewards`.")]
+        "results close, adds the EXP and archetype EXP a won battle gave to the money line: \"Gained 1067 " +
+        "experience, 467 archetype experience, 444 money, 704933 in all, and 1559 MAG\". Needs `battleRewards`.")]
     BattleRewardExp,
 
     /// <summary>The results screen's text after a won battle (#921), from the messages it fetches by serial.</summary>

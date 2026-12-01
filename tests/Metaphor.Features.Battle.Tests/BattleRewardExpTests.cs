@@ -54,7 +54,7 @@ public sealed class BattleRewardExpTests
     {
         WinAndClose(Rewards());
 
-        Assert.Equal(["Gained 1067 EXP, 467 archetype EXP, 444 money, 1444 in all, and 1559 MAG"], Said());
+        Assert.Equal(["Gained 1067 experience, 467 archetype experience, 444 money, 1444 in all, and 1559 MAG"], Said());
     }
 
     [Fact]
@@ -84,9 +84,9 @@ public sealed class BattleRewardExpTests
     }
 
     [Theory]
-    [InlineData(1067, 0, 0, 1559, "Gained 1067 EXP and 1559 MAG")]
-    [InlineData(1067, 467, 444, 0, "Gained 1067 EXP, 467 archetype EXP and 444 money, 1444 in all")]
-    [InlineData(1067, 0, 444, 0, "Gained 1067 EXP and 444 money, 1444 in all")]
+    [InlineData(1067, 0, 0, 1559, "Gained 1067 experience and 1559 MAG")]
+    [InlineData(1067, 467, 444, 0, "Gained 1067 experience, 467 archetype experience and 444 money, 1444 in all")]
+    [InlineData(1067, 0, 444, 0, "Gained 1067 experience and 444 money, 1444 in all")]
     [InlineData(0, 0, 444, 1559, "Gained 444 money, 1444 in all, and 1559 MAG")]
     public void TheLineListsWhatRose(int exp, int archetypeExp, int money, int mag, string says) =>
         Assert.Equal(says, BattleRewards.Says(money, mag, 1444, exp, archetypeExp));

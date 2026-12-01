@@ -46,6 +46,13 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
     /// that this delay clears them, is <c>[NEEDS VERIFICATION]</c> by ear.</summary>
     public const long ResultsDelayMilliseconds = 2_500;
 
+    /// <summary>The awarded EXP's word: NVDA read "EXP" as "express" (the maintainer's by-ear comment of 2026-12-01
+    /// on #1092).</summary>
+    private const string Experience = "experience";
+
+    /// <summary>The awarded archetype EXP's word, for the same reason.</summary>
+    private const string ArchetypeExperience = "archetype experience";
+
     private readonly IBattlePurse purse;
     private readonly IAnnouncer announcer;
     private readonly TimeProvider time;
@@ -157,8 +164,8 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
                 parts.Add(string.Create(CultureInfo.InvariantCulture, $"{amount} {what}"));
             }
         }
-        Add(exp, "EXP");
-        Add(archetypeExp, "archetype EXP");
+        Add(exp, Experience);
+        Add(archetypeExp, ArchetypeExperience);
         return parts.Count switch
         {
             0 => null,
@@ -216,8 +223,8 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
                 parts.Add(part.ToString(CultureInfo.InvariantCulture));
             }
         }
-        Add(exp > 0, $"{exp} EXP");
-        Add(archetypeExp > 0, $"{archetypeExp} archetype EXP");
+        Add(exp > 0, $"{exp} {Experience}");
+        Add(archetypeExp > 0, $"{archetypeExp} {ArchetypeExperience}");
         Add(money > 0, $"{money} money, {held} in all");
         Add(mag > 0, $"{mag} MAG");
         return parts.Count switch

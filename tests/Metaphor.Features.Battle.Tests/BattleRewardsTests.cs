@@ -82,7 +82,7 @@ public sealed class BattleRewardsTests
         Assert.Empty(Said());
         Wait(withExp, 100);
 
-        Assert.Equal(["Gained 160 EXP and 60 archetype EXP"], Said());
+        Assert.Equal(["Gained 160 experience and 60 archetype experience"], Said());
         Assert.False(announcer.Said[0].Interrupt);
         awarded = null;
         purse.MoneyNow = 1240;
@@ -90,7 +90,7 @@ public sealed class BattleRewardsTests
         Wait(withExp, BattleRewards.SettleMilliseconds * 3);
 
         Assert.Equal(
-            ["Gained 160 EXP and 60 archetype EXP", "Gained 240 money, 1240 in all, and 30 MAG"],
+            ["Gained 160 experience and 60 archetype experience", "Gained 240 money, 1240 in all, and 30 MAG"],
             Said());
     }
 
@@ -107,7 +107,7 @@ public sealed class BattleRewardsTests
         Wait(withExp, BattleRewards.ResultsDelayMilliseconds);
         behind.Announce(new Announcement("Later", Interrupt: false));
 
-        Assert.Equal(["Gained 160 EXP and 60 archetype EXP", "You have reportable quests", "Later"],
+        Assert.Equal(["Gained 160 experience and 60 archetype experience", "You have reportable quests", "Later"],
             Said());
     }
 
@@ -157,7 +157,7 @@ public sealed class BattleRewardsTests
         Won(withExp);
         Assert.Null(withExp.OnScreen);
         Wait(withExp, BattleRewards.ResultsDelayMilliseconds);
-        Assert.Equal("Gained 160 EXP and 60 archetype EXP", withExp.OnScreen);
+        Assert.Equal("Gained 160 experience and 60 archetype experience", withExp.OnScreen);
         // 2026-11-30: the purse rose 79 s after "Victory", as the results closed.
         Wait(withExp, 79_000);
         Assert.NotNull(withExp.OnScreen);
@@ -167,7 +167,7 @@ public sealed class BattleRewardsTests
         Wait(withExp, BattleRewards.SettleMilliseconds * 2);
 
         Assert.Equal(
-            ["Gained 160 EXP and 60 archetype EXP", "Gained 240 money, 1240 in all"], Said());
+            ["Gained 160 experience and 60 archetype experience", "Gained 240 money, 1240 in all"], Said());
     }
 
     [Fact]
@@ -193,7 +193,7 @@ public sealed class BattleRewardsTests
         var unread = WithExp();
         Won(unread);
         Wait(unread, BattleRewards.ResultsDelayMilliseconds);
-        Assert.Equal(["Gained 160 EXP and 60 archetype EXP"], Said());
+        Assert.Equal(["Gained 160 experience and 60 archetype experience"], Said());
         Assert.Null(unread.OnScreen);
     }
 
@@ -210,15 +210,15 @@ public sealed class BattleRewardsTests
         Won(withExp);
         Wait(withExp, BattleRewards.ResultsDelayMilliseconds);
 
-        Assert.Equal(["Gained 160 EXP and 60 archetype EXP", "Quest"],
+        Assert.Equal(["Gained 160 experience and 60 archetype experience", "Quest"],
             said.Said.Select(line => line.Text));
     }
 
     // Money and MAG come only from the purse's line, so they are said once (2026-12-01 by ear, #1092).
     [Theory]
-    [InlineData(160, 60, "Gained 160 EXP and 60 archetype EXP")]
-    [InlineData(160, 0, "Gained 160 EXP")]
-    [InlineData(0, 60, "Gained 60 archetype EXP")]
+    [InlineData(160, 60, "Gained 160 experience and 60 archetype experience")]
+    [InlineData(160, 0, "Gained 160 experience")]
+    [InlineData(0, 60, "Gained 60 archetype experience")]
     [InlineData(0, 0, null)]
     public void TheResultsLineSaysTheAwardedExpOnly(int exp, int archetypeExp, string? says) =>
         Assert.Equal(says, BattleRewards.ResultsSays(exp, archetypeExp));

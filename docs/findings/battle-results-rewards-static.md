@@ -3,7 +3,9 @@
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Opening the shipped executable in a disassembler as-is, accepting that protected parts may be unreadable
 - **Sources:** see Steps, and
-  [`battle-exp-capture-by-ear-2026-12-01.md`](../raw-sources/battle-exp-capture-by-ear-2026-12-01.md) for the EXP; builds on
+  [`battle-exp-capture-by-ear-2026-12-01.md`](../raw-sources/battle-exp-capture-by-ear-2026-12-01.md) for the EXP and
+  [`battle-results-screen-timing-by-ear-2026-12-01c.md`](../raw-sources/battle-results-screen-timing-by-ear-2026-12-01c.md)
+  for when it lands; builds on
   [`money-follower-rank-and-shop-static.md`](money-follower-rank-and-shop-static.md),
   [`menu-values-party-unit-static.md`](menu-values-party-unit-static.md) and
   [`enemy-stun-break-and-battle-condition-static.md`](enemy-stun-break-and-battle-condition-static.md)
@@ -75,6 +77,24 @@ The probe's line from the by-ear session of 2026-12-01 (Debug on main `6487b762`
 So `speech.battleRewardExp` (testing) reads every unit's `+0x24` and current slot at the start wipe and as the purse's
 rise settles, and says the largest rise in the purse's line. That the screen's EXP is always the largest rise (a
 level-capped or knocked-out member, an archetype changed mid-battle) is `[NEEDS VERIFICATION]` by ear.
+
+## 2026-12-01c: the awarded numbers weren't in anything the mod read while the results screen was up
+
+For #1092's decision to speak while the screen shows its numbers, the by-ear session 2026-12-01c (Debug on `main`
+91885fd6 with PR #1302, build above;
+[`battle-results-screen-timing-by-ear-2026-12-01c.md`](../raw-sources/battle-results-screen-timing-by-ear-2026-12-01c.md))
+logged the whole time the screen was up:
+
+- **All four land on A.** The units' EXP (`+0x24`), their current slot's archetype EXP, money and MAG all changed
+  within 10 ms of the pad's A (`0x4000`) that closed the screen, about 60 s after "Victory"; none changed before it.
+  So the EXP rise isn't readable when the screen opens either, only the money's and MAG's.
+- **What the screen leaves.** While it was up, the data block changed only at `+0x4650`, `+0x4660` and `+0x4664`
+  (to 0, 1.5 s after "Victory") and `+0x23750` (333 to 334, 2 s after), none of them the screen's numbers, in the
+  probe's first `0xac370` bytes; no `ui-anim` line and no message fetch was logged after "Victory". Its opening is still known only as "Victory" plus the
+  cues 2 s later.
+- **Still open.** Where the screen holds the numbers it draws (`ResultData` and `RewardLine` go through protected
+  code, above) is `[NEEDS VERIFICATION]`: a live memory search for the shown numbers while the screen is up would
+  find it. What the D-pad does on the screen is `[NEEDS VERIFICATION]`: no press was logged there.
 
 ## For the next session
 
