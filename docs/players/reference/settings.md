@@ -205,7 +205,7 @@ the game.
 | `landmarks` | A quiet chime from each of the 4 nearest named exits on the map, however far, one at a time every few seconds, so you can tell which way they are. A map with no named exit has none. Still being tested. | testing, off |
 | `pickups` | Things to pick up on the ground in the nearby list, as "Item" under chests and items, and in the sonar as objects. One you have taken drops out on the next press or scan. | `true` |
 | `sonarGrid` | The sonar (`sonar`) gives people, objects and exits their own turns in one round, packed one spacing apart, so no two of its sounds play at once and a round is only as long as the sounds in it. Replaces the loop length (`sonarLoop`). Still being tested. | testing, off |
-| `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music. | `"noise"` |
+| `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music; pad, a soft low chord-like voice on the nearest two walls, brighter than the noise so the behind muffle (`behindMuffle`) dulls it clearly. Testing. | `"noise"` |
 
 ## Report
 

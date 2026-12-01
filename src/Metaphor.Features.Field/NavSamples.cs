@@ -68,6 +68,10 @@ public sealed class NavSamples
     /// </summary>
     public static string FileName(WallDirection direction, int set = 1) => WithSet($"wall-{Lower(direction)}", set);
 
+    /// <summary>The pad loop a wall direction plays when <c>field.wallSound</c> is pad (#1085): <c>wall-pad-ahead.wav</c>
+    /// and so on, one set only.</summary>
+    public static string PadFileName(WallDirection direction) => $"wall-pad-{Lower(direction)}.wav";
+
     /// <summary>The file a route ping kind plays: <c>route-straight.wav</c>, <c>route-around.wav</c>,
     /// <c>route-nopath.wav</c> (with <c>-b</c> in set 2).</summary>
     public static string FileName(RoutePingKind kind, int set = 1) => WithSet($"route-{Lower(kind)}", set);
@@ -102,6 +106,10 @@ public sealed class NavSamples
 
     /// <summary>The wall direction's loop, or null for its tone.</summary>
     public CueSample? For(WallDirection direction) => FindGated(s => FileName(direction, s));
+
+    /// <summary>The wall direction's pad loop (#1085), <see cref="PadFileName"/>, regardless of
+    /// <see cref="FieldFeature.SoundFiles"/> (choosing the pad asks for it); null when the bank holds none.</summary>
+    public CueSample? Pad(WallDirection direction) => FindFromBank(_ => PadFileName(direction));
 
     /// <summary>The landmark chime (#905), <see cref="LandmarkFileName"/>; null for its tone.</summary>
     public CueSample? Landmark() => FindGated(_ => LandmarkFileName);

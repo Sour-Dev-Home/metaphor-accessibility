@@ -57,7 +57,8 @@ public readonly record struct WallLimits(int RangeUnits, int Volume)
 /// (<see cref="CameraFrame"/>, #823: the listener at the player, turned by the camera's horizontal angle, pitch
 /// ignored): plain stereo pan, ahead higher than the sides and the sides higher than behind, since stereo alone can't
 /// tell ahead from behind. With <see cref="WallSound.Noise"/> (#1085) only the nearest two walls sound, each an unpitched
-/// noise hum (<see cref="WallNoise"/>) with the same pan, muffle and level. The distance is the map's navmesh,
+/// noise hum (<see cref="WallNoise"/>) with the same pan, muffle and level; <see cref="WallSound.Pad"/> the same with a
+/// soft pad from the sound files. The distance is the map's navmesh,
 /// <see cref="Core.Navigation.WalkGraph.DistanceToWall"/> (docs/findings/field-wall-probe-raycast-static.md): no hook and no game call. It starts from the nearest cell, since
 /// the player stands in the eroded border along a wall, and adds the agent radius the cells are shrunk by (#830). Its
 /// edges also mark ledges and drops, and miss doors and people. Where the map has no navmesh the tones are
@@ -115,8 +116,8 @@ public sealed class WallTones
     /// <paramref name="samples"/> in place of its tone when it gives one (#841), placed by <paramref name="placement"/>
     /// (#903). <paramref name="listener"/>, when it gives a pose, is where the walls are probed from instead of the
     /// player: the map cursor's (#1028, <see cref="MapCursor.Listener"/>). <paramref name="sound"/>, read on each
-    /// probe, picks tones or the noise hum on the nearest two walls (#1085, <see cref="WallNoise"/>); noise, the
-    /// default, when absent.
+    /// probe, picks tones, or the noise hum or pad on the nearest two walls (#1085, <see cref="WallNoise"/>); noise,
+    /// the default, when absent.
     /// </summary>
     public WallTones(
         IFieldReads field, ICuePlayer cues, IAnnouncer announcer, Func<long> milliseconds, Func<bool> on,
@@ -262,14 +263,14 @@ public sealed class WallTones
             return walls.Distance(position, new Vector2((float)Math.Sin(heading), (float)Math.Cos(heading)),
                 limit.RangeUnits);
         }).ToArray();
-        // The noise hum (#1085 round 2) plays on the nearest two walls only.
-        var noise = sound() == WallSound.Noise;
-        var nearest = noise ? Nearest(distances) : null;
+        // The noise hum and the pad (#1085) play on the nearest two walls only.
+        var kind = sound();
+        var nearest = kind == WallSound.Tone ? null : Nearest(distances);
         foreach (var direction in Directions)
         {
             var edge = distances[(int)direction];
             var volume = edge is { } far && (nearest is null || nearest.Contains(direction)) ? Volume(far, limit) : 0;
-            Set(direction, volume * share / 100, noise);
+            Set(direction, volume * share / 100, kind);
         }
         LogProbe(map, walls, position, distances);
         return null;
@@ -305,12 +306,17 @@ public sealed class WallTones
             .ToHashSet();
     }
 
-    // Holds a direction's tone, or its noise loop, at a volume, or silences it at 0; only a change reaches the cue
-    // player.
-    private void Set(WallDirection direction, int volume, bool noise = false)
+    // Holds a direction's tone, noise loop or pad at a volume, or silences it at 0; only a change reaches the cue
+    // player. A pad missing from the sound files falls back to the noise hum.
+    private void Set(WallDirection direction, int volume, WallSound kind = WallSound.Tone)
     {
         var i = (int)direction;
-        var loop = noise ? WallNoise.Loop(direction) : samples.For(direction);
+        var loop = kind switch
+        {
+            WallSound.Pad => samples.Pad(direction) ?? WallNoise.Loop(direction),
+            WallSound.Noise => WallNoise.Loop(direction),
+            _ => samples.For(direction),
+        };
         // The wall behind is muffled while the behind-muffle is on (#903).
         HeldTone? tone = volume > 0
             ? placement.Place(
