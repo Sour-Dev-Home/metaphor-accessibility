@@ -143,10 +143,10 @@ internal sealed class GameDataRead : IReadsGlobal
         {
             return false;
         }
-        Span<byte> page = stackalloc byte[ReadPage];
+        var page = new byte[ReadPage]; // not stackalloc: that compiles to Span<T>(void*, int), which the hook rules bar
         for (var at = 0; at < block.Length; at += ReadPage)
         {
-            var part = page[..Math.Min(ReadPage, block.Length - at)];
+            var part = page.AsSpan(0, Math.Min(ReadPage, block.Length - at));
             if (ModuleMemoryReader.ReadBytes(data + at, part))
             {
                 part.CopyTo(block[at..]);

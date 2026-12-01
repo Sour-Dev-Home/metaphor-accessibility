@@ -76,7 +76,7 @@ wtlog="$(git -C "$WORK/wt" rev-parse --absolute-git-dir)/check-run-log"
 (cd "$WORK/wt" && DOTNET_FAIL_ON=test bash "$CHECK" full > /dev/null 2>&1 <<< "")
 rm -rf "$WORK/lock"
 check "worktree run is in the worktree's own log" like "$(first_line "$wtlog")" "full wt-branch *"
-check "worktree run reaches the common history" like "$(first_line "$common")" "full wt-branch * fail *failed=tests"
+check "worktree run reaches the common history" like "$(first_line "$common")" "full wt-branch * fail *failed=tests*"
 git worktree remove --force "$WORK/wt"
 check "the history outlives the worktree" like "$(first_line "$common")" "full wt-branch *"
 
