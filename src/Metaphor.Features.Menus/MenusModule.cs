@@ -32,8 +32,7 @@ public sealed class MenusModule : IFeatureModule
     {
         ArgumentNullException.ThrowIfNull(context);
         var settings = context.Settings;
-        // A prompt is not cut off by the row line after it (#923): every menu line goes through the hold.
-        var reader = new PromptHold(context.Reader, () => Environment.TickCount64);
+        var reader = context.Reader;
         var library = context.Library;
         var cleaner = context.Cleaner;
         var screens = context.Screens;

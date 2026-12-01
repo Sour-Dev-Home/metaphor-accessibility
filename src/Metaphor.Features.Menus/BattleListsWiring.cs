@@ -1,3 +1,4 @@
+using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Features;
 using Metaphor.Core.Menus;
@@ -10,7 +11,7 @@ internal static class BattleListsWiring
     // Battle's skill and item lists say each row by the name the game fetched for it by serial (#247), through
     // their own setting, not the menus' (#661). Returns the screens that answer the details key, in the order the
     // menus' controls take them.
-    internal static IScreenDetails[] Register(FeatureContext context, PromptHold reader)
+    internal static IScreenDetails[] Register(FeatureContext context, IReaderSwitch reader)
     {
         var settings = context.Settings;
         var serials = context.Serials;
