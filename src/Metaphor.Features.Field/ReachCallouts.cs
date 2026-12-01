@@ -12,8 +12,9 @@ namespace Metaphor.Features.Field;
 /// <para>The field controls call <see cref="Check"/> on every keyboard read, which the game makes once a frame by its
 /// poll sites (that they run every frame is [NEEDS VERIFICATION]: docs/raw-sources/input-route-2026-11-16.md). It reads the field only in free
 /// roam and at most once per <see cref="CheckIntervalMilliseconds"/>; the calls between allocate nothing. The callout
-/// queues behind what is being said rather than cutting it off: it's news the player didn't ask for, and the end of a
-/// line just spoken may still be playing as free roam comes back.</para>
+/// cuts off what is being said (by ear 2026-12-01b, #1168): queued, several people passed in a row piled up until the
+/// callouts no longer matched where the player was. It may also cut the end of a line still playing as free roam comes
+/// back.</para>
 /// <para>With the people setting on (#1168), people are said too, by the name the nearby list says or as "Person",
 /// from <see cref="Nearby.PersonReach"/>; a thing the names table calls something else isn't, and nor is anyone
 /// <see cref="Followers"/> sees walking along with the player.</para></summary>
@@ -83,7 +84,9 @@ public sealed class ReachCallouts
         }
         if (text is not null)
         {
-            announcer.Announce(new Announcement(text, Interrupt: false));
+            // Interrupts, so passing several people in a row says the newest at once rather than a stale queue
+            // (by ear 2026-12-01b, #1168).
+            announcer.Announce(new Announcement(text, Interrupt: true));
         }
     }
 

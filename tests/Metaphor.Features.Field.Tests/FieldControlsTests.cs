@@ -83,7 +83,7 @@ public sealed class FieldControlsTests
 
         withReach.Keys([]);
 
-        Assert.Equal(new Announcement("Chest, in reach", Interrupt: false), announcer.Said.Single());
+        Assert.Equal(new Announcement("Chest, in reach", Interrupt: true), announcer.Said.Single());
     }
 
     [Fact]
