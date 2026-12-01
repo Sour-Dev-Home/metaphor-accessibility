@@ -50,6 +50,7 @@ public sealed class KeyBindingNamesTests
     [InlineData(KeyConfigTable.Controller, 0x4400, "LB and A")]
     [InlineData(KeyConfigTable.Controller, 0x2001, "B and View")]
     [InlineData(KeyConfigTable.Controller, -3, "right stick")]
+    [InlineData(KeyConfigTable.Controller, -2, "left stick")]
     [InlineData(KeyConfigTable.Controller, 0, KeyBindingNames.Unassigned)]
     [InlineData(KeyConfigTable.Keyboard, KeyBindingNames.KeyCleared, KeyBindingNames.Unassigned)]
     [InlineData(KeyConfigTable.Mouse, 1, "left mouse button")]
@@ -67,7 +68,7 @@ public sealed class KeyBindingNamesTests
     [InlineData(KeyConfigTable.Keyboard, 0x1FF)]
     [InlineData(3, 0x41)]
     [InlineData(KeyConfigTable.Controller, -1)]
-    [InlineData(KeyConfigTable.Controller, -2)]
+    [InlineData(KeyConfigTable.Controller, -4)]
     [InlineData(KeyConfigTable.Controller, int.MinValue)]
     public void ABindingWithNoWordsIsNull(int device, int binding)
     {

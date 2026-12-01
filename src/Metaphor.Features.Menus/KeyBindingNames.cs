@@ -29,9 +29,12 @@ public static class KeyBindingNames
     private const int MostKeyCode = 0xFE;
 
     // A controller cell's value is the pad mask's bits (all 16 pinned by ear on 2026-12-01, said by BindingNames) or, for
-    // the camera rotations, -3 (0xfffffffd), the right stick (docs/raw-sources/key-config-pad-mask-by-ear-2026-12-01.md).
-    // Any other negative value is a sentinel of unknown meaning and is never decoded as bits.
+    // the camera rotations, -3 (0xfffffffd), the right stick (docs/raw-sources/key-config-pad-mask-by-ear-2026-12-01.md),
+    // or, for the Move Character rows, -2 (0xfffffffe), the left stick
+    // (docs/raw-sources/key-config-left-stick-by-ear-2026-12-01.md). Any other negative value is a sentinel of unknown
+    // meaning and is never decoded as bits.
     private const int RightStick = -3;
+    private const int LeftStick = -2;
 
     // A key whose layout name is a bare mark, which a screen reader may skip, said as its word.
     private static readonly FrozenDictionary<string, string> Marks = new (string Mark, string Word)[]
@@ -73,5 +76,11 @@ public static class KeyBindingNames
     };
 
     private static string? Buttons(int mask) =>
-        mask == RightStick ? "right stick" : mask < 0 ? null : BindingNames.SpokenButtons(mask);
+        mask switch
+        {
+            RightStick => "right stick",
+            LeftStick => "left stick",
+            < 0 => null,
+            _ => BindingNames.SpokenButtons(mask),
+        };
 }
