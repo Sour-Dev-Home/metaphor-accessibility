@@ -20,11 +20,12 @@ namespace Metaphor.Core.Menus;
 /// #806), else null. <paramref name="KeyCell"/> is Key Configuration's focused cell from its owner
 /// (<see cref="KeyConfigTable"/>, #589), else null or when unreadable. <paramref name="LevelUp"/> is the level-up point
 /// screen's fields from its owner (<see cref="LevelUpPoints"/>, #624), else null or when unreadable.
+/// <paramref name="RowItemId"/> is battle's item list's focused row's item ID (<see cref="BattleItemRows"/>, #1272), else null.
 /// </summary>
 public sealed record CursorInput(
     long Manager, long? ClassRva, int Command, int Result, int Top, int Row, int Flags, string? ScreenClass = null,
     int? Count = null, int? Mode = null, GridCursor? Grid = null, bool? OnButton = null, SettingValues? Values = null,
-    int? RowId = null, KeyConfigCell? KeyCell = null, LevelUpPoints? LevelUp = null)
+    int? RowId = null, KeyConfigCell? KeyCell = null, LevelUpPoints? LevelUp = null, int? RowItemId = null)
 {
     /// <summary>The cursor's position: what the class's index getter returns, the grid's own for a grid cursor.
     /// </summary>

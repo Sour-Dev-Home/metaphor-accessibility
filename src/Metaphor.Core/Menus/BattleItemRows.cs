@@ -18,6 +18,11 @@ public static class BattleItemRows
             ? CaptureLines.BattleItemRowsOffset + row * CaptureLines.BattleItemRowSize + sizeof(int)
             : null;
 
+    /// <summary>Where row <paramref name="row"/>'s item ID (its first <c>int</c>) is, from the choice, under the same
+    /// bounds as <see cref="SecondOffset"/> (#1272).</summary>
+    public static int? IdOffset(int row, int? count) =>
+        SecondOffset(row, count) is { } second ? second - sizeof(int) : null;
+
     /// <summary>The count a row's second <c>int</c> shows: its low byte, <c>[NEEDS VERIFICATION]</c> against its low 16
     /// bits (needs a count above 255, if the game allows one) and for what the high bits hold.</summary>
     public static int CountOf(int second) => second & 0xff;
