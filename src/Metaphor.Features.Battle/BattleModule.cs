@@ -224,6 +224,16 @@ public sealed class BattleModule : IFeatureModule
             Units = units,
             Affinities = affinities.Says,
         };
+        // Said by the enemy name the battle fetches for the target (#253), the only target read so far.
+        // Its own reader, so it needs no other battle setting.
+        var targetNames = new TargetNames(
+            serials, context.Cleaner, context.BattleScene,
+            context.Output(BattleFeature.BattleTargetSpeech).Reader, () => Environment.TickCount64)
+        {
+            On = () => settings.Current.IsOn(BattleFeature.BattleTargetSpeech),
+        };
+        context.Events.ObserveSerials(targetNames);
+        context.Provide(targetNames);
         var targeted = new TargetedEnemy(hitLines) { Then = targetLine };
         context.Provide<IBattleTargetObserver>(targeted);
         var enemyHp = new BattleEnemyHp(

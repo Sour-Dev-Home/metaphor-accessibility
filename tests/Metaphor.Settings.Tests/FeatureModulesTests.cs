@@ -42,6 +42,8 @@ public sealed class FeatureModulesTests
         Assert.NotNull(context.Find<BattleBanners>());
         // The target cursor's one observer passes each report on to the target line (#253).
         Assert.IsType<TargetLine>(Assert.IsType<TargetedEnemy>(context.Find<IBattleTargetObserver>()).Then);
+        // The target said by the enemy name the battle fetches for it (#253).
+        Assert.NotNull(context.Find<TargetNames>());
         Assert.NotNull(context.Find<FieldPlace>());
         Assert.NotNull(context.Find<FieldTablesSource>());
         // The report-open hook's corner advice (#587), and the autosave notice's layout (#543).
