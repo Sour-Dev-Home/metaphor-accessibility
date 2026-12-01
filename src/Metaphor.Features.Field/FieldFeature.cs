@@ -251,4 +251,11 @@ public enum FieldFeature
         "reach callout (`reach`) says people too as you come up to them, by name when the nearby list knows it: " +
         "\"Testa, in reach\", or \"Person, in reach\". Someone walking along with you isn't said.")]
     PeopleReach,
+
+    /// <summary>Field sounds also going quiet while the player's input-lock word is non-zero, as in a door's walk to the
+    /// next map (#702, <see cref="InputLockGate"/>).</summary>
+    [SettingKey("field", "lockPause", "Quiet while locked", Testing = true, Order = 2380, Description = "Field " +
+        "sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to " +
+        "the next map, and come back when the lock ends.")]
+    LockPause,
 }

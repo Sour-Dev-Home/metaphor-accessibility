@@ -206,6 +206,7 @@ the game.
 | `pickups` | Things to pick up on the ground in the nearby list, as "Item" under chests and items, and in the sonar as objects. One you have taken drops out on the next press or scan. | `true` |
 | `sonarGrid` | The sonar (`sonar`) gives people, objects and exits their own turns in one round, packed one spacing apart, so no two of its sounds play at once and a round is only as long as the sounds in it. Replaces the loop length (`sonarLoop`). Still being tested. | testing, off |
 | `peopleReach` | The reach callout (`reach`) says people too as you come up to them, by name when the nearby list knows it: "Testa, in reach", or "Person, in reach". Someone walking along with you isn't said. Still being tested. | testing, off |
+| `lockPause` | Field sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to the next map, and come back when the lock ends. Still being tested. | testing, off |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music. | `"noise"` |
 
 ## Report
@@ -297,7 +298,7 @@ read as one list, without its group names.
 | Exploring › Finding things | `field.nearby`, `limits.field.nearbyRadius`, `field.nearbyCategories`, `field.whereAmI`, `field.reach`, `field.peopleReach`, `field.pickups`, `field.compass`, `field.stickScan`, `field.landmarks` |
 | Exploring › Finding things, advanced | `field.nearbyHeight` |
 | Exploring › Guidance | `field.guidance`, `field.objectiveGuidance`, `field.guidancePause`, `field.cornerAdvice`, `field.routePings`, `field.autoWalk` |
-| Exploring › Guidance, advanced | `field.objectiveExits`, `field.turnPings`, `limits.field.turnPingDegrees` |
+| Exploring › Guidance, advanced | `field.objectiveExits`, `field.lockPause`, `field.turnPings`, `limits.field.turnPingDegrees` |
 | Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `limits.field.sonarRange`, `field.soundFiles`, `field.blockedBump` |
 | Exploring › Walls and sonar, advanced | `field.behindMuffle`, `limits.field.behindMuffleDegrees`, `field.heightPan`, `field.nearFieldPan`, `field.sharpCentrePan`, `field.headShadow`, `limits.field.sonarExitEvery`, `limits.field.sonarPitch`, `limits.field.sonarPerKind`, `limits.field.sonarVoices`, `limits.field.sonarLoop`, `limits.field.sonarSpacing`, `limits.field.sonarLength`, `field.sonarGrid` |
 | Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.enemyAwareness`, `field.strikeReach` |
