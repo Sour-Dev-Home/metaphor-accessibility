@@ -49,7 +49,8 @@ public static class NavSoundSet
     {
         // Set 1's designed cues (#1085): the sonar's three kinds and the give-up cue, each from its recipe.
         // Set 3's sonar (#1085 round 2) the same way; its other sounds are set 1's.
-        var sounds = Recipes.All.Concat(SetThreeRecipes.All)
+        // The enemy hit slot sounds (#855), one set.
+        var sounds = Recipes.All.Concat(SetThreeRecipes.All).Concat(HitSlotRecipes.All)
             .Select(recipe => new NavSound(recipe.Name, Synth.Wav(recipe.Render(), 0))).ToList();
         foreach (var set in new[] { 1, 2 })
         {

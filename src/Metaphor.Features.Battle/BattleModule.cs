@@ -1,5 +1,6 @@
 using Metaphor.Core;
 using Metaphor.Core.Battle;
+using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
@@ -29,6 +30,13 @@ public sealed class BattleModule : IFeatureModule
         var battleSpeech = context.Output(BattleFeature.BattleHits).Reader;
         // The enemy list from the battle's start (#750) and numbers-only hits with a placed sound (#855), each testing.
         HitSpeechLevel HitLevel() => BattleChoices.Level(settings.Current);
+        // Each enemy slot's hit sound (#855), generated into data/sounds; read once, only those files. A missing or bad
+        // file is said in the dev log and its slot plays the placed hit cue.
+        var slotSounds = SoundBank.Load(
+            Path.Combine(context.ModFolder, "data", "sounds"),
+            problem => log?.Requested("BattleSounds", problem),
+            Enumerable.Range(0, PlacedHitCue.SlotSounds).Select(PlacedHitCue.FileName)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase));
         var hitLines = new HitLines(
             battleSpeech, TimeProvider.System, _ => null,
             outcomesOn: () => settings.Current.IsOn(BattleFeature.BattleOutcomes))
@@ -37,7 +45,10 @@ public sealed class BattleModule : IFeatureModule
             NumbersOnly = () => HitLevel() == HitSpeechLevel.Numbers,
             PlaceSound = () => HitLevel() != HitSpeechLevel.Summary,
             // Played only with numbers or both, as the hit lines ask for it.
-            SlotCue = new PlacedHitCue(context.Output(BattleFeature.BattleHits).Cues).Play,
+            SlotCue = new PlacedHitCue(
+                context.Output(BattleFeature.BattleHits).Cues,
+                () => settings.Current.IsOn(BattleFeature.BattleHitSlotSounds),
+                index => slotSounds.Find(PlacedHitCue.FileName(index))).Play,
         };
         var units = context.Find<IBattleUnits>();
         // The enemy tables from the player's own archive (#164, #166), read off the game's thread on the first input
