@@ -272,10 +272,9 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     /// they follow the screens' testing setting.</summary>
     public Func<bool> EquipmentOn { get; init; } = () => true;
 
-    // The game's words for the stats, System_General_01 to _04 (serials 1480 to 1483, 2026-11-30 session log), by
-    // EquipmentStat kind; the English ones when they aren't loaded.
-    private const int FirstStatSerial = 1480;
-    private static readonly string[] StatWords = ["ATK", "HIT", "DEF", "EVA"];
+    // The stats spoken in full, by EquipmentStat kind: NVDA reads the game's ATK, HIT, DEF and EVA (System_General_01
+    // to _04) badly (#217).
+    private static readonly string[] StatWords = ["Attack", "Accuracy", "Defence", "Evasion"];
 
     // The name serial of the item with ID id, from its record's name label hash, when the ID's category is the focused
     // slot's (weapons 0 for slot row 1, accessories 3 for row 4), so a misread ID says the row's position instead.
@@ -292,7 +291,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
                 MessageLibrary.LabelHash(string.Concat(label.AsSpan(0, at), "Text_", label.AsSpan(at + 5))))
             : null;
 
-    // "ATK 299, HIT 99. <description>" for the item named by serial name (#932), either part left out when it isn't known.
+    // "Attack 299, Accuracy 99. <description>" for the item named by serial name (#932), either part left out when it isn't known.
     private string? Described(int? name, int? description)
     {
         var item = name is { } serial && Equipment is { } items && EquipmentOn() && serials!.FindBySerial(serial)?.Label is { } label
@@ -300,7 +299,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
             : null;
         var stats = item is { Stats.Count: > 0 }
             ? string.Join(", ", item.Stats.Select(stat => string.Create(CultureInfo.InvariantCulture,
-                $"{serials!.TextOf(FirstStatSerial + stat.Kind, cleaner!) ?? StatWords[stat.Kind]} {stat.Value}"))) + "."
+                $"{StatWords[stat.Kind]} {stat.Value}"))) + "."
             : null;
         var text = description is { } known ? serials!.TextOf(known, cleaner!) : null;
         return stats is null ? text : text is null ? stats : $"{stats} {text}";
