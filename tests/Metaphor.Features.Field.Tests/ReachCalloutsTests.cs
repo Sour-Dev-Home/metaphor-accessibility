@@ -209,7 +209,7 @@ public sealed class ReachCalloutsTests
     }
 
     [Fact]
-    public void PeopleAreLeftOutUntilTheirReachIsKnown()
+    public void PeopleAreLeftOutWithoutThePeopleSetting()
     {
         Tick(Standing(0, new FieldUnit(FieldKind.Person, 0, 0, 20, "Testa")));
 

@@ -162,7 +162,9 @@ public sealed class FieldModule : IFeatureModule
             fieldKeys, feature => settings.Current.IsOn(feature), field, place,
             controlsOutput.Now, controlsOutput.Cues, () => Environment.TickCount64, log is null ? null : log.FieldRead,
             nearbyNames,
-            new ReachCallouts(field, context.Output(FieldFeature.Reach).Now, () => Environment.TickCount64),
+            // People in it (#1168), testing: said through the reach callout's gate.
+            new ReachCallouts(field, context.Output(FieldFeature.Reach).Now, () => Environment.TickCount64,
+                () => settings.Current.IsOn(FieldFeature.PeopleReach)),
             mission, log is null ? null : context.StoryFlag, routes,
             // Stun callouts (#772), testing: said through their own setting's gate.
             new StunCallouts(

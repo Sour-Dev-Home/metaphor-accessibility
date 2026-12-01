@@ -238,4 +238,10 @@ public enum FieldFeature
         "two of its sounds play at once and a round is only as long as the sounds in it. Replaces the loop length " +
         "(`sonarLoop`).")]
     SonarGrid,
+
+    /// <summary>People in the reach callout (#1168, <see cref="ReachCallouts"/>).</summary>
+    [SettingKey("field", "peopleReach", "People reach callouts", Testing = true, Order = 2370, Description = "The " +
+        "reach callout (`reach`) says people too as you come up to them, by name when the nearby list knows it: " +
+        "\"Testa, in reach\", or \"Person, in reach\". Someone walking along with you isn't said.")]
+    PeopleReach,
 }
