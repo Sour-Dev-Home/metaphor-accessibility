@@ -199,4 +199,11 @@ public enum BattleFeature
         "a battle starts, says how many enemies are stunned: \"All 3 enemies stunned\" or \"1 of 3 enemies " +
         "stunned\".")]
     BattleStartStun,
+
+    /// <summary>A condition newly set on a hit unit (#164): "Enemy is poisoned" once its bit is named, else its bit's
+    /// number, while a by-ear run pins which bit is which ailment.</summary>
+    [SettingKey("speech", "battleConditions", "New conditions", Testing = true, Order = 1086, Description = "When " +
+        "a hit gives an enemy or party member a new condition, says it: \"Second enemy is poisoned\". A condition " +
+        "not yet named is said by number, \"Enemy, new condition 3\", for testing which number is which ailment.")]
+    BattleConditions,
 }

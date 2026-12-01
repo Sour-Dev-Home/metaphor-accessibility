@@ -280,6 +280,24 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
             ? $"{name} {rest}"
             : $"{Ordinal(slot + 1, "ally")}, {rest}";
 
+    /// <summary>The hit's target as the hit lines name it, for another line about it (#164): an enemy by its ordinal
+    /// ("Second enemy"; "Enemy" when not yet numbered), a party member by name or slot ("First ally").</summary>
+    public string Label(BattleHit hit)
+    {
+        ArgumentNullException.ThrowIfNull(hit);
+        lock (gate)
+        {
+            return hit.Side switch
+            {
+                BattleSide.Enemy => enemies.Contains(hit.Target) ? EnemyLabel(hit.Target) : "Enemy",
+                BattleSide.Ally when hit.Slot is { } slot =>
+                    hit.Unit is { } unit && memberName(unit) is { Length: > 0 } name ? name : Ordinal(slot + 1, "ally"),
+                BattleSide.Ally => "Ally",
+                _ => "Target",
+            };
+        }
+    }
+
     /// <summary>"First ally", "Second enemy", ... ; past the tenth, "11th ally".</summary>
     private static string Ordinal(int n, string noun) => n >= 1 && n <= Ordinals.Length
         ? $"{Ordinals[n - 1]} {noun}"

@@ -41,7 +41,7 @@ public static partial class SettingsLayout
                 "speech.battleEnemyPad", "speech.battleEnemyMaxHp", "speech.battleAffinities",
                 "speech.battleAffinitiesFoundOnly", "limits.battle.statusHold", "speech.battleTargetSpeech",
                 "speech.battleHitNumbers", "speech.battleEnemyTarget", "speech.battleEnemyList",
-                "speech.battleNumberReset", "speech.battleHpMp", "speech.battleEnemyLooks"],
+                "speech.battleNumberReset", "speech.battleHpMp", "speech.battleEnemyLooks", "speech.battleConditions"],
             []),
         new(Battle, "Lists and orders",
             ["speech.battleLists", "speech.battleListViews", "speech.battleItemTabs", "speech.battleItemCounts",

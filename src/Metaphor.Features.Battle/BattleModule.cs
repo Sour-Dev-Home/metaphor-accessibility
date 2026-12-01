@@ -60,19 +60,26 @@ public sealed class BattleModule : IFeatureModule
         };
         // The Analyse screen's enemy (#255): its found affinities, behind this project's settings, level and HP.
         context.Find<BattleListAdditions>()?.AddEnemies(serial => affinities.Analysed(serial, hitLines.AllEnemies()));
-        // The hit lines hear each hit first, so a new battle's number is in place when the affinities hear it.
-        context.Provide<IBattleHitObserver>(new BattleHitFanOut(hitLines, affinities));
-        // The enemies stunned as a battle starts (#772, #626), testing, from the same list.
+        // The enemies stunned as a battle starts (#772, #626), testing, from the same list; and a condition a hit gives
+        // (#164), testing, labelled as the hit lines label it.
         if (units is not null)
         {
             var startStun = new BattleStartStun(
                 units, context.Output(BattleFeature.BattleStartStun).Reader, () => Environment.TickCount64);
+            var conditions = new NewConditions(
+                units, context.Output(BattleFeature.BattleConditions).Reader, hitLines.Label)
+            {
+                Log = log is null ? null : text => log.Requested("NewConditions", text),
+            };
             context.Layouts.Observe(startStun);
-            context.Provide<IBattleEnemyObserver>(new BattleEnemyFanOut(hitLines, startStun));
+            context.Provide<IBattleEnemyObserver>(new BattleEnemyFanOut(hitLines, startStun, conditions));
+            // The hit lines hear each hit first, so a new battle's number is in place when the others hear it.
+            context.Provide<IBattleHitObserver>(new BattleHitFanOut(hitLines, affinities, conditions));
         }
         else
         {
             context.Provide<IBattleEnemyObserver>(hitLines);
+            context.Provide<IBattleHitObserver>(new BattleHitFanOut(hitLines, affinities));
         }
         // The skill tables come from the player's own archive, read-only, off the game's thread, on the first input
         // read with the costs or the move names on, so a game the hooks didn't load into never reads it.
@@ -259,23 +266,27 @@ public sealed class BattleModule : IFeatureModule
                 : 0);
     }
 
-    // Each hit to the hit lines, then to the affinities (#164).
-    private sealed class BattleHitFanOut(IBattleHitObserver first, IBattleHitObserver then) : IBattleHitObserver
+    // Each hit to the hit lines, then to the affinities and the new conditions (#164), in order.
+    private sealed class BattleHitFanOut(params IBattleHitObserver[] observers) : IBattleHitObserver
     {
         public void Observe(BattleHit hit)
         {
-            first.Observe(hit);
-            then.Observe(hit);
+            foreach (var observer in observers)
+            {
+                observer.Observe(hit);
+            }
         }
     }
 
-    // Each enemy list to the hit lines, then to the start stun (#772).
-    private sealed class BattleEnemyFanOut(IBattleEnemyObserver first, IBattleEnemyObserver then) : IBattleEnemyObserver
+    // Each enemy list to the hit lines, then to the start stun (#772) and the new conditions (#164), in order.
+    private sealed class BattleEnemyFanOut(params IBattleEnemyObserver[] observers) : IBattleEnemyObserver
     {
         public void Enemies(long package, IReadOnlyList<long> records)
         {
-            first.Enemies(package, records);
-            then.Enemies(package, records);
+            foreach (var observer in observers)
+            {
+                observer.Enemies(package, records);
+            }
         }
     }
 

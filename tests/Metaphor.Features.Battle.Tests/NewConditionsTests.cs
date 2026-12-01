@@ -1,0 +1,131 @@
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
+
+namespace Metaphor.Features.Battle.Tests;
+
+/// <summary>A condition newly set on a hit unit is said (#164): the unit's condition word as the hit lands, against the
+/// one seen before; a named bit as "Enemy is poisoned", an unnamed one by its number while the mapping waits for a
+/// by-ear run. Made-up records, bits and names.</summary>
+[Trait("Category", "Unit")]
+public sealed class NewConditionsTests
+{
+    private const long First = 0xA0;
+    private const long Second = 0xB0;
+    private const long Member = 0x1000;
+
+    private readonly RecordingAnnouncer announcer = new();
+    private readonly ConditionBits units = new();
+    private readonly List<string> log = [];
+
+    private NewConditions Make(IReadOnlyDictionary<int, string>? names = null) =>
+        new(units, announcer, hit => hit.Side == BattleSide.Enemy ? $"Enemy {hit.Target:x}" : "Rowan")
+        {
+            Names = names ?? NewConditions.Named,
+            Log = log.Add,
+        };
+
+    private List<string> Said() => [.. announcer.Said.Select(said => said.Text)];
+
+    private static BattleHit Hit(long target, BattleSide side = BattleSide.Enemy) => new(target, 0, 100, 4, side);
+
+    [Fact]
+    public void ABitSetSinceTheListIsSaidByItsName()
+    {
+        var conditions = Make(new Dictionary<int, string> { [0x1] = "poisoned" });
+        units[First] = 0;
+        conditions.Enemies(0x5000, [First]);
+        units[First] = 0x1;
+        conditions.Observe(Hit(First));
+        conditions.Observe(Hit(First));
+
+        Assert.Equal(["Enemy a0 is poisoned"], Said());
+        Assert.False(announcer.Said[0].Interrupt);
+        Assert.Contains("target=0xa0 side=Enemy was=0x0 now=0x1 new=0x1", log);
+    }
+
+    [Fact]
+    public void AnUnnamedBitIsSaidByNumber()
+    {
+        var conditions = Make();
+        units[Member] = 0x4;
+        conditions.Observe(Hit(Member, BattleSide.Ally));
+        units[Member] = 0x4 | 0x20000;
+        conditions.Observe(Hit(Member, BattleSide.Ally));
+
+        Assert.Equal(["Rowan, new condition 17"], Said());
+    }
+
+    [Fact]
+    public void TheFirstSightAStunAKnockOutAndAClearedBitSayNothing()
+    {
+        var conditions = Make();
+        units[First] = 0x8;
+        conditions.Observe(Hit(First));
+        units[First] = 0x8 | NewConditions.SaidElsewhere;
+        conditions.Observe(Hit(First));
+        units[First] = 0;
+        conditions.Observe(Hit(First));
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void APartyMemberIsRememberedIntoTheNextBattle()
+    {
+        var conditions = Make();
+        units[Member] = 0;
+        conditions.Observe(Hit(Member, BattleSide.Ally));
+        conditions.Enemies(0x6000, [First]);
+        units[Member] = 0x2;
+        conditions.Observe(Hit(Member, BattleSide.Ally));
+
+        Assert.Equal(["Rowan, new condition 1"], Said());
+    }
+
+    [Fact]
+    public void ANewListForgetsTheLastBattlesRecords()
+    {
+        var conditions = Make();
+        units[First] = 0;
+        conditions.Enemies(0x5000, [First]);
+        units[First] = 0x2;
+        conditions.Enemies(0x6000, [Second]);
+        conditions.Observe(Hit(First));
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void AnUnknownSideOrAnUnreadWordSaysNothing()
+    {
+        var conditions = Make();
+        units[First] = 0;
+        conditions.Enemies(0x5000, [First, Second]);
+        units[First] = 0x2;
+        conditions.Observe(Hit(First, BattleSide.Unknown));
+        conditions.Observe(Hit(Second));
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void TwoNewBitsAreSaidLowestFirst()
+    {
+        var conditions = Make(new Dictionary<int, string> { [0x4] = "asleep" });
+        units[Second] = 0;
+        conditions.Enemies(0x5000, [Second]);
+        units[Second] = 0x4 | 0x1;
+        conditions.Observe(Hit(Second));
+
+        Assert.Equal(["Enemy b0, new condition 0", "Enemy b0 is asleep"], Said());
+    }
+
+    private sealed class ConditionBits : Dictionary<long, int>, IBattleUnits
+    {
+        public int? Hp(long record) => null;
+
+        public int? Mp(long record) => null;
+
+        public int? Conditions(long record) => TryGetValue(record, out var bits) ? bits : null;
+    }
+}
