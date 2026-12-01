@@ -3,21 +3,27 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
-/// <summary>Knows the question of the yes/no dialog the quick menu's Return to title row opens (#810): the dialog is
-/// a <see cref="YesNoDialogFocus"/> one opened with no select window and no fetch of its text, so the row the focus was
-/// on when it opened is all that tells it apart. The question is kept from the row's focus until the dialog opens, and
-/// forgotten when the focus moves elsewhere first. Safe to call from several threads.</summary>
-/// <remarks>On build 548ddc95 (Steam 18330018; 2026-11-23 session, mod 0c122d3): the dialog opened right after the quick
-/// menu's focus on its last row, <c>System_EasyMenu_14</c>'s, with no resolve or select record between. Its label,
+/// <summary>Knows the question of the yes/no dialog the quick menu's and the System menu's Return to title rows open
+/// (#810, #1089): the dialog is a <see cref="YesNoDialogFocus"/> one opened with no select window and no fetch of its
+/// text, so the row the focus was on when it opened is all that tells it apart. The question is kept from the row's
+/// focus until the dialog opens, and forgotten when the focus moves elsewhere first. Safe to call from several
+/// threads.</summary>
+/// <remarks>On build 548ddc95 (Steam 18330018; 2026-11-23 session, mod 0c122d3): the dialog opened right after the
+/// quick menu's focus on its last row, <c>System_EasyMenu_14</c>'s, with no resolve or select record between. Its label,
 /// <c>System_Return_01</c> in <c>System_Message.msg</c>, is the one message there asking to return to the title screen
 /// (the English file read from the game's archive with <c>CpkArchive</c>, 2026-11-23); that the dialog draws it is
-/// <c>[NEEDS VERIFICATION]</c> by ear. The System menu's Return to Title row isn't covered: which dialog it opens is
-/// unheard.</remarks>
+/// <c>[NEEDS VERIFICATION]</c> by ear. The System menu's Return to Title row (row 6 of 6) opened the same
+/// <c>YesNoChoiceSample</c> dialog, focus on row 2 (heard as "No, 2 of 2" on 2026-11-29), again with no resolve or select record between (2026-11-30 session,
+/// main 53c3c73b, 3333699 to 3334289 ms); that it asks the same <c>System_Return_01</c> question is
+/// <c>[NEEDS VERIFICATION]</c>: a capture with <c>opt-in-ui-text-panes.txt</c> logs the drawn text.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.ReturnToTitleQuestion)]
 public sealed class ReturnToTitleQuestion : IScreenObserver, IYesNoQuestion
 {
     /// <summary>The label of the dialog's question.</summary>
     public const string QuestionLabel = "System_Return_01";
+
+    // Return to Title is the last of the System menu's 6 rows (SystemMenuFocus).
+    private const int SystemMenuRows = 6;
 
     private readonly Func<bool> on;
     private readonly Lock gate = new();
@@ -42,9 +48,14 @@ public sealed class ReturnToTitleQuestion : IScreenObserver, IYesNoQuestion
         }
         lock (gate)
         {
-            question = change.Screen == QuickMenuFocus.Screen && IsLastRow(change) ? QuestionLabel : null;
+            question = IsReturnToTitleRow(change) ? QuestionLabel : null;
         }
     }
+
+    private static bool IsReturnToTitleRow(ScreenEvent change) =>
+        (change.Screen == QuickMenuFocus.Screen && IsLastRow(change))
+        || (change.Screen == SystemMenuFocus.Screen
+            && change.Total == SystemMenuRows && change.Index == SystemMenuRows - 1);
 
     /// <inheritdoc/>
     public string? TakeQuestion()

@@ -12,10 +12,11 @@ public enum MenusFeature
         "to the game.")]
     Menus,
 
-    /// <summary>The Return to title dialog's question, before its Yes and No (#810). Separate from the menus while it
-    /// is tested.</summary>
+    /// <summary>The Return to title dialog's question, before its Yes and No (#810, #1089). Separate from the menus
+    /// while it is tested.</summary>
     [SettingKey("speech", "returnToTitleQuestion", "Return to title question", Order = 1013,
-        Description = "The question the quick menu's Return to title asks before Yes and No. Needs `menus`.")]
+        Description = "The question Return to title asks before Yes and No, from the quick menu or the System menu. "
+            + "Needs `menus`.")]
     ReturnToTitleQuestion,
 
     /// <summary>The question and buttons of the "Skip?" menu in a 2D cutscene (#809). Separate from the menus while it

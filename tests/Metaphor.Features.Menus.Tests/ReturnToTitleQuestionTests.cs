@@ -15,11 +15,13 @@ public sealed class ReturnToTitleQuestionTests
         "@System_Return_01\n{\nGo back?\nAll is lost.\n<WAIT>\n}";
     private const string YesNoClass = "YesNoChoiceSample@ope@ui@app";
     private const string QuickMenuClass = "InstantMenuChoice@ope@ui@app";
+    private const string SystemClass = "SystemMenuChoice@ope@ui@app";
     private const int Settle = 0x1;
 
     private readonly RecordingAnnouncer announcer = new();
     private readonly CursorEvents cursors = new();
-    private readonly MenuScreens screens = new([YesNoDialogFocus.Screen, QuickMenuFocus.Screen]);
+    private readonly MenuScreens screens =
+        new([YesNoDialogFocus.Screen, QuickMenuFocus.Screen, SystemMenuFocus.Screen]);
     private long manager = 0x100;
     private bool on = true;
 
@@ -39,6 +41,9 @@ public sealed class ReturnToTitleQuestionTests
 
     private void QuickMenu(int row, int count = 8) =>
         cursors.Handled(new CursorInput(0x90, 0x100, Settle, Result: 1, Top: row, Row: 0, 0x46, QuickMenuClass, count));
+
+    private void SystemMenu(int row) =>
+        cursors.Handled(new CursorInput(0x80, 0x100, Settle, Result: 1, Top: row, Row: 0, 0x46, SystemClass, 6));
 
     private void DialogOpens(int row = 1)
     {
@@ -72,6 +77,27 @@ public sealed class ReturnToTitleQuestionTests
     {
         QuickMenu(7);
         QuickMenu(2);
+        DialogOpens();
+
+        Assert.Equal("Nay, 2 of 2", LastSaid());
+    }
+
+    // 2026-11-30 capture (#1089): System menu row 5 of 6, confirm, YesNoChoiceSample opens on index 1, no resolve.
+    [Fact]
+    public void TheSystemMenusReturnToTitleRowSaysTheQuestionToo()
+    {
+        SystemMenu(4);
+        SystemMenu(5);
+        DialogOpens();
+
+        Assert.Equal("Go back? All is lost. Nay, 2 of 2", LastSaid());
+    }
+
+    [Fact]
+    public void ADialogFromAnotherSystemMenuRowSaysNoQuestion()
+    {
+        SystemMenu(5);
+        SystemMenu(4);
         DialogOpens();
 
         Assert.Equal("Nay, 2 of 2", LastSaid());
