@@ -1,10 +1,12 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Input;
 
 namespace Metaphor.Features.Field.Tests;
 
 /// <summary>The field strike callouts (#696): "Hit" when a field enemy's HP drops, "Defeated" when it reaches 0, in free
-/// roam, only within the attack window after the player's field attack (#1154), at most one check per interval, each
-/// drop logged with the strike's distance. Made-up positions and HP only.</summary>
+/// roam, only within the attack window after the player's field attack (#1154), and "Chain hit" for a drop soon after a
+/// strike that no new attack accounts for; at most one check per interval, each drop logged with the strike's distance.
+/// Made-up positions and HP, but for the timings of #1154's capture.</summary>
 [Trait("Category", "Unit")]
 public sealed class FieldStrikesTests
 {
@@ -104,10 +106,75 @@ public sealed class FieldStrikesTests
     {
         Tick(Around(Enemy(0, 100)));
         strikes.Pad(~FieldStrikes.PadAttackButton);
-        strikes.Keys([0x20, 0x41, 0x45]);
+        strikes.Mouse(MouseButton.Left);
+        strikes.Mouse(MouseButton.Middle);
         Tick(Around(Enemy(0, 60)));
 
         Assert.Empty(announcer.Said);
+    }
+
+    // #1154, 2026-11-30: the PC attack was a right click.
+    [Fact]
+    public void TheMouseAttackButtonIsAnAttack()
+    {
+        Tick(Around(Enemy(0, 100)));
+        strikes.Mouse(FieldStrikes.MouseAttackButton);
+        Tick(Around(Enemy(0, 60)));
+
+        Assert.Equal(MouseButton.Right, FieldStrikes.MouseAttackButton);
+        Assert.Equal([FieldStrikes.HitText], Said());
+    }
+
+    // #1154's capture of 2026-11-30: after a right-click strike (888->541) the struck enemy dropped again 766, 1202 and
+    // 1419 ms later with no press, from an exploding enemy (the maintainer's chain hits).
+    [Fact]
+    public void LaterDropsWithNoNewAttackAreChainHits()
+    {
+        Tick(Around(Enemy(0, 888)));
+        strikes.Mouse(FieldStrikes.MouseAttackButton);
+        Tick(Around(Enemy(0, 541)));
+        Tick(Around(Enemy(0, 410)), by: 766);
+        Tick(Around(Enemy(0, 279)), by: 436);
+        Tick(Around(Enemy(0, 0)), by: 217);
+
+        Assert.Equal(
+            [FieldStrikes.HitText, FieldStrikes.ChainHitText, FieldStrikes.ChainHitText, FieldStrikes.ChainDefeatedText],
+            Said());
+    }
+
+    [Fact]
+    public void ADropOnAnotherEnemySoonAfterAStrikeIsAChainHit()
+    {
+        Tick(Around(Enemy(0, 100), Enemy(1000, 100)));
+        Attack();
+        Tick(Around(Enemy(0, 60), Enemy(1000, 100)));
+        Tick(Around(Enemy(0, 60), Enemy(1000, 50)), by: FieldStrikes.ChainWindowMilliseconds);
+
+        Assert.Equal([FieldStrikes.HitText, FieldStrikes.ChainHitText], Said());
+    }
+
+    [Fact]
+    public void ADropAfterTheChainWindowSaysNothing()
+    {
+        Tick(Around(Enemy(0, 100), Enemy(1000, 100)));
+        Attack();
+        Tick(Around(Enemy(0, 60), Enemy(1000, 100)));
+        Tick(Around(Enemy(0, 60), Enemy(1000, 100)), by: FieldStrikes.ChainWindowMilliseconds);
+        Tick(Around(Enemy(0, 60), Enemy(1000, 50)));
+
+        Assert.Equal([FieldStrikes.HitText], Said());
+    }
+
+    [Fact]
+    public void ANewAttackAfterAStrikeMakesTheNextDropAHit()
+    {
+        Tick(Around(Enemy(0, 100)));
+        Attack();
+        Tick(Around(Enemy(0, 60)));
+        Attack();
+        Tick(Around(Enemy(0, 30)));
+
+        Assert.Equal([FieldStrikes.HitText, FieldStrikes.HitText], Said());
     }
 
     [Fact]
@@ -117,11 +184,13 @@ public sealed class FieldStrikesTests
         Tick(Around(Enemy(0, 60)));
         Attack();
         Tick(Around(Enemy(0, 50)));
+        Tick(Around(Enemy(0, 40)));
 
         Assert.Equal(
         [
-            "strike hp=100->60 distance=300 bearing=0 heightDiff=0 stunned=False at=(0,300) player=(0,0) attackAgo=none",
-            "strike hp=60->50 distance=300 bearing=0 heightDiff=0 stunned=False at=(0,300) player=(0,0) attackAgo=100ms",
+            "strike hp=100->60 distance=300 bearing=0 heightDiff=0 stunned=False at=(0,300) player=(0,0) attackAgo=none said=none",
+            "strike hp=60->50 distance=300 bearing=0 heightDiff=0 stunned=False at=(0,300) player=(0,0) attackAgo=100ms said=strike",
+            "strike hp=50->40 distance=300 bearing=0 heightDiff=0 stunned=False at=(0,300) player=(0,0) attackAgo=200ms said=chain",
         ], log);
     }
 
@@ -255,6 +324,22 @@ public sealed class FieldStrikesTests
         controls.Keys([]);
 
         controls.Pad(0, FieldStrikes.PadAttackButton, made: true);
+        now += FieldStrikes.CheckIntervalMilliseconds;
+        field.View = Around(Enemy(0, 60));
+        controls.Keys([]);
+
+        Assert.Equal([FieldStrikes.HitText], Said());
+    }
+
+    [Fact]
+    public void TheFieldControlsHandEachMouseButtonToTheStrikes()
+    {
+        var controls = new FieldControls(FieldBindings.Default, field, new FieldPlace(new TextCleaner(TextCleanerRules.None)),
+            announcer, new RecordingCues(), () => now, strikes: strikes);
+        field.View = Around(Enemy(0, 100));
+        controls.Keys([]);
+
+        controls.MouseDown(MouseButton.Right);
         now += FieldStrikes.CheckIntervalMilliseconds;
         field.View = Around(Enemy(0, 60));
         controls.Keys([]);
