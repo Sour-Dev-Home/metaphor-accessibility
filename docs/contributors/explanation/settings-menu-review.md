@@ -54,7 +54,7 @@ spoken names and types.
 - **Speech › Dialogue:** Dialogue, Term names, More term names†, Name stand-in†, Button names, Choice count, Choice
   delay, Window close stop, Dialogue keys, Message log†, Narration†, Movie subtitles†, Speaker names (choice: unvoiced
   lines only).
-- **Speech › Menus:** Menus, Return to title question, Brightness question†, Skip scene question†, Menu prompts†, Quick
+- **Speech › Menus:** Menus, Return to title question, Brightness question†, Skip scene question†, Quick
   menu help†, Quick menu help on focus†, Item menu, Item and gear descriptions†, Calendar, Quest list, Follower list,
   Archetype Tree, Level-up points†, Save slots, Save slot details†, Learned setting values, Settings help, Name entry,
   Name read-back, Name entry A as Enter†, Equipment menu†, Equipment rank†, Skill menu, Party menu, Travel map, System

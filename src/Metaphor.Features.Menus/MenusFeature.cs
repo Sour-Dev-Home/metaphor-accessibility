@@ -25,13 +25,6 @@ public enum MenusFeature
         Description = "The question and its two buttons when Start opens the skip menu in a cutscene. Debug builds only for now.")]
     SkipSceneQuestion,
 
-    /// <summary>A sub-screen's prompt, said once when it opens (#907). Separate from the menus while it is tested.
-    /// </summary>
-    [SettingKey("speech", "menuPrompts", "Menu prompts", Testing = true, Order = 1016, Description =
-        "The prompt a menu screen shows when it opens, such as \"Which item?\" on the Item screen, said after the " +
-        "screen's name and the focused row. Needs `menus`.")]
-    MenuPrompts,
-
     /// <summary>The quick menu row's help line on the details key (#907). Separate from the menus while it is tested.
     /// </summary>
     [SettingKey("speech", "quickMenuHelp", "Quick menu help", Testing = true, Order = 1017, Description =

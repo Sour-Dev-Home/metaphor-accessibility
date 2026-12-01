@@ -257,10 +257,7 @@ public sealed class MenusModule : IFeatureModule
             SkillFocus.Screens, () => settings.Current.IsOn(MenusFeature.SkillMenu), menuSpeech));
         screens.Observe(new TestedScreensFallback(
             PartyFocus.Screens, () => settings.Current.IsOn(MenusFeature.PartyMenu), menuSpeech));
-        // A sub-screen's prompt queues after its screen's own line, so it is heard after the Item and Equipment
-        // screens' focus (#907).
-        screens.Observe(new SubScreenPrompts(library, context.Output(MenusFeature.MenuPrompts).Through(reader.Prompts), cleaner));
-        // The mod's keys for menus as they open, queued after the first screen's line and prompt, while tested (#1029).
+        // The mod's keys for menus as they open, queued after the first screen's line, while tested (#1029).
         screens.Observe(new MenuKeysOnOpen(
             () => help.KeysIn(KeyPlaces.Menu), context.Output(MenusFeature.MenuKeysOnOpen).Through(reader),
             () => screens.MenusOpen, TitleMenuFocus.Screen, tips));
