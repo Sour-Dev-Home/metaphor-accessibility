@@ -199,6 +199,12 @@ public enum MenusFeature
         "details key (F, or R3 on the pad).")]
     SkillMenu,
 
+    /// <summary>The skill list that opens after a battle when a member learns a skill (#219), while tested.</summary>
+    [SettingKey("speech", "newSkillView", "New skill view", Testing = true, Order = 1115, Description = "After a " +
+        "battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the " +
+        "Archetype, Inherited or Synthesis tab, and a skill's description on the details key (F, or R3 on the pad).")]
+    NewSkillView,
+
     /// <summary>The Party, Status and Tactics screens' focus (#218, #1101, #1103).</summary>
     [SettingKey("speech", "partyMenu", "Party menu", Order = 1116, Description = "The Party " +
         "screen's members with their HP, MP and row, a member's Status page, and the Tactics options, the details key " +
