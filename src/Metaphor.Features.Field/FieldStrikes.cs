@@ -17,8 +17,8 @@ namespace Metaphor.Features.Field;
 /// strike; a drop within <see cref="ChainWindowMilliseconds"/> after it that no new attack accounts for, on any enemy, is
 /// a chain hit (the maintainer's decision of 2026-11-30: an enemy that explodes when struck hurts the ones around it).
 /// While the pad's attack is held, each read marks it again. Only the
-/// enemies the nearby list reads, within its radius, are seen. "Stunned" is <see cref="StunCallouts"/>'s; "Battle!",
-/// the strike's reach and the Result box aren't found yet.
+/// enemies the nearby list reads, within its radius, are seen. "Stunned" is <see cref="StunCallouts"/>'s, the strike's
+/// reach <see cref="StrikeReach"/>'s (#186); "Battle!" and the Result box aren't found yet.
 /// <para>The field controls call <see cref="Check"/> on every keyboard read. It reads the field only in free roam and at
 /// most once per <see cref="CheckIntervalMilliseconds"/>. An enemy is followed from read to read as the nearest one
 /// within <see cref="SameEnemyDistance"/> of where it was, and let go once unseen for <see cref="LeaveMilliseconds"/>.

@@ -94,6 +94,13 @@ With `field.enemyAwareness`, from the side the enemy is on, each with its own se
   or 3 the notes are soft marimba strokes that ring into each other and bend down a whole tone at the end; in set 2 they
   are plain notes.
 
+With `field.strikeReach`, from the side the enemy is on:
+
+- **Strike in reach** (`sounds.strikeInReach`): three quick high notes climbing an octave, once when a field enemy
+  comes within reach of your strike in front of you. Attack then and the first strike lands. It plays again only after
+  the enemy has left your reach. With `soundFiles` on in sound set 1 or 3 the notes are bright bell strokes; in set 2
+  they are plain notes.
+
 ## Blocked bump
 
 With `field.blockedBump`: a short low thud when you hold a move key or the left stick for 0.4 seconds

@@ -135,6 +135,7 @@ public sealed class NavSoundFilesTests
     [InlineData("sonar-objects.wav", Recipes.SonarMilliseconds)]
     [InlineData("sonar-exits.wav", Recipes.SonarMilliseconds)]
     [InlineData("enemy-gave-up.wav", Recipes.EnemyGaveUpMilliseconds)]
+    [InlineData("strike-in-reach.wav", Recipes.StrikeInReachMilliseconds)]
     public void EachRecipeLastsItsLengthStartsAndEndsSilentAndPeaksAtItsPeakUnclipped(string name, int milliseconds)
     {
         // #1085: a sonar sound lasts field.sonarLength's 500 ms default; nothing reaches full scale.
@@ -159,17 +160,41 @@ public sealed class NavSoundFilesTests
     {
         var rendered = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => sound.Wav);
 
-        Assert.Equal(["sonar-people.wav", "sonar-objects.wav", "sonar-exits.wav", "enemy-gave-up.wav"],
+        Assert.Equal(
+            ["sonar-people.wav", "sonar-objects.wav", "sonar-exits.wav", "enemy-gave-up.wav", "strike-in-reach.wav"],
             Recipes.All.Select(recipe => recipe.Name));
         Assert.Equal(NavSamples.EnemyGaveUpFileName, Recipes.EnemyGaveUp.Name);
+        Assert.Equal(NavSamples.StrikeInReachFileName, Recipes.StrikeInReach.Name);
         foreach (var kind in Enum.GetValues<SonarKind>())
         {
             var recipe = Recipes.All.Single(r => r.Name == NavSamples.FileName(kind, 1));
             Assert.Equal(Synth.Wav(recipe.Render(), 0), rendered[NavSamples.FileName(kind, 1)]);
             Assert.Equal(Sonar.LoopMilliseconds * Synth.SampleRate / 1000 * 4, rendered[NavSamples.FileName(kind, 2)].Length - 44);
         }
-        // Set 2 plays the give-up cue's notes, so it has no file there.
+        // Set 2 plays the give-up and strike-in-reach cues' notes, so they have no file there.
         Assert.DoesNotContain("enemy-gave-up-b.wav", rendered.Keys);
+        Assert.DoesNotContain("strike-in-reach-b.wav", rendered.Keys);
+    }
+
+    [Fact]
+    public void TheStrikeInReachCueIsLevelMatchedToTheGaveUpCue()
+    {
+        // #186: the two designed one-shot enemy cues sound equally loud, within 1.5 dB of each other's RMS.
+        static double Rms(double[] samples) => Math.Sqrt(samples.Sum(s => s * s) / samples.Length);
+        var gap = 20 * Math.Log10(Rms(Recipes.StrikeInReach.Render()) / Rms(Recipes.EnemyGaveUp.Render()));
+
+        Assert.InRange(gap, -1.5, 1.5);
+    }
+
+    [Fact]
+    public void TheStrikeInReachCueRisesThroughItsNotes()
+    {
+        // Zero crossings per 30 ms: each later strike is higher, so the end crosses more often than the start.
+        var samples = Recipes.StrikeInReach.Render();
+        int Crossings(int fromMs) => Enumerable.Range(fromMs * 441 / 10, 30 * 441 / 10)
+            .Count(i => samples[i] < 0 != samples[i + 1] < 0);
+
+        Assert.True(Crossings(10) < Crossings(100), $"{Crossings(10)} at the start, {Crossings(100)} at the top");
     }
 
     [Fact]

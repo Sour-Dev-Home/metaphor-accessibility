@@ -113,6 +113,13 @@ public enum FieldFeature
         "\"Chain hit\" or \"Chain defeated\" when an enemy's explosion after your strike hurts one.")]
     FieldStrikes,
 
+    /// <summary>The cue when a field enemy comes within the strike's reach in front of you (#186).</summary>
+    [SettingKey("field", "strikeReach", "Strike in reach", Testing = true, Order = 2155, Description = "A short " +
+        "bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so " +
+        "attacking now lands the first strike. Once per approach: again only after it has left your reach. Its " +
+        "sound has its own key in `sounds`.")]
+    StrikeReach,
+
     /// <summary>The top-left corner advice from Gallica and the party (#587).</summary>
     [SettingKey("field", "cornerAdvice", "Corner advice", Order = 2160, Description = "The advice " +
         "Gallica and the party give in the top-left corner as you roam, with the speaker's name, after the line " +
