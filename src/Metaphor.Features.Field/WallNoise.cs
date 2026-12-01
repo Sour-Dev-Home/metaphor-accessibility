@@ -12,6 +12,10 @@ public enum WallSound
 
     /// <summary>A hum of band-passed noise with no pitch, on the nearest two walls only.</summary>
     Noise,
+
+    /// <summary>A soft, harmonically rich pad from the sound files (<see cref="NavSamples.Pad"/>), on the nearest two
+    /// walls only (#1085, #903): its high partials give the behind muffle something to cut.</summary>
+    Pad,
 }
 
 /// <summary>The walls' noise hum (#1085 round 2): a seamless loop of noise band-passed to <see cref="LowHertz"/> to
@@ -43,14 +47,15 @@ public static class WallNoise
             CueSample.FromSamples($"wall-noise-{direction}", Generate(1085 + (int)direction))))
         .ToArray();
 
-    /// <summary>The settings file's <c>field.wallSound</c>: tone or noise (the default).</summary>
+    /// <summary>The settings file's <c>field.wallSound</c>: tone, noise (the default) or pad.</summary>
     public static SettingChoice Choice { get; } = new(
-        "field", "wallSound", ["tone", "noise"], ["tone", "noise"], (int)WallSound.Noise)
+        "field", "wallSound", ["tone", "noise", "pad"], ["tone", "noise", "pad"], (int)WallSound.Noise)
     {
         Spoken = "Wall sound",
         Description = "What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an " +
             "unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the " +
-            "music.",
+            "music; pad, a soft low chord-like voice on the nearest two walls, brighter than the noise so the " +
+            "behind muffle (`behindMuffle`) dulls it clearly. Testing.",
         Order = 2105,
     };
 

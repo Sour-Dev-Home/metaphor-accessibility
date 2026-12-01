@@ -118,7 +118,8 @@ public sealed class NavSoundFilesTests
     {
         var sounds = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => Left(sound.Wav));
 
-        foreach (var loopName in new[] { "sonar-people-b.wav", "sonar-objects-b.wav", "sonar-exits-b.wav", "wall-ahead.wav" })
+        foreach (var loopName in new[] { "sonar-people-b.wav", "sonar-objects-b.wav", "sonar-exits-b.wav", "wall-ahead.wav",
+            "wall-pad-ahead.wav", "wall-pad-behind.wav", "wall-pad-left.wav", "wall-pad-right.wav" })
         {
             var loop = sounds[loopName];
             Assert.True(Math.Abs(loop[0] - loop[^1]) < 2500, $"{loopName} loop seam jumped by {loop[0] - loop[^1]}");

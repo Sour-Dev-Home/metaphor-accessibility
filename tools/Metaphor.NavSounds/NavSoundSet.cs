@@ -56,6 +56,8 @@ public static class NavSoundSet
         {
             RenderSet(sounds, set);
         }
+        // The walls' pad (#1085, #903), one set: field.wallSound's third voice.
+        sounds.AddRange(WallPadRecipes.All());
         // Sight sounds stand in for the cues Arcana's sight/ set covered; nothing plays the hidden ones yet.
         var hidden = Synth.Bursts(Seed, 3, 1000.0 / 80, 0, 260, 60);
         sounds.Add(new("sight-hidden-left.wav", Synth.Wav(hidden, -1)));

@@ -215,7 +215,7 @@ the game.
 | `slowWalk` | Hold LB and A while you push the left stick to walk slowly: the game gets a lighter push than yours. Let go to move as usual. Controller only; the keyboard's movement keys aren't slowed. Still being tested. | testing, off |
 | `sightZones` | A soft sizzle from a field enemy's side when you come near the edge of what it can see before it has noticed you, louder the nearer the edge and loudest inside it, so you can sneak up behind it or keep clear. It stops once an enemy notices you. Not heard behind an enemy. Follows `sonarVolume`. Still being tested. | testing, off |
 | `examineObjects` | The nearby list also lists the game's field objects as "Something to examine" under Examine, and the sonar sounds them as objects. Still being tested. | testing, off |
-| `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music. | `"noise"` |
+| `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music; pad, a soft low chord-like voice on the nearest two walls, brighter than the noise so the behind muffle (`behindMuffle`) dulls it clearly. Testing. | `"noise"` |
 
 ## Report
 

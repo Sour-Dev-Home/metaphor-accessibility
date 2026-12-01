@@ -65,6 +65,9 @@ silent at the edge of the range.
   behind (C3). In sound set 2 each pad is higher (a major third up, as the code builds it).
 - **noise** (the default): a quiet, pitchless hum of low noise, between about 110 and 220 Hz, on the nearest two walls only.
   With no pitch it can't clash with the music's key. [NEEDS VERIFICATION] by ear, as the code itself notes.
+- **pad** (in testing): a soft, breathy chord-like voice on the nearest two walls only, at the noise hum's level. Its
+  pitch is low, highest ahead (A3), lower left and right (E3), lowest behind (A2), with a breath of air on top; with
+  `field.behindMuffle` on, a wall behind loses that air and sounds duller than one ahead.
 
 ## Route pings
 
