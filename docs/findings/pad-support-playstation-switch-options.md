@@ -21,7 +21,7 @@ the game takes pad *input* from Steam's native API instead of XInput is `[NEEDS 
 (`input-route-2026-11-16.md`). So: no native DualSense or Switch Pro input found; Steam Input presenting an Xbox-style
 pad is the only path seen.
 
-**2. Our side.** In `src` the mod hooks `PadRead` (`src/Metaphor.Hooks/InputHooks.cs`) and works on the game's 16-bit
+**2. Our side.** In `src` the mod hooks `PadRead` (`src/Metaphor.Hooks/PadReadHook.cs`) and works on the game's 16-bit
 mask by XInput bit (`src/Metaphor.Core/Settings/BindingNames.cs`, `InputFrame`). It has no XInput or HID code of its
 own. Direct support would need:
 - a HID reader per family (DualShock 4, DualSense, Switch Pro: report formats, USB versus Bluetooth, Switch's
