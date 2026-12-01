@@ -199,6 +199,12 @@ public enum MenusFeature
         "details key (F, or R3 on the pad).")]
     SkillMenu,
 
+    /// <summary>A skill's cost after its name in the camp Skill list (#1104), while tested.</summary>
+    [SettingKey("speech", "skillMenuCosts", "Skill menu costs", Testing = true, Order = 1113, Description = "Says " +
+        "what a skill costs after its name in the camp Skill list, such as \"3 MP\", as the battle skill list does. " +
+        "Needs `skillMenu` and `battleSkillCosts`.")]
+    SkillMenuCosts,
+
     /// <summary>The skill list that opens after a battle when a member learns a skill (#219), while tested.</summary>
     [SettingKey("speech", "newSkillView", "New skill view", Testing = true, Order = 1115, Description = "After a " +
         "battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the " +

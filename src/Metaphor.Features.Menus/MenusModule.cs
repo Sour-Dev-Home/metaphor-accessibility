@@ -1,4 +1,5 @@
 using Metaphor.Core;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
@@ -228,6 +229,9 @@ public sealed class MenusModule : IFeatureModule
             ProtagonistName = Protagonist,
             SayPositions = SayPositions,
             On = () => settings.Current.IsOn(MenusFeature.SkillMenu),
+            // The battle skill list's cost lookup, behind its own testing setting (#1104).
+            CostOf = name => settings.Current.IsOn(MenusFeature.SkillMenuCosts)
+                ? context.Find<BattleListAdditions>()?.CostOf(name, turnIcons: false) : null,
         };
         screens.Observe(skillFocus);
         events.ObserveSerials(skillFocus);
