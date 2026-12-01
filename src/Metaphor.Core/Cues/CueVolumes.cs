@@ -39,8 +39,8 @@ public static class CueVolumes
     /// 100 for a channel whose kind has its own level in the field's limits.</summary>
     public static int For(ToneChannel channel, ModSettings settings) => channel switch
     {
-        ToneChannel.Sonar or ToneChannel.SonarSecond or ToneChannel.SonarThird or ToneChannel.Landmark =>
-            Sonar.From(settings),
+        ToneChannel.Sonar or ToneChannel.SonarSecond or ToneChannel.SonarThird or ToneChannel.Landmark
+            or ToneChannel.SightZone => Sonar.From(settings),
         ToneChannel.Guidance => Guidance.From(settings),
         ToneChannel.Bump => Other.From(settings),
         _ => 100,

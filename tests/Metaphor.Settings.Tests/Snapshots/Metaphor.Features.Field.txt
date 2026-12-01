@@ -29,6 +29,7 @@ field.reach | Reach callouts | on | done
 field.routePings | Route pings | off | testing
 field.sharpCentrePan | Sharper centre pan | off | testing
 field.shoulderHold | Shoulder hold or tap | on | done
+field.sightZones | Enemy sight zones | off | testing
 field.slowWalk | Slow walk | off | testing
 field.sonar | Sonar | on | done
 field.sonarGrid | Sonar beat grid | off | testing

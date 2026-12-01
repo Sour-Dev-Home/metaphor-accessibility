@@ -101,6 +101,13 @@ With `field.strikeReach`, from the side the enemy is on:
   the enemy has left your reach. With `soundFiles` on in sound set 1 or 3 the notes are bright bell strokes; in set 2
   they are plain notes.
 
+With `field.sightZones`, from the side the enemy is on:
+
+- **Enemy sight zone**: a soft, dense sizzle while you are near the edge of what a field enemy can see and it hasn't
+  noticed you. It grows louder as you near the edge and is loudest inside it. It doesn't play behind an enemy, so
+  silence close behind one means you can sneak up for the first strike. It stops once any enemy notices you. Its
+  volume follows `sonarVolume`; with `soundFiles` off it is a plain tone.
+
 ## Blocked bump
 
 With `field.blockedBump`: a short low thud when you hold a move key or the left stick for 0.4 seconds
