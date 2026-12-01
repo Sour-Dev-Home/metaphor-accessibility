@@ -19,6 +19,17 @@ of #631 acts only then, so L3 reaches the world map again.
   6 raw source). That it holds through the whole battle, the results screen included, and in every kind of battle
   (boss, scripted) is `[NEEDS VERIFICATION]`. A Debug build logs a `BattleScene` record with the class read on each
   status-key press, for that check.
+- **A battle with no field scene (#1254).** In the 2026-12-01 by-ear Debug log (main `7b8e0dda`, this build), the
+  battle against Trove Imitec, started by opening a chest, read `class=none` from 1,012,348 ms (the chest at
+  1,009,834 ms) until the field's `fldScene_LoadResource` at 1,266,699 ms: a pointer on the path was null, so the field
+  scene was gone. The battle package's update (`BtlPackageUpdate`) logged a new package at 1,012,374 ms and last at
+  1,264,783 ms. In the normal battle of the same log the scene read `fldScene_CmdBattle` from 166,634 to 796,073 ms and
+  the package logged from 165,589 to 794,719 ms. So the mod counts a missing field scene as a battle while that update
+  has run in the last 500 ms; a read field scene still decides alone. Which pointer was null, and whether boss or
+  other scripted battles also drop the field, and whether the update keeps running through an in-battle pause longer
+  than 500 ms (the Debug log only records list changes), is `[NEEDS VERIFICATION]`; the Debug `BattleScene` line now logs
+  `package=`. Steps: in that log, `grep "via=BattleScene"` and print each change of `class=` with its time, then
+  `grep "BtlPackageUpdate package"`.
 - **The global.** `fldScene_Root` is stored at `0x2ee7348` (field state raw source).
 - **The load.** The bytes at `0x522db0` are `48 83 EC 28 80 3D <disp32> 00 75 1E 48 8B 0D 84 45 9C 02 ...`: the
   `48 8B 0D` at `+0xd` ends at `0x522dc4`, and `0x522dc4 + 0x29c4584 = 0x2ee7348`. The function is a real body, not a
