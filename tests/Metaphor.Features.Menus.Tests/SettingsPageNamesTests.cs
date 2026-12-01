@@ -23,7 +23,9 @@ public sealed class SettingsPageNamesTests
         "System_subject_name_PC_36", "System_subject_name_PC_63", "System_subject_name_PC_60",
         "System_subject_name_PC_39", "System_subject_name_PC_40", "System_subject_name_PC_42",
         "System_subject_name_PC_43", "System_subject_name_PC_44", "System_subject_name_PC_45", "System_Other_01",
-        "System_Other_02",
+        "System_Other_02", "System_subject_name_PC_62", "System_select_name_PC_07", "System_select_name_PC_08",
+        "System_subject_name_PC_61", "System_tips_message_PC_73", "System_select_name_PC_09",
+        "System_tips_message_PC_75", "System_tips_message_PC_76", "System_select_name_PC_10",
     ];
 
     private readonly RecordingAnnouncer announcer = new();
@@ -133,6 +135,61 @@ public sealed class SettingsPageNamesTests
         Cursor(BrightnessScreen, 1, 0);
 
         Assert.Equal("1 of 1", announcer.Said[^1].Text);
+    }
+
+    // Graphics rows 1-5 name their values from the game's own lists (docs/findings/graphics-value-names-static.md):
+    // Graphics Quality (38), Rendering Scale (39, drawn as percentages), Ambient Occlusion (40, the on/off toggle),
+    // Texture Quality (41) and Anti-Aliasing (49).
+    [Theory]
+    [InlineData(1, 38, 0, "Fake System_subject_name_PC_35, Fake System_subject_name_PC_62, 2 of 6")]
+    [InlineData(1, 38, 1, "Fake System_subject_name_PC_35, Fake System_select_name_PC_07, 2 of 6")]
+    [InlineData(1, 38, 2, "Fake System_subject_name_PC_35, Fake System_select_name_PC_08, 2 of 6")]
+    [InlineData(1, 38, 3, "Fake System_subject_name_PC_35, Fake System_subject_name_PC_61, 2 of 6")]
+    [InlineData(2, 39, 0, "Fake System_subject_name_PC_36, 50%, 3 of 6")]
+    [InlineData(2, 39, 2, "Fake System_subject_name_PC_36, 100%, 3 of 6")]
+    [InlineData(2, 39, 6, "Fake System_subject_name_PC_36, 200%, 3 of 6")]
+    [InlineData(3, 40, 0, "Fake System_subject_name_PC_63, Off, 4 of 6")]
+    [InlineData(3, 40, 1, "Fake System_subject_name_PC_63, On, 4 of 6")]
+    [InlineData(4, 41, 0, "Fake System_subject_name_PC_60, Fake System_tips_message_PC_73, 5 of 6")]
+    [InlineData(4, 41, 1, "Fake System_subject_name_PC_60, Fake System_select_name_PC_09, 5 of 6")]
+    [InlineData(5, 49, 0, "Fake System_subject_name_PC_40, Fake System_tips_message_PC_75, 6 of 6")]
+    [InlineData(5, 49, 1, "Fake System_subject_name_PC_40, Fake System_tips_message_PC_76, 6 of 6")]
+    [InlineData(5, 49, 2, "Fake System_subject_name_PC_40, Fake System_select_name_PC_10, 6 of 6")]
+    public void GraphicsRowsSayTheirValueNames(int index, int id, int value, string said)
+    {
+        Cursor(GraphicsPage, 6, index, Values((id, value)));
+
+        Assert.Equal(said, announcer.Said[^1].Text);
+    }
+
+    // At 7 rows (V-Sync off) Frame Rate Limit sits before Anti-Aliasing, so Anti-Aliasing is row 6.
+    [Theory]
+    [InlineData(1, 38, 0, "Fake System_subject_name_PC_35, Fake System_subject_name_PC_62, 2 of 7")]
+    [InlineData(6, 49, 1, "Fake System_subject_name_PC_40, Fake System_tips_message_PC_76, 7 of 7")]
+    public void SevenRowGraphicsSaysTheSameValueNames(int index, int id, int value, string said)
+    {
+        Cursor(GraphicsPage, 7, index, Values((id, value)));
+
+        Assert.Equal(said, announcer.Said[^1].Text);
+    }
+
+    // Ambient Occlusion's Off and On and Texture Quality's order aren't confirmed, and the 7-row order is fetch order
+    // only, so without the tested setting those say their position; the 6-row lists the game's code orders still say
+    // their value.
+    [Theory]
+    [InlineData(6, 3, 40, "4 of 6")]
+    [InlineData(6, 4, 41, "5 of 6")]
+    [InlineData(6, 1, 38, "Fake System_select_name_PC_07, 2 of 6")]
+    [InlineData(6, 2, 39, "75%, 3 of 6")]
+    [InlineData(6, 5, 49, "Fake System_tips_message_PC_76, 6 of 6")]
+    [InlineData(7, 6, 49, "7 of 7")]
+    public void WithoutTheTestedSettingOnlyPinnedGraphicsValuesAreSaid(int count, int index, int id, string said)
+    {
+        tested = false;
+
+        Cursor(GraphicsPage, count, index, Values((id, 1)));
+
+        Assert.Equal(said, announcer.Said[^1].Text);
     }
 
     private void Cursor(string screenClass, int count, int index, SettingValues? values = null) =>
