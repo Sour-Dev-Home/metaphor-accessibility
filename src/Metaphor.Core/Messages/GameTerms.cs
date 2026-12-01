@@ -84,12 +84,15 @@ public sealed class GameTerms
     private static readonly TextCleaner Plain = new(TextCleanerRules.None);
 
     // The button a <PAD_ICON n> draws on a controller with Xbox glyphs, by ear on game build 548ddc95… (Steam build
-    // 18330018): docs/raw-sources/pad-icon-buttons-by-ear-2026-11-22.md. Other numbers, and the PlayStation and Switch
-    // glyphs, are [NEEDS VERIFICATION].
+    // 18330018) with default bindings: docs/raw-sources/pad-icon-buttons-by-ear-2026-11-22.md (6, 7, 12, glyphs seen)
+    // and docs/raw-sources/button-defaults-by-ear-2026-11-30.md (9, 10, named by the maintainer from the tutorial's
+    // actions). Remaps, other numbers, and the PlayStation and Switch glyphs are [NEEDS VERIFICATION] (#1229).
     private static readonly Dictionary<string, string> XboxButtons = new(StringComparer.Ordinal)
     {
         ["6"] = "LT",
         ["7"] = "RT",
+        ["9"] = "RB",
+        ["10"] = "Y",
         ["12"] = "B",
     };
 
