@@ -42,7 +42,7 @@ stop speech.
 | Say what the enemy looks like (testing) | `I` | none yet | In a battle |
 | Say the command wheel's commands and their keys | `C` | `LB` held, then D-pad `Up`; or hold `R3` | In a battle |
 | Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | Hold `View` and `Menu` together for 1 second | Anywhere in the game |
-| Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear), testing) | `F2` | `LT` and `RT` held, then `View` | Anywhere in the game |
+| Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear)) | `F2` | `LT` and `RT` held, then `View` | Anywhere in the game |
 | Say the mod's keys that work here (testing) | `F1` | `LT` and `RT` held, then `Y` | Anywhere in the game |
 
 The first rows are in the code on `main` and in `v0.0.1-unstable.3`. Coming: a key that reads back a name you typed, and
@@ -63,8 +63,7 @@ anywhere.
 
 ### Settings menu: change a setting by ear
 
-While it is being tested, turn it on once in the settings file with `{ "speech": { "settingsMenu": true } }`
-([settings](settings.md)). Then press `F2`, or hold `LT` and `RT` and press `View`, on any screen. The mod says "Mod
+It is on by default (`settingsMenu`, [settings](settings.md)). Press `F2`, or hold `LT` and `RT` and press `View`, on any screen. The mod says "Mod
 settings", the section and the first setting. `Up` and `Down` move, and each setting says its name and value. `Left`
 and `Right` change it, with `Shift` for bigger steps on a number, and the mod saves it to `settings.json` at once and
 says "saved". `F` or `R3` says what the setting does. The sections follow what you are doing: Start, Dialogue and
@@ -131,7 +130,9 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   turn of a walking route around walls, and plans again if you stray or get stuck; with no route it points straight
   and says "No path found, pointing straight" once (#690). It plays only while sound cues are on.
 - With no key: walking up to a door or chest says "Door, in reach" or "Chest, in reach" once, after anything being
-  said. Move away or turn, then come back, and it says it again. People aren't said this way yet.
+  said. Move away or turn, then come back, and it says it again. A new callout cuts off the one being said instead of
+  waiting behind it. People aren't said this way unless the testing setting `peopleReach` is on: then "Testa, in
+  reach", or "Person, in reach" without a name.
 - Distances are rough steps: treat them as near or far.
 - Testing, with `mapCursor` on: holding `V` says "Map cursor" and puts a cursor on you. Each arrow key moves it 5
   steps, up being ahead on screen, and says what is there, such as "Door, open, 5 steps ahead" or "Wall, 10 steps
@@ -155,7 +156,15 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   "Archetype E, Melee F, Guard H, ...", and `LB` with D-pad `Up`, or `R3` held for 400 ms, says them with the
   controller's buttons. A quick `R3` press still reaches the game as Auto Battle, as you let go; the setting
   `commandWheelHold` sets how long a hold is.
-- `L`, or `LB` with D-pad `Left`, says every enemy's HP in one line.
+- `L`, or `LB` with D-pad `Right`, says every enemy's HP in one line.
+- A stunned enemy's skipped turn is said short: "Second enemy is stunned", by the enemy's place, or "Enemy stunned"
+  when its place isn't known. `[NEEDS VERIFICATION]` By ear.
+- Testing, with `battleRewardExp` on: as the results close, the money line starts with what the battle gave, such as
+  "Gained 1067 experience, 467 archetype experience, 444 money, ...".
+- Testing, with `battleAnalyse` on: the Analyse screen says the enemy's name, level and HP, and its skills as you
+  move. With `battleAffinities` on it adds the affinities you have found. The enemy's race isn't read yet. `[NEEDS VERIFICATION]` By ear.
+- Testing, with `battleTargetSpeech` on: as the target cursor moves, the mod says the name of the enemy it is on. Not
+  yet its HP or its place in the line.
 - Testing, with `battleEnemyList` on: the keys know every enemy in the battle from its start, hit or not, and a step
   ends with its place, such as "First enemy, 840 of 1320, 1 of 3". An enemy not hit yet says the HP the game holds for
   it, or "not hit yet".
@@ -177,6 +186,10 @@ The mod adds no cursor keys: use the game's own. It speaks what the game's curso
 - The menu during play: "Menu, Equipment, 3 of 9", then each move, such as "Party, 4 of 9". The entries, in order:
   Skill, Item, Equipment, Party, Follower, Quest, Calendar, Memorandum, System. The names are the mod's own wording, as
   the game draws them as pictures.
+- Testing, with `partyLevel` on: on the Party screen, each member's level after their name.
+- The System menu's row for the game's settings is called "Settings". The game's own settings screens say their values
+  as you move, such as Custom, 100% or SMAA in Graphics.
+- Buttons the game's text shows as icons are said by name, such as RB, Y, Menu, or the command wheel's Item and Pass.
 - Any other menu screen: the position and the list's length, such as "4 of 8", or the position alone when the length
   can't be read.
 - Testing, with `menuKeysOnOpen` on: as the menus open, after the first screen's line, the mod's keys that work in
