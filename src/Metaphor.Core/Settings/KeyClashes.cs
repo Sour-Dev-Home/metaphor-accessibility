@@ -8,6 +8,9 @@ public sealed record KeyClash(
     /// <summary>Identifies this clash across reloads so an unchanged clash is not repeated on a duplicate watcher event
     /// or an unrelated setting change.</summary>
     public string Id => $"{FirstAction}|{SecondAction}|{UnboundPath}|{Binding}";
+
+    /// <summary>The setting path (<c>group.name</c>) of the earlier action's binding, which keeps the key.</summary>
+    public string FirstPath { get; init; } = "";
 }
 
 /// <summary>Finds duplicate key or pad-chord bindings across active actions whose <see cref="KeyPlaces"/> overlap
@@ -108,7 +111,10 @@ public static class KeyClashes
             secondPath,
             $"{firstAction} and {secondAction} are both bound to {binding}. {secondAction} is unbound.",
             $"settings file: \"keys.{firstPath}\" and \"keys.{secondPath}\" are both bound to {binding} " +
-                $"({firstAction}, {secondAction}); leaving \"keys.{secondPath}\" unbound");
+                $"({firstAction}, {secondAction}); leaving \"keys.{secondPath}\" unbound")
+        {
+            FirstPath = firstPath,
+        };
 
     /// <summary>Whether keys in <paramref name="first"/> and <paramref name="second"/> can be pressed in the same place,
     /// <see cref="KeyPlaces.Anywhere"/> standing for every place outside the settings menu.</summary>

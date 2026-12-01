@@ -26,6 +26,7 @@ public sealed class KeyRebindingTests
     private const int PadA = 0x4000;
     private const int PadB = 0x2000;
     private const int PadX = 0x8000;
+    private const int PadView = 0x0001;
     private const int L3 = 0x0002;
     private const int R3 = 0x0004;
 
@@ -48,7 +49,9 @@ public sealed class KeyRebindingTests
         new(KeyPlaces.Battle, MenusFeature.Menus, new(
             "Every enemy's HP", Button: new("battle", "enemyHpButton", 0x1000),
             Hold: new("battle", "enemyHoldButtons", 0x0400))),
-        new(KeyPlaces.Menu, MenusFeature.Menus, new("Read back the name", new("menus", "nameReadBackKey", 0x52))
+        new(KeyPlaces.Menu, MenusFeature.Menus, new(
+            "Bookmark", Button: new("menus", "bookmarkButtons", PadView), Hold: new("menus", "bookmarkHoldButtons", 0x0100))),
+        new(KeyPlaces.Menu, MenusFeature.Menus, new("Read back the name",new("menus", "nameReadBackKey", 0x52))
         {
             WithCtrl = true,
         }),
@@ -435,6 +438,41 @@ public sealed class KeyRebindingTests
         Assert.Equal(KeyK, Bound("battle", "enemyNextKey"));
         Assert.Equal(R3, Bound("menus", "detailsButtons"));
         Assert.Equal(writes + 1, store.Writes);
+    }
+
+    // Review of #1213: a default another action has since taken must not leave two actions on one key in one place.
+    [Fact]
+    public void ResetAllUnbindsTheKeyWhoseDefaultTheOpenKeyNowHas()
+    {
+        Focus(0);
+        Press(Enter);
+        Press(KeyL);
+        Assert.True(new SettingsEditor(store, settings).Set(["keys", "menus", "settingsMenuKey"], "\"K\""));
+        for (var i = 0; i < 7; i++)
+        {
+            Press(Down);
+        }
+
+        Press(Enter);
+        Press(KeyY);
+
+        Assert.Equal("Reset all keys. Next enemy is unbound: K is used by Open the mod's settings.", Last);
+        Assert.Equal(0, Bound("battle", "enemyNextKey"));
+        Assert.Equal(KeyK, Bound("menus", "settingsMenuKey"));
+        Assert.Equal(KeyJ, Bound("battle", "enemyPreviousKey"));
+    }
+
+    // Review of #1213: R3 alone would also fire the bookmark chord's first press, so it is a clash in the same place.
+    [Fact]
+    public void ASingleButtonInsideAChordInTheSamePlaceClashes()
+    {
+        Focus(5);
+        Button(PadA);
+
+        Button(PadView);
+
+        Assert.Equal("View is Bookmark, which can't be changed here. Nothing changed.", Last);
+        Assert.Equal(R3, Bound("menus", "detailsButtons"));
     }
 
     [Fact]

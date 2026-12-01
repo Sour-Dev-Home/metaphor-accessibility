@@ -51,7 +51,7 @@ public sealed class KeyRebinding
             }
         }
         keyRows.AddRange(found.Select(row => new KeyBindingRow(this, row.Binding, row.Does, row.Places, keyName)));
-        Rows = [.. keyRows, new ResetAllKeysRow(keyRows)];
+        Rows = [.. keyRows, new ResetAllKeysRow(keyRows, after => KeyClashes.Find(after, this.entries))];
     }
 
     /// <summary>The key rows in registration order, then "Reset all keys".</summary>
@@ -134,7 +134,10 @@ public sealed class KeyRebinding
             if (binding.Buttons && key.Button is { } button)
             {
                 var hold = key.Hold is null ? 0 : key.Hold.From(now);
-                if ((key.Hold is null || hold != 0) && (hold | button.From(now)) == code)
+                var mask = hold | button.From(now);
+
+                // A single button inside a chord also fires on the chord's first press, so it clashes too.
+                if ((key.Hold is null || hold != 0) && (mask == code || (hold != 0 && (mask & code) == code)))
                 {
                     hit = button;
                 }

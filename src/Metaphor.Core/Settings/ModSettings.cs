@@ -124,6 +124,19 @@ public sealed record ModSettings
         return Bindings.Equals(other.Bindings);
     }
 
+    /// <summary>These settings with each binding in <paramref name="codes"/> (<c>group.name</c> to its code) set, for
+    /// asking what a batch of changes would clash with before it is written (#1166).</summary>
+    public ModSettings WithBindings(IEnumerable<KeyValuePair<string, int>> codes)
+    {
+        ArgumentNullException.ThrowIfNull(codes);
+        var copy = Bindings.Entries.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        foreach (var (path, code) in codes)
+        {
+            copy[path] = code;
+        }
+        return this with { Bindings = new(copy) };
+    }
+
     /// <summary>These settings with each binding in <paramref name="paths"/> (<c>group.name</c>) left unbound (<c>0</c>),
     /// as when it clashes with an earlier action (#755).</summary>
     public ModSettings WithoutBindings(IEnumerable<string> paths)
