@@ -105,5 +105,25 @@ check "no line is torn" [ "$(grep -vc '^full detached .* fail built .*failed=for
 check "no lock or temp file is left behind" [ -z "$(find "$(dirname "$common")" -maxdepth 1 -name 'check-run-*' ! -name check-run-log ! -name check-run-history)" ]
 for n in 1 2 3 4 5 6; do git worktree remove --force "$WORK/c$n"; done
 
+# The watchdog subshell inherits the EXIT trap; stopping it must never run `finish` there (#1189). A stray finish deletes
+# $tmp, so $tmp must survive many start/stop rounds.
+cat > "$WORK/watchdog-harness.sh" << 'HARNESS'
+set -uo pipefail
+check_dir="$1/scripts"
+source "$1/scripts/check/run.sh"
+step_times=() timed=() run_logged="" live_log="" locked="" waited=""
+tmp="$(mktemp -d)"
+run_owner=$BASHPID out="$2"
+trap finish EXIT
+for _ in $(seq 300); do watchdog_start x; watchdog_stop; done
+if [ -d "$tmp" ]; then echo tmp-kept > "$out"; else echo tmp-deleted > "$out"; fi
+HARNESS
+for n in $(seq 12); do
+  bash "$WORK/watchdog-harness.sh" "$ROOT" "$WORK/wd$n.out" > /dev/null 2>&1 &
+done
+wait
+check "a stopped watchdog never deletes the run's temp folder" [ "$(cat "$WORK"/wd*.out | sort | uniq -c | tr -s " " | tr -d "
+")" = " 12 tmp-kept" ]
+
 printf 'check run log tests: %d passed, %d failed\n' "$passed" "$failed"
 [ "$failed" -eq 0 ]
