@@ -176,6 +176,9 @@ internal sealed record HookServices
     /// </summary>
     public BattleBanners? BattleBanners { get; init; }
 
+    /// <summary>Hears a member gain an archetype (#625): the learn hook hands it each new one; null for none.</summary>
+    public IArchetypeLearnObserver? ArchetypeLearns { get; init; }
+
     /// <summary>The party as the game data holds it (#247), for the battle hit hook's sides and the status key.</summary>
     public required BattlePartyMemory BattleParty { get; init; }
 
@@ -279,6 +282,7 @@ internal sealed record HookServices
             TargetMoveProbe = log is null ? null : new TargetMoveProbe(log, battleScene),
             BattleParty = party,
             BattleBanners = context.Find<BattleBanners>(),
+            ArchetypeLearns = context.Find<IArchetypeLearnObserver>(),
             BattleScene = battleScene,
             Controls = context.Controls,
             InputBlock = context.Find<IInputBlock>(),

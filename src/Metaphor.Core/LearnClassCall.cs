@@ -48,6 +48,10 @@ public static class LearnClassCall
         return false;
     }
 
+    /// <summary>The class a call gives the member as new (#625): <paramref name="classId"/> when it was read and
+    /// <paramref name="known"/> is false; null when it was known, or either is unreadable.</summary>
+    public static int? NewClass(int? classId, bool? known) => known == false ? classId : null;
+
     /// <summary>The call as <c>learn-class member=2 record=0x… class=17 known=no</c>, each part <c>?</c> when
     /// unreadable.</summary>
     public static string Line(int member, long record, int? classId, bool? known) => string.Create(

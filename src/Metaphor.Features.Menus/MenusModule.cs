@@ -106,6 +106,12 @@ public sealed class MenusModule : IFeatureModule
         context.Layouts.Observe(itemGet);
         context.ItemGetWindows.Observe(itemGet);
         events.ObserveSerials(itemGet);
+        // A member gaining an archetype (#625), while tested.
+        context.Provide<IArchetypeLearnObserver>(new NewArchetypeNotice(serials, cleaner,
+            context.Output(MenusFeature.NewArchetype).Through(reader), context.Names.Character)
+        {
+            On = () => settings.Current.IsOn(MenusFeature.NewArchetype),
+        });
         screens.Observe(new DifficultyFocus(library, menuSpeech, cleaner));
         screens.Observe(new SettingsFocus(library, menuSpeech, cleaner)
         {

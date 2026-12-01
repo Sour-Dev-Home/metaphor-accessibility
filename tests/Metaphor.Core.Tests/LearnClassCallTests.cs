@@ -35,6 +35,15 @@ public sealed class LearnClassCallTests
     public void AShortReadIsUnknown() =>
         Assert.Null(LearnClassCall.Known(new byte[LearnClassCall.SlotsLength - 1], 1));
 
+    // #625: only a class read and known to be new is a new archetype.
+    [Theory]
+    [InlineData(17, false, 17)]
+    [InlineData(17, true, null)]
+    [InlineData(17, null, null)]
+    [InlineData(null, false, null)]
+    public void OnlyAReadClassTheMemberLackedIsNew(int? classId, bool? known, int? expected) =>
+        Assert.Equal(expected, LearnClassCall.NewClass(classId, known));
+
     [Fact]
     public void TheLineHasTheMemberRecordClassAndWhetherItWasKnown()
     {

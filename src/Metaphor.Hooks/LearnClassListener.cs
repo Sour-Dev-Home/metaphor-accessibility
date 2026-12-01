@@ -1,24 +1,28 @@
 using Metaphor.Core;
+using Metaphor.Core.Menus;
 
 namespace Metaphor.Hooks;
 
-/// <summary>Issue #625's probe, development only: one message-log line per call of the archetype learn function
-/// <c>LearnClass</c> (<c>0x389c70</c>), with the member, the class record, its class ID and whether the member already
-/// had it (<see cref="LearnClassCall"/>), so one awakening in a session shows what a cue would hear. Observed before
-/// the original runs, so the slots are as they were before learning. The function is whole in <c>.ecode</c>, not a jump
-/// stub into <c>.text1</c> (Ghidra 12.2, <c>disasm 0x389c70</c>, game build 548ddc95…, Steam build 18330018). Only
-/// reads and logs: the loader's adapter guards Observe and calls the original unchanged (rule 14); every argument is
-/// observed pointer-sized (rule 9) and narrowed only for the log.</summary>
+/// <summary>Issue #625, development only until heard (as #542's unheard window hook): each call of the archetype learn
+/// function <c>LearnClass</c> (<c>0x389c70</c>) is one message-log line with the member, the class record, its class ID
+/// and whether the member already had it (<see cref="LearnClassCall"/>), and a class the member didn't have goes to
+/// <see cref="HookServices.ArchetypeLearns"/>. Observed before the original runs, so the slots are as they were before
+/// learning. The function is whole in <c>.ecode</c>, not a jump stub into <c>.text1</c> (Ghidra 12.2,
+/// <c>disasm 0x389c70</c>, game build 548ddc95…, Steam build 18330018). Only reads: the loader's adapter guards Observe
+/// and calls the original unchanged (rule 14); every argument is observed pointer-sized (rule 9) and narrowed only for
+/// the reads.</summary>
 [GameHook(GameBuilds.Steam18330018, DevOnly = true)]
 internal sealed class LearnClassListener : IGameHook, IObserves3
 {
     private readonly MessageLog? log;
+    private readonly IArchetypeLearnObserver? learns;
     private readonly GameDataRead data;
 
     public LearnClassListener(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
         log = services.Log;
+        learns = services.ArchetypeLearns;
         data = services.GameData;
     }
 
@@ -28,7 +32,7 @@ internal sealed class LearnClassListener : IGameHook, IObserves3
     /// record; <paramref name="third"/> is passed on unread.</summary>
     public void Observe(nint first, nint second, nint third)
     {
-        if (log is null)
+        if (log is null && learns is null)
         {
             return;
         }
@@ -41,6 +45,10 @@ internal sealed class LearnClassListener : IGameHook, IObserves3
         {
             known = LearnClassCall.Known(slots, id);
         }
-        log.MenuNote(LearnClassCall.Line(member, second, classId, known));
+        log?.MenuNote(LearnClassCall.Line(member, second, classId, known));
+        if (LearnClassCall.NewClass(classId, known) is { } learned)
+        {
+            learns?.Learned(member, learned);
+        }
     }
 }

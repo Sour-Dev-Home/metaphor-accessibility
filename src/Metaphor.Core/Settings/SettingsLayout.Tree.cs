@@ -22,7 +22,7 @@ public static partial class SettingsLayout
             ["speech.narration", "speech.movieSubtitles"]),
         new(Dialogue, "Names and places",
             ["speech.termNames", "speech.buttonNames", "speech.placeNames", "speech.autosaveNotice",
-                "speech.itemGetNotice"],
+                "speech.itemGetNotice", "speech.newArchetype"],
             ["speech.nameStandIn", "speech.moreTermNames"]),
         new(Menus, "Screens",
             ["speech.menus", "speech.positions", "speech.itemMenu", "speech.skillMenu", "speech.partyMenu",
