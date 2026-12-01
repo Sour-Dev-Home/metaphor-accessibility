@@ -247,6 +247,7 @@ public sealed class MenusModule : IFeatureModule
             ProtagonistName = Protagonist,
             PartySlots = context.BattleParty,
             DetailsOn = () => settings.Current.IsOn(MenusFeature.PartyMenu),
+            LevelOn = () => settings.Current.IsOn(MenusFeature.PartyLevel),
             Log = log is null ? null : text => log.Requested("CampParty", text),
         };
         screens.Observe(partyFocus);

@@ -33,6 +33,7 @@ speech.nameReadBack | Name read-back | on | done
 speech.newArchetype | New archetypes | off | testing
 speech.newSkillView | New skill view | off | testing
 speech.padSpeechStop | Controller buttons stop speech | on | done
+speech.partyLevel | Party levels | off | testing
 speech.partyMenu | Party menu | on | done
 speech.placeNames | Place names | on | done
 speech.questList | Quest list | on | done

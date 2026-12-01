@@ -92,7 +92,10 @@ internal sealed class BattlePartyMemory(GameDataRead data) : IBattleParty, IBatt
     private PartyMember? Read(int slot, int unit) =>
         data.UnitAddress(unit) is { } address && ModuleMemoryReader.ReadInt32(address + HpAt) is { } hp
             ? new PartyMember(slot, unit, hp, maxByUnit.TryGetValue(address, out var max) ? max : null,
-                ModuleMemoryReader.ReadInt32(address + MpAt), ModuleMemoryReader.ReadInt32(address + FlagsAt))
+                ModuleMemoryReader.ReadInt32(address + MpAt), ModuleMemoryReader.ReadInt32(address + FlagsAt),
+                ModuleMemoryReader.ReadInt32(address + PartyMember.LevelOffset) is { } word
+                    ? PartyMember.LevelOf(word)
+                    : null)
             : null;
 
     public int? Hp(long record) => record == 0 ? null : ModuleMemoryReader.ReadInt32((nint)record + HpAt);

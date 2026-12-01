@@ -65,9 +65,19 @@ public sealed class NoBattleHits : IBattleHitObserver
 
 /// <summary>A party member as the game data holds it now (#247): its slot from 0, its unit number, its HP, its max
 /// HP when a hit has shown it, else null, its MP when read (#692), and its unit's flags word at <c>+0x0</c> when read
-/// (#259), whose bit 22 (<see cref="BackRowBit"/>) is the Formation row.</summary>
-public sealed record PartyMember(int Slot, int Unit, int Hp, int? HpMax, int? Mp = null, int? Flags = null)
+/// (#259), whose bit 22 (<see cref="BackRowBit"/>) is the Formation row, and its level when read (#1101).</summary>
+public sealed record PartyMember(int Slot, int Unit, int Hp, int? HpMax, int? Mp = null, int? Flags = null,
+    int? Level = null)
 {
+    /// <summary>The level's offset in the unit: a <c>short</c>, which <c>0x3e62d0</c> returns on build 548ddc95…
+    /// (docs/findings/level-up-point-distribution-choice-static.md); the 2026-12-01c session saw unit 1's go from 1 to
+    /// 60 on loading a save (docs/findings/party-unit-level-and-max-hp-logged.md).</summary>
+    public const int LevelOffset = 0x20;
+
+    /// <summary>The level in the <c>int</c> read at <see cref="LevelOffset"/>: its low <c>short</c>, or null outside
+    /// 1 to 99.</summary>
+    public static int? LevelOf(int word) => (short)word is var level and >= 1 and <= 99 ? level : null;
+
     /// <summary>The Formation bit of <see cref="Flags"/>: <c>0x400000</c>, which <c>FormationSet</c> (<c>0xf03f20</c>)
     /// writes and <c>FormationGet</c> (<c>0xf32ed0</c>) reads on build 548ddc95…
     /// (docs/findings/battle-party-swap-and-formation-static.md). Which value is the back row is
@@ -78,8 +88,14 @@ public sealed record PartyMember(int Slot, int Unit, int Hp, int? HpMax, int? Mp
     public bool? RowBit => Flags is { } flags ? (flags & BackRowBit) != 0 : null;
 
     /// <summary>What the Party screens say of the member (#922, #1101): "527 max HP" ("527 HP" before a hit showed the
-    /// max), "544 MP" when read, and its row when its flags were read (<see cref="RowSays"/>).</summary>
-    public IReadOnlyList<string?> Says() =>
+    /// max), "544 MP" when read, and its row when its flags were read (<see cref="RowSays"/>); first "level 59" when
+    /// <paramref name="level"/> asks for it, null when unread.</summary>
+    public IReadOnlyList<string?> Says(bool level = false) => level ? [LevelSays(), .. Details()] : Details();
+
+    private string? LevelSays() =>
+        Level is { } known ? string.Create(CultureInfo.InvariantCulture, $"level {known}") : null;
+
+    private IReadOnlyList<string?> Details() =>
     [
         $"{HpWording.Of(Hp, HpMax)} HP",
         Mp is { } points ? string.Create(CultureInfo.InvariantCulture, $"{points} MP") : null,

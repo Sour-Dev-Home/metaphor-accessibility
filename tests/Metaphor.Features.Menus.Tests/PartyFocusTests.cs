@@ -31,6 +31,7 @@ public sealed class PartyFocusTests
     private readonly List<string> probeLines = [];
     private readonly PartyFocus focus;
     private bool detailsOn = true;
+    private bool levelOn;
 
     public PartyFocusTests()
     {
@@ -45,6 +46,7 @@ public sealed class PartyFocusTests
             ProtagonistName = () => "Will",
             PartySlots = party,
             DetailsOn = () => detailsOn,
+            LevelOn = () => levelOn,
             Log = probeLines.Add,
         };
         cursors.Observe(focus);
@@ -184,6 +186,37 @@ public sealed class PartyFocusTests
             "Hulkenberg, 527 max HP, 544 MP, back row, 3 of 4",
             "Heismay, 4 of 4",
         ], Said());
+    }
+
+    [Fact]
+    public void APartyRowSaysItsLevelAfterItsNameWhileTheLevelIsOn()
+    {
+        // #1101 by ear 2026-12-01c: the maintainer wanted the level, which the unit's short at +0x20 holds.
+        levelOn = true;
+        party.Members =
+        [
+            new PartyMember(0, 1, 550, null, 392, 0, Level: 60),
+            new PartyMember(1, 2, 527, null, 364, 0, Level: 59),
+        ];
+        Fetched(0, 1);
+        Cursor(PartyClass, 0, count: 4);
+        Cursor(PartyClass, 1, count: 4);
+
+        Assert.Equal(
+        [
+            "Party, Will, level 60, 550 HP, 392 MP, front row, 1 of 4",
+            "Strohl, level 59, 527 HP, 364 MP, front row, 2 of 4",
+        ], Said());
+    }
+
+    [Fact]
+    public void APartyRowLeavesTheLevelOutWhileTheLevelIsOff()
+    {
+        party.Members = [new PartyMember(1, 2, 527, null, 364, 0, Level: 59)];
+        Fetched(0);
+        Cursor(PartyClass, 1, count: 4);
+
+        Assert.Equal(["Party, Strohl, 527 HP, 364 MP, front row, 2 of 4"], Said());
     }
 
     [Fact]
