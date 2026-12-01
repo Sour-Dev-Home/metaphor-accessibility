@@ -26,7 +26,6 @@ speech.learnedSettingValues | Learned setting values | on | done
 speech.levelUpPoints | Level-up points | off | testing
 speech.loadMessage | Load message | on | done
 speech.menuKeysOnOpen | Menu keys on open | off | testing
-speech.menuPrompts | Menu prompts | off | testing
 speech.menus | Menus | on | done
 speech.nameEntry | Name entry | on | done
 speech.nameEntryPadEnter | Name entry A as Enter | off | testing

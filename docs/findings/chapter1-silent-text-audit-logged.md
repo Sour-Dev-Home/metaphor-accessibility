@@ -76,7 +76,7 @@ mod already sees the text, or the finding that names the hook.
 | 4 | Report/corner | `report/D02_01.msg` (the mine), 30 lines | not logged; 0 spoken | Same |
 | 5 | Report/corner | `report/Report_CTY01_KING.msg`, `Field_Common.msg`, `Support_Field_GALICA.msg` | compiled in sessions; 0 / 35 spoken | Same |
 | 6 | Menu help | `system/System_Message.msg`: `System_EasyMenu_08` to `_16` (main menu help line: "Use an item", "Save current state") | 75 / 10 | `GetMessageBySerial` resolve, already logged; speak after the row ([submenu note](system-submenu-and-shop-menu-names.md)) |
-| 7 | Menu help | `MainMenu_Item_01`, `MainMenu_Equip_01`, `MainMenu_Skill_01`, `MainMenu_Party_18` (prompts: "Which item?", "Change whose gear?") | 1–4 / 1–4 | Same resolve; speak as the sub-screen's title |
+| 7 | Menu help | `MainMenu_Item_01`, `MainMenu_Equip_01`, `MainMenu_Skill_01`, `MainMenu_Party_18` (prompts: "Which item?", "Change whose gear?") | 1–4 / 1–4 | Same resolve; speak as the sub-screen's title (the prompts were removed, #907) |
 | 8 | Menu help | `System_Option_29` to `_113`, `System_tips_message_PC_04` to `_72` (settings help) | up to 89 / 8 | Settings screens ([inventory](settings-screens-inventory-static.md)); #560 |
 | 9 | Menu help | `system/Item_Message_2.msg`: `ItemText_Consumable_*`, `ItemText_CASH_*`, `ItemText_Scenario_*` | 29 / 5 | Item focus and shop rows ([resolves note](item-equipment-menu-names-from-resolves.md)); #216, #197 |
 | 10 | Menu help | `system/Equip_Message_2.msg`: `WeaponText_*`, `ArmorText_*`, `AccessoryText_*` | 45 / 4 | Equipment focus; #217 |
