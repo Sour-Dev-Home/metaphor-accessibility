@@ -399,6 +399,13 @@
     "evidence": "Our reading of the exe in Ghidra 12.2: InputDeviceGet, 0x7adec0, whose load at +0x4 of this pattern names the glyph device global 0x27a8bc0 (docs/findings/game-over-component-and-input-device-static.md); one match on disk; read only, never hooked or called; the global's values read live on 2026-11-23"
   },
   {
+    "name": "GetActionBinding",
+    "section": ".ecode",
+    "pattern": "89 54 24 10 53 48 83 EC 30 48 8B D9 4C 8D 44 24 48 48 8D 0D ?? ?? ?? ?? 48 8D 54 24 20 E8 ?? ?? ?? ?? 48 8B 10 8B 42 1C C5 FB 10 42 14 C5 FB 11 03 89 43 08",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe (Ghidra 12.2; bytes with Metaphor.SignatureCheck --bytes): GetActionBinding, 0x7ade80, the whole function, whose lea at +0x11 names the live action-binding map 0x2ee85d0 (docs/findings/live-action-bindings-static.md); one match on disk (tools/Metaphor.SignatureCheck/input-probes.json); read only, never hooked or called; not yet checked in memory"
+  },
+  {
     "name": "PurchaseCountStep",
     "section": ".ecode",
     "pattern": "48 89 5C 24 10 55 56 57 48 8B EC 48 83 EC 50 48 8B F2 C7 45 30 11 00 00 00 48 8B F9 48 8D 55 30 BB FF FF FF FF 48 8B CE 89 5D 38 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 8D 4D 30 E8 ?? ?? ?? ?? 48 8B D0 48 8D 4D D0 E8 ?? ?? ?? ?? 48 8B 0F 48 8D 55 D0 48 8B 89 D8 03 00 00",

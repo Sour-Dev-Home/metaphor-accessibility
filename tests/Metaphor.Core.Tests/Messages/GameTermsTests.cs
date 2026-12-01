@@ -186,6 +186,18 @@ public sealed class GameTermsTests
     }
 
     [Fact]
+    public void EveryButtonIconIsHandedToTheProbePinnedOrNot()
+    {
+        var icons = new List<string>();
+        var terms = new GameTerms(
+            new MessageFilePositions(Shapes), buttons: () => InputDevice.Controller, padIcon: icons.Add);
+
+        new TextCleaner(GameTerms.Rules, terms.Placeholder).Clean("Press <PAD_ICON 9>, then <PAD_ICON 13> and <V 0>");
+
+        Assert.Equal(["9", "13"], icons);
+    }
+
+    [Fact]
     public void OnAControllerAnUnpinnedButtonIconStillSaysButtonAndIsReported()
     {
         var missing = new List<string>();
