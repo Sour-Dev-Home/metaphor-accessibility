@@ -49,7 +49,8 @@ public enum MenusFeature
     /// menus while it is tested.</summary>
     [SettingKey("speech", "gearDescriptions", "Item and gear descriptions", Order = 1052,
         Description = "The description of the focused row on the Item screen, and of the gear worn in a slot on the " +
-        "Equipment screen, on the details key (F, or R3 on the pad). Needs `menus`.")]
+        "Equipment screen, on the details key (F, or R3 on the pad); with `equipmentMenu` on, also the gear's stats and " +
+        "the gear focused in a slot's list. Needs `menus`.")]
     GearDescriptions,
 
     /// <summary>Battle's skill and item lists, row by row (#247). Separate from the menus.</summary>

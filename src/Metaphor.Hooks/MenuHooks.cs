@@ -122,6 +122,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             grid ? null
             : screenClass == TutorialList.ScreenClass ? ReadTutorialNumber(manager, top + row)
             : screenClass == EquipSwapMembers.ScreenClass ? ReadSwapMember(manager, top + row)
+            : screenClass == EquipMenuItems.ScreenClass ? ReadEquipItem(manager, top + row)
             : screenClass == BattleItemRows.ScreenClass ? ReadBattleItemSecond(manager, top + row)
             : null,
             keyConfig ? ReadKeyCell(manager, cells) : null));
@@ -200,6 +201,15 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     private int? ReadSwapMember(nint manager, int row) =>
         screenClasses.Owners.OwnerOf(manager) is { } owner
             && EquipSwapMembers.IdOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + EquipSwapMembers.CountOffset)))
+                is { } offset
+            ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
+            : null;
+
+    // The Equipment item list's focused row's item ID (#923): the owner's row count, then that row's ID only when the
+    // count holds the row (EquipMenuItems). Two bounded 32-bit reads through ModuleMemoryReader, as the swap's.
+    private int? ReadEquipItem(nint manager, int row) =>
+        screenClasses.Owners.OwnerOf(manager) is { } owner
+            && EquipMenuItems.IdOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + EquipMenuItems.CountOffset)))
                 is { } offset
             ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
             : null;

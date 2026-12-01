@@ -85,7 +85,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battlePartyScreen` | On the battle Order menu's Party screen, says each member's name, HP, MP and front or back row with their position, and the name of each reserve ally you can swap in. Still being tested. | testing, off |
 | `itemMenu` | The Item screen's rows and its party-member list. | `true` |
 | `battleItemCounts` | How many of each item you hold, said after its name in the battle item list. Needs `battleLists`. Still being tested. | testing, off |
-| `gearDescriptions` | The description of the focused row on the Item screen, and of the gear worn in a slot on the Equipment screen, on the details key (F, or R3 on the pad). Needs `menus`. | `true` |
+| `gearDescriptions` | The description of the focused row on the Item screen, and of the gear worn in a slot on the Equipment screen, on the details key (F, or R3 on the pad); with `equipmentMenu` on, also the gear's stats and the gear focused in a slot's list. Needs `menus`. | `true` |
 | `calendar` | The Calendar's day grid. | `true` |
 | `questList` | Each quest's name on the quest list, and an opened quest's name and description. Needs `menus`. | `true` |
 | `followerList` | Each follower's name and archetype on the Followers list. Needs `menus`. | `true` |
