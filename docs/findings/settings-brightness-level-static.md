@@ -5,8 +5,8 @@
 - **Sources:** [`settings-values-sessions-2026-11-22-to-29.md`](../raw-sources/settings-values-sessions-2026-11-22-to-29.md)
   for setting 21's values; the rest none, see Steps
 - **Functions:**
-  - ConfigBrightnessBaseChoice::vf72 | 0x140dabe40 | [NEEDS VERIFICATION] section | Settings | known only | Passes the dword at `+0x3e0` to the brightness apply function. | finding
-  - unnamed, at 0x140dab0e0 | 0x140dab0e0 | [NEEDS VERIFICATION] section | Settings | known only | Applies a brightness level: 12 sets the default gamma, other levels step from it. | finding
+  - ConfigBrightnessBaseChoice::vf72 | 0x140dabe40 | .ecode | Settings | known only | Passes the dword at `+0x3e0` to the brightness apply function. | finding; [NEEDS VERIFICATION] section
+  - unnamed, at 0x140dab0e0 | 0x140dab0e0 | .ecode | Settings | known only | Applies a brightness level: 12 sets the default gamma, other levels step from it. | finding; [NEEDS VERIFICATION] section
 
 For #1087. The Brightness screen (`ConfigBrightnessChoice@ope@ui@app`, vtable `0x21d5668`), opened from the Graphics page's first row (row 0),
 keeps the level it shows in its own choice, at `+0x3e0`, and its `vf72` applies it. Level 12 is neutral, which fits
