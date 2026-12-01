@@ -1,12 +1,13 @@
 using System.Text.RegularExpressions;
 
-namespace Metaphor.Features.Dialogue;
+namespace Metaphor.Core.Messages;
 
 /// <summary>Whether a message's voice clip reads the whole line (#551). The rule comes from the clip family survey in
 /// docs/findings/voice-clip-families.md (PR #552), approved by the maintainer on #551 on 2026-11-20: only the families
 /// below are full readings; every other clip (<c>v_co_</c>, <c>v_en_</c>, <c>v_fm</c>, <c>v_tr_travel_voice</c>, or
-/// one not seen) is a reused generic sound, so the line counts as unvoiced and its text is read.</summary>
-internal static partial class VoiceClips
+/// one not seen) is a reused generic sound, so the line counts as unvoiced and its text is read. Dialogue and the
+/// corner lines (#1245) both use it.</summary>
+public static partial class VoiceClips
 {
     [GeneratedRegex("""<VOICE\s+"(?<clip>[^"]*)"\s*>""", RegexOptions.CultureInvariant)]
     private static partial Regex Tag();
