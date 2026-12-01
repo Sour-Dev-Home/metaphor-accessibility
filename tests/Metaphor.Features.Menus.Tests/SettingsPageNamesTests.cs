@@ -80,10 +80,11 @@ public sealed class SettingsPageNamesTests
         Assert.Equal(said, announcer.Said[^1].Text);
     }
 
-    // Sound's Voice Selection (setting 23) names its two languages, not Off and On.
+    // Sound's Voice Selection (setting 23) names its two languages, not Off and On: 0 is English (System_Other_02) and
+    // 1 Japanese (System_Other_01), by ear 2026-12-01b (#1087).
     [Theory]
-    [InlineData(0, "Fake System_Other_01")]
-    [InlineData(1, "Fake System_Other_02")]
+    [InlineData(0, "Fake System_Other_02")]
+    [InlineData(1, "Fake System_Other_01")]
     public void VoiceSelectionSaysItsLanguage(int value, string language)
     {
         Cursor(SoundPage, 6, 3, Values((23, value)));
