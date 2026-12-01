@@ -43,6 +43,18 @@ public sealed class NamesTableTests
         Assert.Single(Nearby.List(named, NearbyCategory.Examine));
     }
 
+    // #949: an object to examine (fldGmcObject) is keyed by its layout index, like a door or a chest.
+    [Fact]
+    public void AnObjectRowNamesAnObjectToExamine()
+    {
+        const string json = """{ "map": 7, "objects": { "object-12": { "name": "Notice board", "kind": "examine" } } }""";
+        var view = new FieldView(0, 0, 0, 0, [new(FieldKind.Examinable, 0, 0, 200, Id: "object-12")], MapId: 7);
+
+        var texts = Nearby.List(Table(json).Apply(view), NearbyCategory.Examine).Select(thing => thing.Text());
+
+        Assert.Equal(["Notice board, 2 steps ahead"], texts);
+    }
+
     [Fact]
     public void ARowForAnotherMapOrAThingWithNoIdChangesNothing()
     {

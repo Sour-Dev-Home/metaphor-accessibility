@@ -10,6 +10,20 @@ public enum FieldKind
     Enemy,
     /// <summary>A gather point (<c>fldGmcGather</c>), said as an item (#949).</summary>
     Pickup,
+    /// <summary>An object (<c>fldGmcObject</c>), said as something to examine (#949).</summary>
+    Examinable,
+}
+
+/// <summary>The unit manager's lists a field read leaves out unless their setting is on (#1127, #949), read only by
+/// <see cref="OptInListsGate"/>.</summary>
+[Flags]
+public enum OptInLists
+{
+    None = 0,
+    /// <summary>The gather points (<see cref="FieldKind.Pickup"/>, <see cref="FieldFeature.Pickups"/>).</summary>
+    Pickups = 1,
+    /// <summary>The objects (<see cref="FieldKind.Examinable"/>, <see cref="FieldFeature.ExamineObjects"/>).</summary>
+    Objects = 2,
 }
 
 /// <summary>One unit of the field, copied out of the game as plain values on the press that asked for it: no game
@@ -106,13 +120,15 @@ public interface IFieldReads
     /// <see cref="InputLockGate"/> calls it, and only while <see cref="FieldFeature.LockPause"/> is on.</summary>
     bool InputLocked() => false;
 
-    /// <summary>The field around the player, or null when it can't be read; pickups are left out (#1127).</summary>
+    /// <summary>The field around the player, or null when it can't be read; the <see cref="OptInLists"/> are left out
+    /// (#1127).</summary>
     FieldView? Read();
 
-    /// <summary>The pickups (#949, #950) around <paramref name="around"/>, a view <see cref="Read"/> returned. Only
-    /// <see cref="PickupsGate"/> calls it, and only while <see cref="FieldFeature.Pickups"/> is on, so with the
-    /// setting off no pickup memory is read (#1127).</summary>
-    IReadOnlyList<FieldUnit> ReadPickups(FieldView around) => [];
+    /// <summary>The units of <paramref name="lists"/> (pickups #949, #950; objects #949) around
+    /// <paramref name="around"/>, a view <see cref="Read"/> returned, in the order of the flags. Only
+    /// <see cref="OptInListsGate"/> calls it, and only for the lists whose setting is on, so with a setting off none of
+    /// its list's memory is read (#1127).</summary>
+    IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists) => [];
 
     /// <summary>The map's id, or null when it can't be read.</summary>
     int? MapId();

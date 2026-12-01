@@ -32,7 +32,7 @@ Open `data/names/<map>.json`, or create it, named for the map id:
 | Field | Holds |
 |---|---|
 | `map` | The map id, the same as the file's name |
-| `objects` | One row per object id: `npc-<kind>-<index>`, `door-<index>` or `chest-<index>`, as the log gave it |
+| `objects` | One row per object id: `npc-<kind>-<index>`, `door-<index>`, `chest-<index>` or `object-<index>` (an object to examine, with `field.examineObjects` on), as the log gave it |
 | `name` | What the list says, in your own words: 1 to 60 characters on one line. Never copy game text |
 | `kind` | One of `person`, `door`, `exit`, `chest`, `item`, `enemy`, `examine`; it picks the category |
 
