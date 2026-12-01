@@ -334,6 +334,18 @@ public sealed class MessageLogTests
     }
 
     [Fact]
+    public void RecordsAUiRequestProbeWithItsDetails()
+    {
+        var (log, text) = NewLog(now: 9);
+
+        log.UiProbed("UUIC_Field_Reward@ui@app", 0x3c00, "has=1 type=.?AUX@@ bytes=00");
+
+        Assert.Equal(
+            $"9 ms ui-probe class=UUIC_Field_Reward@ui@app at=0x3c00 has=1 type=.?AUX@@ bytes=00{Environment.NewLine}",
+            text.ToString());
+    }
+
+    [Fact]
     public void RecordsALayoutAnimationWithItsNumber()
     {
         var (log, text) = NewLog(now: 9);

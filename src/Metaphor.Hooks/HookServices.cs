@@ -61,6 +61,9 @@ internal sealed record HookServices
     /// </summary>
     public MoviePauseRequests MoviePause { get; init; } = new();
 
+    /// <summary>Where the item-get window's open hook hands its opens (#542).</summary>
+    public ItemGetWindows ItemGetWindows { get; init; } = new();
+
     /// <summary>Reads whether the game has its menus open (#268); the loader locates what it reads (#300).</summary>
     public MenusOpenRead MenusOpen { get; init; } = new();
 
@@ -274,6 +277,7 @@ internal sealed record HookServices
             MenuScreens = screens,
             Layouts = context.Layouts,
             MoviePause = context.MoviePause,
+            ItemGetWindows = context.ItemGetWindows,
             NameEntry = (INameEntryObserver?)nameEntry ?? new NoNameEntry(),
             KeyWatcher = nameEntry,
             PadWatcher = context.Find<IPadWatcher>(),

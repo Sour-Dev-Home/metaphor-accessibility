@@ -9,7 +9,7 @@
 - **Functions:**
   - EventItemGetOpen | 0xf560d0 | .ecode | Field | hooked | Opens the item-get window: copies up to three item id and count pairs into the `ItemGetNoticeLayout` list. | finding; src/Metaphor.Hooks/UiComponentListeners.cs
   - ItemGetNoticeLayout::vf20 | 0xd212f0 | .ecode | Field | known only | Opens the item-get layout with animation 818 through the shared start-an-animation wrapper. | finding
-  - UUIC_Field_Reward::vf5 | 0xfcb860 | .ecode | Field | known only | The field reward component's request handler; hands the request on to an object a `.text1` thunk returns. | finding
+  - UUIC_Field_Reward::vf5 | 0xfcb860 | .ecode | Field | hooked | The field reward component's request handler; hands the request on to an object a `.text1` thunk returns. Probed in Debug builds (#544). | finding; src/Metaphor.Hooks/UiComponentListeners.cs
 
 For #542. **Two routes, one of them buildable.** The script and post-battle item window (`UUIC_Common_EventItemGet`)
 opens through `EventItemGetOpen` (`0xf560d0`, `.ecode`, today a development-only hook), and the item's name and
@@ -61,6 +61,18 @@ lead for that banner is the field reward stack (`UUIC_Field_Reward`, `FieldRewar
 - The script functions `ItemGet` (`0x90b300`) and `ItemGetTreasure` (`0x90b3c0`) are thunks into `.text1`
   ([earlier note](field-notices-and-map-travel-static.md)); they stay off-limits (ADR 0010).
 
+### Later logs, 2026-11-29 to 2026-11-30
+
+The maintainer's local Debug session logs `session-2026-11-29`, `session-2026-11-29b` and `session-2026-11-30b` (grep
+only, not committed) hold six more pickups of a Medicinal Herb, each a flags 8 name 9 to 17 ms after an
+`ActionGuideLayout` 1810, and two item window opens (3361654 ms, an accessory; 3444232 ms, a key item), each with its
+flags 8 name in the open's millisecond. One pickup (2490218 ms on 2026-11-29b) shows its 1810 548 ms earlier, with no
+press between: the pad A press at 2490200 ms has no 1810 of its own, most likely the log's one-second repeat gate,
+which the feature path doesn't have `[NEEDS VERIFICATION]`. Across the three logs no other item or equipment name (`ItemName_`,
+`AccessoryName_`, `WeaponName_`, `ArmorName_`, `SubarmorName_`) with flags 8 came within 100 ms of a 1810 or an open.
+`FieldRewardBgLayout` 3136 plays at each pickup too, but 12 to 28 times a session with the field HUD's other layouts, so
+it marks no pickup. The item-get notice (#542) is built on this pairing, behind a testing setting.
+
 ## Steps
 
 1. Ghidra 12.2 project of this build (`scripts/dev/ghidra.ps1 batch`): `vtable` of `UUIC_Common_EventItemGet`,
@@ -70,6 +82,9 @@ lead for that banner is the field reward stack (`UUIC_Field_Reward`, `FieldRewar
 2. Class and type names: `grep -ao` over the exe for `Reward`, `ItemGet` and `GetItem`.
 3. Logs: `grep` for `ui-open`, `ItemGetNoticeLayout`, and `resolve` serials 5143–5915 with flags 8; an awk pass pairing
    each flags 8 item name with the latest `ActionGuideLayout` 1810 within 50 ms.
+4. Later logs: `grep -E` for `ActionGuideLayout.*anim=1810`, `ui-open class=UUIC_Common_EventItemGet` and `flags=8
+   message=set label=(Item|Accessory|Weapon|Armor|Subarmor)Name_`, then an awk pass printing each name within 100 ms
+   after the latest 1810 or open; `grep -o` with `sort | uniq -c` for the `Reward` and `Notice` layout records.
 
 ## Live-session checklist
 
