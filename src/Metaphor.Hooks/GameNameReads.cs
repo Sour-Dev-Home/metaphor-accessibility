@@ -90,6 +90,11 @@ internal sealed class GameDataRead : IReadsGlobal
             : null;
     }
 
+    /// <summary>Unit <paramref name="unit"/>'s character EXP, its <c>int</c> at <see cref="Core.Battle.UnitExp.CharacterOffset"/>
+    /// (#1092; docs/raw-sources/battle-exp-capture-by-ear-2026-12-01.md, build 548ddc95…), or null when unreadable.</summary>
+    public int? UnitExp(int unit) =>
+        UnitAddress(unit) is { } address ? ModuleMemoryReader.ReadInt32(address + Core.Battle.UnitExp.CharacterOffset) : null;
+
     // The turn icons (#252), in the same block: the side's int at G+0x25460, then the full and half icons' shorts, as
     // 0x3b0f80, 0x3b0f10 and 0x3b0ed0 read them (docs/findings/battle-turn-icons-and-ui-components-static.md); their
     // meanings from four Debug session logs (docs/findings/battle-turn-side-start-and-end-layouts-logged.md).

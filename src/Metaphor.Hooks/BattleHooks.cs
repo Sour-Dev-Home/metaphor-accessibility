@@ -22,6 +22,16 @@ internal sealed class BattlePurseMemory(GameDataRead data) : IBattlePurse
     public int? Mag() => data.Mag();
 }
 
+/// <summary>The party units' EXP as the game data block holds it (#1092), read through <see cref="GameDataRead"/>
+/// only.</summary>
+internal sealed class PartyExpMemory(GameDataRead data) : IPartyExp
+{
+    public int LastUnit => GameDataRead.LastUnitNumber;
+
+    public UnitExp? Read(int unit) =>
+        data.UnitExp(unit) is { } character ? UnitExp.From(character, data.UnitArchetypes(unit)) : null;
+}
+
 /// <summary>The party units' archetypes as the game data block holds them (#935), read through
 /// <see cref="GameDataRead"/> only.</summary>
 internal sealed class UnitArchetypesMemory(GameDataRead data) : IUnitArchetypes

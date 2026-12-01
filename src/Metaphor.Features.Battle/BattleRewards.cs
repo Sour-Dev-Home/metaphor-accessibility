@@ -12,8 +12,9 @@ namespace Metaphor.Features.Battle;
 /// "Battle results"; GPL-3.0 per its docs, idea only, no code read; #921). The purse is read as the battle's
 /// start wipe plays and again after "Victory"; what rose is said, queued, once both have held for
 /// <see cref="SettleMilliseconds"/>. The results screen's numbers aren't drawn through anything the mod reads (the
-/// 2026-11-23 review on #166), so the purse stands in for them. With <see cref="ExpOn"/> the awarded EXP and archetype
-/// EXP (<see cref="AwardedExp"/>, not read yet) make the results line, said
+/// 2026-11-23 review on #166), so the purse stands in for them. With <see cref="ExpOn"/> the purse's line also says the
+/// party units' rise in EXP and archetype EXP (<see cref="Party"/>, #1092), which rises as the purse does. With it too,
+/// an EXP read as "Victory" plays (<see cref="AwardedExp"/>, none located yet) would make a results line, said
 /// <see cref="ResultsDelayMilliseconds"/> after "Victory" (#1092), since the purse rises only as the results close, 43 s
 /// later in the 2026-11-24 session (#921) and 79 s in the 2026-11-30 one; spoils aren't read yet. What queues
 /// <see cref="Behind"/> it waits for it, and it stays <see cref="OnScreen"/> for the repeat key until the purse rises.
@@ -51,6 +52,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
     private readonly Lock gate = new();
     private readonly List<(IAnnouncer Through, Announcement Line)> queuedBehind = [];
     private (int Money, int Mag)? atStart;
+    private Dictionary<int, UnitExp>? expAtStart;
     private long? wonAt;
     private long lastRead = long.MinValue / 2;
     private (int Money, int Mag)? changed;
@@ -106,9 +108,11 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         if (played.Layout == BattleStartLine.Layout)
         {
             var start = Read();
+            var exp = ReadParty();
             lock (gate)
             {
                 atStart = start;
+                expAtStart = exp;
                 wonAt = null;
                 changed = null;
                 pending = null;
@@ -163,10 +167,18 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         };
     }
 
-    /// <summary>The EXP and archetype EXP the results screen awards, or null when unknown; none when unset. The enemy
-    /// tables' sums aren't it (2026-12-01 by ear, #1092: 495 and 180 said, 1067 and 467 shown), and no read of the
-    /// screen's own values is located yet, so the module leaves it unset.</summary>
+    /// <summary>The EXP and archetype EXP the results screen awards as "Victory" plays, or null when unknown; none when
+    /// unset. The enemy tables' sums aren't it (2026-12-01 by ear, #1092: 495 and 180 said, 1067 and 467 shown), and no
+    /// read of the screen's own values is located yet, so the module leaves it unset; the units' EXP rises only as the
+    /// results close, so <see cref="Party"/>'s joins the purse's line instead.</summary>
     public Func<(int Exp, int ArchetypeExp)?>? AwardedExp { get; init; }
+
+    /// <summary>The party units' EXP (#1092): with <see cref="ExpOn"/>, read as the start wipe plays and again as the
+    /// purse's rise settles, and the rise (<see cref="PartyExp.Awarded"/>) is said in the purse's line. The 2026-12-01
+    /// capture logged the units' EXP rise 447 ms before the purse's line was said, so inside its settle
+    /// (docs/raw-sources/battle-exp-capture-by-ear-2026-12-01.md); that it always lands before the settle ends is
+    /// <c>[NEEDS VERIFICATION]</c>, and the Debug log's <c>exp=</c> shows when it didn't. None when unset.</summary>
+    public IPartyExp? Party { get; init; }
 
     /// <summary>Whether the results line is said (<see cref="BattleFeature.BattleRewardExp"/>); off when unset.</summary>
     public Func<bool> ExpOn { get; init; } = () => false;
@@ -192,17 +204,28 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         return keys;
     }
 
-    /// <summary>What a rise in the purse says, with the money <paramref name="held"/> after it, or null when nothing
-    /// rose.</summary>
-    public static string? Says(int money, int mag, int held)
+    /// <summary>What a rise in the purse says, with the money <paramref name="held"/> after it and the awarded
+    /// <paramref name="exp"/> and <paramref name="archetypeExp"/> before it (#1092), or null when nothing rose.</summary>
+    public static string? Says(int money, int mag, int held, int exp = 0, int archetypeExp = 0)
     {
-        var gained = money > 0 ? string.Create(CultureInfo.InvariantCulture, $"{money} money, {held} in all") : null;
-        var magGained = mag > 0 ? string.Create(CultureInfo.InvariantCulture, $"{mag} MAG") : null;
-        return (gained, magGained) switch
+        var parts = new List<string>();
+        void Add(bool rose, FormattableString part)
         {
-            (null, null) => null,
-            ({ } both, { } then) => $"Gained {both}, and {then}",
-            _ => $"Gained {gained ?? magGained}",
+            if (rose)
+            {
+                parts.Add(part.ToString(CultureInfo.InvariantCulture));
+            }
+        }
+        Add(exp > 0, $"{exp} EXP");
+        Add(archetypeExp > 0, $"{archetypeExp} archetype EXP");
+        Add(money > 0, $"{money} money, {held} in all");
+        Add(mag > 0, $"{mag} MAG");
+        return parts.Count switch
+        {
+            0 => null,
+            1 => "Gained " + parts[0],
+            // After "N money, M in all" the last part takes a comma, so the held money reads as its own.
+            _ => "Gained " + string.Join(", ", parts[..^1]) + (parts[^2].Contains(',') ? ", and " : " and ") + parts[^1],
         };
     }
 
@@ -298,17 +321,24 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         {
             return (null, null);
         }
-        var said = Says(current.Money - start.Money, current.Mag - start.Mag, current.Money);
+        var (exp, archetypeExp) = expAtStart is { } before && ReadParty() is { } after
+            ? PartyExp.Awarded(before, after)
+            : (0, 0);
+        var said = Says(current.Money - start.Money, current.Mag - start.Mag, current.Money, exp, archetypeExp);
         var logged = string.Create(CultureInfo.InvariantCulture,
-            $"purse money={current.Money - start.Money} mag={current.Mag - start.Mag}");
+            $"purse money={current.Money - start.Money} mag={current.Mag - start.Mag} exp={exp} archetypeExp={archetypeExp}");
         wonAt = null;
         atStart = null;
+        expAtStart = null;
         changed = null;
         return (said, logged);
     }
 
     private (int Money, int Mag)? Read() =>
         purse.Money() is { } money && purse.Mag() is { } mag ? (money, mag) : null;
+
+    /// <summary>The units' EXP while <see cref="ExpOn"/> is on, or null; read only then.</summary>
+    private Dictionary<int, UnitExp>? ReadParty() => Party is { } party && On() && ExpOn() ? PartyExp.Read(party) : null;
 
     private long Now() => time.GetUtcNow().ToUnixTimeMilliseconds();
 

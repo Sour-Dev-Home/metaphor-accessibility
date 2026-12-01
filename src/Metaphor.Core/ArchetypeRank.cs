@@ -31,19 +31,36 @@ public static class ArchetypeRank
     /// (#1093), null when <see cref="Of"/> is. Which name the archetype number goes by is <c>[NEEDS VERIFICATION]</c>.</summary>
     public static ArchetypeSlot? Current(ReadOnlySpan<byte> unit)
     {
-        if (unit.Length < Length)
-        {
-            return null;
-        }
-        var current = BinaryPrimitives.ReadUInt16LittleEndian(unit);
-        if (current >= LearnClassCall.SlotCount)
-        {
-            return null;
-        }
-        var slot = unit.Slice(LearnClassCall.SlotsOffset - Offset + current * LearnClassCall.SlotSize, LearnClassCall.SlotSize);
-        return (slot[0] & 1) != 0 && slot[RankOffset] is > 0 and var rank
+        var slot = UsedSlot(unit, out _);
+        return slot.Length > 0 && slot[RankOffset] is > 0 and var rank
             ? new ArchetypeSlot(BinaryPrimitives.ReadInt32LittleEndian(slot[LearnClassCall.SlotClassOffset..]), rank)
             : null;
+    }
+
+    /// <summary>The EXP's offset in a slot: <c>0x38ad20</c> returns the <c>int</c> there (build 548ddc95…,
+    /// docs/findings/archetype-rank-slot-and-max-static.md), and a won battle raised it in each member's current slot by
+    /// the screen's archetype EXP (docs/raw-sources/battle-exp-capture-by-ear-2026-12-01.md, #1092).</summary>
+    public const int ExpOffset = 0xc;
+
+    /// <summary>The current slot's index and EXP in <paramref name="unit"/>, read from <see cref="Offset"/>; null for a
+    /// short read, an index past the last slot or an unused one.</summary>
+    public static (int Slot, int Exp)? CurrentExp(ReadOnlySpan<byte> unit)
+    {
+        var slot = UsedSlot(unit, out var current);
+        return slot.Length > 0 ? (current, BinaryPrimitives.ReadInt32LittleEndian(slot[ExpOffset..])) : null;
+    }
+
+    /// <summary>The current slot's bytes and <paramref name="current"/> index; empty for a short read, an index past
+    /// the last slot or an unused slot.</summary>
+    private static ReadOnlySpan<byte> UsedSlot(ReadOnlySpan<byte> unit, out int current)
+    {
+        current = unit.Length < Length ? -1 : BinaryPrimitives.ReadUInt16LittleEndian(unit);
+        if (current is < 0 || current >= LearnClassCall.SlotCount)
+        {
+            return [];
+        }
+        var slot = unit.Slice(LearnClassCall.SlotsOffset - Offset + current * LearnClassCall.SlotSize, LearnClassCall.SlotSize);
+        return (slot[0] & 1) != 0 ? slot : [];
     }
 }
 

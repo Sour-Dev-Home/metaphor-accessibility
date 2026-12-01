@@ -139,8 +139,9 @@ public sealed class BattleModule : IFeatureModule
         }
         context.Layouts.Observe(new BattleStartLine(context.Output(BattleFeature.BattleStart).Reader));
         context.Layouts.Observe(new BattleEndLine(context.Output(BattleFeature.BattleEnd).Reader));
-        // The money and MAG a won battle gave (#166), testing, from the purse at its start and end. The results line's
-        // awarded EXP (#1092) isn't read yet: the enemy tables' sums weren't it (2026-12-01 by ear), so it's unset.
+        // The money and MAG a won battle gave (#166), testing, from the purse at its start and end, and with
+        // battleRewardExp the party units' EXP rise beside them (#1092). The Victory-time results line's EXP stays
+        // unset: the enemy tables' sums weren't it (2026-12-01 by ear), and the units' EXP rises only as the results close.
         var resultsSpeech = context.Output(BattleFeature.BattleResultsText).Reader;
         if (context.Find<IBattlePurse>() is { } purse)
         {
@@ -148,6 +149,7 @@ public sealed class BattleModule : IFeatureModule
                 purse, context.Output(BattleFeature.BattleRewards).Reader, TimeProvider.System)
             {
                 ExpOn = () => settings.Current.IsOn(BattleFeature.BattleRewardExp),
+                Party = context.Find<IPartyExp>(),
                 On = () => settings.Current.IsOn(BattleFeature.BattleRewards),
                 Log = log is null ? null : text => log.Requested("BattleRewards", text),
             };
