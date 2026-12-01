@@ -22,7 +22,8 @@ public static class KeyConfigTable
     /// </summary>
     public const int DeviceOffset = 0x8EC;
 
-    /// <summary>The sub-tab, <c>u32</c>. Which number is which sub-tab is <c>[NEEDS VERIFICATION]</c>.</summary>
+    /// <summary>The sub-tab, <c>u32</c>: 0 to 4 are Common, Event, Field, Dungeon and Battle, by ear on 2026-11-30
+    /// (docs/findings/key-config-bindings-and-capture-static.md).</summary>
     public const int SubTabOffset = 0x8F0;
 
     /// <summary>The rows' array (<c>StaticArray&lt;StaticArray&lt;KeyConfigListInfo,2&gt;,20&gt;</c>, at <c>+0x3e8</c>):

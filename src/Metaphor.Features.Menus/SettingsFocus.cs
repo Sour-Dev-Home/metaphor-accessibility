@@ -197,7 +197,7 @@ public sealed class SettingsFocus : IScreenObserver
 
     // Key Configuration's focus (#589): "OK, button" on its OK button, else the cell's action when its sub-tab is known
     // and the cell's position; the sub-tab's name first on opening and when the grid's count changes, as it does with
-    // the sub-tab. The sub-tab is told by the count (KeyConfigTab), so only on the grid.
+    // the sub-tab. The sub-tab is told by the count (KeyConfigTab), so only on the grid, not Field or Dungeon.
     private string KeyConfigFocus(ScreenEvent change)
     {
         bool tabChanged;
@@ -254,7 +254,7 @@ public sealed class SettingsFocus : IScreenObserver
         {
             return Join(device, OkButton);
         }
-        var tab = change.Grid is null ? null : KeyConfigTab.Of(tabs, change.Count);
+        var tab = change.Grid is null ? null : KeyConfigTab.Of(tabs, cell, change.Count);
         var said = change.Positioned(Text(tab?.ActionLabel(change.Index)), binding);
         return Join(device, Join(tabChanged ? Text(tab?.NameLabel) : null, said));
     }
