@@ -1,0 +1,177 @@
+using System.Globalization;
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Menus;
+using Metaphor.Core.Messages;
+
+namespace Metaphor.Features.Menus;
+
+/// <summary>What a settings page's rows and values say (#96, #734, #770): a row as "name, value, n of total", the value
+/// as the page's choice name or the number, and the setting IDs learned at run time for rows with none pinned.
+/// Owns the focused row's last value, the learned IDs and the page's values at the last event. Safe to call from
+/// several threads.</summary>
+internal sealed class SettingsRowSpeech(
+    IMessageLookup messages,
+    TextCleaner cleaner,
+    IReadOnlyList<SettingsPageRows> rows,
+    Func<bool> testedRowIds,
+    Func<bool> learnRowIds)
+{
+    private readonly Lock gate = new();
+
+    // The focused row's value as last said, so a change says only a new value (#96).
+    private int? lastValue;
+
+    // The page's values at the last event, and the IDs learned for rows with none pinned, by (page, count, row) (#770).
+    private SettingValues? previousValues;
+    private readonly Dictionary<(int Page, int Total, int Index), int> learned = [];
+
+    // A changed value waits here until it has been still (#735).
+    private string? pendingValue;
+
+    /// <summary>Notes the page's values at this event, for the next change to compare against.</summary>
+    public void Remember(SettingValues values)
+    {
+        lock (gate)
+        {
+            previousValues = values;
+        }
+    }
+
+    /// <summary>"name, value, n of total" (#96), each part left out when it isn't known; notes the row's value.</summary>
+    public string Row(int page, ScreenEvent change)
+    {
+        var pageRows = PageRows(page, change.Total);
+        lock (gate)
+        {
+            lastValue = Value(pageRows, change);
+        }
+        return change.Positioned(RowText(pageRows, change.Index), ValueText(pageRows, change.Index, lastValue));
+    }
+
+    /// <summary>Holds the focused row's new value to be said once it has been still (#735), and returns whether there is
+    /// one: false when the value is unknown or hasn't changed from the one last said. Learns the row's setting ID where
+    /// it can.</summary>
+    public bool Hold(int page, ScreenEvent change)
+    {
+        SettingValues? before;
+        lock (gate)
+        {
+            before = previousValues;
+        }
+        var pageRows = PageRows(page, change.Total);
+        Learn(pageRows, change, before);
+        var value = Value(pageRows, change);
+        lock (gate)
+        {
+            if (value is null || value == lastValue)
+            {
+                return false;
+            }
+            lastValue = value;
+            pendingValue = ValueText(PageRows(page, change.Total), change.Index, value);
+            return true;
+        }
+    }
+
+    /// <summary>Drops the held value: any event but a value change cancels it.</summary>
+    public void DropHeld()
+    {
+        lock (gate)
+        {
+            pendingValue = null;
+        }
+    }
+
+    /// <summary>Takes the held value, leaving none, or null when none is held.</summary>
+    public string? TakeHeld()
+    {
+        lock (gate)
+        {
+            var value = pendingValue;
+            pendingValue = null;
+            return value;
+        }
+    }
+
+    // The page's rows at this count, or null when they aren't known.
+    private SettingsPageRows? PageRows(int page, int? total) =>
+        total is { } count ? rows.FirstOrDefault(known => known.Page == page && known.Total == count) : null;
+
+    // The value as said (#734): the row's choice name where the page names the row's choices, else the number; null when
+    // there is no value. A name is the game's message text, or the table's fixed text, and the number when neither is
+    // found (docs/findings/settings-value-names.md).
+    private string? ValueText(SettingsPageRows? pageRows, int index, int? value)
+    {
+        if (value is not { } number)
+        {
+            return null;
+        }
+        if (pageRows?.Choice(index, number) is { } choice)
+        {
+            if (choice.Label is { } label && messages.Find(label) is { } message
+                && cleaner.Clean(message.Text) is { Length: > 0 } text)
+            {
+                return text;
+            }
+            if (choice.Text is { Length: > 0 } fixedText)
+            {
+                return fixedText;
+            }
+        }
+        return number.ToString(CultureInfo.InvariantCulture);
+    }
+
+    // The focused row's value as a number, or null when its setting ID or the page's values aren't known.
+    private int? Value(SettingsPageRows? pageRows, ScreenEvent change) =>
+        RowId(pageRows, change.Index) is { } id ? change.Values?.Value(id) : null;
+
+    // The row's setting ID: the table's where pinned, else the one learned this session (#770).
+    private int? RowId(SettingsPageRows? pageRows, int index)
+    {
+        if (pageRows is null)
+        {
+            return null;
+        }
+        if (pageRows.ValueId(index, testedRowIds()) is { } pinned)
+        {
+            return pinned;
+        }
+        if (!learnRowIds() || !pageRows.LearnsRowIds)
+        {
+            return null;
+        }
+        lock (gate)
+        {
+            return learned.TryGetValue((pageRows.Page, pageRows.Total, index), out var id) ? id : null;
+        }
+    }
+
+    // A row with no pinned ID learns it from the one setting, not pinned to another row, whose value moved with this
+    // change, the way the IDs were pinned (docs/raw-sources/settings-values-sessions-2026-11-21.md). Two or none
+    // moving teach nothing, so the row stays silent.
+    private void Learn(SettingsPageRows? pageRows, ScreenEvent change, SettingValues? before)
+    {
+        if (pageRows is null || before is null || change.Values is null || !learnRowIds() || !pageRows.LearnsRowIds
+            || RowId(pageRows, change.Index) is not null)
+        {
+            return;
+        }
+        var tested = testedRowIds();
+        var moved = before.ChangedIds(change.Values).Where(id => !pageRows.Pins(id, tested)).ToList();
+        if (moved.Count == 1)
+        {
+            lock (gate)
+            {
+                learned[(pageRows.Page, pageRows.Total, change.Index)] = moved[0];
+            }
+        }
+    }
+
+    // The row's name, cleaned, or null when the page's rows aren't known, the row's label isn't, or its message is
+    // missing or empty.
+    private string? RowText(SettingsPageRows? pageRows, int index) =>
+        pageRows?.NameLabel(index) is { } label && messages.Find(label) is { } message
+            && cleaner.Clean(message.Text) is { Length: > 0 } text
+            ? text
+            : null;
+}
