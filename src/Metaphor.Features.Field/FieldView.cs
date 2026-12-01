@@ -37,10 +37,12 @@ public enum FieldKind
 /// <param name="Taken">Whether the game says the thing is used up (#950): a pickup's taken bit, read in memory on
 /// 2026-11-29 (docs/findings/field-gather-points-and-taken-state-static.md). A chest's opened state isn't pinned, so a
 /// chest is never taken. The nearby list and the sonar leave a taken unit out.</param>
+/// <param name="Sight">For an enemy, its sight zone 1 (#693, <see cref="SightZoneWarning"/>); null when unread, and
+/// always in a Release build, as <paramref name="AiState"/>.</param>
 public sealed record FieldUnit(
     FieldKind Kind, float X, float Y, float Z, string? Name = null, string Raw = "", string? Id = null,
     NearbyKind? Called = null, bool Stunned = false, int? AiState = null, int? AiRequested = null, int? Hp = null,
-    bool Taken = false)
+    bool Taken = false, Metaphor.Core.EnemySight? Sight = null)
 {
     /// <summary>The kind it is spoken and sorted as: the names table's, or its list's.</summary>
     public NearbyKind Says => Called ?? Nearby.KindOf(Kind);

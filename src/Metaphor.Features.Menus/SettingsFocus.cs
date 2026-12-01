@@ -9,7 +9,8 @@ namespace Metaphor.Features.Menus;
 /// and the focused category, then each category's text from the game's message file and "n of 5"; on opening the System, Sound, Graphics or Display page, that page's
 /// category text and the focused row, then on each move the row: its name when <see cref="SettingsPageRows"/> knows it,
 /// then its value where <see cref="SettingsPageRows"/> knows its setting, then its position (#560, #96), or "OK, button"
-/// on the button after the last row, and when the focused row's value changes, only the new value; on Key Configuration, its category text
+/// on the button after the last row, and when the focused row's value changes, only the new value; on the Brightness
+/// screen Graphics opens, its name and the page's level while tested (#1087); on Key Configuration, its category text
 /// on opening, then each grid cell's action where <see cref="KeyConfigTab"/> knows it, its column and row (#563), the
 /// sub-tab's name when it changes, and "OK, button" on its OK button (#589); with <see cref="KeyBindings"/> on, each cell
 /// as its action, its binding and its position, the device tab's name when it changes, and only a new binding (#564). Each
@@ -70,9 +71,13 @@ public sealed class SettingsFocus : IScreenObserver
     private static readonly Screen KeyConfig = new("Key Configuration", SettingsPages.KeyConfigClass);
     private const int KeyConfigCategory = 4;
 
-    /// <summary>The category list (both its classes), the four pages and Key Configuration, for the menu-screens
-    /// module.</summary>
-    public static IReadOnlyList<Screen> Screens { get; } = [List, ListInPlay, .. Pages, KeyConfig];
+    // The Brightness screen Graphics row 0 opens, one row on the shared cursor (#1087,
+    // docs/raw-sources/settings-values-sessions-2026-11-22-to-29.md).
+    private static readonly Screen Brightness = new("Screen brightness", "ConfigBrightnessChoice@ope@ui@app");
+
+    /// <summary>The category list (both its classes), the four pages, Key Configuration and the Brightness screen, for
+    /// the menu-screens module.</summary>
+    public static IReadOnlyList<Screen> Screens { get; } = [List, ListInPlay, .. Pages, KeyConfig, Brightness];
 
     private readonly IAnnouncer announcer;
     private readonly SettingsText text;
@@ -156,6 +161,13 @@ public sealed class SettingsFocus : IScreenObserver
                 ? SettingsText.Join(CategoryText(change.Index), $"{change.Index + 1} of {CategoryCount}")
                 : CategoryText(change.Index) ?? $"{change.Index + 1}";
             return change.Change == ScreenChange.Entered ? $"{ListName}, {item}" : item;
+        }
+        if (change.Screen == Brightness)
+        {
+            // Its name and level while tested (#1087); else its position, as an unknown screen would (spec #211).
+            return change.Change == ScreenChange.ValueChanged ? null
+                : TestedRowIds() ? pageRows.Brightness() ?? change.Position()
+                : change.Position();
         }
         if (change.Screen == KeyConfig)
         {
