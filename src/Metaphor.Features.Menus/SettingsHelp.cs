@@ -13,19 +13,35 @@ namespace Metaphor.Features.Menus;
 /// (docs/raw-sources/settings-ok-and-rows-by-ear-2026-11-21.md). The help lines are <c>System_Option_29</c> to <c>_44</c>,
 /// <c>_75</c> to <c>_81</c>, <c>_90</c>, <c>_92</c>, <c>_94</c>, <c>_104</c> and <c>_113</c>, and every
 /// <c>System_tips_message_PC_*</c> (docs/findings/settings-screens-inventory-static.md). So the last help line fetched
-/// since the last settled input is the focused row's. A row whose move fetched none says no more: an earlier fetch for
+/// since the last settled input is the focused row's, except on a page opening: there one burst fetches the focused row's
+/// name (<c>System_subject_name_PC_29</c> "BGM Volume" on Sound Settings), then every row's help line
+/// (<c>System_Option_75</c> to <c>_77</c>, <c>System_tips_message_PC_28</c>, <c>_32</c>), and only then settles the
+/// cursor at index 0, count 6 (by ear 2026-12-01b, game build 548ddc95, Steam 18330018, docs/raw-sources/settings-help-page-open-burst-2026-12-01b.md). So after a
+/// row-name fetch (a <c>System_subject_name_PC_*</c> label or a <c>System_Option_*</c> name that
+/// <see cref="SettingsPageRows"/> lists) the first help line is kept and later ones ignored until the next name or
+/// the settle; with no name fetched, the last help line is kept. A row whose move fetched none says no more: an earlier fetch for
 /// the same row stays, a row never reached says nothing.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.SettingsHelp)]
 public sealed class SettingsHelp : ISerialResolveObserver, ICursorObserver, IScreenDetails
 {
     private const string TipsPrefix = "System_tips_message_PC_";
     private const string OptionPrefix = "System_Option_";
+    private const string SubjectPrefix = "System_subject_name_PC_";
+
+    // The System_Option_* labels the pages list as row names (SettingsPageRows).
+    private static readonly HashSet<string> OptionNameLabels = SettingsPageRows.Steam18330018
+        .SelectMany(page => page.NameLabels)
+        .OfType<string>()
+        .Where(label => label.StartsWith(OptionPrefix, StringComparison.Ordinal))
+        .ToHashSet(StringComparer.Ordinal);
 
     private readonly MessageSerials serials;
     private readonly TextCleaner cleaner;
     private readonly Lock gate = new();
     private readonly Dictionary<(string ScreenClass, int Count, int Index), int> learned = [];
     private int? pending;
+    private bool nameSeen;
+    private bool helpTaken;
 
     public SettingsHelp(MessageSerials serials, TextCleaner cleaner)
     {
@@ -41,11 +57,28 @@ public sealed class SettingsHelp : ISerialResolveObserver, ICursorObserver, IScr
     /// <summary>Keeps the last help line the game fetches since the last settled cursor input.</summary>
     public void Observe(SerialResolved resolve)
     {
-        if (serials.FindBySerial(resolve.Serial) is { } message && IsHelp(message.Label))
+        if (serials.FindBySerial(resolve.Serial) is not { } message)
+        {
+            return;
+        }
+        if (IsRowName(message.Label))
         {
             lock (gate)
             {
-                pending = resolve.Serial;
+                nameSeen = true;
+                helpTaken = false;
+            }
+        }
+        else if (IsHelp(message.Label))
+        {
+            lock (gate)
+            {
+                // After a row name, only the first line counts: a page-open burst follows it with every row's line.
+                if (!nameSeen || !helpTaken)
+                {
+                    pending = resolve.Serial;
+                    helpTaken = true;
+                }
             }
         }
     }
@@ -66,6 +99,8 @@ public sealed class SettingsHelp : ISerialResolveObserver, ICursorObserver, IScr
                 learned[(screenClass, input.Count ?? -1, input.Index)] = serial;
             }
             pending = null;
+            nameSeen = false;
+            helpTaken = false;
         }
     }
 
@@ -88,6 +123,9 @@ public sealed class SettingsHelp : ISerialResolveObserver, ICursorObserver, IScr
         }
         return serials.TextOf(serial, cleaner);
     }
+
+    private static bool IsRowName(string label) =>
+        label.StartsWith(SubjectPrefix, StringComparison.Ordinal) || OptionNameLabels.Contains(label);
 
     private static bool IsHelp(string label)
     {
