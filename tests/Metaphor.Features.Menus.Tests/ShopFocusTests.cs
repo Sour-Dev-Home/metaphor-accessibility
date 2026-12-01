@@ -311,6 +311,31 @@ public sealed class ShopFocusTests
     }
 
     [Fact]
+    public void ADroppedDescriptionSilencesOnlyItsOwnRow()
+    {
+        Row(ItemFirst, ItemDescriptionFirst);
+        Row(ItemFirst + 1, null);
+        Row(ItemFirst + 2, ItemDescriptionFirst + 2);
+        Cursor(ListClass, 0, count: 3);
+
+        Assert.Equal("Heals a little", Details(0));
+        Assert.Null(Details(1));
+        Assert.Equal("Restores MP", Details(2));
+    }
+
+    [Fact]
+    public void ADescriptionFetchedOutOfOrderStaysWithItsOwnRow()
+    {
+        Row(ItemFirst, null);
+        Row(ItemFirst + 1, ItemDescriptionFirst + 1);
+        messages.Resolved(new SerialResolved(ItemDescriptionFirst, ShopFocus.DescriptionFlags));
+        Cursor(ListClass, 0, count: 2);
+
+        Assert.Equal("Heals a little", Details(0));
+        Assert.Equal("Cures poison", Details(1));
+    }
+
+    [Fact]
     public void DetailsAreNullOffTheListAndWhenTheSettingIsOff()
     {
         Row(ItemFirst, ItemDescriptionFirst);

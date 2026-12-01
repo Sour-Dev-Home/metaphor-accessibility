@@ -68,9 +68,7 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
     private readonly FetchedRows confirmRows = new(Confirm.ScreenClass);
     private readonly ListTabs tabs;
     private readonly Lock gate = new();
-    // Each row's description by its name's serial, and the name fetched last, for the next description to pair with.
-    private readonly Dictionary<int, int> descriptions = [];
-    private int? lastName;
+    private readonly RowDescriptions descriptions;
     private int topIndex = -1;
     private bool selling;
     private string? tabToSay;
@@ -93,6 +91,7 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
         this.serials = serials;
         this.announcer = announcer;
         this.cleaner = cleaner;
+        descriptions = new RowDescriptions(serials);
         tabs = new ListTabs(SellTabSerials.Length, NamedTabs, TabOfRow);
     }
 
@@ -139,8 +138,8 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
         announcer.Announce(new Announcement(heading + Line(tab, serial, change), Interrupt: true));
     }
 
-    /// <summary>The focused Buy or Sell row's description for the details key (#197): the one the list fetched right after
-    /// the row's name. Null on another shop screen, for a row with none, or while <see cref="DescriptionsOn"/> is
+    /// <summary>The focused Buy or Sell row's description for the details key (#197): the one the list fetched with the
+    /// row's name's label (<see cref="RowDescriptions"/>). Null on another shop screen, for a row with none, or while <see cref="DescriptionsOn"/> is
     /// off.</summary>
     /// <remarks>On build 548ddc95 (Steam build 18330018) each row fetched its name (flags 8), an optional serial, then the
     /// name's serial + 1206 (flags 7), or its item text for a consumable
@@ -154,15 +153,7 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
         {
             return null;
         }
-        int description;
-        lock (gate)
-        {
-            if (!descriptions.TryGetValue(name, out description))
-            {
-                return null;
-            }
-        }
-        return serials.TextOf(description, cleaner);
+        return descriptions.Of(name) is { } description ? serials.TextOf(description, cleaner) : null;
     }
 
     /// <summary>Takes each row name the game fetches, the tab names that mark a Sell batch, and the confirm's rows.</summary>
@@ -176,15 +167,7 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
         if (resolve.Flags == DescriptionFlags && (serials.InFile(resolve.Serial, MessageSerials.ItemDescriptions)
             || serials.InFile(resolve.Serial, MessageSerials.EquipmentDescriptions)))
         {
-            // The row's description comes right after its name; one after no name is no row's.
-            lock (gate)
-            {
-                if (lastName is { } name)
-                {
-                    descriptions[name] = resolve.Serial;
-                    lastName = null;
-                }
-            }
+            descriptions.Described(resolve.Serial);
             return;
         }
         if (resolve.Flags != NameFlags)
@@ -194,10 +177,6 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
         if (IsRowName(resolve.Serial))
         {
             rows.Fetched(resolve.Serial);
-            lock (gate)
-            {
-                lastName = resolve.Serial;
-            }
         }
         else if (serials.FindBySerial(resolve.Serial)?.Label.StartsWith(ConfirmRowLabel, StringComparison.Ordinal) == true)
         {
