@@ -200,6 +200,7 @@ public static class Nearby
         FieldKind.Chest => NearbyKind.Chest,
         FieldKind.Enemy => NearbyKind.Enemy,
         FieldKind.Pickup => NearbyKind.Item,
+        FieldKind.Examinable => NearbyKind.Examine,
         _ => NearbyKind.Person,
     };
 

@@ -7,11 +7,11 @@ public delegate void UnitListRead(
     long manager, FieldKind kind, int begin, (float X, float Y, float Z) player, List<FieldUnit> into);
 
 /// <summary>Which of the unit manager's lists a field read walks (#181), and the one manager read a scan's lists and
-/// its pickups share (#1179). On game build 548ddc95… (Steam build 18330018) each list's begin sits at its offset in
-/// the manager and its end 8 bytes on (docs/raw-sources/field-actors-2026-11-16.md); the pickups' <c>fldGmcGather</c>
+/// its opt-in lists share (#1179). On game build 548ddc95… (Steam build 18330018) each list's begin sits at its offset
+/// in the manager and its end 8 bytes on (docs/raw-sources/field-actors-2026-11-16.md); the pickups' <c>fldGmcGather</c>
 /// list (#949) was read in memory on 2026-11-29 (docs/findings/field-gather-points-and-taken-state-static.md). The
-/// pickups are read apart, so that only <see cref="PickupsGate"/> reads them, and only while
-/// <see cref="FieldFeature.Pickups"/> is on (#1127).</summary>
+/// pickups and the objects are read apart, so that only <see cref="OptInListsGate"/> reads them, and only while their
+/// setting is on (#1127).</summary>
 public sealed class FieldUnitScan(Func<long?> readManager, UnitListRead readList)
 {
     /// <summary>The enemies' list.</summary>
@@ -23,12 +23,19 @@ public sealed class FieldUnitScan(Func<long?> readManager, UnitListRead readList
     /// <summary>The pickups' list, which <see cref="Read"/> never walks.</summary>
     public const int PickupList = 0x1d8;
 
+    /// <summary>The objects' list (<c>fldGmcObject</c>, #949), which <see cref="Read"/> never walks. Its offset follows
+    /// from <c>FldObjGetUidByLayoutName</c> (<c>0x8E4D50</c>) in docs/raw-sources/field-actors-2026-11-16.md, static only;
+    /// reading it in memory, and which of its units the player can examine, are [NEEDS VERIFICATION] by ear behind
+    /// <see cref="FieldFeature.ExamineObjects"/>.
+    /// </summary>
+    public const int ObjectList = 0x198;
+
     private static readonly (FieldKind Kind, int Begin)[] Lists =
     [
         (FieldKind.Enemy, EnemyList), (FieldKind.Person, 0x98), (FieldKind.Chest, ChestList), (FieldKind.Door, 0x158),
     ];
 
-    // The last view Read returned and the manager it was read with, kept for one ReadPickups of that view. A reference,
+    // The last view Read returned and the manager it was read with, kept for one ReadOptIn of that view. A reference,
     // so it is written and taken whole.
     private Scanned? last;
 
@@ -53,11 +60,16 @@ public sealed class FieldUnitScan(Func<long?> readManager, UnitListRead readList
         return read;
     }
 
-    /// <summary>The pickups around <paramref name="around"/>. For the view <see cref="Read"/> last returned, the first
-    /// call reuses the manager it was read with; any other view, or a second call, reads the manager again.</summary>
-    public IReadOnlyList<FieldUnit> ReadPickups(FieldView around)
+    /// <summary>The units of <paramref name="lists"/> around <paramref name="around"/>, pickups first. For the view
+    /// <see cref="Read"/> last returned, the first call reuses the manager it was read with; any other view, or a
+    /// second call, reads the manager again.</summary>
+    public IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists)
     {
         ArgumentNullException.ThrowIfNull(around);
+        if (lists == OptInLists.None)
+        {
+            return [];
+        }
         var scanned = Interlocked.Exchange(ref last, null);
         if ((scanned is not null && ReferenceEquals(scanned.View, around) ? scanned.Manager : readManager()) is not
             { } manager)
@@ -65,7 +77,14 @@ public sealed class FieldUnitScan(Func<long?> readManager, UnitListRead readList
             return [];
         }
         var units = new List<FieldUnit>();
-        readList(manager, FieldKind.Pickup, PickupList, (around.X, around.Y, around.Z), units);
+        if (lists.HasFlag(OptInLists.Pickups))
+        {
+            readList(manager, FieldKind.Pickup, PickupList, (around.X, around.Y, around.Z), units);
+        }
+        if (lists.HasFlag(OptInLists.Objects))
+        {
+            readList(manager, FieldKind.Examinable, ObjectList, (around.X, around.Y, around.Z), units);
+        }
         return units;
     }
 

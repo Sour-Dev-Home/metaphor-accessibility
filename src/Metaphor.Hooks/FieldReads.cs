@@ -76,7 +76,7 @@ internal sealed class FieldMemory(
     // The model id at +0x3634 that fldNpc::vf5 (0x67b9e0) sets for every kind; logged only, to learn whether it tells a
     // character from an object that talks (#687; docs/findings/field-npc-kinds-objects-static.md).
     private const int NpcModel = 0x4;
-    // A gimmick's layout index (doors and chests), which FldGimmickLayoutName (0x697a70) looks up
+    // A gimmick's layout index (doors, chests and objects), which FldGimmickLayoutName (0x697a70) looks up
     // (docs/raw-sources/field-actors-2026-11-16.md): the names table's object id. Stable across loads is [NEEDS
     // VERIFICATION].
     internal const int GimmickLayout = 0x2888;
@@ -125,7 +125,7 @@ internal sealed class FieldMemory(
     public int? MapId() =>
         database.Object() is { } db ? ModuleMemoryReader.ReadInt32(db + MapIdOffset) : null;
 
-    // Which lists a read walks, and the one manager read it shares with ReadPickups (#1179).
+    // Which lists a read walks, and the one manager read it shares with ReadOptIn (#1179).
     public FieldView? Read() => Scan().Read(
         manager => PoseAt((nint)manager),
         (pose, units) =>
@@ -136,9 +136,9 @@ internal sealed class FieldMemory(
                 pose.X, pose.Y, pose.Z, pose.Heading, units, doorValue, MapId(), pose.CameraHeading, pose.CameraPitch);
         });
 
-    // The pickups apart from Read's lists, so that only PickupsGate reads them and only while field.pickups is on
-    // (#1127): with it off, no pickup list, link or taken bit is read.
-    public IReadOnlyList<FieldUnit> ReadPickups(FieldView around) => Scan().ReadPickups(around);
+    // The pickups and objects apart from Read's lists, so that only OptInListsGate reads them and only while
+    // field.pickups or field.examineObjects is on (#1127, #949): with one off, none of its list is read.
+    public IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists) => Scan().ReadOptIn(around, lists);
 
     // The beacon's poll (#183): the same reads as Read's player, and no allocation.
     public FieldPose? ReadPose() => UnitManager() is { } manager ? PoseAt(manager) : null;
@@ -328,6 +328,14 @@ internal sealed class FieldMemory(
             case FieldKind.Pickup:
                 return (null, string.Create(CultureInfo.InvariantCulture,
                     $"row={Number(ModuleMemoryReader.ReadInt32(unit + GatherPoint.RowOffset))}"), null);
+            case FieldKind.Examinable:
+                // An fldGmcObject's layout index at +0x2888, which a linked gather point matches on game build 548ddc95
+                // (Steam 18330018; docs/findings/field-gather-points-and-taken-state-static.md, static only), so the
+                // names table can key it (#949). Seen in memory, and its +0x80 position kept current, are [NEEDS
+                // VERIFICATION]: the by-ear check of field.examineObjects logs both with I.
+                var objectLayout = ModuleMemoryReader.ReadInt32(unit + GimmickLayout);
+                return (null, string.Create(CultureInfo.InvariantCulture, $"layout={Number(objectLayout)}"),
+                    LayoutId("object", objectLayout));
             default:
                 return (null, "", null);
         }

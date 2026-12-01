@@ -48,6 +48,18 @@ public sealed class NearbyTests
             Nearby.List(view, NearbyCategory.ChestsAndItems).Select(thing => thing.Text()));
     }
 
+    // #949: an object the game lists (fldGmcObject) is something to examine, under Examine, never a person.
+    [Fact]
+    public void AnObjectIsListedAsSomethingToExamine()
+    {
+        var view = Facing(0, At(FieldKind.Examinable, 0, 4 * Step), At(FieldKind.Person, 0, 10 * Step));
+
+        Assert.Equal(["Something to examine, 4 steps ahead"],
+            Nearby.List(view, NearbyCategory.Examine).Select(thing => thing.Text()));
+        Assert.Equal(["Person, 10 steps ahead"],
+            Nearby.List(view, NearbyCategory.People).Select(thing => thing.Text()));
+    }
+
     // #950: a pickup whose taken bit is set is not listed.
     [Fact]
     public void ATakenPickupIsLeftOutOfTheList()
@@ -262,6 +274,6 @@ public sealed class NearbyTests
     [Fact]
     public void NamelessThingsSayTheirKindAndDoorsAreNeverExits()
     {
-        Assert.Equal(["Person", "Door", "Chest", "Enemy", "Item"], Enum.GetValues<FieldKind>().Select(Nearby.KindWord));
+        Assert.Equal(["Person", "Door", "Chest", "Enemy", "Item", "Something to examine"], Enum.GetValues<FieldKind>().Select(Nearby.KindWord));
     }
 }
