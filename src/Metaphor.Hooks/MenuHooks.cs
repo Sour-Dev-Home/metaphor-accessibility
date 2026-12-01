@@ -127,7 +127,8 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             : null,
             keyConfig ? ReadKeyCell(manager, cells) : null,
             screenClass == LevelUpPoints.ScreenClass ? ReadLevelUp(manager) : null,
-            screenClass == BattleItemRows.ScreenClass ? ReadBattleItemId(manager, top + row) : null));
+            screenClass == BattleItemRows.ScreenClass ? ReadBattleItemId(manager, top + row) : null,
+            screenClass == ShopRows.ScreenClass ? ReadShopRow(manager, top + row) : null));
         LogSettingsCopy(copy);
         LogKeyConfigState(manager, screenClass, cells);
         LogOwnerStates(manager, screenClass);
@@ -205,6 +206,20 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
                 is { } offset
             ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
             : null;
+
+    // A shop list's focused row's record (#197): the owner's row count, then the record's first bytes only when the
+    // count holds the row (ShopRows). A bounded 32-bit read and a fixed-length byte read through ModuleMemoryReader.
+    private ShopRow? ReadShopRow(nint manager, int row)
+    {
+        if (screenClasses.Owners.OwnerOf(manager) is not { } owner
+            || ShopRows.RecordOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + ShopRows.CountOffset)))
+                is not { } offset)
+        {
+            return null;
+        }
+        var record = new byte[ShopRows.ReadLength];
+        return ModuleMemoryReader.ReadBytes((nint)(owner + offset), record) ? ShopRows.Parse(record) : null;
+    }
 
     // The Equipment swap's focused row's character ID (#1105): the owner's row count, then that row's ID only when the
     // count holds the row (EquipSwapMembers). Two bounded 32-bit reads through ModuleMemoryReader, as the tutorial list's.

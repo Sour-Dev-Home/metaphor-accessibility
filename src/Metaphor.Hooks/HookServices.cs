@@ -179,6 +179,10 @@ internal sealed record HookServices
     /// <summary>Hears a member gain an archetype (#625): the learn hook hands it each new one; null for none.</summary>
     public IArchetypeLearnObserver? ArchetypeLearns { get; init; }
 
+    /// <summary>Hears the shop's quantity step (#197): the step hook hands it each press's count and unit price; null
+    /// for none.</summary>
+    public IShopQuantityObserver? ShopQuantity { get; init; }
+
     /// <summary>The party as the game data holds it (#247), for the battle hit hook's sides and the status key.</summary>
     public required BattlePartyMemory BattleParty { get; init; }
 
@@ -284,6 +288,7 @@ internal sealed record HookServices
             BattleParty = party,
             BattleBanners = context.Find<BattleBanners>(),
             ArchetypeLearns = context.Find<IArchetypeLearnObserver>(),
+            ShopQuantity = context.Find<IShopQuantityObserver>(),
             BattleScene = battleScene,
             Controls = context.Controls,
             InputBlock = context.Find<IInputBlock>(),

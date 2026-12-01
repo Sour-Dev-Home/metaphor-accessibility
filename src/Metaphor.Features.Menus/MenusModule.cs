@@ -143,9 +143,16 @@ public sealed class MenusModule : IFeatureModule
         {
             SayPositions = SayPositions,
             DescriptionsOn = () => settings.Current.IsOn(MenusFeature.ShopDescriptions),
+            ValuesOn = () => settings.Current.IsOn(MenusFeature.ShopValues),
         };
         screens.Observe(shopFocus);
         events.ObserveSerials(shopFocus);
+        // The quantity step's count and total on each press (#197), while tested.
+        context.Provide<IShopQuantityObserver>(
+            new ShopQuantitySpeech(context.Output(MenusFeature.ShopValues).Through(reader))
+            {
+                On = () => settings.Current.IsOn(MenusFeature.ShopMenu),
+            });
         // The protagonist's name is typed, not a message: the <HERO_NAME> field, read when said (#216).
         var names = context.Names;
         string? Protagonist() => names.Typed(TypedName.Hero);

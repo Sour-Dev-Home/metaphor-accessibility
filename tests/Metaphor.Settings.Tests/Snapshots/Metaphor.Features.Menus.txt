@@ -49,6 +49,7 @@ speech.settingsMenuQuietGame | Settings menu quiets the game | off | testing
 speech.settingsValues | Game settings values | off | testing
 speech.shopDescriptions | Shop item descriptions | off | testing
 speech.shopMenu | Shop menu | on | done
+speech.shopValues | Shop prices and quantities | off | testing
 speech.skillMenu | Skill menu | on | done
 speech.skillMenuCosts | Skill menu costs | off | testing
 speech.skipSceneQuestion | Skip scene question | off | testing

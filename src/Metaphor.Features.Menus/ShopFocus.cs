@@ -13,9 +13,9 @@ namespace Metaphor.Features.Menus;
 /// the name the view fetched by serial (flags 8) for its place in the view (<see cref="FetchedRows"/>), weapons and
 /// armour from <see cref="MessageSerials.EquipmentNames"/>; a row whose name has no known text is said by its position.
 /// A Sell tab is told by its rows' item or equipment names, or, when they say none, by its place next to the last tab
-/// (<see cref="ListTabs"/>). Not
-/// spoken, <c>[NEEDS VERIFICATION]</c>: price, owned count, quantity, ATK and HIT. Safe to call from several
-/// threads.</summary>
+/// (<see cref="ListTabs"/>). While <see cref="ValuesOn"/>, a list row also says its price and owned count from its record
+/// (<see cref="ShopRows"/>, static only). Not spoken, <c>[NEEDS VERIFICATION]</c>: ATK and HIT. Safe to call from
+/// several threads.</summary>
 /// <remarks>On build 548ddc95 (Steam build 18330018): <c>ItemShopMenuChoice</c> (4 rows), <c>ItemShopChoice</c> (the Buy
 /// list, or a Sell tab) and <c>ItemShopConfirmChoice</c> (docs/findings/shop-rows-quantity-and-rank-up-notice-static.md;
 /// docs/raw-sources/shop-buy-sell-resolves-session-c-2026-11-22.md). The Sell tabs, cycled with the shoulder buttons, are
@@ -82,6 +82,9 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
 
     /// <summary>Whether the details key reads a row's description (#197); on by default.</summary>
     public Func<bool> DescriptionsOn { get; init; } = () => true;
+
+    /// <summary>Whether a Buy or Sell row says its price and owned count (#197) after its name; on by default.</summary>
+    public Func<bool> ValuesOn { get; init; } = () => true;
 
     public ShopFocus(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner)
     {
@@ -214,6 +217,7 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
             var change = new ScreenEvent(ScreenChange.FocusMoved, List, List.ScreenClass, input.Index, input.Count)
             {
                 SayPositions = SayPositions(true),
+                ShopRow = input.ShopRow,
             };
             announcer.Announce(new Announcement(Line(tab, rows.SerialAt(input.Index), change), Interrupt: true));
             return;
@@ -225,11 +229,13 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
         }
     }
 
-    // "<tab>, <row>, n of total", each name left out when it isn't known.
+    // "<tab>, <row>, <price> money, owned <n>, n of total", each part left out when it isn't known; the price and count
+    // only on a list row while ValuesOn (#197).
     private string Line(string? tab, int? serial, ScreenEvent change)
     {
         var name = serial is { } known ? serials.TextOf(known, cleaner) : null;
-        return change.Positioned(tab, name);
+        var values = change.Screen == List && ValuesOn() ? change.ShopRow?.Spoken : null;
+        return change.Positioned(tab, name, values);
     }
 
     // The Sell tab a row name says: Exchange for "Sell All" and the CASH group, Use for any other item group, an
