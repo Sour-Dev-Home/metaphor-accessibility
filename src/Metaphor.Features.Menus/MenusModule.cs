@@ -1,4 +1,5 @@
 using Metaphor.Core;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
@@ -111,7 +112,12 @@ public sealed class MenusModule : IFeatureModule
         {
             On = () => settings.Current.IsOn(MenusFeature.NewArchetype),
         });
-        screens.Observe(new DifficultyFocus(library, menuSpeech, cleaner));
+        // Each difficulty's description after its name and on the details key (#1271), while tested.
+        var difficulty = new DifficultyFocus(library, menuSpeech, cleaner)
+        {
+            Descriptions = () => settings.Current.IsOn(MenusFeature.DifficultyDescriptions),
+        };
+        screens.Observe(difficulty);
         screens.Observe(new SettingsFocus(library, menuSpeech, cleaner)
         {
             LearnRowIds = () => settings.Current.IsOn(MenusFeature.LearnedSettingValues),
@@ -137,6 +143,7 @@ public sealed class MenusModule : IFeatureModule
         var shopFocus = new ShopFocus(serials, context.Output(MenusFeature.ShopMenu).Through(reader), cleaner)
         {
             SayPositions = SayPositions,
+            DescriptionsOn = () => settings.Current.IsOn(MenusFeature.ShopDescriptions),
         };
         screens.Observe(shopFocus);
         events.ObserveSerials(shopFocus);
@@ -228,6 +235,9 @@ public sealed class MenusModule : IFeatureModule
             ProtagonistName = Protagonist,
             SayPositions = SayPositions,
             On = () => settings.Current.IsOn(MenusFeature.SkillMenu),
+            // The battle skill list's cost lookup, behind its own testing setting (#1104).
+            CostOf = name => settings.Current.IsOn(MenusFeature.SkillMenuCosts)
+                ? context.Find<BattleListAdditions>()?.CostOf(name, turnIcons: false) : null,
         };
         screens.Observe(skillFocus);
         events.ObserveSerials(skillFocus);
@@ -289,7 +299,7 @@ public sealed class MenusModule : IFeatureModule
         // The Archetype Tree's are the focused archetype's study state (#933); the Skill list's the skill's description
         // (#1104); the Tactics list's the option's description (#1103).
         IScreenDetails[] details =
-            [.. battleDetails, levelUp, itemFocus, equipmentFocus, skillFocus, newSkill, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus];
+            [.. battleDetails, levelUp, itemFocus, equipmentFocus, skillFocus, newSkill, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus, difficulty, shopFocus];
         var menuControls = new MenuControls(
             menuBindings, screens, reader, details, screenClass => skillGet.CalledRecently(context.Cursors, screenClass));
         screens.Observe(menuControls);

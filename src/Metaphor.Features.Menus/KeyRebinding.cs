@@ -136,8 +136,8 @@ public sealed class KeyRebinding
                 var hold = key.Hold is null ? 0 : key.Hold.From(now);
                 var mask = hold | button.From(now);
 
-                // A single button inside a chord also fires on the chord's first press, so it clashes too.
-                if ((key.Hold is null || hold != 0) && (mask == code || (hold != 0 && (mask & code) == code)))
+                // The same rule as the load: a single button inside a chord clashes too (KeyClashes.PadsClash).
+                if ((key.Hold is null || hold != 0) && KeyClashes.PadsClash(mask, code))
                 {
                     hit = button;
                 }

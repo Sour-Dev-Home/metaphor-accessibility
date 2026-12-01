@@ -20,7 +20,8 @@ public sealed class FieldModule : IFeatureModule
     [
         TiltLimits.Down, TiltLimits.Up, TiltLimits.Margin, WallLimits.Range, WallLimits.Loudness,
         RoutePingLimits.Loudness, CueVolumes.Sonar, Sonar.ModeLimit, NavSamples.SoundSet, CueVolumes.Guidance,
-        CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps, .. SonarLimits.Sliders,
+        CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps, SlowWalk.Share,
+        .. SonarLimits.Sliders,
     ];
 
     // The walls' sound, tone or noise (#1085).
@@ -34,8 +35,11 @@ public sealed class FieldModule : IFeatureModule
         var report = context.Report;
         var cleaner = context.Cleaner;
         // Pickups (#949, #950) and objects to examine (#949) reach the field's features only while their setting is on.
+        // A locked player ends free roam too, only while field.lockPause is on (#702).
         var field = new OptInListsGate(
-            context.Find<IFieldReads>() ?? throw new InvalidOperationException("no field reads provided"),
+            new InputLockGate(
+                context.Find<IFieldReads>() ?? throw new InvalidOperationException("no field reads provided"),
+                () => settings.Current.IsOn(FieldFeature.LockPause)),
             () => OptInListsGate.From(settings.Current));
         var missionRows = context.Find<MissionRows>() ?? throw new InvalidOperationException("no mission rows provided");
         // The map and objective tables load from the archive later; until then a place is its lookups alone and a
@@ -229,6 +233,12 @@ public sealed class FieldModule : IFeatureModule
             field, () => guide.GuideBearing, context.Output(FieldFeature.AutoWalk).Now,
             () => settings.Current.IsOn(FieldFeature.AutoWalk), WalkKeys);
         context.AddControls(autoWalk);
+        // Slow walk (#957), testing: after auto-walk, which its chord's press stops before the sticks are read.
+        var slowButton = settings.Live(SlowWalkBindings.ButtonFrom);
+        context.AddControls(new SlowWalk(
+            field, () => settings.Current.IsOn(FieldFeature.SlowWalk),
+            () => new SlowWalkBindings(fieldKeys().HoldButtons, slowButton()),
+            () => SlowWalk.Share.From(settings.Current)));
         // The enemy awareness cues (#649), testing: their sounds through their own keys, the far ear shaded while the
         // head shadow is on (#1035), the give-up cue from sound set 1's designed file (#1085), the line through the
         // setting's gate; each enemy's AI state changes go to the Debug

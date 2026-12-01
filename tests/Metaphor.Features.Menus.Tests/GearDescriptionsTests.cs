@@ -121,10 +121,36 @@ public sealed class GearDescriptionsTests
     }
 
     [Fact]
-    public void ADescriptionWithNoNameBeforeItIsNoRowsAndNothingIsFetchedForIt()
+    public void ADroppedDescriptionSilencesOnlyItsOwnRow()
+    {
+        ListRow(ItemFirst, ItemDescriptionFirst);
+        messages.Resolved(new SerialResolved(ItemFirst + 1, ItemFocus.NameFlags));
+        ListRow(ItemFirst + 2, ItemDescriptionFirst + 2);
+        Cursor(ListClass, 0, count: 3);
+
+        Assert.Equal("Heals a little", ItemDetails(0));
+        Assert.Null(ItemDetails(1));
+        Assert.Equal("Restores MP", ItemDetails(2));
+    }
+
+    [Fact]
+    public void ADescriptionFetchedOutOfOrderStaysWithItsOwnRow()
+    {
+        messages.Resolved(new SerialResolved(ItemFirst, ItemFocus.NameFlags));
+        messages.Resolved(new SerialResolved(ItemFirst + 1, ItemFocus.NameFlags));
+        messages.Resolved(new SerialResolved(ItemDescriptionFirst + 1, ItemFocus.DescriptionFlags));
+        messages.Resolved(new SerialResolved(ItemDescriptionFirst, ItemFocus.DescriptionFlags));
+        Cursor(ListClass, 0, count: 2);
+
+        Assert.Equal("Heals a little", ItemDetails(0));
+        Assert.Equal("Cures poison", ItemDetails(1));
+    }
+
+    [Fact]
+    public void AStrayDescriptionIsNotPairedWithAnotherRow()
     {
         messages.Resolved(new SerialResolved(ItemDescriptionFirst, ItemFocus.DescriptionFlags));
-        ListRow(ItemFirst, ItemDescriptionFirst + 1);
+        ListRow(ItemFirst + 1, ItemDescriptionFirst + 1);
         Cursor(ListClass, 0, count: 1);
 
         Assert.Equal("Cures poison", ItemDetails(0));

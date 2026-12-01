@@ -28,6 +28,8 @@ public sealed class SkillFocusTests
     // Whether a focus says "of total", by whether it is a first focus (#664); always, unless a test says otherwise.
     private Func<bool, bool> positions = _ => true;
     private bool on = true;
+    // A skill's cost by its name's serial (#1104); none unless a test says otherwise.
+    private Func<int, string?> costs = _ => null;
 
     public SkillFocusTests()
     {
@@ -41,6 +43,7 @@ public sealed class SkillFocusTests
             ProtagonistName = () => "Will",
             SayPositions = first => positions(first),
             On = () => on,
+            CostOf = serial => costs(serial),
         };
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -147,6 +150,28 @@ public sealed class SkillFocusTests
         Cursor(SkillsClass, 2, count: 3, manager: 0xb0);
 
         Assert.Equal(["Skill, Will, 1 of 3", "Agi, 1 of 3", "Zio, 3 of 3"], Said());
+    }
+
+    [Fact]
+    public void ASkillWithACostSaysItAfterTheNameAndBeforeThePosition()
+    {
+        costs = serial => serial == SkillFirst + 1 ? "3 MP" : null;
+        Fetched(SkillFirst, SkillFirst + 1);
+        Cursor(SkillsClass, 0, count: 2, manager: 0xb0);
+        Cursor(SkillsClass, 1, count: 2, manager: 0xb0);
+
+        Assert.Equal(["Agi, 1 of 2", "Dia, 3 MP, 2 of 2"], Said().TakeLast(2));
+    }
+
+    [Fact]
+    public void ACostLeavesOutThePositionWhenPositionsAreOff()
+    {
+        costs = _ => "3 MP";
+        positions = _ => false;
+        Fetched(SkillFirst);
+        Cursor(SkillsClass, 0, count: 1, manager: 0xb0);
+
+        Assert.Equal("Agi, 3 MP", Said().Last());
     }
 
     [Fact]

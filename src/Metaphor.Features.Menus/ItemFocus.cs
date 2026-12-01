@@ -62,9 +62,7 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
     private bool switchToSay;
     private readonly MemberRun party = new();
 
-    // Each row's description by its name's serial, and the name fetched last, for the next description to pair with.
-    private readonly Dictionary<int, int> descriptions = [];
-    private int? lastName;
+    private readonly RowDescriptions? descriptions;
 
     /// <summary>The Item screens spoken by position alone.</summary>
     public ItemFocus(IAnnouncer announcer)
@@ -82,6 +80,7 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
         ArgumentNullException.ThrowIfNull(cleaner);
         this.serials = serials;
         this.cleaner = cleaner;
+        descriptions = new RowDescriptions(serials);
     }
 
     /// <summary>Speaks the focus when an Item screen is entered or its focus moves.</summary>
@@ -130,29 +129,17 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
         else if (resolve.Flags == DescriptionFlags && (serials.InFile(resolve.Serial, MessageSerials.ItemDescriptions)
             || serials.InFile(resolve.Serial, MessageSerials.EquipmentDescriptions)))
         {
-            // The row's description comes right after its name; one after no name (a help line fetched again) is no row's.
-            lock (gate)
-            {
-                if (lastName is { } name)
-                {
-                    descriptions[name] = resolve.Serial;
-                    lastName = null;
-                }
-            }
+            descriptions!.Described(resolve.Serial);
         }
         else if (resolve.Flags == NameFlags && (serials.InFile(resolve.Serial, MessageSerials.ItemNames)
             || (resolve.Serial >= FirstRowSerial && !InSystemFiles(resolve.Serial))))
         {
             rows.Fetched(resolve.Serial);
-            lock (gate)
-            {
-                lastName = resolve.Serial;
-            }
         }
     }
 
-    /// <summary>The focused row's description for the details key (#907): the description the game fetched right after the
-    /// row's name, an item's or a piece of equipment's. Null on another screen, for a row with none, or when it is
+    /// <summary>The focused row's description for the details key (#907): the description the game fetched with the
+    /// row's name's label (<see cref="RowDescriptions"/>), an item's or a piece of equipment's. Null on another screen, for a row with none, or when it is
     /// off.</summary>
     /// <remarks>On build 548ddc95 (Steam build 18330018) the list's opening batch fetches each row's name (flags 9) and
     /// then its description (flags 7), top row first
@@ -165,15 +152,7 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
         {
             return null;
         }
-        int description;
-        lock (gate)
-        {
-            if (!descriptions.TryGetValue(name, out description))
-            {
-                return null;
-            }
-        }
-        return serials.TextOf(description, cleaner!);
+        return descriptions!.Of(name) is { } description ? serials.TextOf(description, cleaner!) : null;
     }
 
     /// <summary>Takes the list's view from each settled cursor input, before the menu screens tell it, and says a tab

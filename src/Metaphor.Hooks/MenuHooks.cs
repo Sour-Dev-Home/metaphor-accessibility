@@ -126,7 +126,8 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             : screenClass == BattleItemRows.ScreenClass ? ReadBattleItemSecond(manager, top + row)
             : null,
             keyConfig ? ReadKeyCell(manager, cells) : null,
-            screenClass == LevelUpPoints.ScreenClass ? ReadLevelUp(manager) : null));
+            screenClass == LevelUpPoints.ScreenClass ? ReadLevelUp(manager) : null,
+            screenClass == BattleItemRows.ScreenClass ? ReadBattleItemId(manager, top + row) : null));
         LogSettingsCopy(copy);
         LogKeyConfigState(manager, screenClass, cells);
         LogOwnerStates(manager, screenClass);
@@ -193,6 +194,14 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     private int? ReadBattleItemSecond(nint manager, int row) =>
         screenClasses.Owners.OwnerOf(manager) is { } owner
             && BattleItemRows.SecondOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + CaptureLines.BattleItemCountOffset)))
+                is { } offset
+            ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
+            : null;
+
+    // The battle item list's focused row's item ID (#1272): the same bounded count read, then the row's first int.
+    private int? ReadBattleItemId(nint manager, int row) =>
+        screenClasses.Owners.OwnerOf(manager) is { } owner
+            && BattleItemRows.IdOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + CaptureLines.BattleItemCountOffset)))
                 is { } offset
             ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
             : null;
