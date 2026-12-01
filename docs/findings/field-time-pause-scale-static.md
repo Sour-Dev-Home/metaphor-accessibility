@@ -67,11 +67,11 @@ The cap both setters check is the float at `0x17c3210`, which reads 1.0 in the e
   `JMP 0x5e6930`).
 - **`0x5e66f0`** and the singleton's teardown `0x5e60d0` reset every slot: unpaused, both rates 1.0. They push the
   smallest first rate to the clock object (`0x1091ee0`) and tell the field background (`0x578050`) whether it is 0.
-- **The paused byte's writer wasn't found** in analysed code (`global 0x2ee76c8` lists every reader and the two
-  writers of the pointer itself, in `0x5ee590` and `0x5ef2e0`). `[NEEDS VERIFICATION]`.
-- **The camp menu.** `fldScene_Camp::vf1` (`0x5f11a0`, enter) calls `.text1` code at `0x6bf2ff0` with `(0, 0.0)`, and
-  `vf2` (`0x5f1210`, exit) with `(0, 1.0)` (the float at `0x17c3210`). That fits "set slot 0's rate to 0 while camp is
-  open", but the callee doesn't decode, so it is `[NEEDS VERIFICATION]`.
+- **The paused byte's writer** is in `.text1`, reached through the stub `0x5e6830(slot, paused)`; readable code only
+  clears it ([`field-pause-byte-setter-and-free-slot-static.md`](field-pause-byte-setter-and-free-slot-static.md)).
+- **The camp menu.** `fldScene_Camp::vf1` (`0x5f11a0`, enter) is a jump into `.text1`, and `vf2` (`0x5f1210`, exit)
+  jumps to the stub `0x5e3fd0` (into `.text1` at `0x6bf2ff0`) with `(0, 1.0)`. A live read found the camp sets the paused
+  byte on slots 0 and 5, not a rate ([follow-up](field-pause-byte-setter-and-free-slot-static.md)).
 
 ### The two script pauses, and why not
 
