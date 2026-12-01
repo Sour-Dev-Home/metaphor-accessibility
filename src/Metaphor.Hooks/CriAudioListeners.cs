@@ -14,16 +14,19 @@ namespace Metaphor.Hooks;
 internal sealed class CriCueSetListener : IGameHook, IObserves3
 {
     private readonly MessageLog? log;
+    private readonly TargetMoveProbe? targetMove;
     private readonly CallerAddress caller = new();
 
     public CriCueSetListener(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
         log = services.Log;
+        targetMove = services.TargetMoveProbe;
     }
 
     public string SignatureName => "criAtomExPlayer_SetCueId";
 
+    /// <summary>Logs the cue, then hands it to the target-move probe (#253).</summary>
     public void Observe(nint player, nint acb, nint cueId)
     {
         if (log is null)
@@ -31,5 +34,6 @@ internal sealed class CriCueSetListener : IGameHook, IObserves3
             return;
         }
         log.CueSet((int)cueId, acb, player, caller.Find());
+        targetMove?.CueSet((int)cueId);
     }
 }

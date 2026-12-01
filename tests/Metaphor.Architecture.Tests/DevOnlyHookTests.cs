@@ -105,31 +105,23 @@ public sealed class DevOnlyHookTests
         Assert.Equal(true, attribute.Properties.SingleOrDefault(p => p.Name == "DevOnly").Argument.Value);
     }
 
-    /// <summary>The target cursor layout's focus probe (#253) is Debug evidence for why the target cursor's vtable slot
-    /// never fires, so a Release build never installs it.</summary>
-    [Fact]
-    public void TheTargetCursorLayoutProbeIsDevelopmentOnly()
+    /// <summary>The battle target probes (#253) are Debug evidence for where the game keeps the target, so a Release
+    /// build never installs them: the affinity listener and the cue listener that drives the target-move probe.</summary>
+    [Theory]
+    [InlineData("Metaphor.Hooks.UnitAffinityListener")]
+    [InlineData("Metaphor.Hooks.CriCueSetListener")]
+    public void TheTargetProbesAreDevelopmentOnly(string name)
     {
-        var hook = Scanned.Load(Rules.HookLayer).MainModule.GetType("Metaphor.Hooks.TargetCursorLayoutFocusListener");
+        var hook = Scanned.Load(Rules.HookLayer).MainModule.GetType(name);
         Assert.NotNull(hook);
         var attribute = hook.CustomAttributes.Single(a => a.AttributeType.FullName == "Metaphor.Hooks.GameHookAttribute");
 
         Assert.Equal(true, attribute.Properties.SingleOrDefault(p => p.Name == "DevOnly").Argument.Value);
     }
 
-    /// <summary>The target cursor hook logs a call before it tells the feature (#253): an observer that throws used to
-    /// stop the Debug line too, so a silent log couldn't tell "never called" from "called and failed".</summary>
+    /// <summary>The target cursor's vtable swap is gone (#253): its slot never ran in two sessions of play
+    /// (2026-11-30, 2026-12-01), so no hook writes to the game's read-only data.</summary>
     [Fact]
-    public void TheTargetCursorHookLogsBeforeTellingTheFeature()
-    {
-        var onCall = Scanned.Load(Rules.HookLayer).MainModule.GetType("Metaphor.Hooks.BattleTargetCursorHook").Methods
-            .Single(method => method.Name == "OnCall");
-        var calls = onCall.Body.Instructions
-            .Where(i => i.OpCode.Code is Code.Call or Code.Callvirt)
-            .Select(i => ((Mono.Cecil.MethodReference)i.Operand).Name)
-            .ToList();
-
-        Assert.True(calls.IndexOf("Log") >= 0 && calls.IndexOf("Log") < calls.IndexOf("Focused"),
-            $"OnCall calls {string.Join(", ", calls)}");
-    }
+    public void NoHookSwapsTheTargetCursorsVtable() =>
+        Assert.Null(Scanned.Load(Rules.HookLayer).MainModule.GetType("Metaphor.Hooks.BattleTargetCursorHook"));
 }
