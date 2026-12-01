@@ -94,6 +94,7 @@ main() {
   case "$stage" in full | slow | signatures | pre-push) run_logged=1 ;; *) run_logged="" ;; esac
 
   tmp="$(mktemp -d)" || die "could not create a temporary folder"
+  run_owner=$BASHPID # finish acts only in this shell, never in a subshell that inherited the trap (#1189)
   trap finish EXIT
   # pre-push takes the lock itself, only once it knows it will build (a docs-only push never waits).
   case "$stage" in

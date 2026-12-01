@@ -151,6 +151,7 @@ watchdog_start() {
   watchdog_stop
   (
     slept=0 notes=0 pid="" # a subshell's own: main's `waited` is the slot wait's
+    trap - EXIT # the caller's finish must never run here (#1189)
     trap '[ -z "$pid" ] || kill "$pid" 2> /dev/null; exit 0' TERM
     while [ "$notes" -lt 6 ]; do
       sleep "$after" < /dev/null > /dev/null 2>&1 &
@@ -170,6 +171,7 @@ watchdog_stop() { # watchdog_stop: end watchdog_start's watchdog, if one runs
 }
 finish() {
   local code=$?
+  [ "${run_owner:-$BASHPID}" = "$BASHPID" ] || exit "$code" # an inherited trap in a subshell (#1189)
   watchdog_stop
   rm -rf "${tmp:-}"
   # github-outage.sh's classify matches this line's start (#321).
