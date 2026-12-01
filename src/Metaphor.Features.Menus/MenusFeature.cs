@@ -240,6 +240,11 @@ public enum MenusFeature
         "and the item's name when you pick up an item in the field.")]
     ItemGetNotice,
 
+    /// <summary>A member gaining an archetype (#625), while tested.</summary>
+    [SettingKey("speech", "newArchetype", "New archetypes", Testing = true, Order = 1157, Description = "\"New " +
+        "archetype\", the member and the archetype's name when a member awakens to or learns an archetype.")]
+    NewArchetype,
+
     /// <summary>Tutorial pop-ups and the repeat of their page (#118).</summary>
     [SettingKey("speech", "tutorials", "Tutorials", Order = 1170, Description = "Tutorial pop-ups: the title, the " +
         "page count and each page. Off also leaves the repeat key to repeat dialogue, not the pop-up's page.")]

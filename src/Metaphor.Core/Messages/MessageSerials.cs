@@ -114,6 +114,21 @@ public sealed class MessageSerials : IMessageBySerial, IMessageFileObserver
         return false;
     }
 
+    /// <summary>The serial of the message at <paramref name="position"/> (from 0) in the table's file named
+    /// <paramref name="file"/>, or null when the position is outside its range or the file isn't in the table.
+    /// </summary>
+    public int? SerialAt(string file, int position)
+    {
+        foreach (var range in ranges)
+        {
+            if (string.Equals(range.File, file, StringComparison.OrdinalIgnoreCase))
+            {
+                return position >= 0 && position < range.Count ? range.First + position : null;
+            }
+        }
+        return null;
+    }
+
     private readonly SerialRange[] ranges;
     private readonly GameMessage[]?[] files;
     private readonly Lock gate = new();

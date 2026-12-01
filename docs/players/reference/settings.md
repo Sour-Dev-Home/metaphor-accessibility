@@ -127,6 +127,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `placeNames` | The place name the game shows as you arrive somewhere. | `true` |
 | `autosaveNotice` | "Autosaving" when the game autosaves in the field, after the dialogue or line before it. | `true` |
 | `itemGetNotice` | "Got" and the item's name when you pick up an item in the field. Still being tested. | testing, off |
+| `newArchetype` | "New archetype", the member and the archetype's name when a member awakens to or learns an archetype. Still being tested. | testing, off |
 | `updateNotice` | The title screen's notice of a newer version. The request itself is `checkForUpdates`. | `true` |
 | `tutorials` | Tutorial pop-ups: the title, the page count and each page. Off also leaves the repeat key to repeat dialogue, not the pop-up's page. | `true` |
 | `tutorialList` | Each tutorial's title on the System menu's Tutorials list. Needs `menus`. Still being tested. | testing, off |
@@ -283,7 +284,7 @@ read as one list, without its group names.
 | Start | `preset`, `voicedLines`, `speech.speakerNames`, `speech.positions`, `soundCueVolume`, `speech.battleHitSpeech`, Replay tips (an action), Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.settingsMenuAdvanced` |
 | Dialogue and story › Lines and choices | `speech.dialogue`, `voicedLines`, `speech.speakerNames`, `speech.choiceCount`, `speech.choiceDelay`, `speech.windowCloseStop`, `speech.dialogueKeys`, `speech.messageLog` |
 | Dialogue and story › Lines and choices, advanced | `speech.narration`, `speech.movieSubtitles` |
-| Dialogue and story › Names and places | `speech.termNames`, `speech.buttonNames`, `speech.placeNames`, `speech.autosaveNotice`, `speech.itemGetNotice` |
+| Dialogue and story › Names and places | `speech.termNames`, `speech.buttonNames`, `speech.placeNames`, `speech.autosaveNotice`, `speech.itemGetNotice`, `speech.newArchetype` |
 | Dialogue and story › Names and places, advanced | `speech.nameStandIn`, `speech.moreTermNames` |
 | Menus › Screens | `speech.menus`, `speech.positions`, `speech.itemMenu`, `speech.skillMenu`, `speech.partyMenu`, `speech.saveSlots`, `speech.shopMenu`, `speech.travelMap`, `speech.calendar`, `speech.questList`, `speech.archetypeTree`, `speech.nameEntry` |
 | Menus › Screen details, advanced | `speech.returnToTitleQuestion`, `speech.brightnessQuestion`, `speech.skipSceneQuestion`, `speech.menuPrompts`, `speech.quickMenuHelp`, `speech.quickMenuHelpOnFocus`, `speech.gearDescriptions`, `speech.levelUpPoints`, `speech.newSkillView`, `speech.saveSlotDetails`, `speech.learnedSettingValues`, `speech.settingsValues`, `speech.settingsHelp`, `speech.keyConfigBindings`, `speech.nameReadBack`, `speech.equipmentMenu`, `speech.equipmentRank`, `speech.systemMenu`, `speech.followerList` |
