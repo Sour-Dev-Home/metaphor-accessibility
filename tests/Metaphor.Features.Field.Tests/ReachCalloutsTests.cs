@@ -192,12 +192,14 @@ public sealed class ReachCalloutsTests
         Assert.Equal(["Door, in reach"], Said());
     }
 
+    // By ear 2026-12-01b (#1168): passing several people in a row queued one callout after another until they no longer
+    // matched where the player was, so each callout cuts off the one before.
     [Fact]
-    public void ItQueuesBehindSpeechInsteadOfCuttingItOff()
+    public void ItInterruptsSoTheNewestCalloutIsHeardAtOnce()
     {
         Tick(Standing(0, Door(100)));
 
-        Assert.False(Assert.Single(announcer.Said).Interrupt);
+        Assert.True(Assert.Single(announcer.Said).Interrupt);
     }
 
     [Fact]
