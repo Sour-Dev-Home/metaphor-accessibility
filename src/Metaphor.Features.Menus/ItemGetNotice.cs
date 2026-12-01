@@ -25,8 +25,11 @@ public sealed class ItemGetNotice : ILayoutAnimationObserver, ISerialResolveObse
     /// <summary>The guide's animation as an item is picked up.</summary>
     public const int PickupAnimation = 1810;
 
-    /// <summary>The flags the banner fetches an item's name with; its description is fetched with 7.</summary>
+    /// <summary>The flags the banner fetches an item's name with.</summary>
     public const int NameFlags = 8;
+
+    /// <summary>The flags the banner fetches an item's description with; only the item window shows it.</summary>
+    public const int DescriptionFlags = 7;
 
     /// <summary>How long after a pickup or the window's open a name is heard.</summary>
     public const long WatchMilliseconds = 50;
@@ -38,6 +41,7 @@ public sealed class ItemGetNotice : ILayoutAnimationObserver, ISerialResolveObse
     private readonly Lock gate = new();
     private readonly HashSet<int> said = [];
     private long? watchFrom;
+    private bool windowWatch;
 
     /// <summary>Names from <paramref name="serials"/> cleaned by <paramref name="cleaner"/>, said through
     /// <paramref name="announcer"/>, timed by <paramref name="millisecondsNow"/>.</summary>
@@ -86,33 +90,42 @@ public sealed class ItemGetNotice : ILayoutAnimationObserver, ISerialResolveObse
     }
 
     /// <summary>The item window's open opens a watch.</summary>
-    public void ItemWindowOpened() => Watch();
+    public void ItemWindowOpened() => Watch(window: true);
 
-    /// <summary>An item or equipment name fetched with <see cref="NameFlags"/> in a watch is said, once a watch.
+    /// <summary>An item or equipment name fetched with <see cref="NameFlags"/> in a watch is said, once a watch; in a
+    /// watch the item window opened, so is the description fetched after it with <see cref="DescriptionFlags"/>
+    /// (a field pickup fetches one too; that it shows none is the maintainer's report on #542, 2026-12-01, so it is not
+    /// said). The order of several items' names and descriptions in one window is <c>[NEEDS VERIFICATION]</c>.
     /// </summary>
     public void Observe(SerialResolved resolve)
     {
-        if (resolve.Flags != NameFlags || !On() || !IsItemName(resolve.Serial))
+        var isName = resolve.Flags == NameFlags && IsItemName(resolve.Serial);
+        var isDescription = resolve.Flags == DescriptionFlags && IsItemDescription(resolve.Serial);
+        if (!(isName || isDescription) || !On())
         {
             return;
         }
         lock (gate)
         {
-            if (!Watching(millisecondsNow()) || !said.Add(resolve.Serial))
+            if (!Watching(millisecondsNow()) || (isDescription && !windowWatch) || !said.Add(resolve.Serial))
             {
                 return;
             }
         }
-        if (serials.TextOf(resolve.Serial, cleaner) is { } name)
+        if (serials.TextOf(resolve.Serial, cleaner) is { } text)
         {
-            announcer.Announce(new Announcement("Got " + name, Interrupt: false));
+            announcer.Announce(new Announcement(isName ? "Got " + text : text, Interrupt: false));
         }
     }
+
+    private bool IsItemDescription(int serial) =>
+        serials.InFile(serial, MessageSerials.ItemDescriptions)
+        || serials.InFile(serial, MessageSerials.EquipmentDescriptions);
 
     private bool IsItemName(int serial) =>
         serials.InFile(serial, MessageSerials.ItemNames) || serials.InFile(serial, MessageSerials.EquipmentNames);
 
-    private void Watch()
+    private void Watch(bool window = false)
     {
         lock (gate)
         {
@@ -123,6 +136,7 @@ public sealed class ItemGetNotice : ILayoutAnimationObserver, ISerialResolveObse
                 said.Clear();
             }
             watchFrom = now;
+            windowWatch |= window;
         }
     }
 
@@ -131,6 +145,7 @@ public sealed class ItemGetNotice : ILayoutAnimationObserver, ISerialResolveObse
         if (watchFrom is { } from && now - from > WatchMilliseconds)
         {
             watchFrom = null;
+            windowWatch = false;
         }
         return watchFrom is not null;
     }
