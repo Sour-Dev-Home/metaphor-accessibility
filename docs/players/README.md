@@ -24,6 +24,7 @@ so pages here are drafts for testers. Start with [Install the mod](how-to/instal
   move its keys. Everything is on by default.
 - [Sound cues](reference/sound-cues.md) (draft): the short sounds the mod plays, what each means, and how to turn them
   off or change their volume.
+- [Known issues](reference/known-issues.md) (draft): what is not spoken or not working yet, each with its issue.
 - [Sound legend](reference/sound-legend.md) (draft): every mod sound in words, what it means, what it sounds like,
   when it plays and which setting controls it.
 
