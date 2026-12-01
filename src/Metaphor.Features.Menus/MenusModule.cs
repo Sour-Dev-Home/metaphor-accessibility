@@ -245,7 +245,17 @@ public sealed class MenusModule : IFeatureModule
             () => screens.MenusOpen, TitleMenuFocus.Screen, tips));
         // The save and load slots (#622): their lists come unnamed, so the slot screens name them before the screens,
         // from the prompts the serial hook hands MessageEvents (2026-11-22 review, finding 5).
-        var slots = new SlotScreens(screens);
+        // The new-skill view after a battle (#219) comes unnamed too: it is named after its tab names, and its focus
+        // takes each input before the screens, behind its own setting while tested.
+        var newSkill = new NewSkillFocus(serials, context.Output(MenusFeature.NewSkillView).Through(reader), cleaner)
+        {
+            On = () => settings.Current.IsOn(MenusFeature.NewSkillView),
+        };
+        screens.Observe(newSkill);
+        events.ObserveSerials(newSkill);
+        var skillGet = new SkillGetScreens(serials, newSkill, screens) { On = newSkill.On };
+        events.ObserveSerials(skillGet);
+        var slots = new SlotScreens(skillGet);
         events.ObserveSerials(slots);
         // Each slot's details come from its save file, read-only (#773, maintainer's decision of 2026-11-24).
         var saveSlots = new SaveSlotFocus(
@@ -305,8 +315,9 @@ public sealed class MenusModule : IFeatureModule
         // The Archetype Tree's are the focused archetype's study state (#933); the Skill list's the skill's description
         // (#1104); the Tactics list's the option's description (#1103).
         IScreenDetails[] details =
-            [.. battleLists, analyse, levelUp, itemFocus, equipmentFocus, skillFocus, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus];
-        var menuControls = new MenuControls(menuBindings, screens, reader, details, context.Cursors.CalledRecently);
+            [.. battleLists, analyse, levelUp, itemFocus, equipmentFocus, skillFocus, newSkill, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus];
+        var menuControls = new MenuControls(
+            menuBindings, screens, reader, details, screenClass => skillGet.CalledRecently(context.Cursors, screenClass));
         screens.Observe(menuControls);
         context.Cursors.Observe(slots);
         context.AddControls(settings.Input(MenusFeature.Menus, menuControls));

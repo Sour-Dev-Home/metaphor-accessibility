@@ -146,6 +146,18 @@ public sealed class CursorEvents
         }
     }
 
+    /// <summary>Whether <paramref name="manager"/> was called less than <see cref="QuietMilliseconds"/> ago, repeats
+    /// included, as <see cref="CalledRecently"/>: for a screen named after the hook, whose class this doesn't see
+    /// (#219).</summary>
+    public bool ManagerCalledRecently(long manager)
+    {
+        var now = millisecondsNow();
+        lock (gate)
+        {
+            return lastByManager.TryGetValue(manager, out var last) && now - last.CalledAt < QuietMilliseconds;
+        }
+    }
+
     /// <summary>Whether a cursor of any class <paramref name="screenClass"/> matches was called less than
     /// <see cref="QuietMilliseconds"/> ago, as <see cref="CalledRecently"/>.</summary>
     public bool AnyCalledRecently(Func<string, bool> screenClass)

@@ -1,0 +1,235 @@
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Menus;
+using Metaphor.Core.Messages;
+using Metaphor.Core.Settings;
+
+namespace Metaphor.Features.Menus;
+
+/// <summary>Speaks the Archetype details skill list that opens after a battle when a member learns a skill (#219), as the
+/// camp Skill list speaks its own (<see cref="SkillFocus"/>): on opening the member and archetype, then the tab, the
+/// skill and its position; each move the skill and position; each tab switch the tab's name first. The details key
+/// reads the skill's description. Names are the ones the game fetched: the tabs' (<c>MainMenu_Skill_06</c> to
+/// <c>_08</c>, in the order fetched), each row's skill name, the member's and the archetype's. Each line cuts off the
+/// last. Safe to call from several threads.</summary>
+/// <remarks>On build 548ddc95 (Steam 18330018) the view fetched each row's description (flags 7) just before its name
+/// (flags 9), the reverse of the camp list, and each tab has its own cursor manager; going back to a tab fetched nothing
+/// (docs/raw-sources/new-skill-view-message-log-2026-12-01.md). The tab names follow the managers in the order they
+/// first show, so a first switch to the left would name the wrong tab: <c>[NEEDS VERIFICATION]</c> by ear (#219). Which
+/// row is the skill just learned isn't known, so the opening doesn't say it.</remarks>
+[FeatureSetting<MenusFeature>(MenusFeature.NewSkillView)]
+public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
+{
+    /// <summary>The view, named from its unclassed cursor by <see cref="SkillGetScreens"/>; shown outside the menus.
+    /// </summary>
+    public static Screen Screen { get; } = new("New skill", SkillGetScreens.ScreenClass, OutsideMenus: true);
+
+    private const int NameFlags = SkillFocus.NameFlags;
+    private const int DescriptionFlags = SkillFocus.DescriptionFlags;
+
+    private readonly MessageSerials serials;
+    private readonly IAnnouncer announcer;
+    private readonly TextCleaner cleaner;
+    private readonly Lock gate = new();
+    private readonly List<int> tabNames = [];
+    private readonly List<long> managers = [];
+    private readonly Dictionary<long, FetchedRows> rows = [];
+    private readonly Dictionary<int, int> descriptions = [];
+    // Takes every fetch until a new tab's manager first shows, then becomes its rows.
+    private FetchedRows spare = new(Screen.ScreenClass);
+    private int? pendingDescription;
+    private bool takingHeading;
+    private int? member;
+    private int? archetype;
+    private int? viewMember;
+    private long? lastManager;
+    private string?[] toSay = [];
+
+    public NewSkillFocus(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner)
+    {
+        ArgumentNullException.ThrowIfNull(serials);
+        ArgumentNullException.ThrowIfNull(announcer);
+        ArgumentNullException.ThrowIfNull(cleaner);
+        this.serials = serials;
+        this.announcer = announcer;
+        this.cleaner = cleaner;
+    }
+
+    /// <summary>Whether the view speaks now, read at each details press; on by default.</summary>
+    public Func<bool> On { get; init; } = () => true;
+
+    /// <summary>Takes the tab names, each skill name with the description fetched just before it, and the member and
+    /// archetype fetched after the tab names.</summary>
+    public void Observe(SerialResolved resolve)
+    {
+        var label = serials.FindBySerial(resolve.Serial)?.Label;
+        lock (gate)
+        {
+            if (label == SkillGetScreens.FirstTabLabel)
+            {
+                tabNames.Clear();
+                tabNames.Add(resolve.Serial);
+                takingHeading = true;
+                member = null;
+                archetype = null;
+            }
+            else if (label is "MainMenu_Skill_07" or "MainMenu_Skill_08" && tabNames.Count is > 0 and < 3)
+            {
+                tabNames.Add(resolve.Serial);
+            }
+            else if (resolve.Flags == DescriptionFlags && serials.InFile(resolve.Serial, MessageSerials.SkillDescriptions))
+            {
+                pendingDescription = resolve.Serial;
+            }
+            else if (resolve.Flags == NameFlags && serials.InFile(resolve.Serial, MessageSerials.SkillNames))
+            {
+                Named(resolve.Serial);
+            }
+            else if (takingHeading && resolve.Flags == NameFlags)
+            {
+                Heading(resolve.Serial);
+            }
+        }
+    }
+
+    /// <summary>Takes each cursor input, named or not, before the menu screens tell it: a manager first shown is a new
+    /// tab, or a new view after a full set of tabs or for another member.</summary>
+    public void Observe(CursorInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        lock (gate)
+        {
+            var ours = input.ScreenClass == Screen.ScreenClass;
+            var other = input with { ScreenClass = null };
+            foreach (var (manager, list) in rows)
+            {
+                list.Cursor(ours && manager == input.Manager ? input : other);
+            }
+            var shown = ours && !input.IsMove && !managers.Contains(input.Manager);
+            if (!shown)
+            {
+                spare.Cursor(other);
+            }
+            if (!ours)
+            {
+                if (input.ScreenClass is not null)
+                {
+                    Forget();
+                }
+                return;
+            }
+            if (input.IsMove)
+            {
+                return;
+            }
+            takingHeading = false;
+            if (shown)
+            {
+                Shown(input);
+            }
+            if (input.Manager != lastManager)
+            {
+                var tab = managers.IndexOf(input.Manager);
+                var name = tab < tabNames.Count ? serials.TextOf(tabNames[tab], cleaner) : null;
+                toSay = [.. toSay, name];
+                lastManager = input.Manager;
+            }
+        }
+    }
+
+    /// <summary>Speaks the focus when the view is entered or its focus moves.</summary>
+    public void Observe(ScreenEvent change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        if (change.Screen != Screen || change.Change == ScreenChange.Left || change.Index < 0)
+        {
+            return;
+        }
+        string?[] said;
+        lock (gate)
+        {
+            said = [.. toSay, SkillAt(change.Index)];
+            toSay = [];
+        }
+        announcer.Announce(new Announcement(change.Positioned(said), Interrupt: true));
+    }
+
+    /// <summary>The focused skill's description for the details key: the one fetched just before its name. Null on
+    /// another screen, for a skill with none, or while <see cref="On"/> is off.</summary>
+    public string? Details(ScreenEvent focus)
+    {
+        ArgumentNullException.ThrowIfNull(focus);
+        if (focus.Screen != Screen || !On())
+        {
+            return null;
+        }
+        int description;
+        lock (gate)
+        {
+            if (Row(focus.Index) is not { } name || !descriptions.TryGetValue(name, out description))
+            {
+                return null;
+            }
+        }
+        return serials.TextOf(description, cleaner);
+    }
+
+    private void Named(int name)
+    {
+        if (pendingDescription is { } description)
+        {
+            descriptions[name] = description;
+            pendingDescription = null;
+        }
+        spare.Fetched(name);
+        foreach (var list in rows.Values)
+        {
+            list.Fetched(name);
+        }
+    }
+
+    private void Heading(int serial)
+    {
+        if (member is null && serials.InFile(serial, MessageSerials.CharacterNames))
+        {
+            member = serial;
+        }
+        else if (archetype is null && serials.InFile(serial, MessageSerials.ClassNames))
+        {
+            archetype = serial;
+        }
+    }
+
+    // A manager first shown: a new view when the tabs are all seen or the member changed, then this tab's rows.
+    private void Shown(CursorInput input)
+    {
+        if (managers.Count > 0
+            && (managers.Count >= Math.Max(tabNames.Count, 1) || (member is { } now && now != viewMember)))
+        {
+            Forget();
+        }
+        if (managers.Count == 0)
+        {
+            viewMember = member;
+            toSay = [Text(member), Text(archetype)];
+        }
+        managers.Add(input.Manager);
+        rows[input.Manager] = spare;
+        spare.Cursor(input);
+        spare = new FetchedRows(Screen.ScreenClass);
+    }
+
+    private void Forget()
+    {
+        managers.Clear();
+        rows.Clear();
+        lastManager = null;
+        toSay = [];
+    }
+
+    private int? Row(int index) => lastManager is { } manager && rows.TryGetValue(manager, out var list)
+        ? list.SerialAt(index) : null;
+
+    private string? SkillAt(int index) => Row(index) is { } serial ? serials.TextOf(serial, cleaner) : null;
+
+    private string? Text(int? serial) => serial is { } known ? serials.TextOf(known, cleaner) : null;
+}

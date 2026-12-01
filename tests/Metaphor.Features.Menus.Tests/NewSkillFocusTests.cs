@@ -1,0 +1,225 @@
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Menus;
+using Metaphor.Core.Messages;
+
+namespace Metaphor.Features.Menus.Tests;
+
+/// <summary>The skill list that opens after a battle when a member learns a skill (#219): its cursor comes with no
+/// screen class, so it is named after its tab names; then the member and archetype on opening, each skill by name and
+/// position, each tab's name on a switch, and the description on the details key. Hook events in (unclassed cursor
+/// inputs of the shared cursor class, fetches by serial, in the order the 2026-12-01 session logged), announcements
+/// out; made-up text and serials only.</summary>
+[Trait("Category", "Unit")]
+public sealed class NewSkillFocusTests
+{
+    private const long SharedCursor = 0x22045e8;
+    private const int Settle = 0x1;
+    private const int Down = 0x15;
+    private const int TabFirst = 1142;
+    private const int MemberFirst = 0;
+    private const int ClassFirst = 1082;
+    private const int SkillFirst = 6749;
+    private const int DescriptionFirst = 7835;
+    private static readonly string[] SkillTexts = ["Agi", "Dia", "Zio", "Garu", "Bufu"];
+    private static readonly string[] DescriptionTexts = ["Fire", "Heal", "Shock", "Wind", "Ice"];
+
+    private readonly RecordingAnnouncer announcer = new();
+    private readonly MessageEvents messages = new();
+    // Each input comes a second after the last, as a player's presses do: a tab gone back to is told again (#557).
+    private long now;
+    private readonly CursorEvents cursors;
+    private readonly NewSkillFocus focus;
+    private readonly SkillGetScreens named;
+    private bool on = true;
+
+    public NewSkillFocusTests()
+    {
+        var serials = new MessageSerials(
+        [
+            new SerialRange("message/system/System_Message.msg", TabFirst, 3),
+            new SerialRange(MessageSerials.CharacterNames, MemberFirst, 2),
+            new SerialRange(MessageSerials.ClassNames, ClassFirst, 1),
+            new SerialRange(MessageSerials.SkillNames, SkillFirst, 5),
+            new SerialRange(MessageSerials.SkillDescriptions, DescriptionFirst, 5),
+        ]);
+        cursors = new CursorEvents(() => now);
+        var screens = new MenuScreens(KnownScreens.All);
+        focus = new NewSkillFocus(serials, announcer, new TextCleaner(TextCleanerRules.None));
+        named = new SkillGetScreens(serials, focus, screens) { On = () => on };
+        cursors.Observe(named);
+        screens.Observe(focus);
+        screens.Observe(new UnknownScreenFocus(announcer));
+        messages.ObserveFiles(serials);
+        messages.ObserveSerials(named);
+        messages.ObserveSerials(focus);
+        Compile("EN/message/system/System_Message.msg",
+            ("MainMenu_Skill_06", "Archetype"), ("MainMenu_Skill_07", "Synthesis"), ("MainMenu_Skill_08", "Inherited"));
+        Compile("EN/message/CharaName.msg", ("CharaName_PC01", "Will"), ("CharaName_PC06", "Eupha"));
+        Compile("EN/message/ClassName.msg", ("ClassName_01_02", "Magic Seeker"));
+        Compile("EN/message/system/Skill_Message_1.msg", [.. SkillTexts.Select((text, at) => ($"SkillName_{at}", text))]);
+        Compile("EN/message/system/Skill_Message_2.msg",
+            [.. DescriptionTexts.Select((text, at) => ($"SkillText_{at}", text))]);
+    }
+
+    // The opening as the session logged it: the tab names (Archetype, Inherited, Synthesis), each row's description
+    // then its name, then the member and the archetype.
+    private void Opened(params int[] skills)
+    {
+        Tabs();
+        Rows(skills);
+        Resolve(MemberFirst + 1, 9);
+        Resolve(ClassFirst, 9);
+    }
+
+    private void Tabs()
+    {
+        Resolve(TabFirst, 6);
+        Resolve(TabFirst + 2, 6);
+        Resolve(TabFirst + 1, 6);
+    }
+
+    private void Rows(params int[] skills)
+    {
+        foreach (var skill in skills)
+        {
+            Resolve(DescriptionFirst + skill, 7);
+            Resolve(SkillFirst + skill, 9);
+        }
+    }
+
+    [Fact]
+    public void TheOpeningSaysTheMemberArchetypeTabAndFocusedSkill()
+    {
+        Opened(0, 1, 2);
+        Cursor(2, count: 3);
+
+        Assert.Equal(["Eupha, Magic Seeker, Archetype, Zio, 3 of 3"], Said());
+    }
+
+    [Fact]
+    public void AMoveSaysTheSkillAndPosition()
+    {
+        Opened(0, 1, 2);
+        Cursor(2, count: 3);
+        Cursor(1, count: 3, command: Down);
+        Cursor(1, count: 3);
+
+        Assert.Equal("Dia, 2 of 3", Said().Last());
+    }
+
+    [Fact]
+    public void EachTabSaysItsNameAndAGoingBackFetchesNothing()
+    {
+        Opened(0, 1, 2);
+        Cursor(0, count: 3);
+        Opened(3);
+        Cursor(0, count: 1, manager: 0xb0);
+        Rows(4);
+        Cursor(0, count: 1, manager: 0xc0);
+        Cursor(0, count: 1, manager: 0xb0);
+        Cursor(0, count: 3);
+
+        Assert.Equal(
+            ["Eupha, Magic Seeker, Archetype, Agi, 1 of 3", "Inherited, Garu, 1 of 1", "Synthesis, Bufu, 1 of 1",
+                "Inherited, Garu, 1 of 1", "Archetype, Agi, 1 of 3"],
+            Said());
+    }
+
+    [Fact]
+    public void TheDetailsKeyReadsTheDescriptionFetchedJustBeforeTheSkillsName()
+    {
+        Opened(0, 1, 2);
+        Cursor(1, count: 3);
+
+        Assert.Equal("Heal", focus.Details(Focus(1, 3)));
+        Assert.Equal("Shock", focus.Details(Focus(2, 3)));
+    }
+
+    [Fact]
+    public void TheViewCountsAsShownForTheDetailsKeyOnlyWhileItsCursorIsCalled()
+    {
+        Opened(0, 1);
+        Cursor(0, count: 2);
+
+        Assert.True(named.CalledRecently(cursors, SkillGetScreens.ScreenClass));
+        now += 1000;
+        Assert.False(named.CalledRecently(cursors, SkillGetScreens.ScreenClass));
+    }
+
+    [Fact]
+    public void WithTheSettingOffTheViewStaysUnnamedAndShownToNothing()
+    {
+        on = false;
+        Opened(0, 1);
+        Cursor(0, count: 2);
+
+        Assert.Empty(Said());
+        Assert.False(named.CalledRecently(cursors, SkillGetScreens.ScreenClass));
+    }
+
+    [Fact]
+    public void AfterTheViewClosesANewListsFetchedSkillsDontNameIt()
+    {
+        Opened(0, 1);
+        Cursor(0, count: 2);
+        cursors.Handled(new CursorInput(0xd0, ClassRva: 0x100, Settle, Result: 1, Top: 0, Row: 0, Flags: 0x46,
+            "RootMenuChoice@ope@ui@app", 3));
+        Rows(2);
+        Cursor(0, count: 1, manager: 0xf0);
+
+        Assert.Single(Said());
+    }
+
+    [Fact]
+    public void AnUnclassedCursorWithoutTheTabNamesIsNotNamed()
+    {
+        Rows(0, 1);
+        Cursor(0, count: 2);
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void AnotherScreensInputEndsTheView()
+    {
+        Opened(0, 1);
+        Cursor(0, count: 2);
+        cursors.Handled(new CursorInput(0xd0, ClassRva: 0x100, Settle, Result: 1, Top: 0, Row: 0, Flags: 0x46,
+            "RootMenuChoice@ope@ui@app", 3));
+        Cursor(1, count: 2);
+
+        Assert.Equal(["Eupha, Magic Seeker, Archetype, Agi, 1 of 2"], Said());
+    }
+
+    [Fact]
+    public void AnotherMembersViewStartsAfresh()
+    {
+        Opened(0, 1);
+        Cursor(0, count: 2);
+        Tabs();
+        Rows(2);
+        Resolve(MemberFirst, 9);
+        Resolve(ClassFirst, 9);
+        Cursor(0, count: 1, manager: 0xe0);
+
+        Assert.Equal("Will, Magic Seeker, Archetype, Zio, 1 of 1", Said().Last());
+    }
+
+    private static ScreenEvent Focus(int index, int count) =>
+        new(ScreenChange.FocusMoved, NewSkillFocus.Screen, SkillGetScreens.ScreenClass, index, count);
+
+    private void Compile(string path, params (string Label, string Text)[] messagesInFile) =>
+        messages.Compiled(new MessageFileCompiled(path, 21, string.Join("\n\n", messagesInFile.Select(message =>
+            $"//--------\n@{message.Label}\n{{\n{message.Text}\n<WAIT>\n}}"))));
+
+    private void Resolve(int serial, int flags) => messages.Resolved(new SerialResolved(serial, flags));
+
+    private void Cursor(int index, int? count, long manager = 0xa0, int command = Settle)
+    {
+        now += 1000;
+        cursors.Handled(new CursorInput(manager, SharedCursor, command, Result: 1, Top: index, Row: 0, Flags: 0x66,
+            ScreenClass: null, count));
+    }
+
+    private IEnumerable<string> Said() => announcer.Said.Select(said => said.Text);
+}

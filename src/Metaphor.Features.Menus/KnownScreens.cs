@@ -32,6 +32,7 @@ public static class KnownScreens
         CalendarFocus.Screen,
         .. EquipmentFocus.Screens,
         .. SkillFocus.Screens,
+        NewSkillFocus.Screen,
         .. PartyFocus.Screens,
         BattleListFocus.SkillList,
         BattleListFocus.ItemList,
