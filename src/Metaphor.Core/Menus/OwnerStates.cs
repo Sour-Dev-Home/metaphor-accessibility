@@ -42,7 +42,7 @@ public static class OwnerStates
     public static IReadOnlyList<OwnerStateSpan> Of(string? screenClass) => screenClass switch
     {
         "SystemTutorialChoice@ope@ui@app" => Tutorials,
-        "ResultDistributionPointChoice@ope@ui@app" => LevelUp,
+        LevelUpPoints.ScreenClass => LevelUp,
         "EquipClassDetailChoice@ope@ui@app" or "StatusMenuClassDetailChoice@ope@ui@app"
             or "AcademiaClassDetailChoice@ope@ui@app" => ArchetypeDetails,
         "BTL_ItemSelect@ope@ui@app" => BattleItems,
