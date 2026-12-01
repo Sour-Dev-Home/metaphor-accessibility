@@ -209,6 +209,7 @@ the game.
 | `sonarGrid` | The sonar (`sonar`) gives people, objects and exits their own turns in one round, packed one spacing apart, so no two of its sounds play at once and a round is only as long as the sounds in it. Replaces the loop length (`sonarLoop`). Still being tested. | testing, off |
 | `peopleReach` | The reach callout (`reach`) says people too as you come up to them, by name when the nearby list knows it: "Testa, in reach", or "Person, in reach". Someone walking along with you isn't said. Still being tested. | testing, off |
 | `lockPause` | Field sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to the next map, and come back when the lock ends. Still being tested. | testing, off |
+| `slowWalk` | Hold LB and A while you push the left stick to walk slowly: the game gets a lighter push than yours. Let go to move as usual. Controller only; the keyboard's movement keys aren't slowed. Still being tested. | testing, off |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music. | `"noise"` |
 
 ## Report
@@ -254,6 +255,7 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.cameraUpDegrees` | How far up before "Camera looking up", in degrees. 1 to 89, in steps of 5. | `20` |
 | `field.cameraMarginDegrees` | How far back inside a limit the camera comes before "Camera level", in degrees. 0 to 30, in steps of 1. | `5` |
 | `field.wallRange` | How near a wall comes before its tone starts (`wallTones`), in the game's units, about 100 a step. 50 to 2000, in steps of 50. | `300` |
+| `field.slowWalkPercent` | How much of your left stick push slow walk (`slowWalk`) hands the game, in percent. 10 to 90, in steps of 5. | `40` |
 | `field.wallVolume` | How loud a wall tone is right at the wall. 0 to 100, in steps of 5. | `100` |
 | `field.routePingVolume` | How loud a route ping is from a place in reach (`routePings`); farther places are quieter. 0 to 100, in steps of 5. | `95` |
 | `shoulders.tapLength` | How long, in milliseconds, a lone `LB` or `RB` press holds the button down for the game when you let go, in the field (`shoulderHold`) and in a battle, where the mod keeps a held shoulder for its chords, a lone `LT` or `RT` press while `settingsMenu` or `keyHelp` holds them for its chord, and an `L3` tap in a battle while `battleHits` holds it for its status read. Raise it if the game misses taps. 20 to 200, in steps of 10. | `50` |
@@ -300,7 +302,7 @@ read as one list, without its group names.
 | Exploring › Finding things | `field.nearby`, `limits.field.nearbyRadius`, `field.nearbyCategories`, `field.whereAmI`, `field.reach`, `field.peopleReach`, `field.pickups`, `field.compass`, `field.stickScan`, `field.landmarks` |
 | Exploring › Finding things, advanced | `field.nearbyHeight` |
 | Exploring › Guidance | `field.guidance`, `field.objectiveGuidance`, `field.guidancePause`, `field.cornerAdvice`, `field.routePings`, `field.autoWalk` |
-| Exploring › Guidance, advanced | `field.objectiveExits`, `field.lockPause`, `field.turnPings`, `limits.field.turnPingDegrees` |
+| Exploring › Guidance, advanced | `field.slowWalk`, `limits.field.slowWalkPercent`, `field.objectiveExits`, `field.lockPause`, `field.turnPings`, `limits.field.turnPingDegrees` |
 | Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `limits.field.sonarRange`, `field.soundFiles`, `field.blockedBump` |
 | Exploring › Walls and sonar, advanced | `field.behindMuffle`, `limits.field.behindMuffleDegrees`, `field.heightPan`, `field.nearFieldPan`, `field.sharpCentrePan`, `field.headShadow`, `limits.field.sonarExitEvery`, `limits.field.sonarPitch`, `limits.field.sonarPerKind`, `limits.field.sonarVoices`, `limits.field.sonarLoop`, `limits.field.sonarSpacing`, `limits.field.sonarLength`, `field.sonarGrid` |
 | Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.enemyAwareness`, `field.strikeReach` |

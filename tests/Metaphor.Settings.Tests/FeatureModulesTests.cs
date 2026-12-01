@@ -81,12 +81,14 @@ public sealed class FeatureModulesTests
         // Behind the key rows' pause (#1166).
         Assert.IsType<MarkKey>(Assert.IsType<RebindingPause>(registered.Added[typeof(MenusModule)][0]).Inner);
         // The field's controls end the field module's, then the stick scan and auto-walk (#701, #184), which take the
-        // pad what the field's chords leave, then the enemy awareness cues, which only watch the reads; the field takes
-        // its read after the mark key. The strike-in-reach cue (#186) watches the reads too, last.
+        // pad what the field's chords leave, then slow walk (#957), which shrinks only the stick auto-walk hands on, then
+        // the enemy awareness cues, which only watch the reads; the field takes its read after the mark key. The
+        // strike-in-reach cue (#186) watches the reads too, last.
         var field = registered.Added[typeof(FieldModule)];
-        Assert.IsType<FieldControls>(field[^5]);
-        Assert.IsType<StickScan>(field[^4]);
-        Assert.IsType<AutoWalk>(field[^3]);
+        Assert.IsType<FieldControls>(field[^6]);
+        Assert.IsType<StickScan>(field[^5]);
+        Assert.IsType<AutoWalk>(field[^4]);
+        Assert.IsType<SlowWalk>(field[^3]);
         Assert.IsType<EnemyAwareness>(field[^2]);
         Assert.IsType<StrikeReach>(field[^1]);
         // #1085: the awareness cues get the field's sound files, so the give-up cue can play its designed sound; the

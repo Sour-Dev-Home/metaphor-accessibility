@@ -258,4 +258,10 @@ public enum FieldFeature
         "sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to " +
         "the next map, and come back when the lock ends.")]
     LockPause,
+
+    /// <summary>Slow walk (#957): LB with A held scales the player's own left stick down.</summary>
+    [SettingKey("field", "slowWalk", "Slow walk", Testing = true, Order = 2390, Description = "Hold LB and A " +
+        "while you push the left stick to walk slowly: the game gets a lighter push than yours. Let go to move as " +
+        "usual. Controller only; the keyboard's movement keys aren't slowed.")]
+    SlowWalk,
 }

@@ -29,6 +29,7 @@ field.reach | Reach callouts | on | done
 field.routePings | Route pings | off | testing
 field.sharpCentrePan | Sharper centre pan | off | testing
 field.shoulderHold | Shoulder hold or tap | on | done
+field.slowWalk | Slow walk | off | testing
 field.sonar | Sonar | on | done
 field.sonarGrid | Sonar beat grid | off | testing
 field.soundFiles | Navigation sound files | on | done
