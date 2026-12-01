@@ -16,6 +16,7 @@ public sealed class SettingsHelpTests
     private const int Move = 0x14;
     private const int OptionFirst = 1700;
     private const int TipsFirst = 11800;
+    private const int SubjectFirst = 12800;
     private static readonly string PageClass = SettingsPages.Classes[0];
 
     private readonly MessageEvents messages = new();
@@ -27,8 +28,11 @@ public sealed class SettingsHelpTests
         var serials = new MessageSerials([
             new SerialRange("message/system/System_Message.msg", OptionFirst, 120),
             new SerialRange("message/system/System_Message_PC.msg", TipsFirst, 8),
+            new SerialRange("message/system/System_Subject_PC.msg", SubjectFirst, 4),
         ]);
         messages.ObserveFiles(serials);
+        messages.Compiled(new MessageFileCompiled("EN/message/system/System_Subject_PC.msg", 23, string.Join("\n\n",
+            Enumerable.Range(0, 4).Select(at => Entry($"System_subject_name_PC_{at + 29:00}", $"Row {at + 29}")))));
         messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message.msg", 21, string.Join("\n\n",
             Enumerable.Range(0, 120).Select(at => Entry($"System_Option_{at:000}", $"Option {at}")))));
         messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message_PC.msg", 22, string.Join("\n\n",
@@ -61,6 +65,21 @@ public sealed class SettingsHelpTests
         Cursor(2);
 
         Assert.Equal("Option 30", Details(2));
+    }
+
+    [Fact]
+    public void APageOpenBurstTiesTheFirstLineAfterTheFocusedRowsNameToThatRow()
+    {
+        // 2026-12-01b, Sound Settings: the row name, then every row's help line, then the settle at row 0, count 6.
+        Fetch(SubjectFirst);
+        Fetch(OptionFirst + 75);
+        Fetch(OptionFirst + 76);
+        Fetch(OptionFirst + 77);
+        Fetch(TipsFirst + 3);
+        Fetch(TipsFirst + 7);
+        Cursor(0, count: 6);
+
+        Assert.Equal("Option 75", Details(0, count: 6));
     }
 
     [Fact]
