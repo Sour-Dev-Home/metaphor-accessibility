@@ -152,6 +152,14 @@ public sealed class FeatureDefaultsTests
         Assert.True(ModSettings.Defaults.IsOn(FieldFeature.Pickups));
     }
 
+    // #949: the game's object list isn't heard yet, so objects to examine ship as testing, off.
+    [Fact]
+    public void ExamineObjectsAreTestingAndOffByDefault()
+    {
+        Assert.True(SettingKey.Of(FieldFeature.ExamineObjects).Testing);
+        Assert.False(ModSettings.Defaults.IsOn(FieldFeature.ExamineObjects));
+    }
+
     // Passed by ear on 2026-11-29 (#1085, #1165), so the navigation sound files ship on.
     [Fact]
     public void NavigationSoundFilesPassedByEarAndAreOnByDefault()
