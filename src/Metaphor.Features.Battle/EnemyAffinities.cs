@@ -236,10 +236,14 @@ public sealed class EnemyAffinities : IBattleHitObserver
         {
             parts.Add(char.ToUpperInvariant(affinities[0]) + affinities[1..]);
         }
+        else if (mask == 0 && On() && FoundOnly())
+        {
+            parts.Add("No affinities found yet");
+        }
         parts.Add(string.Create(CultureInfo.InvariantCulture, $"Level {row.Level}"));
         if (hps.Count > 0)
         {
-            parts.Add($"HP {HpWording.Of(hps, row.MaxHp, Join)}");
+            parts.Add(HpWording.ForAnalyse(hps, row.MaxHp, Join));
         }
         return string.Join(". ", parts);
     }
