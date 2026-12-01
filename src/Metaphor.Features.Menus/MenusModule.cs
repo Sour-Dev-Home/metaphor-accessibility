@@ -95,6 +95,7 @@ public sealed class MenusModule : IFeatureModule
         screens.Observe(new SettingsFocus(library, menuSpeech, cleaner)
         {
             LearnRowIds = () => settings.Current.IsOn(MenusFeature.LearnedSettingValues),
+            TestedRowIds = () => settings.Current.IsOn(MenusFeature.SettingsValues),
             KeyBindings = () => settings.Current.IsOn(MenusFeature.KeyConfigBindings),
             KeyName = context.KeyName,
         });

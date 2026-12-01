@@ -18,9 +18,15 @@ namespace Metaphor.Features.Menus;
 /// game content. Safe to call from several threads.</summary>
 /// <remarks>Labels, classes and which row opens which page on build 548ddc95:
 /// docs/raw-sources/settings-category-labels-session1-2026-11-20.md.</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.Menus, MenusFeature.LearnedSettingValues, MenusFeature.KeyConfigBindings)]
+[FeatureSetting<MenusFeature>(
+    MenusFeature.Menus, MenusFeature.LearnedSettingValues, MenusFeature.SettingsValues, MenusFeature.KeyConfigBindings)]
 public sealed class SettingsFocus : IScreenObserver
 {
+    /// <summary>Whether the rows pinned for #1087 (<see cref="SettingsPageRows.TestedIds"/>) say their value on focus
+    /// (<see cref="MenusFeature.SettingsValues"/>); without it they say it only once learned, as before. Off unless set.
+    /// </summary>
+    public Func<bool> TestedRowIds { get; init; } = () => false;
+
     /// <summary>Whether a row with no pinned setting ID says a value by the ID learned at run time
     /// (<see cref="MenusFeature.LearnedSettingValues"/>, #770). On unless set.</summary>
     public Func<bool> LearnRowIds { get; init; } = () => true;
@@ -348,7 +354,7 @@ public sealed class SettingsFocus : IScreenObserver
         {
             return null;
         }
-        if (pageRows.ValueId(index) is { } pinned)
+        if (pageRows.ValueId(index, TestedRowIds()) is { } pinned)
         {
             return pinned;
         }
@@ -372,7 +378,8 @@ public sealed class SettingsFocus : IScreenObserver
         {
             return;
         }
-        var moved = before.ChangedIds(change.Values).Where(id => !pageRows.ValueIds.Contains(id)).ToList();
+        var tested = TestedRowIds();
+        var moved = before.ChangedIds(change.Values).Where(id => !pageRows.Pins(id, tested)).ToList();
         if (moved.Count == 1)
         {
             lock (gate)

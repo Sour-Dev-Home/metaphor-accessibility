@@ -136,6 +136,12 @@ public enum MenusFeature
         "you change them. Needs `menus`.")]
     LearnedSettingValues,
 
+    /// <summary>The game settings rows whose setting was pinned for #1087 saying their value on focus, before any change.
+    /// Separate from the menus while it is tested.</summary>
+    [SettingKey("speech", "settingsValues", "Game settings values", Testing = true, Order = 1091, Description =
+        "The game's settings rows saying their current value as you reach them, before you change it. Needs `menus`.")]
+    SettingsValues,
+
     /// <summary>The game's own settings rows' help line on the details key (#560, #907). Separate from the menus while it
     /// is tested.</summary>
     [SettingKey("speech", "settingsHelp", "Settings help", Order = 1095, Description =

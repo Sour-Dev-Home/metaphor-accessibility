@@ -40,6 +40,7 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
             ["System_Option_14", "System_Option_16", "System_Option_17", "System_Option_103", .. SharedSystemRows])
         {
             ValueIds = [3, 5, 6, 10, .. SharedSystemValues],
+            TestedIds = Pinned1087,
             ValueChoices = [OnOff, OnOff, OnOff, OnOff, .. SharedSystemChoices],
         },
 
@@ -52,6 +53,7 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
             .. SharedSystemRows[11..],
         ])
         {
+            TestedIds = Pinned1087,
             ValueIds =
             [
                 3, 5, null, null, null, null, null, .. SharedSystemValues[..11], null, .. SharedSystemValues[11..],
@@ -68,6 +70,7 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
         new(Page: 1, Total: 6, NameLabels: [null, null, null, null, null, null])
         {
             ValueIds = [0, 1, 2, 23, 35, null],
+            TestedIds = Pinned1087,
             ValueChoices = [null, null, null, OnOff, null, null],
             LearnsRowIds = false,
         },
@@ -77,6 +80,7 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
         new(Page: 2, Total: 6, NameLabels: [null, null, null, null, null, null])
         {
             ValueIds = [21, null, null, null, null, null],
+            TestedIds = Pinned1087,
             LearnsRowIds = false,
         },
 
@@ -85,6 +89,7 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
         new(Page: 3, Total: 4, NameLabels: [null, null, null, null])
         {
             ValueIds = [null, null, null, 47],
+            TestedIds = Pinned1087,
             ValueChoices = [null, null, null, OnOff],
             LearnsRowIds = false,
         },
@@ -129,8 +134,24 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
     /// <summary>The name label of the row at <paramref name="index"/>, or null when it isn't known.</summary>
     public string? NameLabel(int index) => index >= 0 && index < NameLabels.Count ? NameLabels[index] : null;
 
-    /// <summary>The setting ID of the row at <paramref name="index"/>, or null when it isn't known.</summary>
-    public int? ValueId(int index) => index >= 0 && index < ValueIds.Count ? ValueIds[index] : null;
+    /// <summary>The setting ID of the row at <paramref name="index"/>, or null when it isn't known, or when it is one of
+    /// <see cref="TestedIds"/> and <paramref name="tested"/> is false.</summary>
+    public int? ValueId(int index, bool tested = true) =>
+        index >= 0 && index < ValueIds.Count && ValueIds[index] is { } id && (tested || !TestedIds.Contains(id))
+            ? id
+            : null;
+
+    /// <summary>Whether <paramref name="id"/> is pinned to one of these rows, counting <see cref="TestedIds"/> only when
+    /// <paramref name="tested"/>.</summary>
+    public bool Pins(int id, bool tested) => ValueIds.Contains(id) && (tested || !TestedIds.Contains(id));
+
+    /// <summary>The setting IDs in <see cref="ValueIds"/> said only while their speech is tested
+    /// (<see cref="MenusFeature.SettingsValues"/>); empty when none was given.</summary>
+    public IReadOnlySet<int> TestedIds { get; init; } = new HashSet<int>();
+
+    // The IDs pinned for #1087: their On and Off aren't confirmed by ear yet.
+    private static HashSet<int> Pinned1087 =>
+        [0, 1, 2, 3, 5, 6, 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 23, 29, 35, 43, 47, 50];
 
     /// <summary>The choice the row at <paramref name="index"/> names for <paramref name="value"/>, or null when the row
     /// has no named choices or the value is outside them.</summary>

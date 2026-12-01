@@ -390,12 +390,12 @@ public sealed class SettingsRowsTests
     [InlineData(20, 12, "Fake System_Option_24, On, 13 of 20")]
     [InlineData(20, 16, "Fake System_subject_name_PC_04, 77, 17 of 20")]
     [InlineData(20, 17, "Fake System_subject_name_PC_05, 52, 18 of 20")]
-    [InlineData(20, 9, "Fake System_Option_23, Off, 10 of 20")]
+    [InlineData(20, 9, "Fake System_Option_23, 10 of 20")]
     [InlineData(24, 14, "Fake System_Option_72, Fake System_Option_83, 15 of 24")]
     [InlineData(24, 15, "Fake System_Option_24, On, 16 of 24")]
     [InlineData(24, 20, "Fake System_subject_name_PC_04, 77, 21 of 24")]
     [InlineData(24, 21, "Fake System_subject_name_PC_05, 52, 22 of 24")]
-    [InlineData(24, 2, "3 of 24")]
+    [InlineData(24, 1, "2 of 24")]
     public void TheSystemPageSaysItsPinnedValuesOnThisBuild(int count, int index, string said)
     {
         var pinned = new RecordingAnnouncer();
@@ -451,18 +451,42 @@ public sealed class SettingsRowsTests
     [InlineData(DisplayPage, 4, 1, "2 of 4")]
     public void EveryPinnedRowSaysItsValueOnFocusOnThisBuild(string page, int count, int index, string said)
     {
+        Assert.Equal(said, SaidOnFocus(page, count, index, tested: true));
+    }
+
+    // With speech.settingsValues off (testing), the #1087 rows say what they said before it: name and position only;
+    // the rows pinned before it keep their value.
+    [Theory]
+    [InlineData(SystemPage, 20, 0, "1 of 20")]
+    [InlineData(SystemPage, 20, 8, "9 of 20")]
+    [InlineData(SystemPage, 20, 11, "2, 12 of 20")]
+    [InlineData(SystemPage, 24, 1, "2 of 24")]
+    [InlineData(SoundPage, 6, 0, "1 of 6")]
+    [InlineData(GraphicsPage, 6, 0, "1 of 6")]
+    [InlineData(DisplayPage, 4, 3, "4 of 4")]
+    public void WithoutTheTestedSettingTheNewRowsSayNoValue(string page, int count, int index, string said)
+    {
+        Assert.Equal(said, SaidOnFocus(page, count, index, tested: false));
+    }
+
+    // A row's focus on a fresh page, every setting at its ID plus 100 except the on/off and choice settings, at 1.
+    private static string SaidOnFocus(string page, int count, int index, bool tested)
+    {
         var pinned = new RecordingAnnouncer();
         var screens = new MenuScreens(SettingsFocus.Screens);
         screens.MenusRead(open: true);
-        screens.Observe(new SettingsFocus(new MessageLibrary(), pinned, new TextCleaner(TextCleanerRules.None)));
-        int[] onOrChoice = [3, 5, 6, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 23, 29, 43, 47, 50];
+        screens.Observe(new SettingsFocus(new MessageLibrary(), pinned, new TextCleaner(TextCleanerRules.None))
+        {
+            TestedRowIds = () => tested,
+        });
+        int[] onOrChoice = [3, 5, 6, 10, 11, 12, 13, 14, 16, 18, 19, 20, 23, 29, 43, 47, 50];
         var values = Enumerable.Range(0, SettingValues.Count)
-            .Select(id => (id, onOrChoice.Contains(id) ? 1 : id + 100)).ToArray();
+            .Select(id => (id, onOrChoice.Contains(id) ? 1 : id == 17 ? 2 : id + 100)).ToArray();
 
         screens.Observe(new CursorInput(0xb0, 0x100, Settle, 1, Top: index, Row: 0, Flags: 0x47, page, count,
             Values: Values(values)));
 
-        Assert.Equal(said, pinned.Said[^1].Text);
+        return pinned.Said[^1].Text;
     }
 
     // #1087: Sound's device list moved its dword from a large number to -1, so its pages learn no row's setting.
@@ -474,7 +498,10 @@ public sealed class SettingsRowsTests
         screens.MenusRead(open: true);
         screens.Observe(new SettingsFocus(
             new MessageLibrary(), pinned, new TextCleaner(TextCleanerRules.None), SettingsPageRows.Steam18330018,
-            KeyConfigTab.Steam18330018, clock));
+            KeyConfigTab.Steam18330018, clock)
+        {
+            TestedRowIds = () => true,
+        });
 
         foreach (var device in new[] { 900000, -1 })
         {
