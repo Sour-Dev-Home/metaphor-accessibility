@@ -16,11 +16,15 @@ namespace Metaphor.Features.Menus;
 /// since the last settled input is the focused row's, except on a page opening: there one burst fetches the focused row's
 /// name (<c>System_subject_name_PC_29</c> "BGM Volume" on Sound Settings), then every row's help line
 /// (<c>System_Option_75</c> to <c>_77</c>, <c>System_tips_message_PC_28</c>, <c>_32</c>), and only then settles the
-/// cursor at index 0, count 6 (by ear 2026-12-01b, game build 548ddc95, Steam 18330018, docs/raw-sources/settings-help-page-open-burst-2026-12-01b.md). So after a
-/// row-name fetch (a <c>System_subject_name_PC_*</c> label or a <c>System_Option_*</c> name that
-/// <see cref="SettingsPageRows"/> lists) the first help line is kept and later ones ignored until the next name or
-/// the settle; with no name fetched, the last help line is kept. A row whose move fetched none says no more: an earlier fetch for
-/// the same row stays, a row never reached says nothing.</remarks>
+/// cursor at index 0, count 6 (by ear 2026-12-01b, game build 548ddc95, Steam 18330018, docs/raw-sources/settings-help-page-open-burst-2026-12-01b.md).
+/// On 2026-12-01c the burst fetched every row's name then its help, in pairs, before the settle
+/// (docs/raw-sources/settings-help-page-open-burst-2026-12-01c.md). So the line kept is the first help fetched after the
+/// latest fetch of the settled row's own name label (<see cref="SettingsPageRows.NameLabel"/> for the page and index).
+/// When that name isn't in the burst (or no help followed it), the first help after the latest row-name fetch (a
+/// <c>System_subject_name_PC_*</c> label or a <c>System_Option_*</c> name that <see cref="SettingsPageRows"/> lists) is
+/// kept and later ones ignored until the next name or the settle; with no name fetched, the last help line is kept. A
+/// row whose move fetched none says no more: an earlier fetch for the same row stays, a row never reached says
+/// nothing.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.SettingsHelp)]
 public sealed class SettingsHelp : ISerialResolveObserver, ICursorObserver, IScreenDetails
 {
@@ -39,6 +43,7 @@ public sealed class SettingsHelp : ISerialResolveObserver, ICursorObserver, IScr
     private readonly TextCleaner cleaner;
     private readonly Lock gate = new();
     private readonly Dictionary<(string ScreenClass, int Count, int Index), int> learned = [];
+    private readonly List<(string Label, int Serial)> burst = [];
     private int? pending;
     private bool nameSeen;
     private bool helpTaken;
@@ -60,6 +65,13 @@ public sealed class SettingsHelp : ISerialResolveObserver, ICursorObserver, IScr
         if (serials.FindBySerial(resolve.Serial) is not { } message)
         {
             return;
+        }
+        if (IsRowName(message.Label) || IsHelp(message.Label))
+        {
+            lock (gate)
+            {
+                burst.Add((message.Label, resolve.Serial));
+            }
         }
         if (IsRowName(message.Label))
         {
@@ -96,9 +108,10 @@ public sealed class SettingsHelp : ISerialResolveObserver, ICursorObserver, IScr
             if (pending is { } serial && input.ScreenClass is { } screenClass
                 && SettingsPages.Classes.Contains(screenClass) && !input.OffList)
             {
-                learned[(screenClass, input.Count ?? -1, input.Index)] = serial;
+                learned[(screenClass, input.Count ?? -1, input.Index)] = AfterFocusedName(input, screenClass) ?? serial;
             }
             pending = null;
+            burst.Clear();
             nameSeen = false;
             helpTaken = false;
         }
@@ -122,6 +135,39 @@ public sealed class SettingsHelp : ISerialResolveObserver, ICursorObserver, IScr
             }
         }
         return serials.TextOf(serial, cleaner);
+    }
+
+    // The first help line fetched after the latest fetch of the settled row's own name label, or null when the page's
+    // rows or that name aren't known or no help followed it. Call under the gate.
+    private int? AfterFocusedName(CursorInput input, string screenClass)
+    {
+        var rows = SettingsPageRows.Steam18330018.FirstOrDefault(known =>
+            known.Page == PageIndex(screenClass) && known.Total == input.Count);
+        if (rows?.NameLabel(input.Index) is not { } name)
+        {
+            return null;
+        }
+        var at = burst.FindLastIndex(fetched => fetched.Label == name);
+        for (var next = at + 1; at >= 0 && next < burst.Count; next++)
+        {
+            if (IsHelp(burst[next].Label))
+            {
+                return burst[next].Serial;
+            }
+        }
+        return null;
+    }
+
+    private static int PageIndex(string screenClass)
+    {
+        for (var at = 0; at < SettingsPages.Classes.Count; at++)
+        {
+            if (SettingsPages.Classes[at] == screenClass)
+            {
+                return at;
+            }
+        }
+        return -1;
     }
 
     private static bool IsRowName(string label) =>
