@@ -122,7 +122,7 @@ public sealed class BattleStatus : IInputControls
     public string Status()
     {
         var members = party.Members().OrderBy(member => member.Slot).Select(member => member.HpMax is { } max
-            ? hits.MemberSays(member.Slot, member.Unit, string.Create(CultureInfo.InvariantCulture, $"{member.Hp} of {max}"))
+            ? hits.MemberSays(member.Slot, member.Unit, HpWording.Of(member.Hp, max))
             : hits.MemberSays(member.Slot, member.Unit, string.Create(CultureInfo.InvariantCulture, $"{member.Hp} HP")));
         var enemies = hits.KnownEnemies()
             .Select(enemy => string.Create(CultureInfo.InvariantCulture, $"{enemy.Label}, {enemy.Hp}"));

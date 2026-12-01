@@ -271,7 +271,7 @@ public sealed class EnemyAffinitiesTests
         Assert.Null(Analysing(units).Analysed(BoneSerial, hits.AllEnemies()));
 
         units.Hps[Slime] = 0;
-        Assert.Equal("Level 67. HP 1440 of 1440", Analysing(units).Analysed(BoneSerial, hits.AllEnemies()));
+        Assert.Equal("Level 67. HP 1440 max", Analysing(units).Analysed(BoneSerial, hits.AllEnemies()));
     }
 
     [Fact]

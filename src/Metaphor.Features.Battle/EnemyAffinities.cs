@@ -239,8 +239,7 @@ public sealed class EnemyAffinities : IBattleHitObserver
         parts.Add(string.Create(CultureInfo.InvariantCulture, $"Level {row.Level}"));
         if (hps.Count > 0)
         {
-            parts.Add(string.Create(CultureInfo.InvariantCulture,
-                $"HP {Join([.. hps.Select(hp => hp.ToString(CultureInfo.InvariantCulture))])} of {row.MaxHp}"));
+            parts.Add($"HP {HpWording.Of(hps, row.MaxHp, Join)}");
         }
         return string.Join(". ", parts);
     }

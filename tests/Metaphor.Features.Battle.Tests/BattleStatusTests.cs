@@ -65,6 +65,18 @@ public sealed class BattleStatusTests
     }
 
     [Fact]
+    public void AMemberAtItsMaxHpSaysMaxOnL3()
+    {
+        party.Now = [new PartyMember(0, 3, 120, 120)];
+
+        Assert.Equal(0, Game(L3));
+        time.Advance(Hold);
+        Assert.Equal(0, Game(L3));
+
+        Assert.Equal(["Rowan 120 max"], Said());
+    }
+
+    [Fact]
     public void InABattleL3HeldAloneSaysEachMemberThenTheEnemiesAndNeverReachesTheGame()
     {
         party.Now = [new PartyMember(0, 3, 89, 120), new PartyMember(1, 7, 40, null)];
