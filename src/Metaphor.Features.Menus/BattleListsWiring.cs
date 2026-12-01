@@ -1,0 +1,58 @@
+using Metaphor.Core.Battle;
+using Metaphor.Core.Features;
+using Metaphor.Core.Menus;
+
+namespace Metaphor.Features.Menus;
+
+/// <summary>Wires battle's skill, Synthesis and item lists and its Analyse screen for <see cref="MenusModule"/>.</summary>
+internal static class BattleListsWiring
+{
+    // Battle's skill and item lists say each row by the name the game fetched for it by serial (#247), through
+    // their own setting, not the menus' (#661). Returns the screens that answer the details key, in the order the
+    // menus' controls take them.
+    internal static IScreenDetails[] Register(FeatureContext context, PromptHold reader)
+    {
+        var settings = context.Settings;
+        var serials = context.Serials;
+        var cleaner = context.Cleaner;
+        var screens = context.Screens;
+        var events = context.Events;
+        var battleListSpeech = context.Output(MenusFeature.BattleLists).Through(reader);
+        // A whole view fetched again, as after a wrap, names its rows behind its own setting while tested (#737).
+        bool ListViewsOn() => settings.Current.IsOn(MenusFeature.BattleListViews);
+        // The battle module, after this one, adds each skill's cost (#692 (b)) and the Synthesis list's setting (#260),
+        // each its own battle setting.
+        var additions = new BattleListAdditions();
+        context.Provide(additions);
+        BattleListFocus[] battleLists =
+        [
+            BattleListFocus.Skills(
+                serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
+                name => additions.CostOf(name, turnIcons: false)),
+            BattleListFocus.Synthesis(
+                serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
+                name => additions.CostOf(name, turnIcons: true), additions.SynthesisOn),
+            // The item list's tabs say their names behind their own setting while tested (#851).
+            // Each row's count, behind its own setting while tested (#937).
+            BattleListFocus.Items(serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
+                () => settings.Current.IsOn(MenusFeature.BattleItemTabs),
+                () => settings.Current.IsOn(MenusFeature.BattleItemCounts)),
+        ];
+        foreach (var list in battleLists)
+        {
+            screens.Observe(list);
+            events.ObserveSerials(list);
+        }
+        // Battle's Analyse screen (#255), behind its own setting while tested.
+        var analyse = new BattleAnalyzeFocus(
+            serials, context.Output(MenusFeature.BattleAnalyse).Through(reader), cleaner, () => Environment.TickCount64,
+            () => settings.Current.IsOn(MenusFeature.BattleAnalyse))
+        {
+            // The enemy's found affinities, level and HP, from the battle module (#255).
+            EnemyOf = additions.EnemyOf,
+        };
+        screens.Observe(analyse);
+        events.ObserveSerials(analyse);
+        return [.. battleLists, analyse];
+    }
+}
