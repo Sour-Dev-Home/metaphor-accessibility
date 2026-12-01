@@ -27,12 +27,13 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
     /// <c>[NEEDS VERIFICATION]</c>. A row's value ID is pinned by the one dword that moved as the row was changed
     /// (docs/raw-sources/settings-values-sessions-2026-11-21.md and, #1087,
     /// docs/raw-sources/settings-values-sessions-2026-11-22-to-29.md); on System every other row says no value until
-    /// it is changed (#770). Sound, Graphics and Display have no row names pinned, so their rows say only a pinned value
-    /// and the position, and learn none.</summary>
-    /// <remarks>Not yet pinned, fetch order only (<c>[NEEDS VERIFICATION]</c>), with O_ for System_Option_ and S_ for
-    /// System_subject_name_PC_: in-play System rows 0–6 (O_14, O_16, O_17, O_18, O_19, O_20, O_103; rows 0–2 likely
-    /// match the title page's); Sound S_29, S_30, S_31, O_93, S_28, S_32; Graphics O_26, S_35, S_36, S_63, S_60, S_39,
-    /// S_40 (6 rows with V-Sync on); Display S_42, S_43, S_44, S_45.</remarks>
+    /// it is changed (#770). Sound, Graphics and Display don't scroll, so no walk pins their rows: their names are the
+    /// order each page fetches its labels in (#1087, docs/raw-sources/settings-page-names-sessions-2026-11-24-to-30.md),
+    /// which on the title's System page matched the walk, and which agrees with each row's pinned setting. That this
+    /// order is the rows' is <c>[NEEDS VERIFICATION]</c> by ear, so they are said only while tested
+    /// (<see cref="NamesTested"/>); their rows learn no ID.</summary>
+    /// <remarks>Not yet pinned, fetch order only (<c>[NEEDS VERIFICATION]</c>), with O_ for System_Option_: in-play
+    /// System rows 0–6 (O_14, O_16, O_17, O_18, O_19, O_20, O_103; rows 0–2 likely match the title page's).</remarks>
     public static IReadOnlyList<SettingsPageRows> Steam18330018 { get; } =
     [
         // System from the title: rows 0–6 by the up walk, 7–19 by both walks.
@@ -65,34 +66,72 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
             ],
         },
 
-        // Sound: three sliders (0, 1, 2), a 0-or-1 row (23) and a fourth slider (35). Row 5 moved 36 from a large
-        // number to -1, not a value to say, so it isn't pinned. That 0 is Off on row 3 is [NEEDS VERIFICATION] by ear.
-        new(Page: 1, Total: 6, NameLabels: [null, null, null, null, null, null])
+        // Sound: BGM, Sound Effects and Voice Volume (0, 1, 2), Voice Selection (23), Master Volume (35) and Audio
+        // Output. The console labels and IDs (S_29–S_31 with O_ help lines, O_93) come first and the PC-only ones (S_28,
+        // S_32; IDs from 27 up) last, both in the fetch and in the pinned IDs. Row 5 moved 36 from a large number to -1,
+        // not a value to say, so it isn't pinned. Voice Selection's two languages are System_Other_01 (Japanese) and _02
+        // (English), the order the game's own language list (System_Option_98) gives; that 0 is Japanese is
+        // [NEEDS VERIFICATION] by ear.
+        new(Page: 1, Total: 6, NameLabels:
+        [
+            "System_subject_name_PC_29", "System_subject_name_PC_30", "System_subject_name_PC_31", "System_Option_93",
+            "System_subject_name_PC_28", "System_subject_name_PC_32",
+        ])
         {
             ValueIds = [0, 1, 2, 23, 35, null],
             TestedIds = Pinned1087,
-            ValueChoices = [null, null, null, OnOff, null, null],
+            ValueChoices = [null, null, null, [new("System_Other_01"), new("System_Other_02")], null, null],
             LearnsRowIds = false,
+            NamesTested = true,
         },
 
-        // Graphics at 6 rows: row 0 opens the Brightness screen, where 21 moved (that 21 is the level is our reading,
-        // [NEEDS VERIFICATION] by ear). Row 2 moves 38 and 39 together, so it isn't pinned.
-        new(Page: 2, Total: 6, NameLabels: [null, null, null, null, null, null])
+        // Graphics at 6 rows (V-Sync on): row 0, Screen Brightness, opens the Brightness screen, where 21 moved (that
+        // 21 is the level is our reading, [NEEDS VERIFICATION] by ear). Row 2 moves 38 and 39 together, so it isn't
+        // pinned.
+        new(Page: 2, Total: 6, NameLabels: [.. GraphicsRows[..5], GraphicsRows[6]])
         {
             ValueIds = [21, null, null, null, null, null],
             TestedIds = Pinned1087,
             LearnsRowIds = false,
+            NamesTested = true,
         },
 
-        // Display: row 3 is a 0-or-1 row (47); that 0 is Off is [NEEDS VERIFICATION] by ear. Row 1 moves 44 and 45
-        // together, so it isn't pinned.
-        new(Page: 3, Total: 4, NameLabels: [null, null, null, null])
+        // Graphics at 7 rows (V-Sync off) adds Frame Rate Limit before Anti-Aliasing: fetch order from PR #648's comment
+        // only, and row 0's setting 21 carried over from 6 rows, both [NEEDS VERIFICATION].
+        new(Page: 2, Total: 7, NameLabels: GraphicsRows)
+        {
+            ValueIds = [21, null, null, null, null, null, null],
+            TestedIds = Pinned1087,
+            LearnsRowIds = false,
+            NamesTested = true,
+        },
+
+        // Display: Resolution, Screen Mode, Monitor, V-Sync. Row 3 is a 0-or-1 row (47); that 0 is Off is
+        // [NEEDS VERIFICATION] by ear. Row 1 moves 44 and 45 together, so it isn't pinned.
+        new(Page: 3, Total: 4, NameLabels:
+        [
+            "System_subject_name_PC_42", "System_subject_name_PC_43", "System_subject_name_PC_44",
+            "System_subject_name_PC_45",
+        ])
         {
             ValueIds = [null, null, null, 47],
             TestedIds = Pinned1087,
             ValueChoices = [null, null, null, OnOff],
             LearnsRowIds = false,
+            NamesTested = true,
         },
+    ];
+
+    /// <summary>The Graphics page (<see cref="SettingsPageRows.Page"/> 2) whose row 0, Screen Brightness, opens the
+    /// Brightness screen.</summary>
+    public const int GraphicsPage = 2;
+
+    // Graphics at 7 rows: Screen Brightness, Graphics Quality, Rendering Scale, Ambient Occlusion, Texture Quality,
+    // Frame Rate Limit, Anti-Aliasing.
+    private static string[] GraphicsRows =>
+    [
+        "System_Option_26", "System_subject_name_PC_35", "System_subject_name_PC_36", "System_subject_name_PC_63",
+        "System_subject_name_PC_60", "System_subject_name_PC_39", "System_subject_name_PC_40",
     ];
 
     // The System rows both pages show in the same order: the title's rows 4–19.
@@ -131,8 +170,14 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
 
     private static IReadOnlyList<ValueName> OnOff => [new(null, "Off"), new(null, "On")];
 
-    /// <summary>The name label of the row at <paramref name="index"/>, or null when it isn't known.</summary>
-    public string? NameLabel(int index) => index >= 0 && index < NameLabels.Count ? NameLabels[index] : null;
+    /// <summary>Whether <see cref="NameLabels"/> are said only while their speech is tested
+    /// (<see cref="MenusFeature.SettingsValues"/>, #1087). Off unless set.</summary>
+    public bool NamesTested { get; init; }
+
+    /// <summary>The name label of the row at <paramref name="index"/>, or null when it isn't known, or when
+    /// <see cref="NamesTested"/> and <paramref name="tested"/> is false.</summary>
+    public string? NameLabel(int index, bool tested = true) =>
+        (tested || !NamesTested) && index >= 0 && index < NameLabels.Count ? NameLabels[index] : null;
 
     /// <summary>The setting ID of the row at <paramref name="index"/>, or null when it isn't known, or when it is one of
     /// <see cref="TestedIds"/> and <paramref name="tested"/> is false.</summary>
