@@ -161,20 +161,9 @@ public sealed class EnemyAffinitiesTests
     }
 
     [Fact]
-    public void RewardsSumTheTableOverTheEnemiesOrNoneWhenOneIsUnknown()
-    {
-        affinities.Named(BoneSerial);
-        Hit(Bone, -1440, 0, 1440);
-        Assert.Null(affinities.Rewards(hits.AllEnemies()));
-
-        Hit(Slime, -1320, 0, 1320);
-        Assert.Equal((310, 155, 0, 0), affinities.Rewards(hits.AllEnemies()));
-    }
-
-    [Fact]
     public void AnEnemyRecordsTableIdTellsItApartWithNoNameOrHp()
     {
-        // #921: the 2026-11-24 battle's third enemy was never told apart by name or HP, so its rewards were none.
+        // #921: the 2026-11-24 battle's third enemy was never told apart by name or HP.
         var units = new TableIds { [Bone] = 1, [Slime] = 3 };
         var withIds = new EnemyAffinities(
             Tables, () => hits.Battle, () => time.GetUtcNow().ToUnixTimeMilliseconds(), _ => null)
@@ -184,7 +173,6 @@ public sealed class EnemyAffinitiesTests
             Units = units,
         };
 
-        Assert.Equal((250, 125, 0, 0), withIds.Rewards(hits.AllEnemies()));
         Assert.Equal("weak to Fire, resists Ice, nulls Electric", withIds.Says(hits.AllEnemies()[0]));
     }
 

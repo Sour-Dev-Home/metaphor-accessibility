@@ -166,11 +166,14 @@ public sealed class BattleAnalyzeFocus : IScreenObserver, ISerialResolveObserver
                 onScreen = false;
                 return;
             }
+            // Shown again while on it with no new fetch (LB/RB, or on its own, 2026-12-01 by ear): the page stays.
+            var shownAgain = change.Change == ScreenChange.Entered && onScreen && pageShown && !Fetched();
             onScreen = true;
-            var entered = change.Change == ScreenChange.Entered;
+            var entered = change.Change == ScreenChange.Entered && !shownAgain;
             var switched = !entered && lastCount is not null && change.Count != lastCount;
             lastCount = change.Count;
-            if (switched)
+            // Shown again, nothing is said: on LB/RB the new enemy's name follows, and the old skill would come between.
+            if (switched || shownAgain)
             {
                 return;
             }
@@ -178,8 +181,7 @@ public sealed class BattleAnalyzeFocus : IScreenObserver, ISerialResolveObserver
             // before, or none was fetched (the reader turned back on), so its rows are said by position.
             if (entered)
             {
-                pageShown = page is { } fetched
-                    && millisecondsNow() - fetched.LastAt <= BattleListFocus.RunGapMilliseconds;
+                pageShown = Fetched();
             }
             var fresh = pageShown;
             var skill = fresh && change.Index >= 0 && change.Index < page!.Skills.Count
@@ -203,8 +205,13 @@ public sealed class BattleAnalyzeFocus : IScreenObserver, ISerialResolveObserver
         }
     }
 
-    /// <summary>The focused skill's description, the enemy's spoils and its <see cref="EnemyOf"/> line
-    /// ("description. Spoils: A, B. Level 67"), or null on another screen, while off, or with none known.</summary>
+    // Whether the page was fetched just now, as the screen is entered; the caller holds the gate.
+    private bool Fetched() =>
+        page is { } fetched && millisecondsNow() - fetched.LastAt <= BattleListFocus.RunGapMilliseconds;
+
+    /// <summary>The focused skill's description and the enemy's spoils ("description. Spoils: A, B"), or null on
+    /// another screen, while off, or with none known. The enemy's own line was said with its name, so isn't repeated
+    /// (2026-12-01 by ear, #255).</summary>
     public string? Details(ScreenEvent focus)
     {
         ArgumentNullException.ThrowIfNull(focus);
@@ -222,20 +229,15 @@ public sealed class BattleAnalyzeFocus : IScreenObserver, ISerialResolveObserver
                 ? serials.TextOf(serial, cleaner)
                 : null;
             var spoils = shown.Spoils.Select(item => serials.TextOf(item, cleaner)).OfType<string>().ToList();
-            var parts = new List<string>();
-            if (description is not null)
+            var said = spoils.Count > 0 ? $"Spoils: {string.Join(", ", spoils)}" : null;
+            // A description ends in its own full stop ("May inflict Paralysis."), so none is added after it.
+            return (description, said) switch
             {
-                parts.Add(description);
-            }
-            if (spoils.Count > 0)
-            {
-                parts.Add($"Spoils: {string.Join(", ", spoils)}");
-            }
-            if (EnemyOf(shown.Name) is { } enemy)
-            {
-                parts.Add(enemy);
-            }
-            return parts.Count == 0 ? null : string.Join(". ", parts);
+                (null, null) => null,
+                ({ } only, null) => only,
+                (null, { } only) => only,
+                ({ } first, { } then) => first.TrimEnd().EndsWith('.') ? $"{first} {then}" : $"{first}. {then}",
+            };
         }
     }
 }

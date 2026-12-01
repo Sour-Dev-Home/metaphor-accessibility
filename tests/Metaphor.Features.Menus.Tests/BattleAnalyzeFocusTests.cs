@@ -54,7 +54,8 @@ public sealed class BattleAnalyzeFocusTests
         messages.Compiled(new MessageFileCompiled("EN/message/system/Item_Message_1.msg", 21, Source("Item", Items)));
         messages.Compiled(new MessageFileCompiled("EN/message/system/Skill_Message_1.msg", 20, Source("Skill", Skills)));
         messages.Compiled(new MessageFileCompiled("EN/message/system/Skill_Message_2.msg", 22,
-            Source("SkillHelp", [.. Skills.Select(name => $"{name} help")])));
+            // Ending in a full stop, as the game's descriptions do: the details line adds none after it (#255).
+            Source("SkillHelp", [.. Skills.Select(name => $"{name} help.")])));
     }
 
     private static string Source(string prefix, params string[] texts) => string.Join("\n\n",
@@ -168,7 +169,27 @@ public sealed class BattleAnalyzeFocusTests
             ["Analyse, Spear Scourge. Weak to Fire. Level 67. HP 357 of 1440. Charge, 1 of 4",
                 "Bow Scourge. Level 60", "Smashing Salvo"],
             Said());
-        Assert.Equal("Smashing Salvo help. Spoils: Tower Mask, Frost Bow. Level 60", Details(0, 3));
+        // The details say the skill and the spoils, not the enemy's line again (2026-12-01 by ear, #255).
+        Assert.Equal("Smashing Salvo help. Spoils: Tower Mask, Frost Bow", Details(0, 3));
+    }
+
+    // 2026-12-01 by ear (#255): the game closes and shows the screen again without fetching the page, on LB/RB and
+    // later on its own; the page shown stays the screen's, so its rows keep their names and the details key works.
+    [Fact]
+    public void AScreenShownAgainWithoutAFetchKeepsItsPage()
+    {
+        Opened();
+        Cursor(3_642_100, AnalyzeClass, 2, count: 4);
+        Cursor(3_665_000, AnalyzeClass, 2, count: 4);
+        Cursor(3_665_450, AnalyzeClass, 0, count: 3);
+        Page(3_665_520, 1, 4, 3, 2, 3);
+        Cursor(3_700_000, AnalyzeClass, 0, count: 3);
+        Cursor(3_701_000, AnalyzeClass, 1, count: 3);
+
+        Assert.Equal(
+            ["Hellbound, 3 of 4", "Bow Scourge", "Smashing Salvo", "Myriad Shots, 2 of 3"],
+            Said().Skip(1));
+        Assert.Equal("Myriad Shots help. Spoils: Tower Mask, Frost Bow", Details(1, 3));
     }
 
     [Fact]

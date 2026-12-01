@@ -12,8 +12,8 @@ namespace Metaphor.Features.Battle;
 /// "Battle results"; GPL-3.0 per its docs, idea only, no code read; #921). The purse is read as the battle's
 /// start wipe plays and again after "Victory"; what rose is said, queued, once both have held for
 /// <see cref="SettleMilliseconds"/>. The results screen's numbers aren't drawn through anything the mod reads (the
-/// 2026-11-23 review on #166), so the purse stands in for them. With <see cref="ExpOn"/> the defeated enemies' table EXP,
-/// archetype EXP, money and MAG (<see cref="TableRewards"/>) make the results line, said
+/// 2026-11-23 review on #166), so the purse stands in for them. With <see cref="ExpOn"/> the awarded EXP and archetype
+/// EXP (<see cref="AwardedExp"/>, not read yet) make the results line, said
 /// <see cref="ResultsDelayMilliseconds"/> after "Victory" (#1092), since the purse rises only as the results close, 43 s
 /// later in the 2026-11-24 session (#921) and 79 s in the 2026-11-30 one; spoils aren't read yet. What queues
 /// <see cref="Behind"/> it waits for it, and it stays <see cref="OnScreen"/> for the repeat key until the purse rises.
@@ -24,9 +24,8 @@ namespace Metaphor.Features.Battle;
 /// <c>+0x22c58</c> and <c>+0x233fc</c> (docs/findings/money-follower-rank-and-shop-static.md,
 /// docs/findings/menu-values-party-unit-static.md); the start wipe and victory animations are in
 /// docs/findings/battle-turn-side-start-and-end-layouts-logged.md. When the game adds the rewards, before or after the
-/// results screen, is <c>[NEEDS VERIFICATION]</c> by ear (docs/findings/battle-results-rewards-static.md), and so is
-/// whether the screen's money and MAG are the tables' (docs/findings/enemy-tables-affinities-exp-drops.md, "Rewards"):
-/// a Debug build logs both once the purse rises.</remarks>
+/// results screen, was settled by ear on 2026-12-01 (#1092): the purse rose as the results closed, by the screen's money
+/// and MAG, which the enemy tables' sums weren't.</remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleRewards, BattleFeature.BattleRewardExp)]
 public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
 {
@@ -52,7 +51,6 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
     private readonly Lock gate = new();
     private readonly List<(IAnnouncer Through, Announcement Line)> queuedBehind = [];
     private (int Money, int Mag)? atStart;
-    private (int Exp, int ArchetypeExp, int Money, int Magla)? atVictory;
     private long? wonAt;
     private long lastRead = long.MinValue / 2;
     private (int Money, int Mag)? changed;
@@ -123,23 +121,19 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
                 or BattleEndLine.DefeatedAnimation)
         {
             var won = played.Animation == BattleEndLine.VictoryAnimation;
-            // The defeated enemies' table values, taken as "Victory" plays, before the battle's enemies are forgotten;
-            // the purse rises only as the results close (#921).
-            var table = won && On() && ExpOn() ? TableRewards?.Invoke() : null;
-            var line = table is { } values
-                ? ResultsSays(values.Exp, values.ArchetypeExp, values.Money, values.Magla)
+            // The EXP the results screen awards, taken as "Victory" plays; money and MAG are the purse's line alone.
+            var line = won && On() && ExpOn() && AwardedExp?.Invoke() is { } awarded
+                ? ResultsSays(awarded.Exp, awarded.ArchetypeExp)
                 : null;
             var now = Now();
             lock (gate)
             {
                 wonAt = won && atStart is not null ? now : null;
                 changed = null;
-                // Kept for the Debug log beside the purse, to check whether the results screen scales them.
-                atVictory = table;
                 pending = line;
                 pendingAt = now + ResultsDelayMilliseconds;
-                // Only a purse that will rise takes the line off the screen again, so only then is it offered.
-                purseCloses = wonAt is not null && table is { } rise && rise.Money + rise.Magla > 0;
+                // Only a watched purse takes the line off the screen again, so only then is it offered.
+                purseCloses = wonAt is not null;
                 shown = null;
                 shownUntil = now + WaitMilliseconds;
                 queuedBehind.Clear();
@@ -147,8 +141,9 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         }
     }
 
-    /// <summary>The results line from the table's EXP, archetype EXP, money and MAG (#1092), or null when none.</summary>
-    public static string? ResultsSays(int exp, int archetypeExp, int money, int mag)
+    /// <summary>The results line from the awarded EXP and archetype EXP (#1092), or null when none. Money and MAG are
+    /// left to the purse's line (<see cref="Says"/>), so they are said once.</summary>
+    public static string? ResultsSays(int exp, int archetypeExp)
     {
         var parts = new List<string>();
         void Add(int amount, string what)
@@ -160,8 +155,6 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         }
         Add(exp, "EXP");
         Add(archetypeExp, "archetype EXP");
-        Add(money, "money");
-        Add(mag, "MAG");
         return parts.Count switch
         {
             0 => null,
@@ -170,9 +163,10 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         };
     }
 
-    /// <summary>The defeated enemies' EXP, archetype EXP, money and magla by the enemy tables (#166), or null when
-    /// unknown; none when unset.</summary>
-    public Func<(int Exp, int ArchetypeExp, int Money, int Magla)?>? TableRewards { get; init; }
+    /// <summary>The EXP and archetype EXP the results screen awards, or null when unknown; none when unset. The enemy
+    /// tables' sums aren't it (2026-12-01 by ear, #1092: 495 and 180 said, 1067 and 467 shown), and no read of the
+    /// screen's own values is located yet, so the module leaves it unset.</summary>
+    public Func<(int Exp, int ArchetypeExp)?>? AwardedExp { get; init; }
 
     /// <summary>Whether the results line is said (<see cref="BattleFeature.BattleRewardExp"/>); off when unset.</summary>
     public Func<bool> ExpOn { get; init; } = () => false;
@@ -304,14 +298,12 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         {
             return (null, null);
         }
-        var table = atVictory;
         var said = Says(current.Money - start.Money, current.Mag - start.Mag, current.Money);
         var logged = string.Create(CultureInfo.InvariantCulture,
-            $"purse money={current.Money - start.Money} mag={current.Mag - start.Mag} table exp={table?.Exp} aexp={table?.ArchetypeExp} money={table?.Money} magla={table?.Magla}");
+            $"purse money={current.Money - start.Money} mag={current.Mag - start.Mag}");
         wonAt = null;
         atStart = null;
         changed = null;
-        atVictory = null;
         return (said, logged);
     }
 

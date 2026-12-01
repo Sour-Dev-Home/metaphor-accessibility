@@ -37,6 +37,24 @@ read. Static only.
   `BadStatus_Message_1.msg`'s positions don't follow the bits: position 12 is KO, which is bit 19. Which bit is which
   condition is `[NEEDS VERIFICATION]`.
 
+## 2026-12-01: by ear, and a second static look
+
+- **By ear** (#1092, Debug on main `7b8e0dda`, build above): the enemy tables' sums said 495 EXP, 180 archetype EXP,
+  355 money and 1039 MAG; the screen showed 1067, 467, 444 and 1559. The purse rose by 444 money and 1559 MAG as the
+  results closed, so the purse's line is right and the tables' sums aren't what the game awards. The mod no longer says
+  them; the awarded EXP stays unread.
+- **By ear** (#255): the Analyse page showed affinities the mod's this-battle list hadn't found (a second weakness,
+  immunities), so the game keeps its own record of known affinities `[NEEDS VERIFICATION]` where.
+- **Static**: `UUIC_Battle_Analyze::vf13` (`0xf04ab0`), `UUIC_Common_BattleResult::vf13` (`0xf44a20`, an empty
+  return), `result::RewardLine::vf16`, `vf42`, `vf43` (`0xb26a20`, `0xb243a0`, `0xb229e0`) and `Affinity::vf16`
+  (`0xbf2af0`) only bind parts through `0x153b69960` (protected) or call through vtables; no field holding an awarded
+  EXP or a known-affinity flag was found. Ghidra 12.2, `scripts/dev/ghidra.ps1 batch` with `vtable` on
+  `BTLAnalyzeChoice_Data`, `UUIC_Battle_Analyze`, `UUIC_Common_BattleResult`, `result::RewardLine`, `LineWeak`,
+  `Affinity`, then `decompile` on the addresses above.
+- **Probe**: a Debug build now logs the game data block's changed `int`s (`capture data +0x… old>new`, first
+  `0xac370` bytes, a word left out after 8 changes). The unit records sit in that block (`+0x228`, `0x16A8` each), so
+  an EXP rise there would show; whether the known affinities live in it is open.
+
 ## For the next session
 
 A Debug build now logs, per `BattleHitResult`, the row's condition bits (`cond=`) and the unit's (`unitCond=`); per

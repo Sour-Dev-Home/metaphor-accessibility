@@ -28,6 +28,9 @@ namespace Metaphor.Hooks;
 /// <item>#564: the last Key Configuration choice's rebind state (<see cref="CaptureLines.KeyConfigWait"/>; mode, prompt
 /// serial, cell being rebound, device tab, sub-tab, staged binding; docs/findings/key-config-bindings-and-capture-static.md),
 /// which no cursor input shows while the game waits for a key.</item>
+/// <item>#255, #1092: the game data block's changed words (<see cref="DataBlockChanges"/>), to find where the game keeps
+/// the affinities the Analyse page shows and the EXP the results screen awards; no static read found either
+/// (docs/findings/battle-results-rewards-static.md).</item>
 /// </list></summary>
 internal sealed class CaptureProbes
 {
@@ -45,6 +48,8 @@ internal sealed class CaptureProbes
     private readonly InputStateChanges changes = new();
     private readonly InputStateChanges pickups = new();
     private readonly Dictionary<nint, byte[]> chests = [];
+    private readonly byte[] dataBlock = new byte[GameDataRead.DiffedLength];
+    private readonly DataBlockChanges dataChanges = new();
 
     private CaptureProbes(MessageLog log, IFieldReads field, HookServices services)
     {
@@ -77,6 +82,7 @@ internal sealed class CaptureProbes
             Guarded(Ranks);
             Guarded(Purse);
             Guarded(KeyConfigWait);
+            Guarded(DataBlock);
             if (Manager() is { } manager && field.ReadPose() is { } player)
             {
                 Guarded(() => Zone(manager, player));
@@ -119,6 +125,15 @@ internal sealed class CaptureProbes
     }
 
     private void Purse() => Write("purse", CaptureLines.Purse(data.Money(), data.Mag()));
+
+    // #255, #1092: the game data block's changed words since the last poll, through ModuleMemoryReader only.
+    private void DataBlock()
+    {
+        if (data.ReadBlock(dataBlock) && dataChanges.Next(dataBlock) is { } line)
+        {
+            log.Capture(line);
+        }
+    }
 
     // #564: the last Key Configuration choice's rebind state, which no cursor input shows while the game waits for a
     // key. Five 32-bit reads and one 12-byte read through ModuleMemoryReader.

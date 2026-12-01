@@ -101,7 +101,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleEnd` | Says "Victory", "Escaped" or "Defeated" as a battle ends. Still being tested. | testing, off |
 | `battleRewards` | After a won battle, says the money and MAG it gained and the money you now hold: "Gained 240 money, 1240 in all, and 30 MAG". Still being tested. | testing, off |
 | `battleFormation` | In a battle, says "row changed" with the member when a party member moves between the front and back row, and "Strohl, in for Hulkenberg" when a reserve ally is swapped in. Still being tested. | testing, off |
-| `battleRewardExp` | Just after a battle is won, says the EXP, archetype EXP, money and MAG of the enemies you beat, from the game's enemy tables: "Gained 160 EXP, 60 archetype EXP, 125 money and 350 MAG". The repeat key says it again while the results are up. Needs `battleRewards`. Still being tested. | testing, off |
+| `battleRewardExp` | Just after a battle is won, will say the EXP and archetype EXP gained: "Gained 160 EXP and 60 archetype EXP". Not read yet, so it says nothing for now; money and MAG are `battleRewards`'. Needs `battleRewards`. Still being tested. | testing, off |
 | `saveSlots` | The save and load screens' slots. | `true` |
 | `saveSlotDetails` | Each save and load slot's date and playtime, read from its save file; the details key adds the weekday and time of day. Still being tested. | testing, off |
 | `battleEnemyLooks` | In a battle, `I` says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An enemy with none yet says so. Needs `battleHits`. Still being tested. | testing, off |
