@@ -241,12 +241,21 @@ public sealed class GameNames
     private static readonly Dictionary<string, string> TagsByKey =
         Rules.Placeholders.ToDictionary(pair => pair.Value, pair => pair.Key, StringComparer.Ordinal);
 
+    // The mastery notices ("<CHAR_NAME>'s mastery has resulted in continued growth!") carry the hero's <NS> name tag in
+    // the file but are system notices, not lines he speaks (by ear 2026-12-01c, #108, game build 548ddc95…). The
+    // label family is the only evidence, so only it is unnamed; other notices are [NEEDS VERIFICATION].
+    private const string MasteryNoticeLabels = "MES_MASTER_BONUS_";
+
     /// <summary>The speaker's name as the screen shows it: from the character table when the message names a speaker,
     /// its <c>#SPEAKER_ID</c> is a character number and the read works, else the name the file stores. A message with
     /// no <c>&lt;NS&gt;</c> name keeps none, since its box may show none.</summary>
     public string? Speaker(GameMessage message)
     {
         ArgumentNullException.ThrowIfNull(message);
+        if (message.Label.StartsWith(MasteryNoticeLabels, StringComparison.Ordinal))
+        {
+            return null;
+        }
         return message.Speaker is not null && Number(message.SpeakerId ?? "") is { } character &&
             Character(character) is { } name
             ? name
