@@ -110,7 +110,7 @@ internal sealed record HookServices
     /// </summary>
     public IReadOnlyList<IReadsGlobal> Globals =>
         [MenusOpen, DialogueWindow, GameData, CharacterTable, FollowerTable, Voice, BattleScene, FieldWorld, FieldScene,
-            FieldDatabase, PersonTable, MissionTable, InputDevice];
+            FieldDatabase, PersonTable, MissionTable, InputDevice, ActionBindings];
 
     /// <summary>Reads whether a battle is on, for the status key (#631); the loader locates what it reads.</summary>
     public BattleSceneRead BattleScene { get; init; } = new();
@@ -135,6 +135,10 @@ internal sealed record HookServices
 
     /// <summary>Reads the game's glyph device for the button names (#778); the loader locates what it reads.</summary>
     public InputDeviceRead InputDevice { get; init; } = new();
+
+    /// <summary>Reads the game's live action bindings for the Debug probe (#1229); the loader locates what it reads.
+    /// </summary>
+    public ActionBindingsRead ActionBindings { get; init; } = new();
 
     /// <summary>The field reads (#181), for the map id beside each place-name lookup.</summary>
     public FieldMemory? Field { get; init; }
@@ -221,6 +225,7 @@ internal sealed record HookServices
         var followerTable = DataTableRead.Followers();
         // The game's own glyph device names the device when it can (#778).
         var inputDevice = new InputDeviceRead();
+        var actionBindings = new ActionBindingsRead();
         var voiceLanguage = new VoiceLanguageRead();
         var menusOpen = new MenusOpenRead();
         var window = new DialogueWindowPointer();
@@ -246,6 +251,7 @@ internal sealed record HookServices
                 fieldWorld, fieldScene, fieldDatabase, personTable, names, menusOpen, window, gameData),
             MissionRows = new MissionRows(missionTable.Rows),
             GameDevice = inputDevice.Value,
+            ActionBindings = actionBindings.Read,
             VoiceLanguage = voiceLanguage.Read,
             StoryFlag = gameData.StoryFlag,
             OpenArchive = OpenArchive,
@@ -313,6 +319,7 @@ internal sealed record HookServices
             FieldPlace = context.Find<FieldPlace>(),
             MissionTable = missionTable,
             InputDevice = inputDevice,
+            ActionBindings = actionBindings,
             Cues = cues,
         };
     }

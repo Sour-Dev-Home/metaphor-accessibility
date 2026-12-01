@@ -50,6 +50,10 @@ public sealed record GameReads
     /// <summary>The game's glyph device (#778), or null when unread.</summary>
     public required Func<int?> GameDevice { get; init; }
 
+    /// <summary>The game's live action bindings (#1229), or null when unread; Debug builds log them per button icon.
+    /// </summary>
+    public Func<IReadOnlyDictionary<int, ActionBinding>?> ActionBindings { get; init; } = () => null;
+
     /// <summary>The game's voice language (#538).</summary>
     public required Func<VoiceLanguage> VoiceLanguage { get; init; }
 
@@ -145,10 +149,14 @@ public static class ModComposition
         // The game's own glyph device names the device when it can (#778); the mod's reads are the fallback. Button
         // icons follow it (#109).
         var lastDevice = new LastInputDevice(reads.GameDevice);
+        // Debug builds log each button icon with the game's live bindings, to settle which action an icon number
+        // follows (#1229, docs/findings/live-action-bindings-static.md).
+        var bindingsProbe = log is null ? null : new ActionBindingsProbe(reads.ActionBindings, log.PadIconBindings);
         var terms = new GameTerms(
             filePositions, log is null ? null : log.PlaceholderMissing, unknowns,
             () => settings.Current.IsOn(DialogueFeature.ButtonNames) ? lastDevice.Current : null,
-            () => settings.Current.IsOn(DialogueFeature.MoreTermNames));
+            () => settings.Current.IsOn(DialogueFeature.MoreTermNames),
+            bindingsProbe is null ? null : bindingsProbe.Seen);
         Action<string, string>? nameMissing = log is null ? null : log.PlaceholderMissing;
         var cleaner = new TextCleaner(
             GameNames.Rules.With(GameTerms.Rules),

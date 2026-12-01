@@ -73,8 +73,9 @@ global `0x1427a8bc0` is 1 or 2 (set by the keyboard and mouse readers; which is 
 key isn't 10000 (unbound), it returns `KeyGlyph(key)`; otherwise the pad mask's glyph for the chosen family (actions 2
 and 3 are pinned to D-pad right and left). So keyboard glyphs are the player's current key bindings, by Windows
 virtual-key code, and the speech should name the key from that code (as `GetKeyNameText` does), not from a fixed table.
-Where the binding map gets its defaults is `[NEEDS VERIFICATION]`: the init at `0x140022310` leaves it empty and no
-binding file is in `base.cpk`.
+Where the binding map gets its defaults and the player's bindings is in
+[`live-action-bindings-static.md`](live-action-bindings-static.md) (#1229): Key Configuration's rows and the settings
+object.
 
 **What isn't static.** The message compiler's tag list (`0x1409cc450`) gives `PAD_ICON` the code `0xD960`, but no
 analysed code tests that code, like `CHAR_NAME`'s `0xD946`

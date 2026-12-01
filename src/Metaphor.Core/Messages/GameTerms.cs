@@ -106,6 +106,7 @@ public sealed partial class GameTerms
     private readonly UnknownValues unknowns;
     private readonly Func<InputDevice?> buttons;
     private readonly Func<bool> moreTerms;
+    private readonly Action<string>? padIcon;
 
     /// <param name="files">The compiled files a pinned tag's number is a position in.</param>
     /// <param name="missing">Told the tag and its arguments each time one says its stand-in (Debug builds' log).</param>
@@ -117,9 +118,11 @@ public sealed partial class GameTerms
     /// <param name="moreTerms">Whether class, enemy and virtue tags say their names, asked at each such tag (#108):
     /// the dialogue's testing setting. Off, or none given, a class says "class" and the others say nothing, as before.
     /// </param>
+    /// <param name="padIcon">Told each button icon's arguments, pinned or not (Debug builds' binding probe, #1229).
+    /// </param>
     public GameTerms(
         MessageFilePositions files, Action<string, string>? missing = null, UnknownValues? unknowns = null,
-        Func<InputDevice?>? buttons = null, Func<bool>? moreTerms = null)
+        Func<InputDevice?>? buttons = null, Func<bool>? moreTerms = null, Action<string>? padIcon = null)
     {
         ArgumentNullException.ThrowIfNull(files);
         this.files = files;
@@ -127,6 +130,7 @@ public sealed partial class GameTerms
         this.unknowns = unknowns ?? UnknownValues.None;
         this.buttons = buttons ?? (() => null);
         this.moreTerms = moreTerms ?? (() => false);
+        this.padIcon = padIcon;
     }
 
     /// <summary>The tags, as placeholders keyed by their stand-in. An amount after "by" ("Max HP increased by
@@ -161,6 +165,10 @@ public sealed partial class GameTerms
         if (Found(tag, parts, more) is { } name)
         {
             return name;
+        }
+        if (tag == PadIcon)
+        {
+            padIcon?.Invoke(arguments);
         }
         var device = tag == PadIcon ? buttons() : null;
         if (device == InputDevice.Controller && XboxButtons.TryGetValue(arguments, out var button))

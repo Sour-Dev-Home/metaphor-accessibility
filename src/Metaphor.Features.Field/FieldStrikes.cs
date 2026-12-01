@@ -55,8 +55,9 @@ public sealed class FieldStrikes
     /// <summary>The field attack on the pad (#1154): X, <c>0x8000</c> in the game's pad mask on game build 548ddc95…
     /// (Steam build 18330018), the default binding. By ear on 2026-11-30 an Xbox pad's X attacked and logged as
     /// <c>buttons=0x8000</c> 242 ms before the strike (#1154's capture), the mask the Key Configuration stores
-    /// (docs/findings/key-config-bindings-and-capture-static.md). The current binding lives only on that screen's
-    /// choice, so a remapped attack isn't followed. Should become a setting after the settings reorganisation (#1174).
+    /// (docs/findings/key-config-bindings-and-capture-static.md). The current binding is in the game's live action map
+    /// (docs/findings/live-action-bindings-static.md), but the attack's input action there isn't pinned yet (#1229), so
+    /// a remapped attack isn't followed. Should become a setting after the settings reorganisation (#1174).
     /// </summary>
     public const int PadAttackButton = 0x8000;
 
