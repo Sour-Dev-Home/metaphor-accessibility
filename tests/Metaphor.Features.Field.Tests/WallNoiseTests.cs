@@ -152,11 +152,27 @@ public sealed class WallNoiseTests
     {
         var steps = Loop.Zip(Loop.Skip(1), (a, b) => Math.Abs(b - a)).ToArray();
         Assert.True(Math.Abs(Loop[0] - Loop[^1]) <= steps.Max());
-        Assert.Equal(WallNoise.Rms, Math.Sqrt(Loop.Average(value => (double)value * value)), 3);
+        Assert.Equal(WallNoise.LoopRms, Math.Sqrt(Loop.Average(value => (double)value * value)), 3);
         var shipped = NavSamplesTests.Shipped.Find("wall-ahead.wav")!.Samples.ToArray();
         Assert.InRange(WallNoise.Rms / Math.Sqrt(shipped.Average(value => (double)value * value)), 0.94, 1.06);
         Assert.True(Loop.Max(Math.Abs) < 1);
         Assert.Equal(Loop, WallNoise.Generate(1085));
+    }
+
+    [Fact]
+    public void TheNoiseIsAboutTwoDecibelsLouderThanTheToneAndPadReference()
+    {
+        var rms = Math.Sqrt(Loop.Average(value => (double)value * value));
+        Assert.InRange(20 * Math.Log10(rms / WallNoise.Rms), 1.9, 2.1);
+    }
+
+    [Fact]
+    public void TheLouderNoiseDoesNotClipInAnyDirection()
+    {
+        foreach (var direction in Enum.GetValues<WallDirection>())
+        {
+            Assert.True(WallNoise.Loop(direction).Samples.ToArray().Max(Math.Abs) < 0.95f);
+        }
     }
 
     [Fact]
