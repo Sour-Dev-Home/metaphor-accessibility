@@ -282,13 +282,20 @@ public static class Nearby
     /// <summary>Angle the reach callout's hold adds to the facing limit, 20°, for the same reason (#644).</summary>
     public const double HoldFacingSlack = Math.PI / 9;
 
+    /// <summary>The ground reach the people callout takes for a person (#1168): the game's near door reach, the shorter
+    /// of its two, since the game's own person reach isn't found (docs/findings/field-interaction-prompt-static.md).
+    /// The mod's choice, so a crowd isn't said from afar; [NEEDS VERIFICATION] by ear against the game's talk prompt.
+    /// Only the reach callout uses it; the nearby list, the beacon and guidance keep people out of reach.</summary>
+    public const double PersonReach = NearDoorReach;
+
     /// <summary>Whether <paramref name="unit"/> passes the game's reach test widened by <see cref="HoldDistanceSlack"/>
-    /// and <see cref="HoldFacingSlack"/>: what keeps a thing already in reach held there (#644).</summary>
-    public static bool NearReach(FieldView view, FieldUnit unit)
+    /// and <see cref="HoldFacingSlack"/>: what keeps a thing already in reach held there (#644). With
+    /// <paramref name="people"/>, a person's reach is <see cref="PersonReach"/> (#1168).</summary>
+    public static bool NearReach(FieldView view, FieldUnit unit, bool people = false)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(unit);
-        return Place(view, unit, HoldDistanceSlack, HoldFacingSlack, CalloutRangeScale).InReach;
+        return Place(view, unit, HoldDistanceSlack, HoldFacingSlack, CalloutRangeScale, people).InReach;
     }
 
     /// <summary>How much further than the game's reach distance the reach callout is said, 20%, so it comes a little
@@ -296,29 +303,32 @@ public static class Nearby
     public const double CalloutRangeScale = 1.2;
 
     /// <summary>The things of <paramref name="view"/> within the callout's range (the game's reach distance times
-    /// <see cref="CalloutRangeScale"/>, same height and facing), nearest first (#644).</summary>
-    public static IReadOnlyList<NearbyThing> CalloutReach(FieldView view)
+    /// <see cref="CalloutRangeScale"/>, same height and facing), nearest first (#644). With <paramref name="people"/>,
+    /// people are in it from <see cref="PersonReach"/> (#1168).</summary>
+    public static IReadOnlyList<NearbyThing> CalloutReach(FieldView view, bool people = false)
     {
         ArgumentNullException.ThrowIfNull(view);
         return [.. view.Units
-            .Select(unit => Place(view, unit, 0, 0, CalloutRangeScale))
+            .Select(unit => Place(view, unit, 0, 0, CalloutRangeScale, people))
             .Where(thing => thing.InReach)
             .OrderBy(thing => thing.Distance)];
     }
 
     /// <summary>Where <paramref name="unit"/> lies from <paramref name="pose"/>: its ground distance, its bearing from
     /// the facing (left positive, −π to π), and whether the game's reach test for its kind passes, widened by the
-    /// slack and range scale the reach callout uses (#644).</summary>
+    /// slack and range scale the reach callout uses (#644); with <paramref name="people"/>, a person's reach is
+    /// <see cref="PersonReach"/> (#1168).</summary>
     public static (double Distance, double Bearing, bool InReach) Measure(
         FieldPose pose, FieldUnit unit, int? doorReachValue, double slack = 0, double facingSlack = 0,
-        double rangeScale = 1)
+        double rangeScale = 1, bool people = false)
     {
         ArgumentNullException.ThrowIfNull(unit);
         var dx = unit.X - pose.X;
         var dz = unit.Z - pose.Z;
         var distance = Math.Sqrt(dx * dx + dz * dz);
         var bearing = Normalised(Math.Atan2(dx, dz) - pose.Heading);
-        var inReach = ReachLimit(unit.Kind, doorReachValue) is { } limit && distance < limit * rangeScale + slack &&
+        var reach = ReachLimit(unit.Kind, doorReachValue) ?? (people && unit.Kind == FieldKind.Person ? PersonReach : null);
+        var inReach = reach is { } limit && distance < limit * rangeScale + slack &&
             Math.Abs(unit.Y - pose.Y) < HeightReach + slack && Math.Abs(bearing) < FacingReach + facingSlack;
         return (distance, bearing, inReach);
     }
@@ -326,10 +336,10 @@ public static class Nearby
     // The reach test keeps the character's facing; the spoken direction is from the camera-relative frame, as the
     // beacon's beep (#686, maintainer by ear 2026-11-22 on PR #667).
     private static NearbyThing Place(FieldView view, FieldUnit unit, double slack = 0, double facingSlack = 0,
-        double rangeScale = 1)
+        double rangeScale = 1, bool people = false)
     {
         var pose = view.Pose;
-        var (distance, _, inReach) = Measure(pose, unit, view.DoorReachValue, slack, facingSlack, rangeScale);
+        var (distance, _, inReach) = Measure(pose, unit, view.DoorReachValue, slack, facingSlack, rangeScale, people);
         return new(unit, distance, CameraFrame.Bearing(pose, unit.X, unit.Z), inReach, unit.Y - pose.Y,
             Ahead: CameraFrame.Ahead(pose));
     }
