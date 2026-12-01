@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
@@ -78,8 +79,11 @@ public sealed record KeyBindingRow : PlayerSetting
     }
 }
 
-/// <summary>"Reset all keys" (#1166): after a Yes, every key row's binding back to its default, in one write.</summary>
-public sealed record ResetAllKeysRow(IReadOnlyList<KeyBindingRow> KeyRows)
+/// <summary>"Reset all keys" (#1166): after a Yes, every key row's binding back to its default, in one write. A default
+/// another action has since taken is resolved as at load (<see cref="KeyClashes"/>): the later action is left unbound
+/// and said. <paramref name="ClashesAfter"/> finds the clashes in the settings a reset would leave.</summary>
+public sealed record ResetAllKeysRow(
+    IReadOnlyList<KeyBindingRow> KeyRows, Func<ModSettings, IReadOnlyList<KeyClash>> ClashesAfter)
     : PlayerSetting(PlayerSettings.Keys, "Reset all keys", "Puts every key in this list back to its default, after a Yes.")
 {
     public override string Key => SettingsLayout.ResetAllKeysKey;
@@ -91,13 +95,38 @@ public sealed record ResetAllKeysRow(IReadOnlyList<KeyBindingRow> KeyRows)
     public override SettingChange? Activate(ModSettings settings)
     {
         var changes = KeyRows.Select(row => KeyRebinding.Write(row, row.Binding.Default)).ToList();
-        return changes.Count == 0
-            ? null
-            : changes[0] with
+        if (changes.Count == 0)
+        {
+            return null;
+        }
+        var reset = settings.WithBindings(KeyRows.Select(
+            row => new KeyValuePair<string, int>($"{row.Binding.Group}.{row.Binding.Name}", row.Binding.Default)));
+        // As at load the later action is left unbound; but a key this row doesn't reset (the open-settings key moved in
+        // the file) keeps its key, so the row's action is the one left unbound.
+        var rowPaths = KeyRows.Select(row => $"{row.Binding.Group}.{row.Binding.Name}").ToHashSet(StringComparer.Ordinal);
+        List<string> told = [];
+        foreach (var clash in ClashesAfter(reset))
+        {
+            var (unbound, unboundAction, keeper) = rowPaths.Contains(clash.UnboundPath) || !rowPaths.Contains(clash.FirstPath)
+                ? (clash.UnboundPath, clash.SecondAction, clash.FirstAction)
+                : (clash.FirstPath, clash.FirstAction, clash.SecondAction);
+            if (!rowPaths.Contains(unbound))
             {
-                Also = [.. changes.Skip(1)],
-                Ask = "Put every key back to its default? Yes or no.",
-                Said = "Every key back to its default, saved.",
-            };
+                continue;
+            }
+            var at = unbound.IndexOf('.', StringComparison.Ordinal);
+            var path = new[] { "keys", unbound[..at], unbound[(at + 1)..] };
+            changes.RemoveAll(change => change.Path.SequenceEqual(path));
+            changes.Add(new(path, JsonSerializer.Serialize(
+                BindingNames.IsButtons(path[2]) ? BindingNames.ButtonsName(0) : BindingNames.KeyName(0))));
+            told.Add($"{unboundAction} is unbound: {clash.Binding} is used by {keeper}.");
+        }
+        var said = told.Count == 0 ? "Every key back to its default, saved." : "Reset all keys. " + string.Join(" ", told);
+        return changes[0] with
+        {
+            Also = [.. changes.Skip(1)],
+            Ask = "Put every key back to its default? Yes or no.",
+            Said = said,
+        };
     }
 }
