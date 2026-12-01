@@ -186,6 +186,8 @@ public sealed class FieldModule : IFeatureModule
             () => Environment.TickCount64, log is null ? null : log.FieldRead)
         {
             Wanted = () => settings.Current.IsOn(FieldFeature.CornerAdvice),
+            VoicedLines = () => settings.Current.VoicedLines,
+            VoiceLanguage = context.VoiceLanguage,
         };
         context.AddControls(settings.Input(FieldFeature.CornerAdvice, cornerAdvice));
         context.Provide(cornerAdvice);

@@ -29,6 +29,9 @@ instead of the actor saying the line; the mod tells them apart by the sound's na
 
 Capital letters don't matter.
 
+The party's voiced lines in the top-left corner as you roam, such as "We've been spotted!", follow the same setting,
+except that with `auto` and English voice they aren't read at all, so the voice plays.
+
 ## If something is wrong
 
 If the file is missing, isn't valid JSON, or the value isn't one of the four, the mod uses `auto`. Keys the mod

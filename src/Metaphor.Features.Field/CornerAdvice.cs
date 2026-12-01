@@ -6,7 +6,8 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Field;
 
 /// <summary>Says the top-left corner advice (#587): Gallica's, and the party's corner lines, as the game opens each
-/// one, with the speaker's name, queued so it never cuts a line. The hook layer hands it each open's key, a label or the
+/// one, with the speaker's name, queued so it never cuts a line; a voiced line follows the "Voiced lines" setting
+/// (#1245). The hook layer hands it each open's key, a label or the
 /// label's 16-byte hash, and the text comes from the compiled report file in the <see cref="IMessageLookup"/>.</summary>
 /// <remarks>Build 548ddc95… (Steam build 18330018): every corner line is a <c>message/report/*.msg</c> entry, opened
 /// through <c>0xf81cd0</c>, whose key is a label or a 16-byte label hash
@@ -58,6 +59,12 @@ public sealed class CornerAdvice : IInputControls
     /// </summary>
     public Func<bool> Wanted { get; init; } = () => true;
 
+    /// <summary>The "Voiced lines" mode now, read on every line. The full line, when unset.</summary>
+    public Func<VoicedLinesMode> VoicedLines { get; init; } = () => VoicedLinesMode.FullLine;
+
+    /// <summary>The game's voice language now, which settles <see cref="VoicedLinesMode.Auto"/>.</summary>
+    public Func<VoiceLanguage> VoiceLanguage { get; init; } = () => Core.Settings.VoiceLanguage.Unknown;
+
     /// <summary>The game opened a report line by its <paramref name="label"/> or by its label's hash,
     /// <paramref name="labelHash"/> as 32 hex digits; either may be null. Said now in free roam, else held.</summary>
     public void Opened(string? label, string? labelHash)
@@ -81,7 +88,12 @@ public sealed class CornerAdvice : IInputControls
             return;
         }
         var name = cleaner.Clean(message.Speaker ?? "");
-        var line = name.Length == 0 ? text : $"{name}: {text}";
+        var line = Spoken(message, name, text);
+        if (line is null)
+        {
+            log?.Invoke($"corner advice: {message.Label} is voiced, not said");
+            return;
+        }
         if (gate.Open())
         {
             Say(line);
@@ -144,6 +156,32 @@ public sealed class CornerAdvice : IInputControls
         {
             Say(line);
         }
+    }
+
+    // A voiced bark follows the "Voiced lines" setting as dialogue does (#1245, maintainer's decision 2026-12-01): voiced
+    // means a full-reading VOICE clip in the message (VoiceClips, #551). Build 548ddc95… (Steam build 18330018): the
+    // maintainer's 2026-12-01 Debug message-log (grep only) prints the compiled report entry @Dpv_PC_Stroll_found_03,
+    // Strohl's "We've been spotted!", with <VOICE "v_du_Dpv_PC_Stroll_found_03_c002">, matched at 923072 ms. Auto skips it for English voice so the voice plays, and reads it in full for
+    // any other voice, as dialogue reads a Japanese-voiced line. Null when nothing is said.
+    private string? Spoken(GameMessage message, string name, string text)
+    {
+        var full = name.Length == 0 ? text : $"{name}: {text}";
+        if (!VoiceClips.ReadsTheWholeLine(message.Text))
+        {
+            return full;
+        }
+        var mode = VoicedLines();
+        if (mode == VoicedLinesMode.Auto)
+        {
+            mode = VoiceLanguage() == Core.Settings.VoiceLanguage.English ? VoicedLinesMode.Nothing
+                : VoicedLinesMode.FullLine;
+        }
+        return mode switch
+        {
+            VoicedLinesMode.Nothing => null,
+            VoicedLinesMode.NameOnly => name.Length == 0 ? null : name,
+            _ => full,
+        };
     }
 
     private void Say(string line) => announcer.Announce(new Announcement(line, Interrupt: false));

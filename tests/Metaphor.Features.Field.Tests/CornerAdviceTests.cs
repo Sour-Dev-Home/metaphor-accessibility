@@ -1,5 +1,6 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Messages;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field.Tests;
 
@@ -17,6 +18,10 @@ public sealed class CornerAdviceTests
         @SUP01_Field005_0002
         {
         <REPORT 1 0 0 0 0>A line with no speaker.
+        }
+        @Dpv_PC_Stroll_found_03
+        {
+        <NS>Strohl<NE><VOICE "v_du_Dpv_test"><REPORT 0 7 0 0 0>A made-up voiced bark.
         }
         """;
 
@@ -129,6 +134,84 @@ public sealed class CornerAdviceTests
         field.Roaming = true;
         now += CornerAdvice.HoldMilliseconds + 1;
         advice.Keys([]);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    // A voiced bark follows the "Voiced lines" setting as dialogue does (#1245): its clip, v_du_ here, is a full
+    // reading (docs/findings/voice-clip-families.md); the real bark's clip and its source are cited in CornerAdvice.
+    private CornerAdvice Voiced(VoicedLinesMode mode, VoiceLanguage language) =>
+        new(library, new TextCleaner(TextCleanerRules.None), announcer, new FreeRoamGate(field), () => now, log.Add)
+        {
+            VoicedLines = () => mode,
+            VoiceLanguage = () => language,
+        };
+
+    [Fact]
+    public void AVoicedBarkUnderAutoWithEnglishVoiceIsSkippedSoTheVoicePlays()
+    {
+        Voiced(VoicedLinesMode.Auto, VoiceLanguage.English).Opened("Dpv_PC_Stroll_found_03", null);
+
+        Assert.Empty(announcer.Said);
+        Assert.Contains(log, line => line.Contains("voiced", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(VoiceLanguage.Japanese)]
+    [InlineData(VoiceLanguage.Unknown)]
+    public void AVoicedBarkUnderAutoWithOtherVoiceIsReadInFull(VoiceLanguage language)
+    {
+        Voiced(VoicedLinesMode.Auto, language).Opened("Dpv_PC_Stroll_found_03", null);
+
+        Assert.Equal(["Strohl: A made-up voiced bark."], Said());
+    }
+
+    [Fact]
+    public void AVoicedBarkUnderNameOnlySaysTheName()
+    {
+        Voiced(VoicedLinesMode.NameOnly, VoiceLanguage.English).Opened("Dpv_PC_Stroll_found_03", null);
+
+        Assert.Equal(["Strohl"], Said());
+        Assert.False(announcer.Said[0].Interrupt);
+    }
+
+    [Fact]
+    public void AVoicedBarkUnderFullLineIsReadInFull()
+    {
+        Voiced(VoicedLinesMode.FullLine, VoiceLanguage.English).Opened("Dpv_PC_Stroll_found_03", null);
+
+        Assert.Equal(["Strohl: A made-up voiced bark."], Said());
+    }
+
+    [Fact]
+    public void AVoicedBarkUnderNothingIsSilent()
+    {
+        Voiced(VoicedLinesMode.Nothing, VoiceLanguage.Japanese).Opened("Dpv_PC_Stroll_found_03", null);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    [Theory]
+    [InlineData(VoicedLinesMode.Auto)]
+    [InlineData(VoicedLinesMode.NameOnly)]
+    [InlineData(VoicedLinesMode.Nothing)]
+    public void ALineWithAGenericClipIsUnvoicedAndRead(VoicedLinesMode mode)
+    {
+        // v_co_ is a reused generic sound, not a reading of the line (#551), so the text is read.
+        Voiced(mode, VoiceLanguage.English).Opened("SUP01_Field005_0001", null);
+
+        Assert.Equal(["Gallica: Made-up advice about appraisal."], Said());
+    }
+
+    [Fact]
+    public void AVoicedBarkHeldOutsideFreeRoamIsStillSkipped()
+    {
+        field.Roaming = false;
+        var voiced = Voiced(VoicedLinesMode.Auto, VoiceLanguage.English);
+        voiced.Opened("Dpv_PC_Stroll_found_03", null);
+
+        field.Roaming = true;
+        voiced.Keys([]);
 
         Assert.Empty(announcer.Said);
     }
