@@ -229,8 +229,9 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     }
 
     /// <summary>The description of the item worn in the focused slot, for the details key (#907): the one the game fetched
-    /// after its name. Null on another screen or row, for a slot with none, or when it is off. The slot's item list
-    /// names no row, so it has no description to say <c>[NEEDS VERIFICATION]</c>. On the character list, the row's
+    /// after its name, after the item's stats from <see cref="Equipment"/> (#932). On the item list, the row's item's
+    /// stats and description, by its item ID. Null on another screen or row, for a slot with none, or when it is off.
+    /// On the character list, the row's
     /// member's archetype rank while <see cref="RanksOn"/> (#935); its maximum isn't known, so it isn't said.</summary>
     public string? Details(ScreenEvent focus)
     {
@@ -239,16 +240,70 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         {
             return RankLine(focus.Index);
         }
-        if (serials is null || focus.Screen != Slots || !DescriptionsOn() || focus.Index < 1 || focus.Index > SlotRows)
+        if (serials is null || !DescriptionsOn())
         {
             return null;
         }
+        if (focus.Screen == Items)
+        {
+            var name = NameOf(focus.RowId);
+            return Described(name, name is { } known ? DescriptionOf(known) : null);
+        }
+        if (focus.Screen != Slots || focus.Index < 1 || focus.Index > SlotRows)
+        {
+            return null;
+        }
+        int? item;
         int? description;
         lock (gate)
         {
+            item = worn[focus.Index - 1];
             description = wornDescriptions[focus.Index - 1];
         }
-        return description is { } known ? serials.TextOf(known, cleaner!) : null;
+        return Described(item, description);
+    }
+
+    /// <summary>The equipment tables, by item ID and by name (#923, #932): the item list's rows are named by their
+    /// item IDs, and a row's or worn item's details say its stats. Null leaves the rows to the fetched names and the
+    /// details to the description.</summary>
+    public IEquipmentItems? Equipment { get; init; }
+
+    /// <summary>Whether <see cref="Equipment"/> is used: the item IDs' read and the stats wait on a by-ear check, so
+    /// they follow the screens' testing setting.</summary>
+    public Func<bool> EquipmentOn { get; init; } = () => true;
+
+    // The game's words for the stats, System_General_01 to _04 (serials 1480 to 1483, 2026-11-30 session log), by
+    // EquipmentStat kind; the English ones when they aren't loaded.
+    private const int FirstStatSerial = 1480;
+    private static readonly string[] StatWords = ["ATK", "HIT", "DEF", "EVA"];
+
+    // The name serial of the item with ID id, from its record's name label hash, when the ID's category is the focused
+    // slot's (weapons 0 for slot row 1, accessories 3 for row 4), so a misread ID says the row's position instead.
+    private int? NameOf(int? id) =>
+        id is { } known && known >> 12 == Volatile.Read(ref slot) - 1 && EquipmentOn() && Equipment?.ById(known) is { } item
+            ? serials!.FindByLabelHash(MessageSerials.EquipmentNames, item.NameHash)
+            : null;
+
+    // The description of the item named by serial name: WeaponName_X's is WeaponText_X, as the slot block fetches them
+    // (ArmorName_Clothes_23 and ArmorText_Clothes_23 in the 2026-11-30 session log).
+    private int? DescriptionOf(int name) =>
+        serials!.FindBySerial(name)?.Label is { } label && label.IndexOf("Name_", StringComparison.Ordinal) is var at and >= 0
+            ? serials.FindByLabelHash(MessageSerials.EquipmentDescriptions,
+                MessageLibrary.LabelHash(string.Concat(label.AsSpan(0, at), "Text_", label.AsSpan(at + 5))))
+            : null;
+
+    // "ATK 299, HIT 99. <description>" for the item named by serial name (#932), either part left out when it isn't known.
+    private string? Described(int? name, int? description)
+    {
+        var item = name is { } serial && Equipment is { } items && EquipmentOn() && serials!.FindBySerial(serial)?.Label is { } label
+            ? items.ByName(MessageLibrary.LabelHash(label))
+            : null;
+        var stats = item is { Stats.Count: > 0 }
+            ? string.Join(", ", item.Stats.Select(stat => string.Create(CultureInfo.InvariantCulture,
+                $"{serials!.TextOf(FirstStatSerial + stat.Kind, cleaner!) ?? StatWords[stat.Kind]} {stat.Value}"))) + "."
+            : null;
+        var text = description is { } known ? serials!.TextOf(known, cleaner!) : null;
+        return stats is null ? text : text is null ? stats : $"{stats} {text}";
     }
 
     // "Rank 16" for a character row: row 0 the protagonist's, another the member fetched for it, by name.
@@ -381,7 +436,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
                     serials, character < classes.Count ? classes[character] : null, archetype, cleaner!);
             }
             names = change.Screen == Characters ? [change.Index == 0 ? null : member]
-                : change.Screen == Items ? [ItemAt(change.Index)]
+                : change.Screen == Items ? [NameOf(change.RowId) ?? ItemAt(change.Index)]
                 : change.Screen != Slots || change.Index == 0 ? []
                 : change.Index <= SlotRows ? [FirstSlotSerial + change.Index - 1, worn[change.Index - 1]]
                 : [];
