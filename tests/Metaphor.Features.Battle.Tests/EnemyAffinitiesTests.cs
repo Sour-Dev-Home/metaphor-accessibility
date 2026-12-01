@@ -253,7 +253,12 @@ public sealed class EnemyAffinitiesTests
         units.Hps[Slime] = 1440;
         hits.Observe(new BattleHit(Bone, -300, 1140, Number, BattleSide.Enemy, HpMax: 1440));
 
-        Assert.Equal("Level 67. HP 1140 and 1440 of 1440", Analysing(units).Analysed(BoneSerial, hits.AllEnemies()));
+        Assert.Equal("No affinities found yet. Level 67. HP 1140 and 1440 of 1440",
+            Analysing(units).Analysed(BoneSerial, hits.AllEnemies()));
+        units.Hps[Bone] = 1440;
+        Assert.Equal("No affinities found yet. Level 67. 1440 and 1440 HP, full",
+            Analysing(units).Analysed(BoneSerial, hits.AllEnemies()));
+        units.Hps[Bone] = 1140;
         foundOnly = false;
         Assert.Equal("Level 67. HP 1140 and 1440 of 1440",
             Analysing(units, on: false).Analysed(BoneSerial, hits.AllEnemies()));
@@ -271,7 +276,7 @@ public sealed class EnemyAffinitiesTests
         Assert.Null(Analysing(units).Analysed(BoneSerial, hits.AllEnemies()));
 
         units.Hps[Slime] = 0;
-        Assert.Equal("Level 67. HP 1440 max", Analysing(units).Analysed(BoneSerial, hits.AllEnemies()));
+        Assert.Equal("No affinities found yet. Level 67. 1440 HP, full", Analysing(units).Analysed(BoneSerial, hits.AllEnemies()));
     }
 
     [Fact]

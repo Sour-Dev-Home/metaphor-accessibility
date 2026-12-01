@@ -19,6 +19,18 @@ public sealed class HpWordingTests
         Assert.Equal("5 and 5 max", HpWording.Of([5, 5], 5, items => string.Join(" and ", items)));
 
     [Fact]
+    public void AnalyseSaysFullAfterTheHp() =>
+        Assert.Equal("1320 HP, full", HpWording.ForAnalyse([1320], 1320, items => string.Join(" and ", items)));
+
+    [Fact]
+    public void AnalyseSaysFullForSeveralOnlyWhenAllAre() =>
+        Assert.Equal("5 and 5 HP, full", HpWording.ForAnalyse([5, 5], 5, items => string.Join(" and ", items)));
+
+    [Fact]
+    public void AnalyseNotFullKeepsHpOf() =>
+        Assert.Equal("HP 4 and 5 of 5", HpWording.ForAnalyse([4, 5], 5, items => string.Join(" and ", items)));
+
+    [Fact]
     public void MixedUnitsSayOf() =>
         Assert.Equal("4 and 5 of 5", HpWording.Of([4, 5], 5, items => string.Join(" and ", items)));
 }

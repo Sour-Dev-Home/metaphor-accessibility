@@ -14,6 +14,16 @@ public static class HpWording
         _ => string.Create(CultureInfo.InvariantCulture, $"{hp}"),
     };
 
+    /// <summary>Analyse's whole HP phrase (#255): "1320 HP, full" when every unit is full, else "HP 1140 and 1440 of
+    /// 1440". "max" is avoided because it ran into the next row name ("max. Charge" heard as "maximum charge").</summary>
+    public static string ForAnalyse(IReadOnlyList<int> hps, int max, Func<List<string>, string> join)
+    {
+        var values = join([.. hps.Select(hp => hp.ToString(CultureInfo.InvariantCulture))]);
+        return hps.All(hp => hp == max)
+            ? string.Create(CultureInfo.InvariantCulture, $"{values} HP, full")
+            : string.Create(CultureInfo.InvariantCulture, $"HP {values} of {max}");
+    }
+
     /// <summary>The words for several units' HP sharing one maximum, joined by <paramref name="join"/>: "1140 and 1440 of
     /// 1440", or "1440 and 1440 max" when every one is full.</summary>
     public static string Of(IReadOnlyList<int> hps, int max, Func<List<string>, string> join)
