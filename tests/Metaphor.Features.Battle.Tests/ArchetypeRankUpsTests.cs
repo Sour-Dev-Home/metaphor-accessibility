@@ -184,6 +184,57 @@ public sealed class ArchetypeRankUpsTests
         Assert.Empty(Said());
     }
 
+    // #108: the master-bonus lines that follow name the member through <CHAR_NAME 65535> (2026-12-01 session: Eupha's
+    // 19 to 20, then "Eupha's mastery has resulted in continued growth!").
+    [Fact]
+    public void AMemberReachingTheTopRankIsToldAsMasteredAndANewBattleClearsIt()
+    {
+        var mastered = new List<string?>();
+        var watched = new ArchetypeRankUps(units, unit => unit == Hulkenberg ? "Hulkenberg" : "Will", announcer, time)
+        {
+            Mastered = mastered.Add,
+        };
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max - 1);
+        watched.Played(new LayoutAnimation(BattleStartLine.Layout, 906));
+        watched.Played(new LayoutAnimation(BattleEndLine.Layout, BattleEndLine.VictoryAnimation));
+        units.Set(1, archetype: 1, rank: 13);
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max);
+        for (var waited = 0L; waited < ArchetypeRankUps.SettleMilliseconds + 500; waited += 50)
+        {
+            time.Advance(50);
+            watched.Keys([]);
+        }
+
+        Assert.Equal([null, "Hulkenberg"], mastered);
+
+        watched.Played(new LayoutAnimation(BattleStartLine.Layout, 906));
+
+        Assert.Equal([null, "Hulkenberg", null], mastered);
+    }
+
+    [Fact]
+    public void TwoMembersMasteringAfterOneBattleNameNeitherSinceTheLinesCantBeToldApart()
+    {
+        var mastered = new List<string?>();
+        var watched = new ArchetypeRankUps(units, unit => unit == Hulkenberg ? "Hulkenberg" : "Will", announcer, time)
+        {
+            Mastered = mastered.Add,
+        };
+        units.Set(1, archetype: 1, rank: ArchetypeRank.Max - 1);
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max - 1);
+        watched.Played(new LayoutAnimation(BattleStartLine.Layout, 906));
+        watched.Played(new LayoutAnimation(BattleEndLine.Layout, BattleEndLine.VictoryAnimation));
+        units.Set(1, archetype: 1, rank: ArchetypeRank.Max);
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max);
+        for (var waited = 0L; waited < ArchetypeRankUps.SettleMilliseconds + 500; waited += 50)
+        {
+            time.Advance(50);
+            watched.Keys([]);
+        }
+
+        Assert.Equal([null, "Will", null], mastered);
+    }
+
     private sealed class FakeUnits : IUnitArchetypes
     {
         private readonly Dictionary<int, byte[]> bytes = [];

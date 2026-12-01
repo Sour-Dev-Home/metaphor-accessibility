@@ -17,6 +17,10 @@ public sealed record TextCleanerRules
     /// (<c>"PAD 1"</c>), to the word. Unlike a placeholder, the arguments must match too.</summary>
     public IReadOnlyDictionary<string, string> SpokenTags { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>Text left unsaid, tags and all, before any tag is read: a phrase around a value no one can fill, such
+    /// as "by &lt;V 1&gt;", so the line reads without it.</summary>
+    public IReadOnlyList<Regex> Unsaid { get; init; } = [];
+
     /// <summary>These rules and <paramref name="other"/>'s together; where both name a tag, <paramref name="other"/>'s
     /// rule wins.</summary>
     public TextCleanerRules With(TextCleanerRules other)
@@ -26,6 +30,7 @@ public sealed record TextCleanerRules
         {
             Placeholders = Merged(Placeholders, other.Placeholders),
             SpokenTags = Merged(SpokenTags, other.SpokenTags),
+            Unsaid = [.. Unsaid, .. other.Unsaid],
         };
     }
 
@@ -82,6 +87,10 @@ public sealed partial class TextCleaner
     public string Clean(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
+        foreach (var unsaid in rules.Unsaid)
+        {
+            text = unsaid.Replace(text, "");
+        }
         return Squash(Tag().Replace(text, match =>
         {
             if (match.Groups["closing"].Success)

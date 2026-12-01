@@ -154,6 +154,8 @@ public sealed class BattleModule : IFeatureModule
                 TimeProvider.System)
             {
                 Log = log is null ? null : text => log.Requested("ArchetypeRankUps", text),
+                // The master-bonus lines name the member who mastered through <CHAR_NAME 65535> (#108).
+                Mastered = name => context.Names.ContextMember = name,
             };
             context.Layouts.Observe(rankUps);
             context.AddControls(settings.Input(BattleFeature.BattleRankUps, rankUps));

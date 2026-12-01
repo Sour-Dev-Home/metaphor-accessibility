@@ -153,9 +153,32 @@ public sealed class GameNames
         },
     };
 
-    /// <summary>The name character <paramref name="character"/> goes by now, or null.</summary>
+    /// <summary>The protagonist's character number: his lines carry <c>#SPEAKER_ID "1"</c> and the table names him
+    /// "Protagonist" (docs/raw-sources/game-names-static-2026-11-20.md, build 548ddc95…).</summary>
+    public const int HeroCharacter = 1;
+
+    /// <summary>The name a <c>&lt;CHAR_NAME 65535&gt;</c> says, null for none (#108). The tag's handler wasn't found,
+    /// and 65535 meaning "no fixed character" is a lead by analogy `[NEEDS VERIFICATION]`
+    /// (docs/findings/title-names-voice-tutorials-static.md), so the feature that last heard whom the coming lines are
+    /// about sets it, as the archetype rank-ups do for the master-bonus lines (2026-12-01 session, #108).</summary>
+    public string? ContextMember
+    {
+        get => Volatile.Read(ref contextMember);
+        set => Volatile.Write(ref contextMember, value);
+    }
+
+    private string? contextMember;
+
+    private const string NoCharacter = "65535";
+
+    /// <summary>The name character <paramref name="character"/> goes by now, or null. The protagonist goes by the name
+    /// typed for him when it can be read, as the menus say him (#108).</summary>
     public string? Character(int character)
     {
+        if (character == HeroCharacter && Typed(TypedName.Hero) is { } typed)
+        {
+            return typed;
+        }
         if (character is < 0 or > CharacterEntry.Last || memory.CharacterEntry(character) is not { } entry ||
             CharacterEntry.ChooseKey(entry, memory.StoryFlag) is not { } key ||
             messages.FindByLabelHash(Convert.ToHexString(key)) is not { } message)
@@ -187,7 +210,7 @@ public sealed class GameNames
     /// <summary>A placeholder's value for <see cref="Rules"/>, from its key and its tag's arguments, or null.</summary>
     public string? Placeholder(string key, string arguments) => key switch
     {
-        CharacterKey => Number(arguments) is { } n ? Character(n) : null,
+        CharacterKey => arguments == NoCharacter ? ContextMember : Number(arguments) is { } n ? Character(n) : null,
         FollowerKey => Number(arguments) is { } n ? Follower(n) : null,
         PlayerKey => Typed(TypedName.Player),
         HeroKey => Typed(TypedName.Hero),
