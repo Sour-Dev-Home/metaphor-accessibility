@@ -54,9 +54,6 @@ public static class FieldKeys
         new(KeyPlaces.Field, FieldFeature.AutoWalk, new(
             "Start or stop auto-walk toward the guidance beep", new("field", "walkKey", Sticks.WalkKey),
             new("field", "walkButton", Sticks.WalkButton), Hold)),
-        new(KeyPlaces.Field, FieldFeature.SlowWalk, new(
-            "Hold while moving to walk slowly",
-            Button: new("field", "slowWalkButton", SlowWalkBindings.DefaultSlowButton), Hold: Hold)),
         new(KeyPlaces.Field, FieldFeature.MapCursor, new(
             "Hold to move the map cursor with the arrows or the right stick",
             new("field", "cursorKey", Cursor.CursorKey))),

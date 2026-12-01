@@ -260,12 +260,6 @@ public enum FieldFeature
         "the next map, and come back when the lock ends.")]
     LockPause,
 
-    /// <summary>Slow walk (#957): LB with A held scales the player's own left stick down.</summary>
-    [SettingKey("field", "slowWalk", "Slow walk", Testing = true, Order = 2390, Description = "Hold LB and A " +
-        "while you push the left stick to walk slowly: the game gets a lighter push than yours. Let go to move as " +
-        "usual. Controller only; the keyboard's movement keys aren't slowed.")]
-    SlowWalk,
-
     /// <summary>The sizzle near an unaware field enemy's sight (#693, <see cref="SightZoneWarning"/>).</summary>
     [SettingKey("field", "sightZones", "Enemy sight zones", Testing = true, Order = 2400, Description = "A soft " +
         "sizzle from a field enemy's side when you come near the edge of what it can see before it has noticed you, " +
