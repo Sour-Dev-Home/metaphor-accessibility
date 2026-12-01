@@ -61,7 +61,7 @@ internal sealed record HookServices
     /// </summary>
     public MoviePauseRequests MoviePause { get; init; } = new();
 
-    /// <summary>Where the development-only cue hook hands the game's cues (#809): none heard unless a feature asked.
+    /// <summary>Where the UI-sound play hook hands the game's UI sounds (#809): none heard unless a feature asked.
     /// </summary>
     public GameCues GameCues { get; init; } = new();
 

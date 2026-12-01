@@ -25,7 +25,7 @@ Most important first.
   [#1092](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1092)
 - **Analyse is incomplete.** Switching enemies with `LB` and `RB`, and the affinities you have found, are not checked yet.
   [#255](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/255)
-- **Keyboard-only gaps.** The "Skip?" question opens silently when you open it with the keyboard; it is spoken on a
+- **Keyboard-only gaps.** The "Skip?" question opened with Escape hasn't been checked by ear yet; it is spoken on a
   controller. More gaps are likely, since the mod was tested with a controller first.
   [#1307](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1307),
   [#809](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/809)

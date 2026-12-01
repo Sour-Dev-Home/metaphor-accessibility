@@ -5,17 +5,18 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
-/// <summary>The "Skip?" menu Start opens in a 2D cutscene (#809): it has no cursor and fetches no message the
+/// <summary>The "Skip?" menu Start or Escape opens in a 2D cutscene (#809): it has no cursor and fetches no message the
 /// mod sees, so <see cref="Opened"/> says the question and its two buttons, for the device the game draws glyphs for
-/// (#778), when a Start press and the game's cue 4 land together (the maintainer's decision of 2026-11-24: speak on
-/// Start while a movie plays; the cue stands in for "a movie plays").</summary>
+/// (#778), when a Start or Escape press and the game's cue 4 land together (the maintainer's decision of 2026-11-24:
+/// speak on Start while a movie plays; the cue stands in for "a movie plays").</summary>
 /// <remarks>Build 548ddc95 (Steam 18330018), docs/findings/movie-pause-open-static.md (update of 2026-12-01): the
 /// menu's own signals, its component's request and its layout's animation 4768, come only as it closes, and the
 /// Debug logs of 2026-11-29 paired every open with a Start press and cue 4 within 1 ms, and no other Start press with
 /// cue 4. So this goes by a side effect rather than the screen's identity (judgement rule 5): no game signal of the
-/// open is known. The cue comes from the development-only <c>criAtomExPlayer_SetCueId</c> hook, so this speaks in
-/// Debug builds only, and the keyboard key that opens the menu is <c>[NEEDS VERIFICATION]</c>. The words are the mod's
-/// own; confirm is A on a pad or Space on the keyboard, as on the game-over screen (#623); B, Escape and C all go back
+/// open is known. The cue comes from the UI-sound play in <c>.ecode</c>, a Release hook
+/// (docs/findings/skip-menu-open-ui-sound.md), so this speaks in Release builds too. Escape opened the menu with cue 4
+/// once in the 2026-12-01c log, and no other of 12 logged Escape presses had cue 4. The words are the mod's own;
+/// confirm is A on a pad or Space on the keyboard, as on the game-over screen (#623); B, Escape and C all go back
 /// (heard 2026-11-23).</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.SkipSceneQuestion)]
 public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver
@@ -33,6 +34,10 @@ public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver
     /// </summary>
     public const int StartButton = 0x0008;
 
+    /// <summary>Escape's virtual-key code: the keyboard's Start, which opened the menu with cue 4 in the 2026-12-01c log.
+    /// </summary>
+    public const int EscapeKey = 0x1B;
+
     // How far apart the press and the cue may land; the logs show at most 1 ms.
     private const long TogetherMilliseconds = 100;
 
@@ -42,6 +47,7 @@ public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver
     private readonly Func<bool> on;
     private readonly Lock gate = new();
     private readonly Dictionary<int, int> held = [];
+    private bool escapeHeld;
     private long? startAt;
     private long? cueAt;
 
@@ -88,8 +94,29 @@ public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver
         return buttons;
     }
 
-    /// <inheritdoc/>
-    public IReadOnlyList<int> Keys(IReadOnlyList<int> keys) => keys;
+    /// <summary>Takes a read of the keys held and notes a new Escape press; hands the keys on unchanged.</summary>
+    public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        var escape = keys.Contains(EscapeKey);
+        bool open;
+        lock (gate)
+        {
+            var pressed = escape && !escapeHeld;
+            escapeHeld = escape;
+            if (!pressed || !on())
+            {
+                return keys;
+            }
+            startAt = millisecondsNow();
+            open = Paired();
+        }
+        if (open)
+        {
+            Opened();
+        }
+        return keys;
+    }
 
     /// <summary>Takes a cue the game set; cue 4 with a Start press opens the menu.</summary>
     public void Played(int cue)
