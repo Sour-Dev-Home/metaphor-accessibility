@@ -23,7 +23,10 @@ a fresh agent with a short state summary.
   one-line rename (#1113) cost about 140 tool calls as an agent.
 
 Before changing a file, check `gh issue list --label refactor-when-touched --search "<file name>"`; an open one is
-done first, as its own commit ([judgement rule 6](../coding-standards.md#judgement-rules)).
+done first, as its own commit ([judgement rule 6](../coding-standards.md#judgement-rules)). Split by job, not by line
+count: a new file owns a responsibility of its own. No `partial` class and no helper under about 30 lines just to get
+under 400; if the file is one cohesive job, say so on the issue and leave it (2026-11-30: two of five splits only
+shuffled code).
 
 1. **Claim the issue first**: assign yourself and comment; stop if a branch or PR already covers it
    ([Start, step 0](workflow.md#start)).
