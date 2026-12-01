@@ -100,6 +100,10 @@ public interface IFieldReads
     /// <summary>Whether the player roams the field freely: no menu, no dialogue, the field's idle scene.</summary>
     bool InFreeRoam();
 
+    /// <summary>Whether the player's input-lock word is non-zero (#702); false when it can't be read. Only
+    /// <see cref="InputLockGate"/> calls it, and only while <see cref="FieldFeature.LockPause"/> is on.</summary>
+    bool InputLocked() => false;
+
     /// <summary>The field around the player, or null when it can't be read; pickups are left out (#1127).</summary>
     FieldView? Read();
 

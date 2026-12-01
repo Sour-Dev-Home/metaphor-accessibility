@@ -7,6 +7,8 @@ public sealed class PickupsGate(IFieldReads inner, Func<bool> on) : IFieldReads
 {
     public bool InFreeRoam() => inner.InFreeRoam();
 
+    public bool InputLocked() => inner.InputLocked();
+
     public FieldView? Read()
     {
         var view = inner.Read();
