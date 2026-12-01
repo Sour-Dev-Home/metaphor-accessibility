@@ -3,6 +3,7 @@ speech.battleAffinitiesFoundOnly | Affinities found only | on | done
 speech.battleBannerNames | Banner names | on | done
 speech.battleBanners | Banners | on | done
 speech.battleCommandWheel | Command wheel | on | done
+speech.battleConditions | New conditions | off | testing
 speech.battleEnd | End | off | testing
 speech.battleEnemyKeys | Enemy keys | on | done
 speech.battleEnemyList | Enemy list | off | testing

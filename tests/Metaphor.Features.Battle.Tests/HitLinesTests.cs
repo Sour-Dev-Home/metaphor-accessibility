@@ -217,6 +217,22 @@ public sealed class HitLinesTests
         Assert.All(Said(), line => Assert.DoesNotMatch(@"\d\s+\d", line));
     }
 
+    // A hit's target as another line names it (#164): the hit lines' own label, with no number after it.
+    [Fact]
+    public void ALabelNamesTheTargetAsTheHitLinesDo()
+    {
+        lines.Observe(Enemy(0xa0, -52, 9));
+        Assert.Equal("Enemy", lines.Label(Enemy(0xa0, 0, 9)));
+        lines.Observe(Enemy(0xb0, -60, 9));
+
+        Assert.Equal("Second enemy", lines.Label(Enemy(0xb0, 0, 9)));
+        Assert.Equal("Enemy", lines.Label(Enemy(0xc0, 0, 9)));
+        Assert.Equal("Rowan", lines.Label(Ally(0, 3, 0, 9)));
+        Assert.Equal("Second ally", lines.Label(Ally(1, 5, 0, 9)));
+        Assert.Equal("Ally", lines.Label(new BattleHit(0x1000, 0, 9, Number, BattleSide.Ally)));
+        Assert.Equal("Target", lines.Label(new BattleHit(0x1000, 0, 9, Number)));
+    }
+
     private sealed class Cue(List<BattleSide> cues) : IHitCue
     {
         public void Before(BattleSide side) => cues.Add(side);
