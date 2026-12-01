@@ -60,6 +60,16 @@ public sealed partial class BattleBanners
     /// <summary>Told each situation banner's subject serial (#164); none when null.</summary>
     public Action<int>? Subject { get; init; }
 
+    /// <summary>The label of "&lt;V 0&gt; cannot move due to Stun!", shown when a stunned unit's turn is skipped, in the
+    /// message log of the 2026-11-21 session (<c>@jyokyo_helpText_KIZETSU</c>, build 548ddc95…). The game's line is too
+    /// long for the animation (#772, by ear 2026-12-01c).</summary>
+    public const string StunSkipLabel = "jyokyo_helpText_KIZETSU";
+
+    /// <summary>What a stun-skip banner says for the enemy whose name serial is given, in place of the game's line
+    /// ("Second enemy is stunned"); null when the serial isn't an enemy's, which keeps the game's line. None when not
+    /// set.</summary>
+    public Func<int, string?> StunLine { get; init; } = _ => null;
+
     /// <summary>A name serial's text, or null when it isn't a name the mod knows. None, when not set.</summary>
     public Func<int, string?> SerialName { get; init; } = _ => null;
 
@@ -130,6 +140,11 @@ public sealed partial class BattleBanners
         if (messages.Find(SituationFile, id) is not { } message)
         {
             return null;
+        }
+        if (message.Label == StunSkipLabel && subject?.Serial is { } stunned && StunLine(stunned) is { } line)
+        {
+            announcer.Announce(new Announcement(line, Interrupt: false));
+            return line;
         }
         var text = name is null
             ? message.Text

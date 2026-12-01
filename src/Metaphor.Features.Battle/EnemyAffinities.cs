@@ -244,6 +244,33 @@ public sealed class EnemyAffinities : IBattleHitObserver
         return string.Join(". ", parts);
     }
 
+    /// <summary>What the stun-skip banner for the enemy named by <paramref name="nameSerial"/> says (#772): "Second enemy
+    /// is stunned" by the position the hit lines give it, "Enemy stunned" when the name fits no one unit or several (the
+    /// stun bit, <see cref="BattleStartStun.StunBit"/>, picks among them), and null when the serial isn't an enemy name
+    /// or the tables aren't loaded. Whether the stun bit is still set when the banner shows, and that the banner's
+    /// <c>&lt;V 0&gt;</c> serial is the enemy name the tables hold, are <c>[NEEDS VERIFICATION]</c> by ear.</summary>
+    public string? StunLine(int nameSerial, IReadOnlyList<ListedEnemy> enemies)
+    {
+        ArgumentNullException.ThrowIfNull(enemies);
+        if (tables() is not { } read || enemyLabel(nameSerial) is not { } label)
+        {
+            return null;
+        }
+        var ids = read.IdsOf(MessageLibrary.LabelHash(label));
+        lock (gate)
+        {
+            Current();
+            var named = enemies.Where(enemy => Units?.Hp(enemy.Target) is not <= 0 &&
+                IdOf(read, enemy.Target, enemy.HpMax) is { } identity && ids.Contains(identity.Id)).ToList();
+            if (named.Count > 1)
+            {
+                named = [.. named.Where(enemy => Units?.Conditions(enemy.Target) is { } bits &&
+                    (bits & BattleStartStun.StunBit) != 0)];
+            }
+            return named is [{ } only] && only.Label != "Enemy" ? $"{only.Label} is stunned" : "Enemy stunned";
+        }
+    }
+
     /// <summary>The affinities of <paramref name="row"/> among the elements set in <paramref name="mask"/> (bit n for
     /// element n), grouped: weak, resists, nulls, repels, drains; null when none.</summary>
     public static string? Describe(EnemyRow row, int mask)

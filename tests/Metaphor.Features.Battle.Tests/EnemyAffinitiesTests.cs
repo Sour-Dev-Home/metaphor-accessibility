@@ -287,6 +287,27 @@ public sealed class EnemyAffinitiesTests
     }
 
     [Fact]
+    public void AStunnedEnemyIsSaidByItsPositionAmongTheBattlesEnemies()
+    {
+        // #772: the stun-skip banner's subject is a name serial; Slime names one row, so its unit is the second enemy.
+        var units = new TableIds { [Bone] = 1, [Slime] = 3 };
+
+        Assert.Equal("Second enemy is stunned", Analysing(units).StunLine(SlimeSerial, hits.AllEnemies()));
+    }
+
+    [Fact]
+    public void AStunnedEnemyOfASharedNameIsToldApartByItsStunBitOrSaysNoPosition()
+    {
+        // Bone names ids 1 and 2, one unit each: both match, so only the stun bit can tell which one.
+        var units = new TableIds { [Bone] = 1, [Slime] = 2 };
+        Assert.Equal("Enemy stunned", Analysing(units).StunLine(BoneSerial, hits.AllEnemies()));
+
+        units.Stunned.Add(Slime);
+        Assert.Equal("Second enemy is stunned", Analysing(units).StunLine(BoneSerial, hits.AllEnemies()));
+        Assert.Null(Analysing(units).StunLine(999, hits.AllEnemies()));
+    }
+
+    [Fact]
     public void DescribeGroupsByAffinity()
     {
         var entries = new AffinityEntry[19];
@@ -316,5 +337,10 @@ public sealed class EnemyAffinitiesTests
         public int? Mp(long record) => null;
 
         public int? TableId(long record) => TryGetValue(record, out var id) ? id : null;
+
+        // Records whose condition bits carry the stun bit.
+        public HashSet<long> Stunned { get; } = [];
+
+        public int? Conditions(long record) => Stunned.Contains(record) ? BattleStartStun.StunBit : 0;
     }
 }

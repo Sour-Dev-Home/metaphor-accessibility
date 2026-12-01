@@ -179,6 +179,41 @@ public sealed class BattleBannersTests
     }
 
     [Fact]
+    public void TheStunSkipBannerIsFoundByItsLabelAndSaidAsTheShortLineForAnEnemy()
+    {
+        // #772: the label, not the English text, marks the banner; the line replaces the game's long one.
+        var stun = new MessageFilePositions([new(BattleBanners.SituationFile, 2)]);
+        stun.Observe(new MessageFileCompiled($"EN/{BattleBanners.SituationFile}", 10, """
+            @jyokyo_helpText_KIZETSU
+            {
+            <V 0> cannot move due to Stun!
+            <WAIT>
+            }
+
+            @jyokyo_helpText_OTHER
+            {
+            <V 0> cannot move due to Stun!
+            <WAIT>
+            }
+            """));
+        var heard = new List<int>();
+        var shortened = new BattleBanners(stun, announcer, new TextCleaner(TextCleanerRules.None), () => now)
+        {
+            StunLine = serial => { heard.Add(serial); return serial == 0xa7 ? "Second enemy is stunned" : null; },
+        };
+
+        Assert.Equal("Second enemy is stunned", shortened.Shown(Situation, 0, new(0xa7, null)));
+        // A party member, or a name that isn't an enemy's, keeps the game's line; so does any other label.
+        now += BattleBanners.RepeatMilliseconds;
+        Assert.Equal("cannot move due to Stun!", shortened.Shown(Situation, 0, new(0x97, null)));
+        now += BattleBanners.RepeatMilliseconds;
+        Assert.Equal("cannot move due to Stun!", shortened.Shown(Situation, 0, new(null, "Will")));
+        now += BattleBanners.RepeatMilliseconds;
+        Assert.Equal("cannot move due to Stun!", shortened.Shown(Situation, 1, new(0xa7, null)));
+        Assert.Equal([0xa7, 0x97], heard);
+    }
+
+    [Fact]
     public void BannersOffSaysNothing()
     {
         var off = new BattleBanners(files, announcer, new TextCleaner(TextCleanerRules.None), () => now, () => false);

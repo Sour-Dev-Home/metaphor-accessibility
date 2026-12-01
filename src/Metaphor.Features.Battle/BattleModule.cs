@@ -122,6 +122,8 @@ public sealed class BattleModule : IFeatureModule
                 id => context.Find<BattleItemNames>()?.NameOf(id), context.Output(BattleFeature.BattleItemBanners).Reader,
                 () => Environment.TickCount64).Used,
             Subject = affinities.Named,
+            // The stun-skip banner's short line (#772), by the enemy's place among the hit lines' enemies.
+            StunLine = serial => affinities.StunLine(serial, hitLines.AllEnemies()),
         });
         // The turn line (#252), polled on each input read from the game data's turn icons, and the ambushed start
         // (#626) and the battle's end (#166) from the layouts' animations, each its own testing setting.
