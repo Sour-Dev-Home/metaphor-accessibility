@@ -61,6 +61,10 @@ internal sealed record HookServices
     /// </summary>
     public MoviePauseRequests MoviePause { get; init; } = new();
 
+    /// <summary>Where the development-only cue hook hands the game's cues (#809): none heard unless a feature asked.
+    /// </summary>
+    public GameCues GameCues { get; init; } = new();
+
     /// <summary>Where the item-get window's open hook hands its opens (#542).</summary>
     public ItemGetWindows ItemGetWindows { get; init; } = new();
 
@@ -283,6 +287,7 @@ internal sealed record HookServices
             MenuScreens = screens,
             Layouts = context.Layouts,
             MoviePause = context.MoviePause,
+            GameCues = context.GameCues,
             ItemGetWindows = context.ItemGetWindows,
             NameEntry = (INameEntryObserver?)nameEntry ?? new NoNameEntry(),
             KeyWatcher = nameEntry,

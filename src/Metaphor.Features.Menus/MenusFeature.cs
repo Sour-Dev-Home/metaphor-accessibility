@@ -22,7 +22,7 @@ public enum MenusFeature
     /// <summary>The question and buttons of the "Skip?" menu in a 2D cutscene (#809). Separate from the menus while it
     /// is tested.</summary>
     [SettingKey("speech", "skipSceneQuestion", "Skip scene question", Testing = true, Order = 1015,
-        Description = "The question and its two buttons when Start opens the skip menu in a cutscene. Not wired yet.")]
+        Description = "The question and its two buttons when Start opens the skip menu in a cutscene. Debug builds only for now.")]
     SkipSceneQuestion,
 
     /// <summary>A sub-screen's prompt, said once when it opens (#907). Separate from the menus while it is tested.

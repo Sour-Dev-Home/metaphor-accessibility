@@ -69,3 +69,14 @@ closes the Skip? menu, so a request of 1 would not be the menu opening. `[NEEDS 
 `docs/raw-sources/` saves that by-ear report, only #1062's body and the #809 thread. Where this note says "the open" or "each open" it
 means the handler's show branch, not the menu opening; whether the game sends a request when the menu opens is still
 `[NEEDS VERIFICATION]`. The decompilation above is unchanged. Evidence: #1062's body and the #809 thread.
+
+## Update 2026-12-01
+
+The Debug message logs of the two by-ear sessions of 2026-11-29 (mod cd3a2886 and b6f85a8f, Steam build 18330018)
+show the open. Steps: in each session's `message-log.txt`, list every `capture press pad0 Start` and every `cue id=4`,
+and pair those within 20 ms. All 9 pairs (each within 1 ms) fall during anime movies, seconds after an
+`EN/message/event/e01_*` or `e03_*` file compiles; none of the other ~170 Start presses has cue 4, which alone (the
+shared menu sound) appears ~130 times. The A that skips plays cue 2107, and the request of 1 follows 0.5 to 0.7 s
+later; a Start that closes the menu sends a request that isn't 1, with animation 4768, and plays no cue 4. No `cursor`
+line is logged while the menu is open. #809 speaks the open on Start plus cue 4; the cue hook is development-only, so
+that speaks in Debug builds only, and the keyboard key that opens the menu is `[NEEDS VERIFICATION]`.

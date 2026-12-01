@@ -62,6 +62,12 @@ public sealed class MenusModule : IFeatureModule
             new PadSpeechStop(
                 context.Stoppable.StopAll,
                 () => ShoulderTaps.Shoulders | HeldModifiers(context.ShoulderHolds))));
+        // The cutscene skip menu opens on Start with the game's cue 4 (#809), while tested; Debug builds hear cues.
+        bool SkipOn() => settings.Current.IsOn(MenusFeature.SkipSceneQuestion);
+        var skipQuestion = new SkipSceneQuestion(context.Output(MenusFeature.SkipSceneQuestion).Through(reader),
+            context.LastDevice, () => Environment.TickCount64, SkipOn);
+        context.AddControls(skipQuestion);
+        context.GameCues.Observe(skipQuestion, SkipOn);
         // Menus speak through the reader (#214), and their controls toggle it with the dialogue's binding.
         var menuSpeech = context.Output(MenusFeature.Menus).Through(reader);
         screens.Observe(new TitleMenuFocus(library, menuSpeech, cleaner));

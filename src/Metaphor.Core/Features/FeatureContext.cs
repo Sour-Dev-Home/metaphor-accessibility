@@ -74,6 +74,9 @@ public sealed class FeatureContext
     /// <summary>The cutscene skip menu's requests, for a feature that hears it open (#809).</summary>
     public MoviePauseRequests MoviePause { get; init; } = new();
 
+    /// <summary>The game's own sound cues, for a feature that hears them (#809); development builds only.</summary>
+    public GameCues GameCues { get; init; } = new();
+
     /// <summary>The item-get window's opens, for a feature that says its items (#542).</summary>
     public ItemGetWindows ItemGetWindows { get; init; } = new();
 
