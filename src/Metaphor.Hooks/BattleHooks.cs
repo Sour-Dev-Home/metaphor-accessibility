@@ -178,7 +178,7 @@ internal sealed class BattleHitResultHook : IGameHook, IObserves6WithResult
         log?.Requested(SignatureName, string.Create(CultureInfo.InvariantCulture,
             $"target=0x{target:x} record=0x{record ?? 0:x} side={side} slot={member?.Slot} unit={member?.Unit} index={index & 0xFFFF} mode={(int)mode} kind=0x{kind:x} sub=0x{(kindAndSub >> 16) & 0xFFFF:x} flags=0x{ModuleMemoryReader.ReadInt32(result + FlagsAt) ?? 0:x} hp={hpChange} hpLeft={hpLeft} hpMax={hpMax} mp={ModuleMemoryReader.ReadInt32(request + MpChangeAt)} mpLeft={ModuleMemoryReader.ReadInt32(request + MpLeftAt)} cond=0x{ModuleMemoryReader.ReadInt32(result + ((index & 0xFFFF) * RowLength) + RowConditionsAt) ?? 0:x} unitCond=0x{(record is { } unitRecord and not 0 ? ModuleMemoryReader.ReadInt32((nint)unitRecord + UnitConditionsAt) ?? 0 : 0):x}"));
         hits.Observe(new BattleHit(record is { } identity and not 0 ? identity : target, hpChange, hpLeft, kind, side,
-            member?.Slot, hpMax, member?.Unit));
+            member?.Slot, hpMax, member?.Unit, (kindAndSub >> 16) & 0xFFFF));
     }
 }
 

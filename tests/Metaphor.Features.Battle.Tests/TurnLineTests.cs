@@ -19,13 +19,13 @@ public sealed class TurnLineTests
     private List<string> Said() => [.. announcer.Said.Select(said => said.Text)];
 
     // Input reads, one each 50 ms frame, over the given time.
-    private void Frames(long milliseconds)
+    private void Frames(long milliseconds, TurnLine? on = null)
     {
         for (var at = 0L; at < milliseconds; at += 50)
         {
             time.Advance(50);
-            line.Keys([]);
-            line.Pad(0, 0, made: true);
+            (on ?? line).Keys([]);
+            (on ?? line).Pad(0, 0, made: true);
         }
     }
 
@@ -121,6 +121,50 @@ public sealed class TurnLineTests
         Assert.Equal(["Your turn, 3 actions, 2 half actions", "2 actions, 5 half actions"], Said());
         Assert.False(announcer.Said[^1].Interrupt);
     }
+
+    // #695, 2026-12-01's session (game build 548ddc95…): a weak hit took 4 full icons to 3 and a half; a plain hit
+    // then spent the half (2 and a half to 2).
+    [Fact]
+    public void WithGainsOnAWeakHitsHalfIconIsSaidBeforeTheCount()
+    {
+        var gains = new TurnLine(icons, scene, announcer, time) { GainsOn = () => true };
+        icons.Now = new TurnIcons(0, 4, 0);
+        Frames(300, gains);
+        icons.Now = new TurnIcons(0, 3, 1);
+        Frames(TurnLine.SettleMilliseconds + 100, gains);
+        icons.Now = new TurnIcons(0, 3, 0);
+        Frames(TurnLine.SettleMilliseconds + 100, gains);
+
+        Assert.Equal(["Your turn, 4 actions", "Half turn gained, 3 actions, 1 half action", "3 actions"], Said());
+    }
+
+    [Fact]
+    public void WithGainsOffAWeakHitSaysTheCountAlone()
+    {
+        icons.Now = new TurnIcons(0, 4, 0);
+        Frames(300);
+        icons.Now = new TurnIcons(0, 3, 1);
+        Frames(TurnLine.SettleMilliseconds + 100);
+
+        Assert.Equal(["Your turn, 4 actions", "3 actions, 1 half action"], Said());
+    }
+
+    // Measured against an ordinary action's cost: a half icon if there is one, else a full one
+    // (docs/findings/turn-icon-count-changes-static.md, halves first; heard 2026-12-01).
+    [Theory]
+    [InlineData(4, 0, 3, 0, null)]
+    [InlineData(2, 1, 2, 0, null)]
+    [InlineData(4, 0, 3, 1, "Half turn gained")]
+    [InlineData(2, 1, 2, 1, "Half turn gained")]
+    [InlineData(3, 2, 2, 5, "Turn gained")]
+    [InlineData(4, 0, 2, 0, "Turn lost")]
+    [InlineData(4, 0, 2, 1, "Half turn lost")]
+    [InlineData(4, 0, 4, 1, "1 and a half turns gained")]
+    [InlineData(4, 0, 1, 0, "2 turns lost")]
+    public void TheChangeIsSaidAgainstAnOrdinaryActionsCost(
+        int fullBefore, int halfBefore, int fullAfter, int halfAfter, string? expected) =>
+        Assert.Equal(expected,
+            TurnLine.Gain(new TurnIcons(0, fullBefore, halfBefore), new TurnIcons(0, fullAfter, halfAfter)));
 
     [Fact]
     public void ACountThatComesBackBeforeItSettlesSaysNothing()

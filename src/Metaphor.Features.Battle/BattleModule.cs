@@ -33,6 +33,7 @@ public sealed class BattleModule : IFeatureModule
             outcomesOn: () => settings.Current.IsOn(BattleFeature.BattleOutcomes))
         {
             ListOn = () => settings.Current.IsOn(BattleFeature.BattleEnemyList),
+            StyleOn = () => settings.Current.IsOn(BattleFeature.BattleHitStyle),
             NumbersOnly = () => HitLevel() == HitSpeechLevel.Numbers,
             PlaceSound = () => HitLevel() != HitSpeechLevel.Summary,
             // Played only with numbers or both, as the hit lines ask for it.
@@ -118,6 +119,7 @@ public sealed class BattleModule : IFeatureModule
                 {
                     // A Debug build logs each icon change read, for #254's unsaid mid-turn gain.
                     Log = log is null ? null : text => log.Requested("BattleTurnIcons", text),
+                    GainsOn = () => settings.Current.IsOn(BattleFeature.BattleTurnGains),
                 }));
         }
         context.Layouts.Observe(new BattleStartLine(context.Output(BattleFeature.BattleStart).Reader));

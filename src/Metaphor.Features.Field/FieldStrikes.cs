@@ -50,7 +50,7 @@ public sealed class FieldStrikes
     public const string ChainHitText = "Chain hit";
 
     /// <summary>What such a drop to 0 is said as.</summary>
-    public const string ChainDefeatedText = "Chain defeated";
+    public const string ChainDefeatedText = "Chain hit, defeated";
 
     /// <summary>The field attack on the pad (#1154): X, <c>0x8000</c> in the game's pad mask on game build 548ddc95…
     /// (Steam build 18330018), the default binding. By ear on 2026-11-30 an Xbox pad's X attacked and logged as
@@ -136,7 +136,7 @@ public sealed class FieldStrikes
     }
 
     /// <summary>Reads the field when a check is due and the player roams freely, and says the strongest result since the
-    /// last read: "Defeated" over "Hit", over "Chain defeated", over "Chain hit". A read that throws says nothing, so it never reaches the game.</summary>
+    /// last read: "Defeated" over "Hit", over "Chain hit, defeated", over "Chain hit". A read that throws says nothing, so it never reaches the game.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
     public void Check()
     {

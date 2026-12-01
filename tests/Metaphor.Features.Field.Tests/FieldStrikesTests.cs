@@ -142,6 +142,12 @@ public sealed class FieldStrikesTests
             Said());
     }
 
+    // #1154, maintainer's decision 2026-12-01: "Chain defeated" sounded cut off by "defeated", so a chain kill names
+    // the hit first.
+    [Fact]
+    public void AChainKillSaysChainHitThenDefeated() =>
+        Assert.Equal("Chain hit, defeated", FieldStrikes.ChainDefeatedText);
+
     [Fact]
     public void ADropOnAnotherEnemySoonAfterAStrikeIsAChainHit()
     {
