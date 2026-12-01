@@ -288,6 +288,25 @@ public sealed class MenuScreensTests
         Assert.Equal([ScreenChange.Entered], seen.Select(change => change.Change));
     }
 
+    // #624: a point put in on the level-up screen moves no cursor, only the choice's fields.
+    [Fact]
+    public void LevelUpPointsChangingOnTheSameItemAreAValueChange()
+    {
+        var (screens, seen) = Watched();
+        var before = LevelUpPoints.Of(LevelUpPointsTests.Bytes(1, [12, 9, 10, 8, 7], [0, 0, 0, 0, 0], 2));
+        var after = LevelUpPoints.Of(LevelUpPointsTests.Bytes(1, [13, 9, 10, 8, 7], [1, 0, 0, 0, 0], 1));
+
+        foreach (var points in new[] { before, before, after, null })
+        {
+            screens.Observe(new CursorInput(0xa0, 0x100, Command: 0x1, Result: 1, Top: 0, Row: 0, Flags: 0x47, ItemClass,
+                Count: 5, LevelUp: points));
+        }
+
+        Assert.Equal(
+            [(ScreenChange.Entered, before), (ScreenChange.ValueChanged, after)],
+            seen.Select(change => (change.Change, change.LevelUp)));
+    }
+
     private static SettingValues Values(int id, int value)
     {
         var bytes = new byte[SettingsPages.WorkingCopyLength];

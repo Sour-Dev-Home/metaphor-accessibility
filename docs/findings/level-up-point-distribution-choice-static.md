@@ -10,11 +10,14 @@
   - ResultDistributionPointChoice::vf16 | 0x140dbd1b0 | .ecode | Menus | known only | Per-member branch on the member's ID (voice cue name built with `snprintf`). | finding
   - UnitStatGrowthSum | 0x1403c7c00 | .ecode | Menus | known only | Sums a member's five per-level stat gains from level 1 to n, each capped at 99. | finding
   - UnitStat | 0x1403e6630 | .ecode | Menus | known only | Returns stat `i` of a party unit: the byte at unit `+0x2a + i`, clamped to 1..99. | finding
+  - ResultDistributionPointChoice::vf19 | 0x140dbc470 | .ecode | Menus | known only | On confirm, with the mode byte set, adds each row's points to member 1's stat and the sum to `0x3c8600`. | finding
+  - ResultDistributionPointChoice::vf14 | 0x140dbea30 | .ecode | Menus | known only | Prompt state: with the mode byte set, sums the rows' points. | finding
 
 For #624. The screen is `ResultDistributionPointChoice@ope@ui@app` (vtable `0x21d9540`, constructor `0xdba3c0`), five
 rows, one per stat in the order of `System_General_05` to `_09`. Its state is in the choice, so a focus class can read
-it through the cursor's owner: the member at `+0x3e0`, the five values at `+0x438`, and the points left at `+0x490`.
-All offsets are from static reading only; the meanings of the arrays are leads `[NEEDS VERIFICATION]`.
+it through the cursor's owner: the member at `+0x3e0`, the points put in each stat at `+0x438`, the shown values at
+`+0x460`, and the points left at `+0x490`. All offsets are from static reading only `[NEEDS VERIFICATION]` live; the
+second reading (2026-12-01, below) settles what each array holds as far as the code shows.
 
 ## Evidence
 
@@ -29,9 +32,21 @@ given here already adjusted).
 | A level | `+0x420`, `u32` | passed as `n` to `UnitStatGrowthSum` | Medium: the level before the level-up is a lead |
 | Mode flag | `+0x425`, byte | `vf73` takes one of two set-up paths on it; copied to `+0x498` | Meaning `[NEEDS VERIFICATION]` |
 | Five values | `StaticArray<u32,5>` at `+0x428`, count `+0x430`, data `+0x438` | written per stat by `vf73`; handed to the layout | High that the layout shows them; current value is a lead |
-| Five caps | `StaticArray<u32,5>` at `+0x450`, data `+0x460` | `vf73` writes `UnitStat` clamped 1..99 | Lead |
+| Five shown values | `StaticArray<u32,5>` at `+0x450`, data `+0x460` | `vf73` writes `UnitStat` (plus the row's points with `+0x425` set) clamped 1..99; first read as caps | Medium, see the second reading |
 | Five flags | `StaticArray<bool,5>` at `+0x478`, data `+0x488` | `vf73` writes "this stat's gain is not 0" | Lead |
 | Points to spend | `+0x490`, `int` | `vf73` sets it to 0, then in one mode to the counter `G+0x233f4 + 0x99 × 4` (`0x3b07e0(0x99)`) | Medium |
+
+Second reading, 2026-12-01 (`vf73` again, with `vf19`, `vf14` and the constructor `0xdba3c0`): `vf73` runs first in
+`vf72`, the refresh that hands the arrays to the layout, so the fields are rebuilt on each refresh. With `+0x425` set
+it copies the row list (`+0x3e8`, count `+0x3f0`) into `+0x438`, writes `UnitStat + row` clamped 1..99 into `+0x460`,
+and sets `+0x490` to the counter (`0x3c81b0`, which calls `0x3b07e0(0x99)`) minus the rows' sum. `vf19`, with `+0x425`
+set, adds each row to stat `i` of member 1 (`0xf02e70`) and passes the sum to `0x3c8600`. So with the byte set: the row
+list is the points put in each stat, `+0x460` the value the row shows, `+0x490` the points left, and `+0x425` the mode
+that hands out points. With it clear, `+0x438` is the level's gains (`UnitStatGrowthSum` at the current level minus at
+`+0x420`), `+0x460` the plain stat and `+0x490` 0. Which mode the post-battle screen opens in is `[NEEDS VERIFICATION]`.
+The constructor sets each array's count to 5 (`+0x430`, `+0x458`, `+0x480`: `param_1 + 0x86`, `+ 0x8b`, `+ 0x90` in
+8-byte words), `+0x490` to 0 and `+0x494` to `0xffff`. `LevelUpPoints` (#624) reads
+these fields.
 
 The party unit is `G + 0x228 + id × 0x16a8` (`0x3b0eb0`,
 [turn-icon note](battle-turn-icons-and-ui-components-static.md)). `UnitStat` reads the stat bytes at unit `+0x2a` to
@@ -70,5 +85,7 @@ Ghidra 12.2 shared project (`scripts/dev/ghidra.ps1 batch`), build above, 2026-1
    `0xdbd1b0`, `0xdbc470`.
 3. `decompile` `0x3c81b0`, `0x3b07e0`, `0xf2d470`, `0x3e62d0`, `0x3c7c00`, `0xf2f3f0`, `0x3e6630`, `0xc22770`,
    `0xc223c0`.
+4. 2026-12-01, same build and tool: `decompile` `0xdbf260`, `0xdbfe60`, `0xdbea30`, `0xdbc470`, `0xdba3c0`,
+   `0x3c81b0`, `0xf2f3f0`; `callers` `0xdba3c0`.
 
 Nothing in `.text1`, `.xcode` or `.xtext` was decompiled.

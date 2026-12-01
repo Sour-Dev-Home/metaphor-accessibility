@@ -125,7 +125,8 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             : screenClass == EquipMenuItems.ScreenClass ? ReadEquipItem(manager, top + row)
             : screenClass == BattleItemRows.ScreenClass ? ReadBattleItemSecond(manager, top + row)
             : null,
-            keyConfig ? ReadKeyCell(manager, cells) : null));
+            keyConfig ? ReadKeyCell(manager, cells) : null,
+            screenClass == LevelUpPoints.ScreenClass ? ReadLevelUp(manager) : null));
         LogSettingsCopy(copy);
         LogKeyConfigState(manager, screenClass, cells);
         LogOwnerStates(manager, screenClass);
@@ -226,6 +227,20 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         // An array, not stackalloc: a stack buffer's loads are raw-memory reads outside the reader (architecture rule 10).
         var bytes = new byte[SettingsPages.WorkingCopyLength];
         return ModuleMemoryReader.ReadBytes((nint)(owner + SettingsPages.WorkingCopyOffset), bytes) ? (owner, bytes) : null;
+    }
+
+    // The level-up point screen's member, values and points (#624, LevelUpPoints): one bounded read of
+    // LevelUpPoints.Length bytes from the choice through ModuleMemoryReader, which fails instead of faulting; null when
+    // the owner is unknown, the read fails or the bytes don't read as the screen's.
+    private LevelUpPoints? ReadLevelUp(nint manager)
+    {
+        if (screenClasses.Owners.OwnerOf(manager) is not { } owner)
+        {
+            return null;
+        }
+        // An array, not stackalloc: a stack buffer's loads are raw-memory reads outside the reader (architecture rule 10).
+        var bytes = new byte[LevelUpPoints.Length];
+        return ModuleMemoryReader.ReadBytes((nint)(owner + LevelUpPoints.Offset), bytes) ? LevelUpPoints.Of(bytes) : null;
     }
 
     // The grid cursor's cell, or null when a field is unreadable or they don't read as a grid. Six bounded reads

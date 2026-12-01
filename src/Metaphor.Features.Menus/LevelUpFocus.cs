@@ -6,9 +6,10 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Menus;
 
 /// <summary>Speaks the level-up point screen (#624): on entering, the game's heading ("Distribute Remaining Points"),
-/// then each row's stat and position, each cutting off the last; the details key reads the stat's description. Off
-/// (<paramref name="on"/>), "Level up" and positions only. Not said yet, <c>[NEEDS VERIFICATION]</c>: the member, the stats'
-/// values and the points left, which are fields of the choice that need a live check
+/// the member and the points to spend, then each row's stat, value and position, each cutting off the last; a point put
+/// in or taken out says the stat's new value and the points left; the details key reads the stat's description. Off
+/// (<paramref name="on"/>), "Level up" and positions only. The member, values and points are the choice's fields
+/// (<see cref="LevelUpPoints"/>), from static reading only, <c>[NEEDS VERIFICATION]</c> live
 /// (docs/findings/level-up-point-distribution-choice-static.md); a Debug build logs them for the next session. Safe to
 /// call from several threads.</summary>
 /// <remarks>On build 548ddc95 the screen is <c>ResultDistributionPointChoice</c>, five rows; as it opens the game
@@ -26,11 +27,21 @@ public sealed class LevelUpFocus(MessageSerials serials, IAnnouncer announcer, T
     // The stats in the order of System_General_05 to _09: St, Ma, En, Ag, Lk.
     private static readonly string[] Stats = ["Strength", "Magic", "Endurance", "Agility", "Luck"];
 
+    private readonly Lock gate = new();
+    private LevelUpPoints? said;
+
     /// <summary>The point screen, by its owner's class on build 548ddc95. It follows a battle's results, where the menus
     /// may read closed, so it is told then too <c>[NEEDS VERIFICATION]</c>.</summary>
-    public static Screen Screen { get; } = new("Level up", "ResultDistributionPointChoice@ope@ui@app", OutsideMenus: true);
+    public static Screen Screen { get; } = new("Level up", LevelUpPoints.ScreenClass, OutsideMenus: true);
 
-    /// <summary>Speaks the row on entering the screen or moving its focus.</summary>
+    /// <summary>The protagonist's typed name, or null when unknown. None, when not set.</summary>
+    public Func<string?>? ProtagonistName { get; init; }
+
+    /// <summary>The name another character goes by, by character ID, or null. None, when not set.</summary>
+    public Func<int, string?>? MemberName { get; init; }
+
+    /// <summary>Speaks the row on entering the screen or moving its focus, and the stat on a point put in or taken out.
+    /// </summary>
     public void Observe(ScreenEvent change)
     {
         ArgumentNullException.ThrowIfNull(change);
@@ -39,10 +50,24 @@ public sealed class LevelUpFocus(MessageSerials serials, IAnnouncer announcer, T
             return;
         }
         var named = on();
-        var row = change.Positioned(named && change.Index < Stats.Length ? Stats[change.Index] : null);
+        var points = named ? change.LevelUp : null;
+        LevelUpPoints? before;
+        lock (gate)
+        {
+            before = said;
+            said = change.Change == ScreenChange.Entered ? points : points ?? said;
+        }
+        if (change.Change == ScreenChange.ValueChanged)
+        {
+            SayValueChanged(change, points, before);
+            return;
+        }
+        var stat = named && change.Index < Stats.Length ? Stats[change.Index] : null;
+        var row = change.Positioned(stat, ValueOf(points, change.Index));
         var heading = change.Change != ScreenChange.Entered ? null
             : (named ? serials.TextOf(HeadingSerial, cleaner) : null) ?? Screen.Name;
-        announcer.Announce(new Announcement(heading is null ? row : $"{heading}, {row}", Interrupt: true));
+        var opening = heading is null ? null : Join(heading, Opening(points));
+        announcer.Announce(new Announcement(opening is null ? row : $"{opening}, {row}", Interrupt: true));
     }
 
     /// <summary>The focused stat's description, or null on another screen.</summary>
@@ -53,4 +78,48 @@ public sealed class LevelUpFocus(MessageSerials serials, IAnnouncer announcer, T
             ? serials.TextOf(FirstDescriptionSerial + focus.Index, cleaner)
             : null;
     }
+
+    // A point put in or taken out: the stat whose value moved, else the focused one, its new value and the points left.
+    // Fields first read after the screen was entered say the member and points, after what entering said.
+    private void SayValueChanged(ScreenEvent change, LevelUpPoints? points, LevelUpPoints? before)
+    {
+        if (points is null)
+        {
+            return;
+        }
+        // Another member or mode on the same choice is told as the fields' first read: who, and the points.
+        if (before is not null && (before.Member != points.Member || before.Distributing != points.Distributing))
+        {
+            before = null;
+        }
+        var stat = (before is null ? null : points.ChangedStat(before)) ?? change.Index;
+        if (stat >= Stats.Length)
+        {
+            return;
+        }
+        var line = $"{Stats[stat]}, {ValueOf(points, stat)}";
+        announcer.Announce(before is null
+            ? new Announcement(Join(Opening(points), line) ?? line, Interrupt: false)
+            : new Announcement(Join(line, Left(points.PointsLeft, "left")) ?? line, Interrupt: true));
+    }
+
+    // "Hero, 2 points to spend", or as much of it as is known.
+    private string? Opening(LevelUpPoints? points) =>
+        points is null ? null : Join(NameOf(points.Member), Left(points.PointsLeft, "to spend"));
+
+    private string? NameOf(int member) =>
+        member == EquipSwapMembers.Protagonist ? ProtagonistName?.Invoke() : MemberName?.Invoke(member);
+
+    private static string? ValueOf(LevelUpPoints? points, int stat) => points?.Value(stat)?.ToString(
+        System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string? Left(int? points, string what) => points switch
+    {
+        null => null,
+        1 => $"1 point {what}",
+        { } many => $"{many} points {what}",
+    };
+
+    private static string? Join(params string?[] parts) =>
+        parts.OfType<string>().ToList() is { Count: > 0 } known ? string.Join(", ", known) : null;
 }
