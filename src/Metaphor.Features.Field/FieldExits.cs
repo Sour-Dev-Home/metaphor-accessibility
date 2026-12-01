@@ -15,7 +15,17 @@ namespace Metaphor.Features.Field;
 /// <param name="Y">The centre's world height.</param>
 /// <param name="Z">The centre's world z.</param>
 /// <param name="To">Where its script leads.</param>
-public readonly record struct FieldExit(string Volume, float X, float Y, float Z, MapCall To);
+/// <param name="Requires">The story flag that must be on for it to fire, or null for none (<see cref="HitRow"/>).</param>
+/// <param name="Done">The story flag its firing sets, which shuts it, or null for none.</param>
+public readonly record struct FieldExit(
+    string Volume, float X, float Y, float Z, MapCall To, int? Requires = null, int? Done = null);
+
+/// <summary>A <c>.hittbl</c> row: the volume's script function, the flag at <c>+0x30</c> that must be on and the flag at
+/// <c>+0x32</c> that must be off, <c>0xffff</c> meaning none. The scripts that test flags test these two, in this sense,
+/// and set the second as they fire, as <c>Col_e02_002_001</c> does with <c>0x1168</c> and <c>0x1929</c>
+/// (docs/findings/field-script-exits-open-by-story-flags-static.md). The first is firm, the second medium; whether the
+/// engine checks them for rows whose script doesn't is [NEEDS VERIFICATION].</summary>
+public readonly record struct HitRow(string Function, int? Requires, int? Done);
 
 /// <summary>A field's script-hit exits from three of its files in the archive: the collision layout's volumes
 /// (<c>.hit</c>), the table naming each volume's script function (<c>.hittbl</c>), and the collision script, whose
@@ -45,6 +55,9 @@ public static class FieldExits
     private const int RowVolumeAt = 0x40;
     private const int RowFunctionAt = 0x60;
     private const int RowNameSize = 0x20;
+    private const int RowRequiresAt = 0x30;
+    private const int RowDoneAt = 0x32;
+    private const ushort NoFlag = 0xffff;
 
     private static ReadOnlySpan<byte> HitMagic => "COL\0"u8;
     private static ReadOnlySpan<byte> TableMagic => "HITTBL"u8;
@@ -84,10 +97,10 @@ public static class FieldExits
         return hits;
     }
 
-    /// <summary>Each volume's script function by volume name in a <c>.hittbl</c> file, or null when the bytes aren't
-    /// one: <c>HITTBL</c>, the count at <c>+0x8</c>, then <see cref="RowSize"/>-byte rows from <c>+0x10</c>; rows with
-    /// no volume name are unused.</summary>
-    public static IReadOnlyDictionary<string, string>? ParseTable(ReadOnlySpan<byte> bytes)
+    /// <summary>Each volume's row (its script function and flags) by volume name in a <c>.hittbl</c> file, or null when
+    /// the bytes aren't one: <c>HITTBL</c>, the count at <c>+0x8</c>, then <see cref="RowSize"/>-byte rows from
+    /// <c>+0x10</c>; rows with no volume name are unused.</summary>
+    public static IReadOnlyDictionary<string, HitRow>? ParseTable(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length < First || !bytes[..TableMagic.Length].SequenceEqual(TableMagic))
         {
@@ -98,7 +111,7 @@ public static class FieldExits
         {
             return null;
         }
-        var functions = new Dictionary<string, string>(StringComparer.Ordinal);
+        var rows = new Dictionary<string, HitRow>(StringComparer.Ordinal);
         for (var i = 0; i < (int)count; i++)
         {
             var row = bytes.Slice(First + (i * RowSize), RowSize);
@@ -106,47 +119,82 @@ public static class FieldExits
             var function = Name(row.Slice(RowFunctionAt, RowNameSize));
             if (volume.Length > 0 && function.Length > 0)
             {
-                functions.TryAdd(volume, function);
+                rows.TryAdd(volume, new(function, FlagAt(row, RowRequiresAt), FlagAt(row, RowDoneAt)));
             }
         }
-        return functions;
+        return rows;
     }
 
     /// <summary>The volumes whose function loads a map, in the <paramref name="hits"/>' order.</summary>
     public static IReadOnlyList<FieldExit> Join(
-        IEnumerable<(string Name, float X, float Y, float Z)> hits, IReadOnlyDictionary<string, string> functions,
+        IEnumerable<(string Name, float X, float Y, float Z)> hits, IReadOnlyDictionary<string, HitRow> rows,
         IReadOnlyDictionary<string, MapCall> calls)
     {
         ArgumentNullException.ThrowIfNull(hits);
-        ArgumentNullException.ThrowIfNull(functions);
+        ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(calls);
-        return [.. hits.Where(hit => functions.TryGetValue(hit.Name, out var function) && calls.ContainsKey(function))
-            .Select(hit => new FieldExit(hit.Name, hit.X, hit.Y, hit.Z, calls[functions[hit.Name]]))];
+        return [.. hits.Where(hit => rows.TryGetValue(hit.Name, out var row) && calls.ContainsKey(row.Function))
+            .Select(hit => (Hit: hit, Row: rows[hit.Name]))
+            .Select(pair => new FieldExit(pair.Hit.Name, pair.Hit.X, pair.Hit.Y, pair.Hit.Z, calls[pair.Row.Function],
+                pair.Row.Requires, pair.Row.Done))];
+    }
+
+    /// <summary>Whether <paramref name="exit"/> can fire now by the story flags <paramref name="flag"/> reads: its
+    /// needed flag on and its done flag off. A flag that can't be read (null) doesn't shut it.</summary>
+    public static bool IsOpen(FieldExit exit, Func<int, bool?> flag)
+    {
+        ArgumentNullException.ThrowIfNull(flag);
+        return (exit.Requires is not { } needed || flag(needed) != false) && (exit.Done is not { } done || flag(done) != true);
     }
 
     /// <summary>The exit that leads on from map <paramref name="map"/>, for a player at <paramref name="x"/>,
-    /// <paramref name="z"/>: when every exit to another map goes to the same one, the nearest of them; otherwise none,
-    /// since which destination the objective needs is [NEEDS VERIFICATION].</summary>
-    public static FieldExit? LeadingOn(IEnumerable<FieldExit> exits, int map, float x, float z)
+    /// <paramref name="z"/>, among the open exits to another map (<see cref="IsOpen"/>, all of them without
+    /// <paramref name="flag"/>): the nearest whose map <paramref name="toward"/> says holds the objective, else, when
+    /// they all go to one map, the nearest; otherwise none. A travel graph across fields isn't possible from these
+    /// files: most fields leave by doors, whose destinations aren't here.</summary>
+    public static FieldExit? LeadingOn(
+        IEnumerable<FieldExit> exits, int map, float x, float z, Func<int, bool?>? flag = null, Func<int, bool>? toward = null)
     {
         ArgumentNullException.ThrowIfNull(exits);
-        var away = exits.Where(exit => exit.To.Map != map).ToList();
-        if (away.Count == 0 || away.Any(exit => exit.To.Map != away[0].To.Map))
+        var away = exits.Where(exit => exit.To.Map != map && (flag is null || IsOpen(exit, flag))).ToList();
+        List<FieldExit> leading = toward is null ? [] : [.. away.Where(exit => toward(exit.To.Map))];
+        if (leading.Count == 0)
         {
-            return null;
+            if (away.Count == 0 || away.Any(exit => exit.To.Map != away[0].To.Map))
+            {
+                return null;
+            }
+            leading = away;
         }
-        return away.MinBy(exit => ((exit.X - x) * (exit.X - x)) + ((exit.Z - z) * (exit.Z - z)));
+        return leading.MinBy(exit => ((exit.X - x) * (exit.X - x)) + ((exit.Z - z) * (exit.Z - z)));
     }
 
-    /// <summary>The exits as the Debug log writes them: <c>collision_002->151/0@(9409,2300,-19199)</c>,
-    /// space-separated, or <c>none</c>.</summary>
-    public static string Describe(IEnumerable<FieldExit> exits)
+    /// <summary>The exits as the Debug log writes them: <c>collision_002->151/0@(9409,2300,-19199)</c>, with each flag
+    /// and its state and whether the exit is open when <paramref name="flag"/> is given, as
+    /// <c>[need 0x1168=1 done 0x1929=0 open]</c>; space-separated, or <c>none</c>.</summary>
+    public static string Describe(IEnumerable<FieldExit> exits, Func<int, bool?>? flag = null)
     {
         ArgumentNullException.ThrowIfNull(exits);
         var text = string.Join(' ', exits.Select(exit => string.Create(CultureInfo.InvariantCulture,
-            $"{exit.Volume}->{exit.To.Map}/{exit.To.Position}@({exit.X:0},{exit.Y:0},{exit.Z:0})")));
+            $"{exit.Volume}->{exit.To.Map}/{exit.To.Position}@({exit.X:0},{exit.Y:0},{exit.Z:0}){Flags(exit, flag)}")));
         return text.Length == 0 ? "none" : text;
     }
+
+    private static string Flags(FieldExit exit, Func<int, bool?>? flag)
+    {
+        if (flag is null || (exit.Requires is null && exit.Done is null))
+        {
+            return "";
+        }
+        string State(string what, int at) => string.Create(CultureInfo.InvariantCulture,
+            $"{what} 0x{at:x}={flag(at) switch { true => "1", false => "0", null => "?" }} ");
+        var needs = exit.Requires is { } needed ? State("need", needed) : "";
+        var done = exit.Done is { } set ? State("done", set) : "";
+        return $"[{needs}{done}{(IsOpen(exit, flag) ? "open" : "shut")}]";
+    }
+
+    private static int? FlagAt(ReadOnlySpan<byte> row, int at) =>
+        BinaryPrimitives.ReadUInt16LittleEndian(row[at..]) is var value and not NoFlag ? value : null;
 
     private static string Layout(int a, int b, string extension) => string.Create(CultureInfo.InvariantCulture,
         $"COMMON/field/source/layout/collision/{MapIconPoints.FieldName(a, b)}.{extension}");

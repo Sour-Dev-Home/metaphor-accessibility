@@ -59,6 +59,13 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
     /// only.</summary>
     public Action<string>? Log { get; init; }
 
+    /// <summary>Told the name of the member said reaching <see cref="ArchetypeRank.Max"/> (null when unnamed), whom
+    /// the master-bonus lines after it name (#108), and null as a battle starts or when a second member masters after
+    /// the same battle, since which one a line means is then unknown; none when null.</summary>
+    public Action<string?>? Mastered { get; init; }
+
+    private int masteredSinceStart;
+
     /// <inheritdoc/>
     public IReadOnlyCollection<string> Layouts { get; } = [BattleStartLine.Layout, BattleEndLine.Layout];
 
@@ -75,6 +82,8 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
                 wonAt = null;
                 risen = null;
             }
+            Interlocked.Exchange(ref masteredSinceStart, 0);
+            Mastered?.Invoke(null);
         }
         else if (played.Layout == BattleEndLine.Layout &&
             played.Animation is BattleEndLine.VictoryAnimation or BattleEndLine.EscapedAnimation
@@ -156,7 +165,12 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
         {
             Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
                 $"rankup unit={unit} archetype={from.Archetype} from={from.Rank} to={to}"));
-            announcer.Announce(new Announcement(Says(nameOf(unit), from.Rank, to), Interrupt: false));
+            var name = nameOf(unit);
+            announcer.Announce(new Announcement(Says(name, from.Rank, to), Interrupt: false));
+            if (to == ArchetypeRank.Max)
+            {
+                Mastered?.Invoke(Interlocked.Increment(ref masteredSinceStart) == 1 ? name : null);
+            }
         }
     }
 

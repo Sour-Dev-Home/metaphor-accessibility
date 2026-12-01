@@ -145,6 +145,11 @@ public enum BattleFeature
         "the skill a battle's move banner shows as it is used, an enemy's or the party's own, before its hits.")]
     BattleMoveNames,
 
+    /// <summary>The item a battle's item banner shows, by name (#1272).</summary>
+    [SettingKey("speech", "battleItemBanners", "Item banners", Testing = true, Order = 1087, Description = "Says " +
+        "the item a battle's item banner shows as it is used, such as \"Poison Stinger\", before its hits.")]
+    BattleItemBanners,
+
     /// <summary>The in-turn situation banner: a boss warning, a stat change (#692, #661).</summary>
     [SettingKey("speech", "battleBanners", "Banners", Order = 1070, Description = "The short " +
         "banner during a battle turn: a boss warning, a stat change.")]
@@ -164,7 +169,7 @@ public enum BattleFeature
 
     /// <summary>"Half turn gained" or "Turn lost" before a mid-turn icon count (#695). Testing: measured against an
     /// ordinary action's cost, a lead from docs/findings/turn-icon-count-changes-static.md.</summary>
-    [SettingKey("speech", "battleTurnGains", "Turn gains", Testing = true, Order = 1087, Description = "Says " +
+    [SettingKey("speech", "battleTurnGains", "Turn gains", Testing = true, Order = 1088, Description = "Says " +
         "\"Half turn gained\" or \"Turn lost\" before the actions left when an action gives back or costs more " +
         "than an ordinary one, as a weakness or a critical does. Needs `battleTurnLine`.")]
     BattleTurnGains,

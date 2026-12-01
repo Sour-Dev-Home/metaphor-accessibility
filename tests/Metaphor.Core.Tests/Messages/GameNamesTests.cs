@@ -44,6 +44,21 @@ public sealed class GameNamesTests
         Nobody answers.
         }
 
+        @CharaName_PC01_Hero
+        {
+        Protagonist
+        <WAIT>
+        }
+
+        #SPEAKER_ID "1"
+        @MES_MASTER_BONUS_001_000
+        {
+        <NS>Protagonist<NE>
+        <BUSTUP 0 0 0>
+        <CHAR_NAME 65535>'s mastery has resulted in continued growth!
+        <WAIT>
+        }
+
         #SPEAKER_ID "N965"
         @MES_npc
         {
@@ -102,6 +117,7 @@ public sealed class GameNamesTests
         library.Compiled(Names);
         var memory = new Memory();
         memory.Characters[51] = Entry("Name_Ada", ("Name_Ada_00", 0x978), ("Name_Ada_01", 0x979));
+        memory.Characters[GameNames.HeroCharacter] = Entry("CharaName_PC01_Hero");
         return (new GameNames(memory, library), memory, library);
     }
 
@@ -305,5 +321,48 @@ public sealed class GameNamesTests
         Assert.Equal("Rowan", names.PlaceholderOrStandIn("hero-name", "", (tag, a) => missing.Add(tag)));
         Assert.Null(names.PlaceholderOrStandIn("item", "1 2", (tag, a) => missing.Add(tag)));
         Assert.Empty(missing);
+    }
+
+    // #108, 2026-12-01: the master-bonus lines were said as "Protagonist: name's mastery ...".
+    [Fact]
+    public void TheHeroSpeaksUnderTheNameTypedForHim()
+    {
+        var (names, memory, library) = Setup();
+        memory.Typed[TypedName.Hero] = Utf32("Rowan");
+
+        Assert.Equal("Rowan", new ShownSpeakers(library, names).Find("MES_MASTER_BONUS_001_000")?.Speaker);
+        Assert.Equal("Rowan", names.Character(GameNames.HeroCharacter));
+    }
+
+    [Fact]
+    public void WithoutATypedNameTheHeroKeepsTheTablesName()
+    {
+        var (names, _, library) = Setup();
+
+        Assert.Equal("Protagonist", new ShownSpeakers(library, names).Find("MES_MASTER_BONUS_001_000")?.Speaker);
+    }
+
+    [Fact]
+    public void ACharacterNameWithNoNumberSaysTheMemberTheLineIsAbout()
+    {
+        var (names, _, library) = Setup();
+        names.ContextMember = "Eupha";
+        var missing = new List<string>();
+        var cleaner = new TextCleaner(
+            GameNames.Rules, (key, args) => names.PlaceholderOrStandIn(key, args, (tag, a) => missing.Add(tag)));
+
+        Assert.Equal(
+            "Eupha's mastery has resulted in continued growth!",
+            cleaner.Clean(library.Find("MES_MASTER_BONUS_001_000")!.Text));
+        Assert.Empty(missing);
+    }
+
+    [Fact]
+    public void ACharacterNumberStillSaysThatCharacterNotTheMemberTheLineIsAbout()
+    {
+        var (names, _, _) = Setup();
+        names.ContextMember = "Eupha";
+
+        Assert.Equal("Ada", names.Placeholder("character-name", "51"));
     }
 }

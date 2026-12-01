@@ -31,6 +31,10 @@ namespace Metaphor.Hooks;
 /// <item>#255, #1092: the game data block's changed words (<see cref="DataBlockChanges"/>), to find where the game keeps
 /// the affinities the Analyse page shows and the EXP the results screen awards; no static read found either
 /// (docs/findings/battle-results-rewards-static.md).</item>
+/// <item>#1091: the lip-sync controller's playing byte at <c>base+0x2ee8a00</c> with its <c>+0x51</c> and <c>+0x54</c>,
+/// and the voice-table value at <c>base+0x27b5930</c> (<see cref="CaptureLines.Voice"/>;
+/// docs/findings/message-voice-play-path-static.md), on every change, so a session times a voice's end against the
+/// mod's speech.</item>
 /// </list></summary>
 internal sealed class CaptureProbes
 {
@@ -38,6 +42,9 @@ internal sealed class CaptureProbes
     // How many pickups a poll logs, nearest first, so their change filter never overflows.
     private const int MaxPickups = InputStateChanges.MaxSources / 2;
     private const int MaxChests = 256;
+    // #1091: static leads on build 548ddc95… (docs/findings/message-voice-play-path-static.md), [NEEDS VERIFICATION].
+    private const long VoiceControllerRva = 0x2ee8a00;
+    private const long VoiceTableRva = 0x27b5930;
 
     private readonly MessageLog log;
     private readonly IFieldReads field;
@@ -83,6 +90,7 @@ internal sealed class CaptureProbes
             Guarded(Purse);
             Guarded(KeyConfigWait);
             Guarded(DataBlock);
+            Guarded(Voice);
             if (Manager() is { } manager && field.ReadPose() is { } player)
             {
                 Guarded(() => Zone(manager, player));
@@ -125,6 +133,17 @@ internal sealed class CaptureProbes
     }
 
     private void Purse() => Write("purse", CaptureLines.Purse(data.Money(), data.Mag()));
+
+    // #1091: the lip-sync controller's +0x50 to +0x57 (0x2ee89b0 + 0x50) and the voice-table value, through
+    // ModuleMemoryReader only (docs/findings/message-voice-play-path-static.md).
+    private void Voice()
+    {
+        var controller = new byte[CaptureLines.VoiceControllerLength];
+        var moduleBase = ModuleMemoryReader.MainModuleBase();
+        Write("voice", CaptureLines.Voice(
+            ModuleMemoryReader.ReadAt(moduleBase, VoiceControllerRva, controller) ? controller : [],
+            ModuleMemoryReader.ReadInt32(moduleBase + (nint)VoiceTableRva)));
+    }
 
     // #255, #1092: the game data block's changed words since the last poll, through ModuleMemoryReader only.
     private void DataBlock()

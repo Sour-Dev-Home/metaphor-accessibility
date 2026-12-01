@@ -29,6 +29,10 @@ internal sealed class BattleSceneRead : IReadsGlobal, IBattleScene
     /// <summary>Where a Debug build logs each answer; null for none.</summary>
     public MessageLog? Log { get; set; }
 
+    /// <summary>The battle package's update (#1254), beaten by <see cref="BattlePackageUpdateHook"/>: a battle with no
+    /// field scene, such as the Trove Imitec's from a chest, counts while it runs.</summary>
+    public BattleHeartbeat Package { get; } = new(() => Environment.TickCount64);
+
     public GlobalSpec Global => Spec;
 
     public void Locate(nint address) => rootGlobal = address;
@@ -36,8 +40,9 @@ internal sealed class BattleSceneRead : IReadsGlobal, IBattleScene
     public bool InBattle()
     {
         var sceneClass = SceneClass();
-        var battle = BattleScene.IsBattle(sceneClass);
-        Log?.Requested("BattleScene", $"class={sceneClass ?? "none"} battle={battle}");
+        var package = Package.Running();
+        var battle = BattleScene.IsBattle(sceneClass, package);
+        Log?.Requested("BattleScene", $"class={sceneClass ?? "none"} package={package} battle={battle}");
         return battle;
     }
 

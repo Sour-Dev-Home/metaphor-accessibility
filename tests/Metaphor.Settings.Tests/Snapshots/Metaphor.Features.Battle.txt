@@ -16,6 +16,7 @@ speech.battleHitNumbers | Hit numbers only | off | testing
 speech.battleHitStyle | Critical and weak | off | testing
 speech.battleHits | Hits | on | done
 speech.battleHpMp | HP and MP key | off | testing
+speech.battleItemBanners | Item banners | off | testing
 speech.battleMoveNames | Move names | off | testing
 speech.battleNumberReset | Number reset | off | testing
 speech.battleOutcomes | Outcomes | on | done

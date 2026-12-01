@@ -29,6 +29,12 @@ public enum Cue
     [SettingKey("sounds", "enemyGaveUp", "Enemy gave up sound", Description = "A field enemy gave up the search, " +
         "from its side. Needs `field.enemyAwareness`.")]
     EnemyGaveUp,
+
+    /// <summary>A field enemy came within the strike's reach in front of the player (#186): three quick notes rising an
+    /// octave, bright and short.</summary>
+    [SettingKey("sounds", "strikeInReach", "Strike in reach sound", Description = "A field enemy is in reach of your " +
+        "strike, in front of you, from its side. Needs `field.strikeReach`.")]
+    StrikeInReach,
 }
 
 /// <summary>One note of a cue: a sine at <paramref name="Hertz"/> for <paramref name="Milliseconds"/>.</summary>
@@ -58,6 +64,10 @@ public static class CueCatalogue
     private static readonly CueTone EnemyGaveUp =
         new([new ToneStep(659, 50), new ToneStep(523, 50), new ToneStep(440, 50)]);
 
+    // D6, A6, D7: an octave climbed in three quick steps, 90 ms, the only three-note rise, so it reads as "go".
+    private static readonly CueTone StrikeInReach =
+        new([new ToneStep(1175, 25), new ToneStep(1760, 25), new ToneStep(2349, 40)]);
+
     /// <summary>The notes <paramref name="cue"/> plays.</summary>
     public static CueTone For(Cue cue) => cue switch
     {
@@ -66,6 +76,7 @@ public static class CueCatalogue
         Cue.Mark => Mark,
         Cue.EnemyNoticed => EnemyNoticed,
         Cue.EnemyGaveUp => EnemyGaveUp,
+        Cue.StrikeInReach => StrikeInReach,
         _ => throw new ArgumentOutOfRangeException(nameof(cue)),
     };
 }

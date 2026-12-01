@@ -58,10 +58,11 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `menus` | The title menu, the main menu, the quick menu, Settings, the difficulty list, yes or no questions and any other menu. Off also leaves the details key to the game. | `true` |
 | `returnToTitleQuestion` | The question Return to title asks before Yes and No, from the quick menu or the System menu. Needs `menus`. | `true` |
 | `brightnessQuestion` | The question B on the Screen Brightness setting asks before Yes and No. Needs `menus`. Still being tested. | testing, off |
-| `skipSceneQuestion` | The question and its two buttons when Start opens the skip menu in a cutscene. Not wired yet. Still being tested. | testing, off |
+| `skipSceneQuestion` | The question and its two buttons when Start opens the skip menu in a cutscene. Debug builds only for now. Still being tested. | testing, off |
 | `menuPrompts` | The prompt a menu screen shows when it opens, such as "Which item?" on the Item screen, said after the screen's name and the focused row. Needs `menus`. Still being tested. | testing, off |
 | `quickMenuHelp` | The quick menu's help line for the focused row, such as "Use an item", on the details key (F, or R3 on the pad). Needs `menus`. Still being tested. | testing, off |
 | `quickMenuHelpOnFocus` | The quick menu's help line said after each row as the focus moves, without pressing the details key. Off says the row alone. Needs `quickMenuHelp`. Still being tested. | testing, off |
+| `difficultyDescriptions` | What each difficulty on New Game's list says about itself, said after its name and again on the details key (F, or R3 on the pad). Needs `menus`. Still being tested. | testing, off |
 | `battleHits` | Each battle hit as it lands, the battle status key and the enemy HP keys. Off also leaves those keys to the game. | `true` |
 | `battleHitStyle` | "Critical" or "weak" after a battle hit's number when the hit was one. Needs `battleHits`. Still being tested. | testing, off |
 | `battleOutcomes` | "Knocked out", "defeated" or "revived" after a battle hit's number. Needs `battleHits`. | `true` |
@@ -110,6 +111,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleResultsText` | After a won battle, says the results screen's text, such as "You have reportable quests.", after "Victory" and the rewards. Still being tested. | testing, off |
 | `battleRankUps` | After a won battle, says each member whose archetype ranked up, with the old and new rank: "Hulkenberg's archetype ranked up, 9 to 10". Still being tested. | testing, off |
 | `battleConditions` | When a hit gives an enemy or party member a new condition, says it: "Second enemy is poisoned". A condition not yet named is said by number, "Enemy, new condition 3", for testing which number is which ailment. Still being tested. | testing, off |
+| `battleItemBanners` | Says the item a battle's item banner shows as it is used, such as "Poison Stinger", before its hits. Still being tested. | testing, off |
 | `battleTurnGains` | Says "Half turn gained" or "Turn lost" before the actions left when an action gives back or costs more than an ordinary one, as a weakness or a critical does. Needs `battleTurnLine`. Still being tested. | testing, off |
 | `learnedSettingValues` | The System rows whose setting the mod has not pinned saying their value on change, learned as you change them. Needs `menus`. | `true` |
 | `settingsValues` | The game's settings rows saying their current value as you reach them, before you change it. Needs `menus`. Still being tested. | testing, off |
@@ -120,14 +122,18 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `nameEntryPadEnter` | On the name entry screen, pressing A on the pad also presses Enter once, so you can finish typing a name with only a controller. Nothing else is pressed for you, and A on other screens is unchanged. Still being tested. | testing, off |
 | `equipmentMenu` | The Equipment screen's slots and gear. Still being tested. | testing, off |
 | `equipmentRank` | On the Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`. Still being tested. | testing, off |
+| `skillMenuCosts` | Says what a skill costs after its name in the camp Skill list, such as "3 MP", as the battle skill list does. Needs `skillMenu` and `battleSkillCosts`. Still being tested. | testing, off |
 | `skillMenu` | The Skill screen's characters, their skills and the Archetype or Synthesis tab, and a skill's description on the details key (F, or R3 on the pad). | `true` |
+| `newSkillView` | After a battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the Archetype, Inherited or Synthesis tab, and a skill's description on the details key (F, or R3 on the pad). Still being tested. | testing, off |
 | `partyMenu` | The Party screen's members with their HP, MP and row, a member's Status page, and the Tactics options, the details key (F, or R3 on the pad) saying the one focused's description. | `true` |
 | `travelMap` | Each destination on the travel map. | `true` |
 | `systemMenu` | The System menu's rows. | `true` |
 | `shopMenu` | The shop's top menu and its Buy and Sell lists. | `true` |
+| `shopDescriptions` | The description of the focused row in the shop's Buy and Sell lists, on the details key (F, or R3 on the pad). Needs `shopMenu`. Still being tested. | testing, off |
 | `placeNames` | The place name the game shows as you arrive somewhere. | `true` |
 | `autosaveNotice` | "Autosaving" when the game autosaves in the field, after the dialogue or line before it. | `true` |
 | `itemGetNotice` | "Got" and the item's name when you pick up an item in the field. Still being tested. | testing, off |
+| `newArchetype` | "New archetype", the member and the archetype's name when a member awakens to or learns an archetype. Still being tested. | testing, off |
 | `updateNotice` | The title screen's notice of a newer version. The request itself is `checkForUpdates`. | `true` |
 | `tutorials` | Tutorial pop-ups: the title, the page count and each page. Off also leaves the repeat key to repeat dialogue, not the pop-up's page. | `true` |
 | `tutorialList` | Each tutorial's title on the System menu's Tutorials list. Needs `menus`. Still being tested. | testing, off |
@@ -182,8 +188,9 @@ the game.
 | `soundFiles` | The sonar, wall tones, route pings and enemy gave-up sound play the mod's generated sound sets (`field.soundSet` in `limits`, F5 to reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its plain tone. | `true` |
 | `enemyAwareness` | A sharp sound from the enemy's side and "Enemy noticed you" when a field enemy near you notices you, and a softer falling sound when it gives up the search. Each sound has its own key in `sounds`. Still being tested. | testing, off |
 | `objectiveGuidance` | O starts the guidance beep toward the current objective's marker on this map, or a waypoint the mod's data gives; G stops it. Says "Objective guidance isn't ready for this area" on a map the game gives no minimap, where the mod can't place the marker. | `true` |
-| `objectiveExits` | When the current objective has no marker in this area, O guides to the exit that leads on instead, from the game's own area triggers (not doors): "Guiding to the exit that leads on", the nearest such trigger. Only where every such trigger goes to the same place; otherwise O says there's no marker as before. Whether a trigger already works at that point in the story isn't checked yet. Still being tested. | testing, off |
+| `objectiveExits` | When the current objective has no marker in this area, O guides to the exit that leads on instead, from the game's own area triggers (not doors): "Guiding to the exit that leads on", the nearest such trigger that works at this point in the story. Where they go to different places, the one into an area with the objective's marker, once that area's markers are read (from the second press); with none, O says there's no marker as before. The sonar's exit sound plays this trigger ahead of the nearest door. Still being tested. | testing, off |
 | `fieldStrikes` | "Hit" when a strike of yours takes HP from a field enemy near you, and "Defeated" when it takes the last. "Chain hit" when an enemy's explosion after your strike hurts one, and "Chain hit, defeated" when it takes the last. | `true` |
+| `strikeReach` | A short bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so attacking now lands the first strike. Once per approach: again only after it has left your reach. Its sound has its own key in `sounds`. Still being tested. | testing, off |
 | `cornerAdvice` | The advice Gallica and the party give in the top-left corner as you roam, with the speaker's name, after the line before it. | `true` |
 | `behindMuffle` | The sonar, route pings, wall tones and guidance beep sound duller and a little quieter when they come from behind the screen's facing, so front and back differ. The angle is in `limits`. Still being tested. | testing, off |
 | `turnPings` | When you turn the camera, a recent route ping plays again from its new side, so turning tells you whether a sound is ahead or behind. The angle is in `limits`. Still being tested. | testing, off |
@@ -204,6 +211,9 @@ the game.
 | `landmarks` | A quiet chime from each of the 4 nearest named exits on the map, however far, one at a time every few seconds, so you can tell which way they are. A map with no named exit has none. Still being tested. | testing, off |
 | `pickups` | Things to pick up on the ground in the nearby list, as "Item" under chests and items, and in the sonar as objects. One you have taken drops out on the next press or scan. | `true` |
 | `sonarGrid` | The sonar (`sonar`) gives people, objects and exits their own turns in one round, packed one spacing apart, so no two of its sounds play at once and a round is only as long as the sounds in it. Replaces the loop length (`sonarLoop`). Still being tested. | testing, off |
+| `peopleReach` | The reach callout (`reach`) says people too as you come up to them, by name when the nearby list knows it: "Testa, in reach", or "Person, in reach". Someone walking along with you isn't said. Still being tested. | testing, off |
+| `lockPause` | Field sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to the next map, and come back when the lock ends. Still being tested. | testing, off |
+| `slowWalk` | Hold LB and A while you push the left stick to walk slowly: the game gets a lighter push than yours. Let go to move as usual. Controller only; the keyboard's movement keys aren't slowed. Still being tested. | testing, off |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music. | `"noise"` |
 
 ## Report
@@ -233,6 +243,7 @@ from 0 to 100 that is a share of `soundCueVolume`: 50 plays it at half the sound
 | `mark` | The mark key wrote a marker. | on, volume 100 |
 | `enemyNoticed` | A field enemy noticed you, from its side. Needs `field.enemyAwareness`. | on, volume 100 |
 | `enemyGaveUp` | A field enemy gave up the search, from its side. Needs `field.enemyAwareness`. | on, volume 100 |
+| `strikeInReach` | A field enemy is in reach of your strike, in front of you, from its side. Needs `field.strikeReach`. | on, volume 100 |
 
 ## Limits
 
@@ -248,6 +259,7 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.cameraUpDegrees` | How far up before "Camera looking up", in degrees. 1 to 89, in steps of 5. | `20` |
 | `field.cameraMarginDegrees` | How far back inside a limit the camera comes before "Camera level", in degrees. 0 to 30, in steps of 1. | `5` |
 | `field.wallRange` | How near a wall comes before its tone starts (`wallTones`), in the game's units, about 100 a step. 50 to 2000, in steps of 50. | `300` |
+| `field.slowWalkPercent` | How much of your left stick push slow walk (`slowWalk`) hands the game, in percent. 10 to 90, in steps of 5. | `40` |
 | `field.wallVolume` | How loud a wall tone is right at the wall. 0 to 100, in steps of 5. | `100` |
 | `field.routePingVolume` | How loud a route ping is from a place in reach (`routePings`); farther places are quieter. 0 to 100, in steps of 5. | `95` |
 | `shoulders.tapLength` | How long, in milliseconds, a lone `LB` or `RB` press holds the button down for the game when you let go, in the field (`shoulderHold`) and in a battle, where the mod keeps a held shoulder for its chords, a lone `LT` or `RT` press while `settingsMenu` or `keyHelp` holds them for its chord, and an `L3` tap in a battle while `battleHits` holds it for its status read. Raise it if the game misses taps. 20 to 200, in steps of 10. | `50` |
@@ -284,24 +296,24 @@ read as one list, without its group names.
 | Start | `preset`, `voicedLines`, `speech.speakerNames`, `speech.positions`, `soundCueVolume`, `speech.battleHitSpeech`, Replay tips (an action), Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.settingsMenuAdvanced` |
 | Dialogue and story › Lines and choices | `speech.dialogue`, `voicedLines`, `speech.speakerNames`, `speech.choiceCount`, `speech.choiceDelay`, `speech.windowCloseStop`, `speech.dialogueKeys`, `speech.messageLog` |
 | Dialogue and story › Lines and choices, advanced | `speech.narration`, `speech.movieSubtitles` |
-| Dialogue and story › Names and places | `speech.termNames`, `speech.buttonNames`, `speech.placeNames`, `speech.autosaveNotice`, `speech.itemGetNotice` |
+| Dialogue and story › Names and places | `speech.termNames`, `speech.buttonNames`, `speech.placeNames`, `speech.autosaveNotice`, `speech.itemGetNotice`, `speech.newArchetype` |
 | Dialogue and story › Names and places, advanced | `speech.nameStandIn`, `speech.moreTermNames` |
 | Menus › Screens | `speech.menus`, `speech.positions`, `speech.itemMenu`, `speech.skillMenu`, `speech.partyMenu`, `speech.saveSlots`, `speech.shopMenu`, `speech.travelMap`, `speech.calendar`, `speech.questList`, `speech.archetypeTree`, `speech.nameEntry` |
-| Menus › Screen details, advanced | `speech.returnToTitleQuestion`, `speech.brightnessQuestion`, `speech.skipSceneQuestion`, `speech.menuPrompts`, `speech.quickMenuHelp`, `speech.quickMenuHelpOnFocus`, `speech.gearDescriptions`, `speech.levelUpPoints`, `speech.saveSlotDetails`, `speech.learnedSettingValues`, `speech.settingsValues`, `speech.settingsHelp`, `speech.keyConfigBindings`, `speech.nameReadBack`, `speech.equipmentMenu`, `speech.equipmentRank`, `speech.systemMenu`, `speech.followerList` |
+| Menus › Screen details, advanced | `speech.returnToTitleQuestion`, `speech.brightnessQuestion`, `speech.skipSceneQuestion`, `speech.menuPrompts`, `speech.quickMenuHelp`, `speech.quickMenuHelpOnFocus`, `speech.difficultyDescriptions`, `speech.gearDescriptions`, `speech.shopDescriptions`, `speech.levelUpPoints`, `speech.newSkillView`, `speech.saveSlotDetails`, `speech.learnedSettingValues`, `speech.settingsValues`, `speech.settingsHelp`, `speech.keyConfigBindings`, `speech.nameReadBack`, `speech.equipmentMenu`, `speech.equipmentRank`, `speech.skillMenuCosts`, `speech.systemMenu`, `speech.followerList` |
 | Battle › Hits and enemies | `speech.battleHits`, `speech.battleHitSpeech`, `speech.battleOutcomes`, `speech.battleHitStyle`, `speech.battleEnemyKeys`, `speech.battleEnemyPad`, `speech.battleEnemyMaxHp`, `speech.battleAffinities`, `speech.battleAffinitiesFoundOnly`, `limits.battle.statusHold`, `speech.battleTargetSpeech`, `speech.battleHitNumbers`, `speech.battleEnemyTarget`, `speech.battleEnemyList`, `speech.battleNumberReset`, `speech.battleHpMp`, `speech.battleEnemyLooks`, `speech.battleConditions` |
 | Battle › Lists and orders | `speech.battleLists`, `speech.battleListViews`, `speech.battleItemTabs`, `speech.battleItemCounts`, `speech.battleAnalyse`, `speech.battleOrderMenu`, `limits.battle.commandWheelHold`, `speech.battleSkillCosts`, `speech.battleSynthesis`, `speech.battleConfirms`, `speech.battlePartyScreen`, `speech.battleCommandWheel` |
-| Battle › Turns and results | `speech.battleBanners`, `speech.battleBannerNames`, `speech.battleStart`, `speech.battleStartStun`, `speech.battleTurnLine`, `speech.battleTurnGains`, `speech.battleMoveNames`, `speech.battleFormation`, `speech.battleEnd`, `speech.battleRewards`, `speech.battleRewardExp`, `speech.battleResultsText`, `speech.battleRankUps` |
-| Exploring › Finding things | `field.nearby`, `limits.field.nearbyRadius`, `field.nearbyCategories`, `field.whereAmI`, `field.reach`, `field.pickups`, `field.compass`, `field.stickScan`, `field.landmarks` |
+| Battle › Turns and results | `speech.battleBanners`, `speech.battleBannerNames`, `speech.battleStart`, `speech.battleStartStun`, `speech.battleTurnLine`, `speech.battleTurnGains`, `speech.battleMoveNames`, `speech.battleItemBanners`, `speech.battleFormation`, `speech.battleEnd`, `speech.battleRewards`, `speech.battleRewardExp`, `speech.battleResultsText`, `speech.battleRankUps` |
+| Exploring › Finding things | `field.nearby`, `limits.field.nearbyRadius`, `field.nearbyCategories`, `field.whereAmI`, `field.reach`, `field.peopleReach`, `field.pickups`, `field.compass`, `field.stickScan`, `field.landmarks` |
 | Exploring › Finding things, advanced | `field.nearbyHeight` |
 | Exploring › Guidance | `field.guidance`, `field.objectiveGuidance`, `field.guidancePause`, `field.cornerAdvice`, `field.routePings`, `field.autoWalk` |
-| Exploring › Guidance, advanced | `field.objectiveExits`, `field.turnPings`, `limits.field.turnPingDegrees` |
+| Exploring › Guidance, advanced | `field.slowWalk`, `limits.field.slowWalkPercent`, `field.objectiveExits`, `field.lockPause`, `field.turnPings`, `limits.field.turnPingDegrees` |
 | Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `limits.field.sonarRange`, `field.soundFiles`, `field.blockedBump` |
 | Exploring › Walls and sonar, advanced | `field.behindMuffle`, `limits.field.behindMuffleDegrees`, `field.heightPan`, `field.nearFieldPan`, `field.sharpCentrePan`, `field.headShadow`, `limits.field.sonarExitEvery`, `limits.field.sonarPitch`, `limits.field.sonarPerKind`, `limits.field.sonarVoices`, `limits.field.sonarLoop`, `limits.field.sonarSpacing`, `limits.field.sonarLength`, `field.sonarGrid` |
-| Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.enemyAwareness` |
+| Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.enemyAwareness`, `field.strikeReach` |
 | Exploring › Map cursor | `field.mapCursor`, `field.cursorNorthUp`, `field.cursorListener`, `field.cursorWalls`, `field.cursorWalk` |
 | Exploring › Camera, advanced | `field.cameraTilt`, `limits.field.cameraDownDegrees`, `limits.field.cameraUpDegrees`, `limits.field.cameraMarginDegrees` |
 | Sounds and volume › Volume | `soundCueVolume`, `limits.cues.sonarVolume`, `limits.cues.guidanceVolume`, `limits.field.wallVolume`, `limits.field.routePingVolume`, `limits.cues.otherVolume`, `speech.settingsMenuQuietGame` |
-| Sounds and volume › Volume, advanced | `sounds.allyHit.on`, `sounds.allyHit.volume`, `sounds.enemyHit.on`, `sounds.enemyHit.volume`, `sounds.mark.on`, `sounds.mark.volume`, `sounds.enemyNoticed.on`, `sounds.enemyNoticed.volume`, `sounds.enemyGaveUp.on`, `sounds.enemyGaveUp.volume`, `limits.field.sonarLoudest`, `limits.field.sonarQuietest`, `limits.field.soundSet` |
+| Sounds and volume › Volume, advanced | `sounds.allyHit.on`, `sounds.allyHit.volume`, `sounds.enemyHit.on`, `sounds.enemyHit.volume`, `sounds.mark.on`, `sounds.mark.volume`, `sounds.enemyNoticed.on`, `sounds.enemyNoticed.volume`, `sounds.enemyGaveUp.on`, `sounds.enemyGaveUp.volume`, `sounds.strikeInReach.on`, `sounds.strikeInReach.volume`, `limits.field.sonarLoudest`, `limits.field.sonarQuietest`, `limits.field.soundSet` |
 | Sounds and volume › Hear the sounds | `speech.soundLibrary`, each sound, one row per sound (while `speech.soundLibrary` is on) |
 | Controls and keys › Controls | `speech.padSpeechStop`, `field.shoulderHold`, `limits.shoulders.tapLength`, `speech.nameEntryPadEnter` |
 | Controls and keys › Keys | Hear the key list (an action), every key (read-only and hidden for now, see Keys), `speech.keyRebinding`, Reset all keys (an action, while `speech.keyRebinding` is on) |

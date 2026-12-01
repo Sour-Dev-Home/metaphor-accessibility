@@ -60,6 +60,19 @@ public sealed class MessageSerialsTests
         Assert.Null(serials.FindByLabelHash("message/system/Test_Menu.msg", MessageLibrary.LabelHash("Test_Menu_03")));
     }
 
+    // #625: a learned class's ID is its position in ClassName.msg, so its serial is found by position.
+    [Fact]
+    public void APositionInAFileGivesItsSerialWithinTheFilesRangeOnly()
+    {
+        var serials = Serials();
+
+        Assert.Equal(500, serials.SerialAt("message/system/Test_Menu.msg", 0));
+        Assert.Equal(502, serials.SerialAt("message/system/TEST_MENU.msg", 2));
+        Assert.Null(serials.SerialAt("message/system/Test_Menu.msg", 3));
+        Assert.Null(serials.SerialAt("message/system/Test_Menu.msg", -1));
+        Assert.Null(serials.SerialAt("message/system/Other.msg", 0));
+    }
+
     [Fact]
     public void ASerialOutsideEveryKnownFileFindsNothing()
     {

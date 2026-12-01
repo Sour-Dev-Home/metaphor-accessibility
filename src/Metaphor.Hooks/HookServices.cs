@@ -61,6 +61,10 @@ internal sealed record HookServices
     /// </summary>
     public MoviePauseRequests MoviePause { get; init; } = new();
 
+    /// <summary>Where the development-only cue hook hands the game's cues (#809): none heard unless a feature asked.
+    /// </summary>
+    public GameCues GameCues { get; init; } = new();
+
     /// <summary>Where the item-get window's open hook hands its opens (#542).</summary>
     public ItemGetWindows ItemGetWindows { get; init; } = new();
 
@@ -106,7 +110,7 @@ internal sealed record HookServices
     /// </summary>
     public IReadOnlyList<IReadsGlobal> Globals =>
         [MenusOpen, DialogueWindow, GameData, CharacterTable, FollowerTable, Voice, BattleScene, FieldWorld, FieldScene,
-            FieldDatabase, PersonTable, MissionTable, InputDevice];
+            FieldDatabase, PersonTable, MissionTable, InputDevice, ActionBindings];
 
     /// <summary>Reads whether a battle is on, for the status key (#631); the loader locates what it reads.</summary>
     public BattleSceneRead BattleScene { get; init; } = new();
@@ -131,6 +135,10 @@ internal sealed record HookServices
 
     /// <summary>Reads the game's glyph device for the button names (#778); the loader locates what it reads.</summary>
     public InputDeviceRead InputDevice { get; init; } = new();
+
+    /// <summary>Reads the game's live action bindings for the Debug probe (#1229); the loader locates what it reads.
+    /// </summary>
+    public ActionBindingsRead ActionBindings { get; init; } = new();
 
     /// <summary>The field reads (#181), for the map id beside each place-name lookup.</summary>
     public FieldMemory? Field { get; init; }
@@ -167,6 +175,9 @@ internal sealed record HookServices
     /// <summary>Says the battle's situation banners (#692): the banner hooks hand it each one shown; null for none.
     /// </summary>
     public BattleBanners? BattleBanners { get; init; }
+
+    /// <summary>Hears a member gain an archetype (#625): the learn hook hands it each new one; null for none.</summary>
+    public IArchetypeLearnObserver? ArchetypeLearns { get; init; }
 
     /// <summary>The party as the game data holds it (#247), for the battle hit hook's sides and the status key.</summary>
     public required BattlePartyMemory BattleParty { get; init; }
@@ -217,6 +228,7 @@ internal sealed record HookServices
         var followerTable = DataTableRead.Followers();
         // The game's own glyph device names the device when it can (#778).
         var inputDevice = new InputDeviceRead();
+        var actionBindings = new ActionBindingsRead();
         var voiceLanguage = new VoiceLanguageRead();
         var menusOpen = new MenusOpenRead();
         var window = new DialogueWindowPointer();
@@ -242,6 +254,7 @@ internal sealed record HookServices
                 fieldWorld, fieldScene, fieldDatabase, personTable, names, menusOpen, window, gameData),
             MissionRows = new MissionRows(missionTable.Rows),
             GameDevice = inputDevice.Value,
+            ActionBindings = actionBindings.Read,
             VoiceLanguage = voiceLanguage.Read,
             StoryFlag = gameData.StoryFlag,
             OpenArchive = OpenArchive,
@@ -269,6 +282,7 @@ internal sealed record HookServices
             TargetMoveProbe = log is null ? null : new TargetMoveProbe(log, battleScene),
             BattleParty = party,
             BattleBanners = context.Find<BattleBanners>(),
+            ArchetypeLearns = context.Find<IArchetypeLearnObserver>(),
             BattleScene = battleScene,
             Controls = context.Controls,
             InputBlock = context.Find<IInputBlock>(),
@@ -283,6 +297,7 @@ internal sealed record HookServices
             MenuScreens = screens,
             Layouts = context.Layouts,
             MoviePause = context.MoviePause,
+            GameCues = context.GameCues,
             ItemGetWindows = context.ItemGetWindows,
             NameEntry = (INameEntryObserver?)nameEntry ?? new NoNameEntry(),
             KeyWatcher = nameEntry,
@@ -308,6 +323,7 @@ internal sealed record HookServices
             FieldPlace = context.Find<FieldPlace>(),
             MissionTable = missionTable,
             InputDevice = inputDevice,
+            ActionBindings = actionBindings,
             Cues = cues,
         };
     }

@@ -238,6 +238,11 @@ full_dotnet_checks() {
   # dotnet-test.sh also fails a run whose summary shows a failed test, or that ran none, whatever dotnet's exit code (#858).
   timed_step tests bash "$check_dir/check/dotnet-test.sh" --expect-tests "$solution" -c Release --no-build -v q \
     --filter "$(category_filter)" || report "tests: Unit or RoundTrip tests failed"
+  # The hook layer has Debug-only code (#if DEBUG) that a Release build drops, so its rules run on a Debug build too (#1257):
+  # just the architecture project and what it references, not the solution.
+  timed_step tests:architecture-debug bash "$check_dir/check/dotnet-test.sh" --expect-tests \
+    "$(dirname "$solution")/tests/Metaphor.Architecture.Tests" -c Debug -v q ||
+    report "tests: the architecture rules fail on a Debug build"
   timed_step format dotnet format whitespace "$solution" --verify-no-changes ||
     report "format: files need formatting (run: dotnet format whitespace Metaphor.sln)"
   # The scripts' own Pester tests, against the stand-in game (no game needed). Pester 5 or later, every

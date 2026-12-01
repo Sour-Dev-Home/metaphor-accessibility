@@ -102,9 +102,11 @@ public enum FieldFeature
     /// <summary>The objective key guiding to the exit that leads on when the area has no marker (#1215).</summary>
     [SettingKey("field", "objectiveExits", "Objective exits", Testing = true, Order = 2145, Description = "When " +
         "the current objective has no marker in this area, O guides to the exit that leads on instead, from the " +
-        "game's own area triggers (not doors): \"Guiding to the exit that leads on\", the nearest such trigger. Only " +
-        "where every such trigger goes to the same place; otherwise O says there's no marker as before. Whether a " +
-        "trigger already works at that point in the story isn't checked yet.")]
+        "game's own area triggers (not doors): \"Guiding to the exit that leads on\", the nearest such trigger that " +
+        "works at this point in the story. Where they go to different places, the one into an area with the " +
+        "objective's marker, once that area's markers are read (from the second press); with none, O says there's " +
+        "no marker as before. The sonar's exit sound plays this " +
+        "trigger ahead of the nearest door.")]
     ObjectiveExits,
 
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
@@ -113,6 +115,13 @@ public enum FieldFeature
         "\"Chain hit\" when an enemy's explosion after your strike hurts one, and \"Chain hit, defeated\" when it " +
         "takes the last.")]
     FieldStrikes,
+
+    /// <summary>The cue when a field enemy comes within the strike's reach in front of you (#186).</summary>
+    [SettingKey("field", "strikeReach", "Strike in reach", Testing = true, Order = 2155, Description = "A short " +
+        "bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so " +
+        "attacking now lands the first strike. Once per approach: again only after it has left your reach. Its " +
+        "sound has its own key in `sounds`.")]
+    StrikeReach,
 
     /// <summary>The top-left corner advice from Gallica and the party (#587).</summary>
     [SettingKey("field", "cornerAdvice", "Corner advice", Order = 2160, Description = "The advice " +
@@ -237,4 +246,23 @@ public enum FieldFeature
         "two of its sounds play at once and a round is only as long as the sounds in it. Replaces the loop length " +
         "(`sonarLoop`).")]
     SonarGrid,
+
+    /// <summary>People in the reach callout (#1168, <see cref="ReachCallouts"/>).</summary>
+    [SettingKey("field", "peopleReach", "People reach callouts", Testing = true, Order = 2370, Description = "The " +
+        "reach callout (`reach`) says people too as you come up to them, by name when the nearby list knows it: " +
+        "\"Testa, in reach\", or \"Person, in reach\". Someone walking along with you isn't said.")]
+    PeopleReach,
+
+    /// <summary>Field sounds also going quiet while the player's input-lock word is non-zero, as in a door's walk to the
+    /// next map (#702, <see cref="InputLockGate"/>).</summary>
+    [SettingKey("field", "lockPause", "Quiet while locked", Testing = true, Order = 2380, Description = "Field " +
+        "sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to " +
+        "the next map, and come back when the lock ends.")]
+    LockPause,
+
+    /// <summary>Slow walk (#957): LB with A held scales the player's own left stick down.</summary>
+    [SettingKey("field", "slowWalk", "Slow walk", Testing = true, Order = 2390, Description = "Hold LB and A " +
+        "while you push the left stick to walk slowly: the game gets a lighter push than yours. Let go to move as " +
+        "usual. Controller only; the keyboard's movement keys aren't slowed.")]
+    SlowWalk,
 }

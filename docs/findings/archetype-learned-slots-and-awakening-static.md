@@ -31,7 +31,8 @@ is a slot whose learned bit went from 0 to 1. The awakening's words on screen we
   reads is `[NEEDS VERIFICATION]`.
 - **The name.** The archetype's name by class ID is in `message/ClassName.msg`, whose serial range isn't read
   statically ([equipment-character-archetype-serials-static.md](equipment-character-archetype-serials-static.md)).
-  How a class ID maps to a position in that file is `[NEEDS VERIFICATION]`.
+  A class ID is its position there counted from 1, by a later Debug log
+  ([class-id-is-class-name-position.md](class-id-is-class-name-position.md)).
 
 ## Live check
 

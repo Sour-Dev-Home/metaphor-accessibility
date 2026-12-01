@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
@@ -16,7 +17,7 @@ namespace Metaphor.Core.Messages;
 /// <c>[NEEDS VERIFICATION]</c>, so they say their stand-in, but for the button icons heard on a controller
 /// (<see cref="XboxButtons"/>, #109). The names are behind the dialogue's
 /// <c>speech.termNames</c> setting, which the text cleaner reads before asking this (#784).</summary>
-public sealed class GameTerms
+public sealed partial class GameTerms
 {
     /// <summary>The files a pinned tag's number is a position in, as game build 548ddc95… (Steam build 18330018)
     /// compiles them: the counts are the messages each file held in play, and match the exe's message-file table for
@@ -105,6 +106,7 @@ public sealed class GameTerms
     private readonly UnknownValues unknowns;
     private readonly Func<InputDevice?> buttons;
     private readonly Func<bool> moreTerms;
+    private readonly Action<string>? padIcon;
 
     /// <param name="files">The compiled files a pinned tag's number is a position in.</param>
     /// <param name="missing">Told the tag and its arguments each time one says its stand-in (Debug builds' log).</param>
@@ -116,9 +118,11 @@ public sealed class GameTerms
     /// <param name="moreTerms">Whether class, enemy and virtue tags say their names, asked at each such tag (#108):
     /// the dialogue's testing setting. Off, or none given, a class says "class" and the others say nothing, as before.
     /// </param>
+    /// <param name="padIcon">Told each button icon's arguments, pinned or not (Debug builds' binding probe, #1229).
+    /// </param>
     public GameTerms(
         MessageFilePositions files, Action<string, string>? missing = null, UnknownValues? unknowns = null,
-        Func<InputDevice?>? buttons = null, Func<bool>? moreTerms = null)
+        Func<InputDevice?>? buttons = null, Func<bool>? moreTerms = null, Action<string>? padIcon = null)
     {
         ArgumentNullException.ThrowIfNull(files);
         this.files = files;
@@ -126,10 +130,17 @@ public sealed class GameTerms
         this.unknowns = unknowns ?? UnknownValues.None;
         this.buttons = buttons ?? (() => null);
         this.moreTerms = moreTerms ?? (() => false);
+        this.padIcon = padIcon;
     }
 
-    /// <summary>The tags, as placeholders keyed by their stand-in.</summary>
-    public static TextCleanerRules Rules { get; } = new() { Placeholders = StandIns };
+    /// <summary>The tags, as placeholders keyed by their stand-in. An amount after "by" ("Max HP increased by
+    /// &lt;V 1&gt;!") goes unsaid with its "by" (#108): which message variable holds it, and when it is set, isn't
+    /// settled (docs/findings/battle-banner-name-variable-static.md covers the battle banners' slot 0 only), and "by
+    /// value" says nothing.</summary>
+    public static TextCleanerRules Rules { get; } = new() { Placeholders = StandIns, Unsaid = [AmountAfterBy()] };
+
+    [GeneratedRegex(@"\s+by\s+<V\s+\d+\s*>")]
+    private static partial Regex AmountAfterBy();
 
     /// <summary>A placeholder's value for <see cref="Rules"/>: the name found, nothing for an icon form, else the
     /// stand-in, reported. Null for a key that isn't one of these tags.</summary>
@@ -154,6 +165,10 @@ public sealed class GameTerms
         if (Found(tag, parts, more) is { } name)
         {
             return name;
+        }
+        if (tag == PadIcon)
+        {
+            padIcon?.Invoke(arguments);
         }
         var device = tag == PadIcon ? buttons() : null;
         if (device == InputDevice.Controller && XboxButtons.TryGetValue(arguments, out var button))

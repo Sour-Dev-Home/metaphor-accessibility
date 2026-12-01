@@ -68,6 +68,14 @@ public sealed class SoundLibrary
             "plays that sound.",
             Cue: Cue.EnemyGaveUp,
             SampleFile: "enemy-gave-up.wav"),
+        Cue.StrikeInReach => new(
+            "Strike in reach",
+            "a field enemy is in reach of your strike",
+            "A field enemy came within reach of your strike, in front of you: attack now and the strike lands. Three " +
+            "quick high notes climbing an octave, from the enemy's side. With navigation sound files on and sound set " +
+            "1 or 3 they are bright bell strokes; this plays that sound.",
+            Cue: Cue.StrikeInReach,
+            SampleFile: "strike-in-reach.wav"),
         _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, $"Cue.{cue} has no SoundLibrary entry"),
     };
 

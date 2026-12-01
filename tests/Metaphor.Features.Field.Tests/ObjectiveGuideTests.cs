@@ -309,16 +309,21 @@ public sealed class ObjectiveGuideTests
     private bool exitsOn = true;
     private Func<Func<IReadOnlyList<FieldExit>?>, Task<IReadOnlyList<FieldExit>?>> exitRun = load => Task.FromResult(load());
 
-    private void Exits(params (string Volume, float X, float Z, int Map)[] exits)
+    private void Exits(params (string Volume, float X, float Z, int Map)[] exits) =>
+        Exits([.. exits.Select(exit => (exit.Volume, exit.X, exit.Z, exit.Map, 0xffff, 0xffff))]);
+
+    private void Exits(params (string Volume, float X, float Z, int Map, int Requires, int Done)[] exits)
     {
         archive[FieldExits.HitPath(1, 2)] = FieldExitsTests.Hits([.. exits.Select(exit => (exit.Volume, exit.X, 0f, exit.Z))]);
-        archive[FieldExits.TablePath(1, 2)] = FieldExitsTests.Table(0, [.. exits.Select(exit => (exit.Volume, "f" + exit.Volume))]);
+        archive[FieldExits.TablePath(1, 2)] = FieldExitsTests.Table(0,
+            [.. exits.Select(exit => (exit.Volume, "f" + exit.Volume, exit.Requires, exit.Done))]);
         archive[FieldExits.ScriptPath(1, 2)] = SquirrelMapCallsTests.Script(new("main", [], [],
             [.. exits.Select(exit => SquirrelMapCallsTests.Exit("f" + exit.Volume, exit.Map, 0))]));
     }
 
+    // Map 8 is field f_0001_003 and map 9 f_0001_004, each a destination an exit can lead to.
     private ObjectiveGuide GuideWithExits() => new(
-        flag => set.Contains(flag), () => rows, map => map == Map ? (1, 2) : null,
+        flag => set.Contains(flag), () => rows, map => map switch { Map => (1, 2), 8 => (1, 3), 9 => (1, 4), _ => null },
         new MapIconPointSource(path => archive.GetValueOrDefault(path), _ => { }, run), conversion, waypoints,
         (a, b) => (a, b) == (1, 2) ? graph : null,
         new ExitFallback(new FieldExitSource((path, _) => archive.GetValueOrDefault(path), _ => { }, exitRun), () => exitsOn));
@@ -370,6 +375,49 @@ public sealed class ObjectiveGuideTests
         Exits(("a", 10, 10, 1), ("b", 20, 20, 2));
 
         Assert.Equal(ObjectiveGuide.NoPointsText, GuideWithExits().Find(Map, At(0, 0)).Text);
+    }
+
+    [Fact]
+    public void AShutExitIsPassedOverForTheOpenOne()
+    {
+        // Row 1's flag 0x1166 is on and 0x1167 off: "locked" needs 0x1167, "used" is done by 0x1165.
+        conversion = Fit(0, 0, 1, 1);
+        Exits(("locked", 300, 300, 8, 0x1167, 0xffff), ("used", 400, 400, 9, 0xffff, 0x1165), ("open", 900, 900, 9, 0x1166, 0x2928));
+
+        var target = GuideWithExits().Find(Map, At(0, 0)).Target!.Unit;
+
+        Assert.Equal((900f, 900f), (target.X, target.Z));
+    }
+
+    [Fact]
+    public void TheExitToAFieldWithTheObjectivesMarkerLeadsOnAmongExitsToDifferentMaps()
+    {
+        conversion = Fit(0, 0, 1, 1);
+        archive[MapIconPoints.ArchivePath(1, 4, 0)] = MapIconPointsTests.File((5, 5, 4, 1));
+        Exits(("near", 300, 300, 8), ("toward", 900, 900, 9));
+
+        var guide = GuideWithExits();
+        var target = guide.Find(Map, At(0, 0)).Target!.Unit;
+
+        Assert.Equal((900f, 900f), (target.X, target.Z));
+        Assert.EndsWith(" exits=near->8/0@(300,0,300) toward->9/0@(900,0,900) leadsOn=toward", guide.Describe("key", Map, At(0, 0)),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheSonarHearsTheExitThatLeadsOnAsAnExitOnlyWithTheFallback()
+    {
+        conversion = Fit(0, 0, 1, 1);
+        Exits(("collision_002", 9409, -19198.8f, 151));
+
+        var unit = GuideWithExits().ExitLeadingOn(Map, At(0, 0));
+
+        Assert.Equal((9409f, -19198.8f, NearbyKind.Exit), (unit!.X, unit.Z, unit.Says));
+        exitsOn = false;
+        Assert.Null(GuideWithExits().ExitLeadingOn(Map, At(0, 0)));
+        exitsOn = true;
+        Points((100, 100, 4, 1));
+        Assert.Null(GuideWithExits().ExitLeadingOn(Map, At(0, 0)));
     }
 
     [Fact]

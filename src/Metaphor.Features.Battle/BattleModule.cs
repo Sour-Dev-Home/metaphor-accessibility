@@ -2,6 +2,7 @@ using Metaphor.Core;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
@@ -106,6 +107,9 @@ public sealed class BattleModule : IFeatureModule
                 affinities.Move(skill);
                 moveNames.Moved(skill);
             },
+            Item = new ItemBanners(
+                id => context.Find<BattleItemNames>()?.NameOf(id), context.Output(BattleFeature.BattleItemBanners).Reader,
+                () => Environment.TickCount64).Used,
             Subject = affinities.Named,
         });
         // The turn line (#252), polled on each input read from the game data's turn icons, and the ambushed start
@@ -156,6 +160,8 @@ public sealed class BattleModule : IFeatureModule
                 TimeProvider.System)
             {
                 Log = log is null ? null : text => log.Requested("ArchetypeRankUps", text),
+                // The master-bonus lines name the member who mastered through <CHAR_NAME 65535> (#108).
+                Mastered = name => context.Names.ContextMember = name,
             };
             context.Layouts.Observe(rankUps);
             context.AddControls(settings.Input(BattleFeature.BattleRankUps, rankUps));

@@ -132,6 +132,37 @@ public sealed class ItemGetNoticeTests
     }
 
     [Fact]
+    public void TheItemWindowSaysAnItemsDescriptionAfterItsNameQueued()
+    {
+        notice.ItemWindowOpened();
+        Fetched("ItemName_Consumable_01", Name);
+        Fetched("ItemText_Consumable_01", Description);
+
+        Assert.Equal(["Got Herb", "A leaf."], Said());
+        Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
+    }
+
+    [Fact]
+    public void AFieldPickupDoesNotSayTheDescription()
+    {
+        Guide();
+        Fetched("ItemName_Consumable_01", Name);
+        Fetched("ItemText_Consumable_01", Description);
+
+        Assert.Equal(["Got Herb"], Said());
+    }
+
+    [Fact]
+    public void AWindowWatchEndedSaysNoDescription()
+    {
+        notice.ItemWindowOpened();
+        now += ItemGetNotice.WatchMilliseconds + 1;
+        Fetched("ItemText_Consumable_01", Description);
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
     public void ItListensOnlyDuringTheWatchAndWhileOn()
     {
         var on = true;

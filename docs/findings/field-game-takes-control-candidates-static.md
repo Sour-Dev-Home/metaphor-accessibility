@@ -64,3 +64,16 @@ Ghidra 12.2 shared project (`pwsh scripts/dev/ghidra.ps1 batch <file>`), JDK 25.
 
 Nothing in `.text1` was decompiled. No proposal here hooks `.text1` or an `.ecode` stub into it: every candidate is
 a read of memory the mod already reaches through `fldWorld`.
+
+## Update 2026-12-01: the lock word is a bit mask, non-zero through the door
+
+- **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
+- **Method:** Debug `capture locks` lines (`lock34CC`, `freeRoam`, `map`) from the by-ear sessions of 2026-11-29,
+  2026-11-30b and 2026-12-01 (local session logs, not committed); lines deduplicated by value.
+
+The "reads 0 through the door" above held for one session. In all three, the 371-to-372 door shows
+`lock34CC=1152 freeRoam=0`, then `lock34CC=128 freeRoam=1` for about five seconds until the map changes (2026-12-01:
+`130863 ms` to `138631 ms`). Other non-zero values with `freeRoam=1`: `2` and `1026` at a map's arrival, `262144` and
+`263168` just before a map change. So the word is a set of reason bits, and the idle scene alone misses the door's walk.
+That a non-zero word always means "the game has control" is `[NEEDS VERIFICATION]`: it is tested behind the testing
+setting `field.lockPause` (#702), by ear.

@@ -194,10 +194,12 @@ internal sealed class BattleHitResultHook : IGameHook, IObserves6WithResult
 internal sealed class BattlePackageUpdateHook : IGameHook, IObserves2WithDouble
 {
     private readonly BattleEnemyWatch watch;
+    private readonly BattleHeartbeat package;
 
     public BattlePackageUpdateHook(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
+        package = services.BattleScene.Package;
         var enemies = services.Log is { } log
             ? new LoggedEnemies(services.BattleEnemies, services.BattleParty, log, SignatureName, services.TargetMoveProbe)
             : services.BattleEnemies;
@@ -209,7 +211,12 @@ internal sealed class BattlePackageUpdateHook : IGameHook, IObserves2WithDouble
 
     public string SignatureName => "BtlPackageUpdate";
 
-    public void Observe(nint first, double second) => watch.Frame(first);
+    public void Observe(nint first, double second)
+    {
+        // Each frame also beats the battle scene's fallback (#1254) for a battle with no field scene.
+        package.Beat();
+        watch.Frame(first);
+    }
 
     // Debug builds: each enemy's list index, record and HP, then the list goes on to the target-move probe (#253) and
     // the feature.

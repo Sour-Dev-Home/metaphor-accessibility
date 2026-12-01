@@ -16,6 +16,7 @@ public sealed class BattleListFocusTests
     private const int Settle = 0x1;
     private const int SkillFirst = 700;
     private const int ItemFirst = 300;
+    private readonly List<(int Id, string Name)> seen = [];
     // The item names file: six named rows, then "Herb 7" to "Herb 40", for a list as long as the game's 40-item tab.
     private const int ItemCount = 40;
     private const int DescriptionFlags = BattleListFocus.DescriptionFlags;
@@ -51,7 +52,9 @@ public sealed class BattleListFocusTests
         screens.MenusRead(open: false);
         cursors.Observe(screens);
         skills = BattleListFocus.Skills(serials, announcer, cleaner, () => now, rowCost: costs.GetValueOrDefault);
-        items = BattleListFocus.Items(serials, announcer, cleaner, () => now, () => viewsOn);
+        items = BattleListFocus.Items(
+            serials, announcer, cleaner, () => now, () => viewsOn, tabsOn: null, countsOn: null,
+            itemSeen: (id, name) => seen.Add((id, name)));
         synthesis = BattleListFocus.Synthesis(
             serials, announcer, cleaner, () => now, viewsOn: null, name => costs.GetValueOrDefault(name) is { } cost
                 ? $"1 turn icon, {cost}"
@@ -123,6 +126,17 @@ public sealed class BattleListFocusTests
         Cursor(ItemClass, 0, count: 1);
 
         Assert.Equal(["Items, Salve, 1 of 1"], Said());
+    }
+
+    [Fact]
+    public void TheItemListTellsEachFocusedRowsItemIdAndName()
+    {
+        Fetched(ItemFirst + 1);
+
+        cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, Settle, Result: 1, Top: 0, Row: 0, Flags: 0x46, ItemClass, 1,
+            RowItemId: 0x4021));
+
+        Assert.Equal([(0x4021, "Salve")], seen);
     }
 
     [Fact]

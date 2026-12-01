@@ -16,6 +16,10 @@ public static class ArchetypeRank
     /// <summary>The rank's offset in a slot.</summary>
     public const int RankOffset = 0x8;
 
+    /// <summary>The top rank, a mastered archetype: three readable functions stop at 20 (build 548ddc95…,
+    /// docs/findings/archetype-rank-slot-and-max-static.md).</summary>
+    public const int Max = 20;
+
     /// <summary>The bytes read: from <see cref="Offset"/> to the last slot's end.</summary>
     public const int Length = LearnClassCall.SlotsOffset - Offset + LearnClassCall.SlotsLength;
 

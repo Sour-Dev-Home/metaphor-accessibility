@@ -32,6 +32,7 @@ public sealed class SonarSetThreeTests
         Assert.Same(NavSamplesTests.Shipped.Find("wall-ahead.wav"), samples.For(WallDirection.Ahead));
         Assert.Same(NavSamplesTests.Shipped.Find("bump.wav"), samples.Bump());
         Assert.NotNull(samples.For(Cue.EnemyGaveUp));
+        Assert.NotNull(samples.For(Cue.StrikeInReach));
         // Only set 3 plays its files whole.
         Assert.Equal(SetThreeRecipes.ExitsMilliseconds, samples.WholeMilliseconds(samples.For(SonarKind.Exits)));
         Assert.Null(new NavSamples(NavSamplesTests.Shipped, () => true, () => 1).WholeMilliseconds(

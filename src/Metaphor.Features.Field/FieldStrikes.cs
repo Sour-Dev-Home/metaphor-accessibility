@@ -17,8 +17,8 @@ namespace Metaphor.Features.Field;
 /// strike; a drop within <see cref="ChainWindowMilliseconds"/> after it that no new attack accounts for, on any enemy, is
 /// a chain hit (the maintainer's decision of 2026-11-30: an enemy that explodes when struck hurts the ones around it).
 /// While the pad's attack is held, each read marks it again. Only the
-/// enemies the nearby list reads, within its radius, are seen. "Stunned" is <see cref="StunCallouts"/>'s; "Battle!",
-/// the strike's reach and the Result box aren't found yet.
+/// enemies the nearby list reads, within its radius, are seen. "Stunned" is <see cref="StunCallouts"/>'s, the strike's
+/// reach <see cref="StrikeReach"/>'s (#186); "Battle!" and the Result box aren't found yet.
 /// <para>The field controls call <see cref="Check"/> on every keyboard read. It reads the field only in free roam and at
 /// most once per <see cref="CheckIntervalMilliseconds"/>. An enemy is followed from read to read as the nearest one
 /// within <see cref="SameEnemyDistance"/> of where it was, and let go once unseen for <see cref="LeaveMilliseconds"/>.
@@ -55,8 +55,9 @@ public sealed class FieldStrikes
     /// <summary>The field attack on the pad (#1154): X, <c>0x8000</c> in the game's pad mask on game build 548ddc95…
     /// (Steam build 18330018), the default binding. By ear on 2026-11-30 an Xbox pad's X attacked and logged as
     /// <c>buttons=0x8000</c> 242 ms before the strike (#1154's capture), the mask the Key Configuration stores
-    /// (docs/findings/key-config-bindings-and-capture-static.md). The current binding lives only on that screen's
-    /// choice, so a remapped attack isn't followed. Should become a setting after the settings reorganisation (#1174).
+    /// (docs/findings/key-config-bindings-and-capture-static.md). The current binding is in the game's live action map
+    /// (docs/findings/live-action-bindings-static.md), but the attack's input action there isn't pinned yet (#1229), so
+    /// a remapped attack isn't followed. Should become a setting after the settings reorganisation (#1174).
     /// </summary>
     public const int PadAttackButton = 0x8000;
 

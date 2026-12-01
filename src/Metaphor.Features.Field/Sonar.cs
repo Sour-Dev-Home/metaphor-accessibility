@@ -77,6 +77,7 @@ public sealed partial class Sonar
     private readonly Slot[] slots = [new(), new(), new()];
     private readonly HashSet<string> heard = new(StringComparer.Ordinal);
     private readonly Action<SonarKind>? sounded;
+    private readonly Func<FieldView, FieldUnit?>? leadsOn;
     private readonly List<SonarKind> soundedNow = [];
     private List<FieldUnit> active = [];
     private int? heardMap;
@@ -87,14 +88,16 @@ public sealed partial class Sonar
     /// by <paramref name="milliseconds"/>, gated by <paramref name="on"/> and <paramref name="mode"/> (with
     /// <paramref name="chordHeld"/> for <see cref="SonarMode.Held"/>), looking out to <paramref name="radius"/> game
     /// units (#931). <paramref name="listener"/>, when it gives a pose, is where it is heard from instead of the player:
-    /// the map cursor's (#1028, <see cref="MapCursor.Listener"/>).</summary>
+    /// the map cursor's (#1028, <see cref="MapCursor.Listener"/>). <paramref name="leadsOn"/>, asked on each scan, gives
+    /// the exit that leads on to sound ahead of nearer exits (#1215, <see cref="ObjectiveGuide.ExitLeadingOn"/>).</summary>
     public Sonar(
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, Action<string>? log = null,
         NamesTable? names = null, NavFloor? floor = null, NavSamples? samples = null, CuePlacement? placement = null,
         Func<SonarMode>? mode = null, Func<bool>? chordHeld = null, Func<double>? radius = null,
         Func<FieldPose?>? listener = null, Func<SonarLimits>? limits = null,
-        Action<SonarKind>? sounded = null)
+        Action<SonarKind>? sounded = null, Func<FieldView, FieldUnit?>? leadsOn = null)
     {
+        this.leadsOn = leadsOn;
         this.sounded = sounded;
         this.limits = limits ?? (() => SonarLimits.Default);
         this.listener = listener;
@@ -132,8 +135,10 @@ public sealed partial class Sonar
 
     /// <summary>Picks up to <paramref name="voices"/> (at most <see cref="MaxVoices"/>) nearest sonar-eligible things
     /// within <paramref name="maxRadius"/> of <paramref name="view"/>, with at most <paramref name="perKind"/> of any
-    /// one <see cref="SonarKind"/> (#928, #1110).</summary>
-    public static IReadOnlyList<FieldUnit> Select(FieldView view, double maxRadius, int perKind, int voices)
+    /// one <see cref="SonarKind"/> (#928, #1110). <paramref name="first"/>, the exit that leads on (#1215), comes before
+    /// everything nearer while it is within range.</summary>
+    public static IReadOnlyList<FieldUnit> Select(
+        FieldView view, double maxRadius, int perKind, int voices, FieldUnit? first = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         voices = Math.Clamp(voices, 0, MaxVoices);
@@ -143,7 +148,8 @@ public sealed partial class Sonar
             return picked;
         }
         var counts = new int[Enum.GetValues<SonarKind>().Length];
-        foreach (var thing in Nearby.AllWithin(view, radius: maxRadius))
+        var lead = first is null ? [] : Nearby.AllWithin(view with { Units = [first] }, radius: maxRadius);
+        foreach (var thing in lead.Concat(Nearby.AllWithin(view, radius: maxRadius)))
         {
             if (KindOf(thing.Unit.Says) is not { } kind)
             {
@@ -228,7 +234,7 @@ public sealed partial class Sonar
                         CameraHeading = pose.Value.CameraHeading,
                         CameraPitch = pose.Value.CameraPitch,
                     };
-                    active = [.. Select(viewAtListener, maxRadius, limits.PerKind, limits.Voices)];
+                    active = [.. Select(viewAtListener, maxRadius, limits.PerKind, limits.Voices, leadsOn?.Invoke(viewAtListener))];
                 }
                 Voice(pose.Value, maxRadius, limits, now);
             }
