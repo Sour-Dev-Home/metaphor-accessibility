@@ -11,6 +11,7 @@ namespace Metaphor.Features.Menus.Tests;
 public sealed class SettingsPageNamesTests
 {
     private const string SystemFile = "EN/message/system/System_Message.msg";
+    private const string SystemPage = "?$ConfigMenuChoicePcT@$0HG@@ope@ui@app";
     private const string SoundPage = "?$ConfigMenuChoicePcT@$0HH@@ope@ui@app";
     private const string GraphicsPage = "?$ConfigMenuChoicePcT@$0HI@@ope@ui@app";
     private const string DisplayPage = "?$ConfigMenuChoicePcT@$0HJ@@ope@ui@app";
@@ -25,7 +26,9 @@ public sealed class SettingsPageNamesTests
         "System_subject_name_PC_43", "System_subject_name_PC_44", "System_subject_name_PC_45", "System_Other_01",
         "System_Other_02", "System_subject_name_PC_62", "System_select_name_PC_07", "System_select_name_PC_08",
         "System_subject_name_PC_61", "System_tips_message_PC_73", "System_select_name_PC_09",
-        "System_tips_message_PC_75", "System_tips_message_PC_76", "System_select_name_PC_10",
+        "System_tips_message_PC_75", "System_tips_message_PC_76", "System_select_name_PC_10", "System_Option_14",
+        "System_Option_16", "System_Option_17", "System_Option_18", "System_Option_19", "System_Option_20",
+        "System_Option_103", "System_Option_89", "System_subject_name_PC_64",
     ];
 
     private readonly RecordingAnnouncer announcer = new();
@@ -92,6 +95,43 @@ public sealed class SettingsPageNamesTests
         Cursor(SoundPage, 6, 3, Values((23, value)));
 
         Assert.Equal($"Fake System_Option_93, {language}, 4 of 6", announcer.Said[^1].Text);
+    }
+
+    // In play, System rows 0-6 are named in the order the page fetches them (session 2026-12-01b, #1087), while tested.
+    [Theory]
+    [InlineData(0, "Fake System_Option_14, Off, 1 of 24")]
+    [InlineData(2, "Fake System_Option_17, 3 of 24")]
+    [InlineData(3, "Fake System_Option_18, 4 of 24")]
+    [InlineData(6, "Fake System_Option_103, 7 of 24")]
+    public void InPlaySystemsFirstRowsSayTheirFetchOrderNames(int index, string said)
+    {
+        Cursor(SystemPage, 24, index, Values((3, 0)));
+
+        Assert.Equal(said, announcer.Said[^1].Text);
+    }
+
+    // Untested, those seven rows say their position alone, while row 7 on, pinned by the walk, keeps its name.
+    [Theory]
+    [InlineData(3, "4 of 24")]
+    [InlineData(7, "Fake System_Option_89, 8 of 24")]
+    public void WithoutTheTestedSettingOnlyTheWalkedSystemRowsAreNamed(int index, string said)
+    {
+        tested = false;
+
+        Cursor(SystemPage, 24, index);
+
+        Assert.Equal(said, announcer.Said[^1].Text);
+    }
+
+    // Dash (setting 43) says Off and On, by ear 2026-12-01b (#957): it said 0 and 1.
+    [Theory]
+    [InlineData(0, "Off")]
+    [InlineData(1, "On")]
+    public void DashSaysOffAndOn(int value, string word)
+    {
+        Cursor(SystemPage, 24, 23, Values((43, value)));
+
+        Assert.Equal($"Fake System_subject_name_PC_64, {word}, 24 of 24", announcer.Said[^1].Text);
     }
 
     // The Brightness screen opened from Graphics row 1 says the level that page last held (setting 21).

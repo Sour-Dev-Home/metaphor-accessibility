@@ -32,8 +32,9 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
     /// which on the title's System page matched the walk, and which agrees with each row's pinned setting. That this
     /// order is the rows' is <c>[NEEDS VERIFICATION]</c> by ear, so they are said only while tested
     /// (<see cref="NamesTested"/>); their rows learn no ID.</summary>
-    /// <remarks>Not yet pinned, fetch order only (<c>[NEEDS VERIFICATION]</c>), with O_ for System_Option_: in-play
-    /// System rows 0–6 (O_14, O_16, O_17, O_18, O_19, O_20, O_103; rows 0–2 likely match the title page's).</remarks>
+    /// <remarks>Named by fetch order only, so said only while tested (<see cref="TestedNameRows"/>,
+    /// <c>[NEEDS VERIFICATION]</c>), with O_ for System_Option_: in-play System rows 0–6 (O_14, O_16, O_17, O_18, O_19,
+    /// O_20, O_103).</remarks>
     public static IReadOnlyList<SettingsPageRows> Steam18330018 { get; } =
     [
         // System from the title: rows 0–6 by the up walk, 7–19 by both walks.
@@ -47,13 +48,18 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
 
         // System in play: rows 7–23 by the down walk, the title's rows 4–19 with System_Option_28 at row 18. Rows 0
         // and 1 move the title's first two settings, 3 and 5, so they take those rows' On and Off ([NEEDS VERIFICATION]
-        // by ear, as there).
+        // by ear, as there). Rows 0–6 sit on the first screen, so moving among them fetches nothing; their names are
+        // the order the page fetches them as it opens (session 2026-12-01b, 2231293 and 2235080 ms, #1087), which
+        // keeps the title page's walked order (O_14, O_16, O_17, O_103) with the three battle rows before O_103. Said
+        // only while tested.
         new(Page: 0, Total: 24, NameLabels:
         [
-            null, null, null, null, null, null, null, .. SharedSystemRows[..11], "System_Option_28",
+            "System_Option_14", "System_Option_16", "System_Option_17", "System_Option_18", "System_Option_19",
+            "System_Option_20", "System_Option_103", .. SharedSystemRows[..11], "System_Option_28",
             .. SharedSystemRows[11..],
         ])
         {
+            TestedNameRows = new HashSet<int> { 0, 1, 2, 3, 4, 5, 6 },
             TestedIds = Pinned1087,
             ValueIds =
             [
@@ -185,14 +191,15 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
     // Network Functions; on the title page also Vibration, Auto Advance, Anime Subtitles and Confirmations, the rows
     // whose learned values were only 0 and 1 that session) say Off and On, and Button Display Auto and Type 1 to 4. That
     // 0 is Off on every on/off row, as on Skip Selections, and that Button Display's values run in that order, are
-    // [NEEDS VERIFICATION] by ear. Camera Speed, Language Selection, both sensitivities and Dash keep their numbers.
+    // [NEEDS VERIFICATION] by ear. Camera Speed, Language Selection and both sensitivities keep their numbers. Dash is
+    // Off and On by ear on 2026-12-01 (session 2026-12-01b, #957): On makes RT toggle running, Off means holding RT.
     private static IReadOnlyList<ValueName>?[] SharedSystemChoices =>
     [
         OnOff, OnOff, OnOff, OnOff, null, OnOff, OnOff,
         [new("System_Option_82"), new("System_Option_83"), new("System_Option_84")],
         OnOff, OnOff, OnOff, null, null, null,
         [new(null, "Auto"), new(null, "Type 1"), new(null, "Type 2"), new(null, "Type 3"), new(null, "Type 4")],
-        null,
+        OnOff,
     ];
 
     private static IReadOnlyList<ValueName> OnOff => [new(null, "Off"), new(null, "On")];
@@ -201,10 +208,17 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
     /// (<see cref="MenusFeature.SettingsValues"/>, #1087). Off unless set.</summary>
     public bool NamesTested { get; init; }
 
-    /// <summary>The name label of the row at <paramref name="index"/>, or null when it isn't known, or when
-    /// <see cref="NamesTested"/> and <paramref name="tested"/> is false.</summary>
+    /// <summary>The rows whose names alone are said only while tested, on a page whose other names aren't: names known
+    /// by fetch order beside names pinned by a walk. None unless set.</summary>
+    public IReadOnlySet<int> TestedNameRows { get; init; } = new HashSet<int>();
+
+    /// <summary>The name label of the row at <paramref name="index"/>, or null when it isn't known, or when it is
+    /// tested (<see cref="NamesTested"/> or one of <see cref="TestedNameRows"/>) and <paramref name="tested"/> is
+    /// false.</summary>
     public string? NameLabel(int index, bool tested = true) =>
-        (tested || !NamesTested) && index >= 0 && index < NameLabels.Count ? NameLabels[index] : null;
+        (tested || !(NamesTested || TestedNameRows.Contains(index))) && index >= 0 && index < NameLabels.Count
+            ? NameLabels[index]
+            : null;
 
     /// <summary>The setting ID of the row at <paramref name="index"/>, or null when it isn't known, or when it is one of
     /// <see cref="TestedIds"/> and <paramref name="tested"/> is false.</summary>
