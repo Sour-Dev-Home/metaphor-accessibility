@@ -54,6 +54,9 @@ public sealed partial class BattleBanners
     /// <summary>Told each move banner's skill id (#164); none when null.</summary>
     public Action<int>? Moved { get; init; }
 
+    /// <summary>Told each item banner's item ID (#1272); none when null.</summary>
+    public Action<int>? Item { get; init; }
+
     /// <summary>Told each situation banner's subject serial (#164); none when null.</summary>
     public Action<int>? Subject { get; init; }
 
@@ -97,6 +100,10 @@ public sealed partial class BattleBanners
         if (kind == MoveKind)
         {
             Moved?.Invoke(id);
+        }
+        else if (kind == ItemBanners.ItemKind)
+        {
+            Item?.Invoke(id);
         }
         else if (kind == SituationKind && subject?.Serial is { } named)
         {

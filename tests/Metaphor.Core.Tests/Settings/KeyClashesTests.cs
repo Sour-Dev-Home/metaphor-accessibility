@@ -120,4 +120,49 @@ public sealed class KeyClashesTests
     [InlineData(KeyPlaces.Anywhere, KeyPlaces.SettingsMenu, false)]
     public void PlacesOverlapWhereBothKeysWork(KeyPlaces first, KeyPlaces second, bool overlap) =>
         Assert.Equal(overlap, KeyClashes.Overlap(first, second));
+
+    // #1166: a single pad button inside another action's chord, in the same place, clashes on load as in F2.
+    [Fact]
+    public void AButtonInsideAnotherActionsChordClashesAndLeavesTheLaterActionUnbound()
+    {
+        IReadOnlyList<KeyEntry> keys =
+        [
+            new(KeyPlaces.Field, SampleFeature.Menus, new("Next nearby", NextKey, NextButton, Hold)),
+            new(KeyPlaces.Field, SampleFeature.Dialogue, new("Guidance", GuideKey, GuideButton)),
+        ];
+        var reloader = Reloader(keys);
+
+        reloader.Load("""{ "keys": { "field": { "guideButton": "LB" } } }""");
+
+        Assert.Equal(0x0040, NextButton.From(reloader.Current));
+        Assert.Equal(0, GuideButton.From(reloader.Current));
+        Assert.Equal("Next nearby and Guidance are both bound to LB. Guidance is unbound.", Assert.Single(announcer.Said).Text);
+        Assert.Single(logged);
+    }
+
+    [Fact]
+    public void AButtonInsideAChordInADifferentPlaceIsAllowed()
+    {
+        IReadOnlyList<KeyEntry> keys =
+        [
+            new(KeyPlaces.Field, SampleFeature.Menus, new("Next nearby", NextKey, NextButton, Hold)),
+            new(KeyPlaces.Battle, SampleFeature.Dialogue, new("Guidance", GuideKey, GuideButton)),
+        ];
+        var reloader = Reloader(keys);
+
+        reloader.Load("""{ "keys": { "field": { "guideButton": "LB" } } }""");
+
+        Assert.Equal(0x0400, GuideButton.From(reloader.Current));
+        Assert.Empty(announcer.Said);
+        Assert.Empty(logged);
+    }
+
+    [Theory]
+    [InlineData(0x0440, 0x0400, true)]
+    [InlineData(0x0400, 0x0440, true)]
+    [InlineData(0x0440, 0x0440, true)]
+    [InlineData(0x0440, 0x0480, false)]
+    [InlineData(0x0400, 0x0040, false)]
+    public void PadBindingsClashWhenEqualOrOneIsAButtonInTheOthersChord(int first, int second, bool clash) =>
+        Assert.Equal(clash, KeyClashes.PadsClash(first, second));
 }

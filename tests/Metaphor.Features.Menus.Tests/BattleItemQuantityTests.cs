@@ -90,5 +90,8 @@ public sealed class BattleItemQuantityTests
         Assert.Null(BattleItemRows.SecondOffset(11, 11));
         Assert.Null(BattleItemRows.SecondOffset(0, 512));
         Assert.Null(BattleItemRows.SecondOffset(0, null));
+        Assert.Equal(0x23f8, BattleItemRows.IdOffset(0, 11));
+        Assert.Equal(0x23f8 + 80, BattleItemRows.IdOffset(10, 11));
+        Assert.Null(BattleItemRows.IdOffset(11, 11));
     }
 }

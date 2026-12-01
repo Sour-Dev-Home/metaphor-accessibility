@@ -15,6 +15,7 @@ field.guidancePause | Guidance pause | on | done
 field.headShadow | Head-shadow far ear | off | testing
 field.heightPan | Height pan | off | testing
 field.landmarks | Landmarks | off | testing
+field.lockPause | Quiet while locked | off | testing
 field.mapCursor | Map cursor | off | testing
 field.nearFieldPan | Near-field pan glide | off | testing
 field.nearby | Nearby list | on | done
@@ -22,11 +23,13 @@ field.nearbyCategories | Nearby categories | on | done
 field.nearbyHeight | Nearby height | off | testing
 field.objectiveExits | Objective exits | off | testing
 field.objectiveGuidance | Objective guidance | on | done
+field.peopleReach | People reach callouts | off | testing
 field.pickups | Pickups | on | done
 field.reach | Reach callouts | on | done
 field.routePings | Route pings | off | testing
 field.sharpCentrePan | Sharper centre pan | off | testing
 field.shoulderHold | Shoulder hold or tap | on | done
+field.slowWalk | Slow walk | off | testing
 field.sonar | Sonar | on | done
 field.sonarGrid | Sonar beat grid | off | testing
 field.soundFiles | Navigation sound files | on | done

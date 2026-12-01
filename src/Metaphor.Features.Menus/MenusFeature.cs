@@ -200,6 +200,12 @@ public enum MenusFeature
         "details key (F, or R3 on the pad).")]
     SkillMenu,
 
+    /// <summary>A skill's cost after its name in the camp Skill list (#1104), while tested.</summary>
+    [SettingKey("speech", "skillMenuCosts", "Skill menu costs", Testing = true, Order = 1113, Description = "Says " +
+        "what a skill costs after its name in the camp Skill list, such as \"3 MP\", as the battle skill list does. " +
+        "Needs `skillMenu` and `battleSkillCosts`.")]
+    SkillMenuCosts,
+
     /// <summary>The skill list that opens after a battle when a member learns a skill (#219), while tested.</summary>
     [SettingKey("speech", "newSkillView", "New skill view", Testing = true, Order = 1115, Description = "After a " +
         "battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the " +
@@ -225,6 +231,13 @@ public enum MenusFeature
     [SettingKey("speech", "shopMenu", "Shop menu", Order = 1140, Description = "The shop's top menu " +
         "and its Buy and Sell lists.")]
     ShopMenu,
+
+    /// <summary>A shop row's description on the details key (#197, #907). Separate from the shop menu while it is
+    /// tested.</summary>
+    [SettingKey("speech", "shopDescriptions", "Shop item descriptions", Testing = true, Order = 1141, Description =
+        "The description of the focused row in the shop's Buy and Sell lists, on the details key (F, or R3 on the " +
+        "pad). Needs `shopMenu`.")]
+    ShopDescriptions,
 
     /// <summary>The place name the field shows on arriving (#586).</summary>
     [SettingKey("speech", "placeNames", "Place names", Order = 1150, Description = "The place name the game shows as " +
@@ -348,6 +361,12 @@ public enum MenusFeature
     [SettingKey("speech", "brightnessQuestion", "Brightness question", Testing = true, Order = 1014,
         Description = "The question B on the Screen Brightness setting asks before Yes and No. Needs `menus`.")]
     BrightnessQuestion,
+
+    /// <summary>Each New Game difficulty's description (#1271). Separate from the menus while it is tested.</summary>
+    [SettingKey("speech", "difficultyDescriptions", "Difficulty descriptions", Testing = true, Order = 1019,
+        Description = "What each difficulty on New Game's list says about itself, said after its name and again on the " +
+        "details key (F, or R3 on the pad). Needs `menus`.")]
+    DifficultyDescriptions,
 
     /// <summary>The mark key, which writes a marker to the report log (#597).</summary>
     [SettingKey("report", "markKey", "Mark key", Order = 3000, Description = "The mark key, F8: writes a numbered " +

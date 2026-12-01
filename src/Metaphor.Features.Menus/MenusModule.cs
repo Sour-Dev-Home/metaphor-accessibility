@@ -112,7 +112,12 @@ public sealed class MenusModule : IFeatureModule
         {
             On = () => settings.Current.IsOn(MenusFeature.NewArchetype),
         });
-        screens.Observe(new DifficultyFocus(library, menuSpeech, cleaner));
+        // Each difficulty's description after its name and on the details key (#1271), while tested.
+        var difficulty = new DifficultyFocus(library, menuSpeech, cleaner)
+        {
+            Descriptions = () => settings.Current.IsOn(MenusFeature.DifficultyDescriptions),
+        };
+        screens.Observe(difficulty);
         screens.Observe(new SettingsFocus(library, menuSpeech, cleaner)
         {
             LearnRowIds = () => settings.Current.IsOn(MenusFeature.LearnedSettingValues),
@@ -138,6 +143,7 @@ public sealed class MenusModule : IFeatureModule
         var shopFocus = new ShopFocus(serials, context.Output(MenusFeature.ShopMenu).Through(reader), cleaner)
         {
             SayPositions = SayPositions,
+            DescriptionsOn = () => settings.Current.IsOn(MenusFeature.ShopDescriptions),
         };
         screens.Observe(shopFocus);
         events.ObserveSerials(shopFocus);
@@ -229,6 +235,9 @@ public sealed class MenusModule : IFeatureModule
             ProtagonistName = Protagonist,
             SayPositions = SayPositions,
             On = () => settings.Current.IsOn(MenusFeature.SkillMenu),
+            // The battle skill list's cost lookup, behind its own testing setting (#1104).
+            CostOf = name => settings.Current.IsOn(MenusFeature.SkillMenuCosts)
+                ? context.Find<BattleListAdditions>()?.CostOf(name, turnIcons: false) : null,
         };
         screens.Observe(skillFocus);
         events.ObserveSerials(skillFocus);
@@ -275,44 +284,7 @@ public sealed class MenusModule : IFeatureModule
             () => settings.Current.IsOn(MenusFeature.SaveSlots) && settings.Current.IsOn(MenusFeature.SaveSlotDetails),
             log is null ? null : log.MenuNote);
         screens.Observe(saveSlots);
-        // Battle's skill and item lists say each row by the name the game fetched for it by serial (#247), through
-        // their own setting, not the menus' (#661).
-        var battleListSpeech = context.Output(MenusFeature.BattleLists).Through(reader);
-        // A whole view fetched again, as after a wrap, names its rows behind its own setting while tested (#737).
-        bool ListViewsOn() => settings.Current.IsOn(MenusFeature.BattleListViews);
-        // The battle module, after this one, adds each skill's cost (#692 (b)) and the Synthesis list's setting (#260),
-        // each its own battle setting.
-        var additions = new BattleListAdditions();
-        context.Provide(additions);
-        BattleListFocus[] battleLists =
-        [
-            BattleListFocus.Skills(
-                serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
-                name => additions.CostOf(name, turnIcons: false)),
-            BattleListFocus.Synthesis(
-                serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
-                name => additions.CostOf(name, turnIcons: true), additions.SynthesisOn),
-            // The item list's tabs say their names behind their own setting while tested (#851).
-            // Each row's count, behind its own setting while tested (#937).
-            BattleListFocus.Items(serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
-                () => settings.Current.IsOn(MenusFeature.BattleItemTabs),
-                () => settings.Current.IsOn(MenusFeature.BattleItemCounts)),
-        ];
-        foreach (var list in battleLists)
-        {
-            screens.Observe(list);
-            events.ObserveSerials(list);
-        }
-        // Battle's Analyse screen (#255), behind its own setting while tested.
-        var analyse = new BattleAnalyzeFocus(
-            serials, context.Output(MenusFeature.BattleAnalyse).Through(reader), cleaner, () => Environment.TickCount64,
-            () => settings.Current.IsOn(MenusFeature.BattleAnalyse))
-        {
-            // The enemy's found affinities, level and HP, from the battle module (#255).
-            EnemyOf = additions.EnemyOf,
-        };
-        screens.Observe(analyse);
-        events.ObserveSerials(analyse);
+        var battleDetails = BattleListsWiring.Register(context, reader);
         screens.Observe(new UnknownScreenFocus(menuSpeech, context.Unknowns));
         var menuBindings = settings.Live(now =>
         {
@@ -327,7 +299,7 @@ public sealed class MenusModule : IFeatureModule
         // The Archetype Tree's are the focused archetype's study state (#933); the Skill list's the skill's description
         // (#1104); the Tactics list's the option's description (#1103).
         IScreenDetails[] details =
-            [.. battleLists, analyse, levelUp, itemFocus, equipmentFocus, skillFocus, newSkill, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus];
+            [.. battleDetails, levelUp, itemFocus, equipmentFocus, skillFocus, newSkill, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus, difficulty, shopFocus];
         var menuControls = new MenuControls(
             menuBindings, screens, reader, details, screenClass => skillGet.CalledRecently(context.Cursors, screenClass));
         screens.Observe(menuControls);
@@ -379,32 +351,5 @@ public sealed class MenusModule : IFeatureModule
             mask |= holds[i]();
         }
         return mask;
-    }
-}
-
-/// <summary>The name entry screen (#585): the title and refusals through the reader, typed characters as private
-/// announcements. Its own module, registered after the dialogue's, so a refused name's line is heard by the dialogue's
-/// lines first, as before #784.</summary>
-public sealed class NameEntryModule : IFeatureModule
-{
-    /// <summary>None of its own: <see cref="MenusFeature.NameEntry"/> is the menus module's.</summary>
-    public IEnumerable<Enum> Settings => [];
-
-    public void Register(FeatureContext context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        var speech = context.Output(MenusFeature.NameEntry).Reader;
-        var nameEntry = new NameEntrySpeech(context.Library, speech, context.Cleaner, () => Environment.TickCount64);
-        context.Events.ObserveShownLines(nameEntry);
-        context.Provide(nameEntry);
-        context.Find<TypedNameSource>()?.ReadFrom(nameEntry.LastName);
-        // The read-back (#585) shares the menus' details binding and speaks as the name entry does.
-        var readBack = new NameReadBack(
-            nameEntry.ReadBack, speech, context.Settings.Live(now => MenuBindings.From(now, 0, 0)));
-        context.AddControls(context.Settings.Input(MenusFeature.NameReadBack, readBack));
-        // ADR 0028's one translated press (#1106): the pad's A on this screen becomes one Enter.
-        context.Provide(new NameEntryEnter(
-            nameEntry.OnScreen, () => context.Settings.Current.IsOn(MenusFeature.NameEntryPadEnter),
-            () => Environment.TickCount64));
     }
 }
