@@ -13,18 +13,24 @@ public sealed class SystemMenuFocusTests
     private const string SystemClass = "SystemMenuChoice@ope@ui@app";
     private const int Settle = 0x1;
     private const int First = 1670;
+    private const int PcFirst = 11801;
 
     private readonly RecordingAnnouncer announcer = new();
     private readonly CursorEvents cursors = new();
 
     public SystemMenuFocusTests()
     {
-        var serials = new MessageSerials([new SerialRange("message/system/System_Message.msg", First, 12)]);
+        var serials = new MessageSerials([new SerialRange("message/system/System_Message.msg", First, 12),
+            new SerialRange("message/system/System_Message_PC.msg", PcFirst, 2)]);
         var messages = new MessageEvents();
         messages.ObserveFiles(serials);
         messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message.msg", 20,
             string.Join("\n\n", Enumerable.Range(0, 12).Select(at =>
                 $"//--------\n@System_Option_{at:00}\n{{\nText {First + at}\n<WAIT>\n}}"))));
+        // System_subject_name_PC_67 is serial 11801, the file's 349th (#1304).
+        messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message_PC.msg", 21,
+            string.Join("\n\n", Enumerable.Range(0, 2).Select(at =>
+                $"//--------\n@Pc_{at:00}\n{{\nText {PcFirst + at}\n<WAIT>\n}}"))));
         var screens = new MenuScreens(KnownScreens.All);
         screens.MenusRead(open: true);
         cursors.Observe(screens);
@@ -58,7 +64,7 @@ public sealed class SystemMenuFocusTests
 
         Assert.Equal(
             ["System, Text 1676, 1 of 6", "Text 1677, 2 of 6", "Text 1674, 3 of 6", "Text 1673, 4 of 6",
-             "Text 1675, 5 of 6", "Text 1678, 6 of 6"],
+             "Text 11801, 5 of 6", "Text 1678, 6 of 6"],
             Said());
     }
 }

@@ -19,7 +19,15 @@ For #733, #736 and #197. Both menus fetch text by serial through `GetMessageBySe
   ("Tutorial"), `_49` ("Story"), `_51` ("Config"), `_54` ("Return to Title"), as compiled in `System_Message.msg`. With
   `System_Option_55` at serial 1679, those are serials 1676, 1677, 1674, 1673, 1675, 1678. The rows' own names were not
   fetched in the log, so that the rows draw those labels is `[NEEDS VERIFICATION]`, and so is why the file says
-  "Tutorial" and "Config" where the maintainer heard "Tutorials" and "Settings".
+  "Tutorial" where the maintainer heard "Tutorials".
+- **Row 5 is "Settings", not "Config"** (#1304; sessions 2026-12-01b and 2026-12-01c, build 548ddc95, Steam
+  18330018). By ear in 01c (System menu at 564692 to 573685 ms) row 5 said "Config, 5 of 6" and the screen shows
+  "Settings". The compiled `System_Message_PC.msg` has one label whose text is exactly "Settings",
+  `System_subject_name_PC_67`, serial 11801 (11453 + 348). Neither session fetched it (or any row name) while the
+  System menu was open: its only fetches are when a settings page opens (01c 672350 ms; 01b 1014218 ms). So row 5
+  using serial 11801 is pinned by that one exact text match plus the screen, not by a fetch; confirm by ear. "Tutorials"
+  has no label of its own (the file's only "Tutorial" texts are `System_Option_50`, `System_EasyMenu_03`,
+  `System_Message_TUTORIAL`), so row 3 stays "Tutorial", `[NEEDS VERIFICATION]`.
 - **Shop top menu** (`ItemShopMenuChoice`, 4 rows): 1491, 1492, 1493 (`System_General_12` to `_14`) and 1362
   (`Shop_Menu_03`) resolve in cursor order: Buy, Sell, Appraise, Listen (the raw source, "Top menu").
 - **Buy and Sell rows** (`ItemShopChoice`): each view resolves its eight row names with `flags=8` in row order just
