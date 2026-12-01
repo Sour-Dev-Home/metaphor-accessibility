@@ -71,4 +71,13 @@ public sealed class TextCleanerTests
     [InlineData("<3 hearts")]
     public void LeavesAngleBracketsThatArentTags(string text) =>
         Assert.Equal(text, Clean(text));
+
+    [Fact]
+    public void UnsaidTextGoesBeforeItsTagsAreReadAndJoinedRulesKeepBothSides()
+    {
+        var rules = new TextCleanerRules { Unsaid = [new System.Text.RegularExpressions.Regex(" by <V 1>")] }
+            .With(new TextCleanerRules { Unsaid = [new System.Text.RegularExpressions.Regex(" twice")] });
+
+        Assert.Equal("Rose!", new TextCleaner(rules, _ => "value").Clean("Rose by <V 1> twice!"));
+    }
 }

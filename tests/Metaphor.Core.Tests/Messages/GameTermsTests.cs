@@ -101,6 +101,20 @@ public sealed class GameTermsTests
         Assert.Equal([reported], missing);
     }
 
+    // The master-bonus and level-up lines (#108, 2026-12-01 session): which slot holds the amount isn't settled, so
+    // the line is said without it rather than "increased by value".
+    [Theory]
+    [InlineData("<COLOR 0>Max HP<COLOR -1> increased by <V 1>!", "Max HP increased!")]
+    [InlineData("<COLOR 0>Luck<COLOR -1> increased by <V 4>!", "Luck increased!")]
+    [InlineData("Your Royal Virtue of Courage increased by <V 0>!", "Your Royal Virtue of Courage increased!")]
+    public void AnAmountWhoseSourceIsUnknownIsLeftOut(string text, string spoken)
+    {
+        var (cleaner, missing) = Cleaner();
+
+        Assert.Equal(spoken, cleaner.Clean(text));
+        Assert.Empty(missing);
+    }
+
     [Fact]
     public void EachUnmappedIconOrTagGoesToTheUnknownListOnceASession()
     {

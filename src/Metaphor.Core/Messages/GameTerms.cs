@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
@@ -16,7 +17,7 @@ namespace Metaphor.Core.Messages;
 /// <c>[NEEDS VERIFICATION]</c>, so they say their stand-in, but for the button icons heard on a controller
 /// (<see cref="XboxButtons"/>, #109). The names are behind the dialogue's
 /// <c>speech.termNames</c> setting, which the text cleaner reads before asking this (#784).</summary>
-public sealed class GameTerms
+public sealed partial class GameTerms
 {
     /// <summary>The files a pinned tag's number is a position in, as game build 548ddc95… (Steam build 18330018)
     /// compiles them: the counts are the messages each file held in play, and match the exe's message-file table for
@@ -128,8 +129,14 @@ public sealed class GameTerms
         this.moreTerms = moreTerms ?? (() => false);
     }
 
-    /// <summary>The tags, as placeholders keyed by their stand-in.</summary>
-    public static TextCleanerRules Rules { get; } = new() { Placeholders = StandIns };
+    /// <summary>The tags, as placeholders keyed by their stand-in. An amount after "by" ("Max HP increased by
+    /// &lt;V 1&gt;!") goes unsaid with its "by" (#108): which message variable holds it, and when it is set, isn't
+    /// settled (docs/findings/battle-banner-name-variable-static.md covers the battle banners' slot 0 only), and "by
+    /// value" says nothing.</summary>
+    public static TextCleanerRules Rules { get; } = new() { Placeholders = StandIns, Unsaid = [AmountAfterBy()] };
+
+    [GeneratedRegex(@"\s+by\s+<V\s+\d+\s*>")]
+    private static partial Regex AmountAfterBy();
 
     /// <summary>A placeholder's value for <see cref="Rules"/>: the name found, nothing for an icon form, else the
     /// stand-in, reported. Null for a key that isn't one of these tags.</summary>
