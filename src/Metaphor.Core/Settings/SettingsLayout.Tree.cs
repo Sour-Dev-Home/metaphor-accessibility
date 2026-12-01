@@ -36,7 +36,7 @@ public static partial class SettingsLayout
                 "speech.levelUpPoints", "speech.newSkillView", "speech.saveSlotDetails", "speech.learnedSettingValues", "speech.settingsValues",
                 "speech.settingsHelp",
                 "speech.keyConfigBindings", "speech.nameReadBack", "speech.equipmentMenu", "speech.equipmentRank", "speech.skillMenuCosts", "speech.systemMenu",
-                "speech.followerList"]),
+                "speech.followerList", "speech.partyLevel"]),
         new(Battle, "Hits and enemies",
             ["speech.battleHits", "speech.battleHitSpeech", "speech.battleOutcomes", "speech.battleHitStyle",
                 "speech.battleEnemyKeys",

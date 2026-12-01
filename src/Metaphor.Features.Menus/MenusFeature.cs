@@ -211,6 +211,11 @@ public enum MenusFeature
         "(F, or R3 on the pad) saying the one focused's description.")]
     PartyMenu,
 
+    /// <summary>The Party screen's members' levels (#1101), read from their unit records, while tested.</summary>
+    [SettingKey("speech", "partyLevel", "Party levels", Testing = true, Order = 1117, Description = "On the Party " +
+        "screen, each member's level after their name.")]
+    PartyLevel,
+
     /// <summary>The travel map's destinations (#545).</summary>
     [SettingKey("speech", "travelMap", "Travel map", Order = 1120, Description = "Each destination on the travel map.")]
     TravelMap,

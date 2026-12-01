@@ -101,6 +101,10 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// given.</summary>
     public Func<bool> DetailsOn { get; init; } = () => true;
 
+    /// <summary>Whether a Party row says its member's level after the name (#1101), from its testing setting; off when
+    /// not given.</summary>
+    public Func<bool> LevelOn { get; init; } = () => false;
+
     /// <summary>Speaks the focus when one of the three screens is entered or its focus moves.</summary>
     public void Observe(ScreenEvent change)
     {
@@ -188,14 +192,14 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     private string? MemberName(int row) =>
         row == 0 ? ProtagonistName?.Invoke() : Text(members.At(row));
 
-    // A Party row's HP, MP and row (#1101): its character's unit is its name label's PCnn, row 0 the protagonist's unit
+    // A Party row's level while LevelOn, HP, MP and row (#1101): its character's unit is its name label's PCnn, row 0 the protagonist's unit
     // 1. A reserve's too: the 2026-11-30 session's slots held units 1, 5, 8 and 3, so Strohl's row said only his name
     // (docs/raw-sources/camp-party-reserve-rows-message-log-2026-11-30.md). A unit that can't be read says none.
     private IReadOnlyList<string?> MemberDetails(int row)
     {
         var label = row == 0 ? null : LabelOf(members.At(row));
         var unit = row == 0 ? ProtagonistUnit : UnitOf(label);
-        var says = unit is { } known && PartySlots?.Member(known) is { } found ? found.Says() : (IReadOnlyList<string?>)[];
+        var says = unit is { } known && PartySlots?.Member(known) is { } found ? found.Says(LevelOn()) : (IReadOnlyList<string?>)[];
         LogRow(row, label, unit, says);
         return says;
     }
