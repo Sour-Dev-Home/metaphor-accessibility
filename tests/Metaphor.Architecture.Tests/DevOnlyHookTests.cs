@@ -64,6 +64,20 @@ public sealed class DevOnlyHookTests
         Assert.DoesNotContain(attribute.Properties, p => p.Name is "DevOnly" or "OptInFile");
     }
 
+    /// <summary>The item window's open stays development-only until the item-get notice is heard through it (the
+    /// maintainer's decision on #542, 2026-11-24), and the field reward stack's probe (#544) is a development probe.
+    /// </summary>
+    [Theory]
+    [InlineData("Metaphor.Hooks.EventItemGetOpenListener")]
+    [InlineData("Metaphor.Hooks.FieldRewardRequestListener")]
+    public void TheItemWindowAndRewardProbeHooksAreDevelopmentOnly(string hook)
+    {
+        var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType(hook)
+            .CustomAttributes.Single(a => a.AttributeType.FullName == "Metaphor.Hooks.GameHookAttribute");
+
+        Assert.Contains(attribute.Properties, p => p.Name == "DevOnly" && p.Argument.Value is true);
+    }
+
     /// <summary>The dialogue window hooks sit in .text1, so even a Debug build leaves them out unless given
     /// <c>opt-in-dialogue-window.txt</c> (maintainer, 2026-11-16).</summary>
     [Theory]

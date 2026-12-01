@@ -147,6 +147,11 @@ public sealed class MessageLog(TextWriter writer, Func<long> millisecondsSinceSt
     public void UiRequested(string className, long at, int? value) => Write(() => Line(
         $"{millisecondsSinceStart()} ms ui-request class={className} at=0x{at:x} value={value?.ToString(CultureInfo.InvariantCulture) ?? "?"}"));
 
+    /// <summary>A UI component's request, probed byte by byte (#544): its class, its address and the probe's details
+    /// as the hook formatted them (numbers, a type name and raw bytes). No game text.</summary>
+    public void UiProbed(string className, long at, string details) => Write(() => Line(
+        $"{millisecondsSinceStart()} ms ui-probe class={className} at=0x{at:x} {details}"));
+
     /// <summary>A UI layout started an animation (#691), which is how its open function shows it: the layout's class
     /// (null when unreadable), its address and the animation's number (null when unreadable). Identifiers and numbers,
     /// no game text.</summary>

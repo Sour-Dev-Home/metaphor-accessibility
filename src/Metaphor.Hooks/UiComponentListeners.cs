@@ -124,22 +124,82 @@ internal sealed class MoviePauseRequestListener : IGameHook, IObserves3
 /// <summary>The item-get banner's open, <c>UUIC_Common_EventItemGet</c>'s <c>0xf560d0</c>:
 /// <c>void (UUIC_Common_EventItemGet* this, request* items)</c>, called by the <c>ItemGetTreasure</c> and
 /// <c>ItemGetWindowEventOpen</c> script functions. Its layout (<c>ItemGetNotice</c>) plays its animation without the
-/// shared start-an-animation, so it gets its own record. Runs once a pickup.</summary>
+/// shared start-an-animation, so it gets its own record. Runs once a pickup. It tells <see cref="ItemGetWindows"/> of
+/// each open, reading nothing for it, so the item-get notice says the names fetched with it (#542). Debug-only until
+/// that is heard (the maintainer's decision on #542, 2026-11-24).</summary>
 [GameHook(GameBuilds.Steam18330018, DevOnly = true)]
 internal sealed class EventItemGetOpenListener : IGameHook, IObserves3
 {
     private readonly MessageLog? log;
+    private readonly ItemGetWindows windows;
     private readonly ClassNames names = new();
 
     public EventItemGetOpenListener(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
         log = services.Log;
+        windows = services.ItemGetWindows;
     }
 
     public string SignatureName => "EventItemGetOpen";
 
     /// <summary>Observed before the banner opens; only <paramref name="component"/> and <paramref name="items"/> are
     /// arguments, the third is whatever the register held.</summary>
-    public void Observe(nint component, nint items, nint third) => log?.UiOpened(names.Of(component), component);
+    public void Observe(nint component, nint items, nint third)
+    {
+        log?.UiOpened(names.Of(component), component);
+        windows.Opened();
+    }
+}
+
+/// <summary>A development-only probe of the field reward stack's request handler (#544), <c>UUIC_Field_Reward</c>'s
+/// fifth virtual function, <c>0xfcb860</c> in <c>.ecode</c>: <c>void (UUIC_Field_Reward* this, request* request)</c>,
+/// which hands the request unread to an object a <c>.text1</c> thunk returns
+/// (docs/findings/new-entry-notice-reward-stack-lead-static.md). It logs each request's has-value byte (<c>+0x40</c>),
+/// the decorated name of the type information at <c>+0x38</c> (low two bits masked) and the first <c>0x40</c> bytes,
+/// so a session can tell whether the "new entry" notices and the pickup's small box come through it and what a
+/// request names. How often the game calls it is <c>[NEEDS VERIFICATION]</c>: no analysed code does, so it logs each
+/// call ungated, Debug only. Only reads: the loader's adapter guards Observe and calls the original unchanged (rule 14).</summary>
+[GameHook(GameBuilds.Steam18330018, DevOnly = true)]
+internal sealed class FieldRewardRequestListener : IGameHook, IObserves3
+{
+    // The request's type information pointer and has-value byte (docs/findings/ui-component-open-points-static.md).
+    private const int TypeOffset = 0x38;
+    private const int HasValueOffset = 0x40;
+
+    // An MSVC type_info's decorated name follows its vtable and its cached-name pointer.
+    private const int TypeNameOffset = 0x10;
+
+    private readonly MessageLog? log;
+    private readonly ClassNames names = new();
+
+    public FieldRewardRequestListener(HookServices services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        log = services.Log;
+    }
+
+    public string SignatureName => "FieldRewardRequest";
+
+    /// <summary>Observed before the handler runs; only <paramref name="component"/> and <paramref name="request"/> are
+    /// arguments, the third is whatever the register held.</summary>
+    public void Observe(nint component, nint request, nint third)
+    {
+        if (log is null)
+        {
+            return;
+        }
+        // An array, not stackalloc: a stack buffer's loads are raw-memory reads outside the reader (rule 10).
+        var className = names.Of(component) ?? "?";
+        var bytes = new byte[HasValueOffset + 1];
+        if (!ModuleMemoryReader.ReadBytes(request, bytes))
+        {
+            log.UiProbed(className, component, "request=(unreadable)");
+            return;
+        }
+        var type = BitConverter.ToInt64(bytes, TypeOffset) & ~3L;
+        var typeName = type == 0 ? null : ModuleMemoryReader.ReadAnsiString((nint)(type + TypeNameOffset), 128);
+        log.UiProbed(className, component,
+            $"has={bytes[HasValueOffset]} type={typeName ?? "?"} bytes={Convert.ToHexStringLower(bytes, 0, HasValueOffset)}");
+    }
 }

@@ -91,6 +91,15 @@ public sealed class MenusModule : IFeatureModule
         // the close, and its open (a Start press while a movie plays) has no pinned read yet.
         // The field's autosave notice (#543) is its layout's show animation, while tested.
         context.Layouts.Observe(new AutosaveNotice(context.Output(MenusFeature.AutosaveNotice).Through(reader)));
+        // The item-get banner's item names (#542), while tested: a field pickup, or the item window's open.
+        var itemGet = new ItemGetNotice(
+            serials, cleaner, context.Output(MenusFeature.ItemGetNotice).Through(reader), () => Environment.TickCount64)
+        {
+            On = () => settings.Current.IsOn(MenusFeature.ItemGetNotice),
+        };
+        context.Layouts.Observe(itemGet);
+        context.ItemGetWindows.Observe(itemGet);
+        events.ObserveSerials(itemGet);
         screens.Observe(new DifficultyFocus(library, menuSpeech, cleaner));
         screens.Observe(new SettingsFocus(library, menuSpeech, cleaner)
         {

@@ -392,6 +392,13 @@
     "evidence": "Our reading of the exe in Ghidra 12.2: UUIC_Common_EventItemGet's open with an item list, 0xf560d0, called by the ItemGetTreasure and ItemGetWindowEventOpen script functions (docs/findings/ui-component-open-points-static.md); one match on disk; not yet checked in memory"
   },
   {
+    "name": "FieldRewardRequest",
+    "section": ".ecode",
+    "pattern": "40 53 48 83 EC 20 48 8B DA E8 ?? ?? ?? ?? 48 8B D3 48 8B C8 4C 8B 00 48 83 C4 20 5B 49 FF 60 28",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe (the function in Ghidra 12.2, its bytes with Metaphor.SignatureCheck --bytes): UUIC_Field_Reward::vf5, 0xfcb860, which hands its request to slot 5 of an object a .text1 thunk returns (docs/findings/new-entry-notice-reward-stack-lead-static.md, #544); the whole function, one match on disk (tools/Metaphor.SignatureCheck/ui-component-probes.json); not yet checked in memory"
+  },
+  {
     "name": "InputDeviceGet",
     "section": ".ecode",
     "pattern": "C3 CC CC CC 8B 05 ?? ?? ?? ?? C3 CC CC CC CC CC CC CC CC CC 48 83 EC 38 48 83 3D ?? ?? ?? ?? 00 75",

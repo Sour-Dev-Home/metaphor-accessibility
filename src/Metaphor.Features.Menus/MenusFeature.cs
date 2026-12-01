@@ -229,6 +229,11 @@ public enum MenusFeature
         "\"Autosaving\" when the game autosaves in the field, after the dialogue or line before it.")]
     AutosaveNotice,
 
+    /// <summary>The item-get banner's item names (#542), while tested.</summary>
+    [SettingKey("speech", "itemGetNotice", "Item pickups", Testing = true, Order = 1156, Description = "\"Got\" " +
+        "and the item's name when you pick up an item in the field.")]
+    ItemGetNotice,
+
     /// <summary>Tutorial pop-ups and the repeat of their page (#118).</summary>
     [SettingKey("speech", "tutorials", "Tutorials", Order = 1170, Description = "Tutorial pop-ups: the title, the " +
         "page count and each page. Off also leaves the repeat key to repeat dialogue, not the pop-up's page.")]
