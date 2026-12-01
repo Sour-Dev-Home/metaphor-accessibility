@@ -86,22 +86,27 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
         },
 
         // Graphics at 6 rows (V-Sync on): row 0, Screen Brightness, opens the Brightness screen, where 21 moved (that
-        // 21 is the level is our reading, [NEEDS VERIFICATION] by ear). Row 2 moves 38 and 39 together, so it isn't
-        // pinned.
+        // 21 is the level is our reading, [NEEDS VERIFICATION] by ear). Rows 1-5 are 38, 39, 40, 41 and 49: in session
+        // 2026-12-01b row 1 moved 38 (its presets also 40, 41 and 49) and rows 2-5 each moved only their own, and
+        // changing row 2 set 38 to 0, Custom (docs/raw-sources/graphics-rows-presses-by-ear-2026-12-01.md). Their value
+        // names are the game's own lists (GraphicsChoices).
         new(Page: 2, Total: 6, NameLabels: [.. GraphicsRows[..5], GraphicsRows[6]])
         {
-            ValueIds = [21, null, null, null, null, null],
+            ValueIds = [21, .. GraphicsValues],
             TestedIds = Pinned1087,
+            ValueChoices = [null, .. GraphicsChoices],
             LearnsRowIds = false,
             NamesTested = true,
         },
 
         // Graphics at 7 rows (V-Sync off) adds Frame Rate Limit before Anti-Aliasing: fetch order from PR #648's comment
-        // only, and row 0's setting 21 carried over from 6 rows, both [NEEDS VERIFICATION].
+        // only, and the 6-row page's settings carried over, both [NEEDS VERIFICATION], so all are said only while
+        // tested. Frame Rate Limit's ID isn't pinned.
         new(Page: 2, Total: 7, NameLabels: GraphicsRows)
         {
-            ValueIds = [21, null, null, null, null, null, null],
-            TestedIds = Pinned1087,
+            ValueIds = [21, .. GraphicsValues[..4], null, GraphicsValues[4]],
+            TestedIds = Pinned1087.Union(GraphicsValues.OfType<int>()).ToHashSet(),
+            ValueChoices = [null, .. GraphicsChoices[..4], null, GraphicsChoices[4]],
             LearnsRowIds = false,
             NamesTested = true,
         },
@@ -132,6 +137,28 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
     [
         "System_Option_26", "System_subject_name_PC_35", "System_subject_name_PC_36", "System_subject_name_PC_63",
         "System_subject_name_PC_60", "System_subject_name_PC_39", "System_subject_name_PC_40",
+    ];
+
+    // The settings of Graphics Quality, Rendering Scale, Ambient Occlusion, Texture Quality and Anti-Aliasing.
+    private static int?[] GraphicsValues => [38, 39, 40, 41, 49];
+
+    // Those rows' choices, from the game's own value lists (docs/findings/graphics-value-names-static.md): 38 Custom,
+    // Low, Intermediate, High; 39 the seven percentages the screen draws; 49 SMAA, FXAA, Off. 41's two words are Normal
+    // and High, but which is 0 isn't read from the code, and 40 uses the on/off toggle the System on/off rows use, whose
+    // Off and On are by ear; both orders are [NEEDS VERIFICATION], so 40 and 41 are said only while tested.
+    private static IReadOnlyList<ValueName>?[] GraphicsChoices =>
+    [
+        [
+            new("System_subject_name_PC_62"), new("System_select_name_PC_07"), new("System_select_name_PC_08"),
+            new("System_subject_name_PC_61"),
+        ],
+        [
+            new(null, "50%"), new(null, "75%"), new(null, "100%"), new(null, "125%"), new(null, "150%"),
+            new(null, "175%"), new(null, "200%"),
+        ],
+        OnOff,
+        [new("System_tips_message_PC_73"), new("System_select_name_PC_09")],
+        [new("System_tips_message_PC_75"), new("System_tips_message_PC_76"), new("System_select_name_PC_10")],
     ];
 
     // The System rows both pages show in the same order: the title's rows 4–19.
@@ -194,9 +221,9 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
     /// (<see cref="MenusFeature.SettingsValues"/>); empty when none was given.</summary>
     public IReadOnlySet<int> TestedIds { get; init; } = new HashSet<int>();
 
-    // The IDs pinned for #1087: their On and Off aren't confirmed by ear yet.
+    // The IDs pinned for #1087: their On and Off, or other value words, aren't confirmed by ear yet.
     private static HashSet<int> Pinned1087 =>
-        [0, 1, 2, 3, 5, 6, 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 23, 29, 35, 43, 47, 50];
+        [0, 1, 2, 3, 5, 6, 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 23, 29, 35, 40, 41, 43, 47, 50];
 
     /// <summary>The choice the row at <paramref name="index"/> names for <paramref name="value"/>, or null when the row
     /// has no named choices or the value is outside them.</summary>

@@ -447,7 +447,8 @@ public sealed class SettingsRowsTests
     [InlineData(SoundPage, 6, 4, "135, 5 of 6")]
     [InlineData(SoundPage, 6, 5, "6 of 6")]
     [InlineData(GraphicsPage, 6, 0, "121, 1 of 6")]
-    [InlineData(GraphicsPage, 6, 2, "3 of 6")]
+    [InlineData(GraphicsPage, 6, 2, "75%, 3 of 6")]
+    [InlineData(GraphicsPage, 6, 3, "On, 4 of 6")]
     [InlineData(DisplayPage, 4, 3, "On, 4 of 4")]
     [InlineData(DisplayPage, 4, 1, "2 of 4")]
     public void EveryPinnedRowSaysItsValueOnFocusOnThisBuild(string page, int count, int index, string said)
@@ -480,7 +481,7 @@ public sealed class SettingsRowsTests
         {
             TestedRowIds = () => tested,
         });
-        int[] onOrChoice = [3, 5, 6, 10, 11, 12, 13, 14, 16, 18, 19, 20, 23, 29, 43, 47, 50];
+        int[] onOrChoice = [3, 5, 6, 10, 11, 12, 13, 14, 16, 18, 19, 20, 23, 29, 38, 39, 40, 41, 43, 47, 49, 50];
         var values = Enumerable.Range(0, SettingValues.Count)
             .Select(id => (id, onOrChoice.Contains(id) ? 1 : id == 17 ? 2 : id + 100)).ToArray();
 
