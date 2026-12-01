@@ -19,4 +19,11 @@ public static class BattleScene
 
     /// <summary>Whether <paramref name="sceneClass"/> is the battle scene; null, an unread class, is not.</summary>
     public static bool IsBattle(string? sceneClass) => string.Equals(sceneClass, CommandBattle, StringComparison.Ordinal);
+
+    /// <summary>Whether a battle is on, with the battle package's update as the fallback when there is no field scene
+    /// (#1254): the Trove Imitec battle (from a chest) of the 2026-12-01 log read no field scene from its start to the
+    /// field's reload, while the package update kept logging, on build 548ddc95…. A field scene that was read decides
+    /// alone, so a field scene other than the battle's is never a battle.</summary>
+    public static bool IsBattle(string? sceneClass, bool packageRunning) =>
+        sceneClass is null ? packageRunning : IsBattle(sceneClass);
 }
