@@ -120,9 +120,13 @@ Controller bindings (the cell's `+0x4`) against the default button the maintaine
 | R3 | `0x0004` | Event's Memorandum (`5631796 ms at=+0x440`) |
 
 All six agree with the pad read's mask
-([`pad-and-keyboard-state-2026-11-16.md`](../raw-sources/pad-and-keyboard-state-2026-11-16.md)). That the other bits
-(B, RT, LB, RB, View, L3, the D-pad) also follow that mask here is `[NEEDS VERIFICATION]`; the mod says them as
-"button" and the bit's value until a cell with a known default pins each.
+([`pad-and-keyboard-state-2026-11-16.md`](../raw-sources/pad-and-keyboard-state-2026-11-16.md)). The other ten bits
+follow it too, pinned by ear on 2026-12-01 (game build 548ddc95…, Steam 18330018): View `0x0001`, L3 `0x0002`, D-pad
+Up `0x0010`, Right `0x0020`, Down `0x0040`, Left `0x0080`, RT `0x0200`, LB `0x0400`, RB `0x0800`, B `0x2000`
+([`key-config-pad-mask-by-ear-2026-12-01.md`](../raw-sources/key-config-pad-mask-by-ear-2026-12-01.md)). A negative
+value is not a bit set: **-3** (`0xfffffffd`) is the right stick (every camera rotation cell); other negative values
+(for example -2 on keyboard-only cells) are sentinels of unknown meaning `[NEEDS VERIFICATION]`, so the mod says
+nothing for them.
 
 ## What a session settles
 

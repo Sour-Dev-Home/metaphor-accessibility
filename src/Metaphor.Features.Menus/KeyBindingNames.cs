@@ -1,5 +1,4 @@
 using System.Collections.Frozen;
-using System.Globalization;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 
@@ -29,11 +28,10 @@ public static class KeyBindingNames
     private const int ForwardButton = 6;
     private const int MostKeyCode = 0xFE;
 
-    // The controller binding's bits pinned by ear on 2026-11-30 against the default bindings (A 0x4000,
-    // X 0x8000, Y 0x1000, LT 0x0100, Menu 0x0008, R3 0x0004; docs/findings/key-config-bindings-and-capture-static.md).
-    // They agree with the pad read's mask, so BindingNames says them. Any other bit is said by its value until a by-ear
-    // check pins it [NEEDS VERIFICATION].
-    private const int PinnedButtons = 0x4000 | 0x8000 | 0x1000 | 0x0100 | 0x0008 | 0x0004;
+    // A controller cell's value is the pad mask's bits (all 16 pinned by ear on 2026-12-01, said by BindingNames) or, for
+    // the camera rotations, -3 (0xfffffffd), the right stick (docs/raw-sources/key-config-pad-mask-by-ear-2026-12-01.md).
+    // Any other negative value is a sentinel of unknown meaning and is never decoded as bits.
+    private const int RightStick = -3;
 
     // A key whose layout name is a bare mark, which a screen reader may skip, said as its word.
     private static readonly FrozenDictionary<string, string> Marks = new (string Mark, string Word)[]
@@ -74,13 +72,6 @@ public static class KeyBindingNames
         _ => null,
     };
 
-    // The pinned buttons by name, then each other bit, highest first, as "button 0x2000".
-    private static string Buttons(int mask)
-    {
-        var other = (uint)(mask & ~PinnedButtons);
-        var unpinned = Enumerable.Range(0, 32).Reverse().Select(bit => 1u << bit).Where(bit => (other & bit) != 0)
-            .Select(bit => string.Create(CultureInfo.InvariantCulture, $"button 0x{bit:X4}"));
-        var pinned = BindingNames.SpokenButtons(mask & PinnedButtons);
-        return string.Join(" and ", pinned is null ? unpinned : unpinned.Prepend(pinned));
-    }
+    private static string? Buttons(int mask) =>
+        mask == RightStick ? "right stick" : mask < 0 ? null : BindingNames.SpokenButtons(mask);
 }
