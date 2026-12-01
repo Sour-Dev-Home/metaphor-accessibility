@@ -70,8 +70,8 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
         // Output. The console labels and IDs (S_29–S_31 with O_ help lines, O_93) come first and the PC-only ones (S_28,
         // S_32; IDs from 27 up) last, both in the fetch and in the pinned IDs. Row 5 moved 36 from a large number to -1,
         // not a value to say, so it isn't pinned. Voice Selection's two languages are System_Other_01 (Japanese) and _02
-        // (English), the order the game's own language list (System_Option_98) gives; that 0 is Japanese is
-        // [NEEDS VERIFICATION] by ear.
+        // (English); value 0 is English and 1 Japanese, the reverse of the game's language list (System_Option_98), by
+        // ear in session 2026-12-01b (Debug, game build 548ddc95…, Steam 18330018; #1087).
         new(Page: 1, Total: 6, NameLabels:
         [
             "System_subject_name_PC_29", "System_subject_name_PC_30", "System_subject_name_PC_31", "System_Option_93",
@@ -80,7 +80,7 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
         {
             ValueIds = [0, 1, 2, 23, 35, null],
             TestedIds = Pinned1087,
-            ValueChoices = [null, null, null, [new("System_Other_01"), new("System_Other_02")], null, null],
+            ValueChoices = [null, null, null, [new("System_Other_02"), new("System_Other_01")], null, null],
             LearnsRowIds = false,
             NamesTested = true,
         },
