@@ -117,7 +117,10 @@ public sealed class FieldModule : IFeatureModule
             context.StoryFlag, () => fieldTables.Objectives, fieldTables.FileOf,
             MapIconPointSource.FromArchive(context.OpenArchive, navLog),
             new OverriddenMapToWorld(objectiveData.Conversions, MiniMapFrameSource.FromArchive(context.OpenArchive, navLog)),
-            objectiveData.Waypoints, navMeshes.Get);
+            objectiveData.Waypoints, navMeshes.Get,
+            // With no marker for the objective, the exit that leads on (#1215), testing.
+            new ExitFallback(FieldExitSource.FromArchive(context.OpenArchive, navLog),
+                () => settings.Current.IsOn(FieldFeature.ObjectiveExits)));
         // The continuous sonar (#827, #928), testing: its mode and radius are read on each tick, and the hold chord
         // comes from its controls, made below.
         SonarControls? sonarControls = null;

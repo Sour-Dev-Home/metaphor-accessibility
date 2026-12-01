@@ -1,0 +1,241 @@
+using System.Buffers.Binary;
+using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text;
+using Metaphor.Core;
+using Metaphor.Core.Logging;
+
+namespace Metaphor.Features.Field;
+
+/// <summary>A field's script-hit exit (#1215): the volume's name and world centre, and the map and arrival point its
+/// script loads.</summary>
+/// <param name="Volume">The volume's name in the collision layout, such as <c>collision_002</c>.</param>
+/// <param name="X">The centre's world x.</param>
+/// <param name="Y">The centre's world height.</param>
+/// <param name="Z">The centre's world z.</param>
+/// <param name="To">Where its script leads.</param>
+public readonly record struct FieldExit(string Volume, float X, float Y, float Z, MapCall To);
+
+/// <summary>A field's script-hit exits from three of its files in the archive: the collision layout's volumes
+/// (<c>.hit</c>), the table naming each volume's script function (<c>.hittbl</c>), and the collision script, whose
+/// function names the map it loads (<see cref="SquirrelMapCalls"/>). On game build 548ddc95… (Steam build 18330018)
+/// (docs/findings/field-script-hit-exits-name-their-destination-static.md). Doors are not here: they leave through
+/// link rows.</summary>
+public static class FieldExits
+{
+    /// <summary>The largest layout file read: the game's are a few kilobytes.</summary>
+    public const int MaxLayoutSize = 1024 * 1024;
+
+    /// <summary>A <c>.hit</c> record's size.</summary>
+    public const int HitSize = 0xa0;
+
+    /// <summary>A <c>.hittbl</c> row's size.</summary>
+    public const int RowSize = 0x80;
+
+    /// <summary>What the beacon calls the exit: "Guiding to the exit that leads on".</summary>
+    public const string TargetName = "the exit that leads on";
+
+    private const int First = 0x10;
+    private const int HitCountAt = 0xc;
+    private const int HitNameAt = 0x4;
+    private const int HitNameSize = 0x40;
+    private const int HitPositionAt = 0x44;
+    private const int RowCountAt = 0x8;
+    private const int RowVolumeAt = 0x40;
+    private const int RowFunctionAt = 0x60;
+    private const int RowNameSize = 0x20;
+
+    private static ReadOnlySpan<byte> HitMagic => "COL\0"u8;
+    private static ReadOnlySpan<byte> TableMagic => "HITTBL"u8;
+
+    /// <summary>Where field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s volumes are in the archive.</summary>
+    public static string HitPath(int a, int b) => Layout(a, b, "hit");
+
+    /// <summary>Where field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s volume-to-function table is in the archive.</summary>
+    public static string TablePath(int a, int b) => Layout(a, b, "hittbl");
+
+    /// <summary>Where field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s collision script is in the archive.</summary>
+    public static string ScriptPath(int a, int b) => string.Create(CultureInfo.InvariantCulture,
+        $"COMMON/field/source/script/collision/{MapIconPoints.FieldName(a, b)}.cnut");
+
+    /// <summary>Each volume's name and centre in a <c>.hit</c> file, or null when the bytes aren't one: <c>COL\0</c>,
+    /// the count at <c>+0xc</c>, then <see cref="HitSize"/>-byte records from <c>+0x10</c>.</summary>
+    public static IReadOnlyList<(string Name, float X, float Y, float Z)>? ParseHits(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length < First || !bytes[..HitMagic.Length].SequenceEqual(HitMagic))
+        {
+            return null;
+        }
+        var count = BinaryPrimitives.ReadUInt32LittleEndian(bytes[HitCountAt..]);
+        if (count > (uint)(bytes.Length - First) / HitSize)
+        {
+            return null;
+        }
+        var hits = new (string, float, float, float)[count];
+        for (var i = 0; i < hits.Length; i++)
+        {
+            var record = bytes.Slice(First + (i * HitSize), HitSize);
+            hits[i] = (Name(record.Slice(HitNameAt, HitNameSize)),
+                BinaryPrimitives.ReadSingleLittleEndian(record[HitPositionAt..]),
+                BinaryPrimitives.ReadSingleLittleEndian(record[(HitPositionAt + 4)..]),
+                BinaryPrimitives.ReadSingleLittleEndian(record[(HitPositionAt + 8)..]));
+        }
+        return hits;
+    }
+
+    /// <summary>Each volume's script function by volume name in a <c>.hittbl</c> file, or null when the bytes aren't
+    /// one: <c>HITTBL</c>, the count at <c>+0x8</c>, then <see cref="RowSize"/>-byte rows from <c>+0x10</c>; rows with
+    /// no volume name are unused.</summary>
+    public static IReadOnlyDictionary<string, string>? ParseTable(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length < First || !bytes[..TableMagic.Length].SequenceEqual(TableMagic))
+        {
+            return null;
+        }
+        var count = BinaryPrimitives.ReadUInt32LittleEndian(bytes[RowCountAt..]);
+        if (count > (uint)(bytes.Length - First) / RowSize)
+        {
+            return null;
+        }
+        var functions = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (var i = 0; i < (int)count; i++)
+        {
+            var row = bytes.Slice(First + (i * RowSize), RowSize);
+            var volume = Name(row.Slice(RowVolumeAt, RowNameSize));
+            var function = Name(row.Slice(RowFunctionAt, RowNameSize));
+            if (volume.Length > 0 && function.Length > 0)
+            {
+                functions.TryAdd(volume, function);
+            }
+        }
+        return functions;
+    }
+
+    /// <summary>The volumes whose function loads a map, in the <paramref name="hits"/>' order.</summary>
+    public static IReadOnlyList<FieldExit> Join(
+        IEnumerable<(string Name, float X, float Y, float Z)> hits, IReadOnlyDictionary<string, string> functions,
+        IReadOnlyDictionary<string, MapCall> calls)
+    {
+        ArgumentNullException.ThrowIfNull(hits);
+        ArgumentNullException.ThrowIfNull(functions);
+        ArgumentNullException.ThrowIfNull(calls);
+        return [.. hits.Where(hit => functions.TryGetValue(hit.Name, out var function) && calls.ContainsKey(function))
+            .Select(hit => new FieldExit(hit.Name, hit.X, hit.Y, hit.Z, calls[functions[hit.Name]]))];
+    }
+
+    /// <summary>The exit that leads on from map <paramref name="map"/>, for a player at <paramref name="x"/>,
+    /// <paramref name="z"/>: when every exit to another map goes to the same one, the nearest of them; otherwise none,
+    /// since which destination the objective needs is [NEEDS VERIFICATION].</summary>
+    public static FieldExit? LeadingOn(IEnumerable<FieldExit> exits, int map, float x, float z)
+    {
+        ArgumentNullException.ThrowIfNull(exits);
+        var away = exits.Where(exit => exit.To.Map != map).ToList();
+        if (away.Count == 0 || away.Any(exit => exit.To.Map != away[0].To.Map))
+        {
+            return null;
+        }
+        return away.MinBy(exit => ((exit.X - x) * (exit.X - x)) + ((exit.Z - z) * (exit.Z - z)));
+    }
+
+    /// <summary>The exits as the Debug log writes them: <c>collision_002->151/0@(9409,2300,-19199)</c>,
+    /// space-separated, or <c>none</c>.</summary>
+    public static string Describe(IEnumerable<FieldExit> exits)
+    {
+        ArgumentNullException.ThrowIfNull(exits);
+        var text = string.Join(' ', exits.Select(exit => string.Create(CultureInfo.InvariantCulture,
+            $"{exit.Volume}->{exit.To.Map}/{exit.To.Position}@({exit.X:0},{exit.Y:0},{exit.Z:0})")));
+        return text.Length == 0 ? "none" : text;
+    }
+
+    private static string Layout(int a, int b, string extension) => string.Create(CultureInfo.InvariantCulture,
+        $"COMMON/field/source/layout/collision/{MapIconPoints.FieldName(a, b)}.{extension}");
+
+    private static string Name(ReadOnlySpan<byte> field)
+    {
+        var end = field.IndexOf((byte)0);
+        return Encoding.ASCII.GetString(end < 0 ? field : field[..end]);
+    }
+}
+
+/// <summary>Each field's script-hit exits (#1215), read from the archive on the thread pool the first time a field is
+/// asked for, and kept, as <see cref="MapIconPointSource"/> does. A field with none of the three files has no exits.
+/// Thread-safe.</summary>
+public sealed class FieldExitSource
+{
+    private readonly Func<string, int, byte[]?> read;
+    private readonly Action<string> log;
+    private readonly Func<Func<IReadOnlyList<FieldExit>?>, Task<IReadOnlyList<FieldExit>?>> run;
+    private readonly ConcurrentDictionary<(int A, int B), Task<IReadOnlyList<FieldExit>?>> fields = new();
+
+    /// <summary>A source that reads each file through <paramref name="read"/> (the archive path and the largest size to
+    /// its bytes, or null when it has none), writes a line per field read to <paramref name="log"/>, and runs each read
+    /// with <paramref name="run"/> (on the thread pool unless given).</summary>
+    public FieldExitSource(
+        Func<string, int, byte[]?> read, Action<string> log,
+        Func<Func<IReadOnlyList<FieldExit>?>, Task<IReadOnlyList<FieldExit>?>>? run = null)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(log);
+        this.read = read;
+        this.log = log;
+        this.run = run ?? Task.Run;
+    }
+
+    /// <summary>A source over the archive <paramref name="open"/> opens read-only, once per file.</summary>
+    public static FieldExitSource FromArchive(Func<Stream> open, Action<string> log)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        return new((path, max) =>
+        {
+            using var archive = open();
+            return CpkArchive.ReadFile(archive, path, max);
+        }, log);
+    }
+
+    /// <summary>Field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s exits once read, starting the read on the first ask; null while it
+    /// runs, and when it failed (said once in the log).</summary>
+    public IReadOnlyList<FieldExit>? For(int a, int b)
+    {
+        var task = fields.GetOrAdd((a, b), field => run(() => Load(field.A, field.B)));
+        return task.IsCompletedSuccessfully ? task.Result : null;
+    }
+
+    /// <summary>Whether field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s read has been asked for and is still running.</summary>
+    public bool Loading(int a, int b) => fields.TryGetValue((a, b), out var task) && !task.IsCompleted;
+
+    [SuppressMessage("Design", "CA1031", Justification = "A failed read leaves the field without exits; it must not reach the game.")]
+    private IReadOnlyList<FieldExit>? Load(int a, int b)
+    {
+        var name = MapIconPoints.FieldName(a, b);
+        var started = StepTimer.Start();
+        try
+        {
+            var hitBytes = read(FieldExits.HitPath(a, b), FieldExits.MaxLayoutSize);
+            var tableBytes = read(FieldExits.TablePath(a, b), FieldExits.MaxLayoutSize);
+            var scriptBytes = read(FieldExits.ScriptPath(a, b), SquirrelMapCalls.MaxFileSize);
+            if (hitBytes is null || tableBytes is null || scriptBytes is null)
+            {
+                log($"objective: {name}: 0 exits (no file)");
+                return [];
+            }
+            var hits = FieldExits.ParseHits(hitBytes);
+            var table = FieldExits.ParseTable(tableBytes);
+            var calls = SquirrelMapCalls.Parse(scriptBytes);
+            if (hits is null || table is null || calls is null)
+            {
+                log($"objective: {name}: exits unreadable ({(hits is null ? "hit " : "")}{(table is null ? "table " : "")}{(calls is null ? "script" : "")})");
+                return null;
+            }
+            var exits = FieldExits.Join(hits, table, calls);
+            log(string.Create(CultureInfo.InvariantCulture,
+                $"objective: {name}: {exits.Count} exits {FieldExits.Describe(exits)} {StepTimer.Took(started)}"));
+            return exits;
+        }
+        catch (Exception e)
+        {
+            log($"objective: {name}: can't read the exits: {e.GetType().Name}");
+            return null;
+        }
+    }
+}
