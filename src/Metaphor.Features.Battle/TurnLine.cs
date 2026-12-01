@@ -22,7 +22,7 @@ namespace Metaphor.Features.Battle;
 /// missed when the last battle ended on the same side with the same icons, and whether a mid-turn gain ever adds a full
 /// icon, are <c>[NEEDS VERIFICATION]</c> by ear. Each member's own turn ("name's turn, HP") needs a read of the command
 /// panel's member, not yet made (docs/findings/battle-command-panel-static.md).</remarks>
-[FeatureSetting<BattleFeature>(BattleFeature.BattleTurnLine)]
+[FeatureSetting<BattleFeature>(BattleFeature.BattleTurnLine, BattleFeature.BattleTurnGains)]
 public sealed class TurnLine : IInputControls
 {
     /// <summary>The least time between two questions to the scene.</summary>
@@ -65,6 +65,10 @@ public sealed class TurnLine : IInputControls
     /// <summary>A Debug build's log of each icon read that differs from the one before (#254): by ear on 2026-11-23 a
     /// mid-turn gain was never said, and this shows whether the icons read changed. None, when not set.</summary>
     public Action<string>? Log { get; init; }
+
+    /// <summary>Whether a mid-turn count starts with what the action gave back or cost beyond an ordinary one
+    /// (<see cref="BattleFeature.BattleTurnGains"/>, #695, see <see cref="Gain"/>); off when unset.</summary>
+    public Func<bool> GainsOn { get; init; } = () => false;
 
     public int Pad(int pad, int buttons, bool made)
     {
@@ -152,6 +156,11 @@ public sealed class TurnLine : IInputControls
                 if (waiting != spoken)
                 {
                     said = Count(waiting);
+                    if (GainsOn() && spoken is { } lastSaid && lastSaid.Side == waiting.Side &&
+                        Gain(lastSaid, waiting) is { } gain)
+                    {
+                        said = $"{gain}, {said}";
+                    }
                     spoken = waiting;
                 }
             }
@@ -169,6 +178,35 @@ public sealed class TurnLine : IInputControls
         ArgumentNullException.ThrowIfNull(turn);
         var actions = Units(turn.Full, "action");
         return turn.Half > 0 ? $"{actions}, {Units(turn.Half, "half action")}" : actions;
+    }
+
+    /// <summary>What a mid-turn change from <paramref name="before"/> to <paramref name="after"/> gave back or cost
+    /// beyond an ordinary action, which spends a half icon if there is one, else a full one: "Half turn gained" (a
+    /// weakness or a critical turning a full icon half), "Turn lost", or null when it cost what an ordinary action
+    /// does. Counted in half icons, as the turn-icon UI totals them; the halves-first spend is from
+    /// docs/findings/turn-icon-count-changes-static.md (build 548ddc95…), and a weak hit's 4 to 3 and a half, then a
+    /// plain hit's 2 and a half to 2, were logged on 2026-12-01 (#695). A miss's cost (the static note's doubled
+    /// branch, a lead), a pass's and an item's are <c>[NEEDS VERIFICATION]</c> by ear. A gain of full icons never
+    /// reaches here: the full icons rising reads as a new turn.</summary>
+    public static string? Gain(TurnIcons before, TurnIcons after)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(after);
+        var ordinary = before.Half > 0 ? 1 : 2;
+        var beyond = (2 * after.Full + after.Half) - (2 * before.Full + before.Half - ordinary);
+        if (beyond == 0)
+        {
+            return null;
+        }
+        var halves = Math.Abs(beyond);
+        var turns = (halves / 2, halves % 2) switch
+        {
+            (0, _) => "Half turn",
+            (1, 0) => "Turn",
+            (var whole, 0) => string.Create(CultureInfo.InvariantCulture, $"{whole} turns"),
+            (var whole, _) => string.Create(CultureInfo.InvariantCulture, $"{whole} and a half turns"),
+        };
+        return $"{turns} {(beyond > 0 ? "gained" : "lost")}";
     }
 
     private static string Units(int count, string unit) => count == 1

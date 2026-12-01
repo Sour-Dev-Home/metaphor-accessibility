@@ -56,6 +56,31 @@ public sealed class HitLinesTests
         Assert.Equal(["Rowan 40", "Enemy, 10"], Said());
     }
 
+    // #695: the popup style (sub-kind) of 2026-12-01's session, game build 548ddc95…: 2 on the one critical heard,
+    // 4 on each hit that turned a full turn icon half (weak), 1 on the rest.
+    private static BattleHit Styled(long target, int change, int left, int style) =>
+        new(target, change, left, Number, BattleSide.Enemy, Style: style);
+
+    [Fact]
+    public void WithHitStylesOnACriticalAndAWeakHitSayItAfterTheNumber()
+    {
+        var styled = new HitLines(announcer, time, _ => null) { StyleOn = () => true };
+
+        styled.Observe(Styled(0xa0, -1474, 1526, BattleHit.CriticalStyle));
+        styled.Observe(Styled(0xa0, -583, 0, BattleHit.WeakStyle));
+        styled.Observe(Styled(0xa0, -10, 0, BattleHit.PlainStyle));
+
+        Assert.Equal(["Enemy, 1474, critical", "Enemy, 583, weak, defeated", "Enemy, 10, defeated"], Said());
+    }
+
+    [Fact]
+    public void WithHitStylesOffACriticalSaysItsNumberAlone()
+    {
+        lines.Observe(Styled(0xa0, -1474, 1526, BattleHit.CriticalStyle));
+
+        Assert.Equal(["Enemy, 1474"], Said());
+    }
+
     [Fact]
     public void AHitThatTakesAnAllyToZeroSaysKnockedOutAfterItsNumber()
     {

@@ -14,6 +14,7 @@ speech.battleEnemyTarget | Targeted enemy first | off | testing
 speech.battleFormation | Formation | off | testing
 speech.battleHitNumbers | Hit numbers only | off | testing
 speech.battleHitSlotSounds | Hit slot sounds | off | testing
+speech.battleHitStyle | Critical and weak | off | testing
 speech.battleHits | Hits | on | done
 speech.battleHpMp | HP and MP key | off | testing
 speech.battleItemBanners | Item banners | off | testing
@@ -30,4 +31,5 @@ speech.battleStart | Start | on | done
 speech.battleStartStun | Start stun | on | done
 speech.battleSynthesis | Synthesis list | on | done
 speech.battleTargetSpeech | Target cursor | off | testing
+speech.battleTurnGains | Turn gains | off | testing
 speech.battleTurnLine | Turn line | on | done

@@ -16,6 +16,11 @@ public enum BattleFeature
         "\"defeated\" or \"revived\" after a battle hit's number. Needs `battleHits`.")]
     BattleOutcomes,
 
+    /// <summary>", critical" or ", weak" after a hit's number, from the popup's style (#695). Testing.</summary>
+    [SettingKey("speech", "battleHitStyle", "Critical and weak", Testing = true, Order = 1029, Description =
+        "\"Critical\" or \"weak\" after a battle hit's number when the hit was one. Needs `battleHits`.")]
+    BattleHitStyle,
+
     /// <summary>The switch for the "numbers" and "both" levels of <see cref="BattleChoices.HitSpeech"/> (#855, #664),
     /// Testing: off, those levels act as "summary" and the settings menu doesn't offer them.</summary>
     [SettingKey("speech", "battleHitNumbers", "Hit numbers only", Testing = true, Order = 1032, Description =
@@ -170,6 +175,13 @@ public enum BattleFeature
     [SettingKey("speech", "battleTurnLine", "Turn line", Order = 1072, Description = "Says " +
         "\"Your turn\" with the actions left, or \"Enemy turn\", as each side's turn starts in a battle.")]
     BattleTurnLine,
+
+    /// <summary>"Half turn gained" or "Turn lost" before a mid-turn icon count (#695). Testing: measured against an
+    /// ordinary action's cost, a lead from docs/findings/turn-icon-count-changes-static.md.</summary>
+    [SettingKey("speech", "battleTurnGains", "Turn gains", Testing = true, Order = 1088, Description = "Says " +
+        "\"Half turn gained\" or \"Turn lost\" before the actions left when an action gives back or costs more " +
+        "than an ordinary one, as a weakness or a critical does. Needs `battleTurnLine`.")]
+    BattleTurnGains,
 
     /// <summary>"Ambushed" when the enemy strikes first (#626).</summary>
     [SettingKey("speech", "battleStart", "Start", Order = 1074, Description = "Says " +

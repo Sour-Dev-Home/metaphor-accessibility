@@ -23,10 +23,26 @@ public enum BattleSide
 /// <param name="Slot">The party slot of a party member, from 0, or null.</param>
 /// <param name="HpMax">The target's max HP, as the request's clamp holds it, or null when unreadable.</param>
 /// <param name="Unit">A party member's unit number, the one its slot holds, or null.</param>
+/// <param name="Style">The popup's style, the sub-kind at <c>result+0x306</c>: <see cref="PlainStyle"/>,
+/// <see cref="CriticalStyle"/> or <see cref="WeakStyle"/>; 0 when not read.</param>
 public sealed record BattleHit(
     long Target, int HpChange, int HpLeft, int Kind, BattleSide Side = BattleSide.Unknown, int? Slot = null,
-    int? HpMax = null, int? Unit = null)
+    int? HpMax = null, int? Unit = null, int Style = 0)
 {
+    /// <summary>The style of an ordinary hit: every hit of 2026-12-01's Debug session (build 548ddc95…, Steam
+    /// 18330018) that neither turned a turn icon half nor was heard as a critical (#695,
+    /// docs/findings/battle-hit-style-critical-weak-logged.md).</summary>
+    public const int PlainStyle = 1;
+
+    /// <summary>The style of the one critical hit the maintainer heard in that session (1022335 ms, Power Thrust,
+    /// #695); one sample, <c>[NEEDS VERIFICATION]</c> on more.</summary>
+    public const int CriticalStyle = 2;
+
+    /// <summary>The style of each hit in that session after which a full turn icon turned half (three hits, 301337,
+    /// 528518 and 546225 ms), the press-turn mark of a weakness; only the first was checked as a weakness, by its
+    /// Analyse line, so the rest are <c>[NEEDS VERIFICATION]</c>.</summary>
+    public const int WeakStyle = 4;
+
     /// <summary>The kinds the game sends a popup with a number for (docs/findings/battle-hit-result-hp-left-static.md):
     /// 1, <c>0x400</c> and <c>0x1000</c>. The others (4, <c>0x100</c>, <c>0x200</c>) send one without a number.
     /// </summary>

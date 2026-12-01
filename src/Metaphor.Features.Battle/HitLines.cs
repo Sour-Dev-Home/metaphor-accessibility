@@ -41,7 +41,8 @@ public sealed record ListedEnemy(string Label, long Target, int? Hp, int? HpMax)
 /// <see cref="SlotCue"/> marks whose it was by side and place.</para>
 /// </remarks>
 [FeatureSetting<BattleFeature>(
-    BattleFeature.BattleHits, BattleFeature.BattleOutcomes, BattleFeature.BattleEnemyList)]
+    BattleFeature.BattleHits, BattleFeature.BattleOutcomes, BattleFeature.BattleEnemyList,
+    BattleFeature.BattleHitStyle)]
 public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
 {
     /// <summary>The party's slots, the count a party member's <see cref="SlotCue"/> is placed among.</summary>
@@ -80,6 +81,10 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
     /// <summary>Whether the enemy list numbers the enemies (<see cref="BattleFeature.BattleEnemyList"/>); off when
     /// unset.</summary>
     public Func<bool> ListOn { get; init; } = () => false;
+
+    /// <summary>Whether a critical or weak hit says so after its number (<see cref="BattleFeature.BattleHitStyle"/>,
+    /// #695); off when unset.</summary>
+    public Func<bool> StyleOn { get; init; } = () => false;
 
     /// <summary>Whether a hit says its number alone (<see cref="BattleChoices.HitSpeech"/>); off when unset.
     /// </summary>
@@ -184,7 +189,14 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
                 (_, > 0, BattleSide.Ally) when hit.HpLeft == hit.HpChange => ", revived",
                 _ => "",
             };
-            var change = Change(hit.HpChange) + (outcomesOn() ? outcome : "");
+            // The popup's style (#695), where the game's own popup marks a critical or a weakness.
+            var style = !StyleOn() ? "" : hit.Style switch
+            {
+                BattleHit.CriticalStyle => ", critical",
+                BattleHit.WeakStyle => ", weak",
+                _ => "",
+            };
+            var change = Change(hit.HpChange) + style + (outcomesOn() ? outcome : "");
             // Numbers only (#855): the place goes to a sound, so an area attack's lines stay short.
             place = (PlaceSound ?? NumbersOnly)() ? hit.Side switch
             {
