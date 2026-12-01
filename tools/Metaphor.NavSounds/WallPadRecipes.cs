@@ -9,7 +9,7 @@ namespace Metaphor.NavSounds;
 /// around 2.4 kHz. The air and the upper partials are what the behind muffle (a one-pole low-pass at
 /// <see cref="Metaphor.Core.Cues.CueWave.MuffleHertz"/>) takes away, so a wall behind sounds duller than one ahead.
 /// Every frequency is a whole number of cycles over the loop, so it wraps with no click; each loop is scaled to the
-/// noise hum's RMS (<see cref="WallNoise.Rms"/>), so switching sound keeps the level.</summary>
+/// tones' reference RMS (<see cref="WallNoise.Rms"/>), so switching to the tones keeps the level.</summary>
 public static class WallPadRecipes
 {
     /// <summary>How long each loop lasts; every frequency is a multiple of 1/<see cref="Seconds"/> Hz.</summary>

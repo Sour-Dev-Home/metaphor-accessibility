@@ -38,9 +38,18 @@ public static class WallNoise
     /// the repeat isn't heard as a rhythm.</summary>
     public const int LoopSamples = 1 << 17;
 
-    /// <summary>The loop's RMS level, that of the shipped <c>wall-ahead.wav</c> as the mixer reads it (folded to mono,
-    /// about -16.7 dBFS; a test checks it), so switching sound keeps the level.</summary>
+    /// <summary>The wall tones' reference RMS level, that of the shipped <c>wall-ahead.wav</c> as the mixer reads it
+    /// (folded to mono, about -16.7 dBFS; a test checks it). The tones and the pad (<c>WallPadRecipes</c>) sit at
+    /// this level; the noise sits <see cref="BoostDecibels"/> above it.</summary>
     public const double Rms = 0.147;
+
+    /// <summary>How much louder than <see cref="Rms"/> the noise loop is (#1085, maintainer, by ear 2026-12-01: noise won the A/B
+    /// and was a little quiet at <c>wallVolume</c> 100, its maximum). The tones and the pad don't get it.</summary>
+    public const double BoostDecibels = 2;
+
+    /// <summary>The noise loop's RMS level: <see cref="Rms"/> raised by <see cref="BoostDecibels"/> (about -14.7
+    /// dBFS).</summary>
+    public static readonly double LoopRms = Rms * Math.Pow(10, BoostDecibels / 20);
 
     private static readonly Lazy<CueSample>[] Loops = Enum.GetValues<WallDirection>()
         .Select(direction => new Lazy<CueSample>(() =>
@@ -75,7 +84,7 @@ public static class WallNoise
         }
     }
 
-    /// <summary>One loop of <see cref="LoopSamples"/> samples of band-passed noise at <see cref="Rms"/>, from
+    /// <summary>One loop of <see cref="LoopSamples"/> samples of band-passed noise at <see cref="LoopRms"/>, from
     /// <paramref name="seed"/>: the same seed gives the same loop.</summary>
     public static float[] Generate(int seed)
     {
@@ -89,7 +98,7 @@ public static class WallNoise
         Fft(spectrum);
         // Only positive bins are set, so the real part is the band's signal (the negative half would mirror it).
         var wave = spectrum.Select(value => value.Real).ToArray();
-        var scale = Rms / Math.Sqrt(wave.Average(value => value * value));
+        var scale = LoopRms / Math.Sqrt(wave.Average(value => value * value));
         return wave.Select(value => (float)(value * scale)).ToArray();
     }
 
