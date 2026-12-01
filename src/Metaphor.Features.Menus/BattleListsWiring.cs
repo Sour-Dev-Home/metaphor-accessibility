@@ -22,6 +22,8 @@ internal static class BattleListsWiring
         bool ListViewsOn() => settings.Current.IsOn(MenusFeature.BattleListViews);
         // The battle module, after this one, adds each skill's cost (#692 (b)) and the Synthesis list's setting (#260),
         // each its own battle setting.
+        var itemNames = new BattleItemNames();
+        context.Provide(itemNames);
         var additions = new BattleListAdditions();
         context.Provide(additions);
         BattleListFocus[] battleLists =
@@ -36,7 +38,7 @@ internal static class BattleListsWiring
             // Each row's count, behind its own setting while tested (#937).
             BattleListFocus.Items(serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
                 () => settings.Current.IsOn(MenusFeature.BattleItemTabs),
-                () => settings.Current.IsOn(MenusFeature.BattleItemCounts)),
+                () => settings.Current.IsOn(MenusFeature.BattleItemCounts), itemNames.Learn),
         ];
         foreach (var list in battleLists)
         {
