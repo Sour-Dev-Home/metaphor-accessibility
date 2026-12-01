@@ -24,6 +24,15 @@ public enum BattleFeature
         "Off, those levels act as \"summary\". Needs `battleHits`.")]
     BattleHitNumbers,
 
+    /// <summary>A sound of its own for each enemy slot before a number-only hit (#855, <see cref="PlacedHitCue"/>),
+    /// instead of the placed hit sound, whose left-to-right place follows the list order rather than the screen (#750).
+    /// </summary>
+    [SettingKey("speech", "battleHitSlotSounds", "Hit slot sounds", Testing = true, Order = 1054, Description =
+        "With the \"numbers\" or \"both\" level of `battleHitSpeech`, an enemy's hit plays its slot's own sound, in " +
+        "the centre: one quick note for the first enemy, two for the second, up to six, each higher. Off, the hit " +
+        "sound is placed left to right. Needs `battleHitNumbers`.")]
+    BattleHitSlotSounds,
+
     /// <summary>The battle's enemy list from its start (#750, #253): hits numbered by the list, and the enemy HP keys
     /// stepping through every enemy, hit or not, with "n of total".</summary>
     [SettingKey("speech", "battleEnemyList", "Enemy list", Testing = true, Order = 1034, Description =

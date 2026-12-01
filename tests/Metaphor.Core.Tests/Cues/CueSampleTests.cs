@@ -120,6 +120,23 @@ public sealed class CueSampleTests : IDisposable
     }
 
     [Fact]
+    public void ABankAskedForSomeFilesReadsOnlyThose()
+    {
+        // #855: the battle reads its slot sounds without the field's whole kit; a bad file it didn't ask for isn't said.
+        Directory.CreateDirectory(folder);
+        File.WriteAllBytes(Path.Combine(folder, "wanted.wav"), TestWav.Pcm(TestWav.Sine(441)));
+        File.WriteAllBytes(Path.Combine(folder, "other.wav"), TestWav.Pcm(TestWav.Sine(441)));
+        File.WriteAllBytes(Path.Combine(folder, "bad.wav"), [1, 2, 3]);
+        var problems = new List<string>();
+
+        var bank = SoundBank.Load(folder, problems.Add, new HashSet<string>(["wanted.wav"]));
+
+        Assert.Equal(1, bank.Count);
+        Assert.NotNull(bank.Find("wanted.wav"));
+        Assert.Empty(problems);
+    }
+
+    [Fact]
     public void AMissingFolderIsAnEmptyBank()
     {
         var problems = new List<string>();

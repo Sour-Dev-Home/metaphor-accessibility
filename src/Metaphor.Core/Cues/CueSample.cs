@@ -178,8 +178,9 @@ public sealed class SoundBank
     public int Count => sounds.Count;
 
     /// <summary>The sounds in <paramref name="folder"/>; empty when it doesn't exist. Each file left out is said to
-    /// <paramref name="problem"/> with its name and why.</summary>
-    public static SoundBank Load(string folder, Action<string> problem)
+    /// <paramref name="problem"/> with its name and why. With <paramref name="only"/>, just the files it names are
+    /// read (#855: the battle's few sounds without the field's whole kit).</summary>
+    public static SoundBank Load(string folder, Action<string> problem, IReadOnlySet<string>? only = null)
     {
         ArgumentNullException.ThrowIfNull(folder);
         ArgumentNullException.ThrowIfNull(problem);
@@ -197,6 +198,10 @@ public sealed class SoundBank
         foreach (var path in files.Order(StringComparer.OrdinalIgnoreCase))
         {
             var name = Path.GetFileName(path);
+            if (only is not null && !only.Contains(name))
+            {
+                continue;
+            }
             try
             {
                 if (new FileInfo(path).Length > MaxFileBytes)
