@@ -63,6 +63,7 @@ public sealed class TipTicksTests
         Frames(ticks, speaking: false, TipStore.QuietTime);
         Assert.False(file.Current.HasHeardTip(MenuKeysOnOpen.TipId));
 
+        clock.Advance(TipStore.RetryAfter);
         Open(tips);
 
         Assert.Equal(["Keys in menus.", "Keys in menus."], said.Said.Select(line => line.Text));
