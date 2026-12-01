@@ -59,6 +59,14 @@ public sealed class GameNamesTests
         <WAIT>
         }
 
+        #SPEAKER_ID "1"
+        @MES_hero_line
+        {
+        <NS>Protagonist<NE>
+        Let us go.
+        <WAIT>
+        }
+
         #SPEAKER_ID "N965"
         @MES_npc
         {
@@ -330,8 +338,22 @@ public sealed class GameNamesTests
         var (names, memory, library) = Setup();
         memory.Typed[TypedName.Hero] = Utf32("Rowan");
 
-        Assert.Equal("Rowan", new ShownSpeakers(library, names).Find("MES_MASTER_BONUS_001_000")?.Speaker);
+        Assert.Equal("Rowan", new ShownSpeakers(library, names).Find("MES_hero_line")?.Speaker);
         Assert.Equal("Rowan", names.Character(GameNames.HeroCharacter));
+    }
+
+    // #108, 2026-12-01c, by ear: "Hikari: Eupha's mastery has resulted in continued growth!". The file's message
+    // carries the hero's <NS> name tag, but the line is a system notice, so it has no speaker.
+    [Fact]
+    public void AMasteryNoticeHasNoSpeaker()
+    {
+        var (names, memory, library) = Setup();
+        memory.Typed[TypedName.Hero] = Utf32("Rowan");
+        var shown = new ShownSpeakers(library, names);
+
+        Assert.Null(shown.Find("MES_MASTER_BONUS_001_000")?.Speaker);
+        Assert.NotNull(shown.Find("MES_MASTER_BONUS_001_000"));
+        Assert.Equal("Rowan", shown.Find("MES_hero_line")?.Speaker);
     }
 
     [Fact]
@@ -339,7 +361,7 @@ public sealed class GameNamesTests
     {
         var (names, _, library) = Setup();
 
-        Assert.Equal("Protagonist", new ShownSpeakers(library, names).Find("MES_MASTER_BONUS_001_000")?.Speaker);
+        Assert.Equal("Protagonist", new ShownSpeakers(library, names).Find("MES_hero_line")?.Speaker);
     }
 
     [Fact]
