@@ -25,6 +25,9 @@ internal sealed class SettingsRowSpeech(
     private SettingValues? previousValues;
     private readonly Dictionary<(int Page, int Total, int Index), int> learned = [];
 
+    // Whether the Brightness screen has said the level from previousValues since they were last noted (#1087).
+    private bool brightnessSaid;
+
     // A changed value waits here until it has been still (#735).
     private string? pendingValue;
 
@@ -34,6 +37,7 @@ internal sealed class SettingsRowSpeech(
         lock (gate)
         {
             previousValues = values;
+            brightnessSaid = false;
         }
     }
 
@@ -167,10 +171,29 @@ internal sealed class SettingsRowSpeech(
         }
     }
 
-    // The row's name, cleaned, or null when the page's rows aren't known, the row's label isn't, or its message is
-    // missing or empty.
+    /// <summary>The Brightness screen (#1087): Graphics row 0's name, then the level that page held at the last event,
+    /// "Screen Brightness, 13", each left out when it isn't known; null when neither is. The screen keeps its own level
+    /// while it is open (<c>ConfigBrightnessBaseChoice</c> <c>+0x3e0</c> by static reading, <c>[NEEDS VERIFICATION]</c>,
+    /// <see cref="Core.Menus.OwnerStates"/>), so a change made there isn't said.</summary>
+    public string? Brightness()
+    {
+        SettingValues? values;
+        lock (gate)
+        {
+            // Said once per page visit: back on the screen with no page event between, the page's level may be old.
+            values = brightnessSaid ? null : previousValues;
+            brightnessSaid = true;
+        }
+        var graphics = rows.FirstOrDefault(page => page.Page == SettingsPageRows.GraphicsPage);
+        var level = graphics?.ValueId(0) is { } id ? values?.Value(id) : null;
+        string?[] said = [RowText(graphics, 0), ValueText(graphics, 0, level)];
+        return said.Any(part => part is not null) ? string.Join(", ", said.OfType<string>()) : null;
+    }
+
+    // The row's name, cleaned, or null when the page's rows aren't known, the row's label isn't (or is tested and its
+    // speech is off), or its message is missing or empty.
     private string? RowText(SettingsPageRows? pageRows, int index) =>
-        pageRows?.NameLabel(index) is { } label && messages.Find(label) is { } message
+        pageRows?.NameLabel(index, testedRowIds()) is { } label && messages.Find(label) is { } message
             && cleaner.Clean(message.Text) is { Length: > 0 } text
             ? text
             : null;

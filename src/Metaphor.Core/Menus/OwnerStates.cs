@@ -38,6 +38,12 @@ public static class OwnerStates
     // (docs/findings/equipment-tables-names-and-stats.md).
     private static readonly OwnerStateSpan[] EquipItems = [new(0x2458, 0x120)];
 
+    // The Brightness screen's level (+0x3e0, with 8 bytes either side in case `this` is 8 bytes in), #1087:
+    // ConfigBrightnessBaseChoice's vf72 (0xdabe40) passes that dword to 0xdab0e0, which applies a brightness level with
+    // 12 as its neutral, the level Graphics' setting 21 held (12–14) in the 2026-11-29 session
+    // (docs/findings/settings-brightness-level-static.md).
+    private static readonly OwnerStateSpan[] Brightness = [new(0x3d8, 0x20)];
+
     /// <summary>The spans to log for <paramref name="screenClass"/>, none for a class with none.</summary>
     public static IReadOnlyList<OwnerStateSpan> Of(string? screenClass) => screenClass switch
     {
@@ -48,6 +54,7 @@ public static class OwnerStates
         "BTL_ItemSelect@ope@ui@app" => BattleItems,
         EquipSwapMembers.ScreenClass => EquipSwap,
         EquipMenuItems.ScreenClass => EquipItems,
+        "ConfigBrightnessChoice@ope@ui@app" => Brightness,
         _ => None,
     };
 }
