@@ -6,7 +6,7 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Core;
 
 /// <summary>The capture build's message-log lines: Debug-only probes that log what a by-ear session needs to pin a
-/// blocked issue's read (#693, #949, #950, #702, #930, #809, #253, #199, #937, #935, #1092). Numbers and class names only, no game text.
+/// blocked issue's read (#693, #949, #950, #702, #930, #809, #253, #199, #937, #935, #1092, #1091). Numbers and class names only, no game text.
 /// Each line starts with its probe's name, which the session checklist names. Debug builds only: no Release assembly
 /// calls this type (<c>Rules.DebugOnlyTypes</c> in the architecture tests). Every offset is a static lead on game build
 /// 548ddc95… (Steam build 18330018) and <c>[NEEDS VERIFICATION]</c> until a session reads it; each one's source is
@@ -126,6 +126,24 @@ public static class CaptureLines
     /// (docs/findings/battle-results-rewards-static.md), so a session times when a battle's money lands against
     /// "Victory".</summary>
     public static string Purse(int? money, int? mag) => Text($"purse money={Number(money)} mag={Number(mag)}");
+
+    /// <summary>How many bytes of the lip-sync controller <see cref="Voice"/> reads, from its <c>+0x50</c>.</summary>
+    public const int VoiceControllerLength = 8;
+
+    /// <summary>#1091, #57: whether a line's voice clip is playing, so a session times its end against the speech. The
+    /// lip-sync controller's playing byte (<c>+0x50</c>), its <c>+0x51</c> and the <c>u32</c> at <c>+0x54</c> (a length
+    /// or a time), from <paramref name="controller"/> (<see cref="VoiceControllerLength"/> bytes, empty when unread),
+    /// and the last line's voice-table value (-1 with no voice), as docs/findings/message-voice-play-path-static.md
+    /// reads them.</summary>
+    public static string Voice(ReadOnlySpan<byte> controller, int? table)
+    {
+        var read = controller.Length >= VoiceControllerLength;
+        var playing = read ? controller[0].ToString(CultureInfo.InvariantCulture) : "?";
+        var flag = read ? controller[1].ToString(CultureInfo.InvariantCulture) : "?";
+        var value = read ? BinaryPrimitives.ReadUInt32LittleEndian(controller[4..]).ToString(CultureInfo.InvariantCulture)
+            : "?";
+        return Text($"voice playing={playing} flag51={flag} value54={value} table={Number(table)}");
+    }
 
     /// <summary>#564: Key Configuration's rebind state while nothing moves its cursor: the choice's mode
     /// (<see cref="Menus.SettingsPages.KeyConfigModeOffset"/>, 2 while waiting for a key), the prompt's serial, the cell

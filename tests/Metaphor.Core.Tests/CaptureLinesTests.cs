@@ -132,6 +132,17 @@ public sealed class CaptureLinesTests
     public void APurseLineMarksAnUnreadValue() =>
         Assert.Equal("purse money=? mag=?", CaptureLines.Purse(null, null));
 
+    // #1091: the lip-sync controller's bytes +0x50 (playing), +0x51 and the u32 at +0x54, and the voice-table value.
+    [Fact]
+    public void AVoiceLineGivesTheControllerBytesAndTheVoiceTableValue() =>
+        Assert.Equal(
+            "voice playing=1 flag51=1 value54=5234 table=3",
+            CaptureLines.Voice([1, 1, 0, 0, 0x72, 0x14, 0, 0], 3));
+
+    [Fact]
+    public void AVoiceLineMarksAnUnreadController() =>
+        Assert.Equal("voice playing=? flag51=? value54=? table=-1", CaptureLines.Voice([], -1));
+
     // #564: the controller's prompt (0x2e1e) while waiting on cell 4, with the staged pad, mouse and key bindings.
     [Fact]
     public void AKeyConfigLineGivesTheRebindState() =>
