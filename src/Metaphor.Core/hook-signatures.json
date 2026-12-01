@@ -371,6 +371,13 @@
     "evidence": "Our reading of the exe in Ghidra 12.2: the cutscene skip menu's request handler, UUIC_Common_MoviePause::vf5, 0xf737c0, whose request of 1 shows MoviePauseLayout with no animation and whose other path closes it with anim 4768 (docs/findings/movie-pause-open-static.md, #809); the whole function, one match on disk (tools/Metaphor.SignatureCheck/ui-component-probes.json); not yet checked in memory"
   },
   {
+    "name": "UiSoundPlay",
+    "section": ".ecode",
+    "pattern": "48 89 5C 24 08 57 48 83 EC 70 8B F9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 33 D2 48 8B D8 48 8B 48 10 E8 ?? ?? ?? ?? 33 C9 E8 ?? ?? ?? ?? 48 8D 4C",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: the UI-sound play, 0x92e3e0, which passes its id to the cue play 0x1493f30 and so to criAtomExPlayer_SetCueId; the Skip? menu's cue 4 came through it on each open (docs/findings/skip-menu-open-ui-sound.md, #809); its first 48 bytes with the calls and the global wildcarded, one match on disk (tools/Metaphor.SignatureCheck/ui-component-probes.json); not yet checked in memory"
+  },
+  {
     "name": "ReportMessageOpen",
     "section": ".ecode",
     "pattern": "48 89 5C 24 08 48 89 74 24 18 55 57 41 56 48 8B EC 48 83 EC 70 49 8B F1 49 8B D8 48 8B C2 4C 8B F1",

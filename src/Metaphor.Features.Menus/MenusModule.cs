@@ -32,8 +32,7 @@ public sealed class MenusModule : IFeatureModule
     {
         ArgumentNullException.ThrowIfNull(context);
         var settings = context.Settings;
-        // A prompt is not cut off by the row line after it (#923): every menu line goes through the hold.
-        var reader = new PromptHold(context.Reader, () => Environment.TickCount64);
+        var reader = context.Reader;
         var library = context.Library;
         var cleaner = context.Cleaner;
         var screens = context.Screens;
@@ -62,7 +61,7 @@ public sealed class MenusModule : IFeatureModule
             new PadSpeechStop(
                 context.Stoppable.StopAll,
                 () => ShoulderTaps.Shoulders | HeldModifiers(context.ShoulderHolds))));
-        // The cutscene skip menu opens on Start with the game's cue 4 (#809), while tested; Debug builds hear cues.
+        // The cutscene skip menu opens on Start or Escape with the UI sound 4 (#809), while tested.
         bool SkipOn() => settings.Current.IsOn(MenusFeature.SkipSceneQuestion);
         var skipQuestion = new SkipSceneQuestion(context.Output(MenusFeature.SkipSceneQuestion).Through(reader),
             context.LastDevice, () => Environment.TickCount64, SkipOn);

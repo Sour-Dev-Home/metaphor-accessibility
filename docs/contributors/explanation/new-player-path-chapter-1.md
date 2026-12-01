@@ -55,7 +55,7 @@ timestamps, with O for the opening.
 | 2 | Opening ink-style dialogue under a role name (O 10) | Advance lines | Each line with the shown speaker | dialogue, #81 | works; shown-name by ear pending (#81) |
 | 3 | Name entry (O 11) | Type a name, confirm | Prompt, typed letters, read-back, the confirm question | #585, #850 | partly: keyboard Enter ends typing, the pad's A doesn't (FAIL 2026-11-29, #1106, #1139, #930; [finding](../../findings/name-entry-enter-keyboard-read-logged.md)) |
 | 4 | Difficulty select, five levels with a description (O 13) | Pick one | The list (#540) | menus | partly: descriptions and the new-game notices unchecked (#953) |
-| 5 | Animated cutscene; Menu opens "Skip?" (O 14, P 1) | Watch or skip | Subtitles only when the voice language differs (#888, #1150, testing) | movieSubtitles | partly: "Skip?" silent (FAIL 2026-11-29, #809) |
+| 5 | Animated cutscene; Menu opens "Skip?" (O 14, P 1) | Watch or skip | Subtitles only when the voice language differs (#888, #1150, testing) | movieSubtitles | partly: "Skip?" PASS on the pad in Debug (2026-12-01); Release and Escape by ear pending (#809) |
 | 6 | Voiced dialogue with the fairy companion (O 15, P 4, 6) | Advance lines | Unvoiced lines in full; names off on voiced lines (#1153) | dialogue | partly: name over the voice FAILED 2026-11-29 (#1091); fix merged in #1157, by ear pending |
 | 7 | Paged tutorial pop-ups (O 20) | Read and page | Title, page count, each page; "From the mod:" after some | tutorials, #1030 | partly: tutorialGuidance testing |
 | 8 | First field, the desert, with the companion's top-left lines (O 21, 22, P 5) | Walk to the objective | N, K, J, L, G; mission line (#658); sonar and wall tones; pickups | field, #823 | partly: sonar kinds can't be told apart (FAIL, #1100, #1085); pickups pass (#1156) but the obtained banner is silent (#542); corner lines silent (#587); area name (#586) |
@@ -90,7 +90,7 @@ Ranked by how hard each one stops a blind player from finishing the chapter.
 5. **Bond and awakening screens are silent** (beats 13, 14, 20): #199, #625, #1093.
 6. **The pad can't finish name entry** (beat 3): #1106, #930.
 7. **Obtained items aren't said** (beats 8, 11): #542.
-8. **Unread questions:** "Skip?" (#809) and Return to Title (#1089).
+8. **Unread questions:** Return to Title (#1089); "Skip?" (#809) awaits a Release and Escape check by ear.
 9. **Battle results and level-up** (beat 12): #1092, #166, #624.
 10. **Equipment rows unnamed** (beat 22): #217, #923.
 11. **Names over voiced lines** (beat 6): #1091; fix merged, by ear pending.

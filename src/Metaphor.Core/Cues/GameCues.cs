@@ -7,9 +7,10 @@ public interface IGameCueObserver
     void Played(int cue);
 }
 
-/// <summary>Hands the game's own sound cues, as its <c>criAtomExPlayer_SetCueId</c> hook reads them, to the features
-/// that hear them (#809). That hook is development-only, so nothing reaches here in a Release build. Observers join on
-/// the start-up thread before any hook goes in; after that it is only read, from any game thread.</summary>
+/// <summary>Hands the game's UI sounds, as the UI-sound play hook reads their cue numbers, to the features that hear
+/// them (#809). That hook is in <c>.ecode</c> and ships in Release (docs/findings/skip-menu-open-ui-sound.md); sounds
+/// the game plays by other paths don't reach here. Observers join on the start-up thread before any hook goes in; after
+/// that it is only read, from any game thread.</summary>
 public sealed class GameCues
 {
     private readonly List<(IGameCueObserver Observer, Func<bool> Wanted)> observers = [];

@@ -80,3 +80,8 @@ shared menu sound) appears ~130 times. The A that skips plays cue 2107, and the 
 later; a Start that closes the menu sends a request that isn't 1, with animation 4768, and plays no cue 4. No `cursor`
 line is logged while the menu is open. #809 speaks the open on Start plus cue 4; the cue hook is development-only, so
 that speaks in Debug builds only, and the keyboard key that opens the menu is `[NEEDS VERIFICATION]`.
+
+## Update 2026-12-01, later
+
+The open's cue 4 comes through the UI-sound play in `.ecode`, which #809 now hooks in Release in place of the `.text1`
+cue hook, and Escape opened the menu once with cue 4: [skip-menu-open-ui-sound.md](skip-menu-open-ui-sound.md).

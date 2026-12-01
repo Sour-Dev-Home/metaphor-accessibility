@@ -13,6 +13,7 @@ public sealed class SkipSceneQuestionTests
     private const int Start = 0x0008;
     private const int A = 0x4000;
     private const int MenuOpenCue = 4;
+    private const int Escape = 0x1B;
 
     private readonly RecordingAnnouncer announcer = new();
     private int? glyphDevice = 0;
@@ -195,5 +196,58 @@ public sealed class SkipSceneQuestionTests
 
         Assert.Equal(Start | A, question.Pad(0, Start | A, made: true));
         Assert.Equal([1, 2], question.Keys([1, 2]));
+        Assert.Equal([Escape], question.Keys([Escape]));
+    }
+
+    // 2026-12-01c (F8 mark 36): Escape at 4176920 ms opened the menu, cue 4 at 4176921 ms.
+    [Fact]
+    public void EscapeWithTheMenuCueSaysTheQuestion()
+    {
+        var question = Question();
+
+        question.Keys([Escape]);
+        question.Played(MenuOpenCue);
+
+        Assert.Single(announcer.Said);
+    }
+
+    [Fact]
+    public void HoldingEscapeIsOnePress()
+    {
+        var question = Question();
+
+        question.Keys([Escape]);
+        question.Played(MenuOpenCue);
+        now += 5000;
+        question.Keys([Escape]);
+        question.Played(MenuOpenCue);
+
+        Assert.Single(announcer.Said);
+    }
+
+    [Fact]
+    public void AnotherKeyWithTheCueSaysNothing()
+    {
+        var question = Question();
+
+        question.Keys([0x0D]);
+        question.Played(MenuOpenCue);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    [Fact]
+    public void EscapeWhileOffIsHeardOnceTurnedOn()
+    {
+        on = false;
+        var question = Question();
+
+        question.Keys([Escape]);
+        question.Keys([]);
+        on = true;
+        question.Keys([Escape]);
+        question.Played(MenuOpenCue);
+
+        Assert.Single(announcer.Said);
     }
 }

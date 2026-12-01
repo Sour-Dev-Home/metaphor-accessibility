@@ -51,11 +51,14 @@ public sealed class DevOnlyHookTests
     /// decision, 2026-11-23, #809); it is in <c>.ecode</c>, not <c>.text1</c>, so rule 15 doesn't hold it back.</summary>
     /// <remarks>So does the skip menu's request hook, which says the menu's question as it opens (the maintainer's
     /// decision of 2026-11-23 on #809, option (a)); it is in <c>.ecode</c> too. So does the report line open, which
-    /// says the corner advice (#587, a read-only Release hook in <c>.ecode</c>).</remarks>
+    /// says the corner advice (#587, a read-only Release hook in <c>.ecode</c>). So does the UI-sound play, whose cue 4
+    /// with Start or Escape marks the skip menu's open (the maintainer's decision of 2026-12-01 on #809: a signal
+    /// outside <c>.text1</c>).</remarks>
     [Theory]
     [InlineData("Metaphor.Hooks.LayoutAnimationListener")]
     [InlineData("Metaphor.Hooks.MoviePauseRequestListener")]
     [InlineData("Metaphor.Hooks.ReportMessageOpenHook")]
+    [InlineData("Metaphor.Hooks.UiSoundPlayListener")]
     public void TheLayoutAndSkipMenuHooksShipInRelease(string hook)
     {
         var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType(hook)
