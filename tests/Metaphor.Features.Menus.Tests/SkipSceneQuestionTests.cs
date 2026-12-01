@@ -3,48 +3,86 @@ using Metaphor.Core.Input;
 
 namespace Metaphor.Features.Menus.Tests;
 
-/// <summary>The cutscene's "Skip?" menu's question and buttons (#809). Its layout's animation 4768 is the close (by ear,
-/// 2026-11-23 evening) and so is its component's show request (by ear, 2026-11-24), so the question is said on a Start
-/// press while a movie plays (the maintainer's decision of 2026-11-24); <c>FeatureModulesTests</c> checks the wiring.
-/// </summary>
+/// <summary>The cutscene's "Skip?" menu's question and buttons (#809). Its layout's animation 4768 and its component's
+/// show request both come after the menu, so the open is the game's cue 4 on the same frame as a Start press: in the
+/// Debug logs of 2026-11-29 (two sessions, Steam 18330018) all 9 opens had both within 1 ms, and none of about 170
+/// other Start presses did. <c>FeatureModulesTests</c> checks the wiring.</summary>
 [Trait("Category", "Unit")]
 public sealed class SkipSceneQuestionTests
 {
-    private readonly RecordingAnnouncer announcer = new();
-    private int? glyphDevice;
+    private const int Start = 0x0008;
+    private const int A = 0x4000;
+    private const int MenuOpenCue = 4;
 
-    private SkipSceneQuestion Question() => new(announcer, new LastInputDevice(() => glyphDevice));
+    private readonly RecordingAnnouncer announcer = new();
+    private int? glyphDevice = 0;
+    private long now = 1_000_000;
+    private bool on = true;
+
+    private SkipSceneQuestion Question() => new(announcer, new LastInputDevice(() => glyphDevice), () => now, () => on);
+
+    [Fact]
+    public void ACueLongBeforeStartSaysNothing()
+    {
+        var question = Question();
+
+        question.Played(MenuOpenCue);
+        now += 101;
+        question.Pad(0, Start, made: true);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    [Fact]
+    public void EachPadHasItsOwnHeldButtons()
+    {
+        var question = Question();
+
+        question.Pad(0, Start, made: true);
+        now += 5000;
+        question.Pad(1, Start, made: true);
+        question.Played(MenuOpenCue);
+
+        Assert.Single(announcer.Said);
+    }
+
+    [Fact]
+    public void OffSaysNothing()
+    {
+        on = false;
+        var question = Question();
+
+        question.Pad(0, Start, made: true);
+        question.Played(MenuOpenCue);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    // The held buttons are tracked while off, so Start held as the setting went off and pressed again after is a press.
+    [Fact]
+    public void APressAfterTurningOnIsHeard()
+    {
+        var question = Question();
+        question.Pad(0, Start, made: true);
+        on = false;
+        question.Pad(0, 0, made: true);
+        on = true;
+        now += 5000;
+
+        question.Pad(0, Start, made: true);
+        question.Played(MenuOpenCue);
+
+        Assert.Single(announcer.Said);
+    }
 
     [Fact]
     public void TheOpenSaysTheQuestionWithPadButtons()
     {
-        glyphDevice = 0;
-
         Question().Opened();
 
         var said = Assert.Single(announcer.Said);
         Assert.Equal("Skip scene? A to skip, B to keep watching.", said.Text);
         Assert.True(said.Interrupt);
-    }
-
-    [Fact]
-    public void AStartPressWhileAMoviePlaysSaysTheQuestion()
-    {
-        glyphDevice = 0;
-
-        Question().StartPressed(moviePlaying: true);
-
-        Assert.Equal("Skip scene? A to skip, B to keep watching.", Assert.Single(announcer.Said).Text);
-    }
-
-    [Fact]
-    public void AStartPressOutsideAMovieSaysNothing()
-    {
-        glyphDevice = 0;
-
-        Question().StartPressed(moviePlaying: false);
-
-        Assert.Empty(announcer.Said);
     }
 
     [Fact]
@@ -55,5 +93,107 @@ public sealed class SkipSceneQuestionTests
         Question().Opened();
 
         Assert.Equal("Skip scene? Space to skip, Escape to keep watching.", Assert.Single(announcer.Said).Text);
+    }
+
+    // 2026-11-29b at 1426775 ms: Start, then cue 4 in the same millisecond.
+    [Fact]
+    public void AStartPressWithTheMenuCueSaysTheQuestion()
+    {
+        var question = Question();
+
+        question.Pad(0, Start, made: true);
+        now += 1;
+        question.Played(MenuOpenCue);
+
+        Assert.Equal("Skip scene? A to skip, B to keep watching.", Assert.Single(announcer.Said).Text);
+    }
+
+    [Fact]
+    public void TheCueBeforeThePadReadCountsToo()
+    {
+        var question = Question();
+
+        question.Played(MenuOpenCue);
+        question.Pad(0, Start, made: true);
+
+        Assert.Single(announcer.Said);
+    }
+
+    // 2026-11-29b at 1418234 ms: Start before the movie loaded played no cue; cue 4 is also the shared menu sound.
+    [Fact]
+    public void AStartPressWithoutTheCueOrTheCueWithoutStartSaysNothing()
+    {
+        var question = Question();
+
+        question.Pad(0, Start, made: true);
+        question.Pad(0, 0, made: true);
+        now += 2000;
+        question.Played(MenuOpenCue);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    [Fact]
+    public void AnotherCueOrButtonSaysNothing()
+    {
+        var question = Question();
+
+        question.Pad(0, A, made: true);
+        question.Played(2107);
+        question.Played(MenuOpenCue);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    [Fact]
+    public void HoldingStartIsOnePress()
+    {
+        var question = Question();
+
+        question.Pad(0, Start, made: true);
+        question.Played(MenuOpenCue);
+        question.Pad(0, Start, made: true);
+        question.Played(MenuOpenCue);
+
+        Assert.Single(announcer.Said);
+    }
+
+    [Fact]
+    public void AReadTheGameDidNotTakeIsNoPress()
+    {
+        var question = Question();
+
+        question.Pad(0, Start, made: false);
+        question.Played(MenuOpenCue);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    // 2026-11-29b: Start at 1434390 ms closed the menu (no cue), Start at 1435005 ms opened it again with cue 4.
+    [Fact]
+    public void EachReopenSaysTheQuestionAgain()
+    {
+        var question = Question();
+
+        question.Pad(0, Start, made: true);
+        question.Played(MenuOpenCue);
+        question.Pad(0, 0, made: true);
+        now += 8000;
+        question.Pad(0, Start, made: true);
+        question.Pad(0, 0, made: true);
+        now += 600;
+        question.Pad(0, Start, made: true);
+        question.Played(MenuOpenCue);
+
+        Assert.Equal(2, announcer.Said.Count);
+    }
+
+    [Fact]
+    public void ThePadReadIsHandedOnUnchanged()
+    {
+        var question = Question();
+
+        Assert.Equal(Start | A, question.Pad(0, Start | A, made: true));
+        Assert.Equal([1, 2], question.Keys([1, 2]));
     }
 }

@@ -256,6 +256,29 @@ public sealed class FeatureModulesTests
         Assert.False(context.MoviePause.Any);
     }
 
+    // #809, Debug logs of 2026-11-29: the open is the game's cue 4 with a Start press, so the skip question hears the
+    // game's cues, only while its setting is on.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StartWithTheGamesCue4SaysTheSkipQuestionOnlyWhileOn(bool on)
+    {
+        var registered = Registered(withReport: false);
+        var context = registered.Context;
+        var said = (RecordingAnnouncer)context.Announcer;
+        context.Settings.Load($$"""{ "speech": { "skipSceneQuestion": {{(on ? "true" : "false")}} } }""");
+        var before = said.Said.Count;
+
+        Assert.Equal(on, context.GameCues.Any);
+        foreach (var controls in registered.Added[typeof(MenusModule)])
+        {
+            controls.Pad(0, SkipSceneQuestion.StartButton, made: true);
+        }
+        context.GameCues.Played(SkipSceneQuestion.OpenCue);
+
+        Assert.Equal(on, said.Said.Skip(before).Any(line => line.Text.StartsWith("Skip scene?", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void AnF8MarkNotesTheFieldsSoundSetAndSonar()
     {

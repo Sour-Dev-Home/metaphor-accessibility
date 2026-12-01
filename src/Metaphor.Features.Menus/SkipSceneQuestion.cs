@@ -1,21 +1,24 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Cues;
 using Metaphor.Core.Input;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
 /// <summary>The "Skip?" menu Start opens in a 2D cutscene (#809): it has no cursor and fetches no message the
-/// mod sees, so <see cref="StartPressed"/> says the question and its two buttons, for the device the game draws glyphs
-/// for (#778), when Start is pressed while a movie plays (the maintainer's decision of 2026-11-24).</summary>
-/// <remarks>On build 548ddc95 (Steam 18330018) neither game signal the mod hears is the open: the layout's
-/// <c>ui-anim class=MoviePauseLayout@ui@app anim=4768</c> landed on each back press (by ear, 2026-11-23 evening, mod
-/// 4d936b2), and every <c>UUIC_Common_MoviePause</c> show request (value 1) landed 0.25 to 0.7 s after the A press that
-/// closes the menu (by ear, 2026-11-24, mod 2fdf9f63). So nothing wires this yet: no read pins "a movie is playing"
-/// (<c>[NEEDS VERIFICATION]</c>, the capture build's Start-press lines are the lead). The words are the mod's own;
-/// confirm is A on a pad or Space on the keyboard, as on the game-over screen (#623); B, Escape and C all go back
+/// mod sees, so <see cref="Opened"/> says the question and its two buttons, for the device the game draws glyphs for
+/// (#778), when a Start press and the game's cue 4 land together (the maintainer's decision of 2026-11-24: speak on
+/// Start while a movie plays; the cue stands in for "a movie plays").</summary>
+/// <remarks>Build 548ddc95 (Steam 18330018), docs/findings/movie-pause-open-static.md (update of 2026-12-01): the
+/// menu's own signals, its component's request and its layout's animation 4768, come only as it closes, and the
+/// Debug logs of 2026-11-29 paired every open with a Start press and cue 4 within 1 ms, and no other Start press with
+/// cue 4. So this goes by a side effect rather than the screen's identity (judgement rule 5): no game signal of the
+/// open is known. The cue comes from the development-only <c>criAtomExPlayer_SetCueId</c> hook, so this speaks in
+/// Debug builds only, and the keyboard key that opens the menu is <c>[NEEDS VERIFICATION]</c>. The words are the mod's
+/// own; confirm is A on a pad or Space on the keyboard, as on the game-over screen (#623); B, Escape and C all go back
 /// (heard 2026-11-23).</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.SkipSceneQuestion)]
-public sealed class SkipSceneQuestion
+public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver
 {
     /// <summary>The skip menu's layout class.</summary>
     public const string Layout = "MoviePauseLayout@ui@app";
@@ -23,23 +26,85 @@ public sealed class SkipSceneQuestion
     /// <summary>The animation the layout starts as the menu closes, not as it opens.</summary>
     public const int CloseAnimation = 4768;
 
+    /// <summary>The cue the game plays as the menu opens: the shared menu-open sound.</summary>
+    public const int OpenCue = 4;
+
+    /// <summary>The Start (Menu) button in the game's pad mask (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).
+    /// </summary>
+    public const int StartButton = 0x0008;
+
+    // How far apart the press and the cue may land; the logs show at most 1 ms.
+    private const long TogetherMilliseconds = 100;
+
     private readonly IAnnouncer announcer;
     private readonly LastInputDevice device;
+    private readonly Func<long> millisecondsNow;
+    private readonly Func<bool> on;
+    private readonly Lock gate = new();
+    private readonly Dictionary<int, int> held = [];
+    private long? startAt;
+    private long? cueAt;
 
     /// <param name="announcer">Where the question is said, behind its setting.</param>
     /// <param name="device">The device the game draws button glyphs for, to name the buttons.</param>
-    public SkipSceneQuestion(IAnnouncer announcer, LastInputDevice device)
+    /// <param name="millisecondsNow">The clock that pairs a Start press with the cue.</param>
+    /// <param name="on">Whether its setting is on; the pad's held buttons are tracked either way, so a press is never
+    /// missed after it turns on.</param>
+    public SkipSceneQuestion(IAnnouncer announcer, LastInputDevice device, Func<long> millisecondsNow, Func<bool> on)
     {
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(device);
+        ArgumentNullException.ThrowIfNull(millisecondsNow);
+        ArgumentNullException.ThrowIfNull(on);
         this.announcer = announcer;
         this.device = device;
+        this.millisecondsNow = millisecondsNow;
+        this.on = on;
     }
 
-    /// <summary>A Start press: the menu opens when <paramref name="moviePlaying"/>, so the question is said.</summary>
-    public void StartPressed(bool moviePlaying)
+    /// <summary>Takes a pad read and notes a new Start press; hands the buttons on unchanged.</summary>
+    public int Pad(int pad, int buttons, bool made)
     {
-        if (moviePlaying)
+        if (!made)
+        {
+            return buttons;
+        }
+        bool open;
+        lock (gate)
+        {
+            var pressed = buttons & ~held.GetValueOrDefault(pad);
+            held[pad] = buttons;
+            if ((pressed & StartButton) == 0 || !on())
+            {
+                return buttons;
+            }
+            startAt = millisecondsNow();
+            open = Paired();
+        }
+        if (open)
+        {
+            Opened();
+        }
+        return buttons;
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<int> Keys(IReadOnlyList<int> keys) => keys;
+
+    /// <summary>Takes a cue the game set; cue 4 with a Start press opens the menu.</summary>
+    public void Played(int cue)
+    {
+        if (cue != OpenCue)
+        {
+            return;
+        }
+        bool open;
+        lock (gate)
+        {
+            cueAt = millisecondsNow();
+            open = Paired();
+        }
+        if (open)
         {
             Opened();
         }
@@ -50,5 +115,16 @@ public sealed class SkipSceneQuestion
     {
         var (confirm, back) = device.Current == InputDevice.Keyboard ? ("Space", "Escape") : ("A", "B");
         announcer.Announce(new Announcement($"Skip scene? {confirm} to skip, {back} to keep watching.", Interrupt: true));
+    }
+
+    // Whether the latest Start press and cue 4 landed together; a pair is used once. Called under the gate.
+    private bool Paired()
+    {
+        if (startAt is not { } start || cueAt is not { } cue || Math.Abs(start - cue) > TogetherMilliseconds)
+        {
+            return false;
+        }
+        (startAt, cueAt) = (null, null);
+        return true;
     }
 }
