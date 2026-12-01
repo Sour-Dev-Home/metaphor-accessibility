@@ -63,13 +63,15 @@ public sealed partial class BattleListFocus
     /// (<see cref="ScreenEvent.Mode"/>, <see cref="ScreenModes"/>) holds, by <see cref="FirstItemTabSerial"/>.</summary>
     /// <remarks>While <paramref name="countsOn"/> (#937), a row's count follows its name: the low byte of the focused
     /// row's second value (<see cref="ScreenEvent.RowId"/>, <see cref="BattleItemRows"/>), said as a bare number, and
-    /// nothing when the hook couldn't read it. Null, none is said.</remarks>
+    /// nothing when the hook couldn't read it. Null, none is said. <paramref name="itemSeen"/> is told each focused row's
+    /// item ID and name (#1272).</remarks>
     public static BattleListFocus Items(
         MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner, Func<long> millisecondsNow,
-        Func<bool>? viewsOn, Func<bool>? tabsOn, Func<bool>? countsOn = null) =>
+        Func<bool>? viewsOn, Func<bool>? tabsOn, Func<bool>? countsOn = null, Action<int, string>? itemSeen = null) =>
         new(new Kind(ItemList, MessageSerials.ItemNames, MessageSerials.ItemDescriptions),
             new Wiring(serials, announcer, cleaner, millisecondsNow, viewsOn))
         {
+            ItemSeen = itemSeen,
             TabName = tabsOn is null ? null
                 : focus => tabsOn() && focus.Mode is { } tab && tab is >= 0 and < ItemTabs
                     ? serials.TextOf(FirstItemTabSerial + tab, cleaner)

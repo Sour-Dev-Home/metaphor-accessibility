@@ -110,6 +110,10 @@ public sealed partial class BattleListFocus : IScreenObserver, ISerialResolveObs
     /// none; read at each line, after <see cref="RowCost"/>. Null, nothing is said.</summary>
     public Func<ScreenEvent, string?>? FocusCost { get; private init; }
 
+    /// <summary>Told each row's item ID and name as the row is focused (#1272), for a later banner that carries only the
+    /// ID. Null, none is told.</summary>
+    public Action<int, string>? ItemSeen { get; private init; }
+
     /// <summary>Whether the list speaks now (#260: the Synthesis list's own setting); read at each line and details
     /// press. Null, always.</summary>
     public Func<bool>? On { get; init; }
@@ -351,10 +355,19 @@ public sealed partial class BattleListFocus : IScreenObserver, ISerialResolveObs
 
     // The line for a focus whose row's name has been fetched, or null while it hasn't. Called under the gate.
     // A row's cost is said only with its name: one said by its position has no name serial to go by.
-    private Announcement? LineFor(ScreenEvent focus) =>
-        rows.TryGet(focus.Index, out var row) && serials.TextOf(row, cleaner) is var name
-            ? Line(focus, name, name is null ? null : RowCost?.Invoke(row) ?? FocusCost?.Invoke(focus))
-            : null;
+    private Announcement? LineFor(ScreenEvent focus)
+    {
+        if (!rows.TryGet(focus.Index, out var row))
+        {
+            return null;
+        }
+        var name = serials.TextOf(row, cleaner);
+        if (name is not null && focus.RowItemId is { } id)
+        {
+            ItemSeen?.Invoke(id, name);
+        }
+        return Line(focus, name, name is null ? null : RowCost?.Invoke(row) ?? FocusCost?.Invoke(focus));
+    }
 
     // The line for a focus whose row's name can't be told: its position alone.
     private Announcement PositionLine(ScreenEvent focus) => Line(focus, null, null);

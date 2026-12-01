@@ -3,6 +3,7 @@ using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
@@ -116,6 +117,9 @@ public sealed class BattleModule : IFeatureModule
                 affinities.Move(skill);
                 moveNames.Moved(skill);
             },
+            Item = new ItemBanners(
+                id => context.Find<BattleItemNames>()?.NameOf(id), context.Output(BattleFeature.BattleItemBanners).Reader,
+                () => Environment.TickCount64).Used,
             Subject = affinities.Named,
         });
         // The turn line (#252), polled on each input read from the game data's turn icons, and the ambushed start

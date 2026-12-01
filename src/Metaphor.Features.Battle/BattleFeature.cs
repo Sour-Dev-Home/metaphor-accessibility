@@ -149,6 +149,11 @@ public enum BattleFeature
         "the skill a battle's move banner shows as it is used, an enemy's or the party's own, before its hits.")]
     BattleMoveNames,
 
+    /// <summary>The item a battle's item banner shows, by name (#1272).</summary>
+    [SettingKey("speech", "battleItemBanners", "Item banners", Testing = true, Order = 1087, Description = "Says " +
+        "the item a battle's item banner shows as it is used, such as \"Poison Stinger\", before its hits.")]
+    BattleItemBanners,
+
     /// <summary>The in-turn situation banner: a boss warning, a stat change (#692, #661).</summary>
     [SettingKey("speech", "battleBanners", "Banners", Order = 1070, Description = "The short " +
         "banner during a battle turn: a boss warning, a stat change.")]

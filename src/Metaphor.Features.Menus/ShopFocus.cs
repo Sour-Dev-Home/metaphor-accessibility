@@ -25,10 +25,13 @@ namespace Metaphor.Features.Menus;
 /// <c>System_Window_</c> labels fetched as it opens, in fetch order (<c>System_Window_02</c>, then <c>_01</c>, Buy then
 /// Cancel); that this is their row order is <c>[NEEDS VERIFICATION]</c>.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.ShopMenu)]
-public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver
+public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
 {
     /// <summary>The flags a view fetches its row names with.</summary>
     public const int NameFlags = 8;
+
+    /// <summary>The flags a view fetches its row descriptions with.</summary>
+    public const int DescriptionFlags = 7;
 
     // System_General_12 to _14 and Shop_Menu_03: Buy, Sell, Appraise, Listen.
     private static readonly int[] TopSerials = [1491, 1492, 1493, 1362];
@@ -65,6 +68,9 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
     private readonly FetchedRows confirmRows = new(Confirm.ScreenClass);
     private readonly ListTabs tabs;
     private readonly Lock gate = new();
+    // Each row's description by its name's serial, and the name fetched last, for the next description to pair with.
+    private readonly Dictionary<int, int> descriptions = [];
+    private int? lastName;
     private int topIndex = -1;
     private bool selling;
     private string? tabToSay;
@@ -75,6 +81,9 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
     /// <summary>Whether a row says "of total" (#664) on a Sell tab switch, asked as a first focus (#1082): the switch
     /// shows the tab's list afresh, as entering does. On by default.</summary>
     public Func<bool, bool> SayPositions { get; init; } = _ => true;
+
+    /// <summary>Whether the details key reads a row's description (#197); on by default.</summary>
+    public Func<bool> DescriptionsOn { get; init; } = () => true;
 
     public ShopFocus(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner)
     {
@@ -130,12 +139,52 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
         announcer.Announce(new Announcement(heading + Line(tab, serial, change), Interrupt: true));
     }
 
+    /// <summary>The focused Buy or Sell row's description for the details key (#197): the one the list fetched right after
+    /// the row's name. Null on another shop screen, for a row with none, or while <see cref="DescriptionsOn"/> is
+    /// off.</summary>
+    /// <remarks>On build 548ddc95 (Steam build 18330018) each row fetched its name (flags 8), an optional serial, then the
+    /// name's serial + 1206 (flags 7), or its item text for a consumable
+    /// (docs/raw-sources/shop-buy-sell-resolves-session-c-2026-11-22.md). That the + 1206 serial is the row's description
+    /// as it is on the Item list, and that every row's is fetched (the 2 s repeat rule drops some), is
+    /// <c>[NEEDS VERIFICATION]</c> by ear.</remarks>
+    public string? Details(ScreenEvent focus)
+    {
+        ArgumentNullException.ThrowIfNull(focus);
+        if (focus.Screen != List || !DescriptionsOn() || rows.SerialAt(focus.Index) is not { } name)
+        {
+            return null;
+        }
+        int description;
+        lock (gate)
+        {
+            if (!descriptions.TryGetValue(name, out description))
+            {
+                return null;
+            }
+        }
+        return serials.TextOf(description, cleaner);
+    }
+
     /// <summary>Takes each row name the game fetches, the tab names that mark a Sell batch, and the confirm's rows.</summary>
     public void Observe(SerialResolved resolve)
     {
         if (resolve.Serial is >= FirstTabSerial and <= LastTabSerial)
         {
             rows.Marked();
+            return;
+        }
+        if (resolve.Flags == DescriptionFlags && (serials.InFile(resolve.Serial, MessageSerials.ItemDescriptions)
+            || serials.InFile(resolve.Serial, MessageSerials.EquipmentDescriptions)))
+        {
+            // The row's description comes right after its name; one after no name is no row's.
+            lock (gate)
+            {
+                if (lastName is { } name)
+                {
+                    descriptions[name] = resolve.Serial;
+                    lastName = null;
+                }
+            }
             return;
         }
         if (resolve.Flags != NameFlags)
@@ -145,6 +194,10 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
         if (IsRowName(resolve.Serial))
         {
             rows.Fetched(resolve.Serial);
+            lock (gate)
+            {
+                lastName = resolve.Serial;
+            }
         }
         else if (serials.FindBySerial(resolve.Serial)?.Label.StartsWith(ConfirmRowLabel, StringComparison.Ordinal) == true)
         {

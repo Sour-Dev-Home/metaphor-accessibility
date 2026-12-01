@@ -91,7 +91,7 @@ public static class KeyClashes
             shared.Places |= places;
             return;
         }
-        if (claims.FirstOrDefault(claim => claim.Bound == mask && (claim.Places & places) != 0) is { } first)
+        if (claims.FirstOrDefault(claim => PadsClash(claim.Bound, mask) && (claim.Places & places) != 0) is { } first)
         {
             var spoken = holdMask == 0
                 ? BindingNames.SpokenButtons(buttonMask)!
@@ -119,6 +119,14 @@ public static class KeyClashes
     /// <summary>Whether keys in <paramref name="first"/> and <paramref name="second"/> can be pressed in the same place,
     /// <see cref="KeyPlaces.Anywhere"/> standing for every place outside the settings menu.</summary>
     public static bool Overlap(KeyPlaces first, KeyPlaces second) => (Expand(first) & Expand(second)) != 0;
+
+    /// <summary>Whether two pad masks clash when read in the same place (#1166): they are equal, or one is a single
+    /// button inside the other's chord, since that button also fires on the chord's first press. Chords that only share
+    /// some buttons do not clash.</summary>
+    public static bool PadsClash(int first, int second) =>
+        first == second || (first & second) != 0 && (IsSingle(first) || IsSingle(second));
+
+    private static bool IsSingle(int mask) => mask != 0 && (mask & (mask - 1)) == 0;
 
     private static KeyPlaces Expand(KeyPlaces places) =>
         places.HasFlag(KeyPlaces.Anywhere) ? places | EverywhereOutsideSettings : places;
