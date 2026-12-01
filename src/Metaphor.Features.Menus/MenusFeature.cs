@@ -78,8 +78,8 @@ public enum MenusFeature
 
     /// <summary>Battle's Analyse screen (#255). Separate from the battle lists while it is tested.</summary>
     [SettingKey("speech", "battleAnalyse", "Analyse screen", Testing = true, Order = 1053, Description =
-        "Battle's Analyse screen: the enemy's name, each of its skills, and on the details key the skill's " +
-        "description and the enemy's spoils.")]
+        "Battle's Analyse screen: the enemy's name, its level, HP and found affinities, each of its skills, and on " +
+        "the details key the skill's description and the enemy's spoils. Affinities need `battleAffinities`.")]
     BattleAnalyse,
 
     /// <summary>Battle's Order menu and its Tactics submenu (#771). Separate from the menus while it is tested.</summary>

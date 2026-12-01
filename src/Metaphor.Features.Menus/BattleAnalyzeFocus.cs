@@ -22,9 +22,10 @@ namespace Metaphor.Features.Menus;
 /// other screens, so those are never spoils. A flags 8 serial the mod can't name (9283 on 2026-11-22) is left out.
 /// Opened again from battle's commands, which are no screen, the name may be said before the entering line repeats it.
 /// </para>
-/// <para>The race, level, HP and affinity grid the screen shows aren't fetched as messages, and where they come from
-/// isn't located (docs/findings/battle-affinity-discovery-from-move-banner.md), so they aren't said. Which spoil is the
-/// common one and which the rare is <c>[NEEDS VERIFICATION]</c>; they are said in the order fetched.</para>
+/// <para>The race, level, HP and affinity grid the screen shows aren't fetched as messages. The battle project gives
+/// the level, HP and found affinities from the enemy tables and the battle's units, by the enemy's name serial
+/// (<see cref="EnemyOf"/>), said after the name; the race isn't located, so it isn't said. Which spoil is the common
+/// one and which the rare is <c>[NEEDS VERIFICATION]</c>; they are said in the order fetched.</para>
 /// </remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.BattleAnalyse)]
 public sealed class BattleAnalyzeFocus : IScreenObserver, ISerialResolveObserver, IScreenDetails
@@ -83,6 +84,13 @@ public sealed class BattleAnalyzeFocus : IScreenObserver, ISerialResolveObserver
         this.on = on;
     }
 
+    /// <summary>What the battle project says after the enemy named by a name serial (#255): its found affinities,
+    /// level and HP ("Weak to Fire. Level 67. HP 357 of 1440"), or null for none; none when unset.</summary>
+    public Func<int, string?> EnemyOf { get; init; } = _ => null;
+
+    // The enemy's line only while on, so an unspoken one isn't read or logged.
+    private string? Enemy(int nameSerial) => on() ? EnemyOf(nameSerial) : null;
+
     /// <summary>Keeps the page the game fetches; on a switch, says the new enemy's name and then its first skill.
     /// </summary>
     public void Observe(SerialResolved resolve)
@@ -100,7 +108,9 @@ public sealed class BattleAnalyzeFocus : IScreenObserver, ISerialResolveObserver
                 {
                     // A switch at the top row told no count: the next move's is the new enemy's.
                     lastCount = null;
-                    say = serials.TextOf(resolve.Serial, cleaner);
+                    say = string.Join(". ", new[] { serials.TextOf(resolve.Serial, cleaner), Enemy(resolve.Serial) }
+                        .OfType<string>());
+                    say = say.Length == 0 ? null : say;
                     interrupt = true;
                 }
             }
@@ -180,10 +190,12 @@ public sealed class BattleAnalyzeFocus : IScreenObserver, ISerialResolveObserver
                 page!.SayFirstSkill = false;
             }
             var item = change.Positioned(skill);
-            line = entered
-                ? string.Join(", ", new[] { Screen.Name, fresh ? serials.TextOf(page!.Name, cleaner) : null, item }
-                    .OfType<string>())
-                : item;
+            var head = string.Join(", ", new[] { Screen.Name, fresh ? serials.TextOf(page!.Name, cleaner) : null }
+                .OfType<string>());
+            // The enemy's own line ends in a full stop, so the skill after it starts a sentence.
+            line = !entered ? item
+                : fresh && Enemy(page!.Name) is { } enemy ? $"{head}. {enemy}. {item}"
+                : $"{head}, {item}";
         }
         if (on())
         {
@@ -191,8 +203,8 @@ public sealed class BattleAnalyzeFocus : IScreenObserver, ISerialResolveObserver
         }
     }
 
-    /// <summary>The focused skill's description and the enemy's spoils ("description. Spoils: A, B"), or null on another
-    /// screen, while off, or with neither known.</summary>
+    /// <summary>The focused skill's description, the enemy's spoils and its <see cref="EnemyOf"/> line
+    /// ("description. Spoils: A, B. Level 67"), or null on another screen, while off, or with none known.</summary>
     public string? Details(ScreenEvent focus)
     {
         ArgumentNullException.ThrowIfNull(focus);
@@ -218,6 +230,10 @@ public sealed class BattleAnalyzeFocus : IScreenObserver, ISerialResolveObserver
             if (spoils.Count > 0)
             {
                 parts.Add($"Spoils: {string.Join(", ", spoils)}");
+            }
+            if (EnemyOf(shown.Name) is { } enemy)
+            {
+                parts.Add(enemy);
             }
             return parts.Count == 0 ? null : string.Join(". ", parts);
         }

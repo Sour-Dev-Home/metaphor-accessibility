@@ -86,7 +86,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `itemMenu` | The Item screen's rows and its party-member list. | `true` |
 | `battleItemCounts` | How many of each item you hold, said after its name in the battle item list. Needs `battleLists`. Still being tested. | testing, off |
 | `gearDescriptions` | The description of the focused row on the Item screen, and of the gear worn in a slot on the Equipment screen, on the details key (F, or R3 on the pad); with `equipmentMenu` on, also the gear's stats and the gear focused in a slot's list. Needs `menus`. | `true` |
-| `battleAnalyse` | Battle's Analyse screen: the enemy's name, each of its skills, and on the details key the skill's description and the enemy's spoils. Still being tested. | testing, off |
+| `battleAnalyse` | Battle's Analyse screen: the enemy's name, its level, HP and found affinities, each of its skills, and on the details key the skill's description and the enemy's spoils. Affinities need `battleAffinities`. Still being tested. | testing, off |
 | `calendar` | The Calendar's day grid. | `true` |
 | `questList` | Each quest's name on the quest list, and an opened quest's name and description. Needs `menus`. | `true` |
 | `followerList` | Each follower's name and archetype on the Followers list. Needs `menus`. | `true` |

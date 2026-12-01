@@ -58,6 +58,8 @@ public sealed class BattleModule : IFeatureModule
             Units = units,
             Log = log is null ? null : text => log.Requested("EnemyAffinities", text),
         };
+        // The Analyse screen's enemy (#255): its found affinities, behind this project's settings, level and HP.
+        context.Find<BattleListAdditions>()?.AddEnemies(serial => affinities.Analysed(serial, hitLines.AllEnemies()));
         // The hit lines hear each hit first, so a new battle's number is in place when the affinities hear it.
         context.Provide<IBattleHitObserver>(new BattleHitFanOut(hitLines, affinities));
         // The enemies stunned as a battle starts (#772, #626), testing, from the same list.

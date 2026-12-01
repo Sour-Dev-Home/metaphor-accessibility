@@ -27,6 +27,8 @@ public sealed class BattleAnalyzeFocusTests
     private readonly CursorEvents cursors;
     private readonly MenuScreens screens = new(KnownScreens.All);
     private readonly BattleAnalyzeFocus focus;
+    // The battle project's line for each enemy name serial (#255); none unless set.
+    private readonly Dictionary<int, string> enemyLines = [];
     private bool on = true;
     private long now = 3_600_000;
 
@@ -42,7 +44,10 @@ public sealed class BattleAnalyzeFocusTests
         messages.ObserveFiles(serials);
         screens.MenusRead(open: false);
         cursors.Observe(screens);
-        focus = new BattleAnalyzeFocus(serials, announcer, new TextCleaner(TextCleanerRules.None), () => now, () => on);
+        focus = new BattleAnalyzeFocus(serials, announcer, new TextCleaner(TextCleanerRules.None), () => now, () => on)
+        {
+            EnemyOf = serial => enemyLines.TryGetValue(serial, out var line) ? line : null,
+        };
         screens.Observe(focus);
         messages.ObserveSerials(focus);
         messages.Compiled(new MessageFileCompiled("EN/message/EnemyName.msg", 19, Source("EnemyName", Enemies)));
@@ -148,6 +153,22 @@ public sealed class BattleAnalyzeFocusTests
         Opened();
 
         Assert.Equal("Numbing Strike help. Spoils: Justice Mask, Miracle Medicine", Details(1, 4));
+    }
+
+    [Fact]
+    public void TheEnemysAffinitiesLevelAndHpFollowItsName()
+    {
+        enemyLines[EnemyFirst] = "Weak to Fire. Level 67. HP 357 of 1440";
+        enemyLines[EnemyFirst + 1] = "Level 60";
+        Opened();
+        Cursor(3_642_242, AnalyzeClass, 0, count: 3);
+        Page(3_642_318, 1, 4, 3, 2, 3);
+
+        Assert.Equal(
+            ["Analyse, Spear Scourge. Weak to Fire. Level 67. HP 357 of 1440. Charge, 1 of 4",
+                "Bow Scourge. Level 60", "Smashing Salvo"],
+            Said());
+        Assert.Equal("Smashing Salvo help. Spoils: Tower Mask, Frost Bow. Level 60", Details(0, 3));
     }
 
     [Fact]

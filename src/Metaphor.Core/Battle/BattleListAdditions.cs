@@ -3,13 +3,15 @@ using Metaphor.Core.Menus;
 namespace Metaphor.Core.Battle;
 
 /// <summary>What the battle project adds to the battle lists the menus project speaks (#692 (b), #260): a skill row's
-/// cost after its name, and whether the Synthesis list speaks at all. The menus' module makes it and reads it; the
-/// battle module, registered later, says where each comes from (<see cref="Add"/>), behind its own settings. Until then
-/// a row has no cost and the Synthesis list is silent.</summary>
+/// cost after its name, whether the Synthesis list speaks at all, and the Analyse screen's enemy line (#255). The
+/// menus' module makes it and reads it; the battle module, registered later, says where each comes from
+/// (<see cref="Add"/>, <see cref="AddEnemies"/>), behind its own settings. Until then a row has no cost, the Synthesis
+/// list is silent and Analyse says no enemy line.</summary>
 public sealed class BattleListAdditions
 {
     private volatile Func<int, bool, string?>? cost;
     private volatile Func<bool>? synthesisOn;
+    private volatile Func<int, string?>? enemy;
 
     /// <summary>The cost said after the row whose name the list fetched by <paramref name="nameSerial"/>, such as
     /// "8 MP", with its turn icons when <paramref name="turnIcons"/> (the Synthesis list); null for none.</summary>
@@ -17,6 +19,17 @@ public sealed class BattleListAdditions
 
     /// <summary>Whether the Synthesis list speaks now.</summary>
     public bool SynthesisOn() => synthesisOn?.Invoke() == true;
+
+    /// <summary>What the Analyse screen adds after the enemy it fetched by <paramref name="nameSerial"/> (#255): its
+    /// found affinities, level and HP ("Weak to Fire. Level 67. HP 357 of 1440"); null for none.</summary>
+    public string? EnemyOf(int nameSerial) => enemy?.Invoke(nameSerial);
+
+    /// <summary>Says where the Analyse screen's enemy lines come from.</summary>
+    public void AddEnemies(Func<int, string?> enemyOf)
+    {
+        ArgumentNullException.ThrowIfNull(enemyOf);
+        enemy = enemyOf;
+    }
 
     /// <summary>Says where the costs and the Synthesis list's setting come from.</summary>
     public void Add(Func<int, bool, string?> costOf, Func<bool> synthesis)

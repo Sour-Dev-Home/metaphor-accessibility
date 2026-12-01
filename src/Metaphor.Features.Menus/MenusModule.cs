@@ -271,7 +271,11 @@ public sealed class MenusModule : IFeatureModule
         // Battle's Analyse screen (#255), behind its own setting while tested.
         var analyse = new BattleAnalyzeFocus(
             serials, context.Output(MenusFeature.BattleAnalyse).Through(reader), cleaner, () => Environment.TickCount64,
-            () => settings.Current.IsOn(MenusFeature.BattleAnalyse));
+            () => settings.Current.IsOn(MenusFeature.BattleAnalyse))
+        {
+            // The enemy's found affinities, level and HP, from the battle module (#255).
+            EnemyOf = additions.EnemyOf,
+        };
         screens.Observe(analyse);
         events.ObserveSerials(analyse);
         screens.Observe(new UnknownScreenFocus(menuSpeech, context.Unknowns));
