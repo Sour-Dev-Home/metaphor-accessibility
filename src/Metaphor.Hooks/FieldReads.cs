@@ -260,6 +260,7 @@ internal sealed class FieldMemory(
             var (name, raw, id) = Identify(kind, unit);
             var stunned = kind == FieldKind.Enemy && EnemyStunned(unit);
             int? aiState = null, aiRequested = null;
+            EnemySight? sight = null;
             // Every build (#696): the strike callouts passed by ear on 2026-11-24 and read this HP in Release too.
             var hp = kind == FieldKind.Enemy ? EnemyHp(unit) : null;
 #if DEBUG
@@ -269,10 +270,14 @@ internal sealed class FieldMemory(
             {
                 (aiState, aiRequested) = FieldEnemyState.Ai(unit, address => ModuleMemoryReader.ReadPointer((nint)address),
                     address => ModuleMemoryReader.ReadInt32((nint)address));
+                // Its sight zone 1 (#693), for the sight-zone warning, which needs the AI state above to stay quiet
+                // once the enemy has noticed (docs/findings/field-enemy-sight-sector-angle-static.md).
+                sight = FieldEnemyState.Sight(unit, address => ModuleMemoryReader.ReadPointer((nint)address),
+                    (address, into) => ModuleMemoryReader.ReadBytes((nint)address, into));
             }
 #endif
             units.Add(new FieldUnit(kind, at.X, at.Y, at.Z, name, raw, id, Stunned: stunned, AiState: aiState,
-                AiRequested: aiRequested, Hp: hp, Taken: taken));
+                AiRequested: aiRequested, Hp: hp, Taken: taken, Sight: sight));
         }
     }
 

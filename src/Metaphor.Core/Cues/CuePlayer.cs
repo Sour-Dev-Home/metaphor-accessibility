@@ -39,6 +39,9 @@ public enum ToneChannel
 
     /// <summary>The quiet chime from an exit far off, so the player can orient by ear (#905).</summary>
     Landmark,
+
+    /// <summary>The sizzle near the edge of an unaware field enemy's sight (#693).</summary>
+    SightZone,
 }
 
 /// <summary>A held tone: a sine at <paramref name="Hertz"/>, placed at <paramref name="Pan"/> from -1 (left) to +1
