@@ -7,14 +7,17 @@
   [`battle-state-session6-2026-11-17.md`](../raw-sources/battle-state-session6-2026-11-17.md),
   [`menu-values-session5-2026-11-17.md`](../raw-sources/menu-values-session5-2026-11-17.md)
 - **Functions:**
-  - BattleTargetCursorFocus | 0xf26ec0 | .ecode | Battle | hooked | `UUIC_Battle_TargetCursor` slot 4: focuses target slot `index`. | finding
-  - UUIC_Battle_TargetCursor vtable | 0x2250280 | .udata | Battle | hooked | 14 slots; slot 4 at `+0x20` is swapped (#253). | finding
-  - TargetCursorLayoutFocus | 0xaea700 | .ecode | Battle | hooked | Focuses mesh `index` of a `TargetCursorLayout`; slot 4 jumps here. A Debug probe (#253). | finding
+  - BattleTargetCursorFocus | 0xf26ec0 | .ecode | Battle | known only | `UUIC_Battle_TargetCursor` slot 4: focuses target slot `index`; never ran on a target move. | finding
+  - UUIC_Battle_TargetCursor vtable | 0x2250280 | .udata | Battle | known only | 14 slots; the slot-4 swap was removed on 2026-12-01 (#253). | finding
+  - TargetCursorLayoutFocus | 0xaea700 | .ecode | Battle | known only | Focuses mesh `index` of a `TargetCursorLayout`; slot 4 jumps here; never ran on a target move. | finding
+  - UnitAffinity | 0x3e45a0 | .ecode | Battle | hooked | A unit's affinity to one element; a Debug probe for the targeted unit (#253). | finding
+  - CuePlay | 0x1493f30 | .ecode | Battle | known only | Sets a cue on a sound object's CRI player and starts it; the target move's cue 13 comes from `.text1`. | finding
 
 `UUIC_Battle_TargetCursor` (vtable `0x2250280`) holds no `CursorManager`, so the shared cursor hook never sees it
 (#247, 2026-11-20). Its slot 4, `0xf26ec0` (`BattleTargetCursorFocus`, our name), takes `(this, uint index)` and
 passes it to its layout: that index is the targeted slot. Which enemy a slot is, and who calls slot 4, are still
-`[NEEDS VERIFICATION]`. Static only.
+`[NEEDS VERIFICATION]`. Static only. In play, slot 4 never ran on a target move: the move is made from `.text1`
+(see [Not the target cursor, 2026-12-01](#not-the-target-cursor-2026-12-01)).
 
 ## Evidence
 
@@ -119,3 +122,49 @@ Same build, Debug mod build `53c3c73b`, by-ear session of 2026-11-30 (#253). The
     `vtable app::ui::TargetCursorLayout` (vtable `0x2168d88`).
 11. `--bytes <exe> 0xaea700 0x50`; `--probes` on `battle-turn-probes.json`: `TargetCursorLayoutFocus` one match at
     rva `0xaea700`. The section table from the exe's PE header: `.xcode` at `0x14c08000`, `0x140a3c` long.
+
+## Not the target cursor, 2026-12-01
+
+Same build, Debug mod build of main `7b8e0dda`, by-ear session of 2026-12-01 (#253), then the same Ghidra project.
+Both hooks installed (`BattleTargetCursorHook installed at module offset 0xf26ec0`,
+`TargetCursorLayoutFocusListener installed at module offset 0xaea700`), and over the target moves across 3 enemies
+(251021-252658 ms and 278748-279088 ms) neither logged a line, nor `observer threw`. So the game doesn't move the
+target through slot 4 or `0xaea700`; with 2026-11-24 and 2026-11-30 that is three sessions without a call. The vtable
+swap and the layout probe were removed (#253), and `VtableSwap` and `ReadOnlyPageWrite` with them.
+
+- **What marks a move.** Cue 13, once per move, with the stack `0x1493f96>0x1269cc8, 0xa1c52d7>0x1493f30`: code at
+  `0xa1c52d7`, in `.text1` (`0x36c5000`, `0x115179c0` long, by the PE section table), calls `0x1493f30` (`CuePlay`)
+  directly. Menus reach `0x1493f30` through `UiSoundPlay` (`0x92e475`) instead
+  ([UI-sound note](battle-skill-select-decide-and-ui-sound-static.md)). `0x1493f30` takes only a sound object and a
+  cue, so it carries no target; the code that moves the target is in `.text1`, which isn't read.
+- **The name sometimes, not always.** The first move onto each enemy of a turn resolves its `EnemyName_` label
+  (`GetMessageBySerial`, `flags=8`) in the same millisecond as the cue; moving back onto it doesn't. So the name isn't a
+  per-move read.
+- **No callers lead out.** `0x1493f30`'s 14 callers are `UiSoundPlay`-like helpers (`0x92ab50` to `0x92e920`), the
+  root-menu and item-shop choices, and `0x1493f00`, whose one caller is `0x7c3d00`.
+- **The affinity readers are other screens.** `0x3e4570` (which calls `UnitAffinity`, `0x3e45a0`) has 32 call sites.
+  The battle UI ones: `0xf28ef0` (a unit's affinity tag for one element, through `0xf28e50`'s `affinity invalid`
+  table) is called by `0xaffe00`, the Analyse layout's update (its unit at `+0x26d78`, written only by `0xaff1e0`;
+  reached from `BTL_AnalyzeChoice::vf16`), and by `0xd825b0`, from `BTL_AnalyzeChoice::vf14`; `0xf346b0`, a loop over
+  units, is called from `BTL_SyentesisSkillList::vf14` and, through `0x4bc810`, `BTL_SkillSelect::vf14`. None is a
+  target screen, so whether session 5's 44 `UnitAffinity` calls while targeting came from the target code is
+  `[NEEDS VERIFICATION]`.
+
+So where the target lives isn't settled statically. Two Debug probes look for it in play:
+
+- `request via=TargetMove`: on each cue 13 in a battle, the 4-byte words that changed since the previous cue 13 in the
+  battle package (`0x1000` bytes) and in each listed enemy record (`0x16A8` bytes, the party unit's length; that
+  enemies' are as long is `[NEEDS VERIFICATION]`). A word that steps with the cursor is the target.
+- `request via=UnitAffinity`: in a battle, each unit the game asks an affinity of, which listed enemy it is
+  (`enemy=`), and the calling code. If it follows the cursor, the unit is the target and the caller is the next lead.
+
+12. Session `session-2026-12-01`: `report-log.txt` for the two install lines; `message-log.txt` between 250000 and
+    284000 ms, without `via=BattleScene` lines: the cues, resolves, `BtlPackageUpdate` lists and `ui-anim` lines.
+13. `scripts/dev/ghidra.ps1 batch` (7 runs): `rtti` of `0x1493f96`, `0x1269cc8`, `0x1287f5c`, `0x1493f00`, `0xf28ef0`,
+    `0xf346b0`, `0xf33320`, `0xaffe00`, `0xd825b0`, `0xaf9650`, `0xd85580`, `0x4bc810`; `callers` of `0x1493f30`,
+    `0x1493f00`, `0x3e45a0`, `0x3e4570`, `0xf28ef0`, `0xf346b0`, `0xf33320`, `0xf33340`, `0xaffe00`, `0xd825b0`,
+    `0xaf9650`, `0xd85580`, `0x4bc810`, `0x9129b0`, `0x3e65f0`; `decompile` of `0x1493f30`, `0xf28ef0`, `0xf346b0`,
+    `0xaffe00`, `0xd825b0`, `0xf28e50`, `0xaea700`; `offset 0x26d78`, `offset 0x26d88`; `vtable 0x2168d88`,
+    `vtable 0x2250280`.
+14. The PE section table, read from the exe's headers on disk. `--probes <exe> battle-turn-probes.json`:
+    `UnitAffinity` one match at rva `0x3e45a0`.

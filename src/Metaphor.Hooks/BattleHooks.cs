@@ -199,7 +199,7 @@ internal sealed class BattlePackageUpdateHook : IGameHook, IObserves2WithDouble
     {
         ArgumentNullException.ThrowIfNull(services);
         var enemies = services.Log is { } log
-            ? new LoggedEnemies(services.BattleEnemies, services.BattleParty, log, SignatureName)
+            ? new LoggedEnemies(services.BattleEnemies, services.BattleParty, log, SignatureName, services.TargetMoveProbe)
             : services.BattleEnemies;
         watch = new BattleEnemyWatch(
             enemies, () => Environment.TickCount64,
@@ -211,8 +211,10 @@ internal sealed class BattlePackageUpdateHook : IGameHook, IObserves2WithDouble
 
     public void Observe(nint first, double second) => watch.Frame(first);
 
-    // Debug builds: each enemy's list index, record and HP, then the list goes on to the feature.
-    private sealed class LoggedEnemies(IBattleEnemyObserver next, IBattleUnits units, MessageLog log, string function)
+    // Debug builds: each enemy's list index, record and HP, then the list goes on to the target-move probe (#253) and
+    // the feature.
+    private sealed class LoggedEnemies(
+        IBattleEnemyObserver next, IBattleUnits units, MessageLog log, string function, TargetMoveProbe? probe)
         : IBattleEnemyObserver
     {
         private const int HeadLength = 0x60;
@@ -232,6 +234,7 @@ internal sealed class BattlePackageUpdateHook : IGameHook, IObserves2WithDouble
                 log.Requested(function, string.Create(CultureInfo.InvariantCulture,
                     $"enemy index={i} record=0x{records[i]:x} hp={units.Hp(records[i])} mp={units.Mp(records[i])} head={bytes}"));
             }
+            probe?.Enemies(package, records);
             next.Enemies(package, records);
         }
     }

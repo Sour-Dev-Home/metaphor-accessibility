@@ -156,8 +156,13 @@ internal sealed record HookServices
     /// <summary>Where the battle package hook reports the enemy list (#750).</summary>
     public IBattleEnemyObserver BattleEnemies { get; init; } = new NoBattleEnemies();
 
-    /// <summary>Where the target cursor hook reports each slot the cursor focuses (#253).</summary>
+    /// <summary>Where a target hook will report each slot the cursor focuses (#253). No hook does yet: the cursor's
+    /// vtable slot never ran in play, and <see cref="TargetMoveProbe"/> looks for the real read.</summary>
     public IBattleTargetObserver BattleTarget { get; init; } = new NoBattleTarget();
+
+    /// <summary>Debug builds only: the target-move probe the package and cue hooks share (#253); null in Release.
+    /// </summary>
+    public TargetMoveProbe? TargetMoveProbe { get; init; }
 
     /// <summary>Says the battle's situation banners (#692): the banner hooks hand it each one shown; null for none.
     /// </summary>
@@ -261,6 +266,7 @@ internal sealed record HookServices
             BattleHits = context.Find<IBattleHitObserver>() ?? new NoBattleHits(),
             BattleEnemies = context.Find<IBattleEnemyObserver>() ?? new NoBattleEnemies(),
             BattleTarget = context.Find<IBattleTargetObserver>() ?? new NoBattleTarget(),
+            TargetMoveProbe = log is null ? null : new TargetMoveProbe(log, battleScene),
             BattleParty = party,
             BattleBanners = context.Find<BattleBanners>(),
             BattleScene = battleScene,

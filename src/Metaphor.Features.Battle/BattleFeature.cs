@@ -38,10 +38,11 @@ public enum BattleFeature
         "from it, and `L` starts from it. Needs `battleEnemyList`.")]
     BattleEnemyTarget,
 
-    /// <summary>The enemy the target cursor moves to said with its HP (#253), from the cursor's vtable slot.</summary>
+    /// <summary>The enemy the target cursor moves to said with its HP (#253), once a target hook reports the slot; none
+    /// does yet.</summary>
     [SettingKey("speech", "battleTargetSpeech", "Target cursor", Testing = true, Order = 1031, Description =
-        "As the target cursor moves to an enemy, says it with its HP: \"Second enemy, 840 of 1320, 2 of 3\". Needs " +
-        "`battleHits` and `battleEnemyList`.")]
+        "As the target cursor moves to an enemy, says it with its HP: \"Second enemy, 840 of 1320, 2 of 3\". Silent " +
+        "for now: the mod can't yet read which enemy the cursor is on. Needs `battleHits` and `battleEnemyList`.")]
     BattleTargetSpeech,
 
     /// <summary>Enemy numbering started afresh when a battle ends (#750). Separate from the hits while it is tested.

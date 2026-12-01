@@ -5,8 +5,8 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Battle.Tests;
 
 /// <summary>The targeted enemy said as the target cursor moves (#253 follow-up): "Second enemy, 840 of 1320, 2 of 3",
-/// cutting off the line before, once per move however often the game reports the slot, from the slot the cursor's
-/// vtable swap already reports. Made-up records and numbers only.</summary>
+/// cutting off the line before, once per move however often the game reports the slot, from the slot a target hook
+/// reports. Made-up records and numbers only.</summary>
 [Trait("Category", "Unit")]
 public sealed class TargetLineTests
 {
