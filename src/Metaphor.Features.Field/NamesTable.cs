@@ -132,7 +132,7 @@ public sealed partial class NamesTable
             {
                 if (!ObjectId().IsMatch(row.Name))
                 {
-                    throw Refused(fileName, $"object id {row.Name} isn't one the mod reads (npc-K-N, door-N or chest-N)");
+                    throw Refused(fileName, $"object id {row.Name} isn't one the mod reads (npc-K-N, door-N, chest-N or object-N)");
                 }
                 if (rows.ContainsKey(row.Name))
                 {
@@ -197,7 +197,7 @@ public sealed partial class NamesTable
     private static FormatException Refused(string fileName, string why) => new($"{fileName}: {why}");
 
     // The ids FieldMemory makes (src/Metaphor.Hooks/FieldReads.cs): a person's NpcID kind and the index that kind
-    // reads, a door's or chest's layout index.
-    [GeneratedRegex(@"^(npc-[0-9]{1,2}-[0-9]{1,6}|door-[0-9]{1,6}|chest-[0-9]{1,6})$", RegexOptions.CultureInvariant)]
+    // reads, a door's, chest's or object's layout index.
+    [GeneratedRegex(@"^(npc-[0-9]{1,2}-[0-9]{1,6}|(door|chest|object)-[0-9]{1,6})$", RegexOptions.CultureInvariant)]
     private static partial Regex ObjectId();
 }

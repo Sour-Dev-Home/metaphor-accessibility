@@ -206,6 +206,7 @@ the game.
 | `pickups` | Things to pick up on the ground in the nearby list, as "Item" under chests and items, and in the sonar as objects. One you have taken drops out on the next press or scan. | `true` |
 | `sonarGrid` | The sonar (`sonar`) gives people, objects and exits their own turns in one round, packed one spacing apart, so no two of its sounds play at once and a round is only as long as the sounds in it. Replaces the loop length (`sonarLoop`). Still being tested. | testing, off |
 | `peopleReach` | The reach callout (`reach`) says people too as you come up to them, by name when the nearby list knows it: "Testa, in reach", or "Person, in reach". Someone walking along with you isn't said. Still being tested. | testing, off |
+| `examineObjects` | The nearby list also lists the game's field objects as "Something to examine" under Examine, and the sonar sounds them as objects. Still being tested. | testing, off |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music. | `"noise"` |
 
 ## Report
@@ -294,7 +295,7 @@ read as one list, without its group names.
 | Battle › Hits and enemies | `speech.battleHits`, `speech.battleHitSpeech`, `speech.battleOutcomes`, `speech.battleEnemyKeys`, `speech.battleEnemyPad`, `speech.battleEnemyMaxHp`, `speech.battleAffinities`, `speech.battleAffinitiesFoundOnly`, `limits.battle.statusHold`, `speech.battleTargetSpeech`, `speech.battleHitNumbers`, `speech.battleEnemyTarget`, `speech.battleEnemyList`, `speech.battleNumberReset`, `speech.battleHpMp`, `speech.battleEnemyLooks`, `speech.battleConditions` |
 | Battle › Lists and orders | `speech.battleLists`, `speech.battleListViews`, `speech.battleItemTabs`, `speech.battleItemCounts`, `speech.battleAnalyse`, `speech.battleOrderMenu`, `limits.battle.commandWheelHold`, `speech.battleSkillCosts`, `speech.battleSynthesis`, `speech.battleConfirms`, `speech.battlePartyScreen`, `speech.battleCommandWheel` |
 | Battle › Turns and results | `speech.battleBanners`, `speech.battleBannerNames`, `speech.battleStart`, `speech.battleStartStun`, `speech.battleTurnLine`, `speech.battleMoveNames`, `speech.battleFormation`, `speech.battleEnd`, `speech.battleRewards`, `speech.battleRewardExp`, `speech.battleResultsText`, `speech.battleRankUps` |
-| Exploring › Finding things | `field.nearby`, `limits.field.nearbyRadius`, `field.nearbyCategories`, `field.whereAmI`, `field.reach`, `field.peopleReach`, `field.pickups`, `field.compass`, `field.stickScan`, `field.landmarks` |
+| Exploring › Finding things | `field.nearby`, `limits.field.nearbyRadius`, `field.nearbyCategories`, `field.whereAmI`, `field.reach`, `field.peopleReach`, `field.pickups`, `field.examineObjects`, `field.compass`, `field.stickScan`, `field.landmarks` |
 | Exploring › Finding things, advanced | `field.nearbyHeight` |
 | Exploring › Guidance | `field.guidance`, `field.objectiveGuidance`, `field.guidancePause`, `field.cornerAdvice`, `field.routePings`, `field.autoWalk` |
 | Exploring › Guidance, advanced | `field.objectiveExits`, `field.turnPings`, `limits.field.turnPingDegrees` |

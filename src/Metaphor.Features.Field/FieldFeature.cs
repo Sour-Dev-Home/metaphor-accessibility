@@ -233,7 +233,7 @@ public enum FieldFeature
     Landmarks,
 
     /// <summary>Pickups (gather points) in the nearby list and the sonar as items, taken ones left out (#949, #950,
-    /// <see cref="PickupsGate"/>).</summary>
+    /// <see cref="OptInListsGate"/>).</summary>
     [SettingKey("field", "pickups", "Pickups", Order = 2350, Description = "Things to pick up " +
         "on the ground in the nearby list, as \"Item\" under chests and items, and in the sonar as objects. One you " +
         "have taken drops out on the next press or scan.")]
@@ -251,4 +251,11 @@ public enum FieldFeature
         "reach callout (`reach`) says people too as you come up to them, by name when the nearby list knows it: " +
         "\"Testa, in reach\", or \"Person, in reach\". Someone walking along with you isn't said.")]
     PeopleReach,
+
+    /// <summary>The game's objects (<c>fldGmcObject</c>) in the nearby list and the sonar as things to examine (#949,
+    /// <see cref="OptInListsGate"/>).</summary>
+    [SettingKey("field", "examineObjects", "Objects to examine", Testing = true, Order = 2380, Description = "The " +
+        "nearby list also lists the game's field objects as \"Something to examine\" under Examine, and the sonar " +
+        "sounds them as objects.")]
+    ExamineObjects,
 }
