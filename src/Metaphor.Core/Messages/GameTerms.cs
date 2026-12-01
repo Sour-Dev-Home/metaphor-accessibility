@@ -87,14 +87,25 @@ public sealed partial class GameTerms
     // The button a <PAD_ICON n> draws on a controller with Xbox glyphs, by ear on game build 548ddc95… (Steam build
     // 18330018) with default bindings: docs/raw-sources/pad-icon-buttons-by-ear-2026-11-22.md (6, 7, 12, glyphs seen)
     // and docs/raw-sources/button-defaults-by-ear-2026-11-30.md (9, 10, named by the maintainer from the tutorial's
-    // actions). Remaps, other numbers, and the PlayStation and Switch glyphs are [NEEDS VERIFICATION] (#1229).
+    // actions), and docs/raw-sources/pad-icon-buttons-by-ear-2026-12-01c.md (0, 1, 2, 5, 8, 13, 14, 15). The number
+    // follows the default button in one fixed order (docs/findings/pad-icon-number-is-a-default-button.md); whether
+    // it follows a rebind, the numbers 3, 4, 11, 16 and 18, and the PlayStation and Switch glyphs are
+    // [NEEDS VERIFICATION] (#1229). Spellings are BindingNames.SaidButtons'.
     private static readonly Dictionary<string, string> XboxButtons = new(StringComparer.Ordinal)
     {
+        ["0"] = "L3",
+        ["1"] = "R3",
+        ["2"] = "D-pad up",
+        ["5"] = "D-pad left",
         ["6"] = "LT",
         ["7"] = "RT",
+        ["8"] = "LB",
         ["9"] = "RB",
         ["10"] = "Y",
         ["12"] = "B",
+        ["13"] = "X",
+        ["14"] = "View",
+        ["15"] = "Menu",
     };
 
     // On the keyboard a button icon draws the key bound to its action, which the mod can't read yet

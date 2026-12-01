@@ -175,6 +175,15 @@ public sealed class GameTermsTests
     // docs/raw-sources/button-defaults-by-ear-2026-11-30.md: 9 RB, 10 Y in the first town's tutorial.
     [InlineData("Press <PAD_ICON 9> to open the local map", "Press RB to open the local map")]
     [InlineData("try pressing <PAD_ICON 10>", "try pressing Y")]
+    // docs/raw-sources/pad-icon-buttons-by-ear-2026-12-01c.md: the rest of the by-ear pins, default bindings.
+    [InlineData("restart by pressing <PAD_ICON 0>.", "restart by pressing L3 .")]
+    [InlineData("press <PAD_ICON 1> to auto-battle", "press R3 to auto-battle")]
+    [InlineData("press <PAD_ICON 2> to recover", "press D-pad up to recover")]
+    [InlineData("menu with <PAD_ICON 5> or", "menu with D-pad left or")]
+    [InlineData("If you press <PAD_ICON 8> when", "If you press LB when")]
+    [InlineData("press <PAD_ICON 13> to attack", "press X to attack")]
+    [InlineData("use <PAD_ICON 14> to see", "use View to see")]
+    [InlineData("in the <PAD_ICON 15> Main Menu", "in the Menu Main Menu")]
     public void OnAControllerAPinnedButtonIconSaysTheButtonTheScreenDraws(string text, string spoken)
     {
         var missing = new List<string>();
@@ -204,8 +213,8 @@ public sealed class GameTermsTests
         var terms = new GameTerms(
             new MessageFilePositions(Shapes), (tag, args) => missing.Add($"{tag} {args}"), buttons: () => InputDevice.Controller);
 
-        Assert.Equal("Press button to attack", new TextCleaner(GameTerms.Rules, terms.Placeholder).Clean("Press <PAD_ICON 13> to attack"));
-        Assert.Equal(["PAD_ICON 13"], missing);
+        Assert.Equal("Press button to attack", new TextCleaner(GameTerms.Rules, terms.Placeholder).Clean("Press <PAD_ICON 3> to attack"));
+        Assert.Equal(["PAD_ICON 3"], missing);
     }
 
     [Fact]
