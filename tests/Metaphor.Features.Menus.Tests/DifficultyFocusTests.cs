@@ -87,6 +87,59 @@ public sealed class DifficultyFocusTests
         Assert.Equal(["Difficulty, 4 of 5"], Said());
     }
 
+    // #1271: the description the game resolves for the focused option (System_mode_01..05, top first), while tested.
+    private DifficultyFocus Described(bool on = true)
+    {
+        var library = new MessageLibrary();
+        var events = new MessageEvents();
+        events.ObserveFiles(library);
+        events.Compiled(new MessageFileCompiled(SystemFile, 11, SystemSource + DescriptionSource));
+        return new DifficultyFocus(library, announcer, new TextCleaner(TextCleanerRules.None)) { Descriptions = () => on };
+    }
+
+    private const string DescriptionSource =
+        "\n\n@System_mode_01\n{\nStory only.\n<WAIT>\n}\n\n@System_mode_02\n{\nBreeze through.\n<WAIT>\n}\n\n" +
+        "@System_mode_03\n{\nThe standard.\nChangeable later.\n<WAIT>\n}\n\n@System_mode_04\n{\nIntense.\n<WAIT>\n}\n\n" +
+        "@System_mode_05\n{\nHigh risk.\n<WAIT>\n}";
+
+    private static ScreenEvent Focus(int index) =>
+        new(ScreenChange.FocusMoved, DifficultyFocus.Screen, DifficultyClass, index, Count: 5);
+
+    [Fact]
+    public void WithDescriptionsOnTheFocusSaysTheNameThenTheDescriptionWithoutCuttingItOff()
+    {
+        var focus = Described();
+
+        focus.Observe(Focus(2));
+
+        Assert.Equal(["Middling, 3 of 5", "The standard. Changeable later."], Said());
+        Assert.False(announcer.Said[1].Interrupt);
+    }
+
+    [Theory]
+    [InlineData(4, "Story only.")]
+    [InlineData(3, "Breeze through.")]
+    [InlineData(2, "The standard. Changeable later.")]
+    [InlineData(1, "Intense.")]
+    [InlineData(0, "High risk.")]
+    public void TheDetailsKeyReadsEachOptionsDescriptionTopFirst(int cursorIndex, string description) =>
+        Assert.Equal(description, Described().Details(Focus(cursorIndex)));
+
+    [Fact]
+    public void WithDescriptionsOffNothingFollowsTheNameAndDetailsAreEmpty()
+    {
+        var focus = Described(on: false);
+
+        focus.Observe(Focus(2));
+
+        Assert.Equal(["Middling, 3 of 5"], Said());
+        Assert.Null(focus.Details(Focus(2)));
+    }
+
+    [Fact]
+    public void DetailsOnAnotherScreenAreNull() =>
+        Assert.Null(Described().Details(Focus(2) with { Screen = null, ScreenClass = "Other" }));
+
     [Fact]
     public void AListWithoutAnOwnerStaysSilentOutsideTheMenus()
     {
