@@ -143,6 +143,7 @@ public sealed class MenusModule : IFeatureModule
         var shopFocus = new ShopFocus(serials, context.Output(MenusFeature.ShopMenu).Through(reader), cleaner)
         {
             SayPositions = SayPositions,
+            DescriptionsOn = () => settings.Current.IsOn(MenusFeature.ShopDescriptions),
         };
         screens.Observe(shopFocus);
         events.ObserveSerials(shopFocus);
@@ -298,7 +299,7 @@ public sealed class MenusModule : IFeatureModule
         // The Archetype Tree's are the focused archetype's study state (#933); the Skill list's the skill's description
         // (#1104); the Tactics list's the option's description (#1103).
         IScreenDetails[] details =
-            [.. battleDetails, levelUp, itemFocus, equipmentFocus, skillFocus, newSkill, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus, difficulty];
+            [.. battleDetails, levelUp, itemFocus, equipmentFocus, skillFocus, newSkill, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus, difficulty, shopFocus];
         var menuControls = new MenuControls(
             menuBindings, screens, reader, details, screenClass => skillGet.CalledRecently(context.Cursors, screenClass));
         screens.Observe(menuControls);

@@ -18,6 +18,7 @@ public sealed class ShopFocusTests
     private const int ItemFirst = 300;
     private const int EquipmentSerial = 2453;
     private const int EquipmentFirst = 2500;
+    private const int ItemDescriptionFirst = 700;
     private const long Later = CursorEvents.QuietMilliseconds + 1;
 
     private const string ConfirmClass = "ItemShopConfirmChoice@ope@ui@app";
@@ -26,11 +27,16 @@ public sealed class ShopFocusTests
     private const int ConfirmBuySerial = 1431;
 
     private static readonly string[] ItemTexts = ["Tonic", "Salve", "Elixir", "Ether"];
+    private static readonly string[] ItemDescriptions =
+        ["Heals a little", "Cures poison", "Restores MP", "Clears the mind", "Shiny"];
+
     private static readonly int[] TabSerials = [1371, 1369, 1374, 1375, 1376, 1377];
 
     private readonly RecordingAnnouncer announcer = new();
     private readonly MessageEvents messages = new();
     private readonly CursorEvents cursors;
+    private readonly ShopFocus focus;
+    private bool descriptionsOn = true;
     private long now = 50_000;
     // Whether a focus says "of total", by whether it is a first focus (#664); always, unless a test says otherwise.
     private Func<bool, bool> positions = _ => true;
@@ -42,12 +48,14 @@ public sealed class ShopFocusTests
             new SerialRange("message/system/System_Message.msg", 1300, 300),
             new SerialRange(MessageSerials.ItemNames, ItemFirst, 5),
             new SerialRange(MessageSerials.EquipmentNames, EquipmentFirst, 4),
+            new SerialRange(MessageSerials.ItemDescriptions, ItemDescriptionFirst, 5),
         ]);
         var screens = new MenuScreens(KnownScreens.All, first => positions(first));
         screens.MenusRead(open: true);
-        var focus = new ShopFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
+        focus = new ShopFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
         {
             SayPositions = first => positions(first),
+            DescriptionsOn = () => descriptionsOn,
         };
         // The focus hears each cursor input before the screens turn it into a screen event, as MenusModule wires it.
         cursors.Observe(focus);
@@ -66,6 +74,8 @@ public sealed class ShopFocusTests
         messages.Compiled(new MessageFileCompiled("EN/message/system/Item_Message_1.msg", 21,
             string.Join("\n\n", ItemTexts.Select((text, at) => Entry($"ItemName_Consumable_{at:000}", text))
                 .Append(Entry("ItemName_CASH_001", "Nugget")))));
+        messages.Compiled(new MessageFileCompiled("EN/message/system/Item_Message_2.msg", 22, string.Join("\n\n",
+            ItemDescriptions.Select((text, at) => Entry($"ItemText_Consumable_{at:000}", text)))));
         messages.Compiled(new MessageFileCompiled("EN/message/system/Equip_Message_1.msg", 12, string.Join("\n\n",
             Entry("WeaponName_SSWORD_01", "Sword"), Entry("ArmorName_Heavy_01", "Mail"),
             Entry("SubarmorName_GLOVE_01", "Gloves"), Entry("AccessoryName_Ring_01", "Ring"))));
@@ -261,5 +271,54 @@ public sealed class ShopFocusTests
         Cursor(ConfirmClass, 1, count: 2);
 
         Assert.Equal(["Buy, 1 of 2", "Cancel, 2 of 2"], Said());
+    }
+
+    private void Row(int name, int? description)
+    {
+        messages.Resolved(new SerialResolved(name, Flags));
+        if (description is { } text)
+        {
+            messages.Resolved(new SerialResolved(text, ShopFocus.DescriptionFlags));
+        }
+    }
+
+    private string? Details(int index, bool onList = true) =>
+        focus.Details(new ScreenEvent(ScreenChange.FocusMoved, onList ? ShopFocus.List : ShopFocus.Top,
+            onList ? ListClass : TopClass, index, 3));
+
+    [Fact]
+    public void ARowsDetailsAreTheDescriptionFetchedAfterItsName()
+    {
+        Row(ItemFirst + 1, ItemDescriptionFirst + 1);
+        Row(ItemFirst, ItemDescriptionFirst);
+        Row(ItemFirst + 2, ItemDescriptionFirst + 2);
+        Cursor(ListClass, 0, count: 3);
+
+        Assert.Equal("Cures poison", Details(0));
+        Assert.Equal("Heals a little", Details(1));
+        Assert.Equal("Restores MP", Details(2));
+    }
+
+    [Fact]
+    public void ARowWithNoDescriptionFetchedSaysNone()
+    {
+        Row(ItemFirst, null);
+        Row(ItemFirst + 1, ItemDescriptionFirst + 1);
+        Cursor(ListClass, 0, count: 2);
+
+        Assert.Null(Details(0));
+        Assert.Equal("Cures poison", Details(1));
+    }
+
+    [Fact]
+    public void DetailsAreNullOffTheListAndWhenTheSettingIsOff()
+    {
+        Row(ItemFirst, ItemDescriptionFirst);
+        Cursor(ListClass, 0, count: 1);
+        Assert.Null(Details(0, onList: false));
+
+        descriptionsOn = false;
+
+        Assert.Null(Details(0));
     }
 }

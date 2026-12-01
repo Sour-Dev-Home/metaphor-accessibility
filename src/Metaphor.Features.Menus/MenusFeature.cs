@@ -231,6 +231,13 @@ public enum MenusFeature
         "and its Buy and Sell lists.")]
     ShopMenu,
 
+    /// <summary>A shop row's description on the details key (#197, #907). Separate from the shop menu while it is
+    /// tested.</summary>
+    [SettingKey("speech", "shopDescriptions", "Shop item descriptions", Testing = true, Order = 1141, Description =
+        "The description of the focused row in the shop's Buy and Sell lists, on the details key (F, or R3 on the " +
+        "pad). Needs `shopMenu`.")]
+    ShopDescriptions,
+
     /// <summary>The place name the field shows on arriving (#586).</summary>
     [SettingKey("speech", "placeNames", "Place names", Order = 1150, Description = "The place name the game shows as " +
         "you arrive somewhere.")]
