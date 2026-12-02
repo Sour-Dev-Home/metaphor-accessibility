@@ -57,6 +57,79 @@ public sealed class BattleRewardExpTests
         Assert.Equal(["Gained 1067 experience, 467 archetype experience, 444 money, and 1559 MAG"], Said());
     }
 
+    private void WinAndRiseExp(BattleRewards rewards)
+    {
+        rewards.Played(new LayoutAnimation(BattleStartLine.Layout, 906));
+        rewards.Played(new LayoutAnimation(BattleEndLine.Layout, BattleEndLine.VictoryAnimation));
+        Wait(rewards, BattleRewards.ResultsDelayMilliseconds + 1000);
+        party[1] = new UnitExp(349299, 9, 33457);
+        Wait(rewards, 400);
+    }
+
+    // 2026-12-01e: the rank-up came 390 ms after the EXP rise and 34 ms before the purse changed.
+    [Fact]
+    public void ARankUpAfterTheExpRiseButBeforeThePurseIsSaidAfterTheResultsLine()
+    {
+        var rewards = Rewards();
+        var behind = rewards.Behind(announcer);
+        WinAndRiseExp(rewards);
+        behind.Announce(new Announcement("Hulkenberg's archetype ranked up, 9 to 10", Interrupt: false));
+        Wait(rewards, 50);
+        Assert.Empty(Said());
+        purse.MoneyNow = 1444;
+        Wait(rewards, BattleRewards.SettleMilliseconds + 300);
+
+        Assert.Equal(
+            [
+                "Gained 1067 experience, 467 archetype experience, and 444 money",
+                "Hulkenberg's archetype ranked up, 9 to 10",
+            ],
+            Said());
+    }
+
+    [Fact]
+    public void WithNoResultsLineARankUpIsSaidWithinTheLimit()
+    {
+        var rewards = Rewards();
+        var behind = rewards.Behind(announcer);
+        WinAndRiseExp(rewards);
+        behind.Announce(new Announcement("Hulkenberg's archetype ranked up, 9 to 10", Interrupt: false));
+        Wait(rewards, BattleRewards.HoldMilliseconds - 400);
+        Assert.Empty(Said());
+        Wait(rewards, 400 + 150);
+
+        Assert.Equal(["Hulkenberg's archetype ranked up, 9 to 10"], Said());
+        behind.Announce(new Announcement("Later line", Interrupt: false));
+        Assert.Equal("Later line", Said()[^1]);
+    }
+
+    [Fact]
+    public void ALineAfterTheLimitStillComesAfterOneHeldBeforeIt()
+    {
+        var rewards = Rewards();
+        var behind = rewards.Behind(announcer);
+        WinAndRiseExp(rewards);
+        behind.Announce(new Announcement("first", Interrupt: false));
+        time.Advance(BattleRewards.HoldMilliseconds + 100);
+        behind.Announce(new Announcement("second", Interrupt: false));
+        rewards.Keys([]);
+
+        Assert.Equal(["first", "second"], Said());
+    }
+
+    [Fact]
+    public void AHeldLineIsSaidWhenThePurseSettlesWithNothingToSay()
+    {
+        var rewards = Rewards();
+        var behind = rewards.Behind(announcer);
+        WinAndRiseExp(rewards);
+        behind.Announce(new Announcement("rank", Interrupt: false));
+        purse.MoneyNow = 900;
+        Wait(rewards, BattleRewards.SettleMilliseconds + 300);
+
+        Assert.Contains("rank", Said());
+    }
+
     [Fact]
     public void WithRewardExpOffTheMoneyLineSaysNoExp()
     {
