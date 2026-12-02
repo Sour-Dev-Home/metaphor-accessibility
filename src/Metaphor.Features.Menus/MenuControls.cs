@@ -187,7 +187,10 @@ public sealed class MenuControls : IScreenObserver, IInputControls
         {
             // A screen shown outside the menus counts while its cursor is still called, so the keys reach the game once
             // it closes, though nothing leaves it (a battle list closes into the command panel, which has no cursor).
-            current = focus is { } held && (held.Screen?.OutsideMenus == true ? shown(held.ScreenClass) : screens.MenusOpen)
+            // Key Configuration hands every pad button to the game to assign (#1324), so none of the mod's keys speak
+            // or hide there (#1335), the same screen check as InputFrame's.
+            current = focus is { } held && held.ScreenClass != SettingsPages.KeyConfigClass
+                && (held.Screen?.OutsideMenus == true ? shown(held.ScreenClass) : screens.MenusOpen)
                 ? held
                 : null;
             detailsPressed = detailsBinding.Update(source, detailsHeld) && current is not null;
