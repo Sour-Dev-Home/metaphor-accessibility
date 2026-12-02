@@ -301,6 +301,12 @@ public enum MenusFeature
         "first time the game starts with the mod: the mod's version and the field keys.")]
     Welcome,
 
+    /// <summary>The notice when speech moves between a screen reader and the Windows voice (#1331).</summary>
+    [SettingKey("speech", "speechMoves", "Speech moves", Order = 1221, Description = "\"Speech moved to the Windows " +
+        "voice\" when your screen reader stops answering, and \"Speech is back on NVDA\" when it answers again, each " +
+        "said once on the new voice.")]
+    SpeechMoves,
+
     /// <summary>The first-launch setup after the welcome (#876).</summary>
     [SettingKey("speech", "firstLaunchSetup", "First-launch setup", Testing = true, Order = 1225, Description =
         "After the welcome, the first time the game starts with the mod: says that speech works, asks for full or " +

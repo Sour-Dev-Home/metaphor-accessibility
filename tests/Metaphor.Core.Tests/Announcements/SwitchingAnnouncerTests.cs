@@ -7,20 +7,33 @@ namespace Metaphor.Core.Tests.Announcements;
 [Trait("Category", "Unit")]
 public sealed class SwitchingAnnouncerTests : IDisposable
 {
-    private const int Ok = 0;
     private const int Internal = 9; // PRISM_ERROR_INTERNAL: NVDA's RPC failing
 
     private readonly ManualClock clock = new();
     private readonly List<string> log = [];
     private readonly List<Action> queued = [];
-    private readonly FakeBackend oneCore = new("OneCore");
-    private FakeBackend? running; // The screen reader findScreenReader would start, if any.
+    private readonly FakeSpeechBackend oneCore = new("OneCore");
+    private FakeSpeechBackend? running; // The screen reader findScreenReader would start, if any.
     private int probes;
 
     private SwitchingAnnouncer Start(ISpeechBackend? screenReader, ISpeechBackend? fallback) =>
         new(screenReader, fallback, Find, log.Add, clock, queued.Add);
 
-    private FakeBackend? Find()
+    /// <summary>The log's changes of backend, without the probe diagnostics (#1331).</summary>
+    private List<string> Moves() =>
+        log.Where(line => line.StartsWith("speech: ", StringComparison.Ordinal) || line == SwitchingAnnouncer.NoBackend)
+            .ToList();
+
+    /// <summary>A reader that has quit is confirmed gone by a second probe (#1331): the line after a confirming wait.
+    /// </summary>
+    private void ConfirmGone(SwitchingAnnouncer speech, string line)
+    {
+        clock.Advance(SwitchingAnnouncer.ConfirmInterval);
+        speech.Announce(Line(line));
+        RunQueued();
+    }
+
+    private FakeSpeechBackend? Find()
     {
         probes++;
         return running?.FreshCopy();
@@ -89,7 +102,7 @@ public sealed class SwitchingAnnouncerTests : IDisposable
         oneCore.Speaking = true;
         speech.Announce(Line("held"));
 
-        running = new FakeBackend("NVDA");
+        running = new FakeSpeechBackend("NVDA");
         clock.Advance(SwitchingAnnouncer.ProbeInterval);
         speech.Announce(Line("probe"));
         RunQueued();
@@ -111,7 +124,7 @@ public sealed class SwitchingAnnouncerTests : IDisposable
         speech.StopSpeaking();
         Assert.Equal(2, speech.Cuts);
 
-        running = new FakeBackend("NVDA");
+        running = new FakeSpeechBackend("NVDA");
         clock.Advance(SwitchingAnnouncer.ProbeInterval);
         speech.Announce(Line("probe"));
         RunQueued();
@@ -124,7 +137,7 @@ public sealed class SwitchingAnnouncerTests : IDisposable
     {
         var speech = Start(null, oneCore);
         speech.Announce(Line("one"));
-        running = new FakeBackend("NVDA");
+        running = new FakeSpeechBackend("NVDA");
         clock.Advance(SwitchingAnnouncer.ProbeInterval);
 
         speech.Announce(Line("two")); // Said on OneCore, then a probe is queued.
@@ -134,8 +147,8 @@ public sealed class SwitchingAnnouncerTests : IDisposable
         speech.Announce(Line("four"));
 
         Assert.Equal(["one", "two"], oneCore.Said);
-        Assert.Equal(["three", "four"], running.Copies.Single().Said);
-        Assert.Equal(["speech: NVDA"], log);
+        Assert.Equal(["Speech moved to NVDA", "three", "four"], running.Copies.Single().Said);
+        Assert.Equal(["speech: NVDA"], Moves());
         Assert.Equal("NVDA", speech.BackendName);
         Assert.Empty(queued); // Healthy on a screen reader: no more probes.
     }
@@ -143,19 +156,20 @@ public sealed class SwitchingAnnouncerTests : IDisposable
     [Fact]
     public void ScreenReaderQuittingMovesBackToTheFallbackAndSaysTheFailedLineThere()
     {
-        var nvda = new FakeBackend("NVDA");
+        var nvda = new FakeSpeechBackend("NVDA");
         var speech = Start(nvda, oneCore);
         speech.Announce(Line("one"));
         nvda.Status = Internal; // NVDA quit.
         clock.Advance(SwitchingAnnouncer.ProbeInterval);
 
         speech.Announce(Line("two"));
-        RunQueued();
-        speech.Announce(Line("three"));
+        RunQueued(); // One probe finds nothing: not yet gone.
+        ConfirmGone(speech, "three");
+        speech.Announce(Line("four"));
 
-        Assert.Equal(["one", "two"], nvda.Said);
-        Assert.Equal(["two", "three"], oneCore.Said);
-        Assert.Equal(["speech: OneCore"], log);
+        Assert.Equal(["one", "two", "three"], nvda.Said);
+        Assert.Equal(["Speech moved to the Windows voice", "three", "four"], oneCore.Said);
+        Assert.Equal(["speech: OneCore"], Moves());
         Assert.True(nvda.Disposed);
         Assert.False(oneCore.Disposed);
     }
@@ -163,8 +177,8 @@ public sealed class SwitchingAnnouncerTests : IDisposable
     [Fact]
     public void FailedLineOnAReaderStillRunningIsNotSaidTwice()
     {
-        var nvda = new FakeBackend("NVDA") { Status = Internal }; // Spoken, then braille failed.
-        running = new FakeBackend("NVDA");
+        var nvda = new FakeSpeechBackend("NVDA") { Status = Internal }; // Spoken, then braille failed.
+        running = new FakeSpeechBackend("NVDA");
         var speech = Start(nvda, oneCore);
         clock.Advance(SwitchingAnnouncer.ProbeInterval);
 
@@ -173,8 +187,8 @@ public sealed class SwitchingAnnouncerTests : IDisposable
         speech.Announce(Line("two"));
 
         Assert.Empty(oneCore.Said);
-        Assert.Equal(["two"], running.Copies.Single().Said); // A fresh connection, without "one" again.
-        Assert.Empty(log);
+        Assert.Equal(["two"], running.Copies.Single().Said); // A fresh connection, without "one" again or a notice.
+        Assert.Empty(Moves());
         Assert.True(nvda.Disposed);
     }
 
@@ -217,7 +231,7 @@ public sealed class SwitchingAnnouncerTests : IDisposable
     public void ProbesNeverRunOnTheSpeakingThread()
     {
         var speech = Start(null, oneCore);
-        running = new FakeBackend("NVDA");
+        running = new FakeSpeechBackend("NVDA");
         clock.Advance(SwitchingAnnouncer.ProbeInterval);
 
         speech.Announce(Line("one"));
@@ -231,35 +245,36 @@ public sealed class SwitchingAnnouncerTests : IDisposable
     {
         var speech = Start(null, null);
         Assert.Null(speech.BackendName);
-        running = new FakeBackend("NVDA");
+        running = new FakeSpeechBackend("NVDA");
         clock.Advance(SwitchingAnnouncer.ProbeInterval);
 
         speech.Announce(Line("one")); // Nothing to say it on, so it waits for the switch.
         RunQueued();
         speech.Announce(Line("two"));
 
-        Assert.Equal(["one", "two"], running.Copies.Single().Said);
-        Assert.Equal(["speech: NVDA"], log);
+        Assert.Equal(["Speech moved to NVDA", "one", "two"], running.Copies.Single().Said);
+        Assert.Equal(["speech: NVDA"], Moves());
     }
 
     [Fact]
     public void ScreenReaderQuittingWithNoFallbackLogsThatNothingSpeaks()
     {
-        var nvda = new FakeBackend("NVDA") { Status = Internal };
+        var nvda = new FakeSpeechBackend("NVDA") { Status = Internal };
         var speech = Start(nvda, null);
         clock.Advance(SwitchingAnnouncer.ProbeInterval);
 
         speech.Announce(Line("one"));
         RunQueued();
+        ConfirmGone(speech, "two");
 
         Assert.Null(speech.BackendName);
-        Assert.Equal([SwitchingAnnouncer.NoBackend], log);
+        Assert.Equal([SwitchingAnnouncer.NoBackend], Moves());
     }
 
     [Fact]
     public void NoExceptionEscapes()
     {
-        var broken = new FakeBackend("NVDA") { Throws = true };
+        var broken = new FakeSpeechBackend("NVDA") { Throws = true };
         var speech = new SwitchingAnnouncer(
             broken, oneCore, () => throw new InvalidOperationException(), _ => throw new InvalidOperationException(),
             clock, probe => probe());
@@ -269,16 +284,18 @@ public sealed class SwitchingAnnouncerTests : IDisposable
         broken.Throws = false;
         broken.Status = Internal;
         speech.Announce(Line("two")); // Fails, and its probe finds nothing, as the finder throws.
-        speech.Announce(Line("three"));
+        clock.Advance(SwitchingAnnouncer.ConfirmInterval);
+        speech.Announce(Line("three")); // Fails, and its probe confirms it.
+        speech.Announce(Line("four"));
 
-        Assert.Equal(["two", "three"], oneCore.Said);
+        Assert.Equal(["Speech moved to the Windows voice", "three", "four"], oneCore.Said);
     }
 
     [Fact]
     public void ANewReaderThrowingMidSwitchReleasesBothReadersAndSettlesOnTheFallback()
     {
-        var nvda = new FakeBackend("NVDA");
-        var jaws = new FakeBackend("JAWS") { Throws = true }; // Throws saying the failed line during the switch.
+        var nvda = new FakeSpeechBackend("NVDA");
+        var jaws = new FakeSpeechBackend("JAWS") { Throws = true }; // Throws saying the failed line during the switch.
         var speech = new SwitchingAnnouncer(nvda, oneCore, () => jaws, log.Add, clock, queued.Add);
         nvda.Status = Internal;
         clock.Advance(SwitchingAnnouncer.ProbeInterval);
@@ -295,8 +312,8 @@ public sealed class SwitchingAnnouncerTests : IDisposable
     [Fact]
     public void AnOldReaderThrowingOnReleaseStillSwitchesToTheNewOne()
     {
-        var nvda = new FakeBackend("NVDA") { DisposeThrows = true };
-        var jaws = new FakeBackend("JAWS");
+        var nvda = new FakeSpeechBackend("NVDA") { DisposeThrows = true };
+        var jaws = new FakeSpeechBackend("JAWS");
         var speech = new SwitchingAnnouncer(nvda, oneCore, () => jaws, log.Add, clock, queued.Add);
         nvda.Status = Internal;
         clock.Advance(SwitchingAnnouncer.ProbeInterval);
@@ -306,7 +323,7 @@ public sealed class SwitchingAnnouncerTests : IDisposable
 
         Assert.False(jaws.Disposed);
         Assert.Equal("JAWS", speech.BackendName);
-        Assert.Equal(["one"], jaws.Said);
+        Assert.Equal(["Speech moved to JAWS", "one"], jaws.Said);
     }
 
     [Fact]
@@ -324,7 +341,7 @@ public sealed class SwitchingAnnouncerTests : IDisposable
         clock.Advance(SwitchingAnnouncer.ProbeInterval);
         speech.Announce(Line("one"));
         throwing = false;
-        running = new FakeBackend("NVDA");
+        running = new FakeSpeechBackend("NVDA");
         clock.Advance(SwitchingAnnouncer.ProbeInterval);
 
         speech.Announce(Line("two"));
@@ -335,7 +352,7 @@ public sealed class SwitchingAnnouncerTests : IDisposable
     [Fact]
     public void NotImplementedOutputFallsBackToSpeak()
     {
-        var sapi = new FakeBackend("SAPI") { OutputStatus = OutputRoute.NotImplemented };
+        var sapi = new FakeSpeechBackend("SAPI") { OutputStatus = OutputRoute.NotImplemented };
         var speech = Start(null, sapi);
 
         speech.Announce(Line("one"));
@@ -348,7 +365,7 @@ public sealed class SwitchingAnnouncerTests : IDisposable
     [Fact]
     public void StopStopsTheBackendSpeaking()
     {
-        var nvda = new FakeBackend("NVDA");
+        var nvda = new FakeSpeechBackend("NVDA");
         var speech = Start(nvda, oneCore);
         speech.Announce(Line("one"));
 
@@ -361,23 +378,26 @@ public sealed class SwitchingAnnouncerTests : IDisposable
     [Fact]
     public void AStoppedLineThatFailedIsNotSaidOnTheNextBackend()
     {
-        var nvda = new FakeBackend("NVDA") { Status = Internal };
+        var nvda = new FakeSpeechBackend("NVDA") { Status = Internal };
         var speech = Start(nvda, oneCore);
         clock.Advance(SwitchingAnnouncer.ProbeInterval);
         speech.Announce(Line("one")); // Fails on a reader that has quit, and queues a probe.
+        RunQueued(); // Finds no reader: not yet gone.
+        clock.Advance(SwitchingAnnouncer.ConfirmInterval);
+        speech.Announce(Line("two")); // Fails again, and queues the confirming probe.
 
         speech.StopSpeaking();
-        RunQueued(); // Finds no reader, so moves to OneCore.
+        RunQueued(); // Confirms no reader, so moves to OneCore.
 
         Assert.Equal("OneCore", speech.BackendName);
-        Assert.Empty(oneCore.Said);
+        Assert.Equal(["Speech moved to the Windows voice"], oneCore.Said);
     }
 
     [Fact]
     public void StopWithNothingToSpeakOnOrABackendThatThrowsDoesNothing()
     {
         Start(null, null).StopSpeaking();
-        var broken = new FakeBackend("NVDA") { Throws = true };
+        var broken = new FakeSpeechBackend("NVDA") { Throws = true };
         var speech = Start(broken, oneCore);
 
         speech.StopSpeaking();
@@ -390,7 +410,7 @@ public sealed class SwitchingAnnouncerTests : IDisposable
     [Fact]
     public void StartingTheFallbackThrowingReleasesTheScreenReaderAlreadyStarted()
     {
-        var nvda = new FakeBackend("NVDA");
+        var nvda = new FakeSpeechBackend("NVDA");
 
         Assert.Throws<InvalidOperationException>(() => SwitchingAnnouncer.StartWith(
             () => nvda, () => throw new InvalidOperationException(), Find, log.Add, clock, queued.Add));
@@ -401,7 +421,7 @@ public sealed class SwitchingAnnouncerTests : IDisposable
     [Fact]
     public void ReleasingAfterAFailedStartKeepsTheStartsOwnException()
     {
-        var nvda = new FakeBackend("NVDA") { DisposeThrows = true };
+        var nvda = new FakeSpeechBackend("NVDA") { DisposeThrows = true };
 
         var thrown = Assert.Throws<InvalidOperationException>(() => SwitchingAnnouncer.StartWith(
             () => nvda, () => throw new InvalidOperationException("fallback"), Find, log.Add, clock, queued.Add));
@@ -413,7 +433,7 @@ public sealed class SwitchingAnnouncerTests : IDisposable
     [Fact]
     public void StartWithStartsTheScreenReaderFirstAndSpeaksOnIt()
     {
-        var nvda = new FakeBackend("NVDA");
+        var nvda = new FakeSpeechBackend("NVDA");
         var started = new List<string>();
 
         var speech = SwitchingAnnouncer.StartWith(
@@ -426,66 +446,5 @@ public sealed class SwitchingAnnouncerTests : IDisposable
         Assert.Equal(["one"], nvda.Said);
         Assert.False(nvda.Disposed);
         Assert.False(oneCore.Disposed);
-    }
-
-    private sealed class FakeBackend(string name) : ISpeechBackend
-    {
-        public string Name => name;
-        public int Status { get; set; } = Ok;
-        public int? OutputStatus { get; set; }
-        public bool Throws { get; set; }
-        public bool Disposed { get; private set; }
-        public int OutputCalls { get; private set; }
-        public int Stops { get; private set; }
-        public List<string> Said { get; } = [];
-        public List<FakeBackend> Copies { get; } = [];
-
-        public FakeBackend FreshCopy()
-        {
-            var copy = new FakeBackend(name);
-            Copies.Add(copy);
-            return copy;
-        }
-
-        public int Output(string text, bool interrupt)
-        {
-            OutputCalls++;
-            return OutputStatus ?? Speak(text, interrupt);
-        }
-
-        public int Speak(string text, bool interrupt)
-        {
-            if (Throws)
-            {
-                throw new InvalidOperationException();
-            }
-            Said.Add(text);
-            return Status;
-        }
-
-        public int StopSpeaking()
-        {
-            if (Throws)
-            {
-                throw new InvalidOperationException();
-            }
-            Stops++;
-            return Status;
-        }
-
-        public bool? Speaking { get; set; }
-
-        public bool? IsSpeaking() => Throws ? throw new InvalidOperationException() : Speaking;
-
-        public bool DisposeThrows { get; set; }
-
-        public void Dispose()
-        {
-            Disposed = true;
-            if (DisposeThrows)
-            {
-                throw new InvalidOperationException();
-            }
-        }
     }
 }

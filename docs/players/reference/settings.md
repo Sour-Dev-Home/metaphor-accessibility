@@ -154,6 +154,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `movieSubtitles` | The subtitles of animated cutscenes, such as the opening movie, said without a speaker, after the line being said rather than over it, and only when the voice language differs from the text language (Japanese voices with English text); with the same language, or an unknown voice, nothing is said. Needs `dialogue`. Still being tested. | testing, off |
 | `loadMessage` | "Metaphor accessibility loaded" as the game starts. Off leaves it out; a line saying the mod is off, or that part of it couldn't start, is always said. | `true` |
 | `welcome` | The welcome on the title screen the first time the game starts with the mod: the mod's version and the field keys. | `true` |
+| `speechMoves` | "Speech moved to the Windows voice" when your screen reader stops answering, and "Speech is back on NVDA" when it answers again, each said once on the new voice. | `true` |
 | `firstLaunchSetup` | After the welcome, the first time the game starts with the mod: says that speech works, asks for full or brief speech (Enter or A for full, with positions such as 3 of 37; Escape or B for brief, without), saves it, and says where the mod's settings and key help are. Any other key skips it. The mod's settings menu runs it again from its Setup section. While it asks, the game gets no keys or buttons. Still being tested. | testing, off |
 | `settingsMenu` | The mod's own settings menu, opened with F2, or LT and RT held then View on the pad, on any screen. Up and Down move, Left and Right change the setting and save it at once, Left for off or less and Right for on or more, Enter or A turns a setting over, F or R3 says what it does, and Escape or B closes. While it is open the game gets no keys or buttons. | `true` |
 | `settingsMenuIntro` | As the mod's settings menu opens, its sections and the keys that move between them. Needs `settingsMenu`. Still being tested. | testing, off |
@@ -324,7 +325,7 @@ read as one list, without its group names.
 | Controls and keys › Dialogue keys | a row per dialogue key (while `speech.keyRebinding` is on) |
 | Controls and keys › Exploring keys | a row per exploring key (while `speech.keyRebinding` is on) |
 | Controls and keys › Battle keys | a row per battle key (while `speech.keyRebinding` is on) |
-| Help and tips › Help | `preset`, `speech.keyHelp`, `speech.tutorials`, `speech.welcome`, `speech.loadMessage`, `checkForUpdates`, `speech.updateNotice`, Replay tips (an action), `speech.settingsMenuAdvanced`, `speech.firstLaunchSetup`, Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.tutorialGuidance`, `speech.tutorialKeyHint` |
+| Help and tips › Help | `preset`, `speech.keyHelp`, `speech.tutorials`, `speech.welcome`, `speech.loadMessage`, `speech.speechMoves`, `checkForUpdates`, `speech.updateNotice`, Replay tips (an action), `speech.settingsMenuAdvanced`, `speech.firstLaunchSetup`, Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.tutorialGuidance`, `speech.tutorialKeyHint` |
 | Help and tips › Help, advanced | `speech.menuKeysOnOpen`, `speech.settingsMenuIntro`, `speech.tutorialList` |
 | Help and tips › Reporting, advanced | `report.markKey`, `report.silentScreens` |
 
