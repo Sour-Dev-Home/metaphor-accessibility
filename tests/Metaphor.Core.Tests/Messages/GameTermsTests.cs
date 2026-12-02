@@ -88,7 +88,6 @@ public sealed class GameTermsTests
     [InlineData("<ATTRIBUTE 65535 1> damage", "attribute damage", "ATTRIBUTE 65535 1")]
     [InlineData("an action in <V 0>. Overwrite?", "an action in value. Overwrite?", "V 0")]
     [InlineData("Press <PAD_ICON 13> to attack", "Press button to attack", "PAD_ICON 13")]
-    [InlineData("<SELECT_ICON 3>", "icon", "SELECT_ICON 3")]
     [InlineData("<FOLLOWER_ICON 1>", "follower", "FOLLOWER_ICON 1")]
     [InlineData("<MONEY_ICON>500", "money 500", "MONEY_ICON ")]
     [InlineData("<WEATHER_ICON 9>", "weather", "WEATHER_ICON 9")]
@@ -110,6 +109,21 @@ public sealed class GameTermsTests
         var (cleaner, _) = Cleaner();
 
         Assert.Equal(spoken, cleaner.Clean(text));
+    }
+
+    // #108, 2026-12-01d, by ear: a choice said "Let's go in. icon, 1 of 2". The choice marker sits beside the choice's
+    // own text, which already says everything, so it says nothing and is not reported.
+    [Theory]
+    [InlineData("Let's go in.<SELECT_ICON 2>", "Let's go in.")]
+    [InlineData("Let's go in. <SELECT_ICON 2>", "Let's go in.")]
+    [InlineData("<SELECT_ICON 2> Let's go in.", "Let's go in.")]
+    [InlineData("<SELECT_ICON 3>", "")]
+    public void ASelectIconSaysNothingAndLeavesNoStrayPunctuation(string text, string spoken)
+    {
+        var (cleaner, missing) = Cleaner();
+
+        Assert.Equal(spoken, cleaner.Clean(text));
+        Assert.Empty(missing);
     }
 
     // The master-bonus and level-up lines (#108, 2026-12-01 session): which slot holds the amount isn't settled, so

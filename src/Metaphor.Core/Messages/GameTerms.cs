@@ -177,9 +177,11 @@ public sealed partial class GameTerms
         {
             return null;
         }
-        if (tag == ShopIcon)
+        if (tag is ShopIcon or SelectIcon)
         {
-            // The facility's name after it already says it ("shop Weapon Shop", by ear 2026-12-01c, #108).
+            // Said by the text beside it: the facility's name ("shop Weapon Shop", by ear 2026-12-01c) and the choice's
+            // own line ("Let's go in. icon, 1 of 2", 2026-12-01d), #108. Follower, money and weather icons stay: nothing
+            // by ear shows their neighbours saying the same.
             return "";
         }
         var parts = arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -210,6 +212,7 @@ public sealed partial class GameTerms
 
     private const string PadIcon = "PAD_ICON";
     private const string ShopIcon = "SHOP_ICON";
+    private const string SelectIcon = "SELECT_ICON";
 
     private string? Found(string tag, string[] parts, bool more)
     {
