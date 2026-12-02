@@ -143,6 +143,42 @@ public sealed class CpkArchiveTests
     }
 
     [Fact]
+    public void LookupManyReadsEveryNamedFileAndSaysWhyOneWasNot()
+    {
+        using var archive = Archive(
+            Stored("A/b", "one.bin", "first"), Stored("A/b", "two.bin", "second"), Stored("", "root.bin", "top"),
+            ("A", "packed.bin", "CRILAYLApacked"u8.ToArray(), 0x200));
+
+        var found = CpkArchive.LookupMany(archive, ["A/b/two.bin", "root.bin", "A/b/none.bin", "A/packed.bin"], MaxSize);
+
+        Assert.Equal(4, found.Count);
+        Assert.Equal("second"u8.ToArray(), found["A/b/two.bin"].Bytes);
+        Assert.Equal("top"u8.ToArray(), found["root.bin"].Bytes);
+        Assert.Equal(CpkFileStatus.NotFound, found["A/b/none.bin"].Status);
+        Assert.Equal(CpkFileStatus.Packed, found["A/packed.bin"].Status);
+    }
+
+    [Fact]
+    public void WhenTwoRowsNameOnePathTheFirstWins()
+    {
+        using var archive = Archive(Stored("A", "one.bin", "first"), Stored("A", "one.bin", "later"));
+
+        Assert.Equal("first"u8.ToArray(), CpkArchive.ReadFile(archive, "A/one.bin", MaxSize));
+        Assert.Equal("first"u8.ToArray(), CpkArchive.LookupMany(archive, ["A/one.bin"], MaxSize)["A/one.bin"].Bytes);
+    }
+
+    [Fact]
+    public void LookupManyOnAnArchiveItCannotReadSaysSoForEveryPath()
+    {
+        using var archive = new MemoryStream(new byte[64]);
+
+        var found = CpkArchive.LookupMany(archive, ["A/one.bin", "two.bin"], MaxSize);
+
+        Assert.All(found.Values, file => Assert.Equal(CpkFileStatus.Unreadable, file.Status));
+        Assert.Equal(2, found.Count);
+    }
+
+    [Fact]
     public void AFileOutsideAnyFolderIsFoundByItsName()
     {
         using var archive = Archive(Stored("", "root.bin", "top"));

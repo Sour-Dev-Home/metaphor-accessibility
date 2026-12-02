@@ -62,6 +62,34 @@ That fits [event-scene-lines-skip-msgrequest.md](event-scene-lines-skip-msgreque
 lines skipped `MsgRequestByName`, does have an EVT. Movies with lines (`e01_002_001.usm` and `.msg`) are in
 [anime-movie-subtitles-skip-dialogue-hooks.md](anime-movie-subtitles-skip-dialogue-hooks.md).
 
+## Script table (#1015)
+
+The committed reader `tools/Metaphor.ScriptTable` ([how-to](../contributors/how-to/build-the-script-table.md)) reads
+the `Msg_` lines of every EVT and joins them to the `.msg` files. Its first runs, on the same build, added these:
+
+- **Command table.** Count, offset and record size at `+0x40`/`+0x44`/`+0x48` (`e01_007_001`: 256 commands at `0xad10`,
+  `0x70` each). A command's data offset counts from the file's start. Its `Msg_` indices, read as the 16-bit word at
+  data `+0x04`, give the order above.
+- **Line files a folder down.** 584 of the 1,059 `EN` event `.msg` files are in `daily/` (272), `follower/` (223) and
+  `quest/` (89) under `EN/message/event/`. No file name repeats across the folders.
+- **`CharaID.bin` on disk** (`COMMON/init/data/`, 10,924 bytes) is a 16-byte header (`CHARA`, then 101 at `+0x8`)
+  followed by 101 entries of `0x6c` bytes: what the game reads from `+0x10`. Of the default keys, 62 are MD5s of
+  `EN/message/CharaName.msg` labels (122 labels), and the other 39 are the MD5 of the empty string (unused entries).
+- **Whole game, `EN`:** 1,096 scenes with lines (779 `evt`, 36 `movie`, 281 `msg-only`) and 29,752 lines. 17,391 have
+  a start frame, the `Msg_` count above. A further 3,857 lines are in an EVT scene's `.msg` but shown by no `Msg_`. And
+  817 `Msg_` lines name a label their scene's `.msg` lacks, 583 of them in 46 EVTs with no `.msg` of their own; which file
+  holds them is `[NEEDS VERIFICATION]`. Chapter 1 (`e00_*`, `e01_*`): 10 scenes (4 `evt`, 5 `movie`, 1 `msg-only`),
+  156 lines, 43 timed, 152 with a speaker, 63 voiced.
+- **Voice clip names follow the label.** 20,316 lines carry a `<VOICE>` tag, never more than one. 8,633 clips are
+  `v_<scene>_<line>[_<nn>]_<c|m><number>` for the line's own label, and 1,159 more have that shape but another line's
+  scene and number. Across both (9,344 in the `c` form), the `c` number is the line's `#SPEAKER_ID` in 9,329. 9,867
+  are the reused `v_co_` family
+  ([voice-clip-families.md](voice-clip-families.md)). That `m` numbers an NPC voice is a guess `[NEEDS VERIFICATION]`.
+- **Frame rate.** Every EVT holds 30 at `+0x20`, but that a timeline frame lasts 1/30 s is `[NEEDS VERIFICATION]`, so
+  the table keeps frames. Pinning it (#1016) needs a capture of one EVT scene with the mod's message log on: the
+  times two lines with no `<WAIT>` between them show, compared with their `Msg_` frames. A line that waits for a button
+  stops the clock, so gaps across a wait don't count.
+
 ## Steps
 
 Repository at `30ca116f`, .NET SDK 9.0.319, Python 3.12.10, Git Bash; `METAPHOR_GAME_EXE` set to the game exe.
@@ -77,6 +105,12 @@ Repository at `30ca116f`, .NET SDK 9.0.319, Python 3.12.10, Git Bash; `METAPHOR_
    chapter 1 scenes. A second did the same for ECS. In the `.msg` files only `#SPEAKER_ID` and `@MES_` lines were read.
 4. `grep -ao` over `METAPHOR.exe` for `.?AV...@evt@app@@` RTTI names and for the codes; file offsets mapped to RVAs from
    the PE section table.
+5. For the script table section (2026-12-02, the commit that adds `tools/Metaphor.ScriptTable`):
+   `dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- --game <game folder>`, once with
+   `--scenes "e00_*,e01_*"`; the counts are its summary. Voice and speaker counts came from a throwaway Python script
+   (not kept) over `out/script-table/script-table.jsonl`, matching each clip to
+   `v_(.+?)_(\d{3})(?:_\d{2})?_([cm])(\d{3,4})`. `CharaID.bin` and `CharaName.msg` were extracted with `CpkExtract`, and
+   the label MD5s compared in PowerShell.
 
 ## To confirm next
 

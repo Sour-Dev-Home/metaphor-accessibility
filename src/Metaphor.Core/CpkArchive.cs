@@ -28,46 +28,72 @@ public static class CpkArchive
     /// missing file from a packed, oversized or damaged one.</summary>
     public static CpkFile Lookup(Stream archive, string path, int maxSize)
     {
-        ArgumentNullException.ThrowIfNull(archive);
         ArgumentNullException.ThrowIfNull(path);
-        var slash = path.LastIndexOf('/');
-        var (dir, name) = slash < 0 ? ("", path) : (path[..slash], path[(slash + 1)..]);
+        return LookupMany(archive, [path], maxSize)[path];
+    }
+
+    /// <summary>As <see cref="Lookup"/> for each of <paramref name="paths"/>, reading the table of contents once (#1015:
+    /// the script table reads a thousand files from a table of ninety thousand rows). Every path is a key of the result.
+    /// </summary>
+    public static IReadOnlyDictionary<string, CpkFile> LookupMany(Stream archive, IEnumerable<string> paths, int maxSize)
+    {
+        ArgumentNullException.ThrowIfNull(archive);
+        ArgumentNullException.ThrowIfNull(paths);
+        var found = new Dictionary<string, CpkFile>(StringComparer.Ordinal);
+        var wanted = new Dictionary<(string Dir, string Name), string>();
+        foreach (var path in paths)
+        {
+            ArgumentNullException.ThrowIfNull(path);
+            var slash = path.LastIndexOf('/');
+            wanted[slash < 0 ? ("", path) : (path[..slash], path[(slash + 1)..])] = path;
+            found[path] = new(null, CpkFileStatus.NotFound);
+        }
         if (Table(archive, 0) is not { RowCount: > 0 } header ||
             header.Number(0, "TocOffset") is not { } tocOffset || header.Number(0, "ContentOffset") is not { } content ||
             Table(archive, tocOffset) is not { } toc)
         {
-            return new(null, CpkFileStatus.Unreadable);
+            foreach (var path in wanted.Values)
+            {
+                found[path] = new(null, CpkFileStatus.Unreadable);
+            }
+            return found;
         }
-        for (var row = 0; row < toc.RowCount; row++)
+        for (var row = 0; row < toc.RowCount && wanted.Count > 0; row++)
         {
-            if (toc.Text(row, "FileName") != name || (toc.Text(row, "DirName") ?? "") != dir)
+            // The first row naming a path wins, as Lookup's scan always did.
+            if (toc.Text(row, "FileName") is not { } name || !wanted.Remove((toc.Text(row, "DirName") ?? "", name), out var path))
             {
                 continue;
             }
-            if (toc.Number(row, "FileSize") is not { } size || toc.Number(row, "ExtractSize") is not { } extract ||
-                toc.Number(row, "FileOffset") is not { } offset || size < 0)
-            {
-                return new(null, CpkFileStatus.Unreadable);
-            }
-            if (extract != size)
-            {
-                return new(null, CpkFileStatus.Packed);
-            }
-            if (size > maxSize)
-            {
-                return new(null, CpkFileStatus.TooBig);
-            }
-            // Every offset within the archive, so their sum can't overflow or point before its start.
-            if (!Within(archive, offset) || !Within(archive, tocOffset) || !Within(archive, content) ||
-                Read(archive, offset + Math.Min(tocOffset, content), (int)size) is not { } bytes)
-            {
-                return new(null, CpkFileStatus.Unreadable);
-            }
-            return bytes.AsSpan().StartsWith("CRILAYLA"u8)
-                ? new(null, CpkFileStatus.Packed)
-                : new(bytes, CpkFileStatus.Read);
+            found[path] = Entry(archive, toc, row, tocOffset, content, maxSize);
         }
-        return new(null, CpkFileStatus.NotFound);
+        return found;
+    }
+
+    private static CpkFile Entry(Stream archive, UtfTable toc, int row, long tocOffset, long content, int maxSize)
+    {
+        if (toc.Number(row, "FileSize") is not { } size || toc.Number(row, "ExtractSize") is not { } extract ||
+            toc.Number(row, "FileOffset") is not { } offset || size < 0)
+        {
+            return new(null, CpkFileStatus.Unreadable);
+        }
+        if (extract != size)
+        {
+            return new(null, CpkFileStatus.Packed);
+        }
+        if (size > maxSize)
+        {
+            return new(null, CpkFileStatus.TooBig);
+        }
+        // Every offset within the archive, so their sum can't overflow or point before its start.
+        if (!Within(archive, offset) || !Within(archive, tocOffset) || !Within(archive, content) ||
+            Read(archive, offset + Math.Min(tocOffset, content), (int)size) is not { } bytes)
+        {
+            return new(null, CpkFileStatus.Unreadable);
+        }
+        return bytes.AsSpan().StartsWith("CRILAYLA"u8)
+            ? new(null, CpkFileStatus.Packed)
+            : new(bytes, CpkFileStatus.Read);
     }
 
     /// <summary>Every file the table of contents names, in its order (#895, for the dev-only extract tool), or null when

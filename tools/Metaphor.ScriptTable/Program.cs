@@ -1,0 +1,10 @@
+// Writes the cutscene script table (#1015) to the git-ignored out/script-table/: one row per line of every in-engine
+// scene, movie and EVT-less scene, from the player's own install or extracted/
+// (docs/contributors/how-to/build-the-script-table.md).
+// Usage: dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- [--game <folder> | --extracted <folder>]
+//        [--lang EN] [--scenes e01_*,e00_*]
+// Exit 0 on success, 1 when the files couldn't be read, 2 on a usage error or a refused path.
+
+using Metaphor.ScriptTable;
+
+return ScriptTableCommand.Run(args, Environment.GetEnvironmentVariable, Directory.GetCurrentDirectory(), Console.Out, Console.Error);
