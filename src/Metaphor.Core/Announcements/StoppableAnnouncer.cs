@@ -7,21 +7,31 @@ namespace Metaphor.Core.Announcements;
 /// Safe to call from any of the game's threads; a stop and a line never cross.</summary>
 public sealed class StoppableAnnouncer : IAnnouncer
 {
+    /// <summary>How long a press's stop waits for the line the press brings up (#1336): about six frames, past the
+    /// 17-24 ms after which "Return to default settings?" and "Buy, 1 of 2" came on 2026-12-01e.</summary>
+    public static readonly TimeSpan PressWait = TimeSpan.FromMilliseconds(100);
+
     private readonly Lock gate = new();
     private readonly IAnnouncer speech;
     private readonly Action stop;
+    private readonly TimeProvider clock;
     private Announcement? last;
+    private ITimer? pressStop;
+    private long presses; // Each press's own number, so a late timer from an earlier press does nothing.
+    private bool pressStopPending;
 
     /// <param name="speech">Where every announcement is said.</param>
     /// <param name="stop">Stops what <paramref name="speech"/> is saying; must not throw.</param>
     /// <param name="progress">What the speech behind it can tell of its progress (#1109); none by default.</param>
-    public StoppableAnnouncer(IAnnouncer speech, Action stop, ISpeechProgress? progress = null)
+    /// <param name="clock">Times <see cref="PressWait"/>; the system's by default.</param>
+    public StoppableAnnouncer(IAnnouncer speech, Action stop, ISpeechProgress? progress = null, TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(speech);
         ArgumentNullException.ThrowIfNull(stop);
         this.speech = speech;
         this.stop = stop;
         Progress = progress ?? SpeechProgress.CantTell;
+        this.clock = clock ?? TimeProvider.System;
     }
 
     /// <summary>Whether the speech behind it is still speaking, and its cuts (#1109).</summary>
@@ -33,7 +43,15 @@ public sealed class StoppableAnnouncer : IAnnouncer
         // Said under the lock, so a stop can't land between the check and a newer line.
         lock (gate)
         {
+            // Kept by reference, as its source's stop compares it so.
             last = announcement;
+            if (pressStopPending)
+            {
+                // The press's stop is this line's own cut, so no separate stop can land after it.
+                pressStopPending = false;
+                pressStop?.Dispose();
+                announcement = announcement with { Interrupt = true };
+            }
             speech.Announce(announcement);
         }
     }
@@ -43,8 +61,36 @@ public sealed class StoppableAnnouncer : IAnnouncer
     {
         lock (gate)
         {
+            pressStopPending = false;
+            pressStop?.Dispose();
             last = null;
             stop();
+        }
+    }
+
+    /// <summary>Stops whatever is being said for a press (#1036), so it never cuts the line the press brings up
+    /// (#1336): the next line within <see cref="PressWait"/> interrupts in its place, else the stop runs then. A
+    /// separate stop followed within ~20 ms by the press's line cut that line on NVDA on 2026-12-01e, though the mod sent
+    /// them in order; why is <c>[NEEDS VERIFICATION]</c>.</summary>
+    public void StopBeforeNextLine()
+    {
+        lock (gate)
+        {
+            pressStopPending = true;
+            pressStop?.Dispose();
+            var press = ++presses;
+            pressStop = clock.CreateTimer(_ => StopIfPending(press), null, PressWait, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private void StopIfPending(long press)
+    {
+        lock (gate)
+        {
+            if (pressStopPending && press == presses)
+            {
+                StopAll();
+            }
         }
     }
 

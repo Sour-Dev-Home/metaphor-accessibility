@@ -100,6 +100,9 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
     /// until set.</summary>
     public Func<bool> SaysMoves { get => moves.SaysMoves; set => moves.SaysMoves = value; }
 
+    /// <summary>Hears each notice of a move as it is said (#1331), for the transcript; must not throw.</summary>
+    public Action<Announcement> Noticed { get; set; } = _ => { };
+
     /// <summary>Starts the screen reader, then the fallback, and builds the announcer on them. A throw after the screen
     /// reader started releases it before going on to the caller, so a failed start leaves nothing open (#681).</summary>
     /// <param name="startScreenReader">Starts the screen reader running at load, or returns null.</param>
@@ -348,16 +351,18 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
     }
 
     /// <summary>Moves from <paramref name="previous"/> to <paramref name="next"/>, under the lock. Throws only if
-    /// <paramref name="next"/> or the log does.</summary>
+    /// <paramref name="next"/>, the log or <see cref="Noticed"/> does.</summary>
     private void SwitchTo(ISpeechBackend? next, ISpeechBackend? previous, bool releasePrevious)
     {
         var renamed = next?.Name != previous?.Name;
         current = next;
         cuts++; // What the previous backend had queued may not be said.
         route = new OutputRoute();
-        if (previous is PacedBackend paced && next != previous)
+        if (previous is not null && previous == fallback && next != previous)
         {
-            paced.DropHeld(); // Else they would play on over the new backend.
+            // Else its held lines, and its voice, would play on over the new backend (#1331).
+            (previous as PacedBackend)?.DropHeld();
+            Silence(previous);
         }
         if (releasePrevious)
         {
@@ -371,13 +376,33 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         }
         if (moves.Notice(next, next == fallback) is { } notice)
         {
-            Say(notice); // Once, first, so the player knows why the voice changed (#1331).
+            // Once, first, so the player knows why the voice changed, and whole: the failed line and a press wait.
+            Noticed(notice);
+            if (Say(notice))
+            {
+                (next as PacedBackend)?.KeepPlaying();
+            }
         }
         if (unsaid is not null && Say(unsaid))
         {
             unsaid = null;
         }
         log(next is null ? NoBackend : $"speech: {next.Name}");
+    }
+
+    /// <summary>Stops a backend that is no longer current; a throw changes nothing, as the move goes on either way.
+    /// </summary>
+    [SuppressMessage("Design", "CA1031", Justification = "The old voice failing to stop must not undo the move.")]
+    private static void Silence(ISpeechBackend backend)
+    {
+        try
+        {
+            backend.StopSpeaking();
+        }
+        catch (Exception)
+        {
+            // It may talk on a moment, as before #1331.
+        }
     }
 
     /// <summary>Disposes a backend that is no longer current; a throw changes nothing, as it is dropped either way.</summary>

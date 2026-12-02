@@ -31,6 +31,19 @@ public sealed class TranscriptAnnouncerTests : IDisposable
         Assert.Equal(2, speech.Said.Count);
     }
 
+    // #1331: a move's notice is said past the transcript, so it is written without being said again.
+    [Fact]
+    public void WritesALineSaidElsewhereWithoutSayingIt()
+    {
+        var announcer = new TranscriptAnnouncer(speech, folder, () => now);
+
+        now = 1346412;
+        announcer.Write(new Announcement("Speech moved to the Windows voice", Interrupt: false));
+
+        Assert.Equal(["1346412 ms queued: Speech moved to the Windows voice"], File.ReadAllLines(TranscriptPath));
+        Assert.Empty(speech.Said);
+    }
+
     [Fact]
     public void KeepsEachAnnouncementOnOneLine()
     {

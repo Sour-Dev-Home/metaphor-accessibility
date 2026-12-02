@@ -174,6 +174,67 @@ public sealed class SwitchingAnnouncerTests : IDisposable
         Assert.False(oneCore.Disposed);
     }
 
+    // #1331, 2026-12-01e: the notice was neither heard nor in the transcript.
+    [Fact]
+    public void TheMoveToTheWindowsVoiceIsNoticedAndHeardWholeBeforeTheFailedLineAndAPress()
+    {
+        var nvda = new FakeSpeechBackend("NVDA");
+        var speech = Start(nvda, oneCore);
+        var noticed = new List<string>();
+        speech.Noticed = notice => noticed.Add(notice.Text);
+        oneCore.Speaking = false;
+        nvda.Status = Internal; // NVDA quit.
+        clock.Advance(SwitchingAnnouncer.ProbeInterval);
+        speech.Announce(Line("two"));
+        RunQueued();
+        clock.Advance(SwitchingAnnouncer.ConfirmInterval);
+        speech.Announce(new Announcement("Menu, Equipment, 3 of 9", Interrupt: true));
+        oneCore.Speaking = true; // From here on, OneCore is saying the notice.
+
+        RunQueued();
+        speech.StopSpeaking();
+        speech.Announce(new Announcement("Party, 4 of 9", Interrupt: true));
+
+        Assert.Equal(["Speech moved to the Windows voice"], noticed);
+        Assert.Equal(["Speech moved to the Windows voice"], oneCore.Said);
+        Assert.Equal(0, oneCore.Stops);
+        clock.Advance(PacedBackend.Settle);
+        oneCore.Speaking = false;
+        clock.Tick();
+        Assert.Equal(["Speech moved to the Windows voice", "Party, 4 of 9"], oneCore.Said);
+    }
+
+    // #1331, 2026-12-01e: the Windows voice and NVDA talked over each other on the move back.
+    [Fact]
+    public void MovingFromTheWindowsVoiceToAScreenReaderStopsTheWindowsVoice()
+    {
+        var speech = Start(null, oneCore);
+        speech.Announce(Line("first"));
+
+        running = new FakeSpeechBackend("NVDA");
+        clock.Advance(SwitchingAnnouncer.ProbeInterval);
+        speech.Announce(Line("probe"));
+        RunQueued();
+
+        Assert.Equal("NVDA", speech.BackendName);
+        Assert.Equal(1, oneCore.Stops);
+    }
+
+    [Fact]
+    public void TheWindowsVoiceThrowingOnItsStopStillMovesToTheScreenReader()
+    {
+        var speech = Start(null, oneCore);
+        running = new FakeSpeechBackend("NVDA");
+        clock.Advance(SwitchingAnnouncer.ProbeInterval);
+        speech.Announce(Line("probe"));
+        oneCore.Throws = true;
+
+        RunQueued();
+
+        Assert.Equal("NVDA", speech.BackendName);
+        Assert.False(running.Copies[0].Disposed);
+    }
+
     [Fact]
     public void FailedLineOnAReaderStillRunningIsNotSaidTwice()
     {

@@ -24,11 +24,12 @@ public sealed class PadSpeechStopTests
     {
         var events = new List<string>();
         var inner = new CallbackAnnouncer(a => events.Add($"say:{a.Text}"));
-        var stoppable = new StoppableAnnouncer(inner, () => events.Add("stop"));
+        var clock = new FakeClock();
+        var stoppable = new StoppableAnnouncer(inner, () => events.Add("stop"), clock: clock);
         var settings = new SettingsReloader(new SilentAnnouncer(), SettingCatalogue.Of<MenusFeature>(), _ => { });
         settings.Load("""{ "speech": { "padSpeechStop": true } }""");
 
-        var padStop = settings.Input(MenusFeature.PadSpeechStop, new PadSpeechStop(stoppable.StopAll));
+        var padStop = settings.Input(MenusFeature.PadSpeechStop, new PadSpeechStop(stoppable.StopBeforeNextLine));
         var downstream = new DownstreamControl(PadX, () => stoppable.Announce(new Announcement("Repeated line", Interrupt: true)));
         var chain = new ChainedControls(padStop, downstream);
 
@@ -36,14 +37,38 @@ public sealed class PadSpeechStopTests
         events.Clear();
 
         var handed = chain.Pad(0, PadX, made: true);
+        clock.Advance(StoppableAnnouncer.PressWait);
 
-        // Stopped first, then downstream spoke, and holding X on the next frame does not stop the new speech.
+        // The new line cut the old one itself, with no stop to land after it (#1336), and holding X on the next frame
+        // does not stop the new speech.
         Assert.Equal(0, handed);
-        Assert.Equal(["stop", "say:Repeated line"], events);
+        Assert.Equal(["say:Repeated line"], events);
 
         events.Clear();
         chain.Pad(0, PadX, made: true);
+        clock.Advance(StoppableAnnouncer.PressWait);
         Assert.Empty(events);
+    }
+
+    // #1336: "Buy, 1 of 2" came 24 ms after A, and the press's stop cut it.
+    [Fact]
+    public void ALineThePressBringsUpTwentyMillisecondsLaterIsSaidAndAPressWithNoLineStillStops()
+    {
+        var events = new List<string>();
+        var clock = new FakeClock();
+        var stoppable = new StoppableAnnouncer(
+            new CallbackAnnouncer(a => events.Add($"say:{a.Text}:{a.Interrupt}")), () => events.Add("stop"), clock: clock);
+        var padStop = new PadSpeechStop(stoppable.StopBeforeNextLine);
+
+        padStop.Pad(0, PadA, made: true);
+        clock.Advance(TimeSpan.FromMilliseconds(20));
+        stoppable.Announce(new Announcement("Buy, 1 of 2", Interrupt: false));
+        clock.Advance(StoppableAnnouncer.PressWait);
+        padStop.Pad(0, 0, made: true);
+        padStop.Pad(0, PadDown, made: true);
+        clock.Advance(StoppableAnnouncer.PressWait);
+
+        Assert.Equal(["say:Buy, 1 of 2:True", "stop"], events);
     }
 
     [Theory]
