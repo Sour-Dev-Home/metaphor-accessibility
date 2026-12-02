@@ -20,7 +20,7 @@ public enum Cue
     [SettingKey("sounds", "mark", "Mark sound", Description = "The mark key wrote a marker.")]
     Mark,
 
-    /// <summary>A field enemy noticed the player (#649): two quick notes leaping up, sharp and high.</summary>
+    /// <summary>A field enemy noticed the player (#649): two notes see-sawing twice, like a short siren.</summary>
     [SettingKey("sounds", "enemyNoticed", "Enemy noticed sound", Description = "A field enemy noticed you, from its " +
         "side. Needs `field.enemyAwareness`.")]
     EnemyNoticed,
@@ -57,8 +57,10 @@ public static class CueCatalogue
     // hit.
     private static readonly CueTone Mark = new([new ToneStep(1175, 40), new ToneStep(0, 30), new ToneStep(1175, 40)]);
 
-    // G6 then D7, a leaping fifth, the second held: 110 ms, higher and sharper than any hit, so it stands out.
-    private static readonly CueTone EnemyNoticed = new([new ToneStep(1568, 40), new ToneStep(2349, 70)]);
+    // F6, B5, F6, B5: a tritone see-sawing like a siren, 140 ms, the only cue that turns at every note, so it is told
+    // from strike-in-reach's climb and gave-up's fall by shape, and shares no pitch with either (#649).
+    private static readonly CueTone EnemyNoticed = new(
+        [new ToneStep(1397, 35), new ToneStep(988, 35), new ToneStep(1397, 35), new ToneStep(988, 35)]);
 
     // E5, C5, A4: a falling third twice, 150 ms, below the notice and evenly paced, so it reads as letting go.
     private static readonly CueTone EnemyGaveUp =

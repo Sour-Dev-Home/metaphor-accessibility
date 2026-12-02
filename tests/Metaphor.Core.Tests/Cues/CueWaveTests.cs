@@ -77,6 +77,23 @@ public sealed class CueWaveTests
         Assert.True(enemy.Min(step => step.Hertz) > ally.Max(step => step.Hertz));
     }
 
+    [Fact]
+    public void TheNoticeWarblesOnPitchesNoOtherEnemyCueUses()
+    {
+        // #649, by ear 2026-12-01d: the notice and strike-in-reach both rose to D7 and sounded alike.
+        var noticed = CueCatalogue.For(Cue.EnemyNoticed).Steps.Select(s => s.Hertz).ToList();
+        var others = new[] { Cue.StrikeInReach, Cue.EnemyGaveUp }
+            .SelectMany(c => CueCatalogue.For(c).Steps).Select(s => s.Hertz).ToHashSet();
+
+        Assert.DoesNotContain(noticed, others.Contains);
+        // It turns at every note, so it neither climbs like strike-in-reach nor falls like gave-up.
+        for (var i = 2; i < noticed.Count; i++)
+        {
+            Assert.True((noticed[i] - noticed[i - 1]) * (noticed[i - 1] - noticed[i - 2]) < 0);
+        }
+        Assert.True(noticed.Count >= 3);
+    }
+
     [Theory]
     [InlineData(-1, 1, 0)]
     [InlineData(0, 0.70710678, 0.70710678)]
