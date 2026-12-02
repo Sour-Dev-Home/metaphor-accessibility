@@ -1,3 +1,4 @@
+using System.Globalization;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Messages;
@@ -6,14 +7,15 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Battle;
 
 /// <summary>Says the battle target by name (#253): each time the game fetches an enemy's name from the enemy names file
-/// with flags 8 in a battle, that name, cutting off the line before. A skill that covers several enemies fetches each
-/// one's name in one burst; the names after the first are said after it, not over it, and a name twice in a burst once.
+/// with flags 8 in a battle, that name and its place ("Sword Foe, 2 of 3"), queued and never cutting speech; a newer move
+/// replaces a name still waiting, and a name fetched with the target unchanged (a menu opening) is not said. A skill
+/// that covers several enemies fetches each one's name in one burst, said together, a name twice in a burst once.
 /// Safe to call from several threads.</summary>
 /// <remarks>The maintainer's message logs on build 548ddc95 (Steam 18330018), sessions 2026-12-01b and 2026-12-01c
 /// (docs/findings/battle-target-name-fetch-logged.md): each logged fetch on a target move was the enemy the press led to,
 /// in the move's own millisecond (14 of 27 moves logged; the log drops repeats within 2 s), and the battle also fetched an
 /// enemy name when the command menu came back; that this is the current target is <c>[NEEDS VERIFICATION]</c>. The
-/// target's HP and its place in the line ("2 of 3") aren't said: the name doesn't tell two enemies of one name apart.
+/// place comes from the one enemy of that name, and is left out when two share it.
 /// Ally targets, and whether anything else in a battle fetches enemy names with flags 8, are
 /// <c>[NEEDS VERIFICATION]</c> by ear, so this is a testing setting.</remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleTargetSpeech)]
@@ -29,26 +31,30 @@ public sealed class TargetNames : ISerialResolveObserver
     private readonly MessageSerials serials;
     private readonly TextCleaner cleaner;
     private readonly IBattleScene scene;
-    private readonly IAnnouncer announcer;
+    private readonly WaitingLine line;
     private readonly Func<long> millisecondsNow;
     private readonly Lock gate = new();
     private readonly HashSet<int> burst = [];
     private long burstAt = long.MinValue / 2;
+    private long battleSeen;
+    private int? lastSerial;
+    private (int Index, int Count)? lastPlace;
+    private bool skipBurst;
 
-    /// <summary>Names from <paramref name="serials"/> said through <paramref name="announcer"/> while
+    /// <summary>Names from <paramref name="serials"/> said through <paramref name="line"/> while
     /// <paramref name="scene"/> is a battle, timed by <paramref name="millisecondsNow"/>.</summary>
     public TargetNames(
-        MessageSerials serials, TextCleaner cleaner, IBattleScene scene, IAnnouncer announcer, Func<long> millisecondsNow)
+        MessageSerials serials, TextCleaner cleaner, IBattleScene scene, WaitingLine line, Func<long> millisecondsNow)
     {
         ArgumentNullException.ThrowIfNull(serials);
         ArgumentNullException.ThrowIfNull(cleaner);
         ArgumentNullException.ThrowIfNull(scene);
-        ArgumentNullException.ThrowIfNull(announcer);
+        ArgumentNullException.ThrowIfNull(line);
         ArgumentNullException.ThrowIfNull(millisecondsNow);
         this.serials = serials;
         this.cleaner = cleaner;
         this.scene = scene;
-        this.announcer = announcer;
+        this.line = line;
         this.millisecondsNow = millisecondsNow;
     }
 
@@ -68,23 +74,67 @@ public sealed class TargetNames : ISerialResolveObserver
             return;
         }
         var now = millisecondsNow();
-        bool interrupt;
+        // Where the enemy stands in the "First enemy" order, when its name tells it from the rest.
+        var place = PositionOf(resolve.Serial);
+        bool first;
+        bool firstOfBattle;
         lock (gate)
         {
-            interrupt = now - burstAt > BurstMilliseconds;
-            if (interrupt)
+            var battleNow = Battle();
+            if (battleNow != battleSeen)
+            {
+                battleSeen = battleNow;
+                lastSerial = null;
+            }
+            firstOfBattle = lastSerial is null;
+            first = now - burstAt > BurstMilliseconds;
+            if (first)
             {
                 burst.Clear();
+                skipBurst = false;
             }
             burstAt = now;
-            if (!burst.Add(resolve.Serial))
+            if (skipBurst || !burst.Add(resolve.Serial))
             {
                 return;
             }
+            // A name fetched as a menu opens, with the target where it was, is not a move (#253). Enemies sharing a
+            // name share the serial, so only a known place tells them apart: with none, the name is said.
+            if (first && place is not null && lastSerial == resolve.Serial && lastPlace == place)
+            {
+                skipBurst = true;
+                return;
+            }
+            lastSerial = resolve.Serial;
+            lastPlace = place;
         }
-        if (serials.TextOf(resolve.Serial, cleaner) is { Length: > 0 } name)
+        if (serials.TextOf(resolve.Serial, cleaner) is not { Length: > 0 } name)
         {
-            announcer.Announce(new Announcement(name, Interrupt: interrupt));
+            return;
+        }
+        if (place is var (index, count) && SayPositions(firstOfBattle))
+        {
+            name = string.Create(CultureInfo.InvariantCulture, $"{name}, {index + 1} of {count}");
+        }
+        // Never interrupting: the name waits for the speech to end, and a newer move replaces it while it waits.
+        if (first)
+        {
+            line.Replace(name);
+        }
+        else
+        {
+            line.Append(name);
         }
     }
+
+    /// <summary>The battle the last name was said in, so a new battle says its first target (#253); none counts as
+    /// one battle.</summary>
+    public Func<long> Battle { get; init; } = () => 0;
+
+    /// <summary>The enemy named by a name serial: its zero-based place and the count in the battle's enemy order, or
+    /// null when its name fits no one enemy.</summary>
+    public Func<int, (int Index, int Count)?> PositionOf { get; init; } = _ => null;
+
+    /// <summary>Whether the place is said, given that this is the battle's first target; always by default.</summary>
+    public Func<bool, bool> SayPositions { get; init; } = _ => true;
 }

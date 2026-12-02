@@ -55,9 +55,10 @@ public enum BattleFeature
     /// <summary>The battle target said by name as it moves (#253), from the enemy name the battle fetches for it
     /// (<see cref="TargetNames"/>).</summary>
     [SettingKey("speech", "battleTargetSpeech", "Target cursor", Testing = true, Order = 1031, Description =
-        "As the target moves, says the name of the enemy it's on, and an enemy name when the command menu comes " +
-        "back. A skill that hits several enemies says their names, each kind once. Not yet its HP or its place in " +
-        "the line.")]
+        "As the target moves, says the name of the enemy it's on and its place (\"Sword Scourge, 2 of 3\"). It " +
+        "never cuts other speech: it waits its turn, and a newer move replaces a name still waiting. Not said " +
+        "again when a menu opens with the target unchanged. A skill that hits several enemies says their names, " +
+        "each kind once. Not yet its HP.")]
     BattleTargetSpeech,
 
     /// <summary>Enemy numbering started afresh when a battle ends (#750). Separate from the hits while it is tested.

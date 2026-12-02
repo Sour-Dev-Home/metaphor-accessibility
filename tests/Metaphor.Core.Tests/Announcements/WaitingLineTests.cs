@@ -1,0 +1,133 @@
+using Metaphor.Core.Announcements;
+
+namespace Metaphor.Core.Tests.Announcements;
+
+/// <summary>The target name's line (#253): queued behind the speech, never interrupting, and replaced by a newer line
+/// while it still waits.</summary>
+[Trait("Category", "Unit")]
+public sealed class WaitingLineTests : IDisposable
+{
+    private readonly ManualClock clock = new();
+    private readonly RecordingAnnouncer announcer = new();
+    private readonly Progress progress = new();
+    private readonly WaitingLine line;
+
+    public WaitingLineTests() => line = new WaitingLine(announcer, progress, clock);
+
+    public void Dispose() => line.Dispose();
+
+    private List<string> Said() => [.. announcer.Said.Select(said => said.Text)];
+
+    private void SpeechEnds()
+    {
+        progress.Speaking = false;
+        clock.Advance(PacedBackend.Settle);
+        clock.Tick();
+    }
+
+    [Fact]
+    public void ALineWhileNothingSpeaksIsSaidQueuedNotInterrupting()
+    {
+        progress.Speaking = false;
+
+        line.Replace("Sword Foe");
+
+        Assert.Equal(["Sword Foe"], Said());
+        Assert.False(announcer.Said[0].Interrupt);
+    }
+
+    [Fact]
+    public void ALineWhileSpeechPlaysWaitsForItToEnd()
+    {
+        progress.Speaking = true;
+
+        line.Replace("Sword Foe");
+        Assert.Empty(Said());
+        Assert.True(line.IsWaiting);
+
+        SpeechEnds();
+
+        Assert.Equal(["Sword Foe"], Said());
+        Assert.False(announcer.Said[0].Interrupt);
+        Assert.False(line.IsWaiting);
+    }
+
+    [Fact]
+    public void ANewerLineReplacesOneStillWaiting()
+    {
+        progress.Speaking = true;
+
+        line.Replace("Sword Foe");
+        line.Replace("Spear Foe");
+        line.Replace("Bow Foe");
+        SpeechEnds();
+
+        Assert.Equal(["Bow Foe"], Said());
+    }
+
+    [Fact]
+    public void ALineAlreadySpokenIsNotReplacedByTheNext()
+    {
+        progress.Speaking = false;
+        line.Replace("Sword Foe");
+        clock.Advance(PacedBackend.Settle);
+        progress.Speaking = true;
+
+        line.Replace("Spear Foe");
+        SpeechEnds();
+
+        Assert.Equal(["Sword Foe", "Spear Foe"], Said());
+    }
+
+    [Fact]
+    public void AppendedLinesGoWithTheLineAndAreDroppedWithIt()
+    {
+        progress.Speaking = true;
+        line.Replace("Sword Foe");
+        line.Append("Bow Foe");
+        SpeechEnds();
+        Assert.Equal(["Sword Foe", "Bow Foe"], Said());
+
+        clock.Advance(PacedBackend.Settle);
+        progress.Speaking = true;
+        line.Replace("A");
+        line.Append("B");
+        line.Replace("C");
+        SpeechEnds();
+
+        Assert.Equal(["Sword Foe", "Bow Foe", "C"], Said());
+    }
+
+    [Fact]
+    public void AnAppendedLineWithNothingWaitingIsQueuedAtOnce()
+    {
+        progress.Speaking = false;
+        line.Replace("Sword Foe");
+        progress.Speaking = true;
+
+        line.Append("Bow Foe");
+
+        Assert.Equal(["Sword Foe", "Bow Foe"], Said());
+    }
+
+    [Fact]
+    public void WhenTheSpeechCantTellTheLineIsQueuedAtOnce()
+    {
+        progress.Speaking = null;
+
+        line.Replace("Sword Foe");
+        line.Replace("Spear Foe");
+
+        Assert.Equal(["Sword Foe", "Spear Foe"], Said());
+        Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
+    }
+
+    private sealed class Progress : ISpeechProgress
+    {
+        public bool? Speaking { get; set; }
+
+        public long Cuts => 0;
+
+        public bool? IsSpeaking() => Speaking;
+    }
+}

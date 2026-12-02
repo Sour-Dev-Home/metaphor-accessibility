@@ -313,6 +313,19 @@ public sealed class EnemyAffinitiesTests
     }
 
     [Fact]
+    public void ATargetNameGivesItsPlaceWhenOneEnemyHasItAndNoneWhenTwoShareIt()
+    {
+        // #253: Slime names one row, so it is the second of the two; Bone names two rows, both present.
+        var units = new TableIds { [Bone] = 1, [Slime] = 3 };
+        Assert.Equal((1, 2), Analysing(units).PositionOf(SlimeSerial, hits.AllEnemies()));
+        Assert.Equal((0, 2), Analysing(units).PositionOf(BoneSerial, hits.AllEnemies()));
+
+        var shared = new TableIds { [Bone] = 1, [Slime] = 2 };
+        Assert.Null(Analysing(shared).PositionOf(BoneSerial, hits.AllEnemies()));
+        Assert.Null(Analysing(units).PositionOf(999, hits.AllEnemies()));
+    }
+
+    [Fact]
     public void DescribeGroupsByAffinity()
     {
         var entries = new AffinityEntry[19];
