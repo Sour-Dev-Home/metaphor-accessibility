@@ -219,7 +219,7 @@ the game.
 | `sightZones` | A soft sound (`sightZoneSound`) from a field enemy's side when you come near the edge of what it can see before it has noticed you, louder the nearer the edge and loudest inside it, so you can sneak up behind it or keep clear. It stops once an enemy notices you. Not heard behind an enemy. Follows `sonarVolume`. Still being tested. | testing, off |
 | `examineObjects` | The nearby list also lists the game's field objects as "Something to examine" under Examine, and the sonar sounds them as objects. Still being tested. | testing, off |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music; pad, a soft low chord-like voice on the nearest two walls, brighter than the noise so the behind muffle (`behindMuffle`) dulls it clearly. Testing. | `"noise"` |
-| `sightZoneSound` | What the enemy sight-zone warning (`sightZones`) plays: pulse, a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush that rises and falls; sizzle, the first sound, a dense crackle. Testing. | `"pulse"` |
+| `sightZoneSound` | What the enemy sight-zone warning (`sightZones`) plays: pulse, a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell (the default), a breathy rush over a soft chord that rises and falls; sizzle, the first sound, a dense crackle. Testing. | `"swell"` |
 
 ## Report
 

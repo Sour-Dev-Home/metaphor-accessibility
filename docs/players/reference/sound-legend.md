@@ -111,9 +111,10 @@ With `field.sightZones`, from the side the enemy is on:
   silence close behind one means you can sneak up for the first strike. It stops while any enemy is noticing or
   attacking you. Its volume follows `sonarVolume`; with `soundFiles` off it is a plain tone. `field.sightZoneSound`
   picks the sound, all at the same level:
-  - **pulse** (the default): a soft mid tone, G4, that swells in and out two and a half times a second.
+  - **pulse**: a soft mid tone, G4, that swells in and out two and a half times a second.
   - **thump**: a muted low double thump, like a slow heartbeat, once a second.
-  - **swell**: a breathy, unpitched rush around 700 Hz that rises and falls every two seconds.
+  - **swell** (the default): a breathy rush around 700 Hz over a soft D major chord (D4, F#4, A4, D5), so it has a
+    pitch and doesn't read as plain noise, rising and falling every two seconds.
   - **sizzle**: the first sound, dense short bursts of noise, like crackling.
 
 ## Blocked bump

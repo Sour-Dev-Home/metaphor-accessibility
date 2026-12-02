@@ -13,7 +13,7 @@ public enum SightZoneSound
     /// <summary>A muted low double thump, like a slow heartbeat, once a second.</summary>
     Thump,
 
-    /// <summary>A breathy band of noise around 700 Hz that rises and falls every two seconds.</summary>
+    /// <summary>A breathy band of noise around 700 Hz over a soft D major chord, rising and falling every two seconds.</summary>
     Swell,
 
     /// <summary>The first sound: dense short noise bursts.</summary>
@@ -23,15 +23,15 @@ public enum SightZoneSound
 /// <summary>The setting <c>field.sightZoneSound</c> and each sound's file.</summary>
 public static class SightZoneSounds
 {
-    /// <summary>The settings file's <c>field.sightZoneSound</c>: pulse (the default), thump, swell or sizzle.</summary>
+    /// <summary>The settings file's <c>field.sightZoneSound</c>: pulse, thump, swell (the default) or sizzle.</summary>
     public static SettingChoice Choice { get; } = new(
         "field", "sightZoneSound", ["pulse", "thump", "swell", "sizzle"], ["pulse", "thump", "swell", "sizzle"],
-        (int)SightZoneSound.Pulse)
+        (int)SightZoneSound.Swell)
     {
         Spoken = "Sight zone sound",
         Description = "What the enemy sight-zone warning (`sightZones`) plays: pulse, a soft tone that swells in and " +
-            "out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush that rises and falls; " +
-            "sizzle, the first sound, a dense crackle. Testing.",
+            "out; thump, a muted low double thump like a slow heartbeat; swell (the default), a breathy rush over a " +
+            "soft chord that rises and falls; sizzle, the first sound, a dense crackle. Testing.",
         Order = 2405,
     };
 

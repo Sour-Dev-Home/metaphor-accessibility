@@ -61,16 +61,33 @@ public static class SightZoneRecipes
         return samples;
     }
 
-    /// <summary>A breathy band of noise around <see cref="SwellHertz"/> that rises and falls once every 2 s, from a fifth
-    /// of its height to all of it: no pitch, and above the wall noise's band.</summary>
+    /// <summary>The soft chord under the swell's breath, in hertz: D4, F#4, A4 and D5, a D major chord. Each is a whole
+    /// number of cycles over the 2 s loop, and all sit above the wall noise's band; the mid-register chord is what makes
+    /// it read as a sound, not noise (by ear 2026-12-01d: the unpitched swell "sounds too much like white noise").
+    /// </summary>
+    public static readonly double[] ChordHertz = [294, 370, 441, 588];
+
+    private static readonly double[] ChordLevels = [1, 0.5, 0.7, 0.45];
+
+    /// <summary>A breathy band of noise around <see cref="SwellHertz"/> over a soft chord (<see cref="ChordHertz"/>),
+    /// the whole rising and falling once every 2 s, from a fifth of its height to all of it. The chord is about one and a
+    /// half times the breath's strength, so the pitch carries it; the noise stays as the breath. Above the wall noise's band.
+    /// </summary>
     public static double[] Swell()
     {
         var noise = Synth.FilteredNoise(2, NavSoundSet.Seed + 140, SwellHertz, 0.5, 0, 0, 0.2);
+        var rms = Rms(noise);
         var samples = new double[noise.Length];
         for (var i = 0; i < noise.Length; i++)
         {
+            var seconds = i / (double)Synth.SampleRate;
+            var chord = 0.0;
+            for (var note = 0; note < ChordHertz.Length; note++)
+            {
+                chord += ChordLevels[note] * Synth.Sin(ChordHertz[note] * seconds);
+            }
             var rise = (1 - Synth.Sin((i / (double)noise.Length) + 0.25)) / 2;
-            samples[i] = noise[i] * (0.2 + (0.8 * rise));
+            samples[i] = (noise[i] + (chord * rms * 1.5)) * (0.2 + (0.8 * rise));
         }
         return samples;
     }

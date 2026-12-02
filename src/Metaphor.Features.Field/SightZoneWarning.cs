@@ -34,9 +34,10 @@ public sealed class SightZoneWarning : IInputControls
     /// <summary>The least time between two reads of the field: ten a second, as the strike-in-reach cue.</summary>
     public const long CheckIntervalMilliseconds = 100;
 
-    /// <summary>How far outside an enemy's sight the sizzle starts, in the field's units: a strike's reach and a
-    /// little (<see cref="StrikeReach.ReachDistance"/>), so the player hears it a step before it matters.</summary>
-    public const double Margin = 500;
+    /// <summary>How far outside an enemy's sight the sound starts, in the field's units: over twice a strike's reach
+    /// (<see cref="StrikeReach.ReachDistance"/>, 400), so the player hears it well before it matters; it was 500 until by ear
+    /// 2026-12-01d.</summary>
+    public const double Margin = 1000;
 
     /// <summary>How far past an enemy's half-angle, in radians (about 29°), it still warns; behind that it is silent.
     /// </summary>
@@ -90,7 +91,7 @@ public sealed class SightZoneWarning : IInputControls
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, Func<bool>? headShadow = null,
         NavSamples? samples = null, Func<SightZoneSound>? sound = null)
     {
-        this.sound = sound ?? (() => SightZoneSound.Pulse);
+        this.sound = sound ?? (() => SightZoneSound.Swell);
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
         ArgumentNullException.ThrowIfNull(milliseconds);
