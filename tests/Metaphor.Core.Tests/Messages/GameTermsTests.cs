@@ -205,6 +205,21 @@ public sealed class GameTermsTests
         Assert.Empty(missing);
     }
 
+    [Theory]
+    [InlineData(true, "If you press RB")]
+    [InlineData(false, "If you press LB")]
+    public void AButtonIconSaysTheButtonNowBoundToItsAction(bool readable, string spoken)
+    {
+        // Lock On (input action 48, default LB) rebound to RB, by ear 2026-12-01d (#1229).
+        IReadOnlyDictionary<int, ActionBinding>? live = readable
+            ? new Dictionary<int, ActionBinding> { [48] = new(0x0800, 0, 0), [9] = new(0x0400, 0, 0) }
+            : null;
+        var terms = new GameTerms(
+            new MessageFilePositions(Shapes), buttons: () => InputDevice.Controller, bindings: () => live);
+
+        Assert.Equal(spoken, new TextCleaner(GameTerms.Rules, terms.Placeholder).Clean("If you press <PAD_ICON 8>"));
+    }
+
     [Fact]
     public void EveryButtonIconIsHandedToTheProbePinnedOrNot()
     {
