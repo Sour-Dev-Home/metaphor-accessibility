@@ -274,7 +274,8 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
 
     // The stats spoken in full, by EquipmentStat kind: NVDA reads the game's ATK, HIT, DEF and EVA (System_General_01
     // to _04) badly (#217).
-    private static readonly string[] StatWords = ["Attack", "Accuracy", "Defence", "Evasion"];
+    // "Hit" as the screen shows HIT, written so NVDA says the word (maintainer, by ear 2026-12-01e, #217).
+    private static readonly string[] StatWords = ["Attack", "Hit", "Defence", "Evasion"];
 
     // The name serial of the item with ID id, from its record's name label hash, when the ID's category is the focused
     // slot's (weapons 0 for slot row 1, accessories 3 for row 4), so a misread ID says the row's position instead.
@@ -291,7 +292,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
                 MessageLibrary.LabelHash(string.Concat(label.AsSpan(0, at), "Text_", label.AsSpan(at + 5))))
             : null;
 
-    /// <summary>"Attack 299, Accuracy 99." for an item, in words (the shop's details use it too, #197); null when it has
+    /// <summary>"Attack 299, Hit 99." for an item, in words (the shop's details use it too, #197); null when it has
     /// no stats.</summary>
     internal static string? Stats(EquipmentItem? item) =>
         item is { Stats.Count: > 0 }
@@ -299,7 +300,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
                 $"{StatWords[stat.Kind]} {stat.Value}"))) + "."
             : null;
 
-    // "Attack 299, Accuracy 99. <description>" for the item named by serial name (#932), either part left out when it isn't known.
+    // "Attack 299, Hit 99. <description>" for the item named by serial name (#932), either part left out when it isn't known.
     private string? Described(int? name, int? description)
     {
         var item = name is { } serial && Equipment is { } items && EquipmentOn() && serials!.FindBySerial(serial)?.Label is { } label

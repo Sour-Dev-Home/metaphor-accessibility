@@ -7,7 +7,7 @@ namespace Metaphor.Features.Menus.Tests;
 /// <summary>The Equipment item list's rows by item ID (#923) and the gear stats on the details key (#932). The list's
 /// row carries the focused item's ID (<see cref="ScreenEvent.RowId"/>), which the equipment tables
 /// (<see cref="IEquipmentItems"/>) turn into its name label's hash; a worn item is found by its name's label. The stats
-/// are said before the description, spelled out (Attack, Accuracy, Defence, Evasion) whatever the game's own
+/// are said before the description, spelled out (Attack, Hit, Defence, Evasion) whatever the game's own
 /// abbreviations (System_General_01 to _04, loaded below) say. Hook events in,
 /// announcements and details out; made-up file text, serials and stats.</summary>
 [Trait("Category", "Unit")]
@@ -135,7 +135,7 @@ public sealed class EquipmentStatsTests
         cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, Settle, Result: 1, Top: 1, Row: 0, Flags: 0x66,
             SlotsClass, Count: 5));
 
-        Assert.Equal("Attack 299, Accuracy 99. A plain blade.", SlotDetails(1));
+        Assert.Equal("Attack 299, Hit 99. A plain blade.", SlotDetails(1));
         Assert.Equal("Defence 270, Evasion 6.", SlotDetails(2));
     }
 

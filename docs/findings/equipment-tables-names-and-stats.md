@@ -43,7 +43,7 @@ DEF and EVA.
 - **The stats.** The template's layout holds: armour and gear DEF `u16 +0xe`, EVA `u16 +0x10`, then St to Lk bytes from
   `+0x12`; weapons ATK `u16 +0x10`, HIT `u16 +0x12`, St to Lk from `+0x14`. `ArmorName_Clothes_23` (Front-Line Wrap,
   "… Strength +5.") has DEF 270, EVA 6 and St 5; `ArmorName_Clothes_20` ("… Agility +5.") has Ag 5;
-  `WeaponName_BOW_15` (Nasu's Longbow) ATK 299, HIT 99 (the mod speaks them as Attack and Accuracy, #217). That these are the numbers the screen shows is
+  `WeaponName_BOW_15` (Nasu's Longbow) ATK 299, HIT 99 (the mod speaks them as Attack and Hit, #217). That these are the numbers the screen shows is
   `[NEEDS VERIFICATION]` by ear. An accessory's record has no DEF or EVA; the Equipment screen fetches ATK and HIT
   (`System_General_01`, `_02`, serials 1480, 1481) with the weapon and DEF and EVA (`_03`, `_04`) with the armour.
 - **Descriptions.** Each name label's description is the same label with `Name_` turned to `Text_`
