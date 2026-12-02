@@ -71,12 +71,14 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         TimeProvider clock,
         Action<Action> inBackground)
     {
-        this.fallback = fallback;
+        ArgumentNullException.ThrowIfNull(clock);
+        // OneCore replaces the line playing with each new one, so its queued lines are held until it is done (#1327).
+        this.fallback = PacedBackend.ForReplacing(fallback, clock);
         this.findScreenReader = findScreenReader;
         this.log = log;
         this.clock = clock;
         this.inBackground = inBackground;
-        current = screenReader ?? fallback;
+        current = screenReader ?? this.fallback;
         lastProbe = clock.GetTimestamp();
     }
 
@@ -310,6 +312,10 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         current = next;
         cuts++; // What the previous backend had queued may not be said.
         route = new OutputRoute();
+        if (previous is PacedBackend paced && next != previous)
+        {
+            paced.DropHeld(); // Else they would play on over the new backend.
+        }
         if (releasePrevious)
         {
             // A reader that failed a line is replaced even by a fresh copy of itself, whose connection is new.

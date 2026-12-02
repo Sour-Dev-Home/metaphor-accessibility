@@ -10,7 +10,7 @@ public sealed class SwitchingAnnouncerTests : IDisposable
     private const int Ok = 0;
     private const int Internal = 9; // PRISM_ERROR_INTERNAL: NVDA's RPC failing
 
-    private readonly FakeClock clock = new();
+    private readonly ManualClock clock = new();
     private readonly List<string> log = [];
     private readonly List<Action> queued = [];
     private readonly FakeBackend oneCore = new("OneCore");
@@ -54,6 +54,50 @@ public sealed class SwitchingAnnouncerTests : IDisposable
         oneCore.Throws = true;
         Assert.Null(speech.IsSpeaking());
         Assert.Null(Start(null, null).IsSpeaking());
+    }
+
+    [Fact]
+    public void OnOneCoreABurstOfQueuedLinesIsSaidInOrderEachAfterTheLineBefore()
+    {
+        var speech = Start(null, oneCore);
+        oneCore.Speaking = false;
+        string[] burst = ["results", "Strohl", "Heismay", "Eupha", "Basilio"];
+        foreach (var line in burst)
+        {
+            speech.Announce(Line(line));
+            oneCore.Speaking = true;
+        }
+        Assert.Equal(["results"], oneCore.Said);
+
+        for (var i = 1; i < burst.Length; i++)
+        {
+            clock.Advance(PacedBackend.Settle);
+            oneCore.Speaking = false;
+            clock.Tick();
+            oneCore.Speaking = true;
+        }
+
+        Assert.Equal(burst, oneCore.Said);
+    }
+
+    [Fact]
+    public void MovingFromOneCoreToAScreenReaderDropsTheLinesOneCoreHeld()
+    {
+        var speech = Start(null, oneCore);
+        oneCore.Speaking = false;
+        speech.Announce(Line("first"));
+        oneCore.Speaking = true;
+        speech.Announce(Line("held"));
+
+        running = new FakeBackend("NVDA");
+        clock.Advance(SwitchingAnnouncer.ProbeInterval);
+        speech.Announce(Line("probe"));
+        RunQueued();
+        oneCore.Speaking = false;
+        clock.Tick();
+
+        Assert.Equal("NVDA", speech.BackendName);
+        Assert.Equal(["first"], oneCore.Said);
     }
 
     [Fact]
@@ -382,17 +426,6 @@ public sealed class SwitchingAnnouncerTests : IDisposable
         Assert.Equal(["one"], nvda.Said);
         Assert.False(nvda.Disposed);
         Assert.False(oneCore.Disposed);
-    }
-
-    private sealed class FakeClock : TimeProvider
-    {
-        private long ticks;
-
-        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-
-        public override long GetTimestamp() => ticks;
-
-        public void Advance(TimeSpan by) => ticks += by.Ticks;
     }
 
     private sealed class FakeBackend(string name) : ISpeechBackend
