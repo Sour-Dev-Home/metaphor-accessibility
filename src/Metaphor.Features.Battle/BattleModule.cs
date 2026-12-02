@@ -146,6 +146,7 @@ public sealed class BattleModule : IFeatureModule
         // battleRewardExp the party units' EXP rise beside them (#1092). The Victory-time results line's EXP stays
         // unset: the enemy tables' sums weren't it (2026-12-01 by ear), and the units' EXP rises only as the results close.
         var resultsSpeech = context.Output(BattleFeature.BattleResultsText).Reader;
+        var rankUpSpeech = context.Output(BattleFeature.BattleRankUps).Reader;
         if (context.Find<IBattlePurse>() is { } purse)
         {
             var rewards = new BattleRewards(
@@ -160,6 +161,8 @@ public sealed class BattleModule : IFeatureModule
             context.Layouts.Observe(rewards);
             context.AddControls(settings.Input(BattleFeature.BattleRewards, rewards));
             resultsSpeech = rewards.Behind(resultsSpeech);
+            // Rank-ups come after the results line, whichever reaches the announcer first (#1092).
+            rankUpSpeech = rewards.Behind(rankUpSpeech);
             // The repeat key says the results line while the screen is up (#1092).
             context.Provide(new BattleResultsOnScreen(
                 () => settings.Current.IsOn(BattleFeature.BattleRewards) ? rewards.OnScreen : null));
@@ -172,7 +175,7 @@ public sealed class BattleModule : IFeatureModule
                 unitArchetypes,
                 unit => unit == 1 ? context.Names.Typed(TypedName.Hero) ?? context.Names.Character(unit)
                     : context.Names.Character(unit),
-                context.Output(BattleFeature.BattleRankUps).Reader,
+                rankUpSpeech,
                 TimeProvider.System)
             {
                 Log = log is null ? null : text => log.Requested("ArchetypeRankUps", text),

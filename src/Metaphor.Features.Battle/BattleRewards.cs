@@ -7,8 +7,8 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle;
 
-/// <summary>Says a won battle's money and MAG (#166): "Gained 240 money, 1240 in all, and 30 MAG". The money held
-/// beside the money gained is Unseen Desire's idea (0.1.9 release notes, docs/raw-sources/unseen-desire-0.1.9-2026-11-28.md,
+/// <summary>Says a won battle's money and MAG (#166): "Gained 240 money and 30 MAG" (the money held was dropped, #1092).
+/// The idea of saying the results is Unseen Desire's (0.1.9 release notes, docs/raw-sources/unseen-desire-0.1.9-2026-11-28.md,
 /// "Battle results"; GPL-3.0 per its docs, idea only, no code read; #921). The purse is read as the battle's
 /// start wipe plays and again after "Victory"; what rose is said, queued, once both have held for
 /// <see cref="SettleMilliseconds"/>. The results screen's numbers aren't drawn through anything the mod reads (the
@@ -211,9 +211,9 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         return keys;
     }
 
-    /// <summary>What a rise in the purse says, with the money <paramref name="held"/> after it and the awarded
+    /// <summary>What a rise in the purse says, with the awarded
     /// <paramref name="exp"/> and <paramref name="archetypeExp"/> before it (#1092), or null when nothing rose.</summary>
-    public static string? Says(int money, int mag, int held, int exp = 0, int archetypeExp = 0)
+    public static string? Says(int money, int mag, int exp = 0, int archetypeExp = 0)
     {
         var parts = new List<string>();
         void Add(bool rose, FormattableString part)
@@ -225,14 +225,13 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         }
         Add(exp > 0, $"{exp} {Experience}");
         Add(archetypeExp > 0, $"{archetypeExp} {ArchetypeExperience}");
-        Add(money > 0, $"{money} money, {held} in all");
+        Add(money > 0, $"{money} money");
         Add(mag > 0, $"{mag} MAG");
         return parts.Count switch
         {
             0 => null,
             1 => "Gained " + parts[0],
-            // After "N money, M in all" the last part takes a comma, so the held money reads as its own.
-            _ => "Gained " + string.Join(", ", parts[..^1]) + (parts[^2].Contains(',') ? ", and " : " and ") + parts[^1],
+            _ => "Gained " + string.Join(", ", parts[..^1]) + (parts.Count > 2 ? ", and " : " and ") + parts[^1],
         };
     }
 
@@ -258,6 +257,11 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
             if (logged is null)
             {
                 (said, logged) = WatchPurse(now);
+                if (said is not null && pending is null)
+                {
+                    // Lines sent behind meanwhile wait until the purse line has been said; see Release.
+                    releasing = true;
+                }
             }
         }
         if (logged is not null)
@@ -270,7 +274,22 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         }
         if (said is not null)
         {
-            announcer.Announce(new Announcement(said, Interrupt: false));
+            try
+            {
+                announcer.Announce(new Announcement(said, Interrupt: false));
+            }
+            finally
+            {
+                bool held;
+                lock (gate)
+                {
+                    held = releasing && pending is null;
+                }
+                if (held)
+                {
+                    Release([]);
+                }
+            }
         }
     }
 
@@ -309,6 +328,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         if (now - won > WaitMilliseconds)
         {
             wonAt = null;
+            changed = null;
             return (null, null);
         }
         if (Read() is not { } current || current == start)
@@ -331,7 +351,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         var (exp, archetypeExp) = expAtStart is { } before && ReadParty() is { } after
             ? PartyExp.Awarded(before, after)
             : (0, 0);
-        var said = Says(current.Money - start.Money, current.Mag - start.Mag, current.Money, exp, archetypeExp);
+        var said = Says(current.Money - start.Money, current.Mag - start.Mag, exp, archetypeExp);
         var logged = string.Create(CultureInfo.InvariantCulture,
             $"purse money={current.Money - start.Money} mag={current.Mag - start.Mag} exp={exp} archetypeExp={archetypeExp}");
         wonAt = null;
@@ -349,7 +369,8 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
 
     private long Now() => time.GetUtcNow().ToUnixTimeMilliseconds();
 
-    /// <summary>Holds what is said through it while the results line waits.</summary>
+    /// <summary>Holds what is said through it while the results line waits, or while the purse is rising and its line is
+    /// about to be said (#1092: a rank-up line came 34 ms before it on 2026-12-01).</summary>
     private sealed class HeldBehind(BattleRewards rewards, IAnnouncer next) : IAnnouncer
     {
         public void Announce(Announcement announcement)
@@ -357,7 +378,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
             ArgumentNullException.ThrowIfNull(announcement);
             lock (rewards.gate)
             {
-                if (rewards.pending is not null || rewards.releasing)
+                if (rewards.pending is not null || rewards.releasing || rewards.changed is not null)
                 {
                     rewards.queuedBehind.Add((next, announcement));
                     return;
