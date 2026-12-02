@@ -5,8 +5,8 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Field.Tests;
 
 /// <summary>The sight-zone warning's sound (#693, by ear 2026-12-01c: the sizzle tracked well but was "an awful
-/// crackling"): three smoother candidates and the old sizzle, chosen by <c>field.sightZoneSound</c>, the first candidate
-/// by default, each level-matched to the sizzle and looping without a seam.</summary>
+/// crackling"): three smoother candidates and the old sizzle, chosen by <c>field.sightZoneSound</c>, the swell
+/// by default (#693), each level-matched to the sizzle and looping without a seam.</summary>
 [Trait("Category", "Unit")]
 public sealed class SightZoneSoundTests
 {
@@ -15,11 +15,11 @@ public sealed class SightZoneSoundTests
     private readonly long now = 1000;
 
     [Fact]
-    public void TheSettingReadsEachSoundAndDefaultsToThePulse()
+    public void TheSettingReadsEachSoundAndDefaultsToTheSwell()
     {
         var catalogue = SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>(), [SightZoneSounds.Choice]);
 
-        Assert.Equal(SightZoneSound.Pulse, SightZoneSounds.From(ModSettings.Defaults));
+        Assert.Equal(SightZoneSound.Swell, SightZoneSounds.From(ModSettings.Defaults));
         foreach (var sound in Enum.GetValues<SightZoneSound>())
         {
             var name = SightZoneSounds.Choice.Names[(int)sound];
@@ -47,7 +47,7 @@ public sealed class SightZoneSoundTests
     }
 
     [Fact]
-    public void WithNoChoiceGivenTheWarningHoldsThePulse()
+    public void WithNoChoiceGivenTheWarningHoldsTheSwell()
     {
         var warning = new SightZoneWarning(
             field, cues, () => now, () => true, samples: new NavSamples(NavSamplesTests.Shipped, () => true));
@@ -56,7 +56,7 @@ public sealed class SightZoneSoundTests
 
         warning.Check();
 
-        Assert.Equal("sight-zone-pulse.wav", cues.Now(ToneChannel.SightZone)!.Value.Sample!.Name);
+        Assert.Equal("sight-zone-swell.wav", cues.Now(ToneChannel.SightZone)!.Value.Sample!.Name);
     }
 
     // Measured as the mixer reads each file: folded to mono, RMS over the whole loop.
@@ -77,6 +77,41 @@ public sealed class SightZoneSoundTests
         var step = candidate.Zip(candidate.Skip(1), (a, b) => Math.Abs(b - a)).Max();
         Assert.True(Math.Abs(candidate[0] - candidate[^1]) <= step, $"{sound} loop seam jumped");
         Assert.True(candidate.Max(Math.Abs) < 0.9, $"{sound} peaks too near full scale");
+    }
+
+    // By ear 2026-12-01d the unpitched swell "sounds too much like white noise": its chord must stand out of the breath.
+    [Fact]
+    public void TheSwellHasAChordBodyThatStandsOutOfItsBreath()
+    {
+        var swell = Shipped(SightZoneSound.Swell);
+        var rate = swell.Length / 2.0;
+        var noiseFloor = Power(swell, rate, 320);
+
+        foreach (var hertz in SightZoneRecipesChord)
+        {
+            var decibels = 10 * Math.Log10(Power(swell, rate, hertz) / noiseFloor);
+            Assert.True(decibels > 10, $"{hertz} Hz stands only {decibels:0.0} dB over its neighbour");
+        }
+        // Clear of the wall noise's band (110 to 220 Hz) and of the sonar's people sound (330 Hz).
+        Assert.All(SightZoneRecipesChord, hertz => Assert.InRange(hertz, 250, 700));
+    }
+
+    [Fact]
+    public void TheWarningStartsAThousandUnitsOutsideTheSight() => Assert.Equal(1000, SightZoneWarning.Margin);
+
+    private static readonly double[] SightZoneRecipesChord = [294, 370, 441, 588];
+
+    // Signal power at one frequency over the whole loop (a Goertzel-style single-bin sum).
+    private static double Power(float[] samples, double rate, double hertz)
+    {
+        double re = 0, im = 0;
+        for (var i = 0; i < samples.Length; i++)
+        {
+            var angle = 2 * Math.PI * hertz * i / rate;
+            re += samples[i] * Math.Cos(angle);
+            im += samples[i] * Math.Sin(angle);
+        }
+        return ((re * re) + (im * im)) / samples.Length;
     }
 
     private static float[] Shipped(SightZoneSound sound) =>
