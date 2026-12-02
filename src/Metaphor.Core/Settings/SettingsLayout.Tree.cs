@@ -110,7 +110,7 @@ public static partial class SettingsLayout
         new(Controls, "Exploring keys", [KeyRowsKey("field")], []),
         new(Controls, "Battle keys", [KeyRowsKey("battle")], []),
         new(Help, "Help",
-            [PresetKey, "speech.keyHelp", "speech.tutorials", "speech.welcome", "speech.loadMessage", "checkForUpdates",
+            [PresetKey, "speech.keyHelp", "speech.tutorials", "speech.welcome", "speech.loadMessage", "speech.speechMoves", "checkForUpdates",
                 "speech.updateNotice", ReplayTipsKey, AdvancedKey, "speech.firstLaunchSetup", SetupKey,
                 "speech.tutorialGuidance", "speech.tutorialKeyHint"],
             ["speech.menuKeysOnOpen", "speech.settingsMenuIntro", "speech.tutorialList"]),

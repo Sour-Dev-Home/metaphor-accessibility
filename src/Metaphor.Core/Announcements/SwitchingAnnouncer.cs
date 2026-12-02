@@ -26,16 +26,26 @@ public interface ISpeechBackend : IDisposable
 
 /// <summary>The announcer that moves to a screen reader started after the game, and back to the Windows voice when it
 /// quits (#527). It looks for a screen reader at most once per <see cref="ProbeInterval"/>, off the speaking thread, and
-/// only when there is a reason: while it isn't on one, or after a line failed. A line that failed on a reader that has
-/// since quit is said again on the backend it moves to, the last such line only; a line that failed on a reader still
-/// running isn't, since NVDA's <c>output</c> fails the same way when its braille failed after the speech
+/// only when there is a reason: while it isn't on one, or after a line failed. A reader is left only once
+/// <see cref="SpeechMoves"/> confirms it gone (#1331). A line that failed on a reader that has since quit is said again
+/// on the backend it moves to, the last such line only; a line that failed on a reader still running isn't, since
+/// NVDA's <c>output</c> fails the same way when its braille failed after the speech
 /// (<c>docs/raw-sources/prism-backend-redetection-2026-11-20.md</c>). Every change of backend is logged as
-/// <c>speech: name</c>. It reports its progress (#1109): the current backend's "is speaking" where that backend can
-/// tell, and a cut for each interrupting line, stop and change of backend.</summary>
+/// <c>speech: name</c> and said on the new backend; each probe's answer is logged with the failed calls that led to it.
+/// It reports its progress (#1109): the current backend's "is speaking" where that backend can tell, and a cut for each
+/// interrupting line, stop and change of backend.</summary>
 public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
 {
     /// <summary>How often, at most, it looks for a screen reader.</summary>
     public static readonly TimeSpan ProbeInterval = TimeSpan.FromSeconds(3);
+
+    /// <summary>How soon after a probe found no screen reader the next line probes again to confirm it (#1331).
+    /// </summary>
+    public static readonly TimeSpan ConfirmInterval = TimeSpan.FromSeconds(1);
+
+    /// <summary>How long a probe may go unanswered before another is started, so one stuck call can't end probing for
+    /// the session (#1331). At most two run at once.</summary>
+    public static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The log line when nothing can speak.</summary>
     public const string NoBackend = "speech unavailable: no speech backend is available";
@@ -46,11 +56,14 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
     private readonly Action<string> log;
     private readonly TimeProvider clock;
     private readonly Action<Action> inBackground;
+    private readonly SpeechMoves moves;
     private ISpeechBackend? current;
     private OutputRoute route = new();
     private Announcement? unsaid;
     private bool lineFailed;
     private bool probing;
+    private int probesRunning;
+    private int probeGeneration;
     private long lastProbe;
     private long cuts;
 
@@ -79,8 +92,13 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         this.clock = clock;
         this.inBackground = inBackground;
         current = screenReader ?? this.fallback;
+        moves = new SpeechMoves(log, screenReader?.Name);
         lastProbe = clock.GetTimestamp();
     }
+
+    /// <summary>Whether a change of backend is said aloud on the new one (#1331): the setting, read at each change. On
+    /// until set.</summary>
+    public Func<bool> SaysMoves { get => moves.SaysMoves; set => moves.SaysMoves = value; }
 
     /// <summary>Starts the screen reader, then the fallback, and builds the announcer on them. A throw after the screen
     /// reader started releases it before going on to the caller, so a failed start leaves nothing open (#681).</summary>
@@ -165,6 +183,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
     public void Announce(Announcement announcement)
     {
         ArgumentNullException.ThrowIfNull(announcement);
+        int generation;
         try
         {
             lock (gate)
@@ -183,6 +202,8 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
                     return;
                 }
                 probing = true;
+                probesRunning++;
+                generation = ++probeGeneration;
                 lineFailed = false;
                 lastProbe = clock.GetTimestamp();
             }
@@ -194,13 +215,14 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         }
         try
         {
-            inBackground(Probe);
+            inBackground(() => Probe(generation));
         }
         catch (Exception)
         {
             lock (gate)
             {
                 probing = false; // The next due line tries again.
+                probesRunning--;
             }
         }
     }
@@ -241,19 +263,30 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
             var status = current.Output(announcement.Text, announcement.Interrupt);
             if (!route.SpeakInstead(status))
             {
-                return status == 0;
+                return moves.Result(current.Name, "output", status);
             }
         }
-        return current.Speak(announcement.Text, announcement.Interrupt) == 0;
+        return moves.Result(current.Name, "speak", current.Speak(announcement.Text, announcement.Interrupt));
     }
 
-    private bool ProbeDue() =>
-        !probing &&
-        (current is null || current == fallback || lineFailed) &&
-        clock.GetElapsedTime(lastProbe) >= ProbeInterval;
+    private bool ProbeDue()
+    {
+        if (!(current is null || current == fallback || lineFailed || moves.Unconfirmed))
+        {
+            return false;
+        }
+        var since = clock.GetElapsedTime(lastProbe);
+        if (probing)
+        {
+            // One stuck call would otherwise end probing for the session. Whether NVDA's RPC can block like this is
+            // [NEEDS VERIFICATION]; 2026-12-01d logged no probes, so it can't rule it out.
+            return probesRunning < 2 && since >= ProbeTimeout;
+        }
+        return since >= (moves.Unconfirmed ? ConfirmInterval : ProbeInterval);
+    }
 
     [SuppressMessage("Design", "CA1031", Justification = "A probe runs on a thread-pool thread, where a throw ends the game.")]
-    private void Probe()
+    private void Probe(int generation)
     {
         ISpeechBackend? found = null;
         try
@@ -268,12 +301,22 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         {
             lock (gate)
             {
+                probesRunning--;
+                if (generation != probeGeneration)
+                {
+                    // A newer probe has answered or will: this one's reader isn't used.
+                    if (found is not null)
+                    {
+                        Release(found);
+                    }
+                    return;
+                }
                 probing = false;
                 var previous = current;
                 var onScreenReader = previous is not null && previous != fallback;
-                if (found is null && !onScreenReader)
+                if (!moves.Acts(onScreenReader, previous?.Name, found?.Name))
                 {
-                    return; // Still on the fallback, or still silent.
+                    return; // Still on the fallback or silent, or the reader isn't yet confirmed gone.
                 }
                 try
                 {
@@ -325,6 +368,10 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         {
             unsaid = null; // It may have been spoken already; saying it again could double it.
             return;
+        }
+        if (moves.Notice(next, next == fallback) is { } notice)
+        {
+            Say(notice); // Once, first, so the player knows why the voice changed (#1331).
         }
         if (unsaid is not null && Say(unsaid))
         {

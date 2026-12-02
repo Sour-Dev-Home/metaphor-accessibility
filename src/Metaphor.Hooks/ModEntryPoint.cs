@@ -23,7 +23,7 @@ public sealed class ModEntryPoint : IMod
     /// <summary>Starts the announcer every feature speaks through (ADR 0004): Prism when it starts, silence otherwise,
     /// and in Debug builds the transcript in front of either. In front of all of them, a source's speech can be stopped
     /// (#676).</summary>
-    private static StoppableAnnouncer StartSpeech(string folder, ModLog log)
+    private static (StoppableAnnouncer Announcer, SwitchingAnnouncer? Switching) StartSpeech(string folder, ModLog log)
     {
         var (speech, whyNot) = PrismSpeech.TryStart(folder, log.For(LogArea.Speech));
         // Its startup result (#824): the backend, or why there is none.
@@ -35,7 +35,7 @@ public sealed class ModEntryPoint : IMod
         var started = Process.GetCurrentProcess().StartTime; // the report log's clock (#763)
         announcer = new TranscriptAnnouncer(announcer, folder, () => (long)(DateTime.Now - started).TotalMilliseconds);
 #endif
-        return new StoppableAnnouncer(announcer, speech is null ? () => { } : speech.StopSpeaking, speech);
+        return (new StoppableAnnouncer(announcer, speech is null ? () => { } : speech.StopSpeaking, speech), speech);
     }
 
     /// <summary>The report log a player attaches to a bug report (#188), fresh each run, in every build, cleaned by
@@ -135,7 +135,7 @@ public sealed class ModEntryPoint : IMod
             // (#204, #824).
             var log = new ModLog(line => logger.WriteLine($"[{config.ModId}] {line}"), report, scrubber);
             // Speech and the logs first: hooks are created with them, and one may fire at once.
-            var announcer = StartSpeech(folder, log);
+            var (announcer, switching) = StartSpeech(folder, log);
 #if DEBUG
             var messageLog = OpenMessageLog(folder);
 #else
@@ -154,6 +154,10 @@ public sealed class ModEntryPoint : IMod
             var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), settingsErrors, testingOn);
             var file = SettingsFile.Open(configFolder, settings, settingsErrors);
             settingsFile = file;
+            if (switching is not null)
+            {
+                switching.SaysMoves = () => settings.Current.IsOn(MenusFeature.SpeechMoves); // #1331
+            }
             log.Result(File.Exists(Path.Combine(configFolder, ModSettings.FileName))
                 ? $"settings: read from {ModSettings.FileName}"
                 : $"settings: defaults, no {ModSettings.FileName} yet");
