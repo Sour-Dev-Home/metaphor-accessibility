@@ -410,7 +410,7 @@ public sealed class ShopFocusTests
         Row(ItemFirst, ItemDescriptionFirst);
         Cursor(ListClass, 0, count: 1);
 
-        Assert.Equal("Attack 299, Accuracy 99. Heals a little", DetailsFor(SwordId));
+        Assert.Equal("Attack 299, Hit 99. Heals a little", DetailsFor(SwordId));
     }
 
     [Fact]
@@ -430,7 +430,7 @@ public sealed class ShopFocusTests
         Row(ItemFirst, null);
         Cursor(ListClass, 0, count: 1);
 
-        Assert.Equal("Attack 299, Accuracy 99.", DetailsFor(SwordId));
+        Assert.Equal("Attack 299, Hit 99.", DetailsFor(SwordId));
     }
 
     [Fact]
