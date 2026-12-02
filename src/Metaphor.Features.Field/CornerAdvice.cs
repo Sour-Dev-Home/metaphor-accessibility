@@ -21,7 +21,8 @@ public sealed class CornerAdvice : IInputControls
     /// <summary>How long a line opened outside free roam waits for it before it is dropped.</summary>
     public const long HoldMilliseconds = 10_000;
 
-    /// <summary>Two matches this close, in milliseconds, are one event: the second is not said (#926).</summary>
+    /// <summary>The same label opened twice this close, in milliseconds, is one line: the second is not said (#926).
+    /// A different label is the next line of an exchange and is said (#1325).</summary>
     public const long SameEventMilliseconds = 5;
 
     // A few lines at most queue in the game's corner at once; more waiting means free roam is long gone.
@@ -36,6 +37,7 @@ public sealed class CornerAdvice : IInputControls
     private readonly Queue<(long At, string Line)> held = new();
     private readonly Lock heldGate = new();
     private long? lastTaken;
+    private string? lastLabel;
 
     /// <param name="messages">The compiled message files, report files among them.</param>
     /// <param name="cleaner">Cleans the line and the name for speech.</param>
@@ -77,9 +79,9 @@ public sealed class CornerAdvice : IInputControls
             return;
         }
         log?.Invoke($"corner advice: matched label {message.Label}");
-        if (SameEvent())
+        if (SameEvent(message.Label))
         {
-            log?.Invoke($"corner advice: {message.Label} is the same event as the line before, not said");
+            log?.Invoke($"corner advice: {message.Label} is the same line as the one before, not said");
             return;
         }
         var text = cleaner.Clean(message.Text);
@@ -123,17 +125,19 @@ public sealed class CornerAdvice : IInputControls
         return keys;
     }
 
-    // The scripted and the party bark for one event are opened a millisecond apart (#926: 17 pairs in the 2026-11-24
-    // session); only the first of a pair is said. Compares with the last line taken, not the last one dropped.
-    private bool SameEvent()
+    // The game can open the very same line twice a millisecond apart (#926); only the first is said. A different
+    // label is the next line of an exchange (#1325: talk_01_1 then talk_01_2, 1 ms apart) and is said. Compares with
+    // the last line taken, not the last one dropped.
+    private bool SameEvent(string label)
     {
         var now = milliseconds();
         lock (heldGate)
         {
-            var same = lastTaken is { } at && now - at >= 0 && now - at <= SameEventMilliseconds;
+            var same = lastTaken is { } at && lastLabel == label && now - at >= 0 && now - at <= SameEventMilliseconds;
             if (!same)
             {
                 lastTaken = now;
+                lastLabel = label;
             }
             return same;
         }
