@@ -5,10 +5,10 @@ using Metaphor.Core.Messages;
 namespace Metaphor.Features.Battle.Tests;
 
 /// <summary>The battle target said by the enemy name the game fetches for it (#253), as the 2026-12-01b log ran: one
-/// name with flags 8 per move, and every covered enemy's name in one millisecond for a skill that hits them all.
-/// Made-up names.</summary>
+/// name with flags 8 per move, and every covered enemy's name in one millisecond for a skill that hits them all. It
+/// queues, never interrupts, and a newer move replaces a name still waiting (2026-12-01e). Made-up names.</summary>
 [Trait("Category", "Unit")]
-public sealed class TargetNamesTests
+public sealed class TargetNamesTests : IDisposable
 {
     private const int EnemyFirst = 150;
     private const int SkillFirst = 900;
@@ -16,9 +16,15 @@ public sealed class TargetNamesTests
 
     private readonly RecordingAnnouncer announcer = new();
     private readonly Scene scene = new();
+    private readonly Progress progress = new();
+    private readonly StepClock clock = new();
+    private readonly WaitingLine line;
     private readonly TargetNames names;
     private bool on = true;
     private long now = 95_000;
+    private long battle = 1;
+    private bool positions = true;
+    private bool placed = true;
 
     public TargetNamesTests()
     {
@@ -30,39 +36,106 @@ public sealed class TargetNamesTests
             Enemies.Select((text, at) => $"//--------\n@EnemyName_{at:000}\n{{\n{text}\n<WAIT>\n}}"))));
         serials.Observe(new MessageFileCompiled("EN/message/system/Skill_Message_1.msg", 20,
             "//--------\n@Skill_000\n{\nSlam\n<WAIT>\n}"));
-        names = new TargetNames(serials, new TextCleaner(TextCleanerRules.None), scene, announcer, () => now)
+        line = new WaitingLine(announcer, progress, clock);
+        names = new TargetNames(serials, new TextCleaner(TextCleanerRules.None), scene, line, () => now)
         {
             On = () => on,
+            Battle = () => battle,
+            PositionOf = serial => placed ? (serial - EnemyFirst, Enemies.Length) : null,
+            SayPositions = _ => positions,
         };
     }
+
+    public void Dispose() => line.Dispose();
 
     private List<string> Said() => [.. announcer.Said.Select(said => said.Text)];
 
     private void Fetched(int enemy, int flags = TargetNames.NameFlags) =>
         names.Observe(new SerialResolved(EnemyFirst + enemy, flags));
 
-    [Fact]
-    public void EachMoveSaysTheEnemyItsNameWasFetchedFor()
+    // Time passes between a player's moves: the line before is long done.
+    private void NextMove()
     {
-        Fetched(1);
         now += 900;
-        Fetched(0);
-        now += 870;
-        Fetched(2);
-
-        Assert.Equal(["Spear Foe", "Sword Foe", "Bow Foe"], Said());
-        Assert.All(announcer.Said, said => Assert.True(said.Interrupt));
+        clock.Advance(PacedBackend.Settle);
     }
 
     [Fact]
-    public void ASkillThatHitsThemAllSaysEachNameAfterTheFirstWithoutCuttingIt()
+    public void EachMoveSaysTheEnemyItsNameWasFetchedForWithItsPlace()
+    {
+        Fetched(1);
+        NextMove();
+        Fetched(0);
+        NextMove();
+        Fetched(2);
+
+        Assert.Equal(["Spear Foe, 2 of 3", "Sword Foe, 1 of 3", "Bow Foe, 3 of 3"], Said());
+    }
+
+    [Fact]
+    public void TheNameQueuesAndNeverInterrupts()
+    {
+        Fetched(1);
+        NextMove();
+        progress.Speaking = true;
+        Fetched(0);
+        progress.Speaking = false;
+        line.Flush();
+
+        Assert.Equal(["Spear Foe, 2 of 3", "Sword Foe, 1 of 3"], Said());
+        Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
+    }
+
+    [Fact]
+    public void AFastRunOfMovesSaysOnlyTheLastNameStillWaiting()
+    {
+        progress.Speaking = true;
+
+        Fetched(0);
+        NextMove();
+        Fetched(1);
+        NextMove();
+        Fetched(2);
+        Assert.Empty(Said());
+        progress.Speaking = false;
+        line.Flush();
+
+        Assert.Equal(["Bow Foe, 3 of 3"], Said());
+    }
+
+    [Fact]
+    public void ANameBeingSpokenIsNotReplacedByTheNextMove()
+    {
+        Fetched(0);
+        NextMove();
+        progress.Speaking = true;
+        Fetched(1);
+        progress.Speaking = false;
+        line.Flush();
+
+        Assert.Equal(["Sword Foe, 1 of 3", "Spear Foe, 2 of 3"], Said());
+    }
+
+    [Fact]
+    public void ThePlaceIsLeftOutWhenThePositionsAreOff()
+    {
+        Fetched(0);
+        NextMove();
+        positions = false;
+        Fetched(1);
+
+        Assert.Equal(["Sword Foe, 1 of 3", "Spear Foe"], Said());
+    }
+
+    [Fact]
+    public void ASkillThatHitsThemAllSaysEachNameAfterTheFirstTogether()
     {
         Fetched(0);
         Fetched(2);
         Fetched(1);
 
-        Assert.Equal(["Sword Foe", "Bow Foe", "Spear Foe"], Said());
-        Assert.Equal([true, false, false], announcer.Said.Select(said => said.Interrupt));
+        Assert.Equal(["Sword Foe, 1 of 3", "Bow Foe, 3 of 3", "Spear Foe, 2 of 3"], Said());
+        Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
     }
 
     [Fact]
@@ -72,17 +145,65 @@ public sealed class TargetNamesTests
         now += 2;
         Fetched(1);
 
-        Assert.Equal(["Spear Foe"], Said());
+        Assert.Equal(["Spear Foe, 2 of 3"], Said());
     }
 
     [Fact]
-    public void TheSameEnemyMovedToAgainLaterIsSaidAgain()
+    public void AListOpeningThatFetchesTheTargetAgainSaysNothing()
     {
         Fetched(1);
-        now += TargetNames.BurstMilliseconds + 1;
+        NextMove();
+
+        Fetched(1); // "Skills" opens with the target where it was.
+        NextMove();
+        Fetched(1);
+
+        Assert.Equal(["Spear Foe, 2 of 3"], Said());
+    }
+
+    [Fact]
+    public void EnemiesSharingANameAreSaidOnEveryMoveSinceOnlyThePlaceTellsThemApart()
+    {
+        placed = false;
+        Fetched(1);
+        NextMove();
         Fetched(1);
 
         Assert.Equal(["Spear Foe", "Spear Foe"], Said());
+    }
+
+    [Fact]
+    public void ABurstWhoseFirstNameRepeatsTheTargetIsDroppedWhole()
+    {
+        Fetched(1);
+        NextMove();
+        Fetched(1);
+        Fetched(2);
+
+        Assert.Equal(["Spear Foe, 2 of 3"], Said());
+    }
+
+    [Fact]
+    public void AMoveAwayAndBackIsSaidAgain()
+    {
+        Fetched(1);
+        NextMove();
+        Fetched(0);
+        NextMove();
+        Fetched(1);
+
+        Assert.Equal(["Spear Foe, 2 of 3", "Sword Foe, 1 of 3", "Spear Foe, 2 of 3"], Said());
+    }
+
+    [Fact]
+    public void ANewBattleSaysItsFirstTargetEvenIfTheSameName()
+    {
+        Fetched(1);
+        NextMove();
+        battle = 2;
+        Fetched(1);
+
+        Assert.Equal(["Spear Foe, 2 of 3", "Spear Foe, 2 of 3"], Said());
     }
 
     [Fact]
@@ -114,5 +235,40 @@ public sealed class TargetNamesTests
         public bool On { get; set; } = true;
 
         public bool InBattle() => On;
+    }
+
+    private sealed class Progress : ISpeechProgress
+    {
+        public bool? Speaking { get; set; } = false;
+
+        public long Cuts => 0;
+
+        public bool? IsSpeaking() => Speaking;
+    }
+
+    /// <summary>A clock that moves only when advanced and whose timers never fire: the test calls Flush.</summary>
+    private sealed class StepClock : TimeProvider
+    {
+        private long ticks;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp() => ticks;
+
+        public void Advance(TimeSpan by) => ticks += by.Ticks;
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+            new NoTimer();
+
+        private sealed class NoTimer : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+
+            public void Dispose()
+            {
+            }
+
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
     }
 }

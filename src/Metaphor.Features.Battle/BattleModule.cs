@@ -1,4 +1,5 @@
 using Metaphor.Core;
+using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
@@ -228,11 +229,16 @@ public sealed class BattleModule : IFeatureModule
         };
         // Said by the enemy name the battle fetches for the target (#253), the only target read so far.
         // Its own reader, so it needs no other battle setting.
+        // Queued behind other speech, never cutting it, and replaced by a newer move while waiting.
+        var waitingTarget = new WaitingLine(
+            context.Output(BattleFeature.BattleTargetSpeech).Reader, context.Stoppable.Progress, TimeProvider.System);
         var targetNames = new TargetNames(
-            serials, context.Cleaner, context.BattleScene,
-            context.Output(BattleFeature.BattleTargetSpeech).Reader, () => Environment.TickCount64)
+            serials, context.Cleaner, context.BattleScene, waitingTarget, () => Environment.TickCount64)
         {
             On = () => settings.Current.IsOn(BattleFeature.BattleTargetSpeech),
+            Battle = () => hitLines.Battle,
+            PositionOf = serial => affinities.PositionOf(serial, hitLines.AllEnemies()),
+            SayPositions = new PositionSpeech(() => settings.Current).Say,
         };
         context.Events.ObserveSerials(targetNames);
         context.Provide(targetNames);

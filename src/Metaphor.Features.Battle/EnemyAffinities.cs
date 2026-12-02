@@ -179,6 +179,26 @@ public sealed class EnemyAffinities : IBattleHitObserver
         }
     }
 
+    /// <summary>The place in <paramref name="enemies"/> (zero-based, the "First enemy" order) of the one living enemy named
+    /// by <paramref name="nameSerial"/> (#253), with the count; null when none or several fit, or the tables aren't
+    /// loaded.</summary>
+    public (int Index, int Count)? PositionOf(int nameSerial, IReadOnlyList<ListedEnemy> enemies)
+    {
+        ArgumentNullException.ThrowIfNull(enemies);
+        if (tables() is not { } read || enemyLabel(nameSerial) is not { } label)
+        {
+            return null;
+        }
+        var ids = read.IdsOf(MessageLibrary.LabelHash(label));
+        lock (gate)
+        {
+            Current();
+            var named = Enumerable.Range(0, enemies.Count).Where(at => Units?.Hp(enemies[at].Target) is not <= 0 &&
+                IdOf(read, enemies[at].Target, enemies[at].HpMax) is { } identity && ids.Contains(identity.Id)).ToList();
+            return named is [var only] ? (only, enemies.Count) : null;
+        }
+    }
+
     /// <summary>What battle's Analyse screen shows for the enemy named by <paramref name="nameSerial"/> (#255): its
     /// affinities as <see cref="Says"/> gives them (none while off), its table level, and the HP now of each of
     /// <paramref name="enemies"/> told apart as that name's row ("Weak to Fire. Level 67. HP 357 of 1440"). With no
