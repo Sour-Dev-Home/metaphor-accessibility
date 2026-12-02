@@ -52,6 +52,21 @@ public sealed class CornerAdviceTests
         public FieldPose? ReadPose() => null;
     }
 
+    private const string Exchange = """
+        @MES_T3N4_01_QUEST_097_talk_01_1
+        {
+        <NS>Junah<NE>Made-up first line.
+        }
+        @MES_T3N4_01_QUEST_097_talk_01_2
+        {
+        <NS>Heismay<NE>Made-up reply.
+        }
+        @MES_T3N4_01_QUEST_097_talk_01_3
+        {
+        <NS>Strohl<NE><VOICE "v_du_Dpv_test">Made-up voiced third line.
+        }
+        """;
+
     private string[] Said() => [.. announcer.Said.Select(said => said.Text)];
 
     [Fact]
@@ -101,28 +116,46 @@ public sealed class CornerAdviceTests
     }
 
     [Fact]
-    public void TwoMatchesForOneEventSayTheFirstOnly()
+    public void BothLinesOfAnExchangeOpenedAMillisecondApartAreSaidInOrderAndQueued()
     {
-        // #926: the labels the 2026-11-24 log shows, one millisecond apart, then again later.
-        library.Compiled("""
-            @MES_D00_01_found_001
-            {
-            <NS>Soldier<NE>They're after us! Run for it!
-            }
-            @Dpv_PC_Gallica_found_01
-            {
-            <NS>Gallica<NE>They found us! Get ready, everyone!
-            }
-            """);
+        // #1325: the 2026-12-01 session opened talk_01_1 and talk_01_2 one millisecond apart.
+        library.Compiled(Exchange);
 
-        advice.Opened("MES_D00_01_found_001", null);
+        advice.Opened("MES_T3N4_01_QUEST_097_talk_01_1", null);
         now += 1;
-        advice.Opened("Dpv_PC_Gallica_found_01", null);
-        Assert.Equal(["Soldier: They're after us! Run for it!"], Said());
+        advice.Opened("MES_T3N4_01_QUEST_097_talk_01_2", null);
+
+        Assert.Equal(["Junah: Made-up first line.", "Heismay: Made-up reply."], Said());
+        Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
+    }
+
+    [Fact]
+    public void TheSameLabelOpenedTwiceWithinTheWindowIsSaidOnce()
+    {
+        // #926: the game re-opens the very same line a millisecond later; only the first is said.
+        library.Compiled(Exchange);
+
+        advice.Opened("MES_T3N4_01_QUEST_097_talk_01_1", null);
+        now += 1;
+        advice.Opened("MES_T3N4_01_QUEST_097_talk_01_1", null);
+        Assert.Equal(["Junah: Made-up first line."], Said());
 
         now += 5000;
-        advice.Opened("Dpv_PC_Gallica_found_01", null);
+        advice.Opened("MES_T3N4_01_QUEST_097_talk_01_1", null);
         Assert.Equal(2, Said().Length);
+    }
+
+    [Fact]
+    public void ASecondLineThatIsVoicedFollowsTheVoicedRule()
+    {
+        library.Compiled(Exchange);
+        var voiced = Voiced(VoicedLinesMode.Auto, VoiceLanguage.English);
+
+        voiced.Opened("MES_T3N4_01_QUEST_097_talk_01_1", null);
+        now += 1;
+        voiced.Opened("MES_T3N4_01_QUEST_097_talk_01_3", null);
+
+        Assert.Equal(["Junah: Made-up first line."], Said());
     }
 
     [Fact]
