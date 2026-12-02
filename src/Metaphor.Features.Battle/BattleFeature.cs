@@ -194,9 +194,9 @@ public enum BattleFeature
         "\"Victory\", \"Escaped\" or \"Defeated\" as a battle ends.")]
     BattleEnd,
 
-    /// <summary>"Gained 240 money, 1240 in all, and 30 MAG" after a won battle (#166), from the purse at its start and end.</summary>
+    /// <summary>"Gained 240 money and 30 MAG" after a won battle (#166), from the purse at its start and end.</summary>
     [SettingKey("speech", "battleRewards", "Rewards", Testing = true, Order = 1077, Description = "After a " +
-        "won battle, says the money and MAG it gained and the money you now hold: \"Gained 240 money, 1240 in all, " +
+        "won battle, says the money and MAG it gained: \"Gained 240 money " +
         "and 30 MAG\".")]
     BattleRewards,
 
@@ -204,7 +204,7 @@ public enum BattleFeature
     /// in the money line as the results close, when the units' EXP rises (2026-12-01 capture).</summary>
     [SettingKey("speech", "battleRewardExp", "Reward EXP", Testing = true, Order = 1079, Description = "As the " +
         "results close, adds the EXP and archetype EXP a won battle gave to the money line: \"Gained 1067 " +
-        "experience, 467 archetype experience, 444 money, 704933 in all, and 1559 MAG\". Needs `battleRewards`.")]
+        "experience, 467 archetype experience, 444 money, and 1559 MAG\". Needs `battleRewards`.")]
     BattleRewardExp,
 
     /// <summary>The results screen's text after a won battle (#921), from the messages it fetches by serial.</summary>
