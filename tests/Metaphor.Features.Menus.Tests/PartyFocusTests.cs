@@ -16,11 +16,11 @@ public sealed class PartyFocusTests
     private const string StatusClass = "StatusMenuChoice@ope@ui@app";
     private const string TacticsClass = "TacticalChangeChoice@ope@ui@app";
     private const int Settle = 0x1;
-    private static readonly string[] MemberTexts = ["Strohl", "Hulkenberg", "Heismay"];
+    private static readonly string[] MemberTexts = ["Strohl", "Hulkenberg", "Heismay", "Gallica"];
 
     // Made-up labels in the game's shapes (docs/raw-sources/camp-party-tactics-message-log-2026-11-29.md): the members'
     // CharaName_PCnn_, and the Tactics options' labels at 100 to 105 and their descriptions at 106 to 111.
-    private static readonly string[] MemberLabels = ["CharaName_PC02_Stroll", "CharaName_PC03_Hulkenberg", "CharaName_PC04_Haizame"];
+    private static readonly string[] MemberLabels = ["CharaName_PC02_Stroll", "CharaName_PC03_Hulkenberg", "CharaName_PC04_Haizame", "CharaName_PC11_Gallica"];
     private const int TacticsFirst = 100;
     private const int Moved = 0x14;
 
@@ -36,7 +36,7 @@ public sealed class PartyFocusTests
     public PartyFocusTests()
     {
         var serials = new MessageSerials([
-            new SerialRange(MessageSerials.CharacterNames, 0, 3),
+            new SerialRange(MessageSerials.CharacterNames, 0, 4),
             new SerialRange("message/system/System_Message.msg", TacticsFirst, 12),
         ]);
         var screens = new MenuScreens(KnownScreens.All);
@@ -217,6 +217,24 @@ public sealed class PartyFocusTests
         Cursor(PartyClass, 1, count: 4);
 
         Assert.Equal(["Party, Strohl, 527 HP, 364 MP, front row, 2 of 4"], Said());
+    }
+
+    [Fact]
+    public void GallicasPartyRowSaysOnlyHerNameAndPositionWhileAnotherMembersRowKeepsItsDetails()
+    {
+        // #1101 by ear 2026-12-01d: Gallica (CharaName_PC11, unit 11) said "level 1, 10 HP, 100 MP, back row", hidden
+        // placeholders the game shows nowhere; Strohl's row is unchanged.
+        levelOn = true;
+        party.Members =
+        [
+            new PartyMember(1, 2, 527, null, 364, 0, Level: 59),
+            new PartyMember(2, 11, 10, null, 100, 1, Level: 1),
+        ];
+        Fetched(0, 3);
+        Cursor(PartyClass, 1, count: 8);
+        Cursor(PartyClass, 2, count: 8);
+
+        Assert.Equal(["Party, Strohl, level 59, 527 HP, 364 MP, front row, 2 of 8", "Gallica, 3 of 8"], Said());
     }
 
     [Fact]

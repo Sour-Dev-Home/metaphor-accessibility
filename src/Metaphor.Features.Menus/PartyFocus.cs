@@ -49,6 +49,11 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     private const string TacticsLabel = "System_Battle_Tactics_";
     private const string CharacterLabel = "CharaName_PC";
 
+    // Gallica's unit (CharaName_PC11_Gallica). Her record holds hidden placeholders (level 1, 10 HP, 100 MP) the game
+    // shows nowhere, so her Party row says only name and position (by ear 2026-12-01d, game build 548ddc95, recorded in
+    // #1101's comments; no saved raw source yet, so the placeholder values are [NEEDS VERIFICATION] beyond that session).
+    private const int GallicaUnit = 11;
+
     /// <summary>Party's member list, by its owner's class on build 548ddc95.</summary>
     public static Screen Party { get; } = new("Party", "StatusCharaSelChoice@ope@ui@app");
 
@@ -199,7 +204,7 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     {
         var label = row == 0 ? null : LabelOf(members.At(row));
         var unit = row == 0 ? ProtagonistUnit : UnitOf(label);
-        var says = unit is { } known && PartySlots?.Member(known) is { } found ? found.Says(LevelOn()) : (IReadOnlyList<string?>)[];
+        var says = unit is { } known && known != GallicaUnit && PartySlots?.Member(known) is { } found ? found.Says(LevelOn()) : (IReadOnlyList<string?>)[];
         LogRow(row, label, unit, says);
         return says;
     }
