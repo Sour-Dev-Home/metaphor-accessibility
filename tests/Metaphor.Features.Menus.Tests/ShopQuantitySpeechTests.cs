@@ -100,6 +100,48 @@ public sealed class ShopQuantitySpeechTests
         Assert.Equal(["1, total 1500 money", "1, total 1500 money"], announcer.Said.Select(said => said.Text));
     }
 
+    [Theory]
+    [InlineData(ShopRows.ScreenClass)]
+    [InlineData("ItemShopConfirmChoice@ope@ui@app")]
+    public void ABoxOpenedAfterTheListOrConfirmTookFocusSaysItsLineAtTheSameObjectAndCount(string between)
+    {
+        var speech = new ShopQuantitySpeech(announcer);
+
+        speech.Stepped(1, 1500);
+        speech.Observe(Opened(0x63f32050, new ShopQuantity(1, 1500), screenClass: between));
+        speech.Stepped(1, 1500);
+        speech.Stepped(1, 1500);
+
+        Assert.Equal(["1, total 1500 money", "1, total 1500 money"], announcer.Said.Select(said => said.Text));
+    }
+
+    [Fact]
+    public void ABoxOpenedAfterAGapWithNoQuantityRecordSaysItsLineAtTheSameCount()
+    {
+        var clock = new StepClock();
+        var speech = new ShopQuantitySpeech(announcer) { Clock = clock };
+
+        speech.Stepped(1, 1500);
+        clock.Advance(TimeSpan.FromMilliseconds(900));
+        speech.Stepped(1, 1500);
+        clock.Advance(TimeSpan.FromMilliseconds(1100));
+        speech.Stepped(1, 1500);
+        speech.Stepped(1, 1500);
+        speech.Stepped(2, 1500);
+
+        Assert.Equal(["1, total 1500 money", "1, total 1500 money", "2, total 3000 money"],
+            announcer.Said.Select(said => said.Text));
+    }
+
+    private sealed class StepClock : TimeProvider
+    {
+        private DateTimeOffset now = DateTimeOffset.UnixEpoch;
+
+        public override DateTimeOffset GetUtcNow() => now;
+
+        public void Advance(TimeSpan by) => now += by;
+    }
+
     [Fact]
     public void AnotherScreensInputAnUnreadQuantityOrTheMenuOffSaysNothingOnOpening()
     {
