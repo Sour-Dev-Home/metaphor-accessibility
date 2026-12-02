@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Menus;
 
 namespace Metaphor.Features.Menus.Tests;
 
@@ -33,6 +34,80 @@ public sealed class ShopQuantitySpeechTests
     public void AnUnreadableStepSaysNothing()
     {
         new ShopQuantitySpeech(announcer).Stepped(-1, 120);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    private static CursorInput Opened(long manager, ShopQuantity? quantity, string screenClass = ShopRows.QuantityClass) =>
+        new(manager, ClassRva: 0x100, Command: 1, Result: 1, Top: 0, Row: 0, Flags: 0x46, screenClass, Quantity: quantity);
+
+    [Fact]
+    public void ARepeatedStepAtTheSameCountAndPriceSaysNothingMore()
+    {
+        var speech = new ShopQuantitySpeech(announcer);
+
+        speech.Stepped(1, 200);
+        speech.Stepped(1, 200);
+        speech.Stepped(1, 200);
+        speech.Stepped(2, 200);
+        speech.Stepped(2, 200);
+
+        Assert.Equal(["1, total 200 money", "2, total 400 money"], announcer.Said.Select(said => said.Text));
+    }
+
+    [Fact]
+    public void AChangedUnitPriceAtTheSameCountIsSaidAgain()
+    {
+        var speech = new ShopQuantitySpeech(announcer);
+
+        speech.Stepped(2, 200);
+        speech.Stepped(2, 250);
+
+        Assert.Equal(["2, total 400 money", "2, total 500 money"], announcer.Said.Select(said => said.Text));
+    }
+
+    [Fact]
+    public void TheBoxOpeningSaysTheStartingCountAndTotalBeforeAnyPress()
+    {
+        var speech = new ShopQuantitySpeech(announcer);
+
+        speech.Observe(Opened(0xa0, new ShopQuantity(1, 1500)));
+
+        Assert.Equal(["1, total 1500 money"], announcer.Said.Select(said => said.Text));
+        Assert.True(announcer.Said[0].Interrupt);
+    }
+
+    [Fact]
+    public void TheStepHookFiringAfterTheOpeningAtTheSameCountSaysNothingMore()
+    {
+        var speech = new ShopQuantitySpeech(announcer);
+
+        speech.Observe(Opened(0xa0, new ShopQuantity(1, 1500)));
+        speech.Stepped(1, 1500);
+        speech.Observe(Opened(0xa0, new ShopQuantity(1, 1500)));
+
+        Assert.Equal(["1, total 1500 money"], announcer.Said.Select(said => said.Text));
+    }
+
+    [Fact]
+    public void ABoxOpenedAgainSaysItsStartingLineEvenAtTheSameCountAndPrice()
+    {
+        var speech = new ShopQuantitySpeech(announcer);
+
+        speech.Observe(Opened(0xa0, new ShopQuantity(1, 1500)));
+        speech.Observe(Opened(0xb0, new ShopQuantity(1, 1500)));
+
+        Assert.Equal(["1, total 1500 money", "1, total 1500 money"], announcer.Said.Select(said => said.Text));
+    }
+
+    [Fact]
+    public void AnotherScreensInputAnUnreadQuantityOrTheMenuOffSaysNothingOnOpening()
+    {
+        var speech = new ShopQuantitySpeech(announcer);
+        speech.Observe(Opened(0xa0, new ShopQuantity(1, 1500), screenClass: ShopRows.ScreenClass));
+        speech.Observe(Opened(0xa0, null));
+        speech.Observe(Opened(0xa0, new ShopQuantity(-1, 1500)));
+        new ShopQuantitySpeech(announcer) { On = () => false }.Observe(Opened(0xa0, new ShopQuantity(1, 1500)));
 
         Assert.Empty(announcer.Said);
     }

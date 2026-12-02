@@ -69,6 +69,7 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
     private readonly ListTabs tabs;
     private readonly Lock gate = new();
     private readonly RowDescriptions descriptions;
+    private readonly Dictionary<(bool Selling, int Row), int> confirmKept = [];
     private int topIndex = -1;
     private bool selling;
     private string? tabToSay;
@@ -119,7 +120,7 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
         }
         else if (change.Screen == Confirm)
         {
-            serial = confirmRows.SerialAt(change.Index);
+            serial = ConfirmSerial(change.Index, change.Count);
         }
         else
         {
@@ -152,12 +153,25 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
     public string? Details(ScreenEvent focus)
     {
         ArgumentNullException.ThrowIfNull(focus);
-        if (focus.Screen != List || !DescriptionsOn() || rows.SerialAt(focus.Index) is not { } name)
+        if (focus.Screen != List || !DescriptionsOn())
         {
             return null;
         }
-        return descriptions.Of(name) is { } description ? serials.TextOf(description, cleaner) : null;
+        var name = rows.SerialAt(focus.Index);
+        var stats = ValuesOn() && focus.ShopRow is { } row && Equipment?.ById(row.ItemId) is { } item
+            ? EquipmentFocus.Stats(item)
+            : null;
+        var text = name is { } known && descriptions.Of(known) is { } description ? serials.TextOf(description, cleaner) : null;
+        return stats is null ? text : text is null ? stats : $"{stats} {text}";
     }
+
+    /// <summary>The equipment tables, by item ID (#197): a Buy or Sell row's details say the item's stats as the
+    /// Equipment item list's do (<see cref="EquipmentFocus.Stats"/>), while <see cref="ValuesOn"/>. Null says none.
+    /// That a shop record's item ID is the Equipment tables' ID space is <c>[NEEDS VERIFICATION]</c> by ear.
+    /// The item's effect is not said: it is likely the unlabelled serial (4865 to 5092) fetched with a row, but which
+    /// serial belongs to which row is <c>[NEEDS VERIFICATION]</c> (docs/raw-sources/shop-buy-sell-resolves-session-c-2026-11-22.md,
+    /// #217).</summary>
+    public IEquipmentItems? Equipment { get; init; }
 
     /// <summary>Takes each row name the game fetches, the tab names that mark a Sell batch, and the confirm's rows.</summary>
     public void Observe(SerialResolved resolve)
@@ -236,6 +250,23 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
         var name = serial is { } known ? serials.TextOf(known, cleaner) : null;
         var values = change.Screen == List && ValuesOn() ? change.ShopRow?.Spoken : null;
         return change.Positioned(tab, name, values);
+    }
+
+    // A confirm row's name serial: the one fetched as the box opened, kept per mode (Buy or Sell) and row, as the box
+    // fetches its names once and then, on a move or a return from the quantity step, none (by ear 2026-12-01d, #197).
+    private int? ConfirmSerial(int index, int? count)
+    {
+        lock (gate)
+        {
+            for (var row = 0; row < Math.Min(count ?? 0, ScreenEvent.LongestList); row++)
+            {
+                if (confirmRows.SerialAt(row) is { } fetched)
+                {
+                    confirmKept[(selling, row)] = fetched;
+                }
+            }
+            return confirmKept.TryGetValue((selling, index), out var kept) ? kept : null;
+        }
     }
 
     // The Sell tab a row name says: Exchange for "Sell All" and the CASH group, Use for any other item group, an

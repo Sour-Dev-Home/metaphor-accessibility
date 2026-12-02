@@ -12,6 +12,10 @@ public sealed record ShopRow(int ItemId, int Owned, int Price)
         : string.Create(CultureInfo.InvariantCulture, $"{Price} money, owned {Owned}");
 }
 
+/// <summary>The shop's quantity box's count and unit price (#197), as its choice holds them, either -1 when unreadable.
+/// </summary>
+public sealed record ShopQuantity(int Count, int UnitPrice);
+
 /// <summary>Where the shop's Buy list and Sell tabs keep each row's price and count (#197), and what the quantity step
 /// says. Our reading of game build 548ddc95… (Steam build 18330018) in Ghidra 12.2, 2026-12-01
 /// (docs/findings/shop-row-price-and-owned-static.md): <c>ItemShopChoice</c> keeps a
@@ -24,6 +28,16 @@ public static class ShopRows
 {
     /// <summary>The list's choice, by its run-time type name.</summary>
     public const string ScreenClass = "ItemShopChoice@ope@ui@app";
+
+    /// <summary>The quantity box's choice, by its run-time type name.</summary>
+    public const string QuantityClass = "PurchaseNumSelectChoice@ope@ui@app";
+
+    /// <summary>The quantity choice's count (<c>int</c>), the same field the step hook reads
+    /// (docs/findings/shop-rows-quantity-and-rank-up-notice-static.md; by ear 2026-12-01d).</summary>
+    public const int QuantityCountOffset = 0x418;
+
+    /// <summary>The quantity choice's unit price (<c>int</c>).</summary>
+    public const int QuantityPriceOffset = 0x424;
 
     /// <summary>The row array's count, from the choice.</summary>
     public const int CountOffset = 0x64d8;
