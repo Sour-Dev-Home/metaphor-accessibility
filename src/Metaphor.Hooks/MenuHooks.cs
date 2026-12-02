@@ -128,7 +128,8 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             keyConfig ? ReadKeyCell(manager, cells) : null,
             screenClass == LevelUpPoints.ScreenClass ? ReadLevelUp(manager) : null,
             screenClass == BattleItemRows.ScreenClass ? ReadBattleItemId(manager, top + row) : null,
-            screenClass == ShopRows.ScreenClass ? ReadShopRow(manager, top + row) : null));
+            screenClass == ShopRows.ScreenClass ? ReadShopRow(manager, top + row) : null,
+            screenClass == ShopRows.QuantityClass ? ReadShopQuantity(manager) : null));
         LogSettingsCopy(copy);
         LogKeyConfigState(manager, screenClass, cells);
         LogOwnerStates(manager, screenClass);
@@ -205,6 +206,15 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             && BattleItemRows.IdOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + CaptureLines.BattleItemCountOffset)))
                 is { } offset
             ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
+            : null;
+
+    // The shop quantity box's count and unit price (#197), two bounded 32-bit reads at fixed offsets of the owner
+    // (ShopRows); null when the owner or either value is unreadable.
+    private ShopQuantity? ReadShopQuantity(nint manager) =>
+        screenClasses.Owners.OwnerOf(manager) is { } owner
+            && ModuleMemoryReader.ReadInt32((nint)(owner + ShopRows.QuantityCountOffset)) is { } count
+            && ModuleMemoryReader.ReadInt32((nint)(owner + ShopRows.QuantityPriceOffset)) is { } price
+            ? new ShopQuantity(count, price)
             : null;
 
     // A shop list's focused row's record (#197): the owner's row count, then the record's first bytes only when the

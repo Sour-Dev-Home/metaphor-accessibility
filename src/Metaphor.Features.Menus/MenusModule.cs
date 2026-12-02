@@ -137,6 +137,11 @@ public sealed class MenusModule : IFeatureModule
             new BattleConfirmFocus(library, context.Output(MenusFeature.BattleConfirms).Through(reader), cleaner));
         // The shop's top menu and its Buy and Sell lists, each row by the name the game fetched for it (#736, #197).
         var positions = new PositionSpeech(() => settings.Current);
+        // The shop's R3 says a weapon's or armour's stats by item ID from the Equipment tables (#197), so `shopValues`
+        // starts their read too (once only).
+        var equipmentTables = new EquipmentTableSource(
+            context.OpenArchive, line => log?.Requested("EquipmentTables", line));
+        context.AddControls(settings.Input(MenusFeature.ShopValues, new StartOnFirstInput(equipmentTables.Start)));
         // These tell a tab switch as a first focus on the tab's list (#1082).
         bool SayPositions(bool firstFocus) => positions.Say(firstFocus);
         var shopFocus = new ShopFocus(serials, context.Output(MenusFeature.ShopMenu).Through(reader), cleaner)
@@ -144,15 +149,17 @@ public sealed class MenusModule : IFeatureModule
             SayPositions = SayPositions,
             DescriptionsOn = () => settings.Current.IsOn(MenusFeature.ShopDescriptions),
             ValuesOn = () => settings.Current.IsOn(MenusFeature.ShopValues),
+            Equipment = equipmentTables,
         };
         screens.Observe(shopFocus);
         events.ObserveSerials(shopFocus);
         // The quantity step's count and total on each press (#197), while tested.
-        context.Provide<IShopQuantityObserver>(
-            new ShopQuantitySpeech(context.Output(MenusFeature.ShopValues).Through(reader))
-            {
-                On = () => settings.Current.IsOn(MenusFeature.ShopMenu),
-            });
+        var shopQuantity = new ShopQuantitySpeech(context.Output(MenusFeature.ShopValues).Through(reader))
+        {
+            On = () => settings.Current.IsOn(MenusFeature.ShopMenu),
+        };
+        context.Provide<IShopQuantityObserver>(shopQuantity);
+        context.Cursors.Observe(shopQuantity);
         // The protagonist's name is typed, not a message: the <HERO_NAME> field, read when said (#216).
         var names = context.Names;
         string? Protagonist() => names.Typed(TypedName.Hero);
@@ -217,8 +224,6 @@ public sealed class MenusModule : IFeatureModule
         // Each cursor record ends the block (#216). The equipment tables, from the player's own archive on the first
         // input read with the screens on, name the item list's rows by item ID (#923) and give the stats (#932), both
         // while the screens are tested.
-        var equipmentTables = new EquipmentTableSource(
-            context.OpenArchive, line => log?.Requested("EquipmentTables", line));
         context.AddControls(settings.Input(MenusFeature.EquipmentMenu, new StartOnFirstInput(equipmentTables.Start)));
         var equipmentFocus = new EquipmentFocus(serials, context.Output(MenusFeature.EquipmentMenu).Through(reader), cleaner)
         {

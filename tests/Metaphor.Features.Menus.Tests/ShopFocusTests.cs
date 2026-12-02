@@ -25,6 +25,8 @@ public sealed class ShopFocusTests
     private const int Nugget = ItemFirst + 4;
     private const int CancelSerial = 1430;
     private const int ConfirmBuySerial = 1431;
+    private const int ConfirmSellSerial = 1432;
+    private const int SwordId = 0x0005;
 
     private static readonly string[] ItemTexts = ["Tonic", "Salve", "Elixir", "Ether"];
     private static readonly string[] ItemDescriptions =
@@ -58,6 +60,8 @@ public sealed class ShopFocusTests
             SayPositions = first => positions(first),
             DescriptionsOn = () => descriptionsOn,
             ValuesOn = () => valuesOn,
+            Equipment = new OneItem(new EquipmentItem(SwordId, "00",
+                [new EquipmentStat(EquipmentStat.Attack, 299), new EquipmentStat(EquipmentStat.Hit, 99)])),
         };
         // The focus hears each cursor input before the screens turn it into a screen event, as MenusModule wires it.
         cursors.Observe(focus);
@@ -71,6 +75,7 @@ public sealed class ShopFocusTests
             {
                 CancelSerial => Entry("System_Window_01", "Cancel"),
                 ConfirmBuySerial => Entry("System_Window_02", "Buy"),
+                ConfirmSellSerial => Entry("System_Window_03", "Sell"),
                 var serial => Entry($"System_Filler_{at:000}", $"Text {serial}"),
             }))));
         messages.Compiled(new MessageFileCompiled("EN/message/system/Item_Message_1.msg", 21,
@@ -384,6 +389,83 @@ public sealed class ShopFocusTests
         Assert.Equal(
             ["Shop, Text 1492, 2 of 4", "Text 1371, Text 1412, 1 of 2", "Text 1369, Tonic, 60 money, owned 2, 1 of 5"],
             Said());
+    }
+
+    private sealed class OneItem(EquipmentItem item) : IEquipmentItems
+    {
+        public EquipmentItem? ById(int id) => id == item.Id ? item : null;
+
+        public EquipmentItem? ByName(string labelHash) => null;
+    }
+
+    private string? DetailsFor(int itemId) =>
+        focus.Details(new ScreenEvent(ScreenChange.FocusMoved, ShopFocus.List, ListClass, 0, 1)
+        {
+            ShopRow = new ShopRow(itemId, 1, 55200),
+        });
+
+    [Fact]
+    public void ARowsDetailsSayItsStatsByItemIdBeforeItsDescription()
+    {
+        Row(ItemFirst, ItemDescriptionFirst);
+        Cursor(ListClass, 0, count: 1);
+
+        Assert.Equal("Attack 299, Accuracy 99. Heals a little", DetailsFor(SwordId));
+    }
+
+    [Fact]
+    public void ARowOfAnItemWithNoStatsOrWithEquipmentOffSaysOnlyItsDescription()
+    {
+        Row(ItemFirst, ItemDescriptionFirst);
+        Cursor(ListClass, 0, count: 1);
+
+        Assert.Equal("Heals a little", DetailsFor(0x2001));
+        valuesOn = false;
+        Assert.Equal("Heals a little", DetailsFor(SwordId));
+    }
+
+    [Fact]
+    public void AnItemWithStatsAndNoDescriptionSaysTheStatsAlone()
+    {
+        Row(ItemFirst, null);
+        Cursor(ListClass, 0, count: 1);
+
+        Assert.Equal("Attack 299, Accuracy 99.", DetailsFor(SwordId));
+    }
+
+    [Fact]
+    public void TheConfirmRowsKeepTheirNamesWhenTheBoxOpensAgainWithNoFetch()
+    {
+        Fetched(ConfirmBuySerial, CancelSerial);
+        ConfirmCursor(0xa0, 0);
+        ConfirmCursor(0xa0, 1);
+        ConfirmCursor(0xb0, 0);
+        ConfirmCursor(0xb0, 1);
+
+        Assert.Equal(["Buy, 1 of 2", "Cancel, 2 of 2", "Buy, 1 of 2", "Cancel, 2 of 2"], Said());
+    }
+
+    [Fact]
+    public void ASellConfirmKeepsItsOwnNamesNotTheBuyOnes()
+    {
+        Fetched(ConfirmBuySerial, CancelSerial);
+        ConfirmCursor(0xa0, 0);
+        Cursor(TopClass, 1, count: 4);
+        ShopCursor(0, new ShopRow(0x1000, 1, 60));
+        Fetched(ConfirmSellSerial, CancelSerial);
+        ConfirmCursor(0xc0, 0);
+        ConfirmCursor(0xd0, 0);
+        ConfirmCursor(0xd0, 1);
+
+        Assert.Equal("Sell, 1 of 2", Said().ElementAt(^2));
+        Assert.Equal("Cancel, 2 of 2", Said().Last());
+    }
+
+    private void ConfirmCursor(long manager, int index)
+    {
+        now += 10;
+        cursors.Handled(new CursorInput(manager, ClassRva: 0x100, Settle, Result: 1, Top: index, Row: 0, Flags: 0x46,
+            ConfirmClass, Count: 2));
     }
 
     private void ShopCursor(int index, ShopRow? row, int count = 14) =>

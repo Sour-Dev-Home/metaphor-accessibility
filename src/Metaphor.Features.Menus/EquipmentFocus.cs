@@ -291,16 +291,21 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
                 MessageLibrary.LabelHash(string.Concat(label.AsSpan(0, at), "Text_", label.AsSpan(at + 5))))
             : null;
 
+    /// <summary>"Attack 299, Accuracy 99." for an item, in words (the shop's details use it too, #197); null when it has
+    /// no stats.</summary>
+    internal static string? Stats(EquipmentItem? item) =>
+        item is { Stats.Count: > 0 }
+            ? string.Join(", ", item.Stats.Select(stat => string.Create(CultureInfo.InvariantCulture,
+                $"{StatWords[stat.Kind]} {stat.Value}"))) + "."
+            : null;
+
     // "Attack 299, Accuracy 99. <description>" for the item named by serial name (#932), either part left out when it isn't known.
     private string? Described(int? name, int? description)
     {
         var item = name is { } serial && Equipment is { } items && EquipmentOn() && serials!.FindBySerial(serial)?.Label is { } label
             ? items.ByName(MessageLibrary.LabelHash(label))
             : null;
-        var stats = item is { Stats.Count: > 0 }
-            ? string.Join(", ", item.Stats.Select(stat => string.Create(CultureInfo.InvariantCulture,
-                $"{StatWords[stat.Kind]} {stat.Value}"))) + "."
-            : null;
+        var stats = Stats(item);
         var text = description is { } known ? serials!.TextOf(known, cleaner!) : null;
         return stats is null ? text : text is null ? stats : $"{stats} {text}";
     }
