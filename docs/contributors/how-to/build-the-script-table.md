@@ -1,0 +1,58 @@
+# Build the script table
+
+The script table lists every cutscene line in order, with its speaker, its timeline frame and its voice clip. It is
+stage 1 of the audio description pipeline (#1013, #1015): the aligner matches the video's speech to these lines, not to
+a transcript. The tool is `tools/Metaphor.ScriptTable`. It reads the game's own `base.cpk` offline and read-only, like
+[reading game data for findings](read-game-data-for-findings.md).
+
+**The table is game content ([rule 4](../../../AGENTS.md#ground-rules)).** It is written to the git-ignored
+`out/script-table/` and never committed. Don't paste its text or labels into an issue or PR; counts are fine.
+
+## Run it
+
+From the repository root, with `METAPHOR_GAME_EXE` set to the game exe as for the other dev scripts:
+
+```sh
+dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- --scenes "e00_*,e01_*"
+```
+
+- `--game <folder>` reads `base.cpk` from that folder instead of the one holding `METAPHOR_GAME_EXE`.
+- `--extracted <folder>` reads files already extracted with `Metaphor.CpkExtract`, laid out as the archive names them.
+- `--lang EN` picks the message language folder (`EN` by default; `FR`, `ES-419`, `JP`...).
+- `--scenes` keeps scene ids matching any of its comma-separated patterns (`*` and `?` as wildcards). Leave it out for
+  every scene; the whole game takes a few seconds.
+
+It prints the summary and writes three files to `out/script-table/`, replacing the last run's:
+
+- `script-table.jsonl`: one JSON object per line.
+- `script-table.csv`: the same rows, with a header.
+- `summary.txt`: the counts it printed.
+
+## The columns
+
+| Column | What it holds |
+|---|---|
+| `scene` | The scene id: the file name of its `.EVT` and `.msg`, such as `e01_007_001`. |
+| `source` | `evt` (an in-engine scene with a timeline), `movie` (a `.usm` in `COMMON/movie/event/` with the same id) or `msg-only` (lines with no EVT and no movie). |
+| `order` | The line's position from 1: timeline order for `evt`, then the `.msg` order for lines no timeline command shows; the `.msg` order for the other two. |
+| `label` | The line's `MES_...` label. A timeline line index `n` names `MES_<scene>_<n in three digits>`. |
+| `speakerId` | The `#SPEAKER_ID` before the line, or empty. |
+| `speakerName` | The speaker as the mod names them: the character table's name for a character number, else the name the file stores. |
+| `text` | The line cleaned as the mod cleans it for speech. A name or term tag the mod can't fill offline stays a tag. |
+| `startFrame` | The timeline's `Msg_` start frame, or empty. |
+| `voice` | The clip names of the line's `<VOICE>` tags, joined by `\|`, or empty. |
+
+## What to know before using it
+
+- **Frames aren't seconds.** The EVT header holds 30 at `+0x20`, but that a timeline frame is 1/30 s is
+  `[NEEDS VERIFICATION]` ([finding](../../findings/event-and-scene-data-static.md#script-table-1015)). Use frames for
+  order and spacing within a scene, not for clock time.
+- **`msg-only` and `movie` rows have no timing.** About 320 scenes have lines but no EVT; the opening `e00_002_001` is
+  one. Their order is the file's, which may not be the order they show.
+- **Lines that no timeline command shows** come after a scene's timed lines with an empty frame. Whether they
+  show at all, and when, is `[NEEDS VERIFICATION]`.
+- **Names are the default names.** There is no save to read offline, so a speaker goes by the character table's
+  default entry, as if no story flag were set (`GameNames`, `CharaID.bin`), and a typed name (`<PLAYER_NAME>`,
+  `<HERO_NAME>`) stays a tag.
+- **A file it can't read is skipped.** A compressed or damaged EVT makes its scene untimed (`movie` or `msg-only`);
+  the summary counts such files as unreadable.

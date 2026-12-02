@@ -16,15 +16,12 @@ public static partial class VoiceClips
     private static partial Regex FullReading();
 
     /// <summary>True when the message carries a VOICE tag whose clip is a full reading of the line.</summary>
-    public static bool ReadsTheWholeLine(string message)
+    public static bool ReadsTheWholeLine(string message) => Clips(message).Any(clip => FullReading().IsMatch(clip));
+
+    /// <summary>The clip names of the message's VOICE tags, in order (#1015's script table).</summary>
+    public static IReadOnlyList<string> Clips(string message)
     {
-        foreach (Match tag in Tag().Matches(message))
-        {
-            if (FullReading().IsMatch(tag.Groups["clip"].Value))
-            {
-                return true;
-            }
-        }
-        return false;
+        ArgumentNullException.ThrowIfNull(message);
+        return [.. Tag().Matches(message).Select(tag => tag.Groups["clip"].Value)];
     }
 }

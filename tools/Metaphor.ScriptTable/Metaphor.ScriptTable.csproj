@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The cutscene script table (#1015): every scene's lines in order, with speakers, timeline frames and voice clips,
+       read from the player's own install or extracted/ and written to the git-ignored out/script-table/. A local tool,
+       never shipped in the mod. CpkExtract gives it the repository root and the link guard. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Metaphor.Core\Metaphor.Core.csproj" />
+    <ProjectReference Include="..\Metaphor.CpkExtract\Metaphor.CpkExtract.csproj" />
+  </ItemGroup>
+
+</Project>
