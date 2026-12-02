@@ -145,6 +145,36 @@ public sealed class CornerAdviceTests
         Assert.Equal(2, Said().Length);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AScriptedLineAndAPartyBarkForOneEventSayTheFirstOnly(bool scriptedFirst)
+    {
+        // #926: the labels the 2026-11-24 log shows, one millisecond apart (scripted first there), then again later.
+        library.Compiled("""
+            @MES_D00_01_found_001
+            {
+            <NS>Soldier<NE>They're after us! Run for it!
+            }
+            @Dpv_PC_Gallica_found_01
+            {
+            <NS>Gallica<NE>They found us! Get ready, everyone!
+            }
+            """);
+        var (first, second) = scriptedFirst
+            ? ("MES_D00_01_found_001", "Dpv_PC_Gallica_found_01")
+            : ("Dpv_PC_Gallica_found_01", "MES_D00_01_found_001");
+
+        advice.Opened(first, null);
+        now += 1;
+        advice.Opened(second, null);
+        Assert.Single(Said());
+
+        now += 5000;
+        advice.Opened(second, null);
+        Assert.Equal(2, Said().Length);
+    }
+
     [Fact]
     public void ASecondLineThatIsVoicedFollowsTheVoicedRule()
     {

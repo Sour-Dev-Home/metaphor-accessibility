@@ -21,8 +21,9 @@ public sealed class CornerAdvice : IInputControls
     /// <summary>How long a line opened outside free roam waits for it before it is dropped.</summary>
     public const long HoldMilliseconds = 10_000;
 
-    /// <summary>The same label opened twice this close, in milliseconds, is one line: the second is not said (#926).
-    /// A different label is the next line of an exchange and is said (#1325).</summary>
+    /// <summary>Two opens this close, in milliseconds, are one event when they are the same label, or a scripted
+    /// <c>MES_</c> line and a party <c>Dpv_PC_</c> bark: the second is not said (#926). Two scripted lines with
+    /// different labels are an exchange and both are said (#1325).</summary>
     public const long SameEventMilliseconds = 5;
 
     // A few lines at most queue in the game's corner at once; more waiting means free roam is long gone.
@@ -125,15 +126,20 @@ public sealed class CornerAdvice : IInputControls
         return keys;
     }
 
-    // The game can open the very same line twice a millisecond apart (#926); only the first is said. A different
-    // label is the next line of an exchange (#1325: talk_01_1 then talk_01_2, 1 ms apart) and is said. Compares with
-    // the last line taken, not the last one dropped.
+    // One event can open a scripted line and a party bark a millisecond apart (#926, 17 pairs, MES_ first each time;
+    // the other order is [NEEDS VERIFICATION], treated the same), and can open the same line twice: only the first is
+    // said. Two different scripted labels are an exchange (#1325: talk_01_1 then talk_01_2, 1 ms apart) and both are
+    // said. Compares with the last line taken, not the last one dropped.
+    // A party bark, as opposed to a scripted MES_ line.
+    private static bool IsBark(string label) => label.StartsWith("Dpv_PC_", StringComparison.Ordinal);
+
     private bool SameEvent(string label)
     {
         var now = milliseconds();
         lock (heldGate)
         {
-            var same = lastTaken is { } at && lastLabel == label && now - at >= 0 && now - at <= SameEventMilliseconds;
+            var close = lastTaken is { } at && now - at >= 0 && now - at <= SameEventMilliseconds;
+            var same = close && lastLabel is { } last && (last == label || IsBark(last) != IsBark(label));
             if (!same)
             {
                 lastTaken = now;
