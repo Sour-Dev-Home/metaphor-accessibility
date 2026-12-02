@@ -36,8 +36,18 @@ player, so they're left out.
   enemy went `10->2` (`Discover` in that order) and then `2->5` at 1222 units. 2 is left out until it repeats.
   The names are a fit, not a proof: `[NEEDS VERIFICATION]` for every name, 5 and 6 included, and 30 and 31 would be
   `Appear` and `SwordStart` in that order.
-- **Not settled.** When a chase ends. The enemy at mark 31 hadn't returned to a calm state when the log stopped, and
-  others end through 38, 15 or 1. The give-up edge (back in the calm state, never 3 or 4) is `[NEEDS VERIFICATION]`.
+- **A chase ends through 14 and 15** (#649). By ear 2026-12-01d (Debug, main `fdde5ae2`, F8 mark 5), enemy n=45
+  went `4->14`, `14->38`, `38->15`, never back in a calm state, then `15->5` at 241 units and attacked again, so the
+  mod, which waited for the calm state, played neither "gave up" nor a second "noticed". Across the eight Debug logs
+  of 2026-11-29 to 2026-12-01e (kept local), all 9 entries into 14 come from 3, 4 or 6 and all 9 exits go into 38; all 13 entries
+  into 15 come from 38, and the exits go into a calm state (10 twice, 1 once) or 5 (once). 14 is entered 1559 to 4693
+  units from the player. So the mod now takes entering 14 or 15 as giving up. In the name order, 14 and 15 are `Lost`
+  and `LostWarn`, which fits, but the names are `[NEEDS VERIFICATION]`.
+- **Not chase ends.** 38 (`InitTurn` in that order) goes back into the chase as often as out of it: `38->4` 18 times,
+  `38->6` and `38->31` once, beside `38->15` 13 times and `38->1` 8 times. 23 (`Warp`) goes into 4, 5 or 6 every time
+  (5 exits). Neither ends a chase, and neither is taken as the calm state an enemy gives up into: n=230 on
+  2026-11-29b went `-->4`, `4->38`, `38->6`, `6->4`, `4->38` mid-chase. Back in the calm state still counts as giving up too; that edge is
+  `[NEEDS VERIFICATION]`.
 
 ## Steps
 

@@ -58,7 +58,7 @@ public sealed class SoundLibrary
         Cue.EnemyNoticed => new(
             "Enemy noticed",
             "a field enemy near you noticed you",
-            "A field enemy near you noticed you. Two quick high notes leaping up, from the enemy's side.",
+            "A field enemy near you noticed you. Two notes see-sawing twice, high-low-high-low like a short siren, from the enemy's side.",
             Cue: Cue.EnemyNoticed),
         Cue.EnemyGaveUp => new(
             "Enemy gave up",

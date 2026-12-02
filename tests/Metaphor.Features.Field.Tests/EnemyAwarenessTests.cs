@@ -148,6 +148,53 @@ public sealed class EnemyAwarenessTests
         Assert.Equal([null, NavSamples.EnemyGaveUpFileName], cues.Samples);
     }
 
+    [Theory]
+    // By ear 2026-12-01d: n=45 left a chase through 4->14, 14->38, 38->15, never back in a calm state, then came back
+    // with 15->5. In every log, 14 follows 3, 4 or 6 and leads only into 38, and 15 follows only 38.
+    [InlineData(14)]
+    [InlineData(15)]
+    public void LosingYouEndsTheChaseOnceAndALaterAttackNoticesAgain(int lost)
+    {
+        Read(Enemy(500, Patrol));
+        Read(Enemy(480, 5));
+        Read(Enemy(460, 4));
+        Read(Enemy(440, lost));
+        Read(Enemy(430, 38));
+        Read(Enemy(420, 15));
+        Read(Enemy(400, 5));
+
+        Assert.Equal([Cue.EnemyNoticed, Cue.EnemyGaveUp, Cue.EnemyNoticed], cues.Played.Select(p => p.Cue));
+    }
+
+    [Fact]
+    public void TurningOrWarpingMidChaseIsNotGivingUp()
+    {
+        // 38 goes back into 4, 6 or 31 and 23 back into 4, 5 or 6 mid-chase in the logs.
+        Read(Enemy(500, Patrol));
+        Read(Enemy(480, 5));
+        Read(Enemy(460, 38));
+        Read(Enemy(440, 4));
+        Read(Enemy(430, 23));
+        Read(Enemy(420, 6));
+
+        Assert.Equal([Cue.EnemyNoticed], cues.Played.Select(p => p.Cue));
+    }
+
+    [Theory]
+    // 2026-11-29b, n=230: -->4, 4->38, 38->6, 6->4, 4->38. 38 and 23 aren't calm states to give up into.
+    [InlineData(38)]
+    [InlineData(23)]
+    public void AChaseThatTurnedOrWarpedBeforeNoticingDoesNotGiveUpWhenItDoesSoAgain(int between)
+    {
+        Read(Enemy(500, 4));
+        Read(Enemy(480, between));
+        Read(Enemy(460, 6));
+        Read(Enemy(440, 4));
+        Read(Enemy(420, between));
+
+        Assert.Equal([Cue.EnemyNoticed], cues.Played.Select(p => p.Cue));
+    }
+
     [Fact]
     public void ChasingThroughOtherStatesIsNotGivingUp()
     {

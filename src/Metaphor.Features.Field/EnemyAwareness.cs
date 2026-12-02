@@ -13,8 +13,9 @@ namespace Metaphor.Features.Field;
 /// session settles the states.
 /// <para>An enemy notices when its state, or the state it is asked to change to, is one of <see cref="NoticedStates"/>,
 /// pinned from the Debug session logs on game build 548ddc95… (Steam build 18330018)
-/// (docs/findings/field-enemy-chase-states.md); and it gives up when it is back in the state it was in before it
-/// noticed, its patrol, whatever that index is, which is still [NEEDS VERIFICATION]. Debug builds log each enemy's
+/// (docs/findings/field-enemy-chase-states.md); and it gives up when it enters one of <see cref="LostStates"/>, or is
+/// back in the state it was in before it noticed, its patrol, whatever that index is ([NEEDS VERIFICATION]). Debug
+/// builds log each enemy's
 /// every state change.</para>
 /// <para>The field's input chain calls <see cref="Keys"/> on every keyboard read; it reads the field only in free roam,
 /// at most once per <see cref="CheckIntervalMilliseconds"/>. Enemies carry no id, so one is followed by where it
@@ -39,6 +40,17 @@ public sealed class EnemyAwareness : IInputControls
     /// <summary>States 3 and 4, which carry a chase on but also occur far from the player, so they are neither a notice
     /// nor a calm state to give up into (docs/findings/field-enemy-chase-states.md).</summary>
     public static IReadOnlySet<int> ChaseStates { get; } = new HashSet<int> { 3, 4 };
+
+    /// <summary>States 14 and 15, which end a chase as surely as the calm state does: in every Debug log on game build
+    /// 548ddc95… 14 follows only 3, 4 or 6 and leads only into 38, and 15 follows only 38 and leads into a calm state
+    /// or a fresh attack (by ear 2026-12-01d). The names <c>Lost</c> and <c>LostWarn</c> are [NEEDS VERIFICATION]
+    /// (docs/findings/field-enemy-chase-states.md).</summary>
+    public static IReadOnlySet<int> LostStates { get; } = new HashSet<int> { 14, 15 };
+
+    /// <summary>States 38 and 23, which the logs show going back into a chase (<c>38-&gt;4</c> 18 times, every exit
+    /// from 23 into 4, 5 or 6), so they neither end a chase nor are a calm state to give up into
+    /// (docs/findings/field-enemy-chase-states.md).</summary>
+    public static IReadOnlySet<int> MidChaseStates { get; } = new HashSet<int> { 38, 23 };
 
     /// <summary>How far an enemy may move between two reads and still be the one followed: a chase is quick.</summary>
     public const double SameEnemyDistance = 300;
@@ -244,13 +256,17 @@ public sealed class EnemyAwareness : IInputControls
                 Noticed = true;
                 return Cue.EnemyNoticed;
             }
-            if (Noticed && !alert && Calm is { } calm && State == calm && (Requested is null || Requested == calm))
+            var lost = State is { } current && LostStates.Contains(current);
+            var calmAgain = Calm is { } calm && State == calm && (Requested is null || Requested == calm);
+            if (Noticed && !alert && (lost || calmAgain))
             {
                 Noticed = false;
                 return Cue.EnemyGaveUp;
             }
-            // 3 and 4 carry a chase on, so an enemy first read in one hasn't shown its calm state yet.
-            if (!Noticed && !alert && !(State is { } moving && ChaseStates.Contains(moving)))
+            // 3 and 4 carry a chase on, and 38 and 23 occur mid-chase, so an enemy first read in one hasn't shown its
+            // calm state yet; nor has one read in a lost state.
+            if (!Noticed && !alert && !(State is { } moving &&
+                (ChaseStates.Contains(moving) || MidChaseStates.Contains(moving) || LostStates.Contains(moving))))
             {
                 Calm = State;
             }

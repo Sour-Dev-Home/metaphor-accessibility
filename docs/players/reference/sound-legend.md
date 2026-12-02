@@ -91,8 +91,8 @@ get closer. Its volume is `limits.cues.guidanceVolume`.
 
 With `field.enemyAwareness`, from the side the enemy is on, each with its own setting under `sounds`:
 
-- **Enemy noticed** (`sounds.enemyNoticed`): two quick notes leaping up, sharp and high. The mod also says "Enemy
-  noticed you".
+- **Enemy noticed** (`sounds.enemyNoticed`): two notes see-sawing twice, high-low-high-low, like a short siren. The
+  mod also says "Enemy noticed you".
 - **Enemy gave up** (`sounds.enemyGaveUp`): three notes falling, lower and gentler. With `soundFiles` on in sound set 1
   or 3 the notes are soft marimba strokes that ring into each other and bend down a whole tone at the end; in set 2 they
   are plain notes.
