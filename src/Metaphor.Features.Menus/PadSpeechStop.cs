@@ -18,7 +18,8 @@ public sealed class PadSpeechStop : IInputControls
     private readonly Func<int> chordModifiers;
     private readonly Dictionary<int, int> padsBefore = [];
 
-    /// <param name="stop">Stops all ongoing speech (<c>StoppableAnnouncer.StopAll</c>).</param>
+    /// <param name="stop">Stops all ongoing speech before the line the press brings up
+    /// (<c>StoppableAnnouncer.StopBeforeNextLine</c>, #1336).</param>
     /// <param name="chordModifiers">Buttons currently acting as chord modifiers, exempt alongside
     /// <see cref="ShoulderTaps.Triggers"/>; defaults to <see cref="ShoulderTaps.Shoulders"/> (<c>LB</c> and <c>RB</c>).
     /// </param>

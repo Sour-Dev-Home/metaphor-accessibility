@@ -59,7 +59,7 @@ public sealed class MenusModule : IFeatureModule
         context.AddControls(settings.Input(
             MenusFeature.PadSpeechStop,
             new PadSpeechStop(
-                context.Stoppable.StopAll,
+                context.Stoppable.StopBeforeNextLine,
                 () => ShoulderTaps.Shoulders | HeldModifiers(context.ShoulderHolds))));
         // The cutscene skip menu opens on Start or Escape with the UI sound 4 (#809), while tested.
         bool SkipOn() => settings.Current.IsOn(MenusFeature.SkipSceneQuestion);

@@ -150,4 +150,83 @@ public sealed class StoppableAnnouncerTests
 
         Assert.Equal(1, stops);
     }
+
+    // #1336: a press's stop landed after the line the press brought up 17-24 ms later, and cut it.
+    [Fact]
+    public void APressStopFollowedByALineWithinTheWaitCutsOnlyThroughThatLine()
+    {
+        var clock = new ManualClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+        speech.Announce(Line("Long earlier line"));
+
+        speech.StopBeforeNextLine();
+        clock.Advance(TimeSpan.FromMilliseconds(20));
+        speech.Announce(new Announcement("Buy, 1 of 2", Interrupt: false));
+        clock.Tick();
+
+        Assert.Equal(0, stops);
+        Assert.Equal(new Announcement("Buy, 1 of 2", Interrupt: true), said.Said[^1]);
+        Assert.False(clock.AnyRunning);
+    }
+
+    [Fact]
+    public void ASourcesLineThatTookAPressStopsCutCanStillBeStoppedByItsSource()
+    {
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: new ManualClock());
+        var source = speech.Source();
+
+        speech.StopBeforeNextLine();
+        source.Through(speech).Announce(new Announcement("line", Interrupt: false));
+        source.Shown();
+        source.StopSpeaking();
+
+        Assert.Equal(1, stops);
+    }
+
+    [Fact]
+    public void AnEarlierPressesTimerFiringLateDoesNotStopForTheNextPress()
+    {
+        var clock = new CallbackClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+
+        speech.StopBeforeNextLine();
+        speech.StopBeforeNextLine(); // The first press's timer was already on its way when the second came.
+        clock.Callbacks[0](null);
+
+        Assert.Equal(0, stops);
+        clock.Callbacks[1](null);
+        Assert.Equal(1, stops);
+    }
+
+    /// <summary>Keeps each timer's callback, to fire it whenever the test likes, even after its timer is disposed.
+    /// </summary>
+    private sealed class CallbackClock : TimeProvider
+    {
+        public List<TimerCallback> Callbacks { get; } = [];
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            Callbacks.Add(callback);
+            return new ManualClock().CreateTimer(callback, state, dueTime, period);
+        }
+    }
+
+    [Fact]
+    public void APressStopWithNoLineAfterItStillStopsOnceTheWaitIsOver()
+    {
+        var clock = new ManualClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+        speech.Announce(Line("Long earlier line"));
+
+        speech.StopBeforeNextLine();
+        Assert.Equal(0, stops);
+        clock.Advance(StoppableAnnouncer.PressWait);
+        clock.Tick();
+        clock.Tick();
+
+        speech.Announce(new Announcement("Later line", Interrupt: false));
+
+        Assert.Equal(1, stops);
+        Assert.Equal(new Announcement("Later line", Interrupt: false), said.Said[^1]);
+    }
 }
