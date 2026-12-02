@@ -159,6 +159,37 @@ public sealed class PacedBackendTests : IDisposable
         Assert.Equal(["first"], player.Played);
     }
 
+    // #1331: the move's notice was cut by the failed line said after it, and by the player's next press.
+    [Fact]
+    public void AKeptLineIsHeardWholeThroughInterruptsAndStopsAndOnlyTheLatestLineFollowsIt()
+    {
+        paced.Output("Speech moved to the Windows voice", interrupt: false);
+        paced.KeepPlaying();
+
+        paced.Output("Menu, Equipment, 3 of 9", interrupt: true);
+        paced.StopSpeaking();
+        paced.Output("Party, 4 of 9", interrupt: true);
+        paced.Output("Follower, 5 of 9", interrupt: true);
+        FinishLine();
+        paced.Output("Skills, 6 of 9", interrupt: true);
+
+        Assert.Equal(0, player.Stops);
+        Assert.Equal(["Speech moved to the Windows voice", "Follower, 5 of 9", "Skills, 6 of 9"], player.Heard);
+        Assert.Equal(["Speech moved to the Windows voice", "Skills, 6 of 9"], player.Played);
+    }
+
+    [Fact]
+    public void AKeptLineIsStoppedByDroppingTheHeldLinesThenStopping()
+    {
+        paced.Output("Speech moved to the Windows voice", interrupt: false);
+        paced.KeepPlaying();
+
+        paced.DropHeld();
+        paced.StopSpeaking();
+
+        Assert.Equal(1, player.Stops);
+    }
+
     [Fact]
     public void AHeldOutputTheBackendDoesNotImplementIsSpokenInstead()
     {

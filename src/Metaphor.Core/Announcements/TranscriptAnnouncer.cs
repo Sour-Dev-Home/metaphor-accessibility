@@ -11,6 +11,7 @@ public sealed class TranscriptAnnouncer : IAnnouncer
     /// <summary>The transcript's file name in the mod's folder; the smoke test collects it by this name.</summary>
     public const string FileName = "transcript.txt";
 
+    private readonly Lock gate = new();
     private readonly IAnnouncer speech;
     private readonly string path;
     private readonly Func<long> millisecondsSinceStart;
@@ -47,8 +48,16 @@ public sealed class TranscriptAnnouncer : IAnnouncer
         }
     }
 
-    [SuppressMessage("Design", "CA1031", Justification = "A transcript failure must never reach the game.")]
     public void Announce(Announcement announcement)
+    {
+        Write(announcement);
+        speech.Announce(announcement);
+    }
+
+    /// <summary>Writes a line said past this announcer, such as the notice of a move to another voice (#1331), without
+    /// saying it. Safe from any thread; throws only on a null announcement.</summary>
+    [SuppressMessage("Design", "CA1031", Justification = "A transcript failure must never reach the game.")]
+    public void Write(Announcement announcement)
     {
         ArgumentNullException.ThrowIfNull(announcement);
         try
@@ -59,12 +68,14 @@ public sealed class TranscriptAnnouncer : IAnnouncer
                 ? PrivateLine(announcement.Text.Length)
                 : announcement.Text.ReplaceLineEndings(" ");
             var stamp = millisecondsSinceStart().ToString(CultureInfo.InvariantCulture);
-            File.AppendAllText(path, $"{stamp} ms {Mode(announcement)}{line}{Environment.NewLine}");
+            lock (gate) // A notice comes from a probe's thread.
+            {
+                File.AppendAllText(path, $"{stamp} ms {Mode(announcement)}{line}{Environment.NewLine}");
+            }
         }
         catch (Exception)
         {
             // The transcript is for checking; the player still hears the announcement.
         }
-        speech.Announce(announcement);
     }
 }

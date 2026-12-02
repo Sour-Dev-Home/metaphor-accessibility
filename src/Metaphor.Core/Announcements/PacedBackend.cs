@@ -35,6 +35,7 @@ public sealed class PacedBackend : ISpeechBackend
     private long started;
     private TimeSpan longest;
     private bool disposed;
+    private bool keep;
 
     /// <param name="inner">The backend that says each line.</param>
     /// <param name="clock">Times each line and runs the poll.</param>
@@ -71,7 +72,18 @@ public sealed class PacedBackend : ISpeechBackend
         lock (gate)
         {
             Clear();
-            return inner.StopSpeaking();
+            return Kept() ? 0 : inner.StopSpeaking();
+        }
+    }
+
+    /// <summary>Keeps the line just handed over to its end (#1331): until then an interrupting line waits behind it in
+    /// place of the held lines, and a stop drops only the held lines. For the notice of a move to this backend, which
+    /// the line that failed before it and the player's next press cut on 2026-12-01e.</summary>
+    public void KeepPlaying()
+    {
+        lock (gate)
+        {
+            keep = true;
         }
     }
 
@@ -84,12 +96,14 @@ public sealed class PacedBackend : ISpeechBackend
         }
     }
 
-    /// <summary>Drops the held lines and leaves the line playing: the announcer moved to another backend.</summary>
+    /// <summary>Drops the held lines and leaves the line playing, no longer kept: the announcer moved to another
+    /// backend.</summary>
     public void DropHeld()
     {
         lock (gate)
         {
             Clear();
+            keep = false;
         }
     }
 
@@ -116,9 +130,12 @@ public sealed class PacedBackend : ISpeechBackend
             if (interrupt)
             {
                 Clear();
-                return Send(text, interrupt: true, output);
+                if (!Kept())
+                {
+                    return Send(text, interrupt: true, output);
+                }
             }
-            if (held.Count == 0 && !Busy())
+            else if (held.Count == 0 && !Busy())
             {
                 return Send(text, interrupt: false, output);
             }
@@ -132,6 +149,7 @@ public sealed class PacedBackend : ISpeechBackend
     /// <summary>Under the lock: hands the line over and times it.</summary>
     private int Send(string text, bool interrupt, bool output)
     {
+        keep = false; // Only the line kept is.
         started = clock.GetTimestamp();
         longest = LongestTime(text);
         if (output)
@@ -155,6 +173,9 @@ public sealed class PacedBackend : ISpeechBackend
         var elapsed = clock.GetElapsedTime(started);
         return elapsed < longest && (speaking || elapsed < Settle);
     }
+
+    /// <summary>Under the lock: whether the line kept (<see cref="KeepPlaying"/>) may still be playing.</summary>
+    private bool Kept() => keep = keep && Busy();
 
     [SuppressMessage("Design", "CA1031", Justification = "The poll runs on a timer thread, where a throw ends the game.")]
     private void Tick()

@@ -33,7 +33,12 @@ public sealed class ModEntryPoint : IMod
         IAnnouncer announcer = speech is null ? new SilentAnnouncer() : speech;
 #if DEBUG
         var started = Process.GetCurrentProcess().StartTime; // the report log's clock (#763)
-        announcer = new TranscriptAnnouncer(announcer, folder, () => (long)(DateTime.Now - started).TotalMilliseconds);
+        var transcript = new TranscriptAnnouncer(announcer, folder, () => (long)(DateTime.Now - started).TotalMilliseconds);
+        if (speech is not null)
+        {
+            speech.Noticed = transcript.Write; // A move's notice is said past it (#1331).
+        }
+        announcer = transcript;
 #endif
         return (new StoppableAnnouncer(announcer, speech is null ? () => { } : speech.StopSpeaking, speech), speech);
     }
