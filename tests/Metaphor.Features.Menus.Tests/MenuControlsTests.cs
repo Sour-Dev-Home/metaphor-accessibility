@@ -57,6 +57,29 @@ public sealed class MenuControlsTests
     }
 
     [Fact]
+    public void TheDetailsAndReaderKeysSayNothingOnKeyConfigurationWhereTheGameTakesThePress()
+    {
+        var keyConfig = new Screen("Key Configuration", SettingsPages.KeyConfigClass);
+        var keyScreens = new MenuScreens([keyConfig, Items]);
+        keyScreens.MenusRead(open: true);
+        var keyCursors = new CursorEvents();
+        keyCursors.Observe(keyScreens);
+        var keyControls = new MenuControls(
+            MenuBindings.Default with { ReaderButtons = LbRb }, keyScreens, reader, [new ItemDetails()]);
+        keyScreens.Observe(keyControls);
+        var before = announcer.Said.Count;
+
+        keyCursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, Settle, Result: 1, Top: 0, Row: 0, Flags: 0, SettingsPages.KeyConfigClass));
+        var passed = keyControls.Pad(0, R3);
+        keyControls.Pad(0, 0);
+        keyControls.Pad(0, LbRb);
+
+        Assert.Equal(R3, passed);
+        Assert.Equal(before, announcer.Said.Count);
+        Assert.True(reader.IsOn);
+    }
+
+    [Fact]
     public void APadReadNotMadeFiresNothingAndHandsItsButtonsBack()
     {
         Cursor(ItemClass, row: 2);
