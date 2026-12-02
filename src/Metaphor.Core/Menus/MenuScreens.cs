@@ -234,6 +234,9 @@ public sealed class MenuScreens : ICursorObserver
     /// </summary>
     public bool MenusOpen => Volatile.Read(ref menusOpen);
 
+    /// <summary>The screen class the cursor last settled on, or null before one and once the menus close.</summary>
+    public string? CurrentClass => Volatile.Read(ref currentClass);
+
     /// <summary>Takes one read of whether the game has its menus open; a read that failed is closed, so menu-only
     /// controls give their input back to the game. When the menus close, the current screen is left at its last focus
     /// and forgotten: nothing repeats it, and the next cursor to settle once they open, even on the same screen, enters

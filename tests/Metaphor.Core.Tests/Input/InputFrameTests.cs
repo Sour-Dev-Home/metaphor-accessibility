@@ -95,6 +95,25 @@ public sealed class InputFrameTests
         Assert.Equal(A, frame.Pad(0, A, made: true).Buttons);
     }
 
+    // #1324: on Key Configuration the game waits for a button to assign, so every button reaches it and no control
+    // takes the read; on another screen the controls hold their buttons back as usual.
+    [Theory]
+    [InlineData(SettingsPages.KeyConfigClass, 0x0004, 0x0004)]
+    [InlineData(SettingsPages.KeyConfigClass, 0x0004 | 0x8000 | 0x0800, 0x0004 | 0x8000 | 0x0800)]
+    [InlineData("TitleMenu@ope@ui@app", 0x0004, 0)]
+    public void KeyConfigurationHandsEveryButtonToTheGame(string screenClass, int buttons, int expected)
+    {
+        var known = new MenuScreens([new Screen("Screen", screenClass)]);
+        game.Open = true;
+        known.MenusRead(true);
+        known.Observe(new CursorInput(0xa0, 0x100, 1, 1, 0, 0, 0x46, screenClass));
+        var hiding = new Controls { OnPad = _ => 0 };
+        var frame = new InputFrame(game, known, [hiding], null, null, null);
+
+        Assert.Equal(expected, frame.Pad(0, buttons, made: true).Buttons);
+        Assert.Equal(expected == 0 ? 1 : 0, hiding.Seen.Count);
+    }
+
     // #1086: typed text reaches the game as window messages, not through the keyboard read, so while the settings
     // menu keeps the keys a character message is kept too; other messages, and characters once it closes, pass.
     [Theory]

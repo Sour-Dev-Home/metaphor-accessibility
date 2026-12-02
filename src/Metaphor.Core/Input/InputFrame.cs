@@ -165,6 +165,13 @@ public sealed class InputFrame
         var window = ReadState();
         padWatcher?.Pad(pad, buttons, made);
         lastDevice?.Pad(buttons);
+        if (made && block?.BlocksPad != true && screens.CurrentClass == SettingsPages.KeyConfigClass)
+        {
+            // Key Configuration (#1324, evidence: the 2026-12-01d log on the issue, R3 read 0x0004, handed 0x0000): the game waits for a button to assign, so no control takes the read and the
+            // game gets every button as read (R3, the settings and help chords, the mark key, the shoulders). The
+            // "waiting" state isn't reliably readable (SettingsPages.KeyConfigStateOffset), so it is the whole screen.
+            return new(buttons, window);
+        }
         var shoulders = taps?.Read(pad, buttons, made) ?? ShoulderRead.None;
         var handed = buttons;
         foreach (var control in controls)
