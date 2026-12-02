@@ -46,6 +46,12 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
     /// that this delay clears them, is <c>[NEEDS VERIFICATION]</c> by ear.</summary>
     public const long ResultsDelayMilliseconds = 2_500;
 
+    /// <summary>How long lines sent <see cref="Behind"/> are held from the party's EXP rise (#1092): the rank-up line
+    /// came about 390 ms after the rise and 34 ms before the purse on 2026-12-01, so the purse's line (or this limit,
+    /// when there is none) comes first. One sample (session log of 2026-12-01e, outside git; build 548ddc95…), so the
+    /// limit is <c>[NEEDS VERIFICATION]</c>.</summary>
+    public const long HoldMilliseconds = 2_000;
+
     /// <summary>The awarded EXP's word: NVDA read "EXP" as "express" (the maintainer's by-ear comment of 2026-12-01
     /// on #1092).</summary>
     private const string Experience = "experience";
@@ -64,6 +70,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
     private long lastRead = long.MinValue / 2;
     private (int Money, int Mag)? changed;
     private long changedSince;
+    private long? expRoseAt;
     private string? pending;
     private long pendingAt;
     private bool releasing;
@@ -120,6 +127,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
             {
                 atStart = start;
                 expAtStart = exp;
+                expRoseAt = null;
                 wonAt = null;
                 changed = null;
                 pending = null;
@@ -140,6 +148,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
             lock (gate)
             {
                 wonAt = won && atStart is not null ? now : null;
+                expRoseAt = null;
                 changed = null;
                 pending = line;
                 pendingAt = now + ResultsDelayMilliseconds;
@@ -262,6 +271,22 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
                     // Lines sent behind meanwhile wait until the purse line has been said; see Release.
                     releasing = true;
                 }
+                else if (logged is not null && pending is null && queuedBehind.Count > 0)
+                {
+                    // The settled purse said nothing (a net loss, say): what waited is not left stuck.
+                    due.AddRange(queuedBehind);
+                    queuedBehind.Clear();
+                    releasing = true;
+                }
+            }
+            if (expRoseAt is { } rose && now - rose > HoldMilliseconds && pending is null && !releasing && changed is null)
+            {
+                // No results line came within the limit, so what waited is said.
+                // Kept set, far back, so the same rise isn't taken for a new one.
+                expRoseAt = long.MinValue / 2;
+                due.AddRange(queuedBehind);
+                queuedBehind.Clear();
+                releasing = due.Count > 0;
             }
         }
         if (logged is not null)
@@ -331,6 +356,12 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
             changed = null;
             return (null, null);
         }
+        // The party's EXP rises as the results close, a little before the purse: the first sign of the battle's end.
+        if (expRoseAt is null && expAtStart is { } first && ReadParty() is { } later &&
+            PartyExp.Awarded(first, later) is not (0, 0))
+        {
+            expRoseAt = now;
+        }
         if (Read() is not { } current || current == start)
         {
             changed = null;
@@ -357,6 +388,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         wonAt = null;
         atStart = null;
         expAtStart = null;
+        expRoseAt = null;
         changed = null;
         return (said, logged);
     }
@@ -378,7 +410,9 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
             ArgumentNullException.ThrowIfNull(announcement);
             lock (rewards.gate)
             {
-                if (rewards.pending is not null || rewards.releasing || rewards.changed is not null)
+                if (rewards.pending is not null || rewards.releasing || rewards.changed is not null ||
+                    rewards.expRoseAt is { } rose &&
+                        (rewards.queuedBehind.Count > 0 || rewards.Now() - rose <= HoldMilliseconds))
                 {
                     rewards.queuedBehind.Add((next, announcement));
                     return;
