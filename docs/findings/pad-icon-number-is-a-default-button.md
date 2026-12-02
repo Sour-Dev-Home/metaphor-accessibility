@@ -44,8 +44,15 @@ engage `_PC_49`, a Licenses entry), `12` for three that are all B, and `8` and `
 The order the numbers follow: 0 L3, 1 R3, 2 up, (3 right, 4 down), 5 left, 6 LT, 7 RT, 8 LB, 9 RB, 10 Y, 11 A, 12 B,
 13 X, 14 View, 15 Menu, 16 left stick.
 
-**Untested:** whether the drawn icon follows a rebind. No rebind was made in 2026-12-01c. If it does, the table is
-wrong for rebound players and the current binding must be read instead. [NEEDS VERIFICATION]
+**The icon follows the binding.** By ear, 2026-12-01d (Debug, main `fdde5ae2`, same game build): with Lock On rebound
+from LB to RB in Key Configuration, the "Locking On" tutorial's icon showed RB (the maintainer, F8 mark 3, issue #1229).
+The 2026-12-01d live map differs from 2026-12-01c's in input actions 48 (LB to RB) and 73 (RB to LB), so Lock On is
+action 48. The mod says the current button: the input actions whose default is the number's button
+([raw source](../raw-sources/action-default-pad-masks-by-log-2026-12-01c.md)) are read in the live map
+(`PadIconButtons.Current`); exactly one distinct rebound button among them is said, none says the default, and several
+different ones are ambiguous and say the default. An unreadable map says the default. Only Lock On's rebind was heard;
+that other numbers follow their actions the same way, and which action a shared number draws, is
+[NEEDS VERIFICATION].
 
 The table applies only while the pad is the last device used; after a keyboard press the mod still says "key" (#1307).
 

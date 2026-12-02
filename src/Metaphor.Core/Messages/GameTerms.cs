@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Core.Messages;
 
@@ -88,24 +89,26 @@ public sealed partial class GameTerms
     // 18330018) with default bindings: docs/raw-sources/pad-icon-buttons-by-ear-2026-11-22.md (6, 7, 12, glyphs seen)
     // and docs/raw-sources/button-defaults-by-ear-2026-11-30.md (9, 10, named by the maintainer from the tutorial's
     // actions), and docs/raw-sources/pad-icon-buttons-by-ear-2026-12-01c.md (0, 1, 2, 5, 8, 13, 14, 15). The number
-    // follows the default button in one fixed order (docs/findings/pad-icon-number-is-a-default-button.md); whether
-    // it follows a rebind, the numbers 3, 4, 11, 16 and 18, and the PlayStation and Switch glyphs are
-    // [NEEDS VERIFICATION] (#1229). Spellings are BindingNames.SaidButtons'.
-    private static readonly Dictionary<string, string> XboxButtons = new(StringComparer.Ordinal)
+    // follows the default button in one fixed order (docs/findings/pad-icon-number-is-a-default-button.md); it
+    // follows a rebind (2026-12-01d, Lock On to RB), but the numbers 3, 4, 11, 16 and 18, and the PlayStation and
+    // Switch glyphs are [NEEDS VERIFICATION] (#1229). Spellings are BindingNames.SaidButtons'.
+    // The numbers name default buttons (pad masks); the button said is the one now bound to the action whose default
+    // it is, PadIconButtons.Current (#1229, by ear 2026-12-01d), else the default itself.
+    private static readonly Dictionary<string, int> XboxButtons = new(StringComparer.Ordinal)
     {
-        ["0"] = "L3",
-        ["1"] = "R3",
-        ["2"] = "D-pad up",
-        ["5"] = "D-pad left",
-        ["6"] = "LT",
-        ["7"] = "RT",
-        ["8"] = "LB",
-        ["9"] = "RB",
-        ["10"] = "Y",
-        ["12"] = "B",
-        ["13"] = "X",
-        ["14"] = "View",
-        ["15"] = "Menu",
+        ["0"] = 0x0002, // L3
+        ["1"] = 0x0004, // R3
+        ["2"] = 0x0010, // D-pad up
+        ["5"] = 0x0080, // D-pad left
+        ["6"] = 0x0100, // LT
+        ["7"] = 0x0200, // RT
+        ["8"] = 0x0400, // LB
+        ["9"] = 0x0800, // RB
+        ["10"] = 0x1000, // Y
+        ["12"] = 0x2000, // B
+        ["13"] = 0x8000, // X
+        ["14"] = 0x0001, // View
+        ["15"] = 0x0008, // Menu
     };
 
     // On the keyboard a button icon draws the key bound to its action, which the mod can't read yet
@@ -118,6 +121,7 @@ public sealed partial class GameTerms
     private readonly Func<InputDevice?> buttons;
     private readonly Func<bool> moreTerms;
     private readonly Action<string>? padIcon;
+    private readonly Func<IReadOnlyDictionary<int, ActionBinding>?> bindings;
 
     /// <param name="files">The compiled files a pinned tag's number is a position in.</param>
     /// <param name="missing">Told the tag and its arguments each time one says its stand-in (Debug builds' log).</param>
@@ -131,9 +135,13 @@ public sealed partial class GameTerms
     /// </param>
     /// <param name="padIcon">Told each button icon's arguments, pinned or not (Debug builds' binding probe, #1229).
     /// </param>
+    /// <param name="bindings">The game's live action bindings, asked at each pinned button icon (#1229): the icon says
+    /// the button now bound to the action whose default it is. Null, or none given or unreadable, says the default.
+    /// </param>
     public GameTerms(
         MessageFilePositions files, Action<string, string>? missing = null, UnknownValues? unknowns = null,
-        Func<InputDevice?>? buttons = null, Func<bool>? moreTerms = null, Action<string>? padIcon = null)
+        Func<InputDevice?>? buttons = null, Func<bool>? moreTerms = null, Action<string>? padIcon = null,
+        Func<IReadOnlyDictionary<int, ActionBinding>?>? bindings = null)
     {
         ArgumentNullException.ThrowIfNull(files);
         this.files = files;
@@ -142,6 +150,7 @@ public sealed partial class GameTerms
         this.buttons = buttons ?? (() => null);
         this.moreTerms = moreTerms ?? (() => false);
         this.padIcon = padIcon;
+        this.bindings = bindings ?? (() => null);
     }
 
     /// <summary>The tags, as placeholders keyed by their stand-in. An amount after "by" ("Max HP increased by
@@ -187,9 +196,10 @@ public sealed partial class GameTerms
             padIcon?.Invoke(arguments);
         }
         var device = tag == PadIcon ? buttons() : null;
-        if (device == InputDevice.Controller && XboxButtons.TryGetValue(arguments, out var button))
+        if (device == InputDevice.Controller && XboxButtons.TryGetValue(arguments, out var defaultMask))
         {
-            return $" {button} ";
+            var mask = PadIconButtons.Current(defaultMask, bindings());
+            return $" {BindingNames.SpokenButtons(mask)} ";
         }
         missing?.Invoke(tag, arguments);
         var icon = Icons.Contains(tag);

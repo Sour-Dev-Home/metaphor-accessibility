@@ -159,7 +159,7 @@ public static class ModComposition
             filePositions, log is null ? null : log.PlaceholderMissing, unknowns,
             () => settings.Current.IsOn(DialogueFeature.ButtonNames) ? lastDevice.Current : null,
             () => settings.Current.IsOn(DialogueFeature.MoreTermNames),
-            bindingsProbe is null ? null : bindingsProbe.Seen);
+            bindingsProbe is null ? null : bindingsProbe.Seen, reads.ActionBindings);
         Action<string, string>? nameMissing = log is null ? null : log.PlaceholderMissing;
         var cleaner = new TextCleaner(
             GameNames.Rules.With(GameTerms.Rules),
