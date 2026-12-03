@@ -26,7 +26,7 @@ public sealed class DialogueLinesTests
 
         Lines().Observe(new LineRequested(0, "MES_a"));
 
-        Assert.Equal([new Announcement("Ada: The bridge is out.", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Ada: The bridge is out.", Interrupt: true) { Kind = SpeechKind.Dialogue }], announcer.Said);
     }
 
     // Kinds 1 and 2 come from the system message, subtitle and narration wrappers
@@ -60,7 +60,7 @@ public sealed class DialogueLinesTests
 
         Lines().Observe(new LineShown(0, MessageLibrary.LabelHash("MES_a")));
 
-        Assert.Equal([new Announcement("Ada: The bridge is out.", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Ada: The bridge is out.", Interrupt: true) { Kind = SpeechKind.Dialogue }], announcer.Said);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public sealed class DialogueLinesTests
 
         Lines().Observe(new LineShown(1, MessageLibrary.LabelHash("SYS_a")));
 
-        Assert.Equal([new Announcement("All done.", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("All done.", Interrupt: true) { Kind = SpeechKind.Dialogue }], announcer.Said);
     }
 
     // The game shows some lines twice, 37 to 100 ms apart (#740); the repeat would be spoken without the speaker's
@@ -114,7 +114,7 @@ public sealed class DialogueLinesTests
         clock.Advance(TimeSpan.FromMilliseconds(95));
         lines.Observe(new LineShown(0, MessageLibrary.LabelHash("MES_a")));
 
-        Assert.Equal([new Announcement("Ada: The bridge is out.", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Ada: The bridge is out.", Interrupt: true) { Kind = SpeechKind.Dialogue }], announcer.Said);
     }
 
     [Fact]

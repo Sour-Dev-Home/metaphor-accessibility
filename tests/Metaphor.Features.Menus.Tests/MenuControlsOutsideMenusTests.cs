@@ -45,7 +45,7 @@ public sealed class MenuControlsOutsideMenusTests
 
         Assert.Equal(0, controls.Pad(0, R3));
         Assert.Empty(controls.Keys([KeyF]));
-        Assert.Equal(new Announcement("Details of row 2", Interrupt: true), announcer.Said[^1]);
+        Assert.Equal(new Announcement("Details of row 2", Interrupt: true) { Kind = SpeechKind.Key }, announcer.Said[^1]);
     }
 
     [Fact]

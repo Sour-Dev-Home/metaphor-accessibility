@@ -83,6 +83,7 @@ public sealed class SkipSceneQuestionTests
 
         var said = Assert.Single(announcer.Said);
         Assert.Equal("Skip scene? A to skip, B to keep watching.", said.Text);
+        Assert.Equal(SpeechKind.Navigation, said.Kind); // #1326
         Assert.True(said.Interrupt);
     }
 

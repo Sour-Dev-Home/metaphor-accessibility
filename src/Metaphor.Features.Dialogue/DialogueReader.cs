@@ -36,6 +36,9 @@ public sealed class DialogueReader : IReaderSwitch
     public void Toggle()
     {
         on = !on;
-        announcer.Announce(new Announcement(on ? "Dialogue reader on" : "Dialogue reader off", Interrupt: true));
+        announcer.Announce(new Announcement(on ? "Dialogue reader on" : "Dialogue reader off", Interrupt: true)
+        {
+            Kind = SpeechKind.Key,
+        });
     }
 }

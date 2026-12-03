@@ -161,6 +161,7 @@ public sealed class QuickMenuHelpTests
 
         var said = announcer.Said.Where(line => line.Text.StartsWith("Help", StringComparison.Ordinal)).ToList();
         Assert.Equal(["Help 08", "Help 12"], said.Select(line => line.Text));
+        Assert.All(said, line => Assert.Equal(SpeechKind.Help, line.Kind)); // #1326
         Assert.All(said, line => Assert.False(line.Interrupt));
     }
 

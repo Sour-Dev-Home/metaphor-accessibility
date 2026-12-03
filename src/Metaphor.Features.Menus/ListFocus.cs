@@ -25,7 +25,10 @@ internal static class ListFocus
         var item = label(change.Index) is { } text ? change.SayPositions ? $"{text}, {position}" : text : position;
         return new Announcement(
             change.Change == ScreenChange.Entered && !string.IsNullOrEmpty(heading) ? $"{heading}{Joiner(heading)}{item}" : item,
-            Interrupt: true);
+            Interrupt: true)
+        {
+            Kind = SpeechKind.Navigation,
+        };
     }
 
     /// <summary>The focus's position alone: "n of total", or "n" when the game's count can't be read or can't hold the

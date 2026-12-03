@@ -33,7 +33,7 @@ public sealed class DialogueControlsTests
         controls = new DialogueControls(DialogueBindings.Default, history, reader, announcer);
     }
 
-    private static Announcement Said(string text) => new(text, Interrupt: true);
+    private static Announcement Said(string text) => new(text, Interrupt: true) { Kind = SpeechKind.Key };
 
     [Fact]
     public void PressingXDuringDialogueRepeatsTheLastLine()

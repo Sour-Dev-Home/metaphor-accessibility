@@ -70,7 +70,7 @@ public sealed class DifficultyFocus : IScreenObserver, IScreenDetails
             if (change.Change is ScreenChange.Entered or ScreenChange.FocusMoved && Description(change) is { } description)
             {
                 // After the name, cut off by the next focus move (whose name interrupts).
-                announcer.Announce(new Announcement(description, Interrupt: false));
+                announcer.Announce(new Announcement(description, Interrupt: false) { Kind = SpeechKind.Help });
             }
         }
     }

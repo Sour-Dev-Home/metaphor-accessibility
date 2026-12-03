@@ -4,3 +4,4 @@ sounds.enemyHit | Enemy hit sound | on | done
 sounds.enemyNoticed | Enemy noticed sound | on | done
 sounds.mark | Mark sound | on | done
 sounds.strikeInReach | Strike in reach sound | on | done
+speech.policy | Speech policy | off | testing

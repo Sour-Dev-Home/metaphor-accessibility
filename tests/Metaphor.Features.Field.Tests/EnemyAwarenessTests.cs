@@ -1,3 +1,4 @@
+using Metaphor.Core.Announcements;
 using Metaphor.Core.Cues;
 
 namespace Metaphor.Features.Field.Tests;
@@ -43,6 +44,7 @@ public sealed class EnemyAwarenessTests
         Assert.Equal(Cue.EnemyNoticed, cue);
         Assert.Equal(-1, pan, 6);
         Assert.Equal([EnemyAwareness.NoticedText], said.Said.Select(a => a.Text));
+        Assert.Equal(SpeechKind.Urgent, said.Said.Single().Kind); // #1326
     }
 
     [Fact]

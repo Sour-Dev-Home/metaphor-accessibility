@@ -34,7 +34,7 @@ public sealed class PositionsSettingTests
     {
         Cursor(top: 2);
 
-        Assert.Equal([new Announcement("Menu, Equipment, 3 of 9", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Menu, Equipment, 3 of 9", Interrupt: true) { Kind = SpeechKind.Navigation }], announcer.Said);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class PositionsSettingTests
 
         Cursor(top: 2);
 
-        Assert.Equal([new Announcement("Menu, Equipment", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Menu, Equipment", Interrupt: true) { Kind = SpeechKind.Navigation }], announcer.Said);
     }
 
     // #664: first focus only says the "of total" when a screen opens, then each move says the item alone.
@@ -64,7 +64,7 @@ public sealed class PositionsSettingTests
         moves.Handled(new CursorInput(MainMenu, ClassRva: 0x100, Settle, Result: 1, Top: 3, Row: 0, Flags: 0x46, MainMenuClass));
 
         Assert.Equal(
-            [new Announcement("Menu, Equipment, 3 of 9", Interrupt: true), new Announcement("Party", Interrupt: true)],
+            [new Announcement("Menu, Equipment, 3 of 9", Interrupt: true) { Kind = SpeechKind.Navigation }, new Announcement("Party", Interrupt: true) { Kind = SpeechKind.Navigation }],
             announcer.Said);
     }
 

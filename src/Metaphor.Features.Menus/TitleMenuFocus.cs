@@ -81,7 +81,7 @@ public sealed class TitleMenuFocus : IScreenObserver
         {
             if (!wasPrompt)
             {
-                announcer.Announce(new Announcement(PromptText(), Interrupt: true));
+                announcer.Announce(new Announcement(PromptText(), Interrupt: true) { Kind = SpeechKind.Navigation });
             }
             return;
         }

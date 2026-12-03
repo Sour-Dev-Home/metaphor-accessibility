@@ -22,6 +22,7 @@ public sealed class BattleLayoutLinesTests
 
         Assert.Equal(["Ambushed"], Said());
         Assert.False(announcer.Said[0].Interrupt);
+        Assert.Equal(SpeechKind.Urgent, announcer.Said[0].Kind); // #1326
     }
 
     [Fact]
@@ -35,6 +36,7 @@ public sealed class BattleLayoutLinesTests
         begins.Played(new LayoutAnimation("BattleNoticeLayout@ui@app", 906));
 
         Assert.Equal(["Battle!", "Battle!"], Said());
+        Assert.All(announcer.Said, said => Assert.Equal(SpeechKind.BattleEvent, said.Kind)); // #1326
         Assert.False(announcer.Said[0].Interrupt);
         Assert.Equal(["BattleCutInWipeLayout@ui@app"], begins.Layouts);
     }

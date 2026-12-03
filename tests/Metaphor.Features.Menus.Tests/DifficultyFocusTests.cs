@@ -114,6 +114,7 @@ public sealed class DifficultyFocusTests
 
         Assert.Equal(["Middling, 3 of 5", "The standard. Changeable later."], Said());
         Assert.False(announcer.Said[1].Interrupt);
+        Assert.Equal(SpeechKind.Help, announcer.Said[1].Kind); // #1326
     }
 
     [Theory]

@@ -1,0 +1,374 @@
+using Metaphor.Core.Announcements;
+
+namespace Metaphor.Core.Tests.Announcements;
+
+/// <summary>The speech policy (#1326, decisions of 2026-12-03): classes by kind, the queue, staleness, the focus-move
+/// drop and the repeat filter, all behind <c>speech.policy</c>.</summary>
+[Trait("Category", "Unit")]
+public sealed class SpeechPolicyTests : IDisposable
+{
+    private readonly ManualClock clock = new();
+    private readonly RecordingAnnouncer speech = new();
+    private readonly Progress progress = new() { Speaking = false };
+    private readonly SpeechPolicy policy;
+    private bool on = true;
+
+    public SpeechPolicyTests() => policy = new SpeechPolicy(speech, progress, () => on, clock);
+
+    public void Dispose() => policy.Dispose();
+
+    private static Announcement Line(string text, SpeechKind? kind, bool interrupt = false, bool lasting = false) =>
+        new(text, interrupt) { Kind = kind, Lasting = lasting };
+
+    private List<string> Said() => [.. speech.Said.Select(said => said.Text)];
+
+    // A line starts speaking: the backend reports it until the test ends it.
+    private void Speaking() => progress.Speaking = true;
+
+    private void SpeechEnds()
+    {
+        progress.Speaking = false;
+        clock.Advance(PacedBackend.Settle);
+        clock.Tick();
+    }
+
+    [Fact]
+    public void EveryKindHasAClass()
+    {
+        foreach (var kind in Enum.GetValues<SpeechKind>())
+        {
+            Assert.True(Enum.IsDefined(SpeechKinds.ClassOf(kind)), $"{kind} has no class");
+        }
+    }
+
+    [Theory]
+    [InlineData(SpeechKind.Navigation, SpeechClass.Interrupt)]
+    [InlineData(SpeechKind.Key, SpeechClass.Interrupt)]
+    [InlineData(SpeechKind.Dialogue, SpeechClass.Interrupt)]
+    [InlineData(SpeechKind.Notice, SpeechClass.Queue)]
+    [InlineData(SpeechKind.Callout, SpeechClass.Queue)]
+    [InlineData(SpeechKind.Help, SpeechClass.Queue)]
+    [InlineData(SpeechKind.Target, SpeechClass.Queue)]
+    [InlineData(SpeechKind.BattleEvent, SpeechClass.Queue)]
+    [InlineData(SpeechKind.Popup, SpeechClass.Queue)]
+    [InlineData(SpeechKind.Urgent, SpeechClass.Urgent)]
+    public void EachKindHasTheDecidedClass(SpeechKind kind, SpeechClass expected) =>
+        Assert.Equal(expected, SpeechKinds.ClassOf(kind));
+
+    [Fact]
+    public void WhileOffEveryLineIsPassedOnUnchanged()
+    {
+        on = false;
+        Speaking();
+        Announcement[] lines =
+        [
+            Line("Door, in reach", SpeechKind.Callout, interrupt: true),
+            Line("Door, in reach", SpeechKind.Callout, interrupt: true),
+            Line("Select a language.", SpeechKind.Help),
+            Line("Sword Foe", SpeechKind.Target),
+            Line("Voice, 4 of 6", SpeechKind.Navigation, interrupt: true),
+            Line("Ambushed", SpeechKind.Urgent),
+        ];
+
+        foreach (var line in lines)
+        {
+            policy.Announce(line);
+        }
+        clock.Advance(SpeechPolicy.StaleAfter * 2);
+        SpeechEnds();
+
+        Assert.Equal(lines, speech.Said);
+        Assert.Equal(0, policy.Waiting);
+    }
+
+    [Fact]
+    public void ALineWithNoKindIsPassedOnUnchanged()
+    {
+        Speaking();
+        var line = new Announcement("Loaded", Interrupt: true);
+
+        policy.Announce(line);
+        policy.Announce(line);
+
+        Assert.Equal([line, line], speech.Said);
+    }
+
+    [Fact]
+    public void AnInterruptKindCutsTheSpeechEvenWhenItsCallQueues()
+    {
+        Speaking();
+
+        policy.Announce(Line("Items, Potion, 1 of 3", SpeechKind.Navigation, interrupt: true));
+
+        Assert.Equal(["Items, Potion, 1 of 3"], Said());
+        Assert.True(speech.Said[0].Interrupt);
+    }
+
+    [Fact]
+    public void TheNextOfASetFollowsItsFirstLine()
+    {
+        policy.Announce(Line("Plaza", SpeechKind.Key, interrupt: true));
+        Speaking();
+
+        policy.Announce(Line("Camera looking down", SpeechKind.Key));
+
+        Assert.Equal(["Plaza", "Camera looking down"], Said());
+        Assert.False(speech.Said[1].Interrupt);
+    }
+
+    [Fact]
+    public void AQueueKindWaitsForTheSpeechThoughItsCallInterrupts()
+    {
+        Speaking();
+
+        policy.Announce(Line("Door, in reach", SpeechKind.Callout, interrupt: true));
+        Assert.Empty(Said());
+
+        SpeechEnds();
+
+        Assert.Equal(["Door, in reach"], Said());
+        Assert.False(speech.Said[0].Interrupt);
+    }
+
+    [Fact]
+    public void AQueueKindWhileNothingSpeaksIsSaidAtOnceQueued()
+    {
+        policy.Announce(Line("Autosaving", SpeechKind.Notice, interrupt: true));
+
+        Assert.Equal(["Autosaving"], Said());
+        Assert.False(speech.Said[0].Interrupt);
+    }
+
+    [Fact]
+    public void QueuedLinesAreSaidFirstInFirstOutOnePerTurn()
+    {
+        Speaking();
+        policy.Announce(Line("Autosaving", SpeechKind.Notice));
+        policy.Announce(Line("Door, in reach", SpeechKind.Callout));
+        policy.Announce(Line("Got Potion", SpeechKind.Popup));
+
+        SpeechEnds();
+        Assert.Equal(["Autosaving"], Said());
+        Speaking();
+        SpeechEnds();
+        Assert.Equal(["Autosaving", "Door, in reach"], Said());
+        Speaking();
+        SpeechEnds();
+
+        Assert.Equal(["Autosaving", "Door, in reach", "Got Potion"], Said());
+    }
+
+    [Fact]
+    public void ANewerLineReplacesAWaitingOneOfItsKindInItsPlace()
+    {
+        Speaking();
+        policy.Announce(Line("Sword Foe", SpeechKind.Target));
+        policy.Announce(Line("Autosaving", SpeechKind.Notice));
+        policy.Announce(Line("Bow Foe", SpeechKind.Target));
+        Assert.Equal(2, policy.Waiting);
+
+        SpeechEnds();
+        Speaking();
+        SpeechEnds();
+
+        Assert.Equal(["Bow Foe", "Autosaving"], Said());
+    }
+
+    [Fact]
+    public void ANewerLineNeverReplacesTheOneSpeaking()
+    {
+        policy.Announce(Line("Sword Foe", SpeechKind.Target));
+        Speaking();
+
+        policy.Announce(Line("Bow Foe", SpeechKind.Target));
+        SpeechEnds();
+
+        Assert.Equal(["Sword Foe", "Bow Foe"], Said());
+    }
+
+    [Fact]
+    public void ALineOlderThanFiveSecondsAtItsTurnIsDropped()
+    {
+        Speaking();
+        policy.Announce(Line("Door, in reach", SpeechKind.Callout));
+        policy.Announce(Line("Autosaving", SpeechKind.Notice));
+
+        clock.Advance(SpeechPolicy.StaleAfter);
+        SpeechEnds();
+
+        Assert.Empty(Said());
+        Assert.Equal(0, policy.Waiting);
+    }
+
+    [Fact]
+    public void ALineAtItsTurnWithinFiveSecondsIsSaid()
+    {
+        Speaking();
+        policy.Announce(Line("Door, in reach", SpeechKind.Callout));
+
+        clock.Advance(SpeechPolicy.StaleAfter - PacedBackend.Settle - TimeSpan.FromMilliseconds(1));
+        SpeechEnds();
+
+        Assert.Equal(["Door, in reach"], Said());
+    }
+
+    [Fact]
+    public void UrgentLinesAndBattleResultsNeverGoStale()
+    {
+        policy.Announce(Line("Gallica: Look out.", SpeechKind.Dialogue, interrupt: true));
+        Speaking();
+        policy.Announce(Line("Gained 120 money", SpeechKind.BattleEvent, lasting: true));
+        policy.Announce(Line("Ambushed", SpeechKind.Urgent));
+
+        clock.Advance(SpeechPolicy.StaleAfter * 3);
+        SpeechEnds();
+        Speaking();
+        SpeechEnds();
+
+        Assert.Equal(["Gallica: Look out.", "Ambushed", "Gained 120 money"], Said());
+    }
+
+    [Fact]
+    public void AFocusMoveDropsWaitingHelpButKeepsTheRest()
+    {
+        Speaking();
+        policy.Announce(Line("Select an audio language.", SpeechKind.Help));
+        policy.Announce(Line("Autosaving", SpeechKind.Notice));
+
+        policy.Announce(Line("Subtitles, on, 5 of 6", SpeechKind.Navigation, interrupt: true));
+        SpeechEnds();
+
+        Assert.Equal(["Subtitles, on, 5 of 6", "Autosaving"], Said());
+    }
+
+    [Fact]
+    public void AKeyKeepsWaitingHelp()
+    {
+        Speaking();
+        policy.Announce(Line("Select an audio language.", SpeechKind.Help));
+
+        policy.Announce(Line("Voice, English", SpeechKind.Key, interrupt: true));
+        SpeechEnds();
+
+        Assert.Equal(["Voice, English", "Select an audio language."], Said());
+    }
+
+    [Fact]
+    public void ADialogueLineCutsOnlyTheCurrentLineAndTheQueueSurvives()
+    {
+        Speaking();
+        policy.Announce(Line("Door, in reach", SpeechKind.Callout));
+
+        policy.Announce(Line("Gallica: This way.", SpeechKind.Dialogue, interrupt: true));
+        Assert.True(speech.Said[^1].Interrupt);
+        SpeechEnds();
+
+        Assert.Equal(["Gallica: This way.", "Door, in reach"], Said());
+    }
+
+    [Fact]
+    public void AnUrgentLineCutsAnythingButDialogue()
+    {
+        policy.Announce(Line("Items, Potion, 1 of 3", SpeechKind.Navigation, interrupt: true));
+        Speaking();
+
+        policy.Announce(Line("Goblin noticed you", SpeechKind.Urgent));
+
+        Assert.Equal(["Items, Potion, 1 of 3", "Goblin noticed you"], Said());
+        Assert.True(speech.Said[1].Interrupt);
+    }
+
+    [Fact]
+    public void AnUrgentLineWaitsFirstBehindADialogueLine()
+    {
+        policy.Announce(Line("Gallica: This way.", SpeechKind.Dialogue, interrupt: true));
+        Speaking();
+        policy.Announce(Line("Door, in reach", SpeechKind.Callout));
+
+        policy.Announce(Line("Goblin noticed you", SpeechKind.Urgent));
+        Assert.Single(speech.Said);
+        SpeechEnds();
+
+        Assert.Equal(["Gallica: This way.", "Goblin noticed you"], Said());
+        Assert.False(speech.Said[1].Interrupt);
+    }
+
+    [Fact]
+    public void AnUrgentLineBehindDialogueThatCantTellIsSaidQueued()
+    {
+        policy.Announce(Line("Gallica: This way.", SpeechKind.Dialogue, interrupt: true));
+        progress.Speaking = null;
+
+        policy.Announce(Line("Goblin noticed you", SpeechKind.Urgent));
+
+        Assert.Equal(["Gallica: This way.", "Goblin noticed you"], Said());
+        Assert.False(speech.Said[1].Interrupt);
+    }
+
+    [Fact]
+    public void AnExactRepeatWithinTwoSecondsIsDropped()
+    {
+        policy.Announce(Line("Person, in reach", SpeechKind.Callout));
+        clock.Advance(SpeechPolicy.RepeatWindow - TimeSpan.FromMilliseconds(1));
+
+        policy.Announce(Line("Person, in reach", SpeechKind.Callout));
+        policy.Announce(Line("1, total 200 money", SpeechKind.Navigation, interrupt: true));
+        policy.Announce(Line("1, total 200 money", SpeechKind.Navigation, interrupt: true));
+
+        Assert.Equal(["Person, in reach", "1, total 200 money"], Said());
+    }
+
+    [Fact]
+    public void ARepeatAfterTwoSecondsIsSaid()
+    {
+        policy.Announce(Line("Person, in reach", SpeechKind.Callout));
+        clock.Advance(SpeechPolicy.RepeatWindow);
+
+        policy.Announce(Line("Person, in reach", SpeechKind.Callout));
+
+        Assert.Equal(["Person, in reach", "Person, in reach"], Said());
+    }
+
+    [Theory]
+    [InlineData(SpeechKind.Key)]
+    [InlineData(SpeechKind.Dialogue)]
+    public void KeysAndDialogueSkipTheRepeatFilter(SpeechKind kind)
+    {
+        policy.Announce(Line("No more details", kind, interrupt: true));
+        policy.Announce(Line("No more details", kind, interrupt: true));
+
+        Assert.Equal(["No more details", "No more details"], Said());
+    }
+
+    [Fact]
+    public void WhenTheSpeechCantTellAQueuedLineIsSaidAtOnceQueued()
+    {
+        progress.Speaking = null;
+
+        policy.Announce(Line("Door, in reach", SpeechKind.Callout, interrupt: true));
+
+        Assert.Equal(["Door, in reach"], Said());
+        Assert.False(speech.Said[0].Interrupt);
+    }
+
+    [Fact]
+    public void ClearDropsTheWaitingLines()
+    {
+        Speaking();
+        policy.Announce(Line("Door, in reach", SpeechKind.Callout));
+
+        policy.Clear();
+        SpeechEnds();
+
+        Assert.Empty(Said());
+    }
+
+    private sealed class Progress : ISpeechProgress
+    {
+        public bool? Speaking { get; set; }
+
+        public long Cuts => 0;
+
+        public bool? IsSpeaking() => Speaking;
+    }
+}

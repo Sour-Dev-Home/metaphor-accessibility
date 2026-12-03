@@ -31,7 +31,7 @@ public sealed class GameOverScreenTests
     {
         Screen().Observe(Shown(2, "MES_GAMEOVER_000_000"));
 
-        Assert.Equal([new Announcement("Ada: Is this the end?", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Ada: Is this the end?", Interrupt: true) { Kind = SpeechKind.Dialogue }], announcer.Said);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class GameOverScreenTests
 
         screen.WindowClosed();
 
-        Assert.Equal(new Announcement(Words, Interrupt: true), announcer.Said[^1]);
+        Assert.Equal(new Announcement(Words, Interrupt: true) { Kind = SpeechKind.Notice }, announcer.Said[^1]);
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public sealed class GameOverScreenTests
 
         screen.WindowClosed();
 
-        Assert.Equal(new Announcement("Fantasy is Dead. Press Space to continue.", Interrupt: true), announcer.Said[^1]);
+        Assert.Equal(new Announcement("Fantasy is Dead. Press Space to continue.", Interrupt: true) { Kind = SpeechKind.Notice }, announcer.Said[^1]);
     }
 
     [Fact]
@@ -90,6 +90,6 @@ public sealed class GameOverScreenTests
 
         screen.WindowClosed();
 
-        Assert.Equal(new Announcement(Words, Interrupt: true), announcer.Said[^1]);
+        Assert.Equal(new Announcement(Words, Interrupt: true) { Kind = SpeechKind.Notice }, announcer.Said[^1]);
     }
 }

@@ -19,6 +19,7 @@ public sealed class ShopQuantitySpeechTests
         speech.Stepped(3, 120);
 
         Assert.Equal(["2, total 240 money", "3, total 360 money"], announcer.Said.Select(said => said.Text));
+        Assert.All(announcer.Said, said => Assert.Equal(SpeechKind.Navigation, said.Kind)); // #1326
         Assert.All(announcer.Said, said => Assert.True(said.Interrupt));
     }
 

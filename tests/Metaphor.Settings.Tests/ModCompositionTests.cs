@@ -79,6 +79,23 @@ public sealed class ModCompositionTests
         Assert.Contains(announcer.Said, said => said.Text.EndsWith(", Test Condition 0", StringComparison.Ordinal));
     }
 
+    // #1326: the features speak through the speech policy, which decides by kind only while speech.policy is on.
+    [Theory]
+    [InlineData("""{"speech":{"policy":true}}""", false)]
+    [InlineData("""{"speech":{"policy":false}}""", true)]
+    public void TheFeaturesSpeakThroughTheSpeechPolicy(string settingsFile, bool interrupts)
+    {
+        var announcer = new RecordingAnnouncer();
+        var composed = Compose(announcer, settingsFile: settingsFile);
+
+        composed.Context.Announcer.Announce(new Announcement("Door, in reach", Interrupt: true)
+        {
+            Kind = SpeechKind.Callout,
+        });
+
+        Assert.Equal(interrupts, Assert.Single(announcer.Said).Interrupt);
+    }
+
     internal static ComposedMod Compose(
         IAnnouncer announcer, ICuePlayer? cues = null, string? settingsFile = null, IBattleUnits? units = null)
     {

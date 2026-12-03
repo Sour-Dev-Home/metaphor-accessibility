@@ -52,7 +52,7 @@ public sealed class TitleMenuFocusTests
 
         Cursor(Settle, row: 0);
 
-        Assert.Equal([new Announcement("Main menu, Begin, 1 of 3", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Main menu, Begin, 1 of 3", Interrupt: true) { Kind = SpeechKind.Navigation }], announcer.Said);
     }
 
     [Fact]
@@ -67,9 +67,9 @@ public sealed class TitleMenuFocusTests
 
         Assert.Equal(
             [
-                new Announcement("Resume, 2 of 3", Interrupt: true),
-                new Announcement("System, 3 of 3", Interrupt: true),
-                new Announcement("Begin, 1 of 3", Interrupt: true),
+                new Announcement("Resume, 2 of 3", Interrupt: true) { Kind = SpeechKind.Navigation },
+                new Announcement("System, 3 of 3", Interrupt: true) { Kind = SpeechKind.Navigation },
+                new Announcement("Begin, 1 of 3", Interrupt: true) { Kind = SpeechKind.Navigation },
             ],
             announcer.Said.Skip(1));
     }
@@ -280,7 +280,7 @@ public sealed class TitleMenuFocusTests
 
         Cursor(Settle, row: 0, mode: PressAnyButtonMode);
 
-        Assert.Equal([new Announcement("Tap to start", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Tap to start", Interrupt: true) { Kind = SpeechKind.Navigation }], announcer.Said);
     }
 
     [Fact]
