@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Metaphor.Core.Announcements;
 
 /// <summary>The announcer in front of the speech backend that lets one source stop its own speech (#676), such as the
@@ -19,6 +21,8 @@ public sealed class StoppableAnnouncer : IAnnouncer
     private ITimer? pressStop;
     private long presses; // Each press's own number, so a late timer from an earlier press does nothing.
     private bool pressStopPending;
+    private Announcement? pressLine; // The last line that took a press's stop as its cut, by reference, and when.
+    private long pressLineAt;
 
     /// <param name="speech">Where every announcement is said.</param>
     /// <param name="stop">Stops what <paramref name="speech"/> is saying; must not throw.</param>
@@ -40,6 +44,7 @@ public sealed class StoppableAnnouncer : IAnnouncer
     public void Announce(Announcement announcement)
     {
         ArgumentNullException.ThrowIfNull(announcement);
+        var tookPressStop = false;
         // Said under the lock, so a stop can't land between the check and a newer line.
         lock (gate)
         {
@@ -51,14 +56,25 @@ public sealed class StoppableAnnouncer : IAnnouncer
                 pressStopPending = false;
                 pressStop?.Dispose();
                 announcement = announcement with { Interrupt = true };
+                pressLine = last; // As handed in, like last.
+                pressLineAt = clock.GetTimestamp();
+                tookPressStop = true;
             }
             speech.Announce(announcement);
+        }
+        if (tookPressStop)
+        {
+            Log("stop: press's line interrupts");
         }
     }
 
     /// <summary>Told after each <see cref="StopAll"/> (the player asked for silence), outside its lock, such as the speech
     /// policy's queue (#1326), whose waiting lines it drops as the backend does. A press's stop doesn't tell it.</summary>
     public Action Stopped { get; set; } = () => { };
+
+    /// <summary>Hears each stop with its cause, and each press stop held back (#1413), outside its lock; must not throw.
+    /// </summary>
+    public Action<string> Log { get; set; } = _ => { };
 
     /// <summary>Stops whatever is being said, from any source: the player asked for silence (#879's stop key).</summary>
     public void StopAll()
@@ -67,13 +83,17 @@ public sealed class StoppableAnnouncer : IAnnouncer
         {
             Stop();
         }
+        Log("stop: stop key");
         Stopped();
     }
 
     /// <summary>Stops whatever is being said for a press (#1036), so it never cuts the line the press brings up
     /// (#1336): the next line within <see cref="PressWait"/> interrupts in its place, else the stop runs then. A
     /// separate stop followed within ~20 ms by the press's line cut that line on NVDA on 2026-12-01e, though the mod sent
-    /// them in order; why is <c>[NEEDS VERIFICATION]</c>.</summary>
+    /// them in order; why is <c>[NEEDS VERIFICATION]</c>. A press within <see cref="PressWait"/> of the line an earlier
+    /// press brought up, which brings no line of its own, doesn't cut that line while it is still the last said (#1413);
+    /// a later one does, as #1036 asks. That such a press is what silenced the Party page's Status line on 2026-12-03,
+    /// and that it came within the wait, is <c>[NEEDS VERIFICATION]</c>: read from this code, not a log.</summary>
     public void StopBeforeNextLine()
     {
         lock (gate)
@@ -81,22 +101,37 @@ public sealed class StoppableAnnouncer : IAnnouncer
             pressStopPending = true;
             pressStop?.Dispose();
             var press = ++presses;
-            pressStop = clock.CreateTimer(_ => StopIfPending(press), null, PressWait, Timeout.InfiniteTimeSpan);
+            var spared = pressLine is not null && ReferenceEquals(last, pressLine)
+                && clock.GetElapsedTime(pressLineAt) < PressWait ? pressLine : null;
+            pressStop = clock.CreateTimer(_ => StopIfPending(press, spared), null, PressWait, Timeout.InfiniteTimeSpan);
         }
     }
 
-    private void StopIfPending(long press)
+    private void StopIfPending(long press, Announcement? spared)
     {
+        string line;
         lock (gate)
         {
             if (!pressStopPending || press != presses)
             {
                 return;
             }
-            // Not Stopped: a press's cut is not a request for silence, and a line the press brought up may wait in the
-            // speech policy's queue (#1326).
-            Stop();
+            if (spared is not null && ReferenceEquals(last, spared))
+            {
+                pressStopPending = false;
+                pressStop?.Dispose();
+                line = "press stop skipped: the line a press brought up plays on";
+            }
+            else
+            {
+                // Not Stopped: a press's cut is not a request for silence, and a line the press brought up may wait in
+                // the speech policy's queue (#1326).
+                Stop();
+                line = string.Create(
+                    CultureInfo.InvariantCulture, $"stop: press with no line in {PressWait.TotalMilliseconds:0} ms");
+            }
         }
+        Log(line);
     }
 
     // Under the lock.
@@ -105,6 +140,7 @@ public sealed class StoppableAnnouncer : IAnnouncer
         pressStopPending = false;
         pressStop?.Dispose();
         last = null;
+        pressLine = null;
         stop();
     }
 
@@ -121,8 +157,10 @@ public sealed class StoppableAnnouncer : IAnnouncer
                 return;
             }
             last = null;
+            pressLine = null;
             stop();
         }
+        Log("stop: source's shown line");
     }
 }
 

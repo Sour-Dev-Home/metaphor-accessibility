@@ -407,7 +407,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         {
             // Else its held lines, and its voice, would play on over the new backend (#1331).
             (previous as PacedBackend)?.DropHeld();
-            BackendRelease.Silence(previous);
+            moves.Silence(previous, next?.Name);
         }
         if (releasePrevious)
         {
