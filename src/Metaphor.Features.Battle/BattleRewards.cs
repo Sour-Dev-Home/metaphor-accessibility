@@ -59,11 +59,10 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     private readonly IAnnouncer announcer;
     private readonly TimeProvider time;
     private readonly Lock gate = new();
-    private readonly List<(IAnnouncer Through, Announcement Line)> queuedBehind = [];
+    private readonly HeldLines held;
     private readonly PurseWatch watch;
     private string? pending;
     private long pendingAt;
-    private bool releasing;
     private bool purseCloses;
     private string? shown;
     private long shownUntil;
@@ -86,6 +85,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
         this.announcer = announcer;
         this.time = time;
         watch = new PurseWatch(Read, ReadParty);
+        held = new HeldLines(gate);
     }
 
     /// <inheritdoc/>
@@ -110,8 +110,13 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     public IAnnouncer Behind(IAnnouncer next)
     {
         ArgumentNullException.ThrowIfNull(next);
-        return new HeldBehind(this, next);
+        return held.Behind(next, Holds);
     }
+
+    // Under the gate: the results line waits, or the purse is rising and its line is about to be said (#1092: a
+    // rank-up line came 34 ms before it on 2026-12-01).
+    private bool Holds() => pending is not null || watch.Rising ||
+        watch.ExpRoseAt is { } rose && (held.Count > 0 || Now() - rose <= HoldMilliseconds);
 
     /// <summary>A start wipe takes the purse; "Victory" starts the watch; another ending stops it.</summary>
     public void Played(LayoutAnimation played)
@@ -131,7 +136,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
                 screenSpoils = [];
                 pendingSpoils = [];
                 screenHeard = false;
-                queuedBehind.Clear();
+                held.Clear();
             }
         }
         else if (played.Layout == BattleEndLine.Layout &&
@@ -160,7 +165,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
                 purseCloses = watched;
                 shown = null;
                 shownUntil = now + WaitMilliseconds;
-                queuedBehind.Clear();
+                held.Clear();
             }
         }
     }
@@ -276,11 +281,10 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
                 {
                     due.Add((announcer, Result(line, set)));
                 }
-                due.AddRange(queuedBehind);
-                queuedBehind.Clear();
+                held.MoveTo(due);
                 pending = null;
-                // Lines sent behind while these are said still wait for them; see Release.
-                releasing = due.Count > 0;
+                // Lines sent behind while these are said still wait for them; see HeldLines.Release.
+                held.Releasing = due.Count > 0;
                 shown = purseCloses && line.Length > 0 ? line : null;
                 logged = string.Create(CultureInfo.InvariantCulture,
                     $"results line said after {now - (pendingAt - ResultsDelayMilliseconds)} ms spoils={pendingSpoils.Count} names={string.Join('|', names)}");
@@ -301,25 +305,24 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
                 }
                 if (said is not null && pending is null)
                 {
-                    // Lines sent behind meanwhile wait until the purse line has been said; see Release.
-                    releasing = true;
+                    // Lines sent behind meanwhile wait until the purse line has been said; see HeldLines.Release.
+                    held.Releasing = true;
                 }
-                else if (logged is not null && pending is null && queuedBehind.Count > 0)
+                else if (logged is not null && pending is null && held.Count > 0)
                 {
                     // The settled purse said nothing (a net loss, say): what waited is not left stuck.
-                    due.AddRange(queuedBehind);
-                    queuedBehind.Clear();
-                    releasing = true;
+                    held.MoveTo(due);
+                    held.Releasing = true;
                 }
             }
-            if (watch.ExpRoseAt is { } rose && now - rose > HoldMilliseconds && pending is null && !releasing && !watch.Rising)
+            if (watch.ExpRoseAt is { } rose && now - rose > HoldMilliseconds && pending is null && !held.Releasing &&
+                !watch.Rising)
             {
                 // No results line came within the limit, so what waited is said.
                 // Kept set, far back, so the same rise isn't taken for a new one.
                 watch.ExpRoseAt = long.MinValue / 2;
-                due.AddRange(queuedBehind);
-                queuedBehind.Clear();
-                releasing = due.Count > 0;
+                held.MoveTo(due);
+                held.Releasing = due.Count > 0;
             }
         }
         if (logged is not null)
@@ -328,7 +331,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
         }
         if (due.Count > 0)
         {
-            Release(due);
+            held.Release(due);
         }
         if (said is not null)
         {
@@ -338,14 +341,14 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
             }
             finally
             {
-                bool held;
+                bool waiting;
                 lock (gate)
                 {
-                    held = releasing && pending is null;
+                    waiting = held.Releasing && pending is null;
                 }
-                if (held)
+                if (waiting)
                 {
-                    Release([]);
+                    held.Release([]);
                 }
             }
         }
@@ -354,29 +357,6 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     // A results line: a battle event of the win's set that never goes stale (#1326, #1385).
     private static Announcement Result(string text, SpeechSet set) =>
         new(text, Interrupt: false) { Kind = SpeechKind.BattleEvent, Lasting = true, Set = set };
-
-    /// <summary>Says <paramref name="due"/>, then whatever was sent behind meanwhile, until none is left; only then do
-    /// lines sent behind go straight through.</summary>
-    private void Release(List<(IAnnouncer Through, Announcement Line)> due)
-    {
-        while (true)
-        {
-            foreach (var (through, line) in due)
-            {
-                through.Announce(line);
-            }
-            lock (gate)
-            {
-                if (queuedBehind.Count == 0)
-                {
-                    releasing = false;
-                    return;
-                }
-                due = [.. queuedBehind];
-                queuedBehind.Clear();
-            }
-        }
-    }
 
     // The fill sets the item rows after the number lines, so the spoils come after the numbers' line; that the screen
     // shows them in that order is [NEEDS VERIFICATION] by ear (docs/findings/battle-results-screen-spoils-static.md).
@@ -390,25 +370,4 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     private Dictionary<int, UnitExp>? ReadParty() => Party is { } party && On() && ExpOn() ? PartyExp.Read(party) : null;
 
     private long Now() => time.GetUtcNow().ToUnixTimeMilliseconds();
-
-    /// <summary>Holds what is said through it while the results line waits, or while the purse is rising and its line is
-    /// about to be said (#1092: a rank-up line came 34 ms before it on 2026-12-01).</summary>
-    private sealed class HeldBehind(BattleRewards rewards, IAnnouncer next) : IAnnouncer
-    {
-        public void Announce(Announcement announcement)
-        {
-            ArgumentNullException.ThrowIfNull(announcement);
-            lock (rewards.gate)
-            {
-                if (rewards.pending is not null || rewards.releasing || rewards.watch.Rising ||
-                    rewards.watch.ExpRoseAt is { } rose &&
-                        (rewards.queuedBehind.Count > 0 || rewards.Now() - rose <= HoldMilliseconds))
-                {
-                    rewards.queuedBehind.Add((next, announcement));
-                    return;
-                }
-            }
-            next.Announce(announcement);
-        }
-    }
 }
