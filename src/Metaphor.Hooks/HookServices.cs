@@ -164,6 +164,10 @@ internal sealed record HookServices
     /// <summary>Where the battle package hook reports the enemy list (#750).</summary>
     public IBattleEnemyObserver BattleEnemies { get; init; } = new NoBattleEnemies();
 
+    /// <summary>The package hook's latest enemy records, which the name fetch hook looks for on its stack (#253).
+    /// </summary>
+    public LatestEnemyRecords EnemyRecords { get; init; } = new(new NoBattleEnemies());
+
     /// <summary>Where a target hook will report each slot the cursor focuses (#253). No hook does yet: the cursor's
     /// vtable slot never ran in play, and <see cref="TargetMoveProbe"/> looks for the real read.</summary>
     public IBattleTargetObserver BattleTarget { get; init; } = new NoBattleTarget();
@@ -274,6 +278,8 @@ internal sealed record HookServices
         var field = (FieldMemory)composed.Field;
         // What the hooks call on, as the modules provided it.
         var nameEntry = context.Find<NameEntrySpeech>();
+        // The enemy list, kept for the name fetch hook's stack search (#253) on its way to the battle module.
+        var enemyRecords = new LatestEnemyRecords(context.Find<IBattleEnemyObserver>() ?? new NoBattleEnemies());
         return new()
         {
             Messages = events,
@@ -282,7 +288,8 @@ internal sealed record HookServices
             ModFolder = modFolder,
             Serials = composed.Serials,
             BattleHits = context.Find<IBattleHitObserver>() ?? new NoBattleHits(),
-            BattleEnemies = context.Find<IBattleEnemyObserver>() ?? new NoBattleEnemies(),
+            BattleEnemies = enemyRecords,
+            EnemyRecords = enemyRecords,
             BattleTarget = context.Find<IBattleTargetObserver>() ?? new NoBattleTarget(),
             TargetMoveProbe = log is null ? null : new TargetMoveProbe(log, battleScene),
             BattleParty = party,

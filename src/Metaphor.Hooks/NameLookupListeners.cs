@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Metaphor.Core;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Messages;
 
 namespace Metaphor.Hooks;
@@ -132,13 +133,19 @@ internal sealed class MessageSerialByHashListener : IGameHook, IObserves4WithRes
 /// <see cref="HookServices.Messages"/>, for the battle lists, which say a row by the name fetched for it. In a Debug
 /// build it also logs the number, the flags, whether a message came back, and the label and text the mod's serial table
 /// gives that number (#584). Called from about 250 places, some every frame, so in Release it reads only while an
-/// observer is listening, two numbers and nothing else, and the log drops repeats within the quiet window. Release since #247; until then a Debug-only listener.</summary>
+/// observer is listening, two numbers and nothing else, and the log drops repeats within the quiet window. Release since #247; until then a Debug-only listener.
+/// For an enemy's name with flags 8, the battle target's (#253), it also copies up to 16 KiB of its own thread's stack
+/// and hands on the battle enemy record nearest on it (<see cref="StackUnits"/>), the candidate target
+/// (docs/findings/battle-target-unit-on-the-name-fetch-stack.md, <c>[NEEDS VERIFICATION]</c>); a Debug build logs every
+/// record found, with its stack offset, and the calling code. Only reads.</summary>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class GetMessageBySerialHook : IGameHook, IObserves4WithResult
 {
     private readonly MessageEvents events;
     private readonly MessageLog? log;
     private readonly MessageSerials serials;
+    private readonly LatestEnemyRecords enemies;
+    private readonly CallerAddress? caller;
     private readonly RepeatGate repeats = NameListening.NewGate();
 
     public GetMessageBySerialHook(HookServices services)
@@ -147,6 +154,8 @@ internal sealed class GetMessageBySerialHook : IGameHook, IObserves4WithResult
         events = services.Messages;
         log = services.Log;
         serials = services.Serials;
+        enemies = services.EnemyRecords;
+        caller = log is null ? null : new CallerAddress();
     }
 
     public string SignatureName => "GetMessageBySerial";
@@ -163,18 +172,49 @@ internal sealed class GetMessageBySerialHook : IGameHook, IObserves4WithResult
         }
         var number = NameListening.Int32At(serial);
         var flagBits = NameListening.Int32At(flags);
+        // An enemy's name with the target's flags (#253): the enemy records on this thread's stack, nearest first.
+        var enemyName = number is { } enemy && flagBits == EnemyNameFlags &&
+            serials.InFile(enemy, MessageSerials.EnemyNames);
+        var (units, unit) = enemyName ? UnitsOnStack() : (Array.Empty<StackUnit>(), 0L);
         if (number is { } read && flagBits is { } style)
         {
-            events.Resolved(new SerialResolved(read, style));
+            events.Resolved(new SerialResolved(read, style, unit));
         }
-        if (log is null || !repeats.LetThrough(number ?? long.MinValue, flagBits ?? long.MinValue))
+        // Same-named enemies share a serial, so the nearest unit's index keeps their fetches apart in the log.
+        var gateKey = (flagBits ?? long.MinValue) + (units is [var first, ..] ? (first.Index + 1L) << 32 : 0);
+        if (log is null || !repeats.LetThrough(number ?? long.MinValue, gateKey))
         {
             return;
         }
         log.Resolved(SignatureName,
             $"{NameListening.Number("serial", number)} {NameListening.Number("flags", flagBits)} message={(result == 0 ? "null" : "set")}" +
-            (number is { } known ? $" {serials.Describe(known)}" : ""));
+            (number is { } known ? $" {serials.Describe(known)}" : "") +
+            (enemyName ? $" units={Units(units)} {caller?.Find()}" : ""));
     }
+
+    /// <summary>The flags the battle fetches the target's name with (docs/findings/battle-target-name-fetch-logged.md).
+    /// </summary>
+    private const int EnemyNameFlags = 8;
+
+    /// <summary>How much of the stack above the hook is searched: the mod's own frames and the game's nearest ones.
+    /// </summary>
+    private const int StackBytes = 16 * 1024;
+
+    // Each enemy record found on the stack, and the nearest one's address (0 for none). The copy is taken before the
+    // records are read, so no record this hook holds is on it.
+    private (IReadOnlyList<StackUnit> Units, long Nearest) UnitsOnStack()
+    {
+        var stack = ThreadStack.Read(StackBytes);
+        var records = enemies.Records;
+        var units = StackUnits.Find(stack, records, StackUnits.RecordBytes);
+        return (units, units is [var nearest, ..] ? records[nearest.Index] : 0);
+    }
+
+    // "index@offset+into" for each unit found, or "none".
+    private static string Units(IReadOnlyList<StackUnit> units) => units.Count == 0
+        ? "none"
+        : string.Join(',', units.Select(found =>
+            string.Create(CultureInfo.InvariantCulture, $"{found.Index}@0x{found.StackOffset:x}+0x{found.Into:x}")));
 }
 
 /// <summary>A string the game turns into a message at run time (#106): only its length, whether it is the name the

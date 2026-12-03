@@ -42,6 +42,12 @@ public sealed class TargetNamesTests : IDisposable
             On = () => on,
             Battle = () => battle,
             PositionOf = serial => placed ? (serial - EnemyFirst, Enemies.Length) : null,
+            UnitPosition = unit => unit switch
+            {
+                FirstSpear => (0, Enemies.Length),
+                ThirdSpear => (2, Enemies.Length),
+                _ => null,
+            },
             SayPositions = _ => positions,
         };
     }
@@ -170,6 +176,57 @@ public sealed class TargetNamesTests : IDisposable
         Fetched(1);
 
         Assert.Equal(["Spear Foe", "Spear Foe"], Said());
+    }
+
+    // Two "Spear Foe" units, the first and the third of three, as a fight with two same-named enemies would run: the
+    // hook hands over the record nearest on the fetch's stack (#253).
+    private const long FirstSpear = 0x2000_0000;
+    private const long ThirdSpear = 0x2000_2000;
+
+    private void FetchedFor(long unit) => names.Observe(new SerialResolved(EnemyFirst + 1, TargetNames.NameFlags, unit));
+
+    [Fact]
+    public void EnemiesSharingANameAreToldApartByTheUnitTheFetchHeld()
+    {
+        placed = false;
+        FetchedFor(FirstSpear);
+        NextMove();
+        FetchedFor(ThirdSpear);
+
+        Assert.Equal(["Spear Foe, 1 of 3", "Spear Foe, 3 of 3"], Said());
+    }
+
+    [Fact]
+    public void AListOpeningOnTheSameUnitOfASharedNameSaysNothing()
+    {
+        placed = false;
+        FetchedFor(ThirdSpear);
+        NextMove();
+        FetchedFor(ThirdSpear); // "Skills" opens with the target where it was.
+
+        Assert.Equal(["Spear Foe, 3 of 3"], Said());
+    }
+
+    [Fact]
+    public void AUnitsPlaceIsItsRecordsIndexInTheEnemyList()
+    {
+        ListedEnemy[] listed =
+        [
+            new("Spear Foe", FirstSpear, 300, 300), new("Sword Foe", 0x2000_1000, 300, 300),
+            new("Spear Foe", ThirdSpear, 300, 300),
+        ];
+
+        Assert.Equal((2, 3), TargetNames.PlaceOf(listed, ThirdSpear));
+        Assert.Null(TargetNames.PlaceOf(listed, 0x3000_0000));
+        Assert.Null(TargetNames.PlaceOf(listed, 0));
+    }
+
+    [Fact]
+    public void AUnitNotInTheListFallsBackToTheNamesPlace()
+    {
+        FetchedFor(0x3000_0000);
+
+        Assert.Equal(["Spear Foe, 2 of 3"], Said());
     }
 
     [Fact]

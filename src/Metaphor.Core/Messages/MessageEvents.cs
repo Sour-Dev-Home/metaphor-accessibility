@@ -24,8 +24,10 @@ public sealed record SelectRequested(int Kind, string? PromptLabel, string? Choi
 
 /// <summary>A message the game fetched by its serial number (#247): the serial and the first dword of the flags it was
 /// asked with, which pick a style, not a message (docs/findings/message-serials-from-file-positions.md). A value, so a
-/// lookup the game makes many times a frame allocates nothing.</summary>
-public readonly record struct SerialResolved(int Serial, int Flags);
+/// lookup the game makes many times a frame allocates nothing. For a battle enemy's name fetched with flags 8, also the
+/// enemy record nearest on the fetching thread's stack (#253, <see cref="Battle.StackUnits"/>), the candidate target;
+/// 0 for none or any other fetch.</summary>
+public readonly record struct SerialResolved(int Serial, int Flags, long Unit = 0);
 
 /// <summary>Told of each message the game fetches by serial number.</summary>
 public interface ISerialResolveObserver
