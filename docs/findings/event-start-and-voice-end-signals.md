@@ -11,7 +11,7 @@
   - SeqExistEvent | 0x9102b0 | .ecode | Dialogue | known only | Script function; a jump to `0x47c3d0`, true when the current sequence type is 6. | docs/raw-sources/squirrel-script-functions-all-2026-11-16.md; finding; [NEEDS VERIFICATION] section
   - unnamed, at 0x7bfab0 | 0x7bfab0 | .ecode | Dialogue | known only | Returns the current sequence type, the int at `[[0x2ee8980]+0x48]+0x4`. | finding; [NEEDS VERIFICATION] section
 
-For #1424 (ADR 0027: a scene summary before an in-engine event, never over a voiced line).
+For #1424 (ADR 0031: a scene summary before an in-engine event, never over a voiced line).
 
 - **A, event start: partial.** The mod's existing `CompileMsgFile` hook (`.ecode`) logs
   `EN/message/event/<scene>.msg` 3 to 10 s before the scene's first text box in the logged sessions, which gives the
