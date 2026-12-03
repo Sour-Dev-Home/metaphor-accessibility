@@ -121,6 +121,29 @@ public sealed class FieldControlsTests
         Assert.Equal(2, announcer.Said.Count);
     }
 
+    // Characterization (#722): when a field binding is pressed, pinned before the shared key press.
+
+    [Fact]
+    public void ASecondPadMirroringAStepChordStepsOnce()
+    {
+        controls.Pad(0, Lb | Down, made: true);
+        controls.Pad(1, Lb | Down, made: true);
+        controls.Pad(0, Lb | Down, made: true);
+
+        Assert.Equal(["1 of 3. Chest, 2 steps ahead, in reach"], Said());
+    }
+
+    [Fact]
+    public void TheStepChordAndTheStepKeyHeldTogetherAreOneStep()
+    {
+        controls.Pad(0, Lb | Down, made: true);
+        controls.Keys([KeyK]);
+        controls.Pad(0, Lb, made: true);
+        controls.Keys([KeyK]);
+
+        Assert.Single(announcer.Said);
+    }
+
     [Fact]
     public void LbWithDownStepsThroughTheListAndWraps()
     {
