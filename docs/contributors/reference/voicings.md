@@ -109,6 +109,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Post-battle | "New archetype for <member>: <name>" | A member gains an archetype | Notice | queue | no | no | Metaphor.Features.Menus/NewArchetypeNotice.cs:37 |
 | Menus | Camp > Item | Tab, row, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ItemFocus.cs:98, :111, :182 |
 | Menus | Camp > Skill | Member, tab, skill, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SkillFocus.cs:100, :104, :175 |
+| Menus | Camp > Skill | The skill's description, then a Synthesis's partner lines (#1104) | Details key (F, R3) | Key | interrupt | yes | no | Metaphor.Features.Menus/SkillFocus.cs:113 |
 | Menus | Camp > Equipment | "Equipment", position; a gear row "equipped" on the worn item | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/EquipmentFocus.cs:169 |
 | Menus | Camp > Party, Tactics | Member, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/PartyFocus.cs:160 |
 | Menus | Camp > Status | "Status", name, level, HP, MP, St, Ma, En, Ag, Lk; then the same without "Status" | Y on Party; each LB or RB switch of character | Navigation | interrupt | yes | no | Metaphor.Features.Menus/StatusPage.cs:177 |

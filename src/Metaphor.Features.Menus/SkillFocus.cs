@@ -12,7 +12,7 @@ namespace Metaphor.Features.Menus;
 /// member's name and position. Each cuts off the last. Row 0 of a character list is the protagonist, by his typed name
 /// (<see cref="ProtagonistName"/>); another row is named from the members the list fetched (<see cref="MemberRun"/>),
 /// a skill from the skill names it fetched for the rows on view (<see cref="FetchedRows"/>). A row whose name isn't
-/// known is said by its position. The details key reads a skill's description (<see cref="Details"/>); costs are #1104.
+/// known is said by its position. The details key reads a skill's description (<see cref="Details"/>), and a Synthesis's partner needs (#1104).
 /// Safe to call from several threads.</summary>
 /// <remarks>Classes on build 548ddc95 (Steam 18330018), each reached through <c>ChoiceGetCursor</c> in vtable slot 11
 /// (docs/findings/camp-skill-party-status-tactics-screens-static.md; the first two logged in
@@ -105,7 +105,8 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
     }
 
     /// <summary>The focused skill's description for the details key (#1104): the one the list fetched right after the
-    /// skill's name. Null on another screen, for a skill with none, or while <see cref="On"/> is off.</summary>
+    /// skill's name, then a Synthesis's partner needs (<see cref="NeedsOf"/>). Null on another screen, for a skill with
+    /// neither, or while <see cref="On"/> is off.</summary>
     /// <remarks>On build 548ddc95 the skill list fetched each row's name with flags 9 then its description with flags 7,
     /// row by row (docs/raw-sources/camp-skill-list-message-log-2026-11-29.md). No skill-cost request was logged on
     /// this screen in that session; where its cost can be read is <c>[NEEDS VERIFICATION]</c> (#1104).</remarks>
@@ -116,16 +117,24 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
         {
             return null;
         }
-        int description;
+        int? description;
         lock (gate)
         {
-            if (!descriptions.TryGetValue(name, out description))
-            {
-                return null;
-            }
+            description = descriptions.TryGetValue(name, out var fetched) ? fetched : null;
         }
-        return serials.TextOf(description, cleaner);
+        var parts = new[] { description is { } text ? serials.TextOf(text, cleaner) : null, NeedsOf?.Invoke(name) }
+            .OfType<string>().ToList();
+        return parts.Count switch
+        {
+            0 => null,
+            1 => parts[0],
+            _ => string.Join(". ", parts.Select(part => part.TrimEnd('.'))),
+        };
     }
+
+    /// <summary>What a Synthesis needs, said after its description on the details key (#1104), from its name's serial
+    /// (<see cref="SynthesisPartners"/>); null for another skill or while its setting is off.</summary>
+    public Func<int, string?>? NeedsOf { get; init; }
 
     /// <summary>Takes each member and skill name the game fetches, and each skill's description after its name.</summary>
     public void Observe(SerialResolved resolve)

@@ -264,6 +264,11 @@ public sealed class MenusModule : IFeatureModule
             // The battle skill list's cost lookup, behind its own testing setting (#1104).
             CostOf = name => settings.Current.IsOn(MenusFeature.SkillMenuCosts)
                 ? context.Find<BattleListAdditions>()?.CostOf(name, turnIcons: false) : null,
+            // A Synthesis's partner needs from the same tables, behind its own testing setting (#1104).
+            NeedsOf = name => settings.Current.IsOn(MenusFeature.SkillMenuSynthesisNeeds)
+                && context.Find<BattleListAdditions>() is { } additions
+                ? SynthesisPartners.Says(additions.NeedsOf(name), serials, cleaner)
+                : null,
         };
         screens.Observe(skillFocus);
         events.ObserveSerials(skillFocus);

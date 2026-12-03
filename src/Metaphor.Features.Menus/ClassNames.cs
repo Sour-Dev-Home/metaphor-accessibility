@@ -32,6 +32,20 @@ internal static class ClassNames
             ? Number(message.Label[LinePrefix.Length..])
             : null;
 
+    /// <summary>Line <paramref name="line"/>'s name (<c>ATCategoryName_&lt;line&gt;</c>'s text), or null when that file
+    /// isn't kept or holds no such label.</summary>
+    public static string? LineName(MessageSerials serials, int line, TextCleaner cleaner)
+    {
+        for (var position = 0; serials.SerialAt(MessageSerials.ArchetypeNames, position) is { } serial; position++)
+        {
+            if (Line(serials, serial) == line)
+            {
+                return serials.TextOf(serial, cleaner);
+            }
+        }
+        return null;
+    }
+
     /// <summary>The class's text, or null when it is unknown or an unused slot's.</summary>
     public static string? Text(MessageSerials serials, int serial, TextCleaner cleaner) =>
         serials.TextOf(serial, cleaner) is { } text && !text.StartsWith('@') ? text : null;

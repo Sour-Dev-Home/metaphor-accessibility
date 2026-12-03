@@ -2,6 +2,7 @@ field.autoWalk | Auto-walk | off | testing
 field.behindMuffle | Behind muffle | off | testing
 field.blockedBump | Blocked bump sound | on | done
 field.cameraTilt | Camera tilt | on | done
+field.checkPrompts | Things to check as examine points | off | testing
 field.compass | Compass directions | off | testing
 field.cornerAdvice | Corner advice | on | done
 field.cursorListener | Hear from the map cursor | off | testing

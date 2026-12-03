@@ -204,6 +204,13 @@ public enum MenusFeature
         "Needs `skillMenu` and `battleSkillCosts`.")]
     SkillMenuCosts,
 
+    /// <summary>A Synthesis's partner needs on the camp Skill list's details key (#1104), while tested.</summary>
+    [SettingKey("speech", "skillMenuSynthesisNeeds", "Skill menu Synthesis needs", Testing = true, Order = 1111,
+        Description = "On the camp Skill list, the details key (F, or R3 on the pad) says after a Synthesis's " +
+        "description which archetypes its partners need, such as \"Needs a partner from Knight or Warrior\". Needs " +
+        "`skillMenu` and `battleSkillCosts`.")]
+    SkillMenuSynthesisNeeds,
+
     /// <summary>The skill list that opens after a battle when a member learns a skill (#219), while tested.</summary>
     [SettingKey("speech", "newSkillView", "New skill view", Testing = true, Order = 1115, Description = "After a " +
         "battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the " +

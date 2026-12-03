@@ -286,4 +286,11 @@ public enum FieldFeature
         "chest you have already opened is no longer said as a chest: the nearby list says \"Object\" under Examine, " +
         "it isn't called out in reach, and the sonar still sounds it as an object, since you can still walk into it.")]
     OpenedChests,
+
+    /// <summary>A person the game prompts to check, not talk to, said as something to examine (#949,
+    /// <see cref="CheckPromptsGate"/>).</summary>
+    [SettingKey("field", "checkPrompts", "Things to check as examine points", Testing = true, Order = 2430,
+        Description = "Something the game stores as a person but prompts you to check rather than talk to, such as a " +
+        "shop's igniter, is said as \"Something to examine\" under Examine in the nearby list, not as a person.")]
+    CheckPrompts,
 }

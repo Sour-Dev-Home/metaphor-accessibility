@@ -13,6 +13,7 @@ public sealed class BattleListAdditions
     private volatile Func<bool>? synthesisOn;
     private volatile Func<int, string?>? enemy;
     private volatile Func<int, string?>? weak;
+    private volatile Func<int, IReadOnlyList<SynthesisNeed>>? needs;
 
     /// <summary>The cost said after the row whose name the list fetched by <paramref name="nameSerial"/>, such as
     /// "8 MP", with its turn icons when <paramref name="turnIcons"/> (the Synthesis list); null for none.</summary>
@@ -25,6 +26,17 @@ public sealed class BattleListAdditions
     {
         var parts = new[] { CostOf(nameSerial, turnIcons: false), weak?.Invoke(nameSerial) }.OfType<string>().ToList();
         return parts.Count == 0 ? null : string.Join(", ", parts);
+    }
+
+    /// <summary>The partner needs of the Synthesis whose name a list fetched by <paramref name="nameSerial"/> (#1104);
+    /// empty for another skill, or until the battle module says where they come from.</summary>
+    public IReadOnlyList<SynthesisNeed> NeedsOf(int nameSerial) => needs?.Invoke(nameSerial) ?? [];
+
+    /// <summary>Says where a Synthesis's partner needs come from (#1104).</summary>
+    public void AddNeeds(Func<int, IReadOnlyList<SynthesisNeed>> needsOf)
+    {
+        ArgumentNullException.ThrowIfNull(needsOf);
+        needs = needsOf;
     }
 
     /// <summary>Says where a skill row's Weak tag comes from (#165).</summary>
