@@ -156,7 +156,8 @@ public sealed partial class NamesTable
         }
         return view with
         {
-            Units = [.. view.Units.Select(unit => unit.Id is { } id && rows.TryGetValue((map, id), out var row)
+            // An opened chest stays a plain object (#1306), so no row names it.
+            Units = [.. view.Units.Select(unit => !unit.Opened && unit.Id is { } id && rows.TryGetValue((map, id), out var row)
                 ? unit with { Name = row.Name, Called = row.Kind }
                 : unit)],
         };

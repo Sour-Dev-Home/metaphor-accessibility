@@ -258,6 +258,16 @@ internal sealed class FieldMemory(
                 taken = isTaken;
             }
             var (name, raw, id) = Identify(kind, unit);
+            var opened = false;
+            if (kind == FieldKind.Chest)
+            {
+                // Its opened bit (#1306), logged with the unit so a by-ear session can check it against the chest; an
+                // unread one is said as a chest, as before. OpenedChestsGate keeps it only while its setting is on.
+                var chest = Treasure(unit, database, data);
+                opened = chest.Opened == true;
+                raw += string.Create(CultureInfo.InvariantCulture,
+                    $" treasureBit={Number(chest.Bit)} opened={(chest.Opened is { } o ? (o ? "1" : "0") : "?")}");
+            }
             var stunned = kind == FieldKind.Enemy && EnemyStunned(unit);
             int? aiState = null, aiRequested = null;
             EnemySight? sight = null;
@@ -277,7 +287,7 @@ internal sealed class FieldMemory(
             }
 #endif
             units.Add(new FieldUnit(kind, at.X, at.Y, at.Z, name, raw, id, Stunned: stunned, AiState: aiState,
-                AiRequested: aiRequested, Hp: hp, Taken: taken, Sight: sight));
+                AiRequested: aiRequested, Hp: hp, Taken: taken, Sight: sight, Opened: opened));
         }
     }
 
@@ -362,11 +372,21 @@ internal sealed class FieldMemory(
         GatherPoint.Read(unit, database.Object(), data.FlagBanks(),
             address => ModuleMemoryReader.ReadPointer((nint)address),
             address => ModuleMemoryReader.ReadInt32((nint)address),
-            address =>
-            {
-                var value = new byte[1];
-                return ModuleMemoryReader.ReadBytes((nint)address, value) ? value[0] : null;
-            });
+            ReadByte);
+
+    /// <summary>The chest at <paramref name="unit"/>'s row and opened bit (#1306), through the same build-checked
+    /// globals (<see cref="TreasureBox"/>).</summary>
+    internal static TreasureState Treasure(nint unit, FieldGlobal database, GameDataRead data) =>
+        TreasureBox.Read(unit, database.Object(), data.FlagBanks(),
+            address => ModuleMemoryReader.ReadPointer((nint)address),
+            address => ModuleMemoryReader.ReadInt32((nint)address),
+            ReadByte);
+
+    private static byte? ReadByte(long address)
+    {
+        var value = new byte[1];
+        return ModuleMemoryReader.ReadBytes((nint)address, value) ? value[0] : null;
+    }
 
     // Where each NpcID kind keeps the index it was made from, from npc+0x3630, as fldNpc::vf5 (0x67b9e0) writes it.
     private static int? NpcSource(int npcKind) => npcKind switch

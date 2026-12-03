@@ -273,4 +273,10 @@ public enum FieldFeature
         "nearby list also lists the game's field objects as \"Something to examine\" under Examine, and the sonar " +
         "sounds them as objects.")]
     ExamineObjects,
+
+    /// <summary>An opened chest said as a plain object (#1306, <see cref="OpenedChestsGate"/>).</summary>
+    [SettingKey("field", "openedChests", "Opened chests as objects", Testing = true, Order = 2420, Description = "A " +
+        "chest you have already opened is no longer said as a chest: the nearby list says \"Object\" under Examine, " +
+        "it isn't called out in reach, and the sonar still sounds it as an object, since you can still walk into it.")]
+    OpenedChests,
 }

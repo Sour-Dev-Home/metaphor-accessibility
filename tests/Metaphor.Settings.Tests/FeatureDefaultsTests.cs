@@ -160,6 +160,14 @@ public sealed class FeatureDefaultsTests
         Assert.False(ModSettings.Defaults.IsOn(FieldFeature.ExamineObjects));
     }
 
+    // #1306: the opened bit is static and needs a by-ear check, so opened chests as objects ship testing.
+    [Fact]
+    public void OpenedChestsAreTestingAndOffByDefault()
+    {
+        Assert.True(SettingKey.Of(FieldFeature.OpenedChests).Testing);
+        Assert.False(ModSettings.Defaults.IsOn(FieldFeature.OpenedChests));
+    }
+
     // Passed by ear on 2026-11-29 (#1085, #1165), so the navigation sound files ship on.
     [Fact]
     public void NavigationSoundFilesPassedByEarAndAreOnByDefault()
