@@ -9,8 +9,10 @@ namespace Metaphor.Features.Menus;
 /// </summary>
 /// <remarks>On build 548ddc95 the strip (<c>field::map::Name</c>) stores the place's id, then composes its name from
 /// three messages in code the mod can't read; the text comes from the composed result as far as a probe finds it, which
-/// is not yet seen in play (docs/findings/travel-map-destination-text-static.md).</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.PlaceNames)]
+/// is not yet seen in play (docs/findings/travel-map-destination-text-static.md). A release build has no probe, so it
+/// says the name "where am I" knows for the id instead (docs/findings/field-map-strip-set-place-release-static.md).
+/// </remarks>
+[FeatureSetting<MenusFeature>(MenusFeature.PlaceNames, MenusFeature.FieldMapPlace)]
 public sealed class FieldMapName
 {
     /// <summary>The most places remembered; past it the names are forgotten and read again.</summary>
@@ -18,15 +20,19 @@ public sealed class FieldMapName
 
     private readonly IAnnouncer announcer;
     private readonly TextCleaner cleaner;
+    private readonly IAnnouncer? place;
     private readonly Dictionary<int, string> names = [];
     private readonly Lock gate = new();
 
-    public FieldMapName(IAnnouncer announcer, TextCleaner cleaner)
+    /// <summary>A strip that says composed names through <paramref name="announcer"/>, and with no composed name the
+    /// place's own name given to <see cref="Shown"/> through <paramref name="place"/>, when there is one (#586).</summary>
+    public FieldMapName(IAnnouncer announcer, TextCleaner cleaner, IAnnouncer? place = null)
     {
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(cleaner);
         this.announcer = announcer;
         this.cleaner = cleaner;
+        this.place = place;
     }
 
     /// <summary>The game composed the name of place <paramref name="id"/>; <paramref name="text"/> is what was read from
@@ -47,8 +53,9 @@ public sealed class FieldMapName
         }
     }
 
-    /// <summary>The strip was set to place <paramref name="id"/>. Returns what was said, or null.</summary>
-    public string? Shown(int id)
+    /// <summary>The strip was set to place <paramref name="id"/>, whose own name the mod knows as
+    /// <paramref name="placeName"/> (null when unknown). Returns what was said, or null.</summary>
+    public string? Shown(int id, string? placeName = null)
     {
         string? name;
         lock (gate)
@@ -58,7 +65,13 @@ public sealed class FieldMapName
         if (name is not null)
         {
             announcer.Announce(new Announcement(name, Interrupt: true));
+            return name;
         }
-        return name;
+        if (place is null || placeName is null || cleaner.Clean(placeName) is not { Length: > 0 } own)
+        {
+            return null;
+        }
+        place.Announce(new Announcement(own, Interrupt: true));
+        return own;
     }
 }

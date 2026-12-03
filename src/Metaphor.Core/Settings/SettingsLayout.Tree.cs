@@ -21,7 +21,7 @@ public static partial class SettingsLayout
                 "speech.windowCloseStop", "speech.dialogueKeys", "speech.messageLog"],
             ["speech.narration", "speech.movieSubtitles"]),
         new(Dialogue, "Names and places",
-            ["speech.termNames", "speech.buttonNames", "speech.placeNames", "speech.autosaveNotice",
+            ["speech.termNames", "speech.buttonNames", "speech.placeNames", "speech.fieldMapPlace", "speech.autosaveNotice",
                 "speech.itemGetNotice", "speech.newArchetype"],
             ["speech.nameStandIn", "speech.moreTermNames"]),
         new(Menus, "Screens",

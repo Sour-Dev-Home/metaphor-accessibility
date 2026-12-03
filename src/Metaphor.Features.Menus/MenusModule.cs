@@ -385,7 +385,9 @@ public sealed class MenusModule : IFeatureModule
                 }
             },
         });
-        context.Provide(new FieldMapName(context.Output(MenusFeature.PlaceNames).Through(reader), cleaner));
+        context.Provide(new FieldMapName(
+            context.Output(MenusFeature.PlaceNames).Through(reader), cleaner,
+            context.Output(MenusFeature.FieldMapPlace).Through(reader)));
     }
 
     private static int HeldModifiers(IReadOnlyList<Func<int>> holds)

@@ -15,6 +15,7 @@ speech.calendarMonth | Calendar month | off | testing
 speech.difficultyDescriptions | Difficulty descriptions | off | testing
 speech.equipmentMenu | Equipment menu | off | testing
 speech.equipmentRank | Equipment rank | off | testing
+speech.fieldMapPlace | Field map place | off | testing
 speech.firstLaunchSetup | First-launch setup | off | testing
 speech.followerList | Follower list | on | done
 speech.gearDescriptions | Item and gear descriptions | on | done
