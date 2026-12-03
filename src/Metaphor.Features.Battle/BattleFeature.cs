@@ -185,6 +185,13 @@ public enum BattleFeature
         "than an ordinary one, as a weakness or a critical does. Needs `battleTurnLine`.")]
     BattleTurnGains,
 
+    /// <summary>"Rowan's turn, 550 max HP" as the command panel opens for each member (#252). Testing: the panel's
+    /// member and the state it opens in are leads from docs/findings/battle-command-panel-static.md.</summary>
+    [SettingKey("speech", "battleMemberTurn", "Member turn", Testing = true, Order = 1092, Description = "Says " +
+        "whose turn it is in a battle, with their HP and any condition, as the commands open for each party member: " +
+        "\"Rowan's turn, 550 max HP\".")]
+    BattleMemberTurn,
+
     /// <summary>"Ambushed" when the enemy strikes first (#626).</summary>
     [SettingKey("speech", "battleStart", "Start", Order = 1074, Description = "Says " +
         "\"Ambushed\" when a battle starts with the enemy striking first.")]

@@ -332,3 +332,29 @@ internal sealed class BattleMessageRequestShowHook(HookServices services) : IGam
     public void Observe(nint component, nint request, nint unused) =>
         BattleBannerListening.Shown(services, SignatureName, request, readSubject: false);
 }
+
+/// <summary>The battle command panel's update, <c>UUIC_Battle_Command</c>'s vtable slot 13 at <c>0xf11290</c>:
+/// <c>void (component*)</c> in <c>.ecode</c>, a full function body that switches on the panel's state at
+/// <c>+0x50</c> (#252). Observed before the original runs, once a frame while the panel is up; it reads the state and
+/// the acting member's unit record at <c>+0x128</c> and hands both on. Reads through <see cref="ModuleMemoryReader"/>
+/// only, never writes or calls. Our reading of the exe on build 548ddc95…
+/// (docs/findings/battle-command-panel-static.md, docs/findings/battle-command-panel-member-record-static.md); not yet
+/// checked in memory.</summary>
+[GameHook(GameBuilds.Steam18330018)]
+internal sealed class BattleCommandUpdateHook(HookServices services) : IGameHook, IObserves3
+{
+    private const int StateAt = 0x50;
+    private const int MemberAt = 0x128;
+
+    public string SignatureName => "BattleCommandUpdate";
+
+    public void Observe(nint component, nint unused, nint unused2)
+    {
+        if (services.BattleCommandPanel is not { } panel || component == 0 ||
+            ModuleMemoryReader.ReadInt32(component + StateAt) is not { } state)
+        {
+            return;
+        }
+        panel.Frame(state, ModuleMemoryReader.ReadPointer(component + MemberAt) ?? 0);
+    }
+}

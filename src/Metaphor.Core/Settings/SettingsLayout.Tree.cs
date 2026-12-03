@@ -54,7 +54,7 @@ public static partial class SettingsLayout
             []),
         new(Battle, "Turns and results",
             ["speech.battleBanners", "speech.battleBannerNames", "speech.battleStart", "speech.battleStartStun",
-                "speech.battleTurnLine", "speech.battleTurnGains", "speech.battleMoveNames",
+                "speech.battleTurnLine", "speech.battleTurnGains", "speech.battleMemberTurn", "speech.battleMoveNames",
                 "speech.battleItemBanners", "speech.battleFormation",
                 "speech.battleEnd",
                 "speech.battleRewards", "speech.battleRewardExp", "speech.battleResultsScreen",
