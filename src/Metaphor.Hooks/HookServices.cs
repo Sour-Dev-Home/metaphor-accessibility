@@ -200,6 +200,10 @@ internal sealed record HookServices
     /// for none.</summary>
     public IShopQuantityObserver? ShopQuantity { get; init; }
 
+    /// <summary>Pauses the field while the settings menu is open (#955): the field frame hook runs it each frame; null
+    /// for none.</summary>
+    public SettingsFieldPause? FieldPause { get; init; }
+
     /// <summary>The party as the game data holds it (#247), for the battle hit hook's sides and the status key.</summary>
     public required BattlePartyMemory BattleParty { get; init; }
 
@@ -349,6 +353,7 @@ internal sealed record HookServices
             PersonTable = personTable,
             Field = field,
             FieldPlace = context.Find<FieldPlace>(),
+            FieldPause = context.Find<SettingsFieldPause>(),
             MissionTable = missionTable,
             InputDevice = inputDevice,
             ActionBindings = actionBindings,
