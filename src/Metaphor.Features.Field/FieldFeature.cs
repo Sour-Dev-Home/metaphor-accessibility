@@ -293,4 +293,12 @@ public enum FieldFeature
         Description = "Something the game stores as a person but prompts you to check rather than talk to, such as a " +
         "shop's igniter, is said as \"Something to examine\" under Examine in the nearby list, not as a person.")]
     CheckPrompts,
+
+    /// <summary>A thing to examine named by the game's own examine point beside it (#687, <see cref="ExamineNamesGate"/>).
+    /// </summary>
+    [SettingKey("field", "examineNames", "Names for things to examine", Testing = true, Order = 2440,
+        Description = "A thing to examine in the nearby list is called by the name the game gives the examine point " +
+        "beside it, such as \"Shop Igniter\", instead of \"Something to examine\". Names you add to the names table " +
+        "still come first.")]
+    ExamineNames,
 }
