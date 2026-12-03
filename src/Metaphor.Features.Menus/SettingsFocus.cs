@@ -73,7 +73,7 @@ public sealed class SettingsFocus : IScreenObserver
 
     // The Brightness screen Graphics row 0 opens, one row on the shared cursor (#1087,
     // docs/raw-sources/settings-values-sessions-2026-11-22-to-29.md).
-    private static readonly Screen Brightness = new("Screen brightness", "ConfigBrightnessChoice@ope@ui@app");
+    private static readonly Screen Brightness = new("Screen brightness", CursorScreens.BrightnessClass);
 
     /// <summary>The category list (both its classes), the four pages, Key Configuration and the Brightness screen, for
     /// the menu-screens module.</summary>

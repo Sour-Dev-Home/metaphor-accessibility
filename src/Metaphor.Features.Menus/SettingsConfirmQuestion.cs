@@ -27,15 +27,6 @@ public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IYes
     private const int BButton = 0x2000;
     private const int StartButton = 0x0008;
 
-    // The Key Configuration page's class on build 548ddc95
-    // (docs/raw-sources/settings-category-labels-session1-2026-11-20.md). Only Start opens a question there (docs/raw-sources/key-config-restore-defaults-session-2026-11-21.md). PR #684
-    // names it as SettingsPages.KeyConfigClass; use that once it merges.
-    private const string KeyConfigClass = "ConfigMenuChoiceKeyConfig@ope@ui@app";
-
-    // The brightness screen opened from the Graphics page, on build 548ddc95
-    // (docs/raw-sources/settings-confirm-dialogs-session-2026-11-21.md).
-    private const string BrightnessClass = "ConfigBrightnessChoice@ope@ui@app";
-
     private const string SaveLabel = "System_Option_63";
     private const string DefaultsLabel = "System_Option_64";
     private const string BrightnessLabel = "System_Option_111";
@@ -81,7 +72,7 @@ public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IYes
                 return;
             }
             question = null;
-            page = SettingsPages.IsPage(change.ScreenClass) || change.ScreenClass is KeyConfigClass or BrightnessClass
+            page = SettingsPages.IsPage(change.ScreenClass) || change.ScreenClass is SettingsPages.KeyConfigClass or CursorScreens.BrightnessClass
                 ? change : null;
         }
     }
@@ -102,8 +93,8 @@ public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IYes
                 return;
             }
             question = page is null ? null
-                : page.ScreenClass == KeyConfigClass ? ((pressed & StartButton) != 0 ? DefaultsLabel : null)
-                : page.ScreenClass == BrightnessClass ? ((pressed & BButton) != 0 ? BrightnessLabel : null)
+                : page.ScreenClass == SettingsPages.KeyConfigClass ? ((pressed & StartButton) != 0 ? DefaultsLabel : null)
+                : page.ScreenClass == CursorScreens.BrightnessClass ? ((pressed & BButton) != 0 ? BrightnessLabel : null)
                 : (pressed & BButton) != 0 || ((pressed & AButton) != 0 && page.OffList) ? SaveLabel
                 : (pressed & StartButton) != 0 ? DefaultsLabel
                 : null;

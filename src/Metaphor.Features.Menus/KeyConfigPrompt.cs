@@ -19,9 +19,6 @@ namespace Metaphor.Features.Menus;
 [FeatureSetting<MenusFeature>(MenusFeature.Menus, MenusFeature.KeyConfigBindings)]
 public sealed class KeyConfigPrompt : IScreenObserver, ISerialResolveObserver
 {
-    // The yes/no dialog's class on build 548ddc95 (docs/raw-sources/key-config-restore-defaults-session-2026-11-21.md).
-    private const string DialogClass = "YesNoChoiceSample@ope@ui@app";
-
     private readonly IMessageBySerial serials;
     private readonly IAnnouncer announcer;
     private readonly TextCleaner cleaner;
@@ -63,7 +60,7 @@ public sealed class KeyConfigPrompt : IScreenObserver, ISerialResolveObserver
                 // A yes/no dialog opened over the page (the clash question) keeps it: after No the game waits for a
                 // key again and fetches the prompt as the dialog closes.
                 onPage = change.ScreenClass == SettingsPages.KeyConfigClass
-                    || (onPage && change.ScreenClass == DialogClass);
+                    || (onPage && change.ScreenClass == CursorScreens.YesNoDialogClass);
             }
             said = false;
         }
