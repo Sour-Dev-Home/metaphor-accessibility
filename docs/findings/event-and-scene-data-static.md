@@ -89,6 +89,12 @@ the `Msg_` lines of every EVT and joins them to the `.msg` files. Its first runs
   the table keeps frames. Pinning it (#1016) needs a capture of one EVT scene with the mod's message log on: the
   times two lines with no `<WAIT>` between them show, compared with their `Msg_` frames. A line that waits for a button
   stops the clock, so gaps across a wait don't count.
+- **`+0x20` is 16 bits wide.** In `e01_007_001` the 32-bit word at `+0x20` is `0x000C001E`: the low 16 bits are 30,
+  the high ones 12 (`e01_008_001`: 30 in all 32). What the upper half holds is `[NEEDS VERIFICATION]` (step 6).
+- **Between lines, 30 frames a second fits a longplay (#1016).** Over a whole scene frames aren't clock time: the
+  timeline waits at each `Msg_`. In `e01_007_001` and `e01_008_001`, a `CSD_` camera command placed back from the next
+  line's heard time at 30 frames a second fell within about 1 s of a shot cut, 7 of 10 within 0.5 s, the error mostly
+  the coarse speech-to-text times. One video, two scenes: support, not proof (step 6).
 
 ## Steps
 
@@ -111,6 +117,11 @@ Repository at `30ca116f`, .NET SDK 9.0.319, Python 3.12.10, Git Bash; `METAPHOR_
    (not kept) over `out/script-table/script-table.jsonl`, matching each clip to
    `v_(.+?)_(\d{3})(?:_\d{2})?_([cm])(\d{3,4})`. `CharaID.bin` and `CharaName.msg` were extracted with `CpkExtract`, and
    the label MD5s compared in PowerShell.
+6. For the `+0x20` width and the timing fit (2026-12-03, repository at `46055a00`, .NET SDK 9): a throwaway C# dumper
+   (not kept) opened `base.cpk` with `Metaphor.ScriptTable`'s `CpkGameFiles` and printed `+0x20` as a 32-bit word and
+   every command of `e01_007_001` and `e01_008_001`. Line times came from a speech-to-text pass (Whisper "small",
+   about 1 s coarse) over a public chapter 1 longplay, and shot cuts from PySceneDetect `detect-adaptive` over 770 to
+   910 s of it; the video and the derived times are local only.
 
 ## To confirm next
 
