@@ -257,4 +257,9 @@ public enum BattleFeature
         "Which name goes with which condition is still being checked. A condition the game has no name for is said " +
         "by number, \"Enemy, new condition 3\".")]
     BattleConditions,
+
+    /// <summary>"Battle!" when a battle starts without an ambush (#696), as after a field strike.</summary>
+    [SettingKey("speech", "battleBegins", "Battle!", Testing = true, Order = 1093, Description = "Says " +
+        "\"Battle!\" when a battle starts without an ambush, as when you strike a field enemy into a battle.")]
+    BattleBegins,
 }

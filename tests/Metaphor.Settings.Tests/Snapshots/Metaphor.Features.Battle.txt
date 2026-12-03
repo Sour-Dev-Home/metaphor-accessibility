@@ -2,6 +2,7 @@ speech.battleAffinities | Affinities | on | done
 speech.battleAffinitiesFoundOnly | Affinities found only | on | done
 speech.battleBannerNames | Banner names | on | done
 speech.battleBanners | Banners | on | done
+speech.battleBegins | Battle! | off | testing
 speech.battleCommandWheel | Command wheel | on | done
 speech.battleConditions | New conditions | off | testing
 speech.battleEnd | End | off | testing

@@ -369,6 +369,97 @@ public sealed class FieldStrikesTests
         Assert.Empty(announcer.Said);
     }
 
+    [Fact]
+    public void ADefeatHandsTheResultItsRiseAndAHitDoesNot()
+    {
+        var purse = new RisingPurse();
+        var rewards = new RecordingAnnouncer();
+        var withResult = new FieldStrikes(field, announcer, () => now)
+        {
+            Result = new FieldResult(purse, null, rewards, () => true),
+        };
+        void Read(FieldView view, long by = FieldStrikes.CheckIntervalMilliseconds)
+        {
+            field.View = view;
+            now += by;
+            withResult.Check();
+        }
+
+        Read(Around(Enemy(0, 100)));
+        purse.Money += 10;
+        Read(Around(Enemy(0, 60)));
+        Read(Around(Enemy(0, 60)), FieldResult.WaitMilliseconds);
+        Assert.Empty(rewards.Said);
+
+        purse.Money += 63;
+        Read(Around(Enemy(0, 0)));
+        Read(Around(Enemy(0, 0)), FieldResult.SettleMilliseconds);
+
+        Assert.Equal("Result: 63 money", Assert.Single(rewards.Said).Text);
+    }
+
+    [Fact]
+    public void ARiseOutOfFreeRoamIsNotCountedAtTheNextDefeat()
+    {
+        var purse = new RisingPurse();
+        var rewards = new RecordingAnnouncer();
+        var withResult = new FieldStrikes(field, announcer, () => now)
+        {
+            Result = new FieldResult(purse, null, rewards, () => true),
+        };
+        void Read(FieldView view, long by = FieldStrikes.CheckIntervalMilliseconds)
+        {
+            field.View = view;
+            now += by;
+            withResult.Check();
+        }
+
+        Read(Around(Enemy(0, 100)));
+        field.Roaming = false;
+        Read(Around(Enemy(0, 100)));
+        purse.Money += 500;
+        field.Roaming = true;
+        Attack(withResult);
+        Read(Around(Enemy(0, 0)));
+        Read(Around(Enemy(0, 0)), FieldResult.SettleMilliseconds);
+
+        Assert.Equal([FieldStrikes.DefeatedText], Said());
+        Assert.Empty(rewards.Said);
+    }
+
+    [Fact]
+    public void AFailedResultReadKeepsTheStrikeLine()
+    {
+        var withResult = new FieldStrikes(field, announcer, () => now)
+        {
+            Result = new FieldResult(new RisingPurse { Throws = true }, null, new RecordingAnnouncer(), () => true),
+        };
+
+        field.View = Around(Enemy(0, 100));
+        now += FieldStrikes.CheckIntervalMilliseconds;
+        withResult.Check();
+        Attack(withResult);
+        field.View = Around(Enemy(0, 0));
+        now += FieldStrikes.CheckIntervalMilliseconds;
+        withResult.Check();
+
+        Assert.Equal([FieldStrikes.DefeatedText], Said());
+    }
+
+    private static void Attack(FieldStrikes on) => on.Pad(FieldStrikes.PadAttackButton);
+
+    private sealed class RisingPurse : Metaphor.Core.Battle.IBattlePurse
+    {
+        public int Money { get; set; } = 1000;
+
+        public bool Throws { get; init; }
+
+        int? Metaphor.Core.Battle.IBattlePurse.Money() =>
+            Throws ? throw new InvalidOperationException("unreadable") : Money;
+
+        public int? Mag() => 50;
+    }
+
     private sealed class ThrowingField : IFieldReads
     {
         public bool InFreeRoam() => true;

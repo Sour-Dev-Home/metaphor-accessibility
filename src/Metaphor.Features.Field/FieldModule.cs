@@ -1,4 +1,5 @@
 using Metaphor.Core;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Navigation;
@@ -184,7 +185,14 @@ public sealed class FieldModule : IFeatureModule
             // Field strike callouts (#696), testing: said through their own setting's gate.
             new FieldStrikes(
                 field, context.Output(FieldFeature.FieldStrikes).Now, () => Environment.TickCount64,
-                log is null ? null : log.FieldRead),
+                log is null ? null : log.FieldRead)
+            {
+                // The Result box's numbers after a field defeat (#696), testing, from the purse and the units' EXP.
+                Result = context.Find<IBattlePurse>() is { } purse
+                    ? new FieldResult(purse, context.Find<IPartyExp>(), context.Output(FieldFeature.FieldResult).Reader,
+                        () => settings.Current.IsOn(FieldFeature.FieldResult))
+                    : null,
+            },
             placement, () => Nearby.RadiusFrom(settings.Current),
             // Landmarks (#905), testing: a quiet chime from the nearest named exits, however far.
             new Landmarks(

@@ -74,6 +74,8 @@ public sealed class BattleModule : IFeatureModule
         };
         // The Analyse screen's enemy (#255): its found affinities, behind this project's settings, level and HP.
         context.Find<BattleListAdditions>()?.AddEnemies(serial => affinities.Analysed(serial, hitLines.AllEnemies()));
+        // "Battle!" at a non-ambush start (#696), testing; observed before the start stun so it is said first.
+        context.Layouts.Observe(new BattleBeginsLine(context.Output(BattleFeature.BattleBegins).Reader));
         // The enemies stunned as a battle starts (#772, #626), testing, from the same list; and a condition a hit gives
         // (#164), testing, labelled as the hit lines label it.
         if (units is not null)
