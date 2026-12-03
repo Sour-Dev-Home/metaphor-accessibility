@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Metaphor.Core.Messages;
 
@@ -13,13 +14,22 @@ public sealed record ScriptRow(
     string Scene, string Source, int Order, string? Label, string? SpeakerId, string? SpeakerName, string? Text,
     int? StartFrame, string? Voice);
 
+/// <summary>One command of an <c>evt</c> scene's timeline (#1016): <paramref name="Order"/> counts from 1 in start-frame
+/// order, <paramref name="Index"/> is the command's place in the file (from 0); <paramref name="Line"/> is a
+/// <c>Msg_</c>'s line index, the <c>n</c> of the script table's label <c>MES_&lt;scene&gt;_&lt;n&gt;</c>. Frames, not
+/// seconds; what the codes do is in docs/findings/event-and-scene-data-static.md.</summary>
+public sealed record TimelineRow(
+    string Scene, int Order, int Index, string Code, [property: JsonPropertyName("object")] int ObjectId,
+    int StartFrame, int Duration, int? Line);
+
 /// <summary>The counts the table's summary gives.</summary>
 public sealed record ScriptSummary(
     IReadOnlyDictionary<string, int> ScenesBySource, int Lines, int WithTiming, int WithSpeaker, int WithVoice,
-    int MessagesNotInTimeline, int TimelineLinesWithNoMessage, int UnreadableFiles);
+    int MessagesNotInTimeline, int TimelineLinesWithNoMessage, int UnreadableFiles, int TimelineCommands);
 
-/// <summary>The table's rows, scene by scene in id order, and its summary.</summary>
-public sealed record ScriptTableResult(IReadOnlyList<ScriptRow> Rows, ScriptSummary Summary);
+/// <summary>The table's rows, scene by scene in id order, the <c>evt</c> scenes' commands in the same scene order, and
+/// the summary.</summary>
+public sealed record ScriptTableResult(IReadOnlyList<ScriptRow> Rows, IReadOnlyList<TimelineRow> Timeline, ScriptSummary Summary);
 
 /// <summary>Which scene ids to keep: comma-separated patterns where <c>*</c> is any run and <c>?</c> one character;
 /// none keeps every scene.</summary>
@@ -81,6 +91,7 @@ public static class ScriptTableBuilder
         var names = NameFiles(files, language);
         var read = files.Read([.. ids.SelectMany(id => new[] { evts.GetValueOrDefault(id), msgs.GetValueOrDefault(id) }).OfType<string>()]);
         var rows = new List<ScriptRow>();
+        var timelineRows = new List<TimelineRow>();
         var bySource = new Dictionary<string, int>(StringComparer.Ordinal);
         int notInTimeline = 0, noMessage = 0, unreadable = 0;
         foreach (var id in ids)
@@ -91,9 +102,12 @@ public static class ScriptTableBuilder
                 : [];
             unreadable += hasMsg && !read.ContainsKey(msgPath!) ? 1 : 0;
             var hasEvt = evts.TryGetValue(id, out var evtPath);
-            var timeline = hasEvt && read.TryGetValue(evtPath!, out var evtBytes)
-                ? EvtTimeline.MessageLines(evtBytes)
+            var commands = hasEvt && read.TryGetValue(evtPath!, out var evtBytes)
+                ? EvtTimeline.Commands(evtBytes)
                 : null;
+            var timeline = commands?.Where(c => c.Line is not null).Select(c => new TimedLine(c.StartFrame, c.Line!.Value)).ToList();
+            timelineRows.AddRange((commands ?? []).Select((c, n) =>
+                new TimelineRow(id, n + 1, c.Index, c.Code, c.ObjectId, c.StartFrame, c.Duration, c.Line)));
             // A compressed or damaged EVT leaves its scene untimed; the summary says how many.
             unreadable += hasEvt && timeline is null ? 1 : 0;
             var source = timeline is not null ? "evt" : movies.Contains(id) ? "movie" : "msg-only";
@@ -130,8 +144,8 @@ public static class ScriptTableBuilder
         }
         var summary = new ScriptSummary(
             bySource, rows.Count, rows.Count(r => r.StartFrame is not null), rows.Count(r => r.SpeakerName is not null),
-            rows.Count(r => r.Voice is not null), notInTimeline, noMessage, unreadable);
-        return new(rows, summary);
+            rows.Count(r => r.Voice is not null), notInTimeline, noMessage, unreadable, timelineRows.Count);
+        return new(rows, timelineRows, summary);
     }
 
     // The scene id of a file named <id><extension> (extension in any case), or null.

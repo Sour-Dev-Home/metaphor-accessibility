@@ -18,20 +18,15 @@ public static class ScriptTableWriter
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    /// <summary>Writes <c>script-table.jsonl</c>, <c>script-table.csv</c> and <c>summary.txt</c> into
-    /// <paramref name="folder"/>, replacing them.</summary>
+    /// <summary>Writes <c>script-table.jsonl</c>, <c>script-table.csv</c>, <c>evt-timeline.jsonl</c> (one
+    /// <see cref="TimelineRow"/> per command, #1016) and <c>summary.txt</c> into <paramref name="folder"/>, replacing
+    /// them.</summary>
     public static void Write(ScriptTableResult table, string folder)
     {
         ArgumentNullException.ThrowIfNull(table);
         var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        using (var jsonl = new StreamWriter(Path.Combine(folder, "script-table.jsonl"), false, utf8))
-        {
-            foreach (var row in table.Rows)
-            {
-                jsonl.Write(JsonSerializer.Serialize(row, Json));
-                jsonl.Write('\n');
-            }
-        }
+        WriteJsonLines(Path.Combine(folder, "script-table.jsonl"), table.Rows, utf8);
+        WriteJsonLines(Path.Combine(folder, "evt-timeline.jsonl"), table.Timeline, utf8);
         using (var csv = new StreamWriter(Path.Combine(folder, "script-table.csv"), false, utf8))
         {
             csv.Write(Header + "\n");
@@ -46,6 +41,16 @@ public static class ScriptTableWriter
             }
         }
         File.WriteAllText(Path.Combine(folder, "summary.txt"), Summary(table.Summary), utf8);
+    }
+
+    private static void WriteJsonLines<T>(string file, IEnumerable<T> rows, Encoding encoding)
+    {
+        using var jsonl = new StreamWriter(file, false, encoding);
+        foreach (var row in rows)
+        {
+            jsonl.Write(JsonSerializer.Serialize(row, Json));
+            jsonl.Write('\n');
+        }
     }
 
     /// <summary>A CSV field: quoted, with quotes doubled, when it holds a comma, quote or line break; empty for null.
@@ -70,6 +75,7 @@ public static class ScriptTableWriter
         text.Append(CultureInfo.InvariantCulture, $"evt lines no timeline command shows: {summary.MessagesNotInTimeline}\n");
         text.Append(CultureInfo.InvariantCulture, $"timeline lines with no message: {summary.TimelineLinesWithNoMessage}\n");
         text.Append(CultureInfo.InvariantCulture, $"EVT or msg files that couldn't be read or parsed: {summary.UnreadableFiles}\n");
+        text.Append(CultureInfo.InvariantCulture, $"timeline commands (evt-timeline.jsonl): {summary.TimelineCommands}\n");
         text.Append("msg-only and movie scenes have no timeline: file order, no start frame.\n");
         text.Append("startFrame is in timeline frames; their length in seconds is unverified, so none is given.\n");
         return text.ToString();

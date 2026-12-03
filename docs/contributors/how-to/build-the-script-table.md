@@ -22,10 +22,11 @@ dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- --scenes "e00
 - `--scenes` keeps scene ids matching any of its comma-separated patterns (`*` and `?` as wildcards). Leave it out for
   every scene; the whole game takes a few seconds.
 
-It prints the summary and writes three files to `out/script-table/`, replacing the last run's:
+It prints the summary and writes four files to `out/script-table/`, replacing the last run's:
 
 - `script-table.jsonl`: one JSON object per line.
 - `script-table.csv`: the same rows, with a header.
+- `evt-timeline.jsonl`: every command of every `evt` scene's timeline, one JSON object per line ([below](#the-timeline)).
 - `summary.txt`: the counts it printed.
 
 ## The columns
@@ -41,6 +42,23 @@ It prints the summary and writes three files to `out/script-table/`, replacing t
 | `text` | The line cleaned as the mod cleans it for speech. A name or term tag the mod can't fill offline stays a tag. |
 | `startFrame` | The timeline's `Msg_` start frame, or empty. |
 | `voice` | The clip names of the line's `<VOICE>` tags, joined by `\|`, or empty. |
+
+## The timeline
+
+`evt-timeline.jsonl` (#1016) holds no game text: scenes in id order, each scene's commands in start-frame order.
+
+| Field | What it holds |
+|---|---|
+| `scene` | The scene id, as in the table. |
+| `order` | The command's position from 1 in start-frame order; equal frames keep the file's order. |
+| `index` | The command's place in the EVT's command list, from 0. |
+| `code` | The four-letter code, such as `Msg_`, `CSD_` or `Fd__` ([finding](../../findings/event-and-scene-data-static.md)). |
+| `object` | The object id at command `+0x08`. |
+| `startFrame` | The start frame at `+0x10`. |
+| `duration` | The duration in frames at `+0x14`. |
+| `line` | For a `Msg_`, its line index: the `n` of the table's `MES_<scene>_<n>` label; `null` otherwise. |
+
+No camera or fade fields are decoded: what `CSD_` and `Fd__` data hold is `[NEEDS VERIFICATION]`.
 
 ## What to know before using it
 

@@ -259,12 +259,39 @@ public sealed class ScriptTableTests : IDisposable
         Assert.Equal(1, table.Summary.TimelineLinesWithNoMessage);
     }
 
+    [Fact]
+    public void EveryCommandIsReadWithItsObjectFrameAndDurationInFrameOrder()
+    {
+        var bytes = Evt(("CSD_", 30, 0), ("Msg_", 10, 4), ("Fd__", 10, 0));
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(0x100 + 0x08), 3);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(0x100 + 0x14), 1);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(0x170 + 0x14), 5);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(0x1e0 + 0x14), 59);
+
+        Assert.Equal(
+            [new EvtCommand(1, "Msg_", 0, 10, 5, 4), new EvtCommand(2, "Fd__", 0, 10, 59, null), new EvtCommand(0, "CSD_", 3, 30, 1, null)],
+            EvtTimeline.Commands(bytes));
+    }
+
+    [Fact]
+    public void TheTimelineListsEveryCommandOfAnEvtSceneOnly()
+    {
+        var timeline = Build().Timeline;
+
+        Assert.All(timeline, c => Assert.Equal("e99_001_001", c.Scene));
+        Assert.Equal(["Fd__", "Msg_", "Msg_", "Msg_", "Msg_"], timeline.Select(c => c.Code));
+        Assert.Equal([1, 2, 3, 4, 5], timeline.Select(c => c.Order));
+        Assert.Equal([null, 1, 2, 3, 1], timeline.Select(c => c.Line));
+        Assert.Equal(5, Build().Summary.TimelineCommands);
+    }
+
     [Theory]
     [InlineData(new byte[0])]
     [InlineData(new byte[] { (byte)'E', (byte)'V', (byte)'X', 0 })]
     public void AnEvtThatIsNotOneHasNoTimeline(byte[] bytes)
     {
         Assert.Null(EvtTimeline.MessageLines(bytes));
+        Assert.Null(EvtTimeline.Commands(bytes));
     }
 
     [Fact]
@@ -312,6 +339,11 @@ public sealed class ScriptTableTests : IDisposable
         Assert.Equal("scene,source,order,label,speakerId,speakerName,text,startFrame,voice", csv[0]);
         Assert.Equal("e99_001_001,evt,2,MES_e99_001_001_002,M0001_001,Guard,Who sent <CHAR_NAME 42> for <ITEM 7>?,120,", csv[2]);
         Assert.Equal(6, csv.Length);
+        var timeline = File.ReadAllLines(Path.Combine(folder, "evt-timeline.jsonl"));
+        Assert.Equal(5, timeline.Length);
+        Assert.Equal(
+            """{"scene":"e99_001_001","order":1,"index":1,"code":"Fd__","object":0,"startFrame":0,"duration":0,"line":null}""",
+            timeline[0]);
         Assert.Contains("lines: 5", File.ReadAllText(Path.Combine(folder, "summary.txt")), StringComparison.Ordinal);
         Assert.Contains("lines: 5", output.ToString(), StringComparison.Ordinal);
     }
