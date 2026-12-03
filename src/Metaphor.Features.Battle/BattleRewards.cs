@@ -22,7 +22,8 @@ namespace Metaphor.Features.Battle;
 /// only for <see cref="WaitMilliseconds"/> after a win. Every read reaches the game unchanged. With
 /// <see cref="ScreenOn"/>, the results screen's own numbers (<see cref="Opened"/>, #1092) make the line instead, said
 /// while the screen is up, and the purse's rise then says nothing; the purse's line stays the fallback when the screen
-/// isn't heard. Safe to call from several threads.</summary>
+/// isn't heard. The line's words are <see cref="ResultsLine"/>'s and the purse's watch <see cref="PurseWatch"/>'s.
+/// Safe to call from several threads.</summary>
 /// <remarks>Build 548ddc95… (Steam build 18330018): money and MAG are the game data block's <c>int</c>s at
 /// <c>+0x22c58</c> and <c>+0x233fc</c> (docs/findings/money-follower-rank-and-shop-static.md,
 /// docs/findings/menu-values-party-unit-static.md); the start wipe and victory animations are in
@@ -54,25 +55,12 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     /// limit is <c>[NEEDS VERIFICATION]</c>.</summary>
     public const long HoldMilliseconds = 2_000;
 
-    /// <summary>The awarded EXP's word: NVDA read "EXP" as "express" (the maintainer's by-ear comment of 2026-12-01
-    /// on #1092).</summary>
-    private const string Experience = "experience";
-
-    /// <summary>The awarded archetype EXP's word, for the same reason.</summary>
-    private const string ArchetypeExperience = "archetype experience";
-
     private readonly IBattlePurse purse;
     private readonly IAnnouncer announcer;
     private readonly TimeProvider time;
     private readonly Lock gate = new();
     private readonly List<(IAnnouncer Through, Announcement Line)> queuedBehind = [];
-    private (int Money, int Mag)? atStart;
-    private Dictionary<int, UnitExp>? expAtStart;
-    private long? wonAt;
-    private long lastRead = long.MinValue / 2;
-    private (int Money, int Mag)? changed;
-    private long changedSince;
-    private long? expRoseAt;
+    private readonly PurseWatch watch;
     private string? pending;
     private long pendingAt;
     private bool releasing;
@@ -93,6 +81,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
         this.purse = purse;
         this.announcer = announcer;
         this.time = time;
+        watch = new PurseWatch(Read, ReadParty);
     }
 
     /// <inheritdoc/>
@@ -130,11 +119,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
             var exp = ReadParty();
             lock (gate)
             {
-                atStart = start;
-                expAtStart = exp;
-                expRoseAt = null;
-                wonAt = null;
-                changed = null;
+                watch.Start(start, exp);
                 pending = null;
                 shown = null;
                 victoryAt = null;
@@ -150,49 +135,25 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
             var won = played.Animation == BattleEndLine.VictoryAnimation;
             // The EXP the results screen awards, taken as "Victory" plays; money and MAG are the purse's line alone.
             var line = won && On() && ExpOn() && AwardedExp?.Invoke() is { } awarded
-                ? ResultsSays(awarded.Exp, awarded.ArchetypeExp)
+                ? ResultsLine.ExpSays(awarded.Exp, awarded.ArchetypeExp)
                 : null;
             var now = Now();
             lock (gate)
             {
-                wonAt = won && atStart is not null ? now : null;
+                var watched = watch.Ended(now, won);
                 victoryAt = won ? now : null;
-                expRoseAt = null;
-                changed = null;
                 // A results screen heard before "Victory" played is said after it, as one heard after is.
                 pending = won ? screenLine ?? line : null;
                 screenLine = null;
                 screenHeard = won && screenHeard;
                 pendingAt = now + ResultsDelayMilliseconds;
                 // Only a watched purse takes the line off the screen again, so only then is it offered.
-                purseCloses = wonAt is not null;
+                purseCloses = watched;
                 shown = null;
                 shownUntil = now + WaitMilliseconds;
                 queuedBehind.Clear();
             }
         }
-    }
-
-    /// <summary>The results line from the awarded EXP and archetype EXP (#1092), or null when none. Money and MAG are
-    /// left to the purse's line (<see cref="Says"/>), so they are said once.</summary>
-    public static string? ResultsSays(int exp, int archetypeExp)
-    {
-        var parts = new List<string>();
-        void Add(int amount, string what)
-        {
-            if (amount > 0)
-            {
-                parts.Add(string.Create(CultureInfo.InvariantCulture, $"{amount} {what}"));
-            }
-        }
-        Add(exp, Experience);
-        Add(archetypeExp, ArchetypeExperience);
-        return parts.Count switch
-        {
-            0 => null,
-            1 => "Gained " + parts[0],
-            _ => "Gained " + string.Join(", ", parts[..^1]) + " and " + parts[^1],
-        };
     }
 
     /// <summary>The EXP and archetype EXP the results screen awards as "Victory" plays, or null when unknown; none when
@@ -220,7 +181,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     {
         var exp = ExpOn();
         var line = On() && ScreenOn()
-            ? Says(numbers.Money, numbers.Mag, exp ? numbers.Exp : 0, exp ? numbers.ArchetypeExp : 0)
+            ? ResultsLine.Says(numbers.Money, numbers.Mag, exp ? numbers.Exp : 0, exp ? numbers.ArchetypeExp : 0)
             : null;
         var now = Now();
         bool afterVictory;
@@ -271,30 +232,6 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
         return keys;
     }
 
-    /// <summary>What a rise in the purse says, with the awarded
-    /// <paramref name="exp"/> and <paramref name="archetypeExp"/> before it (#1092), or null when nothing rose.</summary>
-    public static string? Says(int money, int mag, int exp = 0, int archetypeExp = 0)
-    {
-        var parts = new List<string>();
-        void Add(bool rose, FormattableString part)
-        {
-            if (rose)
-            {
-                parts.Add(part.ToString(CultureInfo.InvariantCulture));
-            }
-        }
-        Add(exp > 0, $"{exp} {Experience}");
-        Add(archetypeExp > 0, $"{archetypeExp} {ArchetypeExperience}");
-        Add(money > 0, $"{money} money");
-        Add(mag > 0, $"{mag} MAG");
-        return parts.Count switch
-        {
-            0 => null,
-            1 => "Gained " + parts[0],
-            _ => "Gained " + string.Join(", ", parts[..^1]) + (parts.Count > 2 ? ", and " : " and ") + parts[^1],
-        };
-    }
-
     private void Tick()
     {
         var now = Now();
@@ -316,7 +253,17 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
             }
             if (logged is null)
             {
-                (said, logged) = WatchPurse(now);
+                bool moved;
+                (said, logged, moved) = watch.Watch(now, screenHeard);
+                if (moved)
+                {
+                    // The purse rises as the results close, so the results line leaves the screen.
+                    shown = null;
+                }
+                if (logged is not null)
+                {
+                    screenHeard = false;
+                }
                 if (said is not null && pending is null)
                 {
                     // Lines sent behind meanwhile wait until the purse line has been said; see Release.
@@ -330,11 +277,11 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
                     releasing = true;
                 }
             }
-            if (expRoseAt is { } rose && now - rose > HoldMilliseconds && pending is null && !releasing && changed is null)
+            if (watch.ExpRoseAt is { } rose && now - rose > HoldMilliseconds && pending is null && !releasing && !watch.Rising)
             {
                 // No results line came within the limit, so what waited is said.
                 // Kept set, far back, so the same rise isn't taken for a new one.
-                expRoseAt = long.MinValue / 2;
+                watch.ExpRoseAt = long.MinValue / 2;
                 due.AddRange(queuedBehind);
                 queuedBehind.Clear();
                 releasing = due.Count > 0;
@@ -392,60 +339,6 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
         }
     }
 
-    /// <summary>Reads the purse while watched and returns what its settled rise says and logs; the caller holds the
-    /// gate.</summary>
-    private (string? Said, string? Logged) WatchPurse(long now)
-    {
-        if (wonAt is not { } won || atStart is not { } start || now - lastRead < ReadEveryMilliseconds)
-        {
-            return (null, null);
-        }
-        lastRead = now;
-        if (now - won > WaitMilliseconds)
-        {
-            wonAt = null;
-            changed = null;
-            return (null, null);
-        }
-        // The party's EXP rises as the results close, a little before the purse: the first sign of the battle's end.
-        if (expRoseAt is null && expAtStart is { } first && ReadParty() is { } later &&
-            PartyExp.Awarded(first, later) is not (0, 0))
-        {
-            expRoseAt = now;
-        }
-        if (Read() is not { } current || current == start)
-        {
-            changed = null;
-            return (null, null);
-        }
-        // The purse rises as the results close, so the results line leaves the screen.
-        shown = null;
-        if (changed != current)
-        {
-            changed = current;
-            changedSince = now;
-            return (null, null);
-        }
-        if (now - changedSince < SettleMilliseconds)
-        {
-            return (null, null);
-        }
-        var (exp, archetypeExp) = expAtStart is { } before && ReadParty() is { } after
-            ? PartyExp.Awarded(before, after)
-            : (0, 0);
-        // The results screen's line was said already, so the purse's would say the same again.
-        var said = screenHeard ? null : Says(current.Money - start.Money, current.Mag - start.Mag, exp, archetypeExp);
-        var logged = string.Create(CultureInfo.InvariantCulture,
-            $"purse money={current.Money - start.Money} mag={current.Mag - start.Mag} exp={exp} archetypeExp={archetypeExp} screen={(screenHeard ? "yes" : "no")}");
-        screenHeard = false;
-        wonAt = null;
-        atStart = null;
-        expAtStart = null;
-        expRoseAt = null;
-        changed = null;
-        return (said, logged);
-    }
-
     private (int Money, int Mag)? Read() =>
         purse.Money() is { } money && purse.Mag() is { } mag ? (money, mag) : null;
 
@@ -463,8 +356,8 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
             ArgumentNullException.ThrowIfNull(announcement);
             lock (rewards.gate)
             {
-                if (rewards.pending is not null || rewards.releasing || rewards.changed is not null ||
-                    rewards.expRoseAt is { } rose &&
+                if (rewards.pending is not null || rewards.releasing || rewards.watch.Rising ||
+                    rewards.watch.ExpRoseAt is { } rose &&
                         (rewards.queuedBehind.Count > 0 || rewards.Now() - rose <= HoldMilliseconds))
                 {
                     rewards.queuedBehind.Add((next, announcement));
