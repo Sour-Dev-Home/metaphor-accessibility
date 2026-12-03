@@ -12,7 +12,8 @@ namespace Metaphor.Features.Battle;
 /// <see cref="FoundOnly"/> off, every affinity in the table is said. Safe to call from several threads.</summary>
 /// <remarks>
 /// <para>The affinities found are the game's own record when <see cref="IBattleUnits.KnownAffinities"/> reads it
-/// (#255, docs/findings/analyse-known-affinities-static.md). When it can't, the mod's own tracking, for this game session
+/// (#255, docs/findings/analyse-known-affinities-static.md), or all of an enemy's when the Analyse-all ability covers
+/// it (#1409, <see cref="KnownAffinities.Known"/>). When the record can't be read, the mod's own tracking, for this game session
 /// only (docs/findings/battle-affinity-discovery-from-move-banner.md): a move banner (kind 0) names the skill by its <c>Skill.TBL</c> id, whose element byte gives the element; a hit
 /// on an enemy after it, within <see cref="MoveMilliseconds"/> and before any hit on the party, marks that element found
 /// for that enemy id. A hit with a number marks it whatever the affinity; one without a number only when the table says
@@ -64,6 +65,10 @@ public sealed class EnemyAffinities : IBattleHitObserver
 
     /// <summary>Reads an enemy's HP before a hit has shown its maximum; none when null.</summary>
     public IBattleUnits? Units { get; init; }
+
+    /// <summary>Reads a story flag, null when unknown: the Analyse-all ability's
+    /// (<see cref="KnownAffinities.AnalyseAllFlag"/>) makes every element known (#1409). None when unset.</summary>
+    public Func<int, bool?> StoryFlag { get; init; } = _ => null;
 
     /// <summary>Hears each unit told apart and each element found (Debug builds); none when null.</summary>
     public Action<string>? Log { get; init; }
@@ -126,7 +131,7 @@ public sealed class EnemyAffinities : IBattleHitObserver
             var flags = row.Affinity(element).Flags;
             if (hit.HasNumber || (flags & (AffinityFlags.Null | AffinityFlags.Repel)) != 0)
             {
-                found[identity.Id] = Found(identity.Id) | (1 << (int)element);
+                found[identity.Id] = Recorded(identity.Id) | (1 << (int)element);
                 said = string.Create(CultureInfo.InvariantCulture,
                     $"found id={identity.Id} element={element} flags={flags} kind=0x{hit.Kind:x}");
             }
@@ -340,8 +345,14 @@ public sealed class EnemyAffinities : IBattleHitObserver
     private static string Join(List<string> items) =>
         items.Count == 1 ? items[0] : string.Join(", ", items.Take(items.Count - 1)) + " and " + items[^1];
 
-    // The game's own record when readable (#255), else what this session tracked.
-    private int Found(int id) => Units?.KnownAffinities(id) ?? (found.TryGetValue(id, out var mask) ? mask : 0);
+    // The game's own record when readable (#255), else what this session tracked; all of it when the Analyse-all
+    // ability covers the enemy (#1409).
+    private int Found(int id) => KnownAffinities.Known(
+        Recorded(id), StoryFlag(KnownAffinities.AnalyseAllFlag),
+        tables()?.Row(id)?.Flags ?? KnownAffinities.ExceptedFlag);
+
+    // The record or this session's tracking alone, so the ability's nine bits never land in the tracking.
+    private int Recorded(int id) => Units?.KnownAffinities(id) ?? (found.TryGetValue(id, out var mask) ? mask : 0);
 
     // Called under the gate: a new battle forgets the units and names, but never what was found.
     private void Current()

@@ -49,6 +49,18 @@ public sealed class KnownAffinitiesTests
         Assert.Null(KnownAffinities.Bytes(-1));
     }
 
+    [Fact]
+    public void TheAnalyseAllAbilityKnowsEveryElementOfAnEnemyItDoesNotLeaveOut()
+    {
+        // 0x37fa90: the ability's flag knows all nine unless Enemy.TBL's flags leave the enemy out (#1409).
+        const int strike = 1 << (int)AffinityElement.Strike;
+        Assert.Equal(KnownAffinities.All, KnownAffinities.Known(strike, analyseAll: true, enemyFlags: 0x2));
+        Assert.Equal(strike, KnownAffinities.Known(strike, analyseAll: true, enemyFlags: KnownAffinities.ExceptedFlag));
+        Assert.Equal(strike, KnownAffinities.Known(strike, analyseAll: false, enemyFlags: 0));
+        Assert.Equal(strike, KnownAffinities.Known(strike, analyseAll: null, enemyFlags: 0));
+        Assert.Equal(0x1ff, KnownAffinities.All);
+    }
+
     // Reads the two bytes the game's bits for id are in, as the hook does.
     private static int Mask(byte[] block, int id)
     {

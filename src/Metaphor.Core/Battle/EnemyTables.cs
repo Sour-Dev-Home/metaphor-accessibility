@@ -56,6 +56,9 @@ public sealed record EnemyRow(
     int Id, int Level, int MaxHp, int Exp, int ArchetypeExp, int Magla, int Money, EnemyDrop? Common, EnemyDrop? Rare,
     IReadOnlyList<AffinityEntry> Affinities)
 {
+    /// <summary>The row's <c>+0x0</c> <c>u16</c> flags; <see cref="KnownAffinities.ExceptedFlag"/> is one (#1409).</summary>
+    public int Flags { get; init; }
+
     /// <summary>The entry for a damage element, or a plain one when the row is short.</summary>
     public AffinityEntry Affinity(AffinityElement element) =>
         (int)element < Affinities.Count ? Affinities[(int)element] : default;
@@ -242,7 +245,10 @@ public sealed class EnemyTables
         return new EnemyRow(
             id, (int)BinaryPrimitives.ReadUInt32LittleEndian(row[0x4..]),
             (int)BinaryPrimitives.ReadUInt32LittleEndian(row[0x8..]), U16(row, 0x26), U16(row, 0x28), U16(row, 0x2a),
-            U16(row, 0x2c), Drop(row, 0x32), Drop(row, 0x36), entries);
+            U16(row, 0x2c), Drop(row, 0x32), Drop(row, 0x36), entries)
+        {
+            Flags = U16(row, 0x0),
+        };
     }
 
     private static int U16(ReadOnlySpan<byte> row, int at) => BinaryPrimitives.ReadUInt16LittleEndian(row[at..]);

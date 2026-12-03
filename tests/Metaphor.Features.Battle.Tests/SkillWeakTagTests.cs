@@ -24,6 +24,7 @@ public sealed class SkillWeakTagTests
     private readonly ManualTime time = new();
     private readonly HitLines hits;
     private readonly Units units = new();
+    private readonly HashSet<int> storyFlags = [];
     private readonly SkillWeakTag tag;
     private bool foundOnly = true;
     private bool inBattle = true;
@@ -44,6 +45,7 @@ public sealed class SkillWeakTagTests
             On = () => true,
             FoundOnly = () => foundOnly,
             Units = units,
+            StoryFlag = flag => storyFlags.Contains(flag),
         };
         tag = new SkillWeakTag(
             Label, () => inBattle, () => hits.Battle, () => tables, affinities,
@@ -56,7 +58,8 @@ public sealed class SkillWeakTagTests
         hits.Enemies(0x5000, [Bone, Slime]);
     }
 
-    // Bone (id 1) and id 2 share a name; Bone is weak to Fire and resists Ice. Slime (id 3) is weak to Ice.
+    // Bone (id 1) and id 2 share a name; Bone is weak to Fire and resists Ice. Slime (id 3) is weak to Ice, and its
+    // Enemy.TBL flags keep it out of the Analyse-all ability.
     private static EnemyTables Tables()
     {
         int[] maxHp = [110, 1440, 1320, 900];
@@ -65,6 +68,7 @@ public sealed class SkillWeakTagTests
         {
             BinaryPrimitives.WriteUInt32LittleEndian(enemy.AsSpan(id * EnemyTables.EnemyRowSize + 0x8), (uint)maxHp[id]);
         }
+        enemy[SlimeId * EnemyTables.EnemyRowSize] = (byte)KnownAffinities.ExceptedFlag;
         var affinity = new byte[maxHp.Length * EnemyTables.AffinityRowSize];
         affinity[BoneId * EnemyTables.AffinityRowSize + (int)AffinityElement.Fire * 2 + 1] = (byte)AffinityFlags.Weak;
         affinity[BoneId * EnemyTables.AffinityRowSize + (int)AffinityElement.Ice * 2 + 1] = (byte)AffinityFlags.Resist;
@@ -121,6 +125,31 @@ public sealed class SkillWeakTagTests
 
         foundOnly = false;
         Assert.Equal(SkillWeakTag.Weak, Row(FireRow));
+    }
+
+    [Fact]
+    public void AWeaknessKnownBeforeTheBattleByTheAnalyseAllAbilitySaysWeak()
+    {
+        // #1409: the game's record has no bit for Bone, but the ability's story flag makes every element known.
+        units.Known[BoneId] = 0;
+        storyFlags.Add(KnownAffinities.AnalyseAllFlag);
+        Target(BoneSerial);
+
+        Assert.Equal(SkillWeakTag.Weak, Row(FireRow));
+        Assert.Null(Row(IceRow));
+    }
+
+    [Fact]
+    public void AnUnknownWeaknessOrAnEnemyTheAbilityLeavesOutSaysNothing()
+    {
+        units.Known[BoneId] = 0;
+        units.Known[SlimeId] = 0;
+        Target(BoneSerial);
+        Assert.Null(Row(FireRow));
+
+        storyFlags.Add(KnownAffinities.AnalyseAllFlag);
+        Target(SlimeSerial);
+        Assert.Null(Row(IceRow));
     }
 
     [Fact]
