@@ -1,6 +1,5 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
-using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle.Tests;
 
