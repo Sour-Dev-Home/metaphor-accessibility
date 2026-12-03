@@ -60,14 +60,20 @@ public enum OptInLists
 /// <c>+0x3748</c>, which the person's update sets once the prompt is theirs, so only someone the game lets the player
 /// talk to, there and then (docs/findings/field-npc-talk-prompt-flag-static.md, static; [NEEDS VERIFICATION] in
 /// memory). False when unread.</param>
+/// <param name="CheckPrompt">For a person, whether the game prompts the player to check them rather than talk (#949),
+/// such as a shop's igniter: their prompt type isn't the talk prompt's (<see cref="Metaphor.Core.NpcPrompt"/>), seen
+/// only while <see cref="FieldFeature.CheckPrompts"/> is on (<see cref="CheckPromptsGate"/>). Said as something to
+/// examine. False when unread.</param>
 public sealed record FieldUnit(
     FieldKind Kind, float X, float Y, float Z, string? Name = null, string Raw = "", string? Id = null,
     NearbyKind? Called = null, bool Stunned = false, int? AiState = null, int? AiRequested = null, int? Hp = null,
-    bool Taken = false, Metaphor.Core.EnemySight? Sight = null, bool Opened = false, bool TalkPrompt = false)
+    bool Taken = false, Metaphor.Core.EnemySight? Sight = null, bool Opened = false, bool TalkPrompt = false,
+    bool CheckPrompt = false)
 {
-    /// <summary>The kind it is spoken and sorted as: a plain object once opened (#1306), else the names table's, or its
-    /// list's.</summary>
-    public NearbyKind Says => Opened ? NearbyKind.Obstacle : Called ?? Nearby.KindOf(Kind);
+    /// <summary>The kind it is spoken and sorted as: a plain object once opened (#1306), else the names table's, else
+    /// something to examine for a person to check (#949), or its list's.</summary>
+    public NearbyKind Says => Opened ? NearbyKind.Obstacle
+        : Called ?? (CheckPrompt ? NearbyKind.Examine : Nearby.KindOf(Kind));
 }
 
 /// <summary>What the nearby list calls a thing (#687): its list's kind, or a finer one a names-table row gives.</summary>

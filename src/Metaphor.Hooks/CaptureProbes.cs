@@ -199,7 +199,7 @@ internal sealed class CaptureProbes
             .Take(MaxPickups);
         foreach (var (unit, at) in near)
         {
-            var (row, link, bit, taken) = FieldMemory.Gather(unit, database, data);
+            var (row, link, bit, taken) = FieldUnitReads.Gather(unit, database, data);
             var line = CaptureLines.Pickup(unit, at!.Value.X, at.Value.Z, row, link, bit, taken);
             if (pickups.Changed(line[..line.IndexOf(" at=", StringComparison.Ordinal)], line))
             {
@@ -228,7 +228,7 @@ internal sealed class CaptureProbes
             chests.Clear();
         }
         chests[nearest.Unit] = block;
-        log.Capture(CaptureLines.Chest(nearest.Unit, ModuleMemoryReader.ReadInt32(nearest.Unit + FieldMemory.GimmickLayout),
+        log.Capture(CaptureLines.Chest(nearest.Unit, ModuleMemoryReader.ReadInt32(nearest.Unit + FieldUnitReads.GimmickLayout),
             before ?? [], block));
     }
 
