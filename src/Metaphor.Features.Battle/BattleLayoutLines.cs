@@ -113,7 +113,7 @@ public sealed class BattleEndLine(IAnnouncer announcer) : ILayoutAnimationObserv
         };
         if (said is not null)
         {
-            announcer.Announce(new Announcement(said, Interrupt: false));
+            announcer.Announce(new Announcement(said, Interrupt: false) { Kind = SpeechKind.BattleEvent }); // #1385
         }
     }
 }

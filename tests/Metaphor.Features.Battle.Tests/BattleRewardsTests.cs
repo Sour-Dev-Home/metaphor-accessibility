@@ -46,6 +46,9 @@ public sealed class BattleRewardsTests
 
         Assert.Equal(["Gained 30 MAG and 240 money"], Said());
         Assert.False(announcer.Said[0].Interrupt);
+        Assert.Equal(SpeechKind.BattleEvent, announcer.Said[0].Kind); // #1385
+        Assert.True(announcer.Said[0].Lasting);
+        Assert.NotNull(announcer.Said[0].Set);
     }
 
     private (int Exp, int ArchetypeExp)? awarded = (160, 60);
@@ -92,6 +95,10 @@ public sealed class BattleRewardsTests
         Assert.Equal(
             ["Gained 160 experience and 60 archetype experience", "Gained 30 MAG and 240 money"],
             Said());
+        // #1385: one win's lines are one set, so neither replaces the other while they wait.
+        Assert.All(announcer.Said, said => Assert.True(said.Kind == SpeechKind.BattleEvent && said.Lasting));
+        Assert.NotNull(announcer.Said[0].Set);
+        Assert.Same(announcer.Said[0].Set, announcer.Said[1].Set);
     }
 
     [Fact]

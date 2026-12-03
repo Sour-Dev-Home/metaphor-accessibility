@@ -14,11 +14,21 @@ public sealed record Announcement(string Text, bool Interrupt, bool Private = fa
     /// <summary>Whether the line, waiting its turn, never goes stale (#1326: the battle results).</summary>
     public bool Lasting { get; init; }
 
+    /// <summary>The set the line was sent in (#1385), or null for a line on its own: while the policy holds it waiting,
+    /// only a later set of the same source replaces it.</summary>
+    public SpeechSet? Set { get; init; }
+
+    /// <summary>Called once, on whatever thread, when the speech policy drops the line unsaid after holding it waiting
+    /// (replaced, stale, dropped by a focus move or a stop): #1385's first-time tips are heard only once said. Never
+    /// called for a line passed on, nor for one filtered as an exact repeat of the line just said.</summary>
+    public Action? OnDropped { get; init; }
+
     /// <summary>The announcement as a record would show it: for a private one, its length only.</summary>
     public override string ToString() => (Private
         ? $"Announcement {{ Private, {Text.Length} characters, Interrupt = {Interrupt}"
         : $"Announcement {{ Text = {Text}, Interrupt = {Interrupt}")
-        + (Kind is { } kind ? $", Kind = {kind}" : "") + (Lasting ? ", Lasting" : "") + " }";
+        + (Kind is { } kind ? $", Kind = {kind}" : "") + (Lasting ? ", Lasting" : "")
+        + (Set is { } set ? $", Set = {set.Source}" : "") + " }";
 }
 
 /// <summary>The one interface every feature hands its announcements to (ADR 0004). Behind it sit the speech backend

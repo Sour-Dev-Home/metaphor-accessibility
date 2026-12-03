@@ -13,6 +13,9 @@ public sealed class SettingsReloaderTests
 
     private SettingsReloader Reloader() => new(announcer, SampleSettings.Catalogue, logged.Add);
 
+    // What was said, without the speech policy's kind and set (#1385), which their own test checks.
+    private List<Announcement> Plain => [.. announcer.Said.Select(said => said with { Kind = null, Set = null })];
+
     // In the order the settings reference lists them, which the modules' keys set (#784), whatever the enums' order.
     [Fact]
     public void ChangedFeaturesAreSaidInTheCataloguesOrder()
@@ -24,7 +27,7 @@ public sealed class SettingsReloaderTests
 
         Assert.Equal(
             [new Announcement("Early: off.", Interrupt: true), new Announcement("Late: off.", Interrupt: false)],
-            announcer.Said);
+            Plain);
     }
 
     // #664: a changed choice is said by its name and level.
@@ -36,7 +39,7 @@ public sealed class SettingsReloaderTests
 
         reloader.Reload("""{ "speech": { "positions": "firstFocus" } }""");
 
-        Assert.Equal([new Announcement("Positions: first focus only.", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Positions: first focus only.", Interrupt: true)], Plain);
     }
 
     private enum Backwards
@@ -62,7 +65,7 @@ public sealed class SettingsReloaderTests
         reloader.Load("""{ "voicedLines": "nothing" }""");
 
         Assert.Equal(VoicedLinesMode.Nothing, reloader.Current.VoicedLines);
-        Assert.Empty(announcer.Said);
+        Assert.Empty(Plain);
     }
 
     [Theory]
@@ -82,7 +85,7 @@ public sealed class SettingsReloaderTests
 
         reloader.Reload($$"""{ "voicedLines": "{{value}}" }""");
 
-        Assert.Equal(new Announcement(said, Interrupt: true), announcer.Said[before]);
+        Assert.Equal(new Announcement(said, Interrupt: true), Plain[before]);
     }
 
     [Fact]
@@ -93,7 +96,7 @@ public sealed class SettingsReloaderTests
 
         reloader.Reload("""{ "voicedLines": "nameOnly" }""");
 
-        Assert.Empty(announcer.Said);
+        Assert.Empty(Plain);
     }
 
     [Fact]
@@ -105,7 +108,7 @@ public sealed class SettingsReloaderTests
         reloader.Reload(null);
 
         Assert.Equal(VoicedLinesMode.Auto, reloader.Current.VoicedLines);
-        Assert.Equal([new Announcement("Voiced lines: auto.", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Voiced lines: auto.", Interrupt: true)], Plain);
     }
 
     [Theory]
@@ -119,7 +122,7 @@ public sealed class SettingsReloaderTests
         reloader.Reload($$"""{ "checkForUpdates": {{value.ToString().ToLowerInvariant()}} }""");
 
         Assert.Equal(value, reloader.Current.CheckForUpdates);
-        Assert.Equal([new Announcement(said, Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement(said, Interrupt: true)], Plain);
     }
 
     // Both said, the second after the first.
@@ -132,7 +135,7 @@ public sealed class SettingsReloaderTests
 
         Assert.Equal(
             [new Announcement("Voiced lines: nothing.", Interrupt: true), new Announcement("Update check: off.", Interrupt: false)],
-            announcer.Said);
+            Plain);
     }
 
     [Fact]
@@ -146,7 +149,7 @@ public sealed class SettingsReloaderTests
 
         Assert.Equal(
             [new Announcement("Sound cues: off.", Interrupt: true), new Announcement("Sound cues: on.", Interrupt: true)],
-            announcer.Said);
+            Plain);
     }
 
     [Fact]
@@ -158,7 +161,7 @@ public sealed class SettingsReloaderTests
         reloader.Reload("""{ "soundCueVolume": 80 }""");
 
         Assert.Equal(80, reloader.Current.SoundCueVolume);
-        Assert.Equal([new Announcement("Sound cue volume: 80.", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Sound cue volume: 80.", Interrupt: true)], Plain);
     }
 
     [Fact]
@@ -175,7 +178,24 @@ public sealed class SettingsReloaderTests
                 new Announcement("Sound cues: off.", Interrupt: false),
                 new Announcement("Sound cue volume: 20.", Interrupt: false),
             ],
-            announcer.Said);
+            Plain);
+    }
+
+    [Fact]
+    public void AReloadsLinesAreNoticesSentAsOneSetAndTheNextReloadIsAnother()
+    {
+        var reloader = Reloader();
+        reloader.Load("{}");
+
+        reloader.Reload("""{ "voicedLines": "nothing", "soundCues": false }""");
+        reloader.Reload("""{ "voicedLines": "auto", "soundCues": false }""");
+
+        Assert.Equal(3, announcer.Said.Count);
+        Assert.All(announcer.Said, said => Assert.Equal(SpeechKind.Notice, said.Kind)); // #1385
+        Assert.NotNull(announcer.Said[0].Set);
+        Assert.Same(announcer.Said[0].Set, announcer.Said[1].Set);
+        Assert.NotSame(announcer.Said[1].Set, announcer.Said[2].Set);
+        Assert.Equal(announcer.Said[1].Set!.Source, announcer.Said[2].Set!.Source);
     }
 
     [Fact]

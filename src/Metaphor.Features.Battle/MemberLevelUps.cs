@@ -38,6 +38,7 @@ public sealed class MemberLevelUps : ILayoutAnimationObserver, IInputControls
     private readonly Lock gate = new();
     private Dictionary<int, int>? atStart;
     private long? wonAt;
+    private SpeechSet levelUps = new("level-ups");
     private long lastRead = long.MinValue / 2;
     private string? risen;
     private long risenSince;
@@ -87,6 +88,8 @@ public sealed class MemberLevelUps : ILayoutAnimationObserver, IInputControls
             {
                 var won = played.Animation == BattleEndLine.VictoryAnimation && atStart is not null;
                 wonAt = won ? Now() : null;
+                // #1385: a win's level-ups are one set, so none replaces another while they wait.
+                levelUps = won ? new SpeechSet("level-ups") : levelUps;
                 // A battle's start is compared with its own end only.
                 atStart = won ? atStart : null;
                 risen = null;
@@ -117,6 +120,7 @@ public sealed class MemberLevelUps : ILayoutAnimationObserver, IInputControls
     {
         var now = Now();
         List<(int Unit, int From, int To)>? said = null;
+        SpeechSet? set = null;
         lock (gate)
         {
             if (wonAt is not { } won || atStart is not { } start || now - lastRead < ReadEveryMilliseconds)
@@ -153,6 +157,7 @@ public sealed class MemberLevelUps : ILayoutAnimationObserver, IInputControls
             }
             // The watch goes on from the levels said, so a member whose level rises later is said then.
             said = ups;
+            set = levelUps;
             foreach (var (unit, _, to) in ups)
             {
                 start[unit] = to;
@@ -162,7 +167,11 @@ public sealed class MemberLevelUps : ILayoutAnimationObserver, IInputControls
         foreach (var (unit, from, to) in said)
         {
             Log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"levelup unit={unit} from={from} to={to}"));
-            announcer.Announce(new Announcement(Says(nameOf(unit), from, to), Interrupt: false));
+            announcer.Announce(new Announcement(Says(nameOf(unit), from, to), Interrupt: false)
+            {
+                Kind = SpeechKind.BattleEvent,
+                Set = set,
+            });
         }
     }
 

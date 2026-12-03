@@ -78,10 +78,7 @@ public sealed class SettingsReloader
             current = updated;
             checkedKeysCount = now.Count;
         }
-        foreach (var clash in fresh)
-        {
-            announcer.Announce(new Announcement(clash.Spoken, Interrupt: false));
-        }
+        Say([.. fresh.Select(clash => clash.Spoken)], firstInterrupts: false);
     }
 
     /// <summary>Applies the file as read at start (null when there is none), saying nothing except any duplicate key
@@ -103,9 +100,21 @@ public sealed class SettingsReloader
             }
             current = next;
         }
-        foreach (var clash in fresh)
+        Say([.. fresh.Select(clash => clash.Spoken)], firstInterrupts: false);
+    }
+
+    // The lines of one load or reload, each a notice, sent as one set (#1385): no line of it replaces another while
+    // the speech policy holds them, but a later reload's set replaces this one.
+    private void Say(List<string> said, bool firstInterrupts)
+    {
+        var set = new SpeechSet("settings");
+        for (var i = 0; i < said.Count; i++)
         {
-            announcer.Announce(new Announcement(clash.Spoken, Interrupt: false));
+            announcer.Announce(new Announcement(said[i], Interrupt: firstInterrupts && i == 0)
+            {
+                Kind = SpeechKind.Notice,
+                Set = set,
+            });
         }
     }
 
@@ -169,10 +178,7 @@ public sealed class SettingsReloader
             }
             said.AddRange(fresh.Select(clash => clash.Spoken));
             current = next;
-            for (var i = 0; i < said.Count; i++)
-            {
-                announcer.Announce(new Announcement(said[i], Interrupt: i == 0));
-            }
+            Say(said, firstInterrupts: true);
         }
     }
 

@@ -141,6 +141,20 @@ public sealed class HitLinesTests
         Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
     }
 
+    [Fact]
+    public void ABattlesHitLinesAreBattleEventsInOneSetAndTheNextBattlesAnother()
+    {
+        lines.Observe(Enemy(0xa0, -10, 40));
+        lines.Observe(Enemy(0xb0, -12, 30));
+        lines.BattleOver();
+        lines.Observe(Enemy(0xa0, -14, 20));
+
+        Assert.All(announcer.Said, said => Assert.Equal(SpeechKind.BattleEvent, said.Kind)); // #1385
+        Assert.NotNull(announcer.Said[0].Set);
+        Assert.Same(announcer.Said[0].Set, announcer.Said[1].Set);
+        Assert.NotSame(announcer.Said[1].Set, announcer.Said[2].Set);
+    }
+
     // Numbered by the order the battle first hit them.
     [Fact]
     public void SeveralEnemiesAreNumberedByTheOrderFirstHit()

@@ -68,6 +68,8 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     private string? shown;
     private long shownUntil;
     private long? victoryAt;
+    // #1385: a win's results lines are one set, so none replaces another while they wait.
+    private SpeechSet results = new("results");
     private string? screenLine;
     private IReadOnlyList<BattleSpoil> screenSpoils = [];
     private IReadOnlyList<BattleSpoil> pendingSpoils = [];
@@ -146,6 +148,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
             {
                 var watched = watch.Ended(now, won);
                 victoryAt = won ? now : null;
+                results = won ? new SpeechSet("results") : results;
                 // A results screen heard before "Victory" played is said after it, as one heard after is.
                 pending = won ? screenLine ?? line : null;
                 pendingSpoils = won && screenLine is not null ? screenSpoils : [];
@@ -260,8 +263,10 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
         List<(IAnnouncer Through, Announcement Line)> due = [];
         string? said = null;
         string? logged = null;
+        SpeechSet set;
         lock (gate)
         {
+            set = results;
             if (pending is { } numbers && now >= pendingAt)
             {
                 var names = pendingSpoils.Count > 0 ? Spoils?.Names() ?? [] : [];
@@ -269,7 +274,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
                 var line = WithSpoils(numbers, spoils);
                 if (line.Length > 0)
                 {
-                    due.Add((announcer, new Announcement(line, Interrupt: false)));
+                    due.Add((announcer, Result(line, set)));
                 }
                 due.AddRange(queuedBehind);
                 queuedBehind.Clear();
@@ -329,7 +334,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
         {
             try
             {
-                announcer.Announce(new Announcement(said, Interrupt: false));
+                announcer.Announce(Result(said, set));
             }
             finally
             {
@@ -345,6 +350,10 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
             }
         }
     }
+
+    // A results line: a battle event of the win's set that never goes stale (#1326, #1385).
+    private static Announcement Result(string text, SpeechSet set) =>
+        new(text, Interrupt: false) { Kind = SpeechKind.BattleEvent, Lasting = true, Set = set };
 
     /// <summary>Says <paramref name="due"/>, then whatever was sent behind meanwhile, until none is left; only then do
     /// lines sent behind go straight through.</summary>

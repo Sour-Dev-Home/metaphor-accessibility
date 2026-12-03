@@ -50,6 +50,8 @@ public sealed class BattleLayoutLinesTests
         new BattleEndLine(announcer).Played(new LayoutAnimation("TurnInfoLayout@ui@app", animation));
 
         Assert.Equal([expected], Said());
+        Assert.Equal(SpeechKind.BattleEvent, announcer.Said[0].Kind); // #1385
+        Assert.False(announcer.Said[0].Interrupt);
     }
 
     [Fact]

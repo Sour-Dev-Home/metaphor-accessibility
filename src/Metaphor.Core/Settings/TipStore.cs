@@ -17,7 +17,9 @@ namespace Metaphor.Core.Settings;
 /// isn't a cut the mod sees, so a tip cut that way counts as heard. Where the backend can't tell (JAWS, NVDA without
 /// <c>NvdaController3</c>), or a tip waits past <see cref="MaxWait"/> as a stuck "speaking" would, it is heard when
 /// queued, as before. A write that fails is still remembered for this run, so the tip doesn't repeat on every trigger;
-/// it is said again next launch. <see cref="Replay"/> forgets every tip. Safe to call from several threads.</summary>
+/// it is said again next launch. A tip is a <see cref="SpeechKind.Help"/> line; one the speech policy drops unsaid,
+/// such as by a focus move, is re-armed, unheard, so its next trigger says it (#1385). <see cref="Replay"/> forgets every
+/// tip. Safe to call from several threads.</summary>
 public sealed class TipStore
 {
     /// <summary>How often, at most, a pending tip asks the backend whether it is speaking.</summary>
@@ -46,6 +48,8 @@ public sealed class TipStore
     private readonly Dictionary<string, long> retryFrom = new(StringComparer.Ordinal);
     private readonly HashSet<string> retried = new(StringComparer.Ordinal);
     private readonly List<Pending> pending = [];
+    // Each tip's last queued line, the only one whose drop re-arms it.
+    private readonly Dictionary<string, Pending> latest = new(StringComparer.Ordinal);
     private int pendingCount;
     private long lastPoll;
 
@@ -98,17 +102,47 @@ public sealed class TipStore
             // Before the tip is queued, so a cut that lands between the two counts against it.
             var cuts = progress.Cuts;
             var canTell = progress.IsSpeaking() is not null;
-            announcer.Announce(new Announcement(text, Interrupt: false));
+            var tip = new Pending(id, cuts, clock.GetTimestamp());
+            latest[id] = tip;
             if (canTell)
             {
-                pending.Add(new Pending(id, cuts, clock.GetTimestamp()));
+                pending.Add(tip);
                 Volatile.Write(ref pendingCount, pending.Count);
             }
             else
             {
                 MarkHeard(id);
             }
+            announcer.Announce(new Announcement(text, Interrupt: false)
+            {
+                Kind = SpeechKind.Help,
+                OnDropped = () => Rearm(tip),
+            });
             return true;
+        }
+    }
+
+    // The speech policy dropped the tip unsaid (#1385: a focus move drops waiting help): it isn't heard, so the next
+    // trigger says it, with no wait and not counted as a retry.
+    private void Rearm(Pending tip)
+    {
+        lock (gate)
+        {
+            if (tip.Dropped || !latest.TryGetValue(tip.Id, out var last) || last != tip)
+            {
+                return; // Told already, or a newer queue of the same tip (after a replay) stands for it.
+            }
+            tip.Dropped = true;
+            pending.Remove(tip);
+            Volatile.Write(ref pendingCount, pending.Count);
+            saidThisRun.Remove(tip.Id);
+            retryFrom.Remove(tip.Id);
+            if (settings().HasHeardTip(tip.Id))
+            {
+                // Marked heard when queued, as a backend that can't tell does, or by a poll that read a gap as the end.
+                set([ModSettings.TipsHeardKey],
+                    ModSettings.TipsJson(settings().HeardTips.Where(heard => heard != tip.Id)));
+            }
         }
     }
 
@@ -201,5 +235,6 @@ public sealed class TipStore
         public long Queued { get; } = queued;
         public long? SpokeAt { get; set; }
         public long? QuietAt { get; set; }
+        public bool Dropped { get; set; }
     }
 }
