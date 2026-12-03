@@ -30,7 +30,7 @@ public sealed class BattleStartLine(IAnnouncer announcer) : ILayoutAnimationObse
         ArgumentNullException.ThrowIfNull(played);
         if (played.Layout == Layout && played.Animation == AmbushAnimation)
         {
-            announcer.Announce(new Announcement("Ambushed", Interrupt: false));
+            announcer.Announce(new Announcement("Ambushed", Interrupt: false) { Kind = SpeechKind.Urgent });
         }
     }
 }
@@ -69,7 +69,7 @@ public sealed class BattleBeginsLine(IAnnouncer announcer) : ILayoutAnimationObs
         if (played.Layout == BattleStartLine.Layout &&
             played.Animation is FirstAnimation or SecondAnimation)
         {
-            announcer.Announce(new Announcement(Text, Interrupt: false));
+            announcer.Announce(new Announcement(Text, Interrupt: false) { Kind = SpeechKind.BattleEvent });
         }
     }
 }

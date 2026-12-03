@@ -87,7 +87,10 @@ public sealed class TargetLine : IBattleTargetObserver
             ? string.Create(CultureInfo.InvariantCulture, $"{said}, {index + 1} of {enemies.Count}")
             : said;
         announcer.Announce(new Announcement(
-            Affinities?.Invoke(enemies[index]) is { } affinities ? $"{line}, {affinities}" : line, Interrupt: true));
+            Affinities?.Invoke(enemies[index]) is { } affinities ? $"{line}, {affinities}" : line, Interrupt: true)
+        {
+            Kind = SpeechKind.Target,
+        });
     }
 
     /// <summary>What an enemy's affinities add after its line (#164), or null for nothing; none when unset.</summary>

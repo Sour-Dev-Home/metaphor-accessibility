@@ -132,11 +132,11 @@ public sealed class DialogueAnnouncer
                 // to attach the name to, and saying it alone on every line repeats it over the voice (#1090, #1091).
                 if (named && changed && name.Length > 0)
                 {
-                    announcer.Announce(new Announcement(name, Interrupt: true));
+                    announcer.Announce(new Announcement(name, Interrupt: true) { Kind = SpeechKind.Dialogue });
                 }
                 return;
             default:
-                announcer.Announce(new Announcement(said, Interrupt: interrupt));
+                announcer.Announce(new Announcement(said, Interrupt: interrupt) { Kind = SpeechKind.Dialogue });
                 return;
         }
     }
@@ -270,7 +270,7 @@ public sealed class DialogueAnnouncer
             1 => "Choice, 1 option",
             _ => $"Choice, {lines.Count} options",
         };
-        announcer.Announce(new Announcement(said, Interrupt: false));
+        announcer.Announce(new Announcement(said, Interrupt: false) { Kind = SpeechKind.Dialogue });
     }
 
     // Auto: the name for English voice; the full line for Japanese voice and while the language is unknown.

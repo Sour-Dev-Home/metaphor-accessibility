@@ -1,4 +1,5 @@
 using Metaphor.Core;
+using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
@@ -16,9 +17,10 @@ namespace Metaphor.Features.Menus;
 public sealed class MenusModule : IFeatureModule
 {
     // The positions setting (#664) is Core's, shared with the dialogue's choices; the menus list it, since they own the
-    // settings pages it mostly acts on.
+    // settings pages it mostly acts on. So is the speech policy (#1326), which every project's speech goes through.
     public IEnumerable<Enum> Settings =>
-        Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature);
+        Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature)
+            .Concat(Enum.GetValues<SpeechPolicySetting>().Select(setting => (Enum)setting));
 
     /// <summary>The positions level (#664), which every project's lists and choices read, and the settings menu's
     /// advanced level (#1174).</summary>

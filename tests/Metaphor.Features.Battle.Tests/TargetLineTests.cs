@@ -44,6 +44,7 @@ public sealed class TargetLineTests
         var said = Assert.Single(announcer.Said);
         Assert.Equal("Second enemy, 840 of 1320, 2 of 3", said.Text);
         Assert.True(said.Interrupt);
+        Assert.Equal(SpeechKind.Target, said.Kind); // #1326
     }
 
     [Fact]

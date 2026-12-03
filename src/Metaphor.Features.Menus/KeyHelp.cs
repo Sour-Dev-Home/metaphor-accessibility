@@ -145,7 +145,8 @@ public sealed class KeyHelp : IWindowInputControls
         return where | KeyPlaces.Anywhere;
     }
 
-    private void Speak() => speech.Announce(new Announcement(Line(Where()), Interrupt: true));
+    private void Speak() =>
+        speech.Announce(new Announcement(Line(Where()), Interrupt: true) { Kind = SpeechKind.Key });
 
     private static readonly (KeyPlaces Place, string Said)[] Places =
     [

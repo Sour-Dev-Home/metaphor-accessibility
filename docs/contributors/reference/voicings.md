@@ -158,3 +158,18 @@ Tip rows (every `TipStore.Say` caller) and the shared focus helpers (`ListFocus.
 rows above; they are not separate rows.
 
 Row count: 112 (63 interrupt, 46 queue, 1 queue for a second line, 2 urgent).
+
+## Kinds in code
+
+The policy is `SpeechPolicy` (`Metaphor.Core/Announcements/SpeechPolicy.cs`), behind the testing setting `speech.policy`;
+the kind-to-class table is `SpeechKinds.ClassOf` (`SpeechKind.cs`). A call passes its kind as
+`new Announcement(text, interrupt) { Kind = SpeechKind.X }`; a call with no kind is said as before, by its `Interrupt`
+flag. An interrupt kind whose call doesn't interrupt is the next line of a set (the tilt line, a reply choice's first
+option), so it follows the line before it.
+
+These rows pass their kind so far: every menu built on `ListFocus` (main, quick, title, battle order,
+battle confirm, difficulty, yes/no); the title prompt; the skip-scene question; the shop quantity; the details key; the
+help key; the mod settings menu; the quick menu help; the difficulty description; the dialogue reader toggle; the
+dialogue line, speaker name and choice summary; the repeat key; the game-over line; "Ambushed"; "Battle!"; the target
+line and the target name; the enemy-noticed line; the reach callouts. The rest follow in
+[#1385](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1385).

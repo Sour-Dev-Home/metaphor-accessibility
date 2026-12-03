@@ -62,7 +62,7 @@ public sealed class QuickMenuHelp : IScreenObserver, ISerialResolveObserver, ICu
         ArgumentNullException.ThrowIfNull(change);
         if (change.Change is ScreenChange.Entered or ScreenChange.FocusMoved && SayOnFocus() && Help(change) is { } help)
         {
-            announcer.Announce(new Announcement(help, Interrupt: false));
+            announcer.Announce(new Announcement(help, Interrupt: false) { Kind = SpeechKind.Help });
         }
     }
 

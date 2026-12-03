@@ -45,10 +45,10 @@ public sealed class NarrationLinesTests
 
         Assert.Equal(
             [
-                new Announcement("One day remains.", Interrupt: false),
-                new Announcement("The carriage arrives.", Interrupt: false),
-                new Announcement("The Northern Border Fort.", Interrupt: false),
-                new Announcement("A tower.", Interrupt: false),
+                new Announcement("One day remains.", Interrupt: false) { Kind = SpeechKind.Dialogue },
+                new Announcement("The carriage arrives.", Interrupt: false) { Kind = SpeechKind.Dialogue },
+                new Announcement("The Northern Border Fort.", Interrupt: false) { Kind = SpeechKind.Dialogue },
+                new Announcement("A tower.", Interrupt: false) { Kind = SpeechKind.Dialogue },
             ],
             announcer.Said);
     }

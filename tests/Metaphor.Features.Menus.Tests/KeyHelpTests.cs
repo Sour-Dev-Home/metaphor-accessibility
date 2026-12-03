@@ -111,7 +111,7 @@ public sealed class KeyHelpTests
     {
         Assert.Equal([W], Help.Keys([F1, W]));
         Assert.Empty(Help.Keys([F1]));
-        Assert.Single(said.Said);
+        Assert.Equal(SpeechKind.Key, Assert.Single(said.Said).Kind); // #1326
         Assert.Equal([W], Help.Keys([W]));
     }
 

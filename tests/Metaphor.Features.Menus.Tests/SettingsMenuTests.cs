@@ -475,6 +475,7 @@ public sealed class SettingsMenuTests
 
         Assert.Empty(Menu.Keys([Escape]));
         Assert.Equal("Settings closed.", Last);
+        Assert.Equal(SpeechKind.Key, said.Said[^1].Kind); // #1326
         Assert.False(Menu.IsOpen);
         Assert.True(Menu.BlocksKeys);
         Assert.Empty(Menu.Keys([Escape]));

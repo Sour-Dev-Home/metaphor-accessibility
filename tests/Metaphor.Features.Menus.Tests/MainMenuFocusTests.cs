@@ -37,7 +37,7 @@ public sealed class MainMenuFocusTests
     {
         Cursor(Settle, top: 2);
 
-        Assert.Equal([new Announcement("Menu, Equipment, 3 of 9", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Menu, Equipment, 3 of 9", Interrupt: true) { Kind = SpeechKind.Navigation }], announcer.Said);
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class MainMenuFocusTests
         Cursor(Settle, top: 8);
 
         Assert.Equal(
-            [new Announcement("Item, 2 of 9", Interrupt: true), new Announcement("System, 9 of 9", Interrupt: true)],
+            [new Announcement("Item, 2 of 9", Interrupt: true) { Kind = SpeechKind.Navigation }, new Announcement("System, 9 of 9", Interrupt: true) { Kind = SpeechKind.Navigation }],
             announcer.Said.Skip(1));
     }
 

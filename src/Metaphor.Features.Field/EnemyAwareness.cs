@@ -159,7 +159,7 @@ public sealed class EnemyAwareness : IInputControls
         }
         if (speak)
         {
-            announcer.Announce(new Announcement(NoticedText, Interrupt: false));
+            announcer.Announce(new Announcement(NoticedText, Interrupt: false) { Kind = SpeechKind.Urgent });
         }
     }
 

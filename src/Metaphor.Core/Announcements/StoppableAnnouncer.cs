@@ -56,16 +56,18 @@ public sealed class StoppableAnnouncer : IAnnouncer
         }
     }
 
+    /// <summary>Told after each <see cref="StopAll"/> (the player asked for silence), outside its lock, such as the speech
+    /// policy's queue (#1326), whose waiting lines it drops as the backend does. A press's stop doesn't tell it.</summary>
+    public Action Stopped { get; set; } = () => { };
+
     /// <summary>Stops whatever is being said, from any source: the player asked for silence (#879's stop key).</summary>
     public void StopAll()
     {
         lock (gate)
         {
-            pressStopPending = false;
-            pressStop?.Dispose();
-            last = null;
-            stop();
+            Stop();
         }
+        Stopped();
     }
 
     /// <summary>Stops whatever is being said for a press (#1036), so it never cuts the line the press brings up
@@ -87,11 +89,23 @@ public sealed class StoppableAnnouncer : IAnnouncer
     {
         lock (gate)
         {
-            if (pressStopPending && press == presses)
+            if (!pressStopPending || press != presses)
             {
-                StopAll();
+                return;
             }
+            // Not Stopped: a press's cut is not a request for silence, and a line the press brought up may wait in the
+            // speech policy's queue (#1326).
+            Stop();
         }
+    }
+
+    // Under the lock.
+    private void Stop()
+    {
+        pressStopPending = false;
+        pressStop?.Dispose();
+        last = null;
+        stop();
     }
 
     /// <summary>A new source whose speech can be stopped.</summary>

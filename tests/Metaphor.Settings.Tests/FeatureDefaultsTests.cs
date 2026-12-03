@@ -1,3 +1,4 @@
+using Metaphor.Core.Announcements;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Settings;
 using Metaphor.Features.Battle;
@@ -52,6 +53,7 @@ public sealed class FeatureDefaultsTests
             .. Enum.GetValues<FieldFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<UpdatesFeature>().Select(feature => (Enum)feature),
+            .. Enum.GetValues<SpeechPolicySetting>().Select(setting => (Enum)setting),
         ];
 
         Assert.Equal(declared.Length, Features.Features.Count);

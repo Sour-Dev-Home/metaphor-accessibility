@@ -99,6 +99,6 @@ public sealed class ShopQuantitySpeech : IShopQuantityObserver, ICursorObserver
             }
             last = (count, unitPrice);
         }
-        announcer.Announce(new Announcement(line, Interrupt: true));
+        announcer.Announce(new Announcement(line, Interrupt: true) { Kind = SpeechKind.Navigation });
     }
 }

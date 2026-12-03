@@ -54,7 +54,7 @@ public sealed class MovieSubtitlesTests
     private static string File(string prefix, int count) => string.Concat(
         Enumerable.Range(1, count).Select(n => $"@MES_{prefix}_{n:000}\n{{\n<NS>Louis<NE>\n{prefix} line {n}.\n}}\n"));
 
-    private static Announcement Queued(string text) => new(text, Interrupt: false);
+    private static Announcement Queued(string text) => new(text, Interrupt: false) { Kind = SpeechKind.Dialogue };
 
     private void LineFades(int times = 1)
     {

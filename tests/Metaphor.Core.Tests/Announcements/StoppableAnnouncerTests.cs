@@ -151,6 +151,37 @@ public sealed class StoppableAnnouncerTests
         Assert.Equal(1, stops);
     }
 
+    // #1326: the speech policy's queue drops its waiting lines on a stop, as the backend does.
+    [Fact]
+    public void StopAllTellsStopped()
+    {
+        var speech = Start();
+        var told = 0;
+        speech.Stopped = () => told++;
+
+        speech.StopAll();
+
+        Assert.Equal(1, told);
+        Assert.Equal(1, stops);
+    }
+
+    // A press's line may wait in the policy's queue past the press's wait; the press's cut must not drop it.
+    [Fact]
+    public void APressStopDoesNotTellStopped()
+    {
+        var clock = new ManualClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+        var told = 0;
+        speech.Stopped = () => told++;
+
+        speech.StopBeforeNextLine();
+        clock.Advance(StoppableAnnouncer.PressWait);
+        clock.Tick();
+
+        Assert.Equal(1, stops);
+        Assert.Equal(0, told);
+    }
+
     // #1336: a press's stop landed after the line the press brought up 17-24 ms later, and cut it.
     [Fact]
     public void APressStopFollowedByALineWithinTheWaitCutsOnlyThroughThatLine()
