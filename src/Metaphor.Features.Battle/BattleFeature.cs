@@ -210,17 +210,17 @@ public enum BattleFeature
         "\"Victory\", \"Escaped\" or \"Defeated\" as a battle ends.")]
     BattleEnd,
 
-    /// <summary>"Gained 240 money and 30 MAG" after a won battle (#166), from the purse at its start and end.</summary>
+    /// <summary>"Gained 30 MAG and 240 money" after a won battle (#166), from the purse at its start and end.</summary>
     [SettingKey("speech", "battleRewards", "Rewards", Testing = true, Order = 1077, Description = "After a " +
-        "won battle, says the money and MAG it gained: \"Gained 240 money " +
-        "and 30 MAG\".")]
+        "won battle, says the money and MAG it gained: \"Gained 30 MAG " +
+        "and 240 money\".")]
     BattleRewards,
 
     /// <summary>The EXP and archetype EXP a won battle awards (#166, #921, #1092), the party units' rise across it, said
     /// in the money line as the results close, when the units' EXP rises (2026-12-01 capture).</summary>
     [SettingKey("speech", "battleRewardExp", "Reward EXP", Testing = true, Order = 1079, Description = "As the " +
         "results close, adds the EXP and archetype EXP a won battle gave to the money line: \"Gained 1067 " +
-        "experience, 467 archetype experience, 444 money, and 1559 MAG\". Needs `battleRewards`.")]
+        "experience, 467 archetype experience, 1559 MAG, and 444 money\". Needs `battleRewards`.")]
     BattleRewardExp,
 
     /// <summary>The rewards line from the results screen's own numbers, said while the screen is up (#1092), instead of
@@ -232,8 +232,8 @@ public enum BattleFeature
 
     /// <summary>The results screen's text after a won battle (#921), from the messages it fetches by serial.</summary>
     [SettingKey("speech", "battleResultsText", "Results text", Testing = true, Order = 1084, Description =
-        "After a won battle, says the results screen's text, such as \"You have reportable quests.\", after " +
-        "\"Victory\" and the rewards.")]
+        "Once said the results screen's text after \"Victory\" and the rewards; says nothing now, as the " +
+        "screen shows none of what it fetched.")]
     BattleResultsText,
 
     /// <summary>"Hulkenberg's archetype ranked up, 9 to 10" after a won battle (#1093), from the units' ranks at its

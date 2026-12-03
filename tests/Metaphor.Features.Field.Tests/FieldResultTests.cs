@@ -59,7 +59,7 @@ public sealed class FieldResultTests
         return result.Step(now, defeated);
     }
 
-    private const string Expected = "Result: 47 experience, 23 archetype experience, 63 money and 92 MAG";
+    private const string Expected = "Result: 47 experience, 23 archetype experience, 92 MAG and 63 money";
 
     [Fact]
     public void ARiseJustBeforeTheDefeatIsReadIsSaidOnceItSettles()
@@ -95,7 +95,7 @@ public sealed class FieldResultTests
         Assert.Null(Step(defeated: true));
         Assert.Null(Step(by: FieldResult.SettleMilliseconds - 1));
 
-        Assert.Equal("Result: 94 experience, 46 archetype experience, 126 money and 184 MAG", Step(by: 1));
+        Assert.Equal("Result: 94 experience, 46 archetype experience, 184 MAG and 126 money", Step(by: 1));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class FieldResultTests
         Award();
         purseOnly.Step(now + 100, true);
 
-        Assert.Equal("Result: 63 money and 92 MAG", purseOnly.Step(now + 100 + FieldResult.SettleMilliseconds, false));
+        Assert.Equal("Result: 92 MAG and 63 money", purseOnly.Step(now + 100 + FieldResult.SettleMilliseconds, false));
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class FieldResultTests
     [Theory]
     [InlineData(0, 0, 0, 0, null)]
     [InlineData(47, 0, 0, 0, "Result: 47 experience")]
-    [InlineData(0, 0, 63, 92, "Result: 63 money and 92 MAG")]
+    [InlineData(0, 0, 63, 92, "Result: 92 MAG and 63 money")]
     public void SaysNamesOnlyWhatRose(int exp, int archetypeExp, int money, int mag, string? expected) =>
         Assert.Equal(expected, FieldResult.Says(exp, archetypeExp, money, mag));
 }

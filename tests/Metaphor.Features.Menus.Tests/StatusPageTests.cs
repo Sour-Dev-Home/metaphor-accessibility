@@ -8,7 +8,7 @@ using Metaphor.Core.Messages;
 namespace Metaphor.Features.Menus.Tests;
 
 /// <summary>The camp Status page (#218, #156), which has no cursor record of its own: Y on Party opens it on the focused
-/// row, LB and RB switch character, and each says the name, level, HP, MP and the five stats. Hook events in (pad reads,
+/// row, LB and RB switch character, and each says the name, level and the five stats. Hook events in (pad reads,
 /// cursor input, fetches by serial), announcements out, in the shapes of
 /// docs/raw-sources/camp-status-page-message-log-2026-11-29.md; made-up file text, serials and values only.</summary>
 [Trait("Category", "Unit")]
@@ -134,7 +134,7 @@ public sealed class StatusPageTests
 
         StatNamesFetched(1);
 
-        Assert.Equal(["Status, Hulkenberg, level 40, 480 HP, 90 MP, St 20, Ma 15, En 18, Ag 17, Lk 12"], Said());
+        Assert.Equal(["Status, Hulkenberg, level 40, St 20, Ma 15, En 18, Ag 17, Lk 12"], Said());
         Assert.Equal(SpeechKind.Navigation, Assert.Single(Lines()).Kind);
         Assert.True(Lines()[0].Interrupt);
     }
@@ -147,7 +147,7 @@ public sealed class StatusPageTests
         Press(Y);
         StatNamesFetched(0);
 
-        Assert.Equal(["Status, Will, level 60, 550 max HP, 120 MP, St 30, Ma 25, En 28, Ag 27, Lk 22"], Said());
+        Assert.Equal(["Status, Will, level 60, St 30, Ma 25, En 28, Ag 27, Lk 22"], Said());
     }
 
     // Opens the page on Will, row 0, with his unit as given.
@@ -170,7 +170,7 @@ public sealed class StatusPageTests
         OpenOnWill(Will());
 
         // The sword adds St 3 and Lk 2, the ring Ma 1 and En -2.
-        Assert.Equal(["Status, Will, level 60, 550 max HP, 120 MP, St 33, Ma 26, En 26, Ag 27, Lk 99"], Said());
+        Assert.Equal(["Status, Will, level 60, St 33, Ma 26, En 26, Ag 27, Lk 99"], Said());
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public sealed class StatusPageTests
         items = tables ? items : null;
         OpenOnWill(Will(conditions, [unknownItem, 0x1000, 0x2000, RingId]));
 
-        Assert.StartsWith("Status, Will, level 60, 550 max HP, 120 MP", Assert.Single(Said()), StringComparison.Ordinal);
+        Assert.StartsWith("Status, Will, level 60", Assert.Single(Said()), StringComparison.Ordinal);
         Assert.DoesNotContain(", St ", Said()[0], StringComparison.Ordinal);
     }
 
@@ -199,7 +199,7 @@ public sealed class StatusPageTests
     {
         OpenOnWill(Will(conditions: Poison | 0x4, equipment: [0, 0x1000, 0x2000, 0x3000], exp: 123456));
 
-        Assert.Equal(["Status, Will, level 60, 550 max HP, 120 MP, St 30, Ma 25, En 28, Ag 27, Lk 99, 123456 EXP, " +
+        Assert.Equal(["Status, Will, level 60, St 30, Ma 25, En 28, Ag 27, Lk 99, 123456 EXP, " +
             "Poison, condition 3"], Said());
     }
 
@@ -218,9 +218,9 @@ public sealed class StatusPageTests
 
         Assert.Equal(
         [
-            "Hulkenberg, level 40, 480 HP, 90 MP, St 20, Ma 15, En 18, Ag 17, Lk 12",
+            "Hulkenberg, level 40, St 20, Ma 15, En 18, Ag 17, Lk 12",
             "Strohl",
-            "Will, level 60, 550 max HP, 120 MP, St 30, Ma 25, En 28, Ag 27, Lk 22",
+            "Will, level 60, St 30, Ma 25, En 28, Ag 27, Lk 22",
             "Gallica",
         ], Said());
         Assert.All(Lines(), said => Assert.Equal(SpeechKind.Navigation, said.Kind));
@@ -252,7 +252,7 @@ public sealed class StatusPageTests
 
         Press(Y);
 
-        Assert.Equal(["Status, Hulkenberg, level 40, 480 HP, 90 MP, St 20, Ma 15, En 18, Ag 17, Lk 12"], Said());
+        Assert.Equal(["Status, Hulkenberg, level 40, St 20, Ma 15, En 18, Ag 17, Lk 12"], Said());
     }
 
     [Fact]

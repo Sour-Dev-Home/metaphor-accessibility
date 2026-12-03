@@ -16,11 +16,13 @@ namespace Metaphor.Features.Battle;
 [FeatureSetting<BattleFeature>(BattleFeature.BattleResultsText)]
 public sealed class BattleResultsText : ILayoutAnimationObserver, ISerialResolveObserver
 {
-    /// <summary>The <c>System_Message.msg</c> labels said from the results screen's fetches in the 2026-11-24 log. The
-    /// same fetches' <c>Shop_Other_13</c> and <c>Shop_Other_15</c> ("Purification Result", "Required Materials") are
+    /// <summary>The <c>System_Message.msg</c> labels said from the results screen's fetches: none. In the 2026-11-24
+    /// log the screen fetched <c>System_QUEST_GET</c> ("You have reportable quests"), but by ear on 2026-12-03 the
+    /// screen didn't show it (#1410), and nothing tells shown text from loaded text <c>[NEEDS VERIFICATION]</c>, so it
+    /// is dropped by its label. The same fetches' <c>Shop_Other_13</c> and <c>Shop_Other_15</c> ("Purification Result", "Required Materials") are
     /// left out: by ear on 2026-11-30 they were said though the screen doesn't show them, and the maintainer's decision
     /// on #1092 is to say neither until the screen they belong to is known <c>[NEEDS VERIFICATION]</c>.</summary>
-    public static IReadOnlyList<string> Labels { get; } = ["System_QUEST_GET"];
+    public static IReadOnlyList<string> Labels { get; } = [];
 
     /// <summary>How long after "Victory" the fetches are heard: the purse watch's span.</summary>
     public const long WaitMilliseconds = BattleRewards.WaitMilliseconds;

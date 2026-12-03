@@ -6,7 +6,7 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Field;
 
 /// <summary>Says the field Result box's numbers after a field enemy is defeated (#696, the maintainer's Q32 of
-/// 2026-11-22): "Result: 47 experience, 23 archetype experience, 63 money and 92 MAG". The box's own text is set in
+/// 2026-11-22): "Result: 47 experience, 23 archetype experience, 92 MAG and 63 money" (money last, as the screen shows it, #1410). The box's own text is set in
 /// protected code (docs/findings/field-enemy-strikes-and-notice-static.md), so the rise in the party's money and MAG
 /// (<see cref="IBattlePurse"/>) and its units' EXP (<see cref="IPartyExp"/>) stands in for it, as the battle results'
 /// line does (#166, #1092). The box's items aren't said.</summary>
@@ -107,8 +107,8 @@ public sealed class FieldResult
         }
         Add(exp, "experience");
         Add(archetypeExp, "archetype experience");
-        Add(money, "money");
         Add(mag, "MAG");
+        Add(money, "money");
         return parts.Count switch
         {
             0 => null,

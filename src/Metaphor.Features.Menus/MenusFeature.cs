@@ -236,7 +236,7 @@ public enum MenusFeature
     /// <summary>The camp Status page (#218, #156): the character and their values on opening and on each switch, while
     /// tested.</summary>
     [SettingKey("speech", "statusPage", "Status page", Testing = true, Order = 1118, Description = "On a member's " +
-        "Status page (Y on Party), their name, level, HP, MP, stats with equipment, EXP and conditions, and again for " +
+        "Status page (Y on Party), their name, level, stats with equipment, EXP and conditions, and again for " +
         "each character LB and RB switch to.")]
     StatusPage,
 

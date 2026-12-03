@@ -44,7 +44,7 @@ public sealed class BattleRewardsTests
         purse.MagNow = 80;
         Wait(BattleRewards.SettleMilliseconds + 200);
 
-        Assert.Equal(["Gained 240 money and 30 MAG"], Said());
+        Assert.Equal(["Gained 30 MAG and 240 money"], Said());
         Assert.False(announcer.Said[0].Interrupt);
     }
 
@@ -90,7 +90,7 @@ public sealed class BattleRewardsTests
         Wait(withExp, BattleRewards.SettleMilliseconds * 3);
 
         Assert.Equal(
-            ["Gained 160 experience and 60 archetype experience", "Gained 240 money and 30 MAG"],
+            ["Gained 160 experience and 60 archetype experience", "Gained 30 MAG and 240 money"],
             Said());
     }
 
@@ -267,7 +267,7 @@ public sealed class BattleRewardsTests
         purse.MagNow = 1609;
         Wait(unset, BattleRewards.SettleMilliseconds * 3);
 
-        Assert.Equal(["Gained 444 money and 1559 MAG"], Said());
+        Assert.Equal(["Gained 1559 MAG and 444 money"], Said());
     }
 
     [Fact]
@@ -308,7 +308,7 @@ public sealed class BattleRewardsTests
     [Theory]
     [InlineData(240, 0, "Gained 240 money")]
     [InlineData(0, 30, "Gained 30 MAG")]
-    [InlineData(240, 30, "Gained 240 money and 30 MAG")]
+    [InlineData(240, 30, "Gained 30 MAG and 240 money")]
     [InlineData(0, 0, null)]
     public void TheMoneyGainedIsSaid(int money, int mag, string? says) =>
         Assert.Equal(says, ResultsLine.Says(money, mag));
