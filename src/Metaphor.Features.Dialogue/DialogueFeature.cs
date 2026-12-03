@@ -87,4 +87,13 @@ public enum DialogueFeature
         "message log, the backlog of recent dialogue, saying its name and each line's position as you move through " +
         "it. The lines' words are still to come.")]
     MessageLog,
+
+    /// <summary>Speaker names kept per scene (#1408): a voiced line names its speaker only the first time they talk in
+    /// the scene, an unvoiced line only when the speaker changes, and the window closing between lines is no change.
+    /// The scene ends when free roam comes back (<see cref="SceneEnds"/>). Its own setting while it is tested.</summary>
+    [SettingKey("speech", "speakerOncePerScene", "Speaker once per scene", Testing = true, Order = 1216,
+        Description = "In a voiced scene, each speaker named only the first time they talk; in an unvoiced one, " +
+        "only when the speaker changes, not again after the dialogue box closes between lines. A scene ends when " +
+        "you can walk freely again. Needs `dialogue`.")]
+    SpeakerOncePerScene,
 }
