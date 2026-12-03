@@ -62,7 +62,7 @@ public static partial class SettingsLayout
             []),
         new(Exploring, "Finding things",
             ["field.nearby", "limits.field.nearbyRadius", "field.nearbyCategories", "field.whereAmI", "field.reach",
-                "field.peopleReach", "field.pickups", "field.examineObjects", "field.openedChests", "field.checkPrompts", "field.examineNames", "field.compass", "field.stickScan", "field.landmarks"],
+                "field.peopleReach", "field.pickups", "field.examineObjects", "field.openedChests", "field.checkPrompts", "field.examineNames", "field.examinePoints", "field.compass", "field.stickScan", "field.landmarks"],
             ["field.nearbyHeight"]),
         new(Exploring, "Guidance",
             ["field.guidance", "field.objectiveGuidance", "field.guidancePause", "field.cornerAdvice",

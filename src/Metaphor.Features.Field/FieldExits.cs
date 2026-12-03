@@ -24,8 +24,10 @@ public readonly record struct FieldExit(
 /// <c>+0x32</c> that must be off, <c>0xffff</c> meaning none. The scripts that test flags test these two, in this sense,
 /// and set the second as they fire, as <c>Col_e02_002_001</c> does with <c>0x1168</c> and <c>0x1929</c>
 /// (docs/findings/field-script-exits-open-by-story-flags-static.md). The first is firm, the second medium; whether the
-/// engine checks them for rows whose script doesn't is [NEEDS VERIFICATION].</summary>
-public readonly record struct HitRow(string Function, int? Requires, int? Done);
+/// engine checks them for rows whose script doesn't is [NEEDS VERIFICATION]. <paramref name="Kind"/> is the <c>u16</c> at
+/// <c>+0x2c</c>, null for <c>0xffff</c>: 2 for a volume the game prompts at, 1 for one walked into [NEEDS VERIFICATION]
+/// (docs/findings/field-prompt-volumes-are-kind-2-rows.md).</summary>
+public readonly record struct HitRow(string Function, int? Requires, int? Done, int? Kind = null);
 
 /// <summary>A field's script-hit exits from three of its files in the archive: the collision layout's volumes
 /// (<c>.hit</c>), the table naming each volume's script function (<c>.hittbl</c>), and the collision script, whose
@@ -55,6 +57,7 @@ public static class FieldExits
     private const int RowVolumeAt = 0x40;
     private const int RowFunctionAt = 0x60;
     private const int RowNameSize = 0x20;
+    private const int RowKindAt = 0x2c;
     private const int RowRequiresAt = 0x30;
     private const int RowDoneAt = 0x32;
     private const ushort NoFlag = 0xffff;
@@ -122,7 +125,8 @@ public static class FieldExits
             var function = Name(row.Slice(RowFunctionAt, RowNameSize));
             if (volume.Length > 0 && function.Length > 0)
             {
-                rows.TryAdd(volume, new(function, FlagAt(row, RowRequiresAt), FlagAt(row, RowDoneAt)));
+                rows.TryAdd(volume, new(function, FlagAt(row, RowRequiresAt), FlagAt(row, RowDoneAt),
+                    FlagAt(row, RowKindAt)));
             }
         }
         return rows;
@@ -173,17 +177,22 @@ public static class FieldExits
 
     /// <summary>Whether <paramref name="exit"/> can fire now by the story flags <paramref name="flag"/> reads: its
     /// needed flag on and its done flag off. A flag that can't be read (null) doesn't shut it.</summary>
-    public static bool IsOpen(FieldExit exit, Func<int, bool?> flag)
+    public static bool IsOpen(FieldExit exit, Func<int, bool?> flag) => IsOpen(exit.Requires, exit.Done, flag);
+
+    /// <summary>Whether a volume needing <paramref name="requires"/> on and <paramref name="done"/> off (null for none)
+    /// can fire now, as <see cref="IsOpen(FieldExit, Func{int, bool?})"/>.</summary>
+    public static bool IsOpen(int? requires, int? done, Func<int, bool?> flag)
     {
         ArgumentNullException.ThrowIfNull(flag);
-        return (exit.Requires is not { } needed || flag(needed) != false) && (exit.Done is not { } done || flag(done) != true);
+        return (requires is not { } needed || flag(needed) != false) && (done is not { } set || flag(set) != true);
     }
 
     /// <summary>The exit that leads on from map <paramref name="map"/>, for a player at <paramref name="x"/>,
-    /// <paramref name="z"/>, among the open exits to another map (<see cref="IsOpen"/>, all of them without
-    /// <paramref name="flag"/>): the nearest whose map <paramref name="toward"/> says holds the objective, else, when
-    /// they all go to one map, the nearest; otherwise none. A travel graph across fields isn't possible from these
-    /// files: most fields leave by doors, whose destinations aren't here.</summary>
+    /// <paramref name="z"/>, among the open exits to another map
+    /// (<see cref="IsOpen(FieldExit, Func{int, bool?})"/>, all of them without <paramref name="flag"/>): the nearest
+    /// whose map <paramref name="toward"/> says holds the objective, else, when they all go to one map, the nearest;
+    /// otherwise none. A travel graph across fields isn't possible from these files: most fields leave by doors, whose
+    /// destinations aren't here.</summary>
     public static FieldExit? LeadingOn(
         IEnumerable<FieldExit> exits, int map, float x, float z, Func<int, bool?>? flag = null, Func<int, bool>? toward = null)
     {
