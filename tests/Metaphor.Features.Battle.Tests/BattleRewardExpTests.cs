@@ -162,7 +162,7 @@ public sealed class BattleRewardExpTests
     [InlineData(1067, 0, 444, 0, "Gained 1067 experience and 444 money")]
     [InlineData(0, 0, 444, 1559, "Gained 444 money and 1559 MAG")]
     public void TheLineListsWhatRose(int exp, int archetypeExp, int money, int mag, string says) =>
-        Assert.Equal(says, BattleRewards.Says(money, mag, exp, archetypeExp));
+        Assert.Equal(says, ResultsLine.Says(money, mag, exp, archetypeExp));
 
     private sealed class FakePurse : IBattlePurse
     {

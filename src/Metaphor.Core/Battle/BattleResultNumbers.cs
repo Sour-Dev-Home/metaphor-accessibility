@@ -48,6 +48,6 @@ public readonly record struct BattleResultNumbers(int Exp, int ArchetypeExp, int
 public interface IBattleResultsObserver
 {
     /// <summary>The results screen was handed <paramref name="numbers"/>; heard on a game thread, before the screen
-    /// draws them.</summary>
-    void Opened(BattleResultNumbers numbers);
+    /// draws them, with the items it shows (<see cref="BattleSpoils"/>, #166), none when unread.</summary>
+    void Opened(BattleResultNumbers numbers, IReadOnlyList<BattleSpoil>? spoils = null);
 }

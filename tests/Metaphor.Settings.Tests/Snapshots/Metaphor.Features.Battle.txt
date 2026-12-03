@@ -18,6 +18,7 @@ speech.battleHitStyle | Critical and weak | off | testing
 speech.battleHits | Hits | on | done
 speech.battleHpMp | HP and MP key | off | testing
 speech.battleItemBanners | Item banners | off | testing
+speech.battleLevelUps | Level ups | off | testing
 speech.battleMemberTurn | Member turn | off | testing
 speech.battleMoveNames | Move names | off | testing
 speech.battleNumberReset | Number reset | off | testing

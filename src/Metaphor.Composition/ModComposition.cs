@@ -163,7 +163,8 @@ public static class ModComposition
             () => settings.Current.IsOn(DialogueFeature.ButtonNames) ? lastDevice.Current : null,
             () => settings.Current.IsOn(DialogueFeature.MoreTermNames),
             bindingsProbe is null ? null : bindingsProbe.Seen, reads.ActionBindings,
-            id => itemTables.LabelHashOf(id) is { } hash ? library.FindByLabelHash(hash)?.Text : null);
+            NameOfItem);
+        string? NameOfItem(int id) => itemTables.LabelHashOf(id) is { } hash ? library.FindByLabelHash(hash)?.Text : null;
         Action<string, string>? nameMissing = log is null ? null : log.PlaceholderMissing;
         var cleaner = new TextCleaner(
             GameNames.Rules.With(GameTerms.Rules),
@@ -205,6 +206,7 @@ public static class ModComposition
             Cleaner = cleaner,
             LastDevice = lastDevice,
             KeyName = reads.KeyName,
+            ItemName = NameOfItem,
             Tutorials = tutorials,
             BattleParty = reads.BattleParty,
             BattleScene = reads.BattleScene,
@@ -237,6 +239,8 @@ public static class ModComposition
         }
         context.Provide(reads.MissionRows);
         context.AddControls(settings.Input(DialogueFeature.MoreTermNames, new StartOnFirstInput(itemTables.Start)));
+        // The results screen's spoils are named by the same tables (#166).
+        context.AddControls(settings.Input(BattleFeature.BattleResultsScreen, new StartOnFirstInput(itemTables.Start)));
         // Each module builds its features, in the list's order: their observers hear each event, and their controls
         // take each input read, in that order (#784, ADR 0022).
         foreach (var module in modules)

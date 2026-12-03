@@ -162,11 +162,16 @@ public sealed class BattleModule : IFeatureModule
         // With battleResultsScreen the results screen's own numbers make the line while it is up instead.
         var resultsSpeech = context.Output(BattleFeature.BattleResultsText).Reader;
         var rankUpSpeech = context.Output(BattleFeature.BattleRankUps).Reader;
+        var levelUpSpeech = context.Output(BattleFeature.BattleLevelUps).Reader;
         if (context.Find<IBattlePurse>() is { } purse)
         {
+            // The spoils' names, from the item tables, else the item names the results screen's fill fetches (#166).
+            var spoilNames = new SpoilNames(serials, context.Cleaner, () => Environment.TickCount64, context.ItemName);
+            context.Events.ObserveSerials(spoilNames);
             var rewards = new BattleRewards(
                 purse, context.Output(BattleFeature.BattleRewards).Reader, TimeProvider.System)
             {
+                Spoils = spoilNames,
                 ExpOn = () => settings.Current.IsOn(BattleFeature.BattleRewardExp),
                 ScreenOn = () => settings.Current.IsOn(BattleFeature.BattleResultsScreen),
                 Party = context.Find<IPartyExp>(),
@@ -181,6 +186,7 @@ public sealed class BattleModule : IFeatureModule
             resultsSpeech = rewards.Behind(resultsSpeech);
             // Rank-ups come after the results line, whichever reaches the announcer first (#1092).
             rankUpSpeech = rewards.Behind(rankUpSpeech);
+            levelUpSpeech = rewards.Behind(levelUpSpeech);
             // The repeat key says the results line while the screen is up (#1092).
             context.Provide(new BattleResultsOnScreen(
                 () => settings.Current.IsOn(BattleFeature.BattleRewards) ? rewards.OnScreen : null));
@@ -189,10 +195,26 @@ public sealed class BattleModule : IFeatureModule
         // is the protagonist, who goes by the name typed for him (MemberRanks).
         if (context.Find<IUnitArchetypes>() is { } unitArchetypes)
         {
+            Func<int, string?> memberName = unit => unit == 1
+                ? context.Names.Typed(TypedName.Hero) ?? context.Names.Character(unit)
+                : context.Names.Character(unit);
+            // Level-ups (#166), testing, from the units' levels at the battle's start and end, the same units the
+            // ranks are read for. Their input reads come first, so on the read where both rise they are said first, as
+            // the level-up screen comes before the rank-up one [NEEDS VERIFICATION].
+            var levelUps = new MemberLevelUps(
+                unit => context.BattleParty.Member(unit)?.Level,
+                unitArchetypes.LastUnit,
+                memberName,
+                levelUpSpeech,
+                TimeProvider.System)
+            {
+                Log = log is null ? null : text => log.Requested("MemberLevelUps", text),
+            };
+            context.Layouts.Observe(levelUps);
+            context.AddControls(settings.Input(BattleFeature.BattleLevelUps, levelUps));
             var rankUps = new ArchetypeRankUps(
                 unitArchetypes,
-                unit => unit == 1 ? context.Names.Typed(TypedName.Hero) ?? context.Names.Character(unit)
-                    : context.Names.Character(unit),
+                memberName,
                 rankUpSpeech,
                 TimeProvider.System)
             {

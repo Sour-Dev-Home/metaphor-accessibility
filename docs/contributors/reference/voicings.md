@@ -36,6 +36,8 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Battle | Target select | "<enemy>, hp of max, n of total, <affinities>" | The target cursor moves to an enemy | Target | queue | yes | no | Metaphor.Features.Battle/TargetLine.cs:89 |
 | Battle | Results | Results screen messages | Fetched by the results screen, once each | BattleEvent | queue | no | no | Metaphor.Features.Battle/BattleResultsText.cs:108, :135 |
 | Battle | Results | "Gained n money and n MAG" | The purse rises after a win | BattleEvent | queue | no | yes | Metaphor.Features.Battle/BattleRewards.cs:304 (held lines :329, :421) |
+| Battle | Results screen | "Gained ...", then "Spoils: <item>, n <item>" (unnamed: "unnamed item") | The results screen is set up (`battleResultsScreen`) | BattleEvent | queue | no | yes | Metaphor.Features.Battle/BattleRewards.cs:271 (spoils' names Metaphor.Features.Battle/SpoilNames.cs) |
+| Battle | Level-up screen | "<name> leveled up, n to m" | After a win, levels changed | BattleEvent (?) | queue | no | no | Metaphor.Features.Battle/MemberLevelUps.cs:165 |
 | Battle | Rank-up screen | "<name>'s archetype ranked up, n to m" | After a win, ranks changed | BattleEvent (?) | queue | no | no | Metaphor.Features.Battle/ArchetypeRankUps.cs:169 |
 | Battle | Order > Party | "Party, <name>, HP, MP, row, n of total" then each row | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Battle/PartyScreenFocus.cs:124, :162 |
 | Battle | Party > Reserve | "Reserve, <name>, n of total" then each row | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Battle/ReserveScreenFocus.cs:71, :96 |
