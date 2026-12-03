@@ -41,6 +41,8 @@ public sealed class KeyClashesTests
         var said = Assert.Single(announcer.Said);
         Assert.Equal("Next nearby and Guidance are both bound to F. Guidance is unbound.", said.Text);
         Assert.False(said.Interrupt);
+        Assert.Equal(SpeechKind.Notice, said.Kind); // #1385
+        Assert.NotNull(said.Set);
         var line = Assert.Single(logged);
         Assert.Contains("Next nearby", line, StringComparison.Ordinal);
         Assert.Contains("Guidance", line, StringComparison.Ordinal);
@@ -63,7 +65,8 @@ public sealed class KeyClashesTests
                 new Announcement("Keys changed.", Interrupt: true),
                 new Announcement("Next nearby and Guidance are both bound to LB with D-pad down. Guidance is unbound.", Interrupt: false),
             ],
-            announcer.Said);
+            announcer.Said.Select(said => said with { Kind = null, Set = null }));
+        Assert.Same(announcer.Said[0].Set, announcer.Said[1].Set); // #1385: the reload's lines are one set
         var line = Assert.Single(logged);
         Assert.Contains("LB with D-pad down", line, StringComparison.Ordinal);
 

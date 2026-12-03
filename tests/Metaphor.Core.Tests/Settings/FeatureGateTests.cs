@@ -93,7 +93,7 @@ public sealed class FeatureGateTests
     {
         settings.Reload(json);
 
-        Assert.Equal([new Announcement(said, Interrupt: true)], announcer.Said);
+        Assert.Equal([(said, true)], announcer.Said.Select(line => (line.Text, line.Interrupt)));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class FeatureGateTests
 
         settings.Reload("{}");
 
-        Assert.Equal([new Announcement("Menus: on.", Interrupt: true)], announcer.Said);
+        Assert.Equal([("Menus: on.", true)], announcer.Said.Select(line => (line.Text, line.Interrupt)));
     }
 
     /// <summary>Controls that hide every bound input, and count what they're handed.</summary>

@@ -77,6 +77,9 @@ public sealed class ArchetypeRankUpsTests
 
         Assert.Equal(
             ["Will's archetype ranked up, 12 to 13", "Hulkenberg's archetype ranked up, 9 to 10"], Said());
+        Assert.All(announcer.Said, said => Assert.Equal(SpeechKind.BattleEvent, said.Kind)); // #1385
+        Assert.NotNull(announcer.Said[0].Set);
+        Assert.Same(announcer.Said[0].Set, announcer.Said[1].Set);
     }
 
     [Fact]

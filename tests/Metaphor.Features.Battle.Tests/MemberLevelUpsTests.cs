@@ -49,6 +49,9 @@ public sealed class MemberLevelUpsTests
         Wait(MemberLevelUps.SettleMilliseconds * 3);
 
         Assert.Equal(["Will leveled up, 11 to 12", "Strohl leveled up, 10 to 11", "Level up, 9 to 10"], Said());
+        Assert.All(announcer.Said, said => Assert.Equal(SpeechKind.BattleEvent, said.Kind)); // #1385
+        Assert.NotNull(announcer.Said[0].Set);
+        Assert.All(announcer.Said, said => Assert.Same(announcer.Said[0].Set, said.Set));
     }
 
     [Fact]

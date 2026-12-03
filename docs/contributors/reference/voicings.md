@@ -24,6 +24,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 |---|---|---|---|---|---|---|---|---|
 | Battle | Battle start | "Ambushed" | Start wipe plays the ambush animation | Urgent | urgent | no | no | Metaphor.Features.Battle/BattleLayoutLines.cs:33 |
 | Battle | Battle start | Other start-wipe line (from the layout) | Start wipe plays a known layout | BattleEvent (?) | queue | no | no | Metaphor.Features.Battle/BattleLayoutLines.cs:77 |
+| Battle | Battle end | "Victory", "Escaped", "Defeated" | The turn panel plays its ending | BattleEvent | queue | no | no | Metaphor.Features.Battle/BattleLayoutLines.cs:116 |
 | Battle | Battle start | "All n enemies stunned" / "n of m enemies stunned" | Start wipe, from the enemies' condition bits | BattleEvent | queue | no | no | Metaphor.Features.Battle/BattleStartStun.cs:82 |
 | Battle | Battle | Move or skill name | The move banner shows | BattleEvent | queue | no | no | Metaphor.Features.Battle/MoveNames.cs:53 |
 | Battle | Battle | Item name | The item banner shows | BattleEvent | queue | no | no | Metaphor.Features.Battle/ItemBanners.cs:60 |
@@ -37,8 +38,8 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Battle | Results | Results screen messages | Fetched by the results screen, once each | BattleEvent | queue | no | no | Metaphor.Features.Battle/BattleResultsText.cs:108, :135 |
 | Battle | Results | "Gained n money and n MAG" | The purse rises after a win | BattleEvent | queue | no | yes | Metaphor.Features.Battle/BattleRewards.cs:304 (held lines :329, :421) |
 | Battle | Results screen | "Gained ...", then "Spoils: <item>, n <item>" (unnamed: "unnamed item") | The results screen is set up (`battleResultsScreen`) | BattleEvent | queue | no | yes | Metaphor.Features.Battle/BattleRewards.cs:271 (spoils' names Metaphor.Features.Battle/SpoilNames.cs) |
-| Battle | Level-up screen | "<name> leveled up, n to m" | After a win, levels changed | BattleEvent (?) | queue | no | no | Metaphor.Features.Battle/MemberLevelUps.cs:165 |
-| Battle | Rank-up screen | "<name>'s archetype ranked up, n to m" | After a win, ranks changed | BattleEvent (?) | queue | no | no | Metaphor.Features.Battle/ArchetypeRankUps.cs:169 |
+| Battle | Level-up screen | "<name> leveled up, n to m" | After a win, levels changed | BattleEvent | queue | no | no | Metaphor.Features.Battle/MemberLevelUps.cs:165 |
+| Battle | Rank-up screen | "<name>'s archetype ranked up, n to m" | After a win, ranks changed | BattleEvent | queue | no | no | Metaphor.Features.Battle/ArchetypeRankUps.cs:169 |
 | Battle | Order > Party | "Party, <name>, HP, MP, row, n of total" then each row | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Battle/PartyScreenFocus.cs:124, :162 |
 | Battle | Party > Reserve | "Reserve, <name>, n of total" then each row | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Battle/ReserveScreenFocus.cs:71, :96 |
 | Battle | Battle | Each enemy hit so far, "name, hp left" | Enemy next or previous key (K, J) | Key | interrupt | yes | no | Metaphor.Features.Battle/BattleEnemyHp.cs:248 |
@@ -173,5 +174,14 @@ These rows pass their kind so far: every menu built on `ListFocus` (main, quick,
 battle confirm, difficulty, yes/no); the title prompt; the skip-scene question; the shop quantity; the details key; the
 help key; the mod settings menu; the quick menu help; the difficulty description; the dialogue reader toggle; the
 dialogue line, speaker name and choice summary; the repeat key; the game-over line; "Ambushed"; "Battle!"; the target
-line and the target name; the enemy-noticed line; the reach callouts; the Status page. The rest follow in
-[#1385](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1385).
+line and the target name; the enemy-noticed line; the reach callouts; the Status page; and, from
+[#1385](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1385), the settings reload and key clash
+lines, the battle's end line, the hit lines, the results and spoils lines (`BattleRewards`), the level-ups, the
+rank-ups and the first-time tips. The rest follow in #1385.
+
+Lines sent as one set pass a `SpeechSet` (`Set = set`, one object for the whole set): no line replaces a line of the
+set while it waits, and only a later set from the same source replaces its waiting lines of that kind. The sets are a settings load or reload, a
+win's results, its level-ups, its rank-ups, and a battle's hit lines (one set a battle: a hit carries no action, so
+a burst can't be told apart without timing). A line dropped unsaid has its `OnDropped` called; the tip store uses it
+to re-arm a tip a focus move dropped, so a tip is heard only once said. `BattleResultsText` has no kind yet: it says
+no label today.

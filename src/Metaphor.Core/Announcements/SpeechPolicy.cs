@@ -11,8 +11,10 @@ namespace Metaphor.Core.Announcements;
 /// interrupt kind that its call marks as not interrupting is the next of a set said together (a tilt line after the place
 /// line), so it follows the line before it.</item>
 /// <item>Queue waits until the speech has ended, first in first out, one line at a time. A newer line of a kind takes
-/// the place of a waiting one of that kind (never of the one speaking). A line older than <see cref="StaleAfter"/> at
-/// its turn is dropped, except urgent and <see cref="Announcement.Lasting"/> ones.</item>
+/// the place of a waiting one of that kind (never of the one speaking). The lines of a <see cref="SpeechSet"/> (#1385)
+/// are exempt: they wait in turn, and only a later set from the same source takes their place. A line older than
+/// <see cref="StaleAfter"/> at its turn is dropped, except urgent and <see cref="Announcement.Lasting"/> ones. A line
+/// dropped unsaid has its <see cref="Announcement.OnDropped"/> called, outside the lock.</item>
 /// <item>Urgent cuts anything but a dialogue line; behind one, it waits first in the queue.</item>
 /// </list>
 /// A line of any kind but <see cref="SpeechKind.Key"/> and <see cref="SpeechKind.Dialogue"/> that repeats the last line
@@ -37,6 +39,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
     private readonly Func<bool> on;
     private readonly TimeProvider clock;
     private readonly List<(Announcement Line, long Since)> waiting = [];
+    private readonly List<Action> dropped = [];
     private ITimer? timer;
     private long? said;
     private string? lastText;
@@ -98,6 +101,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
                     break;
             }
         }
+        TellDropped();
     }
 
     /// <summary>Drops every line waiting its turn: the player asked for silence.</summary>
@@ -105,9 +109,10 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
     {
         lock (gate)
         {
-            waiting.Clear();
+            DropAll(_ => true);
             StopPoll();
         }
+        TellDropped();
     }
 
     /// <summary>Says the next waiting line if the speech has ended; the timer calls it.</summary>
@@ -120,7 +125,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
             {
                 if (disposed || !on())
                 {
-                    waiting.Clear();
+                    DropAll(_ => true);
                 }
                 SayNext();
             }
@@ -129,6 +134,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
         {
             // Nothing to tell: the next tick tries again.
         }
+        TellDropped();
     }
 
     public void Dispose()
@@ -136,10 +142,11 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
         lock (gate)
         {
             disposed = true;
-            waiting.Clear();
+            DropAll(_ => true);
             timer?.Dispose();
             timer = null;
         }
+        TellDropped();
     }
 
     // Under the lock, as the rest below.
@@ -152,7 +159,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
         }
         if (kind == SpeechKind.Navigation)
         {
-            waiting.RemoveAll(line => line.Line.Kind == SpeechKind.Help);
+            DropAll(line => line.Kind == SpeechKind.Help);
         }
         Say(announcement);
         SayNext();
@@ -183,16 +190,79 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
             Say(announcement with { Interrupt = false }); // Can't tell: queued now, not replaceable.
             return;
         }
-        var same = waiting.FindIndex(line => line.Line.Kind == kind);
-        if (same >= 0)
-        {
-            waiting[same] = (announcement, clock.GetTimestamp());
-        }
-        else
-        {
-            waiting.Add((announcement, clock.GetTimestamp()));
-        }
+        waiting.Insert(Place(announcement, kind), (announcement, clock.GetTimestamp()));
         SayNext();
+    }
+
+    // Where a queued line waits (#1385): last, in turn, when lines of its own set wait; else in the place of the waiting
+    // lines of its kind it replaces, which it drops: for a line on its own, one on its own; for a set's line, those of
+    // an earlier set from the same source. Else last.
+    private int Place(Announcement announcement, SpeechKind kind)
+    {
+        var set = announcement.Set;
+        if (set is not null && waiting.Exists(line => line.Line.Set == set))
+        {
+            return waiting.Count;
+        }
+        var place = waiting.Count;
+        for (var i = waiting.Count - 1; i >= 0; i--)
+        {
+            var line = waiting[i].Line;
+            if (line.Kind == kind && (set is null ? line.Set is null : line.Set?.Source == set.Source))
+            {
+                Drop(i);
+                place = i;
+            }
+        }
+        return place;
+    }
+
+    private void Drop(int index)
+    {
+        if (waiting[index].Line.OnDropped is { } told)
+        {
+            dropped.Add(told);
+        }
+        waiting.RemoveAt(index);
+    }
+
+    private void DropAll(Predicate<Announcement> which)
+    {
+        for (var i = waiting.Count - 1; i >= 0; i--)
+        {
+            if (which(waiting[i].Line))
+            {
+                Drop(i);
+            }
+        }
+    }
+
+    // Tells each line dropped unsaid, outside the lock: a caller's handler may take its own lock, which may be held by a
+    // thread waiting on ours (TipStore.Say).
+    [SuppressMessage("Design", "CA1031", Justification = "A handler's failure must not stop the speech or the others.")]
+    private void TellDropped()
+    {
+        Action[] told;
+        lock (gate)
+        {
+            if (dropped.Count == 0)
+            {
+                return;
+            }
+            told = [.. dropped];
+            dropped.Clear();
+        }
+        foreach (var handler in told)
+        {
+            try
+            {
+                handler();
+            }
+            catch (Exception)
+            {
+                // Nothing to tell: the line was dropped either way.
+            }
+        }
     }
 
     // Says the first waiting line still fresh once the speech has ended, dropping stale ones; polls while any wait.
@@ -204,6 +274,10 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
             waiting.RemoveAt(0);
             if (line.Kind != SpeechKind.Urgent && !line.Lasting && clock.GetElapsedTime(since) > StaleAfter)
             {
+                if (line.OnDropped is { } told)
+                {
+                    dropped.Add(told);
+                }
                 continue;
             }
             Say(line with { Interrupt = false });

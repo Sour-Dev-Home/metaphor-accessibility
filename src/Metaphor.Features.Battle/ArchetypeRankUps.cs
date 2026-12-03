@@ -37,6 +37,7 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
     private readonly Lock gate = new();
     private Dictionary<int, ArchetypeSlot>? atStart;
     private long? wonAt;
+    private SpeechSet rankUps = new("rank-ups");
     private long lastRead = long.MinValue / 2;
     private string? risen;
     private long risenSince;
@@ -93,6 +94,8 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
             {
                 var won = played.Animation == BattleEndLine.VictoryAnimation && atStart is not null;
                 wonAt = won ? Now() : null;
+                // #1385: a win's rank-ups are one set, so none replaces another while they wait.
+                rankUps = won ? new SpeechSet("rank-ups") : rankUps;
                 // A battle's start is compared with its own end only.
                 atStart = won ? atStart : null;
                 risen = null;
@@ -123,6 +126,7 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
     {
         var now = Now();
         List<(int Unit, ArchetypeSlot From, int To)>? said = null;
+        SpeechSet? set = null;
         lock (gate)
         {
             if (wonAt is not { } won || atStart is not { } start || now - lastRead < ReadEveryMilliseconds)
@@ -155,6 +159,7 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
             }
             // The watch goes on from the ranks said, so a member whose rank rises later is said then.
             said = ups;
+            set = rankUps;
             foreach (var up in ups)
             {
                 start[up.Unit] = up.From with { Rank = up.To };
@@ -166,7 +171,11 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
             Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
                 $"rankup unit={unit} archetype={from.Archetype} from={from.Rank} to={to}"));
             var name = nameOf(unit);
-            announcer.Announce(new Announcement(Says(name, from.Rank, to), Interrupt: false));
+            announcer.Announce(new Announcement(Says(name, from.Rank, to), Interrupt: false)
+            {
+                Kind = SpeechKind.BattleEvent,
+                Set = set,
+            });
             if (to == ArchetypeRank.Max)
             {
                 Mastered?.Invoke(Interlocked.Increment(ref masteredSinceStart) == 1 ? name : null);

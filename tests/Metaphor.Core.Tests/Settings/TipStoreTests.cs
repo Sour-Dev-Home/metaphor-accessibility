@@ -118,6 +118,88 @@ public sealed class TipStoreTests
     }
 
     [Fact]
+    public void ATipDroppedByAFocusMoveIsNotHeardAndIsSaidOnTheNextTrigger()
+    {
+        // #1385: through the speech policy a tip waits as a Help line, which a focus move drops unsaid.
+        var time = new Announcements.ManualClock();
+        progress.Speaking = true;
+        using var policy = new SpeechPolicy(said, progress, () => true, time);
+        var tips = new TipStore(() => Current, Set, progress, time);
+        Assert.True(tips.Say("a", "One.", policy));
+        Assert.Equal(1, policy.Waiting);
+
+        policy.Announce(new Announcement("Items, Potion, 1 of 3", Interrupt: true) { Kind = SpeechKind.Navigation });
+        progress.Speaking = false;
+        for (var quiet = TimeSpan.Zero; quiet <= TipStore.QuietTime + TipStore.PollInterval; quiet += TipStore.PollInterval)
+        {
+            time.Advance(TipStore.PollInterval);
+            tips.Tick();
+        }
+
+        Assert.Equal(["Items, Potion, 1 of 3"], said.Said.Select(line => line.Text));
+        Assert.False(Current.HasHeardTip("a"));
+        Assert.True(tips.Say("a", "One.", policy)); // the next trigger, with no wait
+        Assert.Equal("One.", said.Said[^1].Text);
+    }
+
+    [Fact]
+    public void ATipReplacedWhileWaitingByAnotherIsNotHeard()
+    {
+        // The second tip's line takes the first's place in the policy, inside the store's own Say.
+        var time = new Announcements.ManualClock();
+        progress.Speaking = true;
+        using var policy = new SpeechPolicy(said, progress, () => true, time);
+        var tips = new TipStore(() => Current, Set, progress, time);
+        tips.Say("a", "One.", policy);
+        tips.Say("b", "Two.", policy);
+
+        progress.Speaking = false;
+        time.Advance(PacedBackend.Settle);
+        time.Tick();
+
+        Assert.Equal(["Two."], said.Said.Select(line => line.Text));
+        Assert.False(Current.HasHeardTip("a"));
+        Assert.True(tips.Say("a", "One.", policy));
+    }
+
+    [Fact]
+    public void ATipMarkedHeardWhileWaitingIsUnmarkedWhenDropped()
+    {
+        // A stuck "speaking" marks the tip heard after the cap, while the policy still holds it.
+        var time = new Announcements.ManualClock();
+        progress.Speaking = true;
+        using var policy = new SpeechPolicy(said, progress, () => true, time);
+        var tips = new TipStore(() => Current, Set, progress, time);
+        tips.Say("a", "One.", policy);
+        time.Advance(TipStore.MaxWait);
+        tips.Tick();
+        Assert.True(Current.HasHeardTip("a"));
+
+        policy.Announce(new Announcement("Items, Potion, 1 of 3", Interrupt: true) { Kind = SpeechKind.Navigation });
+
+        Assert.False(Current.HasHeardTip("a"));
+        Assert.True(tips.Say("a", "One.", policy));
+    }
+
+    [Fact]
+    public void ADropOfATipQueuedBeforeAReplayLeavesTheNewOneAlone()
+    {
+        var time = new Announcements.ManualClock();
+        progress.Speaking = true;
+        using var policy = new SpeechPolicy(said, progress, () => true, time);
+        var tips = new TipStore(() => Current, Set, progress, time);
+        tips.Say("a", "One.", policy);
+        tips.Replay();
+        Assert.True(tips.Say("a", "One.", policy)); // replaces the old line, which is dropped
+
+        Assert.False(tips.Say("a", "One.", policy)); // the new one is still pending: not said a third time
+    }
+
+    [Fact]
+    public void ATipIsAHelpLine() =>
+        Assert.True(Launch().Say("a", "One.", said) && said.Said[0].Kind == SpeechKind.Help); // #1385
+
+    [Fact]
     public void ATipCutOffIsNotHeardAndIsSaidAgainOnTheNextTrigger()
     {
         var tips = Listening();

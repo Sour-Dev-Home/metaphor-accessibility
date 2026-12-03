@@ -75,6 +75,8 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
     private readonly Dictionary<long, (int Hp, int? HpMax)> enemyHp = [];
     private long lastHit = long.MinValue / 2;
     private long battle;
+    private SpeechSet? hits;
+    private long hitsBattle;
     // The package the enemy list came from, 0 for none this battle.
     private long listPackage;
 
@@ -156,6 +158,7 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
             return;
         }
         string line;
+        SpeechSet set;
         (int Index, int Count)? place;
         lock (gate)
         {
@@ -167,6 +170,13 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
                 battle++;
             }
             lastHit = now;
+            if (hitsBattle != battle || hits is null)
+            {
+                // #1385: a battle's hit lines are one set, so a burst's lines don't replace each other while they wait.
+                hits = new SpeechSet("hits");
+                hitsBattle = battle;
+            }
+            set = hits;
             if (hit.Side == BattleSide.Enemy)
             {
                 if (!enemies.Contains(hit.Target))
@@ -216,7 +226,7 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
             SlotCue?.Invoke(hit.Side, index, count);
         }
         cue?.Before(hit.Side);
-        announcer.Announce(new Announcement(line, Interrupt: false));
+        announcer.Announce(new Announcement(line, Interrupt: false) { Kind = SpeechKind.BattleEvent, Set = set });
     }
 
     /// <summary>The enemies this battle has hit, in the order first hit: for the status and details keys.</summary>

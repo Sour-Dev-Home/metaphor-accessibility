@@ -175,6 +175,110 @@ public sealed class SpeechPolicyTests : IDisposable
     }
 
     [Fact]
+    public void ASetOfThreeLinesOfOneKindAllSpeaks()
+    {
+        var results = new SpeechSet("results");
+        Speaking();
+        foreach (var text in new[] { "Victory", "Gained 120 money", "Spoils: Potion" })
+        {
+            policy.Announce(Line(text, SpeechKind.BattleEvent) with { Set = results });
+        }
+        Assert.Equal(3, policy.Waiting);
+
+        for (var turn = 0; turn < 3; turn++)
+        {
+            SpeechEnds();
+            Speaking();
+        }
+
+        Assert.Equal(["Victory", "Gained 120 money", "Spoils: Potion"], Said());
+    }
+
+    [Fact]
+    public void ALaterSetOfTheSameSourceReplacesAWaitingOneInItsPlace()
+    {
+        Speaking();
+        var first = new SpeechSet("reload");
+        policy.Announce(Line("Voice volume: 40.", SpeechKind.Notice) with { Set = first });
+        policy.Announce(Line("Keys changed.", SpeechKind.Notice) with { Set = first });
+        policy.Announce(Line("Door, in reach", SpeechKind.Callout));
+        var later = new SpeechSet("reload");
+        policy.Announce(Line("Voice volume: 60.", SpeechKind.Notice) with { Set = later });
+        policy.Announce(Line("Sound cues: off.", SpeechKind.Notice) with { Set = later });
+
+        for (var turn = 0; turn < 3; turn++)
+        {
+            SpeechEnds();
+            Speaking();
+        }
+
+        // The later set's first line takes the earlier set's place; its next waits its turn.
+        Assert.Equal(["Voice volume: 60.", "Door, in reach", "Sound cues: off."], Said());
+    }
+
+    [Fact]
+    public void ASetsLaterLineWaitsBehindALineQueuedBeforeIt()
+    {
+        Speaking();
+        var hits = new SpeechSet("hits");
+        policy.Announce(Line("Enemy, 10", SpeechKind.BattleEvent) with { Set = hits });
+        policy.Announce(Line("Door, in reach", SpeechKind.Callout));
+        policy.Announce(Line("Enemy, 12", SpeechKind.BattleEvent) with { Set = hits });
+
+        for (var turn = 0; turn < 3; turn++)
+        {
+            SpeechEnds();
+            Speaking();
+        }
+
+        Assert.Equal(["Enemy, 10", "Door, in reach", "Enemy, 12"], Said());
+    }
+
+    [Fact]
+    public void NeitherALoneLineNorAnotherSourcesSetReplacesASet()
+    {
+        Speaking();
+        policy.Announce(Line("Victory", SpeechKind.BattleEvent) with { Set = new SpeechSet("results") });
+        policy.Announce(Line("Leon, 34", SpeechKind.BattleEvent) with { Set = new SpeechSet("hits") });
+        policy.Announce(Line("Enemy turn", SpeechKind.BattleEvent));
+        policy.Announce(Line("Your turn, 4 actions", SpeechKind.BattleEvent));
+
+        for (var turn = 0; turn < 3; turn++)
+        {
+            SpeechEnds();
+            Speaking();
+        }
+
+        Assert.Equal(["Victory", "Leon, 34", "Your turn, 4 actions"], Said());
+    }
+
+    [Fact]
+    public void ALineDroppedUnsaidIsToldSoAndASaidOneIsNot()
+    {
+        var dropped = new List<string>();
+        Announcement Told(string text, SpeechKind kind) =>
+            Line(text, kind) with { OnDropped = () => dropped.Add(text) };
+        Speaking();
+        policy.Announce(Told("Press F1 for help.", SpeechKind.Help));
+        policy.Announce(Told("Door, in reach", SpeechKind.Callout));
+        policy.Announce(Told("Stairs, in reach", SpeechKind.Callout));
+        policy.Announce(Line("Subtitles, on, 5 of 6", SpeechKind.Navigation, interrupt: true));
+        Assert.Equal(["Door, in reach", "Press F1 for help."], dropped); // Replaced, then dropped by the focus move.
+
+        policy.Announce(Told("Autosaving", SpeechKind.Notice));
+        clock.Advance(SpeechPolicy.StaleAfter);
+        SpeechEnds();
+        Assert.Equal(["Door, in reach", "Press F1 for help.", "Stairs, in reach", "Autosaving"], dropped); // Stale.
+
+        policy.Announce(Told("Chest, in reach", SpeechKind.Callout));
+        Speaking();
+        policy.Announce(Told("Gate, in reach", SpeechKind.Notice));
+        policy.Clear();
+        Assert.Equal("Gate, in reach", dropped[^1]);
+        Assert.DoesNotContain("Chest, in reach", dropped);
+    }
+
+    [Fact]
     public void ANewerLineNeverReplacesTheOneSpeaking()
     {
         policy.Announce(Line("Sword Foe", SpeechKind.Target));
