@@ -90,6 +90,11 @@ public enum MenusFeature
         "rows and its party-member list.")]
     ItemMenu,
 
+    /// <summary>The Item screen's counts (#158). Separate from the Item menu while it is tested.</summary>
+    [SettingKey("speech", "itemMenuCounts", "Item menu counts", Testing = true, Order = 1056, Description =
+        "How many of each item you hold, said after its name in the Item screen's list. Needs `itemMenu`.")]
+    ItemMenuCounts,
+
     /// <summary>The Calendar's day grid (#193). Separate from the menus.</summary>
     [SettingKey("speech", "calendar", "Calendar", Order = 1060, Description = "The Calendar's day grid.")]
     Calendar,

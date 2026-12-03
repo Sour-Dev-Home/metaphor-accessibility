@@ -107,7 +107,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Field | "Autosaving" | The autosave notice shows | Notice | queue | no | no | Metaphor.Features.Menus/AutosaveNotice.cs:33 |
 | Menus | Field | "Got <item>" | The item-get banner shows | Notice | queue | no | no | Metaphor.Features.Menus/ItemGetNotice.cs:117 |
 | Menus | Post-battle | "New archetype for <member>: <name>" | A member gains an archetype | Notice | queue | no | no | Metaphor.Features.Menus/NewArchetypeNotice.cs:37 |
-| Menus | Camp > Item | Tab, row, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ItemFocus.cs:98, :111, :182 |
+| Menus | Camp > Item | Tab, row, count (`itemMenuCounts`, testing), position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ItemFocus.cs:105, :129, :209 |
 | Menus | Camp > Skill | Member, tab, skill, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SkillFocus.cs:100, :104, :175 |
 | Menus | Camp > Skill | The skill's description, then a Synthesis's partner lines (#1104) | Details key (F, R3) | Key | interrupt | yes | no | Metaphor.Features.Menus/SkillFocus.cs:113 |
 | Menus | Camp > Equipment | "Equipment", position; a gear row "equipped" on the worn item | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/EquipmentFocus.cs:169 |

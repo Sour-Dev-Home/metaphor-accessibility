@@ -46,6 +46,7 @@ public sealed class ItemTabsTests
         var focus = new ItemFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
         {
             SayPositions = first => positions(first),
+            CountsOn = () => true,
         };
         // The focus hears each cursor input before the screens turn it into a screen event, as MenusModule wires it.
         cursors.Observe(focus);
@@ -88,11 +89,11 @@ public sealed class ItemTabsTests
     private static int[] Items(int first, int count) => [.. Enumerable.Range(ItemFirst + first, count)];
 
     // A settled cursor: `line` is the focus's place in the view, `scroll` the view's first row.
-    private void Settled(int line, int scroll, int count, string screenClass = ListClass)
+    private void Settled(int line, int scroll, int count, string screenClass = ListClass, int? second = null)
     {
         now += 10;
         cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, 0x1, Result: 1, Top: line, Row: scroll, Flags: 0x66,
-            screenClass, count));
+            screenClass, count, RowId: second));
     }
 
     // A move, which the game handles before it fetches the rows and settles.
@@ -161,6 +162,18 @@ public sealed class ItemTabsTests
         Settled(0, 0, count: 1);
 
         Assert.Equal(["Item, Text 1369, Item 0, 1 of 10", "Text 1371, Nugget, 1 of 1"], Said());
+    }
+
+    // #158: the switch's line, which the focus says itself, carries the new tab's row's count too.
+    [Fact]
+    public void ATabSwitchOnTheSameRowSaysTheRowsCount()
+    {
+        Batch(Items(0, 8));
+        Settled(0, 0, count: 10, second: 3);
+        Batch(Exchange);
+        Settled(0, 0, count: 1, second: 2);
+
+        Assert.Equal(["Item, Text 1369, Item 0, 3, 1 of 10", "Text 1371, Nugget, 2, 1 of 1"], Said());
     }
 
     // #1082: under speech.positions = firstFocus, a tab switch shows the tab's list afresh and says its position, on

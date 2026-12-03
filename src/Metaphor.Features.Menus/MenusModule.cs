@@ -170,6 +170,7 @@ public sealed class MenusModule : IFeatureModule
             ProtagonistName = Protagonist,
             SayPositions = SayPositions,
             DescriptionsOn = () => settings.Current.IsOn(MenusFeature.GearDescriptions),
+            CountsOn = () => settings.Current.IsOn(MenusFeature.ItemMenuCounts),
         };
         screens.Observe(itemFocus);
         events.ObserveSerials(itemFocus);

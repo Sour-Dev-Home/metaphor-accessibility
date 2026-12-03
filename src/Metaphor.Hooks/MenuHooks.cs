@@ -124,6 +124,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             : screenClass == EquipSwapMembers.ScreenClass ? ReadSwapMember(manager, top + row)
             : screenClass == EquipMenuItems.ScreenClass ? ReadEquipItem(manager, top + row)
             : screenClass == BattleItemRows.ScreenClass ? ReadBattleItemSecond(manager, top + row)
+            : screenClass == CampItemRows.ScreenClass ? ReadCampItemSecond(manager, top + row)
             : null,
             keyConfig ? ReadKeyCell(manager, cells) : null,
             screenClass == LevelUpPoints.ScreenClass ? ReadLevelUp(manager) : null,
@@ -197,6 +198,15 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     private int? ReadBattleItemSecond(nint manager, int row) =>
         screenClasses.Owners.OwnerOf(manager) is { } owner
             && BattleItemRows.SecondOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + CaptureLines.BattleItemCountOffset)))
+                is { } offset
+            ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
+            : null;
+
+    // The camp Item list's focused row's second value (#158), the same two bounded reads at its own array
+    // (CampItemRows).
+    private int? ReadCampItemSecond(nint manager, int row) =>
+        screenClasses.Owners.OwnerOf(manager) is { } owner
+            && CampItemRows.SecondOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + CampItemRows.CountOffset)))
                 is { } offset
             ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
             : null;

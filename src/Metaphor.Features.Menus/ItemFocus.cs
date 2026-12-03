@@ -13,8 +13,10 @@ namespace Metaphor.Features.Menus;
 /// no known text is said by its position. The tab is told by its rows' item or equipment names, or, when they say none,
 /// by its place next to the last tab (<see cref="ListTabs"/>). The first target row is the protagonist, by his typed name
 /// (<see cref="ProtagonistName"/>); a row after it is named from the party members the list fetches after its rows, in
-/// that order <c>[NEEDS VERIFICATION]</c> by ear. Not
-/// spoken, <c>[NEEDS VERIFICATION]</c>: quantities (no record carries one). Safe to call from several threads.</summary>
+/// that order <c>[NEEDS VERIFICATION]</c> by ear. While <see cref="CountsOn"/>, a named row's count follows its name,
+/// from the focused row's second value (<see cref="ScreenEvent.RowId"/>, <see cref="CampItemRows"/>, #158); that it is
+/// the count on the equipment tabs too is <c>[NEEDS VERIFICATION]</c> by ear. Safe to call from several threads.
+/// </summary>
 /// <remarks>Classes on build 548ddc95: <c>ItemMenuChoice</c> and <c>ItemCharaSelChoice</c>, the list and the target
 /// (docs/raw-sources/screen-class-session-2026-11-17.md). Each opening, tab switch and move fetches the rows on view
 /// (flags 9), a run of small serials (2 to 21), then the eight tab names (serials 1369 to 1379, flags 2) in tab order;
@@ -60,6 +62,11 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
     private string? tabToSay;
     // A tab switch that moved the focus, told by the menu screens' next move: a first focus on the tab's list (#1082).
     private bool switchToSay;
+    // The row a same-row tab switch has just said, from that input: the menu screens tell its change of count (#158)
+    // as a move, which would say the row again without its tab.
+    private int? saidSameRow;
+    // The list row last said, so a focus "move" to it that only changed its count (#158) stays quiet with counts off.
+    private int? saidRow;
     private readonly MemberRun party = new();
 
     private readonly RowDescriptions? descriptions;
@@ -102,6 +109,17 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
         bool switched;
         lock (gate)
         {
+            if (change.Change == ScreenChange.FocusMoved && saidSameRow == change.Index)
+            {
+                saidSameRow = null;
+                return;
+            }
+            // With counts off, a change of the row's second value alone isn't news: the row was said already.
+            if (change.Change == ScreenChange.FocusMoved && !switchToSay && !CountsOn() && saidRow == change.Index)
+            {
+                return;
+            }
+            saidRow = change.Index;
             tab = tabToSay;
             switched = switchToSay;
             tabToSay = null;
@@ -160,6 +178,10 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
     public void Observe(CursorInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
+        lock (gate)
+        {
+            saidSameRow = null;
+        }
         if (serials is null || rows.Cursor(input) is not { } view)
         {
             return;
@@ -178,7 +200,12 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
             var change = new ScreenEvent(ScreenChange.FocusMoved, List, List.ScreenClass, input.Index, input.Count)
             {
                 SayPositions = SayPositions(true),
+                RowId = input.RowId,
             };
+            lock (gate)
+            {
+                saidSameRow = input.Index;
+            }
             announcer.Announce(new Announcement(RowLine(tab, change), Interrupt: true));
             return;
         }
@@ -208,12 +235,23 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
         return change.Positioned(party.At(change.Index) is { } serial ? serials?.TextOf(serial, cleaner!) : null);
     }
 
-    // "<tab>, <row>, n of total", each name left out when it isn't known.
+    /// <summary>Whether a named list row says its count after its name (#158), from its setting; off when not given.
+    /// </summary>
+    public Func<bool> CountsOn { get; init; } = () => false;
+
+    // "<tab>, <row>, <count>, n of total", each left out when it isn't known; the count only after a known name, so a
+    // bare number is never mistaken for a position.
     private string RowLine(string? tab, ScreenEvent change)
     {
         var name = rows.SerialAt(change.Index) is { } serial ? serials?.TextOf(serial, cleaner!) : null;
-        return change.Positioned(tab, name);
+        return change.Positioned(tab, name, name is null ? null : Count(change));
     }
+
+    // The row's count: the low byte of its second value, as battle's list reads the same row type (CampItemRows).
+    private string? Count(ScreenEvent change) =>
+        CountsOn() && change.RowId is { } second
+            ? BattleItemRows.CountOf(second).ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : null;
 
     // The tab a row name says: Exchange for CASH, Key Items for Scenario, Insects and Follower, Information for Info, Use
     // for any other item group, an equipment tab for an equipment name's kind; null for any other name.
