@@ -11,7 +11,7 @@ namespace Metaphor.Features.Battle;
 /// max HP", with any condition after ("320 of 480 HP, condition 17"), queued behind the turn line and the hit lines. The
 /// HP is worded by <see cref="HpWording"/> (#1287); its max is known only once a hit has shown it, as for the HP key, so
 /// until then it says "550 HP" (no unit-record word holds max HP, docs/findings/party-unit-level-and-max-hp-logged.md).
-/// A condition in <see cref="Names"/> is said by name, any other by its bit number, as <see cref="NewConditions"/> says
+/// A condition <see cref="Name"/> names is said by name, any other by its bit number, as <see cref="NewConditions"/> says
 /// a new one; the knock-out and stun bits (<see cref="NewConditions.SaidElsewhere"/>) are left out. The panel showing
 /// again for the same member with the turn icons unchanged since, as backing out of a command's screen may do, says
 /// nothing again; any icon change in between (polled on each input read) lets the same member be said again. Safe to
@@ -69,8 +69,9 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
         this.time = time;
     }
 
-    /// <summary>A condition mask with a single bit, and the word said for it ("poisoned").</summary>
-    public IReadOnlyDictionary<int, string> Names { get; init; } = NewConditions.Named;
+    /// <summary>The game's name for a condition mask with a single bit ("Poison"), or null to say its bit number (#164,
+    /// <see cref="ConditionNames"/>).</summary>
+    public Func<int, string?> Name { get; init; } = _ => null;
 
     /// <summary>Told each change of the panel's state and member, for a Debug build's log; null logs nothing.</summary>
     public Action<string>? Log { get; init; }
@@ -145,9 +146,7 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
         for (var bits = (uint)(conditions & ~NewConditions.SaidElsewhere); bits != 0; bits &= bits - 1)
         {
             var bit = BitOperations.TrailingZeroCount(bits);
-            parts.Add(Names.TryGetValue(1 << bit, out var words)
-                ? words
-                : string.Create(CultureInfo.InvariantCulture, $"condition {bit}"));
+            parts.Add(Name(1 << bit) ?? string.Create(CultureInfo.InvariantCulture, $"condition {bit}"));
         }
         return string.Join(", ", parts);
     }

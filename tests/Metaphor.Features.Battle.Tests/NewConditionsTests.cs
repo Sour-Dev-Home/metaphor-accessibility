@@ -20,7 +20,7 @@ public sealed class NewConditionsTests
     private NewConditions Make(IReadOnlyDictionary<int, string>? names = null) =>
         new(units, announcer, hit => hit.Side == BattleSide.Enemy ? $"Enemy {hit.Target:x}" : "Rowan")
         {
-            Names = names ?? NewConditions.Named,
+            Name = mask => names?.GetValueOrDefault(mask),
             Log = log.Add,
         };
 
@@ -31,14 +31,14 @@ public sealed class NewConditionsTests
     [Fact]
     public void ABitSetSinceTheListIsSaidByItsName()
     {
-        var conditions = Make(new Dictionary<int, string> { [0x1] = "poisoned" });
+        var conditions = Make(new Dictionary<int, string> { [0x1] = "Test Poison" });
         units[First] = 0;
         conditions.Enemies(0x5000, [First]);
         units[First] = 0x1;
         conditions.Observe(Hit(First));
         conditions.Observe(Hit(First));
 
-        Assert.Equal(["Enemy a0 is poisoned"], Said());
+        Assert.Equal(["Enemy a0, Test Poison"], Said());
         Assert.False(announcer.Said[0].Interrupt);
         Assert.Contains("target=0xa0 side=Enemy was=0x0 now=0x1 new=0x1", log);
     }
@@ -111,13 +111,29 @@ public sealed class NewConditionsTests
     [Fact]
     public void TwoNewBitsAreSaidLowestFirst()
     {
-        var conditions = Make(new Dictionary<int, string> { [0x4] = "asleep" });
+        var conditions = Make(new Dictionary<int, string> { [0x4] = "Test Sleep" });
         units[Second] = 0;
         conditions.Enemies(0x5000, [Second]);
         units[Second] = 0x4 | 0x1;
         conditions.Observe(Hit(Second));
 
-        Assert.Equal(["Enemy b0, new condition 0", "Enemy b0 is asleep"], Said());
+        Assert.Equal(["Enemy b0, new condition 0", "Enemy b0, Test Sleep"], Said());
+    }
+
+    [Fact]
+    public void TheGamesConditionFileNamesABitByItsTablePosition()
+    {
+        var conditions = new NewConditions(units, announcer, _ => "Enemy")
+        {
+            Name = new ConditionNames(ConditionNamesTests.Kept()).Name,
+        };
+        units[First] = 0;
+        conditions.Enemies(0x5000, [First]);
+        // Ids 1 and 7 of the game's table: the file's positions 0 and 6.
+        units[First] = 0x1 | 0x1000;
+        conditions.Observe(Hit(First));
+
+        Assert.Equal(["Enemy, Test Poison", "Enemy, Test Condition 6"], Said());
     }
 
     private sealed class ConditionBits : Dictionary<long, int>, IBattleUnits

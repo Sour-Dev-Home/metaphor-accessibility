@@ -33,7 +33,8 @@ public sealed partial class GameTerms
     ];
 
     private const string SkillFile = "message/system/Skill_Message_1.msg";
-    private const string ConditionFile = "message/system/BadStatus_Message_1.msg";
+    /// <summary>The conditions' names, by position: <c>&lt;CONDITION n 2&gt;</c>'s file.</summary>
+    public const string ConditionFile = "message/system/BadStatus_Message_1.msg";
     private const string ClassFile = "message/ClassName.msg";
     private const string EnemyFile = "message/EnemyName.msg";
     private const string VirtueFile = "message/system/PcParam_Message.msg";
