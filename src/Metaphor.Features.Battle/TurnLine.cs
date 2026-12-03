@@ -20,8 +20,8 @@ namespace Metaphor.Features.Battle;
 /// <remarks>The side and icon meanings are from four Debug session logs on build 548ddc95… (Steam build 18330018,
 /// docs/findings/battle-turn-side-start-and-end-layouts-logged.md). Not yet heard: whether a battle's first turn is
 /// missed when the last battle ended on the same side with the same icons, and whether a mid-turn gain ever adds a full
-/// icon, are <c>[NEEDS VERIFICATION]</c> by ear. Each member's own turn ("name's turn, HP") needs a read of the command
-/// panel's member, not yet made (docs/findings/battle-command-panel-static.md).</remarks>
+/// icon, are <c>[NEEDS VERIFICATION]</c> by ear. Each member's own turn ("name's turn, HP") is
+/// <see cref="MemberTurnLine"/>'s.</remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleTurnLine, BattleFeature.BattleTurnGains)]
 public sealed class TurnLine : IInputControls
 {

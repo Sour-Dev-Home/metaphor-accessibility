@@ -35,6 +35,15 @@ public sealed record TurnIcons(int Side, int Full, int Half)
     }
 }
 
+/// <summary>Hears the battle command panel each frame (#252): its state and the unit record of the member it is for,
+/// 0 when unread (docs/findings/battle-command-panel-static.md).</summary>
+public interface IBattleCommandPanelObserver
+{
+    /// <summary>One frame of the panel: <paramref name="state"/> is its <c>+0x50</c>, <paramref name="member"/> its
+    /// <c>+0x128</c>.</summary>
+    void Frame(int state, long member);
+}
+
 /// <summary>Reads the turn icons the game holds (#252).</summary>
 public interface IBattleTurnIcons
 {

@@ -139,6 +139,17 @@ public sealed class BattleModule : IFeatureModule
                     Log = log is null ? null : text => log.Requested("BattleTurnIcons", text),
                     GainsOn = () => settings.Current.IsOn(BattleFeature.BattleTurnGains),
                 }));
+            // Each member's turn (#252), testing, as the command panel hook sees the panel open for them.
+            if (units is not null)
+            {
+                var memberTurn = new MemberTurnLine(context.BattleParty, units, turnIcons, context.Names.Character,
+                    context.Output(BattleFeature.BattleMemberTurn).Reader, TimeProvider.System)
+                {
+                    Log = log is null ? null : text => log.Requested("BattleMemberTurn", text),
+                };
+                context.Provide<IBattleCommandPanelObserver>(memberTurn);
+                context.AddControls(settings.Input(BattleFeature.BattleMemberTurn, memberTurn));
+            }
         }
         context.Layouts.Observe(new BattleStartLine(context.Output(BattleFeature.BattleStart).Reader));
         context.Layouts.Observe(new BattleEndLine(context.Output(BattleFeature.BattleEnd).Reader));

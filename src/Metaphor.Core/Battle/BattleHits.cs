@@ -121,4 +121,8 @@ public interface IBattleParty
     /// <summary>Unit <paramref name="unit"/>'s member, in a party slot or a reserve (#1101); null when unreadable. A
     /// reserve's <see cref="PartyMember.Slot"/> is -1. By default only the slots' members.</summary>
     PartyMember? Member(int unit) => Members().FirstOrDefault(member => member.Unit == unit);
+
+    /// <summary>The party slot and unit number whose unit record is at <paramref name="record"/>, or null for none
+    /// (#252). By default none.</summary>
+    (int Slot, int Unit)? Find(long record) => null;
 }
