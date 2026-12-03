@@ -229,13 +229,17 @@ internal sealed class FieldMemory(
             }
 #endif
             var talk = kind == FieldKind.Person && FieldUnitReads.TalkPrompt(unit);
+            int? prompt = null;
             if (kind == FieldKind.Person)
             {
-                // Logged with the unit, so a by-ear session can check the byte against the prompt on screen.
-                raw += talk ? " talk=1" : " talk=0";
+                // Logged with the unit, so a by-ear session can check the byte and the prompt type (#949) against the
+                // prompt on screen. CheckPromptsGate keeps a check only while field.checkPrompts is on.
+                prompt = FieldUnitReads.Prompt(unit, database);
+                raw += (talk ? " talk=1" : " talk=0") + " prompt=" + Number(prompt);
             }
             units.Add(new FieldUnit(kind, at.X, at.Y, at.Z, name, raw, id, Stunned: stunned, AiState: aiState,
-                AiRequested: aiRequested, Hp: hp, Taken: taken, Sight: sight, Opened: opened, TalkPrompt: talk));
+                AiRequested: aiRequested, Hp: hp, Taken: taken, Sight: sight, Opened: opened, TalkPrompt: talk,
+                CheckPrompt: NpcPrompt.IsCheck(prompt)));
         }
     }
 

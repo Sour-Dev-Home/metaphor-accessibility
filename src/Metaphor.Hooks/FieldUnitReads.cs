@@ -130,6 +130,13 @@ internal sealed class FieldUnitReads(DataTableRead people, GameNames names)
             address => ModuleMemoryReader.ReadInt32((nint)address),
             ReadByte);
 
+    /// <summary>The person at <paramref name="unit"/>'s prompt type (#949), through the field database, a build-checked
+    /// global (<see cref="NpcPrompt"/>); null when unread.</summary>
+    internal static int? Prompt(nint unit, FieldGlobal database) =>
+        NpcPrompt.Read(unit, database.Object(),
+            address => ModuleMemoryReader.ReadPointer((nint)address),
+            address => ModuleMemoryReader.ReadInt32((nint)address));
+
     internal static string Number(int? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "?";
 
     private static byte? ReadByte(long address)
