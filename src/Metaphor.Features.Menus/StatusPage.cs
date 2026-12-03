@@ -1,0 +1,206 @@
+using System.Globalization;
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
+using Metaphor.Core.Input;
+using Metaphor.Core.Menus;
+using Metaphor.Core.Messages;
+using Metaphor.Core.Settings;
+
+namespace Metaphor.Features.Menus;
+
+/// <summary>Speaks the camp Status page (#218, #156): Y on the Party list opens it on the focused row, saying
+/// "Status", the character's name, level, HP ("550 max HP" when full, #1287), MP and the five stats St, Ma, En, Ag and
+/// Lk by the game's own names for them; then RB and LB switch to the next and previous Party row, wrapping, saying the
+/// same without "Status". A value that can't be read is left out, never another member's. Safe to call from several
+/// threads.</summary>
+/// <remarks>The page has no cursor record of its own, so <see cref="PartyFocus"/>'s Status screen never fires: in the
+/// 2026-11-29 session (game build 548ddc95, Steam 18330018) Y on Party fetched the stat names and the character's name
+/// with no cursor record until the page closed, and each RB or LB fetched the next or previous row's name once, in Party
+/// row order (docs/findings/camp-status-page-opens-without-a-cursor-logged.md). That the page wraps from the last row to
+/// the first, and opens the same way from the keyboard, is <c>[NEEDS VERIFICATION]</c>: the session didn't do either,
+/// and this follows only the pad. The stats are the unit's base bytes (<see cref="PartyMember.StatsOffset"/>). The order
+/// said, level, HP and MP before the stats, is the stat names' fetch order only; where the page draws level, HP and MP
+/// is <c>[NEEDS VERIFICATION]</c>. The page closes on the next cursor record; that the Party list's return is told again
+/// past <see cref="CursorEvents"/>' 250 ms quiet rule is <c>[NEEDS VERIFICATION]</c> by ear.</remarks>
+[FeatureSetting<MenusFeature>(MenusFeature.StatusPage)]
+public sealed class StatusPage : IPadWatcher, ICursorObserver, ISerialResolveObserver
+{
+    /// <summary>Y in the game's pad mask, <c>0x1000</c> on build 548ddc95
+    /// (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).</summary>
+    public const int Y = 0x1000;
+
+    /// <summary>The flags the page fetches the stat names with
+    /// (docs/raw-sources/camp-status-page-message-log-2026-11-29.md).</summary>
+    public const int StatNameFlags = 8;
+
+    // The stats' names, St to Lk, in the order of PartyMember.Stats (docs/findings/level-up-point-distribution-choice-static.md).
+    private static readonly string[] StatLabels =
+        ["System_General_05", "System_General_06", "System_General_07", "System_General_08", "System_General_09"];
+
+    private readonly MessageSerials serials;
+    private readonly IAnnouncer announcer;
+    private readonly TextCleaner cleaner;
+    private readonly PartyFocus party;
+    private readonly Lock gate = new();
+    private readonly Dictionary<int, int> held = [];
+    private readonly string?[] statNames = new string?[PartyMember.StatCount];
+
+    // The last cursor record's class, the Party list's focused row and count, the page's row while it is open, and
+    // whether its opening line waits for the stat names.
+    private string? cursorClass;
+    private int partyRow;
+    private int? partyCount;
+    private int? row;
+    private bool waiting;
+
+    public StatusPage(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner, PartyFocus party)
+    {
+        ArgumentNullException.ThrowIfNull(serials);
+        ArgumentNullException.ThrowIfNull(announcer);
+        ArgumentNullException.ThrowIfNull(cleaner);
+        ArgumentNullException.ThrowIfNull(party);
+        this.serials = serials;
+        this.announcer = announcer;
+        this.cleaner = cleaner;
+        this.party = party;
+    }
+
+    /// <summary>Whether the game's menus are open; open when not given.</summary>
+    public Func<bool> MenusOpen { get; init; } = () => true;
+
+    /// <summary>Whether the page is open: from Y on Party to the next cursor record.</summary>
+    public bool Open
+    {
+        get
+        {
+            lock (gate)
+            {
+                return row is not null;
+            }
+        }
+    }
+
+    /// <summary>Opens the page on Y from Party, and switches character on RB or LB while it is open.</summary>
+    public void Pad(int pad, int buttons, bool made)
+    {
+        if (!made)
+        {
+            return;
+        }
+        var menus = MenusOpen();
+        int? say;
+        bool heading;
+        lock (gate)
+        {
+            var pressed = buttons & ~held.GetValueOrDefault(pad);
+            held[pad] = buttons;
+            heading = row is null;
+            say = !menus ? null : heading ? Opened(pressed) : Switched(pressed);
+        }
+        if (say is { } at)
+        {
+            Say(at, heading);
+        }
+    }
+
+    /// <summary>Takes the Party list's row and count; any cursor record means the page is closed.</summary>
+    public void Observe(CursorInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        lock (gate)
+        {
+            cursorClass = input.ScreenClass;
+            row = null;
+            waiting = false;
+            if (IsParty(input.ScreenClass))
+            {
+                partyRow = input.Index;
+                partyCount = input.Count ?? partyCount;
+            }
+        }
+    }
+
+    /// <summary>Takes the stat names as the game fetches them; the opening line waits for the last.</summary>
+    public void Observe(SerialResolved resolve)
+    {
+        var stat = resolve.Flags == StatNameFlags && serials.FindBySerial(resolve.Serial)?.Label is { } label
+            ? Array.IndexOf(StatLabels, label)
+            : -1;
+        if (stat < 0)
+        {
+            return;
+        }
+        int? say = null;
+        lock (gate)
+        {
+            statNames[stat] = serials.TextOf(resolve.Serial, cleaner);
+            if (waiting && statNames.All(name => name is not null))
+            {
+                waiting = false;
+                say = row;
+            }
+        }
+        if (say is { } at)
+        {
+            Say(at, heading: true);
+        }
+    }
+
+    // Under the gate: Y with the Party list last focused opens the page on its row, said now or once the stat names come.
+    private int? Opened(int pressed)
+    {
+        if ((pressed & Y) == 0 || !IsParty(cursorClass))
+        {
+            return null;
+        }
+        row = partyRow;
+        waiting = statNames.Any(name => name is null);
+        return waiting ? null : partyRow;
+    }
+
+    // Under the gate: RB the next row, LB the previous, wrapping at the Party list's count.
+    private int? Switched(int pressed)
+    {
+        var step = (pressed & ShoulderTaps.RightShoulder) != 0 ? 1 : (pressed & ShoulderTaps.LeftShoulder) != 0 ? -1 : 0;
+        if (step == 0 || row is not { } at || partyCount is not { } count || count <= 0)
+        {
+            return null;
+        }
+        waiting = false;
+        row = ((at + step) % count + count) % count;
+        return row;
+    }
+
+    private void Say(int at, bool heading)
+    {
+        string?[] parts = [heading ? "Status" : null, party.NameAt(at), .. Values(party.MemberAt(at))];
+        var line = string.Join(", ", parts.OfType<string>());
+        if (line.Length > 0)
+        {
+            announcer.Announce(new Announcement(line, Interrupt: true) { Kind = SpeechKind.Navigation });
+        }
+    }
+
+    private IEnumerable<string?> Values(PartyMember? member)
+    {
+        if (member is null)
+        {
+            yield break;
+        }
+        yield return member.Level is { } level ? string.Create(CultureInfo.InvariantCulture, $"level {level}") : null;
+        yield return $"{HpWording.Of(member.Hp, member.HpMax)} HP";
+        yield return member.Mp is { } mp ? string.Create(CultureInfo.InvariantCulture, $"{mp} MP") : null;
+        string?[] names;
+        lock (gate)
+        {
+            names = [.. statNames];
+        }
+        for (var i = 0; i < names.Length && member.Stats is { } stats && i < stats.Count; i++)
+        {
+            yield return names[i] is { } name ? string.Create(CultureInfo.InvariantCulture, $"{name} {stats[i]}") : null;
+        }
+    }
+
+    private static bool IsParty(string? screenClass) =>
+        string.Equals(screenClass, PartyFocus.Party.ScreenClass, StringComparison.Ordinal);
+}

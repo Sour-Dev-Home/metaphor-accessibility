@@ -55,6 +55,19 @@ public interface IPadWatcher
     void Pad(int pad, int buttons, bool made);
 }
 
+/// <summary>Hands each pad read to several watchers in order, since the hook takes one (#218: the settings confirm
+/// questions and the Status page).</summary>
+public sealed class PadWatchers(params IPadWatcher[] watchers) : IPadWatcher
+{
+    public void Pad(int pad, int buttons, bool made)
+    {
+        foreach (var watcher in watchers)
+        {
+            watcher.Pad(pad, buttons, made);
+        }
+    }
+}
+
 /// <summary>What keeps every read from the game (#754): the settings menu while it is open, and the keys or buttons
 /// that closed it until they are let go. Asked after the controls have taken the read, so the read that opens the menu
 /// is already kept.</summary>

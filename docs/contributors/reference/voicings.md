@@ -111,7 +111,8 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Camp > Skill | Member, tab, skill, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SkillFocus.cs:100, :104, :175 |
 | Menus | Camp > Skill | The skill's description, then a Synthesis's partner lines (#1104) | Details key (F, R3) | Key | interrupt | yes | no | Metaphor.Features.Menus/SkillFocus.cs:113 |
 | Menus | Camp > Equipment | "Equipment", position; a gear row "equipped" on the worn item | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/EquipmentFocus.cs:169 |
-| Menus | Camp > Party, Status, Tactics | Member, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/PartyFocus.cs:148 |
+| Menus | Camp > Party, Tactics | Member, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/PartyFocus.cs:160 |
+| Menus | Camp > Status | "Status", name, level, HP, MP, St, Ma, En, Ag, Lk; then the same without "Status" | Y on Party; each LB or RB switch of character | Navigation | interrupt | yes | no | Metaphor.Features.Menus/StatusPage.cs:177 |
 | Menus | Camp > Archetype Tree | Character, archetype, line, rank | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ArchetypeTreeFocus.cs:115, :159 |
 | Menus | Camp > Followers | "Name, Archetype, n of total" | Each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/FollowerFocus.cs:74 |
 | Menus | Camp > Quests | "Name, n of total"; an opened quest's name and description | Each focus move; opening a quest | Navigation | interrupt | yes | no | Metaphor.Features.Menus/QuestFocus.cs:75, :93 |
@@ -172,5 +173,5 @@ These rows pass their kind so far: every menu built on `ListFocus` (main, quick,
 battle confirm, difficulty, yes/no); the title prompt; the skip-scene question; the shop quantity; the details key; the
 help key; the mod settings menu; the quick menu help; the difficulty description; the dialogue reader toggle; the
 dialogue line, speaker name and choice summary; the repeat key; the game-over line; "Ambushed"; "Battle!"; the target
-line and the target name; the enemy-noticed line; the reach callouts. The rest follow in
+line and the target name; the enemy-noticed line; the reach callouts; the Status page. The rest follow in
 [#1385](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1385).

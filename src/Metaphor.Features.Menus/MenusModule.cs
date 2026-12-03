@@ -273,6 +273,7 @@ public sealed class MenusModule : IFeatureModule
         screens.Observe(skillFocus);
         events.ObserveSerials(skillFocus);
         context.Cursors.Observe(skillFocus);
+        StatusPage? statusPage = null;
         var partyFocus = new PartyFocus(serials, context.Output(MenusFeature.PartyMenu).Through(reader), cleaner)
         {
             ProtagonistName = Protagonist,
@@ -280,10 +281,18 @@ public sealed class MenusModule : IFeatureModule
             DetailsOn = () => settings.Current.IsOn(MenusFeature.PartyMenu),
             LevelOn = () => settings.Current.IsOn(MenusFeature.PartyLevel),
             Log = log is null ? null : text => log.Requested("CampParty", text),
+            StatusPageOpen = () => statusPage!.Open,
         };
         screens.Observe(partyFocus);
         events.ObserveSerials(partyFocus);
         context.Cursors.Observe(partyFocus);
+        // The Status page, which has no cursor record, by the pad (#218, #156), while tested.
+        statusPage = new StatusPage(serials, context.Output(MenusFeature.StatusPage).Through(reader), cleaner, partyFocus)
+        {
+            MenusOpen = () => screens.MenusOpen,
+        };
+        events.ObserveSerials(statusPage);
+        context.Cursors.Observe(statusPage);
         // Off, as tested features are by default, they still say "n of total" as an unknown screen would (spec #211).
         screens.Observe(new TestedScreensFallback(
             SkillFocus.Screens, () => settings.Current.IsOn(MenusFeature.SkillMenu), menuSpeech));
@@ -355,7 +364,7 @@ public sealed class MenusModule : IFeatureModule
         context.Provide(tutorialPopups);
         context.Provide(new PopupOnScreen(
             () => settings.Current.IsOn(MenusFeature.Tutorials) ? tutorialPopups.OnScreen : null));
-        context.Provide<IPadWatcher>(settingsQuestion);
+        context.Provide<IPadWatcher>(new PadWatchers(settingsQuestion, statusPage));
         var travelMapSpeech = context.Output(MenusFeature.TravelMap).Through(reader);
         context.Provide(new TravelMapDestination(
             context.FilesById, travelMapSpeech, cleaner,

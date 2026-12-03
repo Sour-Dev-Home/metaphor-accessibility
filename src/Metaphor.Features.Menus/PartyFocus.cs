@@ -13,7 +13,8 @@ namespace Metaphor.Features.Menus;
 /// protagonist by his typed name (<see cref="ProtagonistName"/>), another row named from the members the list fetched
 /// (<see cref="MemberRun"/>), then the member's HP, MP and row, in a party slot or a reserve, as Order > Party says them (#1101,
 /// <see cref="PartyMember.Says"/>). Status: "Status" and the character's name on entry, the Party row's when the page
-/// fetched none; then on each move the member it fetched, as switching character. Tactics: "Tactics" on entry, then
+/// fetched none; then on each move the member it fetched, as switching character; the 2026-11-29 session logged no
+/// cursor record for the page, so <see cref="StatusPage"/> speaks it by the pad. Tactics: "Tactics" on entry, then
 /// each option's label the list fetched and its position of <see cref="TacticsOptions"/> when the game's count can't be
 /// read; the details key says the description under it (#1103). A name that isn't known is left out, never another
 /// row's. Conditions and "party is full" are #156. Safe to call from several threads.</summary>
@@ -110,6 +111,17 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// not given.</summary>
     public Func<bool> LevelOn { get; init; } = () => false;
 
+    /// <summary>Whether the Status page is open (<see cref="StatusPage.Open"/>), whose name fetches then leave the Party
+    /// rows' run alone; closed when not given.</summary>
+    public Func<bool> StatusPageOpen { get; init; } = () => false;
+
+    /// <summary>Party row <paramref name="row"/>'s name, or null when it isn't known.</summary>
+    public string? NameAt(int row) => MemberName(row);
+
+    /// <summary>Party row <paramref name="row"/>'s member record by its name label's unit, or null when unread or
+    /// Gallica's placeholder.</summary>
+    public PartyMember? MemberAt(int row) => Unit(row) is { } unit ? Member(unit) : null;
+
     /// <summary>Speaks the focus when one of the three screens is entered or its focus moves.</summary>
     public void Observe(ScreenEvent change)
     {
@@ -167,7 +179,9 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
         lock (gate)
         {
             // On the Status page a member's name is the page's character, not a Party row, so it leaves the run alone.
-            var member = onStatus ? MemberRun.IsMember(serials, resolve) : members.Fetched(serials, resolve);
+            var member = onStatus || StatusPageOpen()
+                ? MemberRun.IsMember(serials, resolve)
+                : members.Fetched(serials, resolve);
             if (member)
             {
                 pending = resolve.Serial;
@@ -204,10 +218,14 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     {
         var label = row == 0 ? null : LabelOf(members.At(row));
         var unit = row == 0 ? ProtagonistUnit : UnitOf(label);
-        var says = unit is { } known && known != GallicaUnit && PartySlots?.Member(known) is { } found ? found.Says(LevelOn()) : (IReadOnlyList<string?>)[];
+        var says = unit is { } known && Member(known) is { } found ? found.Says(LevelOn()) : (IReadOnlyList<string?>)[];
         LogRow(row, label, unit, says);
         return says;
     }
+
+    private int? Unit(int row) => row == 0 ? ProtagonistUnit : UnitOf(LabelOf(members.At(row)));
+
+    private PartyMember? Member(int unit) => unit == GallicaUnit ? null : PartySlots?.Member(unit);
 
     // #1101's session probe (Debug builds, whose message log is the only Log): a row's name label, the unit read from
     // it and what its record said, when that changed for the row since its last line.
