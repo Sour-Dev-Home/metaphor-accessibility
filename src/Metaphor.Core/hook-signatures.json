@@ -371,6 +371,27 @@
     "evidence": "Our reading of the exe in Ghidra 12.2: the cutscene skip menu's request handler, UUIC_Common_MoviePause::vf5, 0xf737c0, whose request of 1 shows MoviePauseLayout with no animation and whose other path closes it with anim 4768 (docs/findings/movie-pause-open-static.md, #809); the whole function, one match on disk (tools/Metaphor.SignatureCheck/ui-component-probes.json); not yet checked in memory"
   },
   {
+    "name": "MovieIsReady",
+    "section": ".ecode",
+    "pattern": "48 83 EC 28 E8 ?? ?? FF FF 48 85 C0 74 0E 48 8B 10 48 8B C8 48 83 C4 28 48 FF 62 20 48 83 C4 28 C3",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: the movie manager's ready check by id, 0x148cba0, which the app movie manager polls each frame before it plays a movie (docs/findings/movie-hold-and-pause-static.md, #1356); the whole function with the call's low displacement bytes wildcarded, one match on disk (tools/Metaphor.SignatureCheck/movie-player-probes.json); not yet checked in memory"
+  },
+  {
+    "name": "MoviePlay",
+    "section": ".ecode",
+    "pattern": "40 53 48 83 EC 20 48 8B DA E8 ?? ?? ?? ?? 48 8B D3 48 8B 08 4C 8B 41 08 48 8B C8 48 83 C4 20 5B 49 FF E0",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: the movie manager's play by id, 0x148c520 (docs/findings/movie-hold-and-pause-static.md, #1356); the whole function with the call's displacement wildcarded, one match on disk (tools/Metaphor.SignatureCheck/movie-player-probes.json); not yet checked in memory"
+  },
+  {
+    "name": "MoviePause",
+    "section": ".ecode",
+    "pattern": "40 53 48 83 EC 20 0F B6 DA E8 ?? ?? ?? ?? 48 85 C0 74 12 4C 8B 00 0F B6 D3 48 8B C8 48 83 C4 20 5B 49 FF 60 50 48 83 C4 20 5B C3",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: the movie manager's pause by id and on/off byte, 0x148d2d0, which the Skip? menu's open and close call (docs/findings/movie-hold-and-pause-static.md, #1356); the whole function with the call's displacement wildcarded, one match on disk (tools/Metaphor.SignatureCheck/movie-player-probes.json); not yet checked in memory"
+  },
+  {
     "name": "UiSoundPlay",
     "section": ".ecode",
     "pattern": "48 89 5C 24 08 57 48 83 EC 70 8B F9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 33 D2 48 8B D8 48 8B 48 10 E8 ?? ?? ?? ?? 33 C9 E8 ?? ?? ?? ?? 48 8D 4C",

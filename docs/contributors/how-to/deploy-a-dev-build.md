@@ -109,6 +109,8 @@ outside the repository, so none is ever committed. `run -OptIn <name>` adds the 
   ([finding](../../findings/tutorial-popup-window-static.md)).
 - `opt-in-dialogue-window.txt`: turns on the two dialogue window hooks, which only log (#232)
   ([turn on the dialogue window hooks](turn-on-the-dialogue-window-hooks.md)).
+- `opt-in-movie-hold.txt`: holds each 2D movie 5 s after it is ready to play, logging `movie hold-start` and
+  `movie hold-release` (#1356, [finding](../../findings/movie-hold-and-pause-static.md)).
 - `opt-in-inspector.txt`: opens the live inspector's pipe in a Debug build
   ([inspect the running game](inspect-the-running-game.md)).
 - `spike-player-name.txt`: the hero name you typed in the game, on its first line (trimmed, UTF-8). The listener compares
