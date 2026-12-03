@@ -83,6 +83,10 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     private string? partyName;
     private bool onStatus;
 
+    // The Party row focused, and the row bit last read for each member said (#1101), to say when LB or RB toggles it.
+    private int? partyRow;
+    private readonly Dictionary<int, bool> rowBits = [];
+
     public PartyFocus(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner)
     {
         ArgumentNullException.ThrowIfNull(serials);
@@ -126,6 +130,15 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     public void Observe(ScreenEvent change)
     {
         ArgumentNullException.ThrowIfNull(change);
+        if (change.Change is ScreenChange.Left or ScreenChange.Entered)
+        {
+            // A return to the list reads its rows afresh; a row changed while away is not a toggle.
+            lock (gate)
+            {
+                partyRow = null;
+                rowBits.Clear();
+            }
+        }
         if (change.Screen is null || !Screens.Contains(change.Screen) || change.Change == ScreenChange.Left
             || change.Index < 0)
         {
@@ -200,11 +213,44 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
         {
             return;
         }
+        SayRowChange(input);
         lock (gate)
         {
             onStatus = string.Equals(input.ScreenClass, Status.ScreenClass, StringComparison.Ordinal);
             taken = onStatus ? pending : null;
             pending = null;
+        }
+    }
+
+    // LB and RB move the focused member between rows (by ear 2026-12-03, #1101). Whether the game sends a cursor input
+    // for them and whether the unit's flags change by then are [NEEDS VERIFICATION]; so on each settled input of the
+    // focused Party row the member's Formation bit is read again, and said when it differs from the one last read for
+    // that member. A row moved to has no earlier read for the new member, so the full line still says its row.
+    private void SayRowChange(CursorInput input)
+    {
+        if (!string.Equals(input.ScreenClass, Party.ScreenClass, StringComparison.Ordinal))
+        {
+            return;
+        }
+        int? row;
+        lock (gate)
+        {
+            row = partyRow;
+        }
+        if (row is not { } focused || focused != input.Index || Unit(focused) is not { } unit
+            || Member(unit)?.RowBit is not { } bit)
+        {
+            return;
+        }
+        bool changed;
+        lock (gate)
+        {
+            changed = rowBits.TryGetValue(unit, out var last) && last != bit;
+            rowBits[unit] = bit;
+        }
+        if (changed)
+        {
+            announcer.Announce(new Announcement(bit ? "Back row" : "Front row", Interrupt: true));
         }
     }
 
@@ -218,7 +264,16 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     {
         var label = row == 0 ? null : LabelOf(members.At(row));
         var unit = row == 0 ? ProtagonistUnit : UnitOf(label);
-        var says = unit is { } known && Member(known) is { } found ? found.Says(LevelOn()) : (IReadOnlyList<string?>)[];
+        var found = unit is { } known ? Member(known) : null;
+        lock (gate)
+        {
+            partyRow = row;
+            if (unit is { } key && found?.RowBit is { } bit)
+            {
+                rowBits[key] = bit;
+            }
+        }
+        var says = found?.Says(LevelOn()) ?? (IReadOnlyList<string?>)[];
         LogRow(row, label, unit, says);
         return says;
     }

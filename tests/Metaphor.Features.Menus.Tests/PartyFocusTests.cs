@@ -294,6 +294,52 @@ public sealed class PartyFocusTests
         Assert.Null(TacticsDetails(0));
     }
 
+    private const int ShoulderPress = 0x30;
+
+    [Fact]
+    public void ARowChangeOnTheFocusedMemberSaysTheNewRowOnce()
+    {
+        // #1101, by ear 2026-12-03: LB and RB toggle the focused member's row. The next input on the list re-reads it.
+        party.Members = [new PartyMember(0, 1, 300, 310, 90, 0)];
+        Fetched(0, 1, 2);
+        Cursor(PartyClass, 0, count: 4);
+        party.Members = [new PartyMember(0, 1, 300, 310, 90, PartyMember.BackRowBit)];
+        Cursor(PartyClass, 0, count: 4, command: ShoulderPress);
+        Cursor(PartyClass, 0, count: 4, command: ShoulderPress + 1);
+
+        Assert.Equal(["Back row"], Said().Skip(1));
+    }
+
+    [Fact]
+    public void NoRowChangeSaysNothing()
+    {
+        party.Members = [new PartyMember(0, 1, 300, 310, 90, 0)];
+        Fetched(0, 1, 2);
+        Cursor(PartyClass, 0, count: 4);
+        Cursor(PartyClass, 0, count: 4, command: ShoulderPress);
+
+        Assert.Single(Said());
+    }
+
+    [Fact]
+    public void MovingToAnotherMemberStillSaysTheFullRowLine()
+    {
+        party.Members =
+        [
+            new PartyMember(0, 1, 300, 310, 90, 0),
+            new PartyMember(1, 3, 527, 527, 544, PartyMember.BackRowBit),
+        ];
+        Fetched(0, 1, 2);
+        Cursor(PartyClass, 0, count: 4);
+        Cursor(PartyClass, 2, count: 4);
+
+        Assert.Equal(
+        [
+            "Party, Will, 300 of 310 HP, 90 MP, front row, 1 of 4",
+            "Hulkenberg, 527 max HP, 544 MP, back row, 3 of 4",
+        ], Said());
+    }
+
     private sealed class FakeParty : IBattleParty
     {
         public IReadOnlyList<PartyMember> Members { get; set; } = [];
