@@ -2,28 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Metaphor.Core.Announcements;
 
-/// <summary>One started speech backend: a Prism backend in the hook layer, a fake in tests. Statuses are
-/// <c>PrismError</c> values, 0 for success (<c>docs/raw-sources/prism-output-braille-2026-11-16.md</c>).</summary>
-public interface ISpeechBackend : IDisposable
-{
-    /// <summary>The backend's name for the log, such as NVDA or OneCore.</summary>
-    string Name { get; }
-
-    /// <summary>Speaks the text and sends it to braille where the backend can.</summary>
-    int Output(string text, bool interrupt);
-
-    /// <summary>Speaks the text.</summary>
-    int Speak(string text, bool interrupt);
-
-    /// <summary>Stops what is being said, as an interrupting line does before its text, and says nothing after
-    /// (<c>docs/raw-sources/prism-backend-stop-2026-11-21.md</c>).</summary>
-    int StopSpeaking();
-
-    /// <summary>Whether it is speaking now, or null when this backend can't tell (#1109,
-    /// <see cref="ISpeechProgress.IsSpeaking"/>).</summary>
-    bool? IsSpeaking() => null;
-}
-
 /// <summary>The announcer that moves to a screen reader started after the game, and back to the Windows voice when it
 /// quits (#527). It looks for a screen reader at most once per <see cref="ProbeInterval"/>, off the speaking thread, and
 /// only when there is a reason: while it isn't on one, or after a line failed. A reader is left only once
@@ -64,16 +42,12 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
     private readonly SpeechMoves moves;
     private readonly OneCallAtATime calls;
     private ISpeechBackend? current;
-    private bool toldStuck;
     private OutputRoute route = new();
     private Announcement? unsaid;
     private readonly List<Announcement> waiting = []; // Lines that gave up waiting for their turn (#1334), in order.
     private bool busy; // The last Say gave up waiting for its turn.
     private bool lineFailed;
-    private bool probing;
-    private int probesRunning;
-    private int probeGeneration;
-    private long lastProbe;
+    private readonly ProbeSchedule schedule;
     private long cuts;
 
     /// <param name="screenReader">The screen reader started at load, or null.</param>
@@ -104,7 +78,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         this.inBackground = inBackground;
         current = calls.Wrap(screenReader) ?? this.fallback;
         moves = new SpeechMoves(log, screenReader?.Name);
-        lastProbe = clock.GetTimestamp();
+        schedule = new ProbeSchedule(clock, calls, log);
     }
 
     /// <summary>Whether a change of backend is said aloud on the new one (#1331): the setting, read at each change. On
@@ -143,11 +117,11 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         {
             if (screenReader is not null)
             {
-                Release(screenReader);
+                BackendRelease.Release(screenReader);
             }
             if (fallback is not null)
             {
-                Release(fallback);
+                BackendRelease.Release(fallback);
             }
             throw;
         }
@@ -227,11 +201,8 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
                 {
                     return;
                 }
-                probing = true;
-                probesRunning++;
-                generation = ++probeGeneration;
+                generation = schedule.Begin();
                 lineFailed = false;
-                lastProbe = clock.GetTimestamp();
             }
         }
         catch (Exception)
@@ -247,8 +218,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         {
             lock (gate)
             {
-                probing = false; // The next due line tries again.
-                probesRunning--;
+                schedule.BeginFailed(); // The next due line tries again.
             }
         }
     }
@@ -341,25 +311,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         {
             return false;
         }
-        var since = clock.GetElapsedTime(lastProbe);
-        if (probing)
-        {
-            if (calls.InFlightFor is { } inFlight)
-            {
-                // A new probe would only wait its turn behind it (#1334).
-                if (inFlight >= ProbeTimeout && !toldStuck)
-                {
-                    toldStuck = true;
-                    log($"probe: a call into the speech library has had no answer for {inFlight.TotalSeconds:0} s; "
-                        + "no new probe until it answers");
-                }
-                return false;
-            }
-            // A probe that never ran would otherwise end probing for the session. Whether NVDA's RPC can block like
-            // this is [NEEDS VERIFICATION]; 2026-12-01d logged no probes, so it can't rule it out.
-            return probesRunning < 2 && since >= ProbeTimeout;
-        }
-        return since >= (moves.Unconfirmed ? ConfirmInterval : ProbeInterval);
+        return schedule.Due(moves.Unconfirmed);
     }
 
     [SuppressMessage("Design", "CA1031", Justification = "A probe runs on a thread-pool thread, where a throw ends the game.")]
@@ -378,18 +330,15 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         {
             lock (gate)
             {
-                probesRunning--;
-                toldStuck = false; // It answered.
-                if (generation != probeGeneration)
+                if (!schedule.Finish(generation))
                 {
                     // A newer probe has answered or will: this one's reader isn't used.
                     if (found is not null)
                     {
-                        Release(found);
+                        BackendRelease.Release(found);
                     }
                     return;
                 }
-                probing = false;
                 var previous = current;
                 var onScreenReader = previous is not null && previous != fallback;
                 if (!moves.Acts(onScreenReader, previous?.Name, found?.Name))
@@ -406,11 +355,11 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
                     // left behind (#532). Dispose is idempotent, so releasing one already released is harmless.
                     if (onScreenReader)
                     {
-                        Release(previous!);
+                        BackendRelease.Release(previous!);
                     }
                     if (found is not null)
                     {
-                        Release(found);
+                        BackendRelease.Release(found);
                     }
                     current = fallback;
                     cuts++;
@@ -458,12 +407,12 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         {
             // Else its held lines, and its voice, would play on over the new backend (#1331).
             (previous as PacedBackend)?.DropHeld();
-            Silence(previous);
+            BackendRelease.Silence(previous);
         }
         if (releasePrevious)
         {
             // A reader that failed a line is replaced even by a fresh copy of itself, whose connection is new.
-            Release(previous!);
+            BackendRelease.Release(previous!);
         }
         if (!renamed)
         {
@@ -484,34 +433,5 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
             unsaid = null;
         }
         log(next is null ? NoBackend : $"speech: {next.Name}");
-    }
-
-    /// <summary>Stops a backend that is no longer current; a throw changes nothing, as the move goes on either way.
-    /// </summary>
-    [SuppressMessage("Design", "CA1031", Justification = "The old voice failing to stop must not undo the move.")]
-    private static void Silence(ISpeechBackend backend)
-    {
-        try
-        {
-            backend.StopSpeaking();
-        }
-        catch (Exception)
-        {
-            // It may talk on a moment, as before #1331.
-        }
-    }
-
-    /// <summary>Disposes a backend that is no longer current; a throw changes nothing, as it is dropped either way.</summary>
-    [SuppressMessage("Design", "CA1031", Justification = "A backend failing to free must not undo the switch.")]
-    private static void Release(ISpeechBackend backend)
-    {
-        try
-        {
-            backend.Dispose();
-        }
-        catch (Exception)
-        {
-            // Dropped either way.
-        }
     }
 }
