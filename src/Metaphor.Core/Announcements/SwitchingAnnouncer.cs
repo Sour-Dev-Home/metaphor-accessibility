@@ -43,9 +43,14 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
     /// </summary>
     public static readonly TimeSpan ConfirmInterval = TimeSpan.FromSeconds(1);
 
-    /// <summary>How long a probe may go unanswered before another is started, so one stuck call can't end probing for
-    /// the session (#1331). At most two run at once.</summary>
+    /// <summary>How long a probe may go unanswered before another is started, so one that never ran can't end probing
+    /// for the session (#1331). At most two are queued at once, and none starts while a call into the library is in
+    /// flight, since every call takes its turn (<see cref="OneCallAtATime"/>, #1334); one in flight this long is logged.
+    /// </summary>
     public static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>How many lines, the latest, are kept while a call into the library holds up the rest (#1334).</summary>
+    private const int MostWaiting = 8;
 
     /// <summary>The log line when nothing can speak.</summary>
     public const string NoBackend = "speech unavailable: no speech backend is available";
@@ -57,9 +62,13 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
     private readonly TimeProvider clock;
     private readonly Action<Action> inBackground;
     private readonly SpeechMoves moves;
+    private readonly OneCallAtATime calls;
     private ISpeechBackend? current;
+    private bool toldStuck;
     private OutputRoute route = new();
     private Announcement? unsaid;
+    private readonly List<Announcement> waiting = []; // Lines that gave up waiting for their turn (#1334), in order.
+    private bool busy; // The last Say gave up waiting for its turn.
     private bool lineFailed;
     private bool probing;
     private int probesRunning;
@@ -85,13 +94,15 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         Action<Action> inBackground)
     {
         ArgumentNullException.ThrowIfNull(clock);
+        calls = new OneCallAtATime(clock);
         // OneCore replaces the line playing with each new one, so its queued lines are held until it is done (#1327).
-        this.fallback = PacedBackend.ForReplacing(fallback, clock);
+        // Its poll's calls take their turn too.
+        this.fallback = PacedBackend.ForReplacing(calls.Wrap(fallback), clock);
         this.findScreenReader = findScreenReader;
         this.log = log;
         this.clock = clock;
         this.inBackground = inBackground;
-        current = screenReader ?? this.fallback;
+        current = calls.Wrap(screenReader) ?? this.fallback;
         moves = new SpeechMoves(log, screenReader?.Name);
         lastProbe = clock.GetTimestamp();
     }
@@ -191,9 +202,21 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         {
             lock (gate)
             {
-                if (Say(announcement))
+                if (announcement.Interrupt)
+                {
+                    waiting.Clear(); // Cut, as a line said would have been.
+                }
+                if (!SayWaiting())
+                {
+                    Wait(announcement); // After the lines before it, once the call in flight answers (#1334).
+                }
+                else if (Say(announcement))
                 {
                     unsaid = null;
+                }
+                else if (busy)
+                {
+                    Wait(announcement);
                 }
                 else
                 {
@@ -240,6 +263,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
             lock (gate)
             {
                 unsaid = null;
+                waiting.Clear();
                 cuts++;
                 current?.StopSpeaking();
             }
@@ -250,9 +274,11 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         }
     }
 
-    /// <summary>Says the line on the current backend, under the lock; false if it failed or nothing can speak.</summary>
+    /// <summary>Says the line on the current backend, under the lock; false if it failed, nothing can speak, or it gave
+    /// up waiting for its turn, which sets <see cref="busy"/> and isn't a failure.</summary>
     private bool Say(Announcement announcement)
     {
+        busy = false;
         if (current is null)
         {
             return false;
@@ -264,12 +290,49 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         if (route.TriesOutput)
         {
             var status = current.Output(announcement.Text, announcement.Interrupt);
+            if (status == OneCallAtATime.Busy)
+            {
+                busy = true;
+                return false;
+            }
             if (!route.SpeakInstead(status))
             {
                 return moves.Result(current.Name, "output", status);
             }
         }
-        return moves.Result(current.Name, "speak", current.Speak(announcement.Text, announcement.Interrupt));
+        var spoken = current.Speak(announcement.Text, announcement.Interrupt);
+        busy = spoken == OneCallAtATime.Busy;
+        return !busy && moves.Result(current.Name, "speak", spoken);
+    }
+
+    /// <summary>Under the lock: says the lines waiting their turn, in order; false if one still has to wait.</summary>
+    private bool SayWaiting()
+    {
+        while (waiting.Count > 0)
+        {
+            var line = waiting[0];
+            if (!Say(line))
+            {
+                if (busy)
+                {
+                    return false;
+                }
+                unsaid = line;
+                lineFailed = true;
+            }
+            waiting.RemoveAt(0);
+        }
+        return true;
+    }
+
+    /// <summary>Under the lock: keeps a line for when the call in flight answers, the last few only.</summary>
+    private void Wait(Announcement announcement)
+    {
+        waiting.Add(announcement);
+        if (waiting.Count > MostWaiting)
+        {
+            waiting.RemoveAt(0);
+        }
     }
 
     private bool ProbeDue()
@@ -281,8 +344,19 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         var since = clock.GetElapsedTime(lastProbe);
         if (probing)
         {
-            // One stuck call would otherwise end probing for the session. Whether NVDA's RPC can block like this is
-            // [NEEDS VERIFICATION]; 2026-12-01d logged no probes, so it can't rule it out.
+            if (calls.InFlightFor is { } inFlight)
+            {
+                // A new probe would only wait its turn behind it (#1334).
+                if (inFlight >= ProbeTimeout && !toldStuck)
+                {
+                    toldStuck = true;
+                    log($"probe: a call into the speech library has had no answer for {inFlight.TotalSeconds:0} s; "
+                        + "no new probe until it answers");
+                }
+                return false;
+            }
+            // A probe that never ran would otherwise end probing for the session. Whether NVDA's RPC can block like
+            // this is [NEEDS VERIFICATION]; 2026-12-01d logged no probes, so it can't rule it out.
             return probesRunning < 2 && since >= ProbeTimeout;
         }
         return since >= (moves.Unconfirmed ? ConfirmInterval : ProbeInterval);
@@ -294,7 +368,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         ISpeechBackend? found = null;
         try
         {
-            found = findScreenReader();
+            found = calls.Find(findScreenReader);
         }
         catch (Exception)
         {
@@ -305,6 +379,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
             lock (gate)
             {
                 probesRunning--;
+                toldStuck = false; // It answered.
                 if (generation != probeGeneration)
                 {
                     // A newer probe has answered or will: this one's reader isn't used.
@@ -347,6 +422,27 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         catch (Exception)
         {
             // Nothing to tell; the next line tries again.
+        }
+        finally
+        {
+            SayWaitingAfterProbe();
+        }
+    }
+
+    /// <summary>The probe's turn is over, so the lines that waited on it go now (#1334). Never throws.</summary>
+    [SuppressMessage("Design", "CA1031", Justification = "A probe runs on a thread-pool thread, where a throw ends the game.")]
+    private void SayWaitingAfterProbe()
+    {
+        try
+        {
+            lock (gate)
+            {
+                SayWaiting();
+            }
+        }
+        catch (Exception)
+        {
+            // The next line says them first.
         }
     }
 
