@@ -100,6 +100,30 @@ public sealed class CaptureLinesTests
     }
 
     [Fact]
+    public void ANameEntryWindowKeyLineNamesTheMessageAndAControlCode()
+    {
+        Assert.Equal("name-entry-wm msg=char code=0d", CaptureLines.NameEntryWindowKey(0x102, 0x0D));
+        Assert.Equal("name-entry-wm msg=keydown code=0d", CaptureLines.NameEntryWindowKey(0x100, 0x0D));
+        Assert.Equal("name-entry-wm msg=char code=08", CaptureLines.NameEntryWindowKey(0x102, 0x08));
+        Assert.Equal("name-entry-wm msg=ime-composition", CaptureLines.NameEntryWindowKey(0x10F, 0x41));
+    }
+
+    [Fact]
+    public void ANameEntryWindowKeyLineNeverCarriesALetterOrAnotherMessage()
+    {
+        Assert.Null(CaptureLines.NameEntryWindowKey(0x102, 0x41));
+        Assert.Null(CaptureLines.NameEntryWindowKey(0x100, 0x41));
+        Assert.Null(CaptureLines.NameEntryWindowKey(0x200, 0x0D));
+    }
+
+    [Fact]
+    public void ANameEntryStateLineHasTheScreensState()
+    {
+        Assert.Equal("name-entry-state state=3", CaptureLines.NameEntryState(3));
+        Assert.Equal("name-entry-state state=?", CaptureLines.NameEntryState(null));
+    }
+
+    [Fact]
     public void EnterIsHeldOnlyWhenItsCodeIsInTheKeyList()
     {
         Assert.Equal("enter=held", CaptureLines.Enter([0x41, 0x0D]));
