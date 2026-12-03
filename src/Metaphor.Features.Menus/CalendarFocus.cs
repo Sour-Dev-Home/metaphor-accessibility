@@ -10,9 +10,9 @@ namespace Metaphor.Features.Menus;
 /// several threads.</summary>
 /// <remarks>On build 548ddc95 (Steam build 18330018) the Calendar's grid has one cell per day, so the index is the day
 /// of the month minus 1 (docs/findings/calendar-screen-and-quest-list-rows.md, heard 2026-11-22). The weekday is the
-/// column, five names as heard in session "c" (the text of serials 9290 to 9294 is not logged). Not spoken, because no
-/// log carries them: the month, and the events and discounts of a day, whose message lookups (the
-/// <c>Calendar_Message</c> labels) are not logged
+/// column, five names as heard in session "c" (the text of serials 9290 to 9294 is not logged). The shown month is the
+/// choice's own field, static only (docs/findings/calendar-shown-month-static.md), so it is said only while tested. Not
+/// spoken: the events and discounts of a day, whose message lookups (the <c>Calendar_Message</c> labels) are not logged
 /// (<c>[NEEDS VERIFICATION]</c>: how the day panel picks them).</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.Calendar)]
 public sealed class CalendarFocus : IScreenObserver
@@ -27,12 +27,22 @@ public sealed class CalendarFocus : IScreenObserver
     private static readonly string[] Weekdays = ["Flames Day", "Waters Day", "Arbors Day", "Metals Day", "Idols Day"];
 
     private readonly IAnnouncer announcer;
+    private readonly Lock gate = new();
+
+    // The month last spoken or read, so only a change of month is said again.
+    private int? spokenMonth;
+    private int lastIndex = -1;
+    private int? lastTotal;
 
     public CalendarFocus(IAnnouncer announcer)
     {
         ArgumentNullException.ThrowIfNull(announcer);
         this.announcer = announcer;
     }
+
+    /// <summary>Whether the shown month is said (#193, while tested): on entering, "Calendar, month 6, …", and on a
+    /// change of month, "Month 7, …". Off by default.</summary>
+    public Func<bool> SayMonth { get; init; } = () => false;
 
     /// <summary>Speaks the focused day when the Calendar is entered or its focus moves.</summary>
     public void Observe(ScreenEvent change)
@@ -42,9 +52,28 @@ public sealed class CalendarFocus : IScreenObserver
         {
             return;
         }
-        var day = change.Position();
-        var said = $"{Weekdays[change.Index % Weekdays.Length]}, day {day}";
-        if (change.Change == ScreenChange.Entered)
+        var entered = change.Change == ScreenChange.Entered;
+        var sayMonth = SayMonth();
+        int? month;
+        lock (gate)
+        {
+            var last = entered ? null : spokenMonth;
+            var sameCell = !entered && change.Index == lastIndex && change.Total == lastTotal;
+            spokenMonth = change.Month ?? spokenMonth;
+            (lastIndex, lastTotal) = (change.Index, change.Total);
+            month = change.Month is { } shown && shown != last && sayMonth ? shown : null;
+            if (sameCell && month is null)
+            {
+                // A change of month alone, with the month not said: nothing new to say.
+                return;
+            }
+        }
+        var said = $"{Weekdays[change.Index % Weekdays.Length]}, day {change.Position()}";
+        if (month is { } m)
+        {
+            said = entered ? $"month {m}, {said}" : $"Month {m}, {said}";
+        }
+        if (entered)
         {
             said = $"Calendar, {said}";
         }

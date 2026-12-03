@@ -1,0 +1,154 @@
+using System.Globalization;
+using System.Numerics;
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
+using Metaphor.Core.Input;
+using Metaphor.Core.Settings;
+
+namespace Metaphor.Features.Battle;
+
+/// <summary>Each member's turn line (#252): as the battle command panel shows for a party member, "Rowan's turn, 550
+/// max HP", with any condition after ("320 of 480 HP, condition 17"), queued behind the turn line and the hit lines. The
+/// HP is worded by <see cref="HpWording"/> (#1287); its max is known only once a hit has shown it, as for the HP key, so
+/// until then it says "550 HP" (no unit-record word holds max HP, docs/findings/party-unit-level-and-max-hp-logged.md).
+/// A condition in <see cref="Names"/> is said by name, any other by its bit number, as <see cref="NewConditions"/> says
+/// a new one; the knock-out and stun bits (<see cref="NewConditions.SaidElsewhere"/>) are left out. The panel showing
+/// again for the same member with the turn icons unchanged since, as backing out of a command's screen may do, says
+/// nothing again; any icon change in between (polled on each input read) lets the same member be said again. Safe to
+/// call from any of the game's threads.</summary>
+/// <remarks>Build 548ddc95… (Steam build 18330018), static only: the panel's <c>+0x128</c> is the member whose turn it
+/// is and <c>+0x50</c> at <see cref="OpenState"/> is the panel waiting for its layout before its show, both leads from
+/// docs/findings/battle-command-panel-static.md; the show reads <c>+0x128</c>, a unit record (the one
+/// <see cref="IBattleParty.Find"/> matches), so the line is made as the state leaves <see cref="OpenState"/>
+/// (docs/findings/battle-command-panel-member-record-static.md). All <c>[NEEDS VERIFICATION]</c> by ear, as is whether
+/// this line comes after the turn line's "Your turn" rather than being cut off by it. Unit <c>n</c> goes by character
+/// <c>n</c>'s name (docs/findings/menu-values-party-unit-static.md). A party member's condition word read <c>0x0</c>
+/// before an enemy skill set a bit (docs/findings/battle-condition-bits-on-hits-logged.md); a bit's name is
+/// <c>[NEEDS VERIFICATION]</c> (see <see cref="NewConditions"/>).</remarks>
+[FeatureSetting<BattleFeature>(BattleFeature.BattleMemberTurn)]
+public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
+{
+    /// <summary>The panel's state as it opens for a member, waiting for its layout.</summary>
+    public const int OpenState = 1;
+
+    /// <summary>The least time between two polls of the icons.</summary>
+    public const long ReadEveryMilliseconds = 100;
+
+    private readonly IBattleParty party;
+    private readonly IBattleUnits units;
+    private readonly IBattleTurnIcons icons;
+    private readonly Func<int, string?> nameOf;
+    private readonly IAnnouncer announcer;
+    private readonly Lock gate = new();
+    private readonly TimeProvider time;
+    private int lastState;
+    private long iconsRead = long.MinValue / 2;
+    // The member and turn icons last said, and whether the icons have changed since, so a reopening for the same
+    // member with no action spent stays quiet.
+    private long saidMember;
+    private TurnIcons? saidIcons;
+    private bool changed;
+
+    /// <summary>Members read through <paramref name="party"/> and <paramref name="units"/>, named by
+    /// <paramref name="nameOf"/> (a unit's character name, or null), said through <paramref name="announcer"/>; the
+    /// icons polled on each input read, timed by <paramref name="time"/>.</summary>
+    public MemberTurnLine(IBattleParty party, IBattleUnits units, IBattleTurnIcons icons, Func<int, string?> nameOf,
+        IAnnouncer announcer, TimeProvider time)
+    {
+        ArgumentNullException.ThrowIfNull(party);
+        ArgumentNullException.ThrowIfNull(units);
+        ArgumentNullException.ThrowIfNull(icons);
+        ArgumentNullException.ThrowIfNull(nameOf);
+        ArgumentNullException.ThrowIfNull(announcer);
+        ArgumentNullException.ThrowIfNull(time);
+        this.party = party;
+        this.units = units;
+        this.icons = icons;
+        this.nameOf = nameOf;
+        this.announcer = announcer;
+        this.time = time;
+    }
+
+    /// <summary>A condition mask with a single bit, and the word said for it ("poisoned").</summary>
+    public IReadOnlyDictionary<int, string> Names { get; init; } = NewConditions.Named;
+
+    /// <summary>Told each change of the panel's state and member, for a Debug build's log; null logs nothing.</summary>
+    public Action<string>? Log { get; init; }
+
+    public int Pad(int pad, int buttons, bool made)
+    {
+        Poll();
+        return buttons;
+    }
+
+    public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
+    {
+        Poll();
+        return keys;
+    }
+
+    // The icons, read at most every ReadEveryMilliseconds: any change since the last line, a spend, an enemy turn or a
+    // new battle, lets the same member be said again.
+    private void Poll()
+    {
+        var now = time.GetUtcNow().ToUnixTimeMilliseconds();
+        lock (gate)
+        {
+            if (now - iconsRead < ReadEveryMilliseconds)
+            {
+                return;
+            }
+            iconsRead = now;
+            changed |= icons.Read() != saidIcons;
+        }
+    }
+
+    public void Frame(int state, long member)
+    {
+        string said;
+        lock (gate)
+        {
+            // Leaving the open state means its show ran, with the member in place (the record note's evidence).
+            var shown = lastState == OpenState && state != OpenState;
+            if (state != lastState)
+            {
+                Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+                    $"panel state={state} was={lastState} member=0x{member:x}"));
+            }
+            lastState = state;
+            if (!shown || member == 0)
+            {
+                return;
+            }
+            var now = icons.Read();
+            if (member == saidMember && !changed && now == saidIcons)
+            {
+                return;
+            }
+            if (party.Find(member) is not { } at || party.Member(at.Unit) is not { } read)
+            {
+                Log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"panel member=0x{member:x} not in the party"));
+                return;
+            }
+            saidMember = member;
+            saidIcons = now;
+            changed = false;
+            said = Says(read, units.Conditions(member) ?? 0);
+        }
+        announcer.Announce(new Announcement(said, Interrupt: false));
+    }
+
+    private string Says(PartyMember member, int conditions)
+    {
+        var name = nameOf(member.Unit) is { Length: > 0 } known ? known : HitLines.Ordinal(member.Slot + 1, "ally");
+        var parts = new List<string> { $"{name}'s turn", $"{HpWording.Of(member.Hp, member.HpMax)} HP" };
+        for (var bits = (uint)(conditions & ~NewConditions.SaidElsewhere); bits != 0; bits &= bits - 1)
+        {
+            var bit = BitOperations.TrailingZeroCount(bits);
+            parts.Add(Names.TryGetValue(1 << bit, out var words)
+                ? words
+                : string.Create(CultureInfo.InvariantCulture, $"condition {bit}"));
+        }
+        return string.Join(", ", parts);
+    }
+}

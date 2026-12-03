@@ -311,7 +311,7 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
     }
 
     /// <summary>"First ally", "Second enemy", ... ; past the tenth, "11th ally".</summary>
-    private static string Ordinal(int n, string noun) => n >= 1 && n <= Ordinals.Length
+    internal static string Ordinal(int n, string noun) => n >= 1 && n <= Ordinals.Length
         ? $"{Ordinals[n - 1]} {noun}"
         : string.Create(CultureInfo.InvariantCulture, $"{n}th {noun}");
 

@@ -1,0 +1,172 @@
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
+
+namespace Metaphor.Features.Battle.Tests;
+
+/// <summary>Each member's turn line (#252): as the command panel shows for a party member, the member's name, HP and
+/// any condition, queued. Made-up records, units and numbers only.</summary>
+[Trait("Category", "Unit")]
+public sealed class MemberTurnLineTests
+{
+    private const long Rowan = 0x1000;
+    private const long Strohl = 0x2000;
+    private const int Shown = MemberTurnLine.OpenState + 1;
+
+    private readonly RecordingAnnouncer announcer = new();
+    private readonly Party party = new();
+    private readonly Icons icons = new() { Now = new TurnIcons(TurnIcons.PlayerSide, 4, 0) };
+    private readonly ManualTime time = new();
+    private readonly MemberTurnLine line;
+
+    public MemberTurnLineTests()
+    {
+        party.Records[Rowan] = new PartyMember(0, 1, 550, 550);
+        party.Records[Strohl] = new PartyMember(1, 2, 320, 480);
+        line = new MemberTurnLine(party, party, icons, unit => unit == 1 ? "Rowan" : unit == 2 ? "Strohl" : null,
+            announcer, time);
+    }
+
+    [Fact]
+    public void ThePanelShowingSaysTheMembersNameAndFullHpAsMax()
+    {
+        Show(line, Rowan);
+
+        var said = Assert.Single(announcer.Said);
+        Assert.Equal("Rowan's turn, 550 max HP", said.Text);
+        Assert.False(said.Interrupt);
+    }
+
+    [Fact]
+    public void NothingIsSaidWhileThePanelWaitsForItsLayout()
+    {
+        line.Frame(MemberTurnLine.OpenState, Rowan);
+        line.Frame(MemberTurnLine.OpenState, Rowan);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    [Fact]
+    public void TheMemberReadAsTheStateLeavesOpenIsTheOneSaid()
+    {
+        line.Frame(MemberTurnLine.OpenState, 0);
+        line.Frame(Shown, Strohl);
+
+        Assert.Equal("Strohl's turn, 320 of 480 HP", Assert.Single(announcer.Said).Text);
+    }
+
+    [Fact]
+    public void AnUnknownMaxSaysTheHpAlone()
+    {
+        party.Records[Strohl] = new PartyMember(1, 2, 320, null);
+
+        Show(line, Strohl);
+
+        Assert.Equal("Strohl's turn, 320 HP", Assert.Single(announcer.Said).Text);
+    }
+
+    [Fact]
+    public void EachConditionIsSaidByNameOrNumberButNotAKnockOut()
+    {
+        party.Conditions[Strohl] = 0x20000 | 0x4 | 0x80000;
+        var named = new MemberTurnLine(party, party, icons, _ => "Strohl", announcer, time)
+        {
+            Names = new Dictionary<int, string> { [0x4] = "poisoned" },
+        };
+
+        Show(named, Strohl);
+
+        Assert.Equal("Strohl's turn, 320 of 480 HP, poisoned, condition 17", Assert.Single(announcer.Said).Text);
+    }
+
+    [Fact]
+    public void AMemberWithNoNameIsSaidByTheirSlot()
+    {
+        party.Records[Strohl] = new PartyMember(1, 9, 320, 480);
+
+        Show(line, Strohl);
+
+        Assert.Equal("Second ally's turn, 320 of 480 HP", Assert.Single(announcer.Said).Text);
+    }
+
+    [Fact]
+    public void BackingOutToTheSameMembersPanelWithNoActionSpentSaysNothingAgain()
+    {
+        Show(line, Rowan);
+        Poll();
+        Show(line, Rowan);
+
+        Assert.Single(announcer.Said);
+    }
+
+    [Fact]
+    public void TheNextMemberOrTheSameOneAfterAnActionIsSaid()
+    {
+        Show(line, Rowan);
+        Show(line, Strohl);
+        icons.Now = new TurnIcons(TurnIcons.PlayerSide, 3, 0);
+        Show(line, Strohl);
+
+        Assert.Equal(["Rowan's turn, 550 max HP", "Strohl's turn, 320 of 480 HP", "Strohl's turn, 320 of 480 HP"],
+            announcer.Said.Select(said => said.Text));
+    }
+
+    [Fact]
+    public void ALoneMembersNextRoundWithTheSameIconsIsSaidOnceTheIconsChangedBetween()
+    {
+        icons.Now = new TurnIcons(TurnIcons.PlayerSide, 1, 0);
+        Show(line, Rowan);
+        icons.Now = new TurnIcons(TurnIcons.EnemySide, 2, 0);
+        Poll();
+        icons.Now = new TurnIcons(TurnIcons.PlayerSide, 1, 0);
+        Poll();
+        Show(line, Rowan);
+
+        Assert.Equal(2, announcer.Said.Count);
+    }
+
+    [Fact]
+    public void ARecordOutsideThePartyOrNoneSaysNothing()
+    {
+        Show(line, 0);
+        Show(line, 0x9000);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    private static void Show(MemberTurnLine panel, long member)
+    {
+        panel.Frame(MemberTurnLine.OpenState, member);
+        panel.Frame(Shown, member);
+    }
+
+    private void Poll()
+    {
+        time.Advance(MemberTurnLine.ReadEveryMilliseconds);
+        line.Keys([]);
+    }
+
+    private sealed class Party : IBattleParty, IBattleUnits
+    {
+        public Dictionary<long, PartyMember> Records { get; } = [];
+
+        public Dictionary<long, int> Conditions { get; } = [];
+
+        public IReadOnlyList<PartyMember> Members() => [.. Records.Values];
+
+        public (int Slot, int Unit)? Find(long record) =>
+            Records.TryGetValue(record, out var member) ? (member.Slot, member.Unit) : null;
+
+        public int? Hp(long record) => Records.TryGetValue(record, out var member) ? member.Hp : null;
+
+        public int? Mp(long record) => null;
+
+        int? IBattleUnits.Conditions(long record) => Conditions.TryGetValue(record, out var bits) ? bits : 0;
+    }
+
+    private sealed class Icons : IBattleTurnIcons
+    {
+        public TurnIcons? Now { get; set; }
+
+        public TurnIcons? Read() => Now;
+    }
+}

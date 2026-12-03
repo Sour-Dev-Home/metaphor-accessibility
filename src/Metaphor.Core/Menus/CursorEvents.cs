@@ -23,13 +23,14 @@ namespace Metaphor.Core.Menus;
 /// <paramref name="RowItemId"/> is battle's item list's focused row's item ID (<see cref="BattleItemRows"/>, #1272), else null.
 /// <paramref name="ShopRow"/> is a shop list's focused row's record (<see cref="ShopRows"/>, #197), else null or when
 /// unreadable. <paramref name="Quantity"/> is the shop's quantity box's count and unit price from its owner
-/// (<see cref="ShopRows.QuantityClass"/>, #197), else null or when unreadable.
+/// (<see cref="ShopRows.QuantityClass"/>, #197), else null or when unreadable. <paramref name="Month"/> is the month the
+/// Calendar shows, from its owner (<see cref="CalendarMonth"/>, #193), else null or when unreadable.
 /// </summary>
 public sealed record CursorInput(
     long Manager, long? ClassRva, int Command, int Result, int Top, int Row, int Flags, string? ScreenClass = null,
     int? Count = null, int? Mode = null, GridCursor? Grid = null, bool? OnButton = null, SettingValues? Values = null,
     int? RowId = null, KeyConfigCell? KeyCell = null, LevelUpPoints? LevelUp = null, int? RowItemId = null,
-    ShopRow? ShopRow = null, ShopQuantity? Quantity = null)
+    ShopRow? ShopRow = null, ShopQuantity? Quantity = null, int? Month = null)
 {
     /// <summary>The cursor's position: what the class's index getter returns, the grid's own for a grid cursor.
     /// </summary>

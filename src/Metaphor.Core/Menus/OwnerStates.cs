@@ -45,6 +45,10 @@ public static class OwnerStates
     // (docs/findings/settings-brightness-level-static.md).
     private static readonly OwnerStateSpan[] Brightness = [new(0x3d8, 0x20)];
 
+    // The Calendar's fields before its shown month (+0x978, +0x97c, the month +0x980, the start cell +0x984 and +0x988),
+    // #193 (docs/findings/calendar-shown-month-static.md).
+    private static readonly OwnerStateSpan[] Calendar = [new(0x970, 0x20)];
+
     /// <summary>The spans to log for <paramref name="screenClass"/>, none for a class with none.</summary>
     public static IReadOnlyList<OwnerStateSpan> Of(string? screenClass) => screenClass switch
     {
@@ -56,6 +60,7 @@ public static class OwnerStates
         EquipSwapMembers.ScreenClass => EquipSwap,
         EquipMenuItems.ScreenClass => EquipItems,
         "ConfigBrightnessChoice@ope@ui@app" => Brightness,
+        CalendarMonth.ScreenClass => Calendar,
         _ => None,
     };
 }
