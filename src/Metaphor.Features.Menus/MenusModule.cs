@@ -145,6 +145,8 @@ public sealed class MenusModule : IFeatureModule
         var equipmentTables = new EquipmentTableSource(
             context.OpenArchive, line => log?.Requested("EquipmentTables", line));
         context.AddControls(settings.Input(MenusFeature.ShopValues, new StartOnFirstInput(equipmentTables.Start)));
+        // The Item screen's details say gear stats from them too (#932).
+        context.AddControls(settings.Input(MenusFeature.ItemMenuStats, new StartOnFirstInput(equipmentTables.Start)));
         // These tell a tab switch as a first focus on the tab's list (#1082).
         bool SayPositions(bool firstFocus) => positions.Say(firstFocus);
         var shopFocus = new ShopFocus(serials, context.Output(MenusFeature.ShopMenu).Through(reader), cleaner)
@@ -172,6 +174,8 @@ public sealed class MenusModule : IFeatureModule
             SayPositions = SayPositions,
             DescriptionsOn = () => settings.Current.IsOn(MenusFeature.GearDescriptions),
             CountsOn = () => settings.Current.IsOn(MenusFeature.ItemMenuCounts),
+            Equipment = equipmentTables,
+            StatsOn = () => settings.Current.IsOn(MenusFeature.ItemMenuStats),
         };
         screens.Observe(itemFocus);
         events.ObserveSerials(itemFocus);
@@ -371,7 +375,7 @@ public sealed class MenusModule : IFeatureModule
         context.Provide(tutorialPopups);
         context.Provide(new PopupOnScreen(
             () => settings.Current.IsOn(MenusFeature.Tutorials) ? tutorialPopups.OnScreen : null));
-        context.Provide<IPadWatcher>(new PadWatchers(settingsQuestion, statusPage));
+        context.Provide<IPadWatcher>(new PadWatchers(settingsQuestion, statusPage, partyFocus));
         var travelMapSpeech = context.Output(MenusFeature.TravelMap).Through(reader);
         context.Provide(new TravelMapDestination(
             context.FilesById, travelMapSpeech, cleaner,

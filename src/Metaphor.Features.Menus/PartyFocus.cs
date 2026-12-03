@@ -2,6 +2,7 @@ using System.Globalization;
 using Metaphor.Core;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
+using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
@@ -30,7 +31,7 @@ namespace Metaphor.Features.Menus;
 /// members' units are their labels' <c>PCnn</c> too, that switching character on Status moves its cursor and fetches the
 /// member's name, and the details line on Tactics.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.PartyMenu)]
-public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
+public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails, IPadWatcher
 {
     /// <summary>The Tactics list's options (docs/findings/camp-skill-party-status-tactics-screens-static.md).</summary>
     public const int TacticsOptions = 6;
@@ -83,6 +84,12 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     private string? partyName;
     private bool onStatus;
 
+    // The Party row focused, and the row bit last read for each member said (#1101), to say when LB or RB toggles it.
+    private int? partyRow;
+    private readonly Dictionary<int, bool> rowBits = [];
+    private readonly Dictionary<int, int> held = [];
+    private long? recheckAt;
+
     public PartyFocus(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner)
     {
         ArgumentNullException.ThrowIfNull(serials);
@@ -92,6 +99,13 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
         this.announcer = announcer;
         this.cleaner = cleaner;
     }
+
+    /// <summary>The milliseconds after a pad press that the focused member's row is read again; 100 is a start,
+    /// [NEEDS VERIFICATION] by ear that LB or RB has changed the bit by then (#1101).</summary>
+    public const int RowSettleMilliseconds = 100;
+
+    /// <summary>The clock the settle is measured on; the process tick count when not given.</summary>
+    public Func<long> MillisecondsNow { get; init; } = () => Environment.TickCount64;
 
     /// <summary>The protagonist's name as the player typed it, or null when it can't be read.</summary>
     public Func<string?>? ProtagonistName { get; init; }
@@ -126,6 +140,15 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     public void Observe(ScreenEvent change)
     {
         ArgumentNullException.ThrowIfNull(change);
+        if (change.Change is ScreenChange.Left or ScreenChange.Entered)
+        {
+            // A return to the list reads its rows afresh; a row changed while away is not a toggle.
+            lock (gate)
+            {
+                partyRow = null;
+                rowBits.Clear();
+            }
+        }
         if (change.Screen is null || !Screens.Contains(change.Screen) || change.Change == ScreenChange.Left
             || change.Index < 0)
         {
@@ -200,11 +223,86 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
         {
             return;
         }
+        SayRowChange(input);
         lock (gate)
         {
             onStatus = string.Equals(input.ScreenClass, Status.ScreenClass, StringComparison.Ordinal);
             taken = onStatus ? pending : null;
             pending = null;
+        }
+    }
+
+    // LB and RB move the focused member between rows (by ear 2026-12-03, #1101). Whether the game sends a cursor input
+    // for them and whether the unit's flags change by then are [NEEDS VERIFICATION]; so on each settled input of the
+    // focused Party row the member's Formation bit is read again, and said when it differs from the one last read for
+    // that member. A row moved to has no earlier read for the new member, so the full line still says its row.
+    private void SayRowChange(CursorInput input)
+    {
+        if (!string.Equals(input.ScreenClass, Party.ScreenClass, StringComparison.Ordinal))
+        {
+            return;
+        }
+        SayRowChange(input.Index);
+    }
+
+    /// <summary>Starts a re-read of the focused member's row <see cref="RowSettleMilliseconds"/> after any new button
+    /// press while the Party list is focused (#1101): the 2026-12-03 by-ear log shows LB and RB send no cursor input.
+    /// Which bit is which button is not assumed; any press that changes the row speaks. The read is made on the first
+    /// pad read at or after the settle.</summary>
+    public void Pad(int pad, int buttons, bool made)
+    {
+        if (!made)
+        {
+            return;
+        }
+        int? due = null;
+        lock (gate)
+        {
+            var pressed = buttons & ~held.GetValueOrDefault(pad);
+            held[pad] = buttons;
+            if (partyRow is null || StatusPageOpen())
+            {
+                recheckAt = null;
+                return;
+            }
+            var now = MillisecondsNow();
+            if (pressed != 0)
+            {
+                recheckAt = now + RowSettleMilliseconds;
+            }
+            else if (recheckAt is { } at && now >= at)
+            {
+                recheckAt = null;
+                due = partyRow;
+            }
+        }
+        if (due is { } row)
+        {
+            SayRowChange(row);
+        }
+    }
+
+    private void SayRowChange(int index)
+    {
+        int? row;
+        lock (gate)
+        {
+            row = partyRow;
+        }
+        if (row is not { } focused || focused != index || Unit(focused) is not { } unit
+            || Member(unit)?.RowBit is not { } bit)
+        {
+            return;
+        }
+        bool changed;
+        lock (gate)
+        {
+            changed = rowBits.TryGetValue(unit, out var last) && last != bit;
+            rowBits[unit] = bit;
+        }
+        if (changed)
+        {
+            announcer.Announce(new Announcement(bit ? "Back row" : "Front row", Interrupt: true));
         }
     }
 
@@ -218,7 +316,16 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     {
         var label = row == 0 ? null : LabelOf(members.At(row));
         var unit = row == 0 ? ProtagonistUnit : UnitOf(label);
-        var says = unit is { } known && Member(known) is { } found ? found.Says(LevelOn()) : (IReadOnlyList<string?>)[];
+        var found = unit is { } known ? Member(known) : null;
+        lock (gate)
+        {
+            partyRow = row;
+            if (unit is { } key && found?.RowBit is { } bit)
+            {
+                rowBits[key] = bit;
+            }
+        }
+        var says = found?.Says(LevelOn()) ?? (IReadOnlyList<string?>)[];
         LogRow(row, label, unit, says);
         return says;
     }

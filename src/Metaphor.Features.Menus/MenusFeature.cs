@@ -95,6 +95,13 @@ public enum MenusFeature
         "How many of each item you hold, said after its name in the Item screen's list. Needs `itemMenu`.")]
     ItemMenuCounts,
 
+    /// <summary>The Item screen's gear stats on the details key (#932), while tested: read from the equipment tables,
+    /// not yet heard against the screen.</summary>
+    [SettingKey("speech", "itemMenuStats", "Item menu gear stats", Testing = true, Order = 1057, Description =
+        "A weapon's Attack and Hit, or armour's and gear's Defence and Evasion, said before its description on the " +
+        "Item screen's details key (F, or R3 on the pad). Needs `itemMenu` and `gearDescriptions`.")]
+    ItemMenuStats,
+
     /// <summary>The Calendar's day grid (#193). Separate from the menus.</summary>
     [SettingKey("speech", "calendar", "Calendar", Order = 1060, Description = "The Calendar's day grid.")]
     Calendar,
