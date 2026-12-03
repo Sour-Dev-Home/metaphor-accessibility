@@ -8,7 +8,7 @@ namespace Metaphor.Features.Menus;
 /// <summary>Speaks the focus on a screen the mod doesn't know yet (#97, spec #211), so the player is never in silence:
 /// on entering it and on each focus move, "n of total", each cutting off the last (#289). The total is the list's item
 /// count the game keeps (<see cref="ScreenEvent.Total"/>); when it can't be read, or can't hold the focus, the position
-/// alone is said. Known screens are their features' to speak, and dialogue choices
+/// alone is said; a count of 0 says nothing (#1417). Known screens are their features' to speak, and dialogue choices
 /// (<see cref="DialogueChoice"/>, known too) are <c>ChoiceFocus</c>'s (#95). Safe to call from several threads.</summary>
 [FeatureSetting<MenusFeature>(MenusFeature.Menus)]
 public sealed class UnknownScreenFocus : IScreenObserver
@@ -39,7 +39,10 @@ public sealed class UnknownScreenFocus : IScreenObserver
             return;
         }
         unknowns.Report("screen class", change.ScreenClass ?? "unreadable");
-        if (change.Index < 0)
+        // A count of 0 has no position to say. On build 548ddc95 the Party list's warning box
+        // (CommonWarningChoiceWithLayout) settled with count=0 and was heard as "1" (#1417's report log, 2535728 ms).
+        // That 0 always means no rows is [NEEDS VERIFICATION]: one sample.
+        if (change.Index < 0 || change.Count == 0)
         {
             return;
         }
