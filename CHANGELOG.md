@@ -11,6 +11,155 @@ New entries wait as files in [changelog.d](changelog.d/README.md) until a releas
 
 ## Unreleased
 
+## 0.0.1-unstable.7 - 2026-12-03
+
+### Added
+
+- **Speech policy, testing.** With `speech.policy` on, your own moves and keys cut what is being said, while notices,
+  callouts, help lines, the target line and battle events wait their turn and are dropped after 5 seconds of waiting;
+  an enemy noticing you or an ambush cuts anything but dialogue, and a line said again within 2 seconds is said once,
+  except keys and dialogue (#1326). Covers the first set of lines; the rest follow. [NEEDS VERIFICATION by ear]
+- **Opened chests as objects (testing).** With `openedChests` on, a chest you have already opened is said as "Object"
+  under Examine instead of "Chest, in reach", and the sonar still sounds it so you don't walk into it (#1306).
+  [NEEDS VERIFICATION by ear]
+- **People in the reach callout, testing.** With `field.peopleReach` on, a person you come up to is said like a door
+  or chest: "Testa, in reach", or "Person, in reach" without a name; someone walking along with you isn't (#1168).
+  `[NEEDS VERIFICATION by ear]`
+- **Party levels.** With the testing setting Party levels on, each member on the camp Party screen says their level
+  after their name (#1101).
+- **Battle results say the EXP gained (testing).** With `battleRewardExp` on, the money line as the results close
+  starts with the EXP and archetype EXP the battle gave, in words a screen reader says clearly: "Gained 1067
+  experience, 467 archetype experience, 444 money, …" (#1092).
+- **Battle results said while the results screen is up (testing).** With `battleResultsScreen` on, the rewards line
+  comes from the screen's own numbers as it opens, not after it closes; the old line stays the fallback (#1092).
+- **Graphics settings say their values.** Graphics Quality, Rendering Scale and Anti-Aliasing now say their setting,
+  such as Custom, 100% or SMAA (#1087). Ambient Occlusion and Texture Quality say theirs with the testing setting on.
+- **Things to check as examine points (testing).** With `checkPrompts` on, something the game stores as a person but
+  prompts you to check, such as a shop's igniter, is said as "Something to examine" under Examine in the nearby list,
+  not as a person (#949). [NEEDS VERIFICATION by ear]
+- **Examine points (testing).** With `examinePoints` on, the places the game lets you examine, such as a shop window,
+  a flower bed or the Luxurious Inn you can't enter, are listed under Examine in the nearby list by the game's name for
+  them, even where nothing else stands (#949). [NEEDS VERIFICATION by ear]
+- **Equipment gear names and stats.** With `equipmentMenu` on, the list of gear to swap in says each row's item, not
+  only its position, and the details key on a slot or a list row says the item's stats (ATK and HIT, or DEF and EVA)
+  before its description (#923, #932). [NEEDS VERIFICATION by ear]
+- **A sound for each enemy, testing.** With `speech.battleHitSlotSounds` on and hits saying only their number, an
+  enemy's hit plays its own sound in the centre: one quick note for the first enemy, two for the second, up to six,
+  each a little higher (#855). `[NEEDS VERIFICATION by ear]`
+- **The cutscene "Skip?" question works in Release, and from Escape.** With `speech.skipSceneQuestion` on, the
+  question is said when Start or Escape opens the skip menu, no longer only in development builds (#809).
+  `[NEEDS VERIFICATION by ear]`
+- **Field Result box and "Battle!", testing.** With `fieldResult` on, defeating a field enemy says what it gave:
+  "Result: 47 experience, 23 archetype experience, 63 money and 92 MAG". With `battleBegins` on, a battle that starts
+  without an ambush, as after a field strike, says "Battle!" (#696). `[NEEDS VERIFICATION by ear]`
+- **Enemy sight zones (testing).** With `field.sightZones` on, a soft sizzle from a field enemy's side when you come
+  near the edge of what it can see before it has noticed you, louder the nearer you are, so you can sneak up behind it
+  for the first strike or keep clear. It stops once the enemy notices you (#693). [NEEDS VERIFICATION by ear]
+- **Names for things to examine (testing).** With `examineNames` on, a thing the nearby list says as something to
+  examine takes the name the game gives the examine point beside it, such as "Shop Igniter" or "Unidentified Corpse"
+  (#687). Names in the names table still come first. [NEEDS VERIFICATION by ear]
+- **Names for people and doors (testing).** With `peopleNames` on, a person in the nearby list is called by the name
+  the game gives them rather than "Person"; with `doorNames` on, a door is "Door to" the place the game says it leads
+  (#687). Someone or a door the game gives no name keeps the plain word, and the names table still comes first.
+  [NEEDS VERIFICATION by ear]
+- **New archetypes are said (testing).** With `newArchetype` on, a member awakening to or learning an archetype says
+  "New archetype for Strohl: Warrior". Development builds only until heard in a session (#625) [NEEDS VERIFICATION by
+  ear].
+- **Battle's Analyse screen speaks (testing).** With `battleAnalyse` on, Analyse says the enemy's name, its level, HP
+  and the affinities you have found (with `battleAffinities` on), its skills as you move, the new enemy when you
+  switch, and on the details key the skill's description and the enemy's spoils. The enemy's
+  race isn't read yet (#255) [NEEDS VERIFICATION by ear].
+- **Status page, testing.** With `speech.statusPage` on, Y on the camp Party list says "Status", the member's name,
+  level, HP, MP and St, Ma, En, Ag and Lk, and LB and RB say the same for each member you switch to (#218, #156).
+  [NEEDS VERIFICATION by ear]
+- **Equipment says which gear is equipped.** With `equipmentMenu` on, the list of gear for a slot says "equipped" on
+  the item the character is wearing, which the screen marks with an E (#217). [NEEDS VERIFICATION by ear]
+- **Shop item descriptions, testing.** In the shop's Buy and Sell lists, the details key (F, or R3 on the pad) reads the
+  focused row's description. Off by default; turn on `shopDescriptions` (#197).
+- **Shop prices and quantities, testing.** Each Buy and Sell row says its price and how many you own, and the quantity
+  step says the count and the total as you change it (development builds only until heard). After a purchase or sale
+  it says the total and the money left. Off by default; turn on `shopValues` (#197).
+- **Calendar month, testing.** The Calendar says the month it shows when it opens ("Calendar, month 6, …") and when
+  the month changes. Off by default; turn on `calendarMonth` (#193).
+- **Strike in reach (testing).** With `field.strikeReach` on, a short bright cue from the enemy's side when a field
+  enemy comes within reach of your strike in front of you, so attacking then lands the first strike (#186).
+- **Battle spoils and level-ups, testing.** With `battleResultsScreen` on, the results line ends with the items the
+  screen shows, such as "Spoils: Healing Herb, 2 Copper Ore". With `battleLevelUps` on, each member who leveled up is
+  said after a won battle: "Strohl leveled up, 11 to 12" (#166). `[NEEDS VERIFICATION by ear]`
+- **Battle skill Weak tag, testing.** The battle skill list says "Weak" after a skill whose element is a weakness you
+  have found on the enemy you are targeting, such as "Agi, 4 MP, Weak, 2 of 6" (any weakness with `battleAffinitiesFoundOnly` off). Turn it on with `battleSkillWeak` in
+  the settings file's `speech` object (#165). `[NEEDS VERIFICATION by ear]`
+- **Battle says a new condition (testing).** With `battleConditions` on, a hit that gives an enemy or party member a
+  new condition says it by the game's own name, "Second enemy, Poison"; one the game has no name for is said by
+  number, "Enemy, new condition 3" (#164) [NEEDS VERIFICATION by ear].
+- **Item menu counts, testing.** The Item screen's list says how many of each item you hold after its name, such as
+  "Healing Herb, 3, 2 of 12". Off by default; turn on `itemMenuCounts` (#158). `[NEEDS VERIFICATION by ear]`
+- **Status page stats with equipment, EXP and conditions, testing.** With `speech.statusPage` on, the Status page's St
+  to Lk now include what equipment adds, as the page shows them, followed by the character's EXP and any conditions
+  (#156). ATK, DEF and EXP to the next level aren't said yet. [NEEDS VERIFICATION by ear]
+- **Item names in lines, testing.** A line that names an item ("I handed the flask of Parchwater to Edeni.") says the
+  item instead of "item". Off by default; turn on `moreTermNames` (#83).
+
+### Changed
+
+- **On by default after the by-ear check.** People in the reach callout, door names, names for things to examine, the
+  Field Result box, "Battle!", the battle target cursor, item menu counts, Skill menu Synthesis needs and the status
+  page are now on by default; they are no longer testing.
+- **Button names follow your bindings.** Tutorial text that shows a button icon now says the button you have bound to
+  that action, so Lock On moved to RB says RB (#1229). If the bindings can't be read, or several actions that share the
+  icon were moved to different buttons, it says the default button.
+- **A field chain kill says "Chain hit, defeated".** It was "Chain defeated", which sounded cut off (#1154).
+- **The default wall noise is about 2 dB louder.** The noise hum was a little quiet even at the top wall volume.
+  The pad and tones keep their level (#1085).
+- **Menu prompts removed.** The testing setting `speech.menuPrompts` is gone: menu screens no longer say "Which item?",
+  "Change whose gear?", "Whose skill?" or "Who shall join you in battle?" when they open (#907). A leftover value in
+  your settings file is ignored.
+- **A stunned enemy's skipped turn is said short.** In place of "Bow Scourge Malmorta cannot move due to Stun!" the
+  battle banner says "Second enemy is stunned", by the enemy's place, or "Enemy stunned" when its place isn't known
+  (#772). `[NEEDS VERIFICATION by ear]`
+- **Smoother enemy sight-zone sounds (testing).** `field.sightZoneSound` picks what the sight-zone warning plays: swell
+  (the default: a breathy rush over a soft D major chord, rising and falling every 2 s), pulse (a soft tone that swells
+  in and out), thump (a muted heartbeat-like double thump) or sizzle (the first sound). All play at the same level, and
+  the warning now starts about 1000 units outside an enemy's sight, up from 500 (#693). `[NEEDS VERIFICATION by ear]`
+- **Shop, four fixes (testing, `shopValues`).** The details key on a Buy or Sell row now says a weapon's or armour's stats
+  ("Attack 299, Accuracy 99.") before the description; the Buy/Cancel and Sell/Cancel box keeps its row names when you
+  move or come back from the quantity step; the quantity box says its starting count and total when it opens; and a
+  quantity line is said only when the count or the price changes (#197).
+- **More buttons said by name.** Game text that shows a button icon now says RB for the local map and Y for Gallica's
+  help, and the battle command wheel's controller line says Item on Menu and Pass on RB (#109, #1094). These are the
+  default bindings; a remapped pad still hears them.
+
+### Fixed
+
+- **Weak tag and affinities with the Analyse-all ability.** Once the follower ability that unlocks Analyse data for
+  all enemies is yours, the battle skill list's "Weak" and the enemy affinity lines count every affinity of an enemy it
+  covers as found, as the screen does, not only those hit in battle (#1409). `[NEEDS VERIFICATION by ear]`
+- **Lines said together are all heard on the Windows voice.** With the OneCore voice (no screen reader running), a
+  burst of lines, such as the battle results and each rank-up, or a list row and its description, played only its last
+  line; now each is said in turn (#1327). `[NEEDS VERIFICATION by ear]`
+- **Both lines of a corner exchange are said.** Two different scripted lines opened a millisecond apart are an
+  exchange and both are said; the same line twice, or a scripted line and a party bark for one event, say the first
+  only (#1325, #926). `[NEEDS VERIFICATION by ear]`
+- **Voiced party lines in the field's corner no longer talk over the voice.** Lines such as "We've been spotted!"
+  follow the Voiced lines setting; with `auto` and English voice they aren't read (#1245). `[NEEDS VERIFICATION by ear]`
+- **Battle results no longer say wrong EXP, money and MAG (testing).** The line after "Victory" summed the enemy
+  tables, which isn't what the game awards; money and MAG are now said once, from the purse, as the results close
+  (#1092).
+- **Return to Title from the System menu asks its question.** The yes/no dialog now says the Return to Title
+  question before Yes and No, as the quick menu's already did (#1089). `[NEEDS VERIFICATION by ear]`
+- **"Enemy noticed you" covers more chases (testing).** With `field.enemyAwareness` on, the cue now also plays when an
+  enemy goes straight into an attack without the game's discovery step, and the enemy-sight-zone warning goes quiet then
+  too (#649). `[NEEDS VERIFICATION by ear]`
+- **Analyse and the enemy lines say the affinities the game shows (testing).** Found affinities now come from the
+  game's own record, so ones found in earlier battles or sessions are said too, not only those this session saw
+  (#255) [NEEDS VERIFICATION by ear].
+- **Mastery lines name the member.** After a member masters an archetype, "name's mastery has resulted in continued
+  growth!" now says that member, the main character speaks under the name you typed rather than "Protagonist", and
+  "Max HP increased by value!" leaves out the amount it can't read yet (#108). `[NEEDS VERIFICATION by ear]`
+- **Shop icons and mastery notices are quieter.** A shop icon says nothing instead of "shop" before a facility's name,
+  and the mastery notice no longer starts with the main character's name as a speaker (#108).
+  `[NEEDS VERIFICATION by ear]`
+
 ## 0.0.1-unstable.6 - 2026-11-30
 
 ### Added
