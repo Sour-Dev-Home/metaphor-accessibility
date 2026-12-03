@@ -152,13 +152,7 @@ public sealed class FieldResultTests
     }
 
     [Fact]
-    public void SayQueuesTheLine()
-    {
-        result.Say(Expected);
-
-        Assert.Equal(Expected, Assert.Single(announcer.Said).Text);
-        Assert.False(announcer.Said[0].Interrupt);
-    }
+    public void ItsAnnouncerIsTheOneGiven() => Assert.Same(announcer, result.Announcer);
 
     [Theory]
     [InlineData(0, 0, 0, 0, null)]

@@ -252,7 +252,7 @@ public sealed class BattleRewardsTests
     [InlineData(0, 60, "Gained 60 archetype experience")]
     [InlineData(0, 0, null)]
     public void TheResultsLineSaysTheAwardedExpOnly(int exp, int archetypeExp, string? says) =>
-        Assert.Equal(says, BattleRewards.ResultsSays(exp, archetypeExp));
+        Assert.Equal(says, ResultsLine.ExpSays(exp, archetypeExp));
 
     // The enemy tables' sums weren't what the screen awarded (2026-12-01 by ear, #1092): no source is read yet, so the
     // module leaves the EXP unset and a win says only the purse's line.
@@ -311,7 +311,7 @@ public sealed class BattleRewardsTests
     [InlineData(240, 30, "Gained 240 money and 30 MAG")]
     [InlineData(0, 0, null)]
     public void TheMoneyGainedIsSaid(int money, int mag, string? says) =>
-        Assert.Equal(says, BattleRewards.Says(money, mag));
+        Assert.Equal(says, ResultsLine.Says(money, mag));
 
     [Fact]
     public void AnEscapeOrALossSaysNothing()

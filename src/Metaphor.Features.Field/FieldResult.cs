@@ -51,8 +51,9 @@ public sealed class FieldResult
     /// before roam reopens; a watch already open keeps what it read.</summary>
     public void Closed() => previous = null;
 
-    /// <summary>Says <paramref name="text"/>, a line <see cref="Step"/> returned, queued.</summary>
-    public void Say(string text) => announcer.Announce(new Announcement(text, Interrupt: false));
+    /// <summary>Where the lines <see cref="Step"/> returns are said; <see cref="FieldStrikes"/> says them, behind its
+    /// free-roam gate.</summary>
+    public IAnnouncer Announcer => announcer;
 
     /// <summary>Takes one field read at <paramref name="now"/>; <paramref name="defeated"/> when an enemy's HP reached 0
     /// in it. Returns the line to say, or null.</summary>

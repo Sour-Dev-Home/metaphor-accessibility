@@ -108,6 +108,10 @@ public sealed class FeatureContext
     /// (#589); never null itself.</summary>
     public Func<int, string?> KeyName { get; init; } = _ => null;
 
+    /// <summary>An item ID's name from the item tables (#83, #166), uncleaned, or null while they load or when it has
+    /// none (docs/findings/item-tag-numbers-are-item-ids.md); never null itself.</summary>
+    public Func<int, string?> ItemName { get; init; } = _ => null;
+
     /// <summary>The game's tutorial table, once loaded (#118).</summary>
     public required TutorialTableSource Tutorials { get; init; }
 

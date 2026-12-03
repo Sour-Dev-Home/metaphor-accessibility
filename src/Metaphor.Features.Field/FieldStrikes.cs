@@ -180,7 +180,7 @@ public sealed class FieldStrikes
         }
         if (reward is not null)
         {
-            Result?.Say(reward);
+            Result?.Announcer.Announce(new Announcement(reward, Interrupt: false));
         }
     }
 
