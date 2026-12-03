@@ -66,12 +66,6 @@ internal sealed class CallerAddress
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern ushort RtlCaptureStackBackTrace(uint framesToSkip, uint framesToCapture, [Out] nint[] backTrace, nint backTraceHash);
 
-    // The current thread's stack bounds: low is the lowest address it may reach, high its top (exclusive).
-    // https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-getcurrentthreadstacklimits
-    [DllImport("kernel32.dll", ExactSpelling = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern void GetCurrentThreadStackLimits(out nuint lowLimit, out nuint highLimit);
-
     /// <summary>The caller as far as it can be found: by the walk, else by reading the stack.</summary>
     public CallerTrace Find()
     {
@@ -102,27 +96,12 @@ internal sealed class CallerAddress
         {
             return [];
         }
-        var here = Here();
-        GetCurrentThreadStackLimits(out _, out var high);
-        var available = (long)high - here;
-        if (available <= 0)
-        {
-            return [];
-        }
-        var stack = new byte[(int)Math.Min(available, StackBytesToRead) & ~7];
-        if (!ModuleMemoryReader.ReadBytes((nint)here, stack))
+        var stack = ThreadStack.Read(StackBytesToRead);
+        if (stack.Length == 0)
         {
             return [];
         }
         return CallerFrames.ReturnAddressesOnStack(
             stack, moduleBase, moduleSize, (rva, buffer) => ModuleMemoryReader.ReadAt(moduleBase, rva, buffer));
-    }
-
-    // An address in this method's own frame, rounded up to 8: everything from here to the stack's top is the frames of
-    // this thread's callers, the game's among them. Taking a local's address reads nothing.
-    private static unsafe long Here()
-    {
-        long marker = 0;
-        return ((long)&marker + 7) & ~7L;
     }
 }

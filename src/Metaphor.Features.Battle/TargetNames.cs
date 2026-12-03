@@ -15,7 +15,9 @@ namespace Metaphor.Features.Battle;
 /// (docs/findings/battle-target-name-fetch-logged.md): each logged fetch on a target move was the enemy the press led to,
 /// in the move's own millisecond (14 of 27 moves logged; the log drops repeats within 2 s), and the battle also fetched an
 /// enemy name when the command menu came back; that this is the current target is <c>[NEEDS VERIFICATION]</c>. The
-/// place comes from the one enemy of that name, and is left out when two share it.
+/// place comes from the enemy record nearest on the fetch's stack when the hook found one
+/// (docs/findings/battle-target-unit-on-the-name-fetch-stack.md, <c>[NEEDS VERIFICATION]</c>), else from the one enemy
+/// of that name, and is left out when two share it.
 /// Ally targets, and whether anything else in a battle fetches enemy names with flags 8, are
 /// <c>[NEEDS VERIFICATION]</c> by ear, so this is a testing setting.</remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleTargetSpeech)]
@@ -74,8 +76,9 @@ public sealed class TargetNames : ISerialResolveObserver
             return;
         }
         var now = millisecondsNow();
-        // Where the enemy stands in the "First enemy" order, when its name tells it from the rest.
-        var place = PositionOf(resolve.Serial);
+        // Where the enemy stands in the "First enemy" order: by the unit the fetch held when it is listed, which tells
+        // same-named enemies apart, else when its name tells it from the rest.
+        var place = (resolve.Unit != 0 ? UnitPosition(resolve.Unit) : null) ?? PositionOf(resolve.Serial);
         bool first;
         bool firstOfBattle;
         lock (gate)
@@ -134,6 +137,27 @@ public sealed class TargetNames : ISerialResolveObserver
     /// <summary>The enemy named by a name serial: its zero-based place and the count in the battle's enemy order, or
     /// null when its name fits no one enemy.</summary>
     public Func<int, (int Index, int Count)?> PositionOf { get; init; } = _ => null;
+
+    /// <summary>The enemy whose record is the unit the hook found on the fetch's stack
+    /// (<see cref="SerialResolved.Unit"/>): its zero-based place and the count in the battle's enemy order, or null when
+    /// it isn't listed. That this unit is the target is <c>[NEEDS VERIFICATION]</c> by ear
+    /// (docs/findings/battle-target-unit-on-the-name-fetch-stack.md).</summary>
+    public Func<long, (int Index, int Count)?> UnitPosition { get; init; } = _ => null;
+
+    /// <summary>The zero-based place of the enemy whose record is <paramref name="unit"/> among
+    /// <paramref name="enemies"/>, with their count, or null when none is.</summary>
+    public static (int Index, int Count)? PlaceOf(IReadOnlyList<ListedEnemy> enemies, long unit)
+    {
+        ArgumentNullException.ThrowIfNull(enemies);
+        for (var at = 0; unit != 0 && at < enemies.Count; at++)
+        {
+            if (enemies[at].Target == unit)
+            {
+                return (at, enemies.Count);
+            }
+        }
+        return null;
+    }
 
     /// <summary>Whether the place is said, given that this is the battle's first target; always by default.</summary>
     public Func<bool, bool> SayPositions { get; init; } = _ => true;

@@ -241,6 +241,7 @@ public sealed class BattleModule : IFeatureModule
             On = () => settings.Current.IsOn(BattleFeature.BattleTargetSpeech),
             Battle = () => hitLines.Battle,
             PositionOf = serial => affinities.PositionOf(serial, hitLines.AllEnemies()),
+            UnitPosition = unit => TargetNames.PlaceOf(hitLines.AllEnemies(), unit),
             SayPositions = new PositionSpeech(() => settings.Current).Say,
         };
         context.Events.ObserveSerials(targetNames);
