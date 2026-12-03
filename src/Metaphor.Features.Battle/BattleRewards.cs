@@ -69,6 +69,8 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     private long shownUntil;
     private long? victoryAt;
     private string? screenLine;
+    private IReadOnlyList<BattleSpoil> screenSpoils = [];
+    private IReadOnlyList<BattleSpoil> pendingSpoils = [];
     private bool screenHeard;
 
     /// <summary>Rewards read from <paramref name="purse"/> and said through <paramref name="announcer"/>, timed by
@@ -124,6 +126,8 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
                 shown = null;
                 victoryAt = null;
                 screenLine = null;
+                screenSpoils = [];
+                pendingSpoils = [];
                 screenHeard = false;
                 queuedBehind.Clear();
             }
@@ -144,7 +148,9 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
                 victoryAt = won ? now : null;
                 // A results screen heard before "Victory" played is said after it, as one heard after is.
                 pending = won ? screenLine ?? line : null;
+                pendingSpoils = won && screenLine is not null ? screenSpoils : [];
                 screenLine = null;
+                screenSpoils = [];
                 screenHeard = won && screenHeard;
                 pendingAt = now + ResultsDelayMilliseconds;
                 // Only a watched purse takes the line off the screen again, so only then is it offered.
@@ -176,37 +182,53 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     /// <summary>The results screen's numbers as it is set up (#1092). With <see cref="On"/> and <see cref="ScreenOn"/>
     /// they make the results line, the EXP in it only with <see cref="ExpOn"/>: said
     /// <see cref="ResultsDelayMilliseconds"/> after "Victory", or at once when that has passed, and the purse's rise
-    /// that follows says nothing. A Debug build logs them either way.</summary>
-    public void Opened(BattleResultNumbers numbers)
+    /// that follows says nothing. The screen's <paramref name="spoils"/> (#166) follow the line, named by
+    /// <see cref="Spoils"/>, which hears the names the screen's fill fetches, so the line waits at least
+    /// <see cref="SpoilNames.WatchMilliseconds"/> for them. A Debug build logs them either way.</summary>
+    public void Opened(BattleResultNumbers numbers, IReadOnlyList<BattleSpoil>? spoils = null)
     {
         var exp = ExpOn();
-        var line = On() && ScreenOn()
+        var on = On() && ScreenOn();
+        var line = on
             ? ResultsLine.Says(numbers.Money, numbers.Mag, exp ? numbers.Exp : 0, exp ? numbers.ArchetypeExp : 0)
             : null;
+        var items = on && spoils is not null ? spoils : [];
+        if (items.Count > 0)
+        {
+            Spoils?.Watch();
+        }
         var now = Now();
         bool afterVictory;
         lock (gate)
         {
             afterVictory = victoryAt is not null;
-            if (line is not null)
+            if (line is not null || items.Count > 0)
             {
                 screenHeard = true;
                 if (victoryAt is { } victory)
                 {
-                    pending = line;
-                    pendingAt = Math.Max(now, victory + ResultsDelayMilliseconds);
+                    pending = line ?? string.Empty;
+                    pendingSpoils = items;
+                    var named = items.Count > 0 ? now + SpoilNames.WatchMilliseconds : now;
+                    pendingAt = Math.Max(named, victory + ResultsDelayMilliseconds);
                     // Once a battle: a second fill of the same screen waits for a "Victory" that never comes.
                     victoryAt = null;
                 }
                 else
                 {
-                    screenLine = line;
+                    screenLine = line ?? string.Empty;
+                    screenSpoils = items;
                 }
             }
         }
+        var ids = string.Join(',', (spoils ?? []).Select(spoil =>
+            string.Create(CultureInfo.InvariantCulture, $"0x{spoil.ItemId:x}x{spoil.Count}")));
         Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
-            $"results screen exp={numbers.Exp} archetypeExp={numbers.ArchetypeExp} money={numbers.Money} mag={numbers.Mag} afterVictory={afterVictory} said={(line is null ? "no" : "yes")}"));
+            $"results screen exp={numbers.Exp} archetypeExp={numbers.ArchetypeExp} money={numbers.Money} mag={numbers.Mag} spoils={ids} afterVictory={afterVictory} said={(line is null && items.Count == 0 ? "no" : "yes")}"));
     }
+
+    /// <summary>Names the results screen's spoils (#166); none when unset, so they are said unnamed.</summary>
+    public SpoilNames? Spoils { get; init; }
 
     /// <summary>Whether the results line is said (<see cref="BattleFeature.BattleRewardExp"/>); off when unset.</summary>
     public Func<bool> ExpOn { get; init; } = () => false;
@@ -240,16 +262,24 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
         string? logged = null;
         lock (gate)
         {
-            if (pending is { } line && now >= pendingAt)
+            if (pending is { } numbers && now >= pendingAt)
             {
-                due.Add((announcer, new Announcement(line, Interrupt: false)));
+                var names = pendingSpoils.Count > 0 ? Spoils?.Names() ?? [] : [];
+                var spoils = Spoils is { } naming ? naming.Says(pendingSpoils) : SpoilNames.Says(pendingSpoils, []);
+                var line = WithSpoils(numbers, spoils);
+                if (line.Length > 0)
+                {
+                    due.Add((announcer, new Announcement(line, Interrupt: false)));
+                }
                 due.AddRange(queuedBehind);
                 queuedBehind.Clear();
                 pending = null;
                 // Lines sent behind while these are said still wait for them; see Release.
-                releasing = true;
-                shown = purseCloses ? line : null;
-                logged = string.Create(CultureInfo.InvariantCulture, $"results line said after {now - (pendingAt - ResultsDelayMilliseconds)} ms");
+                releasing = due.Count > 0;
+                shown = purseCloses && line.Length > 0 ? line : null;
+                logged = string.Create(CultureInfo.InvariantCulture,
+                    $"results line said after {now - (pendingAt - ResultsDelayMilliseconds)} ms spoils={pendingSpoils.Count} names={string.Join('|', names)}");
+                pendingSpoils = [];
             }
             if (logged is null)
             {
@@ -338,6 +368,11 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
             }
         }
     }
+
+    // The fill sets the item rows after the number lines, so the spoils come after the numbers' line; that the screen
+    // shows them in that order is [NEEDS VERIFICATION] by ear (docs/findings/battle-results-screen-spoils-static.md).
+    private static string WithSpoils(string numbers, string? spoils) =>
+        spoils is null ? numbers : numbers.Length == 0 ? spoils : numbers + ". " + spoils;
 
     private (int Money, int Mag)? Read() =>
         purse.Money() is { } money && purse.Mag() is { } mag ? (money, mag) : null;

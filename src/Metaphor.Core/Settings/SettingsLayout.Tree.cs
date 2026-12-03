@@ -58,7 +58,7 @@ public static partial class SettingsLayout
                 "speech.battleItemBanners", "speech.battleFormation",
                 "speech.battleEnd",
                 "speech.battleRewards", "speech.battleRewardExp", "speech.battleResultsScreen",
-                "speech.battleResultsText", "speech.battleRankUps"],
+                "speech.battleResultsText", "speech.battleLevelUps", "speech.battleRankUps"],
             []),
         new(Exploring, "Finding things",
             ["field.nearby", "limits.field.nearbyRadius", "field.nearbyCategories", "field.whereAmI", "field.reach",

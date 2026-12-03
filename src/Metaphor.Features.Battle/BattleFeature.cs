@@ -243,6 +243,12 @@ public enum BattleFeature
         "archetype ranked up, 9 to 10\".")]
     BattleRankUps,
 
+    /// <summary>"Strohl leveled up, 11 to 12" after a won battle (#166), from the units' levels at its start and end.
+    /// </summary>
+    [SettingKey("speech", "battleLevelUps", "Level ups", Testing = true, Order = 1093, Description = "After a " +
+        "won battle, says each member who leveled up, with the old and new level: \"Strohl leveled up, 11 to 12\".")]
+    BattleLevelUps,
+
     /// <summary>How many enemies start a battle stunned (#772, #626), from their condition bits as the start wipe
     /// plays.</summary>
     [SettingKey("speech", "battleStartStun", "Start stun", Order = 1075, Description = "As " +
