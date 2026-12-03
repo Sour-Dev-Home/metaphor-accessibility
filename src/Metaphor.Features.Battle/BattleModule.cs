@@ -147,6 +147,7 @@ public sealed class BattleModule : IFeatureModule
                     context.Output(BattleFeature.BattleMemberTurn).Reader, TimeProvider.System)
                 {
                     Log = log is null ? null : text => log.Requested("BattleMemberTurn", text),
+                    Name = new ConditionNames(context.FilePositions).Name,
                 };
                 context.Provide<IBattleCommandPanelObserver>(memberTurn);
                 context.AddControls(settings.Input(BattleFeature.BattleMemberTurn, memberTurn));
