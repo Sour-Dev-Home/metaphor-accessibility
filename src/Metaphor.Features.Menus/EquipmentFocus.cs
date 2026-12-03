@@ -303,12 +303,16 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
                 $"{StatWords[stat.Kind]} {stat.Value}"))) + "."
             : null;
 
+    /// <summary>The equipment record whose name label is serial <paramref name="name"/>'s: a record holds its name
+    /// label's MD5 (docs/findings/equipment-tables-names-and-stats.md). Null for a name that isn't gear (the Item
+    /// screen's uses it too, #932).</summary>
+    internal static EquipmentItem? Named(MessageSerials serials, IEquipmentItems items, int name) =>
+        serials.FindBySerial(name)?.Label is { } label ? items.ByName(MessageLibrary.LabelHash(label)) : null;
+
     // "Attack 299, Hit 99. <description>" for the item named by serial name (#932), either part left out when it isn't known.
     private string? Described(int? name, int? description)
     {
-        var item = name is { } serial && Equipment is { } items && EquipmentOn() && serials!.FindBySerial(serial)?.Label is { } label
-            ? items.ByName(MessageLibrary.LabelHash(label))
-            : null;
+        var item = name is { } serial && Equipment is { } items && EquipmentOn() ? Named(serials!, items, serial) : null;
         var stats = Stats(item);
         var text = description is { } known ? serials!.TextOf(known, cleaner!) : null;
         return stats is null ? text : text is null ? stats : $"{stats} {text}";

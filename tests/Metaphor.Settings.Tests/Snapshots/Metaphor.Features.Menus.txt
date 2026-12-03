@@ -22,6 +22,7 @@ speech.gearDescriptions | Item and gear descriptions | on | done
 speech.itemGetNotice | Item pickups | off | testing
 speech.itemMenu | Item menu | on | done
 speech.itemMenuCounts | Item menu counts | off | testing
+speech.itemMenuStats | Item menu gear stats | off | testing
 speech.keyConfigBindings | Key Configuration bindings | off | testing
 speech.keyHelp | Key help | on | done
 speech.keyRebinding | Change keys in F2 | off | testing

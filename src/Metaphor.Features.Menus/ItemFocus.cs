@@ -33,6 +33,15 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
     /// <summary>Whether the details key says a row's description, from its setting; on when not given.</summary>
     public Func<bool> DescriptionsOn { get; init; } = () => true;
 
+    /// <summary>The equipment tables (#932): an equipment row's details say its stats before its description, as the
+    /// Equipment item list's do (<see cref="EquipmentFocus.Stats"/>), found by the row's name label's hash
+    /// (docs/findings/equipment-tables-names-and-stats.md). Null says none.</summary>
+    public IEquipmentItems? Equipment { get; init; }
+
+    /// <summary>Whether <see cref="Equipment"/>'s stats are said, from their testing setting: that they are the numbers
+    /// the Item screen shows is <c>[NEEDS VERIFICATION]</c> by ear. Off when not given.</summary>
+    public Func<bool> StatsOn { get; init; } = () => false;
+
     // The tab names, Item_Tab_01 to _11, in System_Message.msg (item-equipment-menu-names-from-resolves.md), and the
     // eight the list shows in tab order: Use, Exchange, Key Items, Information, Weapons, Armour, Gear, Accessories.
     private const int FirstTabSerial = 1369;
@@ -157,7 +166,8 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
     }
 
     /// <summary>The focused row's description for the details key (#907): the description the game fetched with the
-    /// row's name's label (<see cref="RowDescriptions"/>), an item's or a piece of equipment's. Null on another screen, for a row with none, or when it is
+    /// row's name's label (<see cref="RowDescriptions"/>), an item's or a piece of equipment's, after a piece of
+    /// equipment's stats while <see cref="StatsOn"/> (#932). Null on another screen, for a row with neither, or when it is
     /// off.</summary>
     /// <remarks>On build 548ddc95 (Steam build 18330018) the list's opening batch fetches each row's name (flags 9) and
     /// then its description (flags 7), top row first
@@ -170,7 +180,9 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
         {
             return null;
         }
-        return descriptions!.Of(name) is { } description ? serials.TextOf(description, cleaner!) : null;
+        var stats = StatsOn() && Equipment is { } items ? EquipmentFocus.Stats(EquipmentFocus.Named(serials, items, name)) : null;
+        var text = descriptions!.Of(name) is { } description ? serials.TextOf(description, cleaner!) : null;
+        return stats is null ? text : text is null ? stats : $"{stats} {text}";
     }
 
     /// <summary>Takes the list's view from each settled cursor input, before the menu screens tell it, and says a tab
