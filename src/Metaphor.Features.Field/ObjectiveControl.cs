@@ -21,6 +21,16 @@ internal sealed class ObjectiveControl(
         }
     }
 
+    /// <summary>The Debug record key (#652, #1097): writes <see cref="ObjectiveGuide.Record"/>'s line for the current map
+    /// and the player's position to <paramref name="write"/>, and returns what to say. A read that throws is the caller's
+    /// to catch.</summary>
+    public string Record(Action<string> write)
+    {
+        var record = objective.Record(field.MapId(), field.ReadPose());
+        write(record.Line);
+        return record.Entry is null ? ObjectiveGuide.NotRecordedText : ObjectiveGuide.RecordedText;
+    }
+
     /// <summary>Starts the beacon toward the current objective's nearest marker or waypoint, in place of any target
     /// before, or returns why there is none; with a log, writes the marker walk's record first. A read that throws
     /// starts nothing and says nothing.</summary>

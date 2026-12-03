@@ -23,12 +23,17 @@ namespace Metaphor.Features.Field;
 /// <param name="ObjectiveKey">The key that starts the beacon toward the current objective (#652).</param>
 /// <param name="ObjectiveButton">With <paramref name="HoldButtons"/>: as <paramref name="ObjectiveKey"/>, or 0 for none.
 /// </param>
+/// <param name="RecordKey">In Debug builds, the key that logs a waypoint entry for the current objective at the
+/// player's position (#652, #1097).</param>
 public sealed record FieldBindings(
     int NearbyKey, int PlaceKey, int HoldButtons, int NextButton, int PreviousButton, int PlaceButton, int GuideKey,
     int GuideButton, int NextKey, int PreviousKey, int CategoryNextKey = 0xDD, int CategoryPreviousKey = 0xDB,
     int CategoryHoldButtons = 0, int CategoryButton = 0, int IdentifyKey = 0x49, int ObjectiveKey = 0x4F,
-    int ObjectiveButton = 0)
+    int ObjectiveButton = 0, int RecordKey = 0x78)
 {
+    // F9 (0x78) for the Debug record key (#652, #1097): beside F8's mark key, free among the mod's keys, and within the
+    // game's keyboard read, which lists F1 to F12 (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md). That the
+    // game binds nothing to F9 is [NEEDS VERIFICATION], as for F8.
     // O (0x4F) for the objective key (#652): free among the mod's keys, and within the game's keyboard read of 8 to
     // 0xEF (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md); whether the game's keyboard map uses O is
     // [NEEDS VERIFICATION], as for J and K. The LB chord's four D-pad buttons are taken, so the pad has none by default.
@@ -72,6 +77,7 @@ public sealed record FieldBindings(
             settings.Binding("field", "categoryButton", Default.CategoryButton),
             settings.Binding("field", "identifyKey", Default.IdentifyKey),
             settings.Binding("field", "objectiveKey", Default.ObjectiveKey),
-            settings.Binding("field", "objectiveButton", Default.ObjectiveButton));
+            settings.Binding("field", "objectiveButton", Default.ObjectiveButton),
+            settings.Binding("field", "recordWaypointKey", Default.RecordKey));
     }
 }

@@ -51,8 +51,18 @@ stop is still off, the map is turned or its axes swap, which this file can't say
 
 ## 3. Add a waypoint where there is no marker
 
-For a row with no marker on a field (the icon-points finding lists chapter 1's), stand where the player should go,
-press `L`, and add the line's `field`, `row` and `player` `x` and `z` (not `y`) to `data/objectives/waypoints.json`:
+For a row with no marker on a field (chapter 1's are a checklist in
+[the gaps finding](../../findings/objective-guidance-gaps-chapter-1-static.md)), stand where the player should go in a
+Debug build and press `F9` (`field.recordWaypointKey`, Debug builds only; Release builds hand it to the game). It says
+"Waypoint logged" and writes a line to the report log and the message log, like this one with made-up numbers:
+
+```text
+waypoint map=1 field=f_0001_001 row=1 flag=0x1166 player=(120.5,7,-340.2) entry={ "field": "f_0001_001", "row": 1, "x": 120.5, "z": -340.2 }
+```
+
+Paste what follows `entry=` into `data/objectives/waypoints.json`. With no objective row, field or position it says
+"No waypoint logged" and ends `entry=none`. Without `F9`, take the `field`, `row` and `player` `x` and `z` (not `y`)
+of an `L` record:
 
 ```json
 {

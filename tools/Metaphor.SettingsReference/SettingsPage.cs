@@ -217,6 +217,7 @@ public static class SettingsPage
         | `field.walkKey` | Starts or stops auto-walk toward the guidance beep (testing: `autoWalk`). | `"H"` |
         | `field.walkButton` | With the held button: the same. | `"Y"` |
         | `field.identifyKey` | Debug builds only: logs the nearest thing for the names table. | `"I"` |
+        | `field.recordWaypointKey` | Debug builds only: logs a `waypoints.json` entry for the current objective where you stand. | `"F9"` |
         | `report.markKey` | Writes a marker to the report log. | `"F8"` |
         | `report.markButtons` | Held for 1 second on the pad to write the same marker. | `"Back+Start"` |
         | `menus.settingsMenuKey` | Opens or closes the mod's settings menu (testing: `settingsMenu`). | `"F2"` |

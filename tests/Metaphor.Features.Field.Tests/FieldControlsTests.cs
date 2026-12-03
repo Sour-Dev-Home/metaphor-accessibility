@@ -976,4 +976,49 @@ public sealed class FieldControlsTests
             line.EndsWith("points=(1478,1025 k=4 i=1) world=(1478,1025)->none", StringComparison.Ordinal));
         Assert.Contains(log, line => line.StartsWith("objective key map=3 ", StringComparison.Ordinal));
     }
+
+    private const int KeyF9 = 0x78;
+
+    // #652, #1097: a Debug build passes the waypoint record's sink; a Release build passes none.
+    private FieldControls Recording(ObjectiveGuide objective, Action<string>? record) => new(
+        () => FieldBindings.Default, _ => true, field, place, announcer, cues, () => now, log.Add, objective: objective,
+        recordWaypoint: record);
+
+    [Fact]
+    public void FNineInADebugBuildLogsAWaypointEntryForHereAndIsHiddenFromTheGame()
+    {
+        var recorded = new List<string>();
+        field.View = new FieldView(120.5f, 7, -340.2f, 0, []);
+        var recording = Recording(Objective([]), recorded.Add);
+
+        Assert.Equal([], recording.Keys([KeyF9]));
+
+        Assert.Equal(["waypoint map=3 field=f_0001_001 row=1 flag=0x1166 player=(120.5,7,-340.2) " +
+            "entry={ \"field\": \"f_0001_001\", \"row\": 1, \"x\": 120.5, \"z\": -340.2 }"], recorded);
+        Assert.Equal([ObjectiveGuide.RecordedText], Said());
+    }
+
+    [Fact]
+    public void FNineWithNoObjectiveRowSaysSoAndLogsTheLine()
+    {
+        var recorded = new List<string>();
+        field.Map = 9;
+        var recording = Recording(Objective([]), recorded.Add);
+
+        recording.Keys([KeyF9]);
+
+        Assert.EndsWith("entry=none", Assert.Single(recorded), StringComparison.Ordinal);
+        Assert.Equal([ObjectiveGuide.NotRecordedText], Said());
+    }
+
+    [Fact]
+    public void FNineInAReleaseBuildReachesTheGameAndLogsNothing()
+    {
+        var recording = Recording(Objective([]), null);
+
+        Assert.Equal([KeyF9], recording.Keys([KeyF9]));
+
+        Assert.Empty(Said());
+        Assert.DoesNotContain(log, line => line.StartsWith("waypoint ", StringComparison.Ordinal));
+    }
 }

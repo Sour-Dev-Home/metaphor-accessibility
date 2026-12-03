@@ -57,7 +57,8 @@ public sealed class KeyListTests
         Assert.Equal(
             ["battle.statusButtons", "menus.detailsButtons"],
             rows.Where(row => row.Binding.Buttons).Select(row => $"{row.Binding.Group}.{row.Binding.Name}").Order());
-        Assert.DoesNotContain(rows, row => row.Binding.Name is "settingsMenuKey" or "nameReadBackKey" or "identifyKey");
+        Assert.DoesNotContain(rows, row => row.Binding.Name is "settingsMenuKey" or "nameReadBackKey" or "identifyKey" or
+            "recordWaypointKey");
         Assert.Single(rows, row => row.Binding.Name == "readerKey");
         Assert.Equal(rows.Count, rows.DistinctBy(row => (row.Section, row.Key, row.Spoken)).Count());
     }

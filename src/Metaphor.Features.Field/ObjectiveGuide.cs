@@ -16,6 +16,12 @@ public sealed record ObjectiveAnswer(BeaconTarget? Target, string? Text);
 /// <param name="IsOn">Whether the fallback is on, read on each press.</param>
 public sealed record ExitFallback(FieldExitSource Exits, Func<bool> IsOn);
 
+/// <summary>What the Debug record key logged (#652, #1097): the line, and the waypoint it holds, or null when the
+/// objective's row, the field or the player's position was unknown.</summary>
+/// <param name="Line">The log line, ending in a <c>waypoints.json</c> entry ready to paste, or <c>entry=none</c>.</param>
+/// <param name="Entry">The waypoint the entry reads back as, or null.</param>
+public sealed record WaypointRecord(string Line, ObjectiveWaypoint? Entry);
+
 /// <summary>Finds where the beacon guides for "guide me to the objective" (#652): the current field objective's row
 /// (<see cref="MainMissionFlags.CurrentIndex"/>), the current map's field (<c>MapData.bin</c>'s file numbers), that
 /// field's markers for the row (<see cref="MapIconPoints"/>), plus its kind-5 points for the current dungeon row
@@ -47,6 +53,12 @@ public sealed class ObjectiveGuide
 
     /// <summary>What is said when the player already stands at the nearest one.</summary>
     public const string ArrivedText = "Already at the objective";
+
+    /// <summary>Said in a Debug build when the record key logged a waypoint entry (#652, #1097).</summary>
+    public const string RecordedText = "Waypoint logged";
+
+    /// <summary>Said in a Debug build when the record key had no row, field or position to log.</summary>
+    public const string NotRecordedText = "No waypoint logged: objective, field or position unknown";
 
     /// <summary>What the beacon calls the target: "Guiding to the objective".</summary>
     public const string TargetName = "the objective";
@@ -215,9 +227,7 @@ public sealed class ObjectiveGuide
     public string Describe(string why, int? map, FieldPose? pose)
     {
         ArgumentNullException.ThrowIfNull(why);
-        var table = objectives();
-        var row = table is null ? null : MainMissionFlags.CurrentIndex(storyFlag, table);
-        var flag = row is { } at && table is not null ? "0x" + table[at].Flag.ToString("x", CultureInfo.InvariantCulture) : "?";
+        var (row, flag) = CurrentRow();
         var file = map is { } id ? fieldOf(id) : null;
         var field = file is { } named ? MapIconPoints.FieldName(named.A, named.B) : "?";
         var loaded = file is { } read ? points.For(read.A, read.B) : null;
@@ -226,15 +236,50 @@ public sealed class ObjectiveGuide
         MapSpot? spot = map is { } mapId && file is not null ? new(mapId, field, pose?.Y) : null;
         var conversion = spot is { } where ? toWorld.Describe(where) : "none";
         var written = waypoints.Count(waypoint => waypoint.Field == field && waypoint.Row == row);
-        var player = pose is { } p
-            ? string.Create(CultureInfo.InvariantCulture, $"({p.X:0.#},{p.Y:0.#},{p.Z:0.#})")
-            : "?";
+        var player = Player(pose);
         var world = spot is { } converted && file is { } walked && row is { } current
             ? World(converted, walked, Markers(loaded, current), pose?.Y ?? 0)
             : "none";
         return string.Create(CultureInfo.InvariantCulture,
             $"objective {why} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field} player={player} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={DungeonMissionFlags.Top(storyFlag)} kind5={DungeonMissionFlags.Points(loaded?.Points, storyFlag)} conversion={conversion} waypoints={written} variant1={loaded?.HasVariant == true} points={state} world={world}{Exits(file, map, pose, row)}");
     }
+
+    /// <summary>The Debug record key's line (#652, #1097): the map, its field, the objective's row and flag and the
+    /// player's position, as <see cref="Describe"/> reads them, then a <c>waypoints.json</c> entry for the row at the
+    /// player's <c>x, z</c>, to paste into the file after a by-ear session. No other read.</summary>
+    public WaypointRecord Record(int? map, FieldPose? pose)
+    {
+        var (row, flag) = CurrentRow();
+        var field = map is { } id && fieldOf(id) is { } file ? MapIconPoints.FieldName(file.A, file.B) : null;
+        var head = string.Create(CultureInfo.InvariantCulture,
+            $"waypoint map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field ?? "?"} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} player={Player(pose)} entry=");
+        // A position waypoints.json would refuse (ObjectiveData: finite numbers only) is no entry.
+        if (row is not { } current || field is null || pose is not { } at ||
+            !float.IsFinite(at.X) || !float.IsFinite(at.Z))
+        {
+            return new(head + "none", null);
+        }
+        // The entry's numbers are the logged ones, so the file reads back what the line says.
+        var x = at.X.ToString("0.#", CultureInfo.InvariantCulture);
+        var z = at.Z.ToString("0.#", CultureInfo.InvariantCulture);
+        return new(
+            head + $"{{ \"field\": \"{field}\", \"row\": {current.ToString(CultureInfo.InvariantCulture)}, \"x\": {x}, \"z\": {z} }}",
+            new(field, current, float.Parse(x, CultureInfo.InvariantCulture), float.Parse(z, CultureInfo.InvariantCulture)));
+    }
+
+    // The current field objective's row and its flag as "0x1166", or null and "?".
+    private (int? Row, string Flag) CurrentRow()
+    {
+        var table = objectives();
+        var row = table is null ? null : MainMissionFlags.CurrentIndex(storyFlag, table);
+        return (row, row is { } at && table is not null
+            ? "0x" + table[at].Flag.ToString("x", CultureInfo.InvariantCulture)
+            : "?");
+    }
+
+    private static string Player(FieldPose? pose) => pose is { } p
+        ? string.Create(CultureInfo.InvariantCulture, $"({p.X:0.#},{p.Y:0.#},{p.Z:0.#})")
+        : "?";
 
     // " exits=collision_002->151/0@(9409,2300,-19199)[done 0x292e=0 open]" with the fallback (#1215): "off" with its
     // setting off, "loading" or "unreadable"; then " leadsOn=<volume>" or "none" with a pose and a row; nothing without it.
