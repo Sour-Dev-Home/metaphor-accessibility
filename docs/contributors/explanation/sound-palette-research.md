@@ -146,6 +146,31 @@ Not commitments; each weighed against crowding and clash.
 8. **A harmonic compass per direction:** low value; pan already says direction (principle 4), and it adds pitch.
 9. **Surface or biome chimes:** low value; more pitched sound, and no finding pins surface types.
 
+## What the combat cues play today
+
+Read from `src/Metaphor.Core/Cues/CueCatalogue.cs` (main at d77404e5); every note is a sine, rounded Hz. Not game
+content, and no game build applies (our own code).
+
+| Cue | Notes | Pitch classes |
+| --- | --- | --- |
+| Ally hit | A4 440, D4 294 | A, D (falling fifth) |
+| Enemy hit | A5 880, E6 1320 | A, E (rising fifth) |
+| Mark | D6 1175 twice | D |
+| Enemy noticed | F6 1397, B5 988, repeated | F, B (tritone, on purpose) |
+| Enemy gave up | E5 659, C5 523, A4 440 | E, C, A |
+| Strike in reach | D6 1175, A6 1760, D7 2349 | D, A |
+
+- All but one cue sit on D, A and E, a stack of fifths with no third, so the cues agree with each other and say
+  nothing about major or minor (ML 5, 6). They fit music centred on D, A or E and rub against music a semitone or tritone
+  away from those, so which key the field and battle music is in decides the clash `[NEEDS VERIFICATION]`.
+- Most notes are A4 to D7 (440 to 2349 Hz), the range of woodwinds, voices and strings melody (ST 2, 3), so masking is
+  plausible `[NEEDS VERIFICATION]`. Only Ally hit's D4 is lower.
+- Enemy noticed is a tritone by design: dissonance marks danger. It is also the likeliest to be heard as "wrong"
+  against any key, which is the intent; its short 140 ms limits the harm.
+- A pitch setting of up to six semitones shifts every cue together, so it keeps their relations but moves them off or
+  onto the music's key. A two-note fifth shifted by a whole number of semitones is consonant by itself, so the
+  setting is safe to offer; it can't make a cue match a track without knowing the key.
+
 ## Adaptive matching: recommendation
 
 **Recommend none for now:** the mitigations above plus a player-chosen pitch. Because clash is observed, **pin which
