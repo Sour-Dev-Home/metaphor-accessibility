@@ -214,6 +214,16 @@ public sealed class MenusModule : IFeatureModule
         };
         screens.Observe(levelUp);
         context.Cursors.Observe(shopFocus);
+        // A purchase's or sale's total and the money left (#197), while tested, from the purse; after the shop's rows,
+        // so the queued line follows the row the list says.
+        if (context.Find<IBattlePurse>() is { } purse)
+        {
+            context.Cursors.Observe(
+                new ShopResultSpeech(context.Output(MenusFeature.ShopValues).Through(reader), purse.Money)
+                {
+                    On = () => settings.Current.IsOn(MenusFeature.ShopMenu),
+                });
+        }
         context.Cursors.Observe(itemFocus);
         context.Cursors.Observe(quickHelp);
         context.Cursors.Observe(settingsHelp);
