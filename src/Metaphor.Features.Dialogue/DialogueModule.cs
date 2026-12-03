@@ -38,7 +38,15 @@ public sealed class DialogueModule : IFeatureModule
             choiceDelayOn: () => settings.Current.IsOn(DialogueFeature.ChoiceDelay), shown: shown)
         {
             SpeakerNames = () => (SpeakerNameLevel)DialogueSettings.SpeakerNames.From(settings.Current),
+            OncePerScene = () => settings.Current.IsOn(DialogueFeature.SpeakerOncePerScene),
         };
+        // Names kept per scene (#1408) end their scene when free roam comes back; with no free-roam read, never.
+        if (context.Find<FreeRoamNow>() is { } freeRoam)
+        {
+            context.AddControls(settings.Input(
+                DialogueFeature.SpeakerOncePerScene,
+                new SceneEnds(freeRoam.Read, () => Environment.TickCount64, dialogue.EndScene)));
+        }
         // The game-over screen's words follow its voiced line once the window closes (#623); they go through the
         // dialogue's setting like the line before them.
         var gameOver = new GameOverScreen(new ShownSpeakers(library, names), dialogue, dialogueSpeech, context.LastDevice);

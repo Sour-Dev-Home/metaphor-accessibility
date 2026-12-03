@@ -7,8 +7,12 @@ namespace Metaphor.Features.Dialogue;
 /// <summary>Spoken story dialogue (#52): each line shown in the dialogue box is announced as "Name: line" on a
 /// conversation's first line, when the speaker changes and on the first line after a choice, and as the line alone
 /// while the same speaker continues or when there's no speaker (#539, #740), interrupting the line before. A voiced line follows the "Voiced lines" setting
-/// (#57, #104); the history (#126) keeps every line in full whatever is said.</summary>
-[FeatureSetting<DialogueFeature>(DialogueFeature.Dialogue, DialogueFeature.ChoiceCount, DialogueFeature.ChoiceDelay)]
+/// (#57, #104); the history (#126) keeps every line in full whatever is said. With
+/// <see cref="DialogueFeature.SpeakerOncePerScene"/> on (#1408), a voiced line names its speaker only the first time they
+/// talk in the scene, and the window closing doesn't end the conversation; <see cref="EndScene"/> does.</summary>
+[FeatureSetting<DialogueFeature>(
+    DialogueFeature.Dialogue, DialogueFeature.ChoiceCount, DialogueFeature.ChoiceDelay,
+    DialogueFeature.SpeakerOncePerScene)]
 public sealed class DialogueAnnouncer
 {
     private readonly IAnnouncer announcer;
@@ -25,6 +29,8 @@ public sealed class DialogueAnnouncer
     private string? lastSpeaker;
     // A choice opened since the last line, so the next line says its speaker even if unchanged (#740).
     private bool afterChoice;
+    // The speakers who have talked in this scene (#1408), cleared by EndScene.
+    private readonly HashSet<string> sceneSpeakers = new(StringComparer.Ordinal);
     // A choice's options waiting for its window to open, and the timer that says them if it never does (#744).
     private string? heldOptions;
     private bool holding;
@@ -77,6 +83,21 @@ public sealed class DialogueAnnouncer
     /// change when unset.</summary>
     public Func<SpeakerNameLevel> SpeakerNames { get; init; } = () => SpeakerNameLevel.OnChange;
 
+    /// <summary>Whether names are kept per scene (#1408, <see cref="DialogueFeature.SpeakerOncePerScene"/>), read on
+    /// every line and window close; off when omitted.</summary>
+    public Func<bool> OncePerScene { get; init; } = () => false;
+
+    /// <summary>Ends the scene (#1408): the next line counts as a first, and every speaker is named again.</summary>
+    public void EndScene()
+    {
+        lock (gate)
+        {
+            started = false;
+            lastSpeaker = null;
+            sceneSpeakers.Clear();
+        }
+    }
+
     /// <summary>Announces a line as the game stores it, with its speaker as the game stores it (null when none). A line
     /// that cleans to nothing, such as one made only of tags, has nothing to say and isn't announced; a speaker that
     /// cleans to nothing is left out. An unvoiced line is always said in full.</summary>
@@ -101,19 +122,30 @@ public sealed class DialogueAnnouncer
         // The name is said on a conversation's first line and when the speaker changes (#539), not before every window
         // a speaker goes on across (#873). Idea only, from Arcana (https://github.com/ChipsAhoiMcCoy/arcana,
         // ChipsAhoiMcCoy, Zlib; v0.6.0 release notes, tag commit 73db802); no code copied (CREDITS.md).
+        // A line is voiced when its message carries a full-reading VOICE clip (#551), the cue the game's own text pairs
+        // with the line; no new memory read (#1153). A voiced line whose clip is not a full reading (VoiceClips) counts
+        // as unvoiced and keeps its name.
+        var voiced = VoiceClips.ReadsTheWholeLine(line);
+        var perScene = OncePerScene();
         bool changed;
         lock (gate)
         {
             changed = !started || afterChoice || !string.Equals(lastSpeaker, name, StringComparison.Ordinal);
+            // Per scene (#1408), a voiced line names its speaker only the first time they talk in the scene, even after
+            // another speaker or a choice; an unvoiced line keeps the rule above.
+            if (perScene)
+            {
+                var firstInScene = sceneSpeakers.Add(name);
+                if (voiced)
+                {
+                    changed = firstInScene;
+                }
+            }
             started = true;
             afterChoice = false;
             lastSpeaker = name;
         }
         // Who is named (#664): on change as above, every line, or none.
-        // A line is voiced when its message carries a full-reading VOICE clip (#551), the cue the game's own text pairs
-        // with the line; no new memory read (#1153). A voiced line whose clip is not a full reading (VoiceClips) counts
-        // as unvoiced and keeps its name.
-        var voiced = VoiceClips.ReadsTheWholeLine(line);
         var named = SpeakerNames() switch
         {
             SpeakerNameLevel.Always => true,
@@ -142,13 +174,20 @@ public sealed class DialogueAnnouncer
     }
 
     /// <summary>Ends the conversation, so the next line counts as a first and says its speaker (#539), and drops options
-    /// still waiting to be said (#744). Called when the dialogue window closes.</summary>
+    /// still waiting to be said (#744). Called when the dialogue window closes. Per scene (#1408) the game closes the
+    /// window between lines, so the speaker is kept until <see cref="EndScene"/>.</summary>
     public void EndConversation()
     {
+        var perScene = OncePerScene();
         lock (gate)
         {
-            started = false;
-            lastSpeaker = null;
+            if (!perScene)
+            {
+                started = false;
+                lastSpeaker = null;
+                // Off, no scene ends, so speakers from before are forgotten here, not kept for when it's on again.
+                sceneSpeakers.Clear();
+            }
             afterChoice = false;
             CancelHeld();
         }

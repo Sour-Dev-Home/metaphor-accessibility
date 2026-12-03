@@ -226,6 +226,8 @@ public static class ModComposition
             GameVolume = gameVolume ?? NoVolumeDuck.Instance,
         };
         context.Provide(field);
+        // The dialogue reads free roam too, to end its scene (#1408); it can't see the field's types.
+        context.Provide(new FreeRoamNow(field.InFreeRoam));
         if (reads.TurnIcons is not null)
         {
             context.Provide(reads.TurnIcons);
