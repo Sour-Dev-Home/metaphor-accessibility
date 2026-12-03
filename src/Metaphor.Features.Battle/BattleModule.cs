@@ -82,6 +82,7 @@ public sealed class BattleModule : IFeatureModule
             var conditions = new NewConditions(
                 units, context.Output(BattleFeature.BattleConditions).Reader, hitLines.Label)
             {
+                Name = new ConditionNames(context.FilePositions).Name,
                 Log = log is null ? null : text => log.Requested("NewConditions", text),
             };
             context.Layouts.Observe(startStun);

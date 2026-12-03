@@ -26,7 +26,7 @@ would say it if shown, but no log in the four session folders kept (2026-11-29 t
 | 4 | Boss and special warnings | `BOSS_*` (152-158, 185, 193, 194, 197, 199, 213, 229, 231, 253), `MAGIC_Omen` (148), `MAKKA_BARAMAKI_YOKOKU` (208), `MONSTER_LOUIS_*` | unknown | Same code path; none of these ids appears in the logs' `BattleMessageShow` lines |
 | 5 | Stat up, down and reset | `*UP*`, `*DOWN*`, `RESET_*` (36-69, 85-122) | spoken | Ids 53 and 119 `said=yes` (`session-2026-12-01`, `session-2026-11-30b`); earlier audit heard 48, 51, 59, 71 |
 | 6 | Faint and revive | `KIZETSU` (215), `KIZETSU_KAIFUKU` (214, 246) | spoken | Ids 214 and 215 `said=yes` in `session-2026-12-01`; id 195 (barrier group) also said |
-| 7 | Condition starting or ending | `BAD`, `BAD_FUKUSU`, `BAD_RECOVER` (0-3) | unknown | Not logged; hits say a new condition by bit number (`NewConditions.cs`), named only once a by-ear run pins the bits |
+| 7 | Condition starting or ending | `BAD`, `BAD_FUKUSU`, `BAD_RECOVER` (0-3) | unknown | Not logged; hits say a new condition by the game's name for its bit (`NewConditions.cs`, [`battle-condition-ids-and-names-static.md`](battle-condition-ids-and-names-static.md)) |
 | 8 | Barriers | 125-134, 167-169, 244-245 | unknown | Not logged |
 | 9 | Move banner (the skill used) | kind 0, id is the `Skill.TBL` row | silent | 22 ids across `session-2026-11-29` to `-12-01` and earlier, all `said=no`; spoken by `battleMoveNames` only when that testing setting is on (`MoveNames.cs`); whether it was on is unknown |
 | 10 | Item banner | kind 1, kind and id (`0x3bd020`) | silent | Built (#1272, testing `battleItemBanners`): the name the item list said for that ID when the row was focused; that the IDs match is `[NEEDS VERIFICATION]` by ear |
