@@ -7,7 +7,10 @@ namespace Metaphor.Features.Menus;
 /// 548ddc95 (Steam build 18330018): a session message-log.txt resolve line shows <c>ItemName_JOUKA_002</c> and
 /// <c>ItemText_JOUKA_002</c>; the equipment prefixes are in docs/findings/equipment-tables-names-and-stats.md. That every
 /// item label pairs this way is <c>[NEEDS VERIFICATION]</c>. A description the game never fetched, or fetched out of
-/// order, silences that one row and no other (#197).</summary>
+/// order, silences that one row and no other (#197). A description label ending in a digit and a capital letter, such as
+/// <c>WeaponText_SSWORD_01B</c>, is a second description of the item without the letter: Legacy Sword
+/// (<c>WeaponName_SSWORD_01</c>) fetches it (docs/findings/item-description-variant-label.md), so it counts for that item
+/// too, and the last one fetched is said (#1414).</summary>
 internal sealed class RowDescriptions(MessageSerials serials)
 {
     private const string NameMark = "Name_";
@@ -16,8 +19,8 @@ internal sealed class RowDescriptions(MessageSerials serials)
     private readonly Dictionary<string, int> byLabel = [];
     private readonly Lock gate = new();
 
-    /// <summary>Notes a fetched description under its label. One whose label is unknown or isn't a description's is
-    /// ignored.</summary>
+    /// <summary>Notes a fetched description under its label, and a lettered variant's under its item's label too. One
+    /// whose label is unknown or isn't a description's is ignored.</summary>
     public void Described(int description)
     {
         if (serials.FindBySerial(description)?.Label is { } label && label.Contains(TextMark, StringComparison.Ordinal))
@@ -25,6 +28,10 @@ internal sealed class RowDescriptions(MessageSerials serials)
             lock (gate)
             {
                 byLabel[label] = description;
+                if (label is [.., >= '0' and <= '9', >= 'A' and <= 'Z'])
+                {
+                    byLabel[label[..^1]] = description;
+                }
             }
         }
     }
