@@ -14,8 +14,9 @@ namespace Metaphor.Core.Messages;
 /// numbers are pinned is docs/findings/placeholder-tags-name-file-positions.md: a skill's and a condition's number is
 /// its position in its file on game build 548ddc95… (Steam build 18330018), and, by the lines around them, a class's
 /// (counted from 1), an enemy's and a Royal Virtue's (<c>CHAR_PARAM</c>), which say their names only with "more term
-/// names" on, as they wait for a by-ear check; items, attributes, values and icons are
-/// <c>[NEEDS VERIFICATION]</c>, so they say their stand-in, but for the button icons heard on a controller
+/// names" on, as they wait for a by-ear check. An item's number is its item ID, named through the item tables
+/// (docs/findings/item-tag-numbers-are-item-ids.md), also only with "more term names" on. Attributes, values and icons
+/// are <c>[NEEDS VERIFICATION]</c>, so they say their stand-in, but for the button icons heard on a controller
 /// (<see cref="XboxButtons"/>, #109). The names are behind the dialogue's
 /// <c>speech.termNames</c> setting, which the text cleaner reads before asking this (#784).</summary>
 public sealed partial class GameTerms
@@ -123,6 +124,7 @@ public sealed partial class GameTerms
     private readonly Func<bool> moreTerms;
     private readonly Action<string>? padIcon;
     private readonly Func<IReadOnlyDictionary<int, ActionBinding>?> bindings;
+    private readonly Func<int, string?> items;
 
     /// <param name="files">The compiled files a pinned tag's number is a position in.</param>
     /// <param name="missing">Told the tag and its arguments each time one says its stand-in (Debug builds' log).</param>
@@ -139,10 +141,12 @@ public sealed partial class GameTerms
     /// <param name="bindings">The game's live action bindings, asked at each pinned button icon (#1229): the icon says
     /// the button now bound to the action whose default it is. Null, or none given or unreadable, says the default.
     /// </param>
+    /// <param name="items">The text of item ID n's name message, asked at each item tag's name form while "more term
+    /// names" is on (#83): null, or none given, says "item" as before.</param>
     public GameTerms(
         MessageFilePositions files, Action<string, string>? missing = null, UnknownValues? unknowns = null,
         Func<InputDevice?>? buttons = null, Func<bool>? moreTerms = null, Action<string>? padIcon = null,
-        Func<IReadOnlyDictionary<int, ActionBinding>?>? bindings = null)
+        Func<IReadOnlyDictionary<int, ActionBinding>?>? bindings = null, Func<int, string?>? items = null)
     {
         ArgumentNullException.ThrowIfNull(files);
         this.files = files;
@@ -152,6 +156,7 @@ public sealed partial class GameTerms
         this.moreTerms = moreTerms ?? (() => false);
         this.padIcon = padIcon;
         this.bindings = bindings ?? (() => null);
+        this.items = items ?? (_ => null);
     }
 
     /// <summary>The tags, as placeholders keyed by their stand-in. An amount after "by" ("Max HP increased by
@@ -217,14 +222,28 @@ public sealed partial class GameTerms
 
     private string? Found(string tag, string[] parts, bool more)
     {
-        var place = Place(tag, parts, more);
-        if (place is not var (file, position) || files.Find(file, position) is not { } message)
+        string? text;
+        if (tag == Item)
+        {
+            // Forms 0 and 2 both show the name ("I used the <ITEM 20482 0>."); form 1 is said by the text after it.
+            text = more && parts.Length == 2 && Number(parts[0]) is { } id && Number(parts[1]) is 0 or NameForm
+                ? items(id)
+                : null;
+        }
+        else
+        {
+            var place = Place(tag, parts, more);
+            text = place is var (file, position) ? files.Find(file, position)?.Text : null;
+        }
+        if (text is null)
         {
             return null;
         }
-        var name = Plain.Clean(message.Text);
+        var name = Plain.Clean(text);
         return name.Length == 0 ? null : name;
     }
+
+    private const string Item = "ITEM";
 
     // The file and position a tag's arguments name, or null when its number isn't pinned
     // (docs/findings/placeholder-tags-name-file-positions.md).

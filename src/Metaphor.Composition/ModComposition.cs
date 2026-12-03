@@ -155,11 +155,15 @@ public static class ModComposition
         // Debug builds log each button icon with the game's live bindings, to settle which action an icon number
         // follows (#1229, docs/findings/live-action-bindings-static.md).
         var bindingsProbe = log is null ? null : new ActionBindingsProbe(reads.ActionBindings, log.PadIconBindings);
+        // An item tag's number is an item ID, named by the item tables' label hash (#83), read once "more term names"
+        // is on and the game reads input.
+        var itemTables = new ItemTableSource(reads.OpenArchive, line => log?.Requested("ItemTables", line));
         var terms = new GameTerms(
             filePositions, log is null ? null : log.PlaceholderMissing, unknowns,
             () => settings.Current.IsOn(DialogueFeature.ButtonNames) ? lastDevice.Current : null,
             () => settings.Current.IsOn(DialogueFeature.MoreTermNames),
-            bindingsProbe is null ? null : bindingsProbe.Seen, reads.ActionBindings);
+            bindingsProbe is null ? null : bindingsProbe.Seen, reads.ActionBindings,
+            id => itemTables.LabelHashOf(id) is { } hash ? library.FindByLabelHash(hash)?.Text : null);
         Action<string, string>? nameMissing = log is null ? null : log.PlaceholderMissing;
         var cleaner = new TextCleaner(
             GameNames.Rules.With(GameTerms.Rules),
@@ -232,6 +236,7 @@ public static class ModComposition
             context.Provide(reads.BattleUnits);
         }
         context.Provide(reads.MissionRows);
+        context.AddControls(settings.Input(DialogueFeature.MoreTermNames, new StartOnFirstInput(itemTables.Start)));
         // Each module builds its features, in the list's order: their observers hear each event, and their controls
         // take each input read, in that order (#784, ADR 0022).
         foreach (var module in modules)

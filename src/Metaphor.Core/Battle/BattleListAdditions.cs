@@ -3,7 +3,7 @@ using Metaphor.Core.Menus;
 namespace Metaphor.Core.Battle;
 
 /// <summary>What the battle project adds to the battle lists the menus project speaks (#692 (b), #260): a skill row's
-/// cost after its name, whether the Synthesis list speaks at all, and the Analyse screen's enemy line (#255). The
+/// cost after its name and its Weak tag (#165), whether the Synthesis list speaks at all, and the Analyse screen's enemy line (#255). The
 /// menus' module makes it and reads it; the battle module, registered later, says where each comes from
 /// (<see cref="Add"/>, <see cref="AddEnemies"/>), behind its own settings. Until then a row has no cost, the Synthesis
 /// list is silent and Analyse says no enemy line.</summary>
@@ -12,10 +12,27 @@ public sealed class BattleListAdditions
     private volatile Func<int, bool, string?>? cost;
     private volatile Func<bool>? synthesisOn;
     private volatile Func<int, string?>? enemy;
+    private volatile Func<int, string?>? weak;
 
     /// <summary>The cost said after the row whose name the list fetched by <paramref name="nameSerial"/>, such as
     /// "8 MP", with its turn icons when <paramref name="turnIcons"/> (the Synthesis list); null for none.</summary>
     public string? CostOf(int nameSerial, bool turnIcons) => cost?.Invoke(nameSerial, turnIcons);
+
+    /// <summary>What the battle skill list says after the row named by <paramref name="nameSerial"/>: its cost, then
+    /// "Weak" when the screen's Weak tag shows for the current target (#165), such as "4 MP, Weak"; null for neither.
+    /// </summary>
+    public string? SkillRowOf(int nameSerial)
+    {
+        var parts = new[] { CostOf(nameSerial, turnIcons: false), weak?.Invoke(nameSerial) }.OfType<string>().ToList();
+        return parts.Count == 0 ? null : string.Join(", ", parts);
+    }
+
+    /// <summary>Says where a skill row's Weak tag comes from (#165).</summary>
+    public void AddWeak(Func<int, string?> weakOf)
+    {
+        ArgumentNullException.ThrowIfNull(weakOf);
+        weak = weakOf;
+    }
 
     /// <summary>Whether the Synthesis list speaks now.</summary>
     public bool SynthesisOn() => synthesisOn?.Invoke() == true;

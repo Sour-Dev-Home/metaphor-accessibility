@@ -123,7 +123,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Settings (game) | "Settings", category, "n of 5"; page names | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SettingsFocus.cs:148, :207 |
 | Menus | Difficulty | "Difficulty, name, n of 5" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/DifficultyFocus.cs:69 |
 | Menus | Difficulty | The row's description | After the name, on entering or a move | Help | queue | no | no | Metaphor.Features.Menus/DifficultyFocus.cs:73 |
-| Menus | Battle skill and item list | "Skills, name, n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/BattleListFocus.cs:380 |
+| Menus | Battle skill and item list | "Skills, name, n of total", a skill's cost and "Weak" (#165) before the position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/BattleListFocus.cs:380 |
 | Menus | Battle Order and Tactics | Heading, row, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/BattleOrderFocus.cs:66 |
 | Menus | Battle confirm (Retry) | Question, then "Yes, 1 of 2" | Opening and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/BattleConfirmFocus.cs:63 |
 | Menus | Battle Analyse | "Analyse, enemy, skill, n of total", moves | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/BattleAnalyzeFocus.cs:145 |

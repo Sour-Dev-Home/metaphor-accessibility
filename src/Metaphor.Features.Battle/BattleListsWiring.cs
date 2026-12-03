@@ -1,0 +1,80 @@
+using Metaphor.Core.Battle;
+using Metaphor.Core.Features;
+using Metaphor.Core.Messages;
+
+namespace Metaphor.Features.Battle;
+
+/// <summary>Wires what the battle project adds to the menus' battle lists, and the Party screen, for
+/// <see cref="BattleModule"/>.</summary>
+internal static class BattleListsWiring
+{
+    // The skill lists' costs (#692 (b)) and Weak tag (#165) and the Synthesis list (#260), which the menus' battle lists
+    // speak; the Party screen (#258) and the Formation watch (#259). Each its own testing setting.
+    internal static void Register(
+        FeatureContext context, HitLines hitLines, SkillCostSource costSource, SkillCostLoad costLoad,
+        EnemyAffinities affinities, EnemyTableSource enemyTables, EnemyTableLoad tableLoad,
+        Func<int, string?> enemyLabel)
+    {
+        var settings = context.Settings;
+        var log = context.Log;
+        var serials = context.Serials;
+        var costs = new SkillCostLines(
+            serial => serials.FindBySerial(serial)?.Label, costSource.CostOf,
+            () => settings.Current.IsOn(BattleFeature.BattleSkillCosts))
+        {
+            Log = log is null ? null : text => log.Requested("SkillCost", text),
+        };
+        context.AddControls(settings.Input(BattleFeature.BattleSkillCosts, costLoad));
+        var additions = context.Find<BattleListAdditions>();
+        additions?.Add(costs.CostOf, () => settings.Current.IsOn(BattleFeature.BattleSynthesis));
+        // The Weak tag needs both tables: the skill's element and the target's affinities.
+        var weakTag = new SkillWeakTag(
+            enemyLabel, context.BattleScene.InBattle, () => hitLines.Battle, () => enemyTables.Tables, affinities,
+            serial => serials.FindBySerial(serial)?.Label is { } label
+                ? costSource.CostOf(MessageLibrary.LabelHash(label))?.Id
+                : null)
+        {
+            On = () => settings.Current.IsOn(BattleFeature.BattleSkillWeak),
+        };
+        context.Events.ObserveSerials(weakTag);
+        context.AddControls(settings.Input(BattleFeature.BattleSkillWeak, costLoad));
+        context.AddControls(settings.Input(BattleFeature.BattleSkillWeak, tableLoad));
+        additions?.AddWeak(serial => weakTag.WeakOf(serial, hitLines.AllEnemies()));
+        RegisterParty(context, hitLines);
+    }
+
+    private static void RegisterParty(FeatureContext context, HitLines hitLines)
+    {
+        var settings = context.Settings;
+        var log = context.Log;
+        var serials = context.Serials;
+        var partyScreen = new PartyScreenFocus(
+            serials, context.Cleaner, context.BattleParty,
+            context.Output(BattleFeature.BattlePartyScreen).Reader, () => Environment.TickCount64)
+        {
+            ProtagonistName = () => context.Names.Typed(TypedName.Hero),
+            Log = log is null ? null : text => log.Requested("BattlePartyScreen", text),
+        };
+        context.Screens.Observe(partyScreen);
+        context.Events.ObserveSerials(partyScreen);
+        // The reserve list it swaps from (#922), with the same setting.
+        var reserveScreen = new ReserveScreenFocus(
+            serials, context.Cleaner, context.Output(BattleFeature.BattlePartyScreen).Reader,
+            () => Environment.TickCount64);
+        context.Screens.Observe(reserveScreen);
+        context.Events.ObserveSerials(reserveScreen);
+        context.AddControls(settings.Input(
+            BattleFeature.BattleFormation,
+            new FormationWatch(
+                context.BattleParty, context.BattleScene,
+                context.Output(BattleFeature.BattleFormation).Reader, TimeProvider.System,
+                (slot, unit, rest) => partyScreen.NameOf(unit) is { } name
+                    ? $"{name}, {rest}"
+                    : hitLines.MemberSays(slot, unit, rest))
+            {
+                Log = log is null ? null : text => log.Requested("BattleFormation", text),
+                // The member a swap took out, by the name the Party screen last fetched for them (#258).
+                NameOf = partyScreen.NameOf,
+            }));
+    }
+}
