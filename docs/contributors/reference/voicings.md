@@ -1,0 +1,158 @@
+# Voicings
+
+Every place the mod speaks, one row each, for the speech policy in [#1326](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1326)
+and the choice of where the repeat key extends in [#1305](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1305).
+Kind and class are those of #1326's decisions (interrupt: Navigation, Key, Dialogue; queue: Notice, Callout, Help,
+Target, BattleEvent, Popup; urgent: Urgent). "Interrupts today" is the call's `Interrupt` flag in the code; "repeat" is
+whether the repeat binding says it again today (the last dialogue line, `PopupOnScreen`, `BattleResultsOnScreen`).
+Wording is the mod's own or its shape; game text is never quoted. Source paths are under `src/`; lines are as of
+`aec36067` (game build: not applicable, no engine claim is made here).
+
+## Metaphor.Core
+
+| Feature | Screen or scene | Says | When | Kind | Class | Interrupts today | Repeat | Source |
+|---|---|---|---|---|---|---|---|---|
+| Core | Any, at start | Loaded line, with dev opt-ins and missing globals; or unsupported or could not start | The mod finishes loading | Notice | queue | yes | no | Metaphor.Core/Announcements/LoadMessage.cs:25 (said at ModStartup.cs:56) |
+| Core | Any | "Speech moved to <reader>", "Speech is back on <reader>", Windows voice fallback | The speech backend switches | Notice | queue | no | no | Metaphor.Core/Announcements/SpeechMoves.cs:122 |
+| Core | Any | Key clash lines | Settings file reloaded with a key clash | Notice | queue | no | no | Metaphor.Core/Settings/SettingsReloader.cs:83, :108 |
+| Core | Any | "<setting> volume: n.", "Keys changed.", "Voiced lines: ...", "Update check: on/off.", "Sound cues: on/off.", clashes | Settings file reloaded with changes (first line interrupts) | Notice | queue | first yes, rest no | no | Metaphor.Core/Settings/SettingsReloader.cs:174 |
+| Core | Any | A first-time tip's sentence | A tip's trigger first happens (all tip rows below use it) | Help | queue | no | no | Metaphor.Core/Settings/TipStore.cs:101 |
+
+## Metaphor.Features.Battle
+
+| Feature | Screen or scene | Says | When | Kind | Class | Interrupts today | Repeat | Source |
+|---|---|---|---|---|---|---|---|---|
+| Battle | Battle start | "Ambushed" | Start wipe plays the ambush animation | Urgent | urgent | no | no | Metaphor.Features.Battle/BattleLayoutLines.cs:33 |
+| Battle | Battle start | Other start-wipe line (from the layout) | Start wipe plays a known layout | BattleEvent (?) | queue | no | no | Metaphor.Features.Battle/BattleLayoutLines.cs:77 |
+| Battle | Battle start | "All n enemies stunned" / "n of m enemies stunned" | Start wipe, from the enemies' condition bits | BattleEvent | queue | no | no | Metaphor.Features.Battle/BattleStartStun.cs:82 |
+| Battle | Battle | Move or skill name | The move banner shows | BattleEvent | queue | no | no | Metaphor.Features.Battle/MoveNames.cs:53 |
+| Battle | Battle | Item name | The item banner shows | BattleEvent | queue | no | no | Metaphor.Features.Battle/ItemBanners.cs:60 |
+| Battle | Battle | Situation banner (boss warning, stat change, waiting, fleeing, "Not enough MP!", turn icons) | The in-turn banner shows | BattleEvent | queue | no | no | Metaphor.Features.Battle/BattleBanners.cs:156 |
+| Battle | Battle | Stun-skip line | The stun-skip banner shows | BattleEvent | queue | no | no | Metaphor.Features.Battle/BattleBanners.cs:146 |
+| Battle | Battle | "<unit>, <number>" hit line | A hit lands | BattleEvent | queue | no | no | Metaphor.Features.Battle/HitLines.cs:219 |
+| Battle | Battle | "<unit> is <condition>" or "<unit>, new condition n" | A hit sets a new condition | BattleEvent | queue | no | no | Metaphor.Features.Battle/NewConditions.cs:114 |
+| Battle | Battle | "Your turn, n actions" / "Enemy turn" | A turn starts (a battle's first queues) | BattleEvent | queue | first no, else yes | no | Metaphor.Features.Battle/TurnLine.cs:170 |
+| Battle | Battle | "<unit>, row changed" | A party member's formation bit flips | BattleEvent | queue | yes | no | Metaphor.Features.Battle/FormationWatch.cs:134 |
+| Battle | Target select | "<enemy>, hp of max, n of total, <affinities>" | The target cursor moves to an enemy | Target | queue | yes | no | Metaphor.Features.Battle/TargetLine.cs:89 |
+| Battle | Results | Results screen messages | Fetched by the results screen, once each | BattleEvent | queue | no | no | Metaphor.Features.Battle/BattleResultsText.cs:108, :135 |
+| Battle | Results | "Gained n money and n MAG" | The purse rises after a win | BattleEvent | queue | no | yes | Metaphor.Features.Battle/BattleRewards.cs:304 (held lines :329, :421) |
+| Battle | Rank-up screen | "<name>'s archetype ranked up, n to m" | After a win, ranks changed | BattleEvent (?) | queue | no | no | Metaphor.Features.Battle/ArchetypeRankUps.cs:169 |
+| Battle | Order > Party | "Party, <name>, HP, MP, row, n of total" then each row | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Battle/PartyScreenFocus.cs:124, :162 |
+| Battle | Party > Reserve | "Reserve, <name>, n of total" then each row | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Battle/ReserveScreenFocus.cs:71, :96 |
+| Battle | Battle | Each enemy hit so far, "name, hp left" | Enemy next or previous key (K, J) | Key | interrupt | yes | no | Metaphor.Features.Battle/BattleEnemyHp.cs:248 |
+| Battle | Battle | Each party member, "name HP of max, MP" | HP and MP key (M) | Key | interrupt | yes | no | Metaphor.Features.Battle/BattleHpMp.cs:36 |
+| Battle | Battle | Party then hit enemies, HP | Status key (B) or L3 held | Key | interrupt | yes | no | Metaphor.Features.Battle/BattleStatus.cs:89 |
+| Battle | Battle | The command wheel, each command with its key | Wheel key (C) or pad chord | Key | interrupt | yes | no | Metaphor.Features.Battle/CommandWheel.cs:81, :85 |
+| Battle | Battle | How to hear the command wheel | First time in a battle | Help | queue | no | no | Metaphor.Features.Battle/FirstBattleTip.cs:100 |
+
+## Metaphor.Features.Dialogue
+
+| Feature | Screen or scene | Says | When | Kind | Class | Interrupts today | Repeat | Source |
+|---|---|---|---|---|---|---|---|---|
+| Dialogue | Dialogue | "Name: line" or the line alone | A line shows (voiced lines per setting) | Dialogue | interrupt | yes (a narration notice queues) | yes | Metaphor.Features.Dialogue/DialogueAnnouncer.cs:139 |
+| Dialogue | Dialogue | The speaker's name alone | A voiced line, speaker changed, names always on | Dialogue | interrupt | yes | no | Metaphor.Features.Dialogue/DialogueAnnouncer.cs:135 |
+| Dialogue | Dialogue | "Choice, n options" or "Choose: a; b" | A choice opens | Dialogue (?) | interrupt | no | no | Metaphor.Features.Dialogue/DialogueAnnouncer.cs:273 |
+| Dialogue | Reply choice | "<option>, n of total" | Each focus move (the first queues) | Navigation | interrupt | yes (first no) | no | Metaphor.Features.Dialogue/ChoiceFocus.cs:115 |
+| Dialogue | Dialogue | The last line, or "No dialogue to repeat" | Repeat binding (X or R) | Key | interrupt | yes | yes | Metaphor.Features.Dialogue/DialogueControls.cs:218 |
+| Dialogue | Dialogue | "Dialogue reader on/off" | Reader toggle binding | Key | interrupt | yes | no | Metaphor.Features.Dialogue/DialogueReader.cs:39 |
+| Dialogue | Dialogue | The speaker, or "No speaker" / "No line on screen" | Speaker key | Key | interrupt | yes | no | Metaphor.Features.Dialogue/DialogueContextKeys.cs:187 |
+| Dialogue | Dialogue | The line, or "No line on screen" | Line key | Key | interrupt | yes | no | Metaphor.Features.Dialogue/DialogueContextKeys.cs:191 |
+| Dialogue | Message log | "Message log, line n of total", then "Line n of total" | Opening and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Dialogue/MessageLogFocus.cs:56 |
+| Dialogue | Game over | "Fantasy is Dead. Press <key> to continue." | The game-over screen shows | Notice (?) | queue | yes | no | Metaphor.Features.Dialogue/GameOverScreen.cs:74 |
+
+## Metaphor.Features.Field
+
+| Feature | Screen or scene | Says | When | Kind | Class | Interrupts today | Repeat | Source |
+|---|---|---|---|---|---|---|---|---|
+| Field | Field | "<enemy> noticed you" | A field enemy notices the player or starts a chase | Urgent | urgent | no | no | Metaphor.Features.Field/EnemyAwareness.cs:162 |
+| Field | Field | "Enemy stunned" | A field enemy becomes stunned | Callout | queue | no | no | Metaphor.Features.Field/StunCallouts.cs:78 |
+| Field | Field | "Hit" / "Defeated" | A field enemy's HP drops or reaches 0 | Callout | queue | no | no | Metaphor.Features.Field/FieldStrikes.cs:165 |
+| Field | Field | "Door, in reach" / chest | A door or chest comes into reach | Callout | queue | yes | no | Metaphor.Features.Field/ReachCallouts.cs:89 |
+| Field | Field | "Camera looking down/up" | The camera tilts past its limit | Callout | queue | no | no | Metaphor.Features.Field/TiltWarning.cs:136 |
+| Field | Field | "No wall tones on this map" | Wall tones on a map with no navmesh | Callout | queue | no | no | Metaphor.Features.Field/WallTones.cs:226 |
+| Field | Field | Corner advice, with the speaker | The game opens a corner advice line | Callout | queue | no | no | Metaphor.Features.Field/CornerAdvice.cs:197 |
+| Field | Field | The main mission's title (or objective) | The mission or objective changes | Callout | queue | no | no | Metaphor.Features.Field/MissionLine.cs:139 |
+| Field | Field | Auto-walk or beacon "No path" text | Guidance ends with no route | Callout | queue | no | no | Metaphor.Features.Field/Beacon.cs:313 |
+| Field | Field | "Reached <name>" | Guidance reaches its target | Callout | queue | yes | no | Metaphor.Features.Field/Beacon.cs:309 |
+| Field | Field | "Guiding to <name>" | Guidance starts | Key | interrupt | yes | no | Metaphor.Features.Field/Beacon.cs:184 |
+| Field | Field | "Guidance off" | Player cancels guidance | Key | interrupt | yes | no | Metaphor.Features.Field/Beacon.cs:192 |
+| Field | Field | Guide or objective toggle result | Guide or objective key | Key | interrupt | yes | no | Metaphor.Features.Field/FieldControls.cs:296 |
+| Field | Field | Nearby list, category, one thing, or place | Nearby, category, next, previous, identify, place keys | Key | interrupt | yes | no | Metaphor.Features.Field/FieldControls.cs:319 |
+| Field | Field | Tilt line after the place line | Place key, camera tilted | Key | queue (second line) | no | no | Metaphor.Features.Field/FieldControls.cs:323 |
+| Field | Field | "Auto-walk off", "Start the guidance beep first" | Walk key or any press that stops it | Key | interrupt | yes | no | Metaphor.Features.Field/AutoWalk.cs:188 |
+| Field | Field | Four directions, or the nearest thing that way | RB and right stick (each new eighth) | Key | interrupt | yes | no | Metaphor.Features.Field/StickScan.cs:89, :130 |
+| Field | Field | "Sounds reloaded, set n" | Sonar reload key | Key | interrupt | yes | no | Metaphor.Features.Field/SonarControls.cs:162 |
+| Field | Map cursor | "Map cursor", position, "Wall. ...", bookmarks, "The cursor is at you", "Guidance is off", "Can't read the field" | Cursor key (V), moves, bookmark key (B) | Key | interrupt | yes | no | Metaphor.Features.Field/MapCursor.cs:593 (callers :387-:536) |
+| Field | Field | What the sonar's sound is and how its key works | First time each kind sounds | Help | queue | no | no | Metaphor.Features.Field/SonarTips.cs:19 |
+
+## Metaphor.Features.Menus
+
+| Feature | Screen or scene | Says | When | Kind | Class | Interrupts today | Repeat | Source |
+|---|---|---|---|---|---|---|---|---|
+| Menus | Title | "Main menu", item, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/TitleMenuFocus.cs:99 |
+| Menus | Title | Title menu prompt | The title screen opens | Navigation (?) | interrupt | yes | no | Metaphor.Features.Menus/TitleMenuFocus.cs:84 |
+| Menus | Title | Version and the three field keys | First launch, title opens | Notice | queue | no | no | Metaphor.Features.Menus/WelcomeMessage.cs:60 |
+| Menus | Title | Speech question (full or brief) | First launch, after the welcome | Help | queue | no | no | Metaphor.Features.Menus/FirstLaunchSetup.cs:245 |
+| Menus | Title | The chosen answer | First-launch answer | Key | interrupt | yes | no | Metaphor.Features.Menus/FirstLaunchSetup.cs:274 |
+| Updates | Title | "A newer version of the mod is available: <version>." | Title screen, once per launch | Notice | queue | no | no | Metaphor.Features.Updates/UpdateNotice.cs:141 |
+| Menus | Main menu | "Menu", entry, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/MainMenuFocus.cs:39 |
+| Menus | Quick menu | "name, n of 8" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/QuickMenuFocus.cs:75 |
+| Menus | Quick menu | The row's help line | Details key, or on focus when set | Help | queue | no | no | Metaphor.Features.Menus/QuickMenuHelp.cs:65 |
+| Menus | System menu | "System", row, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SystemMenuFocus.cs:58 |
+| Menus | Tutorials list | "Tutorials", title, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/TutorialListFocus.cs:56 |
+| Menus | Tutorial pop-up | "title, n pages", then "Page n of m. text" | A tutorial pop-up opens or turns a page | Popup | queue | yes | yes | Metaphor.Features.Menus/TutorialPopups.cs:128 |
+| Menus | Field | The place name | The map name strip shows | Notice | queue | yes | no | Metaphor.Features.Menus/FieldMapName.cs:60 |
+| Menus | Field | "Autosaving" | The autosave notice shows | Notice | queue | no | no | Metaphor.Features.Menus/AutosaveNotice.cs:33 |
+| Menus | Field | "Got <item>" | The item-get banner shows | Notice | queue | no | no | Metaphor.Features.Menus/ItemGetNotice.cs:117 |
+| Menus | Post-battle | "New archetype for <member>: <name>" | A member gains an archetype | Notice | queue | no | no | Metaphor.Features.Menus/NewArchetypeNotice.cs:37 |
+| Menus | Camp > Item | Tab, row, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ItemFocus.cs:98, :111, :182 |
+| Menus | Camp > Skill | Member, tab, skill, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SkillFocus.cs:100, :104, :175 |
+| Menus | Camp > Equipment | "Equipment", position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/EquipmentFocus.cs:166 |
+| Menus | Camp > Party, Status, Tactics | Member, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/PartyFocus.cs:148 |
+| Menus | Camp > Archetype Tree | Character, archetype, line, rank | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ArchetypeTreeFocus.cs:115, :159 |
+| Menus | Camp > Followers | "Name, Archetype, n of total" | Each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/FollowerFocus.cs:74 |
+| Menus | Camp > Quests | "Name, n of total"; an opened quest's name and description | Each focus move; opening a quest | Navigation | interrupt | yes | no | Metaphor.Features.Menus/QuestFocus.cs:75, :93 |
+| Menus | Calendar | "Calendar, day n of total", "Day n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/CalendarFocus.cs:51 |
+| Menus | Level-up points | Heading, member, points, stat, value, "n left" | Entering and each point spent | Navigation | interrupt | yes (opening no) | no | Metaphor.Features.Menus/LevelUpFocus.cs:70, :101 |
+| Menus | New skill (archetype details) | Member, archetype, tab, skill, position | Opening and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/NewSkillFocus.cs:153 |
+| Menus | Save and load | "Slot n" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SaveSlotFocus.cs:66, :76 |
+| Menus | Shop | Top menu, rows, "name, n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ShopFocus.cs:142, :236 |
+| Menus | Shop quantity | "n, total n money" | The box opens; each up or down | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ShopQuantitySpeech.cs:102 |
+| Menus | Travel map | Destination name and detail | The panel shows a destination | Navigation | interrupt | yes | no | Metaphor.Features.Menus/TravelMapDestination.cs:64 |
+| Menus | Travel map | How to use the map | First time the map opens | Help | queue | no | no | Metaphor.Features.Menus/MenusModule.cs:348 |
+| Menus | Settings (game) | "Settings", category, "n of 5"; page names | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SettingsFocus.cs:148, :207 |
+| Menus | Difficulty | "Difficulty, name, n of 5" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/DifficultyFocus.cs:69 |
+| Menus | Difficulty | The row's description | After the name, on entering or a move | Help | queue | no | no | Metaphor.Features.Menus/DifficultyFocus.cs:73 |
+| Menus | Battle skill and item list | "Skills, name, n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/BattleListFocus.cs:380 |
+| Menus | Battle Order and Tactics | Heading, row, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/BattleOrderFocus.cs:66 |
+| Menus | Battle confirm (Retry) | Question, then "Yes, 1 of 2" | Opening and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/BattleConfirmFocus.cs:63 |
+| Menus | Battle Analyse | "Analyse, enemy, skill, n of total", moves | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/BattleAnalyzeFocus.cs:145 |
+| Menus | Battle Analyse | The focused skill's details | Details key | Key | interrupt | yes | no | Metaphor.Features.Menus/BattleAnalyzeFocus.cs:204 |
+| Menus | Yes/no dialog | The question and answer, "n of 2" | A yes/no dialog opens or moves | Navigation | interrupt | yes (waits its turn behind another) | no | Metaphor.Features.Menus/YesNoDialogFocus.cs:140 |
+| Menus | Skip scene | "Skip scene? <key> to skip, <key> to keep watching." | The skip menu opens in a cutscene | Navigation (?) | interrupt | yes | no | Metaphor.Features.Menus/SkipSceneQuestion.cs:144 |
+| Menus | Name entry | Title, each character typed or deleted | Reaching the screen; each key | Navigation | interrupt | yes (typed text no) | no | Metaphor.Features.Menus/NameEntrySpeech.cs:106 |
+| Menus | Name entry | How to confirm | Enter pressed | Key | interrupt | yes | no | Metaphor.Features.Menus/NameEntrySpeech.cs:162 |
+| Menus | Name entry | "Name cannot be used" message | The game rejects the name | Notice | queue | yes | no | Metaphor.Features.Menus/NameEntrySpeech.cs:173 |
+| Menus | Name entry | The name as typed | Read-back key (R3, Ctrl+R) | Key | interrupt | yes | no | Metaphor.Features.Menus/NameReadBack.cs:91 |
+| Menus | Key Configuration | The "press a key" prompt | A rebind starts | Notice | queue | yes | no | Metaphor.Features.Menus/KeyConfigPrompt.cs:89 |
+| Menus | Any menu | The mod's keys for the menu | First time a menu opens | Help | queue | no | no | Metaphor.Features.Menus/MenuKeysOnOpen.cs:66 |
+| Menus | Any menu | Details text, or "No more details" | Details key (F, R3) | Key | interrupt | yes | no | Metaphor.Features.Menus/MenuControls.cs:204 |
+| Menus | Any | Position, "n of total" | Entering and each move on an unknown screen | Navigation | interrupt | yes | no | Metaphor.Features.Menus/UnknownScreenFocus.cs:46 |
+| Menus | Tested screens, while off | Position, "n of total" | As above, feature off | Navigation | interrupt | yes | no | Metaphor.Features.Menus/TestedScreensFallback.cs:39 |
+| Menus | Any | The mod's keys that work here | Help key (F1 or chord) | Key | interrupt | yes | no | Metaphor.Features.Menus/KeyHelp.cs:148 |
+| Menus | Mod settings menu | Name, section, row; value; "Settings closed."; "Nothing changed."; "...saved."; key prompts | F2 and each move or change | Key | interrupt | yes (reading queues) | no | Metaphor.Features.Menus/SettingsMenu.cs:391 (callers :154-:361) |
+| Menus | Mod settings menu | Every binding as one list, or "No keys." | Enter or A on "Hear the key list" | Key | interrupt | yes | no | Metaphor.Features.Menus/KeyListRow.cs:26 |
+| Menus | Mod settings menu | Replay tips confirmation | Enter or A on "Replay tips" | Key | interrupt | no | no | Metaphor.Features.Menus/ReplayTipsRow.cs:21 |
+| Menus | Mod settings menu | What the settings menu does | First time it opens | Help | queue | no | no | Metaphor.Features.Menus/SettingsMenuWiring.cs:81 |
+
+(?) judgement calls: the battle start-wipe line is a guess at a layout the code names only as "other" (BattleLayoutLines.cs:77); rank-ups
+are BattleEvent as part of the results flow though they have their own screen; the dialogue choice summary is spoken
+by the dialogue feature but is a game-started line; the game-over line is a fixed screen prompt (Notice or
+Navigation); the title and skip-scene prompts are the player's arrival on a screen, so Navigation, but the game starts
+them.
+
+Not found: no separate chase-start voicing; the enemy-noticed line is also the chase start (`EnemyAwareness.cs`).
+Tip rows (every `TipStore.Say` caller) and the shared focus helpers (`ListFocus.cs:26`, `MessageLines`) speak through the
+rows above; they are not separate rows.
+
+Row count: 112 (63 interrupt, 46 queue, 1 queue for a second line, 2 urgent).
