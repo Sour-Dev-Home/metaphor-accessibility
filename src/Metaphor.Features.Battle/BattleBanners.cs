@@ -57,6 +57,13 @@ public sealed partial class BattleBanners
     /// <summary>Told each item banner's item ID (#1272); none when null.</summary>
     public Action<int>? Item { get; init; }
 
+    /// <summary>Told as each move or item banner shows, an action starting (#1385); the same banner again within
+    /// <see cref="RepeatMilliseconds"/> is the same action. None when null. Each ally action shows a move banner, and
+    /// enemy actions can (docs/findings/battle-turn-side-start-and-end-layouts-logged.md); one enemy skill's banner came
+    /// before its hits (docs/findings/battle-condition-bits-on-hits-logged.md). That every action, ally or enemy, shows
+    /// one before its hits is <c>[NEEDS VERIFICATION]</c>. Banners and hits are taken to arrive in order.</summary>
+    public Action? ActionStarted { get; init; }
+
     /// <summary>Told each situation banner's subject serial (#164); none when null.</summary>
     public Action<int>? Subject { get; init; }
 
@@ -84,6 +91,8 @@ public sealed partial class BattleBanners
     private readonly Lock gate = new();
     private (int Kind, int Id, string? Name)? last;
     private long lastAt;
+    private (int Kind, int Id)? lastAction;
+    private long lastActionAt;
 
     /// <summary>Banners said through <paramref name="announcer"/> while <paramref name="enabled"/> (always, when not
     /// given) is true.</summary>
@@ -101,12 +110,30 @@ public sealed partial class BattleBanners
         this.enabled = enabled ?? (() => true);
     }
 
+    // Whether a move or item banner starts an action: not the same one shown again within RepeatMilliseconds, as an
+    // item use shows its banner twice (ItemBanners, the 2026-11-22 log).
+    private bool NewAction(int kind, int id)
+    {
+        var now = clock();
+        lock (gate)
+        {
+            var repeat = lastAction == (kind, id) && now - lastActionAt < RepeatMilliseconds;
+            lastAction = (kind, id);
+            lastActionAt = now;
+            return !repeat;
+        }
+    }
+
     /// <summary>The banner component showed a banner of <paramref name="kind"/> and <paramref name="id"/>, with
     /// <paramref name="subject"/> in message variable slot 0 when the hook read one. Returns what was said, or null.
     /// </summary>
     public string? Shown(int kind, int id, BannerName? subject = null)
     {
         // Heard whether or not banners speak: the move banner's skill id and the subject's serial (#164).
+        if (kind is MoveKind or ItemBanners.ItemKind && NewAction(kind, id))
+        {
+            ActionStarted?.Invoke();
+        }
         if (kind == MoveKind)
         {
             Moved?.Invoke(id);

@@ -71,6 +71,42 @@ public sealed class BattleBannersTests
         Assert.Equal([500], subjects);
     }
 
+    // #1385: each move or item banner starts an action, whose hits are a new hit set; a situation banner doesn't.
+    [Fact]
+    public void EachMoveOrItemBannerStartsAnAction()
+    {
+        var actions = 0;
+        var heard = new BattleBanners(files, announcer, new TextCleaner(TextCleanerRules.None), () => now, () => false)
+        {
+            ActionStarted = () => actions++,
+        };
+
+        heard.Shown(BattleBanners.MoveKind, 0);
+        heard.Shown(ItemBanners.ItemKind, 0x405d);
+        heard.Shown(Situation, 1);
+
+        Assert.Equal(2, actions);
+    }
+
+    // An item use shows its banner twice (ItemBanners, the 2026-11-22 log): one action, so its hits stay one set.
+    [Fact]
+    public void TheSameBannerShownAgainSoonIsTheSameAction()
+    {
+        var actions = 0;
+        var heard = new BattleBanners(files, announcer, new TextCleaner(TextCleanerRules.None), () => now, () => false)
+        {
+            ActionStarted = () => actions++,
+        };
+
+        heard.Shown(ItemBanners.ItemKind, 0x405d);
+        now += BattleBanners.RepeatMilliseconds - 1;
+        heard.Shown(ItemBanners.ItemKind, 0x405d);
+        now += BattleBanners.RepeatMilliseconds;
+        heard.Shown(ItemBanners.ItemKind, 0x405d);
+
+        Assert.Equal(2, actions);
+    }
+
     [Fact]
     public void ANameTheModCannotFillIsLeftOut()
     {
