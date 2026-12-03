@@ -75,6 +75,9 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     private readonly ChangedBytes keyConfigStates = new();
     private readonly ChangedBytes ownerStates = new();
     private readonly KeyConfigChoice keyConfigChoice;
+    // Whether a row read outside RowReadLimits has been logged (#1399): only the first is, so a bad rule can't flood
+    // the log on every input.
+    private bool rowLimitLogged;
 #if DEBUG
     // Battle's item list's rows, as last logged (#937's probe).
     private readonly InputStateChanges battleItems = new();
@@ -185,12 +188,29 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     // Equipment swap's character ID (#1105), the Equipment item list's item ID (#923), the battle (#937, #1272) and
     // camp (#158) item lists' second value and item ID. The owner's row count, then that row's int only when the count
     // holds the row. Two bounded 32-bit reads through ModuleMemoryReader, which fails instead of faulting; null when the
-    // screen has no such read, the owner is unknown or a read fails.
-    private int? ReadRowInt(nint manager, RowIntRead? read, int row) =>
-        read is { } rows && screenClasses.Owners.OwnerOf(manager) is { } owner
-            && rows.Offset(row, ModuleMemoryReader.ReadInt32((nint)(owner + rows.CountOffset))) is { } offset
-            ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
-            : null;
+    // screen has no such read, the owner is unknown or a read fails. Both stay inside the hook's own RowReadLimits
+    // whatever the rule returns (#1399); a rule offset outside them is not read, and the first is logged.
+    private int? ReadRowInt(nint manager, RowIntRead? read, int row)
+    {
+        if (read is null || screenClasses.Owners.OwnerOf(manager) is not { } owner)
+        {
+            return null;
+        }
+        var (value, refusal) = RowReadLimits.Read(read, row, at => ModuleMemoryReader.ReadInt32((nint)(owner + at)));
+        LogRowRefusal(refusal);
+        return value;
+    }
+
+    // Debug builds only (the log is null in Release): the first row read RowReadLimits refused (#1399), once, so a bad
+    // Core rule can't flood the log on every input.
+    private void LogRowRefusal(string? refusal)
+    {
+        if (refusal is not null && !rowLimitLogged)
+        {
+            rowLimitLogged = true;
+            log?.MenuNote($"cursor row read refused: {refusal}");
+        }
+    }
 
     // The shop quantity box's count and unit price (#197), two bounded 32-bit reads at fixed offsets of the owner
     // (ShopRows); null when the owner or either value is unreadable.
@@ -209,12 +229,19 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             : null;
 
     // A shop list's focused row's record (#197): the owner's row count, then the record's first bytes only when the
-    // count holds the row (ShopRows). A bounded 32-bit read and a fixed-length byte read through ModuleMemoryReader.
+    // count holds the row (ShopRows). A bounded 32-bit read and a fixed-length byte read through ModuleMemoryReader,
+    // both inside the hook's own RowReadLimits.Shop whatever ShopRows returns (#1399).
     private ShopRow? ReadShopRow(nint manager, int row)
     {
-        if (screenClasses.Owners.OwnerOf(manager) is not { } owner
-            || ShopRows.RecordOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + ShopRows.CountOffset)))
-                is not { } offset)
+        if (screenClasses.Owners.OwnerOf(manager) is not { } owner)
+        {
+            return null;
+        }
+        var (at, refusal) = RowReadLimits.Offset(
+            RowReadLimits.Shop, ShopRows.CountOffset, ShopRows.RecordOffset, row, ShopRows.ReadLength,
+            countAt => ModuleMemoryReader.ReadInt32((nint)(owner + countAt)));
+        LogRowRefusal(refusal);
+        if (at is not { } offset)
         {
             return null;
         }
