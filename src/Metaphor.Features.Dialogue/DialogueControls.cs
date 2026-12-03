@@ -49,8 +49,6 @@ public sealed record DialogueBindings(int RepeatButtons, int ReaderButtons, int 
 [FeatureSetting<DialogueFeature>(DialogueFeature.Dialogue, DialogueFeature.WindowCloseStop)]
 public sealed class DialogueControls : IWindowInputControls
 {
-    private const int KeyboardSource = -1;
-
     private readonly Lock gate = new();
     private readonly Func<DialogueBindings> liveBindings;
     private readonly DialogueHistory history;
@@ -60,8 +58,9 @@ public sealed class DialogueControls : IWindowInputControls
     private readonly SpeechSource? windowSpeech;
     private readonly Func<bool>? stopOn;
     private readonly Func<string?>? onScreen;
-    private readonly HeldBinding repeat = new();
-    private readonly HeldBinding toggle = new();
+    // A zero slot in the key list holds an unbound key, as these have always read it (#722).
+    private readonly KeyPress repeat = new() { ZeroSlotHoldsUnboundKey = true };
+    private readonly KeyPress toggle = new() { ZeroSlotHoldsUnboundKey = true };
     private bool open;
     // The last read of the window found it readable, open or closed: the field is the closed case (#769).
     private bool readable;
@@ -172,8 +171,8 @@ public sealed class DialogueControls : IWindowInputControls
             return buttons;
         }
         var bindings = liveBindings();
-        var repeatHeld = Holds(buttons, bindings.RepeatButtons);
-        var toggleHeld = Holds(buttons, bindings.ReaderButtons);
+        var repeatHeld = repeat.Holds(buttons, bindings.RepeatButtons);
+        var toggleHeld = toggle.Holds(buttons, bindings.ReaderButtons);
         var (repeatHidden, toggleHidden) = Read(pad, repeatHeld, toggleHeld);
         return buttons & ~((repeatHidden ? bindings.RepeatButtons : 0) | (toggleHidden ? bindings.ReaderButtons : 0));
     }
@@ -185,13 +184,11 @@ public sealed class DialogueControls : IWindowInputControls
         ArgumentNullException.ThrowIfNull(keys);
         var bindings = liveBindings();
         var (repeatHidden, toggleHidden) =
-            Read(KeyboardSource, keys.Contains(bindings.RepeatKey), keys.Contains(bindings.ReaderKey));
+            Read(KeyPress.KeyboardSource, repeat.Holds(keys, bindings.RepeatKey), toggle.Holds(keys, bindings.ReaderKey));
         return repeatHidden || toggleHidden
             ? [.. keys.Where(key => !(repeatHidden && key == bindings.RepeatKey) && !(toggleHidden && key == bindings.ReaderKey))]
             : keys;
     }
-
-    private static bool Holds(int buttons, int binding) => binding != 0 && (buttons & binding) == binding;
 
     /// <summary>Records what <paramref name="source"/> holds, acts on each press, and says whether each binding is
     /// hidden from the game.</summary>
@@ -226,28 +223,5 @@ public sealed class DialogueControls : IWindowInputControls
             reader.Toggle();
         }
         return (repeating, inDialogue);
-    }
-}
-
-/// <summary>One binding's state across sources (each pad, and the keyboard): which hold it now. Not thread-safe; its
-/// owner locks around it.</summary>
-internal sealed class HeldBinding
-{
-    private readonly HashSet<int> holding = [];
-
-    /// <summary>Records whether <paramref name="source"/> holds the binding, and says whether that made it go from held
-    /// nowhere to held somewhere.</summary>
-    public bool Update(int source, bool held)
-    {
-        var before = holding.Count > 0;
-        if (held)
-        {
-            holding.Add(source);
-        }
-        else
-        {
-            holding.Remove(source);
-        }
-        return !before && holding.Count > 0;
     }
 }

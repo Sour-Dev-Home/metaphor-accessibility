@@ -8,7 +8,7 @@ namespace Metaphor.Features.Battle;
 /// <summary>The command wheel read aloud (#252, the maintainer's decision of 2026-11-24). The wheel has buttons and no
 /// cursor, so the mod says it whole from what is known of it: <c>keys.battle.commandWheelKey</c> (C) pressed alone says
 /// each command with its keyboard key, and LB (<c>enemyHoldButtons</c>) held with <c>commandWheelButton</c> (D-pad Up)
-/// says each with its pad button. Each acts as <see cref="BattleKey"/> does: in a battle it is hidden from the game,
+/// says each with its pad button. Each acts as a <see cref="ScopedKey"/> does: in a battle it is hidden from the game,
 /// elsewhere it reaches it; the chord hides only its D-pad button, and the shoulder taps hold LB back
 /// (<see cref="HeldShoulders"/>, #811), as the enemy HP chords' do. <c>commandWheelHoldButton</c> (R3) held alone in a
 /// battle for <see cref="HoldTime"/> says the pad line too (#1094, the maintainer's decision of 2026-11-29): R3 is the
@@ -58,8 +58,8 @@ public sealed class CommandWheel : IInputControls
 
     private readonly Func<BattleBindings> bindings;
     private readonly IBattleScene scene;
-    private readonly BattleKey key;
-    private readonly BattleKey chord;
+    private readonly ScopedKey key;
+    private readonly ScopedKey chord;
     private readonly PadHold hold;
     private readonly Action speakPad;
 
@@ -80,13 +80,13 @@ public sealed class CommandWheel : IInputControls
         this.scene = scene;
         speakPad = () => announcer.Announce(new Announcement(PadLine, Interrupt: true));
         hold = new PadHold(scene, time, () => HoldTime());
-        key = new BattleKey(
-            () => 0, () => bindings().CommandWheelKey, scene,
+        key = new ScopedKey(
+            () => 0, () => bindings().CommandWheelKey, scene.InBattle,
             () => announcer.Announce(new Announcement(KeyboardLine, Interrupt: true)));
-        chord = new BattleKey(
+        chord = new ScopedKey(
             () => bindings() is var b && b.CommandWheelButton != 0 ? b.EnemyHoldButtons | b.CommandWheelButton : 0,
             () => 0,
-            scene,
+            scene.InBattle,
             speakPad,
             hide: () => bindings().CommandWheelButton);
     }

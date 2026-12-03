@@ -132,5 +132,9 @@ each rule on every assembly built from `src/`. Each test plants a violation to p
 19. **Field sounds go through the free-roam gate.** In `Metaphor.Features.Field`, every type that plays or holds a cue
     or speaks also calls `FreeRoamGate.Open`, so no field sound plays through a cutscene, dialogue, menu or scripted
     move (#702).
+20. **Features share the key press.** A feature reads its bindings with `Metaphor.Core.Input.KeyPress`, the one
+    up-to-down edge across every pad and the keyboard, and `ScopedKey` for a key that acts only in a scope such as a
+    battle (#722). No feature type keeps its own set of sources holding a binding; the rule's exceptions are listed
+    in `Rules.OwnKeyPressTypes`.
 
 A new project under `src/` must be added to the architecture test project, and a test fails until it is.
