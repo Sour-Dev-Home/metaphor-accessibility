@@ -104,6 +104,35 @@ public static class CaptureLines
     public static string NameEntryEvents(long keyboard, int? bits) =>
         Text($"name-entry-events keyboard=0x{keyboard:x} bits={(bits is { } value ? Text($"0x{value:x8}") : "?")}");
 
+    /// <summary>#1106 and #930: a key or character message at the game window while name entry is up, which the game's
+    /// text input handler (<c>0x7e1f90</c>) takes (docs/findings/name-entry-enter-is-a-window-character.md). Only Enter,
+    /// Backspace, Tab and Esc are named, since any other code may spell the name (#585); null for those and for every
+    /// other message. An IME composition is named without its text.</summary>
+    public static string? NameEntryWindowKey(uint message, long wParam)
+    {
+        var kind = message switch
+        {
+            0x100 => "keydown",
+            0x102 => "char",
+            0x10F => "ime-composition",
+            _ => null,
+        };
+        if (kind is null)
+        {
+            return null;
+        }
+        if (message == 0x10F)
+        {
+            return Text($"name-entry-wm msg={kind}");
+        }
+        return wParam is 0x08 or 0x09 or 0x0D or 0x1B ? Text($"name-entry-wm msg={kind} code={wParam:x2}") : null;
+    }
+
+    /// <summary>#1106 and #930: the name entry screen's state at <c>+0x18</c> after its typing update: 2 while typing,
+    /// 3 once typing ended, 6 on to the confirm question (docs/findings/name-entry-enter-is-a-window-character.md).</summary>
+    public static string NameEntryState(int? state) =>
+        Text($"name-entry-state state={(state is { } value ? Text($"{value}") : "?")}");
+
     /// <summary>#930: whether Enter is in the key list, said without the other keys, which may spell the name (#585).</summary>
     public static string Enter(IReadOnlyList<int> keys) => keys.Contains(EnterCode) ? "enter=held" : "enter=-";
 
