@@ -64,11 +64,14 @@ public enum OptInLists
 /// such as a shop's igniter: their prompt type isn't the talk prompt's (<see cref="Metaphor.Core.NpcPrompt"/>), seen
 /// only while <see cref="FieldFeature.CheckPrompts"/> is on (<see cref="CheckPromptsGate"/>). Said as something to
 /// examine. False when unread.</param>
+/// <param name="NameKey">For a person or a door, the MD5 of the label the game's own tables name it by (#687,
+/// <see cref="Metaphor.Core.FieldNameKeys"/>), 32 upper-case hex digits; said only while its setting is on
+/// (<see cref="GameNamesGate"/>). Null when it has none or is unread.</param>
 public sealed record FieldUnit(
     FieldKind Kind, float X, float Y, float Z, string? Name = null, string Raw = "", string? Id = null,
     NearbyKind? Called = null, bool Stunned = false, int? AiState = null, int? AiRequested = null, int? Hp = null,
     bool Taken = false, Metaphor.Core.EnemySight? Sight = null, bool Opened = false, bool TalkPrompt = false,
-    bool CheckPrompt = false)
+    bool CheckPrompt = false, string? NameKey = null)
 {
     /// <summary>The kind it is spoken and sorted as: a plain object once opened (#1306), else the names table's, else
     /// something to examine for a person to check (#949), or its list's.</summary>

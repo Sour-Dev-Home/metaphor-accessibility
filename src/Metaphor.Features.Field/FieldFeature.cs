@@ -308,4 +308,18 @@ public enum FieldFeature
         "can't enter, are listed under Examine in the nearby list by the game's name for them, even with nothing " +
         "else there, and the sonar plays them as objects.")]
     ExaminePoints,
+
+    /// <summary>A person named by the game's own name for them (#687, <see cref="GameNamesGate"/>).</summary>
+    [SettingKey("field", "peopleNames", "Names for people", Testing = true, Order = 2460,
+        Description = "A person in the nearby list is called by the name the game gives them, such as their " +
+        "trade, instead of \"Person\". Someone the game gives no name is still \"Person\", and names you add to " +
+        "the names table still come first.")]
+    PeopleNames,
+
+    /// <summary>A door named by where the game says it leads (#687, <see cref="GameNamesGate"/>).</summary>
+    [SettingKey("field", "doorNames", "Names for doors", Testing = true, Order = 2470,
+        Description = "A door in the nearby list is called by the place the game says it leads to, as \"Door to\" a shop, " +
+        "street or room, instead of \"Door\". A door the game gives no name is still \"Door\", and names you add " +
+        "to the names table still come first.")]
+    DoorNames,
 }

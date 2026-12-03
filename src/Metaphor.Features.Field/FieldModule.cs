@@ -41,7 +41,8 @@ public sealed class FieldModule : IFeatureModule
         // field.checkPrompts is on (#949). A thing to examine takes the game's name for the examine point beside it only
         // while field.examineNames is on (#687): the map's layout files are read off the game's thread, and the words are
         // the AccessPointName.msg labels the game compiled. The examine points with nothing on them are things to examine
-        // of their own only while field.examinePoints is on (#949).
+        // of their own only while field.examinePoints is on (#949). A person takes their NpcName.msg name only while
+        // field.peopleNames is on, and a door its place only while field.doorNames is on (#687).
         // The map and objective tables load from the archive later; until then a place is its lookups alone and a
         // mission its title (#742, #743).
         var fieldTables = new FieldTablesSource();
@@ -49,7 +50,7 @@ public sealed class FieldModule : IFeatureModule
             context.OpenArchive, line => log?.FieldRead(line));
         Func<string, string?> pointWords =
             hash => ExamineNamesGate.Words(context.Library.FindByLabelHash(hash), cleaner.Clean);
-        var field = new ExamineNamesGate(new ExaminePointsGate(new OptInListsGate(
+        var field = new ExamineNamesGate(new ExaminePointsGate(new GameNamesGate(new OptInListsGate(
             new CheckPromptsGate(
                 new OpenedChestsGate(
                     new InputLockGate(
@@ -58,6 +59,8 @@ public sealed class FieldModule : IFeatureModule
                     () => settings.Current.IsOn(FieldFeature.OpenedChests)),
                 () => settings.Current.IsOn(FieldFeature.CheckPrompts)),
             () => OptInListsGate.From(settings.Current)),
+            context.Library.FindByLabelHash, cleaner.Clean,
+            () => settings.Current.IsOn(FieldFeature.PeopleNames), () => settings.Current.IsOn(FieldFeature.DoorNames)),
             fieldTables.FileOf, examinePoints.For, pointWords, context.StoryFlag,
             () => settings.Current.IsOn(FieldFeature.ExaminePoints)),
             fieldTables.FileOf, examinePoints.For, pointWords, () => settings.Current.IsOn(FieldFeature.ExamineNames));
