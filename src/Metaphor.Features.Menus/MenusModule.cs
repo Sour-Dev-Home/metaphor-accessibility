@@ -20,6 +20,7 @@ public sealed class MenusModule : IFeatureModule
     // settings pages it mostly acts on. So is the speech policy (#1326), which every project's speech goes through.
     public IEnumerable<Enum> Settings =>
         Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature)
+            .Concat(Enum.GetValues<SettingsMenuFeature>().Select(feature => (Enum)feature))
             .Concat(Enum.GetValues<SpeechPolicySetting>().Select(setting => (Enum)setting));
 
     /// <summary>The positions level (#664), which every project's lists and choices read, and the settings menu's

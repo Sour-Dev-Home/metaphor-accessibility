@@ -21,7 +21,9 @@ public sealed class SettingsMenuLayoutTests
     private readonly SettingsReloader settings = new(
         new SilentAnnouncer(),
         SettingCatalogue.From(
-            Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature), [SettingsMenuLevel.Advanced]),
+            Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature)
+                .Concat(Enum.GetValues<SettingsMenuFeature>().Select(feature => (Enum)feature)),
+            [SettingsMenuLevel.Advanced]),
         _ => { });
     private readonly TextStore store = new();
     private SettingsMenu? built;

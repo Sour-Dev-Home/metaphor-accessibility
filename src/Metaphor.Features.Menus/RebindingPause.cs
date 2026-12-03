@@ -7,7 +7,7 @@ namespace Metaphor.Features.Menus;
 /// of its key rows waits for a new key (#1166, <see cref="SettingsMenu.TakesEveryKey"/>): the reads pass by untouched,
 /// and a key or button held then stays out of the controls until it is let go, so a key just bound isn't also a press.
 /// </summary>
-[FeatureSetting<MenusFeature>(MenusFeature.KeyRebinding)]
+[FeatureSetting<SettingsMenuFeature>(SettingsMenuFeature.KeyRebinding)]
 public sealed class RebindingPause(IInputControls inner, Func<bool> paused) : IWindowInputControls
 {
     private readonly HashSet<int> keysKept = [];
