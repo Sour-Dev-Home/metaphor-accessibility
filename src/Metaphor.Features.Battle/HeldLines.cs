@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle;
 
@@ -6,7 +7,9 @@ namespace Metaphor.Features.Battle;
 /// held lines are being said, waits in the order sent, and <see cref="Release"/> says them, then whatever was sent
 /// meanwhile, until none is left. Shares its owner's <paramref name="gate"/>: <see cref="Releasing"/>,
 /// <see cref="Count"/>, <see cref="Clear"/> and <see cref="MoveTo"/> are called under it; <see cref="Release"/> outside
-/// it. <see cref="BattleRewards"/> holds lines behind its results line with it.</summary>
+/// it. <see cref="BattleRewards"/> holds lines behind its results line with it, so its setting turns this off too.
+/// </summary>
+[FeatureSetting<BattleFeature>(BattleFeature.BattleRewards)]
 internal sealed class HeldLines(Lock gate)
 {
     private readonly Lock gate = gate;
