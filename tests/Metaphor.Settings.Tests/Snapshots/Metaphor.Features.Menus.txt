@@ -53,6 +53,7 @@ speech.shopMenu | Shop menu | on | done
 speech.shopValues | Shop prices and quantities | off | testing
 speech.skillMenu | Skill menu | on | done
 speech.skillMenuCosts | Skill menu costs | off | testing
+speech.skillMenuSynthesisNeeds | Skill menu Synthesis needs | off | testing
 speech.skipSceneQuestion | Skip scene question | off | testing
 speech.soundLibrary | Hear the sounds | on | done
 speech.speechMoves | Speech moves | on | done
