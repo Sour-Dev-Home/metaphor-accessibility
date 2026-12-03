@@ -139,6 +139,37 @@ public sealed class EquipmentStatsTests
         Assert.Equal("Defence 270, Evasion 6.", SlotDetails(2));
     }
 
+    private void FetchBlock()
+    {
+        messages.Resolved(new SerialResolved(Seeker, 8));
+        messages.Resolved(new SerialResolved(WeaponSlotLabel, 21));
+        messages.Resolved(new SerialResolved(Sword, 8));
+        messages.Resolved(new SerialResolved(WeaponSlotLabel + 1, 21));
+        messages.Resolved(new SerialResolved(Mail, 8));
+    }
+
+    // #217, 2026-12-03: the slot list said "Weapon, Wind God's Gale, 2 of 5" with no stats.
+    [Fact]
+    public void ASlotRowSaysItsWornItemsStatsBeforeItsPosition()
+    {
+        FetchBlock();
+        Slot(1);
+        Slot(2);
+
+        Assert.Equal(["Text 32, Sword, Attack 299, Hit 99, 2 of 5", "Text 33, Mail, Defence 270, Evasion 6, 3 of 5"],
+            Said().Where(line => line.StartsWith("Text", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void ASlotRowLeavesTheStatsOutWhileTheTablesAreOff()
+    {
+        tablesOn = false;
+        FetchBlock();
+        Slot(1);
+
+        Assert.Equal("Text 32, Sword, 2 of 5", Said().Last());
+    }
+
     [Fact]
     public void AnItemListRowsDetailsSayItsStatsThenItsDescription()
     {
