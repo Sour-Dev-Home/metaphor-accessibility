@@ -301,4 +301,11 @@ public enum FieldFeature
         "beside it, such as \"Shop Igniter\", instead of \"Something to examine\". Names you add to the names table " +
         "still come first.")]
     ExamineNames,
+
+    /// <summary>The map's examine points listed as things to examine (#949, <see cref="ExaminePointsGate"/>).</summary>
+    [SettingKey("field", "examinePoints", "Examine points", Testing = true, Order = 2450,
+        Description = "The places the game lets you examine, such as a shop window, a flower bed or a building you " +
+        "can't enter, are listed under Examine in the nearby list by the game's name for them, even with nothing " +
+        "else there, and the sonar plays them as objects.")]
+    ExaminePoints,
 }

@@ -14,7 +14,10 @@ namespace Metaphor.Features.Field;
 /// <param name="X">The centre's world x.</param>
 /// <param name="Y">The centre's world height.</param>
 /// <param name="Z">The centre's world z.</param>
-public readonly record struct ExaminePoint(string Volume, string LabelHash, float X, float Y, float Z);
+/// <param name="Row">The volume's <c>.hittbl</c> row (#949): its kind and the story flags that open it, or null when the
+/// row has no script function.</param>
+public readonly record struct ExaminePoint(
+    string Volume, string LabelHash, float X, float Y, float Z, HitRow? Row = null);
 
 /// <summary>Each field's examine points, read from the archive on the thread pool the first time a field is asked for,
 /// and kept, as <see cref="FieldExitSource"/> does. A field without both files has none. Thread-safe.</summary>
@@ -50,14 +53,17 @@ public sealed class ExaminePointSource
         }, log);
     }
 
-    /// <summary>The labelled volumes of <paramref name="hits"/>, in their order.</summary>
+    /// <summary>The labelled volumes of <paramref name="hits"/>, in their order, each with its row in
+    /// <paramref name="rows"/> when given.</summary>
     public static IReadOnlyList<ExaminePoint> Join(
-        IEnumerable<(string Name, float X, float Y, float Z)> hits, IReadOnlyDictionary<string, string> labels)
+        IEnumerable<(string Name, float X, float Y, float Z)> hits, IReadOnlyDictionary<string, string> labels,
+        IReadOnlyDictionary<string, HitRow>? rows = null)
     {
         ArgumentNullException.ThrowIfNull(hits);
         ArgumentNullException.ThrowIfNull(labels);
         return [.. hits.Where(hit => labels.ContainsKey(hit.Name))
-            .Select(hit => new ExaminePoint(hit.Name, labels[hit.Name], hit.X, hit.Y, hit.Z))];
+            .Select(hit => new ExaminePoint(hit.Name, labels[hit.Name], hit.X, hit.Y, hit.Z,
+                rows is not null && rows.TryGetValue(hit.Name, out var row) ? row : null))];
     }
 
     /// <summary>Field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s examine points once read, starting the read on the first ask; null
@@ -89,7 +95,7 @@ public sealed class ExaminePointSource
                 log($"examine names: {name}: unreadable ({(hits is null ? "hit " : "")}{(labels is null ? "table" : "")})");
                 return null;
             }
-            var points = Join(hits, labels);
+            var points = Join(hits, labels, FieldExits.ParseTable(tableBytes));
             log(string.Create(CultureInfo.InvariantCulture,
                 $"examine names: {name}: {points.Count} points {StepTimer.Took(started)}"));
             return points;

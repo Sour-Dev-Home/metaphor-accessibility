@@ -40,13 +40,16 @@ public sealed class FieldModule : IFeatureModule
         // only while field.openedChests is on (#1306). A person to check is something to examine only while
         // field.checkPrompts is on (#949). A thing to examine takes the game's name for the examine point beside it only
         // while field.examineNames is on (#687): the map's layout files are read off the game's thread, and the words are
-        // the AccessPointName.msg labels the game compiled.
+        // the AccessPointName.msg labels the game compiled. The examine points with nothing on them are things to examine
+        // of their own only while field.examinePoints is on (#949).
         // The map and objective tables load from the archive later; until then a place is its lookups alone and a
         // mission its title (#742, #743).
         var fieldTables = new FieldTablesSource();
         var examinePoints = ExaminePointSource.FromArchive(
             context.OpenArchive, line => log?.FieldRead(line));
-        var field = new ExamineNamesGate(new OptInListsGate(
+        Func<string, string?> pointWords =
+            hash => ExamineNamesGate.Words(context.Library.FindByLabelHash(hash), cleaner.Clean);
+        var field = new ExamineNamesGate(new ExaminePointsGate(new OptInListsGate(
             new CheckPromptsGate(
                 new OpenedChestsGate(
                     new InputLockGate(
@@ -55,9 +58,9 @@ public sealed class FieldModule : IFeatureModule
                     () => settings.Current.IsOn(FieldFeature.OpenedChests)),
                 () => settings.Current.IsOn(FieldFeature.CheckPrompts)),
             () => OptInListsGate.From(settings.Current)),
-            fieldTables.FileOf, examinePoints.For,
-            hash => ExamineNamesGate.Words(context.Library.FindByLabelHash(hash), cleaner.Clean),
-            () => settings.Current.IsOn(FieldFeature.ExamineNames));
+            fieldTables.FileOf, examinePoints.For, pointWords, context.StoryFlag,
+            () => settings.Current.IsOn(FieldFeature.ExaminePoints)),
+            fieldTables.FileOf, examinePoints.For, pointWords, () => settings.Current.IsOn(FieldFeature.ExamineNames));
         var missionRows = context.Find<MissionRows>() ?? throw new InvalidOperationException("no mission rows provided");
         var place = new FieldPlace(cleaner, fieldTables.MapNameHash, context.Unknowns, () => fieldTables.MapsLoaded);
         context.Events.ObserveFiles(place);
