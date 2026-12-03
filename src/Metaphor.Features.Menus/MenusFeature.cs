@@ -237,12 +237,14 @@ public enum MenusFeature
         "pad). Needs `shopMenu`.")]
     ShopDescriptions,
 
-    /// <summary>A shop row's price and owned count, and the quantity step's count and total (#197). Separate from the
-    /// shop menu while it is tested: the values are read from memory at offsets not yet checked live.</summary>
+    /// <summary>A shop row's price and owned count, the quantity step's count and total, and a purchase's or sale's
+    /// result (#197). Separate from the shop menu while it is tested: the values are read from memory at offsets not
+    /// yet checked live.</summary>
     [SettingKey("speech", "shopValues", "Shop prices and quantities", Testing = true, Order = 1142, Description =
         "Each Buy and Sell row's price and how many you own (\"Tonic, 120 money, owned 3, 2 of 14\"), and on the " +
         "quantity step the count and the total as they change (\"3, total 360 money\"; development builds only " +
-        "until heard). Needs `shopMenu`.")]
+        "until heard), and after a purchase or sale the total and the money left (\"Total 360 money, 1140 money " +
+        "left\"). Needs `shopMenu`.")]
     ShopValues,
 
     /// <summary>The place name the field shows on arriving (#586).</summary>

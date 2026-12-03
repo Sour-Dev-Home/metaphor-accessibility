@@ -92,4 +92,13 @@ public static class ShopRows
         count < 0 || unitPrice < 0
             ? null
             : string.Create(CultureInfo.InvariantCulture, $"{count}, total {(long)count * unitPrice} money");
+
+    /// <summary>A purchase's or sale's result: "Total 360 money, 1140 money left" from the money
+    /// <paramref name="before"/> and <paramref name="after"/> it (the maintainer's wording, #197, 2026-11-22; a sale
+    /// mirrors it); null when the money didn't change.</summary>
+    public static string? Result(int before, int after) =>
+        before == after
+            ? null
+            : string.Create(
+                CultureInfo.InvariantCulture, $"Total {Math.Abs((long)after - before)} money, {after} money left");
 }
