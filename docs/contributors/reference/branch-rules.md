@@ -18,3 +18,17 @@ repos/{owner}/{repo}/rulesets` lists:
 gh api -X POST repos/{owner}/{repo}/rulesets --input .github/rulesets/main.json
 gh api -X PUT repos/{owner}/{repo}/rulesets/<id> --input .github/rulesets/main.json
 ```
+
+## The Actions policy for review-gate
+
+Since 2026-12-02 GitHub blocks `pull_request_target` on public repositories unless an Actions policy allows it
+([GitHub's page](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)).
+Without the policy, [`review-gate.yml`](../../../.github/workflows/review-gate.yml) ends in `startup_failure`
+("a workflow file issue", no jobs), and every PR stays blocked with its other checks green. The policy isn't in git;
+a maintainer sets it under Settings, Actions, Policies:
+
+- Name: `Allow review-gate (pull_request_target)`; enforcement: Active.
+- Target workflows: path `.github/workflows/review-gate.yml` only, so the event list can't touch other workflows.
+- Restrict events: `pull_request_target` and `merge_group`, the workflow's two triggers. No actor or lockfile rule.
+
+After setting it, close and reopen each blocked PR and turn auto-merge on again (`gh pr merge <n> --auto`).
