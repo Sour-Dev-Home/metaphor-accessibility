@@ -62,15 +62,48 @@ public sealed class ModCompositionTests
         Assert.Contains(announcer.Said, said => said.Text.Contains("The gate is open.", StringComparison.Ordinal));
     }
 
-    internal static ComposedMod Compose(IAnnouncer announcer, ICuePlayer? cues = null, string? settingsFile = null)
+    [Fact]
+    public void ANewConditionIsNamedFromTheGamesConditionFile()
+    {
+        var announcer = new RecordingAnnouncer();
+        var units = new OneEnemy();
+        var composed = Compose(announcer, settingsFile: """{"speech":{"battleConditions":true}}""", units: units);
+        var file = string.Concat(Enumerable.Range(0, 14).Select(n => $"@BadStatus_{n}\n{{\nTest Condition {n}\n}}\n\n"));
+        composed.Events.Compiled(new MessageFileCompiled($"EN/{GameTerms.ConditionFile}", 9, file));
+
+        composed.Context.Find<IBattleEnemyObserver>()!.Enemies(0x5000, [OneEnemy.Record]);
+        units.Bits = 0x1;
+        composed.Context.Find<IBattleHitObserver>()!.Observe(
+            new BattleHit(OneEnemy.Record, -10, 50, 1, BattleSide.Enemy, HpMax: 60));
+
+        Assert.Contains(announcer.Said, said => said.Text.EndsWith(", Test Condition 0", StringComparison.Ordinal));
+    }
+
+    internal static ComposedMod Compose(
+        IAnnouncer announcer, ICuePlayer? cues = null, string? settingsFile = null, IBattleUnits? units = null)
     {
         var modules = FeatureModules.Create();
         var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
         settings.Load(settingsFile ?? "{}");
         return ModComposition.Compose(
-            modules, FakeReads.Make(), new StoppableAnnouncer(announcer, () => { }), cues ?? new SilentCuePlayer(),
+            modules, FakeReads.Make() with { BattleUnits = units }, new StoppableAnnouncer(announcer, () => { }),
+            cues ?? new SilentCuePlayer(),
             settings, report: null, log: null,
             modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+    }
+
+    // One enemy record whose condition word the test sets.
+    private sealed class OneEnemy : IBattleUnits
+    {
+        public const long Record = 0xa0;
+
+        public int Bits { get; set; }
+
+        public int? Hp(long record) => null;
+
+        public int? Mp(long record) => null;
+
+        public int? Conditions(long record) => record == Record ? Bits : null;
     }
 }
 

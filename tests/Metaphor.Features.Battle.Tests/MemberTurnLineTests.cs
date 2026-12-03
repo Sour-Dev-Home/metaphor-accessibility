@@ -70,7 +70,7 @@ public sealed class MemberTurnLineTests
         party.Conditions[Strohl] = 0x20000 | 0x4 | 0x80000;
         var named = new MemberTurnLine(party, party, icons, _ => "Strohl", announcer, time)
         {
-            Names = new Dictionary<int, string> { [0x4] = "poisoned" },
+            Name = mask => mask == 0x4 ? "poisoned" : null,
         };
 
         Show(named, Strohl);

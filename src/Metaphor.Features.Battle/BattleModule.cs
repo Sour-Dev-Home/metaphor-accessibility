@@ -82,6 +82,7 @@ public sealed class BattleModule : IFeatureModule
             var conditions = new NewConditions(
                 units, context.Output(BattleFeature.BattleConditions).Reader, hitLines.Label)
             {
+                Name = new ConditionNames(context.FilePositions).Name,
                 Log = log is null ? null : text => log.Requested("NewConditions", text),
             };
             context.Layouts.Observe(startStun);
@@ -146,6 +147,7 @@ public sealed class BattleModule : IFeatureModule
                     context.Output(BattleFeature.BattleMemberTurn).Reader, TimeProvider.System)
                 {
                     Log = log is null ? null : text => log.Requested("BattleMemberTurn", text),
+                    Name = new ConditionNames(context.FilePositions).Name,
                 };
                 context.Provide<IBattleCommandPanelObserver>(memberTurn);
                 context.AddControls(settings.Input(BattleFeature.BattleMemberTurn, memberTurn));

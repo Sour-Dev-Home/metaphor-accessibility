@@ -16,8 +16,8 @@ Most important first.
   attack, which isn't yet checked by ear. The sight-zone sound has three new candidates (`field.sightZoneSound`) being
   compared. [#649](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/649),
   [#693](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/693)
-- **Poison is not announced properly.** A hit that poisons an enemy can say nothing, and a new condition is said only as a
-  number.
+- **Poison is not announced properly.** A hit that poisons an enemy can say nothing, and the names the testing
+  `battleConditions` gives each condition are not checked by ear yet.
   [#164](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/164)
 - **Level-ups and new archetypes are not confirmed by ear yet.** The results screen says the experience and money, but not who
   levelled up or what changed.
