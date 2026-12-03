@@ -1,4 +1,5 @@
 using Metaphor.Core;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Messages;
 
 namespace Metaphor.Hooks;
@@ -120,6 +121,21 @@ internal sealed class GameDataRead : IReadsGlobal
 
     /// <summary>The party's MAG, or null when unknown.</summary>
     public int? Mag() => Data() is { } data ? ModuleMemoryReader.ReadInt32(data + MagAt) : null;
+
+    /// <summary>The elements the game records as known for <c>Enemy.TBL</c> row <paramref name="id"/> (#255), bit n for
+    /// element n: two bytes of the bit array <c>0x3b07b0</c> returns, <c>G+0x237f4</c> (Ghidra, disasm 0x3b07b0,
+    /// 2026-12-03; docs/findings/analyse-known-affinities-static.md). Null when unreadable or past the array.</summary>
+    public int? KnownAffinityMask(int id)
+    {
+        if (KnownAffinities.Bytes(id) is not { } at || Data() is not { } data)
+        {
+            return null;
+        }
+        var bytes = new byte[at.Length];
+        return ModuleMemoryReader.ReadBytes(data + KnownAffinities.Offset + at.Offset, bytes)
+            ? KnownAffinities.Mask(id, bytes)
+            : null;
+    }
 
 #if DEBUG
     // The capture build's reads (CaptureProbes), Debug builds only. The follower ranks (#199): ints at G+0x24674, one

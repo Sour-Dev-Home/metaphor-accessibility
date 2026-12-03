@@ -32,6 +32,11 @@ public interface IBattleUnits
     /// <summary>A unit record's condition bits (#772), or null when unreadable or not read: the <c>u32</c> at
     /// <c>+0x1c</c> on build 548ddc95… (docs/findings/enemy-stun-break-and-battle-condition-static.md).</summary>
     int? Conditions(long record) => null;
+
+    /// <summary>The elements the game's own record says the player knows for <c>Enemy.TBL</c> row
+    /// <paramref name="tableId"/> (#255), bit n for <see cref="AffinityElement"/> n, or null when unreadable or not
+    /// read (<see cref="Battle.KnownAffinities"/>).</summary>
+    int? KnownAffinities(int tableId) => null;
 }
 
 /// <summary>Walks the battle package's enemy list (#750), as kept here so it is tested without the game. On build

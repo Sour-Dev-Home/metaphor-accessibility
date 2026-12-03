@@ -267,6 +267,30 @@ public sealed class EnemyAffinitiesTests
     }
 
     [Fact]
+    public void AnalyseSaysWhatTheGamesRecordKnowsNotOnlyWhatThisSessionFound()
+    {
+        // #255, by ear 2026-12-01: the page showed affinities found before this session; the game's record has them.
+        var units = new TableIds { [Bone] = 1, [Slime] = 3 };
+        units.Hps[Bone] = 1440;
+        units.Known[1] = (1 << (int)AffinityElement.Fire) | (1 << (int)AffinityElement.Electric);
+        var analyse = Analysing(units);
+        Assert.Equal("Weak to Fire, nulls Electric. Level 67. 1440 HP, full", analyse.Analysed(BoneSerial, hits.AllEnemies()));
+
+        // A readable record with nothing known says so, even after this session's tracking found Fire.
+        units.Known[1] = 0;
+        analyse.Move(Fire);
+        var hit = new BattleHit(Bone, -300, 1140, Number, BattleSide.Enemy, HpMax: 1440);
+        hits.Observe(hit);
+        analyse.Observe(hit);
+        units.Hps[Bone] = 1140;
+        Assert.Equal("No affinities found yet. Level 67. HP 1140 of 1440", analyse.Analysed(BoneSerial, hits.AllEnemies()));
+
+        // An unreadable record falls back to what this session found.
+        units.Known.Remove(1);
+        Assert.Equal("Weak to Fire. Level 67. HP 1140 of 1440", analyse.Analysed(BoneSerial, hits.AllEnemies()));
+    }
+
+    [Fact]
     public void AnalyseLeavesOutADefeatedUnitAndSaysNothingForOneNameOnTwoRows()
     {
         // Bone names ids 1 and 2: a living unit of each is two rows, so which one the screen shows is unknown.
@@ -360,5 +384,10 @@ public sealed class EnemyAffinitiesTests
         public HashSet<long> Stunned { get; } = [];
 
         public int? Conditions(long record) => Stunned.Contains(record) ? BattleStartStun.StunBit : 0;
+
+        // Each table id's known-affinity bits in the game's record; unreadable unless set.
+        public Dictionary<int, int> Known { get; } = [];
+
+        public int? KnownAffinities(int tableId) => Known.TryGetValue(tableId, out var mask) ? mask : null;
     }
 }

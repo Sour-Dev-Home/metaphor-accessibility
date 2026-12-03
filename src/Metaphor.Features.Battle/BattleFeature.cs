@@ -126,14 +126,14 @@ public enum BattleFeature
     /// <summary>An enemy's found affinities after its line on the enemy keys and the target cursor (#164, #255), from
     /// the game's enemy tables.</summary>
     [SettingKey("speech", "battleAffinities", "Affinities", Order = 1043, Description =
-        "After an enemy's HP on `K`, `J` and the target cursor, says the affinities you have found by hitting it " +
-        "with a skill: \"weak to Fire, resists Ice\". Needs `battleEnemyKeys` or `battleTargetSpeech`.")]
+        "After an enemy's HP on `K`, `J` and the target cursor, says the affinities the game shows you have found: " +
+        "\"weak to Fire, resists Ice\". Needs `battleEnemyKeys` or `battleTargetSpeech`.")]
     BattleAffinities,
 
     /// <summary>Only the affinities found in play, as the screen shows them (the maintainer's decision of 2026-11-24 on
     /// #164). Off says every affinity in the game's tables, found or not.</summary>
     [SettingKey("speech", "battleAffinitiesFoundOnly", "Affinities found only", Order = 1044, Description =
-        "The affinities line says only what you have found in play this session. Off reveals every affinity from " +
+        "The affinities line says only what the game shows you have found. Off reveals every affinity from " +
         "the game's tables, found or not. Needs `battleAffinities`.")]
     BattleAffinitiesFoundOnly,
 

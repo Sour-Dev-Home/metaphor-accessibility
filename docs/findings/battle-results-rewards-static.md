@@ -47,7 +47,8 @@ read. Static only.
   results closed, so the purse's line is right and the tables' sums aren't what the game awards. The mod no longer says
   them; the awarded EXP stays unread.
 - **By ear** (#255): the Analyse page showed affinities the mod's this-battle list hadn't found (a second weakness,
-  immunities), so the game keeps its own record of known affinities `[NEEDS VERIFICATION]` where.
+  immunities), so the game keeps its own record of known affinities: found through this probe, at `G+0x237f4`
+  ([`analyse-known-affinities-static.md`](analyse-known-affinities-static.md)).
 - **Static**: `UUIC_Battle_Analyze::vf13` (`0xf04ab0`), `UUIC_Common_BattleResult::vf13` (`0xf44a20`, an empty
   return), `result::RewardLine::vf16`, `vf42`, `vf43` (`0xb26a20`, `0xb243a0`, `0xb229e0`) and `Affinity::vf16`
   (`0xbf2af0`) only bind parts through `0x153b69960` (protected) or call through vtables; no field holding an awarded
