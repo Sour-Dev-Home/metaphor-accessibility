@@ -247,7 +247,8 @@ Reference: [checks](reference/checks.md), every check stage and how CI runs them
 [commit messages](reference/commit-messages.md); [supply chain](reference/supply-chain.md);
 [branch rules](reference/branch-rules.md), the ruleset and the merge queue;
 [the mod's text](reference/mod-strings-inventory.md), its own words and the game's;
-[audio description checklist](reference/audio-description-checklist.md), rules for describing cutscenes.
+[audio description checklist](reference/audio-description-checklist.md), rules for describing cutscenes;
+[voicings](reference/voicings.md), every place the mod speaks, with its kind and class.
 
 Explanation: [how a change reaches main](explanation/how-a-change-reaches-main.md), a diagram of the hooks, CI and the
 merge queue; [security model](explanation/security-model.md), each security decision and what it protects;
