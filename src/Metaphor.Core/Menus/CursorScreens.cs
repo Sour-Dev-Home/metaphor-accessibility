@@ -1,0 +1,134 @@
+namespace Metaphor.Core.Menus;
+
+// Issue #725 (docs/contributors/explanation/codebase-review-2026-11-22.md, finding 7): which screen a cursor input is
+// on, and so which of its owner's fields the cursor hook reads, decided here from the two raw facts the hook reads (the
+// owner's screen class and the manager's class), with each screen's rule declared once in CursorScreens.Rules. The hook
+// layer names no screen: it runs the reads a CursorScreen lists, so a new screen with a known kind of read is a Core
+// change, outside the security-review scope.
+
+/// <summary>A screen the cursor hook reads something particular on; <see cref="Other"/> for every other screen.</summary>
+public enum CursorScreenId
+{
+    Other,
+    SettingsPage,
+    KeyConfig,
+    TutorialList,
+    EquipSwapMembers,
+    EquipItems,
+    BattleItems,
+    CampItems,
+    LevelUp,
+    Shop,
+    ShopQuantity,
+    Calendar,
+}
+
+/// <summary>The fixed-shape reads and Debug logs the cursor hook runs on an input, beside the row reads
+/// (<see cref="RowIntRead"/>). Each names the hook's read of the same name and the <see cref="CursorInput"/> field it
+/// fills.</summary>
+[Flags]
+public enum CursorReads
+{
+    None = 0,
+
+    /// <summary>The grid cursor's own fields (<see cref="GridCursor"/>, #563): on every input of a grid cursor.</summary>
+    GridCell = 1 << 0,
+
+    /// <summary>A settings page's working copy (<see cref="SettingsPages.WorkingCopyOffset"/>, #96, #560).</summary>
+    SettingsCopy = 1 << 1,
+
+    /// <summary>Whether Key Configuration's OK button has the focus (<see cref="SettingsPages.KeyConfigOnButton"/>, #589).</summary>
+    KeyConfigButton = 1 << 2,
+
+    /// <summary>Key Configuration's focused cell (<see cref="KeyConfigTable"/>, #589).</summary>
+    KeyConfigCell = 1 << 3,
+
+    /// <summary>When the log is on (Debug): Key Configuration's choice fields when they change (#564, #589), and its
+    /// choice kept for the capture poll.</summary>
+    KeyConfigLog = 1 << 4,
+
+    /// <summary>The level-up point screen's fields (<see cref="LevelUpPoints"/>, #624).</summary>
+    LevelUp = 1 << 5,
+
+    /// <summary>A shop list's focused row's record (<see cref="ShopRows"/>, #197).</summary>
+    ShopRow = 1 << 6,
+
+    /// <summary>The shop quantity box's count and unit price (<see cref="ShopRows.QuantityClass"/>, #197).</summary>
+    ShopQuantity = 1 << 7,
+
+    /// <summary>The month the Calendar shows (<see cref="CalendarMonth"/>, #193).</summary>
+    CalendarMonth = 1 << 8,
+
+    /// <summary>Debug only: battle's item list's rows when they change (#937's probe).</summary>
+    BattleItemsLog = 1 << 9,
+}
+
+/// <summary>A focused row's <c>int</c> in the screen's owner: the rows' count at <paramref name="CountOffset"/>, then
+/// the <c>int</c> at <paramref name="Offset"/>(row, count), which is null unless the count holds the row, so no row past
+/// the count is read.</summary>
+public sealed record RowIntRead(int CountOffset, Func<int, int?, int?> Offset);
+
+/// <summary>One screen's rule: its classes, what the hook reads on it (<paramref name="GridReads"/> on the grid cursor,
+/// <paramref name="Reads"/> when null), the focused row's number (<see cref="CursorInput.RowId"/>), never read on the
+/// grid cursor, and the focused row's item ID (<see cref="CursorInput.RowItemId"/>).</summary>
+public sealed record CursorScreenRule(
+    CursorScreenId Id, IReadOnlyList<string> Classes, CursorReads Reads = CursorReads.None,
+    CursorReads? GridReads = null, RowIntRead? RowId = null, RowIntRead? RowItemId = null);
+
+/// <summary>What the cursor hook reads on one input: the screen, its fixed-shape reads, and its row reads, each null
+/// when the screen has none.</summary>
+public readonly record struct CursorScreen(CursorScreenId Id, CursorReads Reads, RowIntRead? RowId, RowIntRead? RowItemId)
+{
+    /// <summary>Whether the hook runs <paramref name="read"/> on this input.</summary>
+    public bool Has(CursorReads read) => (Reads & read) == read;
+}
+
+/// <summary>The cursor hook's screen catalogue (#725): each screen's rule, and the screen a cursor input is on from its
+/// screen class and its manager's class (<see cref="CursorInput.ScreenClass"/>, <see cref="CursorInput.ClassRva"/>).
+/// Classes and offsets are each screen's own type's, on game build 548ddc95… (Steam 18330018).</summary>
+public static class CursorScreens
+{
+    /// <summary>Every screen's rule, one per screen; no class is in two.</summary>
+    public static IReadOnlyList<CursorScreenRule> Rules { get; } =
+    [
+        new(CursorScreenId.SettingsPage, SettingsPages.Classes, CursorReads.SettingsCopy),
+        new(CursorScreenId.KeyConfig, [SettingsPages.KeyConfigClass], CursorReads.KeyConfigLog,
+            GridReads: CursorReads.KeyConfigLog | CursorReads.KeyConfigButton | CursorReads.KeyConfigCell),
+        new(CursorScreenId.TutorialList, [TutorialList.ScreenClass],
+            RowId: new(TutorialList.CountOffset, TutorialList.NumberOffset)),
+        new(CursorScreenId.EquipSwapMembers, [EquipSwapMembers.ScreenClass],
+            RowId: new(EquipSwapMembers.CountOffset, EquipSwapMembers.IdOffset)),
+        new(CursorScreenId.EquipItems, [EquipMenuItems.ScreenClass],
+            RowId: new(EquipMenuItems.CountOffset, EquipMenuItems.IdOffset)),
+        new(CursorScreenId.BattleItems, [BattleItemRows.ScreenClass], CursorReads.BattleItemsLog,
+            RowId: new(CaptureLines.BattleItemCountOffset, BattleItemRows.SecondOffset),
+            RowItemId: new(CaptureLines.BattleItemCountOffset, BattleItemRows.IdOffset)),
+        new(CursorScreenId.CampItems, [CampItemRows.ScreenClass],
+            RowId: new(CampItemRows.CountOffset, CampItemRows.SecondOffset)),
+        new(CursorScreenId.LevelUp, [LevelUpPoints.ScreenClass], CursorReads.LevelUp),
+        new(CursorScreenId.Shop, [ShopRows.ScreenClass], CursorReads.ShopRow),
+        new(CursorScreenId.ShopQuantity, [ShopRows.QuantityClass], CursorReads.ShopQuantity),
+        new(CursorScreenId.Calendar, [CalendarMonth.ScreenClass], CursorReads.CalendarMonth),
+    ];
+
+    // Throws at first use if a class is in two rules, which the catalogue test also checks.
+    private static readonly Dictionary<string, CursorScreenRule> ByClass =
+        Rules.SelectMany(rule => rule.Classes, (rule, screenClass) => (rule, screenClass))
+            .ToDictionary(pair => pair.screenClass, pair => pair.rule, StringComparer.Ordinal);
+
+    /// <summary>The screen an input is on and what the hook reads on it, from the owner's
+    /// <paramref name="screenClass"/> (null when unknown) and the manager's <paramref name="classRva"/> (its vtable as a
+    /// module offset, null when unreadable). A grid cursor (<see cref="GridCursor.ClassRva"/>) always has its cell read,
+    /// and never its row's number.</summary>
+    public static CursorScreen Of(string? screenClass, long? classRva)
+    {
+        var grid = classRva == GridCursor.ClassRva;
+        var gridReads = grid ? CursorReads.GridCell : CursorReads.None;
+        if (screenClass is null || !ByClass.TryGetValue(screenClass, out var rule))
+        {
+            return new(CursorScreenId.Other, gridReads, null, null);
+        }
+        var reads = grid ? rule.GridReads ?? rule.Reads : rule.Reads;
+        return new(rule.Id, gridReads | reads, grid ? null : rule.RowId, rule.RowItemId);
+    }
+}
