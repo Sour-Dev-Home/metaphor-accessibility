@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Messages;
 
 namespace Metaphor.Features.Battle.Tests;

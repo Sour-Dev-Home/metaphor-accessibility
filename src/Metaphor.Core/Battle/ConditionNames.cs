@@ -1,11 +1,12 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Messages;
 
-namespace Metaphor.Features.Battle;
+namespace Metaphor.Core.Battle;
 
-/// <summary>A condition bit's name in the game's own words (#164), for <see cref="NewConditions"/>: the bit's id in the
-/// game's condition table, less one, is its position in <c>BadStatus_Message_1.msg</c> (Poison, Malady, Paralysis and
-/// on). Null for a bit the table doesn't hold or while the file isn't kept. Safe to call from several threads.</summary>
+/// <summary>A condition bit's name in the game's own words (#164), for battle's <c>NewConditions</c> and the Status
+/// page (#156): the bit's id in the game's condition table, less one, is its position in
+/// <c>BadStatus_Message_1.msg</c> (Poison, Malady, Paralysis and on). Null for a bit the table doesn't hold or while
+/// the file isn't kept. Safe to call from several threads.</summary>
 /// <remarks>Build 548ddc95… (Steam build 18330018): the table is <see cref="Steam18330018"/>, read by its id in the
 /// game's own effect and condition-test code (docs/findings/battle-condition-ids-and-names-static.md). Two conditions
 /// show the position is the id less one: knocked out and the start stun. Every other bit's name is

@@ -96,8 +96,24 @@ internal sealed class BattlePartyMemory(GameDataRead data) : IBattleParty, IBatt
                 ModuleMemoryReader.ReadInt32(address + PartyMember.LevelOffset) is { } word
                     ? PartyMember.LevelOf(word)
                     : null,
-                Stats(address))
+                Stats(address), ModuleMemoryReader.ReadInt32(address + PartyMember.ConditionsOffset),
+                ModuleMemoryReader.ReadInt32(address + UnitExp.CharacterOffset), Equipment(address))
             : null;
+
+    // The four equipped item IDs (#156), read only; none when a read fails.
+    private static int[]? Equipment(nint address)
+    {
+        var ids = new int[PartyMember.EquipmentSlots];
+        for (var slot = 0; slot < ids.Length; slot++)
+        {
+            if (ModuleMemoryReader.ReadInt32(address + PartyMember.EquipmentOffset + (slot * sizeof(int))) is not { } id)
+            {
+                return null;
+            }
+            ids[slot] = id;
+        }
+        return ids;
+    }
 
     // The five stat bytes (#156), read only; none when the read fails or a byte is out of range.
     private static IReadOnlyList<int>? Stats(nint address)

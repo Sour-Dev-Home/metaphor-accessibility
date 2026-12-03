@@ -136,7 +136,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `newSkillView` | After a battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the Archetype, Inherited or Synthesis tab, and a skill's description on the details key (F, or R3 on the pad). Still being tested. | testing, off |
 | `partyMenu` | The Party screen's members with their HP, MP and row, a member's Status page, and the Tactics options, the details key (F, or R3 on the pad) saying the one focused's description. | `true` |
 | `partyLevel` | On the Party screen, each member's level after their name. Still being tested. | testing, off |
-| `statusPage` | On a member's Status page (Y on Party), their name, level, HP, MP and stats, and again for each character LB and RB switch to. Still being tested. | testing, off |
+| `statusPage` | On a member's Status page (Y on Party), their name, level, HP, MP, stats with equipment, EXP and conditions, and again for each character LB and RB switch to. Still being tested. | testing, off |
 | `travelMap` | Each destination on the travel map. | `true` |
 | `systemMenu` | The System menu's rows. | `true` |
 | `shopMenu` | The shop's top menu and its Buy and Sell lists. | `true` |

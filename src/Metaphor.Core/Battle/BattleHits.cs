@@ -66,15 +66,29 @@ public sealed class NoBattleHits : IBattleHitObserver
 /// <summary>A party member as the game data holds it now (#247): its slot from 0, its unit number, its HP, its max
 /// HP when a hit has shown it, else null, its MP when read (#692), and its unit's flags word at <c>+0x0</c> when read
 /// (#259), whose bit 22 (<see cref="BackRowBit"/>) is the Formation row, its level when read (#1101), and its five
-/// stats St, Ma, En, Ag and Lk when read (#156, <see cref="StatsOffset"/>).</summary>
+/// stats St, Ma, En, Ag and Lk when read (#156, <see cref="StatsOffset"/>), and for the Status page its condition bits
+/// (<see cref="ConditionsOffset"/>), character EXP (<see cref="UnitExp.CharacterOffset"/>) and equipped item IDs
+/// (<see cref="EquipmentOffset"/>) when read.</summary>
 public sealed record PartyMember(int Slot, int Unit, int Hp, int? HpMax, int? Mp = null, int? Flags = null,
-    int? Level = null, IReadOnlyList<int>? Stats = null)
+    int? Level = null, IReadOnlyList<int>? Stats = null, int? Conditions = null, int? Exp = null,
+    IReadOnlyList<int>? Equipment = null)
 {
-    /// <summary>The five stat bytes' offset in the unit, St to Lk: <c>UnitStat</c> (<c>0x3e6630</c>) returns stat
+    /// <summary>The five base stat bytes' offset in the unit, St to Lk: <c>UnitStat</c> (<c>0x3e6630</c>) returns stat
     /// <c>i</c> as the byte at unit <c>+0x2a + i</c>, clamped 1 to 99, on build 548ddc95…
-    /// (docs/findings/level-up-point-distribution-choice-static.md). Static only: that the Status page shows these
-    /// bytes, and not them plus equipment bonuses, is <c>[NEEDS VERIFICATION]</c> by ear.</summary>
+    /// (docs/findings/level-up-point-distribution-choice-static.md). The Status page adds equipment to them
+    /// (<see cref="Menus.StatusStats"/>).</summary>
     public const int StatsOffset = 0x2a;
+
+    /// <summary>The condition bits' offset in the unit, an <c>int</c> (docs/findings/menu-values-party-unit-static.md);
+    /// each bit one of <see cref="ConditionNames.Steam18330018"/>.</summary>
+    public const int ConditionsOffset = 0x1c;
+
+    /// <summary>The equipped item IDs' offset in the unit: the four <c>int</c>s whose stat bonuses
+    /// <c>0x3e67d0</c> adds, on build 548ddc95… (docs/findings/status-page-stats-with-equipment-static.md).</summary>
+    public const int EquipmentOffset = 0x1628;
+
+    /// <summary>The number of item IDs at <see cref="EquipmentOffset"/> that add to the stats.</summary>
+    public const int EquipmentSlots = 4;
 
     /// <summary>The number of stats at <see cref="StatsOffset"/>.</summary>
     public const int StatCount = 5;

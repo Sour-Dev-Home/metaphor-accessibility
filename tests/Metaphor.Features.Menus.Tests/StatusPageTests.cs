@@ -21,6 +21,9 @@ public sealed class StatusPageTests
     private const int RB = 0x0800;
     private const int SystemFirst = 100;
     private const int Count = 5;
+    private const int Poison = 0x1;
+    private const int SwordId = 0x0012;
+    private const int RingId = 0x3004;
 
     private static readonly string[] MemberLabels =
         ["CharaName_PC02_Stroll", "CharaName_PC03_Hulkenberg", "CharaName_PC04_Haizame", "CharaName_PC11_Gallica"];
@@ -31,6 +34,7 @@ public sealed class StatusPageTests
     private readonly CursorEvents cursors;
     private readonly FakeParty party = new();
     private readonly StatusPage page;
+    private FakeItems? items = new();
     private bool menusOpen = true;
     private int mark;
 
@@ -51,7 +55,12 @@ public sealed class StatusPageTests
             PartySlots = party,
             StatusPageOpen = () => page!.Open,
         };
-        page = new StatusPage(serials, announcer, cleaner, focus) { MenusOpen = () => menusOpen };
+        page = new StatusPage(serials, announcer, cleaner, focus)
+        {
+            MenusOpen = () => menusOpen,
+            Equipment = () => items,
+            ConditionName = mask => mask == Poison ? "Poison" : null,
+        };
         var screens = new MenuScreens(KnownScreens.All);
         screens.MenusRead(open: true);
         cursors.Observe(focus);
@@ -69,8 +78,10 @@ public sealed class StatusPageTests
         ])));
         party.Members =
         [
-            new PartyMember(0, 1, 550, 550, 120, 0, Level: 60, Stats: [30, 25, 28, 27, 22]),
-            new PartyMember(1, 3, 480, null, 90, 0, Level: 40, Stats: [20, 15, 18, 17, 12]),
+            new PartyMember(0, 1, 550, 550, 120, 0, Level: 60, Stats: [30, 25, 28, 27, 22],
+                Conditions: 0, Equipment: [0, 0x1000, 0x2000, 0x3000]),
+            new PartyMember(1, 3, 480, null, 90, 0, Level: 40, Stats: [20, 15, 18, 17, 12],
+                Conditions: 0, Equipment: [0, 0x1000, 0x2000, 0x3000]),
         ];
     }
 
@@ -137,6 +148,59 @@ public sealed class StatusPageTests
         StatNamesFetched(0);
 
         Assert.Equal(["Status, Will, level 60, 550 max HP, 120 MP, St 30, Ma 25, En 28, Ag 27, Lk 22"], Said());
+    }
+
+    // Opens the page on Will, row 0, with his unit as given.
+    private void OpenOnWill(PartyMember will)
+    {
+        party.Members = [will, party.Members[1]];
+        OnParty(0);
+        mark = announcer.Said.Count;
+        Press(Y);
+        StatNamesFetched(0);
+    }
+
+    private static PartyMember Will(int conditions = 0, int[]? equipment = null, int? exp = null) =>
+        new(0, 1, 550, 550, 120, 0, Level: 60, Stats: [30, 25, 28, 27, 99], Conditions: conditions, Exp: exp,
+            Equipment: equipment ?? [SwordId, 0x1000, 0x2000, RingId]);
+
+    [Fact]
+    public void TheStatsAddEachEquippedItemsBonusClampedTo99()
+    {
+        OpenOnWill(Will());
+
+        // The sword adds St 3 and Lk 2, the ring Ma 1 and En -2.
+        Assert.Equal(["Status, Will, level 60, 550 max HP, 120 MP, St 33, Ma 26, En 26, Ag 27, Lk 99"], Said());
+    }
+
+    [Fact]
+    public void AStatABonusTakesBelowOneIsSaidAsOne()
+    {
+        OpenOnWill(Will() with { Stats = [30, 25, 1, 27, 22] });
+
+        Assert.Contains(", En 1, ", Assert.Single(Said()), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false, 0x0)]
+    [InlineData(true, 0x2)]
+    [InlineData(true, 0x0, 0x0099)]
+    public void StatsThatCantBeKnownAreLeftOut(bool tables, int conditions, int unknownItem = SwordId)
+    {
+        items = tables ? items : null;
+        OpenOnWill(Will(conditions, [unknownItem, 0x1000, 0x2000, RingId]));
+
+        Assert.StartsWith("Status, Will, level 60, 550 max HP, 120 MP", Assert.Single(Said()), StringComparison.Ordinal);
+        Assert.DoesNotContain(", St ", Said()[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheExpAndEachConditionComeAfterTheStats()
+    {
+        OpenOnWill(Will(conditions: Poison | 0x4, equipment: [0, 0x1000, 0x2000, 0x3000], exp: 123456));
+
+        Assert.Equal(["Status, Will, level 60, 550 max HP, 120 MP, St 30, Ma 25, En 28, Ag 27, Lk 99, 123456 EXP, " +
+            "Poison, condition 3"], Said());
     }
 
     [Fact]
@@ -242,5 +306,18 @@ public sealed class StatusPageTests
         public IReadOnlyList<PartyMember> Members { get; set; } = [];
 
         IReadOnlyList<PartyMember> IBattleParty.Members() => Members;
+    }
+
+    // A sword (St +3, Lk +2) and a ring (Ma +1, En -2); made-up IDs and bonuses.
+    private sealed class FakeItems : IEquipmentItems
+    {
+        public EquipmentItem? ById(int id) => id switch
+        {
+            SwordId => new EquipmentItem(id, "00", []) { Bonuses = [3, 0, 0, 0, 2] },
+            RingId => new EquipmentItem(id, "01", []) { Bonuses = [0, 1, -2, 0, 0] },
+            _ => null,
+        };
+
+        public EquipmentItem? ByName(string labelHash) => null;
     }
 }

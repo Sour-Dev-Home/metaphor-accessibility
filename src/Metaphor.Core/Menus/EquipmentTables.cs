@@ -21,8 +21,13 @@ public sealed record EquipmentStat(int Kind, int Value)
 }
 
 /// <summary>An equipment item's record: its item ID, its name label's hash (32 hex digits, as
-/// <c>MessageLibrary.LabelHash</c> gives) and its stats in the order the screen shows them.</summary>
-public sealed record EquipmentItem(int Id, string NameHash, IReadOnlyList<EquipmentStat> Stats);
+/// <c>MessageLibrary.LabelHash</c> gives), its stats in the order the screen shows them, and what it adds to St, Ma,
+/// En, Ag and Lk (#156), signed, empty when unread.</summary>
+public sealed record EquipmentItem(int Id, string NameHash, IReadOnlyList<EquipmentStat> Stats)
+{
+    /// <summary>What the item adds to St, Ma, En, Ag and Lk, in that order; empty when unread.</summary>
+    public IReadOnlyList<int> Bonuses { get; init; } = [];
+}
 
 /// <summary>Equipment items by item ID or by name (#923, #932).</summary>
 public interface IEquipmentItems
@@ -65,13 +70,18 @@ public sealed class EquipmentTables : IEquipmentItems
     private const int CountSize = 2;
     private const int HashSize = 16;
 
-    // Per category: record size, name hash offset, then each stat the screen shows, in its order, with its u16 offset.
-    private static readonly (int Size, int HashAt, (int Kind, int At)[] Stats)[] Layouts =
+    /// <summary>The number of stat bonuses a record holds, St to Lk.</summary>
+    public const int BonusCount = 5;
+
+    // Per category: record size, name hash offset, each stat the screen shows, in its order, with its u16 offset, then
+    // the offset of the St to Lk bonus bytes, which 0x3bc940's getters read
+    // (docs/findings/equipment-tables-names-and-stats.md).
+    private static readonly (int Size, int HashAt, (int Kind, int At)[] Stats, int BonusAt)[] Layouts =
     [
-        (WeaponRecord, 0x5e, [(EquipmentStat.Attack, 0x10), (EquipmentStat.Hit, 0x12)]),
-        (ArmourRecord, 0x26, [(EquipmentStat.Defence, 0x0e), (EquipmentStat.Evasion, 0x10)]),
-        (ArmourRecord, 0x26, [(EquipmentStat.Defence, 0x0e), (EquipmentStat.Evasion, 0x10)]),
-        (AccessoryRecord, 0x22, []),
+        (WeaponRecord, 0x5e, [(EquipmentStat.Attack, 0x10), (EquipmentStat.Hit, 0x12)], 0x14),
+        (ArmourRecord, 0x26, [(EquipmentStat.Defence, 0x0e), (EquipmentStat.Evasion, 0x10)], 0x12),
+        (ArmourRecord, 0x26, [(EquipmentStat.Defence, 0x0e), (EquipmentStat.Evasion, 0x10)], 0x12),
+        (AccessoryRecord, 0x22, [], 0x0e),
     ];
 
     private static readonly string NoHash = new('0', HashSize * 2);
@@ -114,7 +124,7 @@ public sealed class EquipmentTables : IEquipmentItems
 
     private static bool Add(Dictionary<int, EquipmentItem> items, int category, ReadOnlySpan<byte> table)
     {
-        var (size, hashAt, stats) = Layouts[category];
+        var (size, hashAt, stats, bonusAt) = Layouts[category];
         if (table.Length < CountSize || table.Length > MaxSize)
         {
             return false;
@@ -137,8 +147,13 @@ public sealed class EquipmentTables : IEquipmentItems
             {
                 values[at] = new EquipmentStat(stats[at].Kind, BinaryPrimitives.ReadUInt16LittleEndian(record[stats[at].At..]));
             }
+            var bonuses = new int[BonusCount];
+            for (var stat = 0; stat < BonusCount; stat++)
+            {
+                bonuses[stat] = (sbyte)record[bonusAt + stat];
+            }
             var id = (category << 12) | index;
-            items[id] = new EquipmentItem(id, hash, values);
+            items[id] = new EquipmentItem(id, hash, values) { Bonuses = bonuses };
         }
         return true;
     }

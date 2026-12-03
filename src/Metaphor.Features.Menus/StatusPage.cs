@@ -10,15 +10,18 @@ namespace Metaphor.Features.Menus;
 
 /// <summary>Speaks the camp Status page (#218, #156): Y on the Party list opens it on the focused row, saying
 /// "Status", the character's name, level, HP ("550 max HP" when full, #1287), MP and the five stats St, Ma, En, Ag and
-/// Lk by the game's own names for them; then RB and LB switch to the next and previous Party row, wrapping, saying the
-/// same without "Status". A value that can't be read is left out, never another member's. Safe to call from several
-/// threads.</summary>
+/// Lk by the game's own names for them, with equipment (<see cref="StatusStats"/>), then the character EXP and each
+/// condition by the game's name; then RB and LB switch to the next and previous Party row, wrapping, saying the
+/// same without "Status". A value that can't be read is left out, never another member's. ATK, DEF and EXP to the next
+/// level are computed in <c>.text1</c> (docs/findings/status-page-stats-with-equipment-static.md), so they aren't said.
+/// Safe to call from several threads.</summary>
 /// <remarks>The page has no cursor record of its own, so <see cref="PartyFocus"/>'s Status screen never fires: in the
 /// 2026-11-29 session (game build 548ddc95, Steam 18330018) Y on Party fetched the stat names and the character's name
 /// with no cursor record until the page closed, and each RB or LB fetched the next or previous row's name once, in Party
 /// row order (docs/findings/camp-status-page-opens-without-a-cursor-logged.md). That the page wraps from the last row to
 /// the first, and opens the same way from the keyboard, is <c>[NEEDS VERIFICATION]</c>: the session didn't do either,
-/// and this follows only the pad. The stats are the unit's base bytes (<see cref="PartyMember.StatsOffset"/>). The order
+/// and this follows only the pad. The page draws the stats with equipment and the base beside them; that it says the
+/// former aloud matches the number shown is <c>[NEEDS VERIFICATION]</c> by ear. The order
 /// said, level, HP and MP before the stats, is the stat names' fetch order only; where the page draws level, HP and MP
 /// is <c>[NEEDS VERIFICATION]</c>. The page closes on the next cursor record; that the Party list's return is told again
 /// past <see cref="CursorEvents"/>' 250 ms quiet rule is <c>[NEEDS VERIFICATION]</c> by ear.</remarks>
@@ -67,6 +70,12 @@ public sealed class StatusPage : IPadWatcher, ICursorObserver, ISerialResolveObs
 
     /// <summary>Whether the game's menus are open; open when not given.</summary>
     public Func<bool> MenusOpen { get; init; } = () => true;
+
+    /// <summary>The equipment tables, for the stats' bonuses; none when not given, which leaves the stats out.</summary>
+    public Func<IEquipmentItems?> Equipment { get; init; } = () => null;
+
+    /// <summary>A condition bit's name (<see cref="ConditionNames.Name"/>); none when not given.</summary>
+    public Func<int, string?> ConditionName { get; init; } = _ => null;
 
     /// <summary>Whether the page is open: from Y on Party to the next cursor record.</summary>
     public bool Open
@@ -195,9 +204,28 @@ public sealed class StatusPage : IPadWatcher, ICursorObserver, ISerialResolveObs
         {
             names = [.. statNames];
         }
-        for (var i = 0; i < names.Length && member.Stats is { } stats && i < stats.Count; i++)
+        var stats = StatusStats.Shown(member, Equipment());
+        for (var i = 0; i < names.Length && stats is not null && i < stats.Count; i++)
         {
             yield return names[i] is { } name ? string.Create(CultureInfo.InvariantCulture, $"{name} {stats[i]}") : null;
+        }
+        yield return member.Exp is { } exp and >= 0 ? string.Create(CultureInfo.InvariantCulture, $"{exp} EXP") : null;
+        foreach (var condition in Conditions(member.Conditions))
+        {
+            yield return condition;
+        }
+    }
+
+    // Each condition bit set, by the game's name for it, or "condition n" by its id when the name isn't known.
+    private IEnumerable<string> Conditions(int? bits)
+    {
+        var table = ConditionNames.Steam18330018;
+        for (var i = 0; bits is { } set && i < table.Count; i++)
+        {
+            if ((set & table[i]) != 0)
+            {
+                yield return ConditionName(table[i]) ?? string.Create(CultureInfo.InvariantCulture, $"condition {i + 1}");
+            }
         }
     }
 
