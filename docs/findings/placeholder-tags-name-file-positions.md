@@ -55,7 +55,8 @@ heard yet `[NEEDS VERIFICATION]` by ear. Item and attribute numbers, `<V n>`, `<
     isn't in `Item_Message_1.msg` or `Equip_Message_1.msg`. So the number goes through a table: none of the 75
     callers of `GetMessageBySerial` decompiled on 2026-11-23 holds the item files' first serials (5143, 2442).
     Lead: in a Debug session, open a quest whose text has an `<ITEM>` tag and read which `ItemName_` serial the
-    message log's `resolve` records fetch as it draws.
+    message log's `resolve` records fetch as it draws. Settled offline on 2026-12-03: the number is an item ID, named
+    through the item tables ([`item-tag-numbers-are-item-ids.md`](item-tag-numbers-are-item-ids.md)).
   - `ATTRIBUTE` (only 65534 and 65535) and `CLASS 65535 0` look like values filled in at run time.
   - `<V n>`: the clash dialog `System_message_PC_40` (#564) fills it at run time with the clashing action.
   - Icons: the compiler's tag table gives `PAD_ICON` code `0xd972`, `SHOP_ICON` `0xd96a` and `WEATHER_ICON`
