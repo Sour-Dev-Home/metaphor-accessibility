@@ -13,10 +13,6 @@ public static class NpcPrompt
     public const int KindOffset = 0x3630;
     /// <summary>The talk prompt's type, which every kind but 0 and 6 is handed.</summary>
     public const int Talk = 0;
-    private const int TableRows = 0x8;
-    private const int TableDefault = 0x58;
-    // Bounds that keep a bad read from becoming a far read; not the game's own sizes.
-    private const int MaxRow = 0xffff;
 
     // Per kind: where the person keeps its row, the table in the field database, and the row's type.
     private static (int Row, int Table, int Type)? Source(int kind) => kind switch
@@ -40,15 +36,9 @@ public static class NpcPrompt
         {
             return Talk;
         }
-        if (database is not { } db || readInt32(unit + source.Row) is not { } index || index is < -1 or > MaxRow)
-        {
-            return null;
-        }
-        var table = db + source.Table;
-        var row = index == -1
-            ? readPointer(table + TableDefault)
-            : readPointer(table + TableRows) is { } rows && rows != 0 ? readPointer(rows + index * 8L) : null;
-        if (row is not { } address || address == 0 || readInt32(address + source.Type) is not { } type)
+        if (database is not { } db || readInt32(unit + source.Row) is not { } index ||
+            DatabaseRows.Row(db + source.Table, index, readPointer) is not { } address ||
+            readInt32(address + source.Type) is not { } type)
         {
             return null;
         }

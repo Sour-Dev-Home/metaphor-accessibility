@@ -137,6 +137,27 @@ internal sealed class FieldUnitReads(DataTableRead people, GameNames names)
             address => ModuleMemoryReader.ReadPointer((nint)address),
             address => ModuleMemoryReader.ReadInt32((nint)address));
 
+    /// <summary>The <c>NpcName.msg</c> label hash of the person at <paramref name="unit"/> (#687): their NpcID index
+    /// through the field database, a build-checked global, then that entry's hash (<see cref="FieldNameKeys"/>); null
+    /// when they have none or it is unread.</summary>
+    internal string? PersonLabel(nint unit, FieldGlobal database)
+    {
+        if (FieldNameKeys.NpcIdIndex(unit, database.Object(), address => ModuleMemoryReader.ReadPointer((nint)address),
+                address => ModuleMemoryReader.ReadInt32((nint)address)) is not { } index)
+        {
+            return null;
+        }
+        var entry = new byte[FieldNameKeys.NpcEntrySize];
+        return people.ReadEntry(index, FieldNameKeys.NpcEntrySize, entry) ? FieldNameKeys.NpcLabel(entry) : null;
+    }
+
+    /// <summary>The label hash of the door at <paramref name="unit"/>'s link row (#687), through the field database
+    /// (<see cref="FieldNameKeys"/>); null when it has none or it is unread.</summary>
+    internal static string? DoorLabel(nint unit, FieldGlobal database) =>
+        FieldNameKeys.DoorLabel(unit, database.Object(), address => ModuleMemoryReader.ReadPointer((nint)address),
+            address => ModuleMemoryReader.ReadInt32((nint)address),
+            (address, into) => ModuleMemoryReader.ReadBytes((nint)address, into));
+
     internal static string Number(int? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "?";
 
     private static byte? ReadByte(long address)

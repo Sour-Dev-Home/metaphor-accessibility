@@ -13,8 +13,9 @@ namespace Metaphor.Hooks;
 /// <c>end</c> sit at fixed offsets in <c>M</c> and every unit's position at <c>+0x80</c>; free roam is the scene
 /// <c>[[[fldScene_Root]+0x10]+0x10]</c> of class <c>fldScene_Idle</c>; the map id is <c>fldDatabase+0x48</c>
 /// (docs/findings/field-position-facing-map-static.md, field-units-names-exits-static.md,
-/// field-nearby-unit-names-static.md, field-player-frame-hook-static.md). A person's name is read only for NpcID kind 7,
-/// whose index sits in the unit; the other kinds go through tables or calls not checked yet. Every read goes through
+/// field-nearby-unit-names-static.md, field-player-frame-hook-static.md). A person's character name is read only for NpcID kind 7,
+/// whose index sits in the unit; a person's and a door's label hash (#687) for kinds 0, 6 and 7 and every door
+/// (docs/findings/field-people-and-door-labels-static.md). Every read goes through
 /// <see cref="ModuleMemoryReader"/>; nothing is hooked, called or written.</summary>
 internal sealed class FieldMemory(
     FieldGlobal world, FieldGlobal sceneRoot, FieldGlobal database, DataTableRead people, GameNames names,
@@ -237,9 +238,21 @@ internal sealed class FieldMemory(
                 prompt = FieldUnitReads.Prompt(unit, database);
                 raw += (talk ? " talk=1" : " talk=0") + " prompt=" + Number(prompt);
             }
+            // The label hash the game's tables name a person or door by (#687), logged with the unit so a by-ear session
+            // can check it against the name said. GameNamesGate says it only while its setting is on.
+            var nameKey = kind switch
+            {
+                FieldKind.Person => unitReads.PersonLabel(unit, database),
+                FieldKind.Door => FieldUnitReads.DoorLabel(unit, database),
+                _ => null,
+            };
+            if (kind is FieldKind.Person or FieldKind.Door)
+            {
+                raw += " label=" + (nameKey ?? "?");
+            }
             units.Add(new FieldUnit(kind, at.X, at.Y, at.Z, name, raw, id, Stunned: stunned, AiState: aiState,
                 AiRequested: aiRequested, Hp: hp, Taken: taken, Sight: sight, Opened: opened, TalkPrompt: talk,
-                CheckPrompt: NpcPrompt.IsCheck(prompt)));
+                CheckPrompt: NpcPrompt.IsCheck(prompt), NameKey: nameKey));
         }
     }
 
