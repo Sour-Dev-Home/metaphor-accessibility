@@ -61,6 +61,11 @@ internal sealed record HookServices
     /// </summary>
     public MoviePauseRequests MoviePause { get; init; } = new();
 
+    /// <summary>The movie start hold probe's state (#1356), shared by the ready-check and play hooks, both Debug-only.
+    /// </summary>
+    public MovieStartHold MovieHold { get; init; } =
+        new(MovieIsReadyHold.HoldMilliseconds, () => Environment.TickCount64);
+
     /// <summary>Where the UI-sound play hook hands the game's UI sounds (#809): none heard unless a feature asked.
     /// </summary>
     public GameCues GameCues { get; init; } = new();

@@ -147,6 +147,12 @@ public sealed class MessageLog(TextWriter writer, Func<long> millisecondsSinceSt
     public void UiOpened(string? className, long at) =>
         Write(() => Line($"{millisecondsSinceStart()} ms ui-open class={className ?? "?"} at=0x{at:x}"));
 
+    /// <summary>A 2D movie's probe record (#1356): what happened (<c>play</c>, <c>pause</c>, <c>hold-start</c>,
+    /// <c>hold-release</c>), the movie manager's id for it, and details the hook formatted. Numbers only, no game text.
+    /// </summary>
+    public void MovieSeen(string what, int movie, string details) => Write(() => Line(
+        $"{millisecondsSinceStart()} ms movie {what} id={movie}{(details.Length == 0 ? "" : " ")}{details}"));
+
     /// <summary>A UI component got a request (#809): its class, its address and the request's value (null when it held
     /// none or was unreadable). Identifiers and numbers, no game text.</summary>
     public void UiRequested(string className, long at, int? value) => Write(() => Line(

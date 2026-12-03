@@ -81,6 +81,31 @@ public sealed class DevOnlyHookTests
         Assert.Contains(attribute.Properties, p => p.Name == "DevOnly" && p.Argument.Value is true);
     }
 
+    /// <summary>The movie probe (#1356) is a development probe: its three hooks never reach players.</summary>
+    [Theory]
+    [InlineData("Metaphor.Hooks.MovieIsReadyHold")]
+    [InlineData("Metaphor.Hooks.MoviePlayListener")]
+    [InlineData("Metaphor.Hooks.MoviePauseListener")]
+    public void TheMovieProbeHooksAreDevelopmentOnly(string hook)
+    {
+        var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType(hook)
+            .CustomAttributes.Single(a => a.AttributeType.FullName == "Metaphor.Hooks.GameHookAttribute");
+
+        Assert.Contains(attribute.Properties, p => p.Name == "DevOnly" && p.Argument.Value is true);
+    }
+
+    /// <summary>The movie start hold changes when a movie starts, so even a Debug build leaves it out unless given
+    /// <c>opt-in-movie-hold.txt</c> (#1356).</summary>
+    [Fact]
+    public void TheMovieStartHoldIsOptIn()
+    {
+        var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType("Metaphor.Hooks.MovieIsReadyHold")
+            .CustomAttributes.Single(a => a.AttributeType.FullName == "Metaphor.Hooks.GameHookAttribute");
+
+        Assert.Equal("opt-in-movie-hold.txt",
+            attribute.Properties.Single(p => p.Name == "OptInFile").Argument.Value);
+    }
+
     /// <summary>The dialogue window hooks sit in .text1, so even a Debug build leaves them out unless given
     /// <c>opt-in-dialogue-window.txt</c> (maintainer, 2026-11-16).</summary>
     [Theory]

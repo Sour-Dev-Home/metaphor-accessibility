@@ -355,6 +355,21 @@ public sealed class MessageLogTests
         Assert.Equal($"9 ms ui-anim class=AutoSavingLayout@ui@app at=0x2a00 anim=758{Environment.NewLine}", text.ToString());
     }
 
+    // #1356: the movie probe's records, the movie's id and what happened to it.
+    [Fact]
+    public void RecordsAMovieEvent()
+    {
+        var (log, text) = NewLog(now: 9);
+
+        log.MovieSeen("pause", 3, "on=1");
+        log.MovieSeen("play", 3, "");
+
+        Assert.Equal(
+            $"9 ms movie pause id=3 on=1{Environment.NewLine}" +
+            $"9 ms movie play id=3{Environment.NewLine}",
+            text.ToString());
+    }
+
     // #809: the skip menu's request, its byte or ? when it held none or was unreadable.
     [Fact]
     public void RecordsAUiRequestWithItsValue()
