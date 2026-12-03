@@ -221,6 +221,45 @@ public sealed class DialogueControlsTests
         Assert.Single(announcer.Said);
     }
 
+    // Characterization (#722): how a dialogue binding matches and when it's pressed, pinned before the shared key press.
+
+    [Fact]
+    public void XOnThePadAndROnTheKeyboardHeldTogetherAreOnePress()
+    {
+        history.Add("Ada: One.");
+        controls.WindowRead(Message);
+
+        controls.Pad(0, X);
+        controls.Keys([R]);
+        controls.Pad(0, 0);
+        controls.Keys([R]);
+
+        Assert.Single(announcer.Said);
+    }
+
+    [Fact]
+    public void BothBumpersWithAnotherButtonStillTurnTheReaderOff()
+    {
+        controls.WindowRead(Message);
+
+        controls.Pad(0, LeftBumper | RightBumper | A);
+
+        Assert.False(reader.On);
+    }
+
+    [Fact]
+    public void AZeroSlotInTheKeysHoldsAnUnboundRepeatKey()
+    {
+        var unbound = new DialogueControls(DialogueBindings.Default with { RepeatKey = 0 }, history, reader, announcer);
+        history.Add("Ada: One.");
+        unbound.WindowRead(Message);
+
+        var handed = unbound.Keys([0]);
+
+        Assert.Equal([Said("Ada: One.")], announcer.Said);
+        Assert.Empty(handed);
+    }
+
     [Fact]
     public void BothBumpersTogetherTurnTheReaderOffAndSayIt()
     {

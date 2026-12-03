@@ -75,13 +75,25 @@ internal sealed class NameEntryInputHook : IGameHook, IObserves1WithResult
 #if DEBUG
     // The capture build (#930): the keyboard object's event bits at +0xa0, which the typing state reads through vf20
     // (0xe8c7e0; docs/findings/name-entry-static.md), logged when they change, so a session can line a real Enter
-    // press up with the bit it sets. Debug builds only.
+    // press up with the bit it sets. Debug builds only. With it (#1106), the screen's own state at +0x18, which
+    // fclNameEntry::vf2 (0x4ff900) switches on: 2 while typing, 3 once typing ended
+    // (docs/findings/name-entry-enter-is-a-window-character.md), so a session sees which message ends typing.
     private const int EventBitsOffset = 0xa0;
+    private const int StateOffset = 0x18;
     private readonly InputStateChanges events = new();
 
     private void CaptureEvents(nint entry)
     {
-        if (log is null || ModuleMemoryReader.ReadPointer(entry + KeyboardOffset) is not { } keyboard || keyboard == 0)
+        if (log is null)
+        {
+            return;
+        }
+        var state = CaptureLines.NameEntryState(ModuleMemoryReader.ReadInt32(entry + StateOffset));
+        if (events.Changed("name-entry-state", state))
+        {
+            log.Capture(state);
+        }
+        if (ModuleMemoryReader.ReadPointer(entry + KeyboardOffset) is not { } keyboard || keyboard == 0)
         {
             return;
         }

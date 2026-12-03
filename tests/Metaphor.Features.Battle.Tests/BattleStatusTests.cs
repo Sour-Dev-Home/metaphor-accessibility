@@ -258,6 +258,56 @@ public sealed class BattleStatusTests
         Assert.Single(announcer.Said);
     }
 
+    // Characterization (#722): how a battle key matches and when it's pressed, pinned before the shared key press.
+
+    [Fact]
+    public void TheStatusButtonAndBHeldTogetherAreOnePress()
+    {
+        const int back = 0x0020;
+        var rebound = new BattleStatus(
+            party, hits, scene, announcer, () => BattleBindings.Default with { StatusButtons = back }, time);
+
+        rebound.Pad(0, back, made: true);
+        Assert.Empty(rebound.Keys([BattleStatus.KeyB]));
+        rebound.Pad(0, 0, made: true);
+        rebound.Keys([BattleStatus.KeyB]);
+
+        Assert.Single(announcer.Said);
+    }
+
+    [Fact]
+    public void TheStatusButtonWithAnotherButtonIsNoPressAndReachesTheGame()
+    {
+        const int back = 0x0020;
+        var rebound = new BattleStatus(
+            party, hits, scene, announcer, () => BattleBindings.Default with { StatusButtons = back }, time);
+
+        Assert.Equal(back | A, rebound.Pad(0, back | A, made: true));
+        Assert.Empty(announcer.Said);
+    }
+
+    [Fact]
+    public void BHeldAsTheBattleEndsStaysHiddenUntilLetGo()
+    {
+        status.Keys([BattleStatus.KeyB]);
+        scene.On = false;
+
+        Assert.Empty(status.Keys([BattleStatus.KeyB]));
+        Assert.Equal([], status.Keys([]));
+        Assert.Equal([BattleStatus.KeyB], status.Keys([BattleStatus.KeyB]));
+        Assert.Single(announcer.Said);
+    }
+
+    [Fact]
+    public void AZeroSlotInTheKeysNeverHoldsAnUnboundStatusKey()
+    {
+        var unbound = new BattleStatus(
+            party, hits, scene, announcer, () => BattleBindings.Default with { StatusKey = 0 }, time);
+
+        Assert.Equal([0], unbound.Keys([0]));
+        Assert.Empty(announcer.Said);
+    }
+
     [Fact]
     public void WithNothingReadItSaysSo()
     {

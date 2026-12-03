@@ -13,7 +13,7 @@ namespace Metaphor.Features.Battle;
 /// left"), "of max" when a hit has shown it. On the pad, <c>enemyHoldButtons</c> (LB) held with the next, previous and
 /// all-enemies buttons (D-pad Down, Up and Left) does the same, mirroring the field list. <see cref="Keyboard"/> and
 /// <see cref="Pad"/> are separate controls, so each can wait for its own by-ear check. Each key acts as
-/// <see cref="BattleKey"/> does: pressed alone in a battle it is hidden from the game, elsewhere it reaches it; a chord
+/// <see cref="ScopedKey"/> does in a battle: pressed alone in a battle it is hidden from the game, elsewhere it reaches it; a chord
 /// hides only its D-pad button, and the shoulder taps hold LB back (#811, <see cref="HeldShoulders"/>). A step keeps to the enemy, not its place, so a newly hit enemy doesn't move it, and a
 /// battle's end forgets it. The wiring puts these after the menu controls, which take a key first while a battle list
 /// is shown.</summary>
@@ -59,15 +59,15 @@ public sealed class BattleEnemyHp
         this.log = log;
         Keyboard = new ChainedControls(
             new ChainedControls(
-                new BattleKey(() => 0, () => bindings().EnemyNextKey, scene, () => Step(1)),
-                new BattleKey(() => 0, () => bindings().EnemyPreviousKey, scene, () => Step(-1))),
-            new BattleKey(() => 0, () => bindings().EnemyHpKey, scene, All));
+                new ScopedKey(() => 0, () => bindings().EnemyNextKey, scene.InBattle, () => Step(1)),
+                new ScopedKey(() => 0, () => bindings().EnemyPreviousKey, scene.InBattle, () => Step(-1))),
+            new ScopedKey(() => 0, () => bindings().EnemyHpKey, scene.InBattle, All));
         Pad = new ChainedControls(
             new ChainedControls(
                 Chord(bindings, b => b.EnemyNextButton, scene, () => Step(1)),
                 Chord(bindings, b => b.EnemyPreviousButton, scene, () => Step(-1))),
             Chord(bindings, b => b.EnemyHpButton, scene, All));
-        Look = new BattleKey(() => 0, () => bindings().EnemyLookKey, scene, LookAt);
+        Look = new ScopedKey(() => 0, () => bindings().EnemyLookKey, scene.InBattle, LookAt);
     }
 
     /// <summary>The look key, I by default (#699): says what <see cref="Looks"/> gives for the enemy the next and
@@ -93,12 +93,12 @@ public sealed class BattleEnemyHp
     }
 
     // The hold buttons with one more, hiding only that one; unbound when that one is.
-    private static BattleKey Chord(
+    private static ScopedKey Chord(
         Func<BattleBindings> bindings, Func<BattleBindings, int> button, IBattleScene scene, Action pressed) =>
         new(
             () => bindings() is var b && button(b) != 0 ? b.EnemyHoldButtons | button(b) : 0,
             () => 0,
-            scene,
+            scene.InBattle,
             pressed,
             hide: () => button(bindings()));
 

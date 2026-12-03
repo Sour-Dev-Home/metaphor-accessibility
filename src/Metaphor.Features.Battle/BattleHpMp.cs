@@ -8,7 +8,7 @@ namespace Metaphor.Features.Battle;
 
 /// <summary>The HP and MP key (#692, the maintainer's decision of 2026-11-23): in a battle, <c>keys.battle.hpMpKey</c>
 /// (M) pressed alone says each party member, by slot, "name HP of max HP, MP" ("of max" once a hit has shown it), and is
-/// hidden from the game; elsewhere it reaches it, as <see cref="BattleKey"/> does. No pad button yet. MP is the unit's
+/// hidden from the game; elsewhere it reaches it, as a <see cref="ScopedKey"/> does. No pad button yet. MP is the unit's
 /// <c>+0x10</c>, as the hit popup's MP getter reads it (docs/findings/battle-hit-result-hp-left-static.md, build
 /// 548ddc95…).</summary>
 /// <remarks>The decision asks for the current character's HP and MP. Which member is acting is a lead only, the command
@@ -19,7 +19,7 @@ public sealed class BattleHpMp : IInputControls
 {
     private readonly IBattleParty party;
     private readonly HitLines hits;
-    private readonly BattleKey press;
+    private readonly ScopedKey press;
 
     /// <summary>The key on the bindings in force, read on each input read (#661).</summary>
     public BattleHpMp(
@@ -32,8 +32,8 @@ public sealed class BattleHpMp : IInputControls
         ArgumentNullException.ThrowIfNull(bindings);
         this.party = party;
         this.hits = hits;
-        press = new BattleKey(
-            () => 0, () => bindings().HpMpKey, scene, () => announcer.Announce(new Announcement(Says(), Interrupt: true)));
+        press = new ScopedKey(
+            () => 0, () => bindings().HpMpKey, scene.InBattle, () => announcer.Announce(new Announcement(Says(), Interrupt: true)));
     }
 
     public int Pad(int pad, int buttons, bool made) => press.Pad(pad, buttons, made);

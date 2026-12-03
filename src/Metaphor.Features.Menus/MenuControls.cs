@@ -62,15 +62,14 @@ public sealed record MenuBindings(int DetailsButtons, int DetailsKey)
 [FeatureSetting<MenusFeature>(MenusFeature.Menus)]
 public sealed class MenuControls : IScreenObserver, IInputControls
 {
-    private const int KeyboardSource = -1;
-
     private readonly Lock gate = new();
     private readonly Func<MenuBindings> liveBindings;
     private readonly MenuScreens screens;
     private readonly IReaderSwitch reader;
     private readonly IScreenDetails[] details;
-    private readonly Binding detailsBinding = new();
-    private readonly Binding toggleBinding = new();
+    // A zero slot in the key list holds an unbound details key, as it always has; never the reader key (#722).
+    private readonly KeyPress detailsBinding = new() { ZeroSlotHoldsUnboundKey = true };
+    private readonly KeyPress toggleBinding = new();
     private ScreenEvent? focus;
 
     private readonly Func<string, bool> shown;
@@ -155,8 +154,8 @@ public sealed class MenuControls : IScreenObserver, IInputControls
             return buttons;
         }
         var bindings = liveBindings();
-        var detailsHeld = Holds(buttons, bindings.DetailsButtons);
-        var toggleHeld = Holds(buttons, bindings.ReaderButtons);
+        var detailsHeld = detailsBinding.Holds(buttons, bindings.DetailsButtons);
+        var toggleHeld = toggleBinding.Holds(buttons, bindings.ReaderButtons);
         var hidden = Read(pad, detailsHeld, toggleHeld);
         // Only a binding held in full is hidden: part of a chord is an ordinary press to the game.
         return hidden
@@ -170,11 +169,11 @@ public sealed class MenuControls : IScreenObserver, IInputControls
     {
         ArgumentNullException.ThrowIfNull(keys);
         var bindings = liveBindings();
-        var hidden = Read(KeyboardSource, keys.Contains(bindings.DetailsKey), bindings.ReaderKey != 0 && keys.Contains(bindings.ReaderKey));
+        var hidden = Read(
+            KeyPress.KeyboardSource, detailsBinding.Holds(keys, bindings.DetailsKey),
+            toggleBinding.Holds(keys, bindings.ReaderKey));
         return hidden ? [.. keys.Where(key => key != bindings.DetailsKey && key != bindings.ReaderKey)] : keys;
     }
-
-    private static bool Holds(int buttons, int binding) => binding != 0 && (buttons & binding) == binding;
 
     /// <summary>Records what <paramref name="source"/> holds, acts on each press, and says whether a menu is open, so
     /// the bound input is hidden.</summary>
@@ -226,28 +225,6 @@ public sealed class MenuControls : IScreenObserver, IInputControls
         catch (Exception)
         {
             return null;
-        }
-    }
-
-    /// <summary>One binding's state across sources: which hold it now.</summary>
-    private sealed class Binding
-    {
-        private readonly HashSet<int> holding = [];
-
-        /// <summary>Records whether <paramref name="source"/> holds the binding, and says whether that made it go from
-        /// held nowhere to held somewhere.</summary>
-        public bool Update(int source, bool held)
-        {
-            var before = holding.Count > 0;
-            if (held)
-            {
-                holding.Add(source);
-            }
-            else
-            {
-                holding.Remove(source);
-            }
-            return !before && holding.Count > 0;
         }
     }
 }

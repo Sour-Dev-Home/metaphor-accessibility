@@ -332,6 +332,47 @@ public sealed class MenuControlsTests
         Assert.Equal(["Items, 2"], Said().Skip(before));
     }
 
+    // Characterization (#722): how a menu binding matches and when it's pressed, pinned before the shared key press.
+
+    [Fact]
+    public void ABindingHeldWithOtherButtonsSpeaksAndOnlyItIsHidden()
+    {
+        Cursor(ItemClass, row: 0);
+
+        var handed = controls.Pad(0, R3 | A);
+
+        Assert.Equal("Details of item 1", Said().Last());
+        Assert.Equal(A, handed);
+    }
+
+    [Fact]
+    public void ThePadAndTheKeyboardHoldingTheDetailsBindingAreOnePress()
+    {
+        Cursor(ItemClass, row: 0);
+        var before = announcer.Said.Count;
+
+        controls.Pad(0, R3);
+        controls.Keys([KeyF]);
+        controls.Pad(0, 0);
+        controls.Keys([KeyF]);
+
+        Assert.Equal(before + 1, announcer.Said.Count);
+    }
+
+    [Fact]
+    public void AZeroSlotInTheKeysHoldsAnUnboundDetailsKeyButNeverAnUnboundReaderKey()
+    {
+        var unbound = new MenuControls(new MenuBindings(R3, 0), screens, reader, [new ItemDetails()]);
+        screens.Observe(unbound);
+        Cursor(ItemClass, row: 0);
+
+        var handed = unbound.Keys([0]);
+
+        Assert.Equal("Details of item 1", Said().Last());
+        Assert.True(reader.IsOn);
+        Assert.Empty(handed);
+    }
+
     /// <summary>A screen's feature that answers the details key for <see cref="Items"/>.</summary>
     private sealed class ItemDetails : IScreenDetails
     {

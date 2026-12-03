@@ -91,6 +91,33 @@ public sealed class HookPlannerTests
         Assert.Equal([ShowLine, getTop], asked);
     }
 
+    // #955: the field pause's frame hook and the setter it calls, from the real signatures file. On the pinned build it
+    // gets the setter at the one match; on any other build nothing is scanned or handed over, so the setter is never
+    // called.
+    [Theory]
+    [InlineData(Build, true)]
+    [InlineData(OtherBuild, false)]
+    public void TheFieldPauseGetsItsSetterOnlyOnThePinnedBuild(string running, bool installs)
+    {
+        var hook = new HookSpec("FieldIdleFrameHook", [Build], "FldSceneIdleFrame", ["FldSceneSpeedRateSet"]);
+        var scanned = false;
+
+        var decision = Assert.Single(HookPlanner.Plan(running, [hook], HookSignatures.All, wanted =>
+        {
+            scanned = true;
+            return new(new Dictionary<string, IReadOnlyList<long>>
+            {
+                ["FldSceneIdleFrame"] = [0x5f0310],
+                ["FldSceneSpeedRateSet"] = [0x5e6a50],
+            }, true);
+        }));
+
+        Assert.Equal(installs, decision.Install);
+        Assert.Equal(installs, scanned);
+        long? setter = decision.Calls.TryGetValue("FldSceneSpeedRateSet", out var at) ? at : null;
+        Assert.Equal(installs ? 0x5e6a50 : null, setter);
+    }
+
     [Theory]
     [InlineData(new long[0], "signature sq_gettop matched nowhere")]
     [InlineData(new long[] { 1, 2, 3 }, "signature sq_gettop matched 3 times")]

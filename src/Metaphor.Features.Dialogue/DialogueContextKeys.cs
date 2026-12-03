@@ -86,16 +86,14 @@ public sealed record DialogueKeyBindings(
 [FeatureSetting<DialogueFeature>(DialogueFeature.DialogueKeys)]
 public sealed class DialogueContextKeys : IWindowInputControls
 {
-    private const int KeyboardSource = -1;
-
     private readonly Lock gate = new();
     private readonly Func<DialogueKeyBindings> liveBindings;
     private readonly ShownLine line;
     private readonly IAnnouncer announcer;
     private readonly Action stop;
-    private readonly HeldBinding stopHeld = new();
-    private readonly HeldBinding speakerHeld = new();
-    private readonly HeldBinding lineHeld = new();
+    private readonly KeyPress stopHeld = new();
+    private readonly KeyPress speakerHeld = new();
+    private readonly KeyPress lineHeld = new();
     private bool open;
 
     /// <param name="bindings">The bindings in force, read on each input read.</param>
@@ -138,8 +136,8 @@ public sealed class DialogueContextKeys : IWindowInputControls
         }
         var bindings = liveBindings();
         var hidden = Read(
-            pad, Holds(buttons, bindings.StopButtons), Holds(buttons, bindings.SpeakerButtons),
-            Holds(buttons, bindings.LineButtons));
+            pad, stopHeld.Holds(buttons, bindings.StopButtons), speakerHeld.Holds(buttons, bindings.SpeakerButtons),
+            lineHeld.Holds(buttons, bindings.LineButtons));
         return hidden ? buttons & ~(bindings.StopButtons | bindings.SpeakerButtons | bindings.LineButtons) : buttons;
     }
 
@@ -147,17 +145,14 @@ public sealed class DialogueContextKeys : IWindowInputControls
     {
         ArgumentNullException.ThrowIfNull(keys);
         var bindings = liveBindings();
-        var hidden = Read(
-            KeyboardSource, Holds(keys, bindings.StopKey), Holds(keys, bindings.SpeakerKey),
-            Holds(keys, bindings.LineKey));
-        return hidden && (Holds(keys, bindings.StopKey) || Holds(keys, bindings.SpeakerKey) || Holds(keys, bindings.LineKey))
+        var stopNow = stopHeld.Holds(keys, bindings.StopKey);
+        var speakerNow = speakerHeld.Holds(keys, bindings.SpeakerKey);
+        var lineNow = lineHeld.Holds(keys, bindings.LineKey);
+        var hidden = Read(KeyPress.KeyboardSource, stopNow, speakerNow, lineNow);
+        return hidden && (stopNow || speakerNow || lineNow)
             ? [.. keys.Where(key => key != bindings.StopKey && key != bindings.SpeakerKey && key != bindings.LineKey)]
             : keys;
     }
-
-    private static bool Holds(int buttons, int binding) => binding != 0 && (buttons & binding) == binding;
-
-    private static bool Holds(IReadOnlyList<int> keys, int binding) => binding != 0 && keys.Contains(binding);
 
     /// <summary>Records what <paramref name="source"/> holds, acts on each press, and says whether the bindings are
     /// hidden from the game: while the window is open.</summary>

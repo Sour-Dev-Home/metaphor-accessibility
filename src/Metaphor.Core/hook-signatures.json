@@ -460,5 +460,19 @@
     "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 89 4C 24 08 57 48 83 EC 20 8B 7A 04 48 8B F2 8B E9 E8 ?? ?? ?? ?? 33 DB 44 0F B7 C3 0F 1F 44 00 00",
     "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
     "evidence": "Our reading of the exe in Ghidra 12.2 (disasm 0x389c70, 2026-11-24): the archetype learn function 0x389c70, a whole .ecode function and not a jump stub, ecx the member and rdx the class record whose class id is at +0x4 (docs/findings/archetype-learned-slots-and-awakening-static.md, #625); one match on disk; not yet checked in memory"
+  },
+  {
+    "name": "FldSceneIdleFrame",
+    "section": ".ecode",
+    "pattern": "48 8B C4 48 89 58 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC 90 00 00 00 C5 F8 29 70 B8 C5 F8 29 78 A8 C5 F8 28 F9 48 8B F9 48 8B 35 ?? ?? ?? ?? 4C 8B 2D ?? ?? ?? ?? 33 C9 E8",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "fldScene_Idle::vf3, the field's free-roam frame at rva 0x5f0310 in .ecode, a whole function body (this in rcx, the frame's seconds as a float in xmm1, copied to xmm7; rsi loaded from fldWorld 0x2ee7510) (docs/findings/field-pause-byte-setter-and-free-slot-static.md, #955); bytes read with Metaphor.SignatureCheck --bytes 0x5f0310 64 and one match on disk with --probes (tools/Metaphor.SignatureCheck/field-pause-probes.json), 2026-12-03, this build; not yet checked in memory"
+  },
+  {
+    "name": "FldSceneSpeedRateSet",
+    "section": ".ecode",
+    "pattern": "48 89 5C 24 18 56 48 83 EC 40 8B D9 41 0F B6 F0 48 8B 0D ?? ?? ?? ?? C5 F8 29 7C 24 20 C5 F8 28 F9 48 85 C9 0F 84",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "The field scene-speed setter at rva 0x5e6a50 in .ecode, a whole function body, not a jump stub: the slot in ecx (mov ebx,ecx), the rate as a float in xmm1 (copied to xmm7), the force flag in r8b (movzx esi,r8b), the slots' singleton 0x2ee76c8 (docs/findings/field-pause-byte-setter-and-free-slot-static.md, #955); bytes read with Metaphor.SignatureCheck --bytes 0x5e6a50 64 and one match on disk with --probes (tools/Metaphor.SignatureCheck/field-pause-probes.json), 2026-12-03, this build; not yet checked in memory"
   }
 ]

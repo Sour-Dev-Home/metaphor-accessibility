@@ -762,6 +762,10 @@ internal static class Rules
             "dev-only: calls the game's sq_gettop, sq_getstring and sq_getuserdata with the VM the game passed it, " +
             "into its own locals; what they return is read through ModuleMemoryReader. Debug builds only, pinned to one " +
             "game build, each signature matched exactly once; a wrong unique match would fault uncaught, accepted for a spike",
+        ["Metaphor.Hooks.FieldIdleFrameHook"] =
+            "#955: calls the game's field scene-speed setter 0x5e6a50 with constants only (slot 4, rate 0.0 or 1.0, " +
+            "force 1), on the game's thread inside the field frame it observes; pinned to one game build, both " +
+            "signatures matched exactly once, and only while its testing setting is on",
     };
 
     private static bool IsListed(TypeDefinition type, Dictionary<string, string> list)
@@ -1212,6 +1216,33 @@ internal static class Rules
             .Select(call => call.Owner).Distinct()
             .Select(owner => $"{assembly.Name.Name} type {owner.FullName} makes a field sound without FreeRoamGate.Open " +
                 "(rule 19)")];
+    }
+
+    /// <summary>Types that still keep their own key press, each until its own change: name entry's read-back is another
+    /// change's ground while the name entry work (#1106) is open.</summary>
+    public static readonly IReadOnlyList<string> OwnKeyPressTypes = ["Metaphor.Features.Menus.NameReadBack"];
+
+    /// <summary>
+    /// Rule 20 (#722): a feature keeps no key press of its own. A feature type that holds a set of ints (the sources
+    /// holding a binding) and has a method taking a source and whether it holds, returning whether that's a press, is a
+    /// copy of <c>Metaphor.Core.Input.KeyPress</c>; use that instead.
+    /// </summary>
+    public static IReadOnlyList<string> FeaturesShareTheKeyPress(AssemblyDefinition assembly)
+    {
+        if (!assembly.Name.Name.StartsWith(FeaturePrefix, StringComparison.Ordinal))
+        {
+            return [];
+        }
+        return [.. Types(assembly)
+            .Where(type => !OwnKeyPressTypes.Contains(type.FullName))
+            .Where(type => type.Fields.Any(field =>
+                field.FieldType.FullName == "System.Collections.Generic.HashSet`1<System.Int32>"))
+            .Where(type => type.Methods.Any(method =>
+                method.ReturnType.MetadataType == MetadataType.Boolean && method.Parameters.Count == 2 &&
+                method.Parameters[0].ParameterType.MetadataType == MetadataType.Int32 &&
+                method.Parameters[1].ParameterType.MetadataType == MetadataType.Boolean))
+            .Select(type => $"{assembly.Name.Name} type {type.FullName} keeps its own key press; use " +
+                "Metaphor.Core.Input.KeyPress (rule 20)")];
     }
 
     private static TypeDefinition Outermost(TypeDefinition type)
