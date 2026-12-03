@@ -8,14 +8,21 @@
 # allows each only when it is validly signed by the certificate with the pinned thumbprint or is one of a few inert data
 # types. It copies exactly that list into a temporary folder beside the target and renames it to Pester\<version>, where
 # Install-PSResource -Scope CurrentUser would put it. Anything else exits 1 with the reason, and the module folder is
-# left as it was.
+# left as it was. CI alone passes -Cache and -RetryAfterSeconds (scripts/ci/install-pester.sh, #1402); onboarding
+# passes neither.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $Version,
     # The SHA-1 thumbprint of the certificate that must have signed every file that isn't inert data.
     [Parameter(Mandatory)] [string] $Signer,
     # The module folder to install into. Defaults to the one Install-PSResource -Scope CurrentUser uses on Windows.
-    [string] $ModulePath = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell\Modules')
+    [string] $ModulePath = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell\Modules'),
+    # A folder to save the package into and keep, in place of the temporary one. When it already holds
+    # Pester\<version>\Pester.psd1, that copy is used without contacting the Gallery; it goes through the same signer
+    # check, so a cache can't bypass it.
+    [string] $Cache,
+    # When given, a failed save is retried once after this many seconds.
+    [int] $RetryAfterSeconds
 )
 
 Set-StrictMode -Version Latest
@@ -29,18 +36,28 @@ if (Test-Path -LiteralPath $target) {
     exit 1
 }
 
-$staging = Join-Path ([IO.Path]::GetTempPath()) "install-pester-$([guid]::NewGuid())"
+$staging = if ($Cache) { $Cache } else { Join-Path ([IO.Path]::GetTempPath()) "install-pester-$([guid]::NewGuid())" }
 $partial = Join-Path (Split-Path $target) ".install-pester-$([guid]::NewGuid())"
-New-Item -ItemType Directory $staging | Out-Null
+New-Item -ItemType Directory -Force $staging | Out-Null
 try {
-    try {
-        Save-PSResource -Name Pester -Version "[$Version]" -Repository PSGallery -TrustRepository -Path $staging `
-            -IncludeXml -AuthenticodeCheck -Quiet -ErrorAction Stop
-    } catch {
-        Write-Host "install-pester: saving Pester $Version from the PowerShell Gallery failed: $($_.Exception.Message)"
-        exit 1
-    }
     $saved = Join-Path $staging "Pester\$Version"
+    if ($Cache -and (Test-Path -LiteralPath (Join-Path $saved 'Pester.psd1'))) {
+        Write-Host "install-pester: using the cached Pester $Version in $Cache, not the PowerShell Gallery; checking its signatures."
+    } else {
+        $tries = if ($PSBoundParameters.ContainsKey('RetryAfterSeconds')) { 2 } else { 1 }
+        for ($try = 1; $try -le $tries; $try++) {
+            try {
+                Save-PSResource -Name Pester -Version "[$Version]" -Repository PSGallery -TrustRepository -Path $staging `
+                    -IncludeXml -AuthenticodeCheck -Quiet -ErrorAction Stop
+                break
+            } catch {
+                Write-Host "install-pester: saving Pester $Version from the PowerShell Gallery failed: $($_.Exception.Message)"
+                if ($try -eq $tries) { exit 1 }
+                Write-Host "install-pester: retrying in $RetryAfterSeconds seconds."
+                Start-Sleep -Seconds $RetryAfterSeconds
+            }
+        }
+    }
     if (-not (Test-Path -LiteralPath (Join-Path $saved 'Pester.psd1'))) {
         Write-Host "install-pester: the saved package has no Pester\$Version\Pester.psd1."
         exit 1
@@ -73,6 +90,8 @@ try {
     }
     Write-Host "install-pester: installed Pester $Version, signed by $Signer, at $target."
 } finally {
-    Remove-Item -LiteralPath $staging, $partial -Recurse -Force -ErrorAction SilentlyContinue
+    # The cache is kept for CI to save; a refused copy is never saved, as actions/cache saves only after a passing job.
+    $leftovers = if ($Cache) { @($partial) } else { @($staging, $partial) }
+    Remove-Item -LiteralPath $leftovers -Recurse -Force -ErrorAction SilentlyContinue
 }
 exit 0
