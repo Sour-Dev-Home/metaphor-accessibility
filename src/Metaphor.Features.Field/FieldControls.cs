@@ -31,8 +31,6 @@ public sealed class FieldControls : IInputControls, IMouseControls
     /// nearest.</summary>
     public const long StepMemoryMilliseconds = 10_000;
 
-    private const int KeyboardSource = -1;
-
     private readonly Lock gate = new();
     private readonly Func<FieldBindings> liveBindings;
     private readonly Func<FieldFeature, bool> isOn;
@@ -45,15 +43,16 @@ public sealed class FieldControls : IInputControls, IMouseControls
     private readonly WhereAmIControl whereAmI;
     private readonly GuideControl guiding;
     private readonly ObjectiveControl? objective;
-    private readonly PressEdge toObjective = new();
-    private readonly PressEdge nearby = new();
-    private readonly PressEdge next = new();
-    private readonly PressEdge previous = new();
-    private readonly PressEdge where = new();
-    private readonly PressEdge guide = new();
-    private readonly PressEdge categoryNext = new();
-    private readonly PressEdge categoryPrevious = new();
-    private readonly PressEdge identify = new();
+    // A zero slot in the key list holds an unbound field key, as the field has always read it (#722).
+    private readonly KeyPress toObjective = new() { ZeroSlotHoldsUnboundKey = true };
+    private readonly KeyPress nearby = new() { ZeroSlotHoldsUnboundKey = true };
+    private readonly KeyPress next = new() { ZeroSlotHoldsUnboundKey = true };
+    private readonly KeyPress previous = new() { ZeroSlotHoldsUnboundKey = true };
+    private readonly KeyPress where = new() { ZeroSlotHoldsUnboundKey = true };
+    private readonly KeyPress guide = new() { ZeroSlotHoldsUnboundKey = true };
+    private readonly KeyPress categoryNext = new() { ZeroSlotHoldsUnboundKey = true };
+    private readonly KeyPress categoryPrevious = new() { ZeroSlotHoldsUnboundKey = true };
+    private readonly KeyPress identify = new() { ZeroSlotHoldsUnboundKey = true };
     private readonly Beacon beacon;
     private readonly FreeRoamGate roam;
 
@@ -162,14 +161,15 @@ public sealed class FieldControls : IInputControls, IMouseControls
         strikes?.Pad(buttons);
         var bindings = liveBindings();
         var listOn = isOn(FieldFeature.Nearby);
-        var holding = Holds(buttons, bindings.HoldButtons);
-        var nextHeld = holding && listOn && Holds(buttons, bindings.NextButton);
-        var previousHeld = holding && listOn && Holds(buttons, bindings.PreviousButton);
-        var placeHeld = holding && isOn(FieldFeature.WhereAmI) && Holds(buttons, bindings.PlaceButton);
-        var guideHeld = holding && isOn(FieldFeature.Guidance) && Holds(buttons, bindings.GuideButton);
+        var holding = KeyPress.HoldsChord(buttons, bindings.HoldButtons);
+        var nextHeld = holding && listOn && next.Holds(buttons, bindings.NextButton);
+        var previousHeld = holding && listOn && previous.Holds(buttons, bindings.PreviousButton);
+        var placeHeld = holding && isOn(FieldFeature.WhereAmI) && where.Holds(buttons, bindings.PlaceButton);
+        var guideHeld = holding && isOn(FieldFeature.Guidance) && guide.Holds(buttons, bindings.GuideButton);
         var categoryHeld = isOn(FieldFeature.NearbyCategories) && bindings.CategoryButton != 0 &&
-            Holds(buttons, bindings.CategoryHoldButtons) && Holds(buttons, bindings.CategoryButton);
-        var objectiveHeld = holding && ObjectiveOn() && Holds(buttons, bindings.ObjectiveButton);
+            KeyPress.HoldsChord(buttons, bindings.CategoryHoldButtons) &&
+            categoryNext.Holds(buttons, bindings.CategoryButton);
+        var objectiveHeld = holding && ObjectiveOn() && toObjective.Holds(buttons, bindings.ObjectiveButton);
         var roaming = (nextHeld || previousHeld || placeHeld || guideHeld || categoryHeld || objectiveHeld) &&
             roam.Open();
         Press press;
@@ -216,29 +216,29 @@ public sealed class FieldControls : IInputControls, IMouseControls
         var bindings = liveBindings();
         var listOn = isOn(FieldFeature.Nearby);
         var categoriesOn = isOn(FieldFeature.NearbyCategories);
-        var listHeld = listOn && keys.Contains(bindings.NearbyKey);
-        var placeHeld = isOn(FieldFeature.WhereAmI) && keys.Contains(bindings.PlaceKey);
-        var guideHeld = isOn(FieldFeature.Guidance) && keys.Contains(bindings.GuideKey);
-        var nextHeld = listOn && keys.Contains(bindings.NextKey);
-        var previousHeld = listOn && keys.Contains(bindings.PreviousKey);
-        var categoryNextHeld = categoriesOn && keys.Contains(bindings.CategoryNextKey);
-        var categoryPreviousHeld = categoriesOn && keys.Contains(bindings.CategoryPreviousKey);
-        var identifyHeld = log is not null && keys.Contains(bindings.IdentifyKey);
-        var objectiveHeld = ObjectiveOn() && keys.Contains(bindings.ObjectiveKey);
+        var listHeld = listOn && nearby.Holds(keys, bindings.NearbyKey);
+        var placeHeld = isOn(FieldFeature.WhereAmI) && where.Holds(keys, bindings.PlaceKey);
+        var guideHeld = isOn(FieldFeature.Guidance) && guide.Holds(keys, bindings.GuideKey);
+        var nextHeld = listOn && next.Holds(keys, bindings.NextKey);
+        var previousHeld = listOn && previous.Holds(keys, bindings.PreviousKey);
+        var categoryNextHeld = categoriesOn && categoryNext.Holds(keys, bindings.CategoryNextKey);
+        var categoryPreviousHeld = categoriesOn && categoryPrevious.Holds(keys, bindings.CategoryPreviousKey);
+        var identifyHeld = log is not null && identify.Holds(keys, bindings.IdentifyKey);
+        var objectiveHeld = ObjectiveOn() && toObjective.Holds(keys, bindings.ObjectiveKey);
         var roaming = (listHeld || placeHeld || guideHeld || nextHeld || previousHeld || categoryNextHeld ||
             categoryPreviousHeld || identifyHeld || objectiveHeld) && roam.Open();
         Press press;
         lock (gate)
         {
-            var listPressed = nearby.Update(KeyboardSource, listHeld && roaming);
-            var placePressed = where.Update(KeyboardSource, placeHeld && roaming);
-            var guidePressed = guide.Update(KeyboardSource, guideHeld && roaming);
-            var nextPressed = next.Update(KeyboardSource, nextHeld && roaming);
-            var previousPressed = previous.Update(KeyboardSource, previousHeld && roaming);
-            var categoryNextPressed = categoryNext.Update(KeyboardSource, categoryNextHeld && roaming);
-            var categoryPreviousPressed = categoryPrevious.Update(KeyboardSource, categoryPreviousHeld && roaming);
-            var identifyPressed = identify.Update(KeyboardSource, identifyHeld && roaming);
-            var objectivePressed = toObjective.Update(KeyboardSource, objectiveHeld && roaming);
+            var listPressed = nearby.Update(KeyPress.KeyboardSource, listHeld && roaming);
+            var placePressed = where.Update(KeyPress.KeyboardSource, placeHeld && roaming);
+            var guidePressed = guide.Update(KeyPress.KeyboardSource, guideHeld && roaming);
+            var nextPressed = next.Update(KeyPress.KeyboardSource, nextHeld && roaming);
+            var previousPressed = previous.Update(KeyPress.KeyboardSource, previousHeld && roaming);
+            var categoryNextPressed = categoryNext.Update(KeyPress.KeyboardSource, categoryNextHeld && roaming);
+            var categoryPreviousPressed = categoryPrevious.Update(KeyPress.KeyboardSource, categoryPreviousHeld && roaming);
+            var identifyPressed = identify.Update(KeyPress.KeyboardSource, identifyHeld && roaming);
+            var objectivePressed = toObjective.Update(KeyPress.KeyboardSource, objectiveHeld && roaming);
             press = listPressed ? Press.List : placePressed ? Press.Place : guidePressed ? Press.Guide :
                 nextPressed ? Press.Next : previousPressed ? Press.Previous :
                 categoryNextPressed ? Press.CategoryNext : categoryPreviousPressed ? Press.CategoryPrevious :
@@ -278,8 +278,6 @@ public sealed class FieldControls : IInputControls, IMouseControls
     }
 
     private bool ObjectiveOn() => objective is not null && isOn(FieldFeature.ObjectiveGuidance);
-
-    private static bool Holds(int buttons, int binding) => binding != 0 && (buttons & binding) == binding;
 
     /// <summary>Reads the game for <paramref name="press"/> and speaks the answer, outside the lock: the announcer may
     /// take its time. A read that throws says nothing, so it never reaches the game.</summary>

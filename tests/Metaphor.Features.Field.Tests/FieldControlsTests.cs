@@ -145,6 +145,16 @@ public sealed class FieldControlsTests
     }
 
     [Fact]
+    public void AZeroSlotInTheKeysHoldsAnUnboundNearbyKeyAndReachesTheGame()
+    {
+        var unbound = new FieldControls(
+            FieldBindings.Default with { NearbyKey = 0 }, field, place, announcer, cues, () => now, log.Add);
+
+        Assert.Equal([0], unbound.Keys([0]));
+        Assert.StartsWith("3 nearby.", announcer.Said.Single().Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void LbWithDownStepsThroughTheListAndWraps()
     {
         Tap(Lb | Down);

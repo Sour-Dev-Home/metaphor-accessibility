@@ -1214,6 +1214,33 @@ internal static class Rules
                 "(rule 19)")];
     }
 
+    /// <summary>Types that still keep their own key press, each until its own change: name entry's read-back is another
+    /// change's ground while the name entry work (#1106) is open.</summary>
+    public static readonly IReadOnlyList<string> OwnKeyPressTypes = ["Metaphor.Features.Menus.NameReadBack"];
+
+    /// <summary>
+    /// Rule 20 (#722): a feature keeps no key press of its own. A feature type that holds a set of ints (the sources
+    /// holding a binding) and has a method taking a source and whether it holds, returning whether that's a press, is a
+    /// copy of <c>Metaphor.Core.Input.KeyPress</c>; use that instead.
+    /// </summary>
+    public static IReadOnlyList<string> FeaturesShareTheKeyPress(AssemblyDefinition assembly)
+    {
+        if (!assembly.Name.Name.StartsWith(FeaturePrefix, StringComparison.Ordinal))
+        {
+            return [];
+        }
+        return [.. Types(assembly)
+            .Where(type => !OwnKeyPressTypes.Contains(type.FullName))
+            .Where(type => type.Fields.Any(field =>
+                field.FieldType.FullName == "System.Collections.Generic.HashSet`1<System.Int32>"))
+            .Where(type => type.Methods.Any(method =>
+                method.ReturnType.MetadataType == MetadataType.Boolean && method.Parameters.Count == 2 &&
+                method.Parameters[0].ParameterType.MetadataType == MetadataType.Int32 &&
+                method.Parameters[1].ParameterType.MetadataType == MetadataType.Boolean))
+            .Select(type => $"{assembly.Name.Name} type {type.FullName} keeps its own key press; use " +
+                "Metaphor.Core.Input.KeyPress (rule 20)")];
+    }
+
     private static TypeDefinition Outermost(TypeDefinition type)
     {
         while (type.DeclaringType is not null)

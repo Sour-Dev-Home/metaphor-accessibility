@@ -1,16 +1,17 @@
 using Metaphor.Core.Battle;
+using Metaphor.Core.Input;
 
 namespace Metaphor.Features.Battle;
 
 /// <summary>A pad button held alone in a battle for a hold time, the status read's L3 (#925) and the command wheel's R3
-/// (#1094). A press is an up-to-down edge on any pad, so a mirroring second pad can't fire it again; whether a battle is
+/// (#1094). A press is a <see cref="KeyPress"/> edge on any pad, so a mirroring second pad can't fire it again; whether a battle is
 /// on is asked once, at that edge, and holds until every pad lets go. A chord (another button with it) never speaks.
 /// <see cref="Spoke"/> tells the shoulder taps (<c>ShoulderTaps</c>) to drop the release's tap. Safe to call from any
 /// of the game's threads.</summary>
 internal sealed class PadHold(IBattleScene scene, TimeProvider time, Func<int> holdTime)
 {
     private readonly Lock gate = new();
-    private readonly HashSet<int> holding = [];
+    private readonly KeyPress press = new();
     private long heldFrom;
     private bool inBattle;
     private bool chord;
@@ -35,23 +36,16 @@ internal sealed class PadHold(IBattleScene scene, TimeProvider time, Func<int> h
         var now = time.GetUtcNow().ToUnixTimeMilliseconds();
         lock (gate)
         {
+            // Not KeyPress.Holds: an unbound (zero) button counts as held here, as it always has.
             var held = (buttons & bound) == bound;
-            var before = holding.Count > 0;
-            if (held)
-            {
-                holding.Add(source);
-            }
-            else
-            {
-                holding.Remove(source);
-            }
-            if (holding.Count == 0)
+            var pressed = press.Update(source, held);
+            if (!press.Held)
             {
                 inBattle = false;
                 spoke = false;
                 return false;
             }
-            if (!before)
+            if (pressed)
             {
                 heldFrom = now;
                 inBattle = scene.InBattle();

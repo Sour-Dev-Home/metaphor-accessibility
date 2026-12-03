@@ -53,7 +53,7 @@ public sealed class BattleStatus : IInputControls
     private readonly IBattleScene scene;
     private readonly Func<BattleBindings> bindings;
     private readonly Action speak;
-    private readonly BattleKey press;
+    private readonly ScopedKey press;
     private readonly PadHold hold;
 
     /// <summary>The status key on the default bindings, B and L3.</summary>
@@ -87,7 +87,7 @@ public sealed class BattleStatus : IInputControls
         this.bindings = bindings;
         hold = new PadHold(scene, time, () => HoldTime());
         speak = () => announcer.Announce(new Announcement(Status(), Interrupt: true));
-        press = new BattleKey(() => bindings().StatusButtons, () => bindings().StatusKey, scene, speak);
+        press = new ScopedKey(() => bindings().StatusButtons, () => bindings().StatusKey, scene.InBattle, speak);
     }
 
     /// <summary>The status buttons the shoulder taps hold back now (#925, <see cref="ShoulderTaps"/>): in a battle, a
