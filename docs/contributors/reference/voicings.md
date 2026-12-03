@@ -181,7 +181,7 @@ rank-ups and the first-time tips. The rest follow in #1385.
 
 Lines sent as one set pass a `SpeechSet` (`Set = set`, one object for the whole set): no line replaces a line of the
 set while it waits, and only a later set from the same source replaces its waiting lines of that kind. The sets are a settings load or reload, a
-win's results, its level-ups, its rank-ups, and a battle's hit lines (one set a battle: a hit carries no action, so
-a burst can't be told apart without timing). A line dropped unsaid has its `OnDropped` called; the tip store uses it
+win's results, its level-ups, its rank-ups, and an action's hit lines (a hit carries no action, so each move or item
+banner starts the next set: `BattleBanners.ActionStarted`; that every action shows one is `[NEEDS VERIFICATION]`). A line dropped unsaid has its `OnDropped` called; the tip store uses it
 to re-arm a tip a focus move dropped, so a tip is heard only once said. `BattleResultsText` has no kind yet: it says
 no label today.

@@ -119,6 +119,8 @@ public sealed class BattleModule : IFeatureModule
                     ? serials.TextOf(serial, context.Cleaner)
                     : null,
             NamesOn = () => settings.Current.IsOn(BattleFeature.BattleBannerNames),
+            // #1385: each action's hits are one hit set, so a new action's replace the last one's still waiting.
+            ActionStarted = hitLines.ActionStarted,
             Moved = skill =>
             {
                 affinities.Move(skill);

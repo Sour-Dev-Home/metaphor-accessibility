@@ -172,7 +172,8 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
             lastHit = now;
             if (hitsBattle != battle || hits is null)
             {
-                // #1385: a battle's hit lines are one set, so a burst's lines don't replace each other while they wait.
+                // #1385: an action's hit lines are one set, so its lines don't replace each other while they wait; a
+                // new action (ActionStarted) or battle starts the next set, which replaces this one's waiting lines.
                 hits = new SpeechSet("hits");
                 hitsBattle = battle;
             }
@@ -227,6 +228,17 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
         }
         cue?.Before(hit.Side);
         announcer.Announce(new Announcement(line, Interrupt: false) { Kind = SpeechKind.BattleEvent, Set = set });
+    }
+
+    /// <summary>A new action started (#1385): the hits that follow are a new set, so their lines replace the earlier
+    /// actions' hit lines still waiting, and a long fight's lines don't pile up. Told by each move or item banner.
+    /// </summary>
+    public void ActionStarted()
+    {
+        lock (gate)
+        {
+            hits = null;
+        }
     }
 
     /// <summary>The enemies this battle has hit, in the order first hit: for the status and details keys.</summary>

@@ -155,6 +155,77 @@ public sealed class HitLinesTests
         Assert.NotSame(announcer.Said[1].Set, announcer.Said[2].Set);
     }
 
+    // #1385 (maintainer, 2026-12-03): a hit set is one action, so each move banner starts a new one.
+    [Fact]
+    public void EachActionsHitLinesAreOneSetAndTheNextActionsAnother()
+    {
+        lines.ActionStarted();
+        lines.Observe(Enemy(0xa0, -10, 40));
+        lines.Observe(Enemy(0xb0, -12, 30));
+        lines.ActionStarted();
+        lines.Observe(Enemy(0xa0, -14, 26));
+
+        Assert.Same(announcer.Said[0].Set, announcer.Said[1].Set);
+        Assert.NotSame(announcer.Said[1].Set, announcer.Said[2].Set);
+        Assert.Equal("hits", announcer.Said[2].Set?.Source);
+    }
+
+    [Fact]
+    public void ThreeHitsOfOneActionAllSpeakThroughThePolicy()
+    {
+        using var policy = Policy(out var speech, out var progress);
+        var hits = new HitLines(policy, time, _ => null);
+
+        progress.Speaking = true;
+        hits.ActionStarted();
+        hits.Observe(Enemy(0xa0, -10, 40));
+        hits.Observe(Enemy(0xb0, -12, 30));
+        hits.Observe(Enemy(0xc0, -14, 20));
+        Turns(policy, progress, 4);
+
+        Assert.Equal(["Enemy, 10", "Second enemy, 12", "Third enemy, 14"], speech.Said.Select(said => said.Text));
+    }
+
+    [Fact]
+    public void ANewActionsHitsReplaceTheLastActionsHitsStillWaiting()
+    {
+        using var policy = Policy(out var speech, out var progress);
+        var hits = new HitLines(policy, time, _ => null);
+
+        progress.Speaking = true;
+        hits.ActionStarted();
+        hits.Observe(Enemy(0xa0, -10, 40));
+        hits.Observe(Enemy(0xb0, -12, 30));
+        hits.Observe(Enemy(0xc0, -14, 20));
+        hits.ActionStarted();
+        hits.Observe(Enemy(0xa0, -20, 20));
+        hits.Observe(Enemy(0xb0, -22, 8));
+        Turns(policy, progress, 6);
+
+        Assert.Equal(["First enemy, 20", "Second enemy, 22"], speech.Said.Select(said => said.Text));
+    }
+
+    private readonly StepClock policyClock = new();
+
+    private SpeechPolicy Policy(out RecordingAnnouncer speech, out Progress progress)
+    {
+        speech = new RecordingAnnouncer();
+        progress = new Progress();
+        return new SpeechPolicy(speech, progress, () => true, policyClock);
+    }
+
+    // Each turn the line speaking ends, the policy says the next waiting one, and that one starts speaking.
+    private void Turns(SpeechPolicy policy, Progress progress, int count)
+    {
+        for (var turn = 0; turn < count; turn++)
+        {
+            progress.Speaking = false;
+            policyClock.Advance(PacedBackend.Settle);
+            policy.Flush();
+            progress.Speaking = true;
+        }
+    }
+
     // Numbered by the order the battle first hit them.
     [Fact]
     public void SeveralEnemiesAreNumberedByTheOrderFirstHit()
