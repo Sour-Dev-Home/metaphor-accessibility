@@ -10,10 +10,11 @@ BeforeAll {
     $script:realSigner = (Get-AuthenticodeSignature -LiteralPath (Join-Path $realPester 'Pester.psd1')).SignerCertificate
     $script:standInVersion = '9.9.9'
 
-    # Runs the script into a fresh module folder; returns its exit code, its output and that folder.
-    function Invoke-Installer([string] $Signer) {
+    # Runs the script into a fresh module folder, with any more parameters in $More; returns its exit code, its output
+    # and that folder.
+    function Invoke-Installer([string] $Signer, [hashtable] $More = @{}) {
         $modules = Join-Path $TestDrive "modules-$([guid]::NewGuid())"
-        $output = & $installer -Version $standInVersion -Signer $Signer -ModulePath $modules 6>&1 | Out-String
+        $output = & $installer -Version $standInVersion -Signer $Signer -ModulePath $modules @More 6>&1 | Out-String
         [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $output; Modules = $modules }
     }
 }
@@ -75,6 +76,59 @@ Describe 'install-pester.ps1' {
             }
         }
 
+        # CI's cache (#1402): a Pester saved by an earlier job, which must pass the same signer check.
+        Context 'with -Cache' {
+            BeforeEach {
+                $script:cache = Join-Path $TestDrive "cache-$([guid]::NewGuid())"
+                $script:cached = Join-Path $cache "Pester\$standInVersion"
+            }
+
+            It 'refuses a cached Pester with a changed signed script, without contacting the Gallery' {
+                [IO.Directory]::CreateDirectory($cached) | Out-Null
+                foreach ($file in [IO.Directory]::GetFiles($realPester, '*', 'AllDirectories')) {
+                    $copy = Join-Path $cached $file.Substring($realPester.Length + 1)
+                    [IO.Directory]::CreateDirectory((Split-Path $copy)) | Out-Null
+                    [IO.File]::Copy($file, $copy)
+                }
+                # A line before the signature block: still signed, but the hash no longer matches.
+                $psm1 = Join-Path $cached 'Pester.psm1'
+                [IO.File]::WriteAllText($psm1, "Write-Host owned`r`n" + [IO.File]::ReadAllText($psm1))
+                $result = Invoke-Installer $realSigner.Thumbprint @{ Cache = $cache }
+                $result.ExitCode | Should -Be 1 -Because $result.Output
+                $result.Output | Should -Match 'using the cached Pester'
+                $result.Output | Should -Match 'Pester\.psm1: HashMismatch'
+                Join-Path $result.Modules 'Pester' | Should -Not -Exist
+                Should -Invoke Save-PSResource -Times 0 -Exactly
+            }
+
+            It 'installs a cached Pester signed by the signer, without contacting the Gallery' {
+                # Fills the cache through the mock, then installs from it into a second module folder.
+                (Invoke-Installer $realSigner.Thumbprint @{ Cache = $cache }).ExitCode | Should -Be 0
+                $result = Invoke-Installer $realSigner.Thumbprint @{ Cache = $cache }
+                $result.ExitCode | Should -Be 0 -Because $result.Output
+                $result.Output | Should -Match 'using the cached Pester'
+                Join-Path $result.Modules "Pester\$standInVersion\Pester.psd1" | Should -Exist
+                Should -Invoke Save-PSResource -Times 1 -Exactly
+            }
+
+            It 'refuses a cached Pester validly signed by another certificate, without contacting the Gallery' {
+                (Invoke-Installer $realSigner.Thumbprint @{ Cache = $cache }).ExitCode | Should -Be 0
+                $result = Invoke-Installer ('0' * 40) @{ Cache = $cache }
+                $result.ExitCode | Should -Be 1 -Because $result.Output
+                $result.Output | Should -Match 'using the cached Pester'
+                $result.Output | Should -Match ([regex]::Escape("Pester.psd1: Valid, signer $($realSigner.Thumbprint)"))
+                Join-Path $result.Modules 'Pester' | Should -Not -Exist
+                Should -Invoke Save-PSResource -Times 1 -Exactly
+            }
+
+            It 'saves into the cache on a miss and keeps it there' {
+                $result = Invoke-Installer $realSigner.Thumbprint @{ Cache = $cache }
+                $result.ExitCode | Should -Be 0 -Because $result.Output
+                Join-Path $cached 'Pester.psd1' | Should -Exist
+                Should -Invoke Save-PSResource -Times 1 -Exactly -ParameterFilter { $Path -eq $cache }
+            }
+        }
+
         It 'refuses it when the pinned signer is another certificate, and installs nothing' {
             $result = Invoke-Installer ('0' * 40)
             $result.ExitCode | Should -Be 1
@@ -108,6 +162,37 @@ Describe 'install-pester.ps1' {
         $result.ExitCode | Should -Be 1
         $result.Output | Should -Match 'saving Pester .* failed: .*HashMismatch'
         Join-Path $result.Modules 'Pester' | Should -Not -Exist
+        Should -Invoke Save-PSResource -Times 1 -Exactly
+    }
+
+    Context 'with -RetryAfterSeconds' {
+        BeforeEach { Mock Start-Sleep {} }
+
+        It 'retries a failed save once after the wait' {
+            # A file, not a variable, marks the first try: the mock runs in another scope.
+            $script:failedOnce = Join-Path $TestDrive "failed-once-$([guid]::NewGuid())"
+            Mock Save-PSResource {
+                if (-not (Test-Path $failedOnce)) { New-Item -ItemType File $failedOnce | Out-Null; throw '502 (Bad Gateway)' }
+                $folder = New-Item -ItemType Directory -Force (Join-Path $Path "Pester\$($Version.Trim('[]'))")
+                Set-Content (Join-Path $folder 'Pester.psd1') "@{ ModuleVersion = '$($Version.Trim('[]'))' }"
+            }
+            $result = Invoke-Installer ('0' * 40) @{ RetryAfterSeconds = 15 }
+            $result.Output | Should -Match 'retrying in 15 seconds'
+            # The retried save reaches the signer check, which refuses this unsigned stand-in.
+            $result.ExitCode | Should -Be 1
+            $result.Output | Should -Match 'Pester\.psd1: NotSigned'
+            Should -Invoke Save-PSResource -Times 2 -Exactly
+            Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Seconds -eq 15 }
+        }
+
+        It 'stops when the retry fails too, and installs nothing' {
+            Mock Save-PSResource { throw '502 (Bad Gateway)' }
+            $result = Invoke-Installer ('0' * 40) @{ RetryAfterSeconds = 15 }
+            $result.ExitCode | Should -Be 1
+            $result.Output | Should -Match 'saving Pester .* failed: .*502'
+            Join-Path $result.Modules 'Pester' | Should -Not -Exist
+            Should -Invoke Save-PSResource -Times 2 -Exactly
+        }
     }
 
     It 'leaves an existing install of the version alone' {

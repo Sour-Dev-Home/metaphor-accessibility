@@ -231,8 +231,21 @@ jobs:
           global-json-file: global.json
       # The pinned Pester, not whichever the runner image ships, installed and its signer checked as onboarding does
       # (#456, #477); pester-varied-setup runs the same script.
+      # The saved package is cached on its pins, so a Gallery outage can't fail the job; install-pester.ps1 checks a
+      # cached copy's signer as it checks a download's (#1402).
+      - name: Read the Pester pins
+        id: pester-pins
+        if: steps.changes.outputs.run == 'true'
+        run: bash scripts/ci/install-pester.sh --pins
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.changes.outputs.run == 'true'
+        with:
+          path: ${{ runner.temp }}/pester-cache
+          key: pester-${{ steps.pester-pins.outputs.version }}-${{ steps.pester-pins.outputs.signer }}
       - name: Install the pinned Pester
         if: steps.changes.outputs.run == 'true'
+        env:
+          PESTER_CACHE: ${{ runner.temp }}/pester-cache
         run: bash scripts/ci/install-pester.sh
       - name: Run the Pester tests
         if: steps.changes.outputs.run == 'true'
@@ -288,8 +301,21 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         with:
           global-json-file: Bibliothèque Steam/日本 repo/global.json
+      # The saved package is cached on its pins, so a Gallery outage can't fail the job; install-pester.ps1 checks a
+      # cached copy's signer as it checks a download's (#1402).
+      - name: Read the Pester pins
+        id: pester-pins
+        if: steps.changes.outputs.run == 'true'
+        run: bash scripts/ci/install-pester.sh --pins
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.changes.outputs.run == 'true'
+        with:
+          path: ${{ runner.temp }}/pester-cache
+          key: pester-${{ steps.pester-pins.outputs.version }}-${{ steps.pester-pins.outputs.signer }}
       - name: Install the pinned Pester
         if: steps.changes.outputs.run == 'true'
+        env:
+          PESTER_CACHE: ${{ runner.temp }}/pester-cache
         run: bash scripts/ci/install-pester.sh
       # The user's culture, which every process started after this reads: pwsh, Windows PowerShell 5.1 (the player
       # scripts' tests start it) and .NET. Set-Culture alone, in its own process: with Set-WinUILanguageOverride after it
@@ -352,8 +378,21 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         with:
           global-json-file: global.json
+      # The saved package is cached on its pins, so a Gallery outage can't fail the job; install-pester.ps1 checks a
+      # cached copy's signer as it checks a download's (#1402).
+      - name: Read the Pester pins
+        id: pester-pins
+        if: steps.changes.outputs.run == 'true'
+        run: bash scripts/ci/install-pester.sh --pins
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.changes.outputs.run == 'true'
+        with:
+          path: ${{ runner.temp }}/pester-cache
+          key: pester-${{ steps.pester-pins.outputs.version }}-${{ steps.pester-pins.outputs.signer }}
       - name: Install the pinned Pester
         if: steps.changes.outputs.run == 'true'
+        env:
+          PESTER_CACHE: ${{ runner.temp }}/pester-cache
         run: bash scripts/ci/install-pester.sh
       # The hook runs tests, so the flake rule (#655) applies: a failure runs once more. A failure the hook's
       # environment causes fails both times.
