@@ -29,6 +29,7 @@ speech.battleResultsText | Results text | off | testing
 speech.battleRewardExp | Reward EXP | off | testing
 speech.battleRewards | Rewards | off | testing
 speech.battleSkillCosts | Skill costs | off | testing
+speech.battleSkillWeak | Skill Weak tag | off | testing
 speech.battleStart | Start | on | done
 speech.battleStartStun | Start stun | on | done
 speech.battleSynthesis | Synthesis list | on | done

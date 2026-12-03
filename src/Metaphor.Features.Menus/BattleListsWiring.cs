@@ -21,8 +21,8 @@ internal static class BattleListsWiring
         var battleListSpeech = context.Output(MenusFeature.BattleLists).Through(reader);
         // A whole view fetched again, as after a wrap, names its rows behind its own setting while tested (#737).
         bool ListViewsOn() => settings.Current.IsOn(MenusFeature.BattleListViews);
-        // The battle module, after this one, adds each skill's cost (#692 (b)) and the Synthesis list's setting (#260),
-        // each its own battle setting.
+        // The battle module, after this one, adds each skill's cost (#692 (b)) and Weak tag (#165) and the Synthesis
+        // list's setting (#260), each its own battle setting.
         var itemNames = new BattleItemNames();
         context.Provide(itemNames);
         var additions = new BattleListAdditions();
@@ -31,7 +31,7 @@ internal static class BattleListsWiring
         [
             BattleListFocus.Skills(
                 serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
-                name => additions.CostOf(name, turnIcons: false)),
+                additions.SkillRowOf),
             BattleListFocus.Synthesis(
                 serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
                 name => additions.CostOf(name, turnIcons: true), additions.SynthesisOn),

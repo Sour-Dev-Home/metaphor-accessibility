@@ -62,9 +62,10 @@ public sealed class BattleModule : IFeatureModule
         // The mod's own descriptions of each enemy's look, by name (#699), shipped in this assembly.
         var looks = EnemyLooks.Embedded();
         var serials = context.Serials;
+        string? EnemyLabel(int serial) =>
+            serials.InFile(serial, MessageSerials.EnemyNames) ? serials.FindBySerial(serial)?.Label : null;
         var affinities = new EnemyAffinities(
-            () => enemyTables.Tables, () => hitLines.Battle, () => Environment.TickCount64,
-            serial => serials.InFile(serial, MessageSerials.EnemyNames) ? serials.FindBySerial(serial)?.Label : null)
+            () => enemyTables.Tables, () => hitLines.Battle, () => Environment.TickCount64, EnemyLabel)
         {
             On = () => settings.Current.IsOn(BattleFeature.BattleAffinities),
             FoundOnly = () => settings.Current.IsOn(BattleFeature.BattleAffinitiesFoundOnly),
@@ -308,7 +309,8 @@ public sealed class BattleModule : IFeatureModule
                 new FirstBattleTip(
                     context.BattleScene, context.Tips, () => settings.Current,
                     context.Output(BattleFeature.BattleCommandWheel).Now, TimeProvider.System))));
-        RegisterListsAndParty(context, hitLines, costSource, costLoad);
+        BattleListsWiring.Register(
+            context, hitLines, costSource, costLoad, affinities, enemyTables, tableLoad, EnemyLabel);
         context.AddKeys(BattleKeys.All);
         // The chords' LB is held back until it's let go, then tapped to the game if no chord came (#811).
         context.AddShoulderHold(() =>
@@ -344,52 +346,5 @@ public sealed class BattleModule : IFeatureModule
                 observer.Enemies(package, records);
             }
         }
-    }
-
-    // The skill lists' costs (#692 (b)) and the Synthesis list (#260), which the menus' battle lists speak; the Party
-    // screen (#258) and the Formation watch (#259). Each its own testing setting.
-    private static void RegisterListsAndParty(
-        FeatureContext context, HitLines hitLines, SkillCostSource costSource, SkillCostLoad costLoad)
-    {
-        var settings = context.Settings;
-        var log = context.Log;
-        var serials = context.Serials;
-        var costs = new SkillCostLines(
-            serial => serials.FindBySerial(serial)?.Label, costSource.CostOf,
-            () => settings.Current.IsOn(BattleFeature.BattleSkillCosts))
-        {
-            Log = log is null ? null : text => log.Requested("SkillCost", text),
-        };
-        context.AddControls(settings.Input(BattleFeature.BattleSkillCosts, costLoad));
-        context.Find<BattleListAdditions>()?.Add(
-            costs.CostOf, () => settings.Current.IsOn(BattleFeature.BattleSynthesis));
-        var partyScreen = new PartyScreenFocus(
-            serials, context.Cleaner, context.BattleParty,
-            context.Output(BattleFeature.BattlePartyScreen).Reader, () => Environment.TickCount64)
-        {
-            ProtagonistName = () => context.Names.Typed(TypedName.Hero),
-            Log = log is null ? null : text => log.Requested("BattlePartyScreen", text),
-        };
-        context.Screens.Observe(partyScreen);
-        context.Events.ObserveSerials(partyScreen);
-        // The reserve list it swaps from (#922), with the same setting.
-        var reserveScreen = new ReserveScreenFocus(
-            serials, context.Cleaner, context.Output(BattleFeature.BattlePartyScreen).Reader,
-            () => Environment.TickCount64);
-        context.Screens.Observe(reserveScreen);
-        context.Events.ObserveSerials(reserveScreen);
-        context.AddControls(settings.Input(
-            BattleFeature.BattleFormation,
-            new FormationWatch(
-                context.BattleParty, context.BattleScene,
-                context.Output(BattleFeature.BattleFormation).Reader, TimeProvider.System,
-                (slot, unit, rest) => partyScreen.NameOf(unit) is { } name
-                    ? $"{name}, {rest}"
-                    : hitLines.MemberSays(slot, unit, rest))
-            {
-                Log = log is null ? null : text => log.Requested("BattleFormation", text),
-                // The member a swap took out, by the name the Party screen last fetched for them (#258).
-                NameOf = partyScreen.NameOf,
-            }));
     }
 }
