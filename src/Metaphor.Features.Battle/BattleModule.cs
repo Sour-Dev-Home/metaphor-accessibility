@@ -70,6 +70,7 @@ public sealed class BattleModule : IFeatureModule
             On = () => settings.Current.IsOn(BattleFeature.BattleAffinities),
             FoundOnly = () => settings.Current.IsOn(BattleFeature.BattleAffinitiesFoundOnly),
             Units = units,
+            StoryFlag = context.StoryFlag,
             Log = log is null ? null : text => log.Requested("EnemyAffinities", text),
         };
         // The Analyse screen's enemy (#255): its found affinities, behind this project's settings, level and HP.
