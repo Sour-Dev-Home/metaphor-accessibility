@@ -3,7 +3,7 @@ using Metaphor.Core.Messages;
 
 namespace Metaphor.Features.Field.Tests;
 
-/// <summary>The testing setting <c>field.examineNames</c> (#687, docs/findings/field-examine-points-name-things-to-examine.md):
+/// <summary>The setting <c>field.examineNames</c> (#687, docs/findings/field-examine-points-name-things-to-examine.md):
 /// a thing said as something to examine takes the game's name for the labelled examine volume nearest it. Made-up bytes
 /// and words only, never the game's files.</summary>
 [Trait("Category", "Unit")]

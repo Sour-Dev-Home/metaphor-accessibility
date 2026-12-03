@@ -131,7 +131,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   and says "No path found, pointing straight" once (#690). It plays only while sound cues are on.
 - With no key: walking up to a door or chest says "Door, in reach" or "Chest, in reach" once, after anything being
   said. Move away or turn, then come back, and it says it again. A new callout cuts off the one being said instead of
-  waiting behind it. People aren't said this way unless the testing setting `peopleReach` is on: then "Testa, in
+  waiting behind it. People are said this way too (`peopleReach`): "Testa, in
   reach", or "Person, in reach" without a name.
 - Distances are rough steps: treat them as near or far.
 - Testing, with `mapCursor` on: holding `V` says "Map cursor" and puts a cursor on you. Each arrow key moves it 5
@@ -163,7 +163,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   "Gained 1067 experience, 467 archetype experience, 1559 MAG, and 444 money".
 - Testing, with `battleAnalyse` on: the Analyse screen says the enemy's name, level and HP, and its skills as you
   move. With `battleAffinities` on it adds the affinities you have found. The enemy's race isn't read yet. `[NEEDS VERIFICATION]` By ear.
-- Testing, with `battleTargetSpeech` on: as the target cursor moves, the mod says the name of the enemy it is on. Not
+- As the target cursor moves, the mod says the name of the enemy it is on. Not
   yet its HP or its place in the line.
 - Testing, with `battleEnemyList` on: the keys know every enemy in the battle from its start, hit or not, and a step
   ends with its place, such as "First enemy, 840 of 1320, 1 of 3". An enemy not hit yet says the HP the game holds for

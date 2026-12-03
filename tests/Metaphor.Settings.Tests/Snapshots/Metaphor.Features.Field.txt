@@ -9,13 +9,13 @@ field.cursorListener | Hear from the map cursor | off | testing
 field.cursorNorthUp | Map cursor north up | off | testing
 field.cursorWalk | Auto-walk to the map cursor | off | testing
 field.cursorWalls | Walls stop the map cursor | off | testing
-field.doorNames | Names for doors | off | testing
+field.doorNames | Names for doors | on | done
 field.enemyAwareness | Enemy awareness | off | testing
-field.examineNames | Names for things to examine | off | testing
+field.examineNames | Names for things to examine | on | done
 field.examineObjects | Objects to examine | off | testing
 field.examinePoints | Examine points | off | testing
 field.examineReach | Examine reach callouts | off | testing
-field.fieldResult | Field Result box | off | testing
+field.fieldResult | Field Result box | on | done
 field.fieldStrikes | Field strike callouts | on | done
 field.guidance | Guidance beep | on | done
 field.guidancePause | Guidance pause | on | done
@@ -33,7 +33,7 @@ field.objectiveExits | Objective exits | off | testing
 field.objectiveGuidance | Objective guidance | on | done
 field.openedChests | Opened chests as objects | off | testing
 field.peopleNames | Names for people | off | testing
-field.peopleReach | People reach callouts | off | testing
+field.peopleReach | People reach callouts | on | done
 field.pickups | Pickups | on | done
 field.reach | Reach callouts | on | done
 field.routePings | Route pings | off | testing

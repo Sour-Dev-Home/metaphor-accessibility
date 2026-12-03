@@ -21,7 +21,7 @@ speech.followerList | Follower list | on | done
 speech.gearDescriptions | Item and gear descriptions | on | done
 speech.itemGetNotice | Item pickups | off | testing
 speech.itemMenu | Item menu | on | done
-speech.itemMenuCounts | Item menu counts | off | testing
+speech.itemMenuCounts | Item menu counts | on | done
 speech.itemMenuStats | Item menu gear stats | off | testing
 speech.keyConfigBindings | Key Configuration bindings | off | testing
 speech.keyHelp | Key help | on | done
@@ -56,11 +56,11 @@ speech.shopMenu | Shop menu | on | done
 speech.shopValues | Shop prices and quantities | off | testing
 speech.skillMenu | Skill menu | on | done
 speech.skillMenuCosts | Skill menu costs | off | testing
-speech.skillMenuSynthesisNeeds | Skill menu Synthesis needs | off | testing
+speech.skillMenuSynthesisNeeds | Skill menu Synthesis needs | on | done
 speech.skipSceneQuestion | Skip scene question | off | testing
 speech.soundLibrary | Hear the sounds | on | done
 speech.speechMoves | Speech moves | on | done
-speech.statusPage | Status page | off | testing
+speech.statusPage | Status page | on | done
 speech.systemMenu | System menu | on | done
 speech.travelMap | Travel map | on | done
 speech.tutorialGuidance | Tutorial guidance | off | testing
