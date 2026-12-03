@@ -2,6 +2,7 @@ using Metaphor.Composition;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
+using Metaphor.Core.Logging;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 using Metaphor.Features.Battle;
@@ -94,6 +95,26 @@ public sealed class ModCompositionTests
         });
 
         Assert.Equal(interrupts, Assert.Single(announcer.Said).Interrupt);
+    }
+
+    // #1413: each stop reaches the mod's log with its cause, so a session's cut line can be traced.
+    [Fact]
+    public void EachStopIsWrittenToTheModsLog()
+    {
+        var modules = FeatureModules.Create();
+        var announcer = new RecordingAnnouncer();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("{}");
+        var stoppable = new StoppableAnnouncer(announcer, () => { });
+        var console = new List<string>();
+        ModComposition.Compose(
+            modules, FakeReads.Make(), stoppable, new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"),
+            modLog: new ModLog(console.Add, null, LogScrubber.None()));
+
+        stoppable.StopAll();
+
+        Assert.Contains("speech: stop: stop key", console);
     }
 
     internal static ComposedMod Compose(

@@ -115,6 +115,19 @@ public sealed class SpeechMovesTests : IDisposable
         Assert.Contains("speech: NVDA", log);
     }
 
+    // #1413: every stop is logged with its cause, so a cut line in a session can be traced.
+    [Fact]
+    public void TheStopOfTheFallbackOnAMoveBackIsLogged()
+    {
+        var speech = MovedToTheFallback();
+        running = new FakeSpeechBackend("NVDA");
+
+        Say(speech, "on OneCore", SwitchingAnnouncer.ProbeInterval);
+
+        Assert.Equal(1, oneCore.Stops);
+        Assert.Single(log, line => line == "stop: backend switch, OneCore to NVDA");
+    }
+
     [Fact]
     public void ProbingGoesOnWhileOnTheFallbackUntilNvdaAnswers()
     {
@@ -196,7 +209,9 @@ public sealed class SpeechMovesTests : IDisposable
             Say(speech, "braille", SwitchingAnnouncer.ProbeInterval);
         }
 
-        Assert.Equal(6, log.Count); // Two misses and the move, NVDA found and the move back, its first braille failure.
+        // Two misses and the move, NVDA found, the Windows voice's stop (#1413) and the move back, its first braille
+        // failure.
+        Assert.Equal(7, log.Count);
     }
 
     /// <summary>The fresh reader the announcer speaks on: the copy whose Said grows with the next line.</summary>

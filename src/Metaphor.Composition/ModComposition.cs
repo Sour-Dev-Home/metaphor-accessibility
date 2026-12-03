@@ -131,6 +131,10 @@ public static class ModComposition
         var policy = new SpeechPolicy(
             stoppable, stoppable.Progress, () => settings.Current.IsOn(SpeechPolicySetting.Policy), TimeProvider.System);
         stoppable.Stopped = policy.Clear;
+        if (modLog is not null)
+        {
+            stoppable.Log = modLog.For(LogArea.Speech); // Each stop and its cause (#1413).
+        }
         IAnnouncer announcer = policy;
         // The silent screen list (#597) counts everything the features below say, so it hears each screen event after
         // them; its entries go to the report log only.

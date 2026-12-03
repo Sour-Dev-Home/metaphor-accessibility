@@ -260,4 +260,86 @@ public sealed class StoppableAnnouncerTests
         Assert.Equal(1, stops);
         Assert.Equal(new Announcement("Later line", Interrupt: false), said.Said[^1]);
     }
+
+    // #1413: Y opened a member's Party page, its line came, and a second press with no line of its own cut it.
+    [Fact]
+    public void ALaterPressWithNoLineDoesNotCutTheLineAnEarlierPressBroughtUp()
+    {
+        var clock = new ManualClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+
+        speech.StopBeforeNextLine();
+        speech.Announce(new Announcement("Status, Heismay, level 58", Interrupt: false));
+        speech.StopBeforeNextLine();
+        clock.Advance(StoppableAnnouncer.PressWait);
+        clock.Tick();
+
+        Assert.Equal(0, stops);
+        Assert.Equal(new Announcement("Status, Heismay, level 58", Interrupt: true), said.Said[^1]);
+        Assert.False(clock.AnyRunning);
+    }
+
+    // #1036: a press the wait or more after a press's line, with no line of its own, still cuts that line.
+    [Fact]
+    public void APressTheWaitAfterAPressesLineStillCutsIt()
+    {
+        var clock = new ManualClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+        speech.StopBeforeNextLine();
+        speech.Announce(Line("Long description"));
+
+        clock.Advance(StoppableAnnouncer.PressWait);
+        speech.StopBeforeNextLine();
+        clock.Advance(StoppableAnnouncer.PressWait);
+        clock.Tick();
+
+        Assert.Equal(1, stops);
+    }
+
+    [Fact]
+    public void ALineSaidOnItsOwnAfterAPressesLineIsStillCutByALaterPress()
+    {
+        var clock = new ManualClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+        speech.StopBeforeNextLine();
+        speech.Announce(Line("Press's line"));
+        speech.Announce(Line("Long line on its own"));
+
+        speech.StopBeforeNextLine();
+        clock.Advance(StoppableAnnouncer.PressWait);
+        clock.Tick();
+
+        Assert.Equal(1, stops);
+    }
+
+    [Fact]
+    public void EachStopIsLoggedWithItsCause()
+    {
+        var clock = new ManualClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+        var logged = new List<string>();
+        speech.Log = logged.Add;
+        var source = speech.Source();
+
+        speech.StopAll();
+        speech.StopBeforeNextLine();
+        clock.Advance(StoppableAnnouncer.PressWait);
+        clock.Tick();
+        source.Through(speech).Announce(Line("Window line"));
+        source.Shown();
+        source.StopSpeaking();
+        speech.StopBeforeNextLine();
+        speech.Announce(Line("Press's line"));
+        speech.StopBeforeNextLine();
+        clock.Advance(StoppableAnnouncer.PressWait);
+        clock.Tick();
+
+        Assert.Equal(
+            [
+                "stop: stop key", "stop: press with no line in 100 ms", "stop: source's shown line",
+                "stop: press's line interrupts", "press stop skipped: the line a press brought up plays on",
+            ],
+            logged);
+        Assert.Equal(3, stops);
+    }
 }

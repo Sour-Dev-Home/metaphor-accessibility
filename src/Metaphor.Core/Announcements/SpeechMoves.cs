@@ -122,6 +122,15 @@ public sealed class SpeechMoves
         return new Announcement(text, Interrupt: false);
     }
 
+    /// <summary>Stops <paramref name="previous"/>'s voice on a move to <paramref name="next"/>, and logs it (#1413), so
+    /// a cut line can be traced. Never throws.</summary>
+    public void Silence(ISpeechBackend previous, string? next)
+    {
+        ArgumentNullException.ThrowIfNull(previous);
+        BackendRelease.Silence(previous);
+        Write($"stop: backend switch, {previous.Name} to {next}");
+    }
+
     [SuppressMessage("Design", "CA1031", Justification = "A log failing must not change what speech does.")]
     private void Write(string line)
     {
