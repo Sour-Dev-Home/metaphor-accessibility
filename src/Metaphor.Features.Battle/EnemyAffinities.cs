@@ -11,9 +11,9 @@ namespace Metaphor.Features.Battle;
 /// the affinities the player has found, said after an enemy's HP line ("weak to Fire, resists Ice"). With
 /// <see cref="FoundOnly"/> off, every affinity in the table is said. Safe to call from several threads.</summary>
 /// <remarks>
-/// <para>Where the game keeps the affinities a player has found isn't located
-/// (docs/findings/battle-affinity-discovery-from-move-banner.md), so the mod tracks them itself, for this game session
-/// only: a move banner (kind 0) names the skill by its <c>Skill.TBL</c> id, whose element byte gives the element; a hit
+/// <para>The affinities found are the game's own record when <see cref="IBattleUnits.KnownAffinities"/> reads it
+/// (#255, docs/findings/analyse-known-affinities-static.md). When it can't, the mod's own tracking, for this game session
+/// only (docs/findings/battle-affinity-discovery-from-move-banner.md): a move banner (kind 0) names the skill by its <c>Skill.TBL</c> id, whose element byte gives the element; a hit
 /// on an enemy after it, within <see cref="MoveMilliseconds"/> and before any hit on the party, marks that element found
 /// for that enemy id. A hit with a number marks it whatever the affinity; one without a number only when the table says
 /// null or repel, since a miss shows none either. That this matches what the game reveals is <c>[NEEDS VERIFICATION]</c>
@@ -250,7 +250,7 @@ public sealed class EnemyAffinities : IBattleHitObserver
             return null;
         }
         Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
-            $"analyse serial={nameSerial} id={rowId} level={row.Level} units={hps.Count} found=0x{mask:x}"));
+            $"analyse serial={nameSerial} id={rowId} level={row.Level} units={hps.Count} found=0x{mask:x} game={(Units?.KnownAffinities(rowId) is { } game ? $"0x{game:x}" : "none")}"));
         var parts = new List<string>();
         if (Describe(row, mask) is { } affinities)
         {
@@ -330,7 +330,8 @@ public sealed class EnemyAffinities : IBattleHitObserver
     private static string Join(List<string> items) =>
         items.Count == 1 ? items[0] : string.Join(", ", items.Take(items.Count - 1)) + " and " + items[^1];
 
-    private int Found(int id) => found.TryGetValue(id, out var mask) ? mask : 0;
+    // The game's own record when readable (#255), else what this session tracked.
+    private int Found(int id) => Units?.KnownAffinities(id) ?? (found.TryGetValue(id, out var mask) ? mask : 0);
 
     // Called under the gate: a new battle forgets the units and names, but never what was found.
     private void Current()

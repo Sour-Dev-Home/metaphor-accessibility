@@ -107,6 +107,8 @@ internal sealed class BattlePartyMemory(GameDataRead data) : IBattleParty, IBatt
     public int? Conditions(long record) =>
         record == 0 ? null : ModuleMemoryReader.ReadInt32((nint)record + ConditionsAt);
 
+    public int? KnownAffinities(int tableId) => data.KnownAffinityMask(tableId);
+
     /// <summary>The party slot and unit number whose unit is at <paramref name="record"/>, or null for none.</summary>
     public (int Slot, int Unit)? Find(long record)
     {
