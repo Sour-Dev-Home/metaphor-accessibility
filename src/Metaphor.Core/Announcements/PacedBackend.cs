@@ -193,8 +193,19 @@ public sealed class PacedBackend : ISpeechBackend
                 {
                     return;
                 }
-                var (text, output) = held.Dequeue();
-                Send(text, interrupt: false, output);
+                var line = held.Dequeue();
+                if (Send(line.Text, interrupt: false, line.Output) == OneCallAtATime.Busy)
+                {
+                    // Another call into the library is in flight (#1334): first again, for the next tick.
+                    var rest = held.ToArray();
+                    held.Clear();
+                    held.Enqueue(line);
+                    foreach (var later in rest)
+                    {
+                        held.Enqueue(later);
+                    }
+                    return;
+                }
                 if (held.Count == 0)
                 {
                     poll?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);

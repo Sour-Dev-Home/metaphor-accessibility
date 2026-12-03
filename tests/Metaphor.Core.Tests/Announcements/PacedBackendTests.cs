@@ -227,6 +227,22 @@ public sealed class PacedBackendTests : IDisposable
         Assert.Equal(["first"], player.Heard);
     }
 
+    [Fact]
+    public void AHeldLineThatCouldNotTakeItsTurnGoesOutOnTheNextPoll()
+    {
+        paced.Output("first", interrupt: false);
+        paced.Output("second", interrupt: false);
+        paced.Output("third", interrupt: false);
+
+        player.OutputStatus = OneCallAtATime.Busy; // A probe is in the library (#1334).
+        FinishLine();
+        player.OutputStatus = null;
+        FinishLine();
+        FinishLine();
+
+        Assert.Equal(["first", "second", "third"], player.Heard);
+    }
+
     /// <summary>OneCore as Prism drives it: one line at a time, each new line replacing the one playing.</summary>
     private sealed class OneLinePlayer : ISpeechBackend
     {
