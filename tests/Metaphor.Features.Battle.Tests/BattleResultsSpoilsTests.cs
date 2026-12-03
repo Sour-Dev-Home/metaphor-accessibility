@@ -12,7 +12,7 @@ namespace Metaphor.Features.Battle.Tests;
 public sealed class BattleResultsSpoilsTests
 {
     private const int First = 5000;
-    private const string Numbers = "Gained 1067 experience, 467 archetype experience, 444 money, and 1559 MAG";
+    private const string Numbers = "Gained 1067 experience, 467 archetype experience, 1559 MAG, and 444 money";
 
     private static readonly BattleResultNumbers Shown = new(1067, 467, 444, 1559);
     private static readonly BattleSpoil[] Two = [new(0x4003, 1), new(0x6010, 2)];

@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Metaphor.Features.Battle;
 
 /// <summary>The words of a won battle's results line (#166, #1092): "Gained 1067 experience, 467 archetype experience,
-/// 444 money, and 1559 MAG", each part only when it rose.</summary>
+/// 1559 MAG, and 444 money" (money last, as the screen shows it, #1410), each part only when it rose.</summary>
 public static class ResultsLine
 {
     /// <summary>The awarded EXP's word: NVDA read "EXP" as "express" (the maintainer's by-ear comment of 2026-12-01
@@ -49,8 +49,8 @@ public static class ResultsLine
         }
         Add(exp > 0, $"{exp} {Experience}");
         Add(archetypeExp > 0, $"{archetypeExp} {ArchetypeExperience}");
-        Add(money > 0, $"{money} money");
         Add(mag > 0, $"{mag} MAG");
+        Add(money > 0, $"{money} money");
         return parts.Count switch
         {
             0 => null,

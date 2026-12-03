@@ -160,7 +160,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - A stunned enemy's skipped turn is said short: "Second enemy is stunned", by the enemy's place, or "Enemy stunned"
   when its place isn't known. `[NEEDS VERIFICATION]` By ear.
 - Testing, with `battleRewardExp` on: as the results close, the money line starts with what the battle gave, such as
-  "Gained 1067 experience, 467 archetype experience, 444 money, ...".
+  "Gained 1067 experience, 467 archetype experience, 1559 MAG, and 444 money".
 - Testing, with `battleAnalyse` on: the Analyse screen says the enemy's name, level and HP, and its skills as you
   move. With `battleAffinities` on it adds the affinities you have found. The enemy's race isn't read yet. `[NEEDS VERIFICATION]` By ear.
 - Testing, with `battleTargetSpeech` on: as the target cursor moves, the mod says the name of the enemy it is on. Not

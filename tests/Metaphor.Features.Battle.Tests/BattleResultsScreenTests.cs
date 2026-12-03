@@ -10,7 +10,7 @@ namespace Metaphor.Features.Battle.Tests;
 [Trait("Category", "Unit")]
 public sealed class BattleResultsScreenTests
 {
-    private const string Line = "Gained 1067 experience, 467 archetype experience, 444 money, and 1559 MAG";
+    private const string Line = "Gained 1067 experience, 467 archetype experience, 1559 MAG, and 444 money";
 
     private static readonly BattleResultNumbers Shown = new(1067, 467, 444, 1559);
 
@@ -124,7 +124,7 @@ public sealed class BattleResultsScreenTests
         Assert.Empty(Said());
         Close();
 
-        Assert.Equal(["Gained 444 money and 1559 MAG"], Said());
+        Assert.Equal(["Gained 1559 MAG and 444 money"], Said());
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public sealed class BattleResultsScreenTests
         Wait(BattleRewards.ResultsDelayMilliseconds);
         Close();
 
-        Assert.Equal(["Gained 444 money and 1559 MAG"], Said());
+        Assert.Equal(["Gained 1559 MAG and 444 money"], Said());
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public sealed class BattleResultsScreenTests
         Wait(BattleRewards.ResultsDelayMilliseconds * 2);
         Close();
 
-        Assert.Equal(["Gained 444 money and 1559 MAG"], Said());
+        Assert.Equal(["Gained 1559 MAG and 444 money"], Said());
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed class BattleResultsScreenTests
         Wait(BattleRewards.ResultsDelayMilliseconds * 2);
         Close();
 
-        Assert.Equal(["Gained 444 money and 1559 MAG"], Said());
+        Assert.Equal(["Gained 1559 MAG and 444 money"], Said());
     }
 
     [Fact]

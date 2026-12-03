@@ -105,14 +105,14 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleStart` | Says "Ambushed" when a battle starts with the enemy striking first. | `true` |
 | `battleStartStun` | As a battle starts, says how many enemies are stunned: "All 3 enemies stunned" or "1 of 3 enemies stunned". | `true` |
 | `battleEnd` | Says "Victory", "Escaped" or "Defeated" as a battle ends. Still being tested. | testing, off |
-| `battleRewards` | After a won battle, says the money and MAG it gained: "Gained 240 money and 30 MAG". Still being tested. | testing, off |
+| `battleRewards` | After a won battle, says the money and MAG it gained: "Gained 30 MAG and 240 money". Still being tested. | testing, off |
 | `battleFormation` | In a battle, says "row changed" with the member when a party member moves between the front and back row, and "Strohl, in for Hulkenberg" when a reserve ally is swapped in. Still being tested. | testing, off |
-| `battleRewardExp` | As the results close, adds the EXP and archetype EXP a won battle gave to the money line: "Gained 1067 experience, 467 archetype experience, 444 money, and 1559 MAG". Needs `battleRewards`. Still being tested. | testing, off |
+| `battleRewardExp` | As the results close, adds the EXP and archetype EXP a won battle gave to the money line: "Gained 1067 experience, 467 archetype experience, 1559 MAG, and 444 money". Needs `battleRewards`. Still being tested. | testing, off |
 | `saveSlots` | The save and load screens' slots. | `true` |
 | `saveSlotDetails` | Each save and load slot's date and playtime, read from its save file; the details key adds the weekday and time of day. Still being tested. | testing, off |
 | `battleEnemyLooks` | In a battle, `I` says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An enemy with none yet says so. Needs `battleHits`. Still being tested. | testing, off |
 | `battleCommandWheel` | In a battle, `C`, or `LB` held with D-pad `Up`, or `R3` held, says the command wheel's commands with the key or button for each: the keyboard's keys on `C`, the controller's buttons on the chord and `R3`. A quick `R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs `battleHits`. | `true` |
-| `battleResultsText` | After a won battle, says the results screen's text, such as "You have reportable quests.", after "Victory" and the rewards. Still being tested. | testing, off |
+| `battleResultsText` | Once said the results screen's text after "Victory" and the rewards; says nothing now, as the screen shows none of what it fetched. Still being tested. | testing, off |
 | `battleRankUps` | After a won battle, says each member whose archetype ranked up, with the old and new rank: "Hulkenberg's archetype ranked up, 9 to 10". Still being tested. | testing, off |
 | `battleConditions` | When a hit gives an enemy or party member a new condition, says the game's name for it: "Second enemy, Poison". Which name goes with which condition is still being checked. A condition the game has no name for is said by number, "Enemy, new condition 3". Still being tested. | testing, off |
 | `battleItemBanners` | Says the item a battle's item banner shows as it is used, such as "Poison Stinger", before its hits. Still being tested. | testing, off |
@@ -136,7 +136,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `newSkillView` | After a battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the Archetype, Inherited or Synthesis tab, and a skill's description on the details key (F, or R3 on the pad). Still being tested. | testing, off |
 | `partyMenu` | The Party screen's members with their HP, MP and row, a member's Status page, and the Tactics options, the details key (F, or R3 on the pad) saying the one focused's description. | `true` |
 | `partyLevel` | On the Party screen, each member's level after their name. Still being tested. | testing, off |
-| `statusPage` | On a member's Status page (Y on Party), their name, level, HP, MP, stats with equipment, EXP and conditions, and again for each character LB and RB switch to. Still being tested. | testing, off |
+| `statusPage` | On a member's Status page (Y on Party), their name, level, stats with equipment, EXP and conditions, and again for each character LB and RB switch to. Still being tested. | testing, off |
 | `travelMap` | Each destination on the travel map. | `true` |
 | `systemMenu` | The System menu's rows. | `true` |
 | `shopMenu` | The shop's top menu and its Buy and Sell lists. | `true` |
@@ -204,7 +204,7 @@ the game.
 | `objectiveGuidance` | O starts the guidance beep toward the current objective's marker on this map, or a waypoint the mod's data gives; G stops it. Says "Objective guidance isn't ready for this area" on a map the game gives no minimap, where the mod can't place the marker. | `true` |
 | `objectiveExits` | When the current objective has no marker in this area, O guides to the exit that leads on instead, from the game's own area triggers (not doors): "Guiding to the exit that leads on", the nearest such trigger that works at this point in the story. Where they go to different places, the one into an area with the objective's marker, once that area's markers are read (from the second press); with none, O says there's no marker as before. The sonar's exit sound plays this trigger ahead of the nearest door. Still being tested. | testing, off |
 | `fieldStrikes` | "Hit" when a strike of yours takes HP from a field enemy near you, and "Defeated" when it takes the last. "Chain hit" when an enemy's explosion after your strike hurts one, and "Chain hit, defeated" when it takes the last. | `true` |
-| `fieldResult` | After you defeat a field enemy, says what the Result box gave: "Result: 47 experience, 23 archetype experience, 63 money and 92 MAG". Items aren't said yet. Still being tested. | testing, off |
+| `fieldResult` | After you defeat a field enemy, says what the Result box gave: "Result: 47 experience, 23 archetype experience, 92 MAG and 63 money". Items aren't said yet. Still being tested. | testing, off |
 | `strikeReach` | A short bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so attacking now lands the first strike. Once per approach: again only after it has left your reach. Its sound has its own key in `sounds`. Still being tested. | testing, off |
 | `cornerAdvice` | The advice Gallica and the party give in the top-left corner as you roam, with the speaker's name, after the line before it. | `true` |
 | `behindMuffle` | The sonar, route pings, wall tones and guidance beep sound duller and a little quieter when they come from behind the screen's facing, so front and back differ. The angle is in `limits`. Still being tested. | testing, off |

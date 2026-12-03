@@ -5,8 +5,8 @@ using Metaphor.Core.Messages;
 namespace Metaphor.Features.Battle.Tests;
 
 /// <summary>The results screen's text (#921), as the 2026-11-24 log ran: <c>Shop_Other_13</c>, <c>Shop_Other_15</c>
-/// and <c>System_QUEST_GET</c> fetched about a second before "Victory", fetched again later. Only the quest line is
-/// said (#1092). Made-up texts.</summary>
+/// and <c>System_QUEST_GET</c> fetched about a second before "Victory", fetched again later. None is said: the
+/// screen shows none of them (#1092, #1410). Made-up texts.</summary>
 [Trait("Category", "Unit")]
 public sealed class BattleResultsTextTests
 {
@@ -41,20 +41,28 @@ public sealed class BattleResultsTextTests
     private void Ended(int animation) => results.Played(new LayoutAnimation(BattleEndLine.Layout, animation));
 
     [Fact]
-    public void TheQuestLineFetchedBeforeVictoryIsSaidOnceAsVictoryPlays()
+    public void TheQuestLineFetchedBeforeVictoryIsNeverSaid()
     {
+        // #1410, by ear 2026-12-03: it was said after a win, but the results screen doesn't show it.
         Start();
-        Fetched("Shop_Other_12");
         now += 900;
         Fetched("System_QUEST_GET");
         Fetched("System_QUEST_GET");
-
-        Assert.Empty(Said());
         now += 100;
         Ended(BattleEndLine.VictoryAnimation);
 
-        Assert.Equal(["You have reportable quests"], Said());
-        Assert.False(announcer.Said[0].Interrupt);
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void TheQuestLineFetchedAfterVictoryIsNeverSaid()
+    {
+        Start();
+        Ended(BattleEndLine.VictoryAnimation);
+        now += 2_000;
+        Fetched("System_QUEST_GET");
+
+        Assert.Empty(Said());
     }
 
     [Fact]
@@ -74,73 +82,5 @@ public sealed class BattleResultsTextTests
     }
 
     [Fact]
-    public void TheQuestLineFetchedAfterVictoryIsSaidAsItComesAndNeverTwice()
-    {
-        Start();
-        Ended(BattleEndLine.VictoryAnimation);
-        now += 2_000;
-        Fetched("System_QUEST_GET");
-        Fetched("System_QUEST_GET");
-
-        Assert.Equal(["You have reportable quests"], Said());
-    }
-
-    [Fact]
-    public void NothingIsSaidOutsideABattleOrAfterItsWatch()
-    {
-        Fetched("System_QUEST_GET");
-        Ended(BattleEndLine.VictoryAnimation);
-        Assert.False(results.Listening);
-
-        Start();
-        Assert.True(results.Listening);
-        Ended(BattleEndLine.VictoryAnimation);
-        now += BattleResultsText.WaitMilliseconds + 1;
-        Fetched("System_QUEST_GET");
-
-        Assert.Empty(Said());
-        Assert.False(results.Listening);
-    }
-
-    [Theory]
-    [InlineData(BattleEndLine.EscapedAnimation)]
-    [InlineData(BattleEndLine.DefeatedAnimation)]
-    public void ABattleNotWonSaysNoResultsText(int animation)
-    {
-        Start();
-        Fetched("System_QUEST_GET");
-        Ended(animation);
-        Fetched("System_QUEST_GET");
-        Ended(BattleEndLine.VictoryAnimation);
-
-        Assert.Empty(Said());
-    }
-
-    [Fact]
-    public void EachBattleSaysItsOwnResultsText()
-    {
-        Start();
-        Fetched("System_QUEST_GET");
-        Ended(BattleEndLine.VictoryAnimation);
-        Start();
-        Fetched("System_QUEST_GET");
-        Ended(BattleEndLine.VictoryAnimation);
-
-        Assert.Equal(["You have reportable quests", "You have reportable quests"], Said());
-    }
-
-    [Fact]
-    public void OffItNeitherListensNorSays()
-    {
-        var off = new BattleResultsText(serials, new TextCleaner(TextCleanerRules.None), announcer, () => now)
-        {
-            On = () => false,
-        };
-        off.Played(new LayoutAnimation(BattleStartLine.Layout, 906));
-        off.Observe(new SerialResolved(First + 3, 6));
-        off.Played(new LayoutAnimation(BattleEndLine.Layout, BattleEndLine.VictoryAnimation));
-
-        Assert.False(off.Listening);
-        Assert.Empty(Said());
-    }
+    public void NoLabelIsSaid() => Assert.Empty(BattleResultsText.Labels);
 }

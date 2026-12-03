@@ -9,8 +9,8 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Menus;
 
 /// <summary>Speaks the camp Status page (#218, #156): Y on the Party list opens it on the focused row, saying
-/// "Status", the character's name, level, HP ("550 max HP" when full, #1287), MP and the five stats St, Ma, En, Ag and
-/// Lk by the game's own names for them, with equipment (<see cref="StatusStats"/>), then the character EXP and each
+/// "Status", the character's name, level and the five stats St, Ma, En, Ag and
+/// Lk (no HP or MP: the Party list's row says them, #1411) by the game's own names for them, with equipment (<see cref="StatusStats"/>), then the character EXP and each
 /// condition by the game's name; then RB and LB switch to the next and previous Party row, wrapping, saying the
 /// same without "Status". A value that can't be read is left out, never another member's. ATK, DEF and EXP to the next
 /// level are computed in <c>.text1</c> (docs/findings/status-page-stats-with-equipment-static.md), so they aren't said.
@@ -22,7 +22,7 @@ namespace Metaphor.Features.Menus;
 /// the first, and opens the same way from the keyboard, is <c>[NEEDS VERIFICATION]</c>: the session didn't do either,
 /// and this follows only the pad. The page draws the stats with equipment and the base beside them; that it says the
 /// former aloud matches the number shown is <c>[NEEDS VERIFICATION]</c> by ear. The order
-/// said, level, HP and MP before the stats, is the stat names' fetch order only; where the page draws level, HP and MP
+/// said, level before the stats, is the stat names' fetch order only; where the page draws level
 /// is <c>[NEEDS VERIFICATION]</c>. The page closes on the next cursor record; that the Party list's return is told again
 /// past <see cref="CursorEvents"/>' 250 ms quiet rule is <c>[NEEDS VERIFICATION]</c> by ear.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.StatusPage)]
@@ -197,8 +197,6 @@ public sealed class StatusPage : IPadWatcher, ICursorObserver, ISerialResolveObs
             yield break;
         }
         yield return member.Level is { } level ? string.Create(CultureInfo.InvariantCulture, $"level {level}") : null;
-        yield return $"{HpWording.Of(member.Hp, member.HpMax)} HP";
-        yield return member.Mp is { } mp ? string.Create(CultureInfo.InvariantCulture, $"{mp} MP") : null;
         string?[] names;
         lock (gate)
         {

@@ -7,7 +7,7 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle;
 
-/// <summary>Says a won battle's money and MAG (#166): "Gained 240 money and 30 MAG" (the money held was dropped, #1092).
+/// <summary>Says a won battle's money and MAG (#166): "Gained 30 MAG and 240 money" (the money held was dropped, #1092).
 /// The idea of saying the results is Unseen Desire's (0.1.9 release notes, docs/raw-sources/unseen-desire-0.1.9-2026-11-28.md,
 /// "Battle results"; GPL-3.0 per its docs, idea only, no code read; #921). The purse is read as the battle's
 /// start wipe plays and again after "Victory"; what rose is said, queued, once both have held for
