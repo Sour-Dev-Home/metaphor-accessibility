@@ -32,6 +32,7 @@ public sealed class PartyFocusTests
     private readonly PartyFocus focus;
     private bool detailsOn = true;
     private bool levelOn;
+    private long now = 1000;
 
     public PartyFocusTests()
     {
@@ -48,6 +49,7 @@ public sealed class PartyFocusTests
             DetailsOn = () => detailsOn,
             LevelOn = () => levelOn,
             Log = probeLines.Add,
+            MillisecondsNow = () => now,
         };
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -292,6 +294,125 @@ public sealed class PartyFocusTests
         Assert.Null(focus.Details(new ScreenEvent(ScreenChange.FocusMoved, PartyFocus.Party, PartyClass, 0, 4)));
         detailsOn = false;
         Assert.Null(TacticsDetails(0));
+    }
+
+    private const int ShoulderPress = 0x30;
+
+    [Fact]
+    public void ARowChangeOnTheFocusedMemberSaysTheNewRowOnce()
+    {
+        // #1101, by ear 2026-12-03: LB and RB toggle the focused member's row. The next input on the list re-reads it.
+        party.Members = [new PartyMember(0, 1, 300, 310, 90, 0)];
+        Fetched(0, 1, 2);
+        Cursor(PartyClass, 0, count: 4);
+        party.Members = [new PartyMember(0, 1, 300, 310, 90, PartyMember.BackRowBit)];
+        Cursor(PartyClass, 0, count: 4, command: ShoulderPress);
+        Cursor(PartyClass, 0, count: 4, command: ShoulderPress + 1);
+
+        Assert.Equal(["Back row"], Said().Skip(1));
+    }
+
+    // A pad read, then reads until the settle is over (#1101): the game sends no cursor input for LB or RB.
+    private void PadPress(int buttons, int settleMilliseconds = PartyFocus.RowSettleMilliseconds)
+    {
+        focus.Pad(0, buttons, made: true);
+        now += settleMilliseconds;
+        focus.Pad(0, buttons, made: true);
+        focus.Pad(0, 0, made: true);
+    }
+
+    private void OpenPartyRow(bool back)
+    {
+        party.Members = [new PartyMember(0, 1, 300, 310, 90, back ? PartyMember.BackRowBit : 0)];
+        Fetched(0, 1, 2);
+        Cursor(PartyClass, 0, count: 4);
+    }
+
+    [Fact]
+    public void APadPressThenARowBitChangeSaysTheRowOnceWithNoCursorInput()
+    {
+        OpenPartyRow(back: false);
+        focus.Pad(0, 0x400, made: true);
+        party.Members = [new PartyMember(0, 1, 300, 310, 90, PartyMember.BackRowBit)];
+        now += PartyFocus.RowSettleMilliseconds - 1;
+        focus.Pad(0, 0x400, made: true);
+        Assert.Single(Said());
+        now += 1;
+        focus.Pad(0, 0x400, made: true);
+        focus.Pad(0, 0, made: true);
+        focus.Pad(0, 0, made: true);
+
+        Assert.Equal(["Back row"], Said().Skip(1));
+    }
+
+    [Fact]
+    public void APadPressWithNoRowChangeSaysNothing()
+    {
+        OpenPartyRow(back: false);
+        PadPress(0x800);
+
+        Assert.Single(Said());
+    }
+
+    [Fact]
+    public void APadPressThenACursorEventDoesNotSayTheSameChangeTwice()
+    {
+        OpenPartyRow(back: false);
+        party.Members = [new PartyMember(0, 1, 300, 310, 90, PartyMember.BackRowBit)];
+        PadPress(0x400);
+        Cursor(PartyClass, 0, count: 4, command: ShoulderPress);
+
+        Assert.Equal(["Back row"], Said().Skip(1));
+    }
+
+    [Fact]
+    public void ACursorEventThenALaterPadPressDoesNotSayTheSameChangeTwice()
+    {
+        OpenPartyRow(back: false);
+        party.Members = [new PartyMember(0, 1, 300, 310, 90, PartyMember.BackRowBit)];
+        Cursor(PartyClass, 0, count: 4, command: ShoulderPress);
+        PadPress(0x400);
+
+        Assert.Equal(["Back row"], Said().Skip(1));
+    }
+
+    [Fact]
+    public void APadPressOutsideThePartyListSaysNothing()
+    {
+        party.Members = [new PartyMember(0, 1, 300, 310, 90, 0)];
+        PadPress(0x400);
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void NoRowChangeSaysNothing()
+    {
+        party.Members = [new PartyMember(0, 1, 300, 310, 90, 0)];
+        Fetched(0, 1, 2);
+        Cursor(PartyClass, 0, count: 4);
+        Cursor(PartyClass, 0, count: 4, command: ShoulderPress);
+
+        Assert.Single(Said());
+    }
+
+    [Fact]
+    public void MovingToAnotherMemberStillSaysTheFullRowLine()
+    {
+        party.Members =
+        [
+            new PartyMember(0, 1, 300, 310, 90, 0),
+            new PartyMember(1, 3, 527, 527, 544, PartyMember.BackRowBit),
+        ];
+        Fetched(0, 1, 2);
+        Cursor(PartyClass, 0, count: 4);
+        Cursor(PartyClass, 2, count: 4);
+
+        Assert.Equal(
+        [
+            "Party, Will, 300 of 310 HP, 90 MP, front row, 1 of 4",
+            "Hulkenberg, 527 max HP, 544 MP, back row, 3 of 4",
+        ], Said());
     }
 
     private sealed class FakeParty : IBattleParty
