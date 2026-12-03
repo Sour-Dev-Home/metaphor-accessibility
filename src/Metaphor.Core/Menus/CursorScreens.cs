@@ -97,6 +97,14 @@ public readonly record struct CursorScreen(
 /// Classes and offsets are each screen's own type's, on game build 548ddc95… (Steam 18330018).</summary>
 public static class CursorScreens
 {
+    /// <summary>The brightness screen opened from the Graphics page, on build 548ddc95
+    /// (docs/raw-sources/settings-confirm-dialogs-session-2026-11-21.md).</summary>
+    public const string BrightnessClass = "ConfigBrightnessChoice@ope@ui@app";
+
+    /// <summary>The yes/no dialog's class on build 548ddc95 (docs/raw-sources/key-config-restore-defaults-session-2026-11-21.md,
+    /// docs/findings/difficulty-select-shared-cursor.md).</summary>
+    public const string YesNoDialogClass = "YesNoChoiceSample@ope@ui@app";
+
     /// <summary>Every screen's rule, one per screen; no class is in two.</summary>
     public static IReadOnlyList<CursorScreenRule> Rules { get; } =
     [
@@ -127,7 +135,7 @@ public static class CursorScreens
             ["EquipClassDetailChoice@ope@ui@app", "StatusMenuClassDetailChoice@ope@ui@app",
                 "AcademiaClassDetailChoice@ope@ui@app"],
             OwnerStates: Menus.OwnerStates.ArchetypeDetails),
-        new(CursorScreenId.Brightness, ["ConfigBrightnessChoice@ope@ui@app"], OwnerStates: Menus.OwnerStates.Brightness),
+        new(CursorScreenId.Brightness, [BrightnessClass], OwnerStates: Menus.OwnerStates.Brightness),
     ];
 
     // Throws at first use if a class is in two rules, which the catalogue test also checks.

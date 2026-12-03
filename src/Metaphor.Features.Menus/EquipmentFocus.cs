@@ -82,13 +82,9 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     // Whether a block is being fetched: from its first member or archetype until the next cursor record.
     private bool blockOpen;
 
-    /// <summary>The item list's rows on view, an inference <c>[NEEDS VERIFICATION]</c> by ear (#923): on build
-    /// 548ddc95 (Steam 18330018) an 18-row list opened at index 5 with row 0 first on view fetched five equipment names
-    /// (flags 8), and moving to index 4 fetched none (2026-11-24 session, #923); a 7-row list opened on its worn item
-    /// fetched five, all but the worn one's (docs/findings/item-equipment-menu-names-from-resolves.md). Six lines, less
-    /// the worn row the list opens on, fit both. A batch that doesn't fit stops the naming for that visit, so a wrong
-    /// guess falls back to positions instead of naming the wrong row.</summary>
-    public const int ViewRows = 6;
+    /// <summary>The item list's rows on view, an inference <c>[NEEDS VERIFICATION]</c> (see
+    /// <see cref="EquipmentItemRows.ViewRows"/>).</summary>
+    public const int ViewRows = EquipmentItemRows.ViewRows;
 
     // The item list's stat header, fetched (flags 8) just before its rows' names: MainMenu_Equip_03 on the weapon list
     // (docs/raw-sources/item-equipment-menus-message-log-2026-11-22.md), MainMenu_Equip_06 ("DEF") on the armour and
@@ -96,15 +92,8 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     // (docs/findings/equipment-item-list-refetches-its-view.md).
     private static readonly string[] ListHeaders = ["MainMenu_Equip_03", "MainMenu_Equip_06"];
 
-    // The item list's names fetched since the last cursor input, the rows named so far, the rows on view, the worn row
-    // (where the list opened, when the slot has an item) and whether the fetches stopped fitting the view (#923).
-    private readonly List<int> itemBatch = [];
-    private readonly Dictionary<int, int> itemRows = [];
-    private (int First, int End) itemView;
-    private int? wornRow;
-    private int? wornItem;
-    private bool itemsUnknown;
-    private bool itemsVisit;
+    // The item list's rows, named from the names fetched for them (#923).
+    private readonly EquipmentItemRows itemRows = new();
 
     // The slot row last focused, whose items the item list shows.
     private int slot;
@@ -186,7 +175,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
             {
                 // The item list's rows come after its header, also when it fetched the member's block again first.
                 blockOpen = false;
-                itemBatch.Clear();
+                itemRows.DropBatch();
             }
             else if (resolve.Flags == MemberFlags && serials.InFile(serial, MessageSerials.ClassNames))
             {
@@ -223,10 +212,10 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
                 wornDescriptions[described] = serial;
                 lastWorn = null;
             }
-            else if (!blockOpen && kind is not null && !itemBatch.Contains(serial))
+            else if (!blockOpen && kind is not null)
             {
                 // Outside a character's block, an equipment name is an item list row's (#923).
-                itemBatch.Add(serial);
+                itemRows.Fetched(serial);
             }
         }
     }
@@ -345,71 +334,15 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         {
             blockOpen = false;
             classRunOpen = false;
-            var batch = itemBatch.ToList();
-            itemBatch.Clear();
             if (!string.Equals(input.ScreenClass, Items.ScreenClass, StringComparison.Ordinal))
             {
                 // The swap opens over the item list and goes back to it, so only the slots and characters end a visit.
-                if (!string.Equals(input.ScreenClass, Swap.ScreenClass, StringComparison.Ordinal))
-                {
-                    itemsVisit = false;
-                }
+                itemRows.Elsewhere(keepVisit: string.Equals(input.ScreenClass, Swap.ScreenClass, StringComparison.Ordinal));
                 return;
             }
-            if (input.IsMove)
-            {
-                return;
-            }
-            if (!itemsVisit)
-            {
-                itemsVisit = true;
-                itemRows.Clear();
-                itemView = (0, 0);
-                itemsUnknown = false;
-                wornItem = slot is >= 1 and <= SlotRows ? worn[slot - 1] : null;
-                wornRow = wornItem is null ? null : input.Index;
-            }
-            TakeView(input, batch);
+            itemRows.Settle(input, slot is >= 1 and <= SlotRows ? worn[slot - 1] : null);
         }
     }
-
-    // Names the rows that came into view, in order, the worn row left out, when the batch fits them, or every row on view
-    // when it fits those: a scroll, and the return from the swap, can fetch the whole view again
-    // (docs/findings/equipment-item-list-refetches-its-view.md). Else stops naming.
-    private void TakeView(CursorInput input, List<int> batch)
-    {
-        var end = input.Row + ViewRows;
-        if (input.Count is { } count)
-        {
-            end = Math.Min(end, count);
-        }
-        var (first, last) = itemView;
-        var onView = Enumerable.Range(input.Row, Math.Max(0, end - input.Row)).Where(row => row != wornRow).ToList();
-        var arrived = onView.Where(row => row < first || row >= last).ToList();
-        itemView = (input.Row, end);
-        if (batch.Count == 0 || itemsUnknown)
-        {
-            return;
-        }
-        var rows = batch.Count == arrived.Count ? arrived : batch.Count == onView.Count ? onView : null;
-        if (rows is null)
-        {
-            itemsUnknown = true;
-            itemRows.Clear();
-            return;
-        }
-        for (var at = 0; at < batch.Count; at++)
-        {
-            itemRows[rows[at]] = batch[at];
-        }
-    }
-
-    // The item list row's name serial, or null when it isn't known.
-    private int? ItemAt(int index) =>
-        itemsUnknown ? null
-        : index == wornRow ? wornItem
-        : itemRows.TryGetValue(index, out var serial) ? serial
-        : null;
 
     private void StartBlock(int? memberSerial)
     {
@@ -435,7 +368,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         lock (gate)
         {
             // The list opens on the item worn in the slot (#217), the row the screen marks "E".
-            equipped = change.Screen == Items && change.Index == wornRow ? Equipped : null;
+            equipped = change.Screen == Items && change.Index == itemRows.WornRow ? Equipped : null;
             if (change.Screen == Characters)
             {
                 character = change.Index;
@@ -452,7 +385,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
                     serials, character < classes.Count ? classes[character] : null, archetype, cleaner!);
             }
             names = change.Screen == Characters ? [change.Index == 0 ? null : member]
-                : change.Screen == Items ? [NameOf(change.RowId) ?? ItemAt(change.Index)]
+                : change.Screen == Items ? [NameOf(change.RowId) ?? itemRows.NameAt(change.Index)]
                 : change.Screen != Slots || change.Index == 0 ? []
                 : change.Index <= SlotRows ? [FirstSlotSerial + change.Index - 1, worn[change.Index - 1]]
                 : [];

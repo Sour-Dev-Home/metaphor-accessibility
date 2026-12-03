@@ -1,0 +1,61 @@
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Features;
+using Metaphor.Core.Settings;
+
+namespace Metaphor.Features.Menus;
+
+/// <summary>Wires the tutorial pop-ups, the System tutorial list, the travel map and the place names for
+/// <see cref="MenusModule"/>.</summary>
+internal static class PopupsAndMapsWiring
+{
+    // Tutorial pop-ups speak through the reader too, once their table has loaded (#118). They aren't the dialogue
+    // window's speech, so closing that window doesn't stop them. While one is up, the dialogue's repeat binding says
+    // its page again (by-ear finding of 2026-11-21), unless the tutorials' setting is off. The menus' speech says the
+    // tutorial list's rows.
+    internal static void RegisterTutorials(FeatureContext context, IReaderSwitch reader, IAnnouncer menuSpeech)
+    {
+        var settings = context.Settings;
+        var cleaner = context.Cleaner;
+        var library = context.Library;
+        var tutorials = context.Tutorials;
+        // A pop-up's last page names the help key, while tested and while that key is on (#806).
+        var tutorialPopups = new TutorialPopups(
+            library, context.Output(MenusFeature.Tutorials).Through(reader), cleaner, () => tutorials.Table)
+        {
+            KeyHint = () => settings.Current is var now && now.IsOn(MenusFeature.TutorialKeyHint)
+                && now.IsOn(MenusFeature.KeyHelp)
+                    ? MenuKeys.Help.Keys(now)
+                    : null,
+            // The mod's own words after some chapter 1 pop-ups' last page, while tested (#1030).
+            Guidance = number => TutorialGuidance.For(number, settings.Current),
+        };
+        // The System tutorial list's rows by the titles their pop-ups say, while tested (#806); off, positions.
+        context.Screens.Observe(new TutorialListFocus(
+            library, menuSpeech, cleaner, () => tutorials.Table, () => settings.Current.IsOn(MenusFeature.TutorialList)));
+        context.Provide(tutorialPopups);
+        context.Provide(new PopupOnScreen(
+            () => settings.Current.IsOn(MenusFeature.Tutorials) ? tutorialPopups.OnScreen : null));
+    }
+
+    // The travel map's destination, read on its first use, and the field map's place name.
+    internal static void RegisterMaps(FeatureContext context, IReaderSwitch reader, TipStore tips)
+    {
+        var settings = context.Settings;
+        var travelMapSpeech = context.Output(MenusFeature.TravelMap).Through(reader);
+        context.Provide(new TravelMapDestination(
+            context.FilesById, travelMapSpeech, context.Cleaner,
+            () => Environment.TickCount64)
+        {
+            FirstRead = () =>
+            {
+                if (settings.Current.IsOn(MenusFeature.TravelMap))
+                {
+                    tips.Say(WorldMapTip.Id, WorldMapTip.Text, context.Output(MenusFeature.TravelMap).Now);
+                }
+            },
+        });
+        context.Provide(new FieldMapName(
+            context.Output(MenusFeature.PlaceNames).Through(reader), context.Cleaner,
+            context.Output(MenusFeature.FieldMapPlace).Through(reader)));
+    }
+}
