@@ -27,6 +27,10 @@ internal static class BattleListsWiring
         context.AddControls(settings.Input(BattleFeature.BattleSkillCosts, costLoad));
         var additions = context.Find<BattleListAdditions>();
         additions?.Add(costs.CostOf, () => settings.Current.IsOn(BattleFeature.BattleSynthesis));
+        // A Synthesis's partner needs (#1104), from the same tables; the camp Skill list's details key says them.
+        additions?.AddNeeds(serial => serials.FindBySerial(serial)?.Label is { } label
+            ? costSource.NeedsOf(MessageLibrary.LabelHash(label))
+            : []);
         // The Weak tag needs both tables: the skill's element and the target's affinities.
         var weakTag = new SkillWeakTag(
             enemyLabel, context.BattleScene.InBattle, () => hitLines.Battle, () => enemyTables.Tables, affinities,

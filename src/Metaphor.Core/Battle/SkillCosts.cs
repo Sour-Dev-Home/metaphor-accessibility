@@ -79,6 +79,14 @@ public sealed class SkillCosts
     /// (#954, docs/findings/battle-affinity-discovery-from-move-banner.md), or null for an id with no name.</summary>
     public string? LabelHashOf(int id) => id >= 0 && id < nameById.Length ? nameById[id] : null;
 
+    /// <summary>Every skill id whose name label hashes to <paramref name="labelHash"/> (any case), in id order.</summary>
+    public IEnumerable<int> IdsNamed(string labelHash)
+    {
+        ArgumentNullException.ThrowIfNull(labelHash);
+        var hash = labelHash.ToUpperInvariant();
+        return Enumerable.Range(0, nameById.Length).Where(id => nameById[id] == hash);
+    }
+
     /// <summary>How many records the skill table held.</summary>
     public int Skills { get; }
 
@@ -154,13 +162,15 @@ public sealed class SkillCosts
         one.TurnIcons == other.TurnIcons;
 }
 
-/// <summary>The skill costs once they have loaded (#692 (b)), read from the player's own archive off the game's thread,
+/// <summary>The skill costs, and the Synthesis partner needs (#1104), once they have loaded (#692 (b)), read from the
+/// player's own archive off the game's thread,
 /// so a skill list row never waits on it. Empty until then, and when they couldn't be read.</summary>
 public sealed class SkillCostSource
 {
     private readonly Func<Stream> open;
     private readonly Action<string> log;
     private volatile SkillCosts? costs;
+    private volatile SynthesisNeeds? synthesis;
     private int started;
 
     /// <summary>Reads from the archive <paramref name="open"/> opens, read-only, once <see cref="Start"/> is called,
@@ -181,6 +191,14 @@ public sealed class SkillCostSource
     /// (<see cref="SkillCosts.LabelHashOf"/>).</summary>
     public string? LabelHashOf(int id) => costs?.LabelHashOf(id);
 
+    /// <summary>The partner needs of the Synthesis whose name label hashes to <paramref name="labelHash"/> (#1104),
+    /// across every skill id of that name; empty while the tables load, when <c>Synthesis.TBL</c> couldn't be read, or
+    /// for a skill that isn't a Synthesis.</summary>
+    public IReadOnlyList<SynthesisNeed> NeedsOf(string labelHash) =>
+        costs is { } read && synthesis is { } table
+            ? [.. read.IdsNamed(labelHash).SelectMany(table.Of).Distinct()]
+            : [];
+
     /// <summary>Whether the tables have loaded.</summary>
     public bool Loaded => costs is not null;
 
@@ -194,8 +212,11 @@ public sealed class SkillCostSource
         try
         {
             using var archive = open();
-            var skills = CpkArchive.Lookup(archive, SkillCosts.SkillTablePath, SkillCosts.MaxSize);
-            var table = CpkArchive.Lookup(archive, SkillCosts.CostTablePath, SkillCosts.MaxSize);
+            var files = CpkArchive.LookupMany(
+                archive, [SkillCosts.SkillTablePath, SkillCosts.CostTablePath, SynthesisNeeds.TablePath],
+                SkillCosts.MaxSize);
+            var skills = files[SkillCosts.SkillTablePath];
+            var table = files[SkillCosts.CostTablePath];
             if (skills.Bytes is null || table.Bytes is null)
             {
                 log($"skill costs: Skill.TBL {skills.Status}, SkillNormal.TBL {table.Status}");
@@ -207,8 +228,14 @@ public sealed class SkillCostSource
                     $"skill costs: tables of {skills.Bytes.Length} and {table.Bytes.Length} bytes aren't whole records"));
                 return;
             }
+            // The Synthesis table (#1104) is read beside them; without it a Synthesis has no needs, and costs still load.
+            var syntheses = files[SynthesisNeeds.TablePath];
+            synthesis = syntheses.Bytes is { } bytes ? SynthesisNeeds.Parse(bytes) : null;
             costs = read;
-            log($"{read.Describe()} {StepTimer.Took(timer)}");
+            var needs = synthesis is { } parsed
+                ? string.Create(CultureInfo.InvariantCulture, $"{parsed.Records} syntheses")
+                : $"Synthesis.TBL {(syntheses.Bytes is null ? syntheses.Status.ToString() : "not whole records")}";
+            log($"{read.Describe()}, {needs} {StepTimer.Took(timer)}");
         }
         catch (Exception e)
         {

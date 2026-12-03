@@ -30,6 +30,8 @@ public sealed class SkillFocusTests
     private bool on = true;
     // A skill's cost by its name's serial (#1104); none unless a test says otherwise.
     private Func<int, string?> costs = _ => null;
+    // A Synthesis's partner needs by its name's serial (#1104); none unless a test says otherwise.
+    private Func<int, string?> needs = _ => null;
 
     public SkillFocusTests()
     {
@@ -44,6 +46,7 @@ public sealed class SkillFocusTests
             SayPositions = first => positions(first),
             On = () => on,
             CostOf = serial => costs(serial),
+            NeedsOf = serial => needs(serial),
         };
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -90,6 +93,28 @@ public sealed class SkillFocusTests
 
         Assert.Null(focus.Details(SkillsFocus(0, 2)));
         Assert.Null(focus.Details(new ScreenEvent(ScreenChange.FocusMoved, SkillFocus.Characters, CharactersClass, 1, 2)));
+    }
+
+    [Fact]
+    public void TheDetailsKeySaysASynthesissPartnerNeedsAfterItsDescription()
+    {
+        needs = serial => serial == SkillFirst + 1 ? "Needs a partner from Knight" : null;
+        FetchedWithDescriptions((SkillFirst, DescriptionFirst), (SkillFirst + 1, DescriptionFirst + 1));
+        Cursor(SkillsClass, 0, count: 2, manager: 0xb0);
+        Cursor(SkillsClass, 1, count: 2, manager: 0xb0);
+
+        Assert.Equal("Light fire damage", focus.Details(SkillsFocus(0, 2)));
+        Assert.Equal("Heals a little. Needs a partner from Knight", focus.Details(SkillsFocus(1, 2)));
+    }
+
+    [Fact]
+    public void ASynthesisWithNoFetchedDescriptionStillSaysItsNeeds()
+    {
+        needs = _ => "Needs a partner from Mage";
+        Fetched(SkillFirst);
+        Cursor(SkillsClass, 0, count: 1, manager: 0xb0);
+
+        Assert.Equal("Needs a partner from Mage", focus.Details(SkillsFocus(0, 1)));
     }
 
     [Fact]
