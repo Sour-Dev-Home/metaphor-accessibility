@@ -107,7 +107,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Post-battle | "New archetype for <member>: <name>" | A member gains an archetype | Notice | queue | no | no | Metaphor.Features.Menus/NewArchetypeNotice.cs:37 |
 | Menus | Camp > Item | Tab, row, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ItemFocus.cs:98, :111, :182 |
 | Menus | Camp > Skill | Member, tab, skill, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SkillFocus.cs:100, :104, :175 |
-| Menus | Camp > Equipment | "Equipment", position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/EquipmentFocus.cs:166 |
+| Menus | Camp > Equipment | "Equipment", position; a gear row "equipped" on the worn item | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/EquipmentFocus.cs:169 |
 | Menus | Camp > Party, Status, Tactics | Member, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/PartyFocus.cs:148 |
 | Menus | Camp > Archetype Tree | Character, archetype, line, rank | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ArchetypeTreeFocus.cs:115, :159 |
 | Menus | Camp > Followers | "Name, Archetype, n of total" | Each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/FollowerFocus.cs:74 |

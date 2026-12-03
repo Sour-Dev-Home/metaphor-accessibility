@@ -15,8 +15,8 @@ namespace Metaphor.Features.Menus;
 /// item list names its rows from the equipment names the game fetches for the rows coming into view (#923, see
 /// <see cref="ViewRows"/>). The swap's row says the member whose character ID the hook read for it (#1105,
 /// <see cref="EquipSwapMembers"/>, the ID's numbering <c>[NEEDS VERIFICATION]</c>), since the swap fetches no name. The
-/// "equipped" mark and the sort key are not
-/// spoken. Safe to call from several threads.</summary>
+/// item list's worn row, the one it opens on, adds <see cref="Equipped"/>; the sort key is not spoken yet
+/// (docs/findings/equipment-item-list-sort-fields-static.md). Safe to call from several threads.</summary>
 /// <remarks>Classes on build 548ddc95 (docs/raw-sources/screen-class-session-2026-11-17.md): the characters, slots,
 /// items and swap, in that order. The block (docs/raw-sources/item-equipment-menus-message-log-2026-11-22.md): the
 /// member's <c>CharaName.msg</c> serial (flags 9), the archetype's <c>ATCategoryName.msg</c> serial (flags 8), then each
@@ -69,6 +69,9 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     private readonly TextCleaner? cleaner;
     private readonly Lock gate = new();
     private readonly int?[] worn = new int?[SlotRows];
+
+    /// <summary>What the item list's worn row adds before its position (#217).</summary>
+    public const string Equipped = "equipped";
 
     // The description fetched after each worn item's name (flags 7), and the slot whose name came last (#907).
     private readonly int?[] wornDescriptions = new int?[SlotRows];
@@ -417,14 +420,18 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     // "<names>, n of total", each name left out when it isn't known.
     private string Line(ScreenEvent change)
     {
+        // Without serials no worn item is taken, so no row is the worn one.
         if (serials is null)
         {
             return change.Positioned();
         }
         int?[] names;
         string? current = null;
+        string? equipped;
         lock (gate)
         {
+            // The list opens on the item worn in the slot (#217), the row the screen marks "E".
+            equipped = change.Screen == Items && change.Index == wornRow ? Equipped : null;
             if (change.Screen == Characters)
             {
                 character = change.Index;
@@ -450,6 +457,6 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
             : change.Screen == Swap && change.RowId is { } id ? SwapMember(id)
             : null;
         string?[] said = [protagonist, .. names.Select(serial => serial is { } known ? serials.TextOf(known, cleaner!) : null)];
-        return change.Positioned([.. said, current]);
+        return change.Positioned([.. said, current, equipped]);
     }
 }

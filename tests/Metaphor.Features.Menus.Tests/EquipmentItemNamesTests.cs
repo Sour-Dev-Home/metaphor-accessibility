@@ -120,7 +120,7 @@ public sealed class EquipmentItemNamesTests
         Cursor(ItemsClass, 5, 0, count: 18);
         Cursor(ItemsClass, 4, 0, count: 18);
 
-        Assert.Equal(["Worn mail, 6 of 18", "Armour 5, 5 of 18"], Said().TakeLast(2));
+        Assert.Equal(["Worn mail, equipped, 6 of 18", "Armour 5, 5 of 18"], Said().TakeLast(2));
     }
 
     // 6250301 ms: scrolling one row fetched the block and every row on view again, not only the new one.
@@ -152,7 +152,7 @@ public sealed class EquipmentItemNamesTests
         Cursor(ItemsClass, 2, 0, count: 39, command: Step);
         Cursor(ItemsClass, 2, 0, count: 39);
 
-        Assert.Equal(["Armour 2, 2 of 39", "Worn mail, 3 of 39"], Said().TakeLast(2));
+        Assert.Equal(["Armour 2, 2 of 39", "Worn mail, equipped, 3 of 39"], Said().TakeLast(2));
     }
 
     // 6200850-6201700 ms: the gear list's opening, where the log's 2-second repeat gate would hide a block fetched again
@@ -182,7 +182,7 @@ public sealed class EquipmentItemNamesTests
         Cursor(ItemsClass, 4, 0, count: 18);
         Cursor(ItemsClass, 0, 0, count: 18);
 
-        Assert.Equal(["Worn mail, 6 of 18", "Armour 5, 5 of 18", "Armour 1, 1 of 18"], Said().Skip(1));
+        Assert.Equal(["Worn mail, equipped, 6 of 18", "Armour 5, 5 of 18", "Armour 1, 1 of 18"], Said().Skip(1));
     }
 
     [Fact]
@@ -205,12 +205,24 @@ public sealed class EquipmentItemNamesTests
         Assert.Equal(["Armour 1, 1 of 7", "Armour 6, 6 of 7"], Said().Skip(1));
     }
 
+    // #217: the screen marks the worn item "E"; speech says "equipped" on that row only, also when moving back to it.
+    [Fact]
+    public void OnlyTheWornRowSaysEquipped()
+    {
+        OpenArmourList(Worn, top: 5, count: 18, 2601, 2602, 2603, 2604, 2605);
+        Cursor(ItemsClass, 4, 0, count: 18);
+        Cursor(ItemsClass, 5, 0, count: 18);
+
+        Assert.Equal(
+            ["Worn mail, equipped, 6 of 18", "Armour 5, 5 of 18", "Worn mail, equipped, 6 of 18"], Said().Skip(1));
+    }
+
     [Fact]
     public void ABatchThatDoesNotFitTheViewSaysPositionsOnly()
     {
         OpenArmourList(Worn, top: 5, count: 18, 2601, 2602, 2603, 2604);
         Cursor(ItemsClass, 4, 0, count: 18);
 
-        Assert.Equal(["6 of 18", "5 of 18"], Said().Skip(1));
+        Assert.Equal(["equipped, 6 of 18", "5 of 18"], Said().Skip(1));
     }
 }
