@@ -10,6 +10,7 @@ field.cursorNorthUp | Map cursor north up | off | testing
 field.cursorWalk | Auto-walk to the map cursor | off | testing
 field.cursorWalls | Walls stop the map cursor | off | testing
 field.enemyAwareness | Enemy awareness | off | testing
+field.examineNames | Names for things to examine | off | testing
 field.examineObjects | Objects to examine | off | testing
 field.fieldResult | Field Result box | off | testing
 field.fieldStrikes | Field strike callouts | on | done

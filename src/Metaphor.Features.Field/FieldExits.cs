@@ -58,6 +58,9 @@ public static class FieldExits
     private const int RowRequiresAt = 0x30;
     private const int RowDoneAt = 0x32;
     private const ushort NoFlag = 0xffff;
+    private const int LabelSize = 16;
+    // The MD5 of the empty string, which a row with no label holds.
+    private const string NoLabel = "D41D8CD98F00B204E9800998ECF8427E";
 
     private static ReadOnlySpan<byte> HitMagic => "COL\0"u8;
     private static ReadOnlySpan<byte> TableMagic => "HITTBL"u8;
@@ -123,6 +126,35 @@ public static class FieldExits
             }
         }
         return rows;
+    }
+
+    /// <summary>Each named volume's prompt label in a <c>.hittbl</c> file (#687), as the label's MD5 in 32 upper-case hex
+    /// digits at row <c>+0x0</c>, or null when the bytes aren't one. Rows whose hash is all zeros or the empty string's
+    /// have no label. On game build 548ddc95… (Steam build 18330018) the labels are <c>AccessPointName.msg</c>'s and
+    /// <c>MapName.msg</c>'s (docs/findings/field-examine-points-name-things-to-examine.md).</summary>
+    public static IReadOnlyDictionary<string, string>? ParseLabels(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length < First || !bytes[..TableMagic.Length].SequenceEqual(TableMagic))
+        {
+            return null;
+        }
+        var count = BinaryPrimitives.ReadUInt32LittleEndian(bytes[RowCountAt..]);
+        if (count > (uint)(bytes.Length - First) / RowSize)
+        {
+            return null;
+        }
+        var labels = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (var i = 0; i < (int)count; i++)
+        {
+            var row = bytes.Slice(First + (i * RowSize), RowSize);
+            var volume = Name(row.Slice(RowVolumeAt, RowNameSize));
+            var hash = Convert.ToHexString(row[..LabelSize]);
+            if (volume.Length > 0 && hash != NoLabel && row[..LabelSize].ContainsAnyExcept((byte)0))
+            {
+                labels.TryAdd(volume, hash);
+            }
+        }
+        return labels;
     }
 
     /// <summary>The volumes whose function loads a map, in the <paramref name="hits"/>' order.</summary>

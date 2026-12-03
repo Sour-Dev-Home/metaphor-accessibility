@@ -3,6 +3,11 @@
 Add a row to the names table so the nearby list says a thing's name and kind, such as "Display case" under Examine,
 instead of the generic kind its game list gives it ("Person"). No code changes: one JSON file per map (#687).
 
+With the testing setting `field.examineNames` on, a thing said as "Something to examine" already takes the game's own
+name for the examine point beside it, such as "Shop Igniter"
+([finding](../../findings/field-examine-points-name-things-to-examine.md)). A row is still worth adding when that name
+is missing or wrong; the table's row wins.
+
 ## 1. Find the map and the object id
 
 1. Deploy a Debug build and start a session ([run a game session](run-a-game-session.md)).
