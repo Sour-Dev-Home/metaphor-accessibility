@@ -326,7 +326,7 @@ public sealed class MenuScreensTests
     [InlineData(null, null)]
     public void OnlyAChoiceKnownToServeTwoListsHasAModeField(string? screenClass, int? offset)
     {
-        Assert.Equal(offset, ScreenModes.FieldOffset(screenClass));
+        Assert.Equal(offset, CursorScreens.Of(screenClass, null).ModeOffset);
     }
 
     private static (MenuScreens Screens, List<ScreenEvent> Seen) Watched()

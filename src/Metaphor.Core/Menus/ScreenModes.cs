@@ -4,7 +4,7 @@ namespace Metaphor.Core.Menus;
 
 /// <summary>Where a choice that serves more than one list with one cursor keeps which list is shown: the offset of a
 /// 32-bit field in the choice object, which the hook layer reads with each cursor input
-/// (<see cref="CursorInput.Mode"/>).</summary>
+/// (<see cref="CursorInput.Mode"/>). Which screen has which is its <see cref="CursorScreens"/> rule's (#1397).</summary>
 public static class ScreenModes
 {
     /// <summary><c>TitleChoice</c> serves the title menu and its System submenu (Settings, Credits) with one cursor
@@ -19,13 +19,4 @@ public static class ScreenModes
     /// count (docs/findings/battle-item-list-tab-index-static.md, #851). Its values in a running game are
     /// <c>[NEEDS VERIFICATION]</c>: the cursor records' <c>mode=</c> in a Debug session.</summary>
     public const int BattleItemTabOffset = 0x44b8;
-
-    /// <summary>The offset of <paramref name="screenClass"/>'s mode field, or null when the class has none known.
-    /// </summary>
-    public static int? FieldOffset(string? screenClass) => screenClass switch
-    {
-        "TitleChoice@ope@ui@app" => TitleChoiceModeOffset,
-        "BTL_ItemSelect@ope@ui@app" => BattleItemTabOffset,
-        _ => null,
-    };
 }

@@ -75,9 +75,9 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     private readonly ChangedBytes keyConfigStates = new();
     private readonly ChangedBytes ownerStates = new();
     private readonly KeyConfigChoice keyConfigChoice;
-    // Whether a row read outside RowReadLimits has been logged (#1399): only the first is, so a bad rule can't flood
+    // Whether a read outside RowReadLimits has been logged (#1399, #1397): only the first is, so a bad rule can't flood
     // the log on every input.
-    private bool rowLimitLogged;
+    private bool refusalLogged;
 #if DEBUG
     // Battle's item list's rows, as last logged (#937's probe).
     private readonly InputStateChanges battleItems = new();
@@ -117,7 +117,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         var copy = screen.Has(CursorReads.SettingsCopy) ? ReadSettingsCopy(manager) : null;
         events.Handled(new CursorInput(
             manager, classRva, commandValue, (int)result, top, row, ModuleMemoryReader.ReadInt32(manager + FlagsOffset) ?? 0,
-            screenClass, ModuleMemoryReader.ReadInt32(manager + CountOffset), screenClasses.ModeOf(manager, screenClass),
+            screenClass, ModuleMemoryReader.ReadInt32(manager + CountOffset), ReadMode(manager, screen.ModeOffset),
             cells,
             screen.Has(CursorReads.KeyConfigButton) ? KeyConfigOnButton(manager) : null,
             copy is { } read ? SettingValues.Of(read.Bytes) : null,
@@ -133,7 +133,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         {
             LogKeyConfigState(manager, cells);
         }
-        LogOwnerStates(manager, screenClass);
+        LogOwnerStates(manager, screenClass, screen.OwnerStates);
 #if DEBUG
         if (screen.Has(CursorReads.BattleItemsLog))
         {
@@ -146,11 +146,11 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     // #937's session probe, Debug builds only: on each input of battle's item list, the rows of the choice's +0x23e8
     // array and the focused one, logged when that changed, so a session matches each row's second int with the count on
     // screen (CaptureReads.BattleItems). A 16-byte header read and one row read bounded by the array's 511 rows, both
-    // through ModuleMemoryReader.
+    // through the owner reader, inside RowReadLimits.Fields whatever address Core asks for (#1397).
     private void LogBattleItems(nint manager, int focus)
     {
         if (log is null || screenClasses.Owners.OwnerOf(manager) is not { } owner ||
-            CaptureReads.BattleItems(owner, focus, (at, into) => ModuleMemoryReader.ReadBytes((nint)at, into)) is not { } line)
+            CaptureReads.BattleItems(owner, focus, (at, into) => ReadOwnerBytes(owner, at - owner, into)) is not { } line)
         {
             return;
         }
@@ -161,13 +161,13 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     }
 #endif
 
-    // Debug builds only (the log is null in Release): the fields OwnerStates names for the screen's choice, each span
-    // when it changed since the choice's last input, so a session checks a static reading before a feature reads it
-    // (#806, #624, #219, #851). One bounded read per span through ModuleMemoryReader, capped at OwnerStates.MaxLength;
-    // nothing when the owner is unknown or a read fails.
-    private void LogOwnerStates(nint manager, string? screenClass)
+    // Debug builds only (the log is null in Release): the fields the screen's CursorScreens rule names for its choice
+    // (#1397), each span when it changed since the choice's last input, so a session checks a static reading before a
+    // feature reads it (#806, #624, #219, #851). One bounded read per span through the owner reader, capped at
+    // OwnerStates.MaxLength; nothing when the owner is unknown or a read fails.
+    private void LogOwnerStates(nint manager, string? screenClass, IReadOnlyList<OwnerStateSpan> spans)
     {
-        if (log is null || screenClass is null || OwnerStates.Of(screenClass) is not { Count: > 0 } spans
+        if (log is null || screenClass is null || spans.Count == 0
             || screenClasses.Owners.OwnerOf(manager) is not { } owner)
         {
             return;
@@ -176,7 +176,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         {
             // An array, not stackalloc: a stack buffer's loads are raw-memory reads outside the reader (rule 10).
             var bytes = new byte[Math.Min(span.Length, OwnerStates.MaxLength)];
-            if (ModuleMemoryReader.ReadBytes((nint)(owner + span.Offset), bytes)
+            if (ReadOwnerBytes(owner, span.Offset, bytes)
                 && ownerStates.Changed(owner + span.Offset, bytes) is { } hex)
             {
                 log.OwnerState(screenClass, owner, span.Offset, hex);
@@ -196,36 +196,60 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         {
             return null;
         }
-        var (value, refusal) = RowReadLimits.Read(read, row, at => ModuleMemoryReader.ReadInt32((nint)(owner + at)));
-        LogRowRefusal(refusal);
+        var (value, refusal) = RowReadLimits.Read(read, row, at => ReadOwnerInt(owner, at, RowReadLimits.Lists));
+        LogRefusal(refusal);
         return value;
     }
 
-    // Debug builds only (the log is null in Release): the first row read RowReadLimits refused (#1399), once, so a bad
-    // Core rule can't flood the log on every input.
-    private void LogRowRefusal(string? refusal)
+    // The only reads of a screen's owner (#1397), whose offsets Core names: each reads only when RowReadLimits.Outside
+    // passes the offset and length for limit (RowReadLimits.Fields unless given), so no Core edit makes the hook read
+    // outside its own limits; a refused read is null or false, and the first refusal is logged. One bounded read
+    // through ModuleMemoryReader, which fails instead of faulting.
+    private int? ReadOwnerInt(long owner, long offset, RowLimit? limit = null) =>
+        Refused(RowReadLimits.Outside(limit ?? RowReadLimits.Fields, offset, sizeof(int)))
+            ? null
+            : ModuleMemoryReader.ReadInt32((nint)(owner + offset));
+
+    private bool ReadOwnerBytes(long owner, long offset, byte[] into, RowLimit? limit = null) =>
+        !Refused(RowReadLimits.Outside(limit ?? RowReadLimits.Fields, offset, into.Length))
+            && ModuleMemoryReader.ReadBytes((nint)(owner + offset), into);
+
+    private bool Refused(string? refusal)
     {
-        if (refusal is not null && !rowLimitLogged)
+        LogRefusal(refusal);
+        return refusal is not null;
+    }
+
+    // Debug builds only (the log is null in Release): the first read RowReadLimits refused (#1399, #1397), once, so a
+    // bad Core rule or offset can't flood the log on every input.
+    private void LogRefusal(string? refusal)
+    {
+        if (refusal is not null && !refusalLogged)
         {
-            rowLimitLogged = true;
-            log?.MenuNote($"cursor row read refused: {refusal}");
+            refusalLogged = true;
+            log?.MenuNote($"cursor read refused: {refusal}");
         }
     }
+
+    // The owner's mode field (ScreenModes, #210) at the offset the screen's CursorScreens rule names (#1397); null when
+    // it has none, no owner was seen or the read fails.
+    private int? ReadMode(nint manager, int? offset) =>
+        offset is { } at && screenClasses.Owners.OwnerOf(manager) is { } owner ? ReadOwnerInt(owner, at) : null;
 
     // The shop quantity box's count and unit price (#197), two bounded 32-bit reads at fixed offsets of the owner
     // (ShopRows); null when the owner or either value is unreadable.
     private ShopQuantity? ReadShopQuantity(nint manager) =>
         screenClasses.Owners.OwnerOf(manager) is { } owner
-            && ModuleMemoryReader.ReadInt32((nint)(owner + ShopRows.QuantityCountOffset)) is { } count
-            && ModuleMemoryReader.ReadInt32((nint)(owner + ShopRows.QuantityPriceOffset)) is { } price
+            && ReadOwnerInt(owner, ShopRows.QuantityCountOffset) is { } count
+            && ReadOwnerInt(owner, ShopRows.QuantityPriceOffset) is { } price
             ? new ShopQuantity(count, price)
             : null;
 
-    // The month the Calendar shows (#193): one bounded 32-bit read at a fixed offset of the owner (CalendarMonth),
-    // through ModuleMemoryReader; null when the owner or the value is unreadable or not a month.
+    // The month the Calendar shows (#193): one bounded 32-bit read at a fixed offset of the owner (CalendarMonth); null
+    // when the owner or the value is unreadable or not a month.
     private int? ReadCalendarMonth(nint manager) =>
         screenClasses.Owners.OwnerOf(manager) is { } owner
-            ? CalendarMonth.Of(ModuleMemoryReader.ReadInt32((nint)(owner + CalendarMonth.Offset)))
+            ? CalendarMonth.Of(ReadOwnerInt(owner, CalendarMonth.Offset))
             : null;
 
     // A shop list's focused row's record (#197): the owner's row count, then the record's first bytes only when the
@@ -239,19 +263,18 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         }
         var (at, refusal) = RowReadLimits.Offset(
             RowReadLimits.Shop, ShopRows.CountOffset, ShopRows.RecordOffset, row, ShopRows.ReadLength,
-            countAt => ModuleMemoryReader.ReadInt32((nint)(owner + countAt)));
-        LogRowRefusal(refusal);
+            countAt => ReadOwnerInt(owner, countAt, RowReadLimits.Shop));
+        LogRefusal(refusal);
         if (at is not { } offset)
         {
             return null;
         }
         var record = new byte[ShopRows.ReadLength];
-        return ModuleMemoryReader.ReadBytes((nint)(owner + offset), record) ? ShopRows.Parse(record) : null;
+        return ReadOwnerBytes(owner, offset, record, RowReadLimits.Shop) ? ShopRows.Parse(record) : null;
     }
 
     // A settings page's working copy (#560), read so the page's rows can say their values (#96), on the pages
-    // CursorScreens names; null when the owner is unknown or the read fails. One bounded read through
-    // ModuleMemoryReader, which fails instead of faulting.
+    // CursorScreens names; null when the owner is unknown or the read fails. One bounded read through the owner reader.
     private (long Owner, byte[] Bytes)? ReadSettingsCopy(nint manager)
     {
         if (screenClasses.Owners.OwnerOf(manager) is not { } owner)
@@ -260,12 +283,12 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         }
         // An array, not stackalloc: a stack buffer's loads are raw-memory reads outside the reader (architecture rule 10).
         var bytes = new byte[SettingsPages.WorkingCopyLength];
-        return ModuleMemoryReader.ReadBytes((nint)(owner + SettingsPages.WorkingCopyOffset), bytes) ? (owner, bytes) : null;
+        return ReadOwnerBytes(owner, SettingsPages.WorkingCopyOffset, bytes) ? (owner, bytes) : null;
     }
 
     // The level-up point screen's member, values and points (#624, LevelUpPoints): one bounded read of
-    // LevelUpPoints.Length bytes from the choice through ModuleMemoryReader, which fails instead of faulting; null when
-    // the owner is unknown, the read fails or the bytes don't read as the screen's.
+    // LevelUpPoints.Length bytes from the choice through the owner reader; null when the owner is unknown, the read
+    // fails or the bytes don't read as the screen's.
     private LevelUpPoints? ReadLevelUp(nint manager)
     {
         if (screenClasses.Owners.OwnerOf(manager) is not { } owner)
@@ -274,7 +297,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         }
         // An array, not stackalloc: a stack buffer's loads are raw-memory reads outside the reader (architecture rule 10).
         var bytes = new byte[LevelUpPoints.Length];
-        return ModuleMemoryReader.ReadBytes((nint)(owner + LevelUpPoints.Offset), bytes) ? LevelUpPoints.Of(bytes) : null;
+        return ReadOwnerBytes(owner, LevelUpPoints.Offset, bytes) ? LevelUpPoints.Of(bytes) : null;
     }
 
     // The grid cursor's cell, or null when a field is unreadable or they don't read as a grid. Six bounded reads
@@ -290,40 +313,40 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             : null;
 
     // Whether Key Configuration's OK button has the focus (#589): its choice's mode, where the flags' item bit isn't
-    // reliable (SettingsPages.KeyConfigModeOffset). One bounded read through ModuleMemoryReader; an unknown owner or a
+    // reliable (SettingsPages.KeyConfigModeOffset). One bounded read through the owner reader; an unknown owner or a
     // failed read counts as a cell.
     private bool KeyConfigOnButton(nint manager) =>
         SettingsPages.KeyConfigOnButton(screenClasses.Owners.OwnerOf(manager) is { } owner
-            ? ModuleMemoryReader.ReadInt32((nint)(owner + SettingsPages.KeyConfigModeOffset))
+            ? ReadOwnerInt(owner, SettingsPages.KeyConfigModeOffset)
             : null);
 
     // Key Configuration's focused cell (#589): its choice's device tab and sub-tab, then the cell at the grid's row and
     // column in the choice's rows, its action and that device's binding (KeyConfigTable, game build 548ddc95…). Only on
     // the first page of a two-column grid, as the choice indexes its rows. At most eight bounded 32-bit reads through
-    // ModuleMemoryReader; null when the owner is unknown, a read fails or the cell is outside the rows read.
+    // the owner reader; null when the owner is unknown, a read fails or the cell is outside the rows read.
     private KeyConfigCell? ReadKeyCell(nint manager, GridCursor? grid)
     {
         if (grid is not { Columns: KeyConfigTable.CellsToARow, Page: 0 } || KeyConfigOwner(manager) is not { } owner
-            || ModuleMemoryReader.ReadInt32(owner + KeyConfigTable.DeviceOffset) is not { } device
+            || ReadOwnerInt(owner, KeyConfigTable.DeviceOffset) is not { } device
             || KeyConfigTable.BindingOffset(device) is not { } binding
-            || ModuleMemoryReader.ReadInt32(owner + KeyConfigTable.SubTabOffset) is not { } subTab
+            || ReadOwnerInt(owner, KeyConfigTable.SubTabOffset) is not { } subTab
             || KeyConfigCellOffset(owner, grid) is not { } cell)
         {
             return null;
         }
-        return ModuleMemoryReader.ReadInt32(owner + cell) is { } action
-            && ModuleMemoryReader.ReadInt32(owner + cell + binding) is { } bound
+        return ReadOwnerInt(owner, cell) is { } action
+            && ReadOwnerInt(owner, cell + binding) is { } bound
             ? new KeyConfigCell(device, subTab, action, bound)
             : null;
     }
 
     // Where the grid's cell sits in Key Configuration's choice, from its rows' count and its row's cell count; null when
     // a count is unread or the cell is outside them.
-    private static nint? KeyConfigCellOffset(nint owner, GridCursor grid) =>
+    private nint? KeyConfigCellOffset(nint owner, GridCursor grid) =>
         KeyConfigTable.RowStart(grid.Row) is { } row
             && KeyConfigTable.CellOffset(grid.Row, grid.Column,
-                ModuleMemoryReader.ReadInt32(owner + KeyConfigTable.RowCountOffset),
-                ModuleMemoryReader.ReadInt32(owner + (nint)row + KeyConfigTable.RowCellCountOffset)) is { } cell
+                ReadOwnerInt(owner, KeyConfigTable.RowCountOffset),
+                ReadOwnerInt(owner, row + KeyConfigTable.RowCellCountOffset)) is { } cell
             ? (nint)cell
             : null;
 
@@ -333,7 +356,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     // Debug builds only (the log is null in Release): Key Configuration's choice fields when they changed since its
     // last input, so a session shows which marks "waiting for a key" (#564, #558's check 7); and its cell count, device
     // tab and sub-tab, and the focused cell's action and three bindings (#589), so a session ties each to what is on
-    // screen. Three bounded reads through ModuleMemoryReader; nothing when the owner is unknown or a read fails. The
+    // screen. Three bounded reads through the owner reader; nothing when the owner is unknown or a read fails. The
     // owner is also kept for the capture poll, which reads the rebind state while the cursor is still (#564).
     private void LogKeyConfigState(nint manager, GridCursor? grid)
     {
@@ -355,7 +378,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     {
         // An array, not stackalloc: a stack buffer's loads are raw-memory reads outside the reader (architecture rule 10).
         var bytes = new byte[length];
-        if (ModuleMemoryReader.ReadBytes(owner + at, bytes) && keyConfigStates.Changed(key, bytes) is { } hex)
+        if (ReadOwnerBytes(owner, at, bytes) && keyConfigStates.Changed(key, bytes) is { } hex)
         {
             log?.KeyConfigState(owner, at, hex);
         }

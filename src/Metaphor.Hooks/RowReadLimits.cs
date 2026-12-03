@@ -33,6 +33,28 @@ internal static class RowReadLimits
     /// holds 1536 records (ShopRows, same build); a row read is a record's first 12 bytes.</summary>
     internal static RowLimit Shop { get; } = new(0x2d4e0, 1536, 0xc);
 
+    /// <summary>The cursor hook's reads at fixed offsets Core names in a screen's owner (#1397): modes, Debug owner
+    /// states, the shop quantity box, the Calendar month, a settings page's working copy, the level-up screen, Key
+    /// Configuration's fields and cells, and battle's item rows. The furthest real read ends at 0x44c0, battle's item
+    /// list's logged span (game build 548ddc95…, Steam 18330018), inside the same 32 KiB as <see cref="Lists"/>; the
+    /// longest is battle's item rows, 511 of 8 bytes, rounded up to 4 KiB. No rows: <see cref="Outside"/> takes no
+    /// count.</summary>
+    internal static RowLimit Fields { get; } = new(0x8000, 0, 0x1000);
+
+    /// <summary>Why a read of <paramref name="length"/> bytes at <paramref name="offset"/> into the owner falls outside
+    /// <paramref name="limit"/>, which the hook then doesn't make; null when it lies wholly inside.</summary>
+    internal static string? Outside(RowLimit limit, long offset, int length)
+    {
+        ArgumentNullException.ThrowIfNull(limit);
+        if (length <= 0 || length > limit.MaxReadBytes)
+        {
+            return $"read of {length} bytes, more than {limit.MaxReadBytes}";
+        }
+        return offset >= 0 && offset <= limit.OwnerBytes - length
+            ? null
+            : $"offset 0x{offset:x} outside the owner's 0x{limit.OwnerBytes:x} bytes";
+    }
+
     /// <summary>The focused <paramref name="row"/>'s int, read through <paramref name="readAt"/> (an offset into the
     /// owner to its 32-bit value, null when unreadable) inside <see cref="Lists"/>; null when there's no such row or a
     /// read fails. Refusal names a rule offset outside the limits, which is then not read; null otherwise.</summary>
