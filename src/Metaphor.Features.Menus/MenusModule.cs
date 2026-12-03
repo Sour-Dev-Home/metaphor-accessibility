@@ -371,7 +371,7 @@ public sealed class MenusModule : IFeatureModule
         context.Provide(tutorialPopups);
         context.Provide(new PopupOnScreen(
             () => settings.Current.IsOn(MenusFeature.Tutorials) ? tutorialPopups.OnScreen : null));
-        context.Provide<IPadWatcher>(new PadWatchers(settingsQuestion, statusPage));
+        context.Provide<IPadWatcher>(new PadWatchers(settingsQuestion, statusPage, partyFocus));
         var travelMapSpeech = context.Output(MenusFeature.TravelMap).Through(reader);
         context.Provide(new TravelMapDestination(
             context.FilesById, travelMapSpeech, cleaner,
