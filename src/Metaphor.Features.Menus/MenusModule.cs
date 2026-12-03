@@ -289,9 +289,14 @@ public sealed class MenusModule : IFeatureModule
         events.ObserveSerials(partyFocus);
         context.Cursors.Observe(partyFocus);
         // The Status page, which has no cursor record, by the pad (#218, #156), while tested.
+        // Its stats add each equipped item's bonus, so it starts the Equipment tables' read too (#156).
+        context.AddControls(settings.Input(MenusFeature.StatusPage, new StartOnFirstInput(equipmentTables.Start)));
+        var conditionNames = new ConditionNames(context.FilePositions);
         statusPage = new StatusPage(serials, context.Output(MenusFeature.StatusPage).Through(reader), cleaner, partyFocus)
         {
             MenusOpen = () => screens.MenusOpen,
+            Equipment = () => equipmentTables.Tables,
+            ConditionName = conditionNames.Name,
         };
         events.ObserveSerials(statusPage);
         context.Cursors.Observe(statusPage);

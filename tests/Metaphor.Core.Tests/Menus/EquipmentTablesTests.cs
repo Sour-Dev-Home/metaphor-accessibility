@@ -11,8 +11,9 @@ namespace Metaphor.Core.Tests.Menus;
 public sealed class EquipmentTablesTests
 {
     private static readonly EquipmentTables Tables = EquipmentTables.Parse(
-        Table(EquipmentTables.WeaponRecord, 0x5e, "WeaponName_BOW_15", (0x10, 299), (0x12, 99)),
-        Table(EquipmentTables.ArmourRecord, 0x26, "ArmorName_Clothes_23", (0x0e, 270), (0x10, 6)),
+        Table(EquipmentTables.WeaponRecord, 0x5e, "WeaponName_BOW_15", (0x10, 299), (0x12, 99), (0x14, 4),
+            (0x16, 0xfe)),
+        Table(EquipmentTables.ArmourRecord, 0x26, "ArmorName_Clothes_23", (0x0e, 270), (0x10, 6), (0x12, 5)),
         Table(EquipmentTables.ArmourRecord, 0x26, "SubarmorName_BOOTS_21", (0x0e, 125), (0x10, 7)),
         Table(EquipmentTables.AccessoryRecord, 0x22, "AccessoryName_Earring_22", (0x0e, 3)))!;
 
@@ -51,6 +52,15 @@ public sealed class EquipmentTablesTests
 
     [Fact]
     public void AnAccessoryHasNoStatColumn() => Assert.Empty(Tables.ById(0x3001)!.Stats);
+
+    // St to Lk bonuses, signed bytes: weapons from +0x14, armour and gear from +0x12, accessories from +0xe.
+    [Theory]
+    [InlineData(0x0001, new[] { 4, 0, -2, 0, 0 })]
+    [InlineData(0x1001, new[] { 5, 0, 0, 0, 0 })]
+    [InlineData(0x2001, new[] { 0, 0, 0, 0, 0 })]
+    [InlineData(0x3001, new[] { 3, 0, 0, 0, 0 })]
+    public void EachItemReadsItsStatBonusesAtItsCategorysOffset(int id, int[] bonuses) =>
+        Assert.Equal(bonuses, Tables.ById(id)!.Bonuses);
 
     [Theory]
     [InlineData(0x0000)]

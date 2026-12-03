@@ -29,8 +29,9 @@ moves to the next or previous Party row; the mod's `StatusPage` follows that by 
   way in. The mod wraps at the Party list's count; `[NEEDS VERIFICATION]` by ear.
 - **Values.** The page shows ATK, DEF and St to Lk. The mod says the level (unit `+0x20`, the logged note above), HP
   and MP (`+0xc`, `+0x10`), and St to Lk from the bytes at unit `+0x2a` that `UnitStat` (`0x3e6630`) reads
-  ([level-up note](level-up-point-distribution-choice-static.md), static only). Whether the page's numbers are those
-  bytes or those plus equipment is `[NEEDS VERIFICATION]` by ear; ATK and DEF have no known field.
+  ([level-up note](level-up-point-distribution-choice-static.md), static only). Read statically since, the page's
+  numbers are those bytes plus equipment, and ATK and DEF are computed in `.text1`
+  ([stats note](status-page-stats-with-equipment-static.md)); by ear still `[NEEDS VERIFICATION]`.
 
 ## Steps
 
