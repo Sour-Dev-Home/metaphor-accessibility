@@ -128,7 +128,7 @@ public sealed partial class Sonar
     public static SonarKind? KindOf(NearbyKind kind) => kind switch
     {
         NearbyKind.Person => SonarKind.People,
-        NearbyKind.Chest or NearbyKind.Item or NearbyKind.Examine => SonarKind.Objects,
+        NearbyKind.Chest or NearbyKind.Item or NearbyKind.Examine or NearbyKind.Obstacle => SonarKind.Objects,
         NearbyKind.Door or NearbyKind.Exit => SonarKind.Exits,
         _ => null,
     };

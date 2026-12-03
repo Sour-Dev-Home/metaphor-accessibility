@@ -67,7 +67,8 @@ one. The session log is not committed (it is a capture); the steps repeat it.
 
 1. A chest's opened state: a Debug byte diff of the chest's `+0x2880` block before and after opening it, as the
    [units note](field-units-names-exits-static.md)'s stop 3 plans. The same session logged 11 chest blocks; reading
-   them is not done here, so a chest stays listed after it's opened.
+   them is not done here, so a chest stays listed after it's opened. Since found statically (#1306): a bit in another
+   bank, [`field-chest-opened-bit-static.md`](field-chest-opened-bit-static.md).
 
 ## Steps
 

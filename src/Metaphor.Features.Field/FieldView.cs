@@ -49,17 +49,21 @@ public enum OptInLists
 /// <c>FldEnemyIsDead</c> tests against 0 (docs/findings/field-enemy-strikes-and-notice-static.md, high confidence in
 /// code; the strike callouts passed by ear on 2026-11-24); null when unread. Read in every build.</param>
 /// <param name="Taken">Whether the game says the thing is used up (#950): a pickup's taken bit, read in memory on
-/// 2026-11-29 (docs/findings/field-gather-points-and-taken-state-static.md). A chest's opened state isn't pinned, so a
-/// chest is never taken. The nearby list and the sonar leave a taken unit out.</param>
+/// 2026-11-29 (docs/findings/field-gather-points-and-taken-state-static.md). A chest is never taken: an opened one keeps
+/// its hitbox, so it is <paramref name="Opened"/> instead. The nearby list and the sonar leave a taken unit out.</param>
 /// <param name="Sight">For an enemy, its sight zone 1 (#693, <see cref="SightZoneWarning"/>); null when unread, and
 /// always in a Release build, as <paramref name="AiState"/>.</param>
+/// <param name="Opened">For a chest, whether the game says it is opened (#1306): its bit in the treasure bank
+/// (<see cref="Metaphor.Core.TreasureBox"/>), seen only while <see cref="FieldFeature.OpenedChests"/> is on
+/// (<see cref="OpenedChestsGate"/>). An opened chest is said as a plain <see cref="NearbyKind.Obstacle"/>.</param>
 public sealed record FieldUnit(
     FieldKind Kind, float X, float Y, float Z, string? Name = null, string Raw = "", string? Id = null,
     NearbyKind? Called = null, bool Stunned = false, int? AiState = null, int? AiRequested = null, int? Hp = null,
-    bool Taken = false, Metaphor.Core.EnemySight? Sight = null)
+    bool Taken = false, Metaphor.Core.EnemySight? Sight = null, bool Opened = false)
 {
-    /// <summary>The kind it is spoken and sorted as: the names table's, or its list's.</summary>
-    public NearbyKind Says => Called ?? Nearby.KindOf(Kind);
+    /// <summary>The kind it is spoken and sorted as: a plain object once opened (#1306), else the names table's, or its
+    /// list's.</summary>
+    public NearbyKind Says => Opened ? NearbyKind.Obstacle : Called ?? Nearby.KindOf(Kind);
 }
 
 /// <summary>What the nearby list calls a thing (#687): its list's kind, or a finer one a names-table row gives.</summary>
@@ -72,6 +76,8 @@ public enum NearbyKind
     Item,
     Enemy,
     Examine,
+    /// <summary>A thing there is nothing to do with but walk around, such as an opened chest (#1306).</summary>
+    Obstacle,
 }
 
 /// <summary>The field around the player on one press (#181), as plain values.</summary>

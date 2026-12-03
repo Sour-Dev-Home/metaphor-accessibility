@@ -190,6 +190,7 @@ public static class Nearby
         NearbyKind.Item => "Item",
         NearbyKind.Enemy => "Enemy",
         NearbyKind.Examine => "Something to examine",
+        NearbyKind.Obstacle => "Object",
         _ => "Thing",
     };
 
@@ -328,7 +329,9 @@ public static class Nearby
         var dz = unit.Z - pose.Z;
         var distance = Math.Sqrt(dx * dx + dz * dz);
         var bearing = Normalised(Math.Atan2(dx, dz) - pose.Heading);
-        var reach = ReachLimit(unit.Kind, doorReachValue) ?? (people && unit.Kind == FieldKind.Person ? PersonReach : null);
+        // An opened chest has nothing left to open (#1306), so it is never in reach.
+        var reach = unit.Opened ? null
+            : ReachLimit(unit.Kind, doorReachValue) ?? (people && unit.Kind == FieldKind.Person ? PersonReach : null);
         var inReach = reach is { } limit && distance < limit * rangeScale + slack &&
             Math.Abs(unit.Y - pose.Y) < HeightReach + slack && Math.Abs(bearing) < FacingReach + facingSlack;
         return (distance, bearing, inReach);

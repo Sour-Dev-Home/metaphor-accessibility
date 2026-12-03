@@ -24,6 +24,7 @@ field.nearbyCategories | Nearby categories | on | done
 field.nearbyHeight | Nearby height | off | testing
 field.objectiveExits | Objective exits | off | testing
 field.objectiveGuidance | Objective guidance | on | done
+field.openedChests | Opened chests as objects | off | testing
 field.peopleReach | People reach callouts | off | testing
 field.pickups | Pickups | on | done
 field.reach | Reach callouts | on | done
