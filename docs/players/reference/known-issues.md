@@ -9,7 +9,7 @@ Most important first.
   [#197](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/197)
 - **"New entry" pop-ups are silent.**
   [#544](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/544)
-- **Battle targeting says only the enemy's name**, and only with the testing setting `battleTargetSpeech` on. Not yet its
+- **Battle targeting says only the enemy's name** (`battleTargetSpeech`). Not yet its
   HP, or which one it is when several enemies share a name.
   [#253](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/253)
 - **The "enemy noticed you" cue may still miss some chases.** It now also plays when an enemy goes straight into an

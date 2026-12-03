@@ -91,7 +91,7 @@ public enum MenusFeature
     ItemMenu,
 
     /// <summary>The Item screen's counts (#158). Separate from the Item menu while it is tested.</summary>
-    [SettingKey("speech", "itemMenuCounts", "Item menu counts", Testing = true, Order = 1056, Description =
+    [SettingKey("speech", "itemMenuCounts", "Item menu counts", Order = 1056, Description =
         "How many of each item you hold, said after its name in the Item screen's list. Needs `itemMenu`.")]
     ItemMenuCounts,
 
@@ -210,7 +210,7 @@ public enum MenusFeature
     SkillMenuCosts,
 
     /// <summary>A Synthesis's partner needs on the camp Skill list's details key (#1104), while tested.</summary>
-    [SettingKey("speech", "skillMenuSynthesisNeeds", "Skill menu Synthesis needs", Testing = true, Order = 1111,
+    [SettingKey("speech", "skillMenuSynthesisNeeds", "Skill menu Synthesis needs", Order = 1111,
         Description = "On the camp Skill list, the details key (F, or R3 on the pad) says after a Synthesis's " +
         "description which archetypes its partners need, such as \"Needs a partner from Knight or Warrior\". Needs " +
         "`skillMenu` and `battleSkillCosts`.")]
@@ -235,7 +235,7 @@ public enum MenusFeature
 
     /// <summary>The camp Status page (#218, #156): the character and their values on opening and on each switch, while
     /// tested.</summary>
-    [SettingKey("speech", "statusPage", "Status page", Testing = true, Order = 1118, Description = "On a member's " +
+    [SettingKey("speech", "statusPage", "Status page", Order = 1118, Description = "On a member's " +
         "Status page (Y on Party), their name, level, stats with equipment, EXP and conditions, and again for " +
         "each character LB and RB switch to.")]
     StatusPage,

@@ -180,11 +180,6 @@ public sealed class TargetLineTests
         Assert.Equal((1, 1L), targeted.In(3));
     }
 
-    // Built for the target line: new behaviour that waits for its by-ear check ships off.
-    [Fact]
-    public void TheTargetLineIsStillTesting() =>
-        Assert.True(SettingKey.Of(BattleFeature.BattleTargetSpeech).Testing);
-
     private sealed class Units : IBattleUnits
     {
         public int? Hp(long record) => record == 0xA0 ? 77 : null;

@@ -117,7 +117,7 @@ public enum FieldFeature
     FieldStrikes,
 
     /// <summary>The field Result box's numbers after a field defeat (#696).</summary>
-    [SettingKey("field", "fieldResult", "Field Result box", Testing = true, Order = 2152, Description = "After " +
+    [SettingKey("field", "fieldResult", "Field Result box", Order = 2152, Description = "After " +
         "you defeat a field enemy, says what the Result box gave: \"Result: 47 experience, 23 archetype experience, " +
         "92 MAG and 63 money\". Items aren't said yet.")]
     FieldResult,
@@ -254,7 +254,7 @@ public enum FieldFeature
     SonarGrid,
 
     /// <summary>People in the reach callout (#1168, <see cref="ReachCallouts"/>).</summary>
-    [SettingKey("field", "peopleReach", "People reach callouts", Testing = true, Order = 2370, Description = "The " +
+    [SettingKey("field", "peopleReach", "People reach callouts", Order = 2370, Description = "The " +
         "reach callout (`reach`) says people too when the game's talk prompt comes onto them, by name when the " +
         "nearby list knows it: \"Testa, in reach\", or \"Person, in reach\". It's meant to say only people you can talk " +
         "to, each time the prompt moves to someone else; still being checked by ear.")]
@@ -303,7 +303,7 @@ public enum FieldFeature
 
     /// <summary>A thing to examine named by the game's own examine point beside it (#687, <see cref="ExamineNamesGate"/>).
     /// </summary>
-    [SettingKey("field", "examineNames", "Names for things to examine", Testing = true, Order = 2440,
+    [SettingKey("field", "examineNames", "Names for things to examine", Order = 2440,
         Description = "A thing to examine in the nearby list is called by the name the game gives the examine point " +
         "beside it, such as \"Shop Igniter\", instead of \"Something to examine\". Names you add to the names table " +
         "still come first.")]
@@ -324,7 +324,7 @@ public enum FieldFeature
     PeopleNames,
 
     /// <summary>A door named by where the game says it leads (#687, <see cref="GameNamesGate"/>).</summary>
-    [SettingKey("field", "doorNames", "Names for doors", Testing = true, Order = 2470,
+    [SettingKey("field", "doorNames", "Names for doors", Order = 2470,
         Description = "A door in the nearby list is called by the place the game says it leads to, as \"Door to\" a shop, " +
         "street or room, instead of \"Door\". A door the game gives no name is still \"Door\", and names you add " +
         "to the names table still come first.")]

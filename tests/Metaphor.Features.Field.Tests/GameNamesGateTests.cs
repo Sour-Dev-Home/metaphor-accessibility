@@ -2,7 +2,7 @@ using Metaphor.Core.Messages;
 
 namespace Metaphor.Features.Field.Tests;
 
-/// <summary>The testing settings <c>field.peopleNames</c> and <c>field.doorNames</c> (#687,
+/// <summary>The settings <c>field.peopleNames</c> (testing) and <c>field.doorNames</c> (#687,
 /// docs/findings/field-people-and-door-labels-static.md): a nameless person or door with a label hash from the game's
 /// tables is called by that label's words. Made-up labels and words only.</summary>
 [Trait("Category", "Unit")]

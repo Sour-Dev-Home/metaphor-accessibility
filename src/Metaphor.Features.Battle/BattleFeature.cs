@@ -54,7 +54,7 @@ public enum BattleFeature
 
     /// <summary>The battle target said by name as it moves (#253), from the enemy name the battle fetches for it
     /// (<see cref="TargetNames"/>).</summary>
-    [SettingKey("speech", "battleTargetSpeech", "Target cursor", Testing = true, Order = 1031, Description =
+    [SettingKey("speech", "battleTargetSpeech", "Target cursor", Order = 1031, Description =
         "As the target moves, says the name of the enemy it's on and its place (\"Sword Scourge, 2 of 3\"). It " +
         "never cuts other speech: it waits its turn, and a newer move replaces a name still waiting. Not said " +
         "again when a menu opens with the target unchanged. A skill that hits several enemies says their names, " +
@@ -265,7 +265,7 @@ public enum BattleFeature
     BattleConditions,
 
     /// <summary>"Battle!" when a battle starts without an ambush (#696), as after a field strike.</summary>
-    [SettingKey("speech", "battleBegins", "Battle!", Testing = true, Order = 1094, Description = "Says " +
+    [SettingKey("speech", "battleBegins", "Battle!", Order = 1094, Description = "Says " +
         "\"Battle!\" when a battle starts without an ambush, as when you strike a field enemy into a battle.")]
     BattleBegins,
 }

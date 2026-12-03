@@ -2,7 +2,7 @@ speech.battleAffinities | Affinities | on | done
 speech.battleAffinitiesFoundOnly | Affinities found only | on | done
 speech.battleBannerNames | Banner names | on | done
 speech.battleBanners | Banners | on | done
-speech.battleBegins | Battle! | off | testing
+speech.battleBegins | Battle! | on | done
 speech.battleCommandWheel | Command wheel | on | done
 speech.battleConditions | New conditions | off | testing
 speech.battleEnd | End | off | testing
@@ -35,6 +35,6 @@ speech.battleSkillWeak | Skill Weak tag | off | testing
 speech.battleStart | Start | on | done
 speech.battleStartStun | Start stun | on | done
 speech.battleSynthesis | Synthesis list | on | done
-speech.battleTargetSpeech | Target cursor | off | testing
+speech.battleTargetSpeech | Target cursor | on | done
 speech.battleTurnGains | Turn gains | off | testing
 speech.battleTurnLine | Turn line | on | done
