@@ -5,6 +5,8 @@ For people installing and using the mods. The newest download is the pre-release
 so pages here are drafts for testers. Start with [Install the mod](how-to/install-the-mod.md).
 [`../README.md`](../README.md) says which type of page goes in which folder.
 
+- [Your first hour with the mod](tutorials/your-first-hour.md) (draft): from the download to the first battle, the
+  keys to learn first and the settings worth changing.
 - [Install the mod](how-to/install-the-mod.md) (draft): the spoken installer, the game, the mod and a desktop shortcut.
 - [Report a problem](how-to/install-the-mod.md#report-a-problem) (draft): the mark key, which log to attach and what
   it holds, and the Alpha feedback form, all by keyboard.
