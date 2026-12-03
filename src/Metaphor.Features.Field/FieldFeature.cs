@@ -260,6 +260,13 @@ public enum FieldFeature
         "to, each time the prompt moves to someone else; still being checked by ear.")]
     PeopleReach,
 
+    /// <summary>People the game never lets the player talk to left out of the nearby list (#1405,
+    /// <see cref="PassersBy"/>); off shows them again.</summary>
+    [SettingKey("field", "hidePassersBy", "Leave out passers-by", Testing = true, Order = 2375, Description = "The " +
+        "nearby list leaves out passers-by, the people the game never lets you talk to, so People holds only people " +
+        "you may be able to talk to. Turn it off to list passers-by again.")]
+    HidePassersBy,
+
     /// <summary>Field sounds also going quiet while the player's input-lock word is non-zero, as in a door's walk to the
     /// next map (#702, <see cref="InputLockGate"/>).</summary>
     [SettingKey("field", "lockPause", "Quiet while locked", Testing = true, Order = 2380, Description = "Field " +
@@ -322,4 +329,11 @@ public enum FieldFeature
         "street or room, instead of \"Door\". A door the game gives no name is still \"Door\", and names you add " +
         "to the names table still come first.")]
     DoorNames,
+
+    /// <summary>Things to examine in the reach callout (#1406, <see cref="ReachCallouts"/>).</summary>
+    [SettingKey("field", "examineReach", "Examine reach callouts", Testing = true, Order = 2480, Description = "The " +
+        "reach callout (`reach`) also says a thing to examine by its name as you come up to it, such as \"Shop " +
+        "Igniter, in reach\": when the game's prompt comes onto it, or for an examine point when you are near it and " +
+        "facing it.")]
+    ExamineReach,
 }

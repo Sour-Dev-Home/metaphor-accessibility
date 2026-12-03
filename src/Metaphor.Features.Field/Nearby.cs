@@ -311,10 +311,11 @@ public static class Nearby
 
     /// <summary>Where <paramref name="unit"/> lies from <paramref name="pose"/>: its ground distance, its bearing from
     /// the facing (left positive, −π to π), and whether the game's reach test for its kind passes, widened by the
-    /// slack and range scale the reach callout uses (#644).</summary>
+    /// slack and range scale the reach callout uses (#644). <paramref name="reachLimit"/>, when given, stands in for
+    /// the kind's own reach distance (<see cref="ReachLimit"/>).</summary>
     public static (double Distance, double Bearing, bool InReach) Measure(
         FieldPose pose, FieldUnit unit, int? doorReachValue, double slack = 0, double facingSlack = 0,
-        double rangeScale = 1)
+        double rangeScale = 1, double? reachLimit = null)
     {
         ArgumentNullException.ThrowIfNull(unit);
         var dx = unit.X - pose.X;
@@ -322,7 +323,7 @@ public static class Nearby
         var distance = Math.Sqrt(dx * dx + dz * dz);
         var bearing = Normalised(Math.Atan2(dx, dz) - pose.Heading);
         // An opened chest has nothing left to open (#1306), so it is never in reach.
-        var reach = unit.Opened ? null : ReachLimit(unit.Kind, doorReachValue);
+        var reach = unit.Opened ? null : reachLimit ?? ReachLimit(unit.Kind, doorReachValue);
         var inReach = reach is { } limit && distance < limit * rangeScale + slack &&
             Math.Abs(unit.Y - pose.Y) < HeightReach + slack && Math.Abs(bearing) < FacingReach + facingSlack;
         return (distance, bearing, inReach);
