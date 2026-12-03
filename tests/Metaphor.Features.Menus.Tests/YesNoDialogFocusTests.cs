@@ -15,7 +15,7 @@ public sealed class YesNoDialogFocusTests
     private const string SystemSource =
         "@System_Choice_OK\n{\nFine\n<WAIT>\n}\n\n@System_Choice_YESNO SEL 0\n{\nAye<COLOR -1>\nNay\n<WAIT>\n}\n\n" +
         "@System_NameEntry_08\n{\nIs the name <V 0>?\n<COLOR 0> *Settled *later.\n<WAIT>\n}\n\n" +
-        "@System_mode_13\n{\nBegin on this one?\n<WAIT>\n}";
+        "@System_mode_13\n{\nBegin on this one?\n<WAIT>\n}\n\n@MainMenu_Equip_24\n{\nSwap the gear?\n<WAIT>\n}";
     private const string YesNo = "System_Choice_YESNO";
     private const string YesNoClass = "YesNoChoiceSample@ope@ui@app";
     private const long Dialog = 0xa0;
@@ -25,7 +25,7 @@ public sealed class YesNoDialogFocusTests
     private readonly RecordingAnnouncer announcer = new();
     private readonly MessageEvents messages = new();
     private readonly CursorEvents cursors = new();
-    private readonly MenuScreens screens = new([YesNoDialogFocus.Screen]);
+    private readonly MenuScreens screens = new([YesNoDialogFocus.Screen, YesNoDialogFocus.ClassChange]);
     private string? typedName;
 
     public YesNoDialogFocusTests()
@@ -64,6 +64,18 @@ public sealed class YesNoDialogFocusTests
         Assert.Equal(
             [new Announcement("Nay, 2 of 2", Interrupt: true) { Kind = SpeechKind.Navigation }, new Announcement("Aye, 1 of 2", Interrupt: true) { Kind = SpeechKind.Navigation }],
             announcer.Said);
+    }
+
+    // #1452, 2026-12-03: the strongest-equipment prompt said only "1 of 2".
+    [Fact]
+    public void TheEquipmentChangeConfirmSaysItsQuestionThenItsChoiceOnOpening()
+    {
+        SystemFileCompiled();
+
+        Cursor(Settle, row: 0, screenClass: "EquipMenuClassChangeConfirm@ope@ui@app");
+        Cursor(Settle, row: 0, top: 1, screenClass: "EquipMenuClassChangeConfirm@ope@ui@app");
+
+        Assert.Equal(["Swap the gear? Aye, 1 of 2", "Nay, 2 of 2"], Said());
     }
 
     // #540's run: once the title's handle cleared, the menus read closed, and the yes/no after the difficulty list was

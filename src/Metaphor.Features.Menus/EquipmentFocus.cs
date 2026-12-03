@@ -286,10 +286,13 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
 
     /// <summary>"Attack 299, Hit 99." for an item, in words (the shop's details use it too, #197); null when it has
     /// no stats.</summary>
-    internal static string? Stats(EquipmentItem? item) =>
+    internal static string? Stats(EquipmentItem? item) => StatList(item) is { } list ? list + "." : null;
+
+    // "Attack 299, Hit 99" with no full stop, for the slot line (#217).
+    private static string? StatList(EquipmentItem? item) =>
         item is { Stats.Count: > 0 }
             ? string.Join(", ", item.Stats.Select(stat => string.Create(CultureInfo.InvariantCulture,
-                $"{StatWords[stat.Kind]} {stat.Value}"))) + "."
+                $"{StatWords[stat.Kind]} {stat.Value}")))
             : null;
 
     /// <summary>The equipment record whose name label is serial <paramref name="name"/>'s: a record holds its name
@@ -394,6 +397,11 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
             : change.Screen == Swap && change.RowId is { } id ? SwapMember(id)
             : null;
         string?[] said = [protagonist, .. names.Select(serial => serial is { } known ? serials.TextOf(known, cleaner!) : null)];
-        return change.Positioned([.. said, current, equipped]);
+        // A slot row says its worn item's stats after the name, as the details key does (#217), while Equipment is on.
+        var wornStats = change.Screen == Slots && change.Index is >= 1 and <= SlotRows && names.Length == 2
+            && names[1] is { } wornName && Equipment is { } tables && EquipmentOn()
+                ? StatList(Named(serials, tables, wornName))
+                : null;
+        return change.Positioned([.. said, current, equipped, wornStats]);
     }
 }

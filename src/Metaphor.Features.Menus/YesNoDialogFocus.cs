@@ -36,6 +36,16 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
     /// Game's difficulty list (docs/findings/difficulty-select-shared-cursor.md).</summary>
     public static Screen Screen { get; } = new("Yes or no", CursorScreens.YesNoDialogClass, OutsideMenus: true);
 
+    /// <summary>The Equipment screen's "strongest equipment" confirmation, a yes/no of its own class that opens with no
+    /// select window (#1452 quotes the log; 2026-12-03 by-ear session, game build 548ddc95, Steam 18330018: the log resolved
+    /// <c>MainMenu_Equip_24</c> "Change equipment?" at 2491604 ms, then the cursor on this class with count 2). Its
+    /// choices are spoken as the yes/no dialog's are; whether they are <c>System_Choice_YESNO</c>'s is
+    /// <c>[NEEDS VERIFICATION]</c> by ear.</summary>
+    public static Screen ClassChange { get; } = new("Change equipment", CursorScreens.EquipClassChangeConfirmClass);
+
+    // The label of that dialog's question, fetched as it opens.
+    private const string ClassChangeQuestion = "MainMenu_Equip_24";
+
     // The message whose lines are the choices in cursor order, and how many there are, on build 548ddc95
     // (docs/raw-sources/yes-no-dialog-labels-2026-11-20.md).
     private const string ChoicesLabel = "System_Choice_YESNO";
@@ -117,7 +127,7 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
         {
             lock (gate)
             {
-                textLabel = change.Screen == Screen ? pendingText : null;
+                textLabel = change.Screen == Screen ? pendingText : change.Screen == ClassChange ? ClassChangeQuestion : null;
                 waitsItsTurn = change.Screen == Screen && afterScriptsPrompt;
                 pendingText = null;
                 afterScriptsPrompt = false;
@@ -130,7 +140,8 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
         var named = false;
         var heading = textLabel is null ? null : Text(textLabel, out named);
         var said = ListFocus.Of(
-            change, Screen, heading, ChoiceCount, index => MessageLines.Line(messages, cleaner, ChoicesLabel, index));
+            change, change.Screen == ClassChange ? ClassChange : Screen, heading, ChoiceCount,
+            index => MessageLines.Line(messages, cleaner, ChoicesLabel, index));
         if (said is not null)
         {
             // The typed name is personal: spoken, recorded by its length only (#585).

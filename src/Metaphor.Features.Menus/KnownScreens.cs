@@ -17,6 +17,7 @@ public static class KnownScreens
         TitleMenuFocus.Screen,
         MainMenuFocus.Screen,
         YesNoDialogFocus.Screen,
+        YesNoDialogFocus.ClassChange,
         DifficultyFocus.Screen,
         UnknownScreenFocus.DialogueChoice,
         .. QuestFocus.Screens,

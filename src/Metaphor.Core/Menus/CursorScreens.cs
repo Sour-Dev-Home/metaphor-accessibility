@@ -105,6 +105,10 @@ public static class CursorScreens
     /// docs/findings/difficulty-select-shared-cursor.md).</summary>
     public const string YesNoDialogClass = "YesNoChoiceSample@ope@ui@app";
 
+    /// <summary>The Equipment screen's change-equipment yes/no on build 548ddc95 (#1452, 2026-12-03 by-ear session
+    /// cursor log); spoken like <see cref="YesNoDialogClass"/>.</summary>
+    public const string EquipClassChangeConfirmClass = "EquipMenuClassChangeConfirm@ope@ui@app";
+
     /// <summary>Every screen's rule, one per screen; no class is in two.</summary>
     public static IReadOnlyList<CursorScreenRule> Rules { get; } =
     [
