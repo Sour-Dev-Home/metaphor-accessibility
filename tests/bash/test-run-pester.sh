@@ -10,7 +10,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "$ROOT/scripts/check/wsl-run.sh" # in Git Bash, runs this suite in WSL instead when it's set up (#341)
 # shellcheck source=../../scripts/check/suite-env.sh
 source "$ROOT/scripts/check/suite-env.sh" # the contributor's git config and shell don't reach it (#455)
-unset METAPHOR_LIVE_LOG METAPHOR_LIVE_PID METAPHOR_STANDIN_BUILT
+unset METAPHOR_LIVE_LOG METAPHOR_LIVE_PID METAPHOR_STANDIN_BUILT NUGET_SCRATCH
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 passed=0
@@ -61,7 +61,7 @@ Describe 'one' {
 PS1
 (cd "$FAKE" && git init -q && git -c core.autocrlf=false add -A) || exit 2
 
-# pwsh: records FILE, LINES, METAPHOR_STANDIN_BUILT and TEMP (and whether TEMP exists), counts how many run at once, and
+# pwsh: records FILE, LINES, METAPHOR_STANDIN_BUILT, TEMP (and whether TEMP exists) and NUGET_SCRATCH, counts how many run at once, and
 # fails when FILE ends in $FAIL_FILE. dotnet: records each call.
 cat > "$WORK/bin/pwsh" <<'STUB'
 #!/usr/bin/env bash
@@ -70,7 +70,7 @@ case "$*" in *ListAvailable*) printf '%s\r\n' "${PWSH_VERSION-7.5.0}"; for v in 
 printf '%s\n%s\n' "$*" "${METAPHOR_PESTER_RUN:-}" > "$SEEN/command" # the Pester run, which a console-giving pwsh starts
 temp_ok=no
 [ -d "$TEMP" ] && [ "$TEMP" = "$TMP" ] && temp_ok=yes
-echo "${FILE}|${LINES:-}|${METAPHOR_STANDIN_BUILT:-}|$TEMP|$temp_ok" >> "$SEEN/pwsh.$BASHPID"
+echo "${FILE}|${LINES:-}|${METAPHOR_STANDIN_BUILT:-}|$TEMP|$temp_ok|${NUGET_SCRATCH-unset}" >> "$SEEN/pwsh.$BASHPID"
 echo "$FILE" >> "$SEEN/order"
 : > "$SEEN/running.$BASHPID"
 ls "$SEEN" | grep -c '^running\.' >> "$SEEN/concurrent"
@@ -128,6 +128,18 @@ check "a summary per file, with its test count and processes" has \
   "== tests/pester/split.Tests.ps1 ok: 3 passed, 0 failed, 3 processes"
 check "a passing file's output stays short" lacks "output of split.Tests.ps1"
 check "the total" has "run-pester: 3 files passed, 0 failed"
+# NuGet's lock folder is TEMP\NuGetScratch unless NUGET_SCRATCH says otherwise; with a TEMP each, two processes' restores
+# collided on the HTTP cache's vulnerability data (#1382). On Windows every process keeps the one outside the runner.
+if command -v cygpath > /dev/null; then
+  scratch="$(cygpath -w "${TMP:-${TEMP:-/tmp}}")\\NuGetScratch"
+  check "every process locks NuGet in the machine's scratch folder" \
+    [ "$(cut -d '|' -f 6 <<< "$calls" | sort -u)" = "$scratch" ]
+  NUGET_SCRATCH='C:\elsewhere' run_fake
+  check "a scratch folder already set is kept" [ "$(cut -d '|' -f 6 <<< "$calls" | sort -u)" = 'C:\elsewhere' ]
+else
+  check "no scratch folder off Windows, where TEMP isn't the temporary path" \
+    [ "$(cut -d '|' -f 6 <<< "$calls" | sort -u)" = unset ]
+fi
 
 FAIL_FILE=split.Tests.ps1 run_fake
 check "one fails: exit 1" [ "$code" -eq 1 ]
