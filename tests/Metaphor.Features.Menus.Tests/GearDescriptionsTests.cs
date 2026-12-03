@@ -34,7 +34,7 @@ public sealed class GearDescriptionsTests
         var serials = new MessageSerials([
             new SerialRange("message/system/System_Message.msg", 1470, 50),
             new SerialRange(MessageSerials.EquipmentNames, Sword, 2),
-            new SerialRange(MessageSerials.EquipmentDescriptions, Sword + WornDescriptionOffset, 2),
+            new SerialRange(MessageSerials.EquipmentDescriptions, Sword + WornDescriptionOffset, 3),
             new SerialRange(MessageSerials.ItemNames, ItemFirst, 3),
             new SerialRange(MessageSerials.ItemDescriptions, ItemDescriptionFirst, 3),
             new SerialRange(MessageSerials.ArchetypeNames, Seeker, 1),
@@ -47,7 +47,8 @@ public sealed class GearDescriptionsTests
         messages.Compiled(new MessageFileCompiled("EN/message/system/Equip_Message_1.msg", 12,
             string.Join("\n\n", Entry("WeaponName_SSWORD_01", "Sword"), Entry("ArmorName_Heavy_01", "Mail"))));
         messages.Compiled(new MessageFileCompiled("EN/message/system/Equip_Message_2.msg", 13,
-            string.Join("\n\n", Entry("WeaponText_SSWORD_01", "A plain blade"), Entry("ArmorText_Heavy_01", "Heavy armour"))));
+            string.Join("\n\n", Entry("WeaponText_SSWORD_01", "A plain blade"), Entry("ArmorText_Heavy_01", "Heavy armour"),
+                Entry("WeaponText_SSWORD_01B", "An heirloom blade"))));
         messages.Compiled(new MessageFileCompiled("EN/message/system/Item_Message_1.msg", 21,
             string.Join("\n\n", Entry("ItemName_000", "Tonic"), Entry("ItemName_001", "Salve"), Entry("ItemName_002", "Ether"))));
         messages.Compiled(new MessageFileCompiled("EN/message/system/Item_Message_2.msg", 22,
@@ -106,6 +107,31 @@ public sealed class GearDescriptionsTests
         messages.Resolved(new SerialResolved(Sword + WornDescriptionOffset, ItemFocus.DescriptionFlags));
         Cursor(ListClass, 0, count: 1);
 
+        Assert.Equal("A plain blade", ItemDetails(0));
+    }
+
+    // #1414: Legacy Sword is WeaponName_SSWORD_01, but the list fetches WeaponText_SSWORD_01B with it, a second
+    // description after _01 (docs/findings/item-description-variant-label.md). Here _01B sits last, not after _01.
+    [Fact]
+    public void AnEquipmentRowWhoseDescriptionIsALetteredVariantSaysTheVariant()
+    {
+        messages.Resolved(new SerialResolved(Sword, ItemFocus.NameFlags));
+        messages.Resolved(new SerialResolved(Sword + WornDescriptionOffset + 2, ItemFocus.DescriptionFlags));
+        Cursor(ListClass, 0, count: 1);
+
+        Assert.Equal("An heirloom blade", ItemDetails(0));
+    }
+
+    [Fact]
+    public void TheLastFetchedOfAnItemsDescriptionsIsTheOneSaid()
+    {
+        messages.Resolved(new SerialResolved(Sword, ItemFocus.NameFlags));
+        messages.Resolved(new SerialResolved(Sword + WornDescriptionOffset, ItemFocus.DescriptionFlags));
+        messages.Resolved(new SerialResolved(Sword + WornDescriptionOffset + 2, ItemFocus.DescriptionFlags));
+        Cursor(ListClass, 0, count: 1);
+        Assert.Equal("An heirloom blade", ItemDetails(0));
+
+        messages.Resolved(new SerialResolved(Sword + WornDescriptionOffset, ItemFocus.DescriptionFlags));
         Assert.Equal("A plain blade", ItemDetails(0));
     }
 
