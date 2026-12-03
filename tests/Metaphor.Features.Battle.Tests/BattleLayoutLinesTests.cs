@@ -24,6 +24,21 @@ public sealed class BattleLayoutLinesTests
         Assert.False(announcer.Said[0].Interrupt);
     }
 
+    [Fact]
+    public void ANonAmbushStartSaysBattleAndAnAmbushDoesNot()
+    {
+        var begins = new BattleBeginsLine(announcer);
+
+        begins.Played(new LayoutAnimation("BattleCutInWipeLayout@ui@app", 906));
+        begins.Played(new LayoutAnimation("BattleCutInWipeLayout@ui@app", 907));
+        begins.Played(new LayoutAnimation("BattleCutInWipeLayout@ui@app", 910));
+        begins.Played(new LayoutAnimation("BattleNoticeLayout@ui@app", 906));
+
+        Assert.Equal(["Battle!", "Battle!"], Said());
+        Assert.False(announcer.Said[0].Interrupt);
+        Assert.Equal(["BattleCutInWipeLayout@ui@app"], begins.Layouts);
+    }
+
     [Theory]
     [InlineData(2572, "Victory")]
     [InlineData(2570, "Escaped")]

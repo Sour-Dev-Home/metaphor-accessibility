@@ -18,7 +18,8 @@ namespace Metaphor.Features.Field;
 /// a chain hit (the maintainer's decision of 2026-11-30: an enemy that explodes when struck hurts the ones around it).
 /// While the pad's attack is held, each read marks it again. Only the
 /// enemies the nearby list reads, within its radius, are seen. "Stunned" is <see cref="StunCallouts"/>'s, the strike's
-/// reach <see cref="StrikeReach"/>'s (#186); "Battle!" and the Result box aren't found yet.
+/// reach <see cref="StrikeReach"/>'s (#186), "Battle!" the battle start's (<c>BattleBeginsLine</c>), and the Result
+/// box's numbers <see cref="Result"/>'s.
 /// <para>The field controls call <see cref="Check"/> on every keyboard read. It reads the field only in free roam and at
 /// most once per <see cref="CheckIntervalMilliseconds"/>. An enemy is followed from read to read as the nearest one
 /// within <see cref="SameEnemyDistance"/> of where it was, and let go once unseen for <see cref="LeaveMilliseconds"/>.
@@ -142,6 +143,7 @@ public sealed class FieldStrikes
     public void Check()
     {
         string? text;
+        string? reward = null;
         lock (gate)
         {
             var now = milliseconds();
@@ -151,23 +153,55 @@ public sealed class FieldStrikes
             }
             checkedOnce = true;
             checkedAt = now;
+            var zero = false;
+            var open = false;
             try
             {
-                text = roam.Open() && field.Read() is { } view ? Landed(view, now) : null;
+                open = roam.Open();
+                text = open && field.Read() is { } view ? Landed(view, now, out zero) : null;
             }
             catch (Exception)
             {
                 return;
+            }
+            try
+            {
+                reward = Rewarded(open, now, zero);
+            }
+            catch (Exception)
+            {
+                // A failed purse or EXP read drops only the result, never the strike's line.
+                reward = null;
             }
         }
         if (text is not null)
         {
             announcer.Announce(new Announcement(text, Interrupt: false));
         }
+        if (reward is not null)
+        {
+            Result?.Announcer.Announce(new Announcement(reward, Interrupt: false));
+        }
     }
 
-    private string? Landed(FieldView view, long now)
+    /// <summary>The field Result box's numbers (#696), told of each read and whether an enemy's HP reached 0 in it,
+    /// whoever's the drop; none when the purse can't be read.</summary>
+    public FieldResult? Result { get; init; }
+
+    // Out of free roam the result's baseline goes stale (a battle, a shop), so it is dropped until roam reopens.
+    private string? Rewarded(bool open, long now, bool zero)
     {
+        if (!open)
+        {
+            Result?.Closed();
+            return null;
+        }
+        return Result?.Step(now, zero);
+    }
+
+    private string? Landed(FieldView view, long now, out bool zero)
+    {
+        zero = false;
         var hit = false;
         var defeated = false;
         var chainHit = false;
@@ -195,6 +229,7 @@ public sealed class FieldStrikes
                 hit |= attacked && hp > 0;
                 chainDefeated |= chained && hp <= 0;
                 chainHit |= chained && hp > 0;
+                zero |= hp <= 0;
                 match.HitAt = now;
                 Log(view, unit, match.Hp, hp, now, attacked ? "strike" : chained ? "chain" : "none");
             }

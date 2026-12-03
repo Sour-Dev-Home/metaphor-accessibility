@@ -10,6 +10,7 @@ field.cursorWalk | Auto-walk to the map cursor | off | testing
 field.cursorWalls | Walls stop the map cursor | off | testing
 field.enemyAwareness | Enemy awareness | off | testing
 field.examineObjects | Objects to examine | off | testing
+field.fieldResult | Field Result box | off | testing
 field.fieldStrikes | Field strike callouts | on | done
 field.guidance | Guidance beep | on | done
 field.guidancePause | Guidance pause | on | done

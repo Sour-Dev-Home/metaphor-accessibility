@@ -116,6 +116,12 @@ public enum FieldFeature
         "takes the last.")]
     FieldStrikes,
 
+    /// <summary>The field Result box's numbers after a field defeat (#696).</summary>
+    [SettingKey("field", "fieldResult", "Field Result box", Testing = true, Order = 2152, Description = "After " +
+        "you defeat a field enemy, says what the Result box gave: \"Result: 47 experience, 23 archetype experience, " +
+        "63 money and 92 MAG\". Items aren't said yet.")]
+    FieldResult,
+
     /// <summary>The cue when a field enemy comes within the strike's reach in front of you (#186).</summary>
     [SettingKey("field", "strikeReach", "Strike in reach", Testing = true, Order = 2155, Description = "A short " +
         "bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so " +
