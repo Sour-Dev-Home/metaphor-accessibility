@@ -23,4 +23,10 @@
     <ProjectReference Include="..\..\tools\Metaphor.ScriptTable\Metaphor.ScriptTable.csproj" />
   </ItemGroup>
 
+  <!-- The hook layer's limits on CursorScreens' row reads (#1399): plain C#, compiled in here because the hook layer
+       targets Windows and these tests don't. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\Metaphor.Hooks\RowReadLimits.cs" Link="Menus\RowReadLimits.cs" />
+  </ItemGroup>
+
 </Project>
