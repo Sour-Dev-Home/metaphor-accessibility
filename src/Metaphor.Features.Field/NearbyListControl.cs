@@ -53,9 +53,10 @@ internal sealed class NearbyListControl
     /// <summary>The field as read, named by the names table.</summary>
     public FieldView? ReadNamed() => field.Read() is { } view ? names.Apply(view) : null;
 
-    /// <summary>The list of <paramref name="shown"/> within the radius setting, read on each use.</summary>
+    /// <summary>The list of <paramref name="shown"/> within the radius setting, read on each use, without passers-by
+    /// while <see cref="FieldFeature.HidePassersBy"/> is on (#1405).</summary>
     public IReadOnlyList<NearbyThing> Things(FieldView view, NearbyCategory shown) =>
-        Nearby.List(view, shown, radius());
+        Nearby.List(isOn(FieldFeature.HidePassersBy) ? PassersBy.Without(view) : view, shown, radius());
 
     /// <summary>The thing last stepped to, while the step is remembered
     /// (<see cref="FieldControls.StepMemoryMilliseconds"/>), or null.</summary>

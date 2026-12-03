@@ -23,8 +23,14 @@ namespace Metaphor.Features.Field;
 /// person is said again only after the prompt has been off them for <see cref="LeaveMilliseconds"/> in free roam. By ear
 /// 2026-12-01c the distance-held people stopped being said after running back and forth: one who came back within a
 /// second was still held, and two standing within <see cref="SameThingDistance"/> shared one hold. A thing the names
-/// table calls something else isn't said as a person.</para></summary>
-[Metaphor.Core.Settings.FeatureSetting<FieldFeature>(FieldFeature.Reach, FieldFeature.PeopleReach)]
+/// table calls something else isn't said as a person.</para>
+/// <para>With the examine setting on (#1406), a thing to examine is said by its name as it comes into reach, with the
+/// same queueing and holds. One the game stores as a person and prompts to check, such as the shop's igniter, is said
+/// when the same prompt comes onto it, as a person is. An examine point (<see cref="ExaminePointsGate"/>), or a thing
+/// named by one, is said within <see cref="ExamineDistance"/>, since the game's prompt on its volume isn't read.</para>
+/// </summary>
+[Metaphor.Core.Settings.FeatureSetting<FieldFeature>(FieldFeature.Reach, FieldFeature.PeopleReach,
+    FieldFeature.ExamineReach)]
 public sealed class ReachCallouts
 {
     /// <summary>The least time between two reads of the field: ten a second, quick enough for a walk.</summary>
@@ -46,6 +52,7 @@ public sealed class ReachCallouts
     private readonly IAnnouncer announcer;
     private readonly Func<long> milliseconds;
     private readonly Func<bool> people;
+    private readonly Func<bool> examine;
     private readonly List<Held> held = [];
     private FieldUnit? prompted;
     private long promptedAt;
@@ -53,8 +60,11 @@ public sealed class ReachCallouts
     private bool checkedOnce;
 
     /// <summary>Callouts that read <paramref name="field"/>, speak through <paramref name="announcer"/> and keep time by
-    /// <paramref name="milliseconds"/>; people are said too while <paramref name="people"/> says so (#1168).</summary>
-    public ReachCallouts(IFieldReads field, IAnnouncer announcer, Func<long> milliseconds, Func<bool>? people = null)
+    /// <paramref name="milliseconds"/>; people are said too while <paramref name="people"/> says so (#1168), and things
+    /// to examine while <paramref name="examine"/> does (#1406).</summary>
+    public ReachCallouts(
+        IFieldReads field, IAnnouncer announcer, Func<long> milliseconds, Func<bool>? people = null,
+        Func<bool>? examine = null)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(announcer);
@@ -64,6 +74,7 @@ public sealed class ReachCallouts
         this.announcer = announcer;
         this.milliseconds = milliseconds;
         this.people = people ?? (() => false);
+        this.examine = examine ?? (() => false);
     }
 
     /// <summary>Reads the field when a check is due and the player roams freely, and says what has come into reach since
@@ -109,9 +120,12 @@ public sealed class ReachCallouts
     /// and returns what newly came into reach, or null for nothing.</summary>
     private string? Entered(FieldView view, long now)
     {
+        var examining = examine();
         foreach (var unit in view.Units)
         {
-            if (Nearby.NearReach(view, unit) && Holding(unit) is { } thing)
+            if ((Nearby.NearReach(view, unit) ||
+                    examining && ExamineReach(view, unit, Nearby.HoldDistanceSlack, Nearby.HoldFacingSlack)) &&
+                Holding(unit) is { } thing)
             {
                 thing.At(unit, now);
             }
@@ -123,25 +137,72 @@ public sealed class ReachCallouts
             var unit = thing.Unit;
             if (Holding(unit) is null)
             {
-                var kept = new Held(unit.Kind);
-                kept.At(unit, now);
-                held.Add(kept);
+                Hold(unit, now);
                 (entered ??= []).Add($"{unit.Name ?? Nearby.KindWord(unit.Kind)}, in reach");
             }
         }
-        if (people() && Person(view, now) is { } person)
+        if (examining)
         {
-            (entered ??= []).Add($"{person.Name ?? Nearby.KindWord(FieldKind.Person)}, in reach");
+            foreach (var unit in view.Units)
+            {
+                // One the prompt is on is said below, by the prompt.
+                if (!(unit.Kind == FieldKind.Person && unit.TalkPrompt) && ExamineReach(view, unit, 0, 0) &&
+                    Holding(unit) is null)
+                {
+                    Hold(unit, now);
+                    (entered ??= []).Add($"{unit.Name}, in reach");
+                }
+            }
+        }
+        if (Prompted(view, now) is { } on)
+        {
+            if (on.Says == NearbyKind.Person && people())
+            {
+                (entered ??= []).Add($"{on.Name ?? Nearby.KindWord(FieldKind.Person)}, in reach");
+            }
+            else if (on.Says == NearbyKind.Examine && examining && Holding(on) is null)
+            {
+                // Held too, so a named one the examine reach also covers (a names-table thing, not one to check) isn't
+                // said again by it once the prompt goes; a thing to check is held by the prompt alone.
+                Hold(on, now);
+                (entered ??= []).Add($"{on.Name ?? Nearby.KindWord(NearbyKind.Examine)}, in reach");
+            }
         }
         return entered is null ? null : string.Join(". ", entered);
     }
 
-    /// <summary>The person the talk prompt has just come onto, or null: someone other than the last person it was on,
-    /// or the same one after <see cref="LeaveMilliseconds"/> without it.</summary>
-    private FieldUnit? Person(FieldView view, long now)
+    /// <summary>The ground distance within which an examine point counts as in reach for its callout (#1406), before
+    /// <see cref="Nearby.CalloutRangeScale"/>: two steps. The game's prompt on a <c>.hittbl</c> volume isn't read yet
+    /// (the same prompt slot is filled by <c>fldScriptHit</c> and <c>fldActionHit</c> too,
+    /// docs/findings/field-npc-prompt-type-static.md, a route not built), and the volume's size isn't decoded (docs/findings/field-examine-points-name-things-to-examine.md), so this is the
+    /// mod's own choice and [NEEDS VERIFICATION] by ear, with the facing and height test of doors and chests.</summary>
+    public const double ExamineDistance = 200;
+
+    /// <summary>Whether <paramref name="unit"/> is a named thing to examine within <see cref="ExamineDistance"/> (with
+    /// the slacks given): the examine points (<see cref="ExaminePointsGate"/>) and the things named by one
+    /// (<see cref="ExamineNamesGate"/>). One the game prompts to check (<see cref="FieldUnit.CheckPrompt"/>) is left
+    /// to its prompt.</summary>
+    private static bool ExamineReach(FieldView view, FieldUnit unit, double slack, double facingSlack) =>
+        unit.Says == NearbyKind.Examine && unit.Name is not null && !(unit.Kind == FieldKind.Person && unit.CheckPrompt) &&
+        Nearby.Measure(view.Pose, unit, view.DoorReachValue, slack, facingSlack, Nearby.CalloutRangeScale,
+            ExamineDistance).InReach;
+
+    private void Hold(FieldUnit unit, long now)
     {
-        var on = view.Units.FirstOrDefault(unit =>
-            unit.Kind == FieldKind.Person && unit.TalkPrompt && unit.Says == NearbyKind.Person);
+        var kept = new Held(unit.Kind);
+        kept.At(unit, now);
+        held.Add(kept);
+    }
+
+    /// <summary>The person the game's prompt has just come onto, or null: someone other than the last person it was on,
+    /// or the same one after <see cref="LeaveMilliseconds"/> without it. The same prompt slot holds a person to talk to
+    /// and a thing stored as a person with another prompt type, which is said as something to examine
+    /// (docs/findings/field-npc-prompt-type-static.md; that the other type is "Check" is [NEEDS VERIFICATION]), so this
+    /// is either. One the names table calls something else (a door, an item) holds the prompt but isn't said.
+    /// </summary>
+    private FieldUnit? Prompted(FieldView view, long now)
+    {
+        var on = view.Units.FirstOrDefault(unit => unit.Kind == FieldKind.Person && unit.TalkPrompt);
         if (on is null)
         {
             return null;

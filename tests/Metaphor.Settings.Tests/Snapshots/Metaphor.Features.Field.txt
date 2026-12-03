@@ -14,12 +14,14 @@ field.enemyAwareness | Enemy awareness | off | testing
 field.examineNames | Names for things to examine | off | testing
 field.examineObjects | Objects to examine | off | testing
 field.examinePoints | Examine points | off | testing
+field.examineReach | Examine reach callouts | off | testing
 field.fieldResult | Field Result box | off | testing
 field.fieldStrikes | Field strike callouts | on | done
 field.guidance | Guidance beep | on | done
 field.guidancePause | Guidance pause | on | done
 field.headShadow | Head-shadow far ear | off | testing
 field.heightPan | Height pan | off | testing
+field.hidePassersBy | Leave out passers-by | off | testing
 field.landmarks | Landmarks | off | testing
 field.lockPause | Quiet while locked | off | testing
 field.mapCursor | Map cursor | off | testing
