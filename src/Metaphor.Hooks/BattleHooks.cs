@@ -95,8 +95,16 @@ internal sealed class BattlePartyMemory(GameDataRead data) : IBattleParty, IBatt
                 ModuleMemoryReader.ReadInt32(address + MpAt), ModuleMemoryReader.ReadInt32(address + FlagsAt),
                 ModuleMemoryReader.ReadInt32(address + PartyMember.LevelOffset) is { } word
                     ? PartyMember.LevelOf(word)
-                    : null)
+                    : null,
+                Stats(address))
             : null;
+
+    // The five stat bytes (#156), read only; none when the read fails or a byte is out of range.
+    private static IReadOnlyList<int>? Stats(nint address)
+    {
+        var bytes = new byte[PartyMember.StatCount];
+        return ModuleMemoryReader.ReadBytes(address + PartyMember.StatsOffset, bytes) ? PartyMember.StatsOf(bytes) : null;
+    }
 
     public int? Hp(long record) => record == 0 ? null : ModuleMemoryReader.ReadInt32((nint)record + HpAt);
 

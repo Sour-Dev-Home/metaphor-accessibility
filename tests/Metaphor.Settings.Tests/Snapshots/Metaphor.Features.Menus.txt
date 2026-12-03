@@ -57,6 +57,7 @@ speech.skillMenuSynthesisNeeds | Skill menu Synthesis needs | off | testing
 speech.skipSceneQuestion | Skip scene question | off | testing
 speech.soundLibrary | Hear the sounds | on | done
 speech.speechMoves | Speech moves | on | done
+speech.statusPage | Status page | off | testing
 speech.systemMenu | System menu | on | done
 speech.travelMap | Travel map | on | done
 speech.tutorialGuidance | Tutorial guidance | off | testing

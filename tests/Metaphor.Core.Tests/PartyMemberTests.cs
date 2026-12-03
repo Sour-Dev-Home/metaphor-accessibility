@@ -28,4 +28,17 @@ public sealed class PartyMemberTests
     [InlineData(100, null)]
     [InlineData(-1, null)]
     public void TheLevelIsTheLowShortWhenInRange(int word, int? level) => Assert.Equal(level, PartyMember.LevelOf(word));
+
+    [Fact]
+    public void TheFiveStatsAreTheBytesInOrder() =>
+        Assert.Equal([20, 15, 18, 17, 12], PartyMember.StatsOf([20, 15, 18, 17, 12]));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    public void AStatOutsideOneToNinetyNineMeansNoneWereRead(byte bad) =>
+        Assert.Null(PartyMember.StatsOf([20, bad, 18, 17, 12]));
+
+    [Fact]
+    public void TooFewBytesMeanNoStats() => Assert.Null(PartyMember.StatsOf([20, 15, 18, 17]));
 }
