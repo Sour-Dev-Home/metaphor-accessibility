@@ -42,9 +42,9 @@ internal sealed class MenusOpenRead : IReadsGlobal
 /// docs/raw-sources/spike-session-2-2026-11-16.md. Observed after it returns, so the cursor is where the input left it.
 /// Each input carries its screen class from <see cref="ScreenClassLookup"/> (#208), its list's item count (#289) and its
 /// owner's mode for a choice that serves two lists (#210), each null when unreadable, and on the grid cursor class its
-/// cell (#563), whose index is that class's own getter's, on Key Configuration whether its OK button has the focus
-/// and the focused cell's device tab, sub-tab, action and binding (#589), on a settings page its values (#96), and on the System tutorial list the focused row's tutorial number
-/// (#806).</summary>
+/// cell (#563), whose index is that class's own getter's, and the screen-specific fields <see cref="CursorScreens"/>
+/// lists for its screen (#725), such as Key Configuration's focused cell (#589) or a settings page's values
+/// (#96).</summary>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
 {
@@ -76,8 +76,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     private readonly ChangedBytes ownerStates = new();
     private readonly KeyConfigChoice keyConfigChoice;
 #if DEBUG
-    // Battle's item list (#937's probe), as run-time type information names it.
-    private const string BattleItemsClass = "BTL_ItemSelect@ope@ui@app";
+    // Battle's item list's rows, as last logged (#937's probe).
     private readonly InputStateChanges battleItems = new();
 #endif
 
@@ -109,34 +108,34 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             ? vtable - module
             : null;
         var screenClass = screenClasses.Of(manager);
-        var grid = classRva == GridCursor.ClassRva;
-        var cells = grid ? ReadGrid(manager) : null;
-        var keyConfig = grid && screenClass == SettingsPages.KeyConfigClass;
-        var copy = ReadSettingsCopy(manager, screenClass);
+        // Which screen this is, and so what to read, is Core's (CursorScreens, #725); this runs the reads it lists.
+        var screen = CursorScreens.Of(screenClass, classRva);
+        var cells = screen.Has(CursorReads.GridCell) ? ReadGrid(manager) : null;
+        var copy = screen.Has(CursorReads.SettingsCopy) ? ReadSettingsCopy(manager) : null;
         events.Handled(new CursorInput(
             manager, classRva, commandValue, (int)result, top, row, ModuleMemoryReader.ReadInt32(manager + FlagsOffset) ?? 0,
             screenClass, ModuleMemoryReader.ReadInt32(manager + CountOffset), screenClasses.ModeOf(manager, screenClass),
             cells,
-            keyConfig ? KeyConfigOnButton(manager) : null,
+            screen.Has(CursorReads.KeyConfigButton) ? KeyConfigOnButton(manager) : null,
             copy is { } read ? SettingValues.Of(read.Bytes) : null,
-            grid ? null
-            : screenClass == TutorialList.ScreenClass ? ReadTutorialNumber(manager, top + row)
-            : screenClass == EquipSwapMembers.ScreenClass ? ReadSwapMember(manager, top + row)
-            : screenClass == EquipMenuItems.ScreenClass ? ReadEquipItem(manager, top + row)
-            : screenClass == BattleItemRows.ScreenClass ? ReadBattleItemSecond(manager, top + row)
-            : screenClass == CampItemRows.ScreenClass ? ReadCampItemSecond(manager, top + row)
-            : null,
-            keyConfig ? ReadKeyCell(manager, cells) : null,
-            screenClass == LevelUpPoints.ScreenClass ? ReadLevelUp(manager) : null,
-            screenClass == BattleItemRows.ScreenClass ? ReadBattleItemId(manager, top + row) : null,
-            screenClass == ShopRows.ScreenClass ? ReadShopRow(manager, top + row) : null,
-            screenClass == ShopRows.QuantityClass ? ReadShopQuantity(manager) : null,
-            screenClass == CalendarMonth.ScreenClass ? ReadCalendarMonth(manager) : null));
+            ReadRowInt(manager, screen.RowId, top + row),
+            screen.Has(CursorReads.KeyConfigCell) ? ReadKeyCell(manager, cells) : null,
+            screen.Has(CursorReads.LevelUp) ? ReadLevelUp(manager) : null,
+            ReadRowInt(manager, screen.RowItemId, top + row),
+            screen.Has(CursorReads.ShopRow) ? ReadShopRow(manager, top + row) : null,
+            screen.Has(CursorReads.ShopQuantity) ? ReadShopQuantity(manager) : null,
+            screen.Has(CursorReads.CalendarMonth) ? ReadCalendarMonth(manager) : null));
         LogSettingsCopy(copy);
-        LogKeyConfigState(manager, screenClass, cells);
+        if (screen.Has(CursorReads.KeyConfigLog))
+        {
+            LogKeyConfigState(manager, cells);
+        }
         LogOwnerStates(manager, screenClass);
 #if DEBUG
-        LogBattleItems(manager, screenClass, top + row);
+        if (screen.Has(CursorReads.BattleItemsLog))
+        {
+            LogBattleItems(manager, top + row);
+        }
 #endif
     }
 
@@ -145,9 +144,9 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     // array and the focused one, logged when that changed, so a session matches each row's second int with the count on
     // screen (CaptureReads.BattleItems). A 16-byte header read and one row read bounded by the array's 511 rows, both
     // through ModuleMemoryReader.
-    private void LogBattleItems(nint manager, string? screenClass, int focus)
+    private void LogBattleItems(nint manager, int focus)
     {
-        if (log is null || screenClass != BattleItemsClass || screenClasses.Owners.OwnerOf(manager) is not { } owner ||
+        if (log is null || screenClasses.Owners.OwnerOf(manager) is not { } owner ||
             CaptureReads.BattleItems(owner, focus, (at, into) => ModuleMemoryReader.ReadBytes((nint)at, into)) is not { } line)
         {
             return;
@@ -182,40 +181,14 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         }
     }
 
-    // The System tutorial list's focused row's tutorial number (#806): the owner's row count, then that row's number
-    // only when the count holds the row (TutorialList). Two bounded 32-bit reads through ModuleMemoryReader, which fails
-    // instead of faulting; null when the owner is unknown or a read fails.
-    private int? ReadTutorialNumber(nint manager, int row) =>
-        screenClasses.Owners.OwnerOf(manager) is { } owner
-            && TutorialList.NumberOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + TutorialList.CountOffset)))
-                is { } offset
-            ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
-            : null;
-
-    // Battle's item list's focused row's second value (#937), whose low byte is the count: the array's row count at the
-    // choice's +0x23f0, then that row's second int only when the count holds the row (BattleItemRows). Two bounded
-    // 32-bit reads through ModuleMemoryReader, as the tutorial list's.
-    private int? ReadBattleItemSecond(nint manager, int row) =>
-        screenClasses.Owners.OwnerOf(manager) is { } owner
-            && BattleItemRows.SecondOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + CaptureLines.BattleItemCountOffset)))
-                is { } offset
-            ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
-            : null;
-
-    // The camp Item list's focused row's second value (#158), the same two bounded reads at its own array
-    // (CampItemRows).
-    private int? ReadCampItemSecond(nint manager, int row) =>
-        screenClasses.Owners.OwnerOf(manager) is { } owner
-            && CampItemRows.SecondOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + CampItemRows.CountOffset)))
-                is { } offset
-            ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
-            : null;
-
-    // The battle item list's focused row's item ID (#1272): the same bounded count read, then the row's first int.
-    private int? ReadBattleItemId(nint manager, int row) =>
-        screenClasses.Owners.OwnerOf(manager) is { } owner
-            && BattleItemRows.IdOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + CaptureLines.BattleItemCountOffset)))
-                is { } offset
+    // A list's focused row's int (CursorScreens' RowIntRead, #725): the tutorial list's tutorial number (#806), the
+    // Equipment swap's character ID (#1105), the Equipment item list's item ID (#923), the battle (#937, #1272) and
+    // camp (#158) item lists' second value and item ID. The owner's row count, then that row's int only when the count
+    // holds the row. Two bounded 32-bit reads through ModuleMemoryReader, which fails instead of faulting; null when the
+    // screen has no such read, the owner is unknown or a read fails.
+    private int? ReadRowInt(nint manager, RowIntRead? read, int row) =>
+        read is { } rows && screenClasses.Owners.OwnerOf(manager) is { } owner
+            && rows.Offset(row, ModuleMemoryReader.ReadInt32((nint)(owner + rows.CountOffset))) is { } offset
             ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
             : null;
 
@@ -249,30 +222,12 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         return ModuleMemoryReader.ReadBytes((nint)(owner + offset), record) ? ShopRows.Parse(record) : null;
     }
 
-    // The Equipment swap's focused row's character ID (#1105): the owner's row count, then that row's ID only when the
-    // count holds the row (EquipSwapMembers). Two bounded 32-bit reads through ModuleMemoryReader, as the tutorial list's.
-    private int? ReadSwapMember(nint manager, int row) =>
-        screenClasses.Owners.OwnerOf(manager) is { } owner
-            && EquipSwapMembers.IdOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + EquipSwapMembers.CountOffset)))
-                is { } offset
-            ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
-            : null;
-
-    // The Equipment item list's focused row's item ID (#923): the owner's row count, then that row's ID only when the
-    // count holds the row (EquipMenuItems). Two bounded 32-bit reads through ModuleMemoryReader, as the swap's.
-    private int? ReadEquipItem(nint manager, int row) =>
-        screenClasses.Owners.OwnerOf(manager) is { } owner
-            && EquipMenuItems.IdOffset(row, ModuleMemoryReader.ReadInt32((nint)(owner + EquipMenuItems.CountOffset)))
-                is { } offset
-            ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
-            : null;
-
-    // A settings page's working copy (#560), read so the page's rows can say their values (#96): only on one of the four
-    // pages' classes, null on any other, when the owner is unknown or the read fails. One bounded read through
+    // A settings page's working copy (#560), read so the page's rows can say their values (#96), on the pages
+    // CursorScreens names; null when the owner is unknown or the read fails. One bounded read through
     // ModuleMemoryReader, which fails instead of faulting.
-    private (long Owner, byte[] Bytes)? ReadSettingsCopy(nint manager, string? screenClass)
+    private (long Owner, byte[] Bytes)? ReadSettingsCopy(nint manager)
     {
-        if (!SettingsPages.IsPage(screenClass) || screenClasses.Owners.OwnerOf(manager) is not { } owner)
+        if (screenClasses.Owners.OwnerOf(manager) is not { } owner)
         {
             return null;
         }
@@ -353,9 +308,9 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     // tab and sub-tab, and the focused cell's action and three bindings (#589), so a session ties each to what is on
     // screen. Three bounded reads through ModuleMemoryReader; nothing when the owner is unknown or a read fails. The
     // owner is also kept for the capture poll, which reads the rebind state while the cursor is still (#564).
-    private void LogKeyConfigState(nint manager, string? screenClass, GridCursor? grid)
+    private void LogKeyConfigState(nint manager, GridCursor? grid)
     {
-        if (log is null || screenClass != SettingsPages.KeyConfigClass || KeyConfigOwner(manager) is not { } owner)
+        if (log is null || KeyConfigOwner(manager) is not { } owner)
         {
             return;
         }
