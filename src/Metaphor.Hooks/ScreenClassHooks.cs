@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using Metaphor.Core;
-using Metaphor.Core.Menus;
 
 namespace Metaphor.Hooks;
 
@@ -84,14 +83,6 @@ internal sealed class ScreenClassLookup
     /// <summary>The screen class of <paramref name="manager"/>'s owner, or null when no owner was seen or its class is
     /// unreadable.</summary>
     public string? Of(long manager) => Owners.ClassOf(manager, owner => names.Of((nint)owner));
-
-    /// <summary>The mode field of <paramref name="manager"/>'s owner, whose class is <paramref name="screenClass"/>
-    /// (<see cref="ScreenModes"/>, #210), or null when the class has none, no owner was seen, or it is unreadable.
-    /// </summary>
-    public int? ModeOf(long manager, string? screenClass) =>
-        ScreenModes.FieldOffset(screenClass) is { } offset && Owners.OwnerOf(manager) is { } owner
-            ? ModuleMemoryReader.ReadInt32((nint)(owner + offset))
-            : null;
 }
 
 /// <summary>Names a game object's class from its run-time type information (<see cref="RttiName"/>), such as

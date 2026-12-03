@@ -27,5 +27,5 @@ public sealed class EquipSwapMembersTests
 
     [Fact]
     public void ADebugBuildLogsTheWholeArray() =>
-        Assert.Equal(new OwnerStateSpan(0x498, 0x60), OwnerStates.Of(EquipSwapMembers.ScreenClass).Single());
+        Assert.Equal(new OwnerStateSpan(0x498, 0x60), CursorScreens.Of(EquipSwapMembers.ScreenClass, null).OwnerStates.Single());
 }

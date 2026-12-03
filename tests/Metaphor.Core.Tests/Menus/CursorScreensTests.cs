@@ -15,8 +15,33 @@ public sealed class CursorScreensTests
     [
         .. SettingsPages.Classes, SettingsPages.KeyConfigClass, TutorialList.ScreenClass, EquipSwapMembers.ScreenClass,
         EquipMenuItems.ScreenClass, "BTL_ItemSelect@ope@ui@app", CampItemRows.ScreenClass, LevelUpPoints.ScreenClass,
-        ShopRows.ScreenClass, ShopRows.QuantityClass, CalendarMonth.ScreenClass, "TitleChoice@ope@ui@app", "", null,
+        ShopRows.ScreenClass, ShopRows.QuantityClass, CalendarMonth.ScreenClass, "TitleChoice@ope@ui@app",
+        "EquipClassDetailChoice@ope@ui@app", "StatusMenuClassDetailChoice@ope@ui@app",
+        "AcademiaClassDetailChoice@ope@ui@app", "ConfigBrightnessChoice@ope@ui@app", "", null,
     ];
+
+    // ScreenModes.FieldOffset before #1397, which ScreenClassLookup.ModeOf read the owner's mode at.
+    private static int? LegacyModeOffset(string? screenClass) => screenClass switch
+    {
+        "TitleChoice@ope@ui@app" => ScreenModes.TitleChoiceModeOffset,
+        "BTL_ItemSelect@ope@ui@app" => ScreenModes.BattleItemTabOffset,
+        _ => null,
+    };
+
+    // OwnerStates.Of before #1397, the spans MenuCursorHook.LogOwnerStates read.
+    private static IReadOnlyList<OwnerStateSpan> LegacyOwnerStates(string? screenClass) => screenClass switch
+    {
+        "SystemTutorialChoice@ope@ui@app" => [new(0x1478, 0x110), new(0x17c0, 0x50)],
+        LevelUpPoints.ScreenClass => [new(0x3e0, 0xb8)],
+        "EquipClassDetailChoice@ope@ui@app" or "StatusMenuClassDetailChoice@ope@ui@app"
+            or "AcademiaClassDetailChoice@ope@ui@app" => [new(0x1700, 0x70)],
+        "BTL_ItemSelect@ope@ui@app" => [new(0x4440, 0x80)],
+        EquipSwapMembers.ScreenClass => [new(0x498, 0x60)],
+        EquipMenuItems.ScreenClass => [new(0x2458, 0x120), new(0x3f0, 0x34)],
+        "ConfigBrightnessChoice@ope@ui@app" => [new(0x3d8, 0x20)],
+        CalendarMonth.ScreenClass => [new(0x970, 0x20)],
+        _ => [],
+    };
 
     private static readonly long?[] FactRvas = [GridCursor.ClassRva, OtherRva, null];
 
@@ -61,7 +86,8 @@ public sealed class CursorScreensTests
         RowIntRead? rowItemId = screenClass == BattleItemRows.ScreenClass
             ? new(CaptureLines.BattleItemCountOffset, BattleItemRows.IdOffset)
             : null;
-        return new(CursorScreenId.Other, reads, rowId, rowItemId);
+        return new(
+            CursorScreenId.Other, reads, rowId, rowItemId, LegacyModeOffset(screenClass), LegacyOwnerStates(screenClass));
     }
 
     [Theory]
@@ -74,6 +100,8 @@ public sealed class CursorScreensTests
         Assert.Equal(legacy.Reads, screen.Reads);
         Assert.Equal(legacy.RowId, screen.RowId);
         Assert.Equal(legacy.RowItemId, screen.RowItemId);
+        Assert.Equal(legacy.ModeOffset, screen.ModeOffset);
+        Assert.Equal(legacy.OwnerStates, screen.OwnerStates);
     }
 
     [Theory]
@@ -89,7 +117,12 @@ public sealed class CursorScreensTests
     [InlineData(ShopRows.ScreenClass, CursorScreenId.Shop)]
     [InlineData(ShopRows.QuantityClass, CursorScreenId.ShopQuantity)]
     [InlineData(CalendarMonth.ScreenClass, CursorScreenId.Calendar)]
-    [InlineData("TitleChoice@ope@ui@app", CursorScreenId.Other)]
+    [InlineData("TitleChoice@ope@ui@app", CursorScreenId.Title)]
+    [InlineData("EquipClassDetailChoice@ope@ui@app", CursorScreenId.ArchetypeDetails)]
+    [InlineData("StatusMenuClassDetailChoice@ope@ui@app", CursorScreenId.ArchetypeDetails)]
+    [InlineData("AcademiaClassDetailChoice@ope@ui@app", CursorScreenId.ArchetypeDetails)]
+    [InlineData("ConfigBrightnessChoice@ope@ui@app", CursorScreenId.Brightness)]
+    [InlineData("RootMenuChoice@ope@ui@app", CursorScreenId.Other)]
     [InlineData(null, CursorScreenId.Other)]
     public void AClassNamesItsScreenOnAnyCursor(string? screenClass, CursorScreenId id)
     {
@@ -177,5 +210,38 @@ public sealed class CursorScreensTests
         }
         Assert.DoesNotContain(FactClasses.Where(other => other != screenClass),
             other => CursorScreens.Of(other, OtherRva).Has(read));
+    }
+
+    // One test per branch moved out of ScreenModes.FieldOffset and OwnerStates.Of (#1397).
+
+    [Theory]
+    [InlineData("TitleChoice@ope@ui@app", ScreenModes.TitleChoiceModeOffset)]
+    [InlineData(BattleItemRows.ScreenClass, ScreenModes.BattleItemTabOffset)]
+    public void AModeFieldIsOnItsScreenAloneOnAnyCursor(string screenClass, int offset)
+    {
+        foreach (var rva in FactRvas)
+        {
+            Assert.Equal(offset, CursorScreens.Of(screenClass, rva).ModeOffset);
+        }
+        Assert.DoesNotContain(FactClasses.Where(other => other != screenClass),
+            other => CursorScreens.Of(other, OtherRva).ModeOffset == offset);
+    }
+
+    [Theory]
+    [InlineData(TutorialList.ScreenClass, 0x1478)]
+    [InlineData(LevelUpPoints.ScreenClass, 0x3e0)]
+    [InlineData("EquipClassDetailChoice@ope@ui@app", 0x1700)]
+    [InlineData(BattleItemRows.ScreenClass, 0x4440)]
+    [InlineData(EquipSwapMembers.ScreenClass, 0x498)]
+    [InlineData(EquipMenuItems.ScreenClass, 0x2458)]
+    [InlineData("ConfigBrightnessChoice@ope@ui@app", 0x3d8)]
+    [InlineData(CalendarMonth.ScreenClass, 0x970)]
+    public void EachOwnerStateBranchLogsItsSpansOnAnyCursor(string screenClass, int first)
+    {
+        foreach (var rva in FactRvas)
+        {
+            Assert.Equal(LegacyOwnerStates(screenClass), CursorScreens.Of(screenClass, rva).OwnerStates);
+            Assert.Equal(first, CursorScreens.Of(screenClass, rva).OwnerStates[0].Offset);
+        }
     }
 }

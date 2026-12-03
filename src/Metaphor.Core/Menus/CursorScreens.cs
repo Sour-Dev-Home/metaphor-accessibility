@@ -21,6 +21,9 @@ public enum CursorScreenId
     Shop,
     ShopQuantity,
     Calendar,
+    Title,
+    ArchetypeDetails,
+    Brightness,
 }
 
 /// <summary>The fixed-shape reads and Debug logs the cursor hook runs on an input, beside the row reads
@@ -70,14 +73,20 @@ public sealed record RowIntRead(int CountOffset, Func<int, int?, int?> Offset);
 
 /// <summary>One screen's rule: its classes, what the hook reads on it (<paramref name="GridReads"/> on the grid cursor,
 /// <paramref name="Reads"/> when null), the focused row's number (<see cref="CursorInput.RowId"/>), never read on the
-/// grid cursor, and the focused row's item ID (<see cref="CursorInput.RowItemId"/>).</summary>
+/// grid cursor, the focused row's item ID (<see cref="CursorInput.RowItemId"/>), the owner's mode field
+/// (<see cref="ScreenModes"/>, <see cref="CursorInput.Mode"/>) and the owner's fields a Debug build logs
+/// (<see cref="Menus.OwnerStates"/>), each on any cursor.</summary>
 public sealed record CursorScreenRule(
     CursorScreenId Id, IReadOnlyList<string> Classes, CursorReads Reads = CursorReads.None,
-    CursorReads? GridReads = null, RowIntRead? RowId = null, RowIntRead? RowItemId = null);
+    CursorReads? GridReads = null, RowIntRead? RowId = null, RowIntRead? RowItemId = null, int? ModeOffset = null,
+    IReadOnlyList<OwnerStateSpan>? OwnerStates = null);
 
-/// <summary>What the cursor hook reads on one input: the screen, its fixed-shape reads, and its row reads, each null
-/// when the screen has none.</summary>
-public readonly record struct CursorScreen(CursorScreenId Id, CursorReads Reads, RowIntRead? RowId, RowIntRead? RowItemId)
+/// <summary>What the cursor hook reads on one input: the screen, its fixed-shape reads, its row reads and its mode
+/// field's offset, each null when the screen has none, and the owner's fields a Debug build logs, empty when none.
+/// </summary>
+public readonly record struct CursorScreen(
+    CursorScreenId Id, CursorReads Reads, RowIntRead? RowId, RowIntRead? RowItemId, int? ModeOffset,
+    IReadOnlyList<OwnerStateSpan> OwnerStates)
 {
     /// <summary>Whether the hook runs <paramref name="read"/> on this input.</summary>
     public bool Has(CursorReads read) => (Reads & read) == read;
@@ -95,20 +104,30 @@ public static class CursorScreens
         new(CursorScreenId.KeyConfig, [SettingsPages.KeyConfigClass], CursorReads.KeyConfigLog,
             GridReads: CursorReads.KeyConfigLog | CursorReads.KeyConfigButton | CursorReads.KeyConfigCell),
         new(CursorScreenId.TutorialList, [TutorialList.ScreenClass],
-            RowId: new(TutorialList.CountOffset, TutorialList.NumberOffset)),
+            RowId: new(TutorialList.CountOffset, TutorialList.NumberOffset), OwnerStates: Menus.OwnerStates.Tutorials),
         new(CursorScreenId.EquipSwapMembers, [EquipSwapMembers.ScreenClass],
-            RowId: new(EquipSwapMembers.CountOffset, EquipSwapMembers.IdOffset)),
+            RowId: new(EquipSwapMembers.CountOffset, EquipSwapMembers.IdOffset),
+            OwnerStates: Menus.OwnerStates.EquipSwap),
         new(CursorScreenId.EquipItems, [EquipMenuItems.ScreenClass],
-            RowId: new(EquipMenuItems.CountOffset, EquipMenuItems.IdOffset)),
+            RowId: new(EquipMenuItems.CountOffset, EquipMenuItems.IdOffset), OwnerStates: Menus.OwnerStates.EquipItems),
         new(CursorScreenId.BattleItems, [BattleItemRows.ScreenClass], CursorReads.BattleItemsLog,
             RowId: new(CaptureLines.BattleItemCountOffset, BattleItemRows.SecondOffset),
-            RowItemId: new(CaptureLines.BattleItemCountOffset, BattleItemRows.IdOffset)),
+            RowItemId: new(CaptureLines.BattleItemCountOffset, BattleItemRows.IdOffset),
+            ModeOffset: ScreenModes.BattleItemTabOffset, OwnerStates: Menus.OwnerStates.BattleItems),
         new(CursorScreenId.CampItems, [CampItemRows.ScreenClass],
             RowId: new(CampItemRows.CountOffset, CampItemRows.SecondOffset)),
-        new(CursorScreenId.LevelUp, [LevelUpPoints.ScreenClass], CursorReads.LevelUp),
+        new(CursorScreenId.LevelUp, [LevelUpPoints.ScreenClass], CursorReads.LevelUp,
+            OwnerStates: Menus.OwnerStates.LevelUp),
         new(CursorScreenId.Shop, [ShopRows.ScreenClass], CursorReads.ShopRow),
         new(CursorScreenId.ShopQuantity, [ShopRows.QuantityClass], CursorReads.ShopQuantity),
-        new(CursorScreenId.Calendar, [CalendarMonth.ScreenClass], CursorReads.CalendarMonth),
+        new(CursorScreenId.Calendar, [CalendarMonth.ScreenClass], CursorReads.CalendarMonth,
+            OwnerStates: Menus.OwnerStates.Calendar),
+        new(CursorScreenId.Title, ["TitleChoice@ope@ui@app"], ModeOffset: ScreenModes.TitleChoiceModeOffset),
+        new(CursorScreenId.ArchetypeDetails,
+            ["EquipClassDetailChoice@ope@ui@app", "StatusMenuClassDetailChoice@ope@ui@app",
+                "AcademiaClassDetailChoice@ope@ui@app"],
+            OwnerStates: Menus.OwnerStates.ArchetypeDetails),
+        new(CursorScreenId.Brightness, ["ConfigBrightnessChoice@ope@ui@app"], OwnerStates: Menus.OwnerStates.Brightness),
     ];
 
     // Throws at first use if a class is in two rules, which the catalogue test also checks.
@@ -126,9 +145,10 @@ public static class CursorScreens
         var gridReads = grid ? CursorReads.GridCell : CursorReads.None;
         if (screenClass is null || !ByClass.TryGetValue(screenClass, out var rule))
         {
-            return new(CursorScreenId.Other, gridReads, null, null);
+            return new(CursorScreenId.Other, gridReads, null, null, null, []);
         }
         var reads = grid ? rule.GridReads ?? rule.Reads : rule.Reads;
-        return new(rule.Id, gridReads | reads, grid ? null : rule.RowId, rule.RowItemId);
+        return new(
+            rule.Id, gridReads | reads, grid ? null : rule.RowId, rule.RowItemId, rule.ModeOffset, rule.OwnerStates ?? []);
     }
 }

@@ -147,10 +147,10 @@ public sealed class EquipmentTablesTests
 
     [Fact]
     public void ADebugBuildLogsTheItemListsCountAndFirstRows() =>
-        Assert.Contains(new OwnerStateSpan(0x2458, 0x120), OwnerStates.Of(EquipMenuItems.ScreenClass));
+        Assert.Contains(new OwnerStateSpan(0x2458, 0x120), CursorScreens.Of(EquipMenuItems.ScreenClass, null).OwnerStates);
 
     // #217: the sort keys' count, keys and the shown key's position, so a session maps each key to its on-screen label.
     [Fact]
     public void ADebugBuildLogsTheItemListsSortFields() =>
-        Assert.Contains(new OwnerStateSpan(0x3f0, 0x34), OwnerStates.Of(EquipMenuItems.ScreenClass));
+        Assert.Contains(new OwnerStateSpan(0x3f0, 0x34), CursorScreens.Of(EquipMenuItems.ScreenClass, null).OwnerStates);
 }
