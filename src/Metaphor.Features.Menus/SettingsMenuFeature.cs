@@ -27,4 +27,11 @@ public enum SettingsMenuFeature
         "action uses in the same place asks to swap them. Pad chords and Ctrl keys stay as they are. Needs " +
         "`settingsMenu`.")]
     KeyRebinding,
+
+    /// <summary>The field paused while the settings menu is open in free roam (#955), an idea from Arcana.</summary>
+    [SettingKey("field", "pauseInSettings", "Settings menu pauses the field", Testing = true, Order = 2490,
+        Description = "While the mod's settings menu is open as you roam the field, the field stops: enemies stand " +
+        "still and can't reach you, and it moves again when the menu closes. Not in battle or in the game's own " +
+        "menus. Needs `settingsMenu`.")]
+    FieldPauseInSettings,
 }

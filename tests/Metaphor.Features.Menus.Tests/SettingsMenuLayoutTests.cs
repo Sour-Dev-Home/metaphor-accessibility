@@ -74,10 +74,10 @@ public sealed class SettingsMenuLayoutTests
             heard.Add(Last.Split(". ")[0].Split(", ")[0]);
         }
 
-        // The menus project's rows alone have no Exploring row.
+        // The menus project's one Exploring row is the field pause's (#955).
         Assert.Equal(
             [SettingsLayout.Start, SettingsLayout.Dialogue, SettingsLayout.Menus, SettingsLayout.Battle,
-                SettingsLayout.Sounds, SettingsLayout.Controls, SettingsLayout.Help, SettingsLayout.Start],
+                SettingsLayout.Exploring, SettingsLayout.Sounds, SettingsLayout.Controls, SettingsLayout.Help],
             heard);
     }
 

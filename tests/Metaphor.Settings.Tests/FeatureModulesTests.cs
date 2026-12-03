@@ -185,6 +185,36 @@ public sealed class FeatureModulesTests
             line.Text.Contains(", in battle", StringComparison.Ordinal)));
     }
 
+    // #955: the field pauses while F2 is open in free roam, only with its testing setting on, and comes back on close.
+    [Theory]
+    [InlineData(true, true, new[] { 0f, 1f })]
+    [InlineData(true, false, new float[0])]
+    [InlineData(false, true, new float[0])]
+    public void FTwoPausesTheFieldInFreeRoamWhileItsSettingIsOn(bool settingOn, bool roaming, float[] expected)
+    {
+        var context = Registered(withReport: false, freeRoam: new FreeRoamNow(() => roaming)).Context;
+        var pause = context.Find<SettingsFieldPause>();
+        Assert.NotNull(pause);
+        var menu = context.Find<IInputBlock>() is EitherInputBlock block ? block.Blocks.OfType<SettingsMenu>().Single() : null;
+        Assert.NotNull(menu);
+        const int F2 = 0x71;
+        var rates = new List<float>();
+        void Record(double rateInXmm1, bool force) =>
+            rates.Add(BitConverter.Int32BitsToSingle((int)BitConverter.DoubleToInt64Bits(rateInXmm1)));
+        pause.FieldFrame(Record);
+        menu.Keys([F2]);
+        menu.Keys([]);
+        // Loaded after opening, as above.
+        context.Settings.Load($$"""{ "field": { "pauseInSettings": {{(settingOn ? "true" : "false")}} } }""");
+        pause.FieldFrame(Record);
+        menu.Keys([F2]);
+        menu.Keys([]);
+        pause.FieldFrame(Record);
+
+        Assert.False(menu.IsOpen);
+        Assert.Equal(expected, rates);
+    }
+
     // #868: in each place, the help says every listed key that works there, as bound now.
     [Theory]
     [InlineData(KeyPlaces.Dialogue)]
@@ -323,7 +353,8 @@ public sealed class FeatureModulesTests
     /// <summary>The context after every module registered, and the controls each module added to it.</summary>
     private sealed record Registration(FeatureContext Context, Dictionary<Type, List<IInputControls>> Added);
 
-    private static Registration Registered(bool withReport, IBattlePurse? purse = null, StringWriter? reportText = null)
+    private static Registration Registered(
+        bool withReport, IBattlePurse? purse = null, StringWriter? reportText = null, FreeRoamNow? freeRoam = null)
     {
         var announcer = new RecordingAnnouncer();
         var library = new MessageLibrary();
@@ -361,6 +392,10 @@ public sealed class FeatureModulesTests
         if (purse is not null)
         {
             context.Provide(purse);
+        }
+        if (freeRoam is not null)
+        {
+            context.Provide(freeRoam);
         }
         var added = new Dictionary<Type, List<IInputControls>>();
         foreach (var module in InHookOrder())

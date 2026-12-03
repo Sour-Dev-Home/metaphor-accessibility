@@ -762,6 +762,10 @@ internal static class Rules
             "dev-only: calls the game's sq_gettop, sq_getstring and sq_getuserdata with the VM the game passed it, " +
             "into its own locals; what they return is read through ModuleMemoryReader. Debug builds only, pinned to one " +
             "game build, each signature matched exactly once; a wrong unique match would fault uncaught, accepted for a spike",
+        ["Metaphor.Hooks.FieldIdleFrameHook"] =
+            "#955: calls the game's field scene-speed setter 0x5e6a50 with constants only (slot 4, rate 0.0 or 1.0, " +
+            "force 1), on the game's thread inside the field frame it observes; pinned to one game build, both " +
+            "signatures matched exactly once, and only while its testing setting is on",
     };
 
     private static bool IsListed(TypeDefinition type, Dictionary<string, string> list)

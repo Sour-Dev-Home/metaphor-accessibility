@@ -1,6 +1,7 @@
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
@@ -92,6 +93,12 @@ internal static class SettingsMenuWiring
         context.AddControls(settings.Input(MenusFeature.KeyHelp, new RebindingPause(help, () => settingsMenu.TakesEveryKey)));
         context.AddControls(settings.Input(MenusFeature.SettingsMenu, settingsMenu));
         context.Provide<IInputBlock>(new EitherInputBlock(settingsMenu, setup));
+        // The field paused while the menu is open in free roam (#955, Arcana's idea), while tested; the hook layer
+        // runs it on each field frame. Without the field's free-roam read it never pauses.
+        var freeRoam = context.Find<FreeRoamNow>();
+        context.Provide(new SettingsFieldPause(() =>
+            settings.Current.IsOn(SettingsMenuFeature.FieldPauseInSettings) && settingsMenu.IsOpen &&
+            freeRoam is not null && freeRoam.Read()));
         context.AddShoulderHold(() =>
             settings.Current.IsOn(MenusFeature.SettingsMenu) || settings.Current.IsOn(MenusFeature.KeyHelp)
                 ? menuKeys().ChordButtons & ShoulderTaps.Holdable
