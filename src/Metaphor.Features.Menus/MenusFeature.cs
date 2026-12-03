@@ -221,6 +221,13 @@ public enum MenusFeature
         "screen, each member's level after their name.")]
     PartyLevel,
 
+    /// <summary>The camp Status page (#218, #156): the character and their values on opening and on each switch, while
+    /// tested.</summary>
+    [SettingKey("speech", "statusPage", "Status page", Testing = true, Order = 1118, Description = "On a member's " +
+        "Status page (Y on Party), their name, level, HP, MP and stats, and again for each character LB and RB switch " +
+        "to.")]
+    StatusPage,
+
     /// <summary>The travel map's destinations (#545).</summary>
     [SettingKey("speech", "travelMap", "Travel map", Order = 1120, Description = "Each destination on the travel map.")]
     TravelMap,

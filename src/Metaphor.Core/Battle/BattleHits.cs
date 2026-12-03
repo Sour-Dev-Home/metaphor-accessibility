@@ -65,10 +65,40 @@ public sealed class NoBattleHits : IBattleHitObserver
 
 /// <summary>A party member as the game data holds it now (#247): its slot from 0, its unit number, its HP, its max
 /// HP when a hit has shown it, else null, its MP when read (#692), and its unit's flags word at <c>+0x0</c> when read
-/// (#259), whose bit 22 (<see cref="BackRowBit"/>) is the Formation row, and its level when read (#1101).</summary>
+/// (#259), whose bit 22 (<see cref="BackRowBit"/>) is the Formation row, its level when read (#1101), and its five
+/// stats St, Ma, En, Ag and Lk when read (#156, <see cref="StatsOffset"/>).</summary>
 public sealed record PartyMember(int Slot, int Unit, int Hp, int? HpMax, int? Mp = null, int? Flags = null,
-    int? Level = null)
+    int? Level = null, IReadOnlyList<int>? Stats = null)
 {
+    /// <summary>The five stat bytes' offset in the unit, St to Lk: <c>UnitStat</c> (<c>0x3e6630</c>) returns stat
+    /// <c>i</c> as the byte at unit <c>+0x2a + i</c>, clamped 1 to 99, on build 548ddc95…
+    /// (docs/findings/level-up-point-distribution-choice-static.md). Static only: that the Status page shows these
+    /// bytes, and not them plus equipment bonuses, is <c>[NEEDS VERIFICATION]</c> by ear.</summary>
+    public const int StatsOffset = 0x2a;
+
+    /// <summary>The number of stats at <see cref="StatsOffset"/>.</summary>
+    public const int StatCount = 5;
+
+    /// <summary>The five stats in <paramref name="bytes"/>, or null when fewer were read or one is outside 1 to 99,
+    /// the range <c>UnitStat</c> clamps to, so a misread says none.</summary>
+    public static IReadOnlyList<int>? StatsOf(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length < StatCount)
+        {
+            return null;
+        }
+        var stats = new int[StatCount];
+        for (var i = 0; i < StatCount; i++)
+        {
+            if (bytes[i] is < 1 or > 99)
+            {
+                return null;
+            }
+            stats[i] = bytes[i];
+        }
+        return stats;
+    }
+
     /// <summary>The level's offset in the unit: a <c>short</c>, which <c>0x3e62d0</c> returns on build 548ddc95…
     /// (docs/findings/level-up-point-distribution-choice-static.md); the 2026-12-01c session saw unit 1's go from 1 to
     /// 60 on loading a save (docs/findings/party-unit-level-and-max-hp-logged.md).</summary>
