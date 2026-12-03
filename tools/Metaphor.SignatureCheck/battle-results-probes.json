@@ -1,0 +1,3 @@
+[
+  { "name": "BattleResultLinesFill", "pattern": "48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC 98 00 00 00 4C 8B EA 48 8B F1 48 8B 01 FF 90 98 00 00 00 48 8D 8E F0 0F 02 00 49 8B D5 E8 ?? ?? ?? ?? 33 D2 8D 4A 2B E8 ?? ?? ?? ?? C7 45 77 65 0B 00 00", "source": "docs/findings/battle-results-screen-numbers-static.md" }
+]

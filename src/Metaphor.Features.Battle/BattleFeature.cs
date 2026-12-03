@@ -208,6 +208,13 @@ public enum BattleFeature
         "experience, 467 archetype experience, 444 money, and 1559 MAG\". Needs `battleRewards`.")]
     BattleRewardExp,
 
+    /// <summary>The rewards line from the results screen's own numbers, said while the screen is up (#1092), instead of
+    /// from the purse's rise after it closes.</summary>
+    [SettingKey("speech", "battleResultsScreen", "Results while shown", Testing = true, Order = 1089, Description =
+        "Says the rewards line while the results screen is up, from the screen's own numbers, instead of after " +
+        "it closes. Needs `battleRewards`; the EXP needs `battleRewardExp`.")]
+    BattleResultsScreen,
+
     /// <summary>The results screen's text after a won battle (#921), from the messages it fetches by serial.</summary>
     [SettingKey("speech", "battleResultsText", "Results text", Testing = true, Order = 1084, Description =
         "After a won battle, says the results screen's text, such as \"You have reportable quests.\", after " +

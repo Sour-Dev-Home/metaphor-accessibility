@@ -19,16 +19,18 @@ namespace Metaphor.Features.Battle;
 /// later in the 2026-11-24 session (#921) and 79 s in the 2026-11-30 one; spoils aren't read yet. What queues
 /// <see cref="Behind"/> it waits for it, and it stays <see cref="OnScreen"/> for the repeat key until the purse rises.
 /// Takes each input read only as a clock, at most once every <see cref="ReadEveryMilliseconds"/> for the purse, and
-/// only for <see cref="WaitMilliseconds"/> after a win. Every read reaches the game unchanged. Safe to call from several
-/// threads.</summary>
+/// only for <see cref="WaitMilliseconds"/> after a win. Every read reaches the game unchanged. With
+/// <see cref="ScreenOn"/>, the results screen's own numbers (<see cref="Opened"/>, #1092) make the line instead, said
+/// while the screen is up, and the purse's rise then says nothing; the purse's line stays the fallback when the screen
+/// isn't heard. Safe to call from several threads.</summary>
 /// <remarks>Build 548ddc95… (Steam build 18330018): money and MAG are the game data block's <c>int</c>s at
 /// <c>+0x22c58</c> and <c>+0x233fc</c> (docs/findings/money-follower-rank-and-shop-static.md,
 /// docs/findings/menu-values-party-unit-static.md); the start wipe and victory animations are in
 /// docs/findings/battle-turn-side-start-and-end-layouts-logged.md. When the game adds the rewards, before or after the
 /// results screen, was settled by ear on 2026-12-01 (#1092): the purse rose as the results closed, by the screen's money
 /// and MAG, which the enemy tables' sums weren't.</remarks>
-[FeatureSetting<BattleFeature>(BattleFeature.BattleRewards, BattleFeature.BattleRewardExp)]
-public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
+[FeatureSetting<BattleFeature>(BattleFeature.BattleRewards, BattleFeature.BattleRewardExp, BattleFeature.BattleResultsScreen)]
+public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IBattleResultsObserver
 {
     /// <summary>The least time between two reads of the purse after a win.</summary>
     public const long ReadEveryMilliseconds = 100;
@@ -77,6 +79,9 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
     private bool purseCloses;
     private string? shown;
     private long shownUntil;
+    private long? victoryAt;
+    private string? screenLine;
+    private bool screenHeard;
 
     /// <summary>Rewards read from <paramref name="purse"/> and said through <paramref name="announcer"/>, timed by
     /// <paramref name="time"/>.</summary>
@@ -132,6 +137,9 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
                 changed = null;
                 pending = null;
                 shown = null;
+                victoryAt = null;
+                screenLine = null;
+                screenHeard = false;
                 queuedBehind.Clear();
             }
         }
@@ -148,9 +156,13 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
             lock (gate)
             {
                 wonAt = won && atStart is not null ? now : null;
+                victoryAt = won ? now : null;
                 expRoseAt = null;
                 changed = null;
-                pending = line;
+                // A results screen heard before "Victory" played is said after it, as one heard after is.
+                pending = won ? screenLine ?? line : null;
+                screenLine = null;
+                screenHeard = won && screenHeard;
                 pendingAt = now + ResultsDelayMilliseconds;
                 // Only a watched purse takes the line off the screen again, so only then is it offered.
                 purseCloses = wonAt is not null;
@@ -195,6 +207,45 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
     /// (docs/raw-sources/battle-exp-capture-by-ear-2026-12-01.md); that it always lands before the settle ends is
     /// <c>[NEEDS VERIFICATION]</c>, and the Debug log's <c>exp=</c> shows when it didn't. None when unset.</summary>
     public IPartyExp? Party { get; init; }
+
+    /// <summary>Whether the results screen's own numbers make the line (<see cref="BattleFeature.BattleResultsScreen"/>,
+    /// #1092); off when unset.</summary>
+    public Func<bool> ScreenOn { get; init; } = () => false;
+
+    /// <summary>The results screen's numbers as it is set up (#1092). With <see cref="On"/> and <see cref="ScreenOn"/>
+    /// they make the results line, the EXP in it only with <see cref="ExpOn"/>: said
+    /// <see cref="ResultsDelayMilliseconds"/> after "Victory", or at once when that has passed, and the purse's rise
+    /// that follows says nothing. A Debug build logs them either way.</summary>
+    public void Opened(BattleResultNumbers numbers)
+    {
+        var exp = ExpOn();
+        var line = On() && ScreenOn()
+            ? Says(numbers.Money, numbers.Mag, exp ? numbers.Exp : 0, exp ? numbers.ArchetypeExp : 0)
+            : null;
+        var now = Now();
+        bool afterVictory;
+        lock (gate)
+        {
+            afterVictory = victoryAt is not null;
+            if (line is not null)
+            {
+                screenHeard = true;
+                if (victoryAt is { } victory)
+                {
+                    pending = line;
+                    pendingAt = Math.Max(now, victory + ResultsDelayMilliseconds);
+                    // Once a battle: a second fill of the same screen waits for a "Victory" that never comes.
+                    victoryAt = null;
+                }
+                else
+                {
+                    screenLine = line;
+                }
+            }
+        }
+        Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+            $"results screen exp={numbers.Exp} archetypeExp={numbers.ArchetypeExp} money={numbers.Money} mag={numbers.Mag} afterVictory={afterVictory} said={(line is null ? "no" : "yes")}"));
+    }
 
     /// <summary>Whether the results line is said (<see cref="BattleFeature.BattleRewardExp"/>); off when unset.</summary>
     public Func<bool> ExpOn { get; init; } = () => false;
@@ -382,9 +433,11 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls
         var (exp, archetypeExp) = expAtStart is { } before && ReadParty() is { } after
             ? PartyExp.Awarded(before, after)
             : (0, 0);
-        var said = Says(current.Money - start.Money, current.Mag - start.Mag, exp, archetypeExp);
+        // The results screen's line was said already, so the purse's would say the same again.
+        var said = screenHeard ? null : Says(current.Money - start.Money, current.Mag - start.Mag, exp, archetypeExp);
         var logged = string.Create(CultureInfo.InvariantCulture,
-            $"purse money={current.Money - start.Money} mag={current.Mag - start.Mag} exp={exp} archetypeExp={archetypeExp}");
+            $"purse money={current.Money - start.Money} mag={current.Mag - start.Mag} exp={exp} archetypeExp={archetypeExp} screen={(screenHeard ? "yes" : "no")}");
+        screenHeard = false;
         wonAt = null;
         atStart = null;
         expAtStart = null;
