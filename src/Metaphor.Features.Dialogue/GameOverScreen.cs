@@ -71,6 +71,9 @@ public sealed class GameOverScreen : ILineShownObserver
             shown = false;
         }
         var key = device.Current == InputDevice.Keyboard ? "Space" : "A";
-        announcer.Announce(new Announcement($"Fantasy is Dead. Press {key} to continue.", Interrupt: true));
+        announcer.Announce(new Announcement($"Fantasy is Dead. Press {key} to continue.", Interrupt: true)
+        {
+            Kind = SpeechKind.Notice,
+        });
     }
 }

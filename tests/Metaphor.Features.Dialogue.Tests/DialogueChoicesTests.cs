@@ -63,7 +63,7 @@ public sealed class DialogueChoicesTests
         plain.Observe(Window);
         plainDialogue.Release();
 
-        Assert.Equal(new Announcement("Choose: North; South", Interrupt: false), announcer.Said[^1]);
+        Assert.Equal(new Announcement("Choose: North; South", Interrupt: false) { Kind = SpeechKind.Dialogue }, announcer.Said[^1]);
     }
 
     [Fact]
@@ -79,8 +79,8 @@ public sealed class DialogueChoicesTests
 
         Assert.Equal(
             [
-                new Announcement("Ada: Which way?", Interrupt: true),
-                new Announcement("Choice, 2 options", Interrupt: false),
+                new Announcement("Ada: Which way?", Interrupt: true) { Kind = SpeechKind.Dialogue },
+                new Announcement("Choice, 2 options", Interrupt: false) { Kind = SpeechKind.Dialogue },
             ],
             announcer.Said);
     }
@@ -98,7 +98,7 @@ public sealed class DialogueChoicesTests
         choices.Observe(Window);
         clock.Advance(TimeSpan.FromSeconds(30));
 
-        Assert.Equal([new Announcement("Ada: Which way?", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Ada: Which way?", Interrupt: true) { Kind = SpeechKind.Dialogue }], announcer.Said);
 
         FirstOption();
 
@@ -119,7 +119,7 @@ public sealed class DialogueChoicesTests
         choices.Observe(new ChoiceRequested(0, "MES_q", "MES_c"));
         choices.Observe(Window);
 
-        Assert.Equal([new Announcement("Ada: Which way?", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Ada: Which way?", Interrupt: true) { Kind = SpeechKind.Dialogue }], announcer.Said);
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class DialogueChoicesTests
         choices.Observe(Window);
         clock.Advance(TimeSpan.FromSeconds(30));
 
-        Assert.Equal([new Announcement("Ada: Which way?", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Ada: Which way?", Interrupt: true) { Kind = SpeechKind.Dialogue }], announcer.Said);
     }
 
     [Fact]
@@ -208,7 +208,7 @@ public sealed class DialogueChoicesTests
         choices.Observe(Window);
 
         Assert.Equal(
-            [new Announcement("Ada: Which way?", Interrupt: true), new Announcement("Choice", Interrupt: false)],
+            [new Announcement("Ada: Which way?", Interrupt: true) { Kind = SpeechKind.Dialogue }, new Announcement("Choice", Interrupt: false) { Kind = SpeechKind.Dialogue }],
             announcer.Said);
     }
 
@@ -217,7 +217,7 @@ public sealed class DialogueChoicesTests
     {
         Open(new ChoiceRequested(0, null, null));
 
-        Assert.Equal([new Announcement("Choice", Interrupt: false)], announcer.Said);
+        Assert.Equal([new Announcement("Choice", Interrupt: false) { Kind = SpeechKind.Dialogue }], announcer.Said);
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public sealed class DialogueChoicesTests
 
         Open(new ChoiceRequested(0, "MES_missing", "MES_c"));
 
-        Assert.Equal([new Announcement("Choice", Interrupt: false)], announcer.Said);
+        Assert.Equal([new Announcement("Choice", Interrupt: false) { Kind = SpeechKind.Dialogue }], announcer.Said);
     }
 
     [Theory]
@@ -240,7 +240,7 @@ public sealed class DialogueChoicesTests
 
         Open(new ChoiceRequested(0, "MES_missing", "MES_c"));
 
-        Assert.Equal([new Announcement("Choice, 2 options", Interrupt: false)], announcer.Said);
+        Assert.Equal([new Announcement("Choice, 2 options", Interrupt: false) { Kind = SpeechKind.Dialogue }], announcer.Said);
     }
 
     [Fact]
@@ -250,6 +250,6 @@ public sealed class DialogueChoicesTests
 
         Open(new ChoiceRequested(0, "MES_missing", "MES_c"));
 
-        Assert.Equal([new Announcement("Choice, 1 option", Interrupt: false)], announcer.Said);
+        Assert.Equal([new Announcement("Choice, 1 option", Interrupt: false) { Kind = SpeechKind.Dialogue }], announcer.Said);
     }
 }

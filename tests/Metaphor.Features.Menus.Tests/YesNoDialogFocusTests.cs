@@ -62,7 +62,7 @@ public sealed class YesNoDialogFocusTests
         Cursor(Settle, row: 0);
 
         Assert.Equal(
-            [new Announcement("Nay, 2 of 2", Interrupt: true), new Announcement("Aye, 1 of 2", Interrupt: true)],
+            [new Announcement("Nay, 2 of 2", Interrupt: true) { Kind = SpeechKind.Navigation }, new Announcement("Aye, 1 of 2", Interrupt: true) { Kind = SpeechKind.Navigation }],
             announcer.Said);
     }
 
@@ -126,8 +126,8 @@ public sealed class YesNoDialogFocusTests
 
         Assert.Equal(
             [
-                new Announcement("Is the name? Note: Settled *later. Nay, 2 of 2", Interrupt: true),
-                new Announcement("Aye, 1 of 2", Interrupt: true),
+                new Announcement("Is the name? Note: Settled *later. Nay, 2 of 2", Interrupt: true) { Kind = SpeechKind.Navigation },
+                new Announcement("Aye, 1 of 2", Interrupt: true) { Kind = SpeechKind.Navigation },
             ],
             announcer.Said);
     }
@@ -143,7 +143,7 @@ public sealed class YesNoDialogFocusTests
         Cursor(Settle, row: 0, top: 1);
 
         Assert.Equal(
-            [new Announcement("Is the name Ada? Note: Settled *later. Nay, 2 of 2", Interrupt: true, Private: true)],
+            [new Announcement("Is the name Ada? Note: Settled *later. Nay, 2 of 2", Interrupt: true, Private: true) { Kind = SpeechKind.Navigation }],
             announcer.Said);
     }
 
@@ -209,7 +209,7 @@ public sealed class YesNoDialogFocusTests
         Cursor(Settle, row: 0, top: 0);
 
         Assert.Equal(
-            [new Announcement("Nay, 2 of 2", Interrupt: false), new Announcement("Aye, 1 of 2", Interrupt: true)],
+            [new Announcement("Nay, 2 of 2", Interrupt: false) { Kind = SpeechKind.Navigation }, new Announcement("Aye, 1 of 2", Interrupt: true) { Kind = SpeechKind.Navigation }],
             announcer.Said);
     }
 

@@ -7,10 +7,18 @@ namespace Metaphor.Core.Announcements;
 /// never recorded, so the transcript holds its length only.</param>
 public sealed record Announcement(string Text, bool Interrupt, bool Private = false)
 {
+    /// <summary>What the line is, from which the speech policy (#1326), while on, decides how it is said in place of
+    /// <see cref="Interrupt"/>. Null for a call not yet given one: said as today, by <see cref="Interrupt"/>.</summary>
+    public SpeechKind? Kind { get; init; }
+
+    /// <summary>Whether the line, waiting its turn, never goes stale (#1326: the battle results).</summary>
+    public bool Lasting { get; init; }
+
     /// <summary>The announcement as a record would show it: for a private one, its length only.</summary>
-    public override string ToString() => Private
-        ? $"Announcement {{ Private, {Text.Length} characters, Interrupt = {Interrupt} }}"
-        : $"Announcement {{ Text = {Text}, Interrupt = {Interrupt} }}";
+    public override string ToString() => (Private
+        ? $"Announcement {{ Private, {Text.Length} characters, Interrupt = {Interrupt}"
+        : $"Announcement {{ Text = {Text}, Interrupt = {Interrupt}")
+        + (Kind is { } kind ? $", Kind = {kind}" : "") + (Lasting ? ", Lasting" : "") + " }";
 }
 
 /// <summary>The one interface every feature hands its announcements to (ADR 0004). Behind it sit the speech backend

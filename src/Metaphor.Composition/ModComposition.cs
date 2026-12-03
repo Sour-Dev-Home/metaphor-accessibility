@@ -126,7 +126,12 @@ public static class ModComposition
         ArgumentNullException.ThrowIfNull(settings);
         // Each unmapped value is written once a session, and each typed name read is cleaned from the logs (#824).
         var unknowns = modLog?.Unknowns ?? UnknownValues.None;
-        IAnnouncer announcer = stoppable;
+        // The speech policy (#1326), testing: each line's kind, not its call, decides whether it cuts or waits. A stop
+        // drops its waiting lines.
+        var policy = new SpeechPolicy(
+            stoppable, stoppable.Progress, () => settings.Current.IsOn(SpeechPolicySetting.Policy), TimeProvider.System);
+        stoppable.Stopped = policy.Clear;
+        IAnnouncer announcer = policy;
         // The silent screen list (#597) counts everything the features below say, so it hears each screen event after
         // them; its entries go to the report log only.
         var silence = report is null ? null : new SilentScreens(announcer, report, () => settings.Current);

@@ -101,7 +101,7 @@ public sealed class ReachCallouts
         {
             // Interrupts, so passing several people in a row says the newest at once rather than a stale queue
             // (by ear 2026-12-01b, #1168).
-            announcer.Announce(new Announcement(text, Interrupt: true));
+            announcer.Announce(new Announcement(text, Interrupt: true) { Kind = SpeechKind.Callout });
         }
     }
 

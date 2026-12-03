@@ -34,6 +34,19 @@ public sealed class WaitingLineTests : IDisposable
 
         Assert.Equal(["Sword Foe"], Said());
         Assert.False(announcer.Said[0].Interrupt);
+        Assert.Null(announcer.Said[0].Kind);
+    }
+
+    // #1326: the target name's line is said as its kind, for the speech policy.
+    [Fact]
+    public void ALineIsSaidAsItsKind()
+    {
+        progress.Speaking = false;
+        using var target = new WaitingLine(announcer, progress, clock, SpeechKind.Target);
+
+        target.Replace("Sword Foe");
+
+        Assert.Equal(SpeechKind.Target, Assert.Single(announcer.Said).Kind);
     }
 
     [Fact]

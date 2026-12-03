@@ -388,5 +388,6 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
         return string.Create(CultureInfo.InvariantCulture, $"{line}, {position} of {section.Count}");
     }
 
-    private void Say(string text, bool interrupt = true) => speech.Announce(new Announcement(text, interrupt));
+    private void Say(string text, bool interrupt = true) =>
+        speech.Announce(new Announcement(text, interrupt) { Kind = SpeechKind.Key });
 }

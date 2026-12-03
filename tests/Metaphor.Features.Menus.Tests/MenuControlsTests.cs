@@ -53,7 +53,7 @@ public sealed class MenuControlsTests
 
         controls.Pad(0, R3);
 
-        Assert.Equal(new Announcement("Details of item 3", Interrupt: true), announcer.Said[^1]);
+        Assert.Equal(new Announcement("Details of item 3", Interrupt: true) { Kind = SpeechKind.Key }, announcer.Said[^1]);
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class MenuControlsTests
 
         controls.Pad(0, R3);
 
-        Assert.Equal(new Announcement("No more details", Interrupt: true), announcer.Said[^1]);
+        Assert.Equal(new Announcement("No more details", Interrupt: true) { Kind = SpeechKind.Key }, announcer.Said[^1]);
     }
 
     // #661: the settings file rebinds the details key, applied at the next read.

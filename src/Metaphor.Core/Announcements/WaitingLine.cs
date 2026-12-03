@@ -17,6 +17,7 @@ public sealed class WaitingLine : IDisposable
     private readonly IAnnouncer announcer;
     private readonly ISpeechProgress progress;
     private readonly TimeProvider clock;
+    private readonly SpeechKind? kind;
     private readonly List<string> waiting = [];
     private ITimer? timer;
     private long? said;
@@ -25,7 +26,8 @@ public sealed class WaitingLine : IDisposable
     /// <param name="announcer">Where each line is said, queued.</param>
     /// <param name="progress">Whether the speech behind <paramref name="announcer"/> is still going.</param>
     /// <param name="clock">Times the settle after a line and runs the poll.</param>
-    public WaitingLine(IAnnouncer announcer, ISpeechProgress progress, TimeProvider clock)
+    /// <param name="kind">The kind each line is said as (#1326); none by default.</param>
+    public WaitingLine(IAnnouncer announcer, ISpeechProgress progress, TimeProvider clock, SpeechKind? kind = null)
     {
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(progress);
@@ -33,6 +35,7 @@ public sealed class WaitingLine : IDisposable
         this.announcer = announcer;
         this.progress = progress;
         this.clock = clock;
+        this.kind = kind;
     }
 
     /// <summary>Whether a line waits for the speech to end.</summary>
@@ -154,7 +157,7 @@ public sealed class WaitingLine : IDisposable
     private void Say(string text)
     {
         said = clock.GetTimestamp();
-        announcer.Announce(new Announcement(text, Interrupt: false));
+        announcer.Announce(new Announcement(text, Interrupt: false) { Kind = kind });
     }
 
     private void Stop() => timer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);

@@ -28,7 +28,7 @@ public sealed class DialogueReaderTests
 
         reader.Announce(new Announcement("Ada: One.", Interrupt: true));
 
-        Assert.Equal([new Announcement("Dialogue reader off", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Dialogue reader off", Interrupt: true) { Kind = SpeechKind.Key }], announcer.Said);
     }
 
     [Fact]
@@ -41,7 +41,10 @@ public sealed class DialogueReaderTests
 
         Assert.True(reader.On);
         Assert.Equal(
-            [new Announcement("Dialogue reader off", Interrupt: true), new Announcement("Dialogue reader on", Interrupt: true)],
+            [
+                new Announcement("Dialogue reader off", Interrupt: true) { Kind = SpeechKind.Key },
+                new Announcement("Dialogue reader on", Interrupt: true) { Kind = SpeechKind.Key },
+            ],
             announcer.Said);
     }
 }

@@ -216,7 +216,10 @@ public sealed class DialogueControls : IWindowInputControls
         if (repeatPressed)
         {
             announcer.Announce(new Announcement(
-                popUp ?? history.LatestSince(since) ?? "No dialogue to repeat", Interrupt: true));
+                popUp ?? history.LatestSince(since) ?? "No dialogue to repeat", Interrupt: true)
+            {
+                Kind = SpeechKind.Key,
+            });
         }
         if (togglePressed)
         {

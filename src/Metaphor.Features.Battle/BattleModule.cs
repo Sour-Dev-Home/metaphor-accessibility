@@ -276,7 +276,8 @@ public sealed class BattleModule : IFeatureModule
         // Its own reader, so it needs no other battle setting.
         // Queued behind other speech, never cutting it, and replaced by a newer move while waiting.
         var waitingTarget = new WaitingLine(
-            context.Output(BattleFeature.BattleTargetSpeech).Reader, context.Stoppable.Progress, TimeProvider.System);
+            context.Output(BattleFeature.BattleTargetSpeech).Reader, context.Stoppable.Progress, TimeProvider.System,
+            SpeechKind.Target);
         var targetNames = new TargetNames(
             serials, context.Cleaner, context.BattleScene, waitingTarget, () => Environment.TickCount64)
         {

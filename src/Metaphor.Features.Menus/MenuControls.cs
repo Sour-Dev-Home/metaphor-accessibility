@@ -201,7 +201,7 @@ public sealed class MenuControls : IScreenObserver, IInputControls
         if (detailsPressed)
         {
             var text = details.Select(feature => DetailsOf(feature, current!)).FirstOrDefault(said => said is not null);
-            reader.Announce(new Announcement(text ?? "No more details", Interrupt: true));
+            reader.Announce(new Announcement(text ?? "No more details", Interrupt: true) { Kind = SpeechKind.Key });
         }
         if (togglePressed)
         {

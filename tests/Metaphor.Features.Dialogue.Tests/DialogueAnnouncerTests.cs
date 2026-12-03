@@ -35,7 +35,7 @@ public sealed class DialogueAnnouncerTests
     {
         Dialogue().Show("Ada", "The bridge is out.");
 
-        Assert.Equal([new Announcement("Ada: The bridge is out.", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("Ada: The bridge is out.", Interrupt: true) { Kind = SpeechKind.Dialogue }], announcer.Said);
     }
 
     [Theory]
@@ -46,7 +46,7 @@ public sealed class DialogueAnnouncerTests
     {
         Dialogue().Show(speaker, "The wind picks up.");
 
-        Assert.Equal([new Announcement("The wind picks up.", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("The wind picks up.", Interrupt: true) { Kind = SpeechKind.Dialogue }], announcer.Said);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class DialogueAnnouncerTests
     {
         Dialogue().Show("<PORTRAIT 4>", "The wind picks up.");
 
-        Assert.Equal([new Announcement("The wind picks up.", Interrupt: true)], announcer.Said);
+        Assert.Equal([new Announcement("The wind picks up.", Interrupt: true) { Kind = SpeechKind.Dialogue }], announcer.Said);
     }
 
     [Theory]

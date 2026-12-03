@@ -141,7 +141,10 @@ public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver
     public void Opened()
     {
         var (confirm, back) = device.Current == InputDevice.Keyboard ? ("Space", "Escape") : ("A", "B");
-        announcer.Announce(new Announcement($"Skip scene? {confirm} to skip, {back} to keep watching.", Interrupt: true));
+        announcer.Announce(new Announcement($"Skip scene? {confirm} to skip, {back} to keep watching.", Interrupt: true)
+        {
+            Kind = SpeechKind.Navigation,
+        });
     }
 
     // Whether the latest Start press and cue 4 landed together; a pair is used once. Called under the gate.
