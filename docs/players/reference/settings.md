@@ -134,6 +134,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `shopDescriptions` | The description of the focused row in the shop's Buy and Sell lists, on the details key (F, or R3 on the pad). Needs `shopMenu`. Still being tested. | testing, off |
 | `shopValues` | Each Buy and Sell row's price and how many you own ("Tonic, 120 money, owned 3, 2 of 14"), and on the quantity step the count and the total as they change ("3, total 360 money"; development builds only until heard), and after a purchase or sale the total and the money left ("Total 360 money, 1140 money left"). Needs `shopMenu`. Still being tested. | testing, off |
 | `placeNames` | The place name the game shows as you arrive somewhere. | `true` |
+| `fieldMapPlace` | The region and area when the field map opens on a place, such as "Tradia Desert, Sandstorm Barrens", from the names "where am I" knows. Still being tested. | testing, off |
 | `autosaveNotice` | "Autosaving" when the game autosaves in the field, after the dialogue or line before it. | `true` |
 | `itemGetNotice` | "Got" and the item's name when you pick up an item in the field. Still being tested. | testing, off |
 | `newArchetype` | "New archetype", the member and the archetype's name when a member awakens to or learns an archetype. Still being tested. | testing, off |
@@ -302,7 +303,7 @@ read as one list, without its group names.
 | Start | `preset`, `voicedLines`, `speech.speakerNames`, `speech.positions`, `soundCueVolume`, `speech.battleHitSpeech`, Replay tips (an action), Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.settingsMenuAdvanced` |
 | Dialogue and story › Lines and choices | `speech.dialogue`, `voicedLines`, `speech.speakerNames`, `speech.choiceCount`, `speech.choiceDelay`, `speech.windowCloseStop`, `speech.dialogueKeys`, `speech.messageLog` |
 | Dialogue and story › Lines and choices, advanced | `speech.narration`, `speech.movieSubtitles` |
-| Dialogue and story › Names and places | `speech.termNames`, `speech.buttonNames`, `speech.placeNames`, `speech.autosaveNotice`, `speech.itemGetNotice`, `speech.newArchetype` |
+| Dialogue and story › Names and places | `speech.termNames`, `speech.buttonNames`, `speech.placeNames`, `speech.fieldMapPlace`, `speech.autosaveNotice`, `speech.itemGetNotice`, `speech.newArchetype` |
 | Dialogue and story › Names and places, advanced | `speech.nameStandIn`, `speech.moreTermNames` |
 | Menus › Screens | `speech.menus`, `speech.positions`, `speech.itemMenu`, `speech.skillMenu`, `speech.partyMenu`, `speech.saveSlots`, `speech.shopMenu`, `speech.travelMap`, `speech.calendar`, `speech.questList`, `speech.archetypeTree`, `speech.nameEntry` |
 | Menus › Screen details, advanced | `speech.returnToTitleQuestion`, `speech.brightnessQuestion`, `speech.skipSceneQuestion`, `speech.quickMenuHelp`, `speech.quickMenuHelpOnFocus`, `speech.difficultyDescriptions`, `speech.gearDescriptions`, `speech.shopDescriptions`, `speech.shopValues`, `speech.levelUpPoints`, `speech.newSkillView`, `speech.saveSlotDetails`, `speech.learnedSettingValues`, `speech.settingsValues`, `speech.settingsHelp`, `speech.keyConfigBindings`, `speech.nameReadBack`, `speech.equipmentMenu`, `speech.equipmentRank`, `speech.skillMenuCosts`, `speech.systemMenu`, `speech.followerList`, `speech.partyLevel` |

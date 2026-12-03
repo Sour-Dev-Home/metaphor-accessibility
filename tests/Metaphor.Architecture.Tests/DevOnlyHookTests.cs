@@ -1,3 +1,4 @@
+using Mono.Cecil;
 using Mono.Cecil.Cil;
 
 namespace Metaphor.Architecture.Tests;
@@ -145,6 +146,22 @@ public sealed class DevOnlyHookTests
         var attribute = hook.CustomAttributes.Single(a => a.AttributeType.FullName == "Metaphor.Hooks.GameHookAttribute");
 
         Assert.Equal(true, attribute.Properties.SingleOrDefault(p => p.Name == "DevOnly").Argument.Value);
+    }
+
+    /// <summary>The field map strip's set-the-place (#586) is a whole <c>.ecode</c> function with its own prologue, not a
+    /// stub into <c>.text1</c>, so it ships in Release; the composer's pointer probe stays development-only.</summary>
+    [Fact]
+    public void TheFieldMapStripsSetThePlaceShipsInReleaseAndItsComposerStaysDevelopmentOnly()
+    {
+        var module = Scanned.Load(Rules.HookLayer).MainModule;
+        static CustomAttribute GameHook(TypeDefinition hook) =>
+            hook.CustomAttributes.Single(a => a.AttributeType.FullName == "Metaphor.Hooks.GameHookAttribute");
+
+        Assert.DoesNotContain(GameHook(module.GetType("Metaphor.Hooks.FieldMapNameSetHook")).Properties,
+            p => p.Name is "DevOnly" or "OptInFile");
+        Assert.Equal(".ecode", Scanned.SignatureSections()["FieldMapNameSetId"]);
+        Assert.Contains(GameHook(module.GetType("Metaphor.Hooks.FieldMapNameComposeHook")).Properties,
+            p => p.Name == "DevOnly" && p.Argument.Value is true);
     }
 
     /// <summary>The target cursor's vtable swap is gone (#253): its slot never ran in two sessions of play

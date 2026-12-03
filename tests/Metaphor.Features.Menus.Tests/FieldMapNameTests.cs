@@ -50,4 +50,42 @@ public sealed class FieldMapNameTests
 
         Assert.Empty(Said());
     }
+
+    [Fact]
+    public void WithNoComposedNameThePlacesOwnNameIsSaidThroughThePlaceOutput()
+    {
+        var place = new RecordingAnnouncer();
+        var released = new FieldMapName(announcer, new TextCleaner(TextCleanerRules.None), place);
+
+        Assert.Equal("Grey Coast, Lower Caves", released.Shown(12, "Grey Coast, Lower Caves"));
+
+        Assert.Empty(Said());
+        var said = Assert.Single(place.Said);
+        Assert.Equal("Grey Coast, Lower Caves", said.Text);
+        Assert.True(said.Interrupt);
+    }
+
+    [Fact]
+    public void AComposedNameWinsOverThePlacesOwnName()
+    {
+        var place = new RecordingAnnouncer();
+        var released = new FieldMapName(announcer, new TextCleaner(TextCleanerRules.None), place);
+        released.Composed(12, "Grey Coast, Lower Caves");
+
+        released.Shown(12, "Somewhere else");
+
+        Assert.Equal(["Grey Coast, Lower Caves"], Said());
+        Assert.Empty(place.Said);
+    }
+
+    [Fact]
+    public void ThePlacesOwnNameIsNotSaidWithoutAPlaceOutputOrAName()
+    {
+        strip.Shown(12, "Grey Coast, Lower Caves");
+        var released = new FieldMapName(announcer, new TextCleaner(TextCleanerRules.None), new RecordingAnnouncer());
+
+        Assert.Null(released.Shown(13, null));
+        Assert.Null(released.Shown(14, "<COLOR 2>"));
+        Assert.Empty(Said());
+    }
 }

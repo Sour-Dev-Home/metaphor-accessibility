@@ -1,6 +1,7 @@
 using System.Globalization;
 using Metaphor.Core;
 using Metaphor.Core.Messages;
+using Metaphor.Features.Field;
 using Metaphor.Features.Menus;
 
 namespace Metaphor.Hooks;
@@ -89,20 +90,24 @@ internal sealed class FieldMapNameComposeHook : IGameHook, IObserves4WithResult
 
 /// <summary>The name strip's set-the-place, <c>0xc93070</c>: <c>void (Name* layout, const u32* id)</c>, which stores the
 /// id at <c>layout+0x7e8</c> and composes the strip's name; observed after it returns, so the composer has run. It hands
-/// the stored id to <see cref="FieldMapName"/>, which says that place's name. Development-only with its composer hook,
-/// which alone feeds the names.</summary>
-[GameHook(GameBuilds.Steam18330018, DevOnly = true)]
+/// the stored id, and the name <see cref="FieldPlace"/> knows for it, to <see cref="FieldMapName"/>, which says that
+/// place's name. It ships in Release (#586): the function is a whole <c>.ecode</c> function with its own prologue, not a
+/// stub into <c>.text1</c> (docs/findings/field-map-strip-set-place-release-static.md); only its composer's probe is
+/// development-only.</summary>
+[GameHook(GameBuilds.Steam18330018)]
 internal sealed class FieldMapNameSetHook : IGameHook, IObserves4WithResult
 {
     private const int IdOffset = 0x7e8;
 
     private readonly FieldMapName strip;
+    private readonly FieldPlace? place;
     private readonly MessageLog? log;
 
     public FieldMapNameSetHook(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
         strip = services.FieldMapName;
+        place = services.FieldPlace;
         log = services.Log;
     }
 
@@ -114,7 +119,7 @@ internal sealed class FieldMapNameSetHook : IGameHook, IObserves4WithResult
         {
             return;
         }
-        var said = strip.Shown(id);
+        var said = strip.Shown(id, place?.Name(id));
         log?.MapSeen("strip", string.Create(CultureInfo.InvariantCulture, $"id={id} said={TravelMapPanelHook.Said(said)}"));
     }
 }

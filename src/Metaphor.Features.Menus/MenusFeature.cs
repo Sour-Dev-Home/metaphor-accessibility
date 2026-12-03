@@ -252,6 +252,14 @@ public enum MenusFeature
         "you arrive somewhere.")]
     PlaceNames,
 
+    /// <summary>The field map's name strip in a release build (#586): the name "where am I" knows for the place the
+    /// strip is set to. Separate from <see cref="PlaceNames"/> while it is tested: that the strip's id is the map id
+    /// those names are kept by is not yet heard.</summary>
+    [SettingKey("speech", "fieldMapPlace", "Field map place", Testing = true, Order = 1151, Description =
+        "The region and area when the field map opens on a place, such as \"Tradia Desert, Sandstorm Barrens\", from the " +
+        "names \"where am I\" knows.")]
+    FieldMapPlace,
+
     /// <summary>The field's autosave notice (#543).</summary>
     [SettingKey("speech", "autosaveNotice", "Autosave notice", Order = 1155, Description =
         "\"Autosaving\" when the game autosaves in the field, after the dialogue or line before it.")]
