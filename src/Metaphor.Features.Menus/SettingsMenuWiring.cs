@@ -62,9 +62,9 @@ internal static class SettingsMenuWiring
             // A preset's keys go in one write (#1198).
             SaveAll = editor.SetAll,
             // The layout line on opening, while tested (#927).
-            SayIntro = () => settings.Current.IsOn(MenusFeature.SettingsMenuIntro),
+            SayIntro = () => settings.Current.IsOn(SettingsMenuFeature.SettingsMenuIntro),
             // The game's volume lowered while open, through Windows' per-app volume, while tested (#927).
-            QuietGame = () => settings.Current.IsOn(MenusFeature.SettingsMenuQuietGame),
+            QuietGame = () => settings.Current.IsOn(SettingsMenuFeature.SettingsMenuQuietGame),
             Volume = context.GameVolume,
             // The sound library section (#906, #651), while tested.
             // Then the setup's row, while tested (#876).
@@ -72,7 +72,7 @@ internal static class SettingsMenuWiring
             ExtraRows = () => [
                 .. settings.Current.IsOn(MenusFeature.SoundLibrary) ? libraryRows : [],
                 .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : [],
-                .. settings.Current.IsOn(MenusFeature.KeyRebinding)
+                .. settings.Current.IsOn(SettingsMenuFeature.KeyRebinding)
                     ? (rebinding ??= new KeyRebinding(context.Keys, [MenuKeys.SettingsKey], context.KeyName)).Rows
                     : []],
             QuietPreview = soundLibrary.Quiet,
