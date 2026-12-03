@@ -6,18 +6,24 @@ namespace Metaphor.Features.Field;
 /// <summary>Says a door or chest as it comes into reach (#644), the moment the game's action prompt would show: "Door, in
 /// reach". It's said once, and again only after the thing has been out of reach for <see cref="LeaveMilliseconds"/>
 /// and come back; a slightly wider reach (<see cref="Nearby.NearReach"/>) holds it meanwhile, so standing at the edge
-/// doesn't flicker. Reach is the game's own test with its distance 20% longer (<see cref="Nearby.CalloutReach"/>), so people stay out until theirs is found, unless the people setting below gives them the mod's own. The game's prompt itself, and the target it
-/// picks, sit behind <c>.text1</c> and aren't read (docs/findings/field-interaction-prompt-static.md); its words from
-/// <c>AccessPointName.msg</c> are <c>[NEEDS VERIFICATION]</c>, so the kind word stands in.
+/// doesn't flicker. Reach is the game's own test with its distance 20% longer (<see cref="Nearby.CalloutReach"/>). The
+/// game's action prompt itself, and the target it picks, sit behind <c>.text1</c> and aren't read
+/// (docs/findings/field-interaction-prompt-static.md); its words from <c>AccessPointName.msg</c> are
+/// <c>[NEEDS VERIFICATION]</c>, so the kind word stands in.
 /// <para>The field controls call <see cref="Check"/> on every keyboard read, which the game makes once a frame by its
 /// poll sites (that they run every frame is [NEEDS VERIFICATION]: docs/raw-sources/input-route-2026-11-16.md). It reads the field only in free
 /// roam and at most once per <see cref="CheckIntervalMilliseconds"/>; the calls between allocate nothing. The callout
 /// cuts off what is being said (by ear 2026-12-01b, #1168): queued, several people passed in a row piled up until the
 /// callouts no longer matched where the player was. It may also cut the end of a line still playing as free roam comes
 /// back.</para>
-/// <para>With the people setting on (#1168), people are said too, by the name the nearby list says or as "Person",
-/// from <see cref="Nearby.PersonReach"/>; a thing the names table calls something else isn't, and nor is anyone
-/// <see cref="Followers"/> sees walking along with the player.</para></summary>
+/// <para>With the people setting on (#1168), a person is said, by the name the nearby list says or as "Person", when the
+/// game's talk prompt comes onto them (<see cref="FieldUnit.TalkPrompt"/>): only someone the game lets the player talk
+/// to, at the game's own talk reach (docs/findings/field-npc-talk-prompt-flag-static.md). The prompt is on one person at
+/// a time, so each move of it to someone else is said at once, however quickly the player runs between people; the same
+/// person is said again only after the prompt has been off them for <see cref="LeaveMilliseconds"/> in free roam. By ear
+/// 2026-12-01c the distance-held people stopped being said after running back and forth: one who came back within a
+/// second was still held, and two standing within <see cref="SameThingDistance"/> shared one hold. A thing the names
+/// table calls something else isn't said as a person.</para></summary>
 [Metaphor.Core.Settings.FeatureSetting<FieldFeature>(FieldFeature.Reach, FieldFeature.PeopleReach)]
 public sealed class ReachCallouts
 {
@@ -26,7 +32,9 @@ public sealed class ReachCallouts
 
     /// <summary>How long a thing must stay out of near reach (<see cref="Nearby.NearReach"/>) before it counts as gone
     /// and may be said again: one second, so a read that misses it, or the player's idle sway at the edge, isn't a new
-    /// arrival (#644). Time outside free roam counts: what stays in reach through a dialogue is still held after it.</summary>
+    /// arrival (#644). Time outside free roam counts: what stays in reach through a dialogue is still held after it. A
+    /// person's talk prompt is held as long, but time outside free roam doesn't count, so a dialogue with them isn't
+    /// followed by their name.</summary>
     public const long LeaveMilliseconds = 1000;
 
     /// <summary>Ground distance within which a thing of the same kind is the one already held, a step.</summary>
@@ -38,8 +46,9 @@ public sealed class ReachCallouts
     private readonly IAnnouncer announcer;
     private readonly Func<long> milliseconds;
     private readonly Func<bool> people;
-    private readonly Followers followers = new();
     private readonly List<Held> held = [];
+    private FieldUnit? prompted;
+    private long promptedAt;
     private long checkedAt;
     private bool checkedOnce;
 
@@ -75,7 +84,13 @@ public sealed class ReachCallouts
             checkedAt = now;
             try
             {
-                text = roam.Open() && field.Read() is { } view ? Entered(view, now) : null;
+                if (!roam.Open())
+                {
+                    // Out of free roam the prompt is off everyone; the last person it was on stays theirs.
+                    promptedAt = now;
+                    return;
+                }
+                text = field.Read() is { } view ? Entered(view, now) : null;
             }
             catch (Exception)
             {
@@ -94,44 +109,72 @@ public sealed class ReachCallouts
     /// and returns what newly came into reach, or null for nothing.</summary>
     private string? Entered(FieldView view, long now)
     {
-        var withPeople = people();
-        if (withPeople)
-        {
-            followers.Track(view, now);
-        }
         foreach (var unit in view.Units)
         {
-            if (Nearby.NearReach(view, unit, withPeople) && Holding(unit) is { } thing)
+            if (Nearby.NearReach(view, unit) && Holding(unit) is { } thing)
             {
                 thing.At(unit, now);
             }
         }
         held.RemoveAll(thing => now - thing.HeldAt >= LeaveMilliseconds);
         List<string>? entered = null;
-        foreach (var thing in Nearby.CalloutReach(view, withPeople))
+        foreach (var thing in Nearby.CalloutReach(view))
         {
             var unit = thing.Unit;
-            if (unit.Kind == FieldKind.Person && (unit.Says != NearbyKind.Person || followers.Follows(unit)))
-            {
-                continue;
-            }
             if (Holding(unit) is null)
             {
-                var kept = new Held(unit.Kind, unit.Name);
+                var kept = new Held(unit.Kind);
                 kept.At(unit, now);
                 held.Add(kept);
                 (entered ??= []).Add($"{unit.Name ?? Nearby.KindWord(unit.Kind)}, in reach");
             }
         }
+        if (people() && Person(view, now) is { } person)
+        {
+            (entered ??= []).Add($"{person.Name ?? Nearby.KindWord(FieldKind.Person)}, in reach");
+        }
         return entered is null ? null : string.Join(". ", entered);
+    }
+
+    /// <summary>The person the talk prompt has just come onto, or null: someone other than the last person it was on,
+    /// or the same one after <see cref="LeaveMilliseconds"/> without it.</summary>
+    private FieldUnit? Person(FieldView view, long now)
+    {
+        var on = view.Units.FirstOrDefault(unit =>
+            unit.Kind == FieldKind.Person && unit.TalkPrompt && unit.Says == NearbyKind.Person);
+        if (on is null)
+        {
+            return null;
+        }
+        var again = prompted is { } last && Same(last, on) && now - promptedAt < LeaveMilliseconds;
+        (prompted, promptedAt) = (on, now);
+        return again ? null : on;
+    }
+
+    /// <summary>Ground distance within which a person without a map id is the one the prompt was last on: under half a
+    /// step, so two people standing a step apart, as by ear 2026-12-01c, are two (#1168). The mod's own choice.</summary>
+    public const double SamePersonDistance = 40;
+
+    /// <summary>Whether two reads of a person are the same person: the same map id when both have one, else the same
+    /// name within <see cref="SamePersonDistance"/>. That the map id (<c>npc-kind-row</c>) is never shared by two people
+    /// is [NEEDS VERIFICATION]; two sharing one would be said only once a second between them.</summary>
+    private static bool Same(FieldUnit was, FieldUnit now)
+    {
+        if (was.Id is not null && now.Id is not null)
+        {
+            return was.Id == now.Id;
+        }
+        var dx = now.X - was.X;
+        var dz = now.Z - was.Z;
+        return was.Name == now.Name && dx * dx + dz * dz < SamePersonDistance * SamePersonDistance;
     }
 
     private Held? Holding(FieldUnit unit) => held.Find(thing => thing.Matches(unit));
 
     /// <summary>A thing in reach, told apart from the others by its kind and where it was last seen: within
-    /// <see cref="SameThingDistance"/> is the same thing, so a door that shifts a little as it opens stays one door. A
-    /// person must also have the same name, so two named people standing together are each said (#1168).</summary>
-    private sealed class Held(FieldKind kind, string? name)
+    /// <see cref="SameThingDistance"/> is the same thing, so a door that shifts a little as it opens stays one
+    /// door.</summary>
+    private sealed class Held(FieldKind kind)
     {
         private float x;
         private float z;
@@ -142,8 +185,7 @@ public sealed class ReachCallouts
         {
             var dx = unit.X - x;
             var dz = unit.Z - z;
-            return unit.Kind == kind && (kind != FieldKind.Person || unit.Name == name) &&
-                dx * dx + dz * dz < SameThingDistance * SameThingDistance;
+            return unit.Kind == kind && dx * dx + dz * dz < SameThingDistance * SameThingDistance;
         }
 
         public void At(FieldUnit unit, long now)

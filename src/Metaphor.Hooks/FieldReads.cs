@@ -76,6 +76,8 @@ internal sealed class FieldMemory(
     // The model id at +0x3634 that fldNpc::vf5 (0x67b9e0) sets for every kind; logged only, to learn whether it tells a
     // character from an object that talks (#687; docs/findings/field-npc-kinds-objects-static.md).
     private const int NpcModel = 0x4;
+    // fldNpc's talk-prompt byte, 1 while the game's talk prompt is on the person (#1168): TalkPrompt below.
+    private const int NpcTalkPrompt = 0x3748;
     // A gimmick's layout index (doors, chests and objects), which FldGimmickLayoutName (0x697a70) looks up
     // (docs/raw-sources/field-actors-2026-11-16.md): the names table's object id. Stable across loads is [NEEDS
     // VERIFICATION].
@@ -286,8 +288,14 @@ internal sealed class FieldMemory(
                     (address, into) => ModuleMemoryReader.ReadBytes((nint)address, into));
             }
 #endif
+            var talk = kind == FieldKind.Person && TalkPrompt(unit);
+            if (kind == FieldKind.Person)
+            {
+                // Logged with the unit, so a by-ear session can check the byte against the prompt on screen.
+                raw += talk ? " talk=1" : " talk=0";
+            }
             units.Add(new FieldUnit(kind, at.X, at.Y, at.Z, name, raw, id, Stunned: stunned, AiState: aiState,
-                AiRequested: aiRequested, Hp: hp, Taken: taken, Sight: sight, Opened: opened));
+                AiRequested: aiRequested, Hp: hp, Taken: taken, Sight: sight, Opened: opened, TalkPrompt: talk));
         }
     }
 
@@ -358,6 +366,15 @@ internal sealed class FieldMemory(
         ModuleMemoryReader.ReadPointer(unit + FieldEnemyState.StatsOffset) is { } stats && stats != 0
             ? ModuleMemoryReader.ReadInt32(stats + FieldEnemyState.HpOffset)
             : null;
+
+    // A person's talk-prompt byte (#1168): fldNpc::vf3 (0x67d020) sets it to 1 once the game's talk prompt is theirs
+    // and clears it when their talk test fails or the prompt goes to someone else, on game build 548ddc95 (Steam
+    // 18330018; docs/findings/field-npc-talk-prompt-flag-static.md). Read-only; unread is false.
+    private static bool TalkPrompt(nint unit)
+    {
+        var value = new byte[1];
+        return ModuleMemoryReader.ReadBytes(unit + NpcTalkPrompt, value) && value[0] != 0;
+    }
 
     // The break byte read whole; any value but 1 (or an unreadable one) is not stunned.
     private static bool EnemyStunned(nint unit)

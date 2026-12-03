@@ -56,10 +56,14 @@ public enum OptInLists
 /// <param name="Opened">For a chest, whether the game says it is opened (#1306): its bit in the treasure bank
 /// (<see cref="Metaphor.Core.TreasureBox"/>), seen only while <see cref="FieldFeature.OpenedChests"/> is on
 /// (<see cref="OpenedChestsGate"/>). An opened chest is said as a plain <see cref="NearbyKind.Obstacle"/>.</param>
+/// <param name="TalkPrompt">For a person, whether the game's talk prompt is on them (#1168): their byte at
+/// <c>+0x3748</c>, which the person's update sets once the prompt is theirs, so only someone the game lets the player
+/// talk to, there and then (docs/findings/field-npc-talk-prompt-flag-static.md, static; [NEEDS VERIFICATION] in
+/// memory). False when unread.</param>
 public sealed record FieldUnit(
     FieldKind Kind, float X, float Y, float Z, string? Name = null, string Raw = "", string? Id = null,
     NearbyKind? Called = null, bool Stunned = false, int? AiState = null, int? AiRequested = null, int? Hp = null,
-    bool Taken = false, Metaphor.Core.EnemySight? Sight = null, bool Opened = false)
+    bool Taken = false, Metaphor.Core.EnemySight? Sight = null, bool Opened = false, bool TalkPrompt = false)
 {
     /// <summary>The kind it is spoken and sorted as: a plain object once opened (#1306), else the names table's, or its
     /// list's.</summary>
