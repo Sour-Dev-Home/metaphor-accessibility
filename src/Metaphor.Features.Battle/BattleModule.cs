@@ -145,6 +145,7 @@ public sealed class BattleModule : IFeatureModule
         // The money and MAG a won battle gave (#166), testing, from the purse at its start and end, and with
         // battleRewardExp the party units' EXP rise beside them (#1092). The Victory-time results line's EXP stays
         // unset: the enemy tables' sums weren't it (2026-12-01 by ear), and the units' EXP rises only as the results close.
+        // With battleResultsScreen the results screen's own numbers make the line while it is up instead.
         var resultsSpeech = context.Output(BattleFeature.BattleResultsText).Reader;
         var rankUpSpeech = context.Output(BattleFeature.BattleRankUps).Reader;
         if (context.Find<IBattlePurse>() is { } purse)
@@ -153,12 +154,15 @@ public sealed class BattleModule : IFeatureModule
                 purse, context.Output(BattleFeature.BattleRewards).Reader, TimeProvider.System)
             {
                 ExpOn = () => settings.Current.IsOn(BattleFeature.BattleRewardExp),
+                ScreenOn = () => settings.Current.IsOn(BattleFeature.BattleResultsScreen),
                 Party = context.Find<IPartyExp>(),
                 On = () => settings.Current.IsOn(BattleFeature.BattleRewards),
                 Log = log is null ? null : text => log.Requested("BattleRewards", text),
             };
             // Observed before the results text, so a line it holds for "Victory" finds the results line waiting.
             context.Layouts.Observe(rewards);
+            // The results screen's own numbers, as its setup hands them to the layout (#1092).
+            context.Provide<IBattleResultsObserver>(rewards);
             context.AddControls(settings.Input(BattleFeature.BattleRewards, rewards));
             resultsSpeech = rewards.Behind(resultsSpeech);
             // Rank-ups come after the results line, whichever reaches the announcer first (#1092).

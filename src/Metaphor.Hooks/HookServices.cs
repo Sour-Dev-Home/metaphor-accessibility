@@ -185,6 +185,10 @@ internal sealed record HookServices
     /// </summary>
     public BattleBanners? BattleBanners { get; init; }
 
+    /// <summary>Hears the results screen's numbers (#1092): the results lines hook hands it each screen's; null for none.
+    /// </summary>
+    public IBattleResultsObserver? BattleResults { get; init; }
+
     /// <summary>Hears a member gain an archetype (#625): the learn hook hands it each new one; null for none.</summary>
     public IArchetypeLearnObserver? ArchetypeLearns { get; init; }
 
@@ -299,6 +303,7 @@ internal sealed record HookServices
             TargetMoveProbe = log is null ? null : new TargetMoveProbe(log, battleScene),
             BattleParty = party,
             BattleBanners = context.Find<BattleBanners>(),
+            BattleResults = context.Find<IBattleResultsObserver>(),
             ArchetypeLearns = context.Find<IArchetypeLearnObserver>(),
             ShopQuantity = context.Find<IShopQuantityObserver>(),
             BattleScene = battleScene,
