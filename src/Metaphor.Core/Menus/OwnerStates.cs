@@ -35,8 +35,9 @@ public static class OwnerStates
     private static readonly OwnerStateSpan[] EquipSwap = [new(0x498, 0x60)];
 
     // The Equipment item list's item IDs (array +0x2458, count +0x2460, IDs from +0x2468, the first 68 rows), #923
-    // (docs/findings/equipment-tables-names-and-stats.md).
-    private static readonly OwnerStateSpan[] EquipItems = [new(0x2458, 0x120)];
+    // (docs/findings/equipment-tables-names-and-stats.md); and its sort keys' count (+0x3f0), keys (+0x3f8, up to 9) and
+    // the shown key's position (+0x420), #217 (docs/findings/equipment-item-list-sort-fields-static.md).
+    private static readonly OwnerStateSpan[] EquipItems = [new(0x2458, 0x120), new(0x3f0, 0x34)];
 
     // The Brightness screen's level (+0x3e0, with 8 bytes either side in case `this` is 8 bytes in), #1087:
     // ConfigBrightnessBaseChoice's vf72 (0xdabe40) passes that dword to 0xdab0e0, which applies a brightness level with
