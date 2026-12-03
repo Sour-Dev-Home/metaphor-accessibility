@@ -5,8 +5,9 @@ namespace Metaphor.Features.Menus.Tests;
 
 /// <summary>The Calendar's day grid (#193) is recognised by its owner's class and each cell the cursor settles on spoken
 /// as its day of the month, the grid index plus 1, with the month's length when the game gives it
-/// (docs/findings/calendar-screen-and-quest-list-rows.md). The weekday is the column (five, as heard). The month, events and discounts are left out: their
-/// source is not pinned. Hook events in, announcements out; made-up cursor data only.</summary>
+/// (docs/findings/calendar-screen-and-quest-list-rows.md). The weekday is the column (five, as heard). The shown month,
+/// while tested, on entering and on its change (docs/findings/calendar-shown-month-static.md). Events and discounts are
+/// left out: their source is not pinned. Hook events in, announcements out; made-up cursor data only.</summary>
 [Trait("Category", "Unit")]
 public sealed class CalendarFocusTests
 {
@@ -17,21 +18,23 @@ public sealed class CalendarFocusTests
 
     private readonly RecordingAnnouncer announcer = new();
     private readonly CursorEvents cursors = new();
+    private bool sayMonth;
 
     public CalendarFocusTests()
     {
         var screens = new MenuScreens(KnownScreens.All);
         screens.MenusRead(open: true);
         cursors.Observe(screens);
-        screens.Observe(new CalendarFocus(announcer));
+        screens.Observe(new CalendarFocus(announcer) { SayMonth = () => sayMonth });
         screens.Observe(new UnknownScreenFocus(announcer));
     }
 
-    // A settled cursor on the grid at cell `index`, in rows of five, `count` cells in all.
-    private void Cell(int index, int count = 30, string? screenClass = CalendarClass) =>
+    // A settled cursor on the grid at cell `index`, in rows of five, `count` cells in all, showing `month`.
+    private void Cell(int index, int count = 30, string? screenClass = CalendarClass, int? month = null) =>
         cursors.Handled(new CursorInput(
             Grid, GridCursor.ClassRva, Settle, Result: 1, Top: index, Row: 0, Flags: 0x46, screenClass, count,
-            Grid: GridCursor.Of(Columns, index % Columns, index / Columns, scroll: 0, page: 0, pageStride: 0)));
+            Grid: GridCursor.Of(Columns, index % Columns, index / Columns, scroll: 0, page: 0, pageStride: 0),
+            Month: month));
 
     private IEnumerable<string> Said() => announcer.Said.Select(said => said.Text);
 
@@ -89,6 +92,78 @@ public sealed class CalendarFocusTests
 
         Assert.Equal(["3 of 30"], Said());
     }
+
+    [Fact]
+    public void WithTheMonthOnEnteringSaysTheShownMonth()
+    {
+        sayMonth = true;
+
+        Cell(11, month: 6);
+
+        Assert.Equal(["Calendar, month 6, Waters Day, day 12 of 30"], Said());
+    }
+
+    [Fact]
+    public void WithTheMonthOnAMonthChangeOnTheSameCellSaysTheNewMonth()
+    {
+        sayMonth = true;
+
+        Cell(11, month: 6);
+        Cell(11, month: 7);
+
+        Assert.Equal(["Calendar, month 6, Waters Day, day 12 of 30", "Month 7, Waters Day, day 12 of 30"], Said());
+        Assert.True(announcer.Said[1].Interrupt);
+    }
+
+    [Fact]
+    public void WithTheMonthOnAMoveWithinTheMonthSaysTheDayAlone()
+    {
+        sayMonth = true;
+
+        Cell(11, month: 6);
+        Cell(12, month: 6);
+
+        Assert.Equal(["Calendar, month 6, Waters Day, day 12 of 30", "Arbors Day, day 13 of 30"], Said());
+    }
+
+    [Fact]
+    public void WithTheMonthOnReenteringSaysTheMonthAgain()
+    {
+        sayMonth = true;
+
+        Cell(11, month: 6);
+        Cell(2, screenClass: "ShopChoice@ope@ui@app");
+        Cell(11, month: 6);
+
+        Assert.Equal("Calendar, month 6, Waters Day, day 12 of 30", Said().Last());
+    }
+
+    [Fact]
+    public void WithTheMonthOffTheMonthIsNotSaid()
+    {
+        Cell(11, month: 6);
+        Cell(11, month: 7);
+
+        Assert.Equal(["Calendar, Waters Day, day 12 of 30"], Said());
+    }
+
+    [Fact]
+    public void AnUnreadMonthIsLeftOut()
+    {
+        sayMonth = true;
+
+        Cell(11, month: null);
+
+        Assert.Equal(["Calendar, Waters Day, day 12 of 30"], Said());
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(12, 12)]
+    [InlineData(0, null)]
+    [InlineData(13, null)]
+    [InlineData(null, null)]
+    public void OnlyOneToTwelveReadsAsAMonth(int? raw, int? month) => Assert.Equal(month, CalendarMonth.Of(raw));
 
     private void Cursor(int? count, int index) =>
         cursors.Handled(new CursorInput(

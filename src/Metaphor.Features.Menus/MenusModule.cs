@@ -229,7 +229,10 @@ public sealed class MenusModule : IFeatureModule
         context.Cursors.Observe(settingsHelp);
         context.Cursors.Observe(questFocus);
         context.Cursors.Observe(followerFocus);
-        screens.Observe(new CalendarFocus(context.Output(MenusFeature.Calendar).Through(reader)));
+        screens.Observe(new CalendarFocus(context.Output(MenusFeature.Calendar).Through(reader))
+        {
+            SayMonth = () => settings.Current.IsOn(MenusFeature.CalendarMonth),
+        });
         // The Equipment screens name their rows from the block of names the game fetches for the focused character (#217).
         // Each cursor record ends the block (#216). The equipment tables, from the player's own archive on the first
         // input read with the screens on, name the item list's rows by item ID (#923) and give the stats (#932), both

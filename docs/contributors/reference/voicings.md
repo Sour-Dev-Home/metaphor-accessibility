@@ -112,7 +112,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Camp > Archetype Tree | Character, archetype, line, rank | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ArchetypeTreeFocus.cs:115, :159 |
 | Menus | Camp > Followers | "Name, Archetype, n of total" | Each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/FollowerFocus.cs:74 |
 | Menus | Camp > Quests | "Name, n of total"; an opened quest's name and description | Each focus move; opening a quest | Navigation | interrupt | yes | no | Metaphor.Features.Menus/QuestFocus.cs:75, :93 |
-| Menus | Calendar | "Calendar, day n of total", "Day n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/CalendarFocus.cs:51 |
+| Menus | Calendar | "Calendar, <weekday>, day n of total", "<Weekday>, day n of total"; with `calendarMonth` (testing) "Calendar, month m, …" and "Month m, …" on a change of month | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/CalendarFocus.cs:80 |
 | Menus | Level-up points | Heading, member, points, stat, value, "n left" | Entering and each point spent | Navigation | interrupt | yes (opening no) | no | Metaphor.Features.Menus/LevelUpFocus.cs:70, :101 |
 | Menus | New skill (archetype details) | Member, archetype, tab, skill, position | Opening and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/NewSkillFocus.cs:153 |
 | Menus | Save and load | "Slot n" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SaveSlotFocus.cs:66, :76 |
