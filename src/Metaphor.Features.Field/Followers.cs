@@ -6,7 +6,8 @@ namespace Metaphor.Features.Field;
 /// own walk to within <see cref="Tolerance"/>, moved with the player. They count as following while they stay tracked
 /// and keep up with the player's steps, missing at most <see cref="MissedSteps"/> in a row, so stopping, however long,
 /// and turning round to face them says nothing. Every distance and time here is the mod's own choice, [NEEDS VERIFICATION] by ear in a town; whether the
-/// game's person list holds party members at all is [NEEDS VERIFICATION] too.</summary>
+/// game's person list holds party members at all is [NEEDS VERIFICATION] too. Unused since the reach callout says people
+/// by the game's talk prompt instead (#1168), so it can go.</summary>
 public sealed class Followers
 {
     /// <summary>How far the player walks between two looks, a step.</summary>

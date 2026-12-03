@@ -249,8 +249,9 @@ public enum FieldFeature
 
     /// <summary>People in the reach callout (#1168, <see cref="ReachCallouts"/>).</summary>
     [SettingKey("field", "peopleReach", "People reach callouts", Testing = true, Order = 2370, Description = "The " +
-        "reach callout (`reach`) says people too as you come up to them, by name when the nearby list knows it: " +
-        "\"Testa, in reach\", or \"Person, in reach\". Someone walking along with you isn't said.")]
+        "reach callout (`reach`) says people too when the game's talk prompt comes onto them, by name when the " +
+        "nearby list knows it: \"Testa, in reach\", or \"Person, in reach\". It's meant to say only people you can talk " +
+        "to, each time the prompt moves to someone else; still being checked by ear.")]
     PeopleReach,
 
     /// <summary>Field sounds also going quiet while the player's input-lock word is non-zero, as in a door's walk to the
