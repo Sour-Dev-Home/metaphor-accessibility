@@ -117,6 +117,14 @@ public enum BattleFeature
         "\"15 percent HP\". The Synthesis list says its turn icons too. Needs `battleLists`.")]
     BattleSkillCosts,
 
+    /// <summary>"Weak" after a battle skill whose element is a found weakness of the current target (#165), from the
+    /// game's tables and its record of found affinities.</summary>
+    [SettingKey("speech", "battleSkillWeak", "Skill Weak tag", Testing = true, Order = 1055, Description =
+        "Says \"Weak\" after a skill in the battle skill list when its element is a weakness you have found on the " +
+        "enemy you are targeting, as the Weak tag on screen shows; with `battleAffinitiesFoundOnly` off, any " +
+        "weakness. Needs `battleLists`.")]
+    BattleSkillWeak,
+
     /// <summary>The battle Synthesis list's rows, as the skill list's (#260).</summary>
     [SettingKey("speech", "battleSynthesis", "Synthesis list", Order = 1042, Description =
         "Says each Synthesis in battle by name with its position, and `F` reads its description. Needs " +

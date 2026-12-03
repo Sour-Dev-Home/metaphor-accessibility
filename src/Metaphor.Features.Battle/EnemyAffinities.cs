@@ -179,6 +179,16 @@ public sealed class EnemyAffinities : IBattleHitObserver
         }
     }
 
+    /// <summary>The elements whose affinities are said for enemy row <paramref name="id"/>, bit n for element n: those
+    /// found, or all with <see cref="FoundOnly"/> off (#165's Weak tag).</summary>
+    public int Shown(int id)
+    {
+        lock (gate)
+        {
+            return FoundOnly() ? Found(id) : -1;
+        }
+    }
+
     /// <summary>The place in <paramref name="enemies"/> (zero-based, the "First enemy" order) of the one living enemy named
     /// by <paramref name="nameSerial"/> (#253), with the count; null when none or several fit, or the tables aren't
     /// loaded.</summary>
