@@ -94,6 +94,11 @@ public enum MenusFeature
     [SettingKey("speech", "calendar", "Calendar", Order = 1060, Description = "The Calendar's day grid.")]
     Calendar,
 
+    /// <summary>The month the Calendar shows (#193), while it is tested: read statically, not yet heard.</summary>
+    [SettingKey("speech", "calendarMonth", "Calendar month", Testing = true, Order = 1061, Description =
+        "The month the Calendar shows, on opening it and when the month changes. Needs `calendar`.")]
+    CalendarMonth,
+
     /// <summary>The quest list's names and an opened quest's description (#194). Separate from the menus while it is
     /// tested; off, the list says positions only.</summary>
     [SettingKey("speech", "questList", "Quest list", Order = 1065, Description = "Each quest's name " +

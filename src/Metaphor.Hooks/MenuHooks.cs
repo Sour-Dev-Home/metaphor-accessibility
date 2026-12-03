@@ -129,7 +129,8 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             screenClass == LevelUpPoints.ScreenClass ? ReadLevelUp(manager) : null,
             screenClass == BattleItemRows.ScreenClass ? ReadBattleItemId(manager, top + row) : null,
             screenClass == ShopRows.ScreenClass ? ReadShopRow(manager, top + row) : null,
-            screenClass == ShopRows.QuantityClass ? ReadShopQuantity(manager) : null));
+            screenClass == ShopRows.QuantityClass ? ReadShopQuantity(manager) : null,
+            screenClass == CalendarMonth.ScreenClass ? ReadCalendarMonth(manager) : null));
         LogSettingsCopy(copy);
         LogKeyConfigState(manager, screenClass, cells);
         LogOwnerStates(manager, screenClass);
@@ -215,6 +216,13 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             && ModuleMemoryReader.ReadInt32((nint)(owner + ShopRows.QuantityCountOffset)) is { } count
             && ModuleMemoryReader.ReadInt32((nint)(owner + ShopRows.QuantityPriceOffset)) is { } price
             ? new ShopQuantity(count, price)
+            : null;
+
+    // The month the Calendar shows (#193): one bounded 32-bit read at a fixed offset of the owner (CalendarMonth),
+    // through ModuleMemoryReader; null when the owner or the value is unreadable or not a month.
+    private int? ReadCalendarMonth(nint manager) =>
+        screenClasses.Owners.OwnerOf(manager) is { } owner
+            ? CalendarMonth.Of(ModuleMemoryReader.ReadInt32((nint)(owner + CalendarMonth.Offset)))
             : null;
 
     // A shop list's focused row's record (#197): the owner's row count, then the record's first bytes only when the
