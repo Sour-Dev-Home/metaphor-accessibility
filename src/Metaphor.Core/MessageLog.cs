@@ -181,7 +181,8 @@ public sealed class MessageLog(TextWriter writer, Func<long> millisecondsSinceSt
 
     /// <summary>An input a menu's cursor manager handled that changed something (#93, #94). Numbers only, no game
     /// text. A grid cursor's input (#563) adds a <c>grid</c> record of its fields, so a session pins its rows and
-    /// columns.</summary>
+    /// columns. A Key Configuration cell adds a <c>key-cell</c> record with its raw binding code (#1538), so a session
+    /// tells a binding's code from the name the mod says for it.</summary>
     public void Observe(CursorInput input)
     {
         Write(() => Line(
@@ -190,6 +191,11 @@ public sealed class MessageLog(TextWriter writer, Func<long> millisecondsSinceSt
         {
             Write(() => Line(
                 $"{millisecondsSinceStart()} ms grid mgr=0x{input.Manager:x} index={grid.Index} columns={grid.Columns} column={grid.Column} line={grid.Line} scroll={grid.Scroll} page={grid.Page} stride={grid.PageStride}"));
+        }
+        if (input.KeyCell is { } cell)
+        {
+            Write(() => Line(
+                $"{millisecondsSinceStart()} ms key-cell mgr=0x{input.Manager:x} device={cell.Device} subtab={cell.SubTab} action={cell.Action} binding=0x{cell.Binding:x}"));
         }
     }
 
