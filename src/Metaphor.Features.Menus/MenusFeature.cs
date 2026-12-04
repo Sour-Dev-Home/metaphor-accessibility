@@ -199,6 +199,13 @@ public enum MenusFeature
         "typing a name with only a controller. Nothing else is pressed for you, and A on other screens is unchanged.")]
     NameEntryPadEnter,
 
+    /// <summary>The on-screen keyboard for name entry on a pad (#870, ADR 0028). Testing until a by-ear check.</summary>
+    [SettingKey("speech", "nameEntryKeyboard", "Name entry on-screen keyboard", Testing = true, Order = 1107,
+        Description = "On the name entry screen, a pad press opens a spoken keyboard: the D-pad moves, A types, B " +
+        "deletes, Y capitals, X reads the name, Start finishes. It offers a ready name first. Not if you used the " +
+        "keyboard there. Needs `nameEntry`.")]
+    NameEntryKeyboard,
+
     /// <summary>The Equipment screen's focus (#217). Separate from the menus while it is tested.</summary>
     [SettingKey("speech", "equipmentMenu", "Equipment menu", Testing = true, Order = 1110, Description = "The " +
         "Equipment screen's slots and gear.")]

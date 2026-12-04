@@ -99,6 +99,10 @@ internal sealed record HookServices
     /// or nothing.</summary>
     public NameEntryEnter? NameEntryEnter { get; init; }
 
+    /// <summary>The on-screen keyboard's characters (#870, ADR 0028), which the game window's hook posts, or nothing.
+    /// </summary>
+    public NameEntryCharacters? NameEntryCharacters { get; init; }
+
     /// <summary>Reads the message the dialogue window holds (#232); the loader locates what it reads (#300).</summary>
     public DialogueWindowPointer DialogueWindow { get; init; } = new();
 
@@ -350,6 +354,7 @@ internal sealed record HookServices
             LastDevice = composed.LastDevice,
             NameEntryUp = nameEntry is null ? () => false : nameEntry.OnScreen,
             NameEntryEnter = context.Find<NameEntryEnter>(),
+            NameEntryCharacters = context.Find<NameEntryCharacters>(),
             GameData = gameData,
             CharacterTable = characterTable,
             FollowerTable = followerTable,
