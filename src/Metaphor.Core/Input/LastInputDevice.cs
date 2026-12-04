@@ -8,13 +8,15 @@ public enum InputDevice
 }
 
 /// <summary>Tracks the last-used input device from each pad and keyboard read: a keyboard read with any key down says
-/// keyboard, a pad read with any button down says controller, and before any input it's the controller. When the game's
+/// keyboard, a pad read with any button down says controller, and before any input <see cref="Current"/> is the
+/// controller and <see cref="Known"/> none (#1508). When the game's
 /// own glyph device can be read and names a device (<see cref="GameGlyphDevice"/>), that wins, so the words name the
 /// buttons the screen draws (#778). Any of the game's threads may read and write it.</summary>
 public sealed class LastInputDevice
 {
     private readonly Func<int?>? gameDevice;
-    private int device = (int)InputDevice.Controller;
+    private const int NoneYet = -1;
+    private int device = NoneYet;
 
     /// <summary>A tracker of the mod's own reads alone.</summary>
     public LastInputDevice()
@@ -30,8 +32,13 @@ public sealed class LastInputDevice
     }
 
     /// <summary>The device last pressed on; <see cref="InputDevice.Controller"/> before any input.</summary>
-    public InputDevice Current =>
-        GameGlyphDevice.Of(gameDevice?.Invoke()) ?? (InputDevice)Volatile.Read(ref device);
+    public InputDevice Current => Known ?? InputDevice.Controller;
+
+    /// <summary>The device last pressed on, or null before any input while the game's glyph device names none (#1508),
+    /// so a line can avoid naming one device's buttons to a player of the other.</summary>
+    public InputDevice? Known =>
+        GameGlyphDevice.Of(gameDevice?.Invoke())
+        ?? (Volatile.Read(ref device) is var seen and not NoneYet ? (InputDevice)seen : null);
 
     /// <summary>Takes one pad read's buttons.</summary>
     public void Pad(int buttons)

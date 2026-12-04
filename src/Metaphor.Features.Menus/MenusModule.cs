@@ -67,7 +67,10 @@ public sealed class MenusModule : IFeatureModule
         // The cutscene skip menu opens on Start or Escape with the UI sound 4 (#809), while tested.
         bool SkipOn() => settings.Current.IsOn(MenusFeature.SkipSceneQuestion);
         var skipQuestion = new SkipSceneQuestion(context.Output(MenusFeature.SkipSceneQuestion).Through(reader),
-            context.LastDevice, () => Environment.TickCount64, SkipOn);
+            context.LastDevice, () => Environment.TickCount64, SkipOn)
+        {
+            KeyNames = context.BoundKeys,
+        };
         context.AddControls(skipQuestion);
         context.GameCues.Observe(skipQuestion, SkipOn);
         // A mouse click opens it with no press, but the movie's pause comes with the cue either way (#1540).

@@ -97,6 +97,33 @@ public sealed class SkipSceneQuestionTests
         Assert.Equal("Skip scene? Space to skip, Escape to keep watching.", Assert.Single(announcer.Said).Text);
     }
 
+    [Fact]
+    public void TheKeyboardsConfirmIsTheKeyItIsBoundTo()
+    {
+        // #1506: Confirm (input action 4) rebound from Space to E.
+        glyphDevice = 2;
+        var live = new Dictionary<int, ActionBinding> { [4] = new(A, 1, 0x45) };
+        var question = new SkipSceneQuestion(announcer, new LastInputDevice(() => glyphDevice), () => now, () => on)
+        {
+            KeyNames = new BoundKeys(() => live, _ => null),
+        };
+
+        question.Opened();
+
+        Assert.Equal("Skip scene? E to skip, Escape to keep watching.", Assert.Single(announcer.Said).Text);
+    }
+
+    [Fact]
+    public void BeforeAnyPressTheQuestionNamesNoDevice()
+    {
+        // #1508: a fixed Button Display (1) names no device, and nothing has been pressed.
+        glyphDevice = 1;
+
+        Question().Opened();
+
+        Assert.Equal("Skip scene? Confirm to skip, back to keep watching.", Assert.Single(announcer.Said).Text);
+    }
+
     // 2026-11-29b at 1426775 ms: Start, then cue 4 in the same millisecond.
     [Fact]
     public void AStartPressWithTheMenuCueSaysTheQuestion()

@@ -43,6 +43,10 @@ public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver, IMovie
     /// </summary>
     public const int EscapeKey = 0x1B;
 
+    /// <summary>Names the key Confirm is bound to now (#1506); the defaults' fixed names when unset. Before any press
+    /// names a device the words name none (#1508).</summary>
+    public BoundKeys KeyNames { get; init; } = BoundKeys.Defaults;
+
     // How far apart the press and the cue may land; the logs show at most 1 ms.
     private const long TogetherMilliseconds = 100;
 
@@ -169,7 +173,18 @@ public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver, IMovie
     /// <summary>Says the question as the menu opens.</summary>
     public void Opened()
     {
-        var (confirm, back) = device.Current == InputDevice.Keyboard ? ("Space", "Escape") : ("A", "B");
+        // Escape is no action's key in the live map (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md), so it
+        // is taken as fixed; that it still goes back with Cancel remapped, and that this screen takes Confirm
+        // (action 4) rather than another Space action, are [NEEDS VERIFICATION] by ear (#1506). A cleared Confirm
+        // says "Confirm".
+        var (confirm, back) = device.Known switch
+        {
+            InputDevice.Keyboard => (KeyNames.Name(GameActions.Confirm) is var key and not KeyWords.Unassigned
+                ? key
+                : "Confirm", "Escape"),
+            InputDevice.Controller => ("A", "B"),
+            _ => ("Confirm", "back"),
+        };
         announcer.Announce(new Announcement($"Skip scene? {confirm} to skip, {back} to keep watching.", Interrupt: true)
         {
             Kind = SpeechKind.Navigation,
