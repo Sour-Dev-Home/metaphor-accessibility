@@ -24,6 +24,7 @@ field.heightPan | Height pan | off | testing
 field.hidePassersBy | Leave out passers-by | off | testing
 field.hrtf | 3D audio for headphones | off | testing
 field.hudDate | Date and time of day | off | testing
+field.keyboardWalk | Auto-walk by keyboard | off | testing
 field.landmarks | Landmarks | off | testing
 field.lockPause | Quiet while locked | off | testing
 field.mapCursor | Map cursor | off | testing

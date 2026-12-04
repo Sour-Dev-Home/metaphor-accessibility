@@ -94,11 +94,12 @@ public readonly record struct KeysAnswer(IReadOnlyList<int> Keys, long? Window, 
 /// controls a read of the window and the menu screens a read of whether the menus are open, then the read to the menu
 /// controls first and what they leave to the dialogue controls, so in a menu the reader binding toggles once, through
 /// them. A pad read the game reports as not made (#225) fires nothing and comes back unchanged. The answer only ever
-/// clears bits or drops keys from the read, so the hook's write-back can't add input the game didn't see, with one
-/// exception: the shoulder taps (#811, <see cref="ShoulderTaps"/>), applied after every control, hand on a tap of LB or
+/// clears bits or drops keys from the read, so the hook's write-back can't add input the game didn't see, with three
+/// exceptions: the shoulder taps (#811, <see cref="ShoulderTaps"/>), applied after every control, hand on a tap of LB or
 /// RB for a few reads after the player let go of it, a press the game held back but did see; and the one translated
 /// press of ADR 0028 (#1106, <see cref="NameEntryEnter"/>): the player's A on name entry hands the next keyboard reads
-/// one Enter press, held over several reads. The sticks are their own
+/// one Enter press, held over several reads; and the keys a control sends (#1502, <see cref="IKeySender"/>), such as
+/// auto-walk's movement keys with no controller, added to a made keyboard read. The sticks are their own
 /// answer (<see cref="Sticks"/>): a control may hand the game a stick at rest, or the left stick pushed for auto-walk
 /// (#184), and never a button. It keeps no state of its
 /// own; the controls and the taps lock theirs, so any of the game's threads may call it.</summary>
@@ -110,6 +111,7 @@ public sealed class InputFrame
     private readonly IWindowInputControls[] windowControls;
     private readonly IStickControls[] stickControls;
     private readonly IMouseControls[] mouseControls;
+    private readonly IKeySender[] senders;
     private readonly IKeyWatcher? watcher;
     private readonly IPadWatcher? padWatcher;
     private readonly LastInputDevice? lastDevice;
@@ -166,6 +168,7 @@ public sealed class InputFrame
         windowControls = [.. this.controls.OfType<IWindowInputControls>()];
         stickControls = [.. this.controls.OfType<IStickControls>()];
         mouseControls = [.. this.controls.OfType<IMouseControls>()];
+        senders = [.. this.controls.OfType<IKeySender>()];
         this.watcher = watcher;
         this.padWatcher = padWatcher;
         this.lastDevice = lastDevice;
@@ -238,7 +241,8 @@ public sealed class InputFrame
     /// <summary>Takes one read of the keys held down and returns the keys to hand the game: <paramref name="keys"/>
     /// itself when none is dropped, or the ones kept, in their order. A read the game reports as not
     /// <paramref name="made"/> (it cleared the state) gets no Enter for an A on name entry (#1106), and ends one held.
-    /// </summary>
+    /// A made read gets the keys the senders send (#1502) after the ones kept, none twice and none past the game's six
+    /// slots; never while the block keeps the keys.</summary>
     public KeysAnswer Keys(IReadOnlyList<int> keys, bool made = true)
     {
         ArgumentNullException.ThrowIfNull(keys);
@@ -266,13 +270,31 @@ public sealed class InputFrame
         {
             return new([], window, Blocked: true);
         }
-        var kept = Kept(keys, handed, typed);
+        var kept = made ? WithSent(Kept(keys, handed, typed), keys) : Kept(keys, handed, typed);
         return addEnter ? new(WithEnter(kept), window, Enter: true) : new(kept, window);
     }
 
     // Windows' virtual-key code for Enter, which the game's key list holds while it is down
     // (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).
     private const int EnterCode = 0x0D;
+
+    // The keys handed on plus each one a sender sends for this read of the player's held keys, while a slot is free.
+    private IReadOnlyList<int> WithSent(IReadOnlyList<int> kept, IReadOnlyList<int> held)
+    {
+        List<int>? with = null;
+        foreach (var sender in senders)
+        {
+            foreach (var key in sender.Sent(held))
+            {
+                with ??= [.. kept];
+                if (key > 0 && with.Count < GameKeyList.Slots && !with.Contains(key))
+                {
+                    with.Add(key);
+                }
+            }
+        }
+        return with is null || with.Count == kept.Count ? kept : with;
+    }
 
     // The keys handed on plus Enter's code, unless it is there already or the list is full; the mask bit still says it.
     private static IReadOnlyList<int> WithEnter(IReadOnlyList<int> keys) =>

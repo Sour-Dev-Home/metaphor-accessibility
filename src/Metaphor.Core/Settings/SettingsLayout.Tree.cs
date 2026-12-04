@@ -67,7 +67,7 @@ public static partial class SettingsLayout
             ["field.nearbyHeight"]),
         new(Exploring, "Guidance",
             ["field.guidance", "field.objectiveGuidance", "field.guidancePause", "field.cornerAdvice",
-                "field.routePings", "field.autoWalk"],
+                "field.routePings", "field.autoWalk", "field.keyboardWalk"],
             ["field.objectiveExits", "field.lockPause", "field.turnPings", "limits.field.turnPingDegrees"]),
         new(Exploring, "Walls and sonar",
             ["field.wallTones", "limits.field.wallRange", "field.wallSound", "field.sonar",
