@@ -13,13 +13,13 @@ namespace Metaphor.Features.Menus;
 [FeatureSetting<MenusFeature>(MenusFeature.NameReadBack)]
 public sealed class NameReadBack : IInputControls
 {
-    private const int KeyboardSource = -1;
+    private const int KeyboardSource = KeyPress.KeyboardSource;
 
     private readonly Func<string?> name;
     private readonly IAnnouncer announcer;
     private readonly Func<MenuBindings> bindings;
     private readonly Lock gate = new();
-    private readonly HashSet<int> holding = [];
+    private readonly KeyPress press = new();
 
     /// <param name="name">The name to say, or null when the screen isn't up (<see cref="NameEntrySpeech.ReadBack"/>).
     /// </param>
@@ -67,16 +67,7 @@ public sealed class NameReadBack : IInputControls
         bool pressed;
         lock (gate)
         {
-            var before = holding.Count > 0;
-            if (held)
-            {
-                holding.Add(source);
-            }
-            else
-            {
-                holding.Remove(source);
-            }
-            pressed = !before && holding.Count > 0;
+            pressed = press.Update(source, held);
         }
         if (!held)
         {

@@ -1220,9 +1220,8 @@ internal static class Rules
                 "(rule 19)")];
     }
 
-    /// <summary>Types that still keep their own key press, each until its own change: name entry's read-back is another
-    /// change's ground while the name entry work (#1106) is open.</summary>
-    public static readonly IReadOnlyList<string> OwnKeyPressTypes = ["Metaphor.Features.Menus.NameReadBack"];
+    /// <summary>Types that still keep their own key press, each until its own change. None now (#1443).</summary>
+    public static readonly IReadOnlyList<string> OwnKeyPressTypes = [];
 
     /// <summary>
     /// Rule 20 (#722): a feature keeps no key press of its own. A feature type that holds a set of ints (the sources
