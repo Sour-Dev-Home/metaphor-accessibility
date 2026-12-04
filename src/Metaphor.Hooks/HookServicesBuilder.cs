@@ -93,7 +93,7 @@ internal static class HookServicesBuilder
 #if DEBUG
         // The dialogue hold probe (#1512), Debug and opt-in only: last, so it gets what F2 and the menus hand on.
         controls = DialogueHoldProbe.With(
-            controls, modFolder, events, stoppable, menusOpen, context.Find<IInputBlock>(), log);
+            controls, modFolder, events, stoppable, menusOpen, window, context.Find<IInputBlock>(), log);
 #endif
         // What the hooks call on, as the modules provided it.
         var nameEntry = context.Find<NameEntrySpeech>();

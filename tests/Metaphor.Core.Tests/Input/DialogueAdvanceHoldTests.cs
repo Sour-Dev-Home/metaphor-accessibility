@@ -17,13 +17,14 @@ public sealed class DialogueAdvanceHoldTests
 
     private long now = 1000;
     private bool excluded;
+    private bool voice;
     private int said;
     private readonly List<string> logged = [];
     private readonly DialogueAdvanceHold hold;
 
     public DialogueAdvanceHoldTests()
     {
-        hold = new DialogueAdvanceHold(3, () => now, () => excluded, () => said++, logged.Add);
+        hold = new DialogueAdvanceHold(3, () => now, () => excluded, () => voice, () => said++, logged.Add);
     }
 
     private int Pad(int buttons, long? window = Box, int pad = 0)
@@ -288,7 +289,151 @@ public sealed class DialogueAdvanceHoldTests
         Pad(A);
 
         Assert.All(logged, line => Assert.Matches("hold=3s window=0x1234 line=- choice=no", line));
-        Assert.Equal(2, logged.Count);
+        Assert.Equal(3, logged.Count);
+    }
+
+    [Fact]
+    public void TheSecondPressReachesTheGameAsTwoPressesWhileItIsHeld()
+    {
+        // 2026-12-04b: a second press 125-156 ms in was handed on but only finished the box's text, so a third was needed.
+        Pad(A);
+        Pad(0);
+        now += 150;
+
+        Assert.Equal(A, Pad(A));
+        Assert.Contains(logged, line => line.Contains("released by=second-press after=150ms passed=1",
+            StringComparison.Ordinal));
+        Assert.Equal(0, Pad(A));
+        Assert.Equal(A, Pad(A));
+        Assert.Contains(logged, line => line.Contains("second edge sent", StringComparison.Ordinal));
+        Assert.Equal(A, Pad(A));
+    }
+
+    [Fact]
+    public void NoSecondEdgeOnceTheBoxMovedOn()
+    {
+        Pad(A);
+        Pad(0);
+        Pad(A);
+        hold.Observe(new LineShown(0, "abcd"));
+
+        Assert.Equal(A, Pad(A));
+        Assert.Equal(A, Pad(A));
+        Assert.DoesNotContain(logged, line => line.Contains("second edge sent", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ABoxMovedOnInTheSecondEdgesGapKeepsThePressUntilLetGo()
+    {
+        Pad(A);
+        Pad(0);
+        Pad(A);
+        Pad(A);
+        hold.Observe(new LineShown(0, "abcd"));
+
+        Assert.Equal(0, Pad(A));
+        Assert.Equal(0, Pad(A));
+        Assert.Contains(logged, line => line.Contains("second edge skipped", StringComparison.Ordinal));
+        Pad(0);
+        Assert.Equal(0, Pad(A));
+        Assert.Contains(logged, line => line.Contains("withheld", StringComparison.Ordinal) &&
+            line.Contains("line=abcd", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AMirroredPadIsKeptThroughTheSecondEdgesGap()
+    {
+        Pad(A);
+        Pad(0);
+        Pad(0, pad: 1);
+        Assert.Equal(A, Pad(A));
+        Assert.Equal(A, Pad(A, pad: 1));
+
+        Assert.Equal(0, Pad(A));
+        Assert.Equal(0, Pad(A, pad: 1));
+        Assert.Equal(A, Pad(A));
+        Assert.Equal(A, Pad(A, pad: 1));
+    }
+
+    [Fact]
+    public void AWindowClosedAndOpenedBetweenReadsSendsNoSecondEdge()
+    {
+        Pad(A);
+        Pad(0);
+        Pad(A);
+        Pad(A);
+        hold.WindowRead(0);
+
+        Assert.Equal(0, Pad(A));
+        Assert.Contains(logged, line => line.Contains("second edge skipped", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ASecondPressLetGoBeforeTheGapSendsNoSecondEdge()
+    {
+        Pad(A);
+        Pad(0);
+        Pad(A);
+        Pad(0);
+
+        Assert.Equal(A, Pad(A));
+        Assert.Equal(A, Pad(A));
+    }
+
+    [Fact]
+    public void AnUnvoicedBoxSaysTheTestLineAtThePress()
+    {
+        Pad(A);
+
+        Assert.Equal(1, said);
+        Assert.Contains(logged, line => line.Contains("said by=no-voice wait=0ms", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheTestLineWaitsForTheVoiceAndTheHoldRunsFromIt()
+    {
+        voice = true;
+        Assert.Equal(0, Pad(A));
+        now += 2000;
+        Pad(0);
+        Assert.Equal(0, said);
+
+        voice = false;
+        Pad(0);
+        Assert.Equal(1, said);
+        Assert.Contains(logged, line => line.Contains("said by=voice-end wait=2000ms", StringComparison.Ordinal));
+        now += 2999;
+        Pad(0);
+        Assert.DoesNotContain(logged, line => line.Contains("released", StringComparison.Ordinal));
+        now += 1;
+        Pad(0);
+        Assert.Contains(logged, line => line.Contains("released by=timeout after=5000ms", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheVoiceWaitIsCapped()
+    {
+        voice = true;
+        Pad(A);
+        now += DialogueAdvanceHold.VoiceWaitCapMilliseconds - 1;
+        Pad(0);
+        Assert.Equal(0, said);
+
+        now += 1;
+        Pad(0);
+        Assert.Equal(1, said);
+        Assert.Contains(logged, line => line.Contains("said by=cap", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ASecondPressDuringTheVoiceReleasesWithNoTestLine()
+    {
+        voice = true;
+        Pad(A);
+        Pad(0);
+
+        Assert.Equal(A, Pad(A));
+        Assert.Equal(0, said);
     }
 
     [Fact]
