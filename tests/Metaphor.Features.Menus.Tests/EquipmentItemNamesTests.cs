@@ -63,8 +63,9 @@ public sealed class EquipmentItemNamesTests
 
     private static string Entry(string label, string text) => $"//--------\n@{label}\n{{\n{text}\n<WAIT>\n}}";
 
-    private void Cursor(string screenClass, int top, int row, int? count, int command = Settle) =>
-        cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, command, Result: 1, top, row, Flags: 0x66, screenClass, count));
+    private void Cursor(string screenClass, int top, int row, int? count, int command = Settle, int? sort = null) =>
+        cursors.Handled(new CursorInput(
+            0xa0, ClassRva: 0x100, command, Result: 1, top, row, Flags: 0x66, screenClass, count, Mode: sort));
 
     // The armour slot's list opened from the slot list: the character's block with the worn armour, the slot row, then
     // the names fetched for the view before the list's first cursor record.
@@ -224,5 +225,34 @@ public sealed class EquipmentItemNamesTests
         Cursor(ItemsClass, 4, 0, count: 18);
 
         Assert.Equal(["equipped, 6 of 18", "5 of 18"], Said().Skip(1));
+    }
+
+    // #1368: LB/RB steps the list's sort position (ScreenModes.EquipItemSortOffset) and reorders the rows, so the row the
+    // list opened on no longer holds the worn item, and the names fetched by row no longer fit. Without the item IDs'
+    // tables the rows say positions only for the rest of the visit.
+    [Fact]
+    public void AfterASortTheOpeningRowNoLongerSaysEquippedAndTheRowsSayPositions()
+    {
+        messages.Resolved(new SerialResolved(Seeker, 8));
+        messages.Resolved(new SerialResolved(ArmourSlotLabel, 21));
+        messages.Resolved(new SerialResolved(Worn, 8));
+        Cursor(SlotsClass, 2, 0, count: 5);
+        Fetch(2601, 2602, 2603, 2604, 2605);
+        Cursor(ItemsClass, 5, 0, count: 18, sort: 0);
+        Cursor(ItemsClass, 5, 0, count: 18, sort: 1);
+        Cursor(ItemsClass, 4, 0, count: 18, sort: 1);
+
+        Assert.Equal(["Worn mail, equipped, 6 of 18", "6 of 18", "5 of 18"], Said().Skip(1));
+    }
+
+    // A sort position the hook can't read leaves the list as it opened.
+    [Fact]
+    public void AnUnreadSortPositionKeepsTheWornRowWhereTheListOpened()
+    {
+        OpenArmourList(Worn, top: 5, count: 18, 2601, 2602, 2603, 2604, 2605);
+        Cursor(ItemsClass, 4, 0, count: 18, sort: 1);
+        Cursor(ItemsClass, 5, 0, count: 18, sort: 1);
+
+        Assert.Equal(["Armour 5, 5 of 18", "Worn mail, equipped, 6 of 18"], Said().TakeLast(2));
     }
 }

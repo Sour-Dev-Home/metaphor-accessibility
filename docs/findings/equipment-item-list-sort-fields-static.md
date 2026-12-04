@@ -18,7 +18,8 @@
 For #217. `EquipMenuItemList` holds the sort keys it offers as a `fw::StaticArray` of up to nine `EQUIP_SORT_TYPE`s:
 the count at `+0x3f0` and 32-bit keys from `+0x3f8`. The key shown is the one at the position in `+0x420`. Which key
 is which on-screen label (ATK, DEF and so on) is not known `[NEEDS VERIFICATION]`, so the mod doesn't say the sort yet;
-a Debug build logs these fields with each item-list input (`OwnerStates`) so a session can map them.
+a Debug build logs these fields with each item-list input (`OwnerStates`) so a session can map them. Since #1368 the
+cursor records also carry `+0x420` as `mode=` (`ScreenModes.EquipItemSortOffset`); the mod takes a change as a sort.
 
 ## Evidence
 

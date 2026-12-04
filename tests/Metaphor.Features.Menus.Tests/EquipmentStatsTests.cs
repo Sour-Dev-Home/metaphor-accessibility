@@ -24,6 +24,7 @@ public sealed class EquipmentStatsTests
     private const int SwordId = 0x0001;
     private const int MailId = 0x1007;
     private const int RingId = 0x3002;
+    private const int SpearId = 0x0002;
     private const int ShortEffect = 4900;
     private const int LongEffect = 4901;
 
@@ -38,7 +39,7 @@ public sealed class EquipmentStatsTests
     {
         var serials = new MessageSerials([
             new SerialRange("message/system/System_Message.msg", 1479, 40),
-            new SerialRange(MessageSerials.EquipmentNames, Sword, 3),
+            new SerialRange(MessageSerials.EquipmentNames, Sword, 4),
             new SerialRange(MessageSerials.EquipmentDescriptions, Sword + 1206, 3),
             new SerialRange(MessageSerials.ArchetypeNames, Seeker, 1),
             new SerialRange(MessageSerials.EquipmentEffects, ShortEffect, 2),
@@ -53,7 +54,7 @@ public sealed class EquipmentStatsTests
         messages.Compiled(new MessageFileCompiled("EN/message/ATCategoryName.msg", 30, Entry("ATCategoryName_01", "Seeker")));
         messages.Compiled(new MessageFileCompiled("EN/message/system/Equip_Message_1.msg", 12, string.Join("\n\n",
             Entry("WeaponName_SSWORD_01", "Sword"), Entry("ArmorName_Heavy_07", "Mail"),
-            Entry("AccessoryName_Ring_02", "Ring"))));
+            Entry("AccessoryName_Ring_02", "Ring"), Entry("WeaponName_SPEAR_01", "Spear"))));
         messages.Compiled(new MessageFileCompiled("EN/message/system/Equip_Message_2.msg", 13, string.Join("\n\n",
             Entry("WeaponText_SSWORD_01", "A plain blade."), Entry("ArmorText_Heavy_07", "Heavy armour."),
             Entry("AccessoryText_Ring_02", "A ring."))));
@@ -62,7 +63,8 @@ public sealed class EquipmentStatsTests
                 [new(EquipmentStat.Attack, 299), new(EquipmentStat.Hit, 99)]),
             new EquipmentItem(MailId, MessageLibrary.LabelHash("ArmorName_Heavy_07"),
                 [new(EquipmentStat.Defence, 270), new(EquipmentStat.Evasion, 6)]),
-            new EquipmentItem(RingId, MessageLibrary.LabelHash("AccessoryName_Ring_02"), []));
+            new EquipmentItem(RingId, MessageLibrary.LabelHash("AccessoryName_Ring_02"), []),
+            new EquipmentItem(SpearId, MessageLibrary.LabelHash("WeaponName_SPEAR_01"), []));
         var screens = new MenuScreens(KnownScreens.All);
         screens.MenusRead(open: true);
         equipment = new EquipmentFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
@@ -286,5 +288,23 @@ public sealed class EquipmentStatsTests
 
         Assert.Equal("Text 35, Ring, 5 of 5", Said().Last());
         Assert.Equal("A ring.", SlotDetails(4));
+    }
+
+    private void SortedRow(int index, int? id, int sort) =>
+        cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, Settle, Result: 1, Top: index, Row: 0, Flags: 0x66,
+            ItemsClass, Count: 18, Mode: sort, RowId: id));
+
+    // #1368: after a sort (LB/RB steps the list's sort position) the worn item's row says "equipped" wherever it moved,
+    // and the row the list opened on, now another item, doesn't.
+    [Fact]
+    public void AfterASortTheWornItemsRowSaysEquippedWhereverItMoved()
+    {
+        FetchBlock();
+        Slot(1);
+        SortedRow(0, SwordId, sort: 0);
+        SortedRow(0, SpearId, sort: 1);
+        SortedRow(3, SwordId, sort: 1);
+
+        Assert.Equal(["Sword, equipped, 1 of 18", "Spear, 1 of 18", "Sword, equipped, 4 of 18"], Said().TakeLast(3));
     }
 }
