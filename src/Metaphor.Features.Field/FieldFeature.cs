@@ -173,8 +173,16 @@ public enum FieldFeature
     [SettingKey("field", "autoWalk", "Auto-walk", Testing = true, Order = 2230, Description = "While the " +
         "guidance beep guides, H, or LB with Y on the pad, walks you toward it by pushing the left stick for you. " +
         "Any button, key or stick you press stops it, and so does arriving, a line, a menu, a battle or a new area. " +
-        "Needs a controller connected.")]
+        "With no controller connected it needs `keyboardWalk`.")]
     AutoWalk,
+
+    /// <summary>Auto-walk with no controller sending the game's movement keys (#1502).</summary>
+    [SettingKey("field", "keyboardWalk", "Auto-walk by keyboard", Testing = true, Order = 2235, Description = "With " +
+        "no controller connected, auto-walk presses the game's movement keys for you (W, A, S and D unless " +
+        "`field.moveUpKey`, `moveLeftKey`, `moveDownKey` and `moveRightKey` name others), one or two at a time " +
+        "toward the beep; a movement key you hold wins. Off, auto-walk with no controller says \"Auto-walk needs a " +
+        "controller\".")]
+    KeyboardWalk,
 
     /// <summary>The map cursor with bookmarks (#877): a cursor the player moves over the map to hear what is where.
     /// </summary>
@@ -235,7 +243,7 @@ public enum FieldFeature
     /// <summary>Auto-walk to the map cursor (#1028).</summary>
     [SettingKey("field", "cursorWalk", "Auto-walk to the map cursor", Testing = true, Order = 2320, Description =
         "While the map cursor is out, the auto-walk key H (or the auto-walk chord) starts the guidance beep toward " +
-        "the cursor and walks you there. Needs auto-walk on and a controller connected.")]
+        "the cursor and walks you there. Needs auto-walk on, and with no controller `keyboardWalk` too.")]
     CursorWalk,
 
     /// <summary>A quiet chime from the map's nearest exits, far or near (#905, <see cref="Field.Landmarks"/>).

@@ -11,13 +11,24 @@ namespace Metaphor.Features.Field;
 /// "Auto-walk off", on any button, key or stick the player presses, and silently when the beep ends (it says "Reached")
 /// or free roam ends (a line, a menu, a battle, a scripted move), or the map changes. That the field's movement reads
 /// the left stick from the pad read the mod changes is [NEEDS VERIFICATION] (docs/findings/pad-sticks-in-pad-state-static.md);
-/// so is the game's movement following the camera as the beep does. It needs a pad: with none connected the pad read
-/// isn't made and the game gets nothing from it.</summary>
-[FeatureSetting<FieldFeature>(FieldFeature.AutoWalk)]
-public sealed class AutoWalk : IInputControls, IStickControls
+/// so is the game's movement following the camera as the beep does. With no pad connected the pad read isn't made
+/// ([NEEDS VERIFICATION], as in PadReadHook; a virtual pad such as Steam Input's may make it with none held), so
+/// while no pad read has been made for <see cref="PadGoneMilliseconds"/> it sends the game's movement keys instead
+/// (#1502, <see cref="MoveKeys"/>) through the keyboard read the mod already hooks, a movement key the player holds
+/// winning; with that off (keyboard walk) it says <see cref="NeedsControllerText"/> and doesn't start. That the field
+/// walks on keys added to that read is [NEEDS VERIFICATION] (#1503).</summary>
+[FeatureSetting<FieldFeature>(FieldFeature.AutoWalk, FieldFeature.KeyboardWalk)]
+public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
 {
     /// <summary>What is said when the player starts it without guidance on.</summary>
     public const string NoTargetText = "Start the guidance beep first";
+
+    /// <summary>What is said when the player starts it with no pad read and keyboard walk off (#1502).</summary>
+    public const string NeedsControllerText = "Auto-walk needs a controller";
+
+    /// <summary>How long after the last made pad read the pad counts as gone: half a second, many reads at any frame
+    /// rate the game runs at.</summary>
+    public const long PadGoneMilliseconds = 500;
 
     private readonly Lock gate = new();
     private readonly IFieldReads field;
@@ -26,8 +37,11 @@ public sealed class AutoWalk : IInputControls, IStickControls
     private readonly Func<bool> on;
     private readonly Func<WalkBindings> bindings;
     private readonly FreeRoamGate roam;
+    private readonly Func<MoveKeys?> moveKeys;
+    private readonly Func<long> clock;
     private bool walking;
     private int? map;
+    private long? padRead;
     private int heldButtons;
     private HashSet<int> heldKeys = [];
     private int previousButtons;
@@ -35,10 +49,16 @@ public sealed class AutoWalk : IInputControls, IStickControls
 
     /// <summary>Auto-walk over <paramref name="field"/>, steering by <paramref name="aim"/> (the beep's bearing from the
     /// screen's facing, left positive, or null when it isn't guiding: <see cref="Beacon.Bearing"/>), speaking through
-    /// <paramref name="announcer"/>, on while <paramref name="on"/> says so, on <paramref name="bindings"/>.</summary>
+    /// <paramref name="announcer"/>, on while <paramref name="on"/> says so, on <paramref name="bindings"/>. With no pad
+    /// it sends the keys <paramref name="moveKeys"/> gives, or says it needs a controller while that gives null (keyboard
+    /// walk off, the default); <paramref name="clock"/> is milliseconds, <see cref="Environment.TickCount64"/> unless
+    /// given.</summary>
     public AutoWalk(
-        IFieldReads field, Func<double?> aim, IAnnouncer announcer, Func<bool> on, Func<WalkBindings> bindings)
+        IFieldReads field, Func<double?> aim, IAnnouncer announcer, Func<bool> on, Func<WalkBindings> bindings,
+        Func<MoveKeys?>? moveKeys = null, Func<long>? clock = null)
     {
+        this.moveKeys = moveKeys ?? (() => null);
+        this.clock = clock ?? (() => Environment.TickCount64);
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(aim);
         ArgumentNullException.ThrowIfNull(announcer);
@@ -79,6 +99,7 @@ public sealed class AutoWalk : IInputControls, IStickControls
         string? say = null;
         lock (gate)
         {
+            padRead = clock();
             pressed = chord && (previousButtons & b.WalkButton) == 0;
             previousButtons = buttons;
             if (walking && !pressed && (buttons & ~heldButtons) != 0)
@@ -137,6 +158,8 @@ public sealed class AutoWalk : IInputControls, IStickControls
         double? toward = null;
         lock (gate)
         {
+            // The frame hands the sticks of made pad reads alone.
+            padRead = clock();
             if (!walking)
             {
                 return sticks;
@@ -146,19 +169,65 @@ public sealed class AutoWalk : IInputControls, IStickControls
                 walking = false;
                 say = "Auto-walk off";
             }
-            else if (!on() || !roam.Open() || field.MapId() != map || aim() is not { } bearing)
-            {
-                walking = false;
-            }
             else
             {
-                toward = bearing;
+                toward = Steer();
             }
         }
         Say(say);
         // Bearings are left positive and up on the stick is ahead (docs/findings/pad-sticks-in-pad-state-static.md).
         return toward is { } way ? sticks.WithLeft(-Math.Sin(way), Math.Cos(way)) : sticks;
     }
+
+    /// <summary>Takes one made keyboard read's held keys, after every control (#1502): while walking with no pad read
+    /// made lately and keyboard walk on, the movement keys toward the beep's aim; none while the player holds one of
+    /// them. It stops as the sticks do on the beep ending, free roam ending or a new map.</summary>
+    public IReadOnlyList<int> Sent(IReadOnlyList<int> held)
+    {
+        ArgumentNullException.ThrowIfNull(held);
+        var keys = moveKeys();
+        double? toward;
+        lock (gate)
+        {
+            if (!walking || PadSeen())
+            {
+                return [];
+            }
+            if (keys is null)
+            {
+                // The pad went while walking with keyboard walk off: nothing can walk it on.
+                walking = false;
+                toward = null;
+            }
+            else
+            {
+                toward = Steer();
+            }
+        }
+        if (keys is null)
+        {
+            Say("Auto-walk off");
+            return [];
+        }
+        return toward is not { } way || held.Any(key => key != 0 && (key == keys.Up || key == keys.Left ||
+            key == keys.Down || key == keys.Right))
+            ? []
+            : keys.Toward(way);
+    }
+
+    // The beep's bearing while it may walk on, else null, having stopped. Called under the gate.
+    private double? Steer()
+    {
+        if (!on() || !roam.Open() || field.MapId() != map || aim() is not { } bearing)
+        {
+            walking = false;
+            return null;
+        }
+        return bearing;
+    }
+
+    // Whether a pad read was made lately. Called under the gate.
+    private bool PadSeen() => padRead is { } at && clock() - at <= PadGoneMilliseconds;
 
     private string Toggle(int buttons, IReadOnlyList<int>? keys)
     {
@@ -172,6 +241,10 @@ public sealed class AutoWalk : IInputControls, IStickControls
             if (aim() is null)
             {
                 return NoTargetText;
+            }
+            if (!PadSeen() && moveKeys() is null)
+            {
+                return NeedsControllerText;
             }
             walking = true;
             map = field.MapId();

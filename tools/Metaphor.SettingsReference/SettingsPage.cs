@@ -216,6 +216,7 @@ public static class SettingsPage
         | `field.scanKey` | Says the nearest thing ahead, left, right and behind (testing: `stickScan`). | `"U"` |
         | `field.walkKey` | Starts or stops auto-walk toward the guidance beep (testing: `autoWalk`). | `"H"` |
         | `field.walkButton` | With the held button: the same. | `"Y"` |
+        | `field.moveUpKey`, `field.moveLeftKey`, `field.moveDownKey`, `field.moveRightKey` | The game's movement keys, which auto-walk presses with no controller (testing: `keyboardWalk`). Set them to the game's own if you changed those. | `"W"`, `"A"`, `"S"`, `"D"` |
         | `field.identifyKey` | Debug builds only: logs the nearest thing for the names table. | `"I"` |
         | `field.recordWaypointKey` | Debug builds only: logs a `waypoints.json` entry for the current objective where you stand. | `"F9"` |
         | `report.markKey` | Writes a marker to the report log. | `"F8"` |

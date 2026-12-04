@@ -30,8 +30,10 @@ public sealed class AutoWalkTests
 
     private PadSticks Read() => walk.Sticks(0, 0, PadSticks.Rest);
 
+    // With a pad connected, its reads made (#1502).
     private void Start()
     {
+        walk.Pad(0, 0, made: true);
         walk.Keys([KeyH]);
         walk.Keys([]);
     }
