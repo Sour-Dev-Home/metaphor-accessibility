@@ -3,7 +3,7 @@
 On 2026-12-03 the maintainer dropped Steam Audio for #834: no native library, no exception. The mod's own cues are to be
 convolved in C# with a public HRTF dataset, interpolated between directions, behind a setting that switches between
 HRTF and today's stereo panning so both can be compared by ear. This page answers the four questions that decision left
-open and backs [ADR 0032](../../adr/0032-hrtf-by-our-own-convolution-with-the-mit-kemar-set.md) (proposed). Sources:
+open and backs [ADR 0032](../../adr/0032-hrtf-by-our-own-convolution-with-the-mit-kemar-set.md) (accepted 2026-12-04). Sources:
 [datasets and licences](../../raw-sources/hrtf-dataset-licences-2026-12-03.md) and
 [convolution and interpolation](../../raw-sources/hrtf-convolution-and-interpolation-2026-12-03.md). The limits in
 [height and front/back](elevation-and-front-back-cues.md) still hold: headphones only, some front/back swaps, weak
@@ -62,8 +62,14 @@ Per active cue, at 44,100 frames a second, 128 taps, 2 ears:
 The mixer has 14 voices (`CueMixer.CueChannels` 2 plus 12 `ToneChannel` values). The worst case, all 14 moving at once,
 is 14 × 22,579,200 ≈ 316 million multiply-adds a second. At an assumed 1 ns per scalar multiply-add that is about 32% of
 one core; with 8-wide `Vector<float>` on AVX2, about 4%. A typical field scene (three sonar voices, guidance, a wall
-tone or two) is a third of that. The per-operation times are estimates `[NEEDS VERIFICATION: benchmark on the target
-PC]`.
+tone or two) is a third of that. The per-operation times are estimates.
+
+**Measured (2026-12-04):** `CueMixerHrtfTests.AMovingVoiceCostsWellUnderItsShareOfASlot`, Release build
+(`dotnet test tests/Metaphor.Core.Tests -c Release --filter AMovingVoiceCosts`) on the maintainer's PC, a voice whose
+direction changes every slot: 0.16 ms per 20 ms slot, 0.12 ms of it the HRTF over the same tone panned. Fourteen such
+voices would take about 11% of one core, 8% for the HRTF alone, twice the estimate; the six channels that take the
+HRTF today (beacon, three sonar voices, route ping, sight zone) take at most about 3.5%. A Debug build is about three
+times slower.
 
 For comparison, an FFT block of 1,024 (882 + 128 - 1 = 1,009 fits) costs one forward and two inverse real FFTs plus
 2 × 513 complex products, roughly 80,000 operations against direct's 450,000 (each multiply-add counted as two): about
@@ -91,10 +97,13 @@ The filtered stereo reaches playback through the path that exists:
 - **One-shot cues** arrive already panned as stereo frames (`CueWave.Stereo`), so they stay stereo at first; the held
   and looping voices (sonar, guidance, walls, route, landmark) are where movement and direction matter.
 
-## Open questions for the maintainer
+## Answered on 2026-12-04
 
-- The KEMAR set's diffuse-field equalised variant (`diffuse.zip`) may suit headphones better than the
-  speaker-equalised compact set; its length and layout weren't read.
-- The HRTF changes loudness by direction. Should a cue straight ahead match today's centre level, or keep KEMAR's own
-  gains?
-- Should one-shot cues get HRTF later, which means `Play` taking mono frames and a direction?
+- **Dataset:** the diffuse-field set (`diffuse.zip`), whose layout matches the compact set's: 368 stereo 128-point
+  WAVs, mirrored to 710 directions ([read](../../raw-sources/mit-kemar-diffuse-field-2026-12-04.md)).
+- **Level:** straight ahead matches today's centre level. The generator scales every filter so the straight-ahead one
+  has unit energy, and the mixer feeds it the centre pan gain: a broadband tone from 220 Hz to 3.5 kHz then comes out
+  within 2 dB of the pan, 0 dB on average (`StraightAheadTheHrtfMatchesTheStereoLevel`). Below about 200 Hz the
+  128-tap set rolls off (-2.8 dB at 110 Hz).
+- **Scope:** the continuous field sounds first, `CueMixer.Spatialised`; one-shot cues, the walls and the landmark stay
+  stereo. Giving one-shot cues the HRTF later means `Play` taking mono frames and a direction.

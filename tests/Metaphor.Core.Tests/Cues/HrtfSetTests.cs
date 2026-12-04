@@ -57,6 +57,30 @@ public sealed class HrtfSetTests
     }
 
     [Fact]
+    public void HeightBlendsTheRingsAndOverheadIsOneDirectionFromAnyBearing()
+    {
+        // Rings at 0° and 10°: 5° up is their mean; straight up has one measured direction, whatever the bearing.
+        var (low, _, lowItd) = Filter(0, 0);
+        var (high, _, highItd) = Filter(0, 10 * Math.PI / 180);
+        var (half, _, halfItd) = Filter(0, 5 * Math.PI / 180);
+        Assert.Equal((lowItd + highItd) / 2, halfItd, 4);
+        AssertClose([.. low.Zip(high, (a, b) => (a + b) / 2)], half);
+        AssertClose(Filter(0, Math.PI / 2).Left, Filter(2.5, Math.PI / 2).Left);
+        AssertClose(Filter(0, Math.PI / 2).Left, Filter(1, 2).Left);
+    }
+
+    [Fact]
+    public void ABearingJustRightOfBehindBlendsAcrossTheWrapToAhead()
+    {
+        // 357.5° clockwise, between the measured 355° and 0° (360°): their mean.
+        var (at355, _, itd355) = Filter(5 * Math.PI / 180, 0);
+        var (at0, _, itd0) = Filter(0, 0);
+        var (between, _, betweenItd) = Filter(2.5 * Math.PI / 180, 0);
+        Assert.Equal((itd355 + itd0) / 2, betweenItd, 4);
+        AssertClose([.. at355.Zip(at0, (a, b) => (a + b) / 2)], between);
+    }
+
+    [Fact]
     public void TheConvolutionMatchesAScalarReference()
     {
         var random = new Random(834);

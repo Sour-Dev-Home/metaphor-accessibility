@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Runtime.InteropServices;
 
 namespace Metaphor.Core.Cues;
 
@@ -25,14 +24,13 @@ public static class HrtfConvolution
         // both ears share each load and no sum crosses a vector's lanes.
         var width = Vector<float>.Count;
         var whole = left.Length - (left.Length % width);
-        ref var start = ref MemoryMarshal.GetReference(input);
         for (var n = 0; n < whole; n += width)
         {
             var sumLeft = Vector<float>.Zero;
             var sumRight = Vector<float>.Zero;
             for (var m = 0; m < taps; m++)
             {
-                var window = Vector.LoadUnsafe(ref start, (nuint)(n + m));
+                var window = new Vector<float>(input[(n + m)..]);
                 sumLeft += window * reversedLeft[m];
                 sumRight += window * reversedRight[m];
             }

@@ -30,6 +30,53 @@ public sealed class CueMixerHrtfTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void ANewSpatialVoiceIsHrtfFromItsFirstSlotWithNoPanInIt()
+    {
+        // Nothing sounds before it, so there is nothing to crossfade from: the pan never reaches the output.
+        var tone = new HeldTone(1000, 0, 100, Broadband: true, Hrtf: true, Bearing: Math.PI / 2);
+        Assert.Equal(Render(ToneChannel.Route, tone), Render(ToneChannel.Route, tone with { Pan = 1 }));
+    }
+
+    [Fact]
+    public void SwitchingTheHrtfOnMidToneCrossfadesIntoItWithoutAStep()
+    {
+        // Panned left, then through the HRTF from the right (a negative bearing).
+        var tone = new HeldTone(440, -0.5, 100, Bearing: -0.5);
+        using var rig = new Rig(logged);
+        rig.Hold(ToneChannel.Sonar, tone);
+        rig.Start();
+        rig.Hold(ToneChannel.Sonar, tone with { Hrtf = true });
+        rig.Step();
+        rig.Step();
+        rig.Step();
+
+        Assert.InRange(StepInto(rig.Frames, 4), 0,
+            (1.15 * Math.Max(StepInto(rig.Frames, 3), StepInto(rig.Frames, 6))) + 2);
+        // After the crossfade the pan no longer matters: only the HRTF is heard.
+        Assert.True(Rms(Right(Slot(rig.Frames, 6))) > Rms(Left(Slot(rig.Frames, 6))));
+    }
+
+    [Fact]
+    public void ASilencedSpatialVoiceFadesOutAndGoesIdle()
+    {
+        using var rig = new Rig(logged);
+        rig.Hold(ToneChannel.Guidance, new HeldTone(440, 0, 100, Hrtf: true, Bearing: 1));
+        rig.Start();
+        rig.Silence(ToneChannel.Guidance);
+        rig.Step();
+        rig.Step();
+
+        // It fades over one slot; the next plays out the filter's tail and the later ear's delay without a cut, and
+        // ends in silence. Then the voice is idle.
+        var steady = StepInto(rig.Frames, 3);
+        Assert.InRange(StepInto(rig.Frames, 4), 0, (1.15 * steady) + 2);
+        Assert.InRange(StepInto(rig.Frames, 5), 0, (1.15 * steady) + 2);
+        var tail = Slot(rig.Frames, 5);
+        Assert.InRange(Math.Max(MaxAbs(Left(tail).TakeLast(400)), MaxAbs(Right(tail).TakeLast(400))), 0, 1);
+        Assert.False(rig.Busy());
+    }
+
+    [Fact]
     public void TheFarEarLagsByTheInterauralDelayOnTheSourcesSide()
     {
         // A 100 Hz broadband tone repeats every 441 samples, so the lag search over ±40 sees one peak.
@@ -168,7 +215,9 @@ public sealed class CueMixerHrtfTests(ITestOutputHelper output)
         return timer.Elapsed.TotalMilliseconds / slots;
     }
 
-    private short[] Render(ToneChannel channel, HeldTone tone, int slots)
+    private static int MaxAbs(IEnumerable<short> samples) => samples.Max(s => Math.Abs((int)s));
+
+    private short[] Render(ToneChannel channel, HeldTone tone, int slots = 6)
     {
         using var rig = new Rig(logged);
         rig.Hold(channel, tone);
@@ -220,12 +269,23 @@ public sealed class CueMixerHrtfTests(ITestOutputHelper output)
 
         public void Hold(ToneChannel channel, HeldTone tone) => mixer.Hold(channel, tone, 100);
 
+        public void Silence(ToneChannel channel) => mixer.Silence(channel);
+
         public void Start() => mixer.Pump();
 
         public void Step()
         {
             device.Opened.Single().Finish(1);
             mixer.Pump();
+        }
+
+        // Plays out everything queued twice over: false once no voice has sound to come and nothing is playing.
+        public bool Busy()
+        {
+            device.Opened.Single().Finish(CueMixer.Slots);
+            mixer.Pump();
+            device.Opened.Single().Finish(CueMixer.Slots);
+            return mixer.Pump();
         }
 
         public void Dispose() => mixer.Dispose();

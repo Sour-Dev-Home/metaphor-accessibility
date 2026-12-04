@@ -73,6 +73,15 @@ internal sealed class StereoStage
             lastAim = given;
             hrtf ??= new HrtfVoice();
         }
+        if (silent)
+        {
+            // Nothing is sounding to crossfade from: a new or silent voice starts on the path it is given.
+            if (hrtfOn && hrtfAim is null)
+            {
+                hrtf!.Reset();
+            }
+            hrtfOn = hrtfAim is not null;
+        }
         var cutoff = muffled ? CueWave.MuffleHertz : double.PositiveInfinity;
         if (cutoffHertz is { } hz && !double.IsNaN(hz))
         {
@@ -117,7 +126,9 @@ internal sealed class StereoStage
         {
             hrtf!.Block[frame] = (float)(wave * (mono + ((targetMono - mono) * t)));
         }
-        if (!StereoNeeded)
+        // The head shadow's delay line and filters keep running under the HRTF, so switching back reads fresh samples;
+        // the HRTF then overwrites what they wrote.
+        if (!StereoNeeded && !shadowActive)
         {
             return;
         }
@@ -145,6 +156,8 @@ internal sealed class StereoStage
     /// HRTF voice renders into it, crossfading with the stereo pan when the path has just switched.</summary>
     public void EndBuffer(Span<short> buffer, int count)
     {
+        // A slot that fed the HRTF any sound leaves its filter tail and the later ear's delay still to play.
+        var tail = HrtfNeeded && mono != 0;
         if (HrtfNeeded)
         {
             Spatialise(buffer, count);
@@ -169,7 +182,7 @@ internal sealed class StereoStage
             hrtf!.Reset();
         }
         hrtfOn = aim is not null;
-        silent = left == 0 && right == 0 && mono == 0;
+        silent = left == 0 && right == 0 && mono == 0 && !tail;
     }
 
     private void Spatialise(Span<short> buffer, int count)
