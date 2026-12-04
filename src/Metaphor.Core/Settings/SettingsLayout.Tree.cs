@@ -33,7 +33,7 @@ public static partial class SettingsLayout
             [],
             ["speech.returnToTitleQuestion", "speech.brightnessQuestion", "speech.skipSceneQuestion",
                 "speech.quickMenuHelp", "speech.quickMenuHelpOnFocus", "speech.difficultyDescriptions", "speech.gearDescriptions", "speech.itemMenuCounts", "speech.itemMenuStats", "speech.shopDescriptions",
-                "speech.shopValues", "speech.calendarMonth",
+                "speech.shopValues", "speech.calendarMonth", "speech.calendarEvents",
                 "speech.levelUpPoints", "speech.newSkillView", "speech.saveSlotDetails", "speech.learnedSettingValues", "speech.settingsValues",
                 "speech.settingsHelp",
                 "speech.keyConfigBindings", "speech.nameReadBack", "speech.equipmentMenu", "speech.equipmentRank", "speech.skillMenuCosts", "speech.skillMenuSynthesisNeeds", "speech.systemMenu",

@@ -240,6 +240,10 @@ public sealed class MenusModule : IFeatureModule
         screens.Observe(new CalendarFocus(context.Output(MenusFeature.Calendar).Through(reader))
         {
             SayMonth = () => settings.Current.IsOn(MenusFeature.CalendarMonth),
+            DayEvents = (month, day) =>
+                settings.Current.IsOn(MenusFeature.CalendarEvents) && context.CalendarEventLabels(month, day) is { } labels
+                    ? CalendarEvents.Names(labels, library, cleaner.Clean)
+                    : [],
         });
         // The Equipment screens name their rows from the block of names the game fetches for the focused character (#217).
         // Each cursor record ends the block (#216). The equipment tables, from the player's own archive on the first
