@@ -111,6 +111,9 @@ outside the repository, so none is ever committed. `run -OptIn <name>` adds the 
   ([turn on the dialogue window hooks](turn-on-the-dialogue-window-hooks.md)).
 - `opt-in-movie-hold.txt`: holds each 2D movie 5 s after it is ready to play, logging `movie hold-start` and
   `movie hold-release` (#1356, [finding](../../findings/movie-hold-and-pause-static.md)).
+- `opt-in-dialogue-hold.txt`: keeps the first advance press on each dialogue text box (not a choice) from the game
+  for N seconds while the mod says "Holding", logging `dialogue hold:` lines (#1512). N is the file's content, 1 to 60;
+  empty (as `-OptIn` makes it) or anything else is 3.
 - `opt-in-inspector.txt`: opens the live inspector's pipe in a Debug build
   ([inspect the running game](inspect-the-running-game.md)).
 - `spike-player-name.txt`: the hero name you typed in the game, on its first line (trimmed, UTF-8). The listener compares

@@ -117,6 +117,11 @@ public sealed class MessageLog(TextWriter writer, Func<long> millisecondsSinceSt
     public void WindowRead(long? currentMessage) => Write(() =>
         Line($"{millisecondsSinceStart()} ms msgwindow current={(currentMessage is { } message ? $"0x{message:x}" : "?")}"));
 
+    /// <summary>The dialogue hold probe's line (#1512), as <see cref="Input.DialogueAdvanceHold"/> words it: the press,
+    /// the hold and the box's window pointer and line label, no game text.</summary>
+    public void DialogueHold(string text) =>
+        Write(() => Line($"{millisecondsSinceStart()} ms {text}"));
+
     /// <summary>A dialogue window hook ran (#206, #232): <c>open</c> for <c>MsgOpen</c>, <c>close</c> for
     /// <c>MsgClose</c>, to set beside the <c>msgwindow</c> records.</summary>
     public void WindowHook(string which) =>
