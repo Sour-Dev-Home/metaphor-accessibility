@@ -94,6 +94,17 @@ public sealed class SonarTests
         Assert.Null(cues.Now(ToneChannel.SonarThird));
     }
 
+    // #1541: the people sonar sounds only people the player can talk to.
+    [Fact]
+    public void APasserByIsNotSoundedButATalkablePersonIs()
+    {
+        var passer = new FieldUnit(FieldKind.Person, 0, 0, 50, Id: "npc-2-1");
+        var talker = new FieldUnit(FieldKind.Person, 0, 0, 200, Id: "npc-0-1", TalkPrompt: true);
+        var view = new FieldView(0, 0, 0, 0, [passer, talker]);
+
+        Assert.Equal([talker], Sonar.Select(view, Nearby.Radius, perKind: 2, voices: 3));
+    }
+
     // #1215: the exit that leads on takes the exit voice ahead of a nearer door, while it is within range.
     [Fact]
     public void TheExitThatLeadsOnIsHeardBeforeTheNearestDoor()
