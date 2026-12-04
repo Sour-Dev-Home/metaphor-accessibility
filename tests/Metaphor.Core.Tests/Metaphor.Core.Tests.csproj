@@ -36,4 +36,9 @@
     <Compile Include="..\..\src\Metaphor.Hooks\RowReadLimits.cs" Link="Menus\RowReadLimits.cs" />
   </ItemGroup>
 
+  <!-- What the hook layer hands GetKeyNameTextW (#1538): plain C#, compiled in here for the same reason. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\Metaphor.Hooks\KeyNameScanCodes.cs" Link="Menus\KeyNameScanCodes.cs" />
+  </ItemGroup>
+
 </Project>

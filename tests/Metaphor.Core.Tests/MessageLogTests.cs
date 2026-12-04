@@ -150,6 +150,21 @@ public sealed class MessageLogTests
             text.ToString());
     }
 
+    // #1538: a Key Configuration cell's raw binding code, so a session tells the arrow keys from the numpad's.
+    [Fact]
+    public void RecordsAKeyConfigurationCellsRawBindingAfterItsCursorRecord()
+    {
+        var (log, text) = NewLog(now: 39132);
+
+        log.Observe(new Metaphor.Core.Menus.CursorInput(
+            Manager: 0xa0, ClassRva: 0x22046a8, Command: 0x1, Result: 1, Top: 9, Row: 0, Flags: 0x46,
+            ScreenClass: "ConfigMenuChoiceKeyConfig@ope@ui@app", Count: 23,
+            KeyCell: new Metaphor.Core.Menus.KeyConfigCell(Device: 0, SubTab: 0, Action: 86, Binding: 0x26)));
+
+        Assert.EndsWith(
+            $"39132 ms key-cell mgr=0xa0 device=0 subtab=0 action=86 binding=0x26{Environment.NewLine}", text.ToString());
+    }
+
     [Fact]
     public void RecordsKeyConfigurationsStateAsHex()
     {
