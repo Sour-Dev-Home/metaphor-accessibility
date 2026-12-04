@@ -189,7 +189,7 @@ public sealed class FieldModule : IFeatureModule
             // People (#1168) and things to examine (#1406) in it, testing: said through the reach callout's gate.
             new ReachCallouts(field, context.Output(FieldFeature.Reach).Now, () => Environment.TickCount64,
                 () => settings.Current.IsOn(FieldFeature.PeopleReach),
-                () => settings.Current.IsOn(FieldFeature.ExamineReach)),
+                () => settings.Current.IsOn(FieldFeature.ExamineReach), log is null ? null : log.FieldRead),
             mission, log is null ? null : context.StoryFlag, routes,
             // Stun callouts (#772), testing: said through their own setting's gate.
             new StunCallouts(

@@ -26,7 +26,7 @@ public sealed record NearbyThing(
         var ways = Ways > 1 ? string.Create(CultureInfo.InvariantCulture, $" {Ways} ways, nearest") : "";
         var direction = compass ? Nearby.Compass(Bearing + Ahead) : Nearby.Direction(Bearing);
         var text = string.Create(CultureInfo.InvariantCulture,
-            $"{Unit.Name ?? Nearby.KindWord(Unit.Says)},{ways} {steps} {(steps == 1 ? "step" : "steps")} {direction}");
+            $"{Unit.Spoken},{ways} {steps} {(steps == 1 ? "step" : "steps")} {direction}");
         if (sayHeight && Nearby.HeightWord(Height) is { } height)
         {
             text += ", " + height;

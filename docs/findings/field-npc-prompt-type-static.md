@@ -31,6 +31,13 @@ igniter heard on 2026-12-01, is `[NEEDS VERIFICATION]` by ear.
   `0x6a0a10`, `fldScriptHit::vf4` `0x6b0830`, `fldActionHit::vf3` `0x6a3860`, `0x69cfb0`) also passes a type read from
   its own row, and `0x69cfb0` passes 1 when its row has none, so which number is which word isn't in the code: it is
   data the prompt UI looks up. Which value says "Check" is `[NEEDS VERIFICATION]`.
+- **Type 4 may be Listen (#1455), from a by-ear log, not the disassembly.** By ear 2026-12-03 (evening), Debug build
+  of main `c793b913`, this game build, Sunlumeo Street: the nearby list's Debug lines in `message-log.txt` logged
+  `prompt=4` for exactly the people it said as "Something to examine" (`npc-0-83` and `npc-0-0` at 3148409 ms,
+  `npc-0-30` at 3440702 ms), and `prompt=0` for every named one, all out of reach. Two people said "Something to
+  examine, in reach" (3236417 and 3504309 ms) showed "Listen" on screen, but no prompt was logged for them. So that 4
+  is "Listen", and that the shop igniter's "Check" is another number, are `[NEEDS VERIFICATION]`: the reach callout now
+  logs `reach prompted ... prompt=` for each person the prompt comes onto.
 - **The UI.** `0x5b3c50` keeps the type with the unit in the prompt slot and passes it on through `0xfbf3e0` and
   `0xfbf140`, which post it to the prompt UI as a message; the UI's side wasn't followed.
 

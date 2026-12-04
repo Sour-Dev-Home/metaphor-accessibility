@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Metaphor.Core.Announcements;
 
 namespace Metaphor.Features.Field;
@@ -53,6 +54,7 @@ public sealed class ReachCallouts
     private readonly Func<long> milliseconds;
     private readonly Func<bool> people;
     private readonly Func<bool> examine;
+    private readonly Action<string>? log;
     private readonly List<Held> held = [];
     private FieldUnit? prompted;
     private long promptedAt;
@@ -61,11 +63,13 @@ public sealed class ReachCallouts
 
     /// <summary>Callouts that read <paramref name="field"/>, speak through <paramref name="announcer"/> and keep time by
     /// <paramref name="milliseconds"/>; people are said too while <paramref name="people"/> says so (#1168), and things
-    /// to examine while <paramref name="examine"/> does (#1406).</summary>
+    /// to examine while <paramref name="examine"/> does (#1406). Each person the prompt comes onto goes to
+    /// <paramref name="log"/>, Debug builds only (#1455).</summary>
     public ReachCallouts(
         IFieldReads field, IAnnouncer announcer, Func<long> milliseconds, Func<bool>? people = null,
-        Func<bool>? examine = null)
+        Func<bool>? examine = null, Action<string>? log = null)
     {
+        this.log = log;
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(milliseconds);
@@ -156,9 +160,14 @@ public sealed class ReachCallouts
         }
         if (Prompted(view, now) is { } on)
         {
+            // Which prompt type a person in reach has (#1455): that type 4 is "Listen" is [NEEDS VERIFICATION] by ear
+            // against the prompt on screen (docs/findings/field-npc-prompt-type-static.md). Raw holds prompt= and label=.
+            log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+                $"reach prompted says={on.Says} id={on.Id ?? "?"} named={on.Name is not null} " +
+                $"listen={on.ListenPrompt} check={on.CheckPrompt} {on.Raw}"));
             if (on.Says == NearbyKind.Person && people())
             {
-                (entered ??= []).Add($"{on.Name ?? Nearby.KindWord(FieldKind.Person)}, in reach");
+                (entered ??= []).Add($"{on.Spoken}, in reach");
             }
             else if (on.Says == NearbyKind.Examine && examining && Holding(on) is null)
             {

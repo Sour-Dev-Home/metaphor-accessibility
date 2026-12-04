@@ -13,6 +13,12 @@ public static class NpcPrompt
     public const int KindOffset = 0x3630;
     /// <summary>The talk prompt's type, which every kind but 0 and 6 is handed.</summary>
     public const int Talk = 0;
+    /// <summary>The listen prompt's type (overhearing, #1455), inferred: by ear 2026-12-03 on Sunlumeo Street (Debug,
+    /// main c793b913, game build 548ddc95…, Steam 18330018) every person the nearby log listed as "Something to
+    /// examine" logged <c>prompt=4</c>, and two people said that way in reach showed "Listen" on screen, but no prompt
+    /// was logged for those two. That 4 is "Listen", and no "Check", is [NEEDS VERIFICATION]
+    /// (docs/findings/field-npc-prompt-type-static.md); the reach callout's Debug log prints it.</summary>
+    public const int Listen = 4;
 
     // Per kind: where the person keeps its row, the table in the field database, and the row's type.
     private static (int Row, int Table, int Type)? Source(int kind) => kind switch
@@ -45,6 +51,11 @@ public static class NpcPrompt
         return type == -1 ? Talk : type;
     }
 
-    /// <summary>Whether a person with prompt <paramref name="type"/> is something to check rather than talk to.</summary>
-    public static bool IsCheck(int? type) => type is { } value && value != Talk;
+    /// <summary>Whether a person with prompt <paramref name="type"/> is something to check rather than talk or listen
+    /// to.</summary>
+    public static bool IsCheck(int? type) => type is { } value && value != Talk && value != Listen;
+
+    /// <summary>Whether a person with prompt <paramref name="type"/> is one to listen to (overhear) rather than talk to.
+    /// </summary>
+    public static bool IsListen(int? type) => type == Listen;
 }

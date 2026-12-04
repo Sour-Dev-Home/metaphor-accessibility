@@ -252,7 +252,7 @@ internal sealed class FieldMemory(
             }
             units.Add(new FieldUnit(kind, at.X, at.Y, at.Z, name, raw, id, Stunned: stunned, AiState: aiState,
                 AiRequested: aiRequested, Hp: hp, Taken: taken, Sight: sight, Opened: opened, TalkPrompt: talk,
-                CheckPrompt: NpcPrompt.IsCheck(prompt), NameKey: nameKey));
+                CheckPrompt: NpcPrompt.IsCheck(prompt), NameKey: nameKey, ListenPrompt: NpcPrompt.IsListen(prompt)));
         }
     }
 
