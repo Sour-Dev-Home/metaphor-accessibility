@@ -288,6 +288,7 @@ internal sealed record HookServices
             BattleUnits = party,
             TurnIcons = new BattleTurnIconsMemory(gameData),
             Purse = new BattlePurseMemory(gameData),
+            FollowerRanks = new FollowerRanksMemory(gameData),
             PartyExp = new PartyExpMemory(gameData),
             Calendar = gameData,
             UnitArchetypes = ArchetypeReads(gameData, log),

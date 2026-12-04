@@ -98,7 +98,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `calendarMonth` | The month the Calendar shows, on opening it and when the month changes. Needs `calendar`. Still being tested. | testing, off |
 | `calendarEvents` | The events the Calendar lists for the focused day, such as Day of the Hero, after its date. Needs `calendar`. Still being tested. | testing, off |
 | `questList` | Each quest's name on the quest list, and an opened quest's name and description. Needs `menus`. | `true` |
-| `followerList` | Each follower's name and archetype on the Followers list. Needs `menus`. | `true` |
+| `followerList` | Each follower's name, archetype and rank on the Followers list. Needs `menus`. | `true` |
 | `archetypeTree` | On the Archetype Tree, each character on the pick, then each archetype the cursor reaches, with its line and rank; the details key (F, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`. | `true` |
 | `levelUpPoints` | The level-up screen where you spend points: its heading and each stat's name, and the stat's description on the details key. Needs `menus`. Still being tested. | testing, off |
 | `battleBanners` | The short banner during a battle turn: a boss warning, a stat change. | `true` |

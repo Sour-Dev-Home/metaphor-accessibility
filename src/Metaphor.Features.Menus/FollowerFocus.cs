@@ -5,11 +5,11 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
-/// <summary>Speaks the Followers list (#199): each row's follower and the archetype beside it, and its position
-/// ("Name, Archetype, 2 of 14"), the names the list's view fetched by serial for its place in the view
-/// (<see cref="FetchedRows"/>). Off, or a row whose name has no known text, says the position alone, as before. Not
-/// spoken, <c>[NEEDS VERIFICATION]</c>: the follower's rank, which the list fetches no message for. Safe to call from
-/// several threads.</summary>
+/// <summary>Speaks the Followers list (#199): each row's follower, the archetype beside it, its rank, and its
+/// position ("Name, Archetype, rank 8, 2 of 14"), the names the list's view fetched by serial for its place in the view
+/// (<see cref="FetchedRows"/>). The list fetches no message for a rank, so it is read from the game data by the
+/// follower ID the name's label gives (<see cref="FollowerRanks"/>); a rank of 0 or one unread is left out. Off, or a
+/// row whose name has no known text, says the position alone, as before. Safe to call from several threads.</summary>
 /// <remarks>On build 548ddc95 (Steam build 18330018): the main menu's Follower row opens <c>CooperationMenuChoice</c>,
 /// which fetched, before its first cursor, 14 pairs of a <see cref="MessageSerials.CharacterNames"/> serial with flags
 /// 8 and a <see cref="MessageSerials.ArchetypeNames"/> serial with flags 6, for its 14 rows
@@ -35,6 +35,9 @@ public sealed class FollowerFocus : IScreenObserver, ISerialResolveObserver, ICu
     private readonly Lock gate = new();
     private readonly Dictionary<int, int> archetypeOf = [];
     private int? lastName;
+
+    /// <summary>The followers' ranks from the game data; none, no rank is said.</summary>
+    public IFollowerRanks? Ranks { get; init; }
 
     /// <param name="serials">The game's messages by serial.</param>
     /// <param name="announcer">Where the lines are said: the menus' speech.</param>
@@ -69,10 +72,19 @@ public sealed class FollowerFocus : IScreenObserver, ISerialResolveObserver, ICu
                 archetype = archetypeOf.TryGetValue(serial, out var found) ? found : null;
             }
             var kind = archetype is { } known ? serials.TextOf(known, cleaner) : null;
-            line = change.Positioned(name, kind);
+            line = change.Positioned(name, kind, RankOf(serial));
         }
         announcer.Announce(new Announcement(line, Interrupt: true));
     }
+
+    // "rank 8" for the follower whose name has this serial, or null when its ID, its rank or the reader is unknown, or
+    // the rank is 0. What a listed follower at rank 0 shows is [NEEDS VERIFICATION]: the 2026-12-03 capture had none
+    // (docs/findings/follower-rank-array-by-follower-id.md), so 0 is left out rather than said as "rank 0".
+    private string? RankOf(int serial) =>
+        Ranks is { } ranks && FollowerRanks.FollowerOf(serials.FindBySerial(serial)?.Label) is { } follower &&
+        ranks.RankOf(follower) is { } rank and > 0
+            ? $"rank {rank}"
+            : null;
 
     /// <summary>Takes each follower name the list fetches, and the archetype fetched right after it.</summary>
     public void Observe(SerialResolved resolve)
