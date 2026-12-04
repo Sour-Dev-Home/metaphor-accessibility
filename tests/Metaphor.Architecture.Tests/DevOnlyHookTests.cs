@@ -54,12 +54,14 @@ public sealed class DevOnlyHookTests
     /// decision of 2026-11-23 on #809, option (a)); it is in <c>.ecode</c> too. So does the report line open, which
     /// says the corner advice (#587, a read-only Release hook in <c>.ecode</c>). So does the UI-sound play, whose cue 4
     /// with Start or Escape marks the skip menu's open (the maintainer's decision of 2026-12-01 on #809: a signal
-    /// outside <c>.text1</c>).</remarks>
+    /// outside <c>.text1</c>). So does the movie pause in <c>.ecode</c>, whose call with cue 4 marks a mouse click's
+    /// open (#1540).</remarks>
     [Theory]
     [InlineData("Metaphor.Hooks.LayoutAnimationListener")]
     [InlineData("Metaphor.Hooks.MoviePauseRequestListener")]
     [InlineData("Metaphor.Hooks.ReportMessageOpenHook")]
     [InlineData("Metaphor.Hooks.UiSoundPlayListener")]
+    [InlineData("Metaphor.Hooks.MoviePauseListener")]
     public void TheLayoutAndSkipMenuHooksShipInRelease(string hook)
     {
         var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType(hook)
@@ -82,11 +84,10 @@ public sealed class DevOnlyHookTests
         Assert.Contains(attribute.Properties, p => p.Name == "DevOnly" && p.Argument.Value is true);
     }
 
-    /// <summary>The movie probe (#1356) is a development probe: its three hooks never reach players.</summary>
+    /// <summary>The movie probe (#1356) is a development probe: its ready and play hooks never reach players.</summary>
     [Theory]
     [InlineData("Metaphor.Hooks.MovieIsReadyHold")]
     [InlineData("Metaphor.Hooks.MoviePlayListener")]
-    [InlineData("Metaphor.Hooks.MoviePauseListener")]
     public void TheMovieProbeHooksAreDevelopmentOnly(string hook)
     {
         var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType(hook)

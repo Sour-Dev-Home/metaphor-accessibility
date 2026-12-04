@@ -251,4 +251,69 @@ public sealed class SkipSceneQuestionTests
 
         Assert.Single(announcer.Said);
     }
+
+    // #1540, Debug log 2026-12-04b: a mouse click opened the menu with no press, at 723016 ms the movie pause
+    // (id 10, on) and cue 4 in the same millisecond.
+    [Fact]
+    public void TheMoviesPauseWithTheMenuCueSaysTheQuestion()
+    {
+        glyphDevice = 2;
+        var question = Question();
+
+        question.Paused(10, paused: true);
+        question.Played(MenuOpenCue);
+
+        Assert.Equal("Skip scene? Space to skip, Escape to keep watching.", Assert.Single(announcer.Said).Text);
+    }
+
+    // The same log: at 734511 ms ids 3, 4 and 5 paused with no cue and no menu.
+    [Fact]
+    public void APauseWithoutTheCueSaysNothing()
+    {
+        var question = Question();
+
+        question.Paused(3, paused: true);
+        question.Paused(4, paused: true);
+        now += 5000;
+        question.Played(MenuOpenCue);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    [Fact]
+    public void AResumeWithTheCueSaysNothing()
+    {
+        var question = Question();
+
+        question.Paused(10, paused: false);
+        question.Played(MenuOpenCue);
+
+        Assert.Empty(announcer.Said);
+    }
+
+    // At 725596 ms: Start, the pause, then cue 4 at 725599 ms; one open, said once.
+    [Fact]
+    public void StartThePauseAndTheCueSayTheQuestionOnce()
+    {
+        var question = Question();
+
+        question.Pad(0, Start, made: true);
+        question.Paused(10, paused: true);
+        now += 3;
+        question.Played(MenuOpenCue);
+
+        Assert.Single(announcer.Said);
+    }
+
+    [Fact]
+    public void APauseWhileOffSaysNothing()
+    {
+        on = false;
+        var question = Question();
+
+        question.Paused(10, paused: true);
+        question.Played(MenuOpenCue);
+
+        Assert.Empty(announcer.Said);
+    }
 }

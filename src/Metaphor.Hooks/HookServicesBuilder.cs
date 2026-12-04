@@ -133,6 +133,7 @@ internal static class HookServicesBuilder
             MenuScreens = screens,
             Layouts = context.Layouts,
             MoviePause = context.MoviePause,
+            MoviePauseCalls = context.MoviePauseCalls,
             GameCues = context.GameCues,
             ItemGetWindows = context.ItemGetWindows,
             NameEntry = (INameEntryObserver?)nameEntry ?? new NoNameEntry(),
