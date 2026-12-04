@@ -23,29 +23,34 @@ category_filter() {
 # since #897), and with more than one Stryker can't choose and mutates nothing (#1463), so the project is named. The
 # output is kept in OUT/stryker.log for the score line, and a run that writes no report fails with a message.
 #
-# Two modes (#1475), chosen by METAPHOR_SLOW_MODE: "full" (the default) mutates everything and, with --with-baseline,
-# saves a baseline; "incremental" first restores the baseline from the directory METAPHOR_STRYKER_BASELINE (the last
-# full run's, which CI downloads), so Stryker tests only what changed since it. An incremental run with no baseline
-# fails at once rather than falling back to a full run that would hit the CI time limit. After a full run the baseline
-# folder is copied to OUT/stryker-baseline for CI to keep. --version main names the report: with baseline on, Stryker
-# refuses to start without a version (CI run 47257542699), and a checkout in CI has no branch to take it from. The Disk
-# provider in 4.16.0 ignores --output and keeps the report at <folder Stryker runs in>/StrykerOutput/<version>/
-# stryker-report.json (docs/raw-sources/stryker-net-version-and-disk-baseline-2026-12-03.md), so that folder is the one
-# saved after a full run and restored before an incremental one. A full run that finds none fails.
+# Two modes (#1475), chosen by METAPHOR_SLOW_MODE. Stryker.NET 4.16.0's behaviour behind them is read from its source
+# (docs/raw-sources/stryker-net-full-and-incremental-4.16.0-2026-12-03.md):
+# - "full" (the default) passes neither --since nor --with-baseline, because --with-baseline always adds the since
+#   filter, which ignores every mutant in a file unchanged since its target (CI run 47261179511 tested 0 of 11764). It
+#   keeps OUT/stryker-baseline: its JSON report (the same JsonReport a baseline holds), the commit it ran on, and its
+#   score, which CI uploads.
+# - "incremental" reads that folder from METAPHOR_STRYKER_BASELINE (CI downloads it) and passes --with-baseline:<commit>,
+#   so Stryker diffs the working tree against the full run's commit and takes the full run's results for every mutant
+#   it matches in the report, restored where the Disk provider looks: <folder Stryker runs in>/StrykerOutput/baseline/
+#   <commit>/stryker-report.json, its fallback version (the since target). --version <commit> is the name Stryker
+#   requires with a baseline. It fails before Stryker starts with no usable baseline, or a commit not in the clone.
+#   Stryker retests more than the changed files when tests change: every mutant a changed test .cs covers, and every
+#   mutant when any other file under the test project changes (a .csproj, a lock file).
+# A run that tested nothing fails (stryker_verdict).
 run_stryker() {
-  local root="$1" out="$2" report="$2/stryker/reports/mutation-report.json" status
+  local root="$1" out="$2" report="$2/stryker/reports/mutation-report.json" status since=""
   local mode="${METAPHOR_SLOW_MODE:-full}" baseline="${METAPHOR_STRYKER_BASELINE:-}"
   local tests="$root/tests/Metaphor.Core.Tests" kept="$root/tests/Metaphor.Core.Tests/StrykerOutput"
-  local -a args=(--project Metaphor.Core.csproj --output "$out/stryker" --version main --with-baseline:main)
+  local -a args=(--project Metaphor.Core.csproj --output "$out/stryker")
   case "$mode" in
     full) ;;
     incremental)
-      if [ -z "$baseline" ] || [ ! -d "$baseline" ] || [ -z "$(ls -A "$baseline" 2> /dev/null)" ]; then
-        echo "incremental slow run needs a baseline from a full run: set METAPHOR_STRYKER_BASELINE to its folder" >&2
+      since="$(stryker_baseline_commit "$baseline")" || return 1
+      if ! git -C "$root" cat-file -e "$since^{commit}" 2> /dev/null; then
+        echo "the baseline's commit $since is not in this clone's history; fetch it (CI checks out with fetch-depth 0)" >&2
         return 1
       fi
-      mkdir -p "$kept" && cp -R "$baseline"/. "$kept"/ || return 1
-      # No --since: the docs say a baseline implies it, and on a main checkout a git diff against main is empty.
+      args+=("--with-baseline:$since" --version "$since")
       ;;
     *)
       echo "METAPHOR_SLOW_MODE must be full or incremental, not '$mode'" >&2
@@ -53,8 +58,11 @@ run_stryker() {
       ;;
   esac
   mkdir -p "$out/stryker" || return 1
-  # A full run saves only what it wrote itself, not a leftover baseline from an earlier run in this checkout.
-  if [ "$mode" = full ]; then rm -rf "$kept" || return 1; fi
+  # Only the baseline restored here is found: none left over from an earlier run in this checkout.
+  rm -rf "$kept" || return 1
+  if [ "$mode" = incremental ]; then
+    mkdir -p "$kept/baseline/$since" && cp "$baseline/stryker-report.json" "$kept/baseline/$since/" || return 1
+  fi
   (cd "$tests" && dotnet stryker "${args[@]}") 2>&1 |
     tee "$out/stryker.log"
   status=${PIPESTATUS[0]}
@@ -62,25 +70,82 @@ run_stryker() {
     echo "Stryker.NET exited $status: $(grep -iE 'fail|error|cannot|exception' "$out/stryker.log" | tail -n 2 | tr '\n' ' ')" >&2
     return "$status"
   fi
-  if [ "$mode" = full ]; then
-    if [ -z "$(ls -A "$kept" 2> /dev/null)" ]; then
-      echo "Stryker.NET saved no baseline under $kept (--with-baseline); see $out/stryker.log" >&2
-      return 1
-    fi
-    mkdir -p "$out/stryker-baseline" && cp -R "$kept"/. "$out/stryker-baseline"/ || return 1
-  fi
   if [ ! -f "$report" ]; then
     echo "Stryker.NET exited 0 but wrote no mutation-report.json (it mutated no project; see $out/stryker.log)" >&2
     return 1
   fi
+  stryker_verdict "$mode" "$out/stryker.log" || return 1
+  if [ "$mode" = full ]; then
+    mkdir -p "$out/stryker-baseline" && cp "$report" "$out/stryker-baseline/stryker-report.json" &&
+      git -C "$root" rev-parse HEAD > "$out/stryker-baseline/commit" &&
+      stryker_log_value score "$out/stryker.log" > "$out/stryker-baseline/score" || return 1
+  fi
 }
 
-# The summary's first line: the mode, and what the score below it covers.
-slow_mode_label() {
+# stryker_baseline_commit DIR: prints the full run's commit kept in DIR, or fails with why DIR is no baseline. The
+# commit must be a full hash: Stryker looks a since target up as a commit only at 40 characters, and it names a path.
+stryker_baseline_commit() {
+  local dir="$1" commit
+  if [ -z "$dir" ] || [ ! -f "$dir/stryker-report.json" ] || [ ! -f "$dir/commit" ]; then
+    echo "incremental slow run needs a baseline from a full run: set METAPHOR_STRYKER_BASELINE to its folder" >&2
+    return 1
+  fi
+  commit="$(tr -d '\r\n' < "$dir/commit")"
+  if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "the baseline's commit file holds no full commit hash; start a full run" >&2
+    return 1
+  fi
+  echo "$commit"
+}
+
+# stryker_log_value KIND LOG: the last of Stryker's mutants-tested count, changed-file count or score line in LOG.
+stryker_log_value() {
+  local pattern
+  case "$1" in
+    tested) pattern='s/.*[^0-9]\([0-9][0-9]*\) *total mutants will be tested.*/\1/p' ;;
+    changed) pattern='s/.*[^0-9]\([0-9][0-9]*\) files changed.*/\1/p' ;;
+    score) pattern='s/.*\(The final mutation score is [^[:cntrl:]]*\).*/\1/p' ;;
+  esac
+  sed -n "$pattern" "$2" 2> /dev/null | tr -d '\r' | tail -n 1
+}
+
+# stryker_verdict MODE LOG: fails, saying why, when a run tested nothing it should have. A full run must test some
+# mutants and score them. An incremental run must find the restored baseline, and must score unless no file changed
+# since the full run, which is a pass with nothing to test.
+stryker_verdict() {
+  local mode="$1" log="$2" tested changed
+  tested="$(stryker_log_value tested "$log")"
+  changed="$(stryker_log_value changed "$log")"
+  if [ "$mode" = full ] && [ "${tested:-0}" -eq 0 ]; then
+    echo "Stryker.NET tested 0 mutants in a full run; a filter ignored them all (see $log)" >&2
+    return 1
+  fi
+  if [ "$mode" = incremental ] && grep -qF 'could not locate a baseline report for the current branch, version or fallback version' "$log"; then
+    echo "Stryker.NET did not find the restored baseline, so it tested only the changed files; see $log" >&2
+    return 1
+  fi
+  if grep -qF 'unable to calculate a mutation score' "$log" && { [ "$mode" = full ] || [ "${changed:-1}" -ne 0 ]; }; then
+    echo "Stryker.NET was unable to calculate a mutation score ($mode run); see $log" >&2
+    return 1
+  fi
+}
+
+# slow_score_line OUT: the summary's score line: the mode, the mutants tested, and the score. An incremental run with
+# no changed file says so and gives the full run's score.
+slow_score_line() {
+  local log="$1/stryker.log" base="${METAPHOR_STRYKER_BASELINE:-}" tested score commit
+  tested="$(stryker_log_value tested "$log")"
+  score="$(stryker_log_value score "$log")"
   if [ "${METAPHOR_SLOW_MODE:-full}" = incremental ]; then
-    echo "Mode: incremental. The score below covers only the files changed since the last full run's baseline."
+    # The downloaded files reach the run's summary page only in the shapes checked here.
+    commit="$(stryker_baseline_commit "$base" 2> /dev/null)"
+    if [ "$(stryker_log_value changed "$log")" = 0 ]; then
+      echo "Mode: incremental, against the full run at ${commit:-?}. No files changed since it, so no mutant was tested; its score stands: $(stryker_log_value score "$base/score")."
+    else
+      echo "Mode: incremental, against the full run at ${commit:-?}. Mutants tested: ${tested:-unknown} (in files changed since; the rest keep that run's results). ${score:-No mutation score.}"
+    fi
   else
-    echo "Mode: full. The score covers all of Metaphor.Core."
+    echo "Mode: full. Mutants tested: ${tested:-unknown}. ${score:-No mutation score.}"
   fi
 }
 
@@ -122,9 +187,7 @@ slow_stage() {
 
   local reports="$out/stryker/reports"
   {
-    slow_mode_label
-    grep -h "The final mutation score is" "$out/stryker.log" 2> /dev/null | tail -n 1
-    grep -q "The final mutation score is" "$out/stryker.log" 2> /dev/null || echo "No mutation score."
+    slow_score_line "$out"
     echo
     [ -f "$reports/mutation-report.md" ] && cat "$reports/mutation-report.md" || echo "No mutation report."
     echo

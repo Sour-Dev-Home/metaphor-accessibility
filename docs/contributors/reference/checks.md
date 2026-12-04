@@ -124,22 +124,26 @@ over budget prints a warning, and in CI an annotation on the run; it never fails
 A full Stryker.NET run on `Metaphor.Core` outgrew the 45-minute limit (6876 mutants, #1475), so the
 mutation run has two modes, set by `METAPHOR_SLOW_MODE` (`scripts/check/build.sh`, `run_stryker`):
 
-- **full** (the default): mutates all of `Metaphor.Core` with `--version main --with-baseline:main` (Stryker refuses a
-  baseline without a version), then copies the baseline Stryker kept in `tests/Metaphor.Core.Tests/StrykerOutput`
-  (`main/stryker-report.json`; the Disk provider ignores `--output`) to `artifacts/slow/stryker-baseline`. In CI it runs on the 1st of each
-  month, or by hand (`workflow_dispatch`, mode `full`, the default), with a 180-minute limit, and uploads the folder as
-  the `stryker-baseline` artifact (90 days).
+- **full** (the default): tests every mutant in `Metaphor.Core`, with neither `--since` nor `--with-baseline`: in
+  4.16.0 `--with-baseline` always adds the since filter, which ignored all 11764 mutants in CI run 47261179511. It keeps
+  `artifacts/slow/stryker-baseline`: its JSON report (`stryker-report.json`, the same report a baseline holds), the
+  commit it ran on (`commit`) and its score (`score`). In CI it runs on the 1st of each month, or by hand
+  (`workflow_dispatch`, mode `full`, the default), with a 180-minute limit, and uploads the folder as the
+  `stryker-baseline` artifact (90 days).
 - **incremental**: the weekly schedule, or by hand with mode `incremental`. It downloads the newest unexpired
-  `stryker-baseline` artifact with the workflow's own token (no secret, no outside storage), restores it, and runs
-  `--with-baseline:main` (the docs say a baseline implies `--since`; the flag is left off because on a main checkout a
-  git diff against main is empty), so only changed files are mutated. Only a full run from `main` is fetched. With no baseline it stops at once and says to
-  start a full run. 45-minute limit.
+  `stryker-baseline` artifact from a `main` run with the workflow's own token (no secret, no outside storage), checks
+  out the full history, restores the report to `tests/Metaphor.Core.Tests/StrykerOutput/baseline/<commit>/`, and runs
+  `--with-baseline:<commit> --version <commit>`. Stryker then tests the files changed since the full run's commit and
+  gives every other mutant the full run's result. A changed test file widens that: a test `.cs` retests every mutant it
+  covers, and any other file changed under `tests/Metaphor.Core.Tests` (a `.csproj`, a lock file) retests them all,
+  which can run past the limit. With no baseline, or one without a commit, it stops at once and says
+  to start a full run. 45-minute limit.
 
-`summary.md` starts with a `Mode:` line and then the score. An incremental score covers only the changed files, not the
-library; the monthly full run's is the whole-library figure. The Disk baseline's layout is from the 4.16.0 source
-([source](../../raw-sources/stryker-net-version-and-disk-baseline-2026-12-03.md)); whether the baseline alone limits the
-run to changed files is [NEEDS VERIFICATION] until the first incremental run is read
-([source](../../raw-sources/stryker-net-since-baseline-2026-12-03.md)).
+The run fails when a full run tests 0 mutants or can't score, and when an incremental one can't find the restored
+baseline or can't score with files changed. An incremental run with no changed files passes and says so.
+`summary.md` starts with one line: the mode (and the full run's commit, if incremental), the mutants tested, and the
+score. The behaviour is from the 4.16.0 source
+([source](../../raw-sources/stryker-net-full-and-incremental-4.16.0-2026-12-03.md)).
 
 ## Content rules
 

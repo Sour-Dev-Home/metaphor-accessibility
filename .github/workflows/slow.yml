@@ -36,16 +36,20 @@ jobs:
       run:
         shell: bash
     steps:
+      # An incremental run diffs against the last full run's commit, so it needs the history (0 = all of it); a full
+      # run needs only the tip. ('full' && 1 || 0, not the reverse: 0 is falsy, so "&& 0 ||" would always give 1.)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: ${{ env.METAPHOR_SLOW_MODE == 'full' && 1 || 0 }}
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
           cache: true
           cache-dependency-path: '**/packages.lock.json'
-      # The newest unexpired "stryker-baseline" artifact, uploaded by a full run; the workflow's own token reads it.
-      # With none (a first run, or after the 90 days' retention), the run stops here and says to start a full one.
+      # The newest unexpired "stryker-baseline" artifact, uploaded by a full run: its JSON report, the commit it ran on
+      # and its score. The workflow's own token reads it. With none (a first run, or after the 90 days' retention), the
+      # run stops here and says to start a full one; with one from before #1475's fix (no commit file), the check does.
       - name: Fetch the baseline
         if: env.METAPHOR_SLOW_MODE == 'incremental'
         env:
@@ -71,7 +75,7 @@ jobs:
           else
             echo "The slow suite wrote no summary; see the log." >> "$GITHUB_STEP_SUMMARY"
           fi
-      # Only a full run saves the baseline the incremental runs fetch; the newest one wins.
+      # Only a full run saves the baseline the incremental runs fetch (report, commit, score); the newest one wins.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: success() && env.METAPHOR_SLOW_MODE == 'full'
         with:
