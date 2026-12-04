@@ -315,6 +315,8 @@ internal static class BattleBannerListening
             services.DialogueWindow.ReadMessageVariable(0, slot);
         var subject = slotRead ? BannerNameSlot.Name(slot, ReadName) : null;
         var said = services.BattleBanners?.Shown(kind, id, subject);
+        // The Synthesis hold probe (#1547, Debug and opt-in only) logs each move's skill beside its sequences.
+        services.SynthesisHold?.Banner(kind, id);
         var probe = !readSubject || services.Log is null
             ? ""
             : BannerNameSlot.Describe(slotRead ? slot : []) +

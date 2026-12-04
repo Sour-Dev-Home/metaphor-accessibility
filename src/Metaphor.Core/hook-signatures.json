@@ -434,6 +434,13 @@
     "evidence": "Our reading of the exe in Ghidra 12.2: an event timeline's per-frame step, 0x43b6d0, which starts with register saves, not a jump (docs/findings/event-first-box-hold-static.md, #1424); its first 83 bytes with the jump and call displacements wildcarded, one match on disk (tools/Metaphor.SignatureCheck/event-timeline-probes.json); not yet checked in memory"
   },
   {
+    "name": "SyntheseTaskUpdate",
+    "section": ".ecode",
+    "pattern": "40 53 48 83 EC 20 48 8B 59 48 48 8B CB E8 ?? ?? ?? ?? 0F B6 43 50 F6 D8 48 1B C0 48 F7 D8 48 FF C8 48 83 C4 20 5B C3",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: the [SyntheseSequence] Main Task's per-frame update, 0x365ea0, which starts with register saves after CC padding, not a jump (docs/findings/battle-synthesis-hold-static.md, #1547); the whole 39-byte function with the call displacement wildcarded, one match on disk (tools/Metaphor.SignatureCheck/battle-synthesis-probes.json); not yet checked in memory"
+  },
+  {
     "name": "UiSoundPlay",
     "section": ".ecode",
     "pattern": "48 89 5C 24 08 57 48 83 EC 70 8B F9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 33 D2 48 8B D8 48 8B 48 10 E8 ?? ?? ?? ?? 33 C9 E8 ?? ?? ?? ?? 48 8D 4C",

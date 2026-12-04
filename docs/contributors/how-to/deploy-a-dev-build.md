@@ -119,6 +119,10 @@ outside the repository, so none is ever committed. `run -OptIn <name>` adds the 
   `.msg` compiles, once per scene, so its first line and voice wait; the next scene, or perhaps the Skip? menu (unchecked), ends it early. It
   logs `event arm`, `event step`, `event hold-start` and `event hold-release` lines (#1424,
   [finding](../../findings/event-first-box-hold-static.md)). N is the file's content, 1 to 60; anything else is 5.
+- `opt-in-synthesis-hold.txt`: holds each new Synthesis sequence in battle before its cut-in starts, once per run,
+  until a fresh A or Enter press (kept from the game) or N seconds. It logs `synthesis arm` per move banner,
+  `synthesis seq` per new sequence, held or not, and `synthesis hold-start` and `synthesis hold-release` lines (#1547,
+  [finding](../../findings/battle-synthesis-hold-static.md)). N is the file's content, 1 to 60; anything else is 5.
 - `opt-in-inspector.txt`: opens the live inspector's pipe in a Debug build
   ([inspect the running game](inspect-the-running-game.md)).
 - `spike-player-name.txt`: the hero name you typed in the game, on its first line (trimmed, UTF-8). The listener compares
