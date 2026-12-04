@@ -70,6 +70,7 @@ cat > "$tmp/bin/dotnet" <<'EOF'
 #!/bin/sh
 echo "dotnet $*" >> "$STUB_LOG"
 echo "The final mutation score is 81.82 %"
+mkdir -p StrykerOutput/main && echo '{}' > StrykerOutput/main/stryker-report.json # the baseline a full run keeps
 if [ -z "$STUB_NO_REPORT" ]; then
   out="" ; while [ $# -gt 0 ]; do [ "$1" = --output ] && out="$2"; shift; done
   mkdir -p "$out/reports" && echo '{}' > "$out/reports/mutation-report.json"
