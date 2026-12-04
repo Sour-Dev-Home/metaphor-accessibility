@@ -59,7 +59,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `menus` | The title menu, the main menu, the quick menu, Settings, the difficulty list, yes or no questions and any other menu. Off also leaves the details key to the game. | `true` |
 | `returnToTitleQuestion` | The question Return to title asks before Yes and No, from the quick menu or the System menu. Needs `menus`. | `true` |
 | `brightnessQuestion` | The question B on the Screen Brightness setting asks before Yes and No. Needs `menus`. Still being tested. | testing, off |
-| `skipSceneQuestion` | The question and its two buttons when Start or Escape opens the skip menu in a cutscene. Still being tested. | testing, off |
+| `skipSceneQuestion` | The question and its two buttons when Start, Escape or a mouse click opens the skip menu in a cutscene. Still being tested. | testing, off |
 | `quickMenuHelp` | The quick menu's help line for the focused row, such as "Use an item", on the details key (F, or R3 on the pad). Needs `menus`. Still being tested. | testing, off |
 | `quickMenuHelpOnFocus` | The quick menu's help line said after each row as the focus moves, without pressing the details key. Off says the row alone. Needs `quickMenuHelp`. Still being tested. | testing, off |
 | `difficultyDescriptions` | What each difficulty on New Game's list says about itself, said after its name and again on the details key (F, or R3 on the pad). Needs `menus`. Still being tested. | testing, off |

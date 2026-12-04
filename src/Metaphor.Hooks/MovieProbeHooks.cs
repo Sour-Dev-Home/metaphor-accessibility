@@ -6,10 +6,11 @@ using IReloadedHooks = Reloaded.Hooks.ReloadedII.Interfaces.IReloadedHooks;
 
 namespace Metaphor.Hooks;
 
-// Issue #1356: can the mod hold a 2D movie before it plays, or pause it? Three development-only hooks on the movie
+// Issue #1356: can the mod hold a 2D movie before it plays, or pause it? Two development-only hooks on the movie
 // manager's by-id wrappers, all in .ecode and none a jump stub (ADR 0010), read from game build 548ddc95… (Steam build
 // 18330018) in docs/findings/movie-hold-and-pause-static.md. Each wrapper takes the movie's 32-bit id first; every
-// argument is declared pointer-sized (rule 9) and only its low 32 bits read.
+// argument is declared pointer-sized (rule 9) and only its low 32 bits read. The third, the pause, ships in Release
+// since #1540 (MoviePauseListener.cs).
 
 /// <summary>The opt-in file for the movie start hold probe (#1356).</summary>
 internal static class MovieHoldOptIn
@@ -107,25 +108,4 @@ internal sealed class MoviePlayListener : IGameHook, IObserves3
         log?.MovieSeen("play", (int)id, "");
         hold.Played((int)id);
     }
-}
-
-/// <summary>The movie manager's pause, <c>0x148d2d0</c>: <c>void (u32 id, u8 on)</c>, which calls the movie's slot 10
-/// and so the player's pause with the byte. The Skip? menu's open calls it with 1 and its close with 0. Logs each call;
-/// only reads (rule 14).</summary>
-[GameHook(GameBuilds.Steam18330018, DevOnly = true)]
-internal sealed class MoviePauseListener : IGameHook, IObserves3
-{
-    private readonly MessageLog? log;
-
-    public MoviePauseListener(HookServices services)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        log = services.Log;
-    }
-
-    public string SignatureName => "MoviePause";
-
-    /// <summary>Observed before the pause; the third register is not read.</summary>
-    public void Observe(nint id, nint on, nint third) =>
-        log?.MovieSeen("pause", (int)id, (on & 0xFF) != 0 ? "on=1" : "on=0");
 }
