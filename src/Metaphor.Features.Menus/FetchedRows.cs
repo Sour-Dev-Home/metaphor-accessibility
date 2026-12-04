@@ -25,6 +25,7 @@ internal sealed class FetchedRows(string screenClass)
     private bool batchMarked;
     private long? manager;
     private int scroll;
+    private int origin;
     private int? lastIndex;
     private int? count;
     private bool afterMove;
@@ -78,6 +79,7 @@ internal sealed class FetchedRows(string screenClass)
             {
                 switched = newVisit || (!afterMove && (input.Count != count || !batch.SequenceEqual(visible)));
                 visible = (switched ? null : Shifted(input.Row)) ?? [.. batch];
+                origin = input.Row;
             }
             else if (newVisit)
             {
@@ -97,7 +99,7 @@ internal sealed class FetchedRows(string screenClass)
     {
         lock (gate)
         {
-            var line = index - scroll;
+            var line = index - origin;
             return line >= 0 && line < visible.Count ? visible[line] : null;
         }
     }
@@ -115,7 +117,7 @@ internal sealed class FetchedRows(string screenClass)
     // A one-name batch on a step that scrolled the view by one row is that row: the view keeps the rest.
     private List<int>? Shifted(int newScroll)
     {
-        if (batch.Count != 1 || visible.Count < 2)
+        if (batch.Count != 1 || visible.Count < 2 || origin != scroll)
         {
             return null;
         }

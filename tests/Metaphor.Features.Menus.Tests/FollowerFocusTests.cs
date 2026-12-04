@@ -85,6 +85,37 @@ public sealed class FollowerFocusTests
         Assert.Equal(["Cy, Mage, 1 of 3", "Ann, Knight, 2 of 3"], Said());
     }
 
+    // #199, 2026-12-04: the view fetched every row at the opening, then scrolled with no refetch; the focus sat on the view's
+    // last line (Top 1) while the view's first row (Row) grew, and every row said the last row of the first page.
+    [Fact]
+    public void AScrolledListNamesEachRowByItsOwnPlace()
+    {
+        ListView();
+        Cursor(0);
+        Cursor(1);
+        ScrolledCursor(top: 1, row: 1, command: 0x14);
+        ScrolledCursor(top: 1, row: 1);
+
+        Assert.Equal(["Cy, Mage, 1 of 3", "Ann, Knight, 2 of 3", "Bo, Seeker, 3 of 3"], Said());
+    }
+
+    [Fact]
+    public void ARowPastTheFetchedNamesSaysItsPositionOnly()
+    {
+        ListView();
+        Cursor(0);
+        ScrolledCursor(top: 1, row: 2);
+
+        Assert.Equal(["Cy, Mage, 1 of 3", "4"], Said());
+    }
+
+    private void ScrolledCursor(int top, int row, int command = Settle)
+    {
+        cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, command, Result: 1, Top: top, Row: row, Flags: 0x66,
+            ListClass, Count: 3));
+        now += 10;
+    }
+
     [Fact]
     public void OffTheListSaysPositionsOnly()
     {
