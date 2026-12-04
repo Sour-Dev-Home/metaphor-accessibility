@@ -4,6 +4,9 @@ status: proposed
 
 # HRTF for the mod's own sounds goes through Steam Audio, on headphones only, loaded by full path
 
+Replaced on 2026-12-03 (no native library): see [ADR 0032](0032-hrtf-by-our-own-convolution-with-the-mit-kemar-set.md),
+proposed to supersede this one.
+
 Proposed for #834 (maintainer, 2026-11-24). It ships only if players on headphones still confuse front and back, or
 can't tell height, after hearing `field.behindMuffle` and `field.heightPan` (#914).
 
