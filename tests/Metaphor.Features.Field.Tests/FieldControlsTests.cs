@@ -210,6 +210,28 @@ public sealed class FieldControlsTests
         Assert.Empty(announcer.Said);
     }
 
+    // #1539: just after a map loads the input lock closes the field gate while the game's camera still reads L, so the
+    // first press reached the game. In the field's idle scene the held key is kept back, and it acts once the gate opens.
+    [Fact]
+    public void AHeldKeyIsKeptFromTheGameInTheFieldWhileTheGateIsShut()
+    {
+        var fieldIdle = true;
+        var gated = new FieldControls(
+            FieldBindings.Default, field, place, announcer, cues, () => now, fieldIdle: () => fieldIdle);
+        field.Roaming = false;
+
+        Assert.Equal([KeyW], gated.Keys([KeyL, KeyW]));
+        Assert.Empty(announcer.Said);
+
+        fieldIdle = false;
+        Assert.Equal([KeyL, KeyW], gated.Keys([KeyL, KeyW]));
+
+        fieldIdle = true;
+        field.Roaming = true;
+        Assert.Equal([KeyW], gated.Keys([KeyL, KeyW]));
+        Assert.Single(announcer.Said);
+    }
+
     [Fact]
     public void ThePressFiresWhenFreeRoamComesWhileHeldOnlyAfterALetGo()
     {

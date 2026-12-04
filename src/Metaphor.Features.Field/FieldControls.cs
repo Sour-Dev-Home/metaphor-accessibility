@@ -57,6 +57,7 @@ public sealed class FieldControls : IInputControls, IMouseControls
     private readonly Action<string>? recordWaypoint;
     private readonly Beacon beacon;
     private readonly FreeRoamGate roam;
+    private readonly Func<bool> fieldIdle;
 
     /// <summary>Field controls on <paramref name="bindings"/> that read <paramref name="field"/>, name the place through
     /// <paramref name="place"/>, speak through <paramref name="announcer"/>, guide on <paramref name="cues"/>, keep time
@@ -74,9 +75,10 @@ public sealed class FieldControls : IInputControls, IMouseControls
         Func<long> milliseconds, Action<string>? log = null, NamesTable? names = null, ReachCallouts? reach = null,
         MissionLine? mission = null, Func<int, bool?>? storyFlag = null, IRoutePlanner? routes = null,
         StunCallouts? stuns = null, TiltWarning? tilt = null, Sonar? sonar = null, WallTones? walls = null,
-        RoutePings? routePings = null, ObjectiveGuide? objective = null, FieldStrikes? strikes = null)
+        RoutePings? routePings = null, ObjectiveGuide? objective = null, FieldStrikes? strikes = null,
+        Func<bool>? fieldIdle = null)
         : this(() => bindings, feature => feature is not (FieldFeature.Compass or FieldFeature.HidePassersBy), field, place, announcer, cues, milliseconds, log, names, reach, mission,
-            storyFlag, routes, stuns, tilt, sonar, walls, routePings, objective, strikes)
+            storyFlag, routes, stuns, tilt, sonar, walls, routePings, objective, strikes, fieldIdle: fieldIdle)
     {
         ArgumentNullException.ThrowIfNull(bindings);
     }
@@ -95,7 +97,9 @@ public sealed class FieldControls : IInputControls, IMouseControls
     /// units on each use (#931); <see cref="Nearby.Radius"/> when null. With <paramref name="recordWaypoint"/> (Debug
     /// builds) and an objective, the record key writes <see cref="ObjectiveGuide.Record"/>'s line to it (#652, #1097);
     /// without one the key reaches the game. "Where am I" ends with <paramref name="date"/>'s line while
-    /// <see cref="FieldFeature.HudDate"/> is on (#192).</summary>
+    /// <see cref="FieldFeature.HudDate"/> is on (#192). While <paramref name="fieldIdle"/> reads true (the game's own
+    /// free roam, before the gates) a held key of a feature that is on is kept from the game even with the gate shut, so
+    /// the first press after a map loads doesn't turn the camera (#1539); it acts once the gate opens.</summary>
     public FieldControls(
         Func<FieldBindings> bindings, Func<FieldFeature, bool> isOn, IFieldReads field, FieldPlace place,
         IAnnouncer announcer, ICuePlayer cues, Func<long> milliseconds, Action<string>? log = null,
@@ -104,7 +108,7 @@ public sealed class FieldControls : IInputControls, IMouseControls
         TiltWarning? tilt = null, Sonar? sonar = null, WallTones? walls = null, RoutePings? routePings = null,
         ObjectiveGuide? objective = null, FieldStrikes? strikes = null, CuePlacement? placement = null,
         Func<double>? nearbyRadius = null, Landmarks? landmarks = null, Action<string>? recordWaypoint = null,
-        HudDate? date = null)
+        HudDate? date = null, Func<bool>? fieldIdle = null)
     {
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(isOn);
@@ -138,6 +142,7 @@ public sealed class FieldControls : IInputControls, IMouseControls
         this.objective = objective is null ? null : new ObjectiveControl(objective, field, milliseconds, log, beacon);
         this.recordWaypoint = objective is null ? null : recordWaypoint;
         roam = new FreeRoamGate(field);
+        this.fieldIdle = fieldIdle ?? (() => false);
     }
 
     private enum Press
@@ -234,8 +239,13 @@ public sealed class FieldControls : IInputControls, IMouseControls
         var identifyHeld = log is not null && identify.Holds(keys, bindings.IdentifyKey);
         var objectiveHeld = ObjectiveOn() && toObjective.Holds(keys, bindings.ObjectiveKey);
         var recordHeld = recordWaypoint is not null && record.Holds(keys, bindings.RecordKey);
-        var roaming = (listHeld || placeHeld || guideHeld || nextHeld || previousHeld || categoryNextHeld ||
-            categoryPreviousHeld || identifyHeld || objectiveHeld || recordHeld) && roam.Open();
+        var anyHeld = listHeld || placeHeld || guideHeld || nextHeld || previousHeld || categoryNextHeld ||
+            categoryPreviousHeld || identifyHeld || objectiveHeld || recordHeld;
+        var roaming = anyHeld && roam.Open();
+        // In the field's idle scene the held key is kept from the game even while the gate is shut (#1539): after a map
+        // loads the input lock shuts it for a moment while the camera still reads the key
+        // (docs/raw-sources/field-key-first-press-leak-2026-12-04.md).
+        var withheld = roaming || (anyHeld && fieldIdle());
         Press press;
         lock (gate)
         {
@@ -258,7 +268,7 @@ public sealed class FieldControls : IInputControls, IMouseControls
         Act(press);
         beacon.Tick();
         // Only a held key of a feature that is on: one turned off reaches the game.
-        return roaming
+        return withheld
             ? [.. keys.Where(key => key == 0 || !(
                 (listHeld && key == bindings.NearbyKey) || (placeHeld && key == bindings.PlaceKey) ||
                 (guideHeld && key == bindings.GuideKey) || (nextHeld && key == bindings.NextKey) ||
