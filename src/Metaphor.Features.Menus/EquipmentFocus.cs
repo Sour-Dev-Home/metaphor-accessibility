@@ -63,7 +63,8 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     /// name: the Equipment block on 2026-12-04 (docs/findings/equipment-effect-serials.md).</summary>
     public const int EffectFlags = 6;
 
-    // The accessory slot row: an accessory's description already says its effect (Dodger Ring's on 2026-12-04, #217).
+    // The accessory slot row: an accessory's description already says its effect (Dodger Ring's on 2026-12-04, #217;
+    // that every accessory's does is [NEEDS VERIFICATION]).
     private const int AccessoryRow = 4;
 
     // The longest effect the slot line says, in words; a longer one is left to the details key (#217).
