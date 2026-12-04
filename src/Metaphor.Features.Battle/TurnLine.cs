@@ -109,6 +109,7 @@ public sealed class TurnLine : IInputControls
         string? said = null;
         var interrupt = false;
         var turnStarted = false;
+        var firstTurn = false;
         string? superseded = null;
         lock (gate)
         {
@@ -176,6 +177,7 @@ public sealed class TurnLine : IInputControls
                 // A battle's first turn queues behind the battle-start lines (#772, by ear 2026-11-29); later turns cut
                 // off the last turn's leftovers (#252), unless the action lines are kept (#1449).
                 interrupt = !firstTurnPending && !WaitsForActions();
+                firstTurn = firstTurnPending;
                 firstTurnPending = false;
                 spoken = turn;
                 pending = null;
@@ -204,7 +206,7 @@ public sealed class TurnLine : IInputControls
         if (turnStarted)
         {
             // A turn starting ends the last action, whose line goes first (#1449).
-            TurnStarting?.Invoke();
+            TurnStarting?.Invoke(firstTurn);
         }
         if (superseded is not null)
         {
@@ -261,9 +263,9 @@ public sealed class TurnLine : IInputControls
     /// <see cref="ActionLines.HoldBehind"/>), returning true; false to say it now. Never when unset.</summary>
     public Func<Announcement, bool> HeldByActions { get; init; } = _ => false;
 
-    /// <summary>Told as a turn starts, before its line (#1449: the last action's line is said first). None when null.
-    /// </summary>
-    public Action? TurnStarting { get; init; }
+    /// <summary>Told as a turn starts, before its line (#1449: the last action's line is said first), with whether it is
+    /// the battle's first turn (#1486: only that one keeps an action awaiting its hits). None when null.</summary>
+    public Action<bool>? TurnStarting { get; init; }
 
     /// <summary>Whether the turn line queues behind the action lines rather than cutting them (#1449: "Your turn"
     /// waits for them); off when unset.</summary>

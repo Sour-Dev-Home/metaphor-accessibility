@@ -321,6 +321,11 @@ public sealed class BattleModule : IFeatureModule
             Resolved = hitLines.NameEnemyAt, // #1449: the action lines' exceptions by name.
             // #1486: "All 3 enemies", only with the enemy list on, so an enemy not yet hit is counted.
             Standing = () => hitLines.ListOn() ? hitLines.AllEnemies().Count(enemy => enemy.Hp is not 0) : 0,
+            // Same-named enemies too, by the focused skill's table record
+            // (docs/findings/skill-target-count-from-skill-table.md).
+            TargetsAll = () => context.Find<BattleListAdditions>()?.FocusedSkill is { } skill &&
+                serials.FindBySerial(skill)?.Label is { } label &&
+                costSource.TargetsAll(MessageLibrary.LabelHash(label)) == true,
         };
         context.Events.ObserveSerials(targetNames);
         context.Provide(targetNames);

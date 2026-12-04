@@ -84,6 +84,32 @@ public sealed class SkillCostsTests
         Assert.Equal(1, costs.CostRecords);
     }
 
+    // #1486: +0xC is 1 for a skill on every target, 0 for one on a single target
+    // (docs/findings/skill-target-count-from-skill-table.md); other values, or a shared name whose records disagree, are
+    // unknown.
+    [Fact]
+    public void ASkillsTargetCountSaysWhetherItTakesEveryTarget()
+    {
+        var table = Costs((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0));
+        byte[] counts = [1, 0, 3, 1, 0, 1];
+        for (var id = 0; id < counts.Length; id++)
+        {
+            table[id * SkillCosts.CostRecordSize + 0xC] = counts[id];
+        }
+        var costs = SkillCosts.Parse(
+            Skills("SkillName_Slam_02", "SkillName_Fist_01", "SkillName_Odd_01", "SkillName_Pair_01",
+                "SkillName_Pair_01", "SkillName_Twin_01", "SkillName_Past_01"),
+            table);
+
+        Assert.True(costs!.TargetsAll(Hash("SkillName_Slam_02")));
+        Assert.False(costs.TargetsAll(Hash("SkillName_Fist_01").ToLowerInvariant()));
+        Assert.Null(costs.TargetsAll(Hash("SkillName_Odd_01")));
+        Assert.Null(costs.TargetsAll(Hash("SkillName_Pair_01")));
+        Assert.True(costs.TargetsAll(Hash("SkillName_Twin_01")));
+        Assert.Null(costs.TargetsAll(Hash("SkillName_Past_01")));
+        Assert.Null(costs.TargetsAll(Hash("SkillName_Unknown")));
+    }
+
     // #954: a move banner names its skill by id, and the record's name hash finds the name.
     [Fact]
     public void EachSkillIdGivesItsNameLabelsHash()

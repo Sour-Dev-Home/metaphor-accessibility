@@ -25,9 +25,8 @@ internal static class BattleListsWiring
             Log = log is null ? null : text => log.Requested("SkillCost", text),
             // The skill and Synthesis lists' HP percent as the HP they show (#924, #1486): the acting member's max HP,
             // in battle only, so the camp's skill list never takes the last battle's member.
-            ActingMaxHp = () => context.BattleScene.InBattle()
-                ? (context.Find<IBattleCommandPanelObserver>() as MemberTurnLine)?.ActingMaxHp()
-                : null,
+            ActingMaxHp = () => (context.Find<IBattleCommandPanelObserver>() as MemberTurnLine)?.ActingMaxHp(),
+            InBattle = context.BattleScene.InBattle,
         };
         context.AddControls(settings.Input(BattleFeature.BattleSkillCosts, costLoad));
         var additions = context.Find<BattleListAdditions>();

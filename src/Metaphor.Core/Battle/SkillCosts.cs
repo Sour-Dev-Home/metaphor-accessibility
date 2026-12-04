@@ -60,19 +60,22 @@ public sealed class SkillCosts
     private const int PercentAt = 0x6;
     private const int ValueAt = 0x8;
     private const int TurnIconsAt = 0xA;
+    private const int TargetCountAt = 0xC;
 
     private static readonly string EmptyLabel = MessageLibrary.LabelHash("");
     private static readonly string NoHash = new('0', HashSize * 2);
 
     private readonly Dictionary<string, SkillCost?> byName;
     private readonly string?[] nameById;
+    private readonly byte[] targetCounts;
 
-    private SkillCosts(Dictionary<string, SkillCost?> byName, string?[] nameById, int costs)
+    private SkillCosts(Dictionary<string, SkillCost?> byName, string?[] nameById, byte[] targetCounts)
     {
         this.byName = byName;
         this.nameById = nameById;
+        this.targetCounts = targetCounts;
         Skills = nameById.Length;
-        CostRecords = costs;
+        CostRecords = targetCounts.Length;
     }
 
     /// <summary>The name label hash of skill <paramref name="id"/> (32 hex digits), the one a move banner shows
@@ -85,6 +88,17 @@ public sealed class SkillCosts
         ArgumentNullException.ThrowIfNull(labelHash);
         var hash = labelHash.ToUpperInvariant();
         return Enumerable.Range(0, nameById.Length).Where(id => nameById[id] == hash);
+    }
+
+    /// <summary>Whether the skill whose name label hashes to <paramref name="labelHash"/> takes every target on its side
+    /// (#1486): its <c>SkillNormal.TBL</c> <c>+0xC</c> is 1 for every target, 0 for one
+    /// (docs/findings/skill-target-count-from-skill-table.md). Null for any other value, a name whose records disagree,
+    /// or one with no record.</summary>
+    public bool? TargetsAll(string labelHash)
+    {
+        var counts = IdsNamed(labelHash).Where(id => id < targetCounts.Length).Select(id => targetCounts[id]).Distinct()
+            .ToList();
+        return counts is [1] ? true : counts is [0] ? false : null;
     }
 
     /// <summary>How many records the skill table held.</summary>
@@ -146,7 +160,12 @@ public sealed class SkillCosts
         {
             byName[hash] = null;
         }
-        return new SkillCosts(byName, nameById, costs);
+        var targetCounts = new byte[costs];
+        for (var id = 0; id < costs; id++)
+        {
+            targetCounts[id] = costTable[id * CostRecordSize + TargetCountAt];
+        }
+        return new SkillCosts(byName, nameById, targetCounts);
     }
 
     private static bool Whole(ReadOnlySpan<byte> table, int recordSize) =>
@@ -190,6 +209,10 @@ public sealed class SkillCostSource
     /// <summary>Skill <paramref name="id"/>'s name label hash, or null while not loaded
     /// (<see cref="SkillCosts.LabelHashOf"/>).</summary>
     public string? LabelHashOf(int id) => costs?.LabelHashOf(id);
+
+    /// <summary>Whether the skill named by <paramref name="labelHash"/> takes every target, or null while not loaded or
+    /// unknown (<see cref="SkillCosts.TargetsAll"/>).</summary>
+    public bool? TargetsAll(string labelHash) => costs?.TargetsAll(labelHash);
 
     /// <summary>The partner needs of the Synthesis whose name label hashes to <paramref name="labelHash"/> (#1104),
     /// across every skill id of that name; empty while the tables load, when <c>Synthesis.TBL</c> couldn't be read, or
