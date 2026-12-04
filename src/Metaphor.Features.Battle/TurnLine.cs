@@ -49,6 +49,9 @@ public sealed class TurnLine : IInputControls
     private TurnIcons? pending;
     private long pendingSince;
     private long turns;
+    // The last ambush wipe, and a first enemy turn waiting to hear whether one comes (#1449).
+    private long ambushAt = long.MinValue / 2;
+    private long? firstEnemyTurnAt;
 
     /// <summary>Turn lines said through <paramref name="announcer"/>, timed by <paramref name="time"/>.</summary>
     public TurnLine(IBattleTurnIcons icons, IBattleScene scene, IAnnouncer announcer, TimeProvider time)
@@ -97,9 +100,16 @@ public sealed class TurnLine : IInputControls
     private void Tick()
     {
         var now = time.GetUtcNow().ToUnixTimeMilliseconds();
+        if (WaitedForAmbush(now))
+        {
+            // No wipe came (#1459's reviewer: a missed one left the battle with no first turn line): said late, queued
+            // as a first turn line is.
+            Say(EnemyTurnLine().Text, turnStarted: true, interrupt: false);
+        }
         string? said = null;
         var interrupt = false;
         var turnStarted = false;
+        string? superseded = null;
         lock (gate)
         {
             if (now - sceneAsked >= AskSceneEveryMilliseconds)
@@ -115,6 +125,7 @@ public sealed class TurnLine : IInputControls
                     spoken = null;
                     pending = null;
                     firstTurnPending = false;
+                    firstEnemyTurnAt = null;
                 }
             }
             if (!inBattle || now - iconsRead < ReadEveryMilliseconds)
@@ -139,10 +150,29 @@ public sealed class TurnLine : IInputControls
             if (started)
             {
                 turnStarted = true;
+                // A first enemy turn still waiting for a wipe is over: this turn's line says where the battle is.
+                if (firstEnemyTurnAt is not null)
+                {
+                    firstEnemyTurnAt = null;
+                    superseded = "turn";
+                }
                 // An ambush's first turn, the enemy's, says nothing when "Ambushed" says it (#1449): on 2026-12-03 "Enemy
                 // turn" came just before "Ambushed". Both enemy-first starts in the layout logs were the ambush wipe
-                // (docs/findings/battle-turn-side-start-and-end-layouts-logged.md).
-                said = firstTurnPending && turn.Side == TurnIcons.EnemySide && AmbushSaysIt() ? null : Says(turn);
+                // (docs/findings/battle-turn-side-start-and-end-layouts-logged.md). It waits for the wipe if none came
+                // yet, and is said if none comes (AmbushWaitMilliseconds).
+                said = Says(turn);
+                if (firstTurnPending && turn.Side == TurnIcons.EnemySide && AmbushSaysIt())
+                {
+                    if (now - ambushAt <= AmbushWaitMilliseconds)
+                    {
+                        superseded = "ambush";
+                    }
+                    else
+                    {
+                        firstEnemyTurnAt = now;
+                    }
+                    said = null;
+                }
                 // A battle's first turn queues behind the battle-start lines (#772, by ear 2026-11-29); later turns cut
                 // off the last turn's leftovers (#252), unless the action lines are kept (#1449).
                 interrupt = !firstTurnPending && !WaitsForActions();
@@ -176,10 +206,37 @@ public sealed class TurnLine : IInputControls
             // A turn starting ends the last action, whose line goes first (#1449).
             TurnStarting?.Invoke();
         }
-        if (said is null)
+        if (superseded is not null)
         {
-            return;
+            Dropped?.Invoke(EnemyTurnLine(), superseded);
         }
+        if (said is not null)
+        {
+            Say(said, turnStarted, interrupt);
+        }
+    }
+
+    // The first enemy turn's line, as a dropped one is told.
+    private static Announcement EnemyTurnLine() =>
+        new(Says(new TurnIcons(TurnIcons.EnemySide, 0, 0)), Interrupt: false) { Kind = SpeechKind.BattleEvent };
+
+    // Whether a first enemy turn has waited AmbushWaitMilliseconds for a wipe that never came, and is now to be said.
+    private bool WaitedForAmbush(long now)
+    {
+        lock (gate)
+        {
+            // Only while still read as in a battle: a battle that ended meanwhile has nothing to say it for.
+            if (firstEnemyTurnAt is not { } at || now - at < AmbushWaitMilliseconds || !inBattle || !scene.InBattle())
+            {
+                return false;
+            }
+            firstEnemyTurnAt = null;
+            return true;
+        }
+    }
+
+    private void Say(string said, bool turnStarted, bool interrupt)
+    {
         // Waiting for the action lines, a turn start is a queued battle event in a set of its own, so the speech policy
         // keeps it behind them rather than passing it on at once. Each its own source: a later turn's line taking an
         // earlier one's place would go ahead of the action lines between them.
@@ -203,6 +260,34 @@ public sealed class TurnLine : IInputControls
     /// <summary>Whether "Ambushed" says a battle's first enemy turn, which then says nothing (#1449); off when unset.
     /// </summary>
     public Func<bool> AmbushSaysIt { get; init; } = () => false;
+
+    /// <summary>How far apart a battle's first enemy turn and its ambush wipe count as one start (#1449). On 2026-12-03
+    /// (mark 12, game build 548ddc95…, Steam 18330018) "Enemy turn" came at 1605620 ms and "Ambushed" at 1606481, 861
+    /// ms later; one sample, so the margin is a guess, <c>[NEEDS VERIFICATION]</c> on more. With
+    /// <see cref="AmbushSaysIt"/>, that first enemy turn waits this long for the wipe and is said if none came.</summary>
+    public const long AmbushWaitMilliseconds = 2000;
+
+    /// <summary>The ambush wipe played (<see cref="BattleStartLine"/>): a first enemy turn within
+    /// <see cref="AmbushWaitMilliseconds"/> of it says nothing.</summary>
+    public void Ambushed()
+    {
+        var now = time.GetUtcNow().ToUnixTimeMilliseconds();
+        bool drop;
+        lock (gate)
+        {
+            ambushAt = now;
+            drop = firstEnemyTurnAt is not null;
+            firstEnemyTurnAt = null;
+        }
+        if (drop)
+        {
+            Dropped?.Invoke(EnemyTurnLine(), "ambush");
+        }
+    }
+
+    /// <summary>Told of each turn line dropped unsaid, with why, for the speech timing log (#1462). None when null.
+    /// </summary>
+    public Action<Announcement, string>? Dropped { get; init; }
 
     /// <summary>What a mid-turn change in the player's icons says: "3 actions, 1 half action", a half action counted as
     /// its own unit (#936).</summary>

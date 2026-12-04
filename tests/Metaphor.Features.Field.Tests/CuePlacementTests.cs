@@ -16,9 +16,27 @@ public sealed class CuePlacementTests
     private bool nearField;
     private bool sharpCentre;
     private bool headShadow;
+    private bool hrtf;
 
     private CuePlacement Placement =>
-        new(() => muffle, () => degrees, () => height, () => nearField, () => sharpCentre, () => headShadow);
+        new(() => muffle, () => degrees, () => height, () => nearField, () => sharpCentre, () => headShadow,
+            () => hrtf);
+
+    [Fact]
+    public void APlacedToneCarriesItsDirectionAndTakesTheHrtfOnlyWhileItsSettingIsOn()
+    {
+        // #834: the setting switches the tone between the HRTF and the pan, read on every placement.
+        var off = Placement.Place(Tone, 0.7, 0.2);
+        Assert.False(off.Hrtf);
+
+        hrtf = true;
+        var on = Placement.Place(Tone, 0.7, 0.2);
+
+        Assert.True(on.Hrtf);
+        Assert.Equal(0.7, on.Bearing);
+        Assert.Equal(0.2, on.Elevation);
+        Assert.Equal(off with { Hrtf = true }, on);
+    }
 
     [Theory]
     [InlineData(99, false)]
@@ -53,8 +71,9 @@ public sealed class CuePlacementTests
     {
         muffle = false;
 
-        Assert.Equal(Tone with { Pan = CameraFrame.Pan(Math.PI) }, Placement.Place(Tone, Math.PI));
-        Assert.Equal(Tone with { Pan = -1 }, CuePlacement.Plain.Place(Tone, Math.PI / 2, Math.PI / 3));
+        Assert.Equal(Tone with { Pan = CameraFrame.Pan(Math.PI), Bearing = Math.PI }, Placement.Place(Tone, Math.PI));
+        Assert.Equal(Tone with { Pan = -1, Bearing = Math.PI / 2, Elevation = Math.PI / 3 },
+            CuePlacement.Plain.Place(Tone, Math.PI / 2, Math.PI / 3));
     }
 
     [Fact]

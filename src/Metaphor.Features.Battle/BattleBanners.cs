@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
@@ -93,6 +94,7 @@ public sealed partial class BattleBanners
     private long lastAt;
     private (int Kind, int Id)? lastAction;
     private long lastActionAt;
+    private long situations;
 
     /// <summary>Banners said through <paramref name="announcer"/> while <paramref name="enabled"/> (always, when not
     /// given) is true.</summary>
@@ -170,7 +172,7 @@ public sealed partial class BattleBanners
         }
         if (message.Label == StunSkipLabel && subject?.Serial is { } stunned && StunLine(stunned) is { } line)
         {
-            announcer.Announce(new Announcement(line, Interrupt: false));
+            announcer.Announce(Situation(line));
             SituationSaid?.Invoke();
             return line;
         }
@@ -181,7 +183,7 @@ public sealed partial class BattleBanners
         {
             return null;
         }
-        announcer.Announce(new Announcement(said, Interrupt: false));
+        announcer.Announce(Situation(said));
         SituationSaid?.Invoke();
         return said;
     }
@@ -189,4 +191,13 @@ public sealed partial class BattleBanners
     /// <summary>Told after each situation line is said, such as "…is powering up!" after a Charge (#1449,
     /// <see cref="ActionLines.BannerSaid"/>). None when null.</summary>
     public Action? SituationSaid { get; init; }
+
+    // A battle event (#1459's reviewer): with no kind the speech policy passed it on ahead of the action lines waiting.
+    // A set of its own, so no later line takes its place while it waits.
+    private Announcement Situation(string text) => new(text, Interrupt: false)
+    {
+        Kind = SpeechKind.BattleEvent,
+        Set = new SpeechSet(
+            string.Create(CultureInfo.InvariantCulture, $"situation {Interlocked.Increment(ref situations)}")),
+    };
 }

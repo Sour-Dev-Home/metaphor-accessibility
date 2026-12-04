@@ -13,6 +13,11 @@ public sealed class SpeechSet(string source)
         ? source
         : throw new ArgumentException("A speech set needs a source.", nameof(source));
 
+    /// <summary>Whether the set's line, while said, is kept from the player's own move (#1450: the battle results): a
+    /// line of <see cref="SpeechClass.Interrupt"/> other than a dialogue line waits for it rather than cutting it. An
+    /// urgent or dialogue line still cuts it.</summary>
+    public bool Kept { get; init; }
+
     /// <inheritdoc/>
     public override string ToString() => $"SpeechSet {{ {Source} }}";
 }

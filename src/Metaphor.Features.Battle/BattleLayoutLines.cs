@@ -31,8 +31,13 @@ public sealed class BattleStartLine(IAnnouncer announcer) : ILayoutAnimationObse
         if (played.Layout == Layout && played.Animation == AmbushAnimation)
         {
             announcer.Announce(new Announcement("Ambushed", Interrupt: false) { Kind = SpeechKind.Urgent });
+            AmbushPlayed?.Invoke();
         }
     }
+
+    /// <summary>Told after "Ambushed" is said, so the first enemy turn's line is left to it (#1449,
+    /// <see cref="TurnLine.Ambushed"/>). None when null.</summary>
+    public Action? AmbushPlayed { get; init; }
 }
 
 /// <summary>Says "Battle!" when a battle opens without an ambush (#696, the maintainer's Q32 of 2026-11-22: "Battle!"

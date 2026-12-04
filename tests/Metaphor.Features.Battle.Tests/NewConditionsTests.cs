@@ -40,6 +40,10 @@ public sealed class NewConditionsTests
 
         Assert.Equal(["Enemy a0, Test Poison"], Said());
         Assert.False(announcer.Said[0].Interrupt);
+        // #1459's reviewer: kinded, so the policy keeps it in turn behind the action lines, and never lets it go stale.
+        Assert.Equal(SpeechKind.BattleEvent, announcer.Said[0].Kind);
+        Assert.True(announcer.Said[0].Lasting);
+        Assert.NotNull(announcer.Said[0].Set);
         Assert.Contains("target=0xa0 side=Enemy was=0x0 now=0x1 new=0x1", log);
     }
 

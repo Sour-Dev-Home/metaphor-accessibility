@@ -116,7 +116,8 @@ public sealed class FieldModule : IFeatureModule
             () => settings.Current.IsOn(FieldFeature.HeightPan),
             () => settings.Current.IsOn(FieldFeature.NearFieldPan),
             () => settings.Current.IsOn(FieldFeature.SharpCentrePan),
-            () => settings.Current.IsOn(FieldFeature.HeadShadow));
+            () => settings.Current.IsOn(FieldFeature.HeadShadow),
+            () => settings.Current.IsOn(FieldFeature.Hrtf));
         Func<int?> turnDegrees = () =>
             settings.Current.IsOn(FieldFeature.TurnPings) ? TurnPings.Degrees.From(settings.Current) : null;
         // The wall tones (#830) and route pings (#831), testing; their limits are read on each probe and ping.
@@ -303,7 +304,7 @@ public sealed class FieldModule : IFeatureModule
         context.AddControls(new SightZoneWarning(
             field, context.Output(FieldFeature.SightZones).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.SightZones), () => settings.Current.IsOn(FieldFeature.HeadShadow),
-            samples, () => SightZoneSounds.From(settings.Current)));
+            samples, () => SightZoneSounds.From(settings.Current), () => settings.Current.IsOn(FieldFeature.Hrtf)));
         context.AddKeys(FieldKeys.All);
         // LB and RB held back in free roam until let go, so the reader's and the list's chords open no screen (#811),
         // testing.
