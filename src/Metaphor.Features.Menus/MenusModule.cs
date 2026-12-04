@@ -70,6 +70,8 @@ public sealed class MenusModule : IFeatureModule
             context.LastDevice, () => Environment.TickCount64, SkipOn);
         context.AddControls(skipQuestion);
         context.GameCues.Observe(skipQuestion, SkipOn);
+        // A mouse click opens it with no press, but the movie's pause comes with the cue either way (#1540).
+        context.MoviePauseCalls.Observe(skipQuestion, SkipOn);
         // Menus speak through the reader (#214), and their controls toggle it with the dialogue's binding.
         var menuSpeech = context.Output(MenusFeature.Menus).Through(reader);
         screens.Observe(new TitleMenuFocus(library, menuSpeech, cleaner));

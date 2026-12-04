@@ -18,6 +18,18 @@ Nothing is read automatically over a voiced line; only a key press can.
   it. The repeat key stays for dialogue. During a choice it reads the description in effect at that choice's box, the
   same way (amended 2026-12-04, [#1513](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1513):
   choices often come mid-scene and the description is still useful); the arrows still say the options.
+- **Like a message window** (amended 2026-12-04, [#1549](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1549);
+  idea from Arcana v0.10.0's release notes, credited in `CREDITS.md`): a spoken description is read as the game
+  reads a message window. With the game's Auto on, the box waits until the reading ends, then moves on as it would.
+  The dialogue repeat key (`R`, `X` on the pad) reads it again. Any press stops the reading; if that press was an
+  advance, it goes through. The Details key still starts a reading; a second Details press repeats, as above.
+- **With the holds:** the reading rides on the mod's existing holds, which keep the game from moving on while it
+  speaks: the dialogue hold (#1512, [#1519](https://github.com/Sour-Dev-Home/metaphor-accessibility/pull/1519)) for a box, the
+  scene-start hold (#1424, [#1537](https://github.com/Sour-Dev-Home/metaphor-accessibility/pull/1537)) for a scene's
+  first step. Both passed by ear 2026-12-04. No new hold; a description's length sets how long they keep the game.
+  Repeat key check: `R` has no clash in events (Auto Advance is `X`, Skip `F`), per
+  [#1503](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1503)'s default-key list; `X` on the
+  pad is the same repeat as for dialogue. The Details key `F` is the game's Skip in events, already so.
 - **Cue:** a soft sound when a text box opens on a line where a new description starts, so players learn the key.
 - **Auto-detail:** off by default; when on, reads new descriptions, never over a voiced line.
 - **Data:** one summary per scene and descriptions per shot change, not per line, each anchored to the line index

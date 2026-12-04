@@ -60,6 +60,10 @@ internal sealed record HookServices
     /// </summary>
     public MoviePauseRequests MoviePause { get; init; } = new();
 
+    /// <summary>Where the movie pause hook hands the movie manager's pause calls (#1540): none heard unless a feature
+    /// asked.</summary>
+    public MoviePauseCalls MoviePauseCalls { get; init; } = new();
+
     /// <summary>The movie start hold probe's state (#1356), shared by the ready-check and play hooks, both Debug-only.
     /// </summary>
     public MovieStartHold MovieHold { get; init; } =

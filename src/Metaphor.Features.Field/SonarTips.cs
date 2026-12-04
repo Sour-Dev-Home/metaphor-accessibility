@@ -66,7 +66,10 @@ public static class SonarTips
                 _ => "low wooden pluck",
             };
         }
-        return $"That {(sound.Length == 0 ? "tone" : sound)} is {what} nearby";
+        var heard = sound.Length == 0 ? "tone" : sound;
+        return kind == SonarKind.People
+            ? $"That {heard} shows where people are. To go to someone, press N to pick them, then G"
+            : $"That {heard} is {what} nearby";
     }
 
     // Spoken, so it can't link to the sound legend page (#1085); the settings menu plays every sound.

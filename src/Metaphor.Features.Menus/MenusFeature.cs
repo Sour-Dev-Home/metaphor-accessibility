@@ -22,7 +22,8 @@ public enum MenusFeature
     /// <summary>The question and buttons of the "Skip?" menu in a 2D cutscene (#809). Separate from the menus while it
     /// is tested.</summary>
     [SettingKey("speech", "skipSceneQuestion", "Skip scene question", Testing = true, Order = 1015,
-        Description = "The question and its two buttons when Start or Escape opens the skip menu in a cutscene.")]
+        Description = "The question and its two buttons when Start, Escape or a mouse click opens the skip menu in a " +
+            "cutscene.")]
     SkipSceneQuestion,
 
     /// <summary>The quick menu row's help line on the details key (#907). Separate from the menus while it is tested.
@@ -202,8 +203,8 @@ public enum MenusFeature
     /// <summary>The on-screen keyboard for name entry on a pad (#870, ADR 0028). Testing until a by-ear check.</summary>
     [SettingKey("speech", "nameEntryKeyboard", "Name entry on-screen keyboard", Testing = true, Order = 1107,
         Description = "On the name entry screen, a pad press opens a spoken keyboard: the D-pad moves, A types, B " +
-        "deletes, Y capitals, X reads the name, Start finishes. It offers a ready name first. Not if you used the " +
-        "keyboard there. Needs `nameEntry`.")]
+        "deletes, Y capitals, X reads the name, Start finishes. It offers a ready name first. The keyboard " +
+        "keeps working beside it. Needs `nameEntry`.")]
     NameEntryKeyboard,
 
     /// <summary>The Equipment screen's focus (#217). Separate from the menus while it is tested.</summary>

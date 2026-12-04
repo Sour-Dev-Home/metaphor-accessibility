@@ -106,6 +106,9 @@ public sealed class EveryFeatureOffTests
             Ports(context);
             Layouts(context);
             Controls(context, world);
+            // The Skip? menu's open by a mouse click: the movie's pause and cue 4 (#1540).
+            context.MoviePauseCalls.Paused(10, paused: true);
+            context.GameCues.Played(4);
         }
     }
 

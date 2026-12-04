@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+
 namespace Metaphor.Core.Tests;
 
 /// <summary>The label hashes a person and a door are named by (#687): a person's NpcID index through their kind's row,
@@ -202,6 +204,36 @@ public sealed class FieldNameKeysTests
         Assert.Null(FieldNameKeys.NpcLabel(empty));
         Assert.Null(FieldNameKeys.NpcLabel(new byte[0x20]));
         Assert.Null(FieldNameKeys.NpcLabel(new byte[0x1f]));
+    }
+
+    // NpcID entry 1922, the Paripus Woman's on Sunlumeo Street (#1404): model and CharaID 41, the empty string's hash.
+    private static byte[] NoLabelEntry(ushort character)
+    {
+        var entry = new byte[0x20];
+        entry[0] = 41;
+        BinaryPrimitives.WriteUInt16LittleEndian(entry.AsSpan(4), character);
+        Convert.FromHexString("D41D8CD98F00B204E9800998ECF8427E").CopyTo(entry, 0x10);
+        return entry;
+    }
+
+    [Fact]
+    public void AnEntryWithNoLabelIsKeyedByItsCharactersLabel() =>
+        Assert.Equal(Hash, FieldNameKeys.PersonKey(NoLabelEntry(41), character => character == 41 ? Hash : null));
+
+    [Fact]
+    public void AnEntrysOwnLabelWinsOverItsCharacters()
+    {
+        var entry = NoLabelEntry(41);
+        Convert.FromHexString(Hash).CopyTo(entry, 0x10);
+
+        Assert.Equal(Hash, FieldNameKeys.PersonKey(entry, _ => "OTHER"));
+    }
+
+    [Fact]
+    public void AnEntryWithNeitherALabelNorACharacterHasNoKey()
+    {
+        Assert.Null(FieldNameKeys.PersonKey(NoLabelEntry(0xffff), _ => Hash));
+        Assert.Null(FieldNameKeys.PersonKey(new byte[0x5], _ => Hash));
     }
 
     [Fact]

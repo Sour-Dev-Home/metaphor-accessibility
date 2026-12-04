@@ -139,7 +139,8 @@ internal sealed class FieldUnitReads(DataTableRead people, GameNames names)
 
     /// <summary>The <c>NpcName.msg</c> label hash of the person at <paramref name="unit"/> (#687): their NpcID index
     /// through the field database or, for kind 5, the follower layout (#1404), both build-checked globals, then that
-    /// entry's hash (<see cref="FieldNameKeys"/>); null when they have none or it is unread.</summary>
+    /// entry's hash, or its CharaID's <c>CharaName.msg</c> one when it has none (<see cref="FieldNameKeys.PersonKey"/>);
+    /// null when they have none or it is unread.</summary>
     internal string? PersonLabel(nint unit, FieldGlobal database, FieldGlobal followers)
     {
         if (FieldNameKeys.NpcIdIndex(unit, database.Object(), followers.Object(),
@@ -149,7 +150,11 @@ internal sealed class FieldUnitReads(DataTableRead people, GameNames names)
             return null;
         }
         var entry = new byte[FieldNameKeys.NpcEntrySize];
-        return people.ReadEntry(index, FieldNameKeys.NpcEntrySize, entry) ? FieldNameKeys.NpcLabel(entry) : null;
+        return people.ReadEntry(index, FieldNameKeys.NpcEntrySize, entry)
+            // The protagonist goes by his typed name, which no label holds, so he gets no key here.
+            ? FieldNameKeys.PersonKey(entry,
+                character => character == GameNames.HeroCharacter ? null : names.CharacterLabel(character))
+            : null;
     }
 
     /// <summary>The label hash of the door at <paramref name="unit"/>'s link row (#687), through the field database

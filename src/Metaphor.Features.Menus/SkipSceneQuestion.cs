@@ -1,14 +1,16 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Input;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
-/// <summary>The "Skip?" menu Start or Escape opens in a 2D cutscene (#809): it has no cursor and fetches no message the
-/// mod sees, so <see cref="Opened"/> says the question and its two buttons, for the device the game draws glyphs for
-/// (#778), when a Start or Escape press and the game's cue 4 land together (the maintainer's decision of 2026-11-24:
-/// speak on Start while a movie plays; the cue stands in for "a movie plays").</summary>
+/// <summary>The "Skip?" menu Start, Escape or a click opens in a 2D cutscene (#809): it has no cursor and fetches no
+/// message the mod sees, so <see cref="Opened"/> says the question and its two buttons, for the device the game draws
+/// glyphs for (#778), when a Start or Escape press, or the movie's pause (#1540), and the game's cue 4 land together
+/// (the maintainer's decision of 2026-11-24: speak on Start while a movie plays; the cue stands in for "a movie
+/// plays").</summary>
 /// <remarks>Build 548ddc95 (Steam 18330018), docs/findings/movie-pause-open-static.md (update of 2026-12-01): the
 /// menu's own signals, its component's request and its layout's animation 4768, come only as it closes, and the
 /// Debug logs of 2026-11-29 paired every open with a Start press and cue 4 within 1 ms, and no other Start press with
@@ -17,9 +19,12 @@ namespace Metaphor.Features.Menus;
 /// (docs/findings/skip-menu-open-ui-sound.md), so this speaks in Release builds too. Escape opened the menu with cue 4
 /// once in the 2026-12-01c log, and no other of 12 logged Escape presses had cue 4. The words are the mod's own;
 /// confirm is A on a pad or Space on the keyboard, as on the game-over screen (#623); B, Escape and C all go back
-/// (heard 2026-11-23).</remarks>
+/// (heard 2026-11-23). A mouse click opens the menu with no press (#1540, Debug log 2026-12-04b): there the movie
+/// manager's pause (docs/findings/movie-hold-and-pause-static.md) and cue 4 land together, so a pause stands in for the
+/// press. The words name the last pad or keyboard; whether the game draws mouse glyphs is [NEEDS VERIFICATION].
+/// </remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.SkipSceneQuestion)]
-public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver
+public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver, IMoviePauseCallObserver
 {
     /// <summary>The skip menu's layout class.</summary>
     public const string Layout = "MoviePauseLayout@ui@app";
@@ -118,7 +123,31 @@ public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver
         return keys;
     }
 
-    /// <summary>Takes a cue the game set; cue 4 with a Start press opens the menu.</summary>
+    /// <summary>Takes a movie pause call; a pause with cue 4 opens the menu, as a Start press does, so a mouse click's
+    /// open is said too (#1540).</summary>
+    public void Paused(int id, bool paused)
+    {
+        if (!paused)
+        {
+            return;
+        }
+        bool open;
+        lock (gate)
+        {
+            if (!on())
+            {
+                return;
+            }
+            startAt = millisecondsNow();
+            open = Paired();
+        }
+        if (open)
+        {
+            Opened();
+        }
+    }
+
+    /// <summary>Takes a cue the game set; cue 4 with a Start press or a movie pause opens the menu.</summary>
     public void Played(int cue)
     {
         if (cue != OpenCue)
@@ -147,7 +176,7 @@ public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver
         });
     }
 
-    // Whether the latest Start press and cue 4 landed together; a pair is used once. Called under the gate.
+    // Whether the latest Start press (or pause) and cue 4 landed together; a pair is used once. Called under the gate.
     private bool Paired()
     {
         if (startAt is not { } start || cueAt is not { } cue || Math.Abs(start - cue) > TogetherMilliseconds)

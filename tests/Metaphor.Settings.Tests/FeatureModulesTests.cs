@@ -361,6 +361,25 @@ public sealed class FeatureModulesTests
         Assert.Equal(on ? StoryPopups.Untitled : null, context.Find<PopupOnScreen>()?.Said);
     }
 
+    // #1540, Debug log 2026-12-04b: a mouse click opens the menu with no press, but with the movie's pause and cue 4.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheMoviesPauseWithTheGamesCue4SaysTheSkipQuestionOnlyWhileOn(bool on)
+    {
+        var context = Register(withReport: false);
+        var said = (RecordingAnnouncer)context.Announcer;
+        context.Settings.Load($$"""{ "speech": { "skipSceneQuestion": {{(on ? "true" : "false")}} } }""");
+        var before = said.Said.Count;
+
+        Assert.Equal(on, context.MoviePauseCalls.Any);
+        context.MoviePauseCalls.Paused(10, paused: true);
+        context.GameCues.Played(SkipSceneQuestion.OpenCue);
+
+        Assert.Equal(on,
+            said.Said.Skip(before).Any(line => line.Text.StartsWith("Skip scene?", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void AnF8MarkNotesTheFieldsSoundSetAndSonar()
     {
