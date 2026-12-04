@@ -373,9 +373,10 @@ full_dotnet_checks() {
   timed_step tests bash "$check_dir/check/dotnet-test.sh" --expect-tests "$solution" -c Release --no-build -v q \
     --filter "$(category_filter)" || report "tests: Unit or RoundTrip tests failed"
   # The hook layer has Debug-only code (#if DEBUG) that a Release build drops, so its rules run on a Debug build too (#1257):
-  # just the architecture project and what it references, not the solution.
+  # just the architecture project and what it references, not the solution. No filter: its tests can't be quarantined
+  # (quarantine.sh's protected projects), so every one runs.
   timed_step tests:architecture-debug bash "$check_dir/check/dotnet-test.sh" --expect-tests \
-    "$(dirname "$solution")/tests/Metaphor.Architecture.Tests" -c Debug -v q --filter "Category!=Flaky" ||
+    "$(dirname "$solution")/tests/Metaphor.Architecture.Tests" -c Debug -v q ||
     report "tests: the architecture rules fail on a Debug build"
   # A quarantined test must cite its issue; then the new or changed tests run many times over (#1516).
   timed_step quarantine bash "$check_dir/check/quarantine.sh" check ||
