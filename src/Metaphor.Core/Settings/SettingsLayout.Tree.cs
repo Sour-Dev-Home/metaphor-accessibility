@@ -77,7 +77,7 @@ public static partial class SettingsLayout
                 "limits.field.sonarSpacing", "limits.field.sonarLength", "field.sonarGrid"]),
         new(Exploring, "Enemies",
             ["field.stunCallouts", "field.fieldStrikes", "field.fieldResult", "field.enemyAwareness",
-                "field.strikeReach", "field.sightZones", "field.sightZoneSound", "field.pauseInSettings"],
+                "field.strikeReach", "field.sightZones", "field.sightZoneSound", "field.pauseInSettings", "field.quietInSettings"],
             []),
         new(Exploring, "Map cursor",
             ["field.mapCursor", "field.cursorNorthUp", "field.cursorListener", "field.cursorWalls", "field.cursorWalk"],

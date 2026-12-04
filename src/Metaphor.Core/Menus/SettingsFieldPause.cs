@@ -11,7 +11,10 @@ namespace Metaphor.Core.Menus;
 /// own thread, before the frame reads the rate.</para></summary>
 /// <param name="wanted">Whether the field should be paused now: the setting on, the menu open and the player in free
 /// roam. Read once per field frame.</param>
-public sealed class SettingsFieldPause(Func<bool> wanted)
+/// <param name="log">Where the pause says what it did (#1446): <c>field pause: on slot=4</c> as it first stops the field,
+/// <c>field pause: off</c> as it puts the rate back; once each, not per frame. The setter is unforced while paused, so a
+/// re-assert is the game's own check and has no line of its own.</param>
+public sealed class SettingsFieldPause(Func<bool> wanted, Action<string>? log = null)
 {
     /// <summary>The scene-speed slot the mod uses: the one no readable game code writes.</summary>
     public const int Slot = 4;
@@ -49,13 +52,19 @@ public sealed class SettingsFieldPause(Func<bool> wanted)
         {
             if (pause)
             {
-                setRate(InLowHalf(Stopped), !Paused);
+                var first = !Paused;
+                setRate(InLowHalf(Stopped), first);
                 Paused = true;
+                if (first)
+                {
+                    log?.Invoke("field pause: on slot=" + Slot.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
             }
             else if (Paused)
             {
                 setRate(InLowHalf(Normal), true);
                 Paused = false;
+                log?.Invoke("field pause: off");
             }
         }
     }

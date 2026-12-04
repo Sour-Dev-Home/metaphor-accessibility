@@ -98,7 +98,9 @@ internal static class SettingsMenuWiring
         var freeRoam = context.Find<FreeRoamNow>();
         context.Provide(new SettingsFieldPause(() =>
             settings.Current.IsOn(SettingsMenuFeature.FieldPauseInSettings) && settingsMenu.IsOpen &&
-            freeRoam is not null && freeRoam.Read()));
+            freeRoam is not null && freeRoam.Read(), context.Log is { } pauseLog ? pauseLog.MenuNote : null));
+        // The mod's field sounds quiet while it is open (#1446); the field's free-roam gate reads it.
+        context.Provide(new SettingsMenuQuietNow(() => SettingsMenuQuiet.Wanted(settings.Current, settingsMenu.IsOpen)));
         context.AddShoulderHold(() =>
             settings.Current.IsOn(MenusFeature.SettingsMenu) || settings.Current.IsOn(MenusFeature.KeyHelp)
                 ? menuKeys().ChordButtons & ShoulderTaps.Holdable
