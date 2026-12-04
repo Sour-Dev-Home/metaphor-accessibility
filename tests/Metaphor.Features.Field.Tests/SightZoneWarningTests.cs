@@ -55,6 +55,23 @@ public sealed class SightZoneWarningTests
     }
 
     [Fact]
+    public void WithTheHrtfOnItTakesTheHrtfFromTheEnemysBearing()
+    {
+        // #834: off, the tone is panned as before; on, it carries the bearing for the HRTF.
+        Assert.False(Read(Enemy(Radius + 200, 0, -1, 0))!.Value.Hrtf);
+        var hrtf = false;
+        var spatial = new SightZoneWarning(field, cues, () => now, () => on, hrtf: () => hrtf);
+        hrtf = true;
+        field.Units = [Enemy(Radius + 200, 0, -1, 0)];
+        now += SightZoneWarning.CheckIntervalMilliseconds;
+        spatial.Check();
+        var tone = cues.Now(ToneChannel.SightZone)!.Value;
+
+        Assert.True(tone.Hrtf);
+        Assert.Equal(Math.PI / 2, tone.Bearing, 3);
+    }
+
+    [Fact]
     public void NearerTheEdgeIsLouder()
     {
         var far = Read(Facing(SightZoneWarning.Margin - 50))!.Value.Volume;

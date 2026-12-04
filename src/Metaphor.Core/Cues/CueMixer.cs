@@ -29,22 +29,34 @@ public sealed class CueMixer : IDisposable
     private readonly short[] voiceScratch = new short[FramesPerSlot * 2];
     private readonly int[] mixScratch = new int[FramesPerSlot * 2];
     private readonly short[] outScratch = new short[FramesPerSlot * 2];
+    private readonly Func<HrtfSet> loadHrtf;
     private WaveSlots? stream;
     private bool failed;
+    private HrtfSet? hrtf;
+    private bool hrtfFailed;
 
     /// <param name="device">Where the mixer's output stream is opened, the first time anything plays.</param>
     /// <param name="log">Where the first failure to play is reported.</param>
-    public CueMixer(IWaveDevice device, Action<string> log)
+    /// <param name="hrtf">Loads the HRTF set the first time a tone asks for it (#834); the shipped set by default. If
+    /// it fails, the failure is reported and every tone stays panned.</param>
+    public CueMixer(IWaveDevice device, Action<string> log, Func<HrtfSet>? hrtf = null)
     {
         ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(log);
         this.device = device;
         this.log = log;
+        loadHrtf = hrtf ?? HrtfSet.LoadShipped;
         voices = [.. Enumerable.Range(0, ChannelCount).Select(_ => new Voice())];
     }
 
     /// <summary>Every voice: the one-shot cue voices, then one per <see cref="ToneChannel"/>.</summary>
     public static int ChannelCount => CueChannels + ToneChannels;
+
+    /// <summary>Whether a tone on <paramref name="channel"/> may be rendered through the HRTF (#834): the continuous
+    /// field sounds first, the beacon, the sonar, the route ping and the sight zone (2026-12-04 decision). The walls,
+    /// the landmark chime, the bump and one-shot cues stay panned.</summary>
+    public static bool Spatialised(ToneChannel channel) => channel is ToneChannel.Guidance or ToneChannel.Sonar
+        or ToneChannel.SonarSecond or ToneChannel.SonarThird or ToneChannel.Route or ToneChannel.SightZone;
 
     /// <summary>Starts <paramref name="frames"/> (interleaved stereo) on an idle cue voice. Returns false, dropping
     /// it, when every cue voice is busy.</summary>
@@ -55,7 +67,7 @@ public sealed class CueMixer : IDisposable
         {
             if (voices[i].Source is null)
             {
-                voices[i].Source = new OneShot(frames);
+                voices[i].Source = new OneShotSource(frames);
                 return true;
             }
         }
@@ -74,9 +86,12 @@ public sealed class CueMixer : IDisposable
     {
         var voice = voices[CueChannels + (int)channel];
         var peak = CueWave.Peak(Math.Clamp(masterVolume, 0, 100)) * Gain(tone.Volume);
+        var aim = tone.Hrtf && Spatialised(channel) && Hrtf() is { } set
+            ? new HrtfAim(set, tone.Bearing, tone.Elevation)
+            : (HrtfAim?)null;
         if (tone.Sample is { } sample)
         {
-            var playing = voice.Source as Sampled;
+            var playing = voice.Source as SampledSource;
             if (playing is null || playing.Sample != sample || (restart && !tone.Loops))
             {
                 if (!restart && !tone.Loops)
@@ -84,29 +99,29 @@ public sealed class CueMixer : IDisposable
                     // A sound that has played through stays finished until it is held anew.
                     return;
                 }
-                playing = new Sampled(sample, tone.Loops);
+                playing = new SampledSource(sample, tone.Loops);
                 voice.Source = playing;
             }
             playing.Pitch = double.IsNaN(tone.Pitch) ? 1 : Math.Clamp(tone.Pitch, 0.25, 4);
-            playing.Stage.Target(peak, tone.Pan, tone.Muffled, tone.CutoffHertz, tone.HeadShadow);
+            playing.Stage.Target(peak, tone.Pan, tone.Muffled, tone.CutoffHertz, tone.HeadShadow, aim);
             return;
         }
         var hertz = double.IsNaN(tone.Hertz)
             ? HeldTone.MinHertz
             : Math.Clamp(tone.Hertz, HeldTone.MinHertz, HeldTone.MaxHertz);
-        if (voice.Source is not Held held)
+        if (voice.Source is not WaveSource held)
         {
-            held = new Held();
+            held = new WaveSource();
             voice.Source = held;
         }
         held.Target(hertz, tone.Broadband ? CueWave.Partials(hertz) : 1);
-        held.Stage.Target(peak, tone.Pan, tone.Muffled, tone.CutoffHertz, tone.HeadShadow);
+        held.Stage.Target(peak, tone.Pan, tone.Muffled, tone.CutoffHertz, tone.HeadShadow, aim);
     }
 
     /// <summary>Fades the channel's tone out over one buffer, then leaves the voice idle.</summary>
     public void Silence(ToneChannel channel)
     {
-        if (voices[CueChannels + (int)channel].Source is IHeld held)
+        if (voices[CueChannels + (int)channel].Source is IHeldSource held)
         {
             held.FadeOut();
         }
@@ -216,6 +231,26 @@ public sealed class CueMixer : IDisposable
         }
     }
 
+    // The HRTF set, loaded on first use; null for good once it fails, so tones stay panned.
+    private HrtfSet? Hrtf()
+    {
+        if (hrtf is null && !hrtfFailed)
+        {
+            try
+            {
+                hrtf = loadHrtf();
+            }
+#pragma warning disable CA1031 // A missing or damaged set must never end the thread: the tones stay panned.
+            catch (Exception e)
+#pragma warning restore CA1031
+            {
+                hrtfFailed = true;
+                log($"3D audio could not load its HRTF data ({e.Message}); sounds stay panned");
+            }
+        }
+        return hrtf;
+    }
+
     private void Fail(Exception e)
     {
         if (!failed)
@@ -258,128 +293,6 @@ public sealed class CueMixer : IDisposable
 
     private sealed class Voice
     {
-        public ISource? Source { get; set; }
-    }
-
-    private interface ISource
-    {
-        /// <summary>Fills <paramref name="frames"/> from the start and returns how many frames it wrote; 0 once
-        /// finished.</summary>
-        int Render(Span<short> frames);
-    }
-
-    private sealed class OneShot(short[] frames) : ISource
-    {
-        private int position;
-
-        public int Render(Span<short> buffer)
-        {
-            var count = Math.Min(buffer.Length, frames.Length - position);
-            frames.AsSpan(position, count).CopyTo(buffer);
-            position += count;
-            return count / 2;
-        }
-    }
-
-    private interface IHeld : ISource
-    {
-        /// <summary>Glides to silence over the next buffer, then finishes.</summary>
-        void FadeOut();
-    }
-
-    // A recorded sound (#841), its gains, pitch and filters gliding as a held tone's do: once through or looping.
-    private sealed class Sampled(CueSample sample, bool loops) : IHeld
-    {
-        private double position;
-
-        public CueSample Sample => sample;
-
-        public double Pitch { get; set; } = 1;
-
-        public StereoStage Stage { get; } = new();
-
-        public void FadeOut() => Stage.FadeOut();
-
-        public int Render(Span<short> buffer)
-        {
-            var samples = sample.Samples;
-            if (Stage.Finished || (!loops && position >= samples.Length))
-            {
-                return 0;
-            }
-            var maxFrames = buffer.Length / 2;
-            var pitch = Pitch;
-            var count = loops
-                ? maxFrames
-                : Math.Min(maxFrames, pitch == 1
-                    ? samples.Length - (int)position
-                    : Math.Max(1, (int)Math.Ceiling((samples.Length - position) / pitch)));
-            var written = 0;
-            for (var i = 0; i < count; i++)
-            {
-                if (!loops && position >= samples.Length)
-                {
-                    break;
-                }
-                double wave;
-                if (pitch == 1)
-                {
-                    var idx = (int)position;
-                    wave = samples[idx];
-                    position = loops && idx + 1 == samples.Length ? 0 : idx + 1;
-                }
-                else
-                {
-                    var idx = (int)position;
-                    var frac = position - idx;
-                    var next = idx + 1 < samples.Length ? idx + 1 : (loops ? 0 : idx);
-                    wave = samples[idx] + ((samples[next] - samples[idx]) * frac);
-                    position += pitch;
-                    if (loops && position >= samples.Length)
-                    {
-                        position %= samples.Length;
-                    }
-                }
-                Stage.WriteSample(buffer, i, count, wave);
-                written++;
-            }
-            Stage.EndBuffer();
-            return written;
-        }
-    }
-
-    private sealed class Held : IHeld
-    {
-        private double phase;
-        private double hertz;
-        private int partials = 1;
-
-        public StereoStage Stage { get; } = new();
-
-        public void Target(double hertz, int partials)
-        {
-            this.hertz = hertz;
-            this.partials = partials;
-        }
-
-        public void FadeOut() => Stage.FadeOut();
-
-        public int Render(Span<short> buffer)
-        {
-            if (Stage.Finished)
-            {
-                return 0;
-            }
-            var count = buffer.Length / 2;
-            var step = 2 * Math.PI * hertz / CueWave.SampleRate;
-            for (var i = 0; i < count; i++)
-            {
-                Stage.WriteSample(buffer, i, count, CueWave.Broadband(phase, partials));
-                phase += step;
-            }
-            Stage.EndBuffer();
-            phase %= 2 * Math.PI;
-            return count;
-        }
+        public IMixerSource? Source { get; set; }
     }
 }

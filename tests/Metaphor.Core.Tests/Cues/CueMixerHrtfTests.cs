@@ -1,0 +1,233 @@
+using System.Diagnostics;
+using Metaphor.Core.Cues;
+using Xunit.Abstractions;
+
+namespace Metaphor.Core.Tests.Cues;
+
+/// <summary>Held tones through the HRTF in the mixer (#834, ADR 0032): which tones take it, the interaural delay's
+/// side, a smooth crossfade as the source moves, the straight-ahead level matching the stereo pan, the switch between
+/// the two paths, and the cost per voice.</summary>
+[Trait("Category", "Unit")]
+public sealed class CueMixerHrtfTests(ITestOutputHelper output)
+{
+    private static readonly HrtfSet Shipped = HrtfSet.LoadShipped();
+    private readonly List<string> logged = [];
+
+    [Fact]
+    public void AnHrtfToneOnAPannedChannelOrWithoutHrtfIsPannedExactlyAsBefore()
+    {
+        var left = new HeldTone(1000, 0, 100, Broadband: true, Hrtf: true, Bearing: Math.PI / 2);
+        var panned = Render(ToneChannel.Guidance, left with { Hrtf = false }, 6);
+
+        // The walls stay panned (2026-12-04: continuous field sounds first).
+        Assert.Equal(panned, Render(ToneChannel.Wall, left, 6));
+
+        // On the beacon's channel the same tone, panned centre, is placed to the left by the HRTF.
+        var spatial = Render(ToneChannel.Guidance, left, 6);
+        Assert.NotEqual(panned, spatial);
+        Assert.True(Rms(Left(Slot(spatial, 3))) > 2 * Rms(Right(Slot(spatial, 3))));
+        Assert.Empty(logged);
+    }
+
+    [Fact]
+    public void TheFarEarLagsByTheInterauralDelayOnTheSourcesSide()
+    {
+        // A 100 Hz broadband tone repeats every 441 samples, so the lag search over ±40 sees one peak.
+        foreach (var (bearing, sign) in new[] { (Math.PI / 2, 1), (-Math.PI / 2, -1) })
+        {
+            var tone = new HeldTone(100, 0, 100, Broadband: true, Hrtf: true, Bearing: bearing);
+            var steady = Slots(Render(ToneChannel.Sonar, tone, 6), 2, 6);
+            var lag = BestLag(Left(steady), Right(steady), 40);
+            // Positive: the right ear lags. The set's delay at the side is about 29 samples.
+            Assert.InRange(lag * sign, 15, 40);
+        }
+    }
+
+    [Fact]
+    public void AMovingSourceCrossfadesItsFiltersWithoutAStep()
+    {
+        using var rig = new Rig(logged);
+        var tone = new HeldTone(440, 0, 100, Hrtf: true);
+        rig.Hold(ToneChannel.Guidance, tone with { Bearing = Math.PI / 2 });
+        rig.Start();
+        // Jump from one side to the other and back: the worst a 20 ms update can ask of the crossfade.
+        rig.Hold(ToneChannel.Guidance, tone with { Bearing = -Math.PI / 2 });
+        rig.Step();
+        rig.Step();
+        rig.Hold(ToneChannel.Guidance, tone with { Bearing = Math.PI / 2 });
+        rig.Step();
+        rig.Step();
+        var frames = rig.Frames;
+
+        var steady = Math.Max(Math.Max(StepInto(frames, 2), StepInto(frames, 3)),
+            Math.Max(StepInto(frames, 5), StepInto(frames, 7)));
+        // A crossfade only blends two smooth waves while the delay glides by under 60 samples over 882: within 15% of
+        // the steepest steady step. Switching filters at once jumps by up to the whole wave.
+        Assert.InRange(StepInto(frames, 4), 0, (1.15 * steady) + 2);
+        Assert.InRange(StepInto(frames, 6), 0, (1.15 * steady) + 2);
+    }
+
+    [Fact]
+    public void StraightAheadTheHrtfMatchesTheStereoLevel()
+    {
+        // The 2026-12-04 decision: switching the setting compares direction, not loudness.
+        // Broadband tones over the held tones' range: each pitch keeps the head's own colouring, a dB or two either
+        // way, but on average the HRTF is as loud as the pan. (Below about 200 Hz the 128-tap set rolls off.)
+        var levels = new List<double>();
+        foreach (var hertz in new[] { 220.0, 330, 440, 660, 880, 1320, 1760, 2640, 3520 })
+        {
+            var tone = new HeldTone(hertz, 0, 100, Broadband: true);
+            var stereo = Slots(Render(ToneChannel.Sonar, tone, 8), 2, 8);
+            var spatial = Slots(Render(ToneChannel.Sonar, tone with { Hrtf = true }, 8), 2, 8);
+            foreach (var ear in new Func<short[], short[]>[] { Left, Right })
+            {
+                var decibels = 20 * Math.Log10(Rms(ear(spatial)) / Rms(ear(stereo)));
+                output.WriteLine($"{hertz} Hz broadband: HRTF {decibels:+0.00;-0.00} dB against the pan");
+                levels.Add(decibels);
+            }
+        }
+        Assert.All(levels, decibels => Assert.InRange(decibels, -2, 2));
+        Assert.InRange(levels.Average(), -0.5, 0.5);
+    }
+
+    [Fact]
+    public void SwitchingTheHrtfOffCrossfadesBackToThePannedToneExactly()
+    {
+        var tone = new HeldTone(440, -0.5, 100, Hrtf: true, Bearing: 0.5);
+        using var stereo = new Rig(logged);
+        using var switching = new Rig(logged);
+        stereo.Hold(ToneChannel.Route, tone with { Hrtf = false });
+        switching.Hold(ToneChannel.Route, tone);
+        stereo.Start();
+        switching.Start();
+        Assert.NotEqual(Slot(stereo.Frames, 3), Slot(switching.Frames, 3));
+
+        stereo.Hold(ToneChannel.Route, tone with { Hrtf = false });
+        switching.Hold(ToneChannel.Route, tone with { Hrtf = false });
+        for (var i = 0; i < 3; i++)
+        {
+            stereo.Step();
+            switching.Step();
+        }
+
+        // One slot crossfades without a step; from the next the output is the panned tone, sample for sample.
+        Assert.NotEqual(Slot(stereo.Frames, 4), Slot(switching.Frames, 4));
+        Assert.InRange(StepInto(switching.Frames, 4), 0,
+            (1.15 * Math.Max(StepInto(switching.Frames, 3), StepInto(switching.Frames, 5))) + 2);
+        Assert.Equal(Slot(stereo.Frames, 5), Slot(switching.Frames, 5));
+        Assert.Equal(Slot(stereo.Frames, 6), Slot(switching.Frames, 6));
+    }
+
+    [Fact]
+    public void AnHrtfSetThatFailsToLoadIsLoggedOnceAndTheToneStaysPanned()
+    {
+        var tone = new HeldTone(440, 0.5, 100, Hrtf: true, Bearing: 1);
+        using var rig = new Rig(logged, () => throw new InvalidDataException("damaged"));
+        rig.Hold(ToneChannel.Sonar, tone);
+        rig.Start();
+        rig.Hold(ToneChannel.Sonar, tone);
+        rig.Step();
+        rig.Step();
+
+        Assert.Equal(Render(ToneChannel.Sonar, tone with { Hrtf = false }, 6), rig.Frames);
+        Assert.Single(logged);
+        Assert.Contains("damaged", logged[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AMovingVoiceCostsWellUnderItsShareOfASlot()
+    {
+        // The worst case: the direction changes every slot, so every slot convolves twice. The same tone panned is the
+        // baseline, so the difference is what the HRTF adds.
+        var spatial = MillisecondsPerSlot(new HeldTone(1000, 0, 100, Hrtf: true));
+        var panned = MillisecondsPerSlot(new HeldTone(1000, 0, 100));
+        var added = Math.Max(0, spatial - panned);
+        output.WriteLine($"one moving voice: {spatial:F3} ms per 20 ms slot, {added:F3} ms of it the HRTF; 14 such " +
+            $"voices: {Share(spatial):F1}% of a core, {Share(added):F1}% for the HRTF alone");
+        // The budget: all fourteen voices moving still render a slot inside its 20 ms. A Release build on the
+        // maintainer's PC takes about a tenth of that (0.16 ms a voice, 2026-12-04); the bound leaves room for a Debug
+        // build on a busy machine.
+        Assert.InRange(spatial, 0, 20.0 / 14);
+    }
+
+    private static double Share(double millisecondsPerSlot) => 14 * millisecondsPerSlot / 20 * 100;
+
+    private double MillisecondsPerSlot(HeldTone tone)
+    {
+        using var rig = new Rig(logged);
+        rig.Hold(ToneChannel.Sonar, tone);
+        rig.Start();
+        const int slots = 500;
+        var timer = Stopwatch.StartNew();
+        for (var i = 0; i < slots; i++)
+        {
+            rig.Hold(ToneChannel.Sonar, tone with { Bearing = i * 0.05 });
+            rig.Step();
+        }
+        timer.Stop();
+        return timer.Elapsed.TotalMilliseconds / slots;
+    }
+
+    private short[] Render(ToneChannel channel, HeldTone tone, int slots)
+    {
+        using var rig = new Rig(logged);
+        rig.Hold(channel, tone);
+        rig.Start();
+        for (var i = CueMixer.Slots; i < slots; i++)
+        {
+            rig.Step();
+        }
+        return rig.Frames;
+    }
+
+    private static short[] Slot(short[] frames, int index) => Slots(frames, index, index + 1);
+
+    private static short[] Slots(short[] frames, int from, int to) =>
+        frames.AsSpan(from * CueMixer.FramesPerSlot * 2, (to - from) * CueMixer.FramesPerSlot * 2).ToArray();
+
+    // The largest jump between neighbouring samples in either ear, from the last frame before the slot to its end.
+    private static int StepInto(short[] frames, int slot)
+    {
+        var from = (slot * CueMixer.FramesPerSlot) - 1;
+        var span = frames.AsSpan(from * 2, (CueMixer.FramesPerSlot + 1) * 2).ToArray();
+        return Math.Max(MaxStep(Left(span)), MaxStep(Right(span)));
+    }
+
+    private static short[] Left(short[] frames) => [.. frames.Where((_, i) => i % 2 == 0)];
+
+    private static short[] Right(short[] frames) => [.. frames.Where((_, i) => i % 2 == 1)];
+
+    private static double Rms(short[] samples) => Math.Sqrt(samples.Average(s => (double)s * s));
+
+    private static int MaxStep(short[] samples) =>
+        Enumerable.Range(1, samples.Length - 1).Max(i => Math.Abs(samples[i] - samples[i - 1]));
+
+    // The lag, in samples, by which right trails left: the shift of right that best matches left.
+    private static int BestLag(short[] left, short[] right, int maxLag) =>
+        Enumerable.Range(-maxLag, (2 * maxLag) + 1).MaxBy(lag =>
+            Enumerable.Range(maxLag, left.Length - (2 * maxLag)).Sum(n => (double)left[n] * right[n + lag]));
+
+    // A mixer on a device whose slots play only when told: Start fills all four, each Step plays one and fills it.
+    private sealed class Rig : IDisposable
+    {
+        private readonly FakeWaveDevice device = new();
+        private readonly CueMixer mixer;
+
+        public Rig(List<string> logged, Func<HrtfSet>? hrtf = null) =>
+            mixer = new CueMixer(device, logged.Add, hrtf ?? (() => Shipped));
+
+        public short[] Frames => device.Opened.Single().Frames;
+
+        public void Hold(ToneChannel channel, HeldTone tone) => mixer.Hold(channel, tone, 100);
+
+        public void Start() => mixer.Pump();
+
+        public void Step()
+        {
+            device.Opened.Single().Finish(1);
+            mixer.Pump();
+        }
+
+        public void Dispose() => mixer.Dispose();
+    }
+}

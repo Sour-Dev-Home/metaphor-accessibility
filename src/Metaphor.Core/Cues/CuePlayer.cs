@@ -53,10 +53,14 @@ public enum ToneChannel
 /// sets a finer low-pass for distance or height, gliding in and out over a buffer. <paramref name="Pitch"/> scales a
 /// sample's playback speed (1 is unchanged). <paramref name="HeadShadow"/> (#1035) keeps the far ear quieter, slightly
 /// delayed and low-passed instead of silent. A <paramref name="Broadband"/> sine carries harmonics up to
-/// <see cref="CueWave.BroadbandHertz"/> (#839).</summary>
+/// <see cref="CueWave.BroadbandHertz"/> (#839). An <paramref name="Hrtf"/> tone (#834) on a channel
+/// <see cref="CueMixer.Spatialised"/> passes is rendered through the HRTF from <paramref name="Bearing"/> (radians, left
+/// positive) and <paramref name="Elevation"/> (radians, up positive) instead of panned; its pan and head shadow are then
+/// unused.</summary>
 public readonly record struct HeldTone(
     double Hertz, double Pan, int Volume, CueSample? Sample = null, bool Loops = false, bool Muffled = false,
-    bool Broadband = false, double? CutoffHertz = null, double Pitch = 1, bool HeadShadow = false)
+    bool Broadband = false, double? CutoffHertz = null, double Pitch = 1, bool HeadShadow = false, bool Hrtf = false,
+    double Bearing = 0, double Elevation = 0)
 {
     /// <summary>The lowest pitch a held tone plays.</summary>
     public const double MinHertz = 40;

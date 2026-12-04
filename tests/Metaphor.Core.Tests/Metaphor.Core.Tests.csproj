@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Metaphor.Core\Metaphor.Core.csproj" />
     <ProjectReference Include="..\..\tools\Metaphor.CpkExtract\Metaphor.CpkExtract.csproj" />
+    <ProjectReference Include="..\..\tools\Metaphor.HrtfData\Metaphor.HrtfData.csproj" />
     <ProjectReference Include="..\..\tools\Metaphor.ScriptTable\Metaphor.ScriptTable.csproj" />
   </ItemGroup>
 

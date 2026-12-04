@@ -11,6 +11,7 @@ This mod stands on other people's work. Each entry names the project, its licenc
 | [Reloaded.Hooks](https://github.com/Reloaded-Project/Reloaded.Hooks) (`Reloaded.SharedLib.Hooks` 1.9.0, `Reloaded.Hooks.Definitions` 1.11.0) | LGPL-3.0 | The shared hooks library our hooks go through (ADR 0006) |
 | [Prism](https://github.com/ethindp/prism) v0.18.3 | MPL-2.0 | Speech and braille output, fetched by SHA-256 at package time with its licences (ADR 0005) |
 | [FastLZ](https://github.com/ariya/FastLZ) at `b1342dab` | MIT | Its decompressor (`fastlz.c`), ported to C# in `src/Metaphor.Core/Navigation/FastLz.cs` with its notice, to read the field `.NAV` tiles (#179). The licence ships in `licenses/fastlz/` ([note](docs/raw-sources/fastlz-and-recast-layer-cells-2026-11-21.md)) |
+| [MIT KEMAR HRTF measurements](https://sound.media.mit.edu/resources/KEMAR.html), Bill Gardner and Keith Martin, MIT Media Lab, 1994: the diffuse-field set (`diffuse.zip`, SHA-256 `a48e7313…fa22`) | Free with no restrictions on use, provided the authors are cited | The 3D audio's filters (`field.hrtf`, #834, ADR 0032), made minimum phase by `tools/Metaphor.HrtfData` and built into `Metaphor.Core.dll`. The notice ships in `licenses/mit-kemar/` ([terms](docs/raw-sources/mit-kemar-diffuse-field-2026-12-04.md)) |
 
 Build and test tools, not shipped: CsCheck, Mono.Cecil, Microsoft.CodeAnalysis.CSharp, xUnit and Microsoft.NET.Test.Sdk
 (versions pinned in `Directory.Packages.props`); [Stryker.NET](https://github.com/stryker-mutator/stryker-net) and
