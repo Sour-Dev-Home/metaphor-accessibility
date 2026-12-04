@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+
 namespace Metaphor.Core;
 
 /// <summary>The label hashes the game's own tables name a person and a door by (#687), on game build 548ddc95… (Steam
@@ -20,6 +22,9 @@ public static class FieldNameKeys
     private const int DirectKind = 7;
     private const int DirectIndex = 0x365c;
     private const int NpcLabelAt = 0x10;
+    // The entry's CharaID index, a u16 at +0x4 (0xffff for none), which FieldUnitReads names kind 7 by.
+    private const int NpcCharacterAt = 0x4;
+    private const int NoCharacter = 0xffff;
     // Kind 5 (#1404): the follower group's key at +0x3650 and its row's position at +0x3654, which 0x539640 looks up in
     // fldFollowerLayout's unordered_map<int, vector<row*>*> at +0x20 (docs/findings/field-follower-layout-names-kind-5-static.md).
     private const int FollowerKind = 5;
@@ -91,6 +96,23 @@ public static class FieldNameKeys
     /// null when it has none or is short.</summary>
     public static string? NpcLabel(ReadOnlySpan<byte> entry) =>
         entry.Length >= NpcLabelAt + LabelSize ? Label(entry.Slice(NpcLabelAt, LabelSize)) : null;
+
+    /// <summary>The label hash a person with NpcID <paramref name="entry"/> is named by: the entry's own, or else the
+    /// <c>CharaName.msg</c> label <paramref name="characterLabel"/> gives its CharaID (#1404: entry 1922, the Paripus
+    /// Woman, has the empty string's hash and CharaID 41;
+    /// docs/findings/field-follower-layout-names-kind-5-static.md); null when it has neither.</summary>
+    public static string? PersonKey(ReadOnlySpan<byte> entry, Func<int, string?> characterLabel)
+    {
+        ArgumentNullException.ThrowIfNull(characterLabel);
+        if (NpcLabel(entry) is { } label)
+        {
+            return label;
+        }
+        return entry.Length >= NpcCharacterAt + 2 &&
+               BinaryPrimitives.ReadUInt16LittleEndian(entry[NpcCharacterAt..]) is var character and not NoCharacter
+            ? characterLabel(character)
+            : null;
+    }
 
     /// <summary>The label hash of the door at <paramref name="door"/>'s link row, through the field database at
     /// <paramref name="database"/>, or null when it has no link, no label or is unread.</summary>

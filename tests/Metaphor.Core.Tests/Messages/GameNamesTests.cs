@@ -157,6 +157,17 @@ public sealed class GameNamesTests
     }
 
     [Fact]
+    public void ACharactersLabelIsTheHashOfTheLabelItsFlagsPick()
+    {
+        var (names, memory, _) = Setup();
+        memory.SetFlags.Add(0x979);
+
+        Assert.Equal(Convert.ToHexString(Key("Name_Ada_01")), names.CharacterLabel(51));
+        Assert.Null(names.CharacterLabel(CharacterEntry.Last + 1));
+        Assert.Null(names.CharacterLabel(52));
+    }
+
+    [Fact]
     public void ASlotWithoutAFlagIsSkippedEvenIfFlagFfffWereSet()
     {
         var entry = Entry("Name_Ada", ("Name_Ada_00", 0xffff));
