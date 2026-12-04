@@ -389,5 +389,5 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     }
 
     private void Say(string text, bool interrupt = true) =>
-        speech.Announce(new Announcement(text, interrupt) { Kind = SpeechKind.Key });
+        speech.Announce(new Announcement(text, interrupt) { Kind = SpeechKind.Key, FromSettingsMenu = true });
 }

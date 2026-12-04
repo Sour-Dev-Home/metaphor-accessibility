@@ -22,6 +22,15 @@ public sealed class SpeechContextsTests
         Assert.Equal(expected, SpeechContexts.Of(kind, () => inBattle, () => inFreeRoam));
 
     [Fact]
+    public void AnF2LineInFreeRoamIsMenu() =>
+        Assert.Equal(
+            SpeechContexts.Menu, SpeechContexts.Of(SpeechKind.Key, () => false, () => true, fromSettingsMenu: true));
+
+    [Fact]
+    public void AFieldKeyLineInFreeRoamStaysField() =>
+        Assert.Equal(SpeechContexts.Field, SpeechContexts.Of(SpeechKind.Key, () => false, () => true));
+
+    [Fact]
     public void InABattleFreeRoamIsNotRead() =>
         Assert.Equal(
             SpeechContexts.Battle,
