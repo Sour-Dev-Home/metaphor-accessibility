@@ -106,6 +106,9 @@ public sealed record ComposedMod
 
     /// <summary>The context the modules registered into: its controls, holds, layouts and ports.</summary>
     public required FeatureContext Context { get; init; }
+
+    /// <summary>The speech timing log (#1462); it lives as long as the game.</summary>
+    public SpeechTiming SpeechTiming { get; init; } = SpeechTiming.None;
 }
 
 /// <summary>Composes the mod (ADR 0026, #726): builds what the features share, the message stores, names and terms,
@@ -134,8 +137,14 @@ public static class ModComposition
         var unknowns = modLog?.Unknowns ?? UnknownValues.None;
         // The speech policy (#1326), testing: each line's kind, not its call, decides whether it cuts or waits. A stop
         // drops its waiting lines.
+        // The speech timing log (#1462), in every build: each line's queue, start, end, cut and drop, and the presses.
+        var timing = SpeechTimingWiring.Open(modFolder, stoppable.Progress, modLog);
+        stoppable.Timing = timing;
         var policy = new SpeechPolicy(
-            stoppable, stoppable.Progress, () => settings.Current.IsOn(SpeechPolicySetting.Policy), TimeProvider.System);
+            stoppable, stoppable.Progress, () => settings.Current.IsOn(SpeechPolicySetting.Policy), TimeProvider.System)
+        {
+            Timing = timing,
+        };
         stoppable.Stopped = policy.Clear;
         if (modLog is not null)
         {
@@ -260,6 +269,9 @@ public static class ModComposition
             context.Provide(reads.BattleUnits);
         }
         context.Provide(reads.MissionRows);
+        // Each line's context, and the presses counted first, before any control takes them (#1462).
+        timing.Context = line => SpeechContexts.Of(line.Kind, reads.BattleScene.InBattle, field.InFreeRoam);
+        context.AddControls(new PressCounter(timing.Pressed));
         context.AddControls(settings.Input(DialogueFeature.MoreTermNames, new StartOnFirstInput(itemTables.Start)));
         // The results screen's spoils are named by the same tables (#166).
         context.AddControls(settings.Input(BattleFeature.BattleResultsScreen, new StartOnFirstInput(itemTables.Start)));
@@ -299,6 +311,7 @@ public static class ModComposition
             Tutorials = tutorials,
             Field = field,
             Context = context,
+            SpeechTiming = timing,
         };
     }
 }

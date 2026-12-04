@@ -1,0 +1,20 @@
+1000 queued id=1 ctx=battle kind=Navigation set=none held=0 ahead=0 chars=14 words=4 text="Attack, 1 of 5"
+1000 started id=1 mode=interrupt
+1050 progress tell=yes
+1200 press n=1
+1200 queued id=2 ctx=battle kind=Navigation set=none held=0 ahead=1 chars=13 words=4 text="Skill, 2 of 5"
+1200 cut ids=1 by=line:2
+1200 started id=2 mode=interrupt
+1300 queued id=3 ctx=battle kind=BattleEvent set=hits held=0 ahead=1 chars=36 words=7 text="Hit, 120 damage to the Spear Scourge"
+1300 sent id=3 ahead=1
+1450 queued id=4 ctx=battle kind=BattleEvent set=hits held=0 ahead=2 chars=14 words=3 text="Hit, 80 damage"
+1450 sent id=4 ahead=2
+2000 press n=2
+3000 cut ids=2,3,4 by=press
+3100 queued id=5 ctx=battle kind=Notice set=none held=1 ahead=0 chars=5 words=2 text="A tip"
+3200 dropped id=5 why=replaced
+3300 queued id=6 ctx=battle kind=Urgent set=none held=0 ahead=0 chars=13 words=2 text="Enemy noticed"
+3300 started id=6 mode=interrupt
+3400 queued id=7 ctx=battle kind=Urgent set=none held=0 ahead=1 chars=13 words=2 text="Enemy noticed"
+3400 dropped id=7 why=repeat
+4000 progress tell=yes

@@ -352,6 +352,27 @@ public sealed class StoppableAnnouncerTests
     }
 
     [Fact]
+    public void APressCutsLogIsCappedSoALongLineIsNotLoggedWhole()
+    {
+        // #1462: the cut log (#1467) had no cap; a log a player shares holds a short piece of a line.
+        var clock = new ManualClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+        var logged = new List<string>();
+        speech.Log = logged.Add;
+        var text = string.Join(' ', Enumerable.Repeat("word", 40)) + " tail";
+
+        speech.Announce(Line(text));
+        clock.Advance(StoppableAnnouncer.PressWait);
+        speech.StopBeforeNextLine();
+        clock.Advance(StoppableAnnouncer.PressWait);
+        clock.Tick();
+
+        var line = Assert.Single(logged);
+        Assert.DoesNotContain("tail", line, StringComparison.Ordinal);
+        Assert.Equal($"stop: press with no line in 100 ms, cut \"{LogText.Cap(text)}\"", line);
+    }
+
+    [Fact]
     public void EachStopIsLoggedWithItsCause()
     {
         var clock = new ManualClock();
