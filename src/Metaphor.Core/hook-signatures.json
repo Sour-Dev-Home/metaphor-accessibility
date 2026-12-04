@@ -420,6 +420,13 @@
     "evidence": "Our reading of the exe in Ghidra 12.2: the movie manager's pause by id and on/off byte, 0x148d2d0, which the Skip? menu's open and close call (docs/findings/movie-hold-and-pause-static.md, #1356); the whole function with the call's displacement wildcarded, one match on disk (tools/Metaphor.SignatureCheck/movie-player-probes.json); not yet checked in memory"
   },
   {
+    "name": "EvtTimelineStep",
+    "section": ".ecode",
+    "pattern": "48 89 5C 24 18 48 89 74 24 20 57 48 83 EC 20 49 8B F8 48 8B DA 48 8B F1 48 85 D2 0F 84 ?? ?? ?? ?? 48 8B 4A 08 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 8B 43 38 48 89 6C 24 30 8B A8 D8 00 00 00 85 ED 0F 88 ?? ?? ?? ?? C7 80 D8 00 00 00 FF FF FF FF",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: an event timeline's per-frame step, 0x43b6d0, which starts with register saves, not a jump (docs/findings/event-first-box-hold-static.md, #1424); its first 83 bytes with the jump and call displacements wildcarded, one match on disk (tools/Metaphor.SignatureCheck/event-timeline-probes.json); not yet checked in memory"
+  },
+  {
     "name": "UiSoundPlay",
     "section": ".ecode",
     "pattern": "48 89 5C 24 08 57 48 83 EC 70 8B F9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 33 D2 48 8B D8 48 8B 48 10 E8 ?? ?? ?? ?? 33 C9 E8 ?? ?? ?? ?? 48 8D 4C",
