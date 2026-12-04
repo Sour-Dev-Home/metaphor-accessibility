@@ -4,8 +4,7 @@ namespace Metaphor.Features.Menus.Tests;
 
 /// <summary>The on-screen keyboard for name entry on a pad (#870, maintainer's decisions of 2026-12-04): a pad press on
 /// the typing step opens it on the ready name, the D-pad walks a QWERTY grid without wrapping, A types, B deletes and
-/// says "Empty" on nothing, Y toggles capitals, X or R3 reads back, Start finishes with Enter; a keyboard player's
-/// screen never gets it. A made-up box stands in for the game's: each posted character lands in it as the game's
+/// says "Empty" on nothing, Y toggles capitals, X or R3 reads back, Start finishes with Enter. A made-up box stands in for the game's: each posted character lands in it as the game's
 /// handler would.</summary>
 [Trait("Category", "Unit")]
 public sealed class NameEntryKeyboardTests
@@ -100,17 +99,6 @@ public sealed class NameEntryKeyboardTests
 
         Assert.Equal(A, Press(A));
         Assert.Equal(Start, Press(Start));
-        Assert.Empty(announcer.Said);
-        Assert.Empty(posted);
-    }
-
-    [Fact]
-    public void AKeyboardPlayersScreenIsLeftAlone()
-    {
-        screen.KeyboardUsed = true;
-
-        Assert.Equal(A, Press(A));
-        Assert.Equal(Down, Press(Down));
         Assert.Empty(announcer.Said);
         Assert.Empty(posted);
     }
@@ -383,15 +371,11 @@ public sealed class NameEntryKeyboardTests
 
         public bool Typing { get; set; } = true;
 
-        public bool KeyboardUsed { get; set; }
-
         public string Text { get; set; } = "";
 
         public bool OnScreen() => OnScreenNow;
 
         bool INameEntryScreen.Typing() => Typing;
-
-        bool INameEntryScreen.KeyboardUsed() => KeyboardUsed;
 
         public string? LastName() => Text.Length == 0 ? null : Text;
 

@@ -124,7 +124,8 @@ library with tests, and Arcana's idea credit in `CREDITS.md` gains the grid layo
 3. **B on an empty name** says "Empty" and does nothing.
 4. **Automatic capitals** at the start, and after a space or a dash.
 5. **Letters are said plainly**, with no phonetic words, now or as an option.
-6. **It opens on a pad press** only when no keyboard key went down on that screen.
+6. **It opens on a pad press** only when no keyboard key went down on that screen. Superseded by #1542: it now opens
+   on a pad press after keyboard typing too, so both keep working.
 
 The keyboard as built is `src/Metaphor.Features.Menus/NameEntryKeyboard.cs` (setting `nameEntryKeyboard`, testing),
 and its injection is ADR 0028's `WM_CHAR` row.

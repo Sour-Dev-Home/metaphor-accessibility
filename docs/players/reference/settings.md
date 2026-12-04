@@ -131,7 +131,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `nameEntry` | The name entry screen: its title, each letter you type, and when a name is refused. | `true` |
 | `nameReadBack` | On the name entry screen, the details button (R3) saying the name typed so far. Needs `nameEntry`. | `true` |
 | `nameEntryPadEnter` | On the name entry screen, pressing A on the pad also presses Enter once, so you can finish typing a name with only a controller. Nothing else is pressed for you, and A on other screens is unchanged. Still being tested. | testing, off |
-| `nameEntryKeyboard` | On the name entry screen, a pad press opens a spoken keyboard: the D-pad moves, A types, B deletes, Y capitals, X reads the name, Start finishes. It offers a ready name first. Not if you used the keyboard there. Needs `nameEntry`. Still being tested. | testing, off |
+| `nameEntryKeyboard` | On the name entry screen, a pad press opens a spoken keyboard: the D-pad moves, A types, B deletes, Y capitals, X reads the name, Start finishes. It offers a ready name first. The keyboard keeps working beside it. Needs `nameEntry`. Still being tested. | testing, off |
 | `equipmentMenu` | The Equipment screen's slots and gear. Still being tested. | testing, off |
 | `skillMenuSynthesisNeeds` | On the camp Skill list, the details key (F, or R3 on the pad) says after a Synthesis's description which archetypes its partners need, such as "Needs a partner from Knight or Warrior". Needs `skillMenu` and `battleSkillCosts`. | `true` |
 | `equipmentRank` | On the Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`. Still being tested. | testing, off |
