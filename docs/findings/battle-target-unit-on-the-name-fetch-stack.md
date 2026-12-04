@@ -56,6 +56,13 @@ Ghidra 12.2 shared project (`scripts/dev/ghidra.ps1 batch`,
 
 Nothing in `.text1`, `.xcode` or `.xtext` was decompiled.
 
+Logged 2026-12-03 (#1448; Debug build of `main` `c793b913`, build above, the maintainer's message log at 1232484,
+1235109 and 1237646 ms): Slam Shatter on three differently named enemies fetched all three names in one millisecond per
+move. Each burst's first fetch had its own enemy nearest (`+0x848`). Each later fetch had the burst's first enemy
+nearest (`+0x210`), and its own enemy further on (`+0x848` or `+0x870`, then `+0x8b8`), as the names' places showed.
+So the nearest record is the target only for a burst's first name; the mod no longer gives a later name a place
+already said in its burst.
+
 To check by ear: a Debug build with `report-log` on, a battle with two enemies of one name, the target moved between
 them; each move's `resolve via=GetMessageBySerial ... label=EnemyName_...` line should show `units=` whose first index
 follows the cursor.

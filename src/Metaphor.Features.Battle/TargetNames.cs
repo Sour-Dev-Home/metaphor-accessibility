@@ -8,8 +8,9 @@ namespace Metaphor.Features.Battle;
 
 /// <summary>Says the battle target by name (#253): each time the game fetches an enemy's name from the enemy names file
 /// with flags 8 in a battle, that name and its place ("Sword Foe, 2 of 3"), queued and never cutting speech; a newer move
-/// replaces a name still waiting, and a name fetched with the target unchanged (a menu opening) is not said. A skill
-/// that covers several enemies fetches each one's name in one burst, said together, a name twice in a burst once.
+/// replaces a name still waiting, and a name fetched with the target unchanged (a menu opening) is not said; with the
+/// speech policy on, the line's <see cref="WaitingLine.PassOn"/> lets a move cut the target line being said (#1448). A
+/// skill that covers several enemies fetches each one's name in one burst, said together, a name twice in a burst once.
 /// Safe to call from several threads.</summary>
 /// <remarks>The maintainer's message logs on build 548ddc95 (Steam 18330018), sessions 2026-12-01b and 2026-12-01c
 /// (docs/findings/battle-target-name-fetch-logged.md): each logged fetch on a target move was the enemy the press led to,
@@ -37,6 +38,7 @@ public sealed class TargetNames : ISerialResolveObserver
     private readonly Func<long> millisecondsNow;
     private readonly Lock gate = new();
     private readonly HashSet<int> burst = [];
+    private readonly HashSet<(int Index, int Count)> burstPlaces = [];
     private long burstAt = long.MinValue / 2;
     private long battleSeen;
     private int? lastSerial;
@@ -78,7 +80,9 @@ public sealed class TargetNames : ISerialResolveObserver
         var now = millisecondsNow();
         // Where the enemy stands in the "First enemy" order: by the unit the fetch held when it is listed, which tells
         // same-named enemies apart, else when its name tells it from the rest.
-        var place = (resolve.Unit != 0 ? UnitPosition(resolve.Unit) : null) ?? PositionOf(resolve.Serial);
+        var byUnit = resolve.Unit != 0 ? UnitPosition(resolve.Unit) : null;
+        var byName = PositionOf(resolve.Serial);
+        (int Index, int Count)? place;
         bool first;
         bool firstOfBattle;
         lock (gate)
@@ -94,12 +98,20 @@ public sealed class TargetNames : ISerialResolveObserver
             if (first)
             {
                 burst.Clear();
+                burstPlaces.Clear();
                 skipBurst = false;
             }
             burstAt = now;
             if (skipBurst || !burst.Add(resolve.Serial))
             {
                 return;
+            }
+            // A later fetch of a burst found the first's record nearest on its stack (#1448, the 2026-12-03 Debug log),
+            // so a place already said in the burst is not this enemy's: its name's place stands in, or none.
+            place = Untaken(byUnit) ?? Untaken(byName);
+            if (place is { } taken)
+            {
+                burstPlaces.Add(taken);
             }
             // A name fetched as a menu opens, with the target where it was, is not a move (#253). Enemies sharing a
             // name share the serial, so only a known place tells them apart: with none, the name is said.
@@ -129,6 +141,10 @@ public sealed class TargetNames : ISerialResolveObserver
             line.Append(name);
         }
     }
+
+    // Under the gate: the place unless a name of this burst was said with it.
+    private (int Index, int Count)? Untaken((int Index, int Count)? place) =>
+        place is { } at && !burstPlaces.Contains(at) ? at : null;
 
     /// <summary>The battle the last name was said in, so a new battle says its first target (#253); none counts as
     /// one battle.</summary>

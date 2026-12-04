@@ -6,7 +6,8 @@ namespace Metaphor.Core.Announcements;
 /// (#253's target name: a player moving fast leaves one name, not a pile). A screen reader's queue can't take a line
 /// back, so the line waits here until the speech behind <see cref="ISpeechProgress"/> has ended, then is said queued.
 /// When that speech can't tell whether it is speaking, nothing can be held back: the line is said queued at once and a
-/// newer one does not replace it. A line is never said interrupting. Thread-safe; its poll runs on the clock's timer.
+/// newer one does not replace it. A line is never said interrupting, except while <see cref="PassOn"/> hands the
+/// waiting to the speech policy. Thread-safe; its poll runs on the clock's timer.
 /// </summary>
 public sealed class WaitingLine : IDisposable
 {
@@ -21,6 +22,7 @@ public sealed class WaitingLine : IDisposable
     private readonly List<string> waiting = [];
     private ITimer? timer;
     private long? said;
+    private SpeechSet? set;
     private bool disposed;
 
     /// <param name="announcer">Where each line is said, queued.</param>
@@ -37,6 +39,11 @@ public sealed class WaitingLine : IDisposable
         this.clock = clock;
         this.kind = kind;
     }
+
+    /// <summary>Whether each line goes straight on, for the speech policy (#1326) to say by its kind (#1448): a
+    /// <see cref="Replace"/> as a move, interrupting, in a new <see cref="SpeechSet"/>, and an <see cref="Append"/> as
+    /// the next of that set, queued. Asked on each line; never when unset.</summary>
+    public Func<bool> PassOn { get; init; } = () => false;
 
     /// <summary>Whether a line waits for the speech to end.</summary>
     public bool IsWaiting
@@ -57,6 +64,12 @@ public sealed class WaitingLine : IDisposable
         lock (gate)
         {
             waiting.Clear();
+            if (PassOn())
+            {
+                set = new SpeechSet("waiting line");
+                Pass(text, interrupt: true);
+                return;
+            }
             Put(text);
         }
     }
@@ -68,7 +81,12 @@ public sealed class WaitingLine : IDisposable
         ArgumentNullException.ThrowIfNull(text);
         lock (gate)
         {
-            if (waiting.Count > 0)
+            if (PassOn())
+            {
+                waiting.Clear();
+                Pass(text, interrupt: false);
+            }
+            else if (waiting.Count > 0)
             {
                 waiting.Add(text);
             }
@@ -158,6 +176,16 @@ public sealed class WaitingLine : IDisposable
     {
         said = clock.GetTimestamp();
         announcer.Announce(new Announcement(text, Interrupt: false) { Kind = kind });
+    }
+
+    // Under the lock: straight on, for the policy to say by its kind.
+    private void Pass(string text, bool interrupt)
+    {
+        Stop();
+        if (!disposed)
+        {
+            announcer.Announce(new Announcement(text, interrupt) { Kind = kind, Set = set });
+        }
     }
 
     private void Stop() => timer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
