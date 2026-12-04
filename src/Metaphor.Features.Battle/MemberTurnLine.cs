@@ -156,7 +156,13 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
             changed = false;
             said = Says(read, units.Conditions(member) ?? 0);
         }
-        announcer.Announce(new Announcement(said, Interrupt: false));
+        // A battle event (#1459's reviewer: with no kind the policy passed it on ahead of the action lines). Each showing
+        // a set of the one source, so a later member's line takes the place of one still waiting.
+        announcer.Announce(new Announcement(said, Interrupt: false)
+        {
+            Kind = SpeechKind.BattleEvent,
+            Set = new SpeechSet("member turn"),
+        });
     }
 
     private string Says(PartyMember member, int conditions)

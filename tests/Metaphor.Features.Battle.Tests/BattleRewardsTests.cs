@@ -49,6 +49,8 @@ public sealed class BattleRewardsTests
         Assert.Equal(SpeechKind.BattleEvent, announcer.Said[0].Kind); // #1385
         Assert.True(announcer.Said[0].Lasting);
         Assert.NotNull(announcer.Said[0].Set);
+        // #1450: kept, so the player's own move waits for the results line rather than cutting it.
+        Assert.True(announcer.Said[0].Set!.Kept);
     }
 
     private (int Exp, int ArchetypeExp)? awarded = (160, 60);

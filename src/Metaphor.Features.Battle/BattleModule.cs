@@ -55,6 +55,9 @@ public sealed class BattleModule : IFeatureModule
                 () => settings.Current.IsOn(BattleFeature.BattleHitSlotSounds),
                 index => slotSounds.Find(PlacedHitCue.FileName(index))).Play,
         };
+        // Each line the battle's speech rules drop unsaid goes to the speech timing log (#1462), as the policy's do.
+        void Dropped(Announcement line, string why) => context.Stoppable.Timing.Dropped(line, why);
+        hitLines.Actions.Dropped = Dropped;
         var units = context.Find<IBattleUnits>();
         // The enemy tables from the player's own archive (#164, #166), read off the game's thread on the first input
         // read with affinities or enemy looks on; each enemy's affinities found in play, tracked this game session.
@@ -145,22 +148,23 @@ public sealed class BattleModule : IFeatureModule
         });
         // The turn line (#252), polled on each input read from the game data's turn icons, and the ambushed start
         // (#626) and the battle's end (#166) from the layouts' animations, each its own testing setting.
+        TurnLine? turnLine = null;
         if (context.Find<IBattleTurnIcons>() is { } turnIcons)
         {
-            context.AddControls(settings.Input(
-                BattleFeature.BattleTurnLine,
-                new TurnLine(turnIcons, context.BattleScene, context.Output(BattleFeature.BattleTurnLine).Reader,
-                    TimeProvider.System)
-                {
-                    // A Debug build logs each icon change read, for #254's unsaid mid-turn gain.
-                    Log = log is null ? null : text => log.Requested("BattleTurnIcons", text),
-                    GainsOn = () => settings.Current.IsOn(BattleFeature.BattleTurnGains),
-                    // #1449: a turn's start ends the last action, whose line it waits behind; an ambush's first enemy
-                    // turn is left to "Ambushed".
-                    TurnStarting = hitLines.Actions.Ended,
-                    WaitsForActions = hitLines.ActionsOn,
-                    AmbushSaysIt = () => hitLines.ActionsOn() && settings.Current.IsOn(BattleFeature.BattleStart),
-                }));
+            turnLine = new TurnLine(turnIcons, context.BattleScene, context.Output(BattleFeature.BattleTurnLine).Reader,
+                TimeProvider.System)
+            {
+                // A Debug build logs each icon change read, for #254's unsaid mid-turn gain.
+                Log = log is null ? null : text => log.Requested("BattleTurnIcons", text),
+                GainsOn = () => settings.Current.IsOn(BattleFeature.BattleTurnGains),
+                // #1449: a turn's start ends the last action, whose line it waits behind; an ambush's first enemy
+                // turn is left to "Ambushed", and said if no wipe comes.
+                TurnStarting = hitLines.Actions.Ended,
+                WaitsForActions = hitLines.ActionsOn,
+                AmbushSaysIt = () => hitLines.ActionsOn() && settings.Current.IsOn(BattleFeature.BattleStart),
+                Dropped = Dropped,
+            };
+            context.AddControls(settings.Input(BattleFeature.BattleTurnLine, turnLine));
             // Each member's turn (#252), testing, as the command panel hook sees the panel open for them.
             if (units is not null)
             {
@@ -175,7 +179,8 @@ public sealed class BattleModule : IFeatureModule
                 context.AddControls(settings.Input(BattleFeature.BattleMemberTurn, memberTurn));
             }
         }
-        context.Layouts.Observe(new BattleStartLine(context.Output(BattleFeature.BattleStart).Reader));
+        var startSpeech = context.Output(BattleFeature.BattleStart).Reader;
+        context.Layouts.Observe(new BattleStartLine(startSpeech) { AmbushPlayed = () => turnLine?.Ambushed() });
         // The end layout ends the last action (#1449), observed first so its line comes before "Victory".
         context.Layouts.Observe(hitLines.Actions);
         context.Layouts.Observe(new BattleEndLine(context.Output(BattleFeature.BattleEnd).Reader));
@@ -311,6 +316,7 @@ public sealed class BattleModule : IFeatureModule
             PositionOf = serial => affinities.PositionOf(serial, hitLines.AllEnemies()),
             UnitPosition = unit => TargetNames.PlaceOf(hitLines.AllEnemies(), unit),
             SayPositions = new PositionSpeech(() => settings.Current).Say,
+            Resolved = hitLines.NameEnemyAt, // #1449: the action lines' exceptions by name.
         };
         context.Events.ObserveSerials(targetNames);
         context.Provide(targetNames);

@@ -149,7 +149,24 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
         this.memberName = memberName;
         this.cue = cue;
         repeats = new RepeatGate(RepeatMilliseconds, Now);
-        Actions = new ActionLines(announcer, Label) { On = () => ActionsOn() };
+        enemyNames = new EnemyNames(() => Battle);
+        Actions = new ActionLines(announcer, Label)
+        {
+            On = () => ActionsOn(),
+            EnemyName = hit => enemyNames.NameOf(hit.Target),
+        };
+    }
+
+    private readonly EnemyNames enemyNames;
+
+    /// <summary>The target cursor named the enemy at <paramref name="place"/> in <see cref="AllEnemies"/>'s order (#253,
+    /// <see cref="TargetNames.Resolved"/>), so the action lines' exceptions name it so (#1449: "Spear weak").</summary>
+    public void NameEnemyAt(int place, string name)
+    {
+        if (AllEnemies() is var all && place >= 0 && place < all.Count)
+        {
+            enemyNames.Learn(all[place].Target, name);
+        }
     }
 
     /// <summary>Whether an action's hits are said as one line (#1449, <see cref="BattleFeature.BattleActionLines"/>),

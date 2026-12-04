@@ -175,7 +175,8 @@ These rows pass their kind so far: every menu built on `ListFocus` (main, quick,
 battle confirm, difficulty, yes/no); the title prompt; the skip-scene question; the shop quantity; the details key; the
 help key; the mod settings menu; the quick menu help; the difficulty description; the dialogue reader toggle; the
 dialogue line, speaker name and choice summary; the repeat key; the game-over line; "Ambushed"; "Battle!"; the target
-line and the target name; the enemy-noticed line; the reach callouts; the Status page; and, from
+line and the target name; the enemy-noticed line; the reach callouts; the Status page; the situation and stun-skip
+banners, the new-condition line and the member turn line (#1449, each in a set of its own); and, from
 [#1385](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1385), the settings reload and key clash
 lines, the battle's end line, the hit lines, the results and spoils lines (`BattleRewards`), the level-ups, the
 rank-ups and the first-time tips. The rest follow in #1385.
@@ -184,5 +185,7 @@ Lines sent as one set pass a `SpeechSet` (`Set = set`, one object for the whole 
 set while it waits, and only a later set from the same source replaces its waiting lines of that kind. The sets are a settings load or reload, a
 win's results, its level-ups, its rank-ups, and an action's hit lines (a hit carries no action, so each move or item
 banner starts the next set: `BattleBanners.ActionStarted`; that every action shows one is `[NEEDS VERIFICATION]`). A line dropped unsaid has its `OnDropped` called; the tip store uses it
-to re-arm a tip a focus move dropped, so a tip is heard only once said. `BattleResultsText` has no kind yet: it says
+to re-arm a tip a focus move dropped, so a tip is heard only once said. A kept set (`SpeechSet.Kept`, #1450: a win's
+results) is not cut by the player's own move: the move waits for its line, the latest move in place of any earlier;
+urgent and dialogue lines still cut it. `BattleResultsText` has no kind yet: it says
 no label today.

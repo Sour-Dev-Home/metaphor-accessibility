@@ -127,6 +127,10 @@ public sealed class TargetNames : ISerialResolveObserver
         {
             return;
         }
+        if (place is var (at, _))
+        {
+            Resolved?.Invoke(at, name);
+        }
         if (place is var (index, count) && SayPositions(firstOfBattle))
         {
             name = string.Create(CultureInfo.InvariantCulture, $"{name}, {index + 1} of {count}");
@@ -174,6 +178,10 @@ public sealed class TargetNames : ISerialResolveObserver
         }
         return null;
     }
+
+    /// <summary>Told of each name said with a known place: the zero-based place and the plain name, for the action
+    /// lines' exceptions (#1449, <see cref="EnemyNames"/>). None when null.</summary>
+    public Action<int, string>? Resolved { get; init; }
 
     /// <summary>Whether the place is said, given that this is the battle's first target; always by default.</summary>
     public Func<bool, bool> SayPositions { get; init; } = _ => true;

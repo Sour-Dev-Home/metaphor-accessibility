@@ -154,7 +154,8 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
             {
                 var watched = watch.Ended(now, won, purseNow, expNow);
                 victoryAt = won ? now : null;
-                results = won ? new SpeechSet("results") : results;
+                // Kept (#1450): the player's own move waits for the results line rather than cutting it.
+                results = won ? new SpeechSet("results") { Kept = true } : results;
                 // A results screen heard before "Victory" played is said after it, as one heard after is.
                 pending = won ? screenLine ?? line : null;
                 pendingSpoils = won && screenLine is not null ? screenSpoils : [];
