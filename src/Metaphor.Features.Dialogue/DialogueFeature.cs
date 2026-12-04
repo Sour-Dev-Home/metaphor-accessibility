@@ -84,8 +84,8 @@ public enum DialogueFeature
     /// <summary>The game's message log read line by line as the player moves through it (#685). Its own setting while
     /// it is tested.</summary>
     [SettingKey("speech", "messageLog", "Message log", Testing = true, Order = 1215, Description = "The game's " +
-        "message log, the backlog of recent dialogue, saying its name and each line's position as you move through " +
-        "it. The lines' words are still to come.")]
+        "message log, the backlog of recent dialogue, saying each line's speaker, words and position as you move " +
+        "through it.")]
     MessageLog,
 
     /// <summary>Speaker names kept per scene (#1408): a voiced line names its speaker only the first time they talk in

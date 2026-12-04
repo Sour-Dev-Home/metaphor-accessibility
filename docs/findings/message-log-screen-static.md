@@ -1,4 +1,4 @@
-# The message log is `UUIC_Common_MessageLog`; its rows' words are font strings not yet decoded
+# The message log is `UUIC_Common_MessageLog`; its rows' words are font strings
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Opening the shipped executable in a disassembler as-is, accepting that protected parts may be unreadable;
@@ -13,7 +13,7 @@
 The game's message log (the backlog, #685) is the class `app::ui::UUIC_Common_MessageLog` (vtable `0x2253e08`,
 type `.?AVUUIC_Common_MessageLog@ui@app@@`). It moves the shared `CursorManager` whose pointer is at its `+0x30`, so
 recording the log as that manager's owner from its update names the cursor's screen. Each row's words are
-`fw::font::StringData` objects, whose layout is `[NEEDS VERIFICATION]`.
+`fw::font::StringData` objects, read in [`message-log-rows-utf32.md`](message-log-rows-utf32.md).
 
 ## Evidence
 
@@ -31,7 +31,7 @@ recording the log as that manager's owner from its update names the cursor's scr
   starting with a `StaticArray<shared_ptr<fw::font::StringData>,15>`, then a `shared_ptr` at `+0x100` with a flag at
   `+0x110`, an `int` at `+0x118` and bytes at `+0x11c`) and hands it to `0xad68c0` on `[this+0x20]`, which copies it to
   that object's `+0x28e20`. Which `StringData` holds the speaker and which the line, and how its characters are
-  stored, are `[NEEDS VERIFICATION]`.
+  stored: [`message-log-rows-utf32.md`](message-log-rows-utf32.md).
 - **Live.** In the maintainer's Debug session of 2026-11-21 (Steam build 18330018), opening the log compiled the two
   scene files its lines came from (`e03_003_002.msg` and `e03_003_001.msg`) and logged no `resolve`, `request` or line
   record, then a cursor input at index 28 of 29 (#685's comment). So the words don't pass a hooked text function.
@@ -43,7 +43,3 @@ Ghidra 12.2 on the shared project (`scripts/dev/ghidra.ps1`,
 then `decompile` of `0xf6e300`, `0xf6da40`, `0xf6d550`, `0xad68c0`, `0xe89d40`, `0xe89d50` and `0xe89da0`. The class
 name came from a grep for `MessageLog` over the project's earlier answers. The sections are from the exe's section
 table. `scripts/check.sh signatures` finds the update's signature (`MessageLogUpdate`) once, at rva `0xf6e300`.
-
-Next session: a Debug build with `messageLog` on. Open the log and move through it. Each move logs a `menu messagelog`
-record with the focused row's address and a hex dump of its first `StringData` and its `+0x100` one, to decode them
-against the lines on screen.

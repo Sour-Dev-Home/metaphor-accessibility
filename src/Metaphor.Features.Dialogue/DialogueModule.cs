@@ -100,8 +100,11 @@ public sealed class DialogueModule : IFeatureModule
         // choice with no options (#744, #814).
         events.ObserveSelects(choices);
         context.Cursors.Observe(choiceFocus);
-        // The game's message log, by position until its lines' words are found (#685).
-        context.Cursors.Observe(new MessageLogFocus(context.Output(DialogueFeature.MessageLog).Now));
+        // The game's message log, each line's speaker and words where its rows can be read (#685).
+        context.Cursors.Observe(new MessageLogFocus(context.Output(DialogueFeature.MessageLog).Now)
+        {
+            Rows = context.Find<IMessageLogRows>(),
+        });
         // The input frame (#301) hands the controls each read and, with it, the dialogue window's message pointer
         // (#232).
         context.AddControls(settings.Input(DialogueFeature.Dialogue, controls));

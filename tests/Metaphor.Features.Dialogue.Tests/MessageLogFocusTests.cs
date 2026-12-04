@@ -75,6 +75,56 @@ public sealed class MessageLogFocusTests
         Assert.Equal([Said("Message log, line 29 of 29"), Said("Message log, line 28 of 29")], said.Said);
     }
 
+    [Fact]
+    public void ALineWithItsWordsSaysItsSpeakerAndTextThenItsPosition()
+    {
+        var rows = new FakeRows { [28] = new("Ada", "Off we go."), [27] = new(null, "The gate opens.") };
+        var reading = new MessageLogFocus(said) { Rows = rows };
+
+        reading.Observe(Settled(28));
+        reading.Observe(Settled(27));
+
+        Assert.Equal([Said("Message log, Ada: Off we go. 29 of 29"), Said("The gate opens. 28 of 29")], said.Said);
+        Assert.Equal([(Manager, 28), (Manager, 27)], rows.Asked);
+    }
+
+    [Fact]
+    public void ALineWhoseWordsCantBeReadSaysItsPosition()
+    {
+        var reading = new MessageLogFocus(said) { Rows = new FakeRows { [28] = new("Ada", "Off we go.") } };
+
+        reading.Observe(Settled(28));
+        reading.Observe(Settled(27));
+
+        Assert.Equal([Said("Message log, Ada: Off we go. 29 of 29"), Said("Line 28 of 29")], said.Said);
+    }
+
+    [Fact]
+    public void ARowsReadThatThrowsSaysThePosition()
+    {
+        var reading = new MessageLogFocus(said) { Rows = new ThrowingRows() };
+
+        reading.Observe(Settled(28));
+
+        Assert.Equal([Said("Message log, line 29 of 29")], said.Said);
+    }
+
+    private sealed class FakeRows : Dictionary<int, MessageLogRow>, IMessageLogRows
+    {
+        public List<(long Manager, int Index)> Asked { get; } = [];
+
+        public MessageLogRow? RowAt(long manager, int index)
+        {
+            Asked.Add((manager, index));
+            return TryGetValue(index, out var row) ? row : null;
+        }
+    }
+
+    private sealed class ThrowingRows : IMessageLogRows
+    {
+        public MessageLogRow? RowAt(long manager, int index) => throw new InvalidOperationException("unreadable");
+    }
+
     // A reply choice waiting for its cursor mustn't take the log's (ChoiceFocus).
     [Fact]
     public void AChoiceWaitingForItsCursorDoesNotTakeTheLogs()

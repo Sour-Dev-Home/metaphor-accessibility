@@ -16,7 +16,7 @@ the mod reads them from the compiled message files the game loads, by label, has
 | Setting keys (`[SettingKey]` spoken names and descriptions) | about 100 keys | each feature enum; `docs/players/reference/settings.md` is generated from them |
 | `Metaphor.Core` | 35 lines | cue names (`CueCatalogue.cs`), stand-ins for unresolved tags (`GameTerms.cs`: "item", "skill"), key and button names (`BindingNames.cs`) |
 | `Metaphor.Features.Battle` | 14 lines | "Enemy turn" (`TurnLine.cs`), "weak to" and the other affinities (`EnemyAffinities.cs`), ordinals "First" to "Tenth" (`HitLines.cs`) |
-| `Metaphor.Features.Dialogue` | 8 lines | "Choice, {n} options" (`DialogueAnnouncer.cs`), "Message log, line {i} of {n}" (`MessageLogFocus.cs`) |
+| `Metaphor.Features.Dialogue` | 8 lines | "Choice, {n} options" (`DialogueAnnouncer.cs`), "Message log, " before "{speaker}: {line} {i} of {n}" (speaker left out when none), or "Line {i} of {n}" when unread (`MessageLogFocus.cs`) |
 | `Metaphor.Features.Field` | 45 lines | kind and direction words (`Nearby.cs`), "Guiding to {x}" (`Beacon.cs`), camera tilt lines (`TiltWarning.cs`) |
 | `Metaphor.Features.Menus` | 60 lines | the mod's settings menu (`SettingsMenu.cs`), "Page {n} of {m}" (`TutorialPopups.cs`), screen labels (`new Screen("...")`), the welcome line |
 | `Metaphor.Features.Updates` | 1 line | the update notice (`UpdateNotice.cs`) |
