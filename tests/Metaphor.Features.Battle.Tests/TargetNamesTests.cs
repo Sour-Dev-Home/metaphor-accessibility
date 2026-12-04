@@ -190,6 +190,68 @@ public sealed class TargetNamesTests : IDisposable
         Assert.True(heard.Said[^1].Interrupt);
     }
 
+    // #1486's leftover: three same-named enemies share a serial, so the burst never names three. The chosen skill's
+    // table record (+0xC, docs/findings/skill-target-count-from-skill-table.md) says it takes every enemy, and the burst
+    // fetched as many names as stand (Slam Shatter's fetched four for three): "All 3 enemies". A lone fetch, a cursor
+    // move, keeps its name whatever skill was last focused.
+    [Theory]
+    [InlineData(true, new[] { "Bow Foe", "All 3 enemies", "Bow Foe" })]
+    [InlineData(false, new[] { "Bow Foe", "Bow Foe" })]
+    public void ASameNamedBurstForASkillOnEveryEnemySaysAllOfThem(bool takesAll, string[] says)
+    {
+        var allSkill = takesAll;
+        var same = new TargetNames(serials, new TextCleaner(TextCleanerRules.None), scene, line, () => now)
+        {
+            Standing = () => Enemies.Length,
+            TargetsAll = () => allSkill,
+        };
+        void Fetch() => same.Observe(new SerialResolved(EnemyFirst + 2, TargetNames.NameFlags));
+
+        Fetch();
+        Fetch();
+        Fetch();
+        Fetch();
+        clock.Advance(PacedBackend.Settle);
+        line.Flush();
+        allSkill = true;
+        NextMove();
+        Fetch();
+
+        Assert.Equal(says, Said());
+    }
+
+    // The reviewer's cases: two same-named enemies and one other in either order, a burst whose first fetch was taken
+    // for a menu opening, and one enemy standing (never "All 1 enemies").
+    [Theory]
+    [InlineData(3, new[] { 2, 2, 1 }, true, "All 3 enemies")]
+    [InlineData(3, new[] { 2, 1, 2 }, true, "All 3 enemies")]
+    [InlineData(3, new[] { 2, 2, 2 }, false, "All 3 enemies")]
+    [InlineData(1, new[] { 2 }, true, "Bow Foe, 3 of 3")]
+    public void AnAllTargetSkillsBurstSaysAllInEveryOrder(int standing, int[] fetched, bool fresh, string says)
+    {
+        var all = new TargetNames(serials, new TextCleaner(TextCleanerRules.None), scene, line, () => now)
+        {
+            PositionOf = serial => (serial - EnemyFirst, Enemies.Length),
+            Standing = () => standing,
+            TargetsAll = () => true,
+        };
+        if (!fresh)
+        {
+            // The same target said before: the burst's first fetch reads as a menu opening, and is skipped.
+            all.Observe(new SerialResolved(EnemyFirst + fetched[0], TargetNames.NameFlags));
+            NextMove();
+            line.Flush();
+        }
+        foreach (var enemy in fetched)
+        {
+            all.Observe(new SerialResolved(EnemyFirst + enemy, TargetNames.NameFlags));
+        }
+        clock.Advance(PacedBackend.Settle);
+        line.Flush();
+
+        Assert.Equal(says, Said()[^1]);
+    }
+
     [Fact]
     public void ABurstNamingSomeOfTheEnemiesStandingSaysEachName()
     {

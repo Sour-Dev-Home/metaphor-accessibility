@@ -152,12 +152,17 @@ public sealed class ActionLines : ILayoutAnimationObserver
     /// 18330018, docs/findings/battle-command-panel-returns-after-an-action-logged.md) showed its banner at 1720885 ms,
     /// the player's turn icons at 1721442 and its three hits from 1722555: ended at the icons, its name was said alone
     /// and its numbers without it. Such an action stays open, and the turn's line waits behind it
-    /// (<see cref="HoldBehind"/>).</summary>
-    public void TurnStarted()
+    /// (<see cref="HoldBehind"/>). Only at the battle's first turn (<paramref name="battlesFirst"/>): in every Debug
+    /// message log with battles (2026-11-24 to 2026-12-04, same build) a move banner followed by a player turn start
+    /// with no hit between was banner id 225, the Opening Volley, at the battle's first turn (2026-11-29 3978796 ms,
+    /// 2026-11-30b 3885854, 2026-12-04 1720885; docs/findings/battle-hitless-banner-before-turn-start-logged.md). A
+    /// later hitless action, such as a buff, ends at once, so "Your turn"
+    /// isn't held ~2 s for the command panel.</summary>
+    public void TurnStarted(bool battlesFirst)
     {
         lock (gate)
         {
-            if (name is not null && hits.Count == 0 && notes.Count == 0 && !bannerSaid)
+            if (battlesFirst && name is not null && hits.Count == 0 && notes.Count == 0 && !bannerSaid)
             {
                 awaitingHits = true;
                 return;

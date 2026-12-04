@@ -40,6 +40,7 @@ public sealed class TargetNames : ISerialResolveObserver
     private readonly HashSet<int> burst = [];
     private readonly HashSet<(int Index, int Count)> burstPlaces = [];
     private long burstAt = long.MinValue / 2;
+    private int burstFetches;
     private long battleSeen;
     private int? lastSerial;
     private (int Index, int Count)? lastPlace;
@@ -83,6 +84,7 @@ public sealed class TargetNames : ISerialResolveObserver
         var byUnit = resolve.Unit != 0 ? UnitPosition(resolve.Unit) : null;
         var byName = PositionOf(resolve.Serial);
         var standing = Standing();
+        var skillTakesAll = TargetsAll();
         int? all;
         (int Index, int Count)? place;
         bool first;
@@ -102,31 +104,55 @@ public sealed class TargetNames : ISerialResolveObserver
                 burst.Clear();
                 burstPlaces.Clear();
                 skipBurst = false;
+                burstFetches = 0;
             }
             burstAt = now;
-            if (skipBurst || !burst.Add(resolve.Serial))
-            {
-                return;
-            }
-            // A burst naming every enemy standing is a skill on them all (#1486; the target-name finding: a skill
-            // that covers every enemy fetches all their names in one millisecond): one line for the lot.
-            all = burst.Count > 1 && burst.Count == standing ? standing : null;
-            // A later fetch of a burst found the first's record nearest on its stack (#1448, the 2026-12-03 Debug log),
-            // so a place already said in the burst is not this enemy's: its name's place stands in, or none.
-            place = Untaken(byUnit) ?? Untaken(byName);
-            if (place is { } taken)
-            {
-                burstPlaces.Add(taken);
-            }
-            // A name fetched as a menu opens, with the target where it was, is not a move (#253). Enemies sharing a
-            // name share the serial, so only a known place tells them apart: with none, the name is said.
-            if (first && place is not null && lastSerial == resolve.Serial && lastPlace == place)
+            burstFetches++;
+            // Same-named enemies share a serial, so their burst never names each (#1486): a skill whose table record
+            // takes every enemy (TargetsAll) with a burst of as many fetches as stand is that skill's confirm. Slam
+            // Shatter's fetched four names for three enemies, a cursor move one (the +0xC finding). Said once,
+            // in place of the burst's names, for a fetch the burst would otherwise drop (a repeat, or after a first fetch
+            // taken for a menu opening); a new name still goes through below, its place told.
+            if (skillTakesAll && standing > 1 && burstFetches == standing && burst.Count < standing &&
+                (skipBurst || burst.Contains(resolve.Serial)))
             {
                 skipBurst = true;
-                return;
+                all = standing;
+                place = null;
+                lastSerial = resolve.Serial;
+                lastPlace = null;
             }
-            lastSerial = resolve.Serial;
-            lastPlace = place;
+            else
+            {
+                if (skipBurst || !burst.Add(resolve.Serial))
+                {
+                    return;
+                }
+                // A burst naming every enemy standing is a skill on them all (#1486; the target-name finding: a skill
+                // that covers every enemy fetches all their names in one millisecond): one line for the lot.
+                // A new name as the fetch that reaches the count, for a skill on every enemy, says it too (two
+                // same-named enemies and one other, fetched A, A, B).
+                all = (burst.Count > 1 && burst.Count == standing) ||
+                    (skillTakesAll && standing > 1 && burstFetches == standing)
+                        ? standing
+                        : null;
+                // A later fetch of a burst found the first's record nearest on its stack (#1448, the 2026-12-03 Debug
+                // log), so a place already said in the burst is not this enemy's: its name's place stands in, or none.
+                place = Untaken(byUnit) ?? Untaken(byName);
+                if (place is { } taken)
+                {
+                    burstPlaces.Add(taken);
+                }
+                // A name fetched as a menu opens, with the target where it was, is not a move (#253). Enemies sharing a
+                // name share the serial, so only a known place tells them apart: with none, the name is said.
+                if (first && place is not null && lastSerial == resolve.Serial && lastPlace == place)
+                {
+                    skipBurst = true;
+                    return;
+                }
+                lastSerial = resolve.Serial;
+                lastPlace = place;
+            }
         }
         if (serials.TextOf(resolve.Serial, cleaner) is not { Length: > 0 } name)
         {
@@ -195,9 +221,16 @@ public sealed class TargetNames : ISerialResolveObserver
     public Action<int, string>? Resolved { get; init; }
 
     /// <summary>How many enemies are standing, so a burst naming each of them says "All 3 enemies" (#1486). Enemies
-    /// sharing a name share a serial, so their burst never counts up to it and says each name as before; whether a
-    /// defeated enemy's name is fetched in such a burst is <c>[NEEDS VERIFICATION]</c>. None (0) when unset.</summary>
+    /// sharing a name share a serial, so their burst never counts up to it: they need <see cref="TargetsAll"/>. Whether
+    /// a defeated enemy's name is fetched in such a burst is <c>[NEEDS VERIFICATION]</c>. None (0) when unset.</summary>
     public Func<int> Standing { get; init; } = () => 0;
+
+    /// <summary>Whether the skill being aimed takes every enemy, by its table record
+    /// (docs/findings/skill-target-count-from-skill-table.md), so a burst of as many fetches as enemies stand says "All 3
+    /// enemies" though their names repeat (#1486). That same-named enemies' names are each fetched in the burst is
+    /// <c>[NEEDS VERIFICATION]</c> by ear, as is that no single-target screen (Attack, an item, after an all-target
+    /// skill's row was focused) opens with a burst that long. Off when unset.</summary>
+    public Func<bool> TargetsAll { get; init; } = () => false;
 
     /// <summary>Whether the place is said, given that this is the battle's first target; always by default.</summary>
     public Func<bool, bool> SayPositions { get; init; } = _ => true;

@@ -50,7 +50,7 @@ public sealed class TurnLineTests
     {
         var waits = new TurnLine(icons, scene, announcer, time)
         {
-            TurnStarting = () => announcer.Announce(new Announcement("Last action", Interrupt: false)),
+            TurnStarting = _ => announcer.Announce(new Announcement("Last action", Interrupt: false)),
             WaitsForActions = () => true,
         };
         icons.Now = new TurnIcons(1, 3, 0);

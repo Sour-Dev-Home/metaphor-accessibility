@@ -308,7 +308,7 @@ public sealed class ActionLinesTests
         var icons = new Icons { Now = new TurnIcons(TurnIcons.EnemySide, 3, 0) };
         var turns = new TurnLine(icons, new Scene(), policy, time)
         {
-            TurnStarting = kept.Actions.Ended,
+            TurnStarting = _ => kept.Actions.Ended(),
             WaitsForActions = () => true,
         };
         void Frames()
@@ -346,7 +346,7 @@ public sealed class ActionLinesTests
         var icons = new Icons();
         var turns = new TurnLine(icons, new Scene(), announcer, time)
         {
-            TurnStarting = lines.Actions.Ended,
+            TurnStarting = _ => lines.Actions.Ended(),
             WaitsForActions = () => true,
             AmbushSaysIt = () => true,
         };
@@ -425,17 +425,48 @@ public sealed class ActionLinesTests
         Assert.Equal(["Opening Volley: 475, 422, 372. All about 6 eighths left.", "Your turn, 4 actions"], Said());
     }
 
+    // #1486's leftover: only the battle's first turn keeps a hitless action open (every such case in the logs was the
+    // Opening Volley, id 225, at the battle's first turn). A buff before a later turn is said at once, then "Your turn",
+    // not ~2 s later when the command panel comes back.
+    [Fact]
+    public void AHitlessActionBeforeALaterTurnDoesNotHoldYourTurn()
+    {
+        var icons = new Icons { Now = new TurnIcons(TurnIcons.EnemySide, 3, 0) };
+        var turns = new TurnLine(icons, new Scene(), announcer, time)
+        {
+            TurnStarting = lines.Actions.TurnStarted,
+            WaitsForActions = () => true,
+            HeldByActions = lines.Actions.HoldBehind,
+        };
+        void Frames()
+        {
+            for (var at = 0; at < 10; at++)
+            {
+                time.Advance(50);
+                turns.Keys([]);
+            }
+        }
+
+        Frames();
+        lines.ActionStarted();
+        lines.Actions.Named("Rakukaja");
+        icons.Now = new TurnIcons(TurnIcons.PlayerSide, 4, 0);
+        Frames();
+
+        Assert.Equal(["Enemy turn", "Rakukaja", "Your turn, 4 actions"], Said());
+    }
+
     [Fact]
     public void ATurnStartEndsAnActionWithHitsOrAMoveTheGameSaid()
     {
         Action("Kandeon", Ally(1, -131, 3, 441));
-        lines.Actions.TurnStarted();
+        lines.Actions.TurnStarted(battlesFirst: true);
         Assert.False(lines.Actions.HoldBehind(new Announcement("Your turn", Interrupt: false)));
 
         lines.ActionStarted();
         lines.Actions.Named("Charge");
         lines.Actions.BannerSaid();
-        lines.Actions.TurnStarted();
+        lines.Actions.TurnStarted(battlesFirst: true);
         Assert.False(lines.Actions.HoldBehind(new Announcement("Enemy turn", Interrupt: false)));
 
         Assert.Equal(["Kandeon: Strohl 131. Strohl 3 HP."], Said());
@@ -447,7 +478,7 @@ public sealed class ActionLinesTests
         var off = Lines(announcer, on: false);
         off.ActionStarted();
         off.Actions.Named("Opening Volley");
-        off.Actions.TurnStarted();
+        off.Actions.TurnStarted(battlesFirst: true);
 
         Assert.False(off.Actions.HoldBehind(new Announcement("Your turn", Interrupt: false)));
     }

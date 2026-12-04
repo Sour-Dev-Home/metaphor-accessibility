@@ -59,6 +59,7 @@ public sealed class SkillCostLinesTests
             serial => labels.GetValueOrDefault(serial), hash => costs.GetValueOrDefault(hash), () => on)
         {
             ActingMaxHp = () => 546,
+            InBattle = () => true,
         };
 
         Assert.Equal("4 turn icons, 81 HP", lines.CostOf(11, turnIcons: true));
@@ -76,11 +77,36 @@ public sealed class SkillCostLinesTests
             serial => labels.GetValueOrDefault(serial), hash => costs.GetValueOrDefault(hash), () => on)
         {
             ActingMaxHp = () => 546,
+            InBattle = () => true,
         };
 
         Assert.Equal("81 HP", lines.CostOf(11, turnIcons: false));
         Assert.Equal("15 percent HP", Lines().CostOf(11, turnIcons: false));
         Assert.Equal("4 MP", lines.CostOf(10, turnIcons: false));
+    }
+
+    // #1486: in battle only, so the camp's skill list never takes the last battle's acting member's max HP.
+    [Fact]
+    public void OutOfBattleAnHpPercentStaysAPercentWhateverMaxHpIsKnown()
+    {
+        var inBattle = false;
+        var lines = new SkillCostLines(
+            serial => labels.GetValueOrDefault(serial), hash => costs.GetValueOrDefault(hash), () => on)
+        {
+            ActingMaxHp = () => 546,
+            InBattle = () => inBattle,
+        };
+
+        Assert.Equal("15 percent HP", lines.CostOf(11, turnIcons: false));
+        Assert.Equal("4 turn icons, 15 percent HP", lines.CostOf(11, turnIcons: true));
+        inBattle = true;
+        Assert.Equal("81 HP", lines.CostOf(11, turnIcons: false));
+        // Unset, it counts as out of battle.
+        Assert.Equal("15 percent HP", new SkillCostLines(
+            serial => labels.GetValueOrDefault(serial), hash => costs.GetValueOrDefault(hash), () => on)
+        {
+            ActingMaxHp = () => 546,
+        }.CostOf(11, turnIcons: false));
     }
 
     // #924: the table's 1 was said as "1 turn icon" where the Synthesis screen showed 2.

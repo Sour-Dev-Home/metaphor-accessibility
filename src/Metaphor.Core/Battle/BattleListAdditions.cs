@@ -14,6 +14,7 @@ public sealed class BattleListAdditions
     private volatile Func<int, string?>? enemy;
     private volatile Func<int, string?>? weak;
     private volatile Func<int, IReadOnlyList<SynthesisNeed>>? needs;
+    private int focusedSkill = -1;
 
     /// <summary>The cost said after the row whose name the list fetched by <paramref name="nameSerial"/>, such as
     /// "8 MP", with its turn icons when <paramref name="turnIcons"/> (the Synthesis list); null for none.</summary>
@@ -28,8 +29,14 @@ public sealed class BattleListAdditions
     /// cost, then "Weak" as on the skill list (#1453), such as "2 turn icons, 136 HP, Weak"; null for neither.</summary>
     public string? SynthesisRowOf(int nameSerial) => RowOf(nameSerial, turnIcons: true);
 
+    /// <summary>The name serial of the skill or Synthesis row said last, or null before any: the skill a target screen
+    /// opened after it is for, as the player confirms the focused row (#1486, <see cref="SkillCosts.TargetsAll"/>).
+    /// </summary>
+    public int? FocusedSkill => Volatile.Read(ref focusedSkill) is var serial and >= 0 ? serial : null;
+
     private string? RowOf(int nameSerial, bool turnIcons)
     {
+        Volatile.Write(ref focusedSkill, nameSerial);
         var parts = new[] { CostOf(nameSerial, turnIcons), weak?.Invoke(nameSerial) }.OfType<string>().ToList();
         return parts.Count == 0 ? null : string.Join(", ", parts);
     }

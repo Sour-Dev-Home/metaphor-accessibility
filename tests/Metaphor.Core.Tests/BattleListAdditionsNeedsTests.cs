@@ -18,4 +18,17 @@ public sealed class BattleListAdditionsNeedsTests
         Assert.Equal("1,2", Assert.Single(additions.NeedsOf(7)).ToString());
         Assert.Empty(additions.NeedsOf(8));
     }
+
+    // #1486: the skill a target screen is for is the skill or Synthesis row focused last, with or without a cost said.
+    [Fact]
+    public void TheLastSkillOrSynthesisRowSaidIsTheFocusedSkill()
+    {
+        var additions = new BattleListAdditions();
+        Assert.Null(additions.FocusedSkill);
+
+        additions.SkillRowOf(900);
+        Assert.Equal(900, additions.FocusedSkill);
+        additions.SynthesisRowOf(901);
+        Assert.Equal(901, additions.FocusedSkill);
+    }
 }
