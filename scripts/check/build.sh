@@ -27,14 +27,16 @@ category_filter() {
 # saves a baseline; "incremental" first restores the baseline from the directory METAPHOR_STRYKER_BASELINE (the last
 # full run's, which CI downloads), so Stryker tests only what changed since it. An incremental run with no baseline
 # fails at once rather than falling back to a full run that would hit the CI time limit. After a full run the baseline
-# folders under OUT/stryker are copied to OUT/stryker-baseline for CI to keep. [NEEDS VERIFICATION]: that the Disk
-# provider writes a folder named "baselines" under --output in dotnet-stryker 4.16.0; the docs only say it saves to
-# "the StrykerOutput folder" (docs/raw-sources/stryker-net-since-baseline-2026-12-03.md), so the first full run's
-# artifact must be read, and a full run that finds no such folder fails (upload-artifact if-no-files-found: error).
+# folder is copied to OUT/stryker-baseline for CI to keep. --version main names the report: with baseline on, Stryker
+# refuses to start without a version (CI run 47257542699), and a checkout in CI has no branch to take it from. The Disk
+# provider in 4.16.0 ignores --output and keeps the report at <folder Stryker runs in>/StrykerOutput/<version>/
+# stryker-report.json (docs/raw-sources/stryker-net-version-and-disk-baseline-2026-12-03.md), so that folder is the one
+# saved after a full run and restored before an incremental one. A full run that finds none fails.
 run_stryker() {
   local root="$1" out="$2" report="$2/stryker/reports/mutation-report.json" status
   local mode="${METAPHOR_SLOW_MODE:-full}" baseline="${METAPHOR_STRYKER_BASELINE:-}"
-  local -a args=(--project Metaphor.Core.csproj --output "$out/stryker" --with-baseline:main)
+  local tests="$root/tests/Metaphor.Core.Tests" kept="$root/tests/Metaphor.Core.Tests/StrykerOutput"
+  local -a args=(--project Metaphor.Core.csproj --output "$out/stryker" --version main --with-baseline:main)
   case "$mode" in
     full) ;;
     incremental)
@@ -42,7 +44,7 @@ run_stryker() {
         echo "incremental slow run needs a baseline from a full run: set METAPHOR_STRYKER_BASELINE to its folder" >&2
         return 1
       fi
-      mkdir -p "$out/stryker" && cp -R "$baseline"/. "$out/stryker"/ || return 1
+      mkdir -p "$kept" && cp -R "$baseline"/. "$kept"/ || return 1
       # No --since: the docs say a baseline implies it, and on a main checkout a git diff against main is empty.
       ;;
     *)
@@ -51,14 +53,21 @@ run_stryker() {
       ;;
   esac
   mkdir -p "$out/stryker" || return 1
-  (cd "$root/tests/Metaphor.Core.Tests" && dotnet stryker "${args[@]}") 2>&1 |
+  # A full run saves only what it wrote itself, not a leftover baseline from an earlier run in this checkout.
+  if [ "$mode" = full ]; then rm -rf "$kept" || return 1; fi
+  (cd "$tests" && dotnet stryker "${args[@]}") 2>&1 |
     tee "$out/stryker.log"
   status=${PIPESTATUS[0]}
-  if [ "$status" -ne 0 ]; then return "$status"; fi
+  if [ "$status" -ne 0 ]; then
+    echo "Stryker.NET exited $status: $(grep -iE 'fail|error|cannot|exception' "$out/stryker.log" | tail -n 2 | tr '\n' ' ')" >&2
+    return "$status"
+  fi
   if [ "$mode" = full ]; then
-    mkdir -p "$out/stryker-baseline" &&
-      (cd "$out/stryker" && find . -type d -iname baselines -prune -exec cp -R --parents {} "$out/stryker-baseline" \;) ||
+    if [ -z "$(ls -A "$kept" 2> /dev/null)" ]; then
+      echo "Stryker.NET saved no baseline under $kept (--with-baseline); see $out/stryker.log" >&2
       return 1
+    fi
+    mkdir -p "$out/stryker-baseline" && cp -R "$kept"/. "$out/stryker-baseline"/ || return 1
   fi
   if [ ! -f "$report" ]; then
     echo "Stryker.NET exited 0 but wrote no mutation-report.json (it mutated no project; see $out/stryker.log)" >&2

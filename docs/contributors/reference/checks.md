@@ -124,8 +124,9 @@ over budget prints a warning, and in CI an annotation on the run; it never fails
 A full Stryker.NET run on `Metaphor.Core` outgrew the 45-minute limit (6876 mutants, #1475), so the
 mutation run has two modes, set by `METAPHOR_SLOW_MODE` (`scripts/check/build.sh`, `run_stryker`):
 
-- **full** (the default): mutates all of `Metaphor.Core` with `--with-baseline:main`, then copies the baseline folders
-  Stryker kept under `artifacts/slow/stryker` to `artifacts/slow/stryker-baseline`. In CI it runs on the 1st of each
+- **full** (the default): mutates all of `Metaphor.Core` with `--version main --with-baseline:main` (Stryker refuses a
+  baseline without a version), then copies the baseline Stryker kept in `tests/Metaphor.Core.Tests/StrykerOutput`
+  (`main/stryker-report.json`; the Disk provider ignores `--output`) to `artifacts/slow/stryker-baseline`. In CI it runs on the 1st of each
   month, or by hand (`workflow_dispatch`, mode `full`, the default), with a 180-minute limit, and uploads the folder as
   the `stryker-baseline` artifact (90 days).
 - **incremental**: the weekly schedule, or by hand with mode `incremental`. It downloads the newest unexpired
@@ -135,8 +136,9 @@ mutation run has two modes, set by `METAPHOR_SLOW_MODE` (`scripts/check/build.sh
   start a full run. 45-minute limit.
 
 `summary.md` starts with a `Mode:` line and then the score. An incremental score covers only the changed files, not the
-library; the monthly full run's is the whole-library figure. How Stryker.NET 4.16.0 lays out the Disk baseline and
-whether the baseline alone limits the run to changed files are [NEEDS VERIFICATION] until the first full and incremental runs are read
+library; the monthly full run's is the whole-library figure. The Disk baseline's layout is from the 4.16.0 source
+([source](../../raw-sources/stryker-net-version-and-disk-baseline-2026-12-03.md)); whether the baseline alone limits the
+run to changed files is [NEEDS VERIFICATION] until the first incremental run is read
 ([source](../../raw-sources/stryker-net-since-baseline-2026-12-03.md)).
 
 ## Content rules
