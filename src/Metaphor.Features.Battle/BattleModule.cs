@@ -390,28 +390,4 @@ public sealed class BattleModule : IFeatureModule
                 ? wheel.HeldShoulders() | wheel.HeldButtons()
                 : 0);
     }
-
-    // Each hit to the hit lines, then to the affinities and the new conditions (#164), in order.
-    private sealed class BattleHitFanOut(params IBattleHitObserver[] observers) : IBattleHitObserver
-    {
-        public void Observe(BattleHit hit)
-        {
-            foreach (var observer in observers)
-            {
-                observer.Observe(hit);
-            }
-        }
-    }
-
-    // Each enemy list to the hit lines, then to the start stun (#772) and the new conditions (#164), in order.
-    private sealed class BattleEnemyFanOut(params IBattleEnemyObserver[] observers) : IBattleEnemyObserver
-    {
-        public void Enemies(long package, IReadOnlyList<long> records)
-        {
-            foreach (var observer in observers)
-            {
-                observer.Enemies(package, records);
-            }
-        }
-    }
 }
