@@ -44,6 +44,27 @@ public sealed class MoveNamesTests
         Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
     }
 
+    // #1449: with action lines on, the name opens its action's line ("Frost: 98, 170") instead of its own line.
+    [Fact]
+    public void ANameTakenIntoItsActionsLineSaysNothingItself()
+    {
+        var taken = new List<string>();
+        var held = new MoveNames(id => id == 12 ? MessageLibrary.LabelHash("SkillName_Frost") : null, serials,
+            new TextCleaner(TextCleanerRules.None), announcer)
+        {
+            InAction = name =>
+            {
+                taken.Add(name);
+                return true;
+            },
+        };
+
+        held.Moved(12);
+
+        Assert.Empty(Said());
+        Assert.Equal(["Frost"], taken);
+    }
+
     [Fact]
     public void ABasicAttackOrASkillWithNoKnownNameSaysNothing()
     {

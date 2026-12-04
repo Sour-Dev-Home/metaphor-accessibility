@@ -31,8 +31,9 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Battle | Battle | Situation banner (boss warning, stat change, waiting, fleeing, "Not enough MP!", turn icons) | The in-turn banner shows | BattleEvent | queue | no | no | Metaphor.Features.Battle/BattleBanners.cs:156 |
 | Battle | Battle | Stun-skip line | The stun-skip banner shows | BattleEvent | queue | no | no | Metaphor.Features.Battle/BattleBanners.cs:146 |
 | Battle | Battle | "<unit>, <number>" hit line | A hit lands | BattleEvent | queue | no | no | Metaphor.Features.Battle/HitLines.cs:219 |
+| Battle | Battle | "<move>: <numbers>. <exceptions>." action line, its own set, lasting (#1449, testing) | An action ends: the next banner, a turn, a command panel, the battle's end | BattleEvent | queue | no | no | Metaphor.Features.Battle/ActionLines.cs:155 |
 | Battle | Battle | "<unit>, <condition>" (the game's name) or "<unit>, new condition n" | A hit sets a new condition | BattleEvent | queue | no | no | Metaphor.Features.Battle/NewConditions.cs:108 |
-| Battle | Battle | "Your turn, n actions" / "Enemy turn" | A turn starts (a battle's first queues) | BattleEvent | queue | first no, else yes | no | Metaphor.Features.Battle/TurnLine.cs:170 |
+| Battle | Battle | "Your turn, n actions" / "Enemy turn" | A turn starts (a battle's first queues; with action lines every one queues, #1449) | BattleEvent | queue | first no, else yes | no | Metaphor.Features.Battle/TurnLine.cs:170 |
 | Battle | Battle | "<unit>, row changed" | A party member's formation bit flips | BattleEvent | queue | yes | no | Metaphor.Features.Battle/FormationWatch.cs:134 |
 | Battle | Target select | "<enemy>, hp of max, n of total, <affinities>" | The target cursor moves to an enemy | Target | queue | yes | no | Metaphor.Features.Battle/TargetLine.cs:89 |
 | Battle | Results | Results screen messages | Fetched by the results screen, once each | BattleEvent | queue | no | no | Metaphor.Features.Battle/BattleResultsText.cs:108, :135 |

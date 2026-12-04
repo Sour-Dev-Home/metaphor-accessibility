@@ -36,6 +36,29 @@ public sealed class MemberTurnLineTests
         Assert.False(said.Interrupt);
     }
 
+    // #1449: each showing ends the action before it, even when the member isn't said again.
+    [Fact]
+    public void EachShowingIsToldBeforeItsLine()
+    {
+        var order = new List<string>();
+        var told = new MemberTurnLine(party, party, icons, _ => "Rowan", new Ordered(order), time)
+        {
+            PanelShown = () => order.Add("shown"),
+        };
+
+        told.Frame(MemberTurnLine.OpenState, Rowan);
+        Assert.Empty(order);
+        Show(told, Rowan);
+        Show(told, Rowan);
+
+        Assert.Equal(["shown", "Rowan's turn, 550 max HP", "shown"], order);
+    }
+
+    private sealed class Ordered(List<string> order) : IAnnouncer
+    {
+        public void Announce(Announcement announcement) => order.Add(announcement.Text);
+    }
+
     [Fact]
     public void NothingIsSaidWhileThePanelWaitsForItsLayout()
     {

@@ -1,3 +1,4 @@
+speech.battleActionLines | One line per action | off | testing
 speech.battleAffinities | Affinities | on | done
 speech.battleAffinitiesFoundOnly | Affinities found only | on | done
 speech.battleBannerNames | Banner names | on | done

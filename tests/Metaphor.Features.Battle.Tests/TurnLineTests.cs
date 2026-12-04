@@ -44,6 +44,44 @@ public sealed class TurnLineTests
         Assert.True(announcer.Said[1].Interrupt);
     }
 
+    // #1449: with action lines on, a turn starting says the last action's line first and waits behind it.
+    [Fact]
+    public void WithActionLinesATurnStartEndsTheLastActionAndQueuesBehindIt()
+    {
+        var waits = new TurnLine(icons, scene, announcer, time)
+        {
+            TurnStarting = () => announcer.Announce(new Announcement("Last action", Interrupt: false)),
+            WaitsForActions = () => true,
+        };
+        icons.Now = new TurnIcons(1, 3, 0);
+        Frames(300, waits);
+        icons.Now = new TurnIcons(0, 4, 0);
+        Frames(300, waits);
+
+        Assert.Equal(["Last action", "Enemy turn", "Last action", "Your turn, 4 actions"], Said());
+        Assert.False(announcer.Said[3].Interrupt);
+        // A kind and a set of its own, so the speech policy queues it rather than passing it on ahead of them.
+        Assert.Equal(SpeechKind.BattleEvent, announcer.Said[3].Kind);
+        Assert.StartsWith("turn ", announcer.Said[3].Set?.Source, StringComparison.Ordinal);
+        Assert.NotEqual(announcer.Said[1].Set?.Source, announcer.Said[3].Set?.Source);
+        Assert.True(announcer.Said[3].Lasting);
+    }
+
+    // #1449, 2026-12-03: "Enemy turn" came just before "Ambushed"; an ambush's first turn is left to "Ambushed".
+    [Fact]
+    public void AnAmbushsFirstEnemyTurnIsLeftToAmbushed()
+    {
+        var ambush = new TurnLine(icons, scene, announcer, time) { AmbushSaysIt = () => true };
+        icons.Now = new TurnIcons(1, 3, 0);
+        Frames(300, ambush);
+        icons.Now = new TurnIcons(0, 4, 0);
+        Frames(300, ambush);
+        icons.Now = new TurnIcons(1, 3, 0);
+        Frames(300, ambush);
+
+        Assert.Equal(["Your turn, 4 actions", "Enemy turn"], Said());
+    }
+
     [Fact]
     public void ABattlesFirstTurnLineQueuesBehindTheBattleStartLines()
     {

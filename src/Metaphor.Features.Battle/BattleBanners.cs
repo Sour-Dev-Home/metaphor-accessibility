@@ -171,6 +171,7 @@ public sealed partial class BattleBanners
         if (message.Label == StunSkipLabel && subject?.Serial is { } stunned && StunLine(stunned) is { } line)
         {
             announcer.Announce(new Announcement(line, Interrupt: false));
+            SituationSaid?.Invoke();
             return line;
         }
         var text = name is null
@@ -181,6 +182,11 @@ public sealed partial class BattleBanners
             return null;
         }
         announcer.Announce(new Announcement(said, Interrupt: false));
+        SituationSaid?.Invoke();
         return said;
     }
+
+    /// <summary>Told after each situation line is said, such as "…is powering up!" after a Charge (#1449,
+    /// <see cref="ActionLines.BannerSaid"/>). None when null.</summary>
+    public Action? SituationSaid { get; init; }
 }

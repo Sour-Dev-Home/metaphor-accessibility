@@ -43,6 +43,29 @@ public sealed class NewConditionsTests
         Assert.Contains("target=0xa0 side=Enemy was=0x0 now=0x1 new=0x1", log);
     }
 
+    // #1449: with action lines on, the condition goes into its action's line ("Basilio Anxiety"), not a line of its own.
+    [Fact]
+    public void ANewConditionTakenIntoItsActionsLineSaysNothingItself()
+    {
+        var taken = new List<(long Target, string Part)>();
+        var conditions = new NewConditions(units, announcer, _ => "Rowan")
+        {
+            Name = mask => mask == 0x1 ? "Test Anxiety" : null,
+            InAction = (hit, part) =>
+            {
+                taken.Add((hit.Target, part));
+                return true;
+            },
+        };
+        units[Member] = 0;
+        conditions.Observe(Hit(Member, BattleSide.Ally));
+        units[Member] = 0x1 | 0x20000;
+        conditions.Observe(Hit(Member, BattleSide.Ally));
+
+        Assert.Empty(Said());
+        Assert.Equal([(Member, "Test Anxiety"), (Member, "new condition 17")], taken);
+    }
+
     [Fact]
     public void AnUnnamedBitIsSaidByNumber()
     {
