@@ -14,6 +14,12 @@ With `padSpeechStop` on in `speech` (the default): pressing a controller button 
 read before what that press brings up is said. Triggers (`LT` and `RT`) and held chord buttons (`LB` and `RB`) do not
 stop speech.
 
+To stop the mod's speech from the keyboard, use your screen reader's own stop key, `Ctrl` in NVDA. The mod has no key
+of its own for this, except `P` while a dialogue window is open. When the mod speaks through NVDA or JAWS, the screen
+reader owns that speech, so its stop key should cut the mod's lines. When the mod has fallen back to Windows' own voice
+(see [troubleshooting](../how-to/troubleshoot.md)), the mod speaks itself and your screen reader's key should not cut
+it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback voice.
+
 ## Keys and buttons
 
 | What it does | Keyboard | Controller | When it works |
@@ -24,6 +30,8 @@ stop speech.
 | Say the line on screen, without its speaker, even with the reader off (testing) | `U` | none | A dialogue window is open |
 | Turn the mod's speech on or off | `T` | `LB` and `RB` held together | A dialogue window or a menu is open |
 | Say what is near, nearest first | `N` | none | Walking in the field |
+| Guide you to the current objective | `O` | none | Walking in the field |
+| Say the nearest thing ahead, left, right and behind | `U` | none | Walking in the field |
 | Step to the next thing on that list | `K` | `LB` held, then D-pad `Down` | Walking in the field |
 | Step to the previous thing | `J` | `LB` held, then D-pad `Up` | Walking in the field |
 | Say where you are | `L` | `LB` held, then D-pad `Left` | Walking in the field |
@@ -35,6 +43,8 @@ stop speech.
 | With the map cursor out: bookmark its spot, jump to a bookmark, guide there (testing) | `B`; `K` and `J`; `G` | `R3`; D-pad `Down` and `Up`; D-pad `Right`, with `LB` held | Walking in the field |
 | With the map cursor out and `cursorWalk` on: auto-walk there (testing) | `H` | `Y`, with `LB` held | Walking in the field |
 | Read more of the focused menu entry | `F` | Right stick press (`R3`) | A menu is open |
+| Read back the name you typed | `Ctrl` and `R` | `R3` | The name entry screen |
+| Say each party member's HP and the enemies hit so far | `B` | `L3` | In a battle |
 | Step to the next enemy and say its HP | `K` | `LB` held, then D-pad `Down` | In a battle |
 | Step to the previous enemy | `J` | `LB` held, then D-pad `Left` | In a battle |
 | Say every enemy's HP in one line | `L` | `LB` held, then D-pad `Right` | In a battle |
@@ -45,8 +55,8 @@ stop speech.
 | Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear)) | `F2` | `LT` and `RT` held, then `View` | Anywhere in the game |
 | Say the mod's keys that work here (testing) | `F1` | `LT` and `RT` held, then `Y` | Anywhere in the game |
 
-The first rows are in the code on `main` and in `v0.0.1-unstable.3`. Coming: a key that reads back a name you typed, and
-spoken details for menu entries. Until details arrive, the menu key says "No more details".
+The first rows are in the code on `main` and in `v0.0.1-unstable.3`. Coming: spoken details for menu entries. Until
+details arrive, the menu key says "No more details".
 `[NEEDS VERIFICATION]` All of the table by ear in the game, with a supported game build.
 
 ### Mark key: note a moment for your report
