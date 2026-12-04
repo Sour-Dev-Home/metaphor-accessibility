@@ -105,6 +105,32 @@ public sealed class TimingReportTests
     }
 
     [Fact]
+    public void InterruptingLinesAndAHeldLineDroppedStaleLeaveNoBacklog()
+    {
+        var session = TimingSession.Parse("interrupts.txt", [
+            "1000 queued id=1 ctx=field kind=Key set=none held=0 ahead=0 chars=400 words=80 text=\"Long\"",
+            "1000 started id=1 mode=interrupt",
+            "1001 queued id=2 ctx=field kind=Help set=none held=0 ahead=1 chars=100 words=20 text=\"Held\"",
+            "1100 press n=1",
+            "1101 queued id=3 ctx=field kind=Key set=none held=1 ahead=1 chars=20 words=4 text=\"Row\"",
+            "1101 cut ids=1 by=line:3 speaking=yes",
+            "1101 started id=3 mode=interrupt",
+            "1500 press n=1",
+            "1501 queued id=4 ctx=field kind=Key set=none held=1 ahead=1 chars=20 words=4 text=\"Row two\"",
+            "1501 cut ids=3 by=line:4 speaking=yes",
+            "1501 started id=4 mode=interrupt",
+            "2501 finished ids=4",
+            "60000 dropped id=2 why=stale",
+        ]);
+
+        var report = TimingReport.Write([session], 50);
+
+        // Presses at 1100 and 1500 see only the line the next one cuts at once, not the held line's 59 s to its drop.
+        Assert.Contains("| field | 2 | 0 | 0.0 s |", report, StringComparison.Ordinal);
+        Assert.DoesNotContain("59", report, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ACutLineWithNoWordsDoesntStopTheReport()
     {
         var session = TimingSession.Parse("blank.txt", [

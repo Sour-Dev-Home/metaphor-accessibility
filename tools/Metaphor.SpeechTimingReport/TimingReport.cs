@@ -217,7 +217,9 @@ public static class TimingReport
                 {
                     break;
                 }
-                if (line.EndAt > end)
+                // A dropped line was never going to be said: its EndAt is the drop, which for a held line that went
+                // stale is long after it queued, and is not speech the player waited on.
+                if (line.Outcome != Outcome.Dropped && line.EndAt > end)
                 {
                     end = line.EndAt;
                 }
