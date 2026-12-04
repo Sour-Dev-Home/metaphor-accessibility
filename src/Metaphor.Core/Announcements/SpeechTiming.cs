@@ -20,8 +20,10 @@ namespace Metaphor.Core.Announcements;
 /// <c>progress tell=no</c> line marks a backend that can't, whose lines never get one.</item>
 /// <item><c>cut</c>: the lines not known to have ended when a line interrupted (<c>by=line:&lt;id&gt;</c>), a press
 /// stopped speech (<c>press</c>), the stop key (<c>stop-key</c>) or a source stopped its own line (<c>source</c>). The
-/// first was speaking or had ended unseen; the rest had not started or had. Which, and how many words were lost, the
-/// report estimates: Prism tells neither (<c>docs/raw-sources/prism-speech-progress-2026-12-03.md</c>).</item>
+/// first was speaking or had ended unseen; the rest had not started or had. <c>speaking=yes</c> when the poll saw the
+/// backend speaking within two polls of the cut and after the last line was handed over, else <c>unknown</c>. Which line
+/// played, and how many words were lost, the report estimates: Prism tells neither
+/// (<c>docs/raw-sources/prism-speech-progress-2026-12-03.md</c>).</item>
 /// <item><c>dropped</c>: the speech policy dropped the line unsaid, with why.</item>
 /// <item><c>press</c>: the player pressed <c>n</c> buttons or keys.</item>
 /// </list>
@@ -50,6 +52,7 @@ public sealed class SpeechTiming : IDisposable
     private long nextId;
     private long lastSent;
     private bool? tells;
+    private long? heardSpeaking; // When the poll last saw the backend speaking.
     private ITimer? timer;
     private bool disposed;
     private StreamWriter? owned; // The file it writes, closed with it.
@@ -261,7 +264,11 @@ public sealed class SpeechTiming : IDisposable
                 StopPoll();
                 return;
             }
-            if (speaking == false && clock.GetElapsedTime(lastSent) >= PacedBackend.Settle)
+            if (speaking == true)
+            {
+                heardSpeaking = clock.GetTimestamp();
+            }
+            else if (clock.GetElapsedTime(lastSent) >= PacedBackend.Settle)
             {
                 Write($"finished ids={Ids()}");
                 unfinished.Clear();
@@ -318,7 +325,10 @@ public sealed class SpeechTiming : IDisposable
         {
             return;
         }
-        Write($"cut ids={Ids()} by={cause}");
+        // Whether the backend said it was speaking at the last poll since the last line was handed over, at most two polls
+        // before the cut: only then is the line known to have been cut rather than ended unseen.
+        var speaking = heardSpeaking is { } at && at >= lastSent && clock.GetElapsedTime(at) <= Poll + Poll;
+        Write($"cut ids={Ids()} by={cause} speaking={(speaking ? "yes" : "unknown")}");
         unfinished.Clear();
     }
 

@@ -37,8 +37,10 @@ public sealed class TimedLine
     public long? StartAt { get; set; }
     public bool StartExact { get; set; }
 
-    /// <summary>When the backend reported it had ended, where it could tell.</summary>
+    /// <summary>When the backend reported speech had ended, where it could tell: the end of the last line of the
+    /// group it ended (<see cref="EndsFinishedGroup"/>), and no later than the end of the others.</summary>
     public long? FinishedAt { get; set; }
+    public bool EndsFinishedGroup { get; set; }
 
     public long? CutAt { get; set; }
     public string? CutBy { get; set; }
@@ -47,8 +49,8 @@ public sealed class TimedLine
     public int CutPlace { get; set; }
     public int CutGroup { get; set; }
 
-    /// <summary>Whether the backend could tell it spoke when the line was cut.</summary>
-    public bool CutTold { get; set; }
+    /// <summary>Whether the backend was seen speaking just before the cut (<c>speaking=yes</c>).</summary>
+    public bool CutSpeaking { get; set; }
 
     public string? DroppedWhy { get; set; }
 
@@ -105,7 +107,6 @@ public sealed class TimingSession
         ArgumentNullException.ThrowIfNull(lines);
         var session = new TimingSession(name);
         var byId = new Dictionary<long, TimedLine>();
-        var tells = false;
         var measured = new List<double>();
         foreach (var raw in lines)
         {
@@ -145,9 +146,10 @@ public sealed class TimingSession
                     break;
                 case "finished":
                     var finished = Ids(byId, fields);
-                    foreach (var done in finished)
+                    for (var i = 0; i < finished.Count; i++)
                     {
-                        done.FinishedAt = at;
+                        finished[i].FinishedAt = at;
+                        finished[i].EndsFinishedGroup = i == finished.Count - 1;
                     }
                     if (finished.Count == 1 && finished[0] is { StartExact: true, StartAt: { } start } alone
                         && alone.Chars >= MeasuredMinChars)
@@ -163,7 +165,7 @@ public sealed class TimingSession
                         cut[i].CutBy = fields.GetValueOrDefault("by", "?");
                         cut[i].CutPlace = i;
                         cut[i].CutGroup = cut.Count;
-                        cut[i].CutTold = tells;
+                        cut[i].CutSpeaking = fields.GetValueOrDefault("speaking") == "yes";
                     }
                     break;
                 case "dropped" when Find(byId, fields, "id") is { } line:
@@ -174,7 +176,7 @@ public sealed class TimingSession
                     session.Presses.Add((at, (int)(Long(fields, "n") ?? 1)));
                     break;
                 case "progress":
-                    tells = fields.GetValueOrDefault("tell") == "yes";
+                    // Whether the backend can tell; each cut says what it saw.
                     break;
                 default:
                     session.Unreadable++;
@@ -193,7 +195,7 @@ public sealed class TimingSession
         foreach (var line in Lines.Where(l => l.SentAt is not null).OrderBy(l => l.SentAt).ThenBy(l => l.Id))
         {
             line.StartAt ??= Math.Max(line.SentAt!.Value, freeAt);
-            freeAt = line.FinishedAt ?? Math.Min(line.StartAt.Value + Duration(line), line.CutAt ?? long.MaxValue);
+            freeAt = Ended(line) ?? Math.Min(line.StartAt.Value + Duration(line), line.CutAt ?? long.MaxValue);
         }
         foreach (var line in Lines)
         {
@@ -201,7 +203,7 @@ public sealed class TimingSession
         }
         // A cut the backend saw while it was speaking ended some line: when the estimates say none was playing, it is
         // the last of the group that had started.
-        foreach (var group in Lines.Where(l => l.CutAt is not null && l.CutTold).GroupBy(l => (l.CutAt, l.CutBy)))
+        foreach (var group in Lines.Where(l => l.CutAt is not null && l.CutSpeaking).GroupBy(l => (l.CutAt, l.CutBy)))
         {
             if (group.All(l => l.Outcome != Outcome.Cut) && group.LastOrDefault(l => l.StartAt < l.CutAt) is { } playing)
             {
@@ -217,12 +219,17 @@ public sealed class TimingSession
         return (long)Math.Round(line.Chars * MsPerChar);
     }
 
+    // When a finished line ended: the logged end for the last of its group, else its estimated end, no later than that.
+    private long? Ended(TimedLine line) => line.FinishedAt is not { } finished ? null
+        : line.EndsFinishedGroup || line.StartAt is not { } start ? finished : Math.Min(start + Duration(line), finished);
+
     private void Settle(TimedLine line)
     {
         if (line.DroppedWhy is not null)
         {
             line.Outcome = Outcome.Dropped;
-            line.WordsLost = line.Words;
+            // An exact repeat dropped unsaid was just heard, so it loses no words.
+            line.WordsLost = line.DroppedWhy == "repeat" ? 0 : line.Words;
             return;
         }
         if (line.StartAt is not { } start)
@@ -231,7 +238,7 @@ public sealed class TimingSession
             line.EndAt = EndOfLog;
             return;
         }
-        if (line.FinishedAt is { } finished)
+        if (Ended(line) is { } finished)
         {
             line.Outcome = Outcome.Full;
             line.EndAt = finished;
@@ -239,7 +246,7 @@ public sealed class TimingSession
         }
         if (line.CutAt is { } cutAt)
         {
-            var exact = line.CutTold && line.CutGroup == 1 && line.StartExact;
+            var exact = line.CutSpeaking && line.CutGroup == 1 && line.StartExact;
             if (exact || (start < cutAt && start + Duration(line) > cutAt))
             {
                 SetCut(line);
@@ -274,7 +281,7 @@ public sealed class TimingSession
         line.OutcomeEstimated = true;
         line.EndAt = cutAt;
         line.WordsLost = Math.Clamp(
-            (int)Math.Round(line.Words * (1 - ((double)heard / duration))), heard < duration ? 1 : 0, line.Words);
+            (int)Math.Round(line.Words * (1 - ((double)heard / duration))), Math.Min(heard < duration ? 1 : 0, line.Words), line.Words);
     }
 
     // "<ms> <event> key=value ... text="...""; the text, when there, is last and may hold spaces.

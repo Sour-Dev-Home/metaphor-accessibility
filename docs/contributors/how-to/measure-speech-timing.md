@@ -44,7 +44,7 @@ some backends; it reports no start, word position or progress
 - **Exact:** when a line arrived, how many lines were ahead of it, when it was handed to the backend with none ahead,
   what the speech policy dropped and why, and the presses.
 - **Exact where the backend can tell** (SAPI, OneCore, ZoomText, NVDA with `NvdaController3`): that speech had ended.
-  A line cut alone while the backend said it was speaking counts as an exact cut.
+  A line cut alone, with the backend seen speaking within two polls (100 ms) of the cut, counts as an exact cut.
 - **Estimated from the speaking rate:** when a line queued behind others started, which of several lines a cut ended,
   whether a line on a backend that can't tell (JAWS, older NVDA) was heard in full, the backlog, and every count of
   words lost in a cut.

@@ -50,7 +50,7 @@ public sealed class SpeechTimingChainTests : IDisposable
                 "queued id=1 ctx=other kind=Navigation set=none held=0 ahead=0 chars=14 words=4",
                 "started id=1 mode=interrupt",
                 "queued id=2 ctx=other kind=Navigation set=none held=0 ahead=1 chars=13 words=4",
-                "cut ids=1 by=line:2",
+                "cut ids=1 by=line:2 speaking=unknown",
                 "started id=2 mode=interrupt",
             ],
             Events());
@@ -117,7 +117,7 @@ public sealed class SpeechTimingChainTests : IDisposable
         stoppable.StopAll();
 
         var events = Events();
-        Assert.Contains("cut ids=1 by=stop-key", events);
+        Assert.Contains("cut ids=1 by=stop-key speaking=unknown", events);
         Assert.Contains("dropped id=2 why=stop", events);
     }
 
@@ -130,7 +130,7 @@ public sealed class SpeechTimingChainTests : IDisposable
         clock.Advance(StoppableAnnouncer.PressWait);
         clock.Tick();
 
-        Assert.Contains("cut ids=1 by=press", Events());
+        Assert.Contains("cut ids=1 by=press speaking=unknown", Events());
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public sealed class SpeechTimingChainTests : IDisposable
         policy.Announce(Line("Items", SpeechKind.Notice));
 
         var events = Events();
-        Assert.Contains("cut ids=1 by=press", events);
+        Assert.Contains("cut ids=1 by=press speaking=unknown", events);
         Assert.Contains("started id=2 mode=interrupt", events);
     }
 
@@ -155,7 +155,7 @@ public sealed class SpeechTimingChainTests : IDisposable
 
         source.StopSpeaking();
 
-        Assert.Contains("cut ids=1 by=source", Events());
+        Assert.Contains("cut ids=1 by=source speaking=unknown", Events());
     }
 
     [Fact]

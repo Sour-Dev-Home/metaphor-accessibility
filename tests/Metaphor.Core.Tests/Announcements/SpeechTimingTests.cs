@@ -56,6 +56,25 @@ public sealed class SpeechTimingTests : IDisposable
     }
 
     [Fact]
+    public void ACutSaysTheBackendWasSpeakingOnlyWhenAPollJustSawIt()
+    {
+        Say(Line("Attack"));
+        clock.Advance(SpeechTiming.Poll);
+        clock.Tick(); // Speaking.
+        clock.Advance(SpeechTiming.Poll);
+        timing.Cut("press");
+        Say(Line("Skill"));
+        clock.Advance(SpeechTiming.Poll * 3);
+        clock.Tick(); // Speaking, but the cut comes three polls later.
+        clock.Advance(SpeechTiming.Poll * 3);
+        timing.Cut("press");
+
+        Assert.Equal(
+            ["cut ids=1 by=press speaking=yes", "cut ids=2 by=press speaking=unknown"],
+            log.Select(Event).Where(e => e.StartsWith("cut", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public void ABackendThatCantTellGetsNoFinishedLineAndSaysSo()
     {
         progress.Speaking = null;

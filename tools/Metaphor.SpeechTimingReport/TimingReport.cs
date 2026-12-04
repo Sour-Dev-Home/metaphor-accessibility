@@ -143,7 +143,7 @@ public static class TimingReport
         {
             var lines = sessions.SelectMany(s => s.Lines).Where(l => l.Context == context).ToList();
             var settled = lines.Where(l => l.Outcome != Outcome.Pending).ToList();
-            var waits = lines.Where(l => l.StartAt is not null).ToList();
+            var waits = lines.Where(l => l.StartAt is not null && l.Outcome != Outcome.Dropped).ToList();
             var waitTimes = waits.Select(l => (double)(l.StartAt!.Value - l.QueuedAt)).Order().ToList();
             var minutes = sessions.Sum(s => MinutesIn(s, context));
             var aheadAtPresses = new List<double>();

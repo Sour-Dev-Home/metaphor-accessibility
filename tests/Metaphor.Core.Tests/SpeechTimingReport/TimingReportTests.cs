@@ -19,11 +19,11 @@ public sealed class TimingReportTests
         var report = Report(50, "battle-backlog.txt", "field-cant-tell.txt");
 
         Assert.Contains("Logs: battle-backlog.txt, field-cant-tell.txt. Speaking rate: 50 ms per character, as given.", report, StringComparison.Ordinal);
-        // Battle: 7 lines over 3 s of gaps; waits 0, 0, 0, 550 est (behind "Skill"), 1550 est (till the cut at 3000); the backlog peaks at 1.7 s
+        // Battle: 7 lines over 3 s of gaps; waits 0, 0, 0, 550 est (behind "Skill"), "Hit, 80" never started so has none; the backlog peaks at 1.7 s
         // when the long hit line queues behind "Skill" (ends 1850) and runs to the press's cut at 3000; "Attack" is cut
         // exactly (one line, backend could tell), the long hit line by estimate (3 of 7 words left), "Hit, 80" never
-        // started; "A tip" replaced and "Enemy noticed" repeated are dropped by the policy.
-        Assert.Contains("| battle | 7 | 140.0 | 0.0 s est | 1.6 s est | 1.7 s est | 29% | 2 (1 exact), ~6 words est | 3 (1 est), 7 words |", report, StringComparison.Ordinal);
+        // started; "A tip" replaced and "Enemy noticed" repeated (no words lost: just heard) are dropped by the policy.
+        Assert.Contains("| battle | 7 | 140.0 | 0.0 s est | 0.6 s est | 1.7 s est | 29% | 2 (1 exact), ~6 words est | 3 (1 est), 5 words |", report, StringComparison.Ordinal);
         // Field, on a backend that can't tell: both lines estimated heard in full, the second waiting 0.6 s.
         Assert.Contains("| field | 2 | 26.7 | 0.0 s est | 0.6 s est | 1.4 s est | 100% | 0 (0 exact), ~0 words est | 0 (0 est), 0 words |", report, StringComparison.Ordinal);
         // Menu: "Items" cut 100 ms into its estimated 250, so estimated.
@@ -102,6 +102,52 @@ public sealed class TimingReportTests
 
         Assert.DoesNotContain("A line of the script", report, StringComparison.Ordinal);
         Assert.Contains($"| {TimingReport.DialogueLine} | 1 | 0 | 0 |", report, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ACutLineWithNoWordsDoesntStopTheReport()
+    {
+        var session = TimingSession.Parse("blank.txt", [
+            "1000 queued id=1 ctx=menu kind=Notice set=none held=0 ahead=0 chars=3 words=0 text=\"\"",
+            "1000 started id=1 mode=queue",
+            "1050 cut ids=1 by=press speaking=yes",
+        ]);
+
+        session.Resolve(50);
+
+        Assert.Equal((Outcome.Cut, 0), (session.Lines[0].Outcome, session.Lines[0].WordsLost));
+    }
+
+    [Fact]
+    public void OneFinishedEventForSeveralLinesEndsOnlyTheLastThere()
+    {
+        // "Door, open" (10 characters, 500 ms) speaks from 0; "Next" is handed over behind it at 100 and the backend
+        // reports silence at 3000: "Next" starts when "Door, open" ends, at 500, not at 3000.
+        var session = TimingSession.Parse("group.txt", [
+            "0 queued id=1 ctx=field kind=Callout set=none held=0 ahead=0 chars=10 words=2 text=\"Door, open\"",
+            "0 started id=1 mode=queue",
+            "100 queued id=2 ctx=field kind=Callout set=none held=0 ahead=1 chars=4 words=1 text=\"Next\"",
+            "100 sent id=2 ahead=1",
+            "3000 finished ids=1,2",
+        ]);
+
+        session.Resolve(50);
+
+        Assert.Equal((500L, 500L, 3000L), (session.Lines[0].EndAt, session.Lines[1].StartAt!.Value, session.Lines[1].EndAt));
+    }
+
+    [Fact]
+    public void ACutTheBackendWasntSeenSpeakingAtIsNotExact()
+    {
+        var session = TimingSession.Parse("unseen.txt", [
+            "1000 queued id=1 ctx=menu kind=Key set=none held=0 ahead=0 chars=40 words=8 text=\"A long description of the item you chose\"",
+            "1000 started id=1 mode=interrupt",
+            "1100 cut ids=1 by=press speaking=unknown",
+        ]);
+
+        session.Resolve(50);
+
+        Assert.Equal((Outcome.Cut, true), (session.Lines[0].Outcome, session.Lines[0].OutcomeEstimated));
     }
 
     [Fact]
