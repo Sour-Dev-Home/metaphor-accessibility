@@ -393,6 +393,82 @@ public sealed class ActionLinesTests
         Assert.False(announcer.Said[^1].Interrupt);
     }
 
+    // #1486, the 2026-12-04 log: the Opening Volley's banner (1720885 ms), the player's turn icons (1721442), its three
+    // hits (1722555 to 1722628), then the command panel coming back (1723333). It was said as "Opening Volley", then
+    // "Your turn", then "475, 422, 372. Sword Scourge Malmorta about 6 eighths left. …" 17 s later.
+    [Fact]
+    public void TheOpeningVolleyIsSaidWithItsNameBeforeYourTurn()
+    {
+        var icons = new Icons();
+        var turns = new TurnLine(icons, new Scene(), announcer, time)
+        {
+            TurnStarting = lines.Actions.TurnStarted,
+            WaitsForActions = () => true,
+            HeldByActions = lines.Actions.HoldBehind,
+        };
+        lines.Enemies(0x50, [0xa0, 0xb0, 0xc0]);
+
+        lines.ActionStarted();
+        lines.Actions.Named("Opening Volley");
+        icons.Now = new TurnIcons(TurnIcons.PlayerSide, 4, 0);
+        for (var at = 0; at < 10; at++)
+        {
+            time.Advance(50);
+            turns.Keys([]);
+        }
+        Assert.Empty(Said());
+        lines.Observe(Enemy(0xc0, -372, 828, 1200));
+        lines.Observe(Enemy(0xb0, -422, 898, 1320));
+        lines.Observe(Enemy(0xa0, -475, 906, 1440));
+        lines.Actions.Ended();
+
+        Assert.Equal(["Opening Volley: 475, 422, 372. All about 6 eighths left.", "Your turn, 4 actions"], Said());
+    }
+
+    [Fact]
+    public void ATurnStartEndsAnActionWithHitsOrAMoveTheGameSaid()
+    {
+        Action("Kandeon", Ally(1, -131, 3, 441));
+        lines.Actions.TurnStarted();
+        Assert.False(lines.Actions.HoldBehind(new Announcement("Your turn", Interrupt: false)));
+
+        lines.ActionStarted();
+        lines.Actions.Named("Charge");
+        lines.Actions.BannerSaid();
+        lines.Actions.TurnStarted();
+        Assert.False(lines.Actions.HoldBehind(new Announcement("Enemy turn", Interrupt: false)));
+
+        Assert.Equal(["Kandeon: Strohl 131. Strohl 3 HP."], Said());
+    }
+
+    [Fact]
+    public void OffNoTurnLineIsHeld()
+    {
+        var off = Lines(announcer, on: false);
+        off.ActionStarted();
+        off.Actions.Named("Opening Volley");
+        off.Actions.TurnStarted();
+
+        Assert.False(off.Actions.HoldBehind(new Announcement("Your turn", Interrupt: false)));
+    }
+
+    // #855: the group's level once only when every enemy hit shows it; a defeat or a different level says each.
+    [Fact]
+    public void BarsAreSaidOnceForTheGroupOnlyWhenEveryEnemyHitSharesTheLevel()
+    {
+        lines.Enemies(0x50, [0xa0, 0xb0, 0xc0]);
+        Action("Slam Shatter", Enemy(0xa0, -500, 300, 800), Enemy(0xb0, -500, 300, 800), Enemy(0xc0, -800, 0, 800));
+        Action("Slam Shatter", Enemy(0xa0, -200, 100, 800), Enemy(0xb0, -100, 200, 800));
+        lines.Actions.Ended();
+
+        Assert.Equal(
+        [
+            "Slam Shatter: 500, 500, 800. Third enemy defeated. " +
+                "First enemy about 3 eighths left. Second enemy about 3 eighths left.",
+            "Slam Shatter: 200, 100. First enemy about 1 eighth left. Second enemy about 2 eighths left.",
+        ], Said());
+    }
+
     private sealed class Icons : IBattleTurnIcons
     {
         public TurnIcons? Now { get; set; }

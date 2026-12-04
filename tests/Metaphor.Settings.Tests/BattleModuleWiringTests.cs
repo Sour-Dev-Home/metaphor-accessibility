@@ -1,6 +1,9 @@
+using Metaphor.Composition;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
+using Metaphor.Core.Cues;
 using Metaphor.Core.Messages;
+using Metaphor.Core.Settings;
 using Metaphor.Features.Battle;
 
 namespace Metaphor.Settings.Tests;
@@ -67,6 +70,47 @@ public sealed class BattleModuleWiringTests
         var said = Assert.Single(announcer.Said, said => said.Kind == SpeechKind.BattleEvent);
         Assert.StartsWith("10, 12.", said.Text, StringComparison.Ordinal);
         Assert.True(said.Lasting);
+    }
+
+    // #1486: the command panel coming back after the player's own skill says its line, before their menu.
+    [Fact]
+    public void WithActionLinesOnThePanelComingBackSaysThePlayersAction()
+    {
+        var announcer = new RecordingAnnouncer();
+        var modules = FeatureModules.Create();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("""{"speech":{"battleActionLines":true}}""");
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with { BattleUnits = new NoUnits(), TurnIcons = new NoIcons() },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+        var hits = composed.Context.Find<IBattleHitObserver>()!;
+        var panel = composed.Context.Find<IBattleCommandPanelObserver>()!;
+
+        panel.Frame(22, 0x1000);
+        panel.Frame(MemberTurnLine.ClosedState, 0x1000);
+        composed.Context.Find<BattleBanners>()!.Shown(BattleBanners.MoveKind, 5);
+        hits.Observe(new BattleHit(0xa0, -511, 395, 1, BattleSide.Enemy, HpMax: 1440));
+        hits.Observe(new BattleHit(0xb0, -506, 392, 1, BattleSide.Enemy, HpMax: 1320));
+        Assert.DoesNotContain(announcer.Said, said => said.Kind == SpeechKind.BattleEvent);
+        panel.Frame(27, 0x1000);
+
+        var said = Assert.Single(announcer.Said, said => said.Kind == SpeechKind.BattleEvent);
+        Assert.StartsWith("511, 506.", said.Text, StringComparison.Ordinal);
+    }
+
+    private sealed class NoUnits : IBattleUnits
+    {
+        public int? Hp(long record) => null;
+
+        public int? Mp(long record) => null;
+
+        public int? Conditions(long record) => null;
+    }
+
+    private sealed class NoIcons : IBattleTurnIcons
+    {
+        public TurnIcons? Read() => null;
     }
 
     private sealed class HeroNamed(string name) : IGameNameMemory

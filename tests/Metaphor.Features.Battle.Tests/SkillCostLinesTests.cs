@@ -63,10 +63,24 @@ public sealed class SkillCostLinesTests
 
         Assert.Equal("4 turn icons, 81 HP", lines.CostOf(11, turnIcons: true));
         Assert.Equal("136 HP", SkillCostLines.Says(new SkillCost(186, SkillCost.Hp, 25, 0, 0), false, 546));
-        // The skill list keeps the percent, an unknown max keeps it, and an MP cost is untouched.
-        Assert.Equal("15 percent HP", lines.CostOf(11, turnIcons: false));
+        // An unknown max keeps the percent, and an MP cost is untouched.
         Assert.Equal("4 turn icons, 15 percent HP", Lines().CostOf(11, turnIcons: true));
         Assert.Equal("2 turn icons, 4 MP", lines.CostOf(10, turnIcons: true));
+    }
+
+    // #1486: "Crushing Fist, 20 percent HP" (2026-12-04) in the battle skill list; as #924 did for Synthesis rows.
+    [Fact]
+    public void ASkillListHpPercentIsSaidAsTheHpTheActingMembersMaxHpGives()
+    {
+        var lines = new SkillCostLines(
+            serial => labels.GetValueOrDefault(serial), hash => costs.GetValueOrDefault(hash), () => on)
+        {
+            ActingMaxHp = () => 546,
+        };
+
+        Assert.Equal("81 HP", lines.CostOf(11, turnIcons: false));
+        Assert.Equal("15 percent HP", Lines().CostOf(11, turnIcons: false));
+        Assert.Equal("4 MP", lines.CostOf(10, turnIcons: false));
     }
 
     // #924: the table's 1 was said as "1 turn icon" where the Synthesis screen showed 2.
