@@ -197,12 +197,13 @@ public sealed class ActionLines : ILayoutAnimationObserver
     {
         string? line;
         Action? cues;
+        string? heals;
         long action;
         string? gameSaid;
         Announcement[] after;
         lock (gate)
         {
-            (line, cues) = Compose();
+            (line, cues, heals) = Compose();
             gameSaid = hits.Count == 0 && notes.Count == 0 && bannerSaid ? name : null;
             hits.Clear();
             notes.Clear();
@@ -230,6 +231,16 @@ public sealed class ActionLines : ILayoutAnimationObserver
                 Lasting = true,
             });
         }
+        if (heals is not null)
+        {
+            // Its own set too, so it neither replaces the action's line nor is replaced by it.
+            announcer.Announce(new Announcement(heals, Interrupt: false)
+            {
+                Kind = SpeechKind.BattleEvent,
+                Set = new SpeechSet(string.Create(CultureInfo.InvariantCulture, $"action {action} heals")),
+                Lasting = true,
+            });
+        }
         foreach (var waited in after)
         {
             announcer.Announce(waited);
@@ -248,11 +259,11 @@ public sealed class ActionLines : ILayoutAnimationObserver
     }
 
     // Under the gate.
-    private (string? Line, Action? Cues) Compose()
+    private (string? Line, Action? Cues, string? Heals) Compose()
     {
         if (hits.Count == 0 && notes.Count == 0)
         {
-            return (name is null || bannerSaid ? null : name, null);
+            return (name is null || bannerSaid ? null : name, null, null);
         }
         var prefix = name is null ? "" : $"{name}: ";
         var sentences = new List<string>();
@@ -261,9 +272,21 @@ public sealed class ActionLines : ILayoutAnimationObserver
             sentences.Add(only.Line);
             sentences.AddRange(Exceptions(styled: false));
             // Today's line as it was when nothing follows it.
-            return (prefix + string.Join(". ", sentences) + (sentences.Count > 1 ? "." : ""), only.Cues);
+            return (prefix + string.Join(". ", sentences) + (sentences.Count > 1 ? "." : ""), only.Cues, null);
         }
-        var ordered = hits.Select((hit, at) => (hit, at))
+        // A party member healed during an action that hit an enemy, such as by an accessory during Slam Shatter, is its
+        // own line naming who (#1555), not a number among the enemies' damage: "Basilio healed 26".
+        var enemyHit = hits.Any(hit => hit.Hit.Side == BattleSide.Enemy);
+        // A revive (a gain equal to the HP left) keeps its number, as its exception says "revived".
+        bool Healed(ActionHit hit) => enemyHit && hit.Hit.Side == BattleSide.Ally && hit.Hit.HpChange > 0
+            && hit.Hit.HpLeft != hit.Hit.HpChange;
+        var healed = hits.Where(Healed).ToList();
+        var heals = healed.Count == 0 ? null : string.Join(". ", healed
+            .GroupBy(hit => hit.Hit.Target)
+            .OrderBy(group => group.First().Order)
+            .Select(group => string.Create(CultureInfo.InvariantCulture,
+                $"{label(group.First().Hit)} healed {group.Sum(hit => hit.Hit.HpChange)}")));
+        var ordered = hits.Where(hit => !Healed(hit)).Select((hit, at) => (hit, at))
             .OrderBy(entry => entry.hit.Hit.Side == BattleSide.Ally ? 1 : 0)
             .ThenBy(entry => entry.hit.Order)
             .ThenBy(entry => entry.at)
@@ -278,7 +301,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
                 : numbers);
         }
         sentences.AddRange(Exceptions(styled: true));
-        return (prefix + string.Join(". ", sentences) + ".", null);
+        return (prefix + string.Join(". ", sentences) + ".", null, heals);
     }
 
     // The exceptions, as the maintainer's example orders them ("Hulkenberg weak. Basilio Anxiety. Strohl 3 HP."): what
@@ -289,21 +312,61 @@ public sealed class ActionLines : ILayoutAnimationObserver
         var said = new List<string>();
         if (styled)
         {
-            said.AddRange(Sentences(hits.SelectMany(hit =>
+            said.AddRange(Grouped(hits.SelectMany(hit =>
                 new[] { hit.Style, hit.Outcome }.OfType<string>().Select(part => (hit.Hit, hit.Order, part)))));
             var bars = Bars().ToList();
             // Every enemy the action hit left at one level is said once for the group (#1486): "All about 6 eighths
             // left", not the sentence three times.
             var targets = hits.Where(hit => hit.Hit.Side == BattleSide.Enemy).Select(hit => hit.Hit.Target).Distinct()
                 .Count();
-            said.AddRange(bars.Count > 1 && bars.Count == targets && bars.All(bar => bar.Says == bars[0].Says)
-                ? new[] { $"All {bars[0].Says}" }
-                : Sentences(bars.Select(bar => (bar.Last.Hit, bar.Last.Order, bar.Says))));
+            said.AddRange(bars.Count > 1 && bars.Count == targets && bars.All(bar => bar.Steps == bars[0].Steps)
+                ? new[] { $"All {BarSays(bars[0].Steps)}" }
+                : bars.Count > 1
+                    ? [Summary(bars)]
+                    // One bar by its place too, as the summary names them (#1555: one scheme, no names).
+                    : bars.Select(bar => $"{label(bar.Last.Hit)} {BarSays(bar.Steps)}"));
         }
         said.AddRange(Sentences(notes.Select(note => (note.Hit,
             hits.FirstOrDefault(known => known.Hit.Target == note.Hit.Target)?.Order ?? int.MaxValue, note.Part))));
         said.AddRange(LowHp());
         return said;
+    }
+
+    // A part every enemy the action hit shares is said once for them all (#1555: "All weak", not "Spear weak. Sword
+    // weak. Bow weak."), then the rest per target.
+    private List<string> Grouped(IEnumerable<(BattleHit Hit, int Order, string Part)> parts)
+    {
+        var all = parts.ToList();
+        var enemies = hits.Where(hit => hit.Hit.Side == BattleSide.Enemy).Select(hit => hit.Hit.Target).Distinct()
+            .ToList();
+        var shared = enemies.Count < 2 ? [] : all.Select(part => part.Part).Distinct()
+            .Where(part => enemies.All(enemy => all.Any(each => each.Hit.Target == enemy && each.Part == part)))
+            .ToList();
+        var said = shared.Count == 0 ? new List<string>() : [$"All {string.Join(", ", shared)}"];
+        said.AddRange(Sentences(all.Where(part => part.Hit.Side != BattleSide.Enemy || !shared.Contains(part.Part))));
+        return said;
+    }
+
+    // Several enemies' bars as one summary by position, in the numbers' order, with no names (#1555, the maintainer's
+    // decision of 2026-12-04): "First 5, second 6, third 6 eighths." The position is the hit lines' numbering
+    // (ActionHit.Order) until #1447 makes it the screen's, left to right.
+    private static string Summary(List<(ActionHit Last, int Steps)> bars)
+    {
+        var sorted = bars.OrderBy(bar => bar.Last.Order).ToList();
+        var lastNumber = sorted.FindLastIndex(bar => bar.Steps < BarSteps);
+        var parts = sorted.Select((bar, at) =>
+        {
+            var position = HitLines.OrdinalWord(bar.Last.Order + 1);
+            position = at == 0 ? position : position.ToLowerInvariant();
+            var level = bar.Steps >= BarSteps
+                ? "nearly full"
+                : string.Create(CultureInfo.InvariantCulture, $"{bar.Steps}");
+            var unit = at != lastNumber ? "" : sorted.Count(each => each.Steps < BarSteps) == 1 && bar.Steps == 1
+                ? " eighth"
+                : " eighths";
+            return $"{position} {level}{unit}";
+        });
+        return string.Join(", ", parts);
     }
 
     // One sentence per target, its parts joined, the targets in the numbers' order: "Strohl weak, knocked out".
@@ -330,7 +393,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
 
     // Each enemy whose bar the action moved across an eighth, still standing: from before its first hit to after its
     // last, as "about 3 eighths left", with its last hit.
-    private IEnumerable<(ActionHit Last, string Says)> Bars()
+    private IEnumerable<(ActionHit Last, int Steps)> Bars()
     {
         foreach (var group in hits.Where(hit => hit.Hit.Side == BattleSide.Enemy).GroupBy(hit => hit.Hit.Target))
         {
@@ -344,7 +407,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
             var after = Steps(last.Hit.HpLeft, max);
             if (before != after)
             {
-                yield return (last, BarSays(after));
+                yield return (last, after);
             }
         }
     }

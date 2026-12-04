@@ -227,20 +227,20 @@ public sealed class ActionLinesTests
     [Fact]
     public void TheEndLayoutEndsTheLastAction()
     {
-        Action("Slam Shatter", Enemy(0xa0, -495, 0), Enemy(0xb0, -516, 0));
+        Action("Slam Shatter", Enemy(0xa0, -495, 0), Enemy(0xb0, -516, 100));
         lines.Actions.Played(new LayoutAnimation(BattleEndLine.Layout, BattleEndLine.VictoryAnimation));
 
         // Named as the line is made: the first enemy is "First enemy" once the second is known.
-        Assert.Equal(["Slam Shatter: 495, 516. First enemy defeated. Second enemy defeated."], Said());
+        Assert.Equal(["Slam Shatter: 495, 516. First enemy defeated."], Said());
     }
 
     [Fact]
     public void TheBattlesEndSaysTheLastActionWhileItsEnemiesAreStillNamed()
     {
-        Action("Slam Shatter", Enemy(0xa0, -495, 0), Enemy(0xb0, -516, 0));
+        Action("Slam Shatter", Enemy(0xa0, -495, 0), Enemy(0xb0, -516, 100));
         lines.BattleOver();
 
-        Assert.Equal(["Slam Shatter: 495, 516. First enemy defeated. Second enemy defeated."], Said());
+        Assert.Equal(["Slam Shatter: 495, 516. First enemy defeated."], Said());
     }
 
     [Fact]
@@ -494,11 +494,97 @@ public sealed class ActionLinesTests
 
         Assert.Equal(
         [
-            "Slam Shatter: 500, 500, 800. Third enemy defeated. " +
-                "First enemy about 3 eighths left. Second enemy about 3 eighths left.",
-            "Slam Shatter: 200, 100. First enemy about 1 eighth left. Second enemy about 2 eighths left.",
+            "Slam Shatter: 500, 500, 800. Third enemy defeated. First 3, second 3 eighths.",
+            "Slam Shatter: 200, 100. First 1, second 2 eighths.",
         ], Said());
     }
+
+    // #1555, the 2026-12-04 second session (1485564 ms): "Opening Volley: 448, 475, 384. Spear Scourge Malmorta about 5
+    // eighths left. Second enemy about 6 eighths left. Third enemy about 6 eighths left." (24 words). Max HP made up.
+    [Fact]
+    public void SeveralBarsAreOneSummaryByPositionWithNoNames()
+    {
+        lines.Enemies(0x50, [0xa0, 0xb0, 0xc0]);
+        lines.NameEnemyAt(0, "Spear Scourge Malmorta");
+        Action("Opening Volley", Enemy(0xa0, -448, 500, 800), Enemy(0xb0, -475, 600, 800), Enemy(0xc0, -384, 600, 800));
+        lines.Actions.Ended();
+
+        Assert.Equal(["Opening Volley: 448, 475, 384. First 5, second 6, third 6 eighths."], Said());
+        Assert.True(Words(Said()[0]) <= 15);
+    }
+
+    // #1555, the same session (1533495 ms): "Slam Shatter: 537, 526, 516, 26 healed. Spear Scourge Malmorta weak. Sword
+    // Scourge Malmorta weak. Bow Scourge Malmorta weak. Spear Scourge Malmorta about 2 eighths left. …" (40 words). The
+    // 26 was an ally healed by an accessory; which ally is made up.
+    [Fact]
+    public void AStatusEveryEnemyHitSharesIsSaidOnceAndAnAllysHealIsItsOwnLine()
+    {
+        lines.Enemies(0x50, [0xa0, 0xb0, 0xc0]);
+        lines.NameEnemyAt(0, "Spear Scourge Malmorta");
+        lines.NameEnemyAt(1, "Sword Scourge Malmorta");
+        lines.NameEnemyAt(2, "Bow Scourge Malmorta");
+        Action("Slam Shatter",
+            Enemy(0xa0, -537, 200, 800, BattleHit.WeakStyle), Enemy(0xb0, -526, 300, 800, BattleHit.WeakStyle),
+            Enemy(0xc0, -516, 200, 800, BattleHit.WeakStyle), Ally(2, 26, 300, 500));
+        lines.Actions.Ended();
+
+        Assert.Equal(["Slam Shatter: 537, 526, 516. All weak. First 2, second 3, third 2 eighths.", "Basilio healed 26"],
+            Said());
+        Assert.True(Words(Said()[0]) <= 15);
+    }
+
+    [Fact]
+    public void APartOnlySomeEnemiesShareIsSaidPerEnemyAndOneBarByPlace()
+    {
+        lines.Enemies(0x50, [0xa0, 0xb0]);
+        lines.NameEnemyAt(1, "Sword Scourge Malmorta");
+        Action("Slam Shatter",
+            Enemy(0xa0, -537, 0, 800, BattleHit.WeakStyle), Enemy(0xb0, -526, 700, 800, BattleHit.WeakStyle));
+        lines.Actions.Ended();
+
+        Assert.Equal(
+            ["Slam Shatter: 537, 526. All weak. First enemy defeated. Second enemy about 7 eighths left."], Said());
+    }
+
+    [Fact]
+    public void EveryEnemyDefeatedIsSaidOnce()
+    {
+        Action("Slam Shatter", Enemy(0xa0, -495, 0), Enemy(0xb0, -516, 0));
+        lines.Actions.Ended();
+
+        Assert.Equal(["Slam Shatter: 495, 516. All defeated."], Said());
+    }
+
+    [Fact]
+    public void AHealOnlyActionKeepsItsNumbers()
+    {
+        Action("Media", Ally(1, 120, 400, 500), Ally(2, 130, 400, 500));
+        lines.Actions.Ended();
+
+        Assert.Equal(["Media: 120 healed, 130 healed."], Said());
+    }
+
+    [Fact]
+    public void HealsOnOneAllyAreSummedAndARevivedAllyKeepsItsNumber()
+    {
+        Action("Slam Shatter",
+            Enemy(0xa0, -537, 300), Ally(2, 10, 290, 500), Ally(2, 16, 306, 500), Ally(1, 200, 200, 500));
+        lines.Actions.Ended();
+
+        Assert.Equal(["Slam Shatter: 537, 200 healed. Strohl revived.", "Basilio healed 26"], Said());
+    }
+
+    [Fact]
+    public void AnEnemyHealedToNearlyFullSaysSoInTheSummary()
+    {
+        lines.Enemies(0x50, [0xa0, 0xb0]);
+        Action("Drain", Enemy(0xa0, 500, 790, 800), Enemy(0xb0, -500, 300, 800));
+        lines.Actions.Ended();
+
+        Assert.Equal(["Drain: 500 healed, 500. First nearly full, second 3 eighths."], Said());
+    }
+
+    private static int Words(string line) => line.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
 
     private sealed class Icons : IBattleTurnIcons
     {
