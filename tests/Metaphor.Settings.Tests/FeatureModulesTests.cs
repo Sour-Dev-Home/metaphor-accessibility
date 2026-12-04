@@ -344,6 +344,23 @@ public sealed class FeatureModulesTests
         Assert.Equal(on, said.Said.Skip(before).Any(line => line.Text.StartsWith("Skip scene?", StringComparison.Ordinal)));
     }
 
+    // #1454: a Story entry's pop-up is spoken, and repeated, only while storyList is on, whatever tutorials says.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheStoryPopUpSpeaksOnlyWhileTheStoryListIsOn(bool on)
+    {
+        var context = Register(withReport: false);
+        var said = (RecordingAnnouncer)context.Announcer;
+        context.Settings.Load($$"""{ "speech": { "storyList": {{(on ? "true" : "false")}}, "tutorials": true } }""");
+        var before = said.Said.Count;
+
+        Assert.IsType<StoryPopups>(context.Find<StoryPopups>()).WindowUpdated(0x7000, id: 3, page: 0, shown: true);
+
+        Assert.Equal(on, said.Said.Skip(before).Any(line => line.Text == StoryPopups.Untitled));
+        Assert.Equal(on ? StoryPopups.Untitled : null, context.Find<PopupOnScreen>()?.Said);
+    }
+
     // #1540, Debug log 2026-12-04b: a mouse click opens the menu with no press, but with the movie's pause and cue 4.
     [Theory]
     [InlineData(false)]

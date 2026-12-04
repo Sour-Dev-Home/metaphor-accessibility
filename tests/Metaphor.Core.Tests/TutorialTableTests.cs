@@ -115,7 +115,7 @@ public sealed class TutorialTableTests
 
         Assert.Equal(Hex("Made_Title_01"), source.Table?.Entry(0)?.TitleHash);
         // Timed, as a slow step (#824).
-        Assert.Matches("^tutorial table: 1 tutorials in [0-9]+ ms$", said);
+        Assert.Matches("^tutorial table: 1 tutorials, no readable COMMON/ui/story/StoryID.bin in [0-9]+ ms$", said);
     }
 
     [Fact]

@@ -47,6 +47,9 @@ The only game text quoted is the first title, `Story_Title_01`'s "Death of a Kin
 
 ## Capture steps for the pop-up (not built)
 
+Superseded: the pop-up is `UUIC_Common_Story`, read from its update
+([story-popup-window-static.md](story-popup-window-static.md)).
+
 How an entry's pop-up opens, and which page it shows, isn't known. In a Debug session with the message log on, open
 System > Story, move to an entry, open it, turn its pages, close it, and press the mark key at each step. In the log,
 look for: the `cursor` lines of `SystemStoryChoice` (does the index stay, and does a second choice or `count` appear
