@@ -10,7 +10,7 @@ One command runs every check, locally (Git Bash on Windows) and in CI:
 | `scripts/check.sh rules` | repo rules on every tracked file in CI; locally on the files changed since `origin/main` (every file without `origin/main`, when the rules change, or with `METAPHOR_SCAN_ALL=1`) | CI on Ubuntu |
 | `scripts/check.sh full` | repo rules, then the .NET build, `Unit` and `RoundTrip` tests, formatting, the scripts' own Pester tests (Pester 5 or later; a version other than the pin warns) and the check-script suites ([`run-check-suites.sh`](../../../scripts/check/run-check-suites.sh)) | CI: Linux on pull requests, Windows in the merge queue and on `main` (see below) |
 | `scripts/check.sh docs` | broken relative links and anchors, links to missing paths on this repository's main branch, and relative links under `.github/` fail; Markdown lint, Vale and ADRs over 250 words warn | CI on Ubuntu |
-| `scripts/check.sh slow` | Stryker.NET mutation testing of `Metaphor.Core`, the parsers' property tests at 10,000 cases from fresh seeds (ADR 0015) and a jscpd duplication report, into `artifacts/slow/`; reports only, fails only when a tool can't run | weekly CI on Windows (`slow.yml`, also run by hand); never gates a merge |
+| `scripts/check.sh slow` | Stryker.NET mutation testing of `Metaphor.Core`, the parsers' property tests at 10,000 cases from fresh seeds (ADR 0015) and a jscpd duplication report, into `artifacts/slow/`; reports only, fails only when a tool can't run | weekly CI on Windows (`slow.yml`, incremental; monthly full; also run by hand, see [the slow suite's modes](#the-slow-suites-modes)); never gates a merge |
 | `scripts/check.sh signatures [EXE]` | each hook signature matches exactly once in the game exe on disk, no launch ([how-to](../how-to/check-hook-signatures.md)) | locally, before a hook PR |
 | `scripts/check.sh pr-body FILE` | warns when a PR description passes 300 words, not counting Evidence | CI on pull requests |
 | `scripts/check.sh commit-msg FILE` | one commit message's shape (see the script's header); appends the `Security-Review` trailer to a commit touching the security-review scope | commit-msg hook |
@@ -118,6 +118,26 @@ Each stage is timed against its budget from [#1](https://github.com/Sour-Dev-Hom
 `timing:` line when they finish. CI's `timing` job lists each job's duration on the run's summary page and times stage
 2 from the first job's start to the last one's finish (5 min); `slow.yml` lists stage 6's, which has no budget. A stage
 over budget prints a warning, and in CI an annotation on the run; it never fails the run.
+
+## The slow suite's modes
+
+A full Stryker.NET run on `Metaphor.Core` outgrew the 45-minute limit (6876 mutants, #1475), so the
+mutation run has two modes, set by `METAPHOR_SLOW_MODE` (`scripts/check/build.sh`, `run_stryker`):
+
+- **full** (the default): mutates all of `Metaphor.Core` with `--with-baseline:main`, then copies the baseline folders
+  Stryker kept under `artifacts/slow/stryker` to `artifacts/slow/stryker-baseline`. In CI it runs on the 1st of each
+  month, or by hand (`workflow_dispatch`, mode `full`, the default), with a 180-minute limit, and uploads the folder as
+  the `stryker-baseline` artifact (90 days).
+- **incremental**: the weekly schedule, or by hand with mode `incremental`. It downloads the newest unexpired
+  `stryker-baseline` artifact with the workflow's own token (no secret, no outside storage), restores it, and runs
+  `--with-baseline:main` (the docs say a baseline implies `--since`; the flag is left off because on a main checkout a
+  git diff against main is empty), so only changed files are mutated. Only a full run from `main` is fetched. With no baseline it stops at once and says to
+  start a full run. 45-minute limit.
+
+`summary.md` starts with a `Mode:` line and then the score. An incremental score covers only the changed files, not the
+library; the monthly full run's is the whole-library figure. How Stryker.NET 4.16.0 lays out the Disk baseline and
+whether the baseline alone limits the run to changed files are [NEEDS VERIFICATION] until the first full and incremental runs are read
+([source](../../raw-sources/stryker-net-since-baseline-2026-12-03.md)).
 
 ## Content rules
 

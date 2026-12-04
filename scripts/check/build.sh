@@ -7,7 +7,7 @@
 # which main resets (its `root` and `solution` are local), and writes in main's `tmp`; both read `failures`, which
 # report updates. `check_dir` is
 # check.sh's constant, which pre_push_stage, run_selected_pester and full_dotnet_checks read. Reads GITHUB_ACTIONS,
-# METAPHOR_FULL_TESTS, SKIP_SCRIPT_TESTS and METAPHOR_GAME_EXE; exports DOTNET_CLI_TELEMETRY_OPTOUT and DOTNET_NOLOGO.
+# METAPHOR_FULL_TESTS, SKIP_SCRIPT_TESTS, METAPHOR_GAME_EXE, METAPHOR_SLOW_MODE and METAPHOR_STRYKER_BASELINE; exports DOTNET_CLI_TELEMETRY_OPTOUT and DOTNET_NOLOGO.
 # What a change runs is scripts/ci/what-runs.sh's to say (#413).
 
 # The test categories to run. WindowsOnly tests pin down Windows behaviour (the mod only runs there), so they run on
@@ -22,16 +22,56 @@ category_filter() {
 # run_stryker ROOT OUT: mutates Metaphor.Core. The test project references other projects too (tools/Metaphor.CpkExtract
 # since #897), and with more than one Stryker can't choose and mutates nothing (#1463), so the project is named. The
 # output is kept in OUT/stryker.log for the score line, and a run that writes no report fails with a message.
+#
+# Two modes (#1475), chosen by METAPHOR_SLOW_MODE: "full" (the default) mutates everything and, with --with-baseline,
+# saves a baseline; "incremental" first restores the baseline from the directory METAPHOR_STRYKER_BASELINE (the last
+# full run's, which CI downloads), so Stryker tests only what changed since it. An incremental run with no baseline
+# fails at once rather than falling back to a full run that would hit the CI time limit. After a full run the baseline
+# folders under OUT/stryker are copied to OUT/stryker-baseline for CI to keep. [NEEDS VERIFICATION]: that the Disk
+# provider writes a folder named "baselines" under --output in dotnet-stryker 4.16.0; the docs only say it saves to
+# "the StrykerOutput folder" (docs/raw-sources/stryker-net-since-baseline-2026-12-03.md), so the first full run's
+# artifact must be read, and a full run that finds no such folder fails (upload-artifact if-no-files-found: error).
 run_stryker() {
   local root="$1" out="$2" report="$2/stryker/reports/mutation-report.json" status
+  local mode="${METAPHOR_SLOW_MODE:-full}" baseline="${METAPHOR_STRYKER_BASELINE:-}"
+  local -a args=(--project Metaphor.Core.csproj --output "$out/stryker" --with-baseline:main)
+  case "$mode" in
+    full) ;;
+    incremental)
+      if [ -z "$baseline" ] || [ ! -d "$baseline" ] || [ -z "$(ls -A "$baseline" 2> /dev/null)" ]; then
+        echo "incremental slow run needs a baseline from a full run: set METAPHOR_STRYKER_BASELINE to its folder" >&2
+        return 1
+      fi
+      mkdir -p "$out/stryker" && cp -R "$baseline"/. "$out/stryker"/ || return 1
+      # No --since: the docs say a baseline implies it, and on a main checkout a git diff against main is empty.
+      ;;
+    *)
+      echo "METAPHOR_SLOW_MODE must be full or incremental, not '$mode'" >&2
+      return 1
+      ;;
+  esac
   mkdir -p "$out/stryker" || return 1
-  (cd "$root/tests/Metaphor.Core.Tests" && dotnet stryker --project Metaphor.Core.csproj --output "$out/stryker") 2>&1 |
+  (cd "$root/tests/Metaphor.Core.Tests" && dotnet stryker "${args[@]}") 2>&1 |
     tee "$out/stryker.log"
   status=${PIPESTATUS[0]}
   if [ "$status" -ne 0 ]; then return "$status"; fi
+  if [ "$mode" = full ]; then
+    mkdir -p "$out/stryker-baseline" &&
+      (cd "$out/stryker" && find . -type d -iname baselines -prune -exec cp -R --parents {} "$out/stryker-baseline" \;) ||
+      return 1
+  fi
   if [ ! -f "$report" ]; then
     echo "Stryker.NET exited 0 but wrote no mutation-report.json (it mutated no project; see $out/stryker.log)" >&2
     return 1
+  fi
+}
+
+# The summary's first line: the mode, and what the score below it covers.
+slow_mode_label() {
+  if [ "${METAPHOR_SLOW_MODE:-full}" = incremental ]; then
+    echo "Mode: incremental. The score below covers only the files changed since the last full run's baseline."
+  else
+    echo "Mode: full. The score covers all of Metaphor.Core."
   fi
 }
 
@@ -73,6 +113,7 @@ slow_stage() {
 
   local reports="$out/stryker/reports"
   {
+    slow_mode_label
     grep -h "The final mutation score is" "$out/stryker.log" 2> /dev/null | tail -n 1
     grep -q "The final mutation score is" "$out/stryker.log" 2> /dev/null || echo "No mutation score."
     echo

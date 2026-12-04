@@ -7,15 +7,31 @@ on:
     # Mondays 05:17 UTC. Off the hour: GitHub delays, and may drop, scheduled runs at the start of each hour
     # (docs.github.com, "Events that trigger workflows", schedule).
     - cron: "17 5 * * 1"
+    # The 1st of each month 04:43 UTC: the full run that refreshes the baseline the weekly runs build on (#1475).
+    - cron: "43 4 1 * *"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "full tests all of Metaphor.Core and saves the baseline; incremental tests what changed since it"
+        type: choice
+        options: [full, incremental]
+        default: full
 
 permissions:
   contents: read
 
+env:
+  # The weekly schedule is incremental; the monthly one is full; by hand, the input chooses.
+  METAPHOR_SLOW_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event.schedule == '43 4 1 * *' && 'full' || 'incremental') }}
+
 jobs:
   slow-suite:
     runs-on: windows-latest
-    timeout-minutes: 45
+    # A full run mutates everything (6876 mutants, over 45 minutes: issue #1475); an incremental one tests only changes.
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'full' && 180 || github.event.schedule == '43 4 1 * *' && 180 || 45 }}
+    permissions:
+      contents: read
+      actions: read # find and download the last full run's baseline artifact
     defaults:
       run:
         shell: bash
@@ -28,6 +44,22 @@ jobs:
           global-json-file: global.json
           cache: true
           cache-dependency-path: '**/packages.lock.json'
+      # The newest unexpired "stryker-baseline" artifact, uploaded by a full run; the workflow's own token reads it.
+      # With none (a first run, or after the 90 days' retention), the run stops here and says to start a full one.
+      - name: Fetch the baseline
+        if: env.METAPHOR_SLOW_MODE == 'incremental'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=stryker-baseline&per_page=100" \
+            --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")][0].workflow_run.id // empty')"
+          if [ -z "$run_id" ]; then
+            echo "No stryker-baseline artifact: start a full run (workflow_dispatch, mode full) first." >&2
+            exit 1
+          fi
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name stryker-baseline --dir "$RUNNER_TEMP/stryker-baseline"
+          echo "METAPHOR_STRYKER_BASELINE=$RUNNER_TEMP/stryker-baseline" >> "$GITHUB_ENV"
       - name: Mutation testing and duplication report
         run: bash scripts/check.sh slow
       # The score per file and each surviving mutant on the run's page; the full HTML reports in the artifact.
@@ -39,10 +71,18 @@ jobs:
           else
             echo "The slow suite wrote no summary; see the log." >> "$GITHUB_STEP_SUMMARY"
           fi
+      # Only a full run saves the baseline the incremental runs fetch; the newest one wins.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() && env.METAPHOR_SLOW_MODE == 'full'
+        with:
+          name: stryker-baseline
+          path: artifacts/slow/stryker-baseline
+          retention-days: 90
+          if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: slow-suite-${{ github.sha }}
+          name: slow-suite-${{ github.sha }}-${{ env.METAPHOR_SLOW_MODE }}
           path: artifacts/slow
           if-no-files-found: warn
 
