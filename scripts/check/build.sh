@@ -44,8 +44,21 @@ run_stryker() {
   local mode="${METAPHOR_SLOW_MODE:-full}" baseline="${METAPHOR_STRYKER_BASELINE:-}"
   local tests="$root/tests/Metaphor.Core.Tests" kept="$root/tests/Metaphor.Core.Tests/StrykerOutput"
   local -a args=(--project Metaphor.Core.csproj --output "$out/stryker")
+  local shard="${METAPHOR_STRYKER_SHARD:-}" file
   case "$mode" in
-    full) ;;
+    full)
+      if [ -n "$shard" ]; then
+        # One of N shards of the full run (#1475): Stryker's repeatable --mutate names this shard's source files
+        # (docs/raw-sources/stryker-net-mutate-concurrency-2026-12-04.md). It keeps no baseline: merge_stryker_shards does.
+        if ! [[ "$shard" =~ ^[0-9]+/[0-9]+$ ]]; then
+          echo "METAPHOR_STRYKER_SHARD must look like 2/4, not '$shard'" >&2
+          return 1
+        fi
+        local listing
+        listing="$(node "${BASH_SOURCE[0]%/*}/../../tools/slow/stryker-shard.mjs" "$root/src/Metaphor.Core" "${shard%/*}" "${shard#*/}")" || return 1
+        while IFS= read -r file; do args+=(--mutate "${file%$'\r'}"); done <<< "$listing"
+      fi
+      ;;
     incremental)
       since="$(stryker_baseline_commit "$baseline")" || return 1
       if ! git -C "$root" cat-file -e "$since^{commit}" 2> /dev/null; then
@@ -59,6 +72,10 @@ run_stryker() {
       return 1
       ;;
   esac
+  if [ -n "$shard" ] && [ "$mode" != full ]; then
+    echo "METAPHOR_STRYKER_SHARD applies to a full run only" >&2
+    return 1
+  fi
   mkdir -p "$out/stryker" || return 1
   # Only the baseline restored here is found: none left over from an earlier run in this checkout.
   rm -rf "$kept" || return 1
@@ -77,11 +94,46 @@ run_stryker() {
     return 1
   fi
   stryker_verdict "$mode" "$out/stryker.log" || return 1
-  if [ "$mode" = full ]; then
-    mkdir -p "$out/stryker-baseline" && cp "$report" "$out/stryker-baseline/stryker-report.json" &&
-      git -C "$root" rev-parse HEAD > "$out/stryker-baseline/commit" &&
-      stryker_log_value score "$out/stryker.log" > "$out/stryker-baseline/score" || return 1
+  if [ "$mode" = full ] && [ -z "$shard" ]; then
+    keep_stryker_baseline "$root" "$out" || return 1
   fi
+}
+
+# keep_stryker_baseline ROOT OUT: keeps a full run's JSON report, commit and score in OUT/stryker-baseline (CI uploads it).
+keep_stryker_baseline() {
+  local root="$1" out="$2"
+  mkdir -p "$out/stryker-baseline" && cp "$out/stryker/reports/mutation-report.json" "$out/stryker-baseline/stryker-report.json" &&
+    git -C "$root" rev-parse HEAD > "$out/stryker-baseline/commit" &&
+    stryker_log_value score "$out/stryker.log" > "$out/stryker-baseline/score"
+}
+
+# merge_stryker_shards ROOT OUT SHARDS: the final step of a sharded full run (#1475). SHARDS holds one folder per shard
+# (the shard job's artifact: its stryker.log and stryker/reports/mutation-report.json). Merges their reports into
+# OUT/stryker/reports (tools/slow/merge-reports.mjs), writes an OUT/stryker.log with the two lines the summary and the
+# verdict read (mutants tested, summed over the shards; the merged score), and keeps the baseline as a one-job full run
+# does. Fails when a shard's report or log is missing, so a lost shard can't pass as a smaller score.
+merge_stryker_shards() {
+  local root="$1" out="$2" shards="$3" dir tested total=0 count=0 score
+  local -a reports=()
+  for dir in "$shards"/*/; do
+    [ -f "$dir/stryker/reports/mutation-report.json" ] && [ -f "$dir/stryker.log" ] || {
+      echo "shard folder $dir holds no report and log" >&2
+      return 1
+    }
+    tested="$(stryker_log_value tested "$dir/stryker.log")"
+    total=$((total + ${tested:-0}))
+    count=$((count + 1))
+    reports+=("$dir/stryker/reports/mutation-report.json")
+  done
+  if [ "$count" -eq 0 ] || [ "$count" -ne "${METAPHOR_STRYKER_SHARD_COUNT:-$count}" ]; then
+    echo "expected ${METAPHOR_STRYKER_SHARD_COUNT:-some} shard reports in $shards, found $count" >&2
+    return 1
+  fi
+  mkdir -p "$out/stryker/reports" || return 1
+  score="$(node "${BASH_SOURCE[0]%/*}/../../tools/slow/merge-reports.mjs" "$out/stryker/reports" "${reports[@]}")" || return 1
+  printf '[INF] %s total mutants will be tested\n%s\n' "$total" "$score" > "$out/stryker.log" || return 1
+  stryker_verdict full "$out/stryker.log" || return 1
+  keep_stryker_baseline "$root" "$out"
 }
 
 # stryker_baseline_commit DIR: prints the full run's commit kept in DIR, or fails with why DIR is no baseline. The
@@ -166,7 +218,15 @@ slow_stage() {
 
   export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
   (cd "$root" && dotnet tool restore -v q) || die "could not restore dotnet-stryker (.config/dotnet-tools.json)"
-  run_stryker "$root" "$out" || broken="$broken Stryker.NET"
+  if [ -n "${METAPHOR_STRYKER_SHARD:-}" ]; then
+    # A shard job of the sharded full run (#1475): only its slice of the mutants; the merge job does the rest.
+    run_stryker "$root" "$out" || die "Stryker.NET shard $METAPHOR_STRYKER_SHARD failed (see above)"
+    return 0
+  elif [ -n "${METAPHOR_STRYKER_SHARDS_DIR:-}" ]; then
+    merge_stryker_shards "$root" "$out" "$METAPHOR_STRYKER_SHARDS_DIR" || broken="$broken Stryker.NET-merge"
+  else
+    run_stryker "$root" "$out" || broken="$broken Stryker.NET"
+  fi
 
   # Every check runs the properties at 100 cases from a fixed seed; here the variable raises the count and makes each
   # property take a fresh seed (tests/Metaphor.Core.Tests/PropertyRun.cs). A failure is a finding to turn into a

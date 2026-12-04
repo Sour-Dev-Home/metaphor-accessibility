@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# reads: scripts/check/quarantine.sh scripts/check/build.sh .github/workflows/ci.yml tests/Metaphor.Core.Tests/stryker-config.json
+# reads: scripts/check/quarantine.sh scripts/check/build.sh .github/workflows/ci.yml tests/Metaphor.Core.Tests/stryker-config.json tools/slow/merge-reports.mjs tools/slow/stryker-shard.mjs
 # Tests for the quarantine (#1516): a test marked Category=Flaky must cite its issue, or the check fails; the required
 # runs leave it out; the nightly run still runs it, and warns on a failure or a closed issue. Stand-in `dotnet` and `gh`
 # on PATH play the run, so no .NET SDK or network is needed.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# reads: scripts/check/build.sh .github/workflows/slow.yml
+# reads: scripts/check/build.sh .github/workflows/slow.yml tools/slow/merge-reports.mjs tools/slow/stryker-shard.mjs
 # Tests run_stryker's two modes (#1475). A full run tests every mutant (no --since, no --with-baseline) and keeps its
 # JSON report, commit and score as the baseline; an incremental run passes that commit to --with-baseline, so Stryker
 # diffs against the full run, not main, and restores the report where 4.16.0's Disk provider looks
@@ -137,6 +137,67 @@ check "an unknown mode fails" [ $? -ne 0 ]
 STUB_FAIL=1 PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/sf" > /dev/null 2> "$tmp/err2.txt"
 check "a failing Stryker fails the run" [ $? -ne 0 ]
 check "the failure message carries Stryker's error line" grep -qF 'Project version cannot be empty' "$tmp/err2.txt"
+
+# Sharded full run (#1475): each shard mutates its own files through --mutate, the shards cover every file once, a
+# shard keeps no baseline, and the merge job's merged score is Stryker's formula over all shards' mutants.
+core="$tmp/root/src/Metaphor.Core"
+mkdir -p "$core/Sub" "$core/obj"
+for f in A B C D E; do seq 1 $((${#f} + 3)) > "$core/$f.cs"; done
+seq 1 90 > "$core/Sub/Big.cs"
+echo x > "$core/obj/Gen.cs"
+covered=""
+for i in 1 2; do
+  : > "$STUB_LOG"
+  (METAPHOR_STRYKER_SHARD="$i/2" PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/shard$i" > /dev/null 2>&1)
+  check "shard $i/2 succeeds" [ $? -eq 0 ]
+  check "shard $i/2 passes --mutate" grep -qF -- '--mutate' "$STUB_LOG"
+  check "shard $i/2 keeps no baseline" [ ! -e "$tmp/shard$i/stryker-baseline" ]
+  covered+="$(grep -oE -- '--mutate [^ ]+' "$STUB_LOG" | cut -d' ' -f2)"$'\n'
+done
+check "the shards cover each source file once, and skip obj" \
+  [ "$(sort <<< "$covered" | sed '/^$/d' | tr '\n' ' ')" = "A.cs B.cs C.cs D.cs E.cs Sub/Big.cs " ]
+check "a shard outside 1..N fails" bash -c '! node "$1/tools/slow/stryker-shard.mjs" "$2" 3 2 2> /dev/null' _ "$ROOT" "$core"
+METAPHOR_STRYKER_SHARD=two PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/badshard" > /dev/null 2>&1
+check "a malformed shard fails" [ $? -ne 0 ]
+METAPHOR_SLOW_MODE=incremental METAPHOR_STRYKER_SHARD=1/2 METAPHOR_STRYKER_BASELINE="$base" PATH="$tmp/bin:$PATH" \
+  run_stryker "$tmp/root" "$tmp/incshard" > /dev/null 2>&1
+check "a shard of an incremental run fails" [ $? -ne 0 ]
+
+# Merge: two shard folders as the artifacts download them (a log and the JSON report).
+mutant() { printf '{"id":"%s","mutatorName":"m","status":"%s","location":{"start":{"line":1,"column":1},"end":{"line":1,"column":2}}}' "$1" "$2"; }
+mkdir -p "$tmp/shards/s1/stryker/reports" "$tmp/shards/s2/stryker/reports"
+echo '[INF] 3    total mutants will be tested' > "$tmp/shards/s1/stryker.log"
+echo '[INF] 2    total mutants will be tested' > "$tmp/shards/s2/stryker.log"
+printf '{"schemaVersion":"1","testFiles":{"T.cs":{"tests":[]}},"files":{"A.cs":{"mutants":[%s,%s,%s]}}}' "$(mutant 1 Killed)" "$(mutant 2 Survived)" \
+  "$(mutant 3 Timeout)" > "$tmp/shards/s1/stryker/reports/mutation-report.json"
+printf '{"schemaVersion":"1","files":{"B.cs":{"mutants":[%s,%s,%s]}}}' "$(mutant 1 NoCoverage)" "$(mutant 2 Killed)" \
+  "$(mutant 3 CompileError)" > "$tmp/shards/s2/stryker/reports/mutation-report.json"
+(METAPHOR_STRYKER_SHARD_COUNT=2 merge_stryker_shards "$tmp/root" "$tmp/merged" "$tmp/shards" > /dev/null 2>&1)
+check "the merge succeeds" [ $? -eq 0 ]
+check "the merged score counts killed and timeout over killed, timeout, survived and uncovered" \
+  grep -qF 'The final mutation score is 60.00 %' "$tmp/merged/stryker.log"
+check "the merged log sums the mutants tested" grep -qF '5 total mutants will be tested' "$tmp/merged/stryker.log"
+check "the merged report holds every shard's file" \
+  [ "$(node -e 'console.log(Object.keys(JSON.parse(require("fs").readFileSync(process.argv[1])).files).join())' "$tmp/merged/stryker/reports/mutation-report.json")" = "A.cs,B.cs" ]
+check "the merged report keeps the tests an incremental baseline needs" \
+  grep -qF '"testFiles":{"T.cs"' "$tmp/merged/stryker/reports/mutation-report.json"
+check "the merge keeps the baseline" [ -f "$tmp/merged/stryker-baseline/stryker-report.json" ]
+check "the merge records the commit it ran on" [ "$(cat "$tmp/merged/stryker-baseline/commit" 2> /dev/null)" = "$head_sha" ]
+check "the merged score reaches the summary line" \
+  grep -qF 'The final mutation score is 60.00 %' <<< "$(METAPHOR_SLOW_MODE=full slow_score_line "$tmp/merged")"
+(METAPHOR_STRYKER_SHARD_COUNT=3 merge_stryker_shards "$tmp/root" "$tmp/merged3" "$tmp/shards" > /dev/null 2>&1)
+check "a missing shard fails the merge" [ $? -ne 0 ]
+mkdir -p "$tmp/shards/s3"
+(METAPHOR_STRYKER_SHARD_COUNT=3 merge_stryker_shards "$tmp/root" "$tmp/merged4" "$tmp/shards" > /dev/null 2>&1)
+check "a shard folder with no report fails the merge" [ $? -ne 0 ]
+rmdir "$tmp/shards/s3"
+cp "$tmp/shards/s1/stryker/reports/mutation-report.json" "$tmp/shards/s2/stryker/reports/mutation-report.json"
+(METAPHOR_STRYKER_SHARD_COUNT=2 merge_stryker_shards "$tmp/root" "$tmp/merged5" "$tmp/shards" > /dev/null 2>&1)
+check "overlapping shards fail the merge" [ $? -ne 0 ]
+
+# CI: the matrix and the merge job's expected count are the same number of shards.
+check "slow.yml's shard matrix and expected count agree" \
+  bash -c 'm="$(grep -oE "shard: \[[0-9, ]+\]" "$1" | tr -cd ","|wc -c)"; n="$(grep -oE "METAPHOR_STRYKER_SHARD_COUNT: [0-9]+" "$1" | grep -oE "[0-9]+")"; [ $((m + 1)) -eq "$n" ] && grep -qF "}}/$n" "$1"' _ "$ROOT/.github/workflows/slow.yml"
 
 # CI: an incremental run needs the history back to the full run's commit; a shallow checkout has only the tip.
 check "slow.yml checks out the full history for an incremental run" \
