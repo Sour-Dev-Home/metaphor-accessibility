@@ -87,7 +87,8 @@ internal sealed class PadReadHook : IGameHook, IChangesBehaviour
 
     // The sticks the original just wrote after the mask (#701, #184): four 16-bit values at +2 to +9, the right stick's x
     // and y, then the left's (docs/findings/pad-sticks-in-pad-state-static.md). Handed to the frame on a made read and
-    // written back only when a control changed them, so with no stick control on nothing is written. A changed stick
+    // written back only when a control changed them or the settings menu's block set them at rest (#1483), so with no
+    // stick control on and the menu closed nothing is written. A changed stick
     // is the frame's PadSticks, each axis within 0 to 255, as the original writes.
     private const int SticksOffset = 2;
 
