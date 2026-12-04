@@ -52,8 +52,33 @@ public sealed class SpeechPolicyTests : IDisposable
     [InlineData(SpeechKind.BattleEvent, SpeechClass.Queue)]
     [InlineData(SpeechKind.Popup, SpeechClass.Queue)]
     [InlineData(SpeechKind.Urgent, SpeechClass.Urgent)]
+    [InlineData(SpeechKind.Status, SpeechClass.Queue)]
     public void EachKindHasTheDecidedClass(SpeechKind kind, SpeechClass expected) =>
         Assert.Equal(expected, SpeechKinds.ClassOf(kind));
+
+    // #1485: on a save load the area, date and mission came together behind a dialogue line; each waits its turn and
+    // none takes another's place, and a lasting one outlives a long line.
+    [Fact]
+    public void StatusLinesWaitInTurnAndOnlyALaterOneOfTheSameSourceReplacesOne()
+    {
+        policy.Announce(Line("Gallica: All right, let's go!", SpeechKind.Dialogue, interrupt: true));
+        Speaking();
+        policy.Announce(StatusLine.Of("Old Town", StatusLine.Area, lasting: true));
+        policy.Announce(StatusLine.Of("Watersday", StatusLine.Date, lasting: true));
+        policy.Announce(StatusLine.Of("Mission: Go", StatusLine.Mission, lasting: true));
+        policy.Announce(StatusLine.Of("Forsaken Tower", StatusLine.Area, lasting: true));
+        clock.Advance(StaleAfter());
+        SpeechEnds();
+        Speaking();
+        SpeechEnds();
+        Speaking();
+        SpeechEnds();
+
+        Assert.Equal(["Gallica: All right, let's go!", "Forsaken Tower", "Watersday", "Mission: Go"], Said());
+        Assert.All(speech.Said.Skip(1), line => Assert.False(line.Interrupt));
+    }
+
+    private static TimeSpan StaleAfter() => SpeechPolicy.StaleAfter + TimeSpan.FromSeconds(1);
 
     [Fact]
     public void WhileOffEveryLineIsPassedOnUnchanged()

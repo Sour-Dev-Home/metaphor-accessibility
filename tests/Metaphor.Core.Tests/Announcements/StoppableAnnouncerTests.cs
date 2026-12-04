@@ -200,6 +200,59 @@ public sealed class StoppableAnnouncerTests
         Assert.False(clock.AnyRunning);
     }
 
+    // #1485: "Autosaving" came 43 ms after a press, after the press before it had cut the dialogue line, and took the
+    // press's cut: "interrupting: Autosaving". A status line never takes it, and a press with nothing left to cut
+    // doesn't cut the status line either.
+    [Fact]
+    public void AStatusLineInAPresssWaitTakesNoCutAndIsNotCutWhenNothingElseWasSpeaking()
+    {
+        var clock = new ManualClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+        speech.Announce(Line("Idle Man: You lookin' to enlist?"));
+        speech.StopAll(); // The press before it cut the dialogue line.
+        stops = 0;
+
+        speech.StopBeforeNextLine();
+        clock.Advance(TimeSpan.FromMilliseconds(43));
+        speech.Announce(StatusLine.Of("Autosaving", StatusLine.Autosave));
+        clock.Advance(StoppableAnnouncer.PressWait);
+        clock.Tick();
+
+        Assert.False(said.Said[^1].Interrupt);
+        Assert.Equal(0, stops);
+    }
+
+    [Fact]
+    public void APressLineAfterAStatusLineInItsWaitStillTakesTheCut()
+    {
+        var clock = new ManualClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+
+        speech.StopBeforeNextLine();
+        speech.Announce(StatusLine.Of("Autosaving", StatusLine.Autosave));
+        speech.Announce(new Announcement("Choice, 2 options", Interrupt: false));
+
+        Assert.False(said.Said[0].Interrupt);
+        Assert.True(said.Said[1].Interrupt);
+    }
+
+    [Fact]
+    public void APressStillCutsALineSpeakingWhenItCameThoughAStatusLineFollowed()
+    {
+        var clock = new ManualClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+        speech.Announce(Line("Long earlier line"));
+        clock.Advance(StoppableAnnouncer.PressWait);
+
+        speech.StopBeforeNextLine();
+        speech.Announce(StatusLine.Of("Autosaving", StatusLine.Autosave));
+        clock.Advance(StoppableAnnouncer.PressWait);
+        clock.Tick();
+
+        Assert.False(said.Said[^1].Interrupt);
+        Assert.Equal(1, stops);
+    }
+
     [Fact]
     public void ASourcesLineThatTookAPressStopsCutCanStillBeStoppedByItsSource()
     {

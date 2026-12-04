@@ -20,6 +20,9 @@ public sealed class AutosaveNoticeTests
         var said = Assert.Single(announcer.Said);
         Assert.Equal("Autosaving", said.Text);
         Assert.False(said.Interrupt);
+        // #1485: a status line, so a press's cut never makes it interrupt.
+        Assert.Equal(SpeechKind.Status, said.Kind);
+        Assert.Equal(StatusLine.Autosave, said.Set?.Source);
     }
 
     [Fact]

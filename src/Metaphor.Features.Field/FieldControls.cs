@@ -309,13 +309,14 @@ public sealed class FieldControls : IInputControls, IMouseControls
             return;
         }
         string text;
+        string? dateLine = null;
         string? tiltLine = null;
         try
         {
             text = press switch
             {
                 Press.Record => objective!.Record(recordWaypoint!),
-                Press.Place => whereAmI.Line(out tiltLine),
+                Press.Place => whereAmI.Line(out dateLine, out tiltLine),
                 Press.CategoryNext => list.Cycle(1),
                 Press.CategoryPrevious => list.Cycle(-1),
                 Press.Identify => list.Identify(),
@@ -329,7 +330,12 @@ public sealed class FieldControls : IInputControls, IMouseControls
             return;
         }
         announcer.Announce(new Announcement(text, Interrupt: true));
-        // The tilt is its own queued line, so the reader pauses between it and the mission line (#856).
+        // The date and the tilt are their own queued lines, so the reader pauses between them and the mission line
+        // (#856, #192).
+        if (dateLine is not null)
+        {
+            announcer.Announce(new Announcement(dateLine, Interrupt: false));
+        }
         if (tiltLine is not null)
         {
             announcer.Announce(new Announcement(tiltLine, Interrupt: false));

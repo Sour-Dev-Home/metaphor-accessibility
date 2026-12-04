@@ -34,6 +34,11 @@ public enum SpeechKind
 
     /// <summary>The short closed list that cuts anything but dialogue: enemy noticed, chase start, ambush.</summary>
     Urgent,
+
+    /// <summary>A low-priority status line the game's state brings (#1485): the area, the date, the mission,
+    /// "Autosaving". Made by <see cref="StatusLine"/>: it waits its turn, and never takes a press's cut
+    /// (<see cref="StoppableAnnouncer.StopBeforeNextLine"/>).</summary>
+    Status,
 }
 
 /// <summary>How the speech policy (#1326) says a line.</summary>
@@ -58,7 +63,7 @@ public static class SpeechKinds
     {
         SpeechKind.Navigation or SpeechKind.Key or SpeechKind.Dialogue => SpeechClass.Interrupt,
         SpeechKind.Notice or SpeechKind.Callout or SpeechKind.Help or SpeechKind.Target or SpeechKind.BattleEvent
-            or SpeechKind.Popup => SpeechClass.Queue,
+            or SpeechKind.Popup or SpeechKind.Status => SpeechClass.Queue,
         SpeechKind.Urgent => SpeechClass.Urgent,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A speech kind without a class."),
     };

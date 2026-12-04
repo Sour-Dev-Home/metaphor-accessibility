@@ -30,7 +30,8 @@ public sealed class AutosaveNotice(IAnnouncer announcer) : ILayoutAnimationObser
         ArgumentNullException.ThrowIfNull(played);
         if (played.Layout == Layout && played.Animation == ShowAnimation)
         {
-            announcer.Announce(new Announcement("Autosaving", Interrupt: false));
+            // A status line (#1485): a press's cut once made it interrupt a dialogue line.
+            announcer.Announce(StatusLine.Of("Autosaving", StatusLine.Autosave));
         }
     }
 }

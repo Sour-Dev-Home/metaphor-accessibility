@@ -138,7 +138,7 @@ public sealed class HudDate : IInputControls, IScreenObserver
             said = (date.DayCount, date.TimeOfDay);
         }
         var line = Spoken(date);
-        announcer.Announce(new Announcement(line, Interrupt: false));
+        announcer.Announce(StatusLine.Of(line, StatusLine.Date, lasting: true)); // #1485: never cuts speech.
         log?.Invoke($"hud date day={date.DayCount} weekday={date.Weekday} time={date.TimeOfDay} said=\"{line}\" (#192)");
     }
 
