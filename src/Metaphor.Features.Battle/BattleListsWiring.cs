@@ -23,6 +23,8 @@ internal static class BattleListsWiring
             () => settings.Current.IsOn(BattleFeature.BattleSkillCosts))
         {
             Log = log is null ? null : text => log.Requested("SkillCost", text),
+            // The Synthesis list's HP percent as the HP it shows (#924): the acting member's max HP.
+            ActingMaxHp = () => (context.Find<IBattleCommandPanelObserver>() as MemberTurnLine)?.ActingMaxHp(),
         };
         context.AddControls(settings.Input(BattleFeature.BattleSkillCosts, costLoad));
         var additions = context.Find<BattleListAdditions>();

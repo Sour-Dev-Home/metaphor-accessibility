@@ -51,6 +51,24 @@ public sealed class SkillCostLinesTests
         Assert.Equal("4 turn icons, 15 percent HP", lines.CostOf(11, turnIcons: true));
     }
 
+    // #924: Basilio, max HP 546, 25 percent, showed 136 on the screen (by-ear 2026-12-03).
+    [Fact]
+    public void ASynthesisHpPercentIsSaidAsTheHpTheActingMembersMaxHpGives()
+    {
+        var lines = new SkillCostLines(
+            serial => labels.GetValueOrDefault(serial), hash => costs.GetValueOrDefault(hash), () => on)
+        {
+            ActingMaxHp = () => 546,
+        };
+
+        Assert.Equal("4 turn icons, 81 HP", lines.CostOf(11, turnIcons: true));
+        Assert.Equal("136 HP", SkillCostLines.Says(new SkillCost(186, SkillCost.Hp, 25, 0, 0), false, 546));
+        // The skill list keeps the percent, an unknown max keeps it, and an MP cost is untouched.
+        Assert.Equal("15 percent HP", lines.CostOf(11, turnIcons: false));
+        Assert.Equal("4 turn icons, 15 percent HP", Lines().CostOf(11, turnIcons: true));
+        Assert.Equal("2 turn icons, 4 MP", lines.CostOf(10, turnIcons: true));
+    }
+
     // #924: the table's 1 was said as "1 turn icon" where the Synthesis screen showed 2.
     [Fact]
     public void ASynthesisTablesOneTurnIconIsSaidAsTheTwoTheScreenShows()
