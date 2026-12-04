@@ -25,6 +25,8 @@ public sealed class CursorScreensTests
     {
         "TitleChoice@ope@ui@app" => ScreenModes.TitleChoiceModeOffset,
         "BTL_ItemSelect@ope@ui@app" => ScreenModes.BattleItemTabOffset,
+        // Added after #1397: the Equipment item list's sort position (#1368).
+        "EquipMenuItemList@ope@ui@app" => ScreenModes.EquipItemSortOffset,
         _ => null,
     };
 
@@ -217,6 +219,7 @@ public sealed class CursorScreensTests
     [Theory]
     [InlineData("TitleChoice@ope@ui@app", ScreenModes.TitleChoiceModeOffset)]
     [InlineData(BattleItemRows.ScreenClass, ScreenModes.BattleItemTabOffset)]
+    [InlineData(EquipMenuItems.ScreenClass, ScreenModes.EquipItemSortOffset)]
     public void AModeFieldIsOnItsScreenAloneOnAnyCursor(string screenClass, int offset)
     {
         foreach (var rva in FactRvas)

@@ -19,4 +19,12 @@ public static class ScreenModes
     /// count (docs/findings/battle-item-list-tab-index-static.md, #851). Its values in a running game are
     /// <c>[NEEDS VERIFICATION]</c>: the cursor records' <c>mode=</c> in a Debug session.</summary>
     public const int BattleItemTabOffset = 0x44b8;
+
+    /// <summary><c>EquipMenuItemList</c>, the Equipment item list, keeps the position of its shown sort key at
+    /// <c>+0x420</c> on game build 548ddc95…: the sort input's handler (<c>0xdcd390</c>) steps it by one either way modulo
+    /// the key count at <c>+0x3f0</c>, and the sort reads it (<c>0xdca5b0</c>, <c>0xdcc420</c>)
+    /// (docs/findings/equipment-item-list-sort-fields-static.md, #1368). A change means the rows were reordered. Its
+    /// values in a running game, whether a cursor record follows the sort input or only the next move carries the new
+    /// position, and which on-screen key each position shows, are <c>[NEEDS VERIFICATION]</c>.</summary>
+    public const int EquipItemSortOffset = 0x420;
 }

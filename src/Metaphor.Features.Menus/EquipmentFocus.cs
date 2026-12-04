@@ -15,10 +15,10 @@ namespace Metaphor.Features.Menus;
 /// item list names its rows from the equipment names the game fetches for the rows coming into view (#923, see
 /// <see cref="ViewRows"/>). The swap's row says the member whose character ID the hook read for it (#1105,
 /// <see cref="EquipSwapMembers"/>, the ID's numbering <c>[NEEDS VERIFICATION]</c>), since the swap fetches no name. The
-/// item list's worn row, the one it opens on, adds <see cref="Equipped"/>. A worn item's effect, fetched just before its
+/// item list's worn row, the one it opens on until a sort, adds <see cref="Equipped"/>. A worn item's effect, fetched just before its
 /// name (<see cref="EffectFlags"/>), follows its description on the details key and, when short, its stats on the slot
-/// line; an accessory's isn't said, its description says it (#217). The sort key is not spoken yet
-/// (docs/findings/equipment-item-list-sort-fields-static.md). Safe to call from several threads.</summary>
+/// line; an accessory's isn't said, its description says it (#217). The sort key is not spoken yet (#1368,
+/// docs/findings/equipment-item-list-sort-fields-static.md). Safe to call from several threads.</summary>
 /// <remarks>Classes on build 548ddc95 (docs/raw-sources/screen-class-session-2026-11-17.md): the characters, slots,
 /// items and swap, in that order. The block (docs/raw-sources/item-equipment-menus-message-log-2026-11-22.md): the
 /// member's <c>CharaName.msg</c> serial (flags 9), the archetype's <c>ATCategoryName.msg</c> serial (flags 8), then each
@@ -419,8 +419,8 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         lock (gate)
         {
             effect = change.Screen == Slots ? SaidEffect(change.Index) : null;
-            // The list opens on the item worn in the slot (#217), the row the screen marks "E".
-            equipped = change.Screen == Items && change.Index == itemRows.WornRow ? Equipped : null;
+            // The row the screen marks "E": the one the list opens on (#217), or the worn item's after a sort (#1368).
+            equipped = change.Screen == Items && itemRows.IsWorn(change.Index, NameOf(change.RowId)) ? Equipped : null;
             if (change.Screen == Characters)
             {
                 character = change.Index;

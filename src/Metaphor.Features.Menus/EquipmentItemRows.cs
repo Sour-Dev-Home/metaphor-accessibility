@@ -23,8 +23,20 @@ public sealed class EquipmentItemRows
     private bool unknown;
     private bool visit;
 
-    /// <summary>The row the list opened on, where the slot's worn item is; null when the slot has none.</summary>
+    // The sort position the visit opened with, and whether it has changed since (#1368).
+    private int? openingSort;
+    private bool sorted;
+
+    /// <summary>The row the list opened on, where the slot's worn item is; null when the slot has none or after a
+    /// sort.</summary>
     public int? WornRow { get; private set; }
+
+    /// <summary>Whether the row holds the slot's worn item: the row the list opened on until a sort, then the row whose
+    /// item's name serial (<paramref name="rowName"/>, from its item ID) is the worn item's; null names no row (#1368).
+    /// Whether the list can show a second row of the same item, which would also match, is
+    /// <c>[NEEDS VERIFICATION]</c> by ear.</summary>
+    public bool IsWorn(int index, int? rowName) =>
+        sorted ? rowName is { } name && name == wornItem : index == WornRow;
 
     /// <summary>Takes an equipment name fetched outside a character's block as the next row's, once.</summary>
     public void Fetched(int serial)
@@ -67,8 +79,24 @@ public sealed class EquipmentItemRows
             unknown = false;
             wornItem = worn;
             WornRow = worn is null ? null : input.Index;
+            openingSort = input.Mode;
+            sorted = false;
+        }
+        else if (!sorted && openingSort is { } opened && input.Mode is { } now && now != opened)
+        {
+            Sort();
         }
         TakeView(input, fetched);
+    }
+
+    // A sort (LB/RB) reordered the rows (ScreenModes.EquipItemSortOffset): the worn item left the row the list opened on,
+    // and names taken by row no longer fit, so the rows say positions unless their item IDs name them.
+    private void Sort()
+    {
+        sorted = true;
+        WornRow = null;
+        unknown = true;
+        rows.Clear();
     }
 
     /// <summary>The row's name serial, or null when it isn't known.</summary>
