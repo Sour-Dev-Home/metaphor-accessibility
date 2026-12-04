@@ -9,8 +9,8 @@ namespace Metaphor.Features.Battle;
 
 /// <summary>Says a won battle's money and MAG (#166): "Gained 30 MAG and 240 money" (the money held was dropped, #1092).
 /// The idea of saying the results is Unseen Desire's (0.1.9 release notes, docs/raw-sources/unseen-desire-0.1.9-2026-11-28.md,
-/// "Battle results"; GPL-3.0 per its docs, idea only, no code read; #921). The purse is read as the battle's
-/// start wipe plays and again after "Victory"; what rose is said, queued, once both have held for
+/// "Battle results"; GPL-3.0 per its docs, idea only, no code read; #921). The purse is read as
+/// "Victory" plays (#1450) and watched after it; what rose is said, queued, once both have held for
 /// <see cref="SettleMilliseconds"/>. The results screen's numbers aren't drawn through anything the mod reads (the
 /// 2026-11-23 review on #166), so the purse stands in for them. With <see cref="ExpOn"/> the purse's line also says the
 /// party units' rise in EXP and archetype EXP (<see cref="Party"/>, #1092), which rises as the purse does. With it too,
@@ -118,17 +118,16 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     private bool Holds() => pending is not null || watch.Rising ||
         watch.ExpRoseAt is { } rose && (held.Count > 0 || Now() - rose <= HoldMilliseconds);
 
-    /// <summary>A start wipe takes the purse; "Victory" starts the watch; another ending stops it.</summary>
+    /// <summary>A start wipe stops any watch; "Victory" takes the purse and starts the watch; another ending stops it.
+    /// </summary>
     public void Played(LayoutAnimation played)
     {
         ArgumentNullException.ThrowIfNull(played);
         if (played.Layout == BattleStartLine.Layout)
         {
-            var start = Read();
-            var exp = ReadParty();
             lock (gate)
             {
-                watch.Start(start, exp);
+                watch.Start();
                 pending = null;
                 shown = null;
                 victoryAt = null;
@@ -148,10 +147,12 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
             var line = won && On() && ExpOn() && AwardedExp?.Invoke() is { } awarded
                 ? ResultsLine.ExpSays(awarded.Exp, awarded.ArchetypeExp)
                 : null;
+            var purseNow = won ? Read() : null;
+            var expNow = won ? ReadParty() : null;
             var now = Now();
             lock (gate)
             {
-                var watched = watch.Ended(now, won);
+                var watched = watch.Ended(now, won, purseNow, expNow);
                 victoryAt = won ? now : null;
                 results = won ? new SpeechSet("results") : results;
                 // A results screen heard before "Victory" played is said after it, as one heard after is.
@@ -167,6 +168,12 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
                 shownUntil = now + WaitMilliseconds;
                 held.Clear();
             }
+            if (won && purseNow is { } taken)
+            {
+                // That the rewards aren't in the purse yet as "Victory" plays is what the purse line rests on (#1450).
+                Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+                    $"victory purse money={taken.Money} mag={taken.Mag}"));
+            }
         }
     }
 
@@ -176,7 +183,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     /// results close, so <see cref="Party"/>'s joins the purse's line instead.</summary>
     public Func<(int Exp, int ArchetypeExp)?>? AwardedExp { get; init; }
 
-    /// <summary>The party units' EXP (#1092): with <see cref="ExpOn"/>, read as the start wipe plays and again as the
+    /// <summary>The party units' EXP (#1092): with <see cref="ExpOn"/>, read as "Victory" plays and again as the
     /// purse's rise settles, and the rise (<see cref="PartyExp.Awarded"/>) is said in the purse's line. The 2026-12-01
     /// capture logged the units' EXP rise 447 ms before the purse's line was said, so inside its settle
     /// (docs/raw-sources/battle-exp-capture-by-ear-2026-12-01.md); that it always lands before the settle ends is

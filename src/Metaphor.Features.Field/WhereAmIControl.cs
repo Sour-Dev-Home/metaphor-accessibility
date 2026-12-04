@@ -3,12 +3,13 @@ using System.Globalization;
 namespace Metaphor.Features.Field;
 
 /// <summary>"Where am I" (#181, #658, #828, #724): the place's name, then the current mission when there is one, and the
-/// camera tilt's line apart while <see cref="FieldFeature.CameraTilt"/> is on. With a log it writes the press's record:
-/// the main-mission flags when <c>storyFlag</c> is given, and the objective's marker walk. <see cref="FieldControls"/>
-/// takes the reads and speaks the lines.</summary>
+/// camera tilt's line apart while <see cref="FieldFeature.CameraTilt"/> is on. The date ends the line while
+/// <see cref="FieldFeature.HudDate"/> is on (#192). With a log it writes the press's record: the main-mission flags when
+/// <c>storyFlag</c> is given, and the objective's marker walk. <see cref="FieldControls"/> takes the reads and speaks
+/// the lines.</summary>
 internal sealed class WhereAmIControl(
     IFieldReads field, FieldPlace place, Func<FieldFeature, bool> isOn, Action<string>? log, MissionLine? mission,
-    Func<int, bool?>? storyFlag, TiltWarning? tilt, ObjectiveGuide? objective)
+    Func<int, bool?>? storyFlag, TiltWarning? tilt, ObjectiveGuide? objective, HudDate? date = null)
 {
     /// <summary>The line to say, and in <paramref name="tiltLine"/> the tilt's, said after it, or null.</summary>
     public string Line(out string? tiltLine)
@@ -32,6 +33,10 @@ internal sealed class WhereAmIControl(
         }
         var said = name ?? "Place not known yet";
         var line = current is null ? said : $"{said}. {MissionLine.Spoken(current)}";
+        if (date is not null && isOn(FieldFeature.HudDate) && date.Line() is { } today)
+        {
+            line = $"{line}. {today}";
+        }
         tiltLine = tilt is not null && isOn(FieldFeature.CameraTilt) ? tilt.Line() : null;
         return line;
     }

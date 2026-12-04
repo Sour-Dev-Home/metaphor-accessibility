@@ -394,6 +394,41 @@ public sealed class FieldControlsTests
             announcer.Said);
     }
 
+    private sealed class FixedCalendar : Metaphor.Core.IGameCalendar
+    {
+        public Metaphor.Core.GameDate? Today() => Metaphor.Core.GameDate.From(1, 1, 3);
+    }
+
+    // The HUD date (#192) ends "where am I" only while its testing setting is on.
+    private FieldControls Dated(string json)
+    {
+        var settings = Parse(json);
+        var library = new MessageLibrary();
+        library.Compiled("@System_General_Week_02\n{\nWatersday\n}\n@System_General_Time_04\n{\nAfternoon\n}\n");
+        var date = new HudDate(
+            new FixedCalendar(), library, new TextCleaner(TextCleanerRules.None), new RecordingAnnouncer(),
+            new FreeRoamGate(field), () => now);
+        return new FieldControls(
+            () => FieldBindings.Default, feature => settings.IsOn(feature), field, place, announcer, cues, () => now,
+            date: date);
+    }
+
+    [Fact]
+    public void WhereAmIEndsWithTheDateWhileTheHudDateIsOn()
+    {
+        Dated("""{ "field": { "hudDate": true } }""").Keys([KeyL]);
+
+        Assert.Equal(["Place not known yet. Watersday, month 6, day 2, Afternoon"], Said());
+    }
+
+    [Fact]
+    public void WhereAmILeavesOutTheDateWhileTheHudDateIsOff()
+    {
+        Dated("""{ "field": { "hudDate": false } }""").Keys([KeyL]);
+
+        Assert.Equal(["Place not known yet"], Said());
+    }
+
     [Fact]
     public void WhereAmILeavesOutTheCameraTiltWhileItIsOff()
     {

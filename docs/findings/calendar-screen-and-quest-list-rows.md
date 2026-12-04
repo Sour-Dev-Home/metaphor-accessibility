@@ -26,7 +26,7 @@ reach the quest table, but which field is the name, deadline or description is o
 | Weekday name | serial `9285 + column` (5 names) | Pinned in the log; their text `[NEEDS VERIFICATION]` |
 | Month shown | `CalendarChoice+0x980`, `int` (12 means 7 rows) | Static; the run-time value `[NEEDS VERIFICATION]` |
 | Today's cell | `CalendarChoice+0x984`, `+0x988`, passed to the grid on build | `[NEEDS VERIFICATION]` |
-| Events, discounts | `Calendar_Message_Event_*`, `_Sale_*`, `_Holiday_*`, `_Scenario_*` labels | Labels pinned; how a day picks them `[NEEDS VERIFICATION]` |
+| Events, discounts | `Calendar_Message_Event_*`, `_Sale_*`, `_Holiday_*`, `_Scenario_*` labels | Events static: [`calendar-day-events-static.md`](calendar-day-events-static.md); discounts partly |
 | Quest rows | ids 0–134 with status not 0 and not 6, in id order | Static; matches against the list `[NEEDS VERIFICATION]` |
 | Quest deadline | `0xf31460`: days left, or none when below 0 | Static; which row shows it `[NEEDS VERIFICATION]` |
 | Quest name, description | the quest table entry, through `0x3ca780`, `0x3ca910`, `0x3caa50` | `[NEEDS VERIFICATION]` |

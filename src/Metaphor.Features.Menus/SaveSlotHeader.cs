@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using Metaphor.Core;
 
 namespace Metaphor.Features.Menus;
 
@@ -17,15 +18,6 @@ public sealed record SaveSlotHeader(int DayCount, int Weekday, int TimeOfDay, in
     /// <summary>The format version the fields were matched on.</summary>
     public const int KnownVersion = 22;
 
-    // The time of day's serials, System_General_Time_01 to _07, run 9297 to 9303: seven indexes.
-    private const int TimesOfDay = 7;
-
-    // The calendar's weekdays (GetCalendarDow is the day count mod 5).
-    private const int Weekdays = 5;
-
-    // Far past any playthrough (ten in-game years), so a damaged count can't overflow the date's arithmetic.
-    private const int MaxDays = 365 * 10;
-
     /// <summary>The header at the start of <paramref name="file"/> when it is slot <paramref name="slot"/>'s in the
     /// known format, or null.</summary>
     public static SaveSlotHeader? Parse(ReadOnlySpan<byte> file, int slot)
@@ -38,29 +30,27 @@ public sealed record SaveSlotHeader(int DayCount, int Weekday, int TimeOfDay, in
         var weekday = Int(file, 0x0C);
         var time = Int(file, 0x10);
         var playtime = Int(file, 0x54);
-        return day is < 0 or > MaxDays || weekday != day % Weekdays || time is < 0 or >= TimesOfDay || playtime < 0
+        return GameDate.From(day, weekday, time) is null || playtime < 0
             ? null
             : new SaveSlotHeader(day, weekday, time, playtime);
     }
 
-    /// <summary>The month, 1 to 12, as the calendar's <c>GetMonth</c> computes it from the day count
-    /// (docs/findings/calendar-date-time-and-quests-static.md): day 0 is month 6, day 1, and every month has 30 days
-    /// but the last, which has 35.</summary>
-    public int Month => Math.Min(DayOfYear / 30 + 1, 12);
+    /// <summary>The month, 1 to 12, as the calendar computes it (<see cref="GameDate.Month"/>).</summary>
+    public int Month => Date.Month;
 
-    /// <summary>The day of the month, as the calendar's <c>GetDay</c> computes it.</summary>
-    public int Day => Month == 12 ? DayOfYear - 329 : DayOfYear % 30 + 1;
+    /// <summary>The day of the month, as the calendar computes it.</summary>
+    public int Day => Date.Day;
 
-    /// <summary>The weekday's message label, <c>System_General_Week_01</c> to <c>_05</c>, which the load list fetches
-    /// for the row by serial 9285 plus the weekday.</summary>
-    public string WeekdayLabel => $"System_General_Week_{Weekday + 1:D2}";
+    /// <summary>The weekday's message label, which the load list fetches for the row by serial 9285 plus the weekday.
+    /// </summary>
+    public string WeekdayLabel => Date.WeekdayLabel;
 
-    /// <summary>The time of day's message label, <c>System_General_Time_01</c> to <c>_07</c>, which the load list
-    /// fetches for the row by serial 9297 plus the index.</summary>
-    public string TimeOfDayLabel => $"System_General_Time_{TimeOfDay + 1:D2}";
+    /// <summary>The time of day's message label, which the load list fetches for the row by serial 9297 plus the index.
+    /// </summary>
+    public string TimeOfDayLabel => Date.TimeOfDayLabel;
 
     /// <summary>The date as words a screen reader says well: "month 10, day 5".</summary>
-    public string DateWords => $"month {Month}, day {Day}";
+    public string DateWords => Date.DateWords;
 
     /// <summary>The playtime in hours and whole minutes, as the list shows it: "47 hours 18 minutes", "10 minutes",
     /// "less than a minute".</summary>
@@ -82,7 +72,9 @@ public sealed record SaveSlotHeader(int DayCount, int Weekday, int TimeOfDay, in
         }
     }
 
-    private int DayOfYear => (DayCount + 150) % 365;
+    // Parse made it from a date that fits together; one built by hand must fit too.
+    private GameDate Date =>
+        GameDate.From(DayCount, Weekday, TimeOfDay) ?? throw new InvalidOperationException("not a game date");
 
     private static int Int(ReadOnlySpan<byte> file, int offset) =>
         BinaryPrimitives.ReadInt32LittleEndian(file[offset..]);

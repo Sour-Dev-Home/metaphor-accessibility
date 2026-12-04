@@ -14,6 +14,8 @@
   - GetYear | 0x90aa90 | .ecode | Field | known only | Script function that computes the year from the day count. | finding; docs/findings/battle-target-cursor-index-static.md
   - SetDay | 0x910450 | .ecode | Field | known only | Rebuilds the day count from a new day of the month. | finding; docs/findings/battle-target-cursor-index-static.md
   - SetMonth | 0x9104a0 | .ecode | Field | known only | Rebuilds the day count from a new month. | finding; docs/findings/battle-target-cursor-index-static.md
+  - GetCalendarTemperature | 0x907890 | .ecode | Field | known only | Script function that computes the temperature from the time and day count. | finding
+  - GetCalendarWeather | 0x9078b0 | .ecode | Field | known only | Script function that computes the weather, cached on the day count and time. | finding
 
 Static prep (#494) for #191 and game session 3 (#498). Read in Ghidra only, not yet run against the game: every meaning
 below is `[NEEDS VERIFICATION]` until the session's reads agree. `G` is the game-data block at `base+0x2ca66f0`
@@ -70,6 +72,15 @@ was shown) and 6 is late night (slot 4's header, shown late night); a new game s
 five indexes' names are the game's own label text, read at run time, and which time each is stays
 `[NEEDS VERIFICATION]` by ear ([save-slot note](save-slot-header-in-save-files.md), section "Matched with the load
 list", from #979).
+
+**Temperature and weather (#192, 2026-12-03).** The HUD's date panel also shows a temperature and a weather icon.
+Neither has a field of its own: `GetCalendarTemperature` (`0x907890`) goes to `0x72a5c0`, which reads the time
+(`0x3b03e0`) and the day count (`0x3b0390`) and hands them with a value from a thunk to `0x72a4b0`; `GetCalendarWeather`
+(`0x9078b0`) goes to `0x72a8d0`, which caches a result keyed on two counters (`0x3b07e0` with `0x1e` and `0x1f`), the
+day count and the time, and otherwise computes it in `0x72a730`. Both are computed, so the mod doesn't say them yet.
+No analysed code but the getter and the new-game reset touches `G+0x311f0` (`offset 0x311f0`), so what changes the time
+during play is in `.text1`; the mod reads the field the getter reads, and that it follows the panel is
+`[NEEDS VERIFICATION]` by ear.
 
 ### 3. Quests
 
@@ -129,6 +140,9 @@ otherwise. Script function addresses come from the registration list.
 3. `decompile 0x90dc60`, `0x90dc80`, `0x90dca0`, `0x90dcc0`, `0x90dce0`, `0x3cc750`, `0x3b1340`, `0x90db40`,
    `0x3ca2a0`, `0x90db50`, `0x3ca2d0`, `0x90db10`, `0x3ca100`, `0x3ca570`, `0x90db20`, `0x3ca250`, `0x904a10`,
    `0x3b07e0`, `0x3b39e0`; `callers 0x3ca2d0`, `callers 0x729ff0`, `callers 0x3b03e0`.
+4. 2026-12-03, same tools, one `batch` run each: `decompile 0x907890`, `0x9078b0`, `0x9078a0`, `0x3b03e0`,
+   `disasm 0x904aa0`, `offset 0x311f0`, `offset 0x311f4`, `offset 0x311f8`; then `decompile 0x72a5c0`, `0x72a8d0`.
+   The script functions' addresses are the registration list in a Debug build's message log (`register name=...`).
 
 Nothing in `.text1` was decompiled: `SetCalendarTime`'s, `Quest_GetStatus`'s, `Quest_Daily_Process`'s and
 `IsTimeProgressUI`'s targets were noted and not followed. Names and file paths are the exe's own; no game text is

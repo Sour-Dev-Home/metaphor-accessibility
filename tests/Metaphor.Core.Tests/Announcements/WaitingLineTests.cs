@@ -135,6 +135,27 @@ public sealed class WaitingLineTests : IDisposable
         Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
     }
 
+    // #1448: while the speech policy is on, it does the waiting, so a line goes straight to it: a new line as a move
+    // (interrupting, a new set) and an appended one as the next of that set.
+    [Fact]
+    public void WhilePassingOnEachLineGoesStraightOnAsAMoveOrTheNextOfItsSet()
+    {
+        progress.Speaking = true;
+        using var target = new WaitingLine(announcer, progress, clock, SpeechKind.Target) { PassOn = () => true };
+
+        target.Replace("Spear Foe");
+        target.Append("Bow Foe");
+        target.Replace("Sword Foe");
+
+        Assert.Equal(["Spear Foe", "Bow Foe", "Sword Foe"], Said());
+        Assert.Equal([true, false, true], announcer.Said.Select(said => said.Interrupt));
+        Assert.All(announcer.Said, said => Assert.Equal(SpeechKind.Target, said.Kind));
+        Assert.NotNull(announcer.Said[0].Set);
+        Assert.Same(announcer.Said[0].Set, announcer.Said[1].Set);
+        Assert.NotSame(announcer.Said[0].Set, announcer.Said[2].Set);
+        Assert.False(target.IsWaiting);
+    }
+
     private sealed class Progress : ISpeechProgress
     {
         public bool? Speaking { get; set; }

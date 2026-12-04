@@ -22,6 +22,7 @@ field.guidancePause | Guidance pause | on | done
 field.headShadow | Head-shadow far ear | off | testing
 field.heightPan | Height pan | off | testing
 field.hidePassersBy | Leave out passers-by | off | testing
+field.hudDate | Date and time of day | off | testing
 field.landmarks | Landmarks | off | testing
 field.lockPause | Quiet while locked | off | testing
 field.mapCursor | Map cursor | off | testing

@@ -70,6 +70,29 @@ public sealed class BattleResultsScreenTests
         Assert.Null(rewards.OnScreen);
     }
 
+    // #1450, the maintainer's Debug log of 2026-12-03 (mark 13, a mimic chest fight, "Purification Result"): the fight
+    // played no start wipe, and the purse already stood 63 money and 92 MAG over the last wipe's reading, 350 s back.
+    // Measured from there, that was said first, and the watch it spent never saw the real rise take the line off the
+    // screen, so the repeat key said it twice minutes later.
+    [Fact]
+    public void GainsBeforeVictoryAreNeitherSaidNorKeepTheLineOnScreen()
+    {
+        Start();
+        rewards.Played(new LayoutAnimation(BattleEndLine.Layout, BattleEndLine.EscapedAnimation));
+        purse.MoneyNow += 63;
+        purse.MagNow += 92;
+        Won();
+        Wait(1_000);
+        rewards.Opened(Shown);
+        Wait(BattleRewards.ResultsDelayMilliseconds);
+
+        Assert.Equal([Line], Said());
+        Close();
+
+        Assert.Equal([Line], Said());
+        Assert.Null(rewards.OnScreen);
+    }
+
     [Fact]
     public void AScreenOpenedBeforeVictoryPlaysIsSaidAfterIt()
     {

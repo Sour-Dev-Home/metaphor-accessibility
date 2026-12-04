@@ -290,6 +290,35 @@ public sealed class SpeechPolicyTests : IDisposable
         Assert.Equal(["Sword Foe", "Bow Foe"], Said());
     }
 
+    // #1448, by ear 2026-12-03: target lines waited behind each other, so the mod said Sword while the cursor was on
+    // Spear. A target move is the player's own, and only the current target matters.
+    [Fact]
+    public void ATargetMoveCutsTheTargetLineBeingSaidAndDropsAWaitingOne()
+    {
+        policy.Announce(Line("Spear Foe, 2 of 3", SpeechKind.Target, interrupt: true));
+        Speaking();
+        policy.Announce(Line("Bow Foe, 3 of 3", SpeechKind.Target, interrupt: true));
+        policy.Announce(Line("Sword Foe, 1 of 3", SpeechKind.Target, interrupt: true));
+        SpeechEnds();
+
+        Assert.Equal(["Spear Foe, 2 of 3", "Bow Foe, 3 of 3", "Sword Foe, 1 of 3"], Said());
+        Assert.All(speech.Said.Skip(1), said => Assert.True(said.Interrupt));
+        Assert.Equal(0, policy.Waiting);
+    }
+
+    [Fact]
+    public void ATargetMoveStillWaitsBehindAnyOtherLine()
+    {
+        policy.Announce(Line("516, 522", SpeechKind.BattleEvent));
+        Speaking();
+        policy.Announce(Line("Bow Foe, 3 of 3", SpeechKind.Target, interrupt: true));
+        Assert.Equal(["516, 522"], Said());
+        SpeechEnds();
+
+        Assert.Equal(["516, 522", "Bow Foe, 3 of 3"], Said());
+        Assert.False(speech.Said[1].Interrupt);
+    }
+
     [Fact]
     public void ALineOlderThanFiveSecondsAtItsTurnIsDropped()
     {

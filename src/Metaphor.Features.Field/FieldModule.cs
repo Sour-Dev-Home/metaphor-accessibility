@@ -187,6 +187,13 @@ public sealed class FieldModule : IFeatureModule
         // outputs are on while any field feature is (#723), as it checks each of its own.
         // Debug builds only: the "where am I" record lists the main-mission flags (#658).
         var controlsOutput = context.Output([.. Enum.GetValues<FieldFeature>().Select(feature => (Enum)feature)]);
+        // The HUD's date panel (#192), testing: said on the first free roam after a load and on each new day or time
+        // of day, and at the end of "where am I"; only when the hook layer reads the game's date.
+        var hudDate = context.Find<IGameCalendar>() is { } calendar
+            ? new HudDate(
+                calendar, context.Library, cleaner, context.Output(FieldFeature.HudDate).Reader, new FreeRoamGate(field),
+                () => Environment.TickCount64, log is null ? null : log.FieldRead)
+            : null;
         controls = new FieldControls(
             fieldKeys, feature => settings.Current.IsOn(feature), field, place,
             controlsOutput.Now, controlsOutput.Cues, () => Environment.TickCount64, log is null ? null : log.FieldRead,
@@ -226,7 +233,13 @@ public sealed class FieldModule : IFeatureModule
             {
                 log.FieldRead(line);
                 report?.Note(line);
-            });
+            },
+            hudDate);
+        if (hudDate is not null)
+        {
+            context.AddControls(settings.Input(FieldFeature.HudDate, hudDate));
+            context.Screens.Observe(hudDate);
+        }
         // The corner advice (#587), testing: the report-open hook finds it by type and hands it each open's key; a
         // line opened outside free roam is said on a later input read, so it takes the read before the field's.
         var cornerAdvice = new CornerAdvice(
