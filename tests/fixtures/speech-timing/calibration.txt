@@ -1,0 +1,17 @@
+0 progress tell=yes
+1000 queued id=1 ctx=menu kind=Help set=none held=0 ahead=0 chars=20 words=4 text="Select an audio lang"
+1000 started id=1 mode=queue
+2200 finished ids=1
+3000 queued id=2 ctx=menu kind=Help set=none held=0 ahead=0 chars=20 words=4 text="Select an audio lang"
+3000 started id=2 mode=queue
+4200 finished ids=2
+5000 queued id=3 ctx=menu kind=Help set=none held=0 ahead=0 chars=20 words=4 text="Select an audio lang"
+5000 started id=3 mode=queue
+6200 finished ids=3
+7000 queued id=4 ctx=menu kind=Help set=none held=0 ahead=0 chars=20 words=4 text="Select an audio lang"
+7000 started id=4 mode=queue
+8200 finished ids=4
+9000 queued id=5 ctx=menu kind=Help set=none held=0 ahead=0 chars=20 words=4 text="Select an audio lang"
+9000 started id=5 mode=queue
+10200 finished ids=5
+not a timing line

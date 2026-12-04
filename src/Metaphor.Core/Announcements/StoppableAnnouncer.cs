@@ -62,6 +62,7 @@ public sealed class StoppableAnnouncer : IAnnouncer
                 pressLineAt = clock.GetTimestamp();
                 tookPressStop = true;
             }
+            Timing.Sent(last, announcement.Interrupt, tookPressStop ? "press" : null);
             speech.Announce(announcement);
         }
         if (tookPressStop)
@@ -78,12 +79,16 @@ public sealed class StoppableAnnouncer : IAnnouncer
     /// </summary>
     public Action<string> Log { get; set; } = _ => { };
 
+    /// <summary>Hears each line handed on, whether it interrupts, and each stop with its cause (#1462), under the lock so
+    /// its events keep their order.</summary>
+    public SpeechTiming Timing { get; set; } = SpeechTiming.None;
+
     /// <summary>Stops whatever is being said, from any source: the player asked for silence (#879's stop key).</summary>
     public void StopAll()
     {
         lock (gate)
         {
-            Stop();
+            Stop("stop-key");
         }
         Log("stop: stop key");
         Stopped();
@@ -134,8 +139,8 @@ public sealed class StoppableAnnouncer : IAnnouncer
             {
                 // Not Stopped: a press's cut is not a request for silence, and a line the press brought up may wait in
                 // the speech policy's queue (#1326).
-                var cut = last is null ? "nothing" : last.Private ? "a private line" : $"\"{last.Text}\"";
-                Stop();
+                var cut = last is null ? "nothing" : last.Private ? "a private line" : $"\"{LogText.Cap(last.Text)}\"";
+                Stop("press");
                 line = string.Create(
                     CultureInfo.InvariantCulture,
                     $"stop: press with no line in {PressWait.TotalMilliseconds:0} ms, cut {cut}");
@@ -145,13 +150,14 @@ public sealed class StoppableAnnouncer : IAnnouncer
     }
 
     // Under the lock.
-    private void Stop()
+    private void Stop(string cause)
     {
         pressStopPending = false;
         pressStop?.Dispose();
         last = null;
         pressLine = null;
         stop();
+        Timing.Cut(cause);
     }
 
     /// <summary>A new source whose speech can be stopped.</summary>
@@ -169,6 +175,7 @@ public sealed class StoppableAnnouncer : IAnnouncer
             last = null;
             pressLine = null;
             stop();
+            Timing.Cut("source");
         }
         Log("stop: source's shown line");
     }

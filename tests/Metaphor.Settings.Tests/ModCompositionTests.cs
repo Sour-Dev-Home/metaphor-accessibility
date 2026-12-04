@@ -156,6 +156,44 @@ public sealed class ModCompositionTests
         Assert.Contains("speech: stop: stop key", console);
     }
 
+    // #1462: every line said and every press reach the speech timing log in the mod's folder, a typed name as the
+    // log's stand-in, and the line's context from the game's reads.
+    [Fact]
+    public void SpeechAndPressesReachTheTimingLogWithTheTypedNameAsItsStandIn()
+    {
+        var folder = Directory.CreateTempSubdirectory("metaphor-speech-timing-").FullName;
+        try
+        {
+            var modules = FeatureModules.Create();
+            var announcer = new RecordingAnnouncer();
+            var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+            settings.Load("{}");
+            var scrubber = LogScrubber.None();
+            scrubber.AddName("Leonhart");
+            var composed = ModComposition.Compose(
+                modules, FakeReads.Make(field: new RoamingField()), new StoppableAnnouncer(announcer, () => { }),
+                new SilentCuePlayer(), settings, report: null, log: null, modFolder: folder,
+                modLog: new ModLog(_ => { }, null, scrubber));
+
+            composed.Context.Announcer.Announce(new Announcement("Leonhart, in reach", Interrupt: false) { Kind = SpeechKind.Callout });
+            foreach (var controls in composed.Context.Controls)
+            {
+                controls.Keys([13]);
+            }
+            composed.SpeechTiming.Dispose();
+
+            var log = File.ReadAllText(Path.Combine(folder, SpeechTiming.FileName));
+            Assert.DoesNotContain("Leonhart", log, StringComparison.Ordinal);
+            Assert.Matches(@"queued id=1 ctx=field kind=Callout .* text=""<name>, in reach""", log);
+            Assert.Matches(@"started id=1 mode=queue", log);
+            Assert.Matches(@"\d+ press n=1", log);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     internal static ComposedMod Compose(
         IAnnouncer announcer, ICuePlayer? cues = null, string? settingsFile = null, IBattleUnits? units = null,
         IGameNameMemory? names = null)
