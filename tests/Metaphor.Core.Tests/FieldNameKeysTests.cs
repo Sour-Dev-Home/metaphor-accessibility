@@ -1,8 +1,9 @@
 namespace Metaphor.Core.Tests;
 
 /// <summary>The label hashes a person and a door are named by (#687): a person's NpcID index through their kind's row,
-/// the NpcID entry's <c>+0x10</c>, and a door's link row's <c>+0x34</c>
-/// (docs/findings/field-people-and-door-labels-static.md). Made-up memory.</summary>
+/// or for kind 5 their follower row (#1404), the NpcID entry's <c>+0x10</c>, and a door's link row's <c>+0x34</c>
+/// (docs/findings/field-people-and-door-labels-static.md, field-follower-layout-names-kind-5-static.md). Made-up
+/// memory.</summary>
 [Trait("Category", "Unit")]
 public sealed class FieldNameKeysTests
 {
@@ -17,9 +18,28 @@ public sealed class FieldNameKeysTests
     private const long DoorRows = 0x70000;
     private const long DoorRowThree = 0x78000;
     private const string Hash = "00112233445566778899AABBCCDDEEFF";
+    // fldFollowerLayout: its unordered_map<int, rows*> at +0x20, the list's head at +0x8 and its size at +0x10; each
+    // node's next at +0x0, key at +0x10 and rows at +0x18, a vector whose begin and end are at +0x0 and +0x8.
+    private const long Followers = 0x80000;
+    private const long Head = 0x81000;
+    private const long OtherNode = 0x82000;
+    private const long Node = 0x83000;
+    private const long FollowRows = 0x84000;
+    private const long FollowRowBegin = 0x85000;
+    private const long FollowRowOne = 0x86000;
 
     private readonly Dictionary<long, long> pointers = new()
     {
+        [Followers + 0x20 + 0x8] = Head,
+        [Followers + 0x20 + 0x10] = 2,
+        [Head] = OtherNode,
+        [OtherNode] = Node,
+        [Node] = Head,
+        [OtherNode + 0x18] = 0,
+        [Node + 0x18] = FollowRows,
+        [FollowRows] = FollowRowBegin,
+        [FollowRows + 0x8] = FollowRowBegin + 2 * 8,
+        [FollowRowBegin + 1 * 8] = FollowRowOne,
         [Database + 0x10950 + 0x8] = Rows,
         [Database + 0x10bb8 + 0x8] = HourRows,
         [Database + 0x109b8 + 0x8] = DoorRows,
@@ -40,6 +60,11 @@ public sealed class FieldNameKeysTests
         [HourRowThree + 0x8] = 101,
         [DefaultRow + 0x1e0] = 7,
         [Unit + 0x28c4] = 3,
+        [Unit + 0x3650] = 40,
+        [Unit + 0x3654] = 1,
+        [OtherNode + 0x10] = 39,
+        [Node + 0x10] = 40,
+        [FollowRowOne + 0xc] = 512,
     };
 
     private readonly Dictionary<long, byte[]> bytes = new()
@@ -48,8 +73,8 @@ public sealed class FieldNameKeysTests
         [DefaultRow + 0x34] = Convert.FromHexString("FFEEDDCCBBAA99887766554433221100"),
     };
 
-    private int? Index(long? database = Database) =>
-        FieldNameKeys.NpcIdIndex(Unit, database, ReadPointer, ReadInt32);
+    private int? Index(long? database = Database, long? followers = Followers) =>
+        FieldNameKeys.NpcIdIndex(Unit, database, followers, ReadPointer, ReadInt32);
 
     private string? Door(long? database = Database) =>
         FieldNameKeys.DoorLabel(Unit, database, ReadPointer, ReadInt32, (address, into) =>
@@ -94,9 +119,51 @@ public sealed class FieldNameKeysTests
         Assert.Equal(7, Index());
     }
 
+    [Fact]
+    public void AKindFivePersonsIndexIsTheirFollowerRowsInt()
+    {
+        ints[Unit + 0x3630] = 5;
+
+        Assert.Equal(512, Index());
+        Assert.Equal(512, Index(database: null));
+    }
+
+    [Fact]
+    public void AKindFivePersonWithNoGroupRowOrFollowerLayoutHasNoIndex()
+    {
+        ints[Unit + 0x3630] = 5;
+
+        Assert.Null(Index(followers: null));
+        ints[Unit + 0x3654] = 2;
+        Assert.Null(Index());
+        ints[Unit + 0x3654] = -1;
+        Assert.Null(Index());
+        ints[Unit + 0x3654] = 1;
+        ints[Unit + 0x3650] = 41;
+        Assert.Null(Index());
+    }
+
+    [Fact]
+    public void AKindFiveWalkStopsAtTheListsSize()
+    {
+        ints[Unit + 0x3630] = 5;
+        pointers[Followers + 0x20 + 0x10] = 1;
+
+        Assert.Null(Index());
+    }
+
+    [Fact]
+    public void AKindFiveWalkStopsOnABrokenList()
+    {
+        ints[Unit + 0x3630] = 5;
+        pointers[OtherNode] = OtherNode;
+        pointers[Followers + 0x20 + 0x10] = long.MaxValue;
+
+        Assert.Null(Index());
+    }
+
     [Theory]
     [InlineData(1)]
-    [InlineData(5)]
     [InlineData(2)]
     public void KindsFoundThroughACallOrNoneHaveNoIndex(int kind)
     {
