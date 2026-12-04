@@ -42,6 +42,22 @@ public sealed class SaveSlotHeaderTests : IDisposable
         Assert.NotEmpty(why);
     }
 
+    // The byte after the level is 2 in every save read, so the pair reads as 513 for level 1 as an int32.
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(60, 60)]
+    [InlineData(99, 99)]
+    [InlineData(0, 0)]
+    [InlineData(100, 0)]
+    public void TheLevelIsTheByteAt0x58WhenItIsALevel(byte stored, int level)
+    {
+        var file = File(4, 1, 1, 6, 643);
+        file[0x58] = stored;
+        file[0x59] = 2;
+
+        Assert.Equal(level, SaveSlotHeader.Parse(file, 4)!.Level);
+    }
+
     [Fact]
     public void AShortFileIsNotRead() => Assert.Null(SaveSlotHeader.Parse(File(4, 1, 1, 6, 643).AsSpan(0, 0x227), 4));
 

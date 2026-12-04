@@ -34,7 +34,8 @@ public sealed class SaveSlotFocusTests
         slots = new SlotScreens(screens);
         cursors.Observe(slots);
         focus = new SaveSlotFocus(
-            library, announcer, new TextCleaner(TextCleanerRules.None), new Headers(headers), () => detailsOn, debug.Add);
+            library, announcer, new TextCleaner(TextCleanerRules.None), new Headers(headers), () => detailsOn, debug.Add,
+            file => places.GetValueOrDefault(file));
         screens.Observe(focus);
         screens.Observe(new UnknownScreenFocus(announcer));
         screens.Observe(new Recorder(focused));
@@ -43,9 +44,13 @@ public sealed class SaveSlotFocusTests
         messages.Compiled(new MessageFileCompiled(GeneralFile, 3,
             "//--------\n@System_General_Week_02\n{\nWet Day\n}\n//--------\n@System_General_Time_07\n{\nVery Late\n}"));
         // Made-up headers in the pinned format: file 4 on day 1, weekday 1, time 6, 643 seconds.
-        headers[4] = new SaveSlotHeader(DayCount: 1, Weekday: 1, TimeOfDay: 6, PlaytimeSeconds: 643);
-        headers[0] = new SaveSlotHeader(DayCount: 124, Weekday: 4, TimeOfDay: 3, PlaytimeSeconds: 170330);
+        headers[4] = new SaveSlotHeader(DayCount: 1, Weekday: 1, TimeOfDay: 6, PlaytimeSeconds: 643) { Level = 1 };
+        headers[0] = new SaveSlotHeader(DayCount: 124, Weekday: 4, TimeOfDay: 3, PlaytimeSeconds: 170330) { Level = 55 };
+        // Made-up place names, as the game's row records give them for file 4 (#622).
+        places[4] = "Old <COLOR 3>Town: Lamp Street";
     }
+
+    private readonly Dictionary<int, string> places = [];
 
     private const string GeneralFile = "EN/message/system/System_General.msg";
 
@@ -60,7 +65,7 @@ public sealed class SaveSlotFocusTests
     }
 
     [Fact]
-    public void WithTheDetailsOnASlotAlsoSaysItsDateAndPlaytime()
+    public void WithTheDetailsOnASlotSaysItsPlaceLevelPlaytimeAndDateInTheDecidedOrder()
     {
         detailsOn = true;
         slots.Observe(new SerialResolved(LoadPrompt, 0));
@@ -69,9 +74,46 @@ public sealed class SaveSlotFocusTests
         Cursor(5, 17);
 
         Assert.Equal(
-            ["Slot 4, month 6, day 2, 10 minutes", "Auto record, month 10, day 5, 47 hours 18 minutes", "Slot 5"],
+            [
+                "Slot 4, Old Town: Lamp Street, level 1, 10 minutes, month 6, day 2",
+                "Auto record, level 55, 47 hours 18 minutes, month 10, day 5",
+                "Slot 5",
+            ],
             Said());
-        Assert.Equal("slot screen=load index=5 said=\"Slot 5\" unread=place,level,header (#622)", debug[^1]);
+        Assert.Equal("slot screen=load index=0 said=\"Auto record, level 55, 47 hours 18 minutes, month 10, day 5\" "
+            + "unread=place,name (#622)", debug[^2]);
+        Assert.Equal("slot screen=load index=5 said=\"Slot 5\" unread=place,level,name,header (#622)", debug[^1]);
+    }
+
+    [Fact]
+    public void AHeaderWithNoLevelLeavesTheLevelOut()
+    {
+        detailsOn = true;
+        headers[4] = headers[4] with { Level = 0 };
+        slots.Observe(new SerialResolved(LoadPrompt, 0));
+        Cursor(4, 17);
+
+        Assert.Equal(["Slot 4, Old Town: Lamp Street, 10 minutes, month 6, day 2"], Said());
+    }
+
+    [Fact]
+    public void APlaceWithNoHeaderIsStillSaid()
+    {
+        detailsOn = true;
+        places[6] = "Far Coast: Gull Tower";
+        slots.Observe(new SerialResolved(LoadPrompt, 0));
+        Cursor(6, 17);
+
+        Assert.Equal(["Slot 6, Far Coast: Gull Tower"], Said());
+    }
+
+    [Fact]
+    public void WithTheDetailsOffThePlaceIsNotSaid()
+    {
+        slots.Observe(new SerialResolved(LoadPrompt, 0));
+        Cursor(4, 17);
+
+        Assert.Equal(["Slot 4"], Said());
     }
 
     [Fact]
@@ -106,7 +148,7 @@ public sealed class SaveSlotFocusTests
         slots.Observe(new SerialResolved(SavePrompt, 0));
         Cursor(3, 16);
 
-        Assert.Equal(["Slot 4, month 6, day 2, 10 minutes"], Said());
+        Assert.Equal(["Slot 4, Old Town: Lamp Street, level 1, 10 minutes, month 6, day 2"], Said());
     }
 
     [Fact]
@@ -177,7 +219,7 @@ public sealed class SaveSlotFocusTests
         slots.Observe(new SerialResolved(SavePrompt, 0));
         Cursor(2, 16);
 
-        Assert.Equal("slot screen=save index=2 said=\"Slot 3\" unread=place,level,header (#622)", Assert.Single(debug));
+        Assert.Equal("slot screen=save index=2 said=\"Slot 3\" unread=place,level,name,header (#622)", Assert.Single(debug));
     }
 
     [Fact]

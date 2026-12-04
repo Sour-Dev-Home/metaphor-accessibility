@@ -243,6 +243,9 @@ internal sealed record HookServices
     /// </summary>
     public required FieldMapName FieldMapName { get; init; }
 
+    /// <summary>The save and load lists' places (#622): the row hook hands it each row record the game builds.</summary>
+    public required SaveSlotRows SaveSlotRows { get; init; }
+
     /// <summary>The mod's folder, outside the repository, where a development run leaves files for its hooks.</summary>
     public required string ModFolder { get; init; }
 
@@ -347,6 +350,7 @@ internal sealed record HookServices
                     () => ShoulderTapLimits.From(context.Settings.Current), ShoulderTaps.MenuOpen(screens, cursors)),
             TravelMap = context.Find<TravelMapDestination>() ?? throw Missing(nameof(TravelMapDestination)),
             FieldMapName = context.Find<FieldMapName>() ?? throw Missing(nameof(FieldMapName)),
+            SaveSlotRows = context.Find<SaveSlotRows>() ?? throw Missing(nameof(SaveSlotRows)),
             DialogueHistory = composed.History,
             MenuScreens = screens,
             Layouts = context.Layouts,

@@ -146,10 +146,10 @@ public enum MenusFeature
     [SettingKey("speech", "saveSlots", "Save slots", Order = 1080, Description = "The save and load screens' slots.")]
     SaveSlots,
 
-    /// <summary>Each save slot's date and playtime, read from its save file, and the details key's weekday and time of
-    /// day (#773, #934). Separate from the slots while it is tested.</summary>
+    /// <summary>Each save slot's place, level, playtime and date (#622, #773), and the details key's weekday and time of
+    /// day (#934). Separate from the slots while it is tested.</summary>
     [SettingKey("speech", "saveSlotDetails", "Save slot details", Testing = true, Order = 1081, Description =
-        "Each save and load slot's date and playtime, read from its save file; the details key adds the weekday and time of day.")]
+        "Each save and load slot's place, level, playtime and date; the details key adds the weekday and time of day.")]
     SaveSlotDetails,
 
     /// <summary>The System rows with no pinned setting ID saying their value, by the ID learned at run time (#770).

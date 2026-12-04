@@ -7,15 +7,16 @@ namespace Metaphor.Features.Menus;
 
 /// <summary>Speaks the save and load screens' slots (#622): on entering a list and on each focus move, "Slot n", each
 /// cutting off the last; the load list's first row is its autosave, said by the system file's word for it. With the
-/// slot details on (#773), a slot whose save file's header reads also says its date and playtime, and the details key
+/// slot details on (#773), a slot also says its place, level, playtime and date as far as they read, and the details key
 /// (#934) reads its weekday, date, time of day and playtime. A list of another length is not the mapped one, so only its
 /// position is said. Each focus also goes to the Debug log with what the slot doesn't say yet. Safe to call from several
 /// threads.</summary>
 /// <remarks>On build 548ddc95 the load list holds 17 rows and the save list 16, so the load list's extra first row is
 /// taken for its autosave, and load row n is <c>save%04d.sav</c> n (docs/findings/save-slot-header-in-save-files.md);
-/// that save row n is file n + 1 is <c>[NEEDS VERIFICATION by ear]</c>. The maintainer chose "Slot 3, place, playtime"
-/// and "Slot 3, empty" (2026-11-22, #622); the place, the level and what an empty slot's file looks like are not in the
-/// pinned header fields, so they are left out.</remarks>
+/// that save row n is file n + 1 is <c>[NEEDS VERIFICATION by ear]</c>. The maintainer chose the order slot, place,
+/// level, playtime, date, name (2026-12-03, #622). The level is the header's; the place is what the game's row records
+/// held (<see cref="SaveSlotRows"/>, docs/findings/save-slot-row-level-and-place-static.md). The leader's name and what
+/// an empty slot's file looks like are not read yet, so they are left out.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.SaveSlots)]
 public sealed class SaveSlotFocus : IScreenObserver, IScreenDetails
 {
@@ -35,13 +36,16 @@ public sealed class SaveSlotFocus : IScreenObserver, IScreenDetails
     private readonly ISaveSlotHeaders headers;
     private readonly Func<bool> detailsOn;
     private readonly Action<string>? debug;
+    private readonly Func<int, string?> place;
 
-    /// <summary>Speaks the slots, with each one's header from <paramref name="headers"/> while
-    /// <paramref name="detailsOn"/> says the slot details are on.</summary>
+    /// <summary>Speaks the slots, with each one's header from <paramref name="headers"/> and its place from
+    /// <paramref name="place"/> (by save file; null when unknown) while <paramref name="detailsOn"/> says the slot
+    /// details are on.</summary>
     public SaveSlotFocus(
         IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner, ISaveSlotHeaders headers, Func<bool> detailsOn,
-        Action<string>? debug = null)
+        Action<string>? debug = null, Func<int, string?>? place = null)
     {
+        this.place = place ?? (_ => null);
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(cleaner);
@@ -67,16 +71,20 @@ public sealed class SaveSlotFocus : IScreenObserver, IScreenDetails
             }
             return;
         }
-        var said = SlotName(change.Index, slot.Load);
         var header = Header(slot.File);
-        if (header is not null)
-        {
-            said = $"{said}, {header.DateWords}, {header.PlaytimeWords}";
-        }
+        var where = detailsOn() && place(slot.File) is { } shown && cleaner.Clean(shown) is { Length: > 0 } text
+            ? text
+            : null;
+        // The maintainer's order (2026-12-03): slot, place, level, playtime, date, name; the name isn't read yet.
+        string?[] parts =
+            [SlotName(change.Index, slot.Load), where, header?.LevelWords, header?.PlaytimeWords, header?.DateWords];
+        var said = string.Join(", ", parts.Where(part => part is not null));
         announcer.Announce(new Announcement(said, Interrupt: true));
+        string?[] unread =
+            [where is null ? "place" : null, header?.LevelWords is null ? "level" : null, "name", header is null ? "header" : null];
         debug?.Invoke(
             $"slot screen={(slot.Load ? "load" : "save")} index={change.Index} said=\"{said}\" "
-            + $"unread=place,level{(header is null ? ",header" : "")} (#622)");
+            + $"unread={string.Join(',', unread.Where(part => part is not null))} (#622)");
     }
 
     /// <summary>The focused slot's weekday, date, time of day and playtime (#934), or null on another screen, with the
