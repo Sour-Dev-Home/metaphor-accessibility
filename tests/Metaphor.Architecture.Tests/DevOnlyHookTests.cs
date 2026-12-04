@@ -107,6 +107,19 @@ public sealed class DevOnlyHookTests
             attribute.Properties.Single(p => p.Name == "OptInFile").Argument.Value);
     }
 
+    /// <summary>The event-hold probe (#1424) stops an in-engine scene's timeline, so a Release build never installs it
+    /// and even a Debug build leaves it out unless given <c>opt-in-event-hold.txt</c>.</summary>
+    [Fact]
+    public void TheEventHoldIsDevelopmentOnlyAndOptIn()
+    {
+        var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType("Metaphor.Hooks.EventStartHoldHook")
+            .CustomAttributes.Single(a => a.AttributeType.FullName == "Metaphor.Hooks.GameHookAttribute");
+
+        Assert.Contains(attribute.Properties, p => p.Name == "DevOnly" && p.Argument.Value is true);
+        Assert.Equal("opt-in-event-hold.txt",
+            attribute.Properties.Single(p => p.Name == "OptInFile").Argument.Value);
+    }
+
     /// <summary>The dialogue window hooks sit in .text1, so even a Debug build leaves them out unless given
     /// <c>opt-in-dialogue-window.txt</c> (maintainer, 2026-11-16).</summary>
     [Theory]

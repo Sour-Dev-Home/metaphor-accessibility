@@ -65,7 +65,16 @@ The `DialogueWindowHooks` hooks (`MsgOpen`, `MsgClose` bodies) are in `.text1` a
   `0x9efb00`, which it runs while a line is active, calls it too. That this replays `W+0x90` is our inference
   `[NEEDS VERIFICATION]`.
 
-## The probe (not built)
+## The probe
+
+Built as `EventStartHoldHook` (`src/Metaphor.Hooks/EventHoldProbe.cs`), with two changes from the plan below: it doesn't
+read the sequence type (it holds the first step after the compile of a timeline at frame 0 or before, and an arm with
+no step in 20 s lapses), and the next scene's compile or the Skip? menu's request ends a hold early. That request comes
+from the movie Skip? component and landed after the menu's close by ear (`MoviePauseRequests`), so whether it reaches
+an in-engine scene's Skip? in time is `[NEEDS VERIFICATION]`. The hold writes the frame and returns 0 as the step's seek
+path ends: `--bytes` at `0x43b740` shows `8B 43 20 89 06 33 C0` (frame to `[rsi]`, the first argument, then 0) at
+`0x43b795`, `B8 02 00 00 00` (2) at `0x43b7f1` on the null-timeline branch, and `49 8B F8` at `0x43b6df` saves a third
+argument, `r8` (Steps, 6). The plan as proposed:
 
 `EventStartHold`, DevOnly, opt-in `opt-in-event-hold.txt` (`pwsh scripts/dev/session.ps1 run -OptIn event-hold`), the
 shape of `MovieIsReadyHold`:
@@ -108,5 +117,9 @@ Ghidra 12.2 with JDK 25.0.5+8, the shared project from `pwsh scripts/dev/ghidra.
    (none).
 5. `disasm` of `0x43b6d0`, `0x43a710`, `0x40ecf0`, `0x4102b0`: each starts with register saves, not `E9`, and lies in
    `.ecode` (`0x1000`-`0x17c0000`).
+6. For the probe (2026-12-04, same build): `dotnet run --project tools/Metaphor.SignatureCheck -c Release -- --bytes
+   "$METAPHOR_GAME_EXE" 0x43b6c0 48` (`CC` padding, then `48 89 5C 24 18` at `0x43b6d0`) and `… 0x43b740 0xd0` for the
+   function's end; `-- --probes "$METAPHOR_GAME_EXE" tools/Metaphor.SignatureCheck/event-timeline-probes.json`: one match,
+   rva `0x43b6d0`.
 
 Nothing in `.text1`, `.xcode` or `.xtext` was decompiled.
