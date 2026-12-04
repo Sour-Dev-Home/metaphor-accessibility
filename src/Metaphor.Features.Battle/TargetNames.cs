@@ -82,6 +82,8 @@ public sealed class TargetNames : ISerialResolveObserver
         // same-named enemies apart, else when its name tells it from the rest.
         var byUnit = resolve.Unit != 0 ? UnitPosition(resolve.Unit) : null;
         var byName = PositionOf(resolve.Serial);
+        var standing = Standing();
+        int? all;
         (int Index, int Count)? place;
         bool first;
         bool firstOfBattle;
@@ -106,6 +108,9 @@ public sealed class TargetNames : ISerialResolveObserver
             {
                 return;
             }
+            // A burst naming every enemy standing is a skill on them all (#1486; the target-name finding: a skill
+            // that covers every enemy fetches all their names in one millisecond): one line for the lot.
+            all = burst.Count > 1 && burst.Count == standing ? standing : null;
             // A later fetch of a burst found the first's record nearest on its stack (#1448, the 2026-12-03 Debug log),
             // so a place already said in the burst is not this enemy's: its name's place stands in, or none.
             place = Untaken(byUnit) ?? Untaken(byName);
@@ -130,6 +135,12 @@ public sealed class TargetNames : ISerialResolveObserver
         if (place is var (at, _))
         {
             Resolved?.Invoke(at, name);
+        }
+        if (all is { } every)
+        {
+            // In place of the burst's names said or waiting: "All 3 enemies".
+            line.Replace(string.Create(CultureInfo.InvariantCulture, $"All {every} enemies"));
+            return;
         }
         if (place is var (index, count) && SayPositions(firstOfBattle))
         {
@@ -182,6 +193,11 @@ public sealed class TargetNames : ISerialResolveObserver
     /// <summary>Told of each name said with a known place: the zero-based place and the plain name, for the action
     /// lines' exceptions (#1449, <see cref="EnemyNames"/>). None when null.</summary>
     public Action<int, string>? Resolved { get; init; }
+
+    /// <summary>How many enemies are standing, so a burst naming each of them says "All 3 enemies" (#1486). Enemies
+    /// sharing a name share a serial, so their burst never counts up to it and says each name as before; whether a
+    /// defeated enemy's name is fetched in such a burst is <c>[NEEDS VERIFICATION]</c>. None (0) when unset.</summary>
+    public Func<int> Standing { get; init; } = () => 0;
 
     /// <summary>Whether the place is said, given that this is the battle's first target; always by default.</summary>
     public Func<bool, bool> SayPositions { get; init; } = _ => true;

@@ -55,11 +55,12 @@ public sealed class SkillCostLines
                 : string.Create(CultureInfo.InvariantCulture,
                     $"serial={nameSerial} label={label} id={cost.Id} type={cost.Type} percent={cost.Percent} value={cost.Value} icons={cost.TurnIcons}"));
         }
-        return cost is null ? null : Says(cost, turnIcons, turnIcons ? ActingMaxHp?.Invoke() : null);
+        return cost is null ? null : Says(cost, turnIcons, ActingMaxHp?.Invoke());
     }
 
-    /// <summary>The acting party member's max HP, or null when not known (a hit has to show it first). Only the
-    /// Synthesis list uses it, to say a percent HP cost as the HP the screen shows (#924).</summary>
+    /// <summary>The acting party member's max HP, or null when not known (a hit has to show it first) or out of battle.
+    /// The Synthesis list (#924) and the skill list (#1486: "Crushing Fist, 20 percent HP" by ear on 2026-12-04) use it
+    /// to say a percent HP cost as the HP the screen shows.</summary>
     public Func<int?>? ActingMaxHp { get; init; }
 
     /// <summary>The HP a Synthesis's percent cost takes: the acting member's max HP times the percent, rounded down

@@ -19,6 +19,7 @@ public sealed class TargetNamesTests : IDisposable
     private readonly Progress progress = new();
     private readonly StepClock clock = new();
     private readonly WaitingLine line;
+    private readonly MessageSerials serials;
     private readonly TargetNames names;
     private bool on = true;
     private long now = 95_000;
@@ -28,7 +29,7 @@ public sealed class TargetNamesTests : IDisposable
 
     public TargetNamesTests()
     {
-        var serials = new MessageSerials([
+        serials = new MessageSerials([
             new SerialRange(MessageSerials.EnemyNames, EnemyFirst, Enemies.Length),
             new SerialRange(MessageSerials.SkillNames, SkillFirst, 1),
         ]);
@@ -160,6 +161,50 @@ public sealed class TargetNamesTests : IDisposable
         Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
     }
 
+    // #1486, the 2026-12-04 log (1781554 ms): Slam Shatter's confirm fetched Spear, Bow, Sword and Sword in one burst,
+    // and "Spear, 2 of 3" then "Bow, 3 of 3" were said, Sword never. A burst naming every enemy standing says one line.
+    [Fact]
+    public void ABurstNamingEveryEnemyStandingSaysAllOfThem()
+    {
+        var heard = new RecordingAnnouncer();
+        using var policy = new SpeechPolicy(heard, progress, () => true, clock);
+        using var passing = new WaitingLine(policy, progress, clock, SpeechKind.Target) { PassOn = () => true };
+        var all = new TargetNames(serials, new TextCleaner(TextCleanerRules.None), scene, passing, () => now)
+        {
+            PositionOf = serial => (serial - EnemyFirst, Enemies.Length),
+            Standing = () => Enemies.Length,
+        };
+        void Fetch(int enemy) => all.Observe(new SerialResolved(EnemyFirst + enemy, TargetNames.NameFlags));
+
+        Fetch(1);
+        progress.Speaking = true;
+        Fetch(2);
+        Fetch(0);
+        Fetch(0);
+        progress.Speaking = false;
+        clock.Advance(PacedBackend.Settle);
+        policy.Flush();
+
+        // The burst's first name was under way; the line for them all cuts it, and no other name follows.
+        Assert.Equal(["Spear Foe, 2 of 3", "All 3 enemies"], heard.Said.Select(said => said.Text));
+        Assert.True(heard.Said[^1].Interrupt);
+    }
+
+    [Fact]
+    public void ABurstNamingSomeOfTheEnemiesStandingSaysEachName()
+    {
+        var some = new TargetNames(serials, new TextCleaner(TextCleanerRules.None), scene, line, () => now)
+        {
+            PositionOf = serial => (serial - EnemyFirst, Enemies.Length),
+            Standing = () => Enemies.Length,
+        };
+
+        some.Observe(new SerialResolved(EnemyFirst + 1, TargetNames.NameFlags));
+        some.Observe(new SerialResolved(EnemyFirst + 2, TargetNames.NameFlags));
+
+        Assert.Equal(["Spear Foe, 2 of 3", "Bow Foe, 3 of 3"], Said());
+    }
+
     [Fact]
     public void TheSameNameTwiceInOneBurstIsSaidOnce()
     {
@@ -254,9 +299,6 @@ public sealed class TargetNamesTests : IDisposable
         var heard = new RecordingAnnouncer();
         using var policy = new SpeechPolicy(heard, progress, () => true, clock);
         using var passing = new WaitingLine(policy, progress, clock, SpeechKind.Target) { PassOn = () => true };
-        var serials = new MessageSerials([new SerialRange(MessageSerials.EnemyNames, EnemyFirst, Enemies.Length)]);
-        serials.Observe(new MessageFileCompiled("EN/message/EnemyName.msg", 19, string.Join("\n\n",
-            Enemies.Select((text, at) => $"//--------\n@EnemyName_{at:000}\n{{\n{text}\n<WAIT>\n}}"))));
         var moving = new TargetNames(serials, new TextCleaner(TextCleanerRules.None), scene, passing, () => now)
         {
             PositionOf = serial => (serial - EnemyFirst, Enemies.Length),

@@ -57,6 +57,35 @@ public sealed class MemberTurnLineTests
         Assert.Equal(["shown", "Rowan's turn, 550 max HP", "shown"], order);
     }
 
+    // #1486, the 2026-12-04 log after Slam Shatter: 22 to 0 as it ran (1942922), its hits, 0 to 27 (1946620), 27 to 1
+    // (1947029), then 1 to 6 only as the player pressed. The action's line goes at 0 to 27, before the menu.
+    [Fact]
+    public void ThePanelComingBackAfterAnActionIsTold()
+    {
+        var returned = 0;
+        var told = new MemberTurnLine(party, party, icons, _ => "Rowan", announcer, time)
+        {
+            PanelReturned = () => returned++,
+        };
+
+        // The battle's first panel comes from the closed state too.
+        foreach (var state in new[] { MemberTurnLine.OpenState, 6, 22, MemberTurnLine.ClosedState })
+        {
+            told.Frame(state, Rowan);
+        }
+        Assert.Equal(1, returned);
+        told.Frame(27, Rowan);
+        Assert.Equal(2, returned);
+        foreach (var state in new[] { MemberTurnLine.OpenState, 6, 22 })
+        {
+            told.Frame(state, Rowan);
+        }
+        told.Frame(MemberTurnLine.ClosedState, Rowan);
+        told.Frame(27, 0);
+
+        Assert.Equal(2, returned);
+    }
+
     private sealed class Ordered(List<string> order) : IAnnouncer
     {
         public void Announce(Announcement announcement) => order.Add(announcement.Text);
