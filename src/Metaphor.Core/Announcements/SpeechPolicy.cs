@@ -9,7 +9,8 @@ namespace Metaphor.Core.Announcements;
 /// <item>Interrupt cuts the line being said. The lines waiting their turn survive, but a focus move
 /// (<see cref="SpeechKind.Navigation"/>) drops the waiting help lines, which were tied to the old focus. A line of an
 /// interrupt kind that its call marks as not interrupting is the next of a set said together (a tilt line after the place
-/// line), so it follows the line before it.</item>
+/// line), so it follows the line before it. A line of a <see cref="SpeechSet.Kept"/> set (#1450: the battle results) is
+/// not cut by one, unless it is a dialogue line: the move waits for it, the latest move in place of any earlier.</item>
 /// <item>Queue waits until the speech has ended, first in first out, one line at a time. A newer line of a kind takes
 /// the place of a waiting one of that kind (never of the one speaking). The lines of a <see cref="SpeechSet"/> (#1385)
 /// are exempt: they wait in turn, and only a later set from the same source takes their place. A line older than
@@ -47,6 +48,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
     private long? said;
     private string? lastText;
     private SpeechKind? lastKind;
+    private SpeechSet? lastSet;
     private bool disposed;
 
     /// <param name="speech">Where each line is said.</param>
@@ -163,16 +165,46 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
     {
         if (!announcement.Interrupt)
         {
-            Say(announcement); // The next of a set, after the line before it.
+            // The next of a set, after the line before it, which may be waiting for a kept line.
+            var before = waiting.FindLastIndex(line => IsHeldMove(line.Line));
+            if (before < 0)
+            {
+                Say(announcement);
+                return;
+            }
+            Hold(announcement, before + 1);
             return;
         }
         if (kind == SpeechKind.Navigation)
         {
             DropAll(line => line.Kind == SpeechKind.Help, "focus");
         }
+        // Only the latest move matters: one still held behind a kept line (#1450) is out of date, kept line or not.
+        DropAll(IsHeldMove, "replaced");
+        if (kind != SpeechKind.Dialogue && lastSet is { Kept: true } && Busy())
+        {
+            // #1450: the player's own move waits for a kept set's line (the battle results) rather than cutting it,
+            // after the kept lines.
+            var kept = lastSet;
+            Hold(announcement, waiting.FindLastIndex(line => line.Line.Set == kept || line.Line.Kind == SpeechKind.Urgent) + 1);
+            return;
+        }
         Say(announcement);
         SayNext();
     }
+
+    // A move held to wait at <paramref name="place"/>, lasting, so a long kept line doesn't leave it stale.
+    private void Hold(Announcement announcement, int place)
+    {
+        var held = announcement with { Lasting = true };
+        Timing.Alias(announcement, held);
+        waiting.Insert(place, (held, clock.GetTimestamp()));
+        SayNext();
+    }
+
+    // Only the player's own lines wait in the interrupt class: those held behind a kept line.
+    private static bool IsHeldMove(Announcement line) =>
+        line.Kind is { } kind && SpeechKinds.ClassOf(kind) == SpeechClass.Interrupt;
 
     private void Urgent(Announcement announcement)
     {
@@ -334,6 +366,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
         said = clock.GetTimestamp();
         lastText = announcement.Text.Trim();
         lastKind = announcement.Kind;
+        lastSet = announcement.Set;
         speech.Announce(announcement);
     }
 

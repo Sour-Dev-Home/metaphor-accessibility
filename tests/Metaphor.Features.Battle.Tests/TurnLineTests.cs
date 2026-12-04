@@ -82,6 +82,54 @@ public sealed class TurnLineTests
         Assert.Equal(["Your turn, 4 actions", "Enemy turn"], Said());
     }
 
+    private TurnLine Ambush(List<(string Text, string Why)> dropped) => new(icons, scene, announcer, time)
+    {
+        AmbushSaysIt = () => true,
+        Dropped = (said, why) => dropped.Add((said.Text, why)),
+    };
+
+    [Fact]
+    public void TheAmbushTablesFirstEnemyTurnIsDroppedAsAmbushedFollowsAndTheDropIsTold()
+    {
+        // #1449, mark 12 (ambush-speech-2026-12-03): "Enemy turn" at 1605620 ms, then "Ambushed" at 1606481, 861 ms later.
+        var dropped = new List<(string Text, string Why)>();
+        var ambush = Ambush(dropped);
+        icons.Now = new TurnIcons(1, 3, 0);
+        Frames(50 + 861, ambush);
+        ambush.Ambushed();
+        Frames(TurnLine.AmbushWaitMilliseconds * 2, ambush);
+
+        Assert.Empty(Said());
+        Assert.Equal([("Enemy turn", "ambush")], dropped);
+    }
+
+    [Fact]
+    public void AnAmbushHeardJustBeforeTheFirstEnemyTurnDropsItToo()
+    {
+        var dropped = new List<(string Text, string Why)>();
+        var ambush = Ambush(dropped);
+        ambush.Ambushed();
+        icons.Now = new TurnIcons(1, 3, 0);
+        Frames(TurnLine.AmbushWaitMilliseconds * 2, ambush);
+
+        Assert.Empty(Said());
+        Assert.Equal([("Enemy turn", "ambush")], dropped);
+    }
+
+    [Fact]
+    public void AMissedAmbushWipeStillSaysTheFirstEnemyTurnOnceTheWaitIsOver()
+    {
+        // #1459's reviewer: with the wipe missed, an enemy-first battle said no first turn at all.
+        var ambush = Ambush([]);
+        icons.Now = new TurnIcons(1, 3, 0);
+        Frames(TurnLine.AmbushWaitMilliseconds - 100, ambush);
+        Assert.Empty(Said());
+        Frames(200, ambush);
+
+        Assert.Equal(["Enemy turn"], Said());
+        Assert.False(announcer.Said[0].Interrupt);
+    }
+
     [Fact]
     public void ABattlesFirstTurnLineQueuesBehindTheBattleStartLines()
     {

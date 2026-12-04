@@ -50,7 +50,22 @@ public sealed class TargetNamesTests : IDisposable
                 _ => null,
             },
             SayPositions = _ => positions,
+            Resolved = (at, name) => resolved.Add((at, name)),
         };
+    }
+
+    private readonly List<(int At, string Name)> resolved = [];
+
+    // #1449: the action lines name an enemy as the cursor did ("Spear weak"), so each placed name is handed on, plain.
+    [Fact]
+    public void EachPlacedNameIsHandedOnWithItsPlace()
+    {
+        Fetched(1);
+        NextMove();
+        placed = false;
+        Fetched(0);
+
+        Assert.Equal([(1, "Spear Foe")], resolved);
     }
 
     public void Dispose() => line.Dispose();

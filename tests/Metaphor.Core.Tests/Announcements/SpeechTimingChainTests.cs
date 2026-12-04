@@ -86,6 +86,49 @@ public sealed class SpeechTimingChainTests : IDisposable
     }
 
     [Fact]
+    public void AMoveHeldBehindTheResultsLineIsLoggedHeldNotAsACut()
+    {
+        // #1450: the results line is kept from the player's own move; the log shows the move waiting, the earlier one
+        // replaced, and no cut.
+        policy.Announce(new Announcement("Gained 119 experience", Interrupt: false)
+        {
+            Kind = SpeechKind.BattleEvent,
+            Lasting = true,
+            Set = new SpeechSet("results") { Kept = true },
+        });
+        progress.Speaking = true;
+        policy.Announce(Line("Items, 2 of 6", SpeechKind.Navigation, interrupt: true));
+        policy.Announce(Line("Skills, 3 of 6", SpeechKind.Navigation, interrupt: true));
+        progress.Speaking = false;
+        clock.Advance(PacedBackend.Settle);
+        clock.Tick();
+
+        var events = Events();
+        Assert.DoesNotContain(events, line => line.StartsWith("cut ", StringComparison.Ordinal));
+        Assert.Contains("dropped id=2 why=replaced", events);
+        Assert.Contains("started id=3 mode=queue", events);
+    }
+
+    [Fact]
+    public void ThePolicysOtherCutsAndDropsAreLoggedWithTheirCause()
+    {
+        // #1450 item 3: an urgent line's cut, the target rule's drop (#1448) and a focus move's drop of help lines.
+        policy.Announce(Line("Sword Foe", SpeechKind.Target, interrupt: true));
+        progress.Speaking = true;
+        policy.Announce(Line("Select a target.", SpeechKind.Help));
+        policy.Announce(Line("Spear Foe", SpeechKind.Target));
+        policy.Announce(Line("Bow Foe", SpeechKind.Target, interrupt: true));
+        policy.Announce(Line("Ambushed", SpeechKind.Urgent));
+        policy.Announce(Line("Attack, 1 of 5", SpeechKind.Navigation, interrupt: true));
+
+        var events = Events();
+        Assert.Contains("dropped id=3 why=target", events);
+        Assert.Contains("cut ids=1 by=line:4 speaking=unknown", events);
+        Assert.Contains("cut ids=4 by=line:5 speaking=unknown", events);
+        Assert.Contains("dropped id=2 why=focus", events);
+    }
+
+    [Fact]
     public void AnExactRepeatIsDroppedAsARepeat()
     {
         policy.Announce(Line("Person, in reach", SpeechKind.Callout));

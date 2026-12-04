@@ -83,6 +83,59 @@ public sealed class ActionLinesTests
     }
 
     [Fact]
+    public void AnEnemysExceptionIsNamedAsTheTargetCursorNamedIt()
+    {
+        // #855's decision of 2026-12-03: "516, 522, 495. Spear weak." The name is the one the cursor resolved (#253).
+        lines.Enemies(0x50, [0xa0, 0xb0, 0xc0]);
+        lines.NameEnemyAt(2, "Spear");
+        Action("Slam Shatter",
+            Enemy(0xc0, -495, 800, style: BattleHit.WeakStyle), Enemy(0xa0, -516, 700), Enemy(0xb0, -522, 600));
+        lines.Actions.Ended();
+
+        Assert.Equal(["Slam Shatter: 516, 522, 495. Spear weak."], Said());
+    }
+
+    [Fact]
+    public void ANameTwoEnemiesShareKeepsThePlace()
+    {
+        var names = new EnemyNames(() => lines.Battle);
+        lines.Actions.EnemyName = hit => names.NameOf(hit.Target);
+        lines.Enemies(0x50, [0xa0, 0xb0, 0xc0]);
+        names.Learn(0xb0, "Spear");
+        names.Learn(0xc0, "Spear");
+        Action("Slam Shatter",
+            Enemy(0xc0, -495, 800, style: BattleHit.WeakStyle), Enemy(0xa0, -516, 700), Enemy(0xb0, -522, 600));
+        lines.Actions.Ended();
+
+        Assert.Equal(["Slam Shatter: 516, 522, 495. Third enemy weak."], Said());
+    }
+
+    [Fact]
+    public void ANameLearnedInAnEarlierBattleIsForgotten()
+    {
+        var battle = 1L;
+        var names = new EnemyNames(() => battle);
+        names.Learn(0xc0, "Spear");
+        battle = 2;
+
+        Assert.Null(names.NameOf(0xc0));
+    }
+
+    [Fact]
+    public void AMoveNameTheGameSaidIsDroppedAndTold()
+    {
+        // #1449: "Charge", then "…is powering up!": the game's line stays, the name goes, and the drop is told (#1462).
+        var dropped = new List<(string Text, string Why)>();
+        lines.Actions.Dropped = (line, why) => dropped.Add((line.Text, why));
+        Action("Charge", Enemy(0xa0, 0, 3000));
+        lines.Actions.BannerSaid();
+        lines.Actions.Ended();
+
+        Assert.Empty(Said());
+        Assert.Equal([("Charge", "game-said")], dropped);
+    }
+
+    [Fact]
     public void NothingIsSaidUntilTheActionEnds()
     {
         Action("Myriad Shots", Ally(3, -125, 400), Ally(2, -148, 300));
@@ -297,7 +350,7 @@ public sealed class ActionLinesTests
             WaitsForActions = () => true,
             AmbushSaysIt = () => true,
         };
-        var start = new BattleStartLine(announcer);
+        var start = new BattleStartLine(announcer) { AmbushPlayed = turns.Ambushed };
         void Frames()
         {
             for (var at = 0; at < 10; at++)
@@ -320,6 +373,11 @@ public sealed class ActionLinesTests
         Action("Raging Edge",
             Ally(3, -91, 309, 525), Ally(2, -170, 130, 450), Ally(1, -137, 134, 441), Ally(0, -116, 384, 598));
         Action("Kandeon", Ally(1, -131, 3, 441));
+        // The enemy turn lasted 14 s (1605620 to 1620005 ms): longer than the first enemy turn waits for the wipe.
+        for (var waited = 0; waited < TurnLine.AmbushWaitMilliseconds * 2; waited += 500)
+        {
+            Frames();
+        }
         icons.Now = new TurnIcons(TurnIcons.PlayerSide, 4, 0);
         Frames();
 

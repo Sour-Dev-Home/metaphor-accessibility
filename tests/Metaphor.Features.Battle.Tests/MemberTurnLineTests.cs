@@ -34,6 +34,9 @@ public sealed class MemberTurnLineTests
         var said = Assert.Single(announcer.Said);
         Assert.Equal("Rowan's turn, 550 max HP", said.Text);
         Assert.False(said.Interrupt);
+        // #1459's reviewer: kinded, so the policy keeps it in turn behind the action lines.
+        Assert.Equal(SpeechKind.BattleEvent, said.Kind);
+        Assert.Equal("member turn", said.Set?.Source);
     }
 
     // #1449: each showing ends the action before it, even when the member isn't said again.

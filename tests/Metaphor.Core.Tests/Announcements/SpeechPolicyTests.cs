@@ -496,6 +496,95 @@ public sealed class SpeechPolicyTests : IDisposable
         Assert.Empty(Said());
     }
 
+    // #1450: the results line, a kept set's, is not cut by the player's own move; the move waits for it.
+    private static Announcement Results() =>
+        new("Gained 119 experience", Interrupt: false)
+        {
+            Kind = SpeechKind.BattleEvent,
+            Lasting = true,
+            Set = new SpeechSet("results") { Kept = true },
+        };
+
+    [Fact]
+    public void AMoveWaitsForAKeptSetsLineRatherThanCuttingIt()
+    {
+        policy.Announce(Results());
+        Speaking();
+        policy.Announce(Line("Items, 2 of 6", SpeechKind.Navigation, interrupt: true));
+
+        Assert.Equal(["Gained 119 experience"], Said());
+        SpeechEnds();
+        Assert.Equal(["Gained 119 experience", "Items, 2 of 6"], Said());
+        Assert.False(speech.Said[^1].Interrupt);
+    }
+
+    [Fact]
+    public void OnlyTheLastMoveWaitsForAKeptLineAndItsNextLineFollowsIt()
+    {
+        policy.Announce(Results());
+        Speaking();
+        policy.Announce(Line("Items, 2 of 6", SpeechKind.Navigation, interrupt: true));
+        policy.Announce(Line("Skills, 3 of 6", SpeechKind.Navigation, interrupt: true));
+        policy.Announce(Line("Tilted left", SpeechKind.Navigation));
+        SpeechEnds();
+        SpeechEnds();
+
+        Assert.Equal(["Gained 119 experience", "Skills, 3 of 6", "Tilted left"], Said());
+    }
+
+    [Fact]
+    public void ALineOfAnUnkeptSetIsCutByAMoveAsBefore()
+    {
+        policy.Announce(Line("Gained 119 experience", SpeechKind.BattleEvent, lasting: true) with
+        {
+            Set = new SpeechSet("results"),
+        });
+        Speaking();
+        policy.Announce(Line("Items, 2 of 6", SpeechKind.Navigation, interrupt: true));
+
+        Assert.Equal(["Gained 119 experience", "Items, 2 of 6"], Said());
+        Assert.True(speech.Said[^1].Interrupt);
+    }
+
+    [Theory]
+    [InlineData(SpeechKind.Urgent)]
+    [InlineData(SpeechKind.Dialogue)]
+    public void AnUrgentOrDialogueLineStillCutsAKeptLine(SpeechKind kind)
+    {
+        policy.Announce(Results());
+        Speaking();
+        policy.Announce(Line("Ambushed", kind, interrupt: true));
+
+        Assert.Equal(["Gained 119 experience", "Ambushed"], Said());
+        Assert.True(speech.Said[^1].Interrupt);
+    }
+
+    [Fact]
+    public void AMoveHeldBehindAKeptLineIsDroppedByTheNextMoveOnceTheKeptLineIsCut()
+    {
+        // Review of #1450: an urgent line cut the results while a move was held; the next move made the held one stale.
+        policy.Announce(Results());
+        Speaking();
+        policy.Announce(Line("Items, 2 of 6", SpeechKind.Navigation, interrupt: true));
+        policy.Announce(Line("Ambushed", SpeechKind.Urgent));
+        policy.Announce(Line("Skills, 3 of 6", SpeechKind.Navigation, interrupt: true));
+        SpeechEnds();
+        SpeechEnds();
+
+        Assert.Equal(["Gained 119 experience", "Ambushed", "Skills, 3 of 6"], Said());
+    }
+
+    [Fact]
+    public void AMoveAfterTheKeptLineEndedCutsAsBefore()
+    {
+        policy.Announce(Results());
+        SpeechEnds();
+        policy.Announce(Line("Items, 2 of 6", SpeechKind.Navigation, interrupt: true));
+
+        Assert.Equal(["Gained 119 experience", "Items, 2 of 6"], Said());
+        Assert.True(speech.Said[^1].Interrupt);
+    }
+
     private sealed class Progress : ISpeechProgress
     {
         public bool? Speaking { get; set; }

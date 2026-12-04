@@ -53,6 +53,31 @@ public sealed class BattleBannersTests
         Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
     }
 
+    // #1459's reviewer: a situation line had no speech kind, so the policy passed it on ahead of a waiting action line.
+    [Fact]
+    public void ASituationLineWaitsBehindAWaitingActionLineThroughTheSpeechPolicy()
+    {
+        var clock = new StepClock();
+        var progress = new Progress { Speaking = true };
+        var speech = new RecordingAnnouncer();
+        using var policy = new SpeechPolicy(speech, progress, () => true, clock);
+        var actions = new ActionLines(policy, _ => "Enemy") { On = () => true };
+        var heard = new BattleBanners(files, policy, new TextCleaner(TextCleanerRules.None), () => now);
+        actions.Named("Myriad Shots");
+        actions.Ended();
+        heard.Shown(Situation, 0);
+        heard.Shown(Situation, 2);
+        for (var turn = 0; turn < 3; turn++)
+        {
+            progress.Speaking = false;
+            clock.Advance(PacedBackend.Settle);
+            policy.Flush();
+            progress.Speaking = true;
+        }
+
+        Assert.Equal(["Myriad Shots", "Test attack rose!", "Not enough test!"], speech.Said.Select(said => said.Text));
+    }
+
     // #1449: a situation line said ("…is powering up!") is told, so a Charge that hits nothing leaves its name unsaid.
     [Fact]
     public void ASituationLineSaidIsToldAndAMoveBannerIsNot()

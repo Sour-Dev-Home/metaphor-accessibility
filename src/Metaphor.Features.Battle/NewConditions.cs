@@ -30,6 +30,7 @@ public sealed class NewConditions : IBattleHitObserver, IBattleEnemyObserver
     // Each unit's conditions when last seen, and whether it is a party member, kept across battles.
     private readonly Dictionary<long, (int Bits, bool Member)> seen = [];
     private long package;
+    private long lines;
 
     /// <summary>Conditions read through <paramref name="units"/>, said through <paramref name="announcer"/>, each unit
     /// named by <paramref name="label"/> (the hit lines' <see cref="HitLines.Label"/>).</summary>
@@ -111,7 +112,15 @@ public sealed class NewConditions : IBattleHitObserver, IBattleEnemyObserver
                 continue;
             }
             name ??= label(hit);
-            announcer.Announce(new Announcement($"{name}, {condition}", Interrupt: false));
+            // A battle event (#1459's reviewer: with no kind the policy passed it on ahead of the action lines), never
+            // dropped (#1449: a new condition is a danger line), in a set of its own so no later line takes its place.
+            announcer.Announce(new Announcement($"{name}, {condition}", Interrupt: false)
+            {
+                Kind = SpeechKind.BattleEvent,
+                Lasting = true,
+                Set = new SpeechSet(
+                    string.Create(CultureInfo.InvariantCulture, $"condition {Interlocked.Increment(ref lines)}")),
+            });
         }
     }
 

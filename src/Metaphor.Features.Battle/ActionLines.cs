@@ -71,6 +71,15 @@ public sealed class ActionLines : ILayoutAnimationObserver
     /// Off, every call here takes nothing, so the hits, names and conditions speak as before.</summary>
     public Func<bool> On { get; init; } = () => false;
 
+    /// <summary>An enemy's name for the exceptions, such as the target cursor's (<see cref="EnemyNames"/>): "Spear weak"
+    /// (#855's decision of 2026-12-03). Null keeps the hit lines' label ("Third enemy"). None when unset. The numbers'
+    /// order stays <see cref="ActionHit.Order"/>, the seam for left-to-right numbering (#1447).</summary>
+    public Func<BattleHit, string?> EnemyName { get; set; } = _ => null;
+
+    /// <summary>Told of each line these rules drop unsaid, with why, for the speech timing log (#1462). None when null.
+    /// </summary>
+    public Action<Announcement, string>? Dropped { get; set; }
+
     /// <inheritdoc/>
     public IReadOnlyCollection<string> Layouts { get; } = [BattleEndLine.Layout];
 
@@ -140,15 +149,22 @@ public sealed class ActionLines : ILayoutAnimationObserver
         string? line;
         Action? cues;
         long action;
+        string? gameSaid;
         lock (gate)
         {
             (line, cues) = Compose();
+            gameSaid = hits.Count == 0 && notes.Count == 0 && bannerSaid ? name : null;
             hits.Clear();
             notes.Clear();
             name = null;
             bannerSaid = false;
             // Read under the gate, so two lines ended at once never share a source.
             action = ++serial;
+        }
+        if (gameSaid is not null)
+        {
+            // The game's own line said what the move did ("…is powering up!"), so its name is dropped, and told.
+            Dropped?.Invoke(new Announcement(gameSaid, Interrupt: false) { Kind = SpeechKind.BattleEvent }, "game-said");
         }
         if (line is null)
         {
@@ -233,8 +249,12 @@ public sealed class ActionLines : ILayoutAnimationObserver
         .Select(group => (group.First().Hit, group.First().Order, Parts: group.Select(part => part.Part).Distinct()))
         .OrderBy(target => target.Hit.Side == BattleSide.Ally ? 1 : 0)
         .ThenBy(target => target.Order)
-        .Select(target => $"{label(target.Hit)} {string.Join(", ", target.Parts)}")
+        .Select(target => $"{TargetOf(target.Hit)} {string.Join(", ", target.Parts)}")
         .ToList();
+
+    // An exception's target: an enemy by the name the cursor gave it when one is known, else as the hit lines label it.
+    private string TargetOf(BattleHit hit) =>
+        hit.Side == BattleSide.Enemy && EnemyName(hit) is { Length: > 0 } name ? name : label(hit);
 
     // Each party member the action left under LowHpShare of max HP, alive, in party order: "Strohl 3 HP".
     private IEnumerable<string> LowHp() => hits
