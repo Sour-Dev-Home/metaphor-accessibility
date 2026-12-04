@@ -22,13 +22,13 @@ public sealed class NavFloorTests
     }
 
     [Fact]
-    public void TheGuidanceBeepDucksTheSonarAndTheWalls()
+    public void TheGuidanceBeepDucksTheSonarButNotTheWalls()
     {
         guiding = true;
 
         Assert.False(floor.SonarMayPing());
         Assert.Equal(NavFloor.DuckedPercent, floor.SonarPercent());
-        Assert.Equal(NavFloor.DuckedPercent, floor.WallPercent());
+        Assert.Equal(100, floor.WallPercent());
     }
 
     [Fact]
