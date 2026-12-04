@@ -14,7 +14,10 @@ namespace Metaphor.Core.Announcements;
 /// the place of a waiting one of that kind (never of the one speaking). The lines of a <see cref="SpeechSet"/> (#1385)
 /// are exempt: they wait in turn, and only a later set from the same source takes their place. A line older than
 /// <see cref="StaleAfter"/> at its turn is dropped, except urgent and <see cref="Announcement.Lasting"/> ones. A line
-/// dropped unsaid has its <see cref="Announcement.OnDropped"/> called, outside the lock.</item>
+/// dropped unsaid has its <see cref="Announcement.OnDropped"/> called, outside the lock. One exception (#1448): a
+/// <see cref="SpeechKind.Target"/> line whose call interrupts, said when the last line said was a target line, cuts it
+/// and drops the waiting target lines, since a target move is the player's own and only the current target matters.
+/// </item>
 /// <item>Urgent cuts anything but a dialogue line; behind one, it waits first in the queue.</item>
 /// </list>
 /// A line of any kind but <see cref="SpeechKind.Key"/> and <see cref="SpeechKind.Dialogue"/> that repeats the last line
@@ -62,6 +65,10 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
         this.clock = clock;
     }
 
+    /// <summary>Hears each line as it comes, with the lines waiting ahead of it, and each line dropped unsaid with why
+    /// (#1462).</summary>
+    public SpeechTiming Timing { get; init; } = SpeechTiming.None;
+
     /// <summary>How many lines wait their turn.</summary>
     public int Waiting
     {
@@ -79,6 +86,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
         ArgumentNullException.ThrowIfNull(announcement);
         lock (gate)
         {
+            Timing.Queued(announcement, waiting.Count);
             if (!on() || announcement.Kind is not { } kind)
             {
                 Say(announcement);
@@ -86,6 +94,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
             }
             if (!SpeechKinds.SkipsRepeatFilter(kind) && IsRepeat(announcement.Text))
             {
+                Timing.Dropped(announcement, "repeat");
                 return;
             }
             switch (SpeechKinds.ClassOf(kind))
@@ -109,7 +118,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
     {
         lock (gate)
         {
-            DropAll(_ => true);
+            DropAll(_ => true, "stop");
             StopPoll();
         }
         TellDropped();
@@ -125,7 +134,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
             {
                 if (disposed || !on())
                 {
-                    DropAll(_ => true);
+                    DropAll(_ => true, "off");
                 }
                 SayNext();
             }
@@ -142,7 +151,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
         lock (gate)
         {
             disposed = true;
-            DropAll(_ => true);
+            DropAll(_ => true, "off");
             timer?.Dispose();
             timer = null;
         }
@@ -159,7 +168,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
         }
         if (kind == SpeechKind.Navigation)
         {
-            DropAll(line => line.Kind == SpeechKind.Help);
+            DropAll(line => line.Kind == SpeechKind.Help, "focus");
         }
         Say(announcement);
         SayNext();
@@ -169,12 +178,12 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
     {
         if (lastKind == SpeechKind.Dialogue && progress.IsSpeaking() is null)
         {
-            Say(announcement with { Interrupt = false }); // Can't tell or hold it back: queued behind the dialogue line.
+            Say(announcement, interrupt: false); // Can't tell or hold it back: queued behind the dialogue line.
             return;
         }
         if (lastKind != SpeechKind.Dialogue || !Busy())
         {
-            Say(announcement with { Interrupt = true });
+            Say(announcement, interrupt: true);
             SayNext();
             return;
         }
@@ -185,9 +194,18 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
 
     private void Queue(Announcement announcement, SpeechKind kind)
     {
+        if (kind == SpeechKind.Target && announcement.Interrupt && lastKind == SpeechKind.Target)
+        {
+            // #1448: a target move is the player's own and only the current target matters, so it cuts the target
+            // line before it and drops any waiting.
+            DropAll(line => line.Kind == SpeechKind.Target, "target");
+            Say(announcement);
+            SayNext();
+            return;
+        }
         if (waiting.Count == 0 && progress.IsSpeaking() is null)
         {
-            Say(announcement with { Interrupt = false }); // Can't tell: queued now, not replaceable.
+            Say(announcement, interrupt: false); // Can't tell: queued now, not replaceable.
             return;
         }
         waiting.Insert(Place(announcement, kind), (announcement, clock.GetTimestamp()));
@@ -210,29 +228,31 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
             var line = waiting[i].Line;
             if (line.Kind == kind && (set is null ? line.Set is null : line.Set?.Source == set.Source))
             {
-                Drop(i);
+                Drop(i, "replaced");
                 place = i;
             }
         }
         return place;
     }
 
-    private void Drop(int index)
+    private void Drop(int index, string why)
     {
-        if (waiting[index].Line.OnDropped is { } told)
+        var line = waiting[index].Line;
+        if (line.OnDropped is { } told)
         {
             dropped.Add(told);
         }
         waiting.RemoveAt(index);
+        Timing.Dropped(line, why);
     }
 
-    private void DropAll(Predicate<Announcement> which)
+    private void DropAll(Predicate<Announcement> which, string why)
     {
         for (var i = waiting.Count - 1; i >= 0; i--)
         {
             if (which(waiting[i].Line))
             {
-                Drop(i);
+                Drop(i, why);
             }
         }
     }
@@ -278,9 +298,10 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
                 {
                     dropped.Add(told);
                 }
+                Timing.Dropped(line, "stale");
                 continue;
             }
-            Say(line with { Interrupt = false });
+            Say(line, interrupt: false);
         }
         if (waiting.Count == 0 || disposed)
         {
@@ -300,8 +321,16 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
         said is { } at && clock.GetElapsedTime(at) < RepeatWindow
         && string.Equals(lastText, text.Trim(), StringComparison.Ordinal);
 
-    private void Say(Announcement announcement)
+    // Says the line, with its interrupt set to <paramref name="interrupt"/> when one is given; the timing log hears the
+    // copy said as the line it came as.
+    private void Say(Announcement line, bool? interrupt = null)
     {
+        var announcement = line;
+        if (interrupt is { } cuts)
+        {
+            announcement = line with { Interrupt = cuts };
+            Timing.Alias(line, announcement);
+        }
         said = clock.GetTimestamp();
         lastText = announcement.Text.Trim();
         lastKind = announcement.Kind;

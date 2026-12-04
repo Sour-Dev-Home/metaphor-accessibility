@@ -42,6 +42,7 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
     private readonly Lock gate = new();
     private readonly TimeProvider time;
     private int lastState;
+    private int actingUnit = -1;
     private long iconsRead = long.MinValue / 2;
     // The member and turn icons last said, and whether the icons have changed since, so a reopening for the same
     // member with no action spent stays quiet.
@@ -72,6 +73,10 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
     /// <summary>The game's name for a condition mask with a single bit ("Poison"), or null to say its bit number (#164,
     /// <see cref="ConditionNames"/>).</summary>
     public Func<int, string?> Name { get; init; } = _ => null;
+
+    /// <summary>The max HP of the member whose command panel showed last (#924), as the hits have shown it; null before
+    /// a panel shows or while no hit has shown it. Read at call time, so a later hit's max counts.</summary>
+    public int? ActingMaxHp() => Volatile.Read(ref actingUnit) is var unit and >= 0 ? party.Member(unit)?.HpMax : null;
 
     /// <summary>Told each change of the panel's state and member, for a Debug build's log; null logs nothing.</summary>
     public Action<string>? Log { get; init; }
@@ -132,6 +137,11 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
         lock (gate)
         {
             var now = icons.Read();
+            // Whose turn it is, kept for the Synthesis list's HP cost (#924), said again or not.
+            if (party.Find(member) is { } acting)
+            {
+                Volatile.Write(ref actingUnit, acting.Unit);
+            }
             if (member == saidMember && !changed && now == saidIcons)
             {
                 return;

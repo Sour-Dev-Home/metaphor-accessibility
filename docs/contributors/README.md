@@ -240,7 +240,8 @@ How-tos: [set up a clone](how-to/set-up-a-clone.md), [add a hook](how-to/add-a-h
 [scrub a chapter](how-to/scrub-a-chapter.md), [name a nearby thing](how-to/name-a-nearby-thing.md),
 [fit the objective markers](how-to/fit-objective-markers.md),
 [read game data for findings](how-to/read-game-data-for-findings.md),
-[build the script table](how-to/build-the-script-table.md).
+[build the script table](how-to/build-the-script-table.md),
+[measure speech timing](how-to/measure-speech-timing.md).
 
 Reference: [checks](reference/checks.md), every check stage and how CI runs them;
 [security review](reference/security-review.md), the stamp, the label gate and the deny rules;
@@ -259,7 +260,9 @@ merge queue; [security model](explanation/security-model.md), each security deci
 [offline narration voice](explanation/offline-narration-voice.md), which text-to-speech model can pre-render cutscene clips;
 [Reloaded-II's updater](explanation/reloaded-ii-updater.md), why updates stay with our installer;
 [a new player's path through Chapter 1](explanation/new-player-path-chapter-1.md), each beat's status and the gaps;
-[the F2 settings menu review](explanation/settings-menu-review.md), its rows today and a reorganisation, to grill.
+[the F2 settings menu review](explanation/settings-menu-review.md), its rows today and a reorganisation, to grill;
+[typing a name on a controller](explanation/controller-name-entry-keyboard.md), how blind players type elsewhere and a
+keyboard design, to grill.
 
 Notes on the game go in [`findings/`](../findings/README.md), citing sources saved in
 [`raw-sources/`](../raw-sources/README.md); decisions in [`adr/`](../adr/); terms in [`GLOSSARY.md`](../../GLOSSARY.md).

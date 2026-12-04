@@ -111,6 +111,11 @@ public enum MenusFeature
         "The month the Calendar shows, on opening it and when the month changes. Needs `calendar`.")]
     CalendarMonth,
 
+    /// <summary>A Calendar day's events (#193), while tested: read statically, not yet heard.</summary>
+    [SettingKey("speech", "calendarEvents", "Calendar events", Testing = true, Order = 1062, Description =
+        "The events the Calendar lists for the focused day, such as Day of the Hero, after its date. Needs `calendar`.")]
+    CalendarEvents,
+
     /// <summary>The quest list's names and an opened quest's description (#194). Separate from the menus while it is
     /// tested; off, the list says positions only.</summary>
     [SettingKey("speech", "questList", "Quest list", Order = 1065, Description = "Each quest's name " +

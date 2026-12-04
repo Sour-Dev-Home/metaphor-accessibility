@@ -1,0 +1,154 @@
+using System.Diagnostics.CodeAnalysis;
+using Metaphor.Core;
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Input;
+using Metaphor.Core.Menus;
+using Metaphor.Core.Messages;
+using Metaphor.Core.Settings;
+
+namespace Metaphor.Features.Field;
+
+/// <summary>The HUD's date panel (#192): the weekday, the month and day without the panel's leading zeros, and the time
+/// of day, as "Watersday, month 6, day 2, afternoon". Said, queued, the first time free roam is seen after the mod
+/// starts or the load screen's list opens, and again whenever the day count or the time of day changes, looked for at most once a second on each input read; a
+/// change outside free roam waits for it. "Where am I" ends with <see cref="Line"/>. Safe to call from several threads.
+/// </summary>
+/// <remarks>Game build 548ddc95… (Steam build 18330018). The values are the game-data block's day count, weekday and
+/// time of day, which the script getters <c>GetCalendarDay</c>, <c>GetCalendarDow</c> and <c>GetCalendarTime</c> read
+/// (docs/findings/calendar-date-time-and-quests-static.md); the weekday and time words are the game's own
+/// <c>System_General_Week_</c> and <c>_Time_</c> labels, as the save slots say them. [NEEDS VERIFICATION] by ear: that
+/// <c>G+0x311f0</c> changes as the panel's time of day does; the Debug log writes each read said, with its values. The
+/// temperature and weather are left out: their getters compute them from tables (<c>0x72a5c0</c>, <c>0x72a8d0</c>), with
+/// no field of their own to read.</remarks>
+[FeatureSetting<FieldFeature>(FieldFeature.HudDate)]
+public sealed class HudDate : IInputControls, IScreenObserver
+{
+    /// <summary>How often the game is read, at most.</summary>
+    public const long PollMilliseconds = 1000;
+
+    private readonly IGameCalendar calendar;
+    private readonly IMessageLookup messages;
+    private readonly TextCleaner cleaner;
+    private readonly IAnnouncer announcer;
+    private readonly FreeRoamGate roaming;
+    private readonly Func<long> milliseconds;
+    private readonly Action<string>? log;
+    private readonly Lock gate = new();
+    private long? lastPoll;
+    private (int Day, int Time)? said;
+
+    /// <param name="calendar">The game's date.</param>
+    /// <param name="messages">The compiled message files, for the weekday and time-of-day words.</param>
+    /// <param name="cleaner">Cleans those words for speech.</param>
+    /// <param name="announcer">Where the date is said, behind its setting.</param>
+    /// <param name="roaming">The free-roam gate.</param>
+    /// <param name="milliseconds">The clock.</param>
+    /// <param name="log">The Debug log, or null.</param>
+    public HudDate(
+        IGameCalendar calendar, IMessageLookup messages, TextCleaner cleaner, IAnnouncer announcer,
+        FreeRoamGate roaming, Func<long> milliseconds, Action<string>? log = null)
+    {
+        this.calendar = calendar ?? throw new ArgumentNullException(nameof(calendar));
+        this.messages = messages ?? throw new ArgumentNullException(nameof(messages));
+        this.cleaner = cleaner ?? throw new ArgumentNullException(nameof(cleaner));
+        this.announcer = announcer ?? throw new ArgumentNullException(nameof(announcer));
+        this.roaming = roaming ?? throw new ArgumentNullException(nameof(roaming));
+        this.milliseconds = milliseconds ?? throw new ArgumentNullException(nameof(milliseconds));
+        this.log = log;
+    }
+
+    /// <summary>Today's date as said, read now, or null when it can't be read.</summary>
+    [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
+    public string? Line()
+    {
+        try
+        {
+            return calendar.Today() is { } date ? Spoken(date) : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The load screen's slot list (<see cref="SlotScreens.LoadClass"/>) starts a new load: the date is said
+    /// again at the next free roam, even when it is the one said before. A reload that skips that list, such as a
+    /// retry after a game over, is [NEEDS VERIFICATION] by ear.</summary>
+    public void Observe(ScreenEvent change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        if (change.ScreenClass != SlotScreens.LoadClass)
+        {
+            return;
+        }
+        lock (gate)
+        {
+            said = null;
+        }
+    }
+
+    /// <summary>Looks for a new date; hands the buttons on unchanged.</summary>
+    public int Pad(int pad, int buttons, bool made)
+    {
+        Poll();
+        return buttons;
+    }
+
+    /// <summary>Looks for a new date; hands the keys on unchanged.</summary>
+    public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
+    {
+        Poll();
+        return keys;
+    }
+
+    [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
+    private void Poll()
+    {
+        try
+        {
+            Look();
+        }
+        catch (Exception)
+        {
+            // Nothing is said; the next read tries again.
+        }
+    }
+
+    private void Look()
+    {
+        var now = milliseconds();
+        lock (gate)
+        {
+            if (lastPoll is { } last && now - last < PollMilliseconds)
+            {
+                return;
+            }
+            lastPoll = now;
+        }
+        if (!roaming.Open() || calendar.Today() is not { } date)
+        {
+            return;
+        }
+        lock (gate)
+        {
+            if (said == (date.DayCount, date.TimeOfDay))
+            {
+                return;
+            }
+            said = (date.DayCount, date.TimeOfDay);
+        }
+        var line = Spoken(date);
+        announcer.Announce(new Announcement(line, Interrupt: false));
+        log?.Invoke($"hud date day={date.DayCount} weekday={date.Weekday} time={date.TimeOfDay} said=\"{line}\" (#192)");
+    }
+
+    // The weekday and the time of day are the game's words; one it has no text for is left out.
+    private string Spoken(GameDate date)
+    {
+        string?[] parts = [Text(date.WeekdayLabel), date.DateWords, Text(date.TimeOfDayLabel)];
+        return string.Join(", ", parts.Where(part => part is not null));
+    }
+
+    private string? Text(string label) =>
+        messages.Find(label) is { } message && cleaner.Clean(message.Text) is { Length: > 0 } text ? text : null;
+}

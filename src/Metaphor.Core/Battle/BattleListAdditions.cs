@@ -22,9 +22,15 @@ public sealed class BattleListAdditions
     /// <summary>What the battle skill list says after the row named by <paramref name="nameSerial"/>: its cost, then
     /// "Weak" when the screen's Weak tag shows for the current target (#165), such as "4 MP, Weak"; null for neither.
     /// </summary>
-    public string? SkillRowOf(int nameSerial)
+    public string? SkillRowOf(int nameSerial) => RowOf(nameSerial, turnIcons: false);
+
+    /// <summary>What the Synthesis list says after the row named by <paramref name="nameSerial"/>: its turn icons and
+    /// cost, then "Weak" as on the skill list (#1453), such as "2 turn icons, 136 HP, Weak"; null for neither.</summary>
+    public string? SynthesisRowOf(int nameSerial) => RowOf(nameSerial, turnIcons: true);
+
+    private string? RowOf(int nameSerial, bool turnIcons)
     {
-        var parts = new[] { CostOf(nameSerial, turnIcons: false), weak?.Invoke(nameSerial) }.OfType<string>().ToList();
+        var parts = new[] { CostOf(nameSerial, turnIcons), weak?.Invoke(nameSerial) }.OfType<string>().ToList();
         return parts.Count == 0 ? null : string.Join(", ", parts);
     }
 

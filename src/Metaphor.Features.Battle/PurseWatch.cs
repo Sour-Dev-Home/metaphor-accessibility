@@ -3,8 +3,8 @@ using Metaphor.Core.Battle;
 
 namespace Metaphor.Features.Battle;
 
-/// <summary>Watches the purse after a won battle (#166, #1092) for <see cref="BattleRewards"/>: taken as the battle's
-/// start wipe plays, read at most once every <see cref="BattleRewards.ReadEveryMilliseconds"/> for
+/// <summary>Watches the purse after a won battle (#166, #1092) for <see cref="BattleRewards"/>: taken as "Victory"
+/// plays (#1450), read at most once every <see cref="BattleRewards.ReadEveryMilliseconds"/> for
 /// <see cref="BattleRewards.WaitMilliseconds"/> after "Victory", and its rise said once it has held for
 /// <see cref="BattleRewards.SettleMilliseconds"/>, with the party units' EXP rise. Not thread-safe: its owner holds its
 /// gate around every call.</summary>
@@ -25,20 +25,25 @@ internal sealed class PurseWatch(Func<(int Money, int Mag)?> read, Func<Dictiona
     /// <summary>Whether the purse has changed and its line is about to be said.</summary>
     public bool Rising => changed is not null;
 
-    /// <summary>Takes the purse and the party's EXP as a battle starts, and stops any watch.</summary>
-    public void Start((int Money, int Mag)? purse, Dictionary<int, UnitExp>? exp)
+    /// <summary>A battle starts: stops any watch.</summary>
+    public void Start()
     {
-        atStart = purse;
-        expAtStart = exp;
+        atStart = null;
+        expAtStart = null;
         ExpRoseAt = null;
         wonAt = null;
         changed = null;
     }
 
-    /// <summary>A battle ended at <paramref name="now"/>: a win with a purse taken at the start is watched, any other
-    /// ending stops the watch. Returns whether it is watched.</summary>
-    public bool Ended(long now, bool won)
+    /// <summary>A battle ended at <paramref name="now"/>: a win is watched from the <paramref name="purse"/> and
+    /// <paramref name="exp"/> read as "Victory" plays, when the purse read, and any other ending stops the watch.
+    /// Returns whether it is watched. The rewards are added only as the results close (#1092), and a battle may play no
+    /// start wipe (#1450: the 2026-12-03 mimic chest fight), so a start's reading may be a battle old, with gains
+    /// between battles in it.</summary>
+    public bool Ended(long now, bool won, (int Money, int Mag)? purse, Dictionary<int, UnitExp>? exp)
     {
+        atStart = won ? purse : null;
+        expAtStart = won ? exp : null;
         wonAt = won && atStart is not null ? now : null;
         ExpRoseAt = null;
         changed = null;

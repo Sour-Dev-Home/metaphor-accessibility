@@ -115,7 +115,13 @@ internal sealed record HookServices
     /// </summary>
     public IReadOnlyList<IReadsGlobal> Globals =>
         [MenusOpen, DialogueWindow, GameData, CharacterTable, FollowerTable, Voice, BattleScene, FieldWorld, FieldScene,
-            FieldDatabase, PersonTable, MissionTable, InputDevice, ActionBindings];
+            FieldDatabase, PersonTable, MissionTable, InputDevice, ActionBindings, CalendarTable, CalendarGate];
+
+    /// <summary>Reads the calendar data's day events (#193); the loader locates what it reads.</summary>
+    public CalendarTableRead CalendarTable { get; init; } = new();
+
+    /// <summary>Reads the main-quest calendar's gate on those events (#193); the loader locates what it reads.</summary>
+    public CalendarGateRead CalendarGate { get; init; } = new();
 
     /// <summary>Reads whether a battle is on, for the status key (#631); the loader locates what it reads.</summary>
     public BattleSceneRead BattleScene { get; init; } = new();
@@ -266,6 +272,11 @@ internal sealed record HookServices
         var missionTable = new MissionTableRead(log is null ? null : log.FieldRead);
         // The status key acts only in a battle (#631); a Debug build logs the scene each press read.
         var battleScene = new BattleSceneRead { Log = log };
+        // A Calendar day's events (#193); a Debug build logs each change in what the reads found.
+        var calendarTable = new CalendarTableRead();
+        var calendarGate = new CalendarGateRead();
+        var calendarEvents = new CalendarEventLabels(
+            calendarTable, calendarGate, gameData.StoryFlag, log is null ? null : log.MenuNote);
         var reads = new GameReads
         {
             Names = new GameNameMemory(gameData, characterTable, followerTable),
@@ -275,6 +286,7 @@ internal sealed record HookServices
             Purse = new BattlePurseMemory(gameData),
             FollowerRanks = new FollowerRanksMemory(gameData),
             PartyExp = new PartyExpMemory(gameData),
+            Calendar = gameData,
             UnitArchetypes = ArchetypeReads(gameData, log),
             BattleScene = battleScene,
             Field = names => new FieldMemory(
@@ -284,6 +296,7 @@ internal sealed record HookServices
             ActionBindings = actionBindings.Read,
             VoiceLanguage = voiceLanguage.Read,
             StoryFlag = gameData.StoryFlag,
+            CalendarEventLabels = calendarEvents.Shown,
             OpenArchive = OpenArchive,
             KeyName = WindowsKeyNames.Of,
         };
@@ -356,6 +369,8 @@ internal sealed record HookServices
             FieldPlace = context.Find<FieldPlace>(),
             FieldPause = context.Find<SettingsFieldPause>(),
             MissionTable = missionTable,
+            CalendarTable = calendarTable,
+            CalendarGate = calendarGate,
             InputDevice = inputDevice,
             ActionBindings = actionBindings,
             Cues = cues,

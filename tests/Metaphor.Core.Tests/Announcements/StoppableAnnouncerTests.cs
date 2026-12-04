@@ -248,6 +248,7 @@ public sealed class StoppableAnnouncerTests
         var clock = new ManualClock();
         var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
         speech.Announce(Line("Long earlier line"));
+        clock.Advance(StoppableAnnouncer.PressWait);
 
         speech.StopBeforeNextLine();
         Assert.Equal(0, stops);
@@ -305,11 +306,70 @@ public sealed class StoppableAnnouncerTests
         speech.Announce(Line("Press's line"));
         speech.Announce(Line("Long line on its own"));
 
+        clock.Advance(StoppableAnnouncer.PressWait);
         speech.StopBeforeNextLine();
         clock.Advance(StoppableAnnouncer.PressWait);
         clock.Tick();
 
         Assert.Equal(1, stops);
+    }
+
+    // #1451: the game drew the Party page and the mod spoke 1 ms before its pad read saw the press that opened it.
+    [Fact]
+    public void ALineSaidJustBeforeAPressIsNotCutByIt()
+    {
+        var clock = new ManualClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+        var logged = new List<string>();
+        speech.Log = logged.Add;
+
+        speech.Announce(Line("Status, Heismay, level 60"));
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        speech.StopBeforeNextLine();
+        clock.Advance(StoppableAnnouncer.PressWait);
+        clock.Tick();
+
+        Assert.Equal(0, stops);
+        Assert.Equal(["press stop skipped: the line a press brought up plays on"], logged);
+    }
+
+    [Fact]
+    public void ALineSaidTheWaitBeforeAPressIsStillCutByIt()
+    {
+        var clock = new ManualClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+        var logged = new List<string>();
+        speech.Log = logged.Add;
+
+        speech.Announce(Line("Long description"));
+        clock.Advance(StoppableAnnouncer.PressWait);
+        speech.StopBeforeNextLine();
+        clock.Advance(StoppableAnnouncer.PressWait);
+        clock.Tick();
+
+        Assert.Equal(1, stops);
+        Assert.Equal(["stop: press with no line in 100 ms, cut \"Long description\""], logged);
+    }
+
+    [Fact]
+    public void APressCutsLogIsCappedSoALongLineIsNotLoggedWhole()
+    {
+        // #1462: the cut log (#1467) had no cap; a log a player shares holds a short piece of a line.
+        var clock = new ManualClock();
+        var speech = new StoppableAnnouncer(said, () => stops++, clock: clock);
+        var logged = new List<string>();
+        speech.Log = logged.Add;
+        var text = string.Join(' ', Enumerable.Repeat("word", 40)) + " tail";
+
+        speech.Announce(Line(text));
+        clock.Advance(StoppableAnnouncer.PressWait);
+        speech.StopBeforeNextLine();
+        clock.Advance(StoppableAnnouncer.PressWait);
+        clock.Tick();
+
+        var line = Assert.Single(logged);
+        Assert.DoesNotContain("tail", line, StringComparison.Ordinal);
+        Assert.Equal($"stop: press with no line in 100 ms, cut \"{LogText.Cap(text)}\"", line);
     }
 
     [Fact]
@@ -336,7 +396,7 @@ public sealed class StoppableAnnouncerTests
 
         Assert.Equal(
             [
-                "stop: stop key", "stop: press with no line in 100 ms", "stop: source's shown line",
+                "stop: stop key", "stop: press with no line in 100 ms, cut nothing", "stop: source's shown line",
                 "stop: press's line interrupts", "press stop skipped: the line a press brought up plays on",
             ],
             logged);

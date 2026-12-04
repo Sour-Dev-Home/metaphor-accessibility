@@ -1,0 +1,11 @@
+500 queued id=1 ctx=field kind=Callout set=none held=0 ahead=0 chars=14 words=3 text="Door, in reach"
+500 started id=1 mode=queue
+550 progress tell=no
+600 queued id=2 ctx=field kind=Callout set=none held=0 ahead=1 chars=16 words=3 text="Person, in reach"
+600 sent id=2 ahead=1
+5000 queued id=3 ctx=menu kind=Navigation set=none held=0 ahead=0 chars=5 words=1 text="Items"
+5000 started id=3 mode=interrupt
+5100 queued id=4 ctx=menu kind=Navigation set=none held=0 ahead=1 chars=6 words=1 text="Skills"
+5100 cut ids=3 by=line:4 speaking=unknown
+5100 started id=4 mode=interrupt
+6000 press n=1

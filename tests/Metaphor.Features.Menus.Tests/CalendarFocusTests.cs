@@ -6,8 +6,9 @@ namespace Metaphor.Features.Menus.Tests;
 /// <summary>The Calendar's day grid (#193) is recognised by its owner's class and each cell the cursor settles on spoken
 /// as its day of the month, the grid index plus 1, with the month's length when the game gives it
 /// (docs/findings/calendar-screen-and-quest-list-rows.md). The weekday is the column (five, as heard). The shown month,
-/// while tested, on entering and on its change (docs/findings/calendar-shown-month-static.md). Events and discounts are
-/// left out: their source is not pinned. Hook events in, announcements out; made-up cursor data only.</summary>
+/// while tested, on entering and on its change (docs/findings/calendar-shown-month-static.md). The day's events after
+/// its date, while tested (docs/findings/calendar-day-events-static.md); discounts are left out. Hook events in,
+/// announcements out; made-up cursor data only.</summary>
 [Trait("Category", "Unit")]
 public sealed class CalendarFocusTests
 {
@@ -19,13 +20,18 @@ public sealed class CalendarFocusTests
     private readonly RecordingAnnouncer announcer = new();
     private readonly CursorEvents cursors = new();
     private bool sayMonth;
+    private Func<int, int, IReadOnlyList<string>> dayEvents = (_, _) => [];
 
     public CalendarFocusTests()
     {
         var screens = new MenuScreens(KnownScreens.All);
         screens.MenusRead(open: true);
         cursors.Observe(screens);
-        screens.Observe(new CalendarFocus(announcer) { SayMonth = () => sayMonth });
+        screens.Observe(new CalendarFocus(announcer)
+        {
+            SayMonth = () => sayMonth,
+            DayEvents = (month, day) => dayEvents(month, day),
+        });
         screens.Observe(new UnknownScreenFocus(announcer));
     }
 
@@ -155,6 +161,45 @@ public sealed class CalendarFocusTests
         Cell(11, month: null);
 
         Assert.Equal(["Calendar, Waters Day, day 12 of 30"], Said());
+    }
+
+    [Fact]
+    public void ADaysEventsFollowItsDate()
+    {
+        dayEvents = (month, day) => (month, day) == (10, 27) ? ["Day of the Hero"] : [];
+
+        Cell(26, month: 10);
+        Cell(25, month: 10);
+        Cell(26, month: 10);
+
+        Assert.Equal(
+            [
+                "Calendar, Waters Day, day 27 of 30, Day of the Hero", "Flames Day, day 26 of 30",
+                "Waters Day, day 27 of 30, Day of the Hero",
+            ],
+            Said());
+    }
+
+    [Fact]
+    public void SeveralEventsAreSaidInOrderAfterTheMonth()
+    {
+        sayMonth = true;
+        dayEvents = (_, _) => ["Hero's Eve", "Deadline to Procure Drakodios"];
+
+        Cell(25, month: 10);
+
+        Assert.Equal(
+            ["Calendar, month 10, Flames Day, day 26 of 30, Hero's Eve, Deadline to Procure Drakodios"], Said());
+    }
+
+    [Fact]
+    public void WithTheMonthUnreadNoEventsAreAsked()
+    {
+        dayEvents = (_, _) => throw new InvalidOperationException("asked without a month");
+
+        Cell(26, month: null);
+
+        Assert.Equal(["Calendar, Waters Day, day 27 of 30"], Said());
     }
 
     [Theory]

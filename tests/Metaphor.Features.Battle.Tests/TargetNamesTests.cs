@@ -45,6 +45,7 @@ public sealed class TargetNamesTests : IDisposable
             UnitPosition = unit => unit switch
             {
                 FirstSpear => (0, Enemies.Length),
+                SecondFoe => (1, Enemies.Length),
                 ThirdSpear => (2, Enemies.Length),
                 _ => null,
             },
@@ -182,6 +183,7 @@ public sealed class TargetNamesTests : IDisposable
     // hook hands over the record nearest on the fetch's stack (#253).
     private const long FirstSpear = 0x2000_0000;
     private const long ThirdSpear = 0x2000_2000;
+    private const long SecondFoe = 0x2000_1000;
 
     private void FetchedFor(long unit) => names.Observe(new SerialResolved(EnemyFirst + 1, TargetNames.NameFlags, unit));
 
@@ -205,6 +207,63 @@ public sealed class TargetNamesTests : IDisposable
         FetchedFor(ThirdSpear); // "Skills" opens with the target where it was.
 
         Assert.Equal(["Spear Foe, 3 of 3"], Said());
+    }
+
+    // #1448, the maintainer's Debug log of 2026-12-03 (Slam Shatter on three Scourge Malmortas): in a skill's burst only
+    // the first fetch's nearest record was its own enemy; each later fetch's nearest was the first's again, so all three
+    // were said "2 of 3". A place already said in the burst is taken from the later name instead.
+    [Fact]
+    public void ALaterNameOfABurstIsNotGivenTheFirstNamesPlace()
+    {
+        names.Observe(new SerialResolved(EnemyFirst + 1, TargetNames.NameFlags, SecondFoe));
+        names.Observe(new SerialResolved(EnemyFirst + 0, TargetNames.NameFlags, SecondFoe));
+        names.Observe(new SerialResolved(EnemyFirst + 2, TargetNames.NameFlags, SecondFoe));
+
+        Assert.Equal(["Spear Foe, 2 of 3", "Sword Foe, 1 of 3", "Bow Foe, 3 of 3"], Said());
+    }
+
+    [Fact]
+    public void ALaterNameOfABurstWithNoPlaceOfItsOwnIsSaidWithoutOne()
+    {
+        placed = false;
+        names.Observe(new SerialResolved(EnemyFirst + 1, TargetNames.NameFlags, SecondFoe));
+        names.Observe(new SerialResolved(EnemyFirst + 0, TargetNames.NameFlags, SecondFoe));
+
+        Assert.Equal(["Spear Foe, 2 of 3", "Sword Foe"], Said());
+    }
+
+    // #1448: with the speech policy on, a move cuts the target line still being said, and a skill's burst is one set.
+    [Fact]
+    public void WithThePolicyOnAMoveCutsTheTargetLineBeingSaid()
+    {
+        var heard = new RecordingAnnouncer();
+        using var policy = new SpeechPolicy(heard, progress, () => true, clock);
+        using var passing = new WaitingLine(policy, progress, clock, SpeechKind.Target) { PassOn = () => true };
+        var serials = new MessageSerials([new SerialRange(MessageSerials.EnemyNames, EnemyFirst, Enemies.Length)]);
+        serials.Observe(new MessageFileCompiled("EN/message/EnemyName.msg", 19, string.Join("\n\n",
+            Enemies.Select((text, at) => $"//--------\n@EnemyName_{at:000}\n{{\n{text}\n<WAIT>\n}}"))));
+        var moving = new TargetNames(serials, new TextCleaner(TextCleanerRules.None), scene, passing, () => now)
+        {
+            PositionOf = serial => (serial - EnemyFirst, Enemies.Length),
+        };
+
+        moving.Observe(new SerialResolved(EnemyFirst + 0, TargetNames.NameFlags));
+        progress.Speaking = true;
+        now += 900;
+        moving.Observe(new SerialResolved(EnemyFirst + 1, TargetNames.NameFlags));
+        now += 900;
+        moving.Observe(new SerialResolved(EnemyFirst + 2, TargetNames.NameFlags));
+        moving.Observe(new SerialResolved(EnemyFirst + 0, TargetNames.NameFlags));
+
+        Assert.Equal(["Sword Foe, 1 of 3", "Spear Foe, 2 of 3", "Bow Foe, 3 of 3"], heard.Said.Select(said => said.Text));
+        Assert.True(heard.Said[1].Interrupt);
+        Assert.True(heard.Said[2].Interrupt);
+        progress.Speaking = false;
+        clock.Advance(PacedBackend.Settle);
+        policy.Flush();
+
+        Assert.Equal("Sword Foe, 1 of 3", heard.Said[^1].Text); // The burst's next name follows its first.
+        Assert.False(heard.Said[^1].Interrupt);
     }
 
     [Fact]
