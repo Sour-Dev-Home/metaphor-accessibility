@@ -21,7 +21,7 @@ varied="$(job_block pester-varied-setup)"
 
 check "ci.yml runs nightly" grep -qE '^  schedule:' "$CI"
 check "the varied setup asks what-runs.sh" grep -qF 'what-runs.sh --job varied-setup "$BASE" "$HEAD"' <<< "$varied"
-check "the varied setup's checkout has the history to diff" grep -qF 'fetch-depth: 0' <<< "$varied"
+check "the varied setup fetches the history to diff" grep -qF 'scripts/ci/fetch-history.sh "$BASE" "$HEAD"' <<< "$varied"
 check "the varied setup diffs the queue's merge" grep -qF 'github.event.merge_group.base_sha' <<< "$varied"
 # Every step after the change check is skipped together, or none is: one left out would run (or fail) on its own.
 steps_after="$(awk '/id: changes/ { on = 1; next } on && /^      - / { n++ } END { print n + 0 }' <<< "$varied")"

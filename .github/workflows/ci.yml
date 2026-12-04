@@ -30,7 +30,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0 # the commit-message step needs the PR's commits, not just the merge result
+          # The commit-message step needs the PR's commits, not just the merge result. Full history here, not
+          # fetch-history.sh (#1517): that would run the PR's own script before the step below.
+          fetch-depth: 0
       # Dependabot's commit bodies carry release notes past the body limit; its PRs get the maintainer's message on
       # the squash merge. Review trailers: docs/contributors/reference/security-review.md (fetch-depth 0 brings
       # origin/main, which the clean-merge rule compares with).
@@ -120,7 +122,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0 # the change check diffs the PR against its base
+      # Depth 1 above, then only the history the diffs read (#1517): the PR back to its merge base with the base, and
+      # origin/main back to where this commit left it (check.sh's branch growth check).
+      - name: Fetch the history the diffs read
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/ci/fetch-history.sh "$BASE" "$HEAD"
       # A skipped job still reports success, so the required check never goes missing. Merge-queue and main runs skip nothing.
       - name: Check what changed
         id: changes
@@ -215,7 +223,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
+      # Depth 1 above, then only the history the change check reads (#1517).
+      - name: Fetch the history the diffs read
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/ci/fetch-history.sh "$BASE" "$HEAD"
       - name: Check what changed
         id: changes
         env:
@@ -287,7 +300,13 @@ jobs:
         with:
           persist-credentials: false
           path: Bibliothèque Steam/日本 repo
-          fetch-depth: 0 # the change check diffs the queue's merge (or the push) against its base
+      # Depth 1 above, then only the history the change check reads: the queue's merge (or the push) back to its merge
+      # base with its base (#1517). The nightly run has no BASE, fetches main alone, and its change check diffs nothing.
+      - name: Fetch the history the diffs read
+        env:
+          BASE: ${{ github.event.merge_group.base_sha || github.event.before }}
+          HEAD: ${{ github.event.merge_group.head_sha || github.event.after }}
+        run: bash scripts/ci/fetch-history.sh "$BASE" "$HEAD"
       # A step-level skip: the job still finishes green, and `scripts` reads that as passed. The diff that can't be read
       # runs everything, so a skip only ever means nothing it tests changed.
       - name: Check what changed
@@ -366,7 +385,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0 # the hook diffs the pushed commit against its base, and finds origin/main
+          # The hook diffs the pushed commit against its base, and finds origin/main. Full history, not
+          # fetch-history.sh (#1517): a shallow clone can't push to the scratch remote, and the nightly push starts at
+          # the root commit.
+          fetch-depth: 0
       - name: Check what changed
         id: changes
         env:
