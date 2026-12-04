@@ -21,8 +21,12 @@ public sealed class GameOverScreenTests
 
     public GameOverScreenTests() => messages.Compiled(Lines);
 
-    private GameOverScreen Screen() =>
-        new(messages, new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), new DialogueHistory()), announcer, device);
+    private GameOverScreen Screen(BoundKeys? keys = null) =>
+        new(messages, new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), new DialogueHistory()),
+            announcer, device)
+        {
+            KeyNames = keys ?? BoundKeys.Defaults,
+        };
 
     private static LineShown Shown(int kind, string label) => new(kind, MessageLibrary.LabelHash(label));
 
@@ -37,6 +41,7 @@ public sealed class GameOverScreenTests
     [Fact]
     public void TheScreensWordsFollowOnceTheWindowCloses()
     {
+        device.Pad(0x4000);
         var screen = Screen();
         screen.Observe(Shown(2, "MES_GAMEOVER_000_000"));
 
@@ -91,5 +96,44 @@ public sealed class GameOverScreenTests
         screen.WindowClosed();
 
         Assert.Equal(new Announcement(Words, Interrupt: true) { Kind = SpeechKind.Notice }, announcer.Said[^1]);
+    }
+
+    [Fact]
+    public void TheWordsNameTheKeyConfirmIsBoundTo()
+    {
+        // #1506: Confirm (input action 4) rebound from Space to Enter.
+        device.Keys([0x0D]);
+        var live = new Dictionary<int, ActionBinding> { [4] = new(0x4000, 1, 0x0D) };
+        var screen = Screen(new BoundKeys(() => live, _ => null));
+        screen.Observe(Shown(2, "MES_GAMEOVER_000_000"));
+
+        screen.WindowClosed();
+
+        Assert.Equal("Fantasy is Dead. Press Enter to continue.", announcer.Said[^1].Text);
+    }
+
+    [Fact]
+    public void AClearedConfirmIsSaidAsConfirm()
+    {
+        device.Keys([0x0D]);
+        var live = new Dictionary<int, ActionBinding> { [4] = new(0x4000, 1, ActionBindings.Unbound) };
+        var screen = Screen(new BoundKeys(() => live, _ => null));
+        screen.Observe(Shown(2, "MES_GAMEOVER_000_000"));
+
+        screen.WindowClosed();
+
+        Assert.Equal("Fantasy is Dead. Press confirm to continue.", announcer.Said[^1].Text);
+    }
+
+    [Fact]
+    public void BeforeAnyPressTheWordsNameNoDevice()
+    {
+        // #1508: no pad button named to a keyboard player before the first press.
+        var screen = Screen();
+        screen.Observe(Shown(2, "MES_GAMEOVER_000_000"));
+
+        screen.WindowClosed();
+
+        Assert.Equal("Fantasy is Dead. Press confirm to continue.", announcer.Said[^1].Text);
     }
 }

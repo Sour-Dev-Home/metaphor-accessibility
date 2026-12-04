@@ -192,7 +192,8 @@ public static class ModComposition
         var itemTables = new ItemTableSource(reads.OpenArchive, line => log?.Requested("ItemTables", line));
         var terms = new GameTerms(
             filePositions, log is null ? null : log.PlaceholderMissing, unknowns,
-            () => settings.Current.IsOn(DialogueFeature.ButtonNames) ? lastDevice.Current : null,
+            // Before any press names a device, an icon says the neutral "button" (#1508).
+            () => settings.Current.IsOn(DialogueFeature.ButtonNames) ? lastDevice.Known : null,
             () => settings.Current.IsOn(DialogueFeature.MoreTermNames),
             bindingsProbe is null ? null : bindingsProbe.Seen, reads.ActionBindings,
             NameOfItem);
@@ -238,6 +239,7 @@ public static class ModComposition
             Cleaner = cleaner,
             LastDevice = lastDevice,
             KeyName = reads.KeyName,
+            BoundKeys = new BoundKeys(reads.ActionBindings, reads.KeyName),
             ItemName = NameOfItem,
             Tutorials = tutorials,
             BattleParty = reads.BattleParty,

@@ -1,0 +1,71 @@
+using Metaphor.Core.Input;
+
+namespace Metaphor.Core.Tests.Input;
+
+/// <summary>A game action's key named from the game's live bindings (#1504, #1506), with today's fixed names while the
+/// map is unread.</summary>
+[Trait("Category", "Unit")]
+public sealed class BoundKeysTests
+{
+    private static Dictionary<int, ActionBinding> Live(params (int Action, int Key)[] keys) =>
+        keys.ToDictionary(pair => pair.Action, pair => new ActionBinding(0, 0, pair.Key));
+
+    [Fact]
+    public void AnUnreadMapSaysTheDefaultKeysFixedName()
+    {
+        var keys = new BoundKeys(() => null, _ => "layout name");
+
+        Assert.Equal("Space", keys.Name(GameActions.Confirm));
+        Assert.Equal("Tab", keys.Name(GameActions.Tactics));
+    }
+
+    [Fact]
+    public void ARemappedKeyIsNamedForTheLayout()
+    {
+        var keys = new BoundKeys(() => Live((4, 0x0D)), code => code == 0x0D ? "Enter" : null);
+
+        Assert.Equal("Enter", keys.Name(GameActions.Confirm));
+    }
+
+    [Fact]
+    public void AKeyTheLayoutCantNameIsSaidByItsFixedName()
+    {
+        var keys = new BoundKeys(() => Live((82, 0x4B)), _ => null);
+
+        Assert.Equal("K", keys.Name(GameActions.Item));
+    }
+
+    [Fact]
+    public void AMarkIsSaidAsItsWord()
+    {
+        var keys = new BoundKeys(() => Live((4, 0xBE)), _ => ".");
+
+        Assert.Equal("Period", keys.Name(GameActions.Confirm));
+    }
+
+    [Fact]
+    public void AClearedKeyIsUnassigned()
+    {
+        var keys = new BoundKeys(() => Live((4, ActionBindings.Unbound)), _ => null);
+
+        Assert.Equal("unassigned", keys.Name(GameActions.Confirm));
+    }
+
+    [Fact]
+    public void AnActionMissingFromTheMapSaysItsDefault()
+    {
+        var keys = new BoundKeys(() => Live((5, 0x43)), _ => null);
+
+        Assert.Equal("Space", keys.Name(GameActions.Confirm));
+    }
+
+    [Fact]
+    public void TheDefaultsAreTheLoggedKeys()
+    {
+        // docs/raw-sources/action-default-keys-by-log-2026-12-01c.md
+        Assert.Equal((4, 0x20), (GameActions.Confirm.Id, GameActions.Confirm.DefaultKey));
+        Assert.Equal((82, 0x52), (GameActions.Item.Id, GameActions.Item.DefaultKey));
+        Assert.Equal((89, 0x26), (GameActions.FormationUp.Id, GameActions.FormationUp.DefaultKey));
+        Assert.Equal((87, 0x27), (GameActions.TargetRight.Id, GameActions.TargetRight.DefaultKey));
+    }
+}

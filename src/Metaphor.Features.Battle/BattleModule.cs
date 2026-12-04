@@ -366,6 +366,7 @@ public sealed class BattleModule : IFeatureModule
         {
             HoldTime = () => CommandWheel.HoldLimit.From(settings.Current),
             MenuOpen = ShoulderTaps.MenuOpen(context.Screens, context.Cursors),
+            KeyNames = context.BoundKeys,
         };
         context.AddControls(settings.Input(
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattleCommandWheel, wheel)));

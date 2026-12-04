@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 
@@ -13,12 +13,12 @@ namespace Metaphor.Features.Menus;
 public static class KeyBindingNames
 {
     /// <summary>What a cell the choice has cleared is said as.</summary>
-    public const string Unassigned = "unassigned";
+    public const string Unassigned = KeyWords.Unassigned;
 
     /// <summary>The key binding the choice writes when it clears one; a mouse or controller binding is cleared to 0
     /// (docs/findings/key-config-bindings-and-capture-static.md). That either means "unassigned" on screen is
     /// <c>[NEEDS VERIFICATION]</c> (by ear).</summary>
-    public const int KeyCleared = 10000;
+    public const int KeyCleared = ActionBindings.Unbound;
 
     // The mouse buttons' virtual-key codes, the codes the game's mouse images are named by.
     private const int LeftButton = 1;
@@ -26,7 +26,6 @@ public static class KeyBindingNames
     private const int MiddleButton = 4;
     private const int BackButton = 5;
     private const int ForwardButton = 6;
-    private const int MostKeyCode = 0xFE;
 
     // A controller cell's value is the pad mask's bits (all 16 pinned by ear on 2026-12-01, said by BindingNames) or, for
     // the camera rotations, -3 (0xfffffffd), the right stick (docs/raw-sources/key-config-pad-mask-by-ear-2026-12-01.md),
@@ -35,16 +34,6 @@ public static class KeyBindingNames
     // meaning and is never decoded as bits.
     private const int RightStick = -3;
     private const int LeftStick = -2;
-
-    // A key whose layout name is a bare mark, which a screen reader may skip, said as its word.
-    private static readonly FrozenDictionary<string, string> Marks = new (string Mark, string Word)[]
-    {
-        (".", "Period"), (",", "Comma"), ("/", "Slash"), ("\\", "Backslash"), (";", "Semicolon"), (":", "Colon"),
-        ("'", "Apostrophe"), ("\"", "Quote"), ("`", "Grave accent"), ("´", "Acute accent"), ("^", "Caret"),
-        ("~", "Tilde"), ("[", "Left bracket"), ("]", "Right bracket"), ("-", "Minus"), ("=", "Equals"), ("+", "Plus"),
-        ("#", "Hash"), ("<", "Less than"), (">", "Greater than"), ("*", "Asterisk"), ("!", "Exclamation mark"),
-        ("§", "Section"), ("°", "Degree"), ("¨", "Diaeresis"),
-    }.ToFrozenDictionary(pair => pair.Mark, pair => pair.Word, StringComparer.Ordinal);
 
     /// <summary>The words for <paramref name="binding"/> on <paramref name="device"/>'s tab, or null when it has none:
     /// a key the lookup can't name, or another device.</summary>
@@ -60,10 +49,7 @@ public static class KeyBindingNames
         };
     }
 
-    private static string? Key(int code, Func<int, string?> keyName) =>
-        code is > 0 and <= MostKeyCode && keyName(code) is { Length: > 0 } name
-            ? Marks.GetValueOrDefault(name, name)
-            : null;
+    private static string? Key(int code, Func<int, string?> keyName) => KeyWords.Of(code, keyName);
 
     private static string? MouseButton(int code) => code switch
     {
