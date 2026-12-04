@@ -190,6 +190,8 @@ The mod adds no cursor keys: use the game's own. It speaks what the game's curso
   Skill, Item, Equipment, Party, Follower, Quest, Calendar, Memorandum, System. The names are the mod's own wording, as
   the game draws them as pictures.
 - Testing, with `partyLevel` on: on the Party screen, each member's level after their name.
+- Testing, with `statusExpToNext` on: a member's Status page says the EXP to their next level, such as "15985 EXP to
+  next level", instead of their total EXP. ATK and DEF aren't said yet.
 - The System menu's row for the game's settings is called "Settings". The game's own settings screens say their values
   as you move, such as Custom, 100% or SMAA in Graphics.
 - Buttons the game's text shows as icons are said by name, such as RB, Y, Menu, or the command wheel's Item and Pass.

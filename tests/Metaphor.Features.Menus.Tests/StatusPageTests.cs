@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
@@ -36,6 +37,8 @@ public sealed class StatusPageTests
     private readonly StatusPage page;
     private FakeItems? items = new();
     private bool menusOpen = true;
+    private bool expToNext;
+    private LevelExpTable? levels;
     private int mark;
 
     // Each cursor read a second after the last, so the Party list back from the page is told again (#557).
@@ -60,6 +63,8 @@ public sealed class StatusPageTests
             MenusOpen = () => menusOpen,
             Equipment = () => items,
             ConditionName = mask => mask == Poison ? "Poison" : null,
+            ExpToNextOn = () => expToNext,
+            LevelExp = () => levels,
         };
         var screens = new MenuScreens(KnownScreens.All);
         screens.MenusRead(open: true);
@@ -201,6 +206,33 @@ public sealed class StatusPageTests
 
         Assert.Equal(["Status, Will, level 60, St 30, Ma 25, En 28, Ag 27, Lk 99, 123456 EXP, " +
             "Poison, condition 3"], Said());
+    }
+
+    // A level table where level n starts at n × 1000 EXP, for the protagonist only.
+    private static LevelExpTable Levels()
+    {
+        var bytes = new byte[LevelExpTable.Start + (LevelExpTable.RowSize * LevelExpTable.MaxLevel)];
+        for (var level = 1; level <= LevelExpTable.MaxLevel; level++)
+        {
+            var row = bytes.AsSpan(LevelExpTable.Start + ((level - 1) * LevelExpTable.RowSize));
+            BinaryPrimitives.WriteUInt16LittleEndian(row, 1);
+            BinaryPrimitives.WriteUInt16LittleEndian(row[2..], (ushort)level);
+            BinaryPrimitives.WriteUInt32LittleEndian(row[4..], (uint)(level * 1000));
+        }
+        return LevelExpTable.Parse(bytes)!;
+    }
+
+    [Theory]
+    [InlineData(true, 60500, ", Lk 99, 500 EXP to next level, Poison")]
+    [InlineData(true, 99999, ", Lk 99, Poison")] // the read doesn't fit level 60: nothing, never a wrong number
+    [InlineData(false, 60500, ", Lk 99, 60500 EXP, Poison")]
+    public void WithTheSettingOnTheExpToTheNextLevelTakesTheTotalsPlace(bool on, int exp, string says)
+    {
+        expToNext = on;
+        levels = Levels();
+        OpenOnWill(Will(conditions: Poison, equipment: [0, 0x1000, 0x2000, 0x3000], exp: exp));
+
+        Assert.EndsWith(says, Assert.Single(Said()), StringComparison.Ordinal);
     }
 
     [Fact]

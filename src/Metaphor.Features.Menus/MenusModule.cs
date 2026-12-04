@@ -302,11 +302,16 @@ public sealed class MenusModule : IFeatureModule
         // The Status page, which has no cursor record, by the pad (#218, #156), while tested.
         // Its stats add each equipped item's bonus, so it starts the Equipment tables' read too (#156).
         context.AddControls(settings.Input(MenusFeature.StatusPage, new StartOnFirstInput(equipmentTables.Start)));
+        // Its EXP to the next level comes from the game's level table, read once the setting is first on (#1412).
+        var levelExp = new LevelExpSource(context.OpenArchive, line => log?.Requested("LevelExp", line));
+        context.AddControls(settings.Input(MenusFeature.StatusExpToNext, new StartOnFirstInput(levelExp.Start)));
         var conditionNames = new ConditionNames(context.FilePositions);
         statusPage = new StatusPage(serials, context.Output(MenusFeature.StatusPage).Through(reader), cleaner, partyFocus)
         {
             MenusOpen = () => screens.MenusOpen,
             Equipment = () => equipmentTables.Tables,
+            ExpToNextOn = () => settings.Current.IsOn(MenusFeature.StatusExpToNext),
+            LevelExp = () => levelExp.Table,
             ConditionName = conditionNames.Name,
         };
         events.ObserveSerials(statusPage);

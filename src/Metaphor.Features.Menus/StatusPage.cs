@@ -12,8 +12,10 @@ namespace Metaphor.Features.Menus;
 /// "Status", the character's name, level and the five stats St, Ma, En, Ag and
 /// Lk (no HP or MP: the Party list's row says them, #1411) by the game's own names for them, with equipment (<see cref="StatusStats"/>), then the character EXP and each
 /// condition by the game's name; then RB and LB switch to the next and previous Party row, wrapping, saying the
-/// same without "Status". A value that can't be read is left out, never another member's. ATK, DEF and EXP to the next
-/// level are computed in <c>.text1</c> (docs/findings/status-page-stats-with-equipment-static.md), so they aren't said.
+/// same without "Status". A value that can't be read is left out, never another member's. ATK and DEF are computed in
+/// <c>.text1</c> by a formula not yet known (docs/findings/status-page-stats-with-equipment-static.md,
+/// docs/findings/level-exp-table-growth-chr.md), so they aren't said; with <see cref="ExpToNextOn"/> the EXP to the
+/// next level comes from the game's level table (<see cref="LevelExpTable"/>, #1412) in place of the total.
 /// Safe to call from several threads.</summary>
 /// <remarks>The page has no cursor record of its own, so <see cref="PartyFocus"/>'s Status screen never fires: in the
 /// 2026-11-29 session (game build 548ddc95, Steam 18330018) Y on Party fetched the stat names and the character's name
@@ -73,6 +75,13 @@ public sealed class StatusPage : IPadWatcher, ICursorObserver, ISerialResolveObs
 
     /// <summary>The equipment tables, for the stats' bonuses; none when not given, which leaves the stats out.</summary>
     public Func<IEquipmentItems?> Equipment { get; init; } = () => null;
+
+    /// <summary>Whether to say the EXP to the next level, as the page shows it, instead of the total (#1412); off when
+    /// not given.</summary>
+    public Func<bool> ExpToNextOn { get; init; } = () => false;
+
+    /// <summary>The level table, for the EXP to the next level; none when not given, which leaves it unsaid.</summary>
+    public Func<LevelExpTable?> LevelExp { get; init; } = () => null;
 
     /// <summary>A condition bit's name (<see cref="ConditionNames.Name"/>); none when not given.</summary>
     public Func<int, string?> ConditionName { get; init; } = _ => null;
@@ -207,12 +216,20 @@ public sealed class StatusPage : IPadWatcher, ICursorObserver, ISerialResolveObs
         {
             yield return names[i] is { } name ? string.Create(CultureInfo.InvariantCulture, $"{name} {stats[i]}") : null;
         }
-        yield return member.Exp is { } exp and >= 0 ? string.Create(CultureInfo.InvariantCulture, $"{exp} EXP") : null;
+        yield return ExpToNextOn() ? ExpToNextSays(member) : TotalExpSays(member);
         foreach (var condition in Conditions(member.Conditions))
         {
             yield return condition;
         }
     }
+
+    private static string? TotalExpSays(PartyMember member) =>
+        member.Exp is { } exp and >= 0 ? string.Create(CultureInfo.InvariantCulture, $"{exp} EXP") : null;
+
+    // What the page draws below level 99; nothing when the table hasn't loaded or doesn't agree with the read.
+    private string? ExpToNextSays(PartyMember member) => LevelExp()?.ToNext(member) is { } next
+        ? string.Create(CultureInfo.InvariantCulture, $"{next} EXP to next level")
+        : null;
 
     // Each condition bit set, by the game's name for it, or "condition n" by its id when the name isn't known.
     private IEnumerable<string> Conditions(int? bits)

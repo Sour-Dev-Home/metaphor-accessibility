@@ -259,6 +259,13 @@ public enum MenusFeature
         "each character LB and RB switch to.")]
     StatusPage,
 
+    /// <summary>The Status page's EXP to the next level (#1412), from the game's level table, in place of the total
+    /// EXP, while tested.</summary>
+    [SettingKey("speech", "statusExpToNext", "Status page EXP to next level", Testing = true, Order = 1119,
+        Description = "On a member's Status page, the EXP they still need for their next level, as the page shows " +
+        "it, instead of their total EXP.")]
+    StatusExpToNext,
+
     /// <summary>The travel map's destinations (#545).</summary>
     [SettingKey("speech", "travelMap", "Travel map", Order = 1120, Description = "Each destination on the travel map.")]
     TravelMap,
