@@ -160,7 +160,10 @@ public sealed class GameNames
     /// <summary>The name a <c>&lt;CHAR_NAME 65535&gt;</c> says, null for none (#108). The tag's handler wasn't found,
     /// and 65535 meaning "no fixed character" is a lead by analogy `[NEEDS VERIFICATION]`
     /// (docs/findings/title-names-voice-tutorials-static.md), so the feature that last heard whom the coming lines are
-    /// about sets it, as the archetype rank-ups do for the master-bonus lines (2026-12-01 session, #108).</summary>
+    /// about sets it, as the archetype rank-ups do for the master-bonus lines (2026-12-01 session, #108). The tag
+    /// stands for different members in 27 labels, so it isn't read as the protagonist; master-bonus lines with no
+    /// member at rank 20 keep the stand-in `[NEEDS VERIFICATION]`
+    /// (docs/findings/char-name-65535-names-the-member-in-context.md, #107).</summary>
     public string? ContextMember
     {
         get => Volatile.Read(ref contextMember);
