@@ -106,7 +106,7 @@ public sealed class FollowerFocusTests
         Cursor(1, command: 0x14);
         Cursor(1);
 
-        Assert.Equal(["Cy, rank 6, Mage, 1 of 3", "Ann, rank 8, Knight, 2 of 3"], Said());
+        Assert.Equal(["Cy, Mage, rank 6, 1 of 3", "Ann, Knight, rank 8, 2 of 3"], Said());
     }
 
     [Fact]

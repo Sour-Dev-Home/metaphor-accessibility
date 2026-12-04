@@ -5,8 +5,8 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
-/// <summary>Speaks the Followers list (#199): each row's follower, its rank and the archetype beside it, and its
-/// position ("Name, rank 8, Archetype, 2 of 14"), the names the list's view fetched by serial for its place in the view
+/// <summary>Speaks the Followers list (#199): each row's follower, the archetype beside it, its rank, and its
+/// position ("Name, Archetype, rank 8, 2 of 14"), the names the list's view fetched by serial for its place in the view
 /// (<see cref="FetchedRows"/>). The list fetches no message for a rank, so it is read from the game data by the
 /// follower ID the name's label gives (<see cref="FollowerRanks"/>); a rank of 0 or one unread is left out. Off, or a
 /// row whose name has no known text, says the position alone, as before. Safe to call from several threads.</summary>
@@ -72,7 +72,7 @@ public sealed class FollowerFocus : IScreenObserver, ISerialResolveObserver, ICu
                 archetype = archetypeOf.TryGetValue(serial, out var found) ? found : null;
             }
             var kind = archetype is { } known ? serials.TextOf(known, cleaner) : null;
-            line = change.Positioned(name, RankOf(serial), kind);
+            line = change.Positioned(name, kind, RankOf(serial));
         }
         announcer.Announce(new Announcement(line, Interrupt: true));
     }

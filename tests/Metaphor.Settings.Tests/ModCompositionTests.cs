@@ -75,7 +75,7 @@ public sealed class ModCompositionTests
             FollowerFocus.List.ScreenClass, Count: 1);
         composed.Cursors.Handled(input);
 
-        Assert.Contains("Ann, rank 8, Mage, 1 of 1", announcer.Said.Select(said => said.Text));
+        Assert.Contains("Ann, Mage, rank 8, 1 of 1", announcer.Said.Select(said => said.Text));
     }
 
     private static string Entry(string label, string text) => $"//--------\n@{label}\n{{\n{text}\n<WAIT>\n}}";
