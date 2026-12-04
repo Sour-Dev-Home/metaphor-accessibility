@@ -317,7 +317,7 @@ check "full: runs the suites, selecting where WSL is missing, reusing declared p
 # The clone's docs tools (#353): installing them isn't a test, so a skipped full installs them too; CI installs its own.
 check "full: installs the docs tools" [ "$(cat "$DOCS_LOG" 2> /dev/null)" = "docs tools " ]
 check "full: times them" has "check-scripts="
-check "full: six steps in the live log" grep -q '^== start full 6 ' "$WORK/repo/.git/check-live-log"
+check "full: nine steps in the live log" grep -q '^== start full 9 ' "$WORK/repo/.git/check-live-log"
 echo two >> "$WORK/repo/notes.md"
 full_again
 check "full on a working tree that differs from the index: reuses no suite's pass" \

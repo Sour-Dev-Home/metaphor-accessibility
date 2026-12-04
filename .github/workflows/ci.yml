@@ -6,7 +6,8 @@ on:
   pull_request:
   # The merge queue tests each PR merged with the ones ahead of it; its required checks come from this run.
   merge_group:
-  # Nightly on main: pester-varied-setup and pre-push-hook only (#655), whatever changed; every other job skips.
+  # Nightly on main: pester-varied-setup and pre-push-hook (#655), whatever changed, and quarantined (#1516); every other
+  # job skips.
   schedule:
     # 03:41 UTC. Off the hour: GitHub delays, and may drop, scheduled runs at the start of each hour.
     - cron: "41 3 * * *"
@@ -16,7 +17,7 @@ permissions:
 
 jobs:
   repo-rules:
-    if: github.event_name != 'schedule' # the nightly run is pester-varied-setup's and pre-push-hook's alone
+    if: github.event_name != 'schedule' # the nightly run is pester-varied-setup's, pre-push-hook's and quarantined's
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # PII_PATTERNS lives in the main-push environment, which only main may use (#309), so no branch's run can read it.
@@ -139,10 +140,14 @@ jobs:
           cache-dependency-path: '**/packages.lock.json'
       # Private patterns run in repo-rules only, so the secret reaches one job; this job warns that they're missing.
       # The Pester script tests run in the parallel `scripts` job.
+      # On a pull request `full` also runs each new or changed test 20 times (scripts/check/repeat-tests.sh, #1516); the
+      # range is empty in the merge queue and on main, which skip it.
       - name: Check, build, test and verify formatting
         if: steps.changes.outputs.run == 'true'
         env:
           SKIP_SCRIPT_TESTS: "1"
+          METAPHOR_REPEAT_BASE: ${{ github.event.pull_request.base.sha }}
+          METAPHOR_REPEAT_HEAD: ${{ github.event.pull_request.head.sha }}
         run: bash scripts/check.sh full
       # The players' download (#308), by the recipe releases use too (scripts/release/build-release.sh): package the Release
       # build the step above built and tested, check it names this commit as clean, zip it reproducibly with its
@@ -466,6 +471,32 @@ jobs:
         run: |
           bash scripts/ci/vuln-audit.sh install "$RUNNER_TEMP/osv"
           bash scripts/ci/vuln-audit.sh scan "$RUNNER_TEMP/osv/osv-scanner"
+
+  # Nightly only, and never required: the quarantined tests (Category=Flaky, #1516), which every required run leaves out,
+  # on Windows so WindowsOnly ones run too. A failing one, or one whose issue is closed, is a warning on the run
+  # (scripts/check/quarantine.sh run); only a build that fails fails the job.
+  quarantined:
+    if: github.event_name == 'schedule'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: read # each quarantined test's issue must still be open
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No package cache: tests/bash/test-ci-matrix.sh allows it only beside check.sh full or slow.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Run the quarantined tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/check/quarantine.sh run
 
   # Stage 2's time against its 5-minute budget (issue #1): each job's duration on the run's summary page, and a warning
   # annotation when the stage runs over. It only reports, so it runs after the others whatever their result.

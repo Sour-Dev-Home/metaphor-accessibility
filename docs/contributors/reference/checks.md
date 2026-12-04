@@ -8,7 +8,7 @@ One command runs every check, locally (Git Bash on Windows) and in CI:
 | `scripts/check.sh pre-commit` | `fast`, then formatting for staged C#, `docs` when Markdown is staged, `signatures` when `hook-signatures.json` is staged and `METAPHOR_GAME_EXE` is set, and a matching security-review stamp when the security-review scope is staged ([security review](security-review.md)) | pre-commit hook |
 | `scripts/check.sh pre-push` | the Release build, then `Unit` and `RoundTrip` tests, when the pushed commits change code (refs on stdin) | pre-push hook |
 | `scripts/check.sh rules` | repo rules on every tracked file in CI; locally on the files changed since `origin/main` (every file without `origin/main`, when the rules change, or with `METAPHOR_SCAN_ALL=1`) | CI on Ubuntu |
-| `scripts/check.sh full` | repo rules, then the .NET build, `Unit` and `RoundTrip` tests, formatting, the scripts' own Pester tests (Pester 5 or later; a version other than the pin warns) and the check-script suites ([`run-check-suites.sh`](../../../scripts/check/run-check-suites.sh)) | CI: Linux on pull requests, Windows in the merge queue and on `main` (see below) |
+| `scripts/check.sh full` | repo rules, then the .NET build, `Unit` and `RoundTrip` tests, each new or changed test 20 times and the quarantine check ([flaky tests](#flaky-tests)), formatting, the scripts' own Pester tests (Pester 5 or later; a version other than the pin warns) and the check-script suites ([`run-check-suites.sh`](../../../scripts/check/run-check-suites.sh)) | CI: Linux on pull requests, Windows in the merge queue and on `main` (see below) |
 | `scripts/check.sh docs` | broken relative links and anchors, links to missing paths on this repository's main branch, and relative links under `.github/` fail; Markdown lint, Vale and ADRs over 250 words warn | CI on Ubuntu |
 | `scripts/check.sh slow` | Stryker.NET mutation testing of `Metaphor.Core`, the parsers' property tests at 10,000 cases from fresh seeds (ADR 0015) and a jscpd duplication report, into `artifacts/slow/`; reports only, fails only when a tool can't run | weekly CI on Windows (`slow.yml`, incremental; monthly full; also run by hand, see [the slow suite's modes](#the-slow-suites-modes)); never gates a merge |
 | `scripts/check.sh signatures [EXE]` | each hook signature matches exactly once in the game exe on disk, no launch ([how-to](../how-to/check-hook-signatures.md)) | locally, before a hook PR |
@@ -16,8 +16,8 @@ One command runs every check, locally (Git Bash on Windows) and in CI:
 | `scripts/check.sh commit-msg FILE` | one commit message's shape (see the script's header); appends the `Security-Review` trailer to a commit touching the security-review scope | commit-msg hook |
 | `scripts/check.sh commits BASE..HEAD` | each commit's shape in a pull request, and a matching `Security-Review` or `Security-Review-Skipped` trailer on each one touching the scope | CI on Ubuntu |
 
-`full` prints each step's time (`restore`, `build`, `tests`, `format`, `pester`, `check-scripts`) and keeps them in the
-run log, followed by `failed=<steps>` (for example `failed=pester,check-scripts`) when a step failed. The log has one
+`full` prints each step's time (`restore`, `build`, `tests`, `quarantine`, `repeat`, `format`, `pester`,
+`check-scripts`) and keeps them in the run log, followed by `failed=<steps>` (for example `failed=pester,check-scripts`) when a step failed. The log has one
 line per run in the worktree's git folder (the last 50). Each line is also copied to `check-run-history` in the common
 git folder (the last 500, kept after a worktree is removed). Both hold step names, branch and times only. Locally the
 pre-push build covers only the test projects the change selects (and any changed project or
@@ -80,6 +80,37 @@ never has any, per [ADR 0001](../../adr/0001-ci-never-sees-game-content.md)). To
 at your extracted files, or put them in the git-ignored `extracted/` folder. If the variable is set, `extracted/` isn't
 checked. Put the [game build](../../../GLOSSARY.md) on the first line of `game-build.txt` in that folder; the tests show
 it in their names.
+
+## Flaky tests
+
+A test that passes once can still fail one run in ten and block other people's pull requests (#1516). Two checks
+catch that.
+
+**Repeat.** `full` runs each new or changed test 20 times (`scripts/check/repeat-tests.sh`): locally against
+`origin/main`, in CI on pull requests only. A changed line inside a test, from its attributes to its closing brace,
+picks that test. Any other changed line in a test file picks its whole class. A changed file with no test in it (a
+shared fake) picks nothing, so repeat the tests that use it by hand. One run comes first; a failure there is
+a plain failure. The other 19 run 4 at once, as separate processes. One failure fails the step, naming each test and
+how many runs it failed in. The step stops starting runs after 120 s and says how many ran.
+`METAPHOR_REPEAT_RUNS`, `METAPHOR_REPEAT_JOBS` and `METAPHOR_REPEAT_SECONDS` change the count, the parallelism and
+the cap.
+
+**Quarantine.** A confirmed flaky test that can't be fixed at once is quarantined:
+
+1. Open an issue for it with an owner and a deadline, and the evidence: the failure, and what was repeated.
+2. Add the two traits beside its others, on the class or the test:
+
+   ```csharp
+   [Trait("Category", "Flaky")]
+   [Trait("Quarantined", "#1520")]
+   ```
+
+Every required run leaves it out (`Category!=Flaky`); the nightly `quarantined` job in `ci.yml` still runs it, and
+warns when it fails or its issue is closed. `full` fails when a `Flaky` trait has no `Quarantined` issue in the same
+attribute block (`scripts/check/quarantine.sh check`); `quarantine.sh list` lists them.
+
+To release one, fix the cause, remove the two traits and close the issue. The test file changed, so the pull request's
+repeat runs it 20 times before it gates merges again.
 
 ## In CI
 

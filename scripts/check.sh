@@ -110,8 +110,8 @@ main() {
       # needs no more files.
       source "$check_dir/check/live-log.sh" || die "could not load $check_dir/check/live-log.sh"
       source "$check_dir/check/merge.sh" || die "could not load $check_dir/check/merge.sh"
-      local steps=6
-      [ -z "${SKIP_SCRIPT_TESTS:-}" ] || steps=4
+      local steps=9 # restore, build, tests, tests:architecture-debug, quarantine, repeat, format, pester, check-scripts
+      [ -z "${SKIP_SCRIPT_TESTS:-}" ] || steps=7
       # A merge with a parent's recorded pass runs only what both sides reach (#728); a rules-only one takes a slot only to record its pass.
       if [ -n "$full_tree_id" ] && merge_plan "$full_tree_id"; then
         reused=merge

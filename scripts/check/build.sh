@@ -11,11 +11,13 @@
 # What a change runs is scripts/ci/what-runs.sh's to say (#413).
 
 # The test categories to run. WindowsOnly tests pin down Windows behaviour (the mod only runs there), so they run on
-# Windows alone; on Linux (the pull-request build in CI) they are left out.
+# Windows alone; on Linux (the pull-request build in CI) they are left out. A quarantined test (Category=Flaky, #1516) is
+# left out everywhere: the nightly `quarantined` job runs it (scripts/check/quarantine.sh). A test with several Category
+# traits matches != only when none of them is Flaky.
 category_filter() {
   case "$(uname -s)" in
-    MINGW* | MSYS* | CYGWIN*) echo "Category=Unit|Category=RoundTrip|Category=WindowsOnly" ;;
-    *) echo "Category=Unit|Category=RoundTrip" ;;
+    MINGW* | MSYS* | CYGWIN*) echo "(Category=Unit|Category=RoundTrip|Category=WindowsOnly)&Category!=Flaky" ;;
+    *) echo "(Category=Unit|Category=RoundTrip)&Category!=Flaky" ;;
   esac
 }
 
@@ -373,8 +375,13 @@ full_dotnet_checks() {
   # The hook layer has Debug-only code (#if DEBUG) that a Release build drops, so its rules run on a Debug build too (#1257):
   # just the architecture project and what it references, not the solution.
   timed_step tests:architecture-debug bash "$check_dir/check/dotnet-test.sh" --expect-tests \
-    "$(dirname "$solution")/tests/Metaphor.Architecture.Tests" -c Debug -v q ||
+    "$(dirname "$solution")/tests/Metaphor.Architecture.Tests" -c Debug -v q --filter "Category!=Flaky" ||
     report "tests: the architecture rules fail on a Debug build"
+  # A quarantined test must cite its issue; then the new or changed tests run many times over (#1516).
+  timed_step quarantine bash "$check_dir/check/quarantine.sh" check ||
+    report "tests: a quarantined test cites no issue (see above)"
+  timed_step repeat bash "$check_dir/check/repeat-tests.sh" run "$(category_filter)" ||
+    report "tests: a new or changed test failed when repeated (see the names above)"
   timed_step format dotnet format whitespace "$solution" --verify-no-changes ||
     report "format: files need formatting (run: dotnet format whitespace Metaphor.sln)"
   # The scripts' own Pester tests, against the stand-in game (no game needed). Pester 5 or later, every

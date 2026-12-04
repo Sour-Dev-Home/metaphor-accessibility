@@ -27,6 +27,15 @@ same `scripts/check.sh` runs locally and in CI, so a local failure is the one CI
   The build, security and repo-rules guards that aren't tests never retry.
 - **Do:** nothing for your change. The test is flaky: fix it under #629, or open an issue for it.
 
+## A new or changed test failed when repeated
+
+- **You see:** `repeat: FAIL flaky`, then each test with `(failed N of 20 runs)`, and the first failed run's output.
+- **Why:** `full` runs each test your change adds or edits 20 times ([flaky tests](../reference/checks.md#flaky-tests),
+  #1516). It passed in some runs and failed in others, so it would fail other people's pull requests at random.
+- **Do:** find what the test shares or waits on (a clock, a fixed path, static state, the culture, another test's
+  order) and fix it. Rerun with `METAPHOR_REPEAT_RUNS=50` to be sure. A flake in an older test that your change only
+  touched can be [quarantined](../reference/checks.md#flaky-tests) with an issue instead.
+
 ## A game-content block
 
 - **You see:** `game content: <path>: <reason>`, where the reason is `inside a game folder`, `game archive extension`,
