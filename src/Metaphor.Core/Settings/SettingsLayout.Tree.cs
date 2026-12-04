@@ -116,7 +116,7 @@ public static partial class SettingsLayout
             [PresetKey, "speech.keyHelp", "speech.tutorials", "speech.welcome", "speech.loadMessage", "speech.speechMoves", "checkForUpdates",
                 "speech.updateNotice", ReplayTipsKey, AdvancedKey, "speech.firstLaunchSetup", SetupKey,
                 "speech.tutorialGuidance", "speech.tutorialKeyHint"],
-            ["speech.menuKeysOnOpen", "speech.settingsMenuIntro", "speech.tutorialList"]),
+            ["speech.menuKeysOnOpen", "speech.settingsMenuIntro", "speech.tutorialList", "speech.storyList"]),
         new(Help, "Reporting",
             [],
             ["report.markKey", "report.silentScreens"]),

@@ -91,6 +91,23 @@ public sealed class ModCompositionTests
         Assert.Contains("Message log, Ada: Off we go. 29 of 29", announcer.Said.Select(said => said.Text));
     }
 
+    // #1454: the story titles' file is kept by position, so the Story list says the title at the row's.
+    [Fact]
+    public void TheStoryListSaysTheTitleTheGameCompiled()
+    {
+        var announcer = new RecordingAnnouncer();
+        // The menu-keys tip is heard already: saying it writes the settings file, which this test has none of.
+        var composed = Compose(announcer, settingsFile: """{"speech":{"storyList":true},"tipsHeard":["menu-keys"]}""");
+        var titles = string.Join("\n\n", Enumerable.Range(0, 46).Select(n => Entry($"Made_Title_{n}", $"Made title {n}")));
+        composed.Events.Compiled(new MessageFileCompiled("EN/message/system/System_Story_1.msg", 111, titles));
+        composed.Screens.MenusRead(open: true);
+
+        composed.Cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, 0x1, Result: 1, Top: 7, Row: 34, Flags: 0x46,
+            StoryListFocus.Screen.ScreenClass, Count: 42));
+
+        Assert.Contains("Story, Made title 41, 42 of 42", announcer.Said.Select(said => said.Text));
+    }
+
     private sealed record OneLogRow(int Index, string Speaker, string Text) : IMessageLogRows
     {
         public MessageLogRow? RowAt(long manager, int index) => index == Index ? new(Speaker, Text) : null;

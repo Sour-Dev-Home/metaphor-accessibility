@@ -32,6 +32,9 @@ internal static class PopupsAndMapsWiring
         // The System tutorial list's rows by the titles their pop-ups say, while tested (#806); off, positions.
         context.Screens.Observe(new TutorialListFocus(
             library, menuSpeech, cleaner, () => tutorials.Table, () => settings.Current.IsOn(MenusFeature.TutorialList)));
+        // The System Story list's rows by their titles, while tested (#1454); off, positions.
+        context.Screens.Observe(new StoryListFocus(
+            context.FilePositions, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.StoryList)));
         context.Provide(tutorialPopups);
         context.Provide(new PopupOnScreen(
             () => settings.Current.IsOn(MenusFeature.Tutorials) ? tutorialPopups.OnScreen : null));
