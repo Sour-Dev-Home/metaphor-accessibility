@@ -317,6 +317,12 @@ internal sealed record HookServices
         var cursors = composed.Cursors;
         var screens = composed.Screens;
         var field = (FieldMemory)composed.Field;
+        var controls = context.Controls;
+#if DEBUG
+        // The dialogue hold probe (#1512), Debug and opt-in only: last, so it gets what F2 and the menus hand on.
+        controls = DialogueHoldProbe.With(
+            controls, modFolder, events, stoppable, menusOpen, context.Find<IInputBlock>(), log);
+#endif
         // What the hooks call on, as the modules provided it.
         var nameEntry = context.Find<NameEntrySpeech>();
         // The enemy list, kept for the name fetch hook's stack search (#253) on its way to the battle module.
@@ -341,7 +347,7 @@ internal sealed record HookServices
             ArchetypeLearns = context.Find<IArchetypeLearnObserver>(),
             ShopQuantity = context.Find<IShopQuantityObserver>(),
             BattleScene = battleScene,
-            Controls = context.Controls,
+            Controls = controls,
             InputBlock = context.Find<IInputBlock>(),
             ShoulderTaps = context.ShoulderHolds.Count == 0
                 ? null
