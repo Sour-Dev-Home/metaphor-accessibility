@@ -155,6 +155,11 @@ public sealed partial class Sonar
             {
                 continue;
             }
+            // Awareness only (#1541): a person the game never lets the player talk to (PassersBy) doesn't ring.
+            if (kind == SonarKind.People && PassersBy.Is(thing.Unit))
+            {
+                continue;
+            }
             if (counts[(int)kind] >= perKind)
             {
                 continue;
