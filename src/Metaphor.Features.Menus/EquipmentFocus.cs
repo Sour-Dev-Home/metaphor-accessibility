@@ -15,7 +15,9 @@ namespace Metaphor.Features.Menus;
 /// item list names its rows from the equipment names the game fetches for the rows coming into view (#923, see
 /// <see cref="ViewRows"/>). The swap's row says the member whose character ID the hook read for it (#1105,
 /// <see cref="EquipSwapMembers"/>, the ID's numbering <c>[NEEDS VERIFICATION]</c>), since the swap fetches no name. The
-/// item list's worn row, the one it opens on, adds <see cref="Equipped"/>; the sort key is not spoken yet
+/// item list's worn row, the one it opens on, adds <see cref="Equipped"/>. A worn item's effect, fetched just before its
+/// name (<see cref="EffectFlags"/>), follows its description on the details key and, when short, its stats on the slot
+/// line; an accessory's isn't said, its description says it (#217). The sort key is not spoken yet
 /// (docs/findings/equipment-item-list-sort-fields-static.md). Safe to call from several threads.</summary>
 /// <remarks>Classes on build 548ddc95 (docs/raw-sources/screen-class-session-2026-11-17.md): the characters, slots,
 /// items and swap, in that order. The block (docs/raw-sources/item-equipment-menus-message-log-2026-11-22.md): the
@@ -57,6 +59,16 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     /// docs/findings/item-equipment-menu-names-from-resolves.md).</summary>
     public const int DescriptionFlags = 7;
 
+    /// <summary>The flags the block fetches a worn item's effect with (Equip_Message_3.msg), just before the item's
+    /// name: the Equipment block on 2026-12-04 (docs/findings/equipment-effect-serials.md).</summary>
+    public const int EffectFlags = 6;
+
+    // The accessory slot row: an accessory's description already says its effect (Dodger Ring's on 2026-12-04, #217).
+    private const int AccessoryRow = 4;
+
+    // The longest effect the slot line says, in words; a longer one is left to the details key (#217).
+    private const int SlotLineEffectWords = 6;
+
     /// <summary>Whether the details key says a worn item's description, from its setting; on when not given.</summary>
     public Func<bool> DescriptionsOn { get; init; } = () => true;
 
@@ -76,6 +88,10 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     // The description fetched after each worn item's name (flags 7), and the slot whose name came last (#907).
     private readonly int?[] wornDescriptions = new int?[SlotRows];
     private int? lastWorn;
+
+    // Each worn item's effect, and the effect fetched for the next worn item's name (#217).
+    private readonly int?[] wornEffects = new int?[SlotRows];
+    private int? pendingEffect;
     private int? member;
     private int? archetype;
 
@@ -204,6 +220,19 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
             {
                 worn[slot] = serial;
                 lastWorn = slot;
+                wornEffects[slot] = pendingEffect;
+                pendingEffect = null;
+            }
+            else if (blockOpen && resolve.Flags == EffectFlags && serials.InFile(serial, MessageSerials.EquipmentEffects))
+            {
+                // An item's effect comes just before its name: the same Dragon Katana had none in two blocks, while
+                // the effect after it went with the armour that followed (docs/findings/equipment-effect-serials.md).
+                pendingEffect = serial;
+            }
+            else if (blockOpen && kind is not null)
+            {
+                // A worn name fetched again takes the effect before it, so it can't go to the next slot's item.
+                pendingEffect = null;
             }
             else if (blockOpen && resolve.Flags == DescriptionFlags && lastWorn is { } described
                 && serials.InFile(serial, MessageSerials.EquipmentDescriptions))
@@ -247,12 +276,27 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         }
         int? item;
         int? description;
+        int? effect;
         lock (gate)
         {
             item = worn[focus.Index - 1];
             description = wornDescriptions[focus.Index - 1];
+            effect = SaidEffect(focus.Index);
         }
-        return Described(item, description);
+        var described = Described(item, description);
+        var effectText = effect is { } effectSerial ? serials.TextOf(effectSerial, cleaner!) : null;
+        return effectText is null ? described : described is null ? effectText : $"{described} {effectText}";
+    }
+
+    // The effect fetched for slot row's worn item, but not an accessory's, whose description says it. Call under gate.
+    private int? SaidEffect(int row) => row is >= 1 and <= SlotRows and not AccessoryRow ? wornEffects[row - 1] : null;
+
+    // The slot line's effect: one of at most SlotLineEffectWords words, its closing full stop dropped (#217).
+    private string? ShortEffect(int? effect)
+    {
+        var text = effect is { } known ? serials!.TextOf(known, cleaner!)?.Trim().TrimEnd('.') : null;
+        return text is { Length: > 0 }
+            && text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= SlotLineEffectWords ? text : null;
     }
 
     /// <summary>The equipment tables, by item ID and by name (#923, #932): the item list's rows are named by their
@@ -353,6 +397,8 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         archetype = null;
         Array.Clear(worn);
         Array.Clear(wornDescriptions);
+        Array.Clear(wornEffects);
+        pendingEffect = null;
         lastWorn = null;
         blockOpen = true;
     }
@@ -368,8 +414,10 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         int?[] names;
         string? current = null;
         string? equipped;
+        int? effect;
         lock (gate)
         {
+            effect = change.Screen == Slots ? SaidEffect(change.Index) : null;
             // The list opens on the item worn in the slot (#217), the row the screen marks "E".
             equipped = change.Screen == Items && change.Index == itemRows.WornRow ? Equipped : null;
             if (change.Screen == Characters)
@@ -402,6 +450,6 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
             && names[1] is { } wornName && Equipment is { } tables && EquipmentOn()
                 ? StatList(Named(serials, tables, wornName))
                 : null;
-        return change.Positioned([.. said, current, equipped, wornStats]);
+        return change.Positioned([.. said, current, equipped, wornStats, ShortEffect(effect)]);
     }
 }

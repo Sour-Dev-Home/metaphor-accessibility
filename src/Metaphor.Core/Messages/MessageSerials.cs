@@ -26,7 +26,8 @@ public sealed class MessageSerials : IMessageBySerial, IMessageFileObserver
 
     /// <summary>The files whose serials are known on game build 548ddc95… (Steam build 18330018): each first serial and
     /// count is the range test the game's message-file table holds for it, read from the exe, and matches the file as
-    /// the game compiled it in play (docs/findings/message-serials-from-file-positions.md). The item and skill files'
+    /// the game compiled it in play (docs/findings/message-serials-from-file-positions.md). The equipment effects'
+    /// range is from the same table and its compiled count (docs/findings/equipment-effect-serials.md). The item and skill files'
     /// ranges are read from the same table (docs/findings/item-skill-message-serials-static.md); that the game compiles
     /// them with those counts is <c>[NEEDS VERIFICATION]</c>, and a file that doesn't is dropped. The equipment,
     /// character and archetype name files' ranges are read from the same table and match their compiled counts in a
@@ -43,6 +44,7 @@ public sealed class MessageSerials : IMessageBySerial, IMessageFileObserver
         new(BattleCommandMessages, 1932, 159),
         new(EquipmentNames, 2442, 1205),
         new(EquipmentDescriptions, 3647, 1206),
+        new(EquipmentEffects, 4853, 290),
         new(ItemNames, 5143, 773),
         new(ItemDescriptions, 5916, 833),
         new(SkillNames, 6749, 1086),
@@ -65,6 +67,10 @@ public sealed class MessageSerials : IMessageBySerial, IMessageFileObserver
 
     /// <summary>The equipment descriptions file.</summary>
     public const string EquipmentDescriptions = "message/system/Equip_Message_2.msg";
+
+    /// <summary>The equipment effect lines file, all <c>EquipEffect_*</c> labels: the Equipment block fetches a worn
+    /// item's effect from it (#217, docs/findings/equipment-effect-serials.md).</summary>
+    public const string EquipmentEffects = "message/system/Equip_Message_3.msg";
 
     /// <summary>The archetype names file, one name per archetype line (Seeker, Mage, ...): the Equipment screen fetches
     /// each character's from it (#217).</summary>

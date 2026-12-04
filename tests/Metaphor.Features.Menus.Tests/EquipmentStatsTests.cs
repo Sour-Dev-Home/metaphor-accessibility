@@ -24,6 +24,8 @@ public sealed class EquipmentStatsTests
     private const int SwordId = 0x0001;
     private const int MailId = 0x1007;
     private const int RingId = 0x3002;
+    private const int ShortEffect = 4900;
+    private const int LongEffect = 4901;
 
     private readonly RecordingAnnouncer announcer = new();
     private readonly MessageEvents messages = new();
@@ -39,8 +41,12 @@ public sealed class EquipmentStatsTests
             new SerialRange(MessageSerials.EquipmentNames, Sword, 3),
             new SerialRange(MessageSerials.EquipmentDescriptions, Sword + 1206, 3),
             new SerialRange(MessageSerials.ArchetypeNames, Seeker, 1),
+            new SerialRange(MessageSerials.EquipmentEffects, ShortEffect, 2),
         ]);
         messages.ObserveFiles(serials);
+        messages.Compiled(new MessageFileCompiled("EN/message/system/Equip_Message_3.msg", 14, string.Join("\n\n",
+            Entry("EquipEffect_COLD", "Stops the cold."),
+            Entry("EquipEffect_LONG", "Restores some HP after each enemy is defeated in battle."))));
         string[] words = ["", "ATK", "HIT", "DEF", "EVA"];
         messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message.msg", 21, string.Join("\n\n",
             Enumerable.Range(0, 40).Select(at => Entry($"System_General_{at:00}", at < words.Length ? words[at] : $"Text {at}")))));
@@ -207,5 +213,78 @@ public sealed class EquipmentStatsTests
         on = false;
 
         Assert.Null(ItemDetails(0, MailId));
+    }
+
+    // #217, by ear 2026-12-04: the block fetched each worn item's effect (Equip_Message_3.msg, flags 6) just before its
+    // name, and the mod said none of them. Here the sword has a short effect, the mail none and the ring one.
+    private void FetchBlockWithEffects(int swordEffect)
+    {
+        messages.Resolved(new SerialResolved(Seeker, 8));
+        messages.Resolved(new SerialResolved(swordEffect, EquipmentFocus.EffectFlags));
+        messages.Resolved(new SerialResolved(WeaponSlotLabel, 21));
+        messages.Resolved(new SerialResolved(Sword, 8));
+        messages.Resolved(new SerialResolved(Sword + 1206, EquipmentFocus.DescriptionFlags));
+        messages.Resolved(new SerialResolved(WeaponSlotLabel + 1, 21));
+        messages.Resolved(new SerialResolved(Mail, 8));
+        messages.Resolved(new SerialResolved(Mail + 1206, EquipmentFocus.DescriptionFlags));
+        messages.Resolved(new SerialResolved(ShortEffect, EquipmentFocus.EffectFlags));
+        messages.Resolved(new SerialResolved(WeaponSlotLabel + 3, 21));
+        messages.Resolved(new SerialResolved(Ring, 8));
+        messages.Resolved(new SerialResolved(Ring + 1206, EquipmentFocus.DescriptionFlags));
+    }
+
+    [Fact]
+    public void AWornItemsDetailsSayTheEffectFetchedBeforeItsNameAfterItsDescription()
+    {
+        FetchBlockWithEffects(ShortEffect);
+        Slot(1);
+
+        Assert.Equal("Attack 299, Hit 99. A plain blade. Stops the cold.", SlotDetails(1));
+        Assert.Equal("Defence 270, Evasion 6. Heavy armour.", SlotDetails(2));
+    }
+
+    [Fact]
+    public void ASlotRowSaysAShortEffectAfterTheStats()
+    {
+        FetchBlockWithEffects(ShortEffect);
+        Slot(1);
+        Slot(2);
+
+        Assert.Equal(["Text 32, Sword, Attack 299, Hit 99, Stops the cold, 2 of 5", "Text 33, Mail, Defence 270, Evasion 6, 3 of 5"],
+            Said().Where(line => line.StartsWith("Text", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void ALongEffectIsLeftToTheDetailsKey()
+    {
+        FetchBlockWithEffects(LongEffect);
+        Slot(1);
+
+        Assert.Equal("Text 32, Sword, Attack 299, Hit 99, 2 of 5", Said().Last());
+        Assert.EndsWith("A plain blade. Restores some HP after each enemy is defeated in battle.", SlotDetails(1));
+    }
+
+    [Fact]
+    public void AnEffectBeforeAWornNameFetchedAgainDoesNotGoToTheNextSlot()
+    {
+        messages.Resolved(new SerialResolved(Seeker, 8));
+        messages.Resolved(new SerialResolved(Sword, 8));
+        messages.Resolved(new SerialResolved(ShortEffect, EquipmentFocus.EffectFlags));
+        messages.Resolved(new SerialResolved(Sword, 8));
+        messages.Resolved(new SerialResolved(Mail, 8));
+        Slot(2);
+
+        Assert.Equal("Text 33, Mail, Defence 270, Evasion 6, 3 of 5", Said().Last());
+    }
+
+    // An accessory's description already says its effect (Dodger Ring's on 2026-12-04), so its effect isn't said again.
+    [Fact]
+    public void AnAccessorysEffectIsNotSaidTwice()
+    {
+        FetchBlockWithEffects(LongEffect);
+        Slot(4);
+
+        Assert.Equal("Text 35, Ring, 5 of 5", Said().Last());
+        Assert.Equal("A ring.", SlotDetails(4));
     }
 }
