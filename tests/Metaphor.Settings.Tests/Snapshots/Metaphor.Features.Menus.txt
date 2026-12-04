@@ -13,6 +13,7 @@ speech.battleLists | Lists | on | done
 speech.battleOrderMenu | Order menu | on | done
 speech.brightnessQuestion | Brightness question | off | testing
 speech.calendar | Calendar | on | done
+speech.calendarEvents | Calendar events | off | testing
 speech.calendarMonth | Calendar month | off | testing
 speech.difficultyDescriptions | Difficulty descriptions | off | testing
 speech.equipmentMenu | Equipment menu | off | testing

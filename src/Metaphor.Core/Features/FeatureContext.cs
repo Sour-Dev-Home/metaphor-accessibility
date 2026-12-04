@@ -127,6 +127,10 @@ public sealed class FeatureContext
     /// <summary>Reads one story flag (#658); null when it can't be read.</summary>
     public required Func<int, bool?> StoryFlag { get; init; }
 
+    /// <summary>The <c>Calendar_Message</c> labels the Calendar's day panel shows for a month and day (#193,
+    /// <see cref="Menus.CalendarEvents"/>), or null when unread; never null itself.</summary>
+    public Func<int, int, IReadOnlyList<string>?> CalendarEventLabels { get; init; } = (_, _) => null;
+
     /// <summary>Opens the game's archive read-only (#690).</summary>
     public required Func<Stream> OpenArchive { get; init; }
 

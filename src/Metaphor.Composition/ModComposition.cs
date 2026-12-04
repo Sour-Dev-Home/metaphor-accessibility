@@ -63,6 +63,9 @@ public sealed record GameReads
     /// <summary>Reads one story flag (#658); null when it can't be read.</summary>
     public required Func<int, bool?> StoryFlag { get; init; }
 
+    /// <summary>The labels the Calendar's day panel shows for a month and day, or null when unread (#193).</summary>
+    public Func<int, int, IReadOnlyList<string>?> CalendarEventLabels { get; init; } = (_, _) => null;
+
     /// <summary>Opens the game's archive read-only (#690).</summary>
     public required Func<Stream> OpenArchive { get; init; }
 
@@ -221,6 +224,7 @@ public static class ModComposition
             BattleScene = reads.BattleScene,
             VoiceLanguage = reads.VoiceLanguage,
             StoryFlag = reads.StoryFlag,
+            CalendarEventLabels = reads.CalendarEventLabels,
             OpenArchive = reads.OpenArchive,
             SettingsStore = store ?? new NoSettingsStore(),
             GameVolume = gameVolume ?? NoVolumeDuck.Instance,

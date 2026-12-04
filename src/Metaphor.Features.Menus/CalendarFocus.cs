@@ -11,9 +11,10 @@ namespace Metaphor.Features.Menus;
 /// <remarks>On build 548ddc95 (Steam build 18330018) the Calendar's grid has one cell per day, so the index is the day
 /// of the month minus 1 (docs/findings/calendar-screen-and-quest-list-rows.md, heard 2026-11-22). The weekday is the
 /// column, five names as heard in session "c" (the text of serials 9290 to 9294 is not logged). The shown month is the
-/// choice's own field, static only (docs/findings/calendar-shown-month-static.md), so it is said only while tested. Not
-/// spoken: the events and discounts of a day, whose message lookups (the <c>Calendar_Message</c> labels) are not logged
-/// (<c>[NEEDS VERIFICATION]</c>: how the day panel picks them).</remarks>
+/// choice's own field, static only (docs/findings/calendar-shown-month-static.md), so it is said only while tested. The
+/// day's events come from the game's calendar data by month and day, static only
+/// (docs/findings/calendar-day-events-static.md), so they too are said only while tested. Not spoken: a day's discounts.
+/// </remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.Calendar)]
 public sealed class CalendarFocus : IScreenObserver
 {
@@ -44,6 +45,10 @@ public sealed class CalendarFocus : IScreenObserver
     /// change of month, "Month 7, …". Off by default.</summary>
     public Func<bool> SayMonth { get; init; } = () => false;
 
+    /// <summary>The events the day panel lists for a month and day, as said, in order (#193, while tested): after the
+    /// date, "Waters Day, day 27 of 30, Day of the Hero". Asked only when the month is read; none by default.</summary>
+    public Func<int, int, IReadOnlyList<string>> DayEvents { get; init; } = (_, _) => [];
+
     /// <summary>Speaks the focused day when the Calendar is entered or its focus moves.</summary>
     public void Observe(ScreenEvent change)
     {
@@ -69,6 +74,10 @@ public sealed class CalendarFocus : IScreenObserver
             }
         }
         var said = $"{Weekdays[change.Index % Weekdays.Length]}, day {change.Position()}";
+        if (change.Month is { } shownMonth && DayEvents(shownMonth, change.Index + 1) is { Count: > 0 } events)
+        {
+            said = $"{said}, {string.Join(", ", events)}";
+        }
         if (month is { } m)
         {
             said = entered ? $"month {m}, {said}" : $"Month {m}, {said}";
