@@ -138,9 +138,10 @@ STUB_FAIL=1 PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/sf" > /dev/null 
 check "a failing Stryker fails the run" [ $? -ne 0 ]
 check "the failure message carries Stryker's error line" grep -qF 'Project version cannot be empty' "$tmp/err2.txt"
 
-# Sharded full run (#1475): each shard mutates its own files through --mutate, the shards cover every file once, a
+# Sharded full run (#1475): each shard mutates its own files through a config file's mutate list, the shards cover every file once, a
 # shard keeps no baseline, and the merge job's merged score is Stryker's formula over all shards' mutants.
 core="$tmp/root/src/Metaphor.Core"
+echo '{"stryker-config":{"test-case-filter":"Category=Unit&Category!=Flaky"}}' > "$tmp/root/tests/Metaphor.Core.Tests/stryker-config.json"
 mkdir -p "$core/Sub" "$core/obj"
 for f in A B C D E; do seq 1 $((${#f} + 3)) > "$core/$f.cs"; done
 seq 1 90 > "$core/Sub/Big.cs"
@@ -150,12 +151,14 @@ for i in 1 2; do
   : > "$STUB_LOG"
   (METAPHOR_STRYKER_SHARD="$i/2" PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/shard$i" > /dev/null 2>&1)
   check "shard $i/2 succeeds" [ $? -eq 0 ]
-  check "shard $i/2 passes --mutate" grep -qF -- '--mutate' "$STUB_LOG"
+  check "shard $i/2 passes its config file" grep -qF -- "--config-file $tmp/shard$i/stryker-shard-config.json" "$STUB_LOG"
   check "shard $i/2 keeps no baseline" [ ! -e "$tmp/shard$i/stryker-baseline" ]
-  covered+="$(grep -oE -- '--mutate [^ ]+' "$STUB_LOG" | cut -d' ' -f2)"$'\n'
+  check "shard $i/2 keeps the test filter" grep -qF 'Category!=Flaky' "$tmp/shard$i/stryker-shard-config.json"
+  covered+="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1]))["stryker-config"].mutate.join(" "))' \
+    "$tmp/shard$i/stryker-shard-config.json") "
 done
 check "the shards cover each source file once, and skip obj" \
-  [ "$(sort <<< "$covered" | sed '/^$/d' | tr '\n' ' ')" = "A.cs B.cs C.cs D.cs E.cs Sub/Big.cs " ]
+  [ "$(tr ' ' '\n' <<< "$covered" | sed '/^$/d' | sort | tr '\n' ' ')" = "A.cs B.cs C.cs D.cs E.cs Sub/Big.cs " ]
 check "a shard outside 1..N fails" bash -c '! node "$1/tools/slow/stryker-shard.mjs" "$2" 3 2 2> /dev/null' _ "$ROOT" "$core"
 METAPHOR_STRYKER_SHARD=two PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/badshard" > /dev/null 2>&1
 check "a malformed shard fails" [ $? -ne 0 ]

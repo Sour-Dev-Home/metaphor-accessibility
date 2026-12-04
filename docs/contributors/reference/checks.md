@@ -165,7 +165,7 @@ mutation run has two modes, set by `METAPHOR_SLOW_MODE` (`scripts/check/build.sh
   (`workflow_dispatch`, mode `full`, the default) and uploads the folder as the `stryker-baseline` artifact (90 days).
   One job took 55 minutes against the 45-minute limit, so CI splits it into 4 `stryker-shard` jobs, each mutating a
   quarter of `Metaphor.Core`'s source files, dealt by size (`tools/slow/stryker-shard.mjs`, passed as
-  Stryker's repeatable `--mutate`, [source](../../raw-sources/stryker-net-mutate-concurrency-2026-12-04.md)). Each
+  Stryker's `mutate` list in a generated config file, [source](../../raw-sources/stryker-net-mutate-concurrency-2026-12-04.md)). Each
   keeps its JSON report and log; the `slow-suite` job merges the reports (`tools/slow/merge-reports.mjs`, Stryker's
   score formula), runs the properties and jscpd, and keeps the baseline. A failed shard skips the merge. Each job
   keeps the 45-minute limit.

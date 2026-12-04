@@ -16,3 +16,7 @@ What the page says:
   testing"; omitted, "the whole project will be mutated". A `!` prefix excludes. With include patterns, only matching
   files are mutated. Patterns use globbing; `MyFolder/MyService.cs` style relative paths are the page's examples.
 - `-c|--concurrency N`: workers for the mutation test run; default is logical processors divided by 2.
+
+- Observed on dotnet-stryker 4.16.0 (CI run 47432598469, and locally 2026-12-04): `-m A.cs -m B.cs` and `-m A.cs B.cs` fail with
+  "Unrecognized command or argument", so the page's "multiple times" does not hold for the command line here. The shard job puts
+  the list in a config file (`mutate` array, `--config-file`) built from `tests/Metaphor.Core.Tests/stryker-config.json`.

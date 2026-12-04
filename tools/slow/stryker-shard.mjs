@@ -1,12 +1,13 @@
 // Prints the source files one shard of the sharded Stryker run mutates (#1475), one path per line, relative to the
 // project folder, for Stryker's --mutate option (docs/raw-sources/stryker-net-mutate-concurrency-2026-12-04.md).
-//   node tools/slow/stryker-shard.mjs <project folder> <shard 1..N> <N>
+//   node tools/slow/stryker-shard.mjs <project folder> <shard 1..N> <N> [<base config> <output config>]
+// With the two config paths it writes the base Stryker config plus this shard's "mutate" list instead of printing.
 // Files are dealt largest first (by line count, a stand-in for mutant count) to the shard with the fewest lines so far,
 // so every shard gets about the same work and the shards together cover each file exactly once.
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const [dir, shardArg, countArg] = process.argv.slice(2);
+const [dir, shardArg, countArg, baseConfig, outConfig] = process.argv.slice(2);
 const shard = Number(shardArg);
 const count = Number(countArg);
 if (!dir || !Number.isInteger(shard) || !Number.isInteger(count) || count < 1 || shard < 1 || shard > count) {
@@ -39,4 +40,13 @@ if (mine.length === 0) {
   console.error(`shard ${shard} of ${count} has no files (${files.length} in ${dir})`);
   process.exit(1);
 }
-console.log(mine.sort().join("\n"));
+mine.sort();
+if (baseConfig && outConfig) {
+  // Stryker 4.16's --mutate takes one value per flag (a repeated flag fails: "Unrecognized command or argument"),
+  // so the list goes in a config file: the base config (the test filter, the reporters) plus "mutate".
+  const config = JSON.parse(readFileSync(baseConfig, "utf8"));
+  config["stryker-config"].mutate = mine;
+  writeFileSync(outConfig, JSON.stringify(config, null, 2));
+} else {
+  console.log(mine.join("\n"));
+}

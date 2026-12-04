@@ -44,19 +44,22 @@ run_stryker() {
   local mode="${METAPHOR_SLOW_MODE:-full}" baseline="${METAPHOR_STRYKER_BASELINE:-}"
   local tests="$root/tests/Metaphor.Core.Tests" kept="$root/tests/Metaphor.Core.Tests/StrykerOutput"
   local -a args=(--project Metaphor.Core.csproj --output "$out/stryker")
-  local shard="${METAPHOR_STRYKER_SHARD:-}" file
+  local shard="${METAPHOR_STRYKER_SHARD:-}"
   case "$mode" in
     full)
       if [ -n "$shard" ]; then
-        # One of N shards of the full run (#1475): Stryker's repeatable --mutate names this shard's source files
+        # One of N shards of the full run (#1475): Stryker's mutate option names this shard's source files
         # (docs/raw-sources/stryker-net-mutate-concurrency-2026-12-04.md). It keeps no baseline: merge_stryker_shards does.
         if ! [[ "$shard" =~ ^[0-9]+/[0-9]+$ ]]; then
           echo "METAPHOR_STRYKER_SHARD must look like 2/4, not '$shard'" >&2
           return 1
         fi
-        local listing
-        listing="$(node "${BASH_SOURCE[0]%/*}/../../tools/slow/stryker-shard.mjs" "$root/src/Metaphor.Core" "${shard%/*}" "${shard#*/}")" || return 1
-        while IFS= read -r file; do args+=(--mutate "${file%$'\r'}"); done <<< "$listing"
+        # 4.16's --mutate takes one value per flag, so the shard's files go in a config file made from the test
+        # project's own (it keeps the test filter): tools/slow/stryker-shard.mjs writes it.
+        mkdir -p "$out" &&
+          node "${BASH_SOURCE[0]%/*}/../../tools/slow/stryker-shard.mjs" "$root/src/Metaphor.Core" "${shard%/*}" "${shard#*/}" \
+            "$root/tests/Metaphor.Core.Tests/stryker-config.json" "$out/stryker-shard-config.json" || return 1
+        args+=(--config-file "$out/stryker-shard-config.json")
       fi
       ;;
     incremental)
