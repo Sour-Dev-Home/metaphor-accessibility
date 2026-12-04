@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# reads: scripts/check/build.sh
-# Tests run_stryker's two modes (#1475): a full run saves a baseline, an incremental one restores it, and an incremental
-# run without a baseline fails before starting Stryker. dotnet is a stub that writes the folder layout 4.16.0's Disk
-# provider uses (docs/raw-sources/stryker-net-version-and-disk-baseline-2026-12-03.md), so these tests pin the script's side.
+# reads: scripts/check/build.sh .github/workflows/slow.yml
+# Tests run_stryker's two modes (#1475). A full run tests every mutant (no --since, no --with-baseline) and keeps its
+# JSON report, commit and score as the baseline; an incremental run passes that commit to --with-baseline, so Stryker
+# diffs against the full run, not main, and restores the report where 4.16.0's Disk provider looks
+# (docs/raw-sources/stryker-net-full-and-incremental-4.16.0-2026-12-03.md). A run that tested nothing fails loudly.
+# dotnet is a stub printing the log lines 4.16.0 prints, so these tests pin the script's side.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -24,56 +26,109 @@ check() {
 # shellcheck source=../../scripts/check/build.sh
 source "$ROOT/scripts/check/build.sh"
 mkdir -p "$tmp/bin" "$tmp/root/tests/Metaphor.Core.Tests"
+git -C "$tmp/root" init -q && git -C "$tmp/root" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m t
+head_sha="$(git -C "$tmp/root" rev-parse HEAD)"
 cat > "$tmp/bin/dotnet" <<'EOF'
 #!/bin/sh
 echo "dotnet $*" >> "$STUB_LOG"
-echo "The final mutation score is 90.00 %"
-out="" ; while [ $# -gt 0 ]; do [ "$1" = --output ] && out="$2"; shift; done
-mkdir -p "$out/reports" && echo '{}' > "$out/reports/mutation-report.json"
-# 4.16.0's Disk provider ignores --output: ./StrykerOutput/<version>/stryker-report.json, from the folder it runs in.
+case "$*" in *--with-baseline*)
+  [ -n "$STUB_NO_BASE" ] && echo "[INF] We could not locate a baseline report for the current branch, version or fallback version. Now running a complete test to establish a fresh baseline."
+  echo "[INF] ${STUB_CHANGED:-3} files changed" ;;
+esac
+echo "[INF] ${STUB_TESTED:-42}     total mutants will be tested"
 if [ -n "$STUB_FAIL" ]; then echo "Stryker.NET failed to mutate your project: Project version cannot be empty"; exit 1; fi
-mkdir -p "StrykerOutput/main" && echo '{}' > "StrykerOutput/main/stryker-report.json"
+out="" ; while [ $# -gt 0 ]; do [ "$1" = --output ] && out="$2"; shift; done
+mkdir -p "$out/reports" && echo '{"files":{}}' > "$out/reports/mutation-report.json"
+if [ -n "$STUB_NO_SCORE" ]; then echo "[INF] Stryker was unable to calculate a mutation score"
+else echo "[INF] The final mutation score is ${STUB_SCORE:-90.00} %"; fi
 EOF
 chmod +x "$tmp/bin/dotnet"
 export STUB_LOG="$tmp/dotnet.log"
+kept="$tmp/root/tests/Metaphor.Core.Tests/StrykerOutput"
 
-# Default and "full": the baseline is saved and handed on.
+# Full (the default): every mutant, no filter, and the report, commit and score kept as the baseline.
 : > "$STUB_LOG"
 (PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/full" > /dev/null 2>&1)
+full_status=$?
 full_args="$(cat "$STUB_LOG")"
-check "full run passes --with-baseline" grep -qF -- '--with-baseline:main' <<< "$full_args"
-check "full run does not pass --since" bash -c '! grep -qF -- --since <<< "$1"' _ "$full_args"
-check "full run keeps the baseline for CI" [ -f "$tmp/full/stryker-baseline/main/stryker-report.json" ]
+check "full run succeeds" [ "$full_status" -eq 0 ]
+check "full run passes no --with-baseline (it implies the since filter)" \
+  bash -c '! grep -qF -- --with-baseline <<< "$1"' _ "$full_args"
+check "full run passes no --since" bash -c '! grep -qF -- --since <<< "$1"' _ "$full_args"
+check "full run keeps the project pin" grep -qF -- '--project Metaphor.Core.csproj' <<< "$full_args"
+check "full run keeps its JSON report as the baseline" [ -f "$tmp/full/stryker-baseline/stryker-report.json" ]
+check "full run records the commit it ran on" [ "$(cat "$tmp/full/stryker-baseline/commit" 2> /dev/null)" = "$head_sha" ]
+check "full run records its score" grep -qF 'The final mutation score is 90.00 %' "$tmp/full/stryker-baseline/score"
+full_line="$(METAPHOR_SLOW_MODE=full slow_score_line "$tmp/full")"
+check "the summary line names the full mode" grep -qF 'Mode: full' <<< "$full_line"
+check "the summary line gives the mutants tested" grep -qF 'Mutants tested: 42' <<< "$full_line"
+check "the summary line gives the score" grep -qF 'The final mutation score is 90.00 %' <<< "$full_line"
 
-# Incremental: the baseline is restored into the output folder and the run is not a full one.
-check "full run passes --version main (Stryker refuses a baseline without one)" grep -qF -- '--version main' <<< "$full_args"
-check "full run keeps the baseline where the Disk provider wrote it" \
-  [ -f "$tmp/root/tests/Metaphor.Core.Tests/StrykerOutput/main/stryker-report.json" ]
-rm -rf "$tmp/root/tests/Metaphor.Core.Tests/StrykerOutput"
-echo marker > "$tmp/full/stryker-baseline/main/restored.txt"
+# Full runs that tested nothing fail loudly (CI run 47261179511 "passed" with 0 mutants tested).
+STUB_TESTED=0 PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/f0" > /dev/null 2> "$tmp/err0.txt"
+check "a full run that tests 0 mutants fails" [ $? -ne 0 ]
+check "it says no mutant was tested" grep -qF 'tested 0 mutants' "$tmp/err0.txt"
+check "it keeps no baseline" [ ! -e "$tmp/f0/stryker-baseline" ]
+STUB_NO_SCORE=1 PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/fns" > /dev/null 2> "$tmp/errns.txt"
+check "a full run with no mutation score fails" [ $? -ne 0 ]
+check "it says Stryker could not score" grep -qF 'unable to calculate a mutation score' "$tmp/errns.txt"
+
+# Incremental: diffs against the full run's commit and restores its report where the Disk provider reads it.
+base="$tmp/full/stryker-baseline"
 : > "$STUB_LOG"
-(METAPHOR_SLOW_MODE=incremental METAPHOR_STRYKER_BASELINE="$tmp/full/stryker-baseline" PATH="$tmp/bin:$PATH" \
+(METAPHOR_SLOW_MODE=incremental METAPHOR_STRYKER_BASELINE="$base" PATH="$tmp/bin:$PATH" \
   run_stryker "$tmp/root" "$tmp/inc" > /dev/null 2>&1)
 inc_status=$?
 inc_args="$(cat "$STUB_LOG")"
 check "incremental run succeeds" [ "$inc_status" -eq 0 ]
-check "incremental run passes --with-baseline:main" grep -qF -- '--with-baseline:main' <<< "$inc_args"
-check "incremental run does not save a baseline of its own to keep" [ ! -d "$tmp/inc/stryker-baseline" ]
-check "the summary labels a full score as the whole library" \
-  grep -qF 'covers all of Metaphor.Core' <<< "$(METAPHOR_SLOW_MODE=full slow_mode_label)"
-check "the summary labels an incremental score as the changed files only" \
-  grep -qF 'covers only the files changed' <<< "$(METAPHOR_SLOW_MODE=incremental slow_mode_label)"
-check "incremental run keeps the project pin" grep -qF -- '--project Metaphor.Core.csproj' <<< "$inc_args"
-check "incremental run passes --version main" grep -qF -- '--version main' <<< "$inc_args"
-check "incremental run restored the baseline into the folder Stryker reads" \
-  [ -f "$tmp/root/tests/Metaphor.Core.Tests/StrykerOutput/main/restored.txt" ]
-check "incremental run does not save a new baseline" [ ! -d "$tmp/inc/stryker-baseline" ]
+check "incremental run passes the baseline commit to --with-baseline" grep -qF -- "--with-baseline:$head_sha" <<< "$inc_args"
+check "incremental run does not diff against main" bash -c '! grep -qF -- "--with-baseline:main" <<< "$1"' _ "$inc_args"
+check "incremental run names the report version by that commit" grep -qF -- "--version $head_sha" <<< "$inc_args"
+check "incremental run restored the report where the Disk provider reads it" \
+  [ -f "$kept/baseline/$head_sha/stryker-report.json" ]
+check "incremental run keeps no baseline of its own" [ ! -d "$tmp/inc/stryker-baseline" ]
+inc_line="$(METAPHOR_SLOW_MODE=incremental METAPHOR_STRYKER_BASELINE="$base" slow_score_line "$tmp/inc")"
+check "the summary line names the incremental mode and its baseline" grep -qF "Mode: incremental, against the full run at $head_sha" <<< "$inc_line"
+check "the incremental summary line gives the mutants tested" grep -qF 'Mutants tested: 42' <<< "$inc_line"
 
-# Incremental without a baseline fails before Stryker starts; an unknown mode too.
+# A stale baseline/main from an earlier run would be loaded first (Stryker tries the current branch before the fallback).
+mkdir -p "$kept/baseline/main" && echo stale > "$kept/baseline/main/stryker-report.json"
+(METAPHOR_SLOW_MODE=incremental METAPHOR_STRYKER_BASELINE="$base" PATH="$tmp/bin:$PATH" \
+  run_stryker "$tmp/root" "$tmp/stale" > /dev/null 2>&1)
+check "incremental run clears a leftover baseline Stryker would find first" [ ! -e "$kept/baseline/main" ]
+mkdir -p "$tmp/bad-commit" && cp "$base/stryker-report.json" "$tmp/bad-commit/" && echo 'main; rm -rf /' > "$tmp/bad-commit/commit"
+check "the summary line shows only a checked commit" \
+  bash -c '! grep -qF "rm -rf" <<< "$1"' _ "$(METAPHOR_SLOW_MODE=incremental METAPHOR_STRYKER_BASELINE="$tmp/bad-commit" slow_score_line "$tmp/inc")"
+
+# Incremental with no changes since the full run: a pass that says so, with the full run's score.
+(METAPHOR_SLOW_MODE=incremental METAPHOR_STRYKER_BASELINE="$base" STUB_CHANGED=0 STUB_TESTED=0 STUB_NO_SCORE=1 \
+  PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/inc0" > /dev/null 2>&1)
+check "an incremental run with no changed files passes" [ $? -eq 0 ]
+nochange_line="$(METAPHOR_SLOW_MODE=incremental METAPHOR_STRYKER_BASELINE="$base" slow_score_line "$tmp/inc0")"
+check "it says no files changed" grep -qF 'No files changed since it' <<< "$nochange_line"
+check "it gives the full run's score" grep -qF 'The final mutation score is 90.00 %' <<< "$nochange_line"
+(METAPHOR_SLOW_MODE=incremental METAPHOR_STRYKER_BASELINE="$base" STUB_NO_SCORE=1 \
+  PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/incns" > /dev/null 2>&1)
+check "an incremental run with changes but no score fails" [ $? -ne 0 ]
+(METAPHOR_SLOW_MODE=incremental METAPHOR_STRYKER_BASELINE="$base" STUB_NO_BASE=1 \
+  PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/incnb" > /dev/null 2> "$tmp/errnb.txt")
+check "an incremental run where Stryker finds no baseline fails" [ $? -ne 0 ]
+check "it says the baseline was not found" grep -qF 'did not find the restored baseline' "$tmp/errnb.txt"
+
+# Incremental without a usable baseline fails before Stryker starts; an unknown mode too.
 : > "$STUB_LOG"
 METAPHOR_SLOW_MODE=incremental PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/nob" > /dev/null 2> "$tmp/err.txt"
 check "incremental run without a baseline fails" [ $? -ne 0 ]
 check "it says a baseline is needed" grep -qF 'needs a baseline' "$tmp/err.txt"
+mkdir -p "$tmp/bad-commit" && cp "$base/stryker-report.json" "$tmp/bad-commit/" && echo 'main; rm -rf /' > "$tmp/bad-commit/commit"
+METAPHOR_SLOW_MODE=incremental METAPHOR_STRYKER_BASELINE="$tmp/bad-commit" PATH="$tmp/bin:$PATH" \
+  run_stryker "$tmp/root" "$tmp/badc" > /dev/null 2>&1
+check "a baseline whose commit is not a full hash fails" [ $? -ne 0 ]
+mkdir -p "$tmp/far" && cp "$base/stryker-report.json" "$tmp/far/" && printf '%040d\n' 0 | tr 0 a > "$tmp/far/commit"
+METAPHOR_SLOW_MODE=incremental METAPHOR_STRYKER_BASELINE="$tmp/far" PATH="$tmp/bin:$PATH" \
+  run_stryker "$tmp/root" "$tmp/farc" > /dev/null 2> "$tmp/errfar.txt"
+check "a baseline commit missing from the clone's history fails" [ $? -ne 0 ]
+check "it says to fetch the history" grep -qF 'not in this clone' "$tmp/errfar.txt"
 check "it never started Stryker" [ ! -s "$STUB_LOG" ]
 METAPHOR_SLOW_MODE=weekly PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/bad" > /dev/null 2>&1
 check "an unknown mode fails" [ $? -ne 0 ]
@@ -82,6 +137,10 @@ check "an unknown mode fails" [ $? -ne 0 ]
 STUB_FAIL=1 PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/sf" > /dev/null 2> "$tmp/err2.txt"
 check "a failing Stryker fails the run" [ $? -ne 0 ]
 check "the failure message carries Stryker's error line" grep -qF 'Project version cannot be empty' "$tmp/err2.txt"
+
+# CI: an incremental run needs the history back to the full run's commit; a shallow checkout has only the tip.
+check "slow.yml checks out the full history for an incremental run" \
+  grep -qF "fetch-depth: \${{ env.METAPHOR_SLOW_MODE == 'full' && 1 || 0 }}" "$ROOT/.github/workflows/slow.yml"
 
 echo "slow-modes tests: $passed passed, $failed failed"
 [ "$failed" -eq 0 ]
