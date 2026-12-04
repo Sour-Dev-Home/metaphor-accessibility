@@ -27,7 +27,8 @@ set -uo pipefail
 # This list is the scope's one home; docs link here instead of restating it. It names directories, so a file added
 # under one is in scope with no edit here (#410, docs/adr/0014-review-scope-by-directory.md); there are no exclusions.
 # It covers the hook layer, the update check (the mod's one network request, ADR 0018), the installer exe (which runs
-# downloaded code on players' PCs, ADR 0020), every script (those that
+# downloaded code on players' PCs, ADR 0020) and the tests of both (#1535: a Skip= or a Flaky category on one would drop
+# a guard unreviewed), every script (those that
 # deploy, launch, package or fetch native code, and the guards (#306): everything the checks, the git hooks and CI
 # run, transitively, plus what they read to decide), the reviewer's own prompt, and the project's Claude Code settings,
 # whose hooks and deny rules enforce the review and the hand-back stamp (#1004), with the hook scripts they run on
@@ -38,6 +39,7 @@ set -uo pipefail
 # other scripts read this list as text.
 set -f
 scope=(scripts/ src/Metaphor.Hooks/ src/Metaphor.Features.Updates/ installer/ .github/workflows/ tests/check/ tests/bash/
+  tests/Metaphor.Features.Updates.Tests/ tests/Metaphor.Installer.Tests/
   tools/docs/ tools/slow/ tools/Metaphor.CpkExtract/ .config/dotnet-tools.json .claude/agents/security-reviewer.md
   .claude/settings.json .claude/hooks/ .agents/ .gemini/ *Directory.Build.* *Directory.Packages.props *Directory.Solution.* *.sln.targets *global.json
   *nuget.config *NuGet.config *NuGet.Config)
