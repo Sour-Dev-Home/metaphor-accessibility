@@ -3,8 +3,9 @@ using System.Text;
 namespace Metaphor.Core.Messages;
 
 /// <summary>One row of the game's message log (#685): its speaker as the row shows it, or null when it shows none, and
-/// its text, its strings joined by spaces.</summary>
-public sealed record MessageLogRow(string? Speaker, string Text);
+/// its text, its strings joined by spaces. <paramref name="IsChoice"/> is set for the player's own choice: its row has the
+/// choice byte at +0x11e set and the picked option's index at +0x118 (docs/findings/message-log-rows-utf32.md).</summary>
+public sealed record MessageLogRow(string? Speaker, string Text, bool IsChoice = false);
 
 /// <summary>Reads the game's message log's rows (#685).</summary>
 public interface IMessageLogRows
@@ -125,9 +126,10 @@ public static class MessageLogRows
     public static MessageLogRow? Row(string? speaker, IReadOnlyList<string?> strings, int? chosen = null)
     {
         ArgumentNullException.ThrowIfNull(strings);
-        var said = chosen is { } option && option >= 0 && option < strings.Count ? [strings[option]] : strings;
+        var isChoice = chosen is { } picked && picked >= 0 && picked < strings.Count;
+        var said = isChoice ? [strings[chosen!.Value]] : strings;
         var text = string.Join(' ', said.Where(one => !string.IsNullOrEmpty(one)));
-        return text.Length == 0 ? null : new MessageLogRow(string.IsNullOrEmpty(speaker) ? null : speaker, text);
+        return text.Length == 0 ? null : new MessageLogRow(string.IsNullOrEmpty(speaker) ? null : speaker, text, isChoice);
     }
 
     private static bool IsLeftOut(Rune rune) => Rune.GetUnicodeCategory(rune) is
