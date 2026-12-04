@@ -11,6 +11,10 @@ public sealed record Announcement(string Text, bool Interrupt, bool Private = fa
     /// <see cref="Interrupt"/>. Null for a call not yet given one: said as today, by <see cref="Interrupt"/>.</summary>
     public SpeechKind? Kind { get; init; }
 
+    /// <summary>Whether the mod's own F2 settings menu said the line (#1462): the speech timing log counts it as menu
+    /// whatever the game is doing behind it. Only the log reads it; the speech policy does not.</summary>
+    public bool FromSettingsMenu { get; init; }
+
     /// <summary>Whether the line, waiting its turn, never goes stale (#1326: the battle results).</summary>
     public bool Lasting { get; init; }
 

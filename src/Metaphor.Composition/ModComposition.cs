@@ -284,7 +284,8 @@ public static class ModComposition
         }
         context.Provide(reads.MissionRows);
         // Each line's context, and the presses counted first, before any control takes them (#1462).
-        timing.Context = line => SpeechContexts.Of(line.Kind, reads.BattleScene.InBattle, field.InFreeRoam);
+        timing.Context = line => SpeechContexts.Of(
+            line.Kind, reads.BattleScene.InBattle, field.InFreeRoam, line.FromSettingsMenu);
         context.AddControls(new PressCounter(timing.Pressed));
         context.AddControls(settings.Input(DialogueFeature.MoreTermNames, new StartOnFirstInput(itemTables.Start)));
         // The results screen's spoils are named by the same tables (#166).
