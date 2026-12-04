@@ -3,6 +3,7 @@ using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Logging;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 using Metaphor.Features.Battle;
@@ -42,6 +43,51 @@ public sealed class ModCompositionTests
         Assert.NotEmpty(context.Controls);
         Assert.NotEmpty(context.Keys);
         Assert.Same(context.Find<IFieldReads>(), composed.Field);
+    }
+
+    [Fact]
+    public void TheFollowerRanksTheHooksReadAreProvided()
+    {
+        var ranks = new NoRanks();
+        var composed = Compose(new RecordingAnnouncer(), ranks: ranks);
+
+        Assert.Same(ranks, composed.Context.Find<IFollowerRanks>());
+    }
+
+    // The menus hand the provided ranks to the Followers list: a row fetched as Gallica (follower 1, CharaName serial 21
+    // on build 548ddc95) says her rank. Made-up text; the labels are the game's.
+    [Fact]
+    public void TheFollowersListSaysTheRankTheHooksRead()
+    {
+        var announcer = new RecordingAnnouncer();
+        var composed = Compose(announcer, ranks: new OneRank(Follower: 1, Rank: 8));
+        // The files hold as many messages as the build's serial ranges: 122 names, 18 archetypes.
+        var names = Enumerable.Range(0, 122).Select(at => at == 21 ? Entry("CharaName_PC11_Gallica", "Ann")
+            : Entry($"CharaName_X{at:000}", "x"));
+        var archetypes = Enumerable.Range(0, 18).Select(at => Entry($"ATCategoryName_{at:00}", at == 1 ? "Mage" : "y"));
+        composed.Events.Compiled(new MessageFileCompiled("EN/message/CharaName.msg", 1, string.Join("\n\n", names)));
+        composed.Events.Compiled(new MessageFileCompiled("EN/message/ATCategoryName.msg", 2,
+            string.Join("\n\n", archetypes)));
+        composed.Events.Resolved(new SerialResolved(21, FollowerFocus.NameFlags));
+        composed.Events.Resolved(new SerialResolved(9442, FollowerFocus.ArchetypeFlags));
+        composed.Screens.MenusRead(open: true);
+        var input = new CursorInput(0xa0, ClassRva: 0x100, 0x1, Result: 1, Top: 0, Row: 0, Flags: 0x66,
+            FollowerFocus.List.ScreenClass, Count: 1);
+        composed.Cursors.Handled(input);
+
+        Assert.Contains("Ann, rank 8, Mage, 1 of 1", announcer.Said.Select(said => said.Text));
+    }
+
+    private static string Entry(string label, string text) => $"//--------\n@{label}\n{{\n{text}\n<WAIT>\n}}";
+
+    private sealed class NoRanks : IFollowerRanks
+    {
+        public int? RankOf(int follower) => null;
+    }
+
+    private sealed record OneRank(int Follower, int Rank) : IFollowerRanks
+    {
+        public int? RankOf(int follower) => follower == Follower ? Rank : null;
     }
 
     [Fact]
@@ -119,13 +165,13 @@ public sealed class ModCompositionTests
 
     internal static ComposedMod Compose(
         IAnnouncer announcer, ICuePlayer? cues = null, string? settingsFile = null, IBattleUnits? units = null,
-        IGameNameMemory? names = null)
+        IGameNameMemory? names = null, IFollowerRanks? ranks = null)
     {
         var modules = FeatureModules.Create();
         var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
         settings.Load(settingsFile ?? "{}");
         return ModComposition.Compose(
-            modules, FakeReads.Make(names: names) with { BattleUnits = units },
+            modules, FakeReads.Make(names: names) with { BattleUnits = units, FollowerRanks = ranks },
             new StoppableAnnouncer(announcer, () => { }),
             cues ?? new SilentCuePlayer(),
             settings, report: null, log: null,

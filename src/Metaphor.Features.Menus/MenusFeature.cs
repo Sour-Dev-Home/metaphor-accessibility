@@ -120,7 +120,7 @@ public enum MenusFeature
     /// <summary>The Followers list's names (#199). Separate from the menus while it is tested; off, the list says
     /// positions only.</summary>
     [SettingKey("speech", "followerList", "Follower list", Order = 1067, Description = "Each " +
-        "follower's name and archetype on the Followers list. Needs `menus`.")]
+        "follower's name, rank and archetype on the Followers list. Needs `menus`.")]
     FollowerList,
 
     /// <summary>The Archetype Tree's character pick and each archetype its cursor reaches (#220). Separate from the

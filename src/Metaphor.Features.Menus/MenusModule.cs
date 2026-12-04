@@ -200,9 +200,12 @@ public sealed class MenusModule : IFeatureModule
         var questFocus = new QuestFocus(serials, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.QuestList));
         screens.Observe(questFocus);
         events.ObserveSerials(questFocus);
-        // The Followers list's rows by the follower and archetype names it fetched, while tested (#199).
+        // The Followers list's rows by the follower and archetype names it fetched, and each follower's rank (#199).
         var followerFocus = new FollowerFocus(
-            serials, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.FollowerList));
+            serials, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.FollowerList))
+        {
+            Ranks = context.Find<IFollowerRanks>(),
+        };
         screens.Observe(followerFocus);
         events.ObserveSerials(followerFocus);
         // The Archetype Tree's pick and each archetype it focuses, by the names fetched, while tested (#220).
