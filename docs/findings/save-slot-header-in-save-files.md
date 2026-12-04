@@ -36,9 +36,9 @@ gets focus. A memory read would need a path to the game's header array, which st
 | `+0x0C` | 4, 1, 1, 1, 4, 0 | weekday, the day count mod 5, as `G+0x311ec` | Strong: all six equal `+0x08` mod 5 |
 | `+0x10` | 3, 3, 3, 3, 3, 5 | time of day, as `G+0x311f0` (`System_General_Time_01`–`_07`) | Proven: matches the screen (below) |
 | `+0x54` | 170330, 475, 564, 184778, 170321, 173117 | playtime in seconds | Proven: matches the screen (below) |
-| `+0x58` | 567, 513, 513, 572, 567, 568 | rises with story progress; not the place (below) | Unknown |
+| `+0x58` | 567, 513, 513, 572, 567, 568 | rises with story progress; not the place (below). Since 2026-12-04: two bytes, the level at `+0x58` and 2 at `+0x59` ([row finding](save-slot-row-level-and-place-static.md)) | Strong: level 55, 1 and 60 match |
 | `+0x5C` | UTF-32, one character per `int32`, zero-padded to `+0xDC` | the leader's (protagonist's) name | Proven by eye: a name in each file |
-| `+0xE4` | 22, 1, 26, 58, 2, 21 | not the level (below) | Unknown |
+| `+0xE4` | 22, 1, 26, 58, 2, 21 | not the level (below). Since 2026-12-04: the place's map id, 0xFFFF for none ([row finding](save-slot-row-level-and-place-static.md)) | Likely, from the row builder's code |
 | `+0x1F0` | 2, 0, 2, 2, 2, 2 | unknown (0 only in the earliest save) | Unknown |
 | `+0x1F4` | 1, 0, 0, 1, 1, 1 | unknown | Unknown |
 

@@ -334,11 +334,14 @@ public sealed class MenusModule : IFeatureModule
         events.ObserveSerials(skillGet);
         var slots = new SlotScreens(skillGet);
         events.ObserveSerials(slots);
-        // Each slot's details come from its save file, read-only (#773, maintainer's decision of 2026-11-24).
+        // Each slot's details come from its save file, read-only (#773, maintainer's decision of 2026-11-24), and its
+        // place from the row records the game builds, which the row hook hands over (#622).
+        var saveSlotRows = new SaveSlotRows();
+        context.Provide(saveSlotRows);
         var saveSlots = new SaveSlotFocus(
             library, context.Output(MenusFeature.SaveSlots).Through(reader), cleaner, SaveSlotFiles.FromEnvironment(),
             () => settings.Current.IsOn(MenusFeature.SaveSlots) && settings.Current.IsOn(MenusFeature.SaveSlotDetails),
-            log is null ? null : log.MenuNote);
+            log is null ? null : log.MenuNote, saveSlotRows.Place);
         screens.Observe(saveSlots);
         var battleDetails = BattleListsWiring.Register(context, reader);
         screens.Observe(new UnknownScreenFocus(menuSpeech, context.Unknowns));

@@ -112,7 +112,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleFormation` | In a battle, says "row changed" with the member when a party member moves between the front and back row, and "Strohl, in for Hulkenberg" when a reserve ally is swapped in. Still being tested. | testing, off |
 | `battleRewardExp` | As the results close, adds the EXP and archetype EXP a won battle gave to the money line: "Gained 1067 experience, 467 archetype experience, 1559 MAG, and 444 money". Needs `battleRewards`. Still being tested. | testing, off |
 | `saveSlots` | The save and load screens' slots. | `true` |
-| `saveSlotDetails` | Each save and load slot's date and playtime, read from its save file; the details key adds the weekday and time of day. Still being tested. | testing, off |
+| `saveSlotDetails` | Each save and load slot's place, level, playtime and date; the details key adds the weekday and time of day. Still being tested. | testing, off |
 | `battleEnemyLooks` | In a battle, `I` says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An enemy with none yet says so. Needs `battleHits`. Still being tested. | testing, off |
 | `battleCommandWheel` | In a battle, `C`, or `LB` held with D-pad `Up`, or `R3` held, says the command wheel's commands with the key or button for each: the keyboard's keys on `C`, the controller's buttons on the chord and `R3`. A quick `R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs `battleHits`. | `true` |
 | `battleResultsText` | Once said the results screen's text after "Victory" and the rewards; says nothing now, as the screen shows none of what it fetched. Still being tested. | testing, off |

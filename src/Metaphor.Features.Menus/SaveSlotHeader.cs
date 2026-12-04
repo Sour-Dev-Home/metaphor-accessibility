@@ -4,11 +4,12 @@ using Metaphor.Core;
 namespace Metaphor.Features.Menus;
 
 /// <summary>The fields of a save file's slot header that match what the load list shows (#773): the in-game day count,
-/// its weekday and time of day, and the playtime in seconds.</summary>
+/// its weekday and time of day, the playtime in seconds, and the level (#622).</summary>
 /// <remarks>On game build 548ddc95 (Steam build 18330018) each <c>save%04d.sav</c> starts with a 0x228-byte header:
 /// <c>+0x00</c> format version 22, <c>+0x04</c> the slot number, <c>+0x08</c> the day count, <c>+0x0C</c> the weekday
-/// (day count mod 5), <c>+0x10</c> the time-of-day index and <c>+0x54</c> the playtime in seconds, each matched against
-/// the load list in docs/findings/save-slot-header-in-save-files.md. A header of another version or slot, or with a
+/// (day count mod 5), <c>+0x10</c> the time-of-day index, <c>+0x54</c> the playtime in seconds and the byte at
+/// <c>+0x58</c> the level, each matched against the load list in docs/findings/save-slot-header-in-save-files.md and
+/// docs/findings/save-slot-row-level-and-place-static.md. A header of another version or slot, or with a
 /// field out of range, is not read, so another build's format says nothing rather than something wrong.</remarks>
 public sealed record SaveSlotHeader(int DayCount, int Weekday, int TimeOfDay, int PlaytimeSeconds)
 {
@@ -30,10 +31,25 @@ public sealed record SaveSlotHeader(int DayCount, int Weekday, int TimeOfDay, in
         var weekday = Int(file, 0x0C);
         var time = Int(file, 0x10);
         var playtime = Int(file, 0x54);
+        var level = file[LevelOffset];
         return GameDate.From(day, weekday, time) is null || playtime < 0
             ? null
-            : new SaveSlotHeader(day, weekday, time, playtime);
+            : new SaveSlotHeader(day, weekday, time, playtime) { Level = level is >= 1 and <= MaxLevel ? level : 0 };
     }
+
+    /// <summary>The level the list shows for the slot, 1 to 99, or 0 when the header's byte holds no level (#622).
+    /// </summary>
+    /// <remarks>The byte at <c>+0x58</c>: the game's row builder <c>0x4c2590</c> copies it into the row's level, and it
+    /// read 1, 55 and 60 in saves the list showed at those levels
+    /// (docs/findings/save-slot-row-level-and-place-static.md).</remarks>
+    public int Level { get; init; }
+
+    /// <summary>The level as words: "level 60", or null when unread.</summary>
+    public string? LevelWords => Level > 0 ? $"level {Level}" : null;
+
+    private const int LevelOffset = 0x58;
+    // Our sanity bound, not the game's: the list shows two digits ("Lv 01"); the true cap is [NEEDS VERIFICATION].
+    private const int MaxLevel = 99;
 
     /// <summary>The month, 1 to 12, as the calendar computes it (<see cref="GameDate.Month"/>).</summary>
     public int Month => Date.Month;
