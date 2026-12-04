@@ -1,6 +1,7 @@
 // Merges the JSON reports of the sharded Stryker run (#1475) into one report, a per-file Markdown table and the score.
 //   node tools/slow/merge-reports.mjs <output folder> <mutation-report.json>...
-// Each shard mutates different files, so merging is the union of their `files`; a file in two shards is an error.
+// Each shard mutates different files, so merging takes each file from the shard that mutated it; a file mutated in
+// two shards is an error.
 // The score is Stryker's: (Killed + Timeout) / (Killed + Timeout + Survived + NoCoverage), in percent; CompileError,
 // Ignored and RuntimeError mutants don't count. On the 2026-12-04 baseline (5726 + 43 detected, 1326 survived,
 // 706 without coverage) that is 73.95. Prints "The final mutation score is NN.NN %", the line Stryker prints.
@@ -13,6 +14,10 @@ if (!out || inputs.length === 0) {
   process.exit(2);
 }
 
+// A file's mutants that were run or judged in this shard: not the compile errors every shard finds (they come before
+// the filter) and not the ones the mutate filter removed.
+const owned = (entry) =>
+  entry.mutants.some((m) => m.status !== "CompileError" && m.statusReason !== "Removed by mutate filter");
 const merged = { files: {} };
 for (const input of inputs) {
   const report = JSON.parse(readFileSync(input, "utf8"));
@@ -20,11 +25,14 @@ for (const input of inputs) {
   for (const key of ["schemaVersion", "thresholds", "projectRoot", "framework", "system"]) merged[key] ??= report[key];
   if (report.testFiles) merged.testFiles = { ...merged.testFiles, ...report.testFiles };
   for (const [file, data] of Object.entries(report.files)) {
-    if (file in merged.files) {
-      console.error(`${file} is in two shards' reports (${input}); the shards overlap`);
+    // Every shard's report lists every file; the files outside its mutate list carry only mutants marked
+    // "Removed by mutate filter" (CI run 47435388390). A file's own shard is the one with any other mutant.
+    const old = merged.files[file];
+    if (old === undefined || (!owned(old) && owned(data))) merged.files[file] = data;
+    else if (owned(old) && owned(data)) {
+      console.error(`${file} has mutants tested in two shards' reports (${input}); the shards overlap`);
       process.exit(1);
     }
-    merged.files[file] = data;
   }
 }
 

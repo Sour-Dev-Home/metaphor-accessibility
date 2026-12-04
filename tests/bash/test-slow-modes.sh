@@ -168,12 +168,13 @@ check "a shard of an incremental run fails" [ $? -ne 0 ]
 
 # Merge: two shard folders as the artifacts download them (a log and the JSON report).
 mutant() { printf '{"id":"%s","mutatorName":"m","status":"%s","location":{"start":{"line":1,"column":1},"end":{"line":1,"column":2}}}' "$1" "$2"; }
+filtered() { printf '{"id":"9","mutatorName":"m","status":"Ignored","statusReason":"Removed by mutate filter","location":{"start":{"line":1,"column":1},"end":{"line":1,"column":2}}}'; }
 mkdir -p "$tmp/shards/s1/stryker/reports" "$tmp/shards/s2/stryker/reports"
 echo '[INF] 3    total mutants will be tested' > "$tmp/shards/s1/stryker.log"
 echo '[INF] 2    total mutants will be tested' > "$tmp/shards/s2/stryker.log"
-printf '{"schemaVersion":"1","testFiles":{"T.cs":{"tests":[]}},"files":{"A.cs":{"mutants":[%s,%s,%s]}}}' "$(mutant 1 Killed)" "$(mutant 2 Survived)" \
-  "$(mutant 3 Timeout)" > "$tmp/shards/s1/stryker/reports/mutation-report.json"
-printf '{"schemaVersion":"1","files":{"B.cs":{"mutants":[%s,%s,%s]}}}' "$(mutant 1 NoCoverage)" "$(mutant 2 Killed)" \
+printf '{"schemaVersion":"1","testFiles":{"T.cs":{"tests":[]}},"files":{"A.cs":{"mutants":[%s,%s,%s]},"B.cs":{"mutants":[%s,%s]}}}' "$(mutant 1 Killed)" "$(mutant 2 Survived)" \
+  "$(mutant 3 Timeout)" "$(mutant 4 CompileError)" "$(filtered)" > "$tmp/shards/s1/stryker/reports/mutation-report.json"
+printf '{"schemaVersion":"1","files":{"A.cs":{"mutants":[%s]},"B.cs":{"mutants":[%s,%s,%s]}}}' "$(filtered)" "$(mutant 1 NoCoverage)" "$(mutant 2 Killed)" \
   "$(mutant 3 CompileError)" > "$tmp/shards/s2/stryker/reports/mutation-report.json"
 (METAPHOR_STRYKER_SHARD_COUNT=2 merge_stryker_shards "$tmp/root" "$tmp/merged" "$tmp/shards" > /dev/null 2>&1)
 check "the merge succeeds" [ $? -eq 0 ]
