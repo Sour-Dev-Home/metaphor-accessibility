@@ -14,10 +14,16 @@ public sealed class FollowerFocusTests
     private const int Settle = 0x1;
     private const int ArchetypeFirst = 40;
 
-    private static readonly string[] Names = ["Ann", "Bo", "Cy"];
+    private static readonly string[] Names =
+        ["Ann", "Bo", "Cy", "Di", "Ed", "Fay", "Gus", "Hal", "Ivy", "Jo", "Kit", "Lu", "Max", "Ned"];
 
-    // The game's name labels, which give each follower's ID (1, 2 and 7); the text beside them is made up.
-    private static readonly string[] Labels = ["CharaName_PC11_Gallica", "CharaName_PC02_Stroll", "CharaName_PC06_Eupha"];
+    // The game's name labels, which give each follower's ID (1, 2 and 7), then made-up ones that give none; the text
+    // beside them is made up.
+    private static readonly string[] Labels =
+    [
+        "CharaName_PC11_Gallica", "CharaName_PC02_Stroll", "CharaName_PC06_Eupha",
+        .. Enumerable.Range(3, 11).Select(at => $"Test_Name_{at:00}"),
+    ];
     private static readonly string[] Archetypes = ["Seeker", "Mage", "Knight"];
 
     private readonly RecordingAnnouncer announcer = new();
@@ -107,6 +113,44 @@ public sealed class FollowerFocusTests
         ScrolledCursor(top: 1, row: 2);
 
         Assert.Equal(["Cy, Mage, 1 of 3", "4"], Said());
+    }
+
+    // #199, by ear 2026-12-04 (mod at 7260c6f0; log not saved, [NEEDS VERIFICATION]): the 14-row list fetched every name from row 0 at the opening and at the
+    // moves to rows 2, 3 and 7, none at the moves to rows 4 to 6; the move to row 7 scrolled the view (Top 5, Row 1),
+    // and its fetch, still from row 0, was taken as starting at row 1, so row 7 said row 6's follower.
+    [Fact]
+    public void AWholeListFetchAfterAScrollStartsAtTheFirstRow()
+    {
+        WholeList();
+        LongCursor(top: 0, row: 0);
+        foreach (var (top, row, fetches) in new[] { (1, 0, true), (2, 0, true), (3, 0, false), (4, 0, false),
+            (5, 0, false), (5, 1, true) })
+        {
+            LongCursor(top, row, command: 0x14);
+            if (fetches)
+            {
+                WholeList();
+            }
+            LongCursor(top, row);
+        }
+
+        Assert.Equal(Enumerable.Range(0, 7).Select(at => $"{Names[at]}, {Archetypes[at % 3]}, {at + 1} of 14"), Said());
+    }
+
+    private void WholeList()
+    {
+        for (var at = 0; at < Names.Length; at++)
+        {
+            messages.Resolved(new SerialResolved(at, FollowerFocus.NameFlags));
+            messages.Resolved(new SerialResolved(ArchetypeFirst + (at % 3), FollowerFocus.ArchetypeFlags));
+        }
+    }
+
+    private void LongCursor(int top, int row, int command = Settle)
+    {
+        cursors.Handled(new CursorInput(0xb0, ClassRva: 0x100, command, Result: 1, Top: top, Row: row, Flags: 0x66,
+            ListClass, Count: Names.Length));
+        now += 10;
     }
 
     private void ScrolledCursor(int top, int row, int command = Settle)
