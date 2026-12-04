@@ -3,9 +3,9 @@ using Metaphor.Core.Input;
 
 namespace Metaphor.Features.Field.Tests;
 
-/// <summary>The field strike callouts (#696): "Hit" when a field enemy's HP drops, "Defeated" when it reaches 0, in free
-/// roam, only within the attack window after the player's field attack (#1154), and "Chain hit" for a drop soon after a
-/// strike that no new attack accounts for; at most one check per interval, each drop logged with the strike's distance.
+/// <summary>The field strike callouts (#696): "Defeated" when a field enemy's HP reaches 0, in free roam, only within
+/// the attack window after the player's field attack (#1154), and "Chain hit, defeated" for a drop to 0 soon after a
+/// strike that no new attack accounts for; a drop that leaves HP says nothing; at most one check per interval, each drop logged with the strike's distance.
 /// Made-up positions and HP, but for the timings of #1154's capture.</summary>
 [Trait("Category", "Unit")]
 public sealed class FieldStrikesTests
@@ -55,18 +55,21 @@ public sealed class FieldStrikesTests
     private string[] Said() => [.. announcer.Said.Select(said => said.Text)];
 
     [Fact]
-    public void ADropIsAHitAndADropToZeroADefeat()
+    public void ADropThatLeavesHpSaysNothingAndADropToZeroIsADefeat()
     {
         Tick(Around(Enemy(0, 100)));
         Assert.Empty(announcer.Said);
 
+        // The maintainer's decision of 2026-12-04 (#696): the game plays a sound for a hit, so none is said.
         Attack();
         Tick(Around(Enemy(20, 60)));
         Tick(Around(Enemy(40, 60)));
+        Assert.Empty(announcer.Said);
+
         Attack();
         Tick(Around(Enemy(40, 0)));
 
-        Assert.Equal([FieldStrikes.HitText, FieldStrikes.DefeatedText], Said());
+        Assert.Equal([FieldStrikes.DefeatedText], Said());
         Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
     }
 
@@ -86,19 +89,19 @@ public sealed class FieldStrikesTests
         Tick(Around(Enemy(0, 100)));
         Attack();
         Tick(Around(Enemy(0, 100)), by: FieldStrikes.AttackWindowMilliseconds);
-        Tick(Around(Enemy(0, 60)));
+        Tick(Around(Enemy(0, 0)));
 
         Assert.Empty(announcer.Said);
     }
 
     [Fact]
-    public void ADropAtTheWindowsEndIsAHit()
+    public void ADefeatAtTheWindowsEndIsSaid()
     {
         Tick(Around(Enemy(0, 100)));
         Attack();
-        Tick(Around(Enemy(0, 60)), by: FieldStrikes.AttackWindowMilliseconds);
+        Tick(Around(Enemy(0, 0)), by: FieldStrikes.AttackWindowMilliseconds);
 
-        Assert.Equal([FieldStrikes.HitText], Said());
+        Assert.Equal([FieldStrikes.DefeatedText], Said());
     }
 
     [Fact]
@@ -108,7 +111,7 @@ public sealed class FieldStrikesTests
         strikes.Pad(~FieldStrikes.PadAttackButton);
         strikes.Mouse(MouseButton.Left);
         strikes.Mouse(MouseButton.Middle);
-        Tick(Around(Enemy(0, 60)));
+        Tick(Around(Enemy(0, 0)));
 
         Assert.Empty(announcer.Said);
     }
@@ -119,16 +122,16 @@ public sealed class FieldStrikesTests
     {
         Tick(Around(Enemy(0, 100)));
         strikes.Mouse(FieldStrikes.MouseAttackButton);
-        Tick(Around(Enemy(0, 60)));
+        Tick(Around(Enemy(0, 0)));
 
         Assert.Equal(MouseButton.Right, FieldStrikes.MouseAttackButton);
-        Assert.Equal([FieldStrikes.HitText], Said());
+        Assert.Equal([FieldStrikes.DefeatedText], Said());
     }
 
     // #1154's capture of 2026-11-30: after a right-click strike (888->541) the struck enemy dropped again 766, 1202 and
-    // 1419 ms later with no press, from an exploding enemy (the maintainer's chain hits).
+    // 1419 ms later with no press, from an exploding enemy (the maintainer's chain hits); only the defeat is said.
     [Fact]
-    public void LaterDropsWithNoNewAttackAreChainHits()
+    public void LaterDropsWithNoNewAttackSayNothingUntilTheChainDefeat()
     {
         Tick(Around(Enemy(0, 888)));
         strikes.Mouse(FieldStrikes.MouseAttackButton);
@@ -137,9 +140,7 @@ public sealed class FieldStrikesTests
         Tick(Around(Enemy(0, 279)), by: 436);
         Tick(Around(Enemy(0, 0)), by: 217);
 
-        Assert.Equal(
-            [FieldStrikes.HitText, FieldStrikes.ChainHitText, FieldStrikes.ChainHitText, FieldStrikes.ChainDefeatedText],
-            Said());
+        Assert.Equal([FieldStrikes.ChainDefeatedText], Said());
     }
 
     // #1154, maintainer's decision 2026-12-01: "Chain defeated" sounded cut off by "defeated", so a chain kill names
@@ -149,14 +150,25 @@ public sealed class FieldStrikesTests
         Assert.Equal("Chain hit, defeated", FieldStrikes.ChainDefeatedText);
 
     [Fact]
-    public void ADropOnAnotherEnemySoonAfterAStrikeIsAChainHit()
+    public void AChainDropThatLeavesHpSaysNothing()
     {
         Tick(Around(Enemy(0, 100), Enemy(1000, 100)));
         Attack();
         Tick(Around(Enemy(0, 60), Enemy(1000, 100)));
         Tick(Around(Enemy(0, 60), Enemy(1000, 50)), by: FieldStrikes.ChainWindowMilliseconds);
 
-        Assert.Equal([FieldStrikes.HitText, FieldStrikes.ChainHitText], Said());
+        Assert.Empty(announcer.Said);
+    }
+
+    [Fact]
+    public void ADefeatOfAnotherEnemySoonAfterAStrikeIsAChainDefeat()
+    {
+        Tick(Around(Enemy(0, 100), Enemy(1000, 100)));
+        Attack();
+        Tick(Around(Enemy(0, 60), Enemy(1000, 100)));
+        Tick(Around(Enemy(0, 60), Enemy(1000, 0)), by: FieldStrikes.ChainWindowMilliseconds);
+
+        Assert.Equal([FieldStrikes.ChainDefeatedText], Said());
     }
 
     [Fact]
@@ -166,21 +178,21 @@ public sealed class FieldStrikesTests
         Attack();
         Tick(Around(Enemy(0, 60), Enemy(1000, 100)));
         Tick(Around(Enemy(0, 60), Enemy(1000, 100)), by: FieldStrikes.ChainWindowMilliseconds);
-        Tick(Around(Enemy(0, 60), Enemy(1000, 50)));
+        Tick(Around(Enemy(0, 60), Enemy(1000, 0)));
 
-        Assert.Equal([FieldStrikes.HitText], Said());
+        Assert.Empty(announcer.Said);
     }
 
     [Fact]
-    public void ANewAttackAfterAStrikeMakesTheNextDropAHit()
+    public void ANewAttackAfterAStrikeMakesTheNextDefeatADefeatNotAChain()
     {
         Tick(Around(Enemy(0, 100)));
         Attack();
         Tick(Around(Enemy(0, 60)));
         Attack();
-        Tick(Around(Enemy(0, 30)));
+        Tick(Around(Enemy(0, 0)));
 
-        Assert.Equal([FieldStrikes.HitText, FieldStrikes.HitText], Said());
+        Assert.Equal([FieldStrikes.DefeatedText], Said());
     }
 
     [Fact]
@@ -209,9 +221,9 @@ public sealed class FieldStrikesTests
 
         Assert.Empty(announcer.Said);
 
-        Tick(Around(Enemy(1020, 40), Enemy(20, 100)));
+        Tick(Around(Enemy(1020, 0), Enemy(20, 100)));
 
-        Assert.Equal([FieldStrikes.HitText], Said());
+        Assert.Equal([FieldStrikes.DefeatedText], Said());
     }
 
     [Fact]
@@ -331,10 +343,10 @@ public sealed class FieldStrikesTests
 
         controls.Pad(0, FieldStrikes.PadAttackButton, made: true);
         now += FieldStrikes.CheckIntervalMilliseconds;
-        field.View = Around(Enemy(0, 60));
+        field.View = Around(Enemy(0, 0));
         controls.Keys([]);
 
-        Assert.Equal([FieldStrikes.HitText], Said());
+        Assert.Equal([FieldStrikes.DefeatedText], Said());
     }
 
     [Fact]
@@ -347,10 +359,10 @@ public sealed class FieldStrikesTests
 
         controls.MouseDown(MouseButton.Right);
         now += FieldStrikes.CheckIntervalMilliseconds;
-        field.View = Around(Enemy(0, 60));
+        field.View = Around(Enemy(0, 0));
         controls.Keys([]);
 
-        Assert.Equal([FieldStrikes.HitText], Said());
+        Assert.Equal([FieldStrikes.DefeatedText], Said());
     }
 
     [Fact]
@@ -363,7 +375,7 @@ public sealed class FieldStrikesTests
 
         controls.Pad(0, FieldStrikes.PadAttackButton, made: false);
         now += FieldStrikes.CheckIntervalMilliseconds;
-        field.View = Around(Enemy(0, 60));
+        field.View = Around(Enemy(0, 0));
         controls.Keys([]);
 
         Assert.Empty(announcer.Said);

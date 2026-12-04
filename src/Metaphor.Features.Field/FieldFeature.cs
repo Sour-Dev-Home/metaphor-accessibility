@@ -110,10 +110,9 @@ public enum FieldFeature
     ObjectiveExits,
 
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
-    [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Hit\" " +
-        "when a strike of yours takes HP from a field enemy near you, and \"Defeated\" when it takes the last. " +
-        "\"Chain hit\" when an enemy's explosion after your strike hurts one, and \"Chain hit, defeated\" when it " +
-        "takes the last.")]
+    [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Defeated\" " +
+        "when a strike of yours takes the last HP of a field enemy near you, and \"Chain hit, defeated\" when an " +
+        "enemy's explosion after your strike does. A hit that leaves HP isn't said: the game plays a sound.")]
     FieldStrikes,
 
     /// <summary>The field Result box's numbers after a field defeat (#696).</summary>

@@ -6,8 +6,9 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
 
-/// <summary>Says a field strike's result (#696, the maintainer's Q32 of 2026-11-22): "Hit" when a field enemy's HP drops,
-/// "Defeated" when it reaches 0. The HP is <see cref="FieldUnit.Hp"/>, which the game's field-damage handler
+/// <summary>Says a field strike's result (#696): "Defeated" when a field enemy's HP reaches 0. A drop that leaves HP is
+/// not said, nor a chain's: the game plays a sound for it (the maintainer's decision of 2026-12-04, #696, which also
+/// settles #1154 and #1449). The HP is <see cref="FieldUnit.Hp"/>, which the game's field-damage handler
 /// (<c>fldEnemy::vf58</c>) lowers and <c>FldEnemyIsDead</c> tests against 0 on game build 548ddc95… (Steam build
 /// 18330018); high confidence in code, but that a strike of the player's is what lowers it, and that a defeated enemy
 /// is still read at 0, are [NEEDS VERIFICATION] (docs/findings/field-enemy-strikes-and-notice-static.md). It isn't only
@@ -29,9 +30,6 @@ namespace Metaphor.Features.Field;
 [FeatureSetting<FieldFeature>(FieldFeature.FieldStrikes)]
 public sealed class FieldStrikes
 {
-    /// <summary>What a drop that leaves HP is said as.</summary>
-    public const string HitText = "Hit";
-
     /// <summary>What a drop to 0 is said as.</summary>
     public const string DefeatedText = "Defeated";
 
@@ -46,11 +44,8 @@ public sealed class FieldStrikes
     /// between two reads at running speed (about 700 units a second, <see cref="Beacon.ArrivalDistance"/>).</summary>
     public const double SameEnemyDistance = 200;
 
-    /// <summary>What a drop soon after a strike that no new attack accounts for is said as (#1154): the maintainer's
-    /// chain hit, an enemy hurt by the explosion of one the player struck.</summary>
-    public const string ChainHitText = "Chain hit";
-
-    /// <summary>What such a drop to 0 is said as.</summary>
+    /// <summary>What a drop to 0 soon after a strike that no new attack accounts for is said as (#1154): the
+    /// maintainer's chain hit, an enemy defeated by the explosion of one the player struck.</summary>
     public const string ChainDefeatedText = "Chain hit, defeated";
 
     /// <summary>The field attack on the pad (#1154): X, <c>0x8000</c> in the game's pad mask on game build 548ddc95…
@@ -137,8 +132,8 @@ public sealed class FieldStrikes
         }
     }
 
-    /// <summary>Reads the field when a check is due and the player roams freely, and says the strongest result since the
-    /// last read: "Defeated" over "Hit", over "Chain hit, defeated", over "Chain hit". A read that throws says nothing, so it never reaches the game.</summary>
+    /// <summary>Reads the field when a check is due and the player roams freely, and says "Defeated", or "Chain hit, defeated",
+    /// when an enemy's HP reached 0 since the last read; a drop that leaves HP says nothing. A read that throws says nothing, so it never reaches the game.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
     public void Check()
     {
@@ -202,9 +197,8 @@ public sealed class FieldStrikes
     private string? Landed(FieldView view, long now, out bool zero)
     {
         zero = false;
-        var hit = false;
+        var wounded = false;
         var defeated = false;
-        var chainHit = false;
         var chainDefeated = false;
         // A strike needs an attack it hasn't used yet; a drop soon after one with none is a chain hit.
         var attacked = attackUnused && attackAt is { } pressed && now - pressed <= AttackWindowMilliseconds;
@@ -226,9 +220,8 @@ public sealed class FieldStrikes
             else if (hp < match.Hp)
             {
                 defeated |= attacked && hp <= 0;
-                hit |= attacked && hp > 0;
+                wounded |= attacked && hp > 0;
                 chainDefeated |= chained && hp <= 0;
-                chainHit |= chained && hp > 0;
                 zero |= hp <= 0;
                 match.HitAt = now;
                 Log(view, unit, match.Hp, hp, now, attacked ? "strike" : chained ? "chain" : "none");
@@ -236,7 +229,8 @@ public sealed class FieldStrikes
             claimed.Add(match);
             match.At(unit, hp, now);
         }
-        if (hit || defeated)
+        // A strike that leaves HP is not said, but it still uses the attack and opens the chain window.
+        if (wounded || defeated)
         {
             attackUnused = false;
             struckAt = now;
@@ -251,9 +245,7 @@ public sealed class FieldStrikes
         }
         followed.RemoveAll(enemy => now - enemy.SeenAt >= LeaveMilliseconds);
         return defeated ? DefeatedText
-            : hit ? HitText
             : chainDefeated ? ChainDefeatedText
-            : chainHit ? ChainHitText
             : null;
     }
 
