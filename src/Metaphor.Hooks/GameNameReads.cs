@@ -10,7 +10,7 @@ namespace Metaphor.Hooks;
 /// (docs/raw-sources/game-names-static-2026-11-20.md) and session 1 (docs/findings/player-name-in-game-data.md). Game
 /// build 548ddc95… (Steam build 18330018). Only read, through <see cref="ModuleMemoryReader"/>; nothing is hooked,
 /// called or written.</summary>
-internal sealed class GameDataRead : IReadsGlobal
+internal sealed class GameDataRead : IReadsGlobal, IGameCalendar
 {
     private const int Flags = 0x22c5c;
     private const int PlayerName = 0x24770;
@@ -121,6 +121,25 @@ internal sealed class GameDataRead : IReadsGlobal
 
     /// <summary>The party's MAG, or null when unknown.</summary>
     public int? Mag() => Data() is { } data ? ModuleMemoryReader.ReadInt32(data + MagAt) : null;
+
+    // The date (#192), in the same block: the day count at G+0x311e8, the weekday at +0x311ec and the time of day at
+    // +0x311f0, which GetCalendarDay's 0x3b0390, SetDay's 0x3b0410 and GetCalendarTime's 0x3b03e0 read and write
+    // (docs/findings/calendar-date-time-and-quests-static.md; Ghidra 12.2, decompile 0x3b03e0 and offset 0x311f0,
+    // 2026-12-03). The day count and weekday were read live on 2026-11-23; that the time changes with the HUD is
+    // [NEEDS VERIFICATION] by ear. Build 548ddc95… (Steam 18330018).
+    private const int CalendarAt = 0x311e8;
+    private const int CalendarLength = 12;
+
+    /// <summary>Today's date, the three ints read in one copy, or null when unknown or out of range. The copy isn't
+    /// atomic: a read across a change can pair the old time with the new day once; the next read puts it right.
+    /// </summary>
+    public GameDate? Today()
+    {
+        var bytes = new byte[CalendarLength];
+        return Data() is { } data && ModuleMemoryReader.ReadBytes(data + CalendarAt, bytes)
+            ? GameDate.From(BitConverter.ToInt32(bytes, 0), BitConverter.ToInt32(bytes, 4), BitConverter.ToInt32(bytes, 8))
+            : null;
+    }
 
     /// <summary>The elements the game records as known for <c>Enemy.TBL</c> row <paramref name="id"/> (#255), bit n for
     /// element n: two bytes of the bit array <c>0x3b07b0</c> returns, <c>G+0x237f4</c> (Ghidra, disasm 0x3b07b0,
