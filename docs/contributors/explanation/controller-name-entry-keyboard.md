@@ -66,7 +66,7 @@ players prefer, a grid or a wheel, rests on the precedents above, not on players
 | Steam's gamepad keyboard | Grid | D-pad | Not read by a screen reader on Windows (Arcana) | Steam's own | Steam's own | Steamworks, Arcana v0.6.0 |
 | Arcana v0.6.0 | QWERTY grid, 5 rows, action row | D-pad, no wrap, quiet repeats at an edge | Key + "2 of 10" across, key + "row 3" down; "capital Q" | A type, B erase, Y capitals, Start done; auto capital at word start | X: name + key + place | Arcana code at `73db802` |
 | Stardew Access | The game's own keyboard | The game's | Each key's character; named action buttons | The game's Backspace, Space, OK | Box read on change | Stardew Access code at `c3568b6` |
-| Ours today, #970 (not wired) | Four groups (capitals, small, digits, symbols) | Left/right in a group (wraps), up/down between groups | The character; the group's name on a group change | Pick types, Delete deletes | R3 / Ctrl+R (#585) | `src/Metaphor.Features.Menus/NameEntryPicker.cs` |
+| Ours today, #970 (not wired) | Four groups (capitals, small, digits, symbols) | Left/right in a group (wraps), up/down between groups | The character; the group's name on a group change | Pick types, Delete deletes | R3 / Ctrl+R (#585) | #970's `NameEntryPicker`, removed when the grid was built (#870) |
 
 **Grid against wheel.** A wheel (#970's groups) needs no layout knowledge, and wrapping keeps any letter within 13
 presses of the last, though the average is about 6.5 per letter. A QWERTY grid is what every platform keyboard above
@@ -99,8 +99,8 @@ game and isn't echoed.
 | Start (and Done) | Finishes typing | On an empty name: "Type a name first", nothing sent |
 
 Sounds: the game's own cursor, decide and cancel sounds on move, type and delete, as Arcana does, if the mod can
-play them `[NEEDS VERIFICATION]`. Letters are said as themselves (no phonetic words): no source found uses them, and the
-screen reader's own character description is a fallback question below.
+play them `[NEEDS VERIFICATION]`. Letters are said as themselves, with no phonetic words (decided below): no source found
+uses them.
 
 **Handing the name to the game (#1441).** The name screen's text handler `0x7e1f90` takes `WM_CHAR` at the game
 window: a printable character appends, code 8 deletes the last, 0x0D commits
@@ -117,13 +117,14 @@ character messages while the settings menu blocks keys (#754), so posts go out o
 **The library.** Rework #970's `NameEntryPicker` into the grid (or keep both behind a setting, below); it stays a plain
 library with tests, and Arcana's idea credit in `CREDITS.md` gains the grid layout when it ships.
 
-## Questions for the maintainer
+## What the maintainer decided (2026-12-04, #870)
 
-1. **Grid or wheel?** The QWERTY grid above (every precedent), #970's alphabetical groups, or both with a setting?
-2. **A suggested name?** The game has none. Should Start on an empty name offer one (and which: is there an official
-   protagonist name to use, `[NEEDS VERIFICATION]`), or only say "Type a name first"?
-3. **B on an empty name:** nothing (above), or leave the keyboard as Arcana does, though the game refuses an empty
-   name?
-4. **Automatic capitals** at the start and after a space: keep, or type exactly what the key shows?
-5. **Phonetic words** ("w, whiskey") on a second press of X, or never?
-6. **Opening:** on any pad press during typing (above), or only when no PC keyboard key has been pressed on this screen?
+1. **The QWERTY grid**, D-pad, no wrap; not #970's groups, which were removed when the grid was built.
+2. **A ready-made name, Alex,** is the first option, taken with one press of A.
+3. **B on an empty name** says "Empty" and does nothing.
+4. **Automatic capitals** at the start, and after a space or a dash.
+5. **Letters are said plainly**, with no phonetic words, now or as an option.
+6. **It opens on a pad press** only when no keyboard key went down on that screen.
+
+The keyboard as built is `src/Metaphor.Features.Menus/NameEntryKeyboard.cs` (setting `nameEntryKeyboard`, testing),
+and its injection is ADR 0028's `WM_CHAR` row.

@@ -27,5 +27,12 @@ public sealed class NameEntryModule : IFeatureModule
         context.Provide(new NameEntryEnter(
             nameEntry.OnScreen, () => context.Settings.Current.IsOn(MenusFeature.NameEntryPadEnter),
             () => Environment.TickCount64));
+        // ADR 0028's WM_CHAR row (#870): the on-screen keyboard's characters, posted by the hook on the game's window.
+        var characters = new NameEntryCharacters(
+            nameEntry.Typing, () => context.Settings.Current.IsOn(MenusFeature.NameEntryKeyboard));
+        context.Provide(characters);
+        var block = context.Find<IInputBlock>();
+        context.AddControls(context.Settings.Input(MenusFeature.NameEntryKeyboard, new NameEntryKeyboard(
+            nameEntry, characters.Post, speech, () => block?.BlocksPad == true)));
     }
 }

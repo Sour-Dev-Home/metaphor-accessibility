@@ -100,7 +100,7 @@ public static partial class SettingsLayout
             []),
         new(Controls, "Controls",
             ["speech.padSpeechStop", "speech.policy", "field.shoulderHold", "limits.shoulders.tapLength",
-                "speech.nameEntryPadEnter"],
+                "speech.nameEntryPadEnter", "speech.nameEntryKeyboard"],
             []),
         new(Controls, "Keys",
             [KeyListKey, KeySetting.RowsKey, "speech.keyRebinding", ResetAllKeysKey],
