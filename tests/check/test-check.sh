@@ -2650,6 +2650,19 @@ test_stamp_touches_lists_what_the_hook_requires_a_stamp_for() {
   done
 }
 
+# The tests of the update check and the installer exe are in scope (#1533's review): a Skip= or a Flaky category on
+# one would otherwise drop a guard of security-sensitive code without a review.
+test_review_refuses_an_update_or_installer_test_commit_without_a_stamp() {
+  local file
+  for file in tests/Metaphor.Features.Updates.Tests/UpdateCheckTests.cs tests/Metaphor.Installer.Tests/InstallTests.cs; do
+    review_repo "$file"
+    out="$(bash "$STAMP" touches)" code=$?
+    expect 0 "$file"
+    commit "test: unreviewed"
+    expect 1 "no matching stamp"
+  done
+}
+
 test_stamp_touches_prints_nothing_for_what_the_hook_lets_through() {
   review_repo notes.txt
   out="$(bash "$STAMP" touches)" code=$?

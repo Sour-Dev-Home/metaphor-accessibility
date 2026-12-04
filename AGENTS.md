@@ -65,7 +65,8 @@ This project runs with its own config directory, so the owner's other projects' 
 here. Start it with `.\scripts\setup\claude.ps1` from the repository root, not `claude`. The only plugin is Matt
 Pocock's skills (`mattpocock-skills`). The one custom agent is `security-reviewer` (`.claude/agents/`): run it before a
 release, and on staged changes before any commit in the review scope (the hook layer, the update check, the installer exe,
-every script, the guards, `.claude/settings.json` and `.claude/hooks/`), listed in `scripts/ci/security-stamp.sh`.
+the tests of both, every script, the guards, `.claude/settings.json` and `.claude/hooks/`), listed in
+`scripts/ci/security-stamp.sh`.
 The stamp and the deny rules are in [security review](docs/contributors/reference/security-review.md). Never set
 `SECURITY_REVIEW_SKIP`, and never force-push.
 
