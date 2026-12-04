@@ -380,9 +380,12 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
     }
 
     /// <summary>"First ally", "Second enemy", ... ; past the tenth, "11th ally".</summary>
-    internal static string Ordinal(int n, string noun) => n >= 1 && n <= Ordinals.Length
-        ? $"{Ordinals[n - 1]} {noun}"
-        : string.Create(CultureInfo.InvariantCulture, $"{n}th {noun}");
+    internal static string Ordinal(int n, string noun) => $"{OrdinalWord(n)} {noun}";
+
+    /// <summary>"First", "Second", ... ; past the tenth, "11th".</summary>
+    internal static string OrdinalWord(int n) => n >= 1 && n <= Ordinals.Length
+        ? Ordinals[n - 1]
+        : string.Create(CultureInfo.InvariantCulture, $"{n}th");
 
     private static readonly string[] Ordinals =
         ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"];
