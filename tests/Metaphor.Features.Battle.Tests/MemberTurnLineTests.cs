@@ -156,6 +156,21 @@ public sealed class MemberTurnLineTests
         Assert.Empty(announcer.Said);
     }
 
+    // #924: the Synthesis list's HP cost uses the max HP of the member whose panel showed last.
+    [Fact]
+    public void TheActingMembersMaxHpIsKnownFromThePanelAndFollowsIt()
+    {
+        Assert.Null(line.ActingMaxHp());
+
+        Show(line, Strohl);
+        Assert.Equal(480, line.ActingMaxHp());
+
+        Show(line, Rowan);
+        Assert.Equal(550, line.ActingMaxHp());
+        party.Records[Rowan] = new PartyMember(0, 1, 500, null);
+        Assert.Null(line.ActingMaxHp());
+    }
+
     private static void Show(MemberTurnLine panel, long member)
     {
         panel.Frame(MemberTurnLine.OpenState, member);
