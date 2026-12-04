@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# reads: tools/slow/
+# reads: tools/slow/ scripts/check/build.sh
 # Tests tools/slow/survivors.mjs: the Markdown list of surviving mutants the slow suite puts on its run page.
 set -uo pipefail
 
@@ -61,6 +61,30 @@ check "shows paths relative to the root, with forward slashes" \
 
 node "$SCRIPT" "$tmp/missing.json" > /dev/null 2>&1
 check "fails when the report can't be read" [ $? -ne 0 ]
+
+# run_stryker (#1463): the project is named, a run with no report fails clearly, and the score line is kept.
+# shellcheck source=../../scripts/check/build.sh
+source "$ROOT/scripts/check/build.sh"
+mkdir -p "$tmp/bin" "$tmp/root/tests/Metaphor.Core.Tests"
+cat > "$tmp/bin/dotnet" <<'EOF'
+#!/bin/sh
+echo "dotnet $*" >> "$STUB_LOG"
+echo "The final mutation score is 81.82 %"
+if [ -z "$STUB_NO_REPORT" ]; then
+  out="" ; while [ $# -gt 0 ]; do [ "$1" = --output ] && out="$2"; shift; done
+  mkdir -p "$out/reports" && echo '{}' > "$out/reports/mutation-report.json"
+fi
+EOF
+chmod +x "$tmp/bin/dotnet"
+export STUB_LOG="$tmp/dotnet.log"
+(PATH="$tmp/bin:$PATH" run_stryker "$tmp/root" "$tmp/out1" > /dev/null 2>&1)
+check "run_stryker passes --project Metaphor.Core.csproj" grep -qF -- '--project Metaphor.Core.csproj' "$STUB_LOG"
+check "run_stryker keeps the score line" grep -qF 'The final mutation score is 81.82 %' "$tmp/out1/stryker.log"
+PATH="$tmp/bin:$PATH" STUB_NO_REPORT=1 run_stryker "$tmp/root" "$tmp/out2" > /dev/null 2> "$tmp/err.txt"
+no_report_status=$?
+msg="$(cat "$tmp/err.txt")"
+check "run_stryker fails when no report is written" [ "$no_report_status" -ne 0 ]
+check "run_stryker's message names the missing report" grep -qF 'wrote no mutation-report.json' <<< "$msg"
 
 echo "slow-survivors tests: $passed passed, $failed failed"
 [ "$failed" -eq 0 ]

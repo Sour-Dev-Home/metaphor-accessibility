@@ -42,7 +42,8 @@ stereo already resolves front/back for anyone who turns. One-shot pings only hel
 | 3 | Height as a symbol: above / level / below past a threshold, said in the N list and played as a distinct variant (pitch offset or extra layer), like #904's tiers. Optionally brighter above (near 8 kHz, not 9–10) and low-passed below, which shares #903's filter | #650, #904 | Yes: three heights told apart |
 | 4 | Re-ping during a turn: sound one-shot cues again when the camera heading changes past a step, so turning resolves front/back | #827, #831 | Yes, light |
 | 5 | Pan narrowing with height: `pan = -sin(bearing) · cos(elevation)`, from the height #650 reads. Geometric, so a unit test covers it; it matters only for large height differences | #650 | Light check |
-| 6 | Steam Audio HRTF, behind its native-library ADR, only after 1–5 are heard and players still confuse front/back or height on headphones. It does nothing on speakers, and a generic HRTF adds little height over step 3 | #834 | Yes, on headphones |
+| 6 | HRTF on headphones, as our own C# convolution behind a setting ([how](hrtf-in-our-own-csharp.md); Steam Audio dropped on 2026-12-03). It does nothing on speakers, and a generic HRTF adds little height over step 3 | #834 | Yes, on headphones |
 
-Steps 1 to 3 are generator and `Metaphor.Core` work with no new library. Step 6 is a native DLL with a full-path load,
-a pinned version (Steam Audio `v4.8.1`, Apache-2.0) and a security review.
+Steps 1 to 3 are generator and `Metaphor.Core` work with no new library. So is step 6 since 2026-12-03: our own
+convolution with a public HRTF dataset ([ADR 0032](../../adr/0032-hrtf-by-our-own-convolution-with-the-mit-kemar-set.md),
+proposed), not Steam Audio's native DLL.

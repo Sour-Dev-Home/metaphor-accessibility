@@ -19,6 +19,22 @@ category_filter() {
   esac
 }
 
+# run_stryker ROOT OUT: mutates Metaphor.Core. The test project references other projects too (tools/Metaphor.CpkExtract
+# since #897), and with more than one Stryker can't choose and mutates nothing (#1463), so the project is named. The
+# output is kept in OUT/stryker.log for the score line, and a run that writes no report fails with a message.
+run_stryker() {
+  local root="$1" out="$2" report="$2/stryker/reports/mutation-report.json" status
+  mkdir -p "$out/stryker" || return 1
+  (cd "$root/tests/Metaphor.Core.Tests" && dotnet stryker --project Metaphor.Core.csproj --output "$out/stryker") 2>&1 |
+    tee "$out/stryker.log"
+  status=${PIPESTATUS[0]}
+  if [ "$status" -ne 0 ]; then return "$status"; fi
+  if [ ! -f "$report" ]; then
+    echo "Stryker.NET exited 0 but wrote no mutation-report.json (it mutated no project; see $out/stryker.log)" >&2
+    return 1
+  fi
+}
+
 # The slow suite (weekly in CI): Stryker.NET mutation testing of Metaphor.Core, the parsers' property tests at 10,000
 # cases from fresh seeds (ADR 0015), and a jscpd duplication report, into artifacts/slow/ (git-ignored). summary.md
 # there has the mutation score per file, each surviving mutant, the property result with any failing seed, and the
@@ -34,7 +50,7 @@ slow_stage() {
 
   export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
   (cd "$root" && dotnet tool restore -v q) || die "could not restore dotnet-stryker (.config/dotnet-tools.json)"
-  (cd "$root/tests/Metaphor.Core.Tests" && dotnet stryker --output "$out/stryker") || broken="$broken Stryker.NET"
+  run_stryker "$root" "$out" || broken="$broken Stryker.NET"
 
   # Every check runs the properties at 100 cases from a fixed seed; here the variable raises the count and makes each
   # property take a fresh seed (tests/Metaphor.Core.Tests/PropertyRun.cs). A failure is a finding to turn into a
@@ -57,6 +73,9 @@ slow_stage() {
 
   local reports="$out/stryker/reports"
   {
+    grep -h "The final mutation score is" "$out/stryker.log" 2> /dev/null | tail -n 1
+    grep -q "The final mutation score is" "$out/stryker.log" 2> /dev/null || echo "No mutation score."
+    echo
     [ -f "$reports/mutation-report.md" ] && cat "$reports/mutation-report.md" || echo "No mutation report."
     echo
     node "$root/tools/slow/survivors.mjs" "$reports/mutation-report.json" "$root" || echo "No list of surviving mutants."
