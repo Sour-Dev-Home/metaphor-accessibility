@@ -23,6 +23,7 @@ public sealed class StoppableAnnouncer : IAnnouncer
     private bool pressStopPending;
     private Announcement? pressLine; // The last line that took a press's stop as its cut, by reference, and when.
     private long pressLineAt;
+    private long lastAt; // When <c>last</c> was said.
 
     /// <param name="speech">Where every announcement is said.</param>
     /// <param name="stop">Stops what <paramref name="speech"/> is saying; must not throw.</param>
@@ -50,6 +51,7 @@ public sealed class StoppableAnnouncer : IAnnouncer
         {
             // Kept by reference, as its source's stop compares it so.
             last = announcement;
+            lastAt = clock.GetTimestamp();
             if (pressStopPending)
             {
                 // The press's stop is this line's own cut, so no separate stop can land after it.
@@ -93,7 +95,10 @@ public sealed class StoppableAnnouncer : IAnnouncer
     /// them in order; why is <c>[NEEDS VERIFICATION]</c>. A press within <see cref="PressWait"/> of the line an earlier
     /// press brought up, which brings no line of its own, doesn't cut that line while it is still the last said (#1413);
     /// a later one does, as #1036 asks. That such a press is what silenced the Party page's Status line on 2026-12-03,
-    /// and that it came within the wait, is <c>[NEEDS VERIFICATION]</c>: read from this code, not a log.</summary>
+    /// and that it came within the wait, is <c>[NEEDS VERIFICATION]</c>: read from this code, not a log. A line said
+    /// within <see cref="PressWait"/> before the press is spared too, still being the last said (#1451): the Party page's
+    /// line came 1 ms before the pad read saw the press that opened it; that this cut it is
+    /// <c>[NEEDS VERIFICATION]</c> (no stop was logged).</summary>
     public void StopBeforeNextLine()
     {
         lock (gate)
@@ -101,8 +106,11 @@ public sealed class StoppableAnnouncer : IAnnouncer
             pressStopPending = true;
             pressStop?.Dispose();
             var press = ++presses;
+            // The line an earlier press brought up (#1413), or any line said within the wait before this press: the
+            // game can draw a page and the mod speak before its pad read sees the press that opened it (#1451).
             var spared = pressLine is not null && ReferenceEquals(last, pressLine)
-                && clock.GetElapsedTime(pressLineAt) < PressWait ? pressLine : null;
+                && clock.GetElapsedTime(pressLineAt) < PressWait ? pressLine
+                : last is not null && clock.GetElapsedTime(lastAt) < PressWait ? last : null;
             pressStop = clock.CreateTimer(_ => StopIfPending(press, spared), null, PressWait, Timeout.InfiniteTimeSpan);
         }
     }
@@ -126,9 +134,11 @@ public sealed class StoppableAnnouncer : IAnnouncer
             {
                 // Not Stopped: a press's cut is not a request for silence, and a line the press brought up may wait in
                 // the speech policy's queue (#1326).
+                var cut = last is null ? "nothing" : last.Private ? "a private line" : $"\"{last.Text}\"";
                 Stop();
                 line = string.Create(
-                    CultureInfo.InvariantCulture, $"stop: press with no line in {PressWait.TotalMilliseconds:0} ms");
+                    CultureInfo.InvariantCulture,
+                    $"stop: press with no line in {PressWait.TotalMilliseconds:0} ms, cut {cut}");
             }
         }
         Log(line);
