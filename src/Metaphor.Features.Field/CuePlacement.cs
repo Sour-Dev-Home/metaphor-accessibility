@@ -24,13 +24,16 @@ public sealed class CuePlacement
     private readonly Func<bool> nearFieldPan;
     private readonly Func<bool> sharpCentrePan;
     private readonly Func<bool> headShadow;
+    private readonly Func<bool> hrtf;
 
-    /// <summary>Placement whose muffle, height pan and stereo refinements (#903, #650, #1035) are read on every cue.
-    /// </summary>
+    /// <summary>Placement whose muffle, height pan and stereo refinements (#903, #650, #1035) are read on every cue,
+    /// as is <paramref name="hrtf"/> (#834, <see cref="FieldFeature.Hrtf"/>), which marks each placed tone for the
+    /// HRTF; the mixer takes it on the channels <see cref="CueMixer.Spatialised"/> names.</summary>
     public CuePlacement(
         Func<bool> muffle, Func<int> muffleDegrees, Func<bool> heightPan, Func<bool>? nearFieldPan = null,
-        Func<bool>? sharpCentrePan = null, Func<bool>? headShadow = null)
+        Func<bool>? sharpCentrePan = null, Func<bool>? headShadow = null, Func<bool>? hrtf = null)
     {
+        this.hrtf = hrtf ?? (() => false);
         ArgumentNullException.ThrowIfNull(muffle);
         ArgumentNullException.ThrowIfNull(muffleDegrees);
         ArgumentNullException.ThrowIfNull(heightPan);
@@ -62,8 +65,8 @@ public sealed class CuePlacement
         Math.Abs(CameraFrame.Normalised(bearing)) > degrees * Math.PI / 180;
 
     /// <summary><paramref name="tone"/> placed at <paramref name="bearing"/>, <paramref name="elevation"/> and optional
-    /// <paramref name="groundDistance"/>: its pan, head-shadow flag, and when the muffle is on and the source behind,
-    /// muffled at <see cref="MuffledShare"/> of its volume.</summary>
+    /// <paramref name="groundDistance"/>: its pan, head-shadow flag, bearing and elevation, whether it takes the HRTF,
+    /// and when the muffle is on and the source behind, muffled at <see cref="MuffledShare"/> of its volume.</summary>
     public HeldTone Place(HeldTone tone, double bearing, double elevation = 0, double? groundDistance = null)
     {
         var pan = sharpCentrePan() ? CameraFrame.SharpPan(bearing) : CameraFrame.Pan(bearing);
@@ -75,7 +78,14 @@ public sealed class CuePlacement
         {
             pan *= CameraFrame.NearFieldFactor(distance);
         }
-        var placed = tone with { Pan = pan, HeadShadow = tone.HeadShadow || headShadow() };
+        var placed = tone with
+        {
+            Pan = pan,
+            HeadShadow = tone.HeadShadow || headShadow(),
+            Hrtf = hrtf(),
+            Bearing = bearing,
+            Elevation = elevation,
+        };
         return muffle() && Behind(bearing, muffleDegrees())
             ? placed with { Muffled = true, Volume = tone.Volume * MuffledShare / 100 }
             : placed;

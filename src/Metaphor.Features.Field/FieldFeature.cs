@@ -210,6 +210,13 @@ public enum FieldFeature
         "shadow when HRTF is off.")]
     HeadShadow,
 
+    /// <summary>The continuous field sounds through the HRTF instead of the stereo pan (#834, ADR 0032).</summary>
+    [SettingKey("field", "hrtf", "3D audio for headphones", Testing = true, Order = 2285, Description = "For " +
+        "headphones only. The beacon, the sonar, the route ping and the sight zone sound as if from around your " +
+        "head, in front, behind and above, filtered through a measured head (MIT's KEMAR). Off, they pan left and " +
+        "right as before; switch it to compare.")]
+    Hrtf,
+
     /// <summary>The map cursor moves on the map's compass axes, not the camera's (#1028).</summary>
     [SettingKey("field", "cursorNorthUp", "Map cursor north up", Testing = true, Order = 2290, Description = "The " +
         "map cursor's arrow keys move it north, west, south and east whatever the camera does, and it says which " +

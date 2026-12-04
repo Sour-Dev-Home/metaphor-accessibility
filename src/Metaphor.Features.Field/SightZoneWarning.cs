@@ -72,6 +72,7 @@ public sealed class SightZoneWarning : IInputControls
     private readonly Func<long> milliseconds;
     private readonly Func<bool> on;
     private readonly Func<bool> headShadow;
+    private readonly Func<bool> hrtf;
     private readonly NavSamples samples;
     private readonly Func<SightZoneSound> sound;
 
@@ -86,11 +87,13 @@ public sealed class SightZoneWarning : IInputControls
     /// keeps time by <paramref name="milliseconds"/> and acts only while <paramref name="on"/> says so. Its far ear is
     /// shaded while <paramref name="headShadow"/> says so (#1035), off when null; with a sound in
     /// <paramref name="samples"/> it plays that instead of its tone: the one <paramref name="sound"/> names on each read
-    /// (<c>field.sightZoneSound</c>), the pulse when null.</summary>
+    /// (<c>field.sightZoneSound</c>), the pulse when null. While <paramref name="hrtf"/> says so (#834,
+    /// <see cref="FieldFeature.Hrtf"/>) it takes the HRTF from the enemy's bearing instead of the pan.</summary>
     public SightZoneWarning(
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, Func<bool>? headShadow = null,
-        NavSamples? samples = null, Func<SightZoneSound>? sound = null)
+        NavSamples? samples = null, Func<SightZoneSound>? sound = null, Func<bool>? hrtf = null)
     {
+        this.hrtf = hrtf ?? (() => false);
         this.sound = sound ?? (() => SightZoneSound.Swell);
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
@@ -137,11 +140,11 @@ public sealed class SightZoneWarning : IInputControls
                     Quiet();
                     return;
                 }
-                var pan = CameraFrame.Pan(CameraFrame.Bearing(view.Pose, near.Unit.X, near.Unit.Z));
+                var bearing = CameraFrame.Bearing(view.Pose, near.Unit.X, near.Unit.Z);
                 holding = true;
                 cues.Hold(ToneChannel.SightZone, new HeldTone(
-                    Hertz, pan, Volume(near.Edge), samples.SightZone(sound()), Loops: true, Broadband: true,
-                    HeadShadow: headShadow()));
+                    Hertz, CameraFrame.Pan(bearing), Volume(near.Edge), samples.SightZone(sound()), Loops: true,
+                    Broadband: true, HeadShadow: headShadow(), Hrtf: hrtf(), Bearing: bearing));
             }
             catch (Exception)
             {
