@@ -60,8 +60,6 @@ public sealed class NameEntrySpeech : INameEntryObserver, ILineShownObserver, IK
     private long lastSeen;
     private string text = "";
     private bool enterHeld;
-    private HashSet<int> keysHeld = [];
-    private bool keyboardUsed;
 
     public NameEntrySpeech(IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner, Func<long> milliseconds)
     {
@@ -91,7 +89,6 @@ public sealed class NameEntrySpeech : INameEntryObserver, ILineShownObserver, IK
                 entry = frame.Entry;
                 playerName = frame.PlayerName;
                 text = frame.Text;
-                keyboardUsed = false;
                 said.Add(new Announcement(Title(frame.PlayerName), Interrupt: true));
                 if (frame.Text.Length > 0)
                 {
@@ -134,17 +131,6 @@ public sealed class NameEntrySpeech : INameEntryObserver, ILineShownObserver, IK
         }
     }
 
-    /// <summary>Whether a keyboard key went down while the screen was up on this visit (#870): a keyboard player's
-    /// screen, where the pad's on-screen keyboard doesn't open. A key already held when the visit began doesn't count.
-    /// </summary>
-    public bool KeyboardUsed()
-    {
-        lock (gate)
-        {
-            return keyboardUsed;
-        }
-    }
-
     /// <summary>The name last typed, as typed, or null when none: what the name confirmation's <c>&lt;V 0&gt;</c> stands
     /// for (#850). It outlasts the screen, which stops updating once the confirmation opens, until the next visit.
     /// </summary>
@@ -174,8 +160,7 @@ public sealed class NameEntrySpeech : INameEntryObserver, ILineShownObserver, IK
     }
 
     /// <summary>Says how to confirm the name when Enter goes down while the screen is up: once a press, nothing for a
-    /// held key or away from the screen. Any key going down on the screen marks the visit as typed on the keyboard
-    /// (<see cref="KeyboardUsed"/>). The keys reach the game unchanged.</summary>
+    /// held key or away from the screen. The keys reach the game unchanged.</summary>
     public void Keys(IReadOnlyList<int> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
@@ -186,26 +171,12 @@ public sealed class NameEntrySpeech : INameEntryObserver, ILineShownObserver, IK
             var up = entry is not null && milliseconds() - lastSeen <= OnScreenMilliseconds;
             pressed = held && !enterHeld && up;
             enterHeld = held;
-            var before = keysHeld;
-            keysHeld = [.. keys];
-            keyboardUsed |= up && !keys.Any(Modifier) && keys.Any(key => !before.Contains(key) && Types(key));
         }
         if (pressed)
         {
             announcer.Announce(new Announcement(ConfirmHint, Interrupt: true));
         }
     }
-
-    // A key that types or edits a name: Backspace, Enter, Space, the digits, the letters and the punctuation keys
-    // (Windows' virtual-key codes, WinUser.h). Ctrl alone, which stops a screen reader's speech, isn't typing.
-    private static bool Types(int key) =>
-        key is 0x08 or 0x0D or 0x20 or (>= 0x30 and <= 0x39) or (>= 0x41 and <= 0x5A) or (>= 0xBA and <= 0xC0)
-            or (>= 0xDB and <= 0xDE);
-
-    // Ctrl, Alt, the Windows keys, and Insert and Caps Lock, the screen reader's own modifiers: a chord with one held
-    // is a command, not typing.
-    private static bool Modifier(int key) =>
-        key is 0x11 or 0x12 or 0x14 or 0x2D or 0x5B or 0x5C or (>= 0xA2 and <= 0xA5);
 
     /// <summary>Speaks the game's refusal of a name when its window line is shown.</summary>
     public void Observe(LineShown line)

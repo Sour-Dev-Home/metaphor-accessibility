@@ -14,9 +14,6 @@ public interface INameEntryScreen
     /// <summary>Whether the typing step is up right now.</summary>
     bool Typing();
 
-    /// <summary>Whether a keyboard key went down on this visit.</summary>
-    bool KeyboardUsed();
-
     /// <summary>The box's text, or null when it is empty.</summary>
     string? LastName();
 
@@ -26,8 +23,8 @@ public interface INameEntryScreen
 
 /// <summary>The mod's on-screen keyboard for name entry on a pad (#870; maintainer's decisions, 2026-12-04): Steam's
 /// controller keyboard can't be read by a screen reader and, outside Big Picture, a pad alone can't type. On the typing
-/// step, on a visit where no keyboard key went down, the first pad press opens it (that press does nothing else) and
-/// from then on it takes every pad button, the game gets none. The D-pad moves on <see cref="NameEntryKeyboardGrid"/>,
+/// step the first pad press opens it (that press does nothing else), also after typing on the keyboard (#1542), and
+/// from then on it takes every pad button, the game gets none; keyboard keys still reach the game. The D-pad moves on <see cref="NameEntryKeyboardGrid"/>,
 /// saying "w, 2 of 10" across and "a, row 3" up or down; A types the key, B deletes, Y toggles capitals, X or R3 reads
 /// the name so far, Start finishes. A letter at the start of the name, or after a space or a dash, is a capital.
 /// Characters go to the game as its own typing does (<see cref="NameEntryCharacters"/>, ADR 0028), so the game's limit
@@ -112,7 +109,7 @@ public sealed class NameEntryKeyboard : IInputControls
             {
                 return buttons & ~hidden;
             }
-            if (!open && pressed != 0 && !finished && screen.Typing() && !screen.KeyboardUsed())
+            if (!open && pressed != 0 && !finished && screen.Typing())
             {
                 open = true;
                 grid.Reset();
