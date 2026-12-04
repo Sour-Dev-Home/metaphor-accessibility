@@ -118,13 +118,15 @@ public sealed class ModCompositionTests
     }
 
     internal static ComposedMod Compose(
-        IAnnouncer announcer, ICuePlayer? cues = null, string? settingsFile = null, IBattleUnits? units = null)
+        IAnnouncer announcer, ICuePlayer? cues = null, string? settingsFile = null, IBattleUnits? units = null,
+        IGameNameMemory? names = null)
     {
         var modules = FeatureModules.Create();
         var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
         settings.Load(settingsFile ?? "{}");
         return ModComposition.Compose(
-            modules, FakeReads.Make() with { BattleUnits = units }, new StoppableAnnouncer(announcer, () => { }),
+            modules, FakeReads.Make(names: names) with { BattleUnits = units },
+            new StoppableAnnouncer(announcer, () => { }),
             cues ?? new SilentCuePlayer(),
             settings, report: null, log: null,
             modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
@@ -148,10 +150,12 @@ public sealed class ModCompositionTests
 /// <summary>Game reads with nothing behind them: no battle, no field, no names.</summary>
 internal static class FakeReads
 {
-    public static GameReads Make(IBattleScene? scene = null, IFieldReads? field = null, IBattleParty? party = null) =>
+    public static GameReads Make(
+        IBattleScene? scene = null, IFieldReads? field = null, IBattleParty? party = null,
+        IGameNameMemory? names = null) =>
         new()
         {
-            Names = new NoNames(),
+            Names = names ?? new NoNames(),
             BattleParty = party ?? new NoParty(),
             BattleScene = scene ?? new NoBattle(),
             Field = _ => field ?? new NoField(),

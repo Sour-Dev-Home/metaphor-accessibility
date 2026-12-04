@@ -38,7 +38,8 @@ public sealed record ListedEnemy(string Label, long Target, int? Hp, int? HpMax)
 /// (<see cref="Enemies"/>) sets the ordinals from the battle's start, in list order, which is not yet known to be the
 /// order on screen (<c>[NEEDS VERIFICATION]</c>, docs/findings/battle-enemy-list-order-and-update-hook-static.md). With
 /// <see cref="NumbersOnly"/> (#855, <see cref="BattleChoices.HitSpeech"/>) a hit says its number alone and
-/// <see cref="SlotCue"/> marks whose it was by side and place.</para>
+/// <see cref="SlotCue"/> marks whose it was by side and place. With <see cref="ActionsOn"/> (#1449) each hit goes
+/// to <see cref="Actions"/>, which says the action's hits as one line once it ends.</para>
 /// </remarks>
 [FeatureSetting<BattleFeature>(
     BattleFeature.BattleHits, BattleFeature.BattleOutcomes, BattleFeature.BattleEnemyList,
@@ -148,7 +149,16 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
         this.memberName = memberName;
         this.cue = cue;
         repeats = new RepeatGate(RepeatMilliseconds, Now);
+        Actions = new ActionLines(announcer, Label) { On = () => ActionsOn() };
     }
+
+    /// <summary>Whether an action's hits are said as one line (#1449, <see cref="BattleFeature.BattleActionLines"/>),
+    /// by <see cref="Actions"/>; off when unset.</summary>
+    public Func<bool> ActionsOn { get; init; } = () => false;
+
+    /// <summary>The action lines the hits go to while <see cref="ActionsOn"/>; told here of each new action and of the
+    /// battle's end, and by the turn line, the member turn line and the end layout of the others.</summary>
+    public ActionLines Actions { get; }
 
     public void Observe(BattleHit hit)
     {
@@ -160,6 +170,7 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
         string line;
         SpeechSet set;
         (int Index, int Count)? place;
+        ActionHit grouped;
         lock (gate)
         {
             var now = Now();
@@ -207,7 +218,8 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
                 BattleHit.WeakStyle => ", weak",
                 _ => "",
             };
-            var change = Change(hit.HpChange) + style + (outcomesOn() ? outcome : "");
+            var said = outcomesOn() ? outcome : "";
+            var change = Change(hit.HpChange) + style + said;
             // Numbers only (#855): the place goes to a sound, so an area attack's lines stay short.
             place = (PlaceSound ?? NumbersOnly)() ? hit.Side switch
             {
@@ -221,24 +233,41 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
                 BattleSide.Enemy => $"{EnemyLabel(hit.Target)}, {change}",
                 _ => $"Target, {change}",
             };
+            var order = hit.Side == BattleSide.Enemy ? enemies.IndexOf(hit.Target) : hit.Slot ?? PartySlots;
+            grouped = new ActionHit(
+                hit, order, Change(hit.HpChange), Word(style), Word(said), line, () => Cues(hit.Side, place));
         }
-        if (place is var (index, count))
+        // Outside the gate: the action lines take their own lock, and call back into Label under it.
+        if (Actions.Add(grouped))
         {
-            SlotCue?.Invoke(hit.Side, index, count);
+            return;
         }
-        cue?.Before(hit.Side);
+        Cues(hit.Side, place);
         announcer.Announce(new Announcement(line, Interrupt: false) { Kind = SpeechKind.BattleEvent, Set = set });
     }
 
+    // ", weak" as the action line's exception word, "weak"; null for none.
+    private static string? Word(string part) => part.Length == 0 ? null : part.TrimStart(',', ' ');
+
+    private void Cues(BattleSide side, (int Index, int Count)? place)
+    {
+        if (place is var (index, count))
+        {
+            SlotCue?.Invoke(side, index, count);
+        }
+        cue?.Before(side);
+    }
+
     /// <summary>A new action started (#1385): the hits that follow are a new set, so their lines replace the earlier
-    /// actions' hit lines still waiting, and a long fight's lines don't pile up. Told by each move or item banner.
-    /// </summary>
+    /// actions' hit lines still waiting, and a long fight's lines don't pile up. Told by each move or item banner. With
+    /// <see cref="ActionsOn"/>, the action before it is said as one line (#1449).</summary>
     public void ActionStarted()
     {
         lock (gate)
         {
             hits = null;
         }
+        Actions.Next();
     }
 
     /// <summary>The enemies this battle has hit, in the order first hit: for the status and details keys.</summary>
@@ -276,9 +305,10 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
     }
 
     /// <summary>The battle is over (#750): its enemies are forgotten, so the next battle numbers its own from the
-    /// first.</summary>
+    /// first. The last action's line is said first, while its enemies are still named.</summary>
     public void BattleOver()
     {
+        Actions.Ended();
         lock (gate)
         {
             enemies.Clear();

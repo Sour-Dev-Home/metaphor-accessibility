@@ -76,6 +76,10 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
     /// <summary>Told each change of the panel's state and member, for a Debug build's log; null logs nothing.</summary>
     public Action<string>? Log { get; init; }
 
+    /// <summary>Told each time a member's command panel shows, said or not (#1449: it ends the action before it). None
+    /// when null.</summary>
+    public Action? PanelShown { get; init; }
+
     public int Pad(int pad, int buttons, bool made)
     {
         Poll();
@@ -107,20 +111,26 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
     public void Frame(int state, long member)
     {
         string said;
+        bool shown;
         lock (gate)
         {
             // Leaving the open state means its show ran, with the member in place (the record note's evidence).
-            var shown = lastState == OpenState && state != OpenState;
+            shown = lastState == OpenState && state != OpenState && member != 0;
             if (state != lastState)
             {
                 Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
                     $"panel state={state} was={lastState} member=0x{member:x}"));
             }
             lastState = state;
-            if (!shown || member == 0)
-            {
-                return;
-            }
+        }
+        if (!shown)
+        {
+            return;
+        }
+        // A member's command panel showing ends the action before it (#1449), whose line goes first.
+        PanelShown?.Invoke();
+        lock (gate)
+        {
             var now = icons.Read();
             if (member == saidMember && !changed && now == saidIcons)
             {

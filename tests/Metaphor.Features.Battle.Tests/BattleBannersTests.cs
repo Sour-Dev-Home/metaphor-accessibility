@@ -53,6 +53,23 @@ public sealed class BattleBannersTests
         Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
     }
 
+    // #1449: a situation line said ("…is powering up!") is told, so a Charge that hits nothing leaves its name unsaid.
+    [Fact]
+    public void ASituationLineSaidIsToldAndAMoveBannerIsNot()
+    {
+        var told = 0;
+        var heard = new BattleBanners(files, announcer, new TextCleaner(TextCleanerRules.None), () => now)
+        {
+            SituationSaid = () => told++,
+        };
+
+        heard.Shown(BattleBanners.MoveKind, 12);
+        Assert.Equal(0, told);
+        heard.Shown(Situation, 0);
+
+        Assert.Equal(1, told);
+    }
+
     [Fact]
     public void AMoveBannersSkillAndASituationsSubjectSerialAreHeardEvenWithNamesOff()
     {

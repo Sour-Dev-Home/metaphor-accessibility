@@ -101,15 +101,21 @@ public sealed class NewConditions : IBattleHitObserver, IBattleEnemyObserver
                 $"target=0x{hit.Target:x} side={hit.Side} was=0x{was:x} now=0x{now:x} new=0x{now & ~was:x}"));
             fresh = now & ~was & ~SaidElsewhere;
         }
-        var name = label(hit);
+        string? name = null;
         for (var bits = (uint)fresh; bits != 0; bits &= bits - 1)
         {
             var bit = BitOperations.TrailingZeroCount(bits);
-            announcer.Announce(new Announcement(
-                Name(1 << bit) is { } condition
-                    ? $"{name}, {condition}"
-                    : string.Create(CultureInfo.InvariantCulture, $"{name}, new condition {bit}"),
-                Interrupt: false));
+            var condition = Name(1 << bit) ?? string.Create(CultureInfo.InvariantCulture, $"new condition {bit}");
+            if (InAction(hit, condition))
+            {
+                continue;
+            }
+            name ??= label(hit);
+            announcer.Announce(new Announcement($"{name}, {condition}", Interrupt: false));
         }
     }
+
+    /// <summary>Takes a new condition into its action's line (#1449, <see cref="ActionLines.Note"/>: "Basilio
+    /// Anxiety", never dropped) and returns true, or returns false for a line of its own. By default false.</summary>
+    public Func<BattleHit, string, bool> InAction { get; init; } = (_, _) => false;
 }

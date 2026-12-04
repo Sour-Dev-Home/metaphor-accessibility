@@ -16,6 +16,15 @@ public enum BattleFeature
         "\"defeated\" or \"revived\" after a battle hit's number. Needs `battleHits`.")]
     BattleOutcomes,
 
+    /// <summary>One line per battle action instead of one per hit (#1449, #855): the move's name, the numbers, then the
+    /// exceptions by name, said once the action's hits are in. Testing.</summary>
+    [SettingKey("speech", "battleActionLines", "One line per action", Testing = true, Order = 1021, Description =
+        "Says each battle action as one line once its hits are in, instead of a line per hit: \"Myriad Shots: 98, " +
+        "170, 148, 125. Hulkenberg weak. Basilio Anxiety.\" A party member left under a quarter of max HP gets their " +
+        "HP at the end, and an enemy's bar is said in eighths when it drops. A single hit on one target keeps its " +
+        "own line. The turn line waits for these lines. Needs `battleHits`.")]
+    BattleActionLines,
+
     /// <summary>", critical" or ", weak" after a hit's number, from the popup's style (#695). Testing.</summary>
     [SettingKey("speech", "battleHitStyle", "Critical and weak", Testing = true, Order = 1029, Description =
         "\"Critical\" or \"weak\" after a battle hit's number when the hit was one. Needs `battleHits`.")]

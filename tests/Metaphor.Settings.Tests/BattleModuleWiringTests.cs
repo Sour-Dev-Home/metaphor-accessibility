@@ -1,5 +1,6 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
+using Metaphor.Core.Messages;
 using Metaphor.Features.Battle;
 
 namespace Metaphor.Settings.Tests;
@@ -31,5 +32,63 @@ public sealed class BattleModuleWiringTests
         Assert.NotNull(sets[0]);
         Assert.Same(sets[0], sets[1]);
         Assert.NotSame(sets[1], sets[2]);
+    }
+
+    // #1449: a party member's hit is named as the turn lines name them, here the protagonist by his typed name, not
+    // "First ally".
+    [Fact]
+    public void APartyMembersHitIsSaidByTheirName()
+    {
+        var announcer = new RecordingAnnouncer();
+        var composed = ModCompositionTests.Compose(announcer, names: new HeroNamed("Hero"));
+        var hits = composed.Context.Find<IBattleHitObserver>()!;
+
+        hits.Observe(new BattleHit(0x1000, -20, 80, 1, BattleSide.Ally, 0, 100, 1));
+
+        Assert.Contains("Hero 20", announcer.Said.Select(said => said.Text));
+    }
+
+    // #1449: with action lines on, the banners end each action and its hits are said as one line.
+    [Fact]
+    public void WithActionLinesOnTheNextBannerSaysTheLastActionAsOneLine()
+    {
+        var announcer = new RecordingAnnouncer();
+        var composed = ModCompositionTests.Compose(
+            announcer, settingsFile: """{"speech":{"battleActionLines":true}}""");
+        var hits = composed.Context.Find<IBattleHitObserver>()!;
+        var banners = composed.Context.Find<BattleBanners>()!;
+
+        banners.Shown(BattleBanners.MoveKind, 5);
+        hits.Observe(new BattleHit(0xa0, -10, 50, 1, BattleSide.Enemy, HpMax: 60));
+        hits.Observe(new BattleHit(0xb0, -12, 40, 1, BattleSide.Enemy, HpMax: 60));
+        Assert.DoesNotContain(announcer.Said, said => said.Kind == SpeechKind.BattleEvent);
+        banners.Shown(BattleBanners.MoveKind, 6);
+
+        var said = Assert.Single(announcer.Said, said => said.Kind == SpeechKind.BattleEvent);
+        Assert.StartsWith("10, 12.", said.Text, StringComparison.Ordinal);
+        Assert.True(said.Lasting);
+    }
+
+    private sealed class HeroNamed(string name) : IGameNameMemory
+    {
+        public byte[]? CharacterEntry(int character) => null;
+
+        public int? FollowerCharacter(int follower) => null;
+
+        public bool? StoryFlag(int flag) => null;
+
+        public byte[]? TypedName(TypedName typed)
+        {
+            if (typed != Metaphor.Core.Messages.TypedName.Hero)
+            {
+                return null;
+            }
+            var field = new byte[TypedNameText.Size];
+            for (var at = 0; at < name.Length; at++)
+            {
+                BitConverter.TryWriteBytes(field.AsSpan(at * 4), (uint)name[at]);
+            }
+            return field;
+        }
     }
 }

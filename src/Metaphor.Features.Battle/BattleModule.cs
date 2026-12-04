@@ -26,8 +26,7 @@ public sealed class BattleModule : IFeatureModule
         ArgumentNullException.ThrowIfNull(context);
         var settings = context.Settings;
         var log = context.Log;
-        // Each hit is spoken through the reader, queued, with a summary after each action (#247, #631). No safe read
-        // of a party member's name is known yet, so each is named by its slot.
+        // Each hit is spoken through the reader, queued (#247, #631), or each action as one line (#1449).
         var battleSpeech = context.Output(BattleFeature.BattleHits).Reader;
         // The enemy list from the battle's start (#750) and numbers-only hits with a placed sound (#855), each testing.
         HitSpeechLevel HitLevel() => BattleChoices.Level(settings.Current);
@@ -38,10 +37,14 @@ public sealed class BattleModule : IFeatureModule
             problem => log?.Requested("BattleSounds", problem),
             Enumerable.Range(0, PlacedHitCue.SlotSounds).Select(PlacedHitCue.FileName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase));
+        // Party members named as the turn lines name them (#1449: "Hulkenberg weak", not "Fourth ally").
         var hitLines = new HitLines(
-            battleSpeech, TimeProvider.System, _ => null,
+            battleSpeech, TimeProvider.System, context.Names.Character,
             outcomesOn: () => settings.Current.IsOn(BattleFeature.BattleOutcomes))
         {
+            // Only with the hits on, which the action lines speak through, so no name or condition is held unsaid.
+            ActionsOn = () => settings.Current.IsOn(BattleFeature.BattleActionLines) &&
+                settings.Current.IsOn(BattleFeature.BattleHits),
             ListOn = () => settings.Current.IsOn(BattleFeature.BattleEnemyList),
             StyleOn = () => settings.Current.IsOn(BattleFeature.BattleHitStyle),
             NumbersOnly = () => HitLevel() == HitSpeechLevel.Numbers,
@@ -87,6 +90,8 @@ public sealed class BattleModule : IFeatureModule
                 units, context.Output(BattleFeature.BattleConditions).Reader, hitLines.Label)
             {
                 Name = new ConditionNames(context.FilePositions).Name,
+                InAction = (hit, condition) =>
+                    settings.Current.IsOn(BattleFeature.BattleConditions) && hitLines.Actions.Note(hit, condition),
                 Log = log is null ? null : text => log.Requested("NewConditions", text),
             };
             context.Layouts.Observe(startStun);
@@ -107,7 +112,10 @@ public sealed class BattleModule : IFeatureModule
         context.AddControls(settings.Input(BattleFeature.BattleMoveNames, costLoad));
         // The move banner's skill by name (#954), testing, queued behind the hit lines.
         var moveNames = new MoveNames(
-            costSource.LabelHashOf, serials, context.Cleaner, context.Output(BattleFeature.BattleMoveNames).Reader);
+            costSource.LabelHashOf, serials, context.Cleaner, context.Output(BattleFeature.BattleMoveNames).Reader)
+        {
+            InAction = name => settings.Current.IsOn(BattleFeature.BattleMoveNames) && hitLines.Actions.Named(name),
+        };
         // The in-turn situation banner, queued behind the hit lines (#692), behind `speech.battleBanners` (#661).
         // The banner's subject (#739), testing: a party member's or enemy's name serial, or a name's text.
         context.Provide(new BattleBanners(
@@ -121,6 +129,8 @@ public sealed class BattleModule : IFeatureModule
             NamesOn = () => settings.Current.IsOn(BattleFeature.BattleBannerNames),
             // #1385: each action's hits are one hit set, so a new action's replace the last one's still waiting.
             ActionStarted = hitLines.ActionStarted,
+            // #1449: an action that hits no number after a situation line ("…is powering up!") leaves its name unsaid.
+            SituationSaid = () => hitLines.Actions.BannerSaid(settings.Current.IsOn(BattleFeature.BattleBanners)),
             Moved = skill =>
             {
                 affinities.Move(skill);
@@ -145,6 +155,11 @@ public sealed class BattleModule : IFeatureModule
                     // A Debug build logs each icon change read, for #254's unsaid mid-turn gain.
                     Log = log is null ? null : text => log.Requested("BattleTurnIcons", text),
                     GainsOn = () => settings.Current.IsOn(BattleFeature.BattleTurnGains),
+                    // #1449: a turn's start ends the last action, whose line it waits behind; an ambush's first enemy
+                    // turn is left to "Ambushed".
+                    TurnStarting = hitLines.Actions.Ended,
+                    WaitsForActions = hitLines.ActionsOn,
+                    AmbushSaysIt = () => hitLines.ActionsOn() && settings.Current.IsOn(BattleFeature.BattleStart),
                 }));
             // Each member's turn (#252), testing, as the command panel hook sees the panel open for them.
             if (units is not null)
@@ -154,12 +169,15 @@ public sealed class BattleModule : IFeatureModule
                 {
                     Log = log is null ? null : text => log.Requested("BattleMemberTurn", text),
                     Name = new ConditionNames(context.FilePositions).Name,
+                    PanelShown = hitLines.Actions.Ended,
                 };
                 context.Provide<IBattleCommandPanelObserver>(memberTurn);
                 context.AddControls(settings.Input(BattleFeature.BattleMemberTurn, memberTurn));
             }
         }
         context.Layouts.Observe(new BattleStartLine(context.Output(BattleFeature.BattleStart).Reader));
+        // The end layout ends the last action (#1449), observed first so its line comes before "Victory".
+        context.Layouts.Observe(hitLines.Actions);
         context.Layouts.Observe(new BattleEndLine(context.Output(BattleFeature.BattleEnd).Reader));
         // The money and MAG a won battle gave (#166), testing, from the purse at its start and end, and with
         // battleRewardExp the party units' EXP rise beside them (#1092). The Victory-time results line's EXP stays

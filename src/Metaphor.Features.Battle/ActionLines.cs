@@ -1,0 +1,283 @@
+using System.Globalization;
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
+using Metaphor.Core.Menus;
+using Metaphor.Core.Settings;
+
+namespace Metaphor.Features.Battle;
+
+/// <summary>One hit of an action as the hit lines hand it on (#1449).</summary>
+/// <param name="Hit">The hit.</param>
+/// <param name="Order">The party slot, or the enemy's place in the hit lines' order (first hit, or the enemy list).
+/// #1447 is to make it the enemy's place on screen, left to right; this is the seam it replaces.</param>
+/// <param name="Number">The number as said: "34", "34 healed".</param>
+/// <param name="Style">"critical" or "weak", or null.</param>
+/// <param name="Outcome">"knocked out", "defeated" or "revived", or null.</param>
+/// <param name="Line">The line the hit says on its own.</param>
+/// <param name="Cues">The sounds that line plays first, or null.</param>
+public sealed record ActionHit(
+    BattleHit Hit, int Order, string Number, string? Style, string? Outcome, string Line, Action? Cues = null);
+
+/// <summary>Says each battle action as one line once its hits are in (#1449, #855; the maintainer's decisions of
+/// 2026-12-03), in place of a line per hit, which speech couldn't keep up with: four hits landed within 0.4 s and only
+/// the first was heard. The move's name, the numbers in party or enemy order, then the exceptions by name: "Myriad Shots:
+/// 98, 170, 148, 125. Hulkenberg weak. Basilio Anxiety." A party member left under <see cref="LowHpShare"/> of max HP
+/// gets their HP last ("Strohl 3 HP."); an enemy whose bar crosses an eighth gets its rough level ("about 3 eighths
+/// left"), never its HP. A single hit on one target keeps the line it says on its own. Each line is its own
+/// <see cref="SpeechSet"/> and lasting, so no later line replaces it or lets it go stale. Safe to call from several
+/// threads.</summary>
+/// <remarks>
+/// <para>An action ends at the next signal the battle code already hears, never on a timer: the next move or item banner
+/// (<see cref="Next"/>, #1437), a turn starting (<see cref="TurnLine"/>), a party member's command panel showing
+/// (<see cref="MemberTurnLine"/>), the turn panel's end animation (<see cref="BattleEndLine"/>, played right after the
+/// last enemy's defeating hit, docs/findings/battle-turn-side-start-and-end-layouts-logged.md) or the battle ending
+/// (<see cref="HitLines.BattleOver"/>). In the 2026-12-03 ambush (#1449, game build 548ddc95…, Steam 18330018) each
+/// action's hits landed within 0.4 s (Myriad Shots, 1608561 to 1608958 ms), and the next action's hits came seconds
+/// later (Raging Edge, 1615483); "Your turn" came about 0.1 s after the last hit line was started (1619901). An action
+/// with no banner joins the one before it, as hit sets did (#1437).</para>
+/// <para>Miss, block, null, repel and drain are not named: which popup kind is which is <c>[NEEDS VERIFICATION]</c>
+/// (docs/findings/battle-hit-result-hp-left-static.md), and those popups carry no number.</para>
+/// </remarks>
+[FeatureSetting<BattleFeature>(BattleFeature.BattleActionLines)]
+public sealed class ActionLines : ILayoutAnimationObserver
+{
+    /// <summary>The share of max HP under which a party member's HP is said (the maintainer, 2026-12-03).</summary>
+    public const double LowHpShare = 0.25;
+
+    /// <summary>The steps an enemy's bar is said in (#855: eighths).</summary>
+    public const int BarSteps = 8;
+
+    private readonly IAnnouncer announcer;
+    private readonly Func<BattleHit, string> label;
+    private readonly Lock gate = new();
+    private readonly List<ActionHit> hits = [];
+    private readonly List<(BattleHit Hit, string Part)> notes = [];
+    private string? name;
+    private bool bannerSaid;
+    private long serial;
+
+    /// <summary>Action lines said through <paramref name="announcer"/>, each target named by <paramref name="label"/>
+    /// (the hit lines' <see cref="HitLines.Label"/>) as the line is made, so an enemy numbered by a later hit of the
+    /// same action is named by that number. The label must not call back into this.</summary>
+    public ActionLines(IAnnouncer announcer, Func<BattleHit, string> label)
+    {
+        ArgumentNullException.ThrowIfNull(announcer);
+        ArgumentNullException.ThrowIfNull(label);
+        this.announcer = announcer;
+        this.label = label;
+    }
+
+    /// <summary>Whether actions are said as one line (<see cref="BattleFeature.BattleActionLines"/>); off when unset.
+    /// Off, every call here takes nothing, so the hits, names and conditions speak as before.</summary>
+    public Func<bool> On { get; init; } = () => false;
+
+    /// <inheritdoc/>
+    public IReadOnlyCollection<string> Layouts { get; } = [BattleEndLine.Layout];
+
+    /// <summary>Takes a hit into the action under way; false when off, for its own line.</summary>
+    public bool Add(ActionHit hit)
+    {
+        ArgumentNullException.ThrowIfNull(hit);
+        if (!On())
+        {
+            return false;
+        }
+        lock (gate)
+        {
+            hits.Add(hit);
+        }
+        return true;
+    }
+
+    /// <summary>Takes a part about a hit's target, such as a new condition ("Anxiety"), into the action's exceptions,
+    /// after the target's label; false when off.</summary>
+    public bool Note(BattleHit hit, string part)
+    {
+        ArgumentNullException.ThrowIfNull(hit);
+        if (!On())
+        {
+            return false;
+        }
+        lock (gate)
+        {
+            notes.Add((hit, part));
+        }
+        return true;
+    }
+
+    /// <summary>The action's move name, from its banner (<see cref="MoveNames"/>), said first in its line; false when
+    /// off.</summary>
+    public bool Named(string move)
+    {
+        if (!On())
+        {
+            return false;
+        }
+        lock (gate)
+        {
+            name = move;
+        }
+        return true;
+    }
+
+    /// <summary>A situation banner was said during the action, such as "…is powering up!" after "Charge" (#1449): an
+    /// action that then hits no number leaves its name unsaid, as the game's own line said what it did. Nothing when
+    /// <paramref name="heard"/> is false: the banners' own setting is off, so the line wasn't said.</summary>
+    public void BannerSaid(bool heard = true)
+    {
+        lock (gate)
+        {
+            bannerSaid |= heard;
+        }
+    }
+
+    /// <summary>A new action started (its move or item banner): the one before it is said.</summary>
+    public void Next() => Ended();
+
+    /// <summary>The action under way ended: its line is said, if it has one.</summary>
+    public void Ended()
+    {
+        string? line;
+        Action? cues;
+        long action;
+        lock (gate)
+        {
+            (line, cues) = Compose();
+            hits.Clear();
+            notes.Clear();
+            name = null;
+            bannerSaid = false;
+            // Read under the gate, so two lines ended at once never share a source.
+            action = ++serial;
+        }
+        if (line is null)
+        {
+            return;
+        }
+        cues?.Invoke();
+        announcer.Announce(new Announcement(line, Interrupt: false)
+        {
+            Kind = SpeechKind.BattleEvent,
+            // Its own set's source, so no later action's line replaces it while it waits (#1449).
+            Set = new SpeechSet(string.Create(CultureInfo.InvariantCulture, $"action {action}")),
+            Lasting = true,
+        });
+    }
+
+    /// <summary>The turn panel's end animation (a win, an escape or a loss) ends the last action.</summary>
+    public void Played(LayoutAnimation played)
+    {
+        ArgumentNullException.ThrowIfNull(played);
+        if (played.Layout == BattleEndLine.Layout && played.Animation is BattleEndLine.VictoryAnimation
+            or BattleEndLine.EscapedAnimation or BattleEndLine.DefeatedAnimation)
+        {
+            Ended();
+        }
+    }
+
+    // Under the gate.
+    private (string? Line, Action? Cues) Compose()
+    {
+        if (hits.Count == 0 && notes.Count == 0)
+        {
+            return (name is null || bannerSaid ? null : name, null);
+        }
+        var prefix = name is null ? "" : $"{name}: ";
+        var sentences = new List<string>();
+        if (hits.Count == 1 && hits[0] is var only)
+        {
+            sentences.Add(only.Line);
+            sentences.AddRange(Exceptions(styled: false));
+            // Today's line as it was when nothing follows it.
+            return (prefix + string.Join(". ", sentences) + (sentences.Count > 1 ? "." : ""), only.Cues);
+        }
+        var ordered = hits.Select((hit, at) => (hit, at))
+            .OrderBy(entry => entry.hit.Hit.Side == BattleSide.Ally ? 1 : 0)
+            .ThenBy(entry => entry.hit.Order)
+            .ThenBy(entry => entry.at)
+            .Select(entry => entry.hit)
+            .ToList();
+        var numbers = string.Join(", ", ordered.Select(hit => hit.Number));
+        // Several hits on one target keep its name, as its own lines did: "Second enemy 50, 60".
+        if (ordered.Count > 0)
+        {
+            sentences.Add(ordered.Select(hit => hit.Hit.Target).Distinct().Count() == 1
+                ? $"{label(ordered[0].Hit)} {numbers}"
+                : numbers);
+        }
+        sentences.AddRange(Exceptions(styled: true));
+        return (prefix + string.Join(". ", sentences) + ".", null);
+    }
+
+    // The exceptions, as the maintainer's example orders them ("Hulkenberg weak. Basilio Anxiety. Strohl 3 HP."): what
+    // the hits were (critical, weak, knocked out, defeated), an enemy's bar, new conditions, then the party's low HP
+    // last; each a sentence per target, in the numbers' order. A lone hit's own line already says what it was.
+    private List<string> Exceptions(bool styled)
+    {
+        var said = new List<string>();
+        if (styled)
+        {
+            said.AddRange(Sentences(hits.SelectMany(hit =>
+                new[] { hit.Style, hit.Outcome }.OfType<string>().Select(part => (hit.Hit, hit.Order, part)))));
+            said.AddRange(Sentences(Bars().Select(bar => (bar.Last.Hit, bar.Last.Order, bar.Says))));
+        }
+        said.AddRange(Sentences(notes.Select(note => (note.Hit,
+            hits.FirstOrDefault(known => known.Hit.Target == note.Hit.Target)?.Order ?? int.MaxValue, note.Part))));
+        said.AddRange(LowHp());
+        return said;
+    }
+
+    // One sentence per target, its parts joined, the targets in the numbers' order: "Strohl weak, knocked out".
+    private List<string> Sentences(IEnumerable<(BattleHit Hit, int Order, string Part)> parts) => parts
+        .GroupBy(part => part.Hit.Target)
+        .Select(group => (group.First().Hit, group.First().Order, Parts: group.Select(part => part.Part).Distinct()))
+        .OrderBy(target => target.Hit.Side == BattleSide.Ally ? 1 : 0)
+        .ThenBy(target => target.Order)
+        .Select(target => $"{label(target.Hit)} {string.Join(", ", target.Parts)}")
+        .ToList();
+
+    // Each party member the action left under LowHpShare of max HP, alive, in party order: "Strohl 3 HP".
+    private IEnumerable<string> LowHp() => hits
+        .Where(hit => hit.Hit.Side == BattleSide.Ally)
+        .GroupBy(hit => hit.Hit.Target)
+        .Select(group => group.Last())
+        .Where(hit => hit.Hit.HpLeft > 0 && hit.Hit.HpMax is > 0 and var max && hit.Hit.HpLeft < max * LowHpShare)
+        .OrderBy(hit => hit.Order)
+        .Select(hit => string.Create(CultureInfo.InvariantCulture, $"{label(hit.Hit)} {hit.Hit.HpLeft} HP"));
+
+    // Each enemy whose bar the action moved across an eighth, still standing: from before its first hit to after its
+    // last, as "about 3 eighths left", with its last hit.
+    private IEnumerable<(ActionHit Last, string Says)> Bars()
+    {
+        foreach (var group in hits.Where(hit => hit.Hit.Side == BattleSide.Enemy).GroupBy(hit => hit.Hit.Target))
+        {
+            var first = group.First().Hit;
+            var last = group.Last();
+            if (last.Hit.HpMax is not (> 0 and var max) || last.Hit.HpLeft <= 0)
+            {
+                continue;
+            }
+            var before = Steps(Math.Clamp(first.HpLeft - first.HpChange, 0, max), max);
+            var after = Steps(last.Hit.HpLeft, max);
+            if (before != after)
+            {
+                yield return (last, BarSays(after));
+            }
+        }
+    }
+
+    /// <summary>The eighths a bar shows for <paramref name="hp"/> of <paramref name="max"/>, rounded up, so a unit
+    /// still standing shows at least one.</summary>
+    public static int Steps(int hp, int max) => hp <= 0 || max <= 0
+        ? 0
+        : (int)Math.Min(BarSteps, Math.Ceiling((double)hp * BarSteps / max));
+
+    /// <summary>What a bar of <paramref name="steps"/> eighths says: "about 3 eighths left", "about 1 eighth left",
+    /// "nearly full" at eight.</summary>
+    public static string BarSays(int steps) => steps switch
+    {
+        >= BarSteps => "nearly full",
+        1 => "about 1 eighth left",
+        _ => string.Create(CultureInfo.InvariantCulture, $"about {steps} eighths left"),
+    };
+}

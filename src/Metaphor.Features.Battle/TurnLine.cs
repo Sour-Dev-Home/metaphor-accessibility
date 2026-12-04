@@ -48,6 +48,7 @@ public sealed class TurnLine : IInputControls
     private TurnIcons? spoken;
     private TurnIcons? pending;
     private long pendingSince;
+    private long turns;
 
     /// <summary>Turn lines said through <paramref name="announcer"/>, timed by <paramref name="time"/>.</summary>
     public TurnLine(IBattleTurnIcons icons, IBattleScene scene, IAnnouncer announcer, TimeProvider time)
@@ -98,6 +99,7 @@ public sealed class TurnLine : IInputControls
         var now = time.GetUtcNow().ToUnixTimeMilliseconds();
         string? said = null;
         var interrupt = false;
+        var turnStarted = false;
         lock (gate)
         {
             if (now - sceneAsked >= AskSceneEveryMilliseconds)
@@ -136,10 +138,14 @@ public sealed class TurnLine : IInputControls
             last = turn;
             if (started)
             {
-                said = Says(turn);
+                turnStarted = true;
+                // An ambush's first turn, the enemy's, says nothing when "Ambushed" says it (#1449): on 2026-12-03 "Enemy
+                // turn" came just before "Ambushed". Both enemy-first starts in the layout logs were the ambush wipe
+                // (docs/findings/battle-turn-side-start-and-end-layouts-logged.md).
+                said = firstTurnPending && turn.Side == TurnIcons.EnemySide && AmbushSaysIt() ? null : Says(turn);
                 // A battle's first turn queues behind the battle-start lines (#772, by ear 2026-11-29); later turns cut
-                // off the last turn's leftovers (#252).
-                interrupt = !firstTurnPending;
+                // off the last turn's leftovers (#252), unless the action lines are kept (#1449).
+                interrupt = !firstTurnPending && !WaitsForActions();
                 firstTurnPending = false;
                 spoken = turn;
                 pending = null;
@@ -165,11 +171,38 @@ public sealed class TurnLine : IInputControls
                 }
             }
         }
-        if (said is not null)
+        if (turnStarted)
         {
-            announcer.Announce(new Announcement(said, Interrupt: interrupt));
+            // A turn starting ends the last action, whose line goes first (#1449).
+            TurnStarting?.Invoke();
         }
+        if (said is null)
+        {
+            return;
+        }
+        // Waiting for the action lines, a turn start is a queued battle event in a set of its own, so the speech policy
+        // keeps it behind them rather than passing it on at once. Each its own source: a later turn's line taking an
+        // earlier one's place would go ahead of the action lines between them.
+        var queued = new Announcement(said, Interrupt: false)
+        {
+            Kind = SpeechKind.BattleEvent,
+            Set = new SpeechSet(string.Create(CultureInfo.InvariantCulture, $"turn {Interlocked.Increment(ref turns)}")),
+            Lasting = true,
+        };
+        announcer.Announce(turnStarted && WaitsForActions() ? queued : new Announcement(said, Interrupt: interrupt));
     }
+
+    /// <summary>Told as a turn starts, before its line (#1449: the last action's line is said first). None when null.
+    /// </summary>
+    public Action? TurnStarting { get; init; }
+
+    /// <summary>Whether the turn line queues behind the action lines rather than cutting them (#1449: "Your turn"
+    /// waits for them); off when unset.</summary>
+    public Func<bool> WaitsForActions { get; init; } = () => false;
+
+    /// <summary>Whether "Ambushed" says a battle's first enemy turn, which then says nothing (#1449); off when unset.
+    /// </summary>
+    public Func<bool> AmbushSaysIt { get; init; } = () => false;
 
     /// <summary>What a mid-turn change in the player's icons says: "3 actions, 1 half action", a half action counted as
     /// its own unit (#936).</summary>
