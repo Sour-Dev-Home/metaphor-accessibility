@@ -170,7 +170,7 @@ slow_stage() {
   # property take a fresh seed (tests/Metaphor.Core.Tests/PropertyRun.cs). A failure is a finding to turn into a
   # regression test (#443), so it's reported, not fatal; a run that can't restore, build or start breaks the stage.
   properties="properties passed (10,000 cases each, fresh seeds)"
-  if ! METAPHOR_PROPERTY_CASES=10000 dotnet test "$root/tests/Metaphor.Core.Tests" --filter "Category=Property" \
+  if ! METAPHOR_PROPERTY_CASES=10000 dotnet test "$root/tests/Metaphor.Core.Tests" --filter "Category=Property|Category=Timing" \
     --logger "console;verbosity=normal" > "$out/properties.log" 2>&1; then
     if grep -q '\[FAIL\]' "$out/properties.log"; then
       properties="properties FAILED; replay each with the seed it names (properties.log):"
@@ -196,7 +196,7 @@ slow_stage() {
     echo "## Property tests"
     echo
     echo "$properties"
-    grep -oE '[A-Za-z]+PropertyTests\.[A-Za-z]+ \[FAIL\]|METAPHOR_PROPERTY_SEED=[0-9]+ METAPHOR_PROPERTY_CASES=[0-9]+' "$out/properties.log" |
+    grep -oE '[A-Za-z]+(Property|Timing)Tests\.[A-Za-z]+ \[FAIL\]|METAPHOR_PROPERTY_SEED=[0-9]+ METAPHOR_PROPERTY_CASES=[0-9]+' "$out/properties.log" |
       awk '!seen[$0]++ { print "- " $0 }' || true
     echo
     [ -f "$out/jscpd/jscpd-report.md" ] && cat "$out/jscpd/jscpd-report.md" || echo "No duplication report."
