@@ -1,0 +1,105 @@
+# A Synthesis plays through its own per-frame task, which the mod could skip to hold it before its camera starts
+
+- **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
+- **Method:** Opening the shipped executable in a disassembler as-is, accepting that protected parts may be unreadable
+- **Sources:** none, see Steps; builds on [`event-first-box-hold-static.md`](event-first-box-hold-static.md),
+  [`movie-hold-and-pause-static.md`](movie-hold-and-pause-static.md) and
+  [`battle-synthesis-list-static.md`](battle-synthesis-list-static.md)
+- **Functions:**
+  - SyntheseTaskUpdate | 0x365ea0 | .ecode | Battle | known only | The `[SyntheseSequence] Main Task`'s per-frame callback: runs the sequence's update, returns 0 while it runs and -1 when it has ended. | finding
+  - SyntheseSequenceUpdate | 0x360a20 | .ecode | Battle | known only | The Synthesis sequence's update: a state machine (state at `+0x48`, 0 to 6) that builds and starts its camera animations; clears the running byte `+0x50` at the end. | finding
+  - SyntheseSequenceStart | 0x362bc0 | .ecode | Battle | known only | Sets up a `btl::SyntheseSequence` for an action and starts its main task through `0x363aa0`. | finding
+  - SyntheseMainTaskCreate | 0x363aa0 | .ecode | Battle | known only | Creates the task named `[SyntheseSequence] Main Task` with `0x365ea0` as its update and sets the sequence running. | finding
+  - unnamed, at 0x1bbe70 | 0x1bbe70 | .ecode | Battle | known only | A battle action's coroutine: loads the skill's sound bank and effects, and calls `0x362bc0` at two places. | finding
+  - unnamed, at 0x360610 | 0x360610 | .ecode | Battle | known only | The Synthesis sequence's current frame (`+0x10` of the object at `+0x5200`), or -1 with none. | finding
+  - unnamed, at 0x360630 | 0x360630 | .ecode | Battle | known only | The Synthesis sequence's length from its camera, capped by `+0x4fb0`, or -1 with none. | finding
+
+For #1547, after Arcana v0.10.0's Theurgy hold (CREDITS.md). A Synthesis in battle runs as its own task, created, by
+its name, by the Synthesis path `[NEEDS VERIFICATION]`: the action coroutine `0x1bbe70` calls `SyntheseSequenceStart` `0x362bc0`, which starts a task
+named `[SyntheseSequence] Main Task` whose per-frame callback is `0x365ea0`. Skipping that callback (returning 0, "still
+running") before its first call holds the sequence at state 0, before its camera animation is built. An ordinary skill
+never creates this task as far as the code shows, so the point tells Synthesis apart by itself `[NEEDS VERIFICATION]`.
+All `.ecode` with real prologues; none of it has been tried in the game `[NEEDS VERIFICATION]`.
+
+## Candidates, ranked
+
+| # | Point | What a hold does | Shared with | What could break |
+|---|---|---|---|---|
+| 1 | `SyntheseTaskUpdate` `0x365ea0` (`.ecode`, `40 53 48 83 EC 20 48 8B 59 48`, `CC` padding before it) | Return 0 without calling the original: the sequence stays in state 0, no camera starts, its frame stays 0 | Only the Synthesis main task: its one code reference is the task create `0x363aa0` (plus a data reference at `0x14c1a1c8` in `.xcode`, perhaps an unwind entry, `[NEEDS VERIFICATION]`) | Sound cued by the action, not the sequence, would still play (below). The first call site's action may not wait on the sequence. A sighted viewer sees the last frame before the cut-in |
+| 2 | `SyntheseSequenceUpdate` `0x360a20` (`.ecode`, `48 8B C4 48 89 58 10`) | Skip the call: same effect, one level down; the task then reads `+0x50` still 1 and returns 0 | Only `0x365ea0` calls it (plus a data reference at `0x14c1a138` in `.xcode`, `[NEEDS VERIFICATION]` what reads it) | As 1; a bigger function, so more room for a later patch to move the entry |
+| 3 | `SyntheseSequenceStart` `0x362bc0` or `0x363aa0` (`.ecode`) | Observe only: the moment a Synthesis starts, with the sequence object | Synthesis only | Not a hold point: the action calls it once and then, at the second call site, waits on `0x360610` and `0x360630`, which return -1 with no sequence, so a delayed start likely lets the action run on `[NEEDS VERIFICATION]` |
+| 4 | Rejected: `btl::CameraAnimation`'s builder `0x29ecd0`, the action coroutine `0x1bbe70` | | The camera builder is also called by the battle cutscene's `CutsceneCmd_Cam_upshot` (`0x2cb4b0`) and `0x29c510`; the coroutine runs every action | Holding either holds ordinary skills and battle events too. The task create itself (rva `0x114c0120`, reached through a thunk) is `.text1`, by the section table, and wasn't opened |
+
+Nothing here is in `.text1` or an `.ecode` stub into it; the task system that calls `0x365ea0` is protected, which a hook
+on the callback's own entry doesn't touch.
+
+## Evidence
+
+- **The task.** The string `[SyntheseSequence] Main Task` (rva `0x17e3c60`, `.udata`) has one reference, in
+  `0x363aa0`, which passes it to the task create (rva `0x114c0120`) with `0x365ea0` as the update callback, `0x365480` as a
+  second callback (it clears the sequence's task pointer), and the sequence as user data. It stores the task at the
+  sequence's `+0x8`, its frame `+0x10` as 0 and the running byte `+0x50` as 1, and skips all of it if a task is already
+  there. A `[SyntheseSEquence] Load Task` (`0x17e3d38`, in `0x365100`) and `SyntheseFormationDataLoadAsync`
+  (`0x17e3ff0`, in `0x36b730`) load its data earlier.
+- **The callback.** `0x365ea0` reads the sequence from the task's `+0x48`, calls `0x360a20` on it, and returns 0 while
+  `+0x50` is set, -1 once it is clear. That -1 ends the task is our reading of the task system's contract
+  `[NEEDS VERIFICATION]`.
+- **The states.** `0x360a20` returns at once if `+0x50` is clear. Its switch on `+0x48` runs states 0 to 6; state 0
+  builds a 0x88-byte `btl::CameraAnimation` (`0x29ecd0`) from the action's camera data, starts it (`0x29f080`,
+  `0x29f180`) and moves to state 1. Two later calls (`0x362703`, `0x362963`) build more camera animations. So holding
+  before the first call holds the cut-in's first camera.
+- **Only a Synthesis starts it.** `0x362bc0`'s two callers are both in `0x1bbe70` (`0x1c11a3`, `0x1c1e5a`; a data reference at `0x14c1a144` in `.xcode` is unread), each right
+  after fetching the action's `SmartPointer<btl::SyntheseSequence>` (`0x19bf90`, the action's `+0x3a0`). Whether an
+  ordinary skill's action ever reaches those branches is `[NEEDS VERIFICATION]`; the probe logs it.
+- **The action waits on it.** After the second call site, the action loops through its yield (`0x167c10`) while the
+  sequence's length (`0x360630`) minus its frame (`0x360610`) is more than a frame count from the battle's rate; both
+  read the sequence at the `btl::SyntheseSequence`'s `+0x5200`. So a held sequence holds that action too. After the
+  first call site the action sets bit `0x2000000` of its flags and goes on; whether it waits later is
+  `[NEEDS VERIFICATION]`.
+- **Sound.** The action loads `COMMON/sound/skillse/%04d.acb` and the share effect `ef_bt_share_kingchain.EPL` itself.
+  Whether the Synthesis's cries and effects are cued from the sequence's camera (held) or from the action (perhaps not)
+  isn't readable statically `[NEEDS VERIFICATION]`; that is the main by-ear question.
+- **What keeps running.** The battle package's per-frame update (`0x21e1c0`, hooked as `BattlePackageUpdateHook`) doesn't
+  go through this task, so it goes on, and so do music and the UI `[NEEDS VERIFICATION]`. The turn order doesn't move on its own: a turn ends when its
+  action's coroutine ends, which (at the second call site) waits on the sequence `[NEEDS VERIFICATION]`. No wall-clock
+  battle timer was found in this path; the action's wait counts the sequence's frames.
+
+## The probe (proposed, not built)
+
+`SynthesisHold`, DevOnly, opt-in `opt-in-synthesis-hold.txt` (`pwsh scripts/dev/session.ps1 run -OptIn synthesis-hold`),
+the shape of `EventStartHold`; the file's content is the longest hold in seconds (default 10, at most 60).
+
+1. Hook `0x365ea0`, signature checked on disk and in memory first. Armed while a battle is on (`BattleScene`).
+2. On the first call for a sequence (`rbx = [rcx+0x48]`) whose state `[rbx+0x48]` is 0, start a hold: return 0 without
+   calling the original. Log `synthesis hold-start seq=… skill=<last move banner id>`.
+3. Release on the pad's A or Enter (an `IInputControls` that swallows that one press) or on the timeout; from then on
+   call the original for that sequence. Log `synthesis hold-release by=a|timeout frames=<held calls>`.
+4. Log every move banner (`BattleBanners`, `ActionStarted`) beside it, so the log shows whether the banner, and so the
+   skill's description, comes before the hold, and that an ordinary skill reaches no `hold-start`.
+
+### By-ear steps (Debug, testing on)
+
+1. Get NVDA on, deploy the probe with the opt-in, and load a save with a Synthesis learned and a fight nearby.
+2. Use a Synthesis. Listen: the cut-in should not start, and no Synthesis cry or sound should play. Press F8 at once.
+3. Wait about 5 s, then press A: the Synthesis should play whole from its first moment, sound included. Note any sound
+   that played early, any cut, or the damage lines coming before the animation.
+4. In the same fight use an ordinary skill and an attack: nothing held, no `hold-start` in the log.
+5. Use a Synthesis again and don't press A: it should play after the timeout. Note whether the music or anything else
+   stopped during either hold.
+
+## Steps
+
+Ghidra 12.2 with JDK 25.0.5+8, the shared project from `pwsh scripts/dev/ghidra.ps1 build` on the build above,
+2026-12-04, one `pwsh scripts/dev/ghidra.ps1 batch` file per step:
+
+1. The strings `[SyntheseSequence] Main Task`, `[SyntheseSEquence] Load Task`, `SyntheseFormationDataLoadAsync` and
+   `ACTION_SYNTHESIS` found by a byte search of the exe, their file offsets turned into rvas with the section table
+   (`.udata` at rva `0x17c0000`, file `0x17bee00`); `global` of `0x17e3c60`, `0x17e3d38`, `0x17e3ff0`, `0x181e188`.
+2. `decompile` `0x363aa0`, `0x365ea0`, `0x365480`, `0x362bc0`, `0x360a20`, `0x1bbe70`, `0x360610`, `0x360630`,
+   `0x19bf90`, `0x167c10`; `callers` of `0x363aa0`, `0x365100`, `0x36b730`, `0x362bc0`, `0x365ea0`, `0x360a20`,
+   `0x1bbe70`, `0x360610`, `0x360630`, `0x29ecd0`; `disasm 0x365ea0`.
+3. `dotnet run --project tools/Metaphor.SignatureCheck -c Release -- --bytes "$METAPHOR_GAME_EXE" 0x365e90 48` (`CC`
+   padding, then `40 53 48 83 EC 20` at `0x365ea0`), and `… 16` at `0x360a20`, `0x363aa0`, `0x362bc0`: each starts with
+   register saves, not `E9`, and lies in `.ecode` (`0x1000`-`0x17c0000`).
+
+Nothing in `.text1`, `.xcode` or `.xtext` was decompiled.
