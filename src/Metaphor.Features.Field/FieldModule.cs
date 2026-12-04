@@ -214,7 +214,14 @@ public sealed class FieldModule : IFeatureModule
             // Landmarks (#905), testing: a quiet chime from the nearest named exits, however far.
             new Landmarks(
                 field, context.Output(FieldFeature.Landmarks).Cues, () => Environment.TickCount64,
-                () => settings.Current.IsOn(FieldFeature.Landmarks), nearbyNames, samples, placement, listener));
+                () => settings.Current.IsOn(FieldFeature.Landmarks), nearbyNames, samples, placement, listener),
+            // Debug builds only, which alone have the message log: F9 logs a waypoints.json entry for the objective
+            // at the player's spot (#652, #1097), to the report log beside the F8 marks and to the message log.
+            log is null ? null : line =>
+            {
+                log.FieldRead(line);
+                report?.Note(line);
+            });
         // The corner advice (#587), testing: the report-open hook finds it by type and hands it each open's key; a
         // line opened outside free roam is said on a later input read, so it takes the read before the field's.
         var cornerAdvice = new CornerAdvice(

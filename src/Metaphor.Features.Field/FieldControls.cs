@@ -53,6 +53,8 @@ public sealed class FieldControls : IInputControls, IMouseControls
     private readonly KeyPress categoryNext = new() { ZeroSlotHoldsUnboundKey = true };
     private readonly KeyPress categoryPrevious = new() { ZeroSlotHoldsUnboundKey = true };
     private readonly KeyPress identify = new() { ZeroSlotHoldsUnboundKey = true };
+    private readonly KeyPress record = new() { ZeroSlotHoldsUnboundKey = true };
+    private readonly Action<string>? recordWaypoint;
     private readonly Beacon beacon;
     private readonly FreeRoamGate roam;
 
@@ -90,7 +92,9 @@ public sealed class FieldControls : IInputControls, IMouseControls
     /// record. <paramref name="strikes"/>' check runs on each keyboard read when there is one (#696), and it takes each
     /// made pad read and mouse press, for the player's attack (#1154). The beep is placed
     /// by <paramref name="placement"/> (#903, #650). <paramref name="nearbyRadius"/> gives the list's radius in game
-    /// units on each use (#931); <see cref="Nearby.Radius"/> when null.</summary>
+    /// units on each use (#931); <see cref="Nearby.Radius"/> when null. With <paramref name="recordWaypoint"/> (Debug
+    /// builds) and an objective, the record key writes <see cref="ObjectiveGuide.Record"/>'s line to it (#652, #1097);
+    /// without one the key reaches the game.</summary>
     public FieldControls(
         Func<FieldBindings> bindings, Func<FieldFeature, bool> isOn, IFieldReads field, FieldPlace place,
         IAnnouncer announcer, ICuePlayer cues, Func<long> milliseconds, Action<string>? log = null,
@@ -98,7 +102,7 @@ public sealed class FieldControls : IInputControls, IMouseControls
         Func<int, bool?>? storyFlag = null, IRoutePlanner? routes = null, StunCallouts? stuns = null,
         TiltWarning? tilt = null, Sonar? sonar = null, WallTones? walls = null, RoutePings? routePings = null,
         ObjectiveGuide? objective = null, FieldStrikes? strikes = null, CuePlacement? placement = null,
-        Func<double>? nearbyRadius = null, Landmarks? landmarks = null)
+        Func<double>? nearbyRadius = null, Landmarks? landmarks = null, Action<string>? recordWaypoint = null)
     {
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(isOn);
@@ -130,6 +134,7 @@ public sealed class FieldControls : IInputControls, IMouseControls
         whereAmI = new WhereAmIControl(field, place, isOn, log, mission, storyFlag, tilt, objective);
         guiding = new GuideControl(beacon, field, list);
         this.objective = objective is null ? null : new ObjectiveControl(objective, field, milliseconds, log, beacon);
+        this.recordWaypoint = objective is null ? null : recordWaypoint;
         roam = new FreeRoamGate(field);
     }
 
@@ -145,6 +150,7 @@ public sealed class FieldControls : IInputControls, IMouseControls
         CategoryPrevious,
         Identify,
         Objective,
+        Record,
     }
 
     /// <summary>Takes one read of <paramref name="pad"/>'s buttons, made or not (#225), acts on a press, moves the
@@ -225,8 +231,9 @@ public sealed class FieldControls : IInputControls, IMouseControls
         var categoryPreviousHeld = categoriesOn && categoryPrevious.Holds(keys, bindings.CategoryPreviousKey);
         var identifyHeld = log is not null && identify.Holds(keys, bindings.IdentifyKey);
         var objectiveHeld = ObjectiveOn() && toObjective.Holds(keys, bindings.ObjectiveKey);
+        var recordHeld = recordWaypoint is not null && record.Holds(keys, bindings.RecordKey);
         var roaming = (listHeld || placeHeld || guideHeld || nextHeld || previousHeld || categoryNextHeld ||
-            categoryPreviousHeld || identifyHeld || objectiveHeld) && roam.Open();
+            categoryPreviousHeld || identifyHeld || objectiveHeld || recordHeld) && roam.Open();
         Press press;
         lock (gate)
         {
@@ -239,10 +246,12 @@ public sealed class FieldControls : IInputControls, IMouseControls
             var categoryPreviousPressed = categoryPrevious.Update(KeyPress.KeyboardSource, categoryPreviousHeld && roaming);
             var identifyPressed = identify.Update(KeyPress.KeyboardSource, identifyHeld && roaming);
             var objectivePressed = toObjective.Update(KeyPress.KeyboardSource, objectiveHeld && roaming);
+            var recordPressed = record.Update(KeyPress.KeyboardSource, recordHeld && roaming);
             press = listPressed ? Press.List : placePressed ? Press.Place : guidePressed ? Press.Guide :
                 nextPressed ? Press.Next : previousPressed ? Press.Previous :
                 categoryNextPressed ? Press.CategoryNext : categoryPreviousPressed ? Press.CategoryPrevious :
-                identifyPressed ? Press.Identify : objectivePressed ? Press.Objective : Press.None;
+                identifyPressed ? Press.Identify : objectivePressed ? Press.Objective :
+                recordPressed ? Press.Record : Press.None;
         }
         Act(press);
         beacon.Tick();
@@ -254,7 +263,8 @@ public sealed class FieldControls : IInputControls, IMouseControls
                 (previousHeld && key == bindings.PreviousKey) ||
                 (categoryNextHeld && key == bindings.CategoryNextKey) ||
                 (categoryPreviousHeld && key == bindings.CategoryPreviousKey) ||
-                (identifyHeld && key == bindings.IdentifyKey) || (objectiveHeld && key == bindings.ObjectiveKey)))]
+                (identifyHeld && key == bindings.IdentifyKey) || (objectiveHeld && key == bindings.ObjectiveKey) ||
+                (recordHeld && key == bindings.RecordKey)))]
             : keys;
     }
 
@@ -302,6 +312,7 @@ public sealed class FieldControls : IInputControls, IMouseControls
         {
             text = press switch
             {
+                Press.Record => objective!.Record(recordWaypoint!),
                 Press.Place => whereAmI.Line(out tiltLine),
                 Press.CategoryNext => list.Cycle(1),
                 Press.CategoryPrevious => list.Cycle(-1),

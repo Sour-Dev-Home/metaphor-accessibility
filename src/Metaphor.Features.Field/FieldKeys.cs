@@ -65,5 +65,10 @@ public static class FieldKeys
         {
             Hidden = true,
         }),
+        new(KeyPlaces.Field, FieldFeature.ObjectiveGuidance, new(
+            "Log a waypoint for the objective here", new("field", "recordWaypointKey", Defaults.RecordKey))
+        {
+            Hidden = true,
+        }),
     ];
 }

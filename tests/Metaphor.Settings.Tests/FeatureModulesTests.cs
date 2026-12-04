@@ -339,6 +339,21 @@ public sealed class FeatureModulesTests
         Assert.Null(context.Find<StringWriter>());
     }
 
+    // #652, #1097: only a Debug build, which alone has the message log, gets the waypoint record's sink on F9; a
+    // Release build passes none, so F9 reaches the game.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void FNineIsTheWaypointRecordOnlyWhereThereIsAMessageLog(bool debugBuild, bool reachesTheGame)
+    {
+        const int F9 = 0x78;
+        var log = debugBuild ? new MessageLog(new StringWriter(), () => 0) : null;
+        var registered = Registered(withReport: false, log: log, fieldRoaming: true);
+        var controls = registered.Added[typeof(FieldModule)].OfType<FieldControls>().Single();
+
+        Assert.Equal(reachesTheGame, controls.Keys([F9]).Contains(F9));
+    }
+
     [Fact]
     public void TheModulesInTheHookListAreEveryModule()
     {
@@ -354,7 +369,8 @@ public sealed class FeatureModulesTests
     private sealed record Registration(FeatureContext Context, Dictionary<Type, List<IInputControls>> Added);
 
     private static Registration Registered(
-        bool withReport, IBattlePurse? purse = null, StringWriter? reportText = null, FreeRoamNow? freeRoam = null)
+        bool withReport, IBattlePurse? purse = null, StringWriter? reportText = null, FreeRoamNow? freeRoam = null,
+        MessageLog? log = null, bool fieldRoaming = false)
     {
         var announcer = new RecordingAnnouncer();
         var library = new MessageLibrary();
@@ -367,7 +383,7 @@ public sealed class FeatureModulesTests
             Reader = new DialogueReader(announcer),
             Cues = new SilentCuePlayer(),
             Report = withReport ? new ReportLog(reportText ?? new StringWriter(), () => 0, []) : null,
-            Log = null,
+            Log = log,
             ModFolder = Path.Combine(Path.GetTempPath(), "metaphor-settings-tests-no-such-folder"),
             Events = new MessageEvents(),
             Cursors = new CursorEvents(),
@@ -387,7 +403,7 @@ public sealed class FeatureModulesTests
             StoryFlag = _ => null,
             OpenArchive = () => throw new FileNotFoundException("no archive in a test"),
         };
-        context.Provide<IFieldReads>(new NoField());
+        context.Provide<IFieldReads>(new NoField(fieldRoaming));
         context.Provide(new MissionRows(() => null));
         if (purse is not null)
         {
@@ -440,9 +456,9 @@ public sealed class FeatureModulesTests
         public bool InBattle() => false;
     }
 
-    private sealed class NoField : IFieldReads
+    private sealed class NoField(bool roaming = false) : IFieldReads
     {
-        public bool InFreeRoam() => false;
+        public bool InFreeRoam() => roaming;
 
         public FieldView? Read() => null;
 

@@ -305,6 +305,49 @@ public sealed class ObjectiveGuideTests
             "world=(1478,1025)->none", line);
     }
 
+    // #652, #1097: the record key's line holds an entry the waypoints file reads back as this spot for the row.
+    [Fact]
+    public void RecordLogsAWaypointEntryTheWaypointsFileReadsBack()
+    {
+        var record = Guide().Record(Map, new FieldPose(-2269.44f, 24, 8609.8f, 0));
+
+        Assert.Equal("waypoint map=7 field=f_0001_002 row=1 flag=0x1166 player=(-2269.4,24,8609.8) " +
+            "entry={ \"field\": \"f_0001_002\", \"row\": 1, \"x\": -2269.4, \"z\": 8609.8 }", record.Line);
+        var entry = record.Line[(record.Line.IndexOf("entry=", StringComparison.Ordinal) + "entry=".Length)..];
+        var read = Assert.Single(ObjectiveData.ParseWaypoints($$"""{ "waypoints": [ {{entry}} ] }"""));
+        Assert.Equal(new ObjectiveWaypoint("f_0001_002", 1, -2269.4f, 8609.8f), read);
+        Assert.Equal(read, record.Entry);
+    }
+
+    [Fact]
+    public void RecordWithNoObjectiveLogsNoEntry()
+    {
+        set.Clear();
+
+        var record = Guide().Record(Map, At(1, 2));
+
+        Assert.Null(record.Entry);
+        Assert.Equal("waypoint map=7 field=f_0001_002 row=? flag=? player=(1,10,2) entry=none", record.Line);
+    }
+
+    [Fact]
+    public void RecordOnAnUnknownFieldOrWithNoPoseLogsNoEntry()
+    {
+        Assert.Equal("waypoint map=8 field=? row=1 flag=0x1166 player=(1,10,2) entry=none",
+            Guide().Record(Map + 1, At(1, 2)).Line);
+        Assert.Null(Guide().Record(Map, null).Entry);
+    }
+
+    // A position the waypoints file would refuse is no entry.
+    [Fact]
+    public void RecordAtANonFinitePositionLogsNoEntry()
+    {
+        var record = Guide().Record(Map, At(float.NaN, 2));
+
+        Assert.Null(record.Entry);
+        Assert.EndsWith("entry=none", record.Line, StringComparison.Ordinal);
+    }
+
     // #1215: f_0150_001's one script exit, collision_002, loads map 151; map 7 stands in for map 137.
     private bool exitsOn = true;
     private Func<Func<IReadOnlyList<FieldExit>?>, Task<IReadOnlyList<FieldExit>?>> exitRun = load => Task.FromResult(load());
