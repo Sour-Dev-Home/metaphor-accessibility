@@ -119,7 +119,7 @@ internal sealed record HookServices
     /// </summary>
     public IReadOnlyList<IReadsGlobal> Globals =>
         [MenusOpen, DialogueWindow, GameData, CharacterTable, FollowerTable, Voice, BattleScene, FieldWorld, FieldScene,
-            FieldDatabase, PersonTable, MissionTable, InputDevice, ActionBindings, CalendarTable, CalendarGate];
+            FieldDatabase, FieldFollowers, PersonTable, MissionTable, InputDevice, ActionBindings, CalendarTable, CalendarGate];
 
     /// <summary>Reads the calendar data's day events (#193); the loader locates what it reads.</summary>
     public CalendarTableRead CalendarTable { get; init; } = new();
@@ -138,6 +138,9 @@ internal sealed record HookServices
 
     /// <summary>Reads the field database for the map id (#181); the loader locates it.</summary>
     public FieldGlobal FieldDatabase { get; init; } = FieldGlobal.Database();
+
+    /// <summary>Reads the follower layout for kind-5 people's names (#1404); the loader locates it.</summary>
+    public FieldGlobal FieldFollowers { get; init; } = FieldGlobal.FollowerLayout();
 
     /// <summary>Reads the person table for people's names (#181); the loader locates it.</summary>
     public DataTableRead PersonTable { get; init; } = DataTableRead.People();
@@ -273,6 +276,7 @@ internal sealed record HookServices
         var fieldWorld = FieldGlobal.World();
         var fieldScene = FieldGlobal.SceneRoot();
         var fieldDatabase = FieldGlobal.Database();
+        var fieldFollowers = FieldGlobal.FollowerLayout();
         var personTable = DataTableRead.People();
         // Debug builds only: the "where am I" record lists the main-mission flags, read through the build-checked flag
         // global (#658, docs/findings/mission-box-text-source-static.md).
@@ -300,7 +304,7 @@ internal sealed record HookServices
             UnitArchetypes = ArchetypeReads(gameData, log),
             BattleScene = battleScene,
             Field = names => new FieldMemory(
-                fieldWorld, fieldScene, fieldDatabase, personTable, names, menusOpen, window, gameData),
+                fieldWorld, fieldScene, fieldDatabase, fieldFollowers, personTable, names, menusOpen, window, gameData),
             MissionRows = new MissionRows(missionTable.Rows),
             GameDevice = inputDevice.Value,
             ActionBindings = actionBindings.Read,
@@ -377,6 +381,7 @@ internal sealed record HookServices
             FieldWorld = fieldWorld,
             FieldScene = fieldScene,
             FieldDatabase = fieldDatabase,
+            FieldFollowers = fieldFollowers,
             PersonTable = personTable,
             Field = field,
             FieldPlace = context.Find<FieldPlace>(),

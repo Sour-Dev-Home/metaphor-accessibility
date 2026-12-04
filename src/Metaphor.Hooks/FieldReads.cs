@@ -14,12 +14,12 @@ namespace Metaphor.Hooks;
 /// <c>[[[fldScene_Root]+0x10]+0x10]</c> of class <c>fldScene_Idle</c>; the map id is <c>fldDatabase+0x48</c>
 /// (docs/findings/field-position-facing-map-static.md, field-units-names-exits-static.md,
 /// field-nearby-unit-names-static.md, field-player-frame-hook-static.md). A person's character name is read only for NpcID kind 7,
-/// whose index sits in the unit; a person's and a door's label hash (#687) for kinds 0, 6 and 7 and every door
-/// (docs/findings/field-people-and-door-labels-static.md). Every read goes through
+/// whose index sits in the unit; a person's and a door's label hash (#687) for kinds 0, 5, 6 and 7 and every door
+/// (docs/findings/field-people-and-door-labels-static.md, field-follower-layout-names-kind-5-static.md). Every read goes through
 /// <see cref="ModuleMemoryReader"/>; nothing is hooked, called or written.</summary>
 internal sealed class FieldMemory(
-    FieldGlobal world, FieldGlobal sceneRoot, FieldGlobal database, DataTableRead people, GameNames names,
-    MenusOpenRead menus, DialogueWindowPointer window, GameDataRead data) : IFieldReads
+    FieldGlobal world, FieldGlobal sceneRoot, FieldGlobal database, FieldGlobal followers, DataTableRead people,
+    GameNames names, MenusOpenRead menus, DialogueWindowPointer window, GameDataRead data) : IFieldReads
 {
     private const string IdleScene = "fldScene_Idle@fld@app";
     // Manager, Position and MaxPerList are internal for the capture build's reads (CaptureProbes).
@@ -242,7 +242,7 @@ internal sealed class FieldMemory(
             // can check it against the name said. GameNamesGate says it only while its setting is on.
             var nameKey = kind switch
             {
-                FieldKind.Person => unitReads.PersonLabel(unit, database),
+                FieldKind.Person => unitReads.PersonLabel(unit, database, followers),
                 FieldKind.Door => FieldUnitReads.DoorLabel(unit, database),
                 _ => null,
             };

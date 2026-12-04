@@ -89,8 +89,8 @@ public sealed class GlobalSpecRuleTests
         // the menus-open flag (#300), the game data and the character and follower tables (#81, #107), the voice
         // language (#538), the field's world, scene, database and person table (#181), the field scene again for the
         // battle status key (#631), the mission table (#658), the glyph device (#778), the action bindings (#1229), and
-        // the calendar data and main-quest calendar (#193).
-        Assert.Equal(16, Rules.GlobalSpecsPointAtALoad(hooks, new Dictionary<string, string>()).Count);
+        // the calendar data and main-quest calendar (#193), and the follower layout (#1404).
+        Assert.Equal(17, Rules.GlobalSpecsPointAtALoad(hooks, new Dictionary<string, string>()).Count);
         Assert.Empty(Rules.GlobalSpecsPointAtALoad(hooks, Scanned.SignaturePatterns()));
     }
 }

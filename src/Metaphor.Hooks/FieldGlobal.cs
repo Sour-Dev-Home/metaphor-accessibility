@@ -28,6 +28,12 @@ internal sealed class FieldGlobal : IReadsGlobal
         "field database", [GameBuilds.Steam18330018], "FieldDatabaseRead",
         LoadOffset: 0x9, DisplacementOffset: 3, InstructionLength: 7, TurnsOff: "the map id for where am I"));
 
+    /// <summary><c>fldFollowerLayout</c> (<c>0x2ee73f0</c>), loaded at <c>+0x9</c> of a kind-5 person's follower-row
+    /// lookup (#1404; docs/findings/field-follower-layout-names-kind-5-static.md).</summary>
+    public static FieldGlobal FollowerLayout() => new(new(
+        "field follower layout", [GameBuilds.Steam18330018], "FieldFollowerLayoutRead",
+        LoadOffset: 0x9, DisplacementOffset: 3, InstructionLength: 7, TurnsOff: "names for follower-table people"));
+
     public GlobalSpec Global { get; }
 
     public void Locate(nint address) => global = address;

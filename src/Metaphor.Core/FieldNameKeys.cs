@@ -4,7 +4,8 @@ namespace Metaphor.Core;
 /// build 18330018; docs/findings/field-people-and-door-labels-static.md). A person's NpcID index is found as
 /// <c>0x67a650</c> finds it: for kind 0 (<c>int +0x3630</c>) the <c>int +0x1e0</c> of row <c>int +0x3638</c> of the field
 /// database's table at <c>+0x10950</c>, for kind 6 the <c>int +0x8</c> of row <c>int +0x3658</c> of the table at
-/// <c>+0x10bb8</c>, for kind 7 the <c>int +0x365c</c>. Its <c>NpcID.bin</c> entry holds the MD5 of an <c>NpcName.msg</c>
+/// <c>+0x10bb8</c>, for kind 7 the <c>int +0x365c</c>, for kind 5 the <c>int +0xc</c> of the follower row
+/// (docs/findings/field-follower-layout-names-kind-5-static.md, #1404). Its <c>NpcID.bin</c> entry holds the MD5 of an <c>NpcName.msg</c>
 /// label at <c>+0x10</c>. A door's link row (<c>int +0x28c4</c>, -1 for none) in the table at <c>+0x109b8</c> holds the
 /// MD5 of an <c>AccessPointName.msg</c> or <c>MapName.msg</c> label at <c>+0x34</c>. A row is <c>[[table+0x8] + n×8]</c>,
 /// or <c>[table+0x58]</c> for -1 (<c>0x58e2f0</c>). That these read so in memory is [NEEDS VERIFICATION]: the mod logs
@@ -19,6 +20,21 @@ public static class FieldNameKeys
     private const int DirectKind = 7;
     private const int DirectIndex = 0x365c;
     private const int NpcLabelAt = 0x10;
+    // Kind 5 (#1404): the follower group's key at +0x3650 and its row's position at +0x3654, which 0x539640 looks up in
+    // fldFollowerLayout's unordered_map<int, vector<row*>*> at +0x20 (docs/findings/field-follower-layout-names-kind-5-static.md).
+    private const int FollowerKind = 5;
+    private const int FollowerGroup = 0x3650;
+    private const int FollowerRow = 0x3654;
+    private const int FollowerMap = 0x20;
+    private const int MapHead = 0x8;
+    private const int MapSize = 0x10;
+    private const int NodeKey = 0x10;
+    private const int NodeRows = 0x18;
+    private const int FollowerIndex = 0xc;
+    // A bound on the walk, so a list read mid-change can't loop: well above the groups one map holds [NEEDS
+    // VERIFICATION].
+    private const int MaxGroups = 4096;
+    private const int MaxRows = 4096;
     private const int DoorLink = 0x28c4;
     private const int DoorTable = 0x109b8;
     private const int DoorLabelAt = 0x34;
@@ -35,9 +51,10 @@ public static class FieldNameKeys
     };
 
     /// <summary>The NpcID index of the person at <paramref name="unit"/>, through the field database at
-    /// <paramref name="database"/>, or null when unread, out of range, or of a kind found through a call (1 and 5) or
-    /// none.</summary>
-    public static int? NpcIdIndex(long unit, long? database, Func<long, long?> readPointer, Func<long, int?> readInt32)
+    /// <paramref name="database"/> or, for kind 5, the follower layout at <paramref name="followers"/>, or null when
+    /// unread, out of range, or of a kind found through a call (1) or none.</summary>
+    public static int? NpcIdIndex(
+        long unit, long? database, long? followers, Func<long, long?> readPointer, Func<long, int?> readInt32)
     {
         ArgumentNullException.ThrowIfNull(readPointer);
         ArgumentNullException.ThrowIfNull(readInt32);
@@ -49,6 +66,14 @@ public static class FieldNameKeys
         if (kind == DirectKind)
         {
             index = readInt32(unit + DirectIndex);
+        }
+        else if (kind == FollowerKind)
+        {
+            index = followers is { } layout && readInt32(unit + FollowerGroup) is { } group &&
+                    readInt32(unit + FollowerRow) is { } position &&
+                    FollowerRowAt(layout, group, position, readPointer, readInt32) is { } row
+                ? readInt32(row + FollowerIndex)
+                : null;
         }
         else if (Source(kind) is { } source && database is { } db && readInt32(unit + source.Row) is { } row &&
                  DatabaseRows.Row(db + source.Table, row, readPointer) is { } address)
@@ -83,6 +108,36 @@ public static class FieldNameKeys
         }
         var label = new byte[LabelSize];
         return readBytes(row + DoorLabelAt, label) ? Label(label) : null;
+    }
+
+    // The row 0x539640 returns: the group's node found by walking the map's list (keys are unique, so the walk finds
+    // what the game's bucket lookup finds, without inserting a missing key as the game's operator[] does), then the
+    // row at <position> of its vector, bounds-checked where the game isn't.
+    private static long? FollowerRowAt(
+        long layout, int group, int position, Func<long, long?> readPointer, Func<long, int?> readInt32)
+    {
+        var map = layout + FollowerMap;
+        if (readPointer(map + MapHead) is not { } head || head == 0 || readPointer(map + MapSize) is not { } size)
+        {
+            return null;
+        }
+        var node = readPointer(head);
+        for (long seen = 0; seen < Math.Min(size, MaxGroups) && node is { } at && at != 0 && at != head; seen++)
+        {
+            if (readInt32(at + NodeKey) == group)
+            {
+                if (readPointer(at + NodeRows) is not { } rows || rows == 0 || readPointer(rows) is not { } begin ||
+                    readPointer(rows + 0x8) is not { } end)
+                {
+                    return null;
+                }
+                var count = (end - begin) / 8;
+                return position >= 0 && count is > 0 and <= MaxRows && position < count &&
+                       readPointer(begin + position * 8L) is { } row && row != 0 ? row : null;
+            }
+            node = readPointer(at);
+        }
+        return null;
     }
 
     private static string? Label(ReadOnlySpan<byte> hash)
