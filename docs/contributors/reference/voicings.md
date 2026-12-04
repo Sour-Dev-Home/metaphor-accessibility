@@ -3,7 +3,7 @@
 Every place the mod speaks, one row each, for the speech policy in [#1326](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1326)
 and the choice of where the repeat key extends in [#1305](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1305).
 Kind and class are those of #1326's decisions (interrupt: Navigation, Key, Dialogue; queue: Notice, Callout, Help,
-Target, BattleEvent, Popup; urgent: Urgent). "Interrupts today" is the call's `Interrupt` flag in the code; "repeat" is
+Target, BattleEvent, Popup, Status; urgent: Urgent; Status from #1485). "Interrupts today" is the call's `Interrupt` flag in the code; "repeat" is
 whether the repeat binding says it again today (the last dialogue line, `PopupOnScreen`, `BattleResultsOnScreen`).
 Wording is the mod's own or its shape; game text is never quoted. Source paths are under `src/`; lines are as of
 `aec36067` (game build: not applicable, no engine claim is made here).
@@ -75,14 +75,15 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Field | Field | "Camera looking down/up" | The camera tilts past its limit | Callout | queue | no | no | Metaphor.Features.Field/TiltWarning.cs:136 |
 | Field | Field | "No wall tones on this map" | Wall tones on a map with no navmesh | Callout | queue | no | no | Metaphor.Features.Field/WallTones.cs:226 |
 | Field | Field | Corner advice, with the speaker | The game opens a corner advice line | Callout | queue | no | no | Metaphor.Features.Field/CornerAdvice.cs:197 |
-| Field | Field | The main mission's title (or objective) | The mission or objective changes | Callout | queue | no | no | Metaphor.Features.Field/MissionLine.cs:139 |
+| Field | Field | The main mission's title (or objective) | The mission or objective changes | Status | queue | no | no | Metaphor.Features.Field/MissionLine.cs (#1485) |
+| Field | Field | The HUD date and time of day | First free roam, or the date or time of day changes | Status | queue | no | no | Metaphor.Features.Field/HudDate.cs (#1485) |
 | Field | Field | Auto-walk or beacon "No path" text | Guidance ends with no route | Callout | queue | no | no | Metaphor.Features.Field/Beacon.cs:313 |
 | Field | Field | "Reached <name>" | Guidance reaches its target | Callout | queue | yes | no | Metaphor.Features.Field/Beacon.cs:309 |
 | Field | Field | "Guiding to <name>" | Guidance starts | Key | interrupt | yes | no | Metaphor.Features.Field/Beacon.cs:184 |
 | Field | Field | "Guidance off" | Player cancels guidance | Key | interrupt | yes | no | Metaphor.Features.Field/Beacon.cs:192 |
 | Field | Field | Guide or objective toggle result | Guide or objective key | Key | interrupt | yes | no | Metaphor.Features.Field/FieldControls.cs:296 |
 | Field | Field | Nearby list, category, one thing, or place | Nearby, category, next, previous, identify, place keys | Key | interrupt | yes | no | Metaphor.Features.Field/FieldControls.cs:319 |
-| Field | Field | Tilt line after the place line | Place key, camera tilted | Key | queue (second line) | no | no | Metaphor.Features.Field/FieldControls.cs:323 |
+| Field | Field | Date line, then tilt line, after the place line | Place key, HUD date on; camera tilted | Key | queue (later lines) | no | no | Metaphor.Features.Field/FieldControls.cs (#192) |
 | Field | Field | "Auto-walk off", "Start the guidance beep first" | Walk key or any press that stops it | Key | interrupt | yes | no | Metaphor.Features.Field/AutoWalk.cs:188 |
 | Field | Field | Four directions, or the nearest thing that way | RB and right stick (each new eighth) | Key | interrupt | yes | no | Metaphor.Features.Field/StickScan.cs:89, :130 |
 | Field | Field | "Sounds reloaded, set n" | Sonar reload key | Key | interrupt | yes | no | Metaphor.Features.Field/SonarControls.cs:162 |
@@ -105,8 +106,8 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | System menu | "System", row, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SystemMenuFocus.cs:58 |
 | Menus | Tutorials list | "Tutorials", title, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/TutorialListFocus.cs:56 |
 | Menus | Tutorial pop-up | "title, n pages", then "Page n of m. text" | A tutorial pop-up opens or turns a page | Popup | queue | yes | yes | Metaphor.Features.Menus/TutorialPopups.cs:128 |
-| Menus | Field | The place name | The map name strip shows | Notice | queue | yes | no | Metaphor.Features.Menus/FieldMapName.cs:60 |
-| Menus | Field | "Autosaving" | The autosave notice shows | Notice | queue | no | no | Metaphor.Features.Menus/AutosaveNotice.cs:33 |
+| Menus | Field | The place name | The map name strip shows a new area (once per change) | Status | queue | no | no | Metaphor.Features.Menus/FieldMapName.cs (#1485) |
+| Menus | Field | "Autosaving" | The autosave notice shows | Status | queue | no | no | Metaphor.Features.Menus/AutosaveNotice.cs (#1485) |
 | Menus | Field | "Got <item>" | The item-get banner shows | Notice | queue | no | no | Metaphor.Features.Menus/ItemGetNotice.cs:117 |
 | Menus | Post-battle | "New archetype for <member>: <name>" | A member gains an archetype | Notice | queue | no | no | Metaphor.Features.Menus/NewArchetypeNotice.cs:37 |
 | Menus | Camp > Item | Tab, row, count (`itemMenuCounts`), position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ItemFocus.cs:105, :129, :209 |

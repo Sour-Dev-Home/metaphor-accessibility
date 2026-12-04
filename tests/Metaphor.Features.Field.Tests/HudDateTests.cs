@@ -85,6 +85,10 @@ public sealed class HudDateTests
 
         Assert.Equal(["Watersday, month 6, day 2, Afternoon"], Said());
         Assert.False(announcer.Said[0].Interrupt);
+        // #1485: a lasting status line in the date's own set.
+        Assert.Equal(SpeechKind.Status, announcer.Said[0].Kind);
+        Assert.Equal(StatusLine.Date, announcer.Said[0].Set?.Source);
+        Assert.True(announcer.Said[0].Lasting);
         Assert.Contains(log, line => line.Contains("day=1 weekday=1 time=3", StringComparison.Ordinal));
     }
 

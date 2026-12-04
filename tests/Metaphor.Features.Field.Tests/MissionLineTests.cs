@@ -97,7 +97,13 @@ public sealed class MissionLineTests
         now += 1000;
         Assert.Null(mission.Poll());
 
-        Assert.Equal(new Announcement("Mission: Queue up for mock bread", Interrupt: false), announcer.Said.Single());
+        var said = announcer.Said.Single();
+        Assert.Equal("Mission: Queue up for mock bread", said.Text);
+        // #1485: a lasting status line in the mission's own set, so it waits behind speech and is never cut short.
+        Assert.False(said.Interrupt);
+        Assert.Equal(SpeechKind.Status, said.Kind);
+        Assert.Equal(StatusLine.Mission, said.Set?.Source);
+        Assert.True(said.Lasting);
     }
 
     [Fact]

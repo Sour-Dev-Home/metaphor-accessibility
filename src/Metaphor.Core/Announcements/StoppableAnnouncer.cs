@@ -24,6 +24,8 @@ public sealed class StoppableAnnouncer : IAnnouncer
     private Announcement? pressLine; // The last line that took a press's stop as its cut, by reference, and when.
     private long pressLineAt;
     private long lastAt; // When <c>last</c> was said.
+    private bool statusInPressWait; // A status line was said in the pending press's wait (#1485).
+    private bool pressHadSpeech; // The pending press came while a line it may cut was speaking.
 
     /// <param name="speech">Where every announcement is said.</param>
     /// <param name="stop">Stops what <paramref name="speech"/> is saying; must not throw.</param>
@@ -52,7 +54,12 @@ public sealed class StoppableAnnouncer : IAnnouncer
             // Kept by reference, as its source's stop compares it so.
             last = announcement;
             lastAt = clock.GetTimestamp();
-            if (pressStopPending)
+            if (pressStopPending && announcement.Kind == SpeechKind.Status)
+            {
+                // #1485: a status line never takes a press's cut; it is not the line the press brings up.
+                statusInPressWait = true;
+            }
+            else if (pressStopPending)
             {
                 // The press's stop is this line's own cut, so no separate stop can land after it.
                 pressStopPending = false;
@@ -103,7 +110,10 @@ public sealed class StoppableAnnouncer : IAnnouncer
     /// and that it came within the wait, is <c>[NEEDS VERIFICATION]</c>: read from this code, not a log. A line said
     /// within <see cref="PressWait"/> before the press is spared too, still being the last said (#1451): the Party page's
     /// line came 1 ms before the pad read saw the press that opened it; that this cut it is
-    /// <c>[NEEDS VERIFICATION]</c> (no stop was logged).</summary>
+    /// <c>[NEEDS VERIFICATION]</c> (no stop was logged). A <see cref="SpeechKind.Status"/> line in the wait takes no
+    /// cut (#1485: "Autosaving" took one 43 ms after a press, the 2026-12-04 session's message log, pad press at 2202962 ms
+    /// and the autosave layout at 2203005 ms); the press's own line still does, and with none the stop
+    /// runs only if a line it may cut was speaking at the press, so a status line said into silence plays on.</summary>
     public void StopBeforeNextLine()
     {
         lock (gate)
@@ -116,6 +126,8 @@ public sealed class StoppableAnnouncer : IAnnouncer
             var spared = pressLine is not null && ReferenceEquals(last, pressLine)
                 && clock.GetElapsedTime(pressLineAt) < PressWait ? pressLine
                 : last is not null && clock.GetElapsedTime(lastAt) < PressWait ? last : null;
+            statusInPressWait = false;
+            pressHadSpeech = last is not null && spared is null && Progress.IsSpeaking() is not false;
             pressStop = clock.CreateTimer(_ => StopIfPending(press, spared), null, PressWait, Timeout.InfiniteTimeSpan);
         }
     }
@@ -134,6 +146,13 @@ public sealed class StoppableAnnouncer : IAnnouncer
                 pressStopPending = false;
                 pressStop?.Dispose();
                 line = "press stop skipped: the line a press brought up plays on";
+            }
+            else if (statusInPressWait && !pressHadSpeech)
+            {
+                // #1485: nothing the press could cut was speaking, so its stop would cut only the status line.
+                pressStopPending = false;
+                pressStop?.Dispose();
+                line = "press stop skipped: a status line plays on";
             }
             else
             {

@@ -136,7 +136,7 @@ public sealed class MissionLine
             return null;
         }
         var said = Spoken(title);
-        announcer.Announce(new Announcement(said, Interrupt: false));
+        announcer.Announce(StatusLine.Of(said, StatusLine.Mission, lasting: true)); // #1485: never cuts speech.
         return said;
     }
 

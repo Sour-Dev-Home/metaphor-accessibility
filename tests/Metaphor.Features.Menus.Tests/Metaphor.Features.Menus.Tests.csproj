@@ -21,6 +21,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The policy's test clock, for #1485's replay through the speech policy. -->
+    <Compile Include="..\Metaphor.Core.Tests\Announcements\ManualClock.cs" Link="ManualClock.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Metaphor.Features.Menus\Metaphor.Features.Menus.csproj" />
   </ItemGroup>
 

@@ -24,7 +24,55 @@ public sealed class FieldMapNameTests
         strip.Shown(12);
 
         Assert.Equal(["Grey Coast, Lower Caves"], Said());
-        Assert.True(announcer.Said.Single().Interrupt);
+        AssertStatus(announcer.Said.Single());
+    }
+
+    // #1485: a status line, queued, lasting, in the area's own set.
+    private static void AssertStatus(Announcement said)
+    {
+        Assert.False(said.Interrupt);
+        Assert.Equal(SpeechKind.Status, said.Kind);
+        Assert.Equal(StatusLine.Area, said.Set?.Source);
+        Assert.True(said.Lasting);
+    }
+
+    // #1485: the strip was set to map 371 again as a scene ended, then to map 372 of the same name.
+    [Fact]
+    public void TheSamePlaceOrTheSameNameSetAgainIsNotSaidAgain()
+    {
+        strip.Composed(371, "Oceana, Forsaken Tower");
+        strip.Composed(372, "Oceana, Forsaken Tower");
+
+        Assert.NotNull(strip.Shown(371));
+        Assert.Null(strip.Shown(371));
+        Assert.Null(strip.Shown(372));
+        Assert.Null(strip.Shown(371));
+
+        Assert.Equal(["Oceana, Forsaken Tower"], Said());
+    }
+
+    [Fact]
+    public void AnAreaLineDroppedUnsaidIsSaidTheNextTimeThePlaceShows()
+    {
+        strip.Composed(371, "Oceana, Forsaken Tower");
+        strip.Shown(371);
+
+        announcer.Said[0].OnDropped!(); // The stop key cleared it while it waited.
+        strip.Shown(371);
+
+        Assert.Equal(["Oceana, Forsaken Tower", "Oceana, Forsaken Tower"], Said());
+    }
+
+    [Fact]
+    public void ARealAreaChangeStillSaysTheNewArea()
+    {
+        var released = new FieldMapName(announcer, new TextCleaner(TextCleanerRules.None), announcer);
+
+        released.Shown(371, "Oceana, Forsaken Tower");
+        released.Shown(380, "Grand Trad, Sunlumeo Street");
+        released.Shown(371, "Oceana, Forsaken Tower");
+
+        Assert.Equal(["Oceana, Forsaken Tower", "Grand Trad, Sunlumeo Street", "Oceana, Forsaken Tower"], Said());
     }
 
     [Fact]
@@ -62,7 +110,7 @@ public sealed class FieldMapNameTests
         Assert.Empty(Said());
         var said = Assert.Single(place.Said);
         Assert.Equal("Grey Coast, Lower Caves", said.Text);
-        Assert.True(said.Interrupt);
+        AssertStatus(said);
     }
 
     [Fact]

@@ -5,7 +5,9 @@ namespace Metaphor.Features.Menus;
 
 /// <summary>Speaks the field map's name strip (#586): when the strip is set to a place, the name the game composed for
 /// that place, such as "region, area". The name is remembered by the place's id, so a strip set again without being
-/// composed again says it too; a place whose name was never read says nothing. Safe to call from several threads.
+/// composed again says it too; a place whose name was never read says nothing. The name is said once per real area
+/// change, as a queued <see cref="StatusLine"/> (#1485): not again for the place just said, nor for another place of
+/// the same name. Safe to call from several threads.
 /// </summary>
 /// <remarks>On build 548ddc95 the strip (<c>field::map::Name</c>) stores the place's id, then composes its name from
 /// three messages in code the mod can't read; the text comes from the composed result as far as a probe finds it, which
@@ -23,6 +25,8 @@ public sealed class FieldMapName
     private readonly IAnnouncer? place;
     private readonly Dictionary<int, string> names = [];
     private readonly Lock gate = new();
+    private int? lastId;
+    private string? lastName;
 
     /// <summary>A strip that says composed names through <paramref name="announcer"/>, and with no composed name the
     /// place's own name given to <see cref="Shown"/> through <paramref name="place"/>, when there is one (#586).</summary>
@@ -62,16 +66,42 @@ public sealed class FieldMapName
         {
             name = names.GetValueOrDefault(id);
         }
-        if (name is not null)
+        var output = announcer;
+        if (name is null)
         {
-            announcer.Announce(new Announcement(name, Interrupt: true));
-            return name;
+            if (place is null || placeName is null || cleaner.Clean(placeName) is not { Length: > 0 } own)
+            {
+                return null;
+            }
+            (name, output) = (own, place);
         }
-        if (place is null || placeName is null || cleaner.Clean(placeName) is not { Length: > 0 } own)
+        lock (gate)
         {
-            return null;
+            // #1485: once per real area change. Game build 548ddc95, the Debug message log of the 2026-12-04 by-ear
+            // session (loading the Forsaken Tower save): "map strip id=371" at 1653658 ms, again at 1658947 ms as a
+            // scene ended, then "id=372" with the same name at 1667788 ms. A line dropped unsaid is said next time.
+            var again = id == lastId || string.Equals(name, lastName, StringComparison.Ordinal);
+            (lastId, lastName) = (id, name);
+            if (again)
+            {
+                return null;
+            }
         }
-        place.Announce(new Announcement(own, Interrupt: true));
-        return own;
+        // A low-priority status line: queued behind what is being said, never cutting it, kept until its turn.
+        output.Announce(StatusLine.Of(name, StatusLine.Area, lasting: true) with { OnDropped = () => Forget(id) });
+        return name;
+    }
+
+    // The area line for <paramref name="id"/> was dropped unsaid (a stop, or a later area in its place): the next
+    // showing of that place says it.
+    private void Forget(int id)
+    {
+        lock (gate)
+        {
+            if (lastId == id)
+            {
+                (lastId, lastName) = (null, null);
+            }
+        }
     }
 }

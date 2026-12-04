@@ -418,7 +418,14 @@ public sealed class FieldControlsTests
     {
         Dated("""{ "field": { "hudDate": true } }""").Keys([KeyL]);
 
-        Assert.Equal(["Place not known yet. Watersday, month 6, day 2, Afternoon"], Said());
+        // #192 (2026-12-04): the mission and the weekday ran together, a full stop between them notwithstanding, so
+        // the date is its own queued line, as the tilt is (#856).
+        Assert.Equal(
+            [
+                new Announcement("Place not known yet", Interrupt: true),
+                new Announcement("Watersday, month 6, day 2, Afternoon", Interrupt: false),
+            ],
+            announcer.Said);
     }
 
     [Fact]
