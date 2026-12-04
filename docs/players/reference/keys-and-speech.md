@@ -173,8 +173,8 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - Testing, with `battleActionLines` on: each action is one line, the move's name, the numbers, then what stands out.
   A status every enemy hit shares is said once, "All weak", and the bars of several enemies are one summary by place,
   "Slam Shatter: 537, 526, 516. All weak. First 2, second 3, third 2 eighths." Places follow the mod's enemy order, as
-  the enemy keys number them, not the screen yet. A party member healed during an attack on enemies gets their own line after it,
-  such as "Basilio healed 26". `[NEEDS VERIFICATION]` By ear.
+  the enemy keys number them, not the screen yet. A party member healed during an attack on enemies gets their own
+  line after it, such as "Basilio healed 26". `[NEEDS VERIFICATION]` By ear.
 - A stunned enemy's skipped turn is said short: "Second enemy is stunned", by the enemy's place, or "Enemy stunned"
   when its place isn't known. `[NEEDS VERIFICATION]` By ear.
 - Testing, with `battleRewardExp` on: as the results close, the money line starts with what the battle gave, such as

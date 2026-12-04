@@ -322,7 +322,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
             said.AddRange(bars.Count > 1 && bars.Count == targets && bars.All(bar => bar.Steps == bars[0].Steps)
                 ? new[] { $"All {BarSays(bars[0].Steps)}" }
                 : bars.Count > 1
-                    ? [Summary(bars)]
+                    ? new[] { Summary(bars) }
                     // One bar by its place too, as the summary names them (#1555: one scheme, no names).
                     : bars.Select(bar => $"{label(bar.Last.Hit)} {BarSays(bar.Steps)}"));
         }
@@ -342,7 +342,11 @@ public sealed class ActionLines : ILayoutAnimationObserver
         var shared = enemies.Count < 2 ? [] : all.Select(part => part.Part).Distinct()
             .Where(part => enemies.All(enemy => all.Any(each => each.Hit.Target == enemy && each.Part == part)))
             .ToList();
-        var said = shared.Count == 0 ? new List<string>() : [$"All {string.Join(", ", shared)}"];
+        var said = new List<string>();
+        if (shared.Count > 0)
+        {
+            said.Add($"All {string.Join(", ", shared)}");
+        }
         said.AddRange(Sentences(all.Where(part => part.Hit.Side != BattleSide.Enemy || !shared.Contains(part.Part))));
         return said;
     }
