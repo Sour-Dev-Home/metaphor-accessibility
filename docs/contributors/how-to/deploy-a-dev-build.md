@@ -111,9 +111,10 @@ outside the repository, so none is ever committed. `run -OptIn <name>` adds the 
   ([turn on the dialogue window hooks](turn-on-the-dialogue-window-hooks.md)).
 - `opt-in-movie-hold.txt`: holds each 2D movie 5 s after it is ready to play, logging `movie hold-start` and
   `movie hold-release` (#1356, [finding](../../findings/movie-hold-and-pause-static.md)).
-- `opt-in-dialogue-hold.txt`: keeps the first advance press on each dialogue text box (not a choice) from the game
-  for N seconds while the mod says "Holding", logging `dialogue hold:` lines (#1512). N is the file's content, 1 to 60;
-  empty (as `-OptIn` makes it) or anything else is 3.
+- `opt-in-dialogue-hold.txt`: keeps the first advance press on each dialogue text box (not a choice) from the game;
+  the mod says "Holding" once the box's voice ends (at most 15 s on) and holds N seconds from then, logging
+  `dialogue hold:` lines (#1512). A second press advances. N is the file's content, 1 to 60; empty (as `-OptIn` makes
+  it) or anything else is 3.
 - `opt-in-event-hold.txt`: holds an in-engine scene's timeline for N seconds at its first step after the scene's
   `.msg` compiles, once per scene, so its first line and voice wait; the next scene, or perhaps the Skip? menu (unchecked), ends it early. It
   logs `event arm`, `event step`, `event hold-start` and `event hold-release` lines (#1424,

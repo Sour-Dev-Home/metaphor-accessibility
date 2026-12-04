@@ -43,7 +43,7 @@ internal sealed class CaptureProbes
     private const int MaxPickups = InputStateChanges.MaxSources / 2;
     private const int MaxChests = 256;
     // #1091: static leads on build 548ddc95… (docs/findings/message-voice-play-path-static.md), [NEEDS VERIFICATION].
-    private const long VoiceControllerRva = 0x2ee8a00;
+    internal const long VoiceControllerRva = 0x2ee8a00;
     private const long VoiceTableRva = 0x27b5930;
 
     private readonly MessageLog log;
