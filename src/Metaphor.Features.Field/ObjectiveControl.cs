@@ -31,12 +31,17 @@ internal sealed class ObjectiveControl(
         return record.Entry is null ? ObjectiveGuide.NotRecordedText : ObjectiveGuide.RecordedText;
     }
 
-    /// <summary>Starts the beacon toward the current objective's nearest marker or waypoint, in place of any target
-    /// before, or returns why there is none; with a log, writes the marker walk's record first. A read that throws
-    /// starts nothing and says nothing.</summary>
+    /// <summary>Stops the beacon when it's on, as the guide key does (#1445); otherwise starts it toward the current
+    /// objective's nearest marker or waypoint, or returns why there is none; with a log, writes the marker walk's
+    /// record first. A read that throws starts nothing and says nothing.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
     public string? Guide()
     {
+        if (beacon.Active)
+        {
+            beacon.Stop();
+            return null;
+        }
         ObjectiveAnswer answer;
         try
         {
