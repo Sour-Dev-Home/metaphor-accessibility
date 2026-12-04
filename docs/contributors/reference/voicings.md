@@ -70,7 +70,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 |---|---|---|---|---|---|---|---|---|
 | Field | Field | "<enemy> noticed you" | A field enemy notices the player or starts a chase | Urgent | urgent | no | no | Metaphor.Features.Field/EnemyAwareness.cs:162 |
 | Field | Field | "Enemy stunned" | A field enemy becomes stunned | Callout | queue | no | no | Metaphor.Features.Field/StunCallouts.cs:78 |
-| Field | Field | "Hit" / "Defeated" | A field enemy's HP drops or reaches 0 | Callout | queue | no | no | Metaphor.Features.Field/FieldStrikes.cs:165 |
+| Field | Field | "Defeated" / "Chain hit, defeated" | A field enemy's HP reaches 0 | Callout | queue | no | no | Metaphor.Features.Field/FieldStrikes.cs:247 |
 | Field | Field | "Door, in reach" / chest | A door or chest comes into reach | Callout | queue | yes | no | Metaphor.Features.Field/ReachCallouts.cs:89 |
 | Field | Field | "Camera looking down/up" | The camera tilts past its limit | Callout | queue | no | no | Metaphor.Features.Field/TiltWarning.cs:136 |
 | Field | Field | "No wall tones on this map" | Wall tones on a map with no navmesh | Callout | queue | no | no | Metaphor.Features.Field/WallTones.cs:226 |

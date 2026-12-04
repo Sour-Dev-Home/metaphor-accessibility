@@ -86,7 +86,7 @@ at=(x,z) distance=<d>`. Its cue takes states 5, 6, 30 and 31 (current or request
 as "gave up", which is still a guess. `[NEEDS VERIFICATION]`
 
 A Debug build also reads each nearby enemy's HP ten times a second for the testing setting `fieldStrikes` (#696), which
-says "Hit" on a drop and "Defeated" at 0, and logs `strike hp=<before>-><after> distance=<d> bearing=<b> heightDiff=<h>
+says "Defeated" at 0 (it said "Hit" on a drop until 2026-12-04, #696), and logs `strike hp=<before>-><after> distance=<d> bearing=<b> heightDiff=<h>
 stunned=<bool>` per drop: the player's reach at a hit, for #186's strike-range tick. An enemy let go within a second of
 a hit logs `strike lost lastHp=<hp>`: a defeat the HP didn't show, or a command battle. `[NEEDS VERIFICATION]`
 

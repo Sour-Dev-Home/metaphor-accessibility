@@ -66,7 +66,7 @@ timestamps, with O for the opening.
 | 13 | Awakening: a new archetype (P 28) | Wait | Nothing yet | #625 | missing ([finding](../../findings/archetype-learned-slots-and-awakening-static.md)) |
 | 14 | Mentor's study and the "New Bond" card (P 34 to 36) | Wait, advance | Dialogue; the card is silent | #199 | missing |
 | 15 | Map travel to the mines (P 37, 38) | Pick go, pick the destination | The travel selection (#545) | menus | works |
-| 16 | Forest road: autosave, a field enemy, a pre-emptive strike (P 39 to 41, 46) | Find the tunnel, strike first | Autosave notice (#543); enemy awareness (#649, testing); "Hit" and "Defeated" (#696); advantage banners (#626) | field, battle | partly: no way forward (O: "No objective marker", #1097); field Result box (#696); false "Hit" while fleeing (#1154) |
+| 16 | Forest road: autosave, a field enemy, a pre-emptive strike (P 39 to 41, 46) | Find the tunnel, strike first | Autosave notice (#543); enemy awareness (#649, testing); "Defeated" (#696); advantage banners (#626) | field, battle | partly: no way forward (O: "No objective marker", #1097); field Result box (#696) |
 | 17 | The peddler: buy, sell, listen (P 42) | Buy supplies | Shop rows and prices (#195, #196) | menus | partly: quantity step left (#197; [finding](../../findings/shop-rows-quantity-and-rank-up-notice-static.md)) |
 | 18 | The dark mine (P 45) | Walk through in the dark | Nearby list, guidance beep (#183), wall tones | field | partly: route pings (#831), way-forward (#1097), sonar (#1100) |
 | 19 | Captain boss with two soldiers (P 47 to 51) | Target weak points, win | As beat 12; Analyse affinities as words (#255); move names (testing) | battle | partly: targets (#253), the rest of Analyse (#255), turn icons (#695) |
@@ -94,7 +94,7 @@ Ranked by how hard each one stops a blind player from finishing the chapter.
 9. **Battle results and level-up** (beat 12): #1092, #166, #624.
 10. **Equipment rows unnamed** (beat 22): #217, #923.
 11. **Names over voiced lines** (beat 6): #1091; fix merged, by ear pending.
-12. **Field strikes:** the Result box (#696) and a false "Hit" (#1154).
+12. **Field strikes:** the Result box (#696).
 13. **Companion's corner lines and the area name** (beat 8): #587, #586.
 14. **Shop quantity** (beat 17): #197.
 15. **Analyse page and turn icons** (beat 19): #255, #695.
