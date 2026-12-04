@@ -218,29 +218,32 @@ public sealed class CueMixerHrtfTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void AMovingVoiceCostsWellUnderItsShareOfASlot()
+    public void AMovingVoiceAddsNoPerSampleAllocationToASlot()
     {
         // The worst case: the direction changes every slot, so every slot convolves twice. The same tone panned is the
-        // baseline, so the difference is what the HRTF adds.
-        var spatial = MillisecondsPerSlot(new HeldTone(1000, 0, 100, Hrtf: true));
-        var panned = MillisecondsPerSlot(new HeldTone(1000, 0, 100));
-        var added = Math.Max(0, spatial - panned);
-        output.WriteLine($"one moving voice: {spatial:F3} ms per 20 ms slot, {added:F3} ms of it the HRTF; 14 such " +
-            $"voices: {Share(spatial):F1}% of a core, {Share(added):F1}% for the HRTF alone");
-        // The budget: all fourteen voices moving still render a slot inside its 20 ms. A Release build on the
-        // maintainer's PC takes about a tenth of that (0.16 ms a voice, 2026-12-04); the bound leaves room for a Debug
-        // build on a busy machine.
-        Assert.InRange(spatial, 0, 20.0 / 14);
+        // baseline, so the difference is what the HRTF adds. A deterministic stand-in for a cost bound (#1490): an
+        // allocation per sample (882 a slot) would add kilobytes; the slack covers a per-slot buffer at most.
+        var spatial = Measure(new HeldTone(1000, 0, 100, Hrtf: true), logged);
+        var panned = Measure(new HeldTone(1000, 0, 100), logged);
+        var added = Math.Max(0, spatial.BytesPerSlot - panned.BytesPerSlot);
+        output.WriteLine($"one moving voice: {spatial.MillisecondsPerSlot:F3} ms per 20 ms slot, {added} bytes a slot " +
+            "allocated by the HRTF");
+        Assert.InRange(added, 0, 512);
     }
 
-    private static double Share(double millisecondsPerSlot) => 14 * millisecondsPerSlot / 20 * 100;
-
-    private double MillisecondsPerSlot(HeldTone tone)
+    internal static (double MillisecondsPerSlot, long BytesPerSlot) Measure(HeldTone tone, List<string> logged)
     {
         using var rig = new Rig(logged);
         rig.Hold(ToneChannel.Sonar, tone);
         rig.Start();
+        // Warm up so first-use allocations (the HRTF load, JIT) are outside the measurement.
+        for (var i = 0; i < 20; i++)
+        {
+            rig.Hold(ToneChannel.Sonar, tone with { Bearing = i * 0.05 });
+            rig.Step();
+        }
         const int slots = 500;
+        var bytes = GC.GetAllocatedBytesForCurrentThread();
         var timer = Stopwatch.StartNew();
         for (var i = 0; i < slots; i++)
         {
@@ -248,7 +251,8 @@ public sealed class CueMixerHrtfTests(ITestOutputHelper output)
             rig.Step();
         }
         timer.Stop();
-        return timer.Elapsed.TotalMilliseconds / slots;
+        bytes = GC.GetAllocatedBytesForCurrentThread() - bytes;
+        return (timer.Elapsed.TotalMilliseconds / slots, bytes / slots);
     }
 
     private static int MaxAbs(IEnumerable<short> samples) => samples.Max(s => Math.Abs((int)s));

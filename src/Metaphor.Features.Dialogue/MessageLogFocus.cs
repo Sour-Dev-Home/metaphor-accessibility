@@ -61,10 +61,16 @@ public sealed class MessageLogFocus : ICursorObserver
         }
         var number = input.Count is { } count && count > 0 ? $"{input.Index + 1} of {count}" : $"{input.Index + 1}";
         var line = RowAt(input) is { } row
-            ? $"{(row.Speaker is { } speaker ? speaker + ": " : "")}{row.Text} {number}"
+            ? $"{Said(row)} {number}"
             : opened ? $"line {number}" : $"Line {number}";
         announcer.Announce(new Announcement(opened ? $"Message log, {line}" : line, Interrupt: true));
     }
+
+    // The player's own choice (the row's choice byte, MessageLogRows.ChoiceFlagOffset) is "You chose: <option>", an
+    // option of only dots as "silence"; any other row is its speaker, then its text.
+    private static string Said(MessageLogRow row) =>
+        row.IsChoice ? $"You chose: {ChoiceOptions.Spoken(row.Text)},"
+        : $"{(row.Speaker is { } speaker ? speaker + ": " : "")}{row.Text}";
 
     // The focused row, or null when there's no reader or the read fails: a failed read still says the position.
     [SuppressMessage("Design", "CA1031", Justification = "A failed read of game memory must not silence the line's position.")]

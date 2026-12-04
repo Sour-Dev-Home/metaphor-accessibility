@@ -82,9 +82,24 @@ public sealed class MessageLogRowsTests
     }
 
     [Fact]
+    public void AChoiceWhoseOptionIsEmptyHasNoRowSoTheLineSaysItsPositionOnly()
+    {
+        Assert.Null(MessageLogRows.Row(null, ["North", ""], chosen: 1));
+        Assert.Null(MessageLogRows.Row(null, ["North", null], chosen: 1));
+    }
+
+    [Fact]
+    public void AChoiceOfDotsAndControlCodesDecodesToJustTheDots()
+    {
+        var units = new byte[] { 0x2E, 0, 0, 0, 0x01, 0, 0, 0, 0x2E, 0, 0, 0, 0x00, 0xE0, 0, 0, 0x2E, 0, 0, 0, 0, 0, 0, 0 };
+
+        Assert.Equal("...", MessageLogRows.Decode(units));
+    }
+
+    [Fact]
     public void AChoicesRowIsTheOptionPicked()
     {
-        Assert.Equal(new MessageLogRow(null, "South"), MessageLogRows.Row(null, ["North", "South"], chosen: 1));
+        Assert.Equal(new MessageLogRow(null, "South", IsChoice: true), MessageLogRows.Row(null, ["North", "South"], chosen: 1));
         Assert.Equal(new MessageLogRow(null, "North South"), MessageLogRows.Row(null, ["North", "South"], chosen: 2));
     }
 }

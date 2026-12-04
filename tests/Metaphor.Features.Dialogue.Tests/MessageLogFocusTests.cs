@@ -88,6 +88,30 @@ public sealed class MessageLogFocusTests
         Assert.Equal([(Manager, 28), (Manager, 27)], rows.Asked);
     }
 
+    [Theory]
+    [InlineData("North", "You chose: North, 28 of 29")]
+    [InlineData("......", "You chose: silence, 28 of 29")]
+    [InlineData("…", "You chose: silence, 28 of 29")]
+    public void ThePlayersChoiceSaysYouChoseItsOption(string option, string said28)
+    {
+        var rows = new FakeRows { [27] = new(null, option, IsChoice: true) };
+        var reading = new MessageLogFocus(said) { Rows = rows };
+
+        reading.Observe(Settled(27));
+
+        Assert.Equal([Said("Message log, " + said28)], said.Said);
+    }
+
+    [Fact]
+    public void ANarrationLineOfDotsIsStillSaidAsItIs()
+    {
+        var reading = new MessageLogFocus(said) { Rows = new FakeRows { [27] = new(null, "...") } };
+
+        reading.Observe(Settled(27));
+
+        Assert.Equal([Said("Message log, ... 28 of 29")], said.Said);
+    }
+
     [Fact]
     public void ALineWhoseWordsCantBeReadSaysItsPosition()
     {
