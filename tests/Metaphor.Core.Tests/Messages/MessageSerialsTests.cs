@@ -172,6 +172,14 @@ public sealed class MessageSerialsTests
         Assert.Contains(new SerialRange(MessageSerials.ArchetypeNames, 9441, 18), MessageSerials.Steam18330018);
     }
 
+    // The equipment effect lines (#217), as the range test at 0x9f4a80 holds them on build 548ddc95
+    // (docs/findings/equipment-effect-serials.md): the Equipment block's 5047, 5096 and 5126 fall in it.
+    [Fact]
+    public void TheBuildsTableHoldsTheEquipmentEffectsFile()
+    {
+        Assert.Contains(new SerialRange(MessageSerials.EquipmentEffects, 4853, 290), MessageSerials.Steam18330018);
+    }
+
     // The class names (#857, #220) and battle commands (#851), from their compiled counts and their neighbours' ranges
     // on build 548ddc95 (docs/findings/class-name-and-battle-item-tab-serials.md).
     [Fact]
