@@ -1,6 +1,6 @@
 {
   "stryker-config": {
-    "test-case-filter": "Category=Unit",
+    "test-case-filter": "Category=Unit&Category!=Flaky",
     "reporters": [ "html", "json", "markdown", "progress" ]
   }
 }

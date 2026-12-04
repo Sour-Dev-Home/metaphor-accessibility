@@ -10,11 +10,34 @@
 #   quarantine.sh check   every Flaky trait in a tracked tests/**.cs sits in an attribute block (the lines of
 #                         attributes and comments above a class or a test) that also cites its issue; prints each one
 #                         that doesn't as FILE:LINE and exits 1. Run from the repository root; `check.sh full` runs it.
+#                         A test in a protected project (below) can't be quarantined at all, issue or not.
 #   quarantine.sh list    print "FILE:LINE #ISSUE" per quarantined class or test
-#   quarantine.sh run     the nightly run: dotnet test Metaphor.sln on Category=Flaky, then each cited issue's state
-#                         through gh. A failing quarantined test or a closed issue is a warning (in GitHub Actions an
-#                         annotation); only a run that couldn't build or start exits 1.
+#   quarantine.sh run     the nightly run: dotnet test Metaphor.sln on Category=Flaky. A failing quarantined test is a
+#                         warning (in GitHub Actions an annotation); only a run that couldn't build or start exits 1.
+#   quarantine.sh issues  each cited issue's state through gh; a closed one is a warning. The nightly job gives the
+#                         token to this step alone, before any test code runs.
 set -uo pipefail
+
+# The test projects that guard the security-review scope (scripts/ci/security-stamp.sh): the architecture rules and the
+# tests of the update check and the installer exe. Quarantining one of their tests would drop a guard from every
+# required run without a stamp, so `check` refuses any "Flaky" string in them, a trait or a constant alike: fix the
+# test instead. This list sits in the scope itself, so changing it needs a stamp. The match is textual, so a spelling
+# the compiler joins ("Fl" + "aky", a \u escape) gets past it; for the architecture rules build.sh's Debug run, which
+# filters out no category, is the guarantee.
+protected=(tests/Metaphor.Architecture.Tests/ tests/Metaphor.Features.Updates.Tests/ tests/Metaphor.Installer.Tests/)
+
+# protected_hits: "FILE:LINE" per "Flaky" string (any case) in any tracked file of a protected project: a .cs file in
+# any case of its name (the SDK compiles X.CS on Windows), a .csproj or a runsettings file alike. Exits 2 when git grep
+# fails.
+protected_hits() {
+  local hits
+  hits="$(git grep -n -I -i -F '"flaky"' -- "${protected[@]/#/:(icase)}")"
+  case $? in
+    0) cut -d: -f1,2 <<< "$hits" ;;
+    1) ;;
+    *) echo "quarantine: could not search the protected test projects" >&2; return 2 ;;
+  esac
+}
 
 # scan FILES...: "FILE:LINE OK #N" or "FILE:LINE MISSING" per Flaky trait. Case-insensitive, as the test filter is.
 scan() {
@@ -55,10 +78,17 @@ scan_tracked() {
 }
 
 check() {
-  local bad
+  local bad refused status=0
+  refused="$(protected_hits)" || return 2
+  if [ -n "$refused" ]; then
+    echo "quarantine: a test that guards the security-review scope can't be quarantined (Architecture, Updates and" \
+      "Installer tests); fix it instead:"
+    sed 's/^/  /' <<< "$refused"
+    status=1
+  fi
   bad="$(scan_tracked)" || return 2
   bad="$(awk '$2 == "MISSING" { print "  " $1 }' <<< "$bad")"
-  [ -n "$bad" ] || return 0
+  [ -n "$bad" ] || return "$status"
   echo "quarantine: a test marked Category=Flaky must cite its open issue in the same attribute block," \
     '[Trait("Quarantined", "#<issue>")] (docs/contributors/reference/checks.md#flaky-tests):'
   echo "$bad"
@@ -77,7 +107,7 @@ warn() {
 }
 
 run() {
-  local out code issue state
+  local out code
   out="$(mktemp)" || return 2
   trap 'rm -f "$out"' RETURN
   export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
@@ -90,6 +120,11 @@ run() {
     echo "quarantine: dotnet test exited $code with no failed test named: the run couldn't build or start" >&2
     return 1
   fi
+  return 0
+}
+
+issues() {
+  local issue state
   list | awk '{ print $2 }' | sort -u | while read -r issue; do
     state="$(gh issue view "${issue#\#}" --json state --jq .state 2> /dev/null)" || state=unknown
     [ "$state" = OPEN ] || warn "quarantined test cites issue $issue, which is $state: fix or release the test"
@@ -101,5 +136,6 @@ case "${1:-}" in
   check) check ;;
   list) list ;;
   run) run ;;
-  *) echo "usage: quarantine.sh check|list|run" >&2; exit 2 ;;
+  issues) issues ;;
+  *) echo "usage: quarantine.sh check|list|run|issues" >&2; exit 2 ;;
 esac

@@ -105,9 +105,12 @@ the cap.
    [Trait("Quarantined", "#1520")]
    ```
 
-Every required run leaves it out (`Category!=Flaky`); the nightly `quarantined` job in `ci.yml` still runs it, and
-warns when it fails or its issue is closed. `full` fails when a `Flaky` trait has no `Quarantined` issue in the same
-attribute block (`scripts/check/quarantine.sh check`); `quarantine.sh list` lists them.
+Every required run and Stryker leave it out (`Category!=Flaky`); the nightly `quarantined` job in `ci.yml` still runs
+it, and warns when it fails or its issue is closed. `full` fails when a `Flaky` trait has no `Quarantined` issue in the
+same attribute block (`scripts/check/quarantine.sh check`); `quarantine.sh list` lists them.
+
+The Architecture, Updates and Installer tests guard the security-review scope, so none of them can be quarantined:
+`full` fails on any `"Flaky"` string in those projects. Fix the test instead.
 
 To release one, fix the cause, remove the two traits and close the issue. The test file changed, so the pull request's
 repeat runs it 20 times before it gates merges again.

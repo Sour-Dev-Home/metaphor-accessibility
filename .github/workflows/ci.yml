@@ -474,7 +474,7 @@ jobs:
 
   # Nightly only, and never required: the quarantined tests (Category=Flaky, #1516), which every required run leaves out,
   # on Windows so WindowsOnly ones run too. A failing one, or one whose issue is closed, is a warning on the run
-  # (scripts/check/quarantine.sh run); only a build that fails fails the job.
+  # (scripts/check/quarantine.sh run and issues); only a build that fails fails the job.
   quarantined:
     if: github.event_name == 'schedule'
     runs-on: windows-latest
@@ -493,9 +493,12 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - name: Run the quarantined tests
+      # The token reaches this step alone, and it runs before any test code, which could otherwise change what runs here.
+      - name: Check the quarantined tests' issues
         env:
           GH_TOKEN: ${{ github.token }}
+        run: bash scripts/check/quarantine.sh issues
+      - name: Run the quarantined tests
         run: bash scripts/check/quarantine.sh run
 
   # Stage 2's time against its 5-minute budget (issue #1): each job's duration on the run's summary page, and a warning
