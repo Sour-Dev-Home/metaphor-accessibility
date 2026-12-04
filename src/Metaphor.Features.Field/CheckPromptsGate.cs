@@ -1,8 +1,8 @@
 namespace Metaphor.Features.Field;
 
 /// <summary>The field reads with a person's <see cref="FieldUnit.CheckPrompt"/> kept only while
-/// <see cref="FieldFeature.CheckPrompts"/> is on (#949); off, every person reads as one to talk to, so they are said as a
-/// person as before. Testing until a by-ear session confirms the prompt type
+/// <see cref="FieldFeature.CheckPrompts"/> is on (#949), and their <see cref="FieldUnit.ListenPrompt"/> too
+/// (#1455); off, every person reads as one to talk to, so they are said as a person as before. Testing until a by-ear session confirms the prompt type
 /// (docs/findings/field-npc-prompt-type-static.md).</summary>
 public sealed class CheckPromptsGate(IFieldReads inner, Func<bool> on) : IFieldReads
 {
@@ -20,7 +20,12 @@ public sealed class CheckPromptsGate(IFieldReads inner, Func<bool> on) : IFieldR
 
     public string? PlayerLocks() => inner.PlayerLocks();
 
-    private FieldView Gate(FieldView view) => on() || !view.Units.Any(unit => unit.CheckPrompt)
+    private FieldView Gate(FieldView view) => on() || !view.Units.Any(unit => unit.CheckPrompt || unit.ListenPrompt)
         ? view
-        : view with { Units = [.. view.Units.Select(unit => unit.CheckPrompt ? unit with { CheckPrompt = false } : unit)] };
+        : view with
+        {
+            Units = [.. view.Units.Select(unit => unit.CheckPrompt || unit.ListenPrompt
+                ? unit with { CheckPrompt = false, ListenPrompt = false }
+                : unit)],
+        };
 }

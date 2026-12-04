@@ -67,12 +67,20 @@ public enum OptInLists
 /// <param name="NameKey">For a person or a door, the MD5 of the label the game's own tables name it by (#687,
 /// <see cref="Metaphor.Core.FieldNameKeys"/>), 32 upper-case hex digits; said only while its setting is on
 /// (<see cref="GameNamesGate"/>). Null when it has none or is unread.</param>
+/// <param name="ListenPrompt">For a person, whether the game prompts the player to listen to them, overhearing, rather
+/// than talk (#1455, <see cref="Metaphor.Core.NpcPrompt.Listen"/>), seen only while
+/// <see cref="FieldFeature.CheckPrompts"/> is on (<see cref="CheckPromptsGate"/>). Still a person, said with "listen".
+/// False when unread.</param>
 public sealed record FieldUnit(
     FieldKind Kind, float X, float Y, float Z, string? Name = null, string Raw = "", string? Id = null,
     NearbyKind? Called = null, bool Stunned = false, int? AiState = null, int? AiRequested = null, int? Hp = null,
     bool Taken = false, Metaphor.Core.EnemySight? Sight = null, bool Opened = false, bool TalkPrompt = false,
-    bool CheckPrompt = false, string? NameKey = null)
+    bool CheckPrompt = false, string? NameKey = null, bool ListenPrompt = false)
 {
+    /// <summary>What a person is called with their prompt (#1455): "Igniter Shopper, listen" for one to listen to,
+    /// else their name or kind word.</summary>
+    public string Spoken => (Name ?? Nearby.KindWord(Says)) + (ListenPrompt && Says == NearbyKind.Person ? ", listen" : "");
+
     /// <summary>The kind it is spoken and sorted as: a plain object once opened (#1306), else the names table's, else
     /// something to examine for a person to check (#949), or its list's.</summary>
     public NearbyKind Says => Opened ? NearbyKind.Obstacle

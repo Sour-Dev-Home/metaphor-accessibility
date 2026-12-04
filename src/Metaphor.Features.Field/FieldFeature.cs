@@ -298,7 +298,8 @@ public enum FieldFeature
     /// <see cref="CheckPromptsGate"/>).</summary>
     [SettingKey("field", "checkPrompts", "Things to check as examine points", Testing = true, Order = 2430,
         Description = "Something the game stores as a person but prompts you to check rather than talk to, such as a " +
-        "shop's igniter, is said as \"Something to examine\" under Examine in the nearby list, not as a person.")]
+        "shop's igniter, is said as \"Something to examine\" under Examine in the nearby list, not as a person. Someone " +
+        "the game prompts you to listen to stays with people, said with \"listen\", such as \"Igniter Shopper, listen\".")]
     CheckPrompts,
 
     /// <summary>A thing to examine named by the game's own examine point beside it (#687, <see cref="ExamineNamesGate"/>).

@@ -95,5 +95,14 @@ public sealed class NpcPromptTests
     [InlineData(0, false)]
     [InlineData(1, true)]
     [InlineData(3, true)]
-    public void OnlyANonTalkTypeIsACheck(int? type, bool check) => Assert.Equal(check, NpcPrompt.IsCheck(type));
+    [InlineData(4, false)]
+    public void OnlyANonTalkNonListenTypeIsACheck(int? type, bool check) =>
+        Assert.Equal(check, NpcPrompt.IsCheck(type));
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(4, true)]
+    public void OnlyTypeFourIsAListen(int? type, bool listen) => Assert.Equal(listen, NpcPrompt.IsListen(type));
 }
