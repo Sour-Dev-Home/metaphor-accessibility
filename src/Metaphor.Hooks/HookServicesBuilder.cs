@@ -95,6 +95,11 @@ internal static class HookServicesBuilder
         controls = DialogueHoldProbe.With(
             controls, modFolder, events, stoppable, menusOpen, context.Find<IInputBlock>(), log);
 #endif
+        SynthesisHold? synthesisHold = null;
+#if DEBUG
+        // The Synthesis hold probe (#1547), Debug and opt-in only: its release press comes last, as the dialogue hold's.
+        (controls, synthesisHold) = SynthesisHoldProbe.With(controls, modFolder, log);
+#endif
         // What the hooks call on, as the modules provided it.
         var nameEntry = context.Find<NameEntrySpeech>();
         // The enemy list, kept for the name fetch hook's stack search (#253) on its way to the battle module.
@@ -119,6 +124,7 @@ internal static class HookServicesBuilder
             ArchetypeLearns = context.Find<IArchetypeLearnObserver>(),
             ShopQuantity = context.Find<IShopQuantityObserver>(),
             BattleScene = battleScene,
+            SynthesisHold = synthesisHold,
             Controls = controls,
             InputBlock = context.Find<IInputBlock>(),
             ShoulderTaps = context.ShoulderHolds.Count == 0

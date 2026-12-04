@@ -64,16 +64,20 @@ on the callback's own entry doesn't touch.
   action's coroutine ends, which (at the second call site) waits on the sequence `[NEEDS VERIFICATION]`. No wall-clock
   battle timer was found in this path; the action's wait counts the sequence's frames.
 
-## The probe (proposed, not built)
+## The probe (built in #1547, not yet tried)
 
 `SynthesisHold`, DevOnly, opt-in `opt-in-synthesis-hold.txt` (`pwsh scripts/dev/session.ps1 run -OptIn synthesis-hold`),
-the shape of `EventStartHold`; the file's content is the longest hold in seconds (default 10, at most 60).
+the shape of `EventStartHold`; the file's content is the longest hold in seconds (default 5, at most 60). As built, it
+holds a new run at state 0 in battle whatever banner came before, logs `synthesis arm skill=<id>` per move banner and
+`synthesis seq` per new sequence, held or not, and releases on a fresh press only (the confirm that chose the move
+doesn't count). Proposed:
 
 1. Hook `0x365ea0`, signature checked on disk and in memory first. Armed while a battle is on (`BattleScene`).
 2. On the first call for a sequence (`rbx = [rcx+0x48]`) whose state `[rbx+0x48]` is 0, start a hold: return 0 without
    calling the original. Log `synthesis hold-start seq=… skill=<last move banner id>`.
 3. Release on the pad's A or Enter (an `IInputControls` that swallows that one press) or on the timeout; from then on
-   call the original for that sequence. Log `synthesis hold-release by=a|timeout frames=<held calls>`.
+   call the original for that sequence. Log `synthesis hold-release by=a|timeout frames=<held calls>` (built as
+   `reason=press key=a|enter`, `reason=timeout` or `reason=battle-end`, with `after=<ms> calls=<held calls>`).
 4. Log every move banner (`BattleBanners`, `ActionStarted`) beside it, so the log shows whether the banner, and so the
    skill's description, comes before the hold, and that an ordinary skill reaches no `hold-start`.
 

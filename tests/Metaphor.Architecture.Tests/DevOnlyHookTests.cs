@@ -108,6 +108,19 @@ public sealed class DevOnlyHookTests
             attribute.Properties.Single(p => p.Name == "OptInFile").Argument.Value);
     }
 
+    /// <summary>The Synthesis hold probe (#1547) stops a Synthesis's cut-in, so a Release build never installs it and
+    /// even a Debug build leaves it out unless given <c>opt-in-synthesis-hold.txt</c>.</summary>
+    [Fact]
+    public void TheSynthesisHoldIsDevelopmentOnlyAndOptIn()
+    {
+        var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType("Metaphor.Hooks.SynthesisHoldHook")
+            .CustomAttributes.Single(a => a.AttributeType.FullName == "Metaphor.Hooks.GameHookAttribute");
+
+        Assert.Contains(attribute.Properties, p => p.Name == "DevOnly" && p.Argument.Value is true);
+        Assert.Equal("opt-in-synthesis-hold.txt",
+            attribute.Properties.Single(p => p.Name == "OptInFile").Argument.Value);
+    }
+
     /// <summary>The event-hold probe (#1424) stops an in-engine scene's timeline, so a Release build never installs it
     /// and even a Debug build leaves it out unless given <c>opt-in-event-hold.txt</c>.</summary>
     [Fact]

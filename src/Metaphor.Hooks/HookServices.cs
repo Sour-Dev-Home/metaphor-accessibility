@@ -197,6 +197,10 @@ internal sealed record HookServices
     /// </summary>
     public TargetMoveProbe? TargetMoveProbe { get; init; }
 
+    /// <summary>Debug builds with <c>opt-in-synthesis-hold.txt</c> only: the Synthesis hold probe (#1547), which the
+    /// banner hooks and <see cref="SynthesisHoldHook"/> share; null otherwise.</summary>
+    public SynthesisHold? SynthesisHold { get; init; }
+
     /// <summary>Says the battle's situation banners (#692): the banner hooks hand it each one shown; null for none.
     /// </summary>
     public BattleBanners? BattleBanners { get; init; }

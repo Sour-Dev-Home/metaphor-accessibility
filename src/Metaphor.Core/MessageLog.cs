@@ -127,6 +127,11 @@ public sealed class MessageLog(TextWriter writer, Func<long> millisecondsSinceSt
     public void EventHold(string text) =>
         Write(() => Line($"{millisecondsSinceStart()} ms {text}"));
 
+    /// <summary>The Synthesis hold probe's line (#1547), as <see cref="Battle.SynthesisHold"/> words it: skill ids,
+    /// the task's and sequence's pointers, the reason and the time held, no game text.</summary>
+    public void SynthesisHold(string text) =>
+        Write(() => Line($"{millisecondsSinceStart()} ms {text}"));
+
     /// <summary>A dialogue window hook ran (#206, #232): <c>open</c> for <c>MsgOpen</c>, <c>close</c> for
     /// <c>MsgClose</c>, to set beside the <c>msgwindow</c> records.</summary>
     public void WindowHook(string which) =>
