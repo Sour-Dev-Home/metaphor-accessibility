@@ -488,16 +488,28 @@ public sealed class InputFrameTests
         Assert.Single(first.Sticked);
     }
 
-    // #754: while the settings menu keeps the pad from the game, no stick a control changed reaches it.
+    // #754, #1483: while the settings menu keeps the pad from the game, the controls and the game get both sticks at
+    // rest: neither a stick a control changed nor one the player pushes reaches the game (the character walked with F2
+    // open in the field), and no control hears a push the game never gets.
     [Fact]
-    public void WhileBlockedTheGameGetsTheSticksAsRead()
+    public void WhileBlockedTheControlsAndTheGameGetTheSticksAtRest()
     {
         var block = new Block { BlocksPad = true };
-        var controls = new StickControls(sticks => sticks with { LeftX = 1 });
+        var heard = new List<PadSticks>();
+        var controls = new StickControls(sticks =>
+        {
+            heard.Add(sticks);
+            return sticks with { LeftX = 1 };
+        });
         var frame = new InputFrame(game, screens, [controls], null, null, null, block: block);
+        var pushed = new PadSticks(255, 0, 128, 0);
 
         Assert.Equal(PadSticks.Rest, frame.Sticks(0, 0, PadSticks.Rest, made: true));
-        Assert.Single(controls.Sticked);
+        Assert.Equal(PadSticks.Rest, frame.Sticks(0, 0, pushed, made: true));
+        Assert.Equal([PadSticks.Rest, PadSticks.Rest], heard);
+        block.BlocksPad = false;
+        Assert.Equal(pushed with { LeftX = 1 }, frame.Sticks(0, 0, pushed, made: true));
+        Assert.Equal(pushed, heard[^1]);
     }
 
     // #701: a stick taken while a shoulder is held makes the hold a chord, so the shoulder isn't tapped on release; a

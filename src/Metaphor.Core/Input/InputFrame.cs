@@ -206,23 +206,27 @@ public sealed class InputFrame
     /// <paramref name="buttons"/> (as the game read them), and returns the sticks to hand the game (#701, #184): each
     /// control that takes sticks (<see cref="IStickControls"/>) gets them in the controls' order, handed what the one
     /// before left. A stick a control changed while a shoulder is held back makes that hold a chord, so the shoulder
-    /// isn't tapped to the game on release (<see cref="ShoulderTaps.Chord"/>). A read the game reports as not made, or
-    /// one while the block keeps the pad from the game (#754), comes back as the game read it, so nothing is added to
-    /// it.</summary>
+    /// isn't tapped to the game on release (<see cref="ShoulderTaps.Chord"/>). A read the game reports as not made comes
+    /// back as the game read it, so nothing is added to it. While the block keeps the pad from the game (#754), the
+    /// controls and the game get both sticks at rest (#1483): the character walked with F2 open in the field while the
+    /// pad's buttons were kept, so the stick is the likely way in (that the field reads it from this state is
+    /// [NEEDS VERIFICATION], docs/findings/pad-sticks-in-pad-state-static.md), and a control such as the blocked bump
+    /// must not hear a push the game never gets.</summary>
     public PadSticks Sticks(int pad, int buttons, PadSticks sticks, bool made)
     {
         if (!made)
         {
             return sticks;
         }
-        var handed = sticks;
+        var blocked = block?.BlocksPad == true;
+        var handed = blocked ? PadSticks.Rest : sticks;
         foreach (var control in stickControls)
         {
             handed = control.Sticks(pad, buttons, handed);
         }
-        if (block?.BlocksPad == true)
+        if (blocked)
         {
-            return sticks;
+            return PadSticks.Rest;
         }
         if (handed != sticks)
         {
