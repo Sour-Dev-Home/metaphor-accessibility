@@ -60,6 +60,16 @@ So "quieter" is not a level error. Likely candidates, unmeasured [NEEDS VERIFICA
 further away than one inside the head; the stereo pan's hard sides put everything in one ear; and the KEMAR FAQ notes the
 set suits a diffuse-field equalised headphone, which the player's may not be.
 
+## Decision (2026-12-04, maintainer, #834)
+
+Option 2: a fixed +2 dB makeup gain on the HRTF path (`StereoStage.HrtfMakeupDecibels`,
+`src/Metaphor.Core/Cues/StereoStage.cs`), the same in every direction; no per-direction normalisation. Every figure
+above is the filters' own level, before it, so with `field.hrtf` on the HRTF now plays about +2 dB against the pan
+(straight ahead, mean over the broadband pitches, in `CueMixerHrtfTests`). Where that pushes a voice past the mixer's
+limiter knee, the stage's soft limit (`CueMixer.Limit`) bends it instead of a hard clamp: the loudest default cue
+(volume 95) peaks at 31183 of 32767 over the whole grid (printed by `TheLoudestDefaultCueThroughTheHrtfNeverClipsAnyDirection`
+at .NET SDK 9.0.319; a hard clamp there would reach 32766). The A/B by ear follows.
+
 ## Steps
 
 .NET SDK 9.0.319, at commit `25c875a5`:

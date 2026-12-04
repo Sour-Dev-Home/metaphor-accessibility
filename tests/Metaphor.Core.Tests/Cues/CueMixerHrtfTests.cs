@@ -11,6 +11,7 @@ namespace Metaphor.Core.Tests.Cues;
 public sealed class CueMixerHrtfTests(ITestOutputHelper output)
 {
     private static readonly HrtfSet Shipped = HrtfSet.LoadShipped();
+    private const double MakeupDecibels = 2; // StereoStage.HrtfMakeupDecibels, internal to Core
     private readonly List<string> logged = [];
 
     [Fact]
@@ -117,7 +118,7 @@ public sealed class CueMixerHrtfTests(ITestOutputHelper output)
     [Fact]
     public void StraightAheadTheHrtfMatchesTheStereoLevel()
     {
-        // The 2026-12-04 decision: switching the setting compares direction, not loudness.
+        // The filters are energy-matched to the pan; the fixed +2 dB makeup gain (2026-12-04, #834) is taken off here.
         // Broadband tones over the held tones' range: each pitch keeps the head's own colouring, a dB or two either
         // way, but on average the HRTF is as loud as the pan. (Below about 200 Hz the 128-tap set rolls off.)
         var levels = new List<double>();
@@ -128,13 +129,56 @@ public sealed class CueMixerHrtfTests(ITestOutputHelper output)
             var spatial = Slots(Render(ToneChannel.Sonar, tone with { Hrtf = true }, 8), 2, 8);
             foreach (var ear in new Func<short[], short[]>[] { Left, Right })
             {
-                var decibels = 20 * Math.Log10(Rms(ear(spatial)) / Rms(ear(stereo)));
-                output.WriteLine($"{hertz} Hz broadband: HRTF {decibels:+0.00;-0.00} dB against the pan");
+                var decibels = 20 * Math.Log10(Rms(ear(spatial)) / Rms(ear(stereo))) - MakeupDecibels;
+                output.WriteLine($"{hertz} Hz broadband: HRTF {decibels:+0.00;-0.00} dB against the pan, makeup off");
                 levels.Add(decibels);
             }
         }
         Assert.All(levels, decibels => Assert.InRange(decibels, -2, 2));
         Assert.InRange(levels.Average(), -0.5, 0.5);
+    }
+
+    [Fact]
+    public void TheHrtfPlaysTwoDecibelsLouderStraightAheadAndTheStereoLevelIsUnchanged()
+    {
+        // #834, 2026-12-04: a fixed +2 dB makeup gain on the HRTF path only. The same RMS harness as above, the
+        // levels averaged over the pitches so the head's own colouring cancels, against the pan's known level.
+        var hrtfDb = new List<double>();
+        foreach (var hertz in new[] { 220.0, 330, 440, 660, 880, 1320, 1760, 2640, 3520 })
+        {
+            var tone = new HeldTone(hertz, 0, 100, Broadband: true);
+            var stereo = Slots(Render(ToneChannel.Sonar, tone, 8), 2, 8);
+            var spatial = Slots(Render(ToneChannel.Sonar, tone with { Hrtf = true }, 8), 2, 8);
+            hrtfDb.Add(20 * Math.Log10(Rms(spatial) / Rms(stereo)));
+        }
+        Assert.InRange(hrtfDb.Average(), 2 - 0.3, 2 + 0.3);
+
+        // The stereo path: a sine at volume 100 has the peak CueWave.Peak, times the centre gain, per ear.
+        var sine = Slots(Render(ToneChannel.Sonar, new HeldTone(440, 0, 100), 8), 2, 8);
+        var expected = CueWave.Peak(100) * CueWave.PanGains(0).Left / Math.Sqrt(2);
+        Assert.InRange(Rms(Left(sine)) / expected, 0.99, 1.01);
+        Assert.InRange(Rms(Right(sine)) / expected, 0.99, 1.01);
+    }
+
+    [Fact]
+    public void TheLoudestDefaultCueThroughTheHrtfNeverClipsAnyDirection()
+    {
+        // The default cues peak at volume 95 (route pings); a broadband tone there, at every azimuth and elevation of
+        // the level grid, stays under full scale before the limiter, so the stage's own clamp never flattens a peak.
+        var peak = 0;
+        foreach (var azimuth in new[] { 0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330 })
+        {
+            foreach (var elevation in new[] { -40, -20, 0, 20, 40 })
+            {
+                var tone = new HeldTone(1000, 0, 95, Broadband: true, Hrtf: true,
+                    Bearing: -azimuth * Math.PI / 180, Elevation: elevation * Math.PI / 180);
+                var frames = Slots(Render(ToneChannel.Route, tone, 8), 2, 8);
+                peak = Math.Max(peak, frames.Max(s => Math.Abs((int)s)));
+            }
+        }
+        output.WriteLine($"loudest sample {peak} of {short.MaxValue}");
+        // A hard clamp at full scale would reach 32766 after the mixer's limiter; the soft limit stays well under.
+        Assert.True(peak < 32500, $"peak {peak}");
     }
 
     [Fact]
@@ -150,8 +194,8 @@ public sealed class CueMixerHrtfTests(ITestOutputHelper output)
             var spatial = Pulse(tone with { Hrtf = true });
             foreach (var ear in new Func<short[], short[]>[] { Left, Right })
             {
-                var decibels = 20 * Math.Log10(Energy(ear(spatial)) / Energy(ear(stereo)));
-                output.WriteLine($"{hertz} Hz pulse: HRTF {decibels:+0.00;-0.00} dB against the pan");
+                var decibels = 20 * Math.Log10(Energy(ear(spatial)) / Energy(ear(stereo))) - MakeupDecibels;
+                output.WriteLine($"{hertz} Hz pulse: HRTF {decibels:+0.00;-0.00} dB against the pan, makeup off");
                 Assert.InRange(decibels, -1, 1);
             }
         }

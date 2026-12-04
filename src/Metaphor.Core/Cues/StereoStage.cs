@@ -17,6 +17,15 @@ internal sealed class StereoStage
     /// </summary>
     public static readonly double CentreGain = CueWave.PanGains(0).Left;
 
+    /// <summary>The HRTF path's fixed makeup gain, in dB (2026-12-04 maintainer decision on #834, option 2 of
+    /// docs/findings/hrtf-level-by-direction.md): 3D audio is level-matched to the pan by energy yet reads quieter by
+    /// ear, so it plays 2 dB louder in every direction. Applied once, in <see cref="Spatialise"/>; the stereo path is
+    /// untouched. The mixer's soft limiter (<see cref="CueMixer.Limit"/>) bends any sum it pushes past the knee.
+    /// </summary>
+    public const double HrtfMakeupDecibels = 2;
+
+    private static readonly double HrtfMakeupGain = Math.Pow(10, HrtfMakeupDecibels / 20);
+
     private const int HistoryMask = 63;
     private readonly double[] history = new double[HistoryMask + 1];
     private readonly float[] hrtfLeft = new float[CueMixer.FramesPerSlot];
@@ -192,8 +201,8 @@ internal sealed class StereoStage
         var switching = hrtfOn != (aim is not null);
         for (var n = 0; n < count; n++)
         {
-            double outLeft = hrtfLeft[n];
-            double outRight = hrtfRight[n];
+            var outLeft = hrtfLeft[n] * HrtfMakeupGain;
+            var outRight = hrtfRight[n] * HrtfMakeupGain;
             if (switching)
             {
                 // Toward the HRTF when it has just come on, away from it when it has just gone off.
@@ -207,8 +216,10 @@ internal sealed class StereoStage
         }
     }
 
+    // Soft, not a hard clamp: with the makeup gain, the loudest cue at the head's loudest direction passes full scale,
+    // and a clamp would flatten its peaks. Linear below the mixer's knee, so quieter voices are untouched.
     private static short Clamped(double sample) =>
-        (short)Math.Clamp(Math.Round(sample), short.MinValue + 1, short.MaxValue);
+        CueMixer.Limit((int)Math.Clamp(Math.Round(sample), int.MinValue / 2, int.MaxValue / 2));
 
     private double Delayed(double samplesBack)
     {
