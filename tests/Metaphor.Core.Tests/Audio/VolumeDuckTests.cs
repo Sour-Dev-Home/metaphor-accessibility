@@ -3,6 +3,9 @@ using Metaphor.Core.Audio;
 namespace Metaphor.Core.Tests.Audio;
 
 [Trait("Category", "Unit")]
+// Failed once in a full run and passed in 152 repeats since: quarantined until #1520 finds the cause (#1516).
+[Trait("Category", "Flaky")]
+[Trait("Quarantined", "#1520")]
 public sealed class VolumeDuckTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("metaphor-duck-");
