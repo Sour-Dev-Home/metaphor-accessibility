@@ -16,8 +16,8 @@ namespace Metaphor.Features.Menus;
 /// whose state says ended is closed, so the next object it holds is a new pop-up. That those fields mean this is a lead
 /// from the exe and one run (#594) <c>[NEEDS VERIFICATION]</c>. The page shown is the object's own field, which
 /// stepped 0, 1, 2, 1, 0 with the page turns of a by-ear run (docs/raw-sources/tutorial-page-index-by-ear-2026-11-21.md).
-/// </remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.Tutorials)]
+/// The Story list's pop-ups (#1454) are spoken by an instance of their own, behind their own setting.</remarks>
+[FeatureSetting<MenusFeature>(MenusFeature.Tutorials, MenusFeature.StoryList)]
 public sealed class TutorialPopups
 {
     /// <summary>What a pop-up is said as when its title can't be found.</summary>
@@ -26,7 +26,8 @@ public sealed class TutorialPopups
     private readonly IMessageLookup messages;
     private readonly IAnnouncer announcer;
     private readonly TextCleaner cleaner;
-    private readonly Func<TutorialTable?> table;
+    private readonly Func<int, TutorialEntry?> entries;
+    private readonly string untitled;
     // The game has two pop-up windows (#118); more than this many remembered means stale ones, so all are forgotten.
     private const int MaxWindows = 8;
 
@@ -49,16 +50,39 @@ public sealed class TutorialPopups
     /// <param name="clock">Milliseconds, for <see cref="StaleMilliseconds"/>; the system's tick count when null.</param>
     public TutorialPopups(
         IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner, Func<TutorialTable?> table, Func<long>? clock = null)
+        : this(messages, announcer, cleaner, Lookup(table), Untitled, clock)
+    {
+    }
+
+    /// <summary>Pop-ups whose entries come from another table, such as the Story list's (#1454, <see cref="StoryPopups"/>),
+    /// which open in a window like the tutorials' and are spoken the same way.</summary>
+    /// <param name="messages">The compiled messages, by label hash.</param>
+    /// <param name="announcer">Where the pop-up is spoken.</param>
+    /// <param name="cleaner">Turns a message's text into speech.</param>
+    /// <param name="entries">A pop-up's title and pages by its number, or null when they aren't known.</param>
+    /// <param name="untitled">What a pop-up is said as when its title can't be found.</param>
+    /// <param name="clock">Milliseconds, for <see cref="StaleMilliseconds"/>; the system's tick count when null.</param>
+    public TutorialPopups(
+        IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner, Func<int, TutorialEntry?> entries,
+        string untitled, Func<long>? clock = null)
     {
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(cleaner);
-        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(entries);
+        ArgumentException.ThrowIfNullOrEmpty(untitled);
         this.messages = messages;
         this.announcer = announcer;
         this.cleaner = cleaner;
-        this.table = table;
+        this.entries = entries;
+        this.untitled = untitled;
         this.clock = clock ?? (() => Environment.TickCount64);
+    }
+
+    private static Func<int, TutorialEntry?> Lookup(Func<TutorialTable?> table)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        return number => table()?.Entry(number);
     }
 
     /// <summary>What was last said for the pop-up on screen, for the repeat binding to say again (by-ear finding,
@@ -112,7 +136,7 @@ public sealed class TutorialPopups
             {
                 shown.Clear();
             }
-            var entry = table()?.Entry(number);
+            var entry = entries(number);
             said = !known
                 ? Opened(number, entry, page ?? 0)
                 : entry is not null && page is { } turned && turned >= 0 && turned < entry.PageHashes.Count
@@ -143,9 +167,9 @@ public sealed class TutorialPopups
     {
         if (entry is null)
         {
-            return Untitled;
+            return untitled;
         }
-        var title = Text(entry.TitleHash) ?? Untitled;
+        var title = Text(entry.TitleHash) ?? untitled;
         var pages = entry.PageHashes.Count;
         var said = string.Create(CultureInfo.InvariantCulture, $"{title}, {pages} {(pages == 1 ? "page" : "pages")}");
         return page >= 0 && page < pages && Text(entry.PageHashes[page]) is { } shown

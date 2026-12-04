@@ -205,8 +205,9 @@ The mod adds no cursor keys: use the game's own. It speaks what the game's curso
 - The System menu's row for the game's settings is called "Settings". The game's own settings screens say their values
   as you move, such as Custom, 100% or SMAA in Graphics.
 - Testing, with `storyList` on: the System menu's Story list says "Story" as it opens, then each entry's title and
-  position, such as "Death of a King, 1 of 42". Off, "Story" and the position alone. An entry's pop-up isn't read yet.
-  `[NEEDS VERIFICATION]` By ear: that each title is the one on screen.
+  position, such as "Death of a King, 1 of 42". Off, "Story" and the position alone. Opening an entry says its title,
+  page count and first page, like a tutorial pop-up, then each page as you turn to it, "Page 2 of 2" and its text; `R`
+  or `X` says the page again. `[NEEDS VERIFICATION]` By ear: that the pop-up's title matches the entry opened.
 - Buttons the game's text shows as icons are said by name, such as RB, Y, Menu, or the command wheel's Item and Pass.
 - Any other menu screen: the position and the list's length, such as "4 of 8", or the position alone when the length
   can't be read.

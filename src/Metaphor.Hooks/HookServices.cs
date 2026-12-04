@@ -234,6 +234,11 @@ internal sealed record HookServices
     public TutorialPopups TutorialPopups { get; init; } =
         new(new MessageLibrary(), new SilentAnnouncer(), new TextCleaner(TextCleanerRules.None), () => null);
 
+    /// <summary>Speaks a Story entry's pop-up as it opens and turns pages (#1454); silent unless built by
+    /// <see cref="Speaking"/>.</summary>
+    public StoryPopups StoryPopups { get; init; } =
+        new(new MessageLibrary(), new SilentAnnouncer(), new TextCleaner(TextCleanerRules.None), () => null);
+
     /// <summary>Where features play the mod's sound cues (#636, ADR 0019); silent unless the entry point starts one.
     /// </summary>
     public ICuePlayer Cues { get; init; } = new SilentCuePlayer();

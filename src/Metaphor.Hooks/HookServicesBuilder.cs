@@ -150,6 +150,7 @@ internal static class HookServicesBuilder
             FieldTables = context.Find<FieldTablesSource>() ?? new(),
             CornerAdvice = context.Find<CornerAdvice>(),
             TutorialPopups = context.Find<TutorialPopups>() ?? throw Missing(nameof(TutorialPopups)),
+            StoryPopups = context.Find<StoryPopups>() ?? throw Missing(nameof(StoryPopups)),
             MenusOpen = menusOpen,
             DialogueWindow = window,
             FieldWorld = fieldWorld,

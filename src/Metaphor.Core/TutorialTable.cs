@@ -83,9 +83,14 @@ public sealed class TutorialTable
 public sealed class TutorialTableSource
 {
     private volatile TutorialTable? table;
+    private volatile StoryTable? story;
 
     /// <summary>The table, or null while it loads or when it couldn't be read.</summary>
     public TutorialTable? Table => table;
+
+    /// <summary>The story table (#1454), read after the tutorial table from the same archive; null while it loads or
+    /// when either couldn't be read.</summary>
+    public StoryTable? Story => story;
 
     /// <summary>Reads the table from the archive <paramref name="open"/> opens, on the thread pool, and tells
     /// <paramref name="done"/> what came of it: a line for the log naming the file, never its folder. A load that failed
@@ -110,9 +115,15 @@ public sealed class TutorialTableSource
         {
             using var archive = open();
             table = TutorialTable.FromArchive(archive);
-            return table is { } read
-                ? ($"tutorial table: {read.Count} tutorials {StepTimer.Took(started)}", true)
-                : ($"tutorial table: no readable {TutorialTable.ArchivePath} in the archive", false);
+            if (table is not { } read)
+            {
+                return ($"tutorial table: no readable {TutorialTable.ArchivePath} in the archive", false);
+            }
+            // The Story pop-ups' table (#1454) rides along: same archive, same kind of pop-up. Without it the story
+            // pop-ups stay silent, not the tutorials, so the load still counts as done.
+            story = StoryTable.FromArchive(archive);
+            var stories = story is { } found ? $"{found.Count} stories" : $"no readable {StoryTable.ArchivePath}";
+            return ($"tutorial table: {read.Count} tutorials, {stories} {StepTimer.Took(started)}", true);
         }
         catch (Exception e)
         {

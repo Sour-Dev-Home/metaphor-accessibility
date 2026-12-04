@@ -35,9 +35,15 @@ internal static class PopupsAndMapsWiring
         // The System Story list's rows by their titles, while tested (#1454); off, positions.
         context.Screens.Observe(new StoryListFocus(
             context.FilePositions, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.StoryList)));
+        // A Story entry's pop-up, title and pages, while tested (#1454): it looks like a tutorial's and is spoken the
+        // same way, from the story table loaded with the tutorials'.
+        var storyPopups = new StoryPopups(
+            library, context.Output(MenusFeature.StoryList).Through(reader), cleaner, () => tutorials.Story);
         context.Provide(tutorialPopups);
+        context.Provide(storyPopups);
         context.Provide(new PopupOnScreen(
-            () => settings.Current.IsOn(MenusFeature.Tutorials) ? tutorialPopups.OnScreen : null));
+            () => (settings.Current.IsOn(MenusFeature.Tutorials) ? tutorialPopups.OnScreen : null)
+                ?? (settings.Current.IsOn(MenusFeature.StoryList) ? storyPopups.OnScreen : null)));
     }
 
     // The travel map's destination, read on its first use, and the field map's place name.
