@@ -348,6 +348,12 @@ public enum MenusFeature
         "button the mod changes. Needs `tutorials` and `keyHelp`.")]
     TutorialKeyHint,
 
+    /// <summary>The System &gt; Story list's titles (#1454). Separate from the menus while it is tested; off, the list
+    /// says positions only.</summary>
+    [SettingKey("speech", "storyList", "Story list", Testing = true, Order = 1175, Description = "Each entry's title " +
+        "on the System menu's Story list. Needs `menus`.")]
+    StoryList,
+
     /// <summary>The load message's success line (#661, the maintainer's decision of 2026-11-24): "Metaphor
     /// accessibility loaded" as the game starts. Said from start-up, not a feature module; a refusal or a failure is
     /// said whatever this is.</summary>

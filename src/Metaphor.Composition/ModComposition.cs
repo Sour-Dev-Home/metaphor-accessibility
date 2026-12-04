@@ -178,7 +178,9 @@ public static class ModComposition
         // compiles it (and, while "more term names" is tested, an Archetype, enemy or Royal Virtue), anything else said
         // as a stand-in for its kind, logged in Debug builds (#83). The battle banners'
         // situation file (#692) is kept by the same store: one "file + position" key.
-        var filePositions = new MessageFilePositions([.. GameTerms.Steam18330018, BattleBanners.Steam18330018]);
+        var filePositions = new MessageFilePositions([
+            .. GameTerms.Steam18330018, BattleBanners.Steam18330018, StoryListFocus.Steam18330018,
+        ]);
         // The game's own glyph device names the device when it can (#778); the mod's reads are the fallback. Button
         // icons follow it (#109).
         var lastDevice = new LastInputDevice(reads.GameDevice);
