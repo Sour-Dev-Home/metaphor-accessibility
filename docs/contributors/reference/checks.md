@@ -162,8 +162,13 @@ mutation run has two modes, set by `METAPHOR_SLOW_MODE` (`scripts/check/build.sh
   4.16.0 `--with-baseline` always adds the since filter, which ignored all 11764 mutants in CI run 47261179511. It keeps
   `artifacts/slow/stryker-baseline`: its JSON report (`stryker-report.json`, the same report a baseline holds), the
   commit it ran on (`commit`) and its score (`score`). In CI it runs on the 1st of each month, or by hand
-  (`workflow_dispatch`, mode `full`, the default), with a 180-minute limit, and uploads the folder as the
-  `stryker-baseline` artifact (90 days).
+  (`workflow_dispatch`, mode `full`, the default) and uploads the folder as the `stryker-baseline` artifact (90 days).
+  One job took 55 minutes against the 45-minute limit, so CI splits it into 4 `stryker-shard` jobs, each mutating a
+  quarter of `Metaphor.Core`'s source files, dealt by size (`tools/slow/stryker-shard.mjs`, passed as
+  Stryker's repeatable `--mutate`, [source](../../raw-sources/stryker-net-mutate-concurrency-2026-12-04.md)). Each
+  keeps its JSON report and log; the `slow-suite` job merges the reports (`tools/slow/merge-reports.mjs`, Stryker's
+  score formula), runs the properties and jscpd, and keeps the baseline. A failed shard skips the merge. Each job
+  keeps the 45-minute limit.
 - **incremental**: the weekly schedule, or by hand with mode `incremental`. It downloads the newest unexpired
   `stryker-baseline` artifact from a `main` run with the workflow's own token (no secret, no outside storage), checks
   out the full history, restores the report to `tests/Metaphor.Core.Tests/StrykerOutput/baseline/<commit>/`, and runs

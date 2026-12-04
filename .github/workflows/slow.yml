@@ -25,10 +25,55 @@ env:
   METAPHOR_SLOW_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || (github.event.schedule == '43 4 1 * *' && 'full' || 'incremental') }}
 
 jobs:
-  slow-suite:
+  # A full run mutates everything (7095 mutants tested, 55 minutes in one job: issue #1475), so it is split into 4
+  # shards by source file (scripts/check/build.sh, run_stryker; tools/slow/stryker-shard.mjs), each its own job under
+  # the 45-minute limit. The slow-suite job merges their reports. The shard count appears in the matrix and in
+  # METAPHOR_STRYKER_SHARD_COUNT below; keep them equal (tests/bash/test-slow-modes.sh checks).
+  stryker-shard:
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'full') || (github.event_name == 'schedule' && github.event.schedule == '43 4 1 * *') }}
     runs-on: windows-latest
-    # A full run mutates everything (6876 mutants, over 45 minutes: issue #1475); an incremental one tests only changes.
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'full' && 180 || github.event.schedule == '43 4 1 * *' && 180 || 45 }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      METAPHOR_STRYKER_SHARD: ${{ matrix.shard }}/4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - name: Mutation testing, one shard
+        run: bash scripts/check.sh slow
+      # Only the JSON report and the log: the merge job reads these.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success()
+        with:
+          name: stryker-shard-${{ matrix.shard }}
+          path: |
+            artifacts/slow/stryker.log
+            artifacts/slow/stryker/reports/mutation-report.json
+          if-no-files-found: error
+
+  slow-suite:
+    needs: [stryker-shard]
+    # Runs after the shards in a full run, alone in an incremental one (the shards are then skipped); never after a
+    # failed or cancelled shard, so a lost shard can't pass as a smaller score.
+    if: ${{ !cancelled() && needs.stryker-shard.result != 'failure' }}
+    runs-on: windows-latest
+    # A full run's job only merges the shards' reports and runs the properties and jscpd; an incremental one tests only changes.
+    timeout-minutes: 45
     permissions:
       contents: read
       actions: read # find and download the last full run's baseline artifact
@@ -64,8 +109,19 @@ jobs:
           fi
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name stryker-baseline --dir "$RUNNER_TEMP/stryker-baseline"
           echo "METAPHOR_STRYKER_BASELINE=$RUNNER_TEMP/stryker-baseline" >> "$GITHUB_ENV"
+      - name: Fetch the shards' reports
+        if: env.METAPHOR_SLOW_MODE == 'full'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: stryker-shard-*
+          path: ${{ runner.temp }}/stryker-shards
       - name: Mutation testing and duplication report
-        run: bash scripts/check.sh slow
+        env:
+          METAPHOR_STRYKER_SHARD_COUNT: 4
+        run: |
+          # A full run merges the shards' reports; the variable stays unset for an incremental one.
+          if [ "$METAPHOR_SLOW_MODE" = full ]; then export METAPHOR_STRYKER_SHARDS_DIR="$RUNNER_TEMP/stryker-shards"; fi
+          bash scripts/check.sh slow
       # The score per file and each surviving mutant on the run's page; the full HTML reports in the artifact.
       - name: Publish the summary
         if: always()
