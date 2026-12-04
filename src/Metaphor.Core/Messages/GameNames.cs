@@ -182,15 +182,21 @@ public sealed class GameNames
         {
             return typed;
         }
-        if (character is < 0 or > CharacterEntry.Last || memory.CharacterEntry(character) is not { } entry ||
-            CharacterEntry.ChooseKey(entry, memory.StoryFlag) is not { } key ||
-            messages.FindByLabelHash(Convert.ToHexString(key)) is not { } message)
+        if (CharacterLabel(character) is not { } key || messages.FindByLabelHash(key) is not { } message)
         {
             return null;
         }
         var name = Plain.Clean(message.Text);
         return name.Length == 0 ? null : name;
     }
+
+    /// <summary>The MD5 of the <c>CharaName.msg</c> label character <paramref name="character"/> goes by now, as 32
+    /// upper-case hex digits, or null when unread or out of range.</summary>
+    public string? CharacterLabel(int character) =>
+        character is >= 0 and <= CharacterEntry.Last && memory.CharacterEntry(character) is { } entry &&
+        CharacterEntry.ChooseKey(entry, memory.StoryFlag) is { } key
+            ? Convert.ToHexString(key)
+            : null;
 
     /// <summary>The name follower <paramref name="follower"/> goes by now, or null.</summary>
     public string? Follower(int follower) =>

@@ -1,7 +1,9 @@
 # A kind-5 person's NpcID index is in their fldFollowerLayout row, found by group key and position
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
-- **Method:** Opening the shipped executable in a disassembler as-is, accepting that protected parts may be unreadable
+- **Method:** Opening the shipped executable in a disassembler as-is, accepting that protected parts may be unreadable;
+  and reading the game's own data archives (CPK) offline with our read-only tool (`tools/Metaphor.CpkExtract`), output
+  kept in git-ignored `extracted/`; the live check is our own Reloaded-II mod's message log
 - **Sources:** none, see Steps; builds on [`field-npc-kinds-objects-static.md`](field-npc-kinds-objects-static.md),
   [`field-units-names-exits-static.md`](field-units-names-exits-static.md) and
   [`field-people-and-door-labels-static.md`](field-people-and-door-labels-static.md)
@@ -19,6 +21,14 @@ at `+0xc`. `0x539640` looks up the group key `[npc+0x3650]` in an `unordered_map
 then names the person as for kinds 0, 6 and 7: the MD5 of an `NpcName.msg` label at its `+0x10`
 ([labels note](field-people-and-door-labels-static.md)). That the reads hold in memory, and that this label is the name
 the screen shows (#1404's "Paripus Woman"), are `[NEEDS VERIFICATION]`.
+
+**Update, 2026-12-04 (by ear, still "Person").** The Paripus Woman's NpcID entry has no label: its `+0x10` is the empty
+string's MD5, which the mod reads as none. Her group 11's seven rows in `FollowerLayout.bin` all name NpcID 1922, whose
+entry has model `41` (the `model=41` the session logged, so the group key is right) and CharaID `41` at `+0x4`. The
+screen's name comes from that character: `CharaName.msg` has `CharaName_FO02_Cathelina_01` "Paripus Woman" beside
+`CharaName_FO02_Cathelina` "Catherina", the pick by story flag the mod already makes for kind 7. So a person whose
+entry has no label is now keyed by their CharaID's chosen `CharaName.msg` label. That the walk reads row 1922 in
+memory, and that CharaID 41 picks "Paripus Woman" there, are `[NEEDS VERIFICATION]` by ear.
 
 ## Evidence
 
@@ -57,6 +67,14 @@ Ghidra 12.2 on the shared project ([query the Ghidra project](../contributors/ho
 6. `pwsh scripts/dev/ghidra.ps1 global 0x2ee73f0`: its writers `0x536410` and `0x535e60` and readers.
 7. `dotnet run --project tools/Metaphor.SignatureCheck -c Release -- --probes "$METAPHOR_GAME_EXE" <probes file>` with
    the `FieldFollowerLayoutRead` pattern: one match, at `0x539640` in `.ecode`.
+8. `dotnet run --project tools/Metaphor.CpkExtract -c Release -- extract base.cpk COMMON/init/data/FollowerLayout.bin
+   COMMON/init/data/NpcID.bin --out extracted/follower`. `FollowerLayout.bin` (magic `FLWLYT`) holds a group count at
+   `+0x8`, then from `+0x10` per group a `u16` key, a `u16` row count and that many `0xa8`-byte records, as `0x539820`
+   reads them; the walk ends exactly at the file's end (88,272 bytes). Group 11's records all start with `u16` 1922.
+   `NpcID.bin` entry 1922 is at `0x10 + 1922 × 0x20`: model `0x29`, CharaID `u16` `0x29` at `+0x4`, and
+   `d41d8cd98f00b204e9800998ecf8427e` (the empty string's MD5) at `+0x10`.
+9. The 2026-12-04 session's message log lists `CharaName.msg`'s `CharaName_FO02_Cathelina_01` as "Paripus Woman", and
+   the unit as `npcKind=5 source=11 model=41 label=?`.
 
 Session check (Debug, `field.peopleNames` on): beside a kind-5 person, press `I`; the record's `npcKind=5` row should
 carry a `label=` hash, and the nearby list should say the name the screen shows. If `label=?`, the inspector's `read`
