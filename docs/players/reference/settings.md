@@ -164,7 +164,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `choiceDelay` | A reply choice's options waiting until they are on screen, not said straight after the prompt. Needs `dialogue`. | `true` |
 | `windowCloseStop` | A closed dialogue window stopping the line still being spoken. Needs `dialogue`. | `true` |
 | `dialogueKeys` | In dialogue, the keys that stop the speech, say who is speaking and say the line on screen, with the reader on or off. | `true` |
-| `messageLog` | The game's message log, the backlog of recent dialogue, saying its name and each line's position as you move through it. The lines' words are still to come. Still being tested. | testing, off |
+| `messageLog` | The game's message log, the backlog of recent dialogue, saying each line's speaker, words and position as you move through it. Still being tested. | testing, off |
 | `speakerOncePerScene` | In a voiced scene, each speaker named only the first time they talk; in an unvoiced one, only when the speaker changes, not again after the dialogue box closes between lines. A scene ends when you can walk freely again. Needs `dialogue`. Still being tested. | testing, off |
 | `narration` | The day count ("1 day remains") and the narration that opens a place, said without a speaker, after the line being said rather than over it. Needs `dialogue`. Still being tested. | testing, off |
 | `movieSubtitles` | The subtitles of animated cutscenes, such as the opening movie, said without a speaker, after the line being said rather than over it, and only when the voice language differs from the text language (Japanese voices with English text); with the same language, or an unknown voice, nothing is said. Needs `dialogue`. Still being tested. | testing, off |

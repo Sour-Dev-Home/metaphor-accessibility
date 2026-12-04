@@ -101,8 +101,9 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - Testing, with `dialogueKeys` on: `P` stops whatever the mod is saying. `O` says the speaker's name, or "No speaker",
   and `U` the line without its speaker; with no line on screen, both say "No line on screen". Whether the game uses
   `P`, `O` or `U` in dialogue is `[NEEDS VERIFICATION]`; you can move them in the settings file.
-- Testing, with `messageLog` on: opening the game's message log says "Message log, line 29 of 29", and each move the
-  new line's position, such as "Line 28 of 29". The lines' words aren't read yet.
+- Testing, with `messageLog` on: opening the game's message log says "Message log, " and the newest line, then each
+  move the new line: its speaker, its words and its position, such as "Gallica: Let's go. 28 of 29". A line whose
+  words can't be read says its position only, such as "Line 28 of 29".
 - Reply choices: when they appear, "Choice, N options" and not the options themselves, or with the `choiceCount` setting off, "Choose:" and the options. Moving the cursor speaks the option and its position, such
   as "Option, 2 of 3".
 - Lines the voice actors speak follow your voiced-lines setting: the speaker only, the full line, or nothing. The default

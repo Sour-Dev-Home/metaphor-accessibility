@@ -78,6 +78,24 @@ public sealed class ModCompositionTests
         Assert.Contains("Ann, Mage, rank 8, 1 of 1", announcer.Said.Select(said => said.Text));
     }
 
+    // The dialogue hands the provided rows to the message log (#685): its focused row says its speaker and words.
+    [Fact]
+    public void TheMessageLogSaysTheRowTheHooksRead()
+    {
+        var announcer = new RecordingAnnouncer();
+        var composed = Compose(
+            announcer, settingsFile: """{"speech":{"messageLog":true}}""", logRows: new OneLogRow(28, "Ada", "Off we go."));
+        composed.Cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, 0x1, Result: 1, Top: 28, Row: 0, Flags: 0x47,
+            MessageLogFocus.ScreenClass, Count: 29));
+
+        Assert.Contains("Message log, Ada: Off we go. 29 of 29", announcer.Said.Select(said => said.Text));
+    }
+
+    private sealed record OneLogRow(int Index, string Speaker, string Text) : IMessageLogRows
+    {
+        public MessageLogRow? RowAt(long manager, int index) => index == Index ? new(Speaker, Text) : null;
+    }
+
     private static string Entry(string label, string text) => $"//--------\n@{label}\n{{\n{text}\n<WAIT>\n}}";
 
     private sealed class NoRanks : IFollowerRanks
@@ -242,13 +260,14 @@ public sealed class ModCompositionTests
 
     internal static ComposedMod Compose(
         IAnnouncer announcer, ICuePlayer? cues = null, string? settingsFile = null, IBattleUnits? units = null,
-        IGameNameMemory? names = null, IFollowerRanks? ranks = null)
+        IGameNameMemory? names = null, IFollowerRanks? ranks = null, IMessageLogRows? logRows = null)
     {
         var modules = FeatureModules.Create();
         var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
         settings.Load(settingsFile ?? "{}");
         return ModComposition.Compose(
-            modules, FakeReads.Make(names: names) with { BattleUnits = units, FollowerRanks = ranks },
+            modules,
+            FakeReads.Make(names: names) with { BattleUnits = units, FollowerRanks = ranks, MessageLogRows = logRows },
             new StoppableAnnouncer(announcer, () => { }),
             cues ?? new SilentCuePlayer(),
             settings, report: null, log: null,

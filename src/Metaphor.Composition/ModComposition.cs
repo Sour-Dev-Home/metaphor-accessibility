@@ -38,6 +38,9 @@ public sealed record GameReads
     /// <summary>The followers' ranks (#199), when they can be read.</summary>
     public IFollowerRanks? FollowerRanks { get; init; }
 
+    /// <summary>The message log's rows (#685), when they can be read.</summary>
+    public IMessageLogRows? MessageLogRows { get; init; }
+
     /// <summary>The party units' EXP (#1092), when it can be read.</summary>
     public IPartyExp? PartyExp { get; init; }
 
@@ -258,6 +261,10 @@ public static class ModComposition
         if (reads.FollowerRanks is not null)
         {
             context.Provide(reads.FollowerRanks);
+        }
+        if (reads.MessageLogRows is not null)
+        {
+            context.Provide(reads.MessageLogRows);
         }
         if (reads.PartyExp is not null)
         {

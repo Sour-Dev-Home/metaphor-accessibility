@@ -281,6 +281,8 @@ internal sealed record HookServices
         var calendarGate = new CalendarGateRead();
         var calendarEvents = new CalendarEventLabels(
             calendarTable, calendarGate, gameData.StoryFlag, log is null ? null : log.MenuNote);
+        // The cursors' owners, shared with the message log's rows, which find the log from its cursor (#685).
+        var screenClasses = new ScreenClassLookup();
         var reads = new GameReads
         {
             Names = new GameNameMemory(gameData, characterTable, followerTable),
@@ -289,6 +291,7 @@ internal sealed record HookServices
             TurnIcons = new BattleTurnIconsMemory(gameData),
             Purse = new BattlePurseMemory(gameData),
             FollowerRanks = new FollowerRanksMemory(gameData),
+            MessageLogRows = new MessageLogRowsMemory(screenClasses.Owners),
             PartyExp = new PartyExpMemory(gameData),
             Calendar = gameData,
             UnitArchetypes = ArchetypeReads(gameData, log),
@@ -319,6 +322,7 @@ internal sealed record HookServices
         {
             Messages = events,
             Cursors = cursors,
+            ScreenClasses = screenClasses,
             Log = log,
             ModFolder = modFolder,
             Serials = composed.Serials,

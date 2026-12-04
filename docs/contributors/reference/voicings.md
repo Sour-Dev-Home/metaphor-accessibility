@@ -61,7 +61,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Dialogue | Dialogue | "Dialogue reader on/off" | Reader toggle binding | Key | interrupt | yes | no | Metaphor.Features.Dialogue/DialogueReader.cs:39 |
 | Dialogue | Dialogue | The speaker, or "No speaker" / "No line on screen" | Speaker key | Key | interrupt | yes | no | Metaphor.Features.Dialogue/DialogueContextKeys.cs:187 |
 | Dialogue | Dialogue | The line, or "No line on screen" | Line key | Key | interrupt | yes | no | Metaphor.Features.Dialogue/DialogueContextKeys.cs:191 |
-| Dialogue | Message log | "Message log, line n of total", then "Line n of total" | Opening and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Dialogue/MessageLogFocus.cs:56 |
+| Dialogue | Message log | "Message log, " then "Speaker: words n of total", or "Line n of total" when unread | Opening and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Dialogue/MessageLogFocus.cs:66 |
 | Dialogue | Game over | "Fantasy is Dead. Press <key> to continue." | The game-over screen shows | Notice (?) | queue | yes | no | Metaphor.Features.Dialogue/GameOverScreen.cs:74 |
 
 ## Metaphor.Features.Field
