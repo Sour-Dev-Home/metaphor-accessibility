@@ -115,7 +115,7 @@ public sealed class ChoiceFocusTests
         Assert.Equal(
             [
                 new Announcement("South, 2 of 3", Interrupt: true),
-                new Announcement("dot dot dot, 3 of 3", Interrupt: true),
+                new Announcement("silence, 3 of 3", Interrupt: true),
             ],
             announcer.Said.Skip(1));
     }

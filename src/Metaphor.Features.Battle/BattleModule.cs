@@ -159,8 +159,9 @@ public sealed class BattleModule : IFeatureModule
                 GainsOn = () => settings.Current.IsOn(BattleFeature.BattleTurnGains),
                 // #1449: a turn's start ends the last action, whose line it waits behind; an ambush's first enemy
                 // turn is left to "Ambushed", and said if no wipe comes.
-                TurnStarting = hitLines.Actions.Ended,
+                TurnStarting = hitLines.Actions.TurnStarted, // #1486: or keeps one awaiting its hits, its line behind.
                 WaitsForActions = hitLines.ActionsOn,
+                HeldByActions = hitLines.Actions.HoldBehind,
                 AmbushSaysIt = () => hitLines.ActionsOn() && settings.Current.IsOn(BattleFeature.BattleStart),
                 Dropped = Dropped,
             };
@@ -174,6 +175,7 @@ public sealed class BattleModule : IFeatureModule
                     Log = log is null ? null : text => log.Requested("BattleMemberTurn", text),
                     Name = new ConditionNames(context.FilePositions).Name,
                     PanelShown = hitLines.Actions.Ended,
+                    PanelReturned = hitLines.Actions.Ended, // #1486: said before the player's menu.
                 };
                 context.Provide<IBattleCommandPanelObserver>(memberTurn);
                 context.AddControls(settings.Input(BattleFeature.BattleMemberTurn, memberTurn));
@@ -317,6 +319,8 @@ public sealed class BattleModule : IFeatureModule
             UnitPosition = unit => TargetNames.PlaceOf(hitLines.AllEnemies(), unit),
             SayPositions = new PositionSpeech(() => settings.Current).Say,
             Resolved = hitLines.NameEnemyAt, // #1449: the action lines' exceptions by name.
+            // #1486: "All 3 enemies", only with the enemy list on, so an enemy not yet hit is counted.
+            Standing = () => hitLines.ListOn() ? hitLines.AllEnemies().Count(enemy => enemy.Hp is not 0) : 0,
         };
         context.Events.ObserveSerials(targetNames);
         context.Provide(targetNames);

@@ -246,8 +246,20 @@ public sealed class TurnLine : IInputControls
             Set = new SpeechSet(string.Create(CultureInfo.InvariantCulture, $"turn {Interlocked.Increment(ref turns)}")),
             Lasting = true,
         };
-        announcer.Announce(turnStarted && WaitsForActions() ? queued : new Announcement(said, Interrupt: interrupt));
+        if (turnStarted && WaitsForActions())
+        {
+            if (!HeldByActions(queued))
+            {
+                announcer.Announce(queued);
+            }
+            return;
+        }
+        announcer.Announce(new Announcement(said, Interrupt: interrupt));
     }
+
+    /// <summary>Takes a turn start's line to say after an action still waiting for its hits (#1486,
+    /// <see cref="ActionLines.HoldBehind"/>), returning true; false to say it now. Never when unset.</summary>
+    public Func<Announcement, bool> HeldByActions { get; init; } = _ => false;
 
     /// <summary>Told as a turn starts, before its line (#1449: the last action's line is said first). None when null.
     /// </summary>

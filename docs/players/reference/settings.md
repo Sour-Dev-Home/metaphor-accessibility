@@ -77,7 +77,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleEnemyMaxHp` | The "of max HP" in an enemy's HP line: "840 of 1200". Off says only the number, "840". Needs `battleEnemyKeys`. | `true` |
 | `battleHpMp` | In a battle, `M` says each party member's HP and MP. Needs `battleHits`. Still being tested. | testing, off |
 | `battleLists` | Battle's skill and item lists, row by row. Separate from `menus`. | `true` |
-| `battleSkillCosts` | Says what a skill costs after its name in the battle skill list and Synthesis list, such as "4 MP" or "15 percent HP". The Synthesis list says its turn icons too. Needs `battleLists`. Still being tested. | testing, off |
+| `battleSkillCosts` | Says what a skill costs after its name in the battle skill list and Synthesis list, such as "4 MP" or "88 HP" (a percent of the member's max HP, once a hit has shown it). The Synthesis list says its turn icons too. Needs `battleLists`. Still being tested. | testing, off |
 | `battleSynthesis` | Says each Synthesis in battle by name with its position, and `F` reads its description. Needs `battleLists`. | `true` |
 | `battleAffinities` | After an enemy's HP on `K`, `J` and the target cursor, says the affinities the game shows you have found: "weak to Fire, resists Ice". Needs `battleEnemyKeys` or `battleTargetSpeech`. | `true` |
 | `battleAffinitiesFoundOnly` | The affinities line says only what the game shows you have found. Off reveals every affinity from the game's tables, found or not. Needs `battleAffinities`. | `true` |

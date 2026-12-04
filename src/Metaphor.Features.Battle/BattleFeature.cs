@@ -123,7 +123,8 @@ public enum BattleFeature
     /// the game's skill tables.</summary>
     [SettingKey("speech", "battleSkillCosts", "Skill costs", Testing = true, Order = 1041, Description =
         "Says what a skill costs after its name in the battle skill list and Synthesis list, such as \"4 MP\" or " +
-        "\"15 percent HP\". The Synthesis list says its turn icons too. Needs `battleLists`.")]
+        "\"88 HP\" (a percent of the member's max HP, once a hit has shown it). The Synthesis list says its turn " +
+        "icons too. Needs `battleLists`.")]
     BattleSkillCosts,
 
     /// <summary>"Weak" after a battle skill whose element is a found weakness of the current target (#165), from the

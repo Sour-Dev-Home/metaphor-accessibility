@@ -28,8 +28,10 @@ public sealed record ActionHit(
 /// threads.</summary>
 /// <remarks>
 /// <para>An action ends at the next signal the battle code already hears, never on a timer: the next move or item banner
-/// (<see cref="Next"/>, #1437), a turn starting (<see cref="TurnLine"/>), a party member's command panel showing
-/// (<see cref="MemberTurnLine"/>), the turn panel's end animation (<see cref="BattleEndLine"/>, played right after the
+/// (<see cref="Next"/>, #1437), a turn starting (<see cref="TurnLine"/>, but see <see cref="TurnStarted"/>), a party
+/// member's command panel coming back after the action (<see cref="MemberTurnLine.PanelReturned"/>, #1486: 0.7 to 1.9 s
+/// after the action's last hit and before the player's menu,
+/// docs/findings/battle-command-panel-returns-after-an-action-logged.md) or showing (<see cref="MemberTurnLine"/>), the turn panel's end animation (<see cref="BattleEndLine"/>, played right after the
 /// last enemy's defeating hit, docs/findings/battle-turn-side-start-and-end-layouts-logged.md) or the battle ending
 /// (<see cref="HitLines.BattleOver"/>). In the 2026-12-03 ambush (#1449, game build 548ddc95…, Steam 18330018) each
 /// action's hits landed within 0.4 s (Myriad Shots, 1608561 to 1608958 ms), and the next action's hits came seconds
@@ -52,8 +54,10 @@ public sealed class ActionLines : ILayoutAnimationObserver
     private readonly Lock gate = new();
     private readonly List<ActionHit> hits = [];
     private readonly List<(BattleHit Hit, string Part)> notes = [];
+    private readonly List<Announcement> held = [];
     private string? name;
     private bool bannerSaid;
+    private bool awaitingHits;
     private long serial;
 
     /// <summary>Action lines said through <paramref name="announcer"/>, each target named by <paramref name="label"/>
@@ -143,13 +147,54 @@ public sealed class ActionLines : ILayoutAnimationObserver
     /// <summary>A new action started (its move or item banner): the one before it is said.</summary>
     public void Next() => Ended();
 
-    /// <summary>The action under way ended: its line is said, if it has one.</summary>
+    /// <summary>A turn started (<see cref="TurnLine.TurnStarting"/>): the action under way ends, unless its banner has
+    /// shown and none of its hits has landed yet. The 2026-12-04 Opening Volley (#1486, game build 548ddc95…, Steam
+    /// 18330018, docs/findings/battle-command-panel-returns-after-an-action-logged.md) showed its banner at 1720885 ms,
+    /// the player's turn icons at 1721442 and its three hits from 1722555: ended at the icons, its name was said alone
+    /// and its numbers without it. Such an action stays open, and the turn's line waits behind it
+    /// (<see cref="HoldBehind"/>).</summary>
+    public void TurnStarted()
+    {
+        lock (gate)
+        {
+            if (name is not null && hits.Count == 0 && notes.Count == 0 && !bannerSaid)
+            {
+                awaitingHits = true;
+                return;
+            }
+        }
+        Ended();
+    }
+
+    /// <summary>Takes <paramref name="line"/>, a turn's line, to say right after the action kept open across its turn
+    /// start (<see cref="TurnStarted"/>), so "Your turn" still follows the action before it; false when no action is
+    /// kept open or when off, for the caller to say it now.</summary>
+    public bool HoldBehind(Announcement line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        if (!On())
+        {
+            return false;
+        }
+        lock (gate)
+        {
+            if (!awaitingHits)
+            {
+                return false;
+            }
+            held.Add(line);
+            return true;
+        }
+    }
+
+    /// <summary>The action under way ended: its line is said, if it has one, then any line held behind it.</summary>
     public void Ended()
     {
         string? line;
         Action? cues;
         long action;
         string? gameSaid;
+        Announcement[] after;
         lock (gate)
         {
             (line, cues) = Compose();
@@ -158,6 +203,9 @@ public sealed class ActionLines : ILayoutAnimationObserver
             notes.Clear();
             name = null;
             bannerSaid = false;
+            awaitingHits = false;
+            after = held.ToArray();
+            held.Clear();
             // Read under the gate, so two lines ended at once never share a source.
             action = ++serial;
         }
@@ -166,18 +214,21 @@ public sealed class ActionLines : ILayoutAnimationObserver
             // The game's own line said what the move did ("…is powering up!"), so its name is dropped, and told.
             Dropped?.Invoke(new Announcement(gameSaid, Interrupt: false) { Kind = SpeechKind.BattleEvent }, "game-said");
         }
-        if (line is null)
+        if (line is not null)
         {
-            return;
+            cues?.Invoke();
+            announcer.Announce(new Announcement(line, Interrupt: false)
+            {
+                Kind = SpeechKind.BattleEvent,
+                // Its own set's source, so no later action's line replaces it while it waits (#1449).
+                Set = new SpeechSet(string.Create(CultureInfo.InvariantCulture, $"action {action}")),
+                Lasting = true,
+            });
         }
-        cues?.Invoke();
-        announcer.Announce(new Announcement(line, Interrupt: false)
+        foreach (var waited in after)
         {
-            Kind = SpeechKind.BattleEvent,
-            // Its own set's source, so no later action's line replaces it while it waits (#1449).
-            Set = new SpeechSet(string.Create(CultureInfo.InvariantCulture, $"action {action}")),
-            Lasting = true,
-        });
+            announcer.Announce(waited);
+        }
     }
 
     /// <summary>The turn panel's end animation (a win, an escape or a loss) ends the last action.</summary>
@@ -235,7 +286,14 @@ public sealed class ActionLines : ILayoutAnimationObserver
         {
             said.AddRange(Sentences(hits.SelectMany(hit =>
                 new[] { hit.Style, hit.Outcome }.OfType<string>().Select(part => (hit.Hit, hit.Order, part)))));
-            said.AddRange(Sentences(Bars().Select(bar => (bar.Last.Hit, bar.Last.Order, bar.Says))));
+            var bars = Bars().ToList();
+            // Every enemy the action hit left at one level is said once for the group (#1486): "All about 6 eighths
+            // left", not the sentence three times.
+            var targets = hits.Where(hit => hit.Hit.Side == BattleSide.Enemy).Select(hit => hit.Hit.Target).Distinct()
+                .Count();
+            said.AddRange(bars.Count > 1 && bars.Count == targets && bars.All(bar => bar.Says == bars[0].Says)
+                ? new[] { $"All {bars[0].Says}" }
+                : Sentences(bars.Select(bar => (bar.Last.Hit, bar.Last.Order, bar.Says))));
         }
         said.AddRange(Sentences(notes.Select(note => (note.Hit,
             hits.FirstOrDefault(known => known.Hit.Target == note.Hit.Target)?.Order ?? int.MaxValue, note.Part))));

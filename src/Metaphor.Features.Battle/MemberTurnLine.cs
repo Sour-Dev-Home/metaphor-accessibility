@@ -31,6 +31,11 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
     /// <summary>The panel's state as it opens for a member, waiting for its layout.</summary>
     public const int OpenState = 1;
 
+    /// <summary>The panel's state while an action plays: on 2026-12-04 it went to 0 as each chosen command ran and from
+    /// 0 to 27 0.7 to 1.9 s after that action's last hit, before its open state
+    /// (docs/findings/battle-command-panel-returns-after-an-action-logged.md).</summary>
+    public const int ClosedState = 0;
+
     /// <summary>The least time between two polls of the icons.</summary>
     public const long ReadEveryMilliseconds = 100;
 
@@ -113,12 +118,19 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
         }
     }
 
+    /// <summary>Told each time the command panel comes back after an action, from <see cref="ClosedState"/> to any
+    /// other with a member (#1486: it ends the action before it, whose line is then said before the player's menu).
+    /// None when null.</summary>
+    public Action? PanelReturned { get; init; }
+
     public void Frame(int state, long member)
     {
         string said;
         bool shown;
+        bool returned;
         lock (gate)
         {
+            returned = lastState == ClosedState && state != ClosedState && member != 0;
             // Leaving the open state means its show ran, with the member in place (the record note's evidence).
             shown = lastState == OpenState && state != OpenState && member != 0;
             if (state != lastState)
@@ -127,6 +139,10 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
                     $"panel state={state} was={lastState} member=0x{member:x}"));
             }
             lastState = state;
+        }
+        if (returned)
+        {
+            PanelReturned?.Invoke();
         }
         if (!shown)
         {

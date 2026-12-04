@@ -293,7 +293,7 @@ public sealed class DialogueAnnouncer
     /// "Choice, N options" (the options themselves are spoken as focus moves, ChoiceFocus), without cutting off the line
     /// before. A missing message (null), or one whose lines all
     /// clean to nothing, is announced as "Choice". An option of only dots or ellipses (which a screen reader reads as
-    /// nothing) is spoken as "dot dot dot".</summary>
+    /// nothing) is spoken as "silence".</summary>
     public void Offer(string? options)
     {
         lock (gate)
