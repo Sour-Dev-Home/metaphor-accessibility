@@ -209,6 +209,20 @@ public sealed class SkillWeakTagTests
         Assert.Null(additions.SkillRowOf(42));
     }
 
+    // #1453: the Synthesis list says Weak after its cost as the skill list does.
+    [Fact]
+    public void TheSynthesisListSaysItsCostsThenWeak()
+    {
+        var additions = new BattleListAdditions();
+        additions.Add((serial, icons) => serial == FireRow ? (icons ? "2 turn icons, 136 HP" : "4 MP") : null, () => true);
+        Assert.Equal("2 turn icons, 136 HP", additions.SynthesisRowOf(FireRow));
+
+        additions.AddWeak(serial => serial is FireRow or IceRow ? SkillWeakTag.Weak : null);
+        Assert.Equal("2 turn icons, 136 HP, Weak", additions.SynthesisRowOf(FireRow));
+        Assert.Equal("Weak", additions.SynthesisRowOf(IceRow));
+        Assert.Null(additions.SynthesisRowOf(42));
+    }
+
     // Each record's table id, and each id's found affinities in the game's record.
     private sealed class Units : IBattleUnits
     {

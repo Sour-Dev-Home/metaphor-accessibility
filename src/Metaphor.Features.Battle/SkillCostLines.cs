@@ -55,8 +55,18 @@ public sealed class SkillCostLines
                 : string.Create(CultureInfo.InvariantCulture,
                     $"serial={nameSerial} label={label} id={cost.Id} type={cost.Type} percent={cost.Percent} value={cost.Value} icons={cost.TurnIcons}"));
         }
-        return cost is null ? null : Says(cost, turnIcons);
+        return cost is null ? null : Says(cost, turnIcons, turnIcons ? ActingMaxHp?.Invoke() : null);
     }
+
+    /// <summary>The acting party member's max HP, or null when not known (a hit has to show it first). Only the
+    /// Synthesis list uses it, to say a percent HP cost as the HP the screen shows (#924).</summary>
+    public Func<int?>? ActingMaxHp { get; init; }
+
+    /// <summary>The HP a Synthesis's percent cost takes: the acting member's max HP times the percent, rounded down
+    /// (#924: Basilio, max HP 546, 25 percent, the screen showed 136; by-ear 2026-12-03, build 548ddc95…, Steam
+    /// 18330018, issue comment). One sample: that 136.5 rounds down (floor, not round-half-even) and that the acting
+    /// member's max HP is the base are <c>[NEEDS VERIFICATION]</c> with a second sample.</summary>
+    public static int HpOfPercent(int maxHp, int percent) => (int)((long)maxHp * percent / 100);
 
     /// <summary>How many times its table's turn icons a Synthesis skill's row shows (#924): the by-ear session of
     /// 2026-11-24 (build 2fdf9f63, Steam 18330018) heard table <c>icons=1</c> where the screen showed 2 (#924's report
@@ -67,7 +77,7 @@ public sealed class SkillCostLines
 
     /// <summary>What a cost says, or null for none: the HP or MP cost, a percent before a flat amount, after the turn
     /// icons the Synthesis screen shows when <paramref name="turnIcons"/>.</summary>
-    public static string? Says(SkillCost cost, bool turnIcons)
+    public static string? Says(SkillCost cost, bool turnIcons, int? maxHp = null)
     {
         ArgumentNullException.ThrowIfNull(cost);
         List<string> said = [];
@@ -84,7 +94,10 @@ public sealed class SkillCostLines
                 SkillCost.Mp => "MP",
                 _ => "money",
             };
-            said.Add(cost.Percent > 0
+            // With the acting member's max HP known, an HP percent is said as the HP the screen shows (#924).
+            said.Add(cost.Type == SkillCost.Hp && cost.Percent > 0 && maxHp is > 0
+                ? string.Create(CultureInfo.InvariantCulture, $"{HpOfPercent(maxHp.Value, cost.Percent)} HP")
+                : cost.Percent > 0
                 ? string.Create(CultureInfo.InvariantCulture, $"{cost.Percent} percent {what}")
                 : string.Create(CultureInfo.InvariantCulture, $"{cost.Value} {what}"));
         }

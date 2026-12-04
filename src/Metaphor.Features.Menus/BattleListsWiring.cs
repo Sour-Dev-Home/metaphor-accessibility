@@ -34,7 +34,7 @@ internal static class BattleListsWiring
                 additions.SkillRowOf),
             BattleListFocus.Synthesis(
                 serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
-                name => additions.CostOf(name, turnIcons: true), additions.SynthesisOn),
+                additions.SynthesisRowOf, additions.SynthesisOn),
             // The item list's tabs say their names behind their own setting while tested (#851).
             // Each row's count, behind its own setting while tested (#937).
             BattleListFocus.Items(serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
