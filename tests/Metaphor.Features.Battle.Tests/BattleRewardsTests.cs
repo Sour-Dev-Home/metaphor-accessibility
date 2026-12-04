@@ -343,15 +343,23 @@ public sealed class BattleRewardsTests
         Assert.Empty(Said());
     }
 
+    // #1450: a battle may play no start wipe, so the purse is taken as "Victory" plays.
     [Fact]
-    public void AWinWithNoStartSeenOrAnUnreadPurseSaysNothing()
+    public void AWinWithNoStartSeenIsMeasuredFromVictory()
     {
+        purse.MoneyNow = 1063;
         Won();
-        purse.MoneyNow = 2000;
+        purse.MoneyNow = 2063;
         Wait(BattleRewards.SettleMilliseconds * 3);
-        purse.MoneyNow = null;
+
+        Assert.Equal(["Gained 1000 money"], Said());
+    }
+
+    [Fact]
+    public void AWinWithAnUnreadPurseSaysNothing()
+    {
         Start();
-        purse.MoneyNow = 1000;
+        purse.MoneyNow = null;
         Won();
         purse.MoneyNow = 3000;
         Wait(BattleRewards.SettleMilliseconds * 3);

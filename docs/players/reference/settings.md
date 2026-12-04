@@ -55,7 +55,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | Setting | What it speaks | Default |
 |---|---|---|
 | `dialogue` | Dialogue lines and reply choices. Off also leaves the repeat and reader keys to the game in dialogue. | `true` |
-| `policy` | Your own moves and keys cut what is being said; notices, callouts, help, battle events and pop-ups wait their turn, and are dropped after 5 seconds of waiting; enemy alerts and ambushes cut anything but dialogue. A line said twice within 2 seconds is said once, except keys and dialogue. Still being tested. | testing, off |
+| `policy` | Your own moves and keys cut what is being said; notices, callouts, help, battle events and pop-ups wait their turn, and are dropped after 5 seconds of waiting; a battle target move cuts the target said before it; enemy alerts and ambushes cut anything but dialogue. A line said twice within 2 seconds is said once, except keys and dialogue. Still being tested. | testing, off |
 | `menus` | The title menu, the main menu, the quick menu, Settings, the difficulty list, yes or no questions and any other menu. Off also leaves the details key to the game. | `true` |
 | `returnToTitleQuestion` | The question Return to title asks before Yes and No, from the quick menu or the System menu. Needs `menus`. | `true` |
 | `brightnessQuestion` | The question B on the Screen Brightness setting asks before Yes and No. Needs `menus`. Still being tested. | testing, off |

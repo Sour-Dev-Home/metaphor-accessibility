@@ -14,7 +14,10 @@ namespace Metaphor.Core.Announcements;
 /// the place of a waiting one of that kind (never of the one speaking). The lines of a <see cref="SpeechSet"/> (#1385)
 /// are exempt: they wait in turn, and only a later set from the same source takes their place. A line older than
 /// <see cref="StaleAfter"/> at its turn is dropped, except urgent and <see cref="Announcement.Lasting"/> ones. A line
-/// dropped unsaid has its <see cref="Announcement.OnDropped"/> called, outside the lock.</item>
+/// dropped unsaid has its <see cref="Announcement.OnDropped"/> called, outside the lock. One exception (#1448): a
+/// <see cref="SpeechKind.Target"/> line whose call interrupts, said when the last line said was a target line, cuts it
+/// and drops the waiting target lines, since a target move is the player's own and only the current target matters.
+/// </item>
 /// <item>Urgent cuts anything but a dialogue line; behind one, it waits first in the queue.</item>
 /// </list>
 /// A line of any kind but <see cref="SpeechKind.Key"/> and <see cref="SpeechKind.Dialogue"/> that repeats the last line
@@ -185,6 +188,15 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
 
     private void Queue(Announcement announcement, SpeechKind kind)
     {
+        if (kind == SpeechKind.Target && announcement.Interrupt && lastKind == SpeechKind.Target)
+        {
+            // #1448: a target move is the player's own and only the current target matters, so it cuts the target
+            // line before it and drops any waiting.
+            DropAll(line => line.Kind == SpeechKind.Target);
+            Say(announcement);
+            SayNext();
+            return;
+        }
         if (waiting.Count == 0 && progress.IsSpeaking() is null)
         {
             Say(announcement with { Interrupt = false }); // Can't tell: queued now, not replaceable.

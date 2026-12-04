@@ -295,10 +295,14 @@ public sealed class BattleModule : IFeatureModule
         };
         // Said by the enemy name the battle fetches for the target (#253), the only target read so far.
         // Its own reader, so it needs no other battle setting.
-        // Queued behind other speech, never cutting it, and replaced by a newer move while waiting.
+        // Queued behind other speech, never cutting it, and replaced by a newer move while waiting; with the speech
+        // policy on, the policy does the waiting, and a move cuts the target line before it (#1448).
         var waitingTarget = new WaitingLine(
             context.Output(BattleFeature.BattleTargetSpeech).Reader, context.Stoppable.Progress, TimeProvider.System,
-            SpeechKind.Target);
+            SpeechKind.Target)
+        {
+            PassOn = () => settings.Current.IsOn(SpeechPolicySetting.Policy),
+        };
         var targetNames = new TargetNames(
             serials, context.Cleaner, context.BattleScene, waitingTarget, () => Environment.TickCount64)
         {
