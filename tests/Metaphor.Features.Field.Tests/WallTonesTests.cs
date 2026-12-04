@@ -204,14 +204,13 @@ public sealed class WallTonesTests
     }
 
     [Fact]
-    public void TheTonesDuckWhileTheGuidanceBeepGuides()
+    public void TheTonesKeepTheirVolumeWhileTheGuidanceBeepGuides()
     {
         guiding = true;
 
         walls.Tick();
 
-        Assert.Equal(WallTones.Volume(50, Limits) * NavFloor.DuckedPercent / 100,
-            cues.Now(ToneChannel.Wall)!.Value.Volume);
+        Assert.Equal(WallTones.Volume(50, Limits), cues.Now(ToneChannel.Wall)!.Value.Volume);
     }
 
     [Fact]

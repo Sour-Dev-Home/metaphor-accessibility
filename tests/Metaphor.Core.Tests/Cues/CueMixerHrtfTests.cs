@@ -138,6 +138,42 @@ public sealed class CueMixerHrtfTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void AGuidancePulseStraightAheadIsWithinADecibelOfTheStereoLevel()
+    {
+        // #1484: by ear the beacon sounded quieter with 3D audio on. A whole 80 ms pulse of the beacon's own pure tone
+        // (440 Hz behind to 880 Hz ahead, volume 80), glide in and filter tail included, in each ear, at azimuth 0.
+        // The pitches and volume mirror Beacon.AheadHertz, BehindHertz and Volume, which Core's tests can't reference.
+        foreach (var hertz in new[] { 440.0, 550, 660, 770, 880 })
+        {
+            var tone = new HeldTone(hertz, 0, 80);
+            var stereo = Pulse(tone);
+            var spatial = Pulse(tone with { Hrtf = true });
+            foreach (var ear in new Func<short[], short[]>[] { Left, Right })
+            {
+                var decibels = 20 * Math.Log10(Energy(ear(spatial)) / Energy(ear(stereo)));
+                output.WriteLine($"{hertz} Hz pulse: HRTF {decibels:+0.00;-0.00} dB against the pan");
+                Assert.InRange(decibels, -1, 1);
+            }
+        }
+    }
+
+    // One pulse: held for the four slots Start fills (80 ms), then silenced and played out.
+    private short[] Pulse(HeldTone tone)
+    {
+        using var rig = new Rig(logged);
+        rig.Hold(ToneChannel.Guidance, tone);
+        rig.Start();
+        rig.Silence(ToneChannel.Guidance);
+        for (var i = 0; i < 6; i++)
+        {
+            rig.Step();
+        }
+        return rig.Frames;
+    }
+
+    private static double Energy(short[] samples) => Math.Sqrt(samples.Sum(s => (double)s * s));
+
+    [Fact]
     public void SwitchingTheHrtfOffCrossfadesBackToThePannedToneExactly()
     {
         var tone = new HeldTone(440, -0.5, 100, Hrtf: true, Bearing: 0.5);

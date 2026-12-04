@@ -15,7 +15,7 @@ come from how each sound is made. Where the code doesn't say, the page says so w
 - Sounds come from the side the thing is on: left things in the left ear, right things in the right. The sonar is also
   higher in pitch for things above you and lower for things below, and quieter and duller the farther away.
 - Three layers stay apart by pitch: the guidance beep is highest, the sonar sits below it, and the wall sounds sit
-  lowest. The sonar and the walls get quieter while the guidance beep or a route ping plays.
+  lowest. The sonar gets quieter while the guidance beep or a route ping plays; the walls only under a route ping.
 - The master volume is `soundCueVolume`. The sonar, guidance beep, wall tones, route pings and one-shot sounds each
   have their own volume under it, in [the settings reference](settings.md#sounds).
 - `soundFiles` (on by default) plays the mod's generated sound sets from `data/sounds`. With it off, or when a file is
