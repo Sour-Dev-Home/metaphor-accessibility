@@ -215,6 +215,33 @@ public sealed class FeatureModulesTests
         Assert.Equal(expected, rates);
     }
 
+    // #1446: the menu's wiring provides the field's quiet read: true only while F2 is open and field.quietInSettings is on
+    // (the default), false again on close.
+    [Theory]
+    [InlineData(true, new[] { false, true, false })]
+    [InlineData(false, new[] { false, false, false })]
+    public void FTwoQuietsTheFieldSoundsWhileOpenUnlessItsSettingIsOff(bool settingOn, bool[] expected)
+    {
+        var context = Registered(withReport: false, freeRoam: new FreeRoamNow(() => true)).Context;
+        var quiet = context.Find<SettingsMenuQuietNow>();
+        Assert.NotNull(quiet);
+        var menu = context.Find<IInputBlock>() is EitherInputBlock block ? block.Blocks.OfType<SettingsMenu>().Single() : null;
+        Assert.NotNull(menu);
+        const int F2 = 0x71;
+        var reads = new List<bool> { quiet.Read() };
+        menu.Keys([F2]);
+        menu.Keys([]);
+        // Loaded after opening, as above.
+        context.Settings.Load($$"""{ "field": { "quietInSettings": {{(settingOn ? "true" : "false")}} } }""");
+        reads.Add(quiet.Read());
+        menu.Keys([F2]);
+        menu.Keys([]);
+        reads.Add(quiet.Read());
+
+        Assert.False(menu.IsOpen);
+        Assert.Equal(expected, reads);
+    }
+
     // #868: in each place, the help says every listed key that works there, as bound now.
     [Theory]
     [InlineData(KeyPlaces.Dialogue)]
