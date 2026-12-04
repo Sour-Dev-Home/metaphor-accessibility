@@ -15,7 +15,9 @@ Nothing is read automatically over a voiced line; only a key press can.
   scene's message file is compiled 3 to 10 s before its first box and its path names the scene,
   [event-start signals](../findings/event-start-and-voice-end-signals.md), #1424).
 - **Details key** (F, R3 on the pad): reads the description in effect at the open text box; a second press repeats
-  it. The repeat key stays for dialogue. It does nothing during a choice.
+  it. The repeat key stays for dialogue. During a choice it reads the description in effect at that choice's box, the
+  same way (amended 2026-12-04, [#1513](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1513):
+  choices often come mid-scene and the description is still useful); the arrows still say the options.
 - **Cue:** a soft sound when a text box opens on a line where a new description starts, so players learn the key.
 - **Auto-detail:** off by default; when on, reads new descriptions, never over a voiced line.
 - **Data:** one summary per scene and descriptions per shot change, not per line, each anchored to the line index
