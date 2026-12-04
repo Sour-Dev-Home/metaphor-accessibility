@@ -97,6 +97,45 @@ public sealed class ModCompositionTests
         Assert.Equal(interrupts, Assert.Single(announcer.Said).Interrupt);
     }
 
+    // #192: with a date to read and the testing setting on, the field's input reads say it once free roam starts.
+    [Theory]
+    [InlineData("""{"field":{"hudDate":true}}""", true)]
+    [InlineData("""{"field":{"hudDate":false}}""", false)]
+    public void TheHudDateIsSaidOnAnInputReadWhileItsSettingIsOn(string settingsFile, bool said)
+    {
+        var announcer = new RecordingAnnouncer();
+        var modules = FeatureModules.Create();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load(settingsFile);
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make(field: new RoamingField()) with { Calendar = new SecondOfJune() },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+
+        foreach (var controls in composed.Context.Controls)
+        {
+            controls.Keys([]);
+        }
+
+        Assert.Equal(said, announcer.Said.Any(line => line.Text.Contains("month 6, day 2", StringComparison.Ordinal)));
+    }
+
+    private sealed class SecondOfJune : Metaphor.Core.IGameCalendar
+    {
+        public Metaphor.Core.GameDate? Today() => Metaphor.Core.GameDate.From(1, 1, 3);
+    }
+
+    private sealed class RoamingField : IFieldReads
+    {
+        public bool InFreeRoam() => true;
+
+        public FieldView? Read() => null;
+
+        public int? MapId() => null;
+
+        public FieldPose? ReadPose() => null;
+    }
+
     // #1413: each stop reaches the mod's log with its cause, so a session's cut line can be traced.
     [Fact]
     public void EachStopIsWrittenToTheModsLog()

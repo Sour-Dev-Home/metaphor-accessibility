@@ -94,7 +94,8 @@ public sealed class FieldControls : IInputControls, IMouseControls
     /// by <paramref name="placement"/> (#903, #650). <paramref name="nearbyRadius"/> gives the list's radius in game
     /// units on each use (#931); <see cref="Nearby.Radius"/> when null. With <paramref name="recordWaypoint"/> (Debug
     /// builds) and an objective, the record key writes <see cref="ObjectiveGuide.Record"/>'s line to it (#652, #1097);
-    /// without one the key reaches the game.</summary>
+    /// without one the key reaches the game. "Where am I" ends with <paramref name="date"/>'s line while
+    /// <see cref="FieldFeature.HudDate"/> is on (#192).</summary>
     public FieldControls(
         Func<FieldBindings> bindings, Func<FieldFeature, bool> isOn, IFieldReads field, FieldPlace place,
         IAnnouncer announcer, ICuePlayer cues, Func<long> milliseconds, Action<string>? log = null,
@@ -102,7 +103,8 @@ public sealed class FieldControls : IInputControls, IMouseControls
         Func<int, bool?>? storyFlag = null, IRoutePlanner? routes = null, StunCallouts? stuns = null,
         TiltWarning? tilt = null, Sonar? sonar = null, WallTones? walls = null, RoutePings? routePings = null,
         ObjectiveGuide? objective = null, FieldStrikes? strikes = null, CuePlacement? placement = null,
-        Func<double>? nearbyRadius = null, Landmarks? landmarks = null, Action<string>? recordWaypoint = null)
+        Func<double>? nearbyRadius = null, Landmarks? landmarks = null, Action<string>? recordWaypoint = null,
+        HudDate? date = null)
     {
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(isOn);
@@ -131,7 +133,7 @@ public sealed class FieldControls : IInputControls, IMouseControls
         list = new NearbyListControl(
             field, names ?? NamesTable.Empty, isOn, milliseconds, nearbyRadius ?? (() => Nearby.Radius), log,
             routePings);
-        whereAmI = new WhereAmIControl(field, place, isOn, log, mission, storyFlag, tilt, objective);
+        whereAmI = new WhereAmIControl(field, place, isOn, log, mission, storyFlag, tilt, objective, date);
         guiding = new GuideControl(beacon, field, list);
         this.objective = objective is null ? null : new ObjectiveControl(objective, field, milliseconds, log, beacon);
         this.recordWaypoint = objective is null ? null : recordWaypoint;

@@ -38,6 +38,9 @@ public sealed record GameReads
     /// <summary>The party units' EXP (#1092), when it can be read.</summary>
     public IPartyExp? PartyExp { get; init; }
 
+    /// <summary>The in-game date (#192), when it can be read.</summary>
+    public IGameCalendar? Calendar { get; init; }
+
     /// <summary>The party units' archetypes (#935), when they can be read.</summary>
     public IUnitArchetypes? UnitArchetypes { get; init; }
 
@@ -243,6 +246,10 @@ public static class ModComposition
         if (reads.PartyExp is not null)
         {
             context.Provide(reads.PartyExp);
+        }
+        if (reads.Calendar is not null)
+        {
+            context.Provide(reads.Calendar);
         }
         if (reads.UnitArchetypes is not null)
         {

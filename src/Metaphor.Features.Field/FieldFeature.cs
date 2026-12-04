@@ -337,4 +337,11 @@ public enum FieldFeature
         "Igniter, in reach\": when the game's prompt comes onto it, or for an examine point when you are near it and " +
         "facing it.")]
     ExamineReach,
+
+    /// <summary>The HUD's date panel (#192, <see cref="HudDate"/>).</summary>
+    [SettingKey("field", "hudDate", "Date and time of day", Testing = true, Order = 2485, Description = "Says the " +
+        "date panel on the right of the screen: the weekday, the month and day, and the time of day, such as " +
+        "\"Watersday, month 6, day 2, afternoon\". Said when you take control after loading, and again whenever the " +
+        "day or the time of day changes. \"Where am I\" ends with it too.")]
+    HudDate,
 }

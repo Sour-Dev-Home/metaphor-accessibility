@@ -61,7 +61,7 @@ public static partial class SettingsLayout
                 "speech.battleResultsText", "speech.battleLevelUps", "speech.battleRankUps"],
             []),
         new(Exploring, "Finding things",
-            ["field.nearby", "limits.field.nearbyRadius", "field.nearbyCategories", "field.whereAmI", "field.reach",
+            ["field.nearby", "limits.field.nearbyRadius", "field.nearbyCategories", "field.whereAmI", "field.hudDate", "field.reach",
                 "field.peopleReach", "field.examineReach", "field.hidePassersBy", "field.pickups", "field.examineObjects", "field.openedChests", "field.checkPrompts", "field.examineNames", "field.examinePoints", "field.peopleNames", "field.doorNames", "field.compass", "field.stickScan", "field.landmarks"],
             ["field.nearbyHeight"]),
         new(Exploring, "Guidance",
