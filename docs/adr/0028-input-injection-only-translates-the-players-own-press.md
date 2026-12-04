@@ -15,6 +15,7 @@ Each allowed case is a row in this table; a new case is added by editing the tab
 | Screen | From button | To key | Path | Setting | Issue |
 | --- | --- | --- | --- | --- | --- |
 | Name entry | A | Enter | `KeyboardRead`: mask bit `0x400` and code `0x0D`, held over 22 reads as a real press is ([finding](../findings/name-entry-enter-keyboard-read-logged.md), [held](../findings/name-entry-enter-held-over-reads.md)) | `nameEntryPadEnter` (testing) | [#1106](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1106) |
+| Name entry, typing step, the mod's on-screen keyboard open | A (the key's character, or the ready name: Backspace for each character in the box, its letters, then Enter), B (Backspace), Start or Done (Enter) | Character messages | `PostMessageW` of `WM_CHAR` (letters, digits, space, `-`, `'`, `.`, 8, 0x0D only) to the game window `GameWindowProcHook` last ran for, posted only after that hook went live on a build it names, while the screen updated within 250 ms, and never while the settings menu keeps the keys ([finding](../findings/name-entry-enter-is-a-window-character.md)) | `nameEntryKeyboard` (testing) | [#870](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/870) |
 
 The injection lives in the hook layer, behind the build check (architecture rules 6 and 8 in
 [coding standards](../coding-standards.md)), and so inside the security-review scope.

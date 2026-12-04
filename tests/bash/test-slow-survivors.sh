@@ -69,6 +69,7 @@ mkdir -p "$tmp/bin" "$tmp/root/tests/Metaphor.Core.Tests"
 cat > "$tmp/bin/dotnet" <<'EOF'
 #!/bin/sh
 echo "dotnet $*" >> "$STUB_LOG"
+echo "[INF] 11     total mutants will be tested"
 echo "The final mutation score is 81.82 %"
 if [ -z "$STUB_NO_REPORT" ]; then
   out="" ; while [ $# -gt 0 ]; do [ "$1" = --output ] && out="$2"; shift; done

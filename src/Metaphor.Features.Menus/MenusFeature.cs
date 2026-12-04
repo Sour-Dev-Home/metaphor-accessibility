@@ -125,7 +125,7 @@ public enum MenusFeature
     /// <summary>The Followers list's names (#199). Separate from the menus while it is tested; off, the list says
     /// positions only.</summary>
     [SettingKey("speech", "followerList", "Follower list", Order = 1067, Description = "Each " +
-        "follower's name and archetype on the Followers list. Needs `menus`.")]
+        "follower's name, archetype and rank on the Followers list. Needs `menus`.")]
     FollowerList,
 
     /// <summary>The Archetype Tree's character pick and each archetype its cursor reaches (#220). Separate from the
@@ -198,6 +198,13 @@ public enum MenusFeature
         Description = "On the name entry screen, pressing A on the pad also presses Enter once, so you can finish " +
         "typing a name with only a controller. Nothing else is pressed for you, and A on other screens is unchanged.")]
     NameEntryPadEnter,
+
+    /// <summary>The on-screen keyboard for name entry on a pad (#870, ADR 0028). Testing until a by-ear check.</summary>
+    [SettingKey("speech", "nameEntryKeyboard", "Name entry on-screen keyboard", Testing = true, Order = 1107,
+        Description = "On the name entry screen, a pad press opens a spoken keyboard: the D-pad moves, A types, B " +
+        "deletes, Y capitals, X reads the name, Start finishes. It offers a ready name first. Not if you used the " +
+        "keyboard there. Needs `nameEntry`.")]
+    NameEntryKeyboard,
 
     /// <summary>The Equipment screen's focus (#217). Separate from the menus while it is tested.</summary>
     [SettingKey("speech", "equipmentMenu", "Equipment menu", Testing = true, Order = 1110, Description = "The " +

@@ -107,7 +107,9 @@ public sealed class SettingsMenuLayoutTests
 
         Assert.True(FocusOn("Name entry A as Enter"));
         Assert.EndsWith("Name entry A as Enter, off, testing", Last, StringComparison.Ordinal);
-        // The Keys sub-group's own setting (#1166) comes next, then Help.
+        // The on-screen keyboard's (#870), the Keys sub-group's own setting (#1166) next, then Help.
+        Press(Down);
+        Assert.EndsWith("Name entry on-screen keyboard, off, testing", Last, StringComparison.Ordinal);
         Press(Down);
         Assert.Contains("Change keys in F2, off, testing", Last, StringComparison.Ordinal);
         Press(Down);

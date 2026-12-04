@@ -15,11 +15,15 @@ public sealed class FollowerFocusTests
     private const int ArchetypeFirst = 40;
 
     private static readonly string[] Names = ["Ann", "Bo", "Cy"];
+
+    // The game's name labels, which give each follower's ID (1, 2 and 7); the text beside them is made up.
+    private static readonly string[] Labels = ["CharaName_PC11_Gallica", "CharaName_PC02_Stroll", "CharaName_PC06_Eupha"];
     private static readonly string[] Archetypes = ["Seeker", "Mage", "Knight"];
 
     private readonly RecordingAnnouncer announcer = new();
     private readonly MessageEvents messages = new();
     private readonly CursorEvents cursors;
+    private readonly Dictionary<int, int> ranks = [];
     private bool on = true;
     private long now = 50_000;
 
@@ -32,7 +36,10 @@ public sealed class FollowerFocusTests
         ]);
         var screens = new MenuScreens(KnownScreens.All);
         screens.MenusRead(open: true);
-        var focus = new FollowerFocus(serials, announcer, new TextCleaner(TextCleanerRules.None), () => on);
+        var focus = new FollowerFocus(serials, announcer, new TextCleaner(TextCleanerRules.None), () => on)
+        {
+            Ranks = new KnownRanks(ranks),
+        };
         // The focus hears each cursor input before the screens turn it into a screen event, as MenusModule wires it.
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -41,7 +48,7 @@ public sealed class FollowerFocusTests
         messages.ObserveFiles(serials);
         messages.ObserveSerials(focus);
         messages.Compiled(new MessageFileCompiled("EN/message/CharaName.msg", 1,
-            string.Join("\n\n", Names.Select((text, at) => Entry($"CharaName_{at:000}", text)))));
+            string.Join("\n\n", Names.Select((text, at) => Entry(Labels[at], text)))));
         messages.Compiled(new MessageFileCompiled("EN/message/ATCategoryName.msg", 30,
             string.Join("\n\n", Archetypes.Select((text, at) => Entry($"ATCategoryName_{at:00}", text)))));
     }
@@ -86,5 +93,47 @@ public sealed class FollowerFocusTests
         Cursor(0);
 
         Assert.Equal(["1 of 3"], Said());
+    }
+
+    // The 2026-12-03 evening session: Gallica (follower 1) at rank 8, Eupha (follower 7) at rank 6.
+    [Fact]
+    public void ARowSaysItsFollowersRankAfterTheName()
+    {
+        ranks[1] = 8;
+        ranks[7] = 6;
+        ListView();
+        Cursor(0);
+        Cursor(1, command: 0x14);
+        Cursor(1);
+
+        Assert.Equal(["Cy, Mage, rank 6, 1 of 3", "Ann, Knight, rank 8, 2 of 3"], Said());
+    }
+
+    [Fact]
+    public void ARankOfZeroOrUnreadIsLeftOut()
+    {
+        ranks[7] = 0;
+        ListView();
+        Cursor(0);
+        Cursor(1, command: 0x14);
+        Cursor(1);
+
+        Assert.Equal(["Cy, Mage, 1 of 3", "Ann, Knight, 2 of 3"], Said());
+    }
+
+    [Fact]
+    public void OffTheListSaysNoRank()
+    {
+        on = false;
+        ranks[7] = 6;
+        ListView();
+        Cursor(0);
+
+        Assert.Equal(["1 of 3"], Said());
+    }
+
+    private sealed class KnownRanks(Dictionary<int, int> ranks) : IFollowerRanks
+    {
+        public int? RankOf(int follower) => ranks.TryGetValue(follower, out var rank) ? rank : null;
     }
 }

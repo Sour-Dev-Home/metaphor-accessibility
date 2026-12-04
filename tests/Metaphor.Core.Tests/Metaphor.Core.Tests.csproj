@@ -22,6 +22,12 @@
     <ProjectReference Include="..\..\tools\Metaphor.CpkExtract\Metaphor.CpkExtract.csproj" />
     <ProjectReference Include="..\..\tools\Metaphor.HrtfData\Metaphor.HrtfData.csproj" />
     <ProjectReference Include="..\..\tools\Metaphor.ScriptTable\Metaphor.ScriptTable.csproj" />
+    <ProjectReference Include="..\..\tools\Metaphor.SpeechTimingReport\Metaphor.SpeechTimingReport.csproj" />
+  </ItemGroup>
+
+  <!-- The speech timing report's fixture logs (#1462). -->
+  <ItemGroup>
+    <None Include="..\fixtures\speech-timing\*.txt" LinkBase="speech-timing" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- The hook layer's limits on CursorScreens' row reads (#1399): plain C#, compiled in here because the hook layer

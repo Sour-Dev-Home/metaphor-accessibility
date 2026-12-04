@@ -325,4 +325,48 @@ public sealed class NameEntrySpeechTests
     [Fact]
     public void AFramesTextNeverShowsInItsDescription() =>
         Assert.Equal("player=1 chars=3", new NameEntryFrame(Entry, playerName: true, "Ada").ToString());
+
+    // #870: the pad's keyboard opens only where no keyboard key went down on this visit.
+    [Fact]
+    public void AKeyGoingDownOnTheScreenMarksTheVisitAsTypedOnTheKeyboard()
+    {
+        speech.Keys([0x0D]);
+        Frame("");
+        speech.Keys([0x0D]);
+        Assert.False(speech.KeyboardUsed());
+
+        speech.Keys([0x0D, 0x41]);
+        Assert.True(speech.KeyboardUsed());
+
+        Frame("", entry: Entry + 1);
+        Assert.False(speech.KeyboardUsed());
+    }
+
+    // The reviewer of #870: Ctrl stops the screen reader's speech, and isn't typing a name.
+    [Theory]
+    [InlineData(new[] { 0xA2 })]
+    [InlineData(new[] { 0x2D, 0x54 })]
+    [InlineData(new[] { 0xA3, 0x52 })]
+    [InlineData(new[] { 0x70 })]
+    public void AModifierOrAScreenReaderCommandIsNotTyping(int[] keys)
+    {
+        Frame("");
+
+        speech.Keys(keys);
+
+        Assert.False(speech.KeyboardUsed());
+    }
+
+    [Fact]
+    public void TheTypingStepIsUpOnlyWhileTheScreenKeepsUpdating()
+    {
+        Assert.False(speech.Typing());
+        Frame("");
+        Assert.True(speech.Typing());
+
+        now += NameEntrySpeech.TypingMilliseconds + 1;
+
+        Assert.False(speech.Typing());
+        Assert.True(speech.OnScreen());
+    }
 }

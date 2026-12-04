@@ -738,6 +738,8 @@ internal static class Rules
         ["winmm.dll!waveOutUnprepareHeader"] = "WaveOutHandle: the mod's own pinned header (ADR 0019)",
         ["winmm.dll!waveOutReset"] = "WaveOutHandle: takes only the mod's own handle (ADR 0019)",
         ["winmm.dll!waveOutClose"] = "WaveOutHandle: takes only the mod's own handle (ADR 0019)",
+        ["user32.dll!PostMessageW"] =
+            "GameWindowProcHook: takes a window handle and three numbers, reads no address (#870, ADR 0028)",
         ["user32.dll!MapVirtualKeyW"] = "WindowsKeyNames: takes two numbers, reads no address (#589)",
         ["user32.dll!GetKeyNameTextW"] =
             "WindowsKeyNames: writes at most its size into the mod's own array, which the marshaller pins (#589)",

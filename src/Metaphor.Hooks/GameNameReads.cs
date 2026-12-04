@@ -122,6 +122,15 @@ internal sealed class GameDataRead : IReadsGlobal, IGameCalendar
     /// <summary>The party's MAG, or null when unknown.</summary>
     public int? Mag() => Data() is { } data ? ModuleMemoryReader.ReadInt32(data + MagAt) : null;
 
+    /// <summary>Follower <paramref name="follower"/>'s rank (#199), the int at
+    /// <see cref="Core.Menus.FollowerRanks.OffsetOf"/> that the 2026-12-03 session's capture matched against the
+    /// Followers screen (docs/findings/follower-rank-array-by-follower-id.md); null when unknown or not a rank.</summary>
+    public int? FollowerRank(int follower) =>
+        Core.Menus.FollowerRanks.OffsetOf(follower) is { } at && Data() is { } data &&
+        ModuleMemoryReader.ReadInt32(data + at) is { } raw
+            ? Core.Menus.FollowerRanks.Rank(raw)
+            : null;
+
     // The date (#192), in the same block: the day count at G+0x311e8, the weekday at +0x311ec and the time of day at
     // +0x311f0, which GetCalendarDay's 0x3b0390, SetDay's 0x3b0410 and GetCalendarTime's 0x3b03e0 read and write
     // (docs/findings/calendar-date-time-and-quests-static.md; Ghidra 12.2, decompile 0x3b03e0 and offset 0x311f0,
@@ -159,13 +168,14 @@ internal sealed class GameDataRead : IReadsGlobal, IGameCalendar
 #if DEBUG
     // The capture build's reads (CaptureProbes), Debug builds only. The follower ranks (#199): ints at G+0x24674, one
     // per follower (docs/findings/money-follower-rank-and-shop-static.md). Build 548ddc95… (Steam 18330018).
-    private const int FollowerRanksAt = 0x24674;
 
     /// <summary>The follower rank array's bytes, or null when unknown.</summary>
     public byte[]? FollowerRanks()
     {
         var ranks = new byte[CaptureLines.FollowerRanksLength];
-        return Data() is { } data && ModuleMemoryReader.ReadBytes(data + FollowerRanksAt, ranks) ? ranks : null;
+        return Data() is { } data && ModuleMemoryReader.ReadBytes(data + Core.Menus.FollowerRanks.Offset, ranks)
+            ? ranks
+            : null;
     }
 
     // The block's length the diff reads (#255, #1092): through the flag banks pointer, the furthest field the mod reads
@@ -285,4 +295,11 @@ internal sealed class GameNameMemory(GameDataRead data, DataTableRead characters
     public bool? StoryFlag(int flag) => data.StoryFlag(flag);
 
     public byte[]? TypedName(TypedName name) => data.TypedName(name);
+}
+
+/// <summary>The followers' ranks as the game data block holds them (#199), read through <see cref="GameDataRead"/>
+/// only.</summary>
+internal sealed class FollowerRanksMemory(GameDataRead data) : Core.Menus.IFollowerRanks
+{
+    public int? RankOf(int follower) => data.FollowerRank(follower);
 }
