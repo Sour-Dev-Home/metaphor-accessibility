@@ -1,4 +1,5 @@
 field.pauseInSettings | Settings menu pauses the field | off | testing
+field.quietInSettings | Settings menu quiets the field sounds | on | done
 report.markKey | Mark key | on | done
 report.silentScreens | Silent screen list | on | done
 speech.archetypeTree | Archetype Tree | on | done

@@ -34,4 +34,23 @@ public enum SettingsMenuFeature
         "still and can't reach you, and it moves again when the menu closes. Not in battle or in the game's own " +
         "menus. Needs `settingsMenu`.")]
     FieldPauseInSettings,
+
+    /// <summary>The mod's field sounds silent while the settings menu is open in the field (#1446).</summary>
+    [SettingKey("field", "quietInSettings", "Settings menu quiets the field sounds", Order = 2491, Description =
+        "While the mod's settings menu is open as you roam the field, the mod's own field sounds stop: enemy sight " +
+        "zones, sonar, walls, route pings and the beacon. The field's automatic call-outs wait too. They come back when the " +
+        "menu closes. The settings menu's own speech and the game's own sound aren't touched. Needs `settingsMenu`.")]
+    FieldQuietInSettings,
+}
+
+/// <summary>When the settings menu asks the field's sounds to go quiet (#1446).</summary>
+public static class SettingsMenuQuiet
+{
+    /// <summary>Whether the field's sounds are quiet now: <see cref="SettingsMenuFeature.FieldQuietInSettings"/> on and
+    /// the menu open. Read each time, so closing the menu or turning the setting off brings the sounds back.</summary>
+    public static bool Wanted(ModSettings settings, bool menuOpen)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return menuOpen && settings.IsOn(SettingsMenuFeature.FieldQuietInSettings);
+    }
 }

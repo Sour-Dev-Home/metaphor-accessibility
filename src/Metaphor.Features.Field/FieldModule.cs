@@ -50,11 +50,16 @@ public sealed class FieldModule : IFeatureModule
             context.OpenArchive, line => log?.FieldRead(line));
         Func<string, string?> pointWords =
             hash => ExamineNamesGate.Words(context.Library.FindByLabelHash(hash), cleaner.Clean);
+        // Free roam also ends while the settings menu is open and asks for quiet (#1446), so every sound that goes through
+        // the free-roam gate stops; the menu's wiring provides the read, and without it nothing is quiet.
+        var menuQuiet = context.Find<SettingsMenuQuietNow>();
         var field = new ExamineNamesGate(new ExaminePointsGate(new GameNamesGate(new OptInListsGate(
             new CheckPromptsGate(
                 new OpenedChestsGate(
                     new InputLockGate(
-                        context.Find<IFieldReads>() ?? throw new InvalidOperationException("no field reads provided"),
+                        new SettingsMenuQuietGate(
+                            context.Find<IFieldReads>() ?? throw new InvalidOperationException("no field reads provided"),
+                            () => menuQuiet is not null && menuQuiet.Read()),
                         () => settings.Current.IsOn(FieldFeature.LockPause)),
                     () => settings.Current.IsOn(FieldFeature.OpenedChests)),
                 () => settings.Current.IsOn(FieldFeature.CheckPrompts)),

@@ -974,6 +974,37 @@ public sealed class FieldControlsTests
     }
 
     [Fact]
+    public void OWhileGuidingStopsTheBeaconAndSaysGuidanceOff()
+    {
+        var guided = WithObjective(Objective([new("f_0001_001", 1, 0, 2000)]));
+        guided.Keys([KeyO]);
+        guided.Keys([]);
+
+
+        Assert.Equal([], guided.Keys([KeyO]));
+
+        Assert.False(guided.Guiding);
+        Assert.Equal(["Guiding to the objective", "Guidance off"], Said());
+        Assert.Equal(1, cues.Silenced);
+    }
+
+    [Fact]
+    public void OAfterGuidanceWasStoppedStartsItAgain()
+    {
+        var guided = WithObjective(Objective([new("f_0001_001", 1, 0, 2000)]));
+        guided.Keys([KeyO]);
+        guided.Keys([]);
+        guided.Keys([KeyO]);
+        guided.Keys([]);
+
+
+        guided.Keys([KeyO]);
+
+        Assert.True(guided.Guiding);
+        Assert.Equal("Guiding to the objective", Said().Last());
+    }
+
+    [Fact]
     public void OWithAMarkerButNoConversionSaysItIsntReady()
     {
         var guided = WithObjective(Objective([], MapIconPointsTests.File((100, 100, 4, 1))));

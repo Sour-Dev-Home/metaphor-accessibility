@@ -94,6 +94,64 @@ public sealed class SettingsFieldPauseTests
         Assert.Empty(calls);
     }
 
+    private SettingsFieldPause Logged(List<string> lines) => new(() => settingOn && menuOpen && freeRoam, lines.Add);
+
+    [Fact]
+    public void LogsOnWithTheSlotOnceAndOffOnceNotPerFrame()
+    {
+        var lines = new List<string>();
+        var pause = Logged(lines);
+        pause.FieldFrame(Record);
+        menuOpen = true;
+        pause.FieldFrame(Record);
+        pause.FieldFrame(Record);
+        Assert.Equal(["field pause: on slot=4"], lines);
+
+        menuOpen = false;
+        pause.FieldFrame(Record);
+        pause.FieldFrame(Record);
+
+        Assert.Equal(["field pause: on slot=4", "field pause: off"], lines);
+    }
+
+    [Fact]
+    public void LogsOffWhenFreeRoamEndsUnderTheMenu()
+    {
+        var lines = new List<string>();
+        var pause = Logged(lines);
+        menuOpen = true;
+        pause.FieldFrame(Record);
+        freeRoam = false;
+        pause.FieldFrame(Record);
+
+        Assert.Equal(["field pause: on slot=4", "field pause: off"], lines);
+    }
+
+    [Fact]
+    public void LogsNothingWhenItNeverPaused()
+    {
+        var lines = new List<string>();
+        Logged(lines).FieldFrame(Record);
+
+        Assert.Empty(lines);
+    }
+
+    [Fact]
+    public void LogsOffOnlyOnceAFailedRestoreSucceeds()
+    {
+        var lines = new List<string>();
+        var pause = Logged(lines);
+        menuOpen = true;
+        pause.FieldFrame(Record);
+        menuOpen = false;
+        Assert.Throws<InvalidOperationException>(() => pause.FieldFrame((_, _) => throw new InvalidOperationException()));
+        Assert.Equal(["field pause: on slot=4"], lines);
+
+        pause.FieldFrame(Record);
+
+        Assert.Equal(["field pause: on slot=4", "field pause: off"], lines);
+    }
+
     [Fact]
     public void RestoresOnceWhenTheMenuCloses()
     {

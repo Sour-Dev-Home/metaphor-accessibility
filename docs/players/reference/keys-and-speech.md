@@ -122,6 +122,8 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - `L` says the place you are in, such as "Principality of Oceana, Forsaken Tower", or "Place not known yet", then the
   current main mission: "Mission:", its title and its current objective. The mod also says a new mission by itself
   once you're back in the field.
+- `O`, with objective guidance on (testing), guides you to the current objective's nearest marker, with the same beep
+  as `G`. Press `O` again while guidance runs to stop it: "Guidance off" (#1445).
 - `G`, or `LB` and D-pad `Right`, guides you to the thing you last stepped to, or to the nearest thing you aren't
   already at if you haven't stepped in the last 10 seconds. At it already: "Already next to", then the name. Otherwise
   "Guiding to", then the name, and a short beep repeats: from the left or right as the thing lies, higher ahead and
