@@ -12,4 +12,11 @@ public enum SpeechPolicySetting
         "dropped after 5 seconds of waiting; a battle target move cuts the target said before it; enemy alerts and ambushes cut anything but dialogue. A line said twice " +
         "within 2 seconds is said once, except keys and dialogue.")]
     Policy,
+
+    /// <summary>The voice hold (#1091), tested: see <see cref="Announcements.VoiceHold"/>.</summary>
+    [SettingKey("speech", "voiceHold", "Hold notices for voices", Testing = true, Order = 1006, Description =
+        "While a voiced dialogue line plays, the mod's own notices (the area, date, mission, \"Autosaving\", tips and " +
+        "settings notices) wait until the voice ends, at most 6 seconds. Danger alerts, dialogue and your own moves " +
+        "and keys are never held.")]
+    VoiceHold,
 }

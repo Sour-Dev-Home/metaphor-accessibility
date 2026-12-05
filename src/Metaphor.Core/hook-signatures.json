@@ -558,5 +558,12 @@
     "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 40 48 8B E9 48 8B 0D ?? ?? ?? ?? 48 8B 49 18 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 8B F0 48 8B 49 18 E8",
     "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
     "evidence": "Our reading of the exe: the Calendar label gate at rva 0x3bdf10 in .ecode, whose load at +0x17 names the main-quest calendar global 0x2dfee60 (docs/findings/calendar-day-events-static.md, #193); one match on disk with --probes (tools/Metaphor.SignatureCheck/calendar-event-probes.json), 2026-12-03, this build; read only, never hooked or called; not yet checked in memory"
+  },
+  {
+    "name": "VoicePlayLipSyncCheck",
+    "section": ".ecode",
+    "pattern": "48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 84 C0 74 6F 48 8B 05 ?? ?? ?? ?? 48 39 05 ?? ?? ?? ?? 74 5F 48 8D 0D ?? ?? ?? ?? E8",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe: in VoicePlayByName 0x7c3a00 (.ecode), at rva 0x7c3bd5, lea rcx names the lip-sync controller 0x2ee89b0 for LipSyncIsActive 0x102e3e0 (docs/findings/message-voice-play-path-static.md, #1091); bytes read with Metaphor.SignatureCheck --bytes and one match on disk, 2026-12-05, this build; read only, never hooked or called; not yet checked in memory"
   }
 ]

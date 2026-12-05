@@ -72,6 +72,10 @@ public sealed record GameReads
     /// <summary>The game's voice language (#538).</summary>
     public required Func<VoiceLanguage> VoiceLanguage { get; init; }
 
+    /// <summary>The lip-sync controller (#1091), read only while the dialogue window holds a line; null when no line
+    /// is up or it can't be read.</summary>
+    public Func<VoiceSample?> Voice { get; init; } = () => null;
+
     /// <summary>Reads one story flag (#658); null when it can't be read.</summary>
     public required Func<int, bool?> StoryFlag { get; init; }
 
@@ -157,12 +161,25 @@ public static class ModComposition
         {
             Timing = timing,
         };
-        stoppable.Stopped = policy.Clear;
+        // The voice hold (#1091), testing, in front of the policy: the mod's notices wait while a voiced line plays, timed
+        // from the lip-sync controller; no line up, or no read, holds nothing.
+        var voiceClock = new DialogueVoiceClock(() => Environment.TickCount64, reads.Voice);
+        var voiceHold = new VoiceHold(
+            policy, VoiceHold.Signal(reads.Voice, voiceClock.Playing),
+            () => settings.Current.IsOn(SpeechPolicySetting.VoiceHold), TimeProvider.System)
+        {
+            Log = modLog is null ? _ => { } : modLog.For(LogArea.Speech),
+        };
+        stoppable.Stopped = () =>
+        {
+            voiceHold.Clear();
+            policy.Clear();
+        };
         if (modLog is not null)
         {
             stoppable.Log = modLog.For(LogArea.Speech); // Each stop and its cause (#1413).
         }
-        IAnnouncer announcer = policy;
+        IAnnouncer announcer = voiceHold;
         // The silent screen list (#597) counts everything the features below say, so it hears each screen event after
         // them; its entries go to the report log only.
         var silence = report is null ? null : new SilentScreens(announcer, report, () => settings.Current);
@@ -220,6 +237,7 @@ public static class ModComposition
         events.ObserveFiles(serials);
         events.ObserveFiles(filesById);
         events.ObserveFiles(filePositions);
+        events.ObserveShownLines(voiceClock); // A voice counts only for the line shown (#1512's clock).
         var field = reads.Field(names);
         var context = new FeatureContext
         {
@@ -302,6 +320,8 @@ public static class ModComposition
         timing.Context = line => SpeechContexts.Of(
             line.Kind, reads.BattleScene.InBattle, field.InFreeRoam, line.FromSettingsMenu);
         context.AddControls(new PressCounter(timing.Pressed));
+        // The voice clock samples the controller on each keys read while the voice hold is on, so it sees a voice start.
+        context.AddControls(settings.Input(SpeechPolicySetting.VoiceHold, new EveryKeysRead(() => voiceClock.Playing())));
         context.AddControls(settings.Input(DialogueFeature.MoreTermNames, new StartOnFirstInput(itemTables.Start)));
         // The results screen's spoils are named by the same tables (#166).
         context.AddControls(settings.Input(BattleFeature.BattleResultsScreen, new StartOnFirstInput(itemTables.Start)));

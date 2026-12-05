@@ -90,8 +90,8 @@ public sealed class GlobalSpecRuleTests
         // language (#538), the field's world, scene, database and person table (#181), the field scene again for the
         // battle status key (#631), the mission table (#658), the glyph device (#778), the action bindings (#1229), and
         // the calendar data and main-quest calendar (#193), the follower layout (#1404), the quest NPC layout (#687), and
-        // the sound object list for the Debug BGM probe (#1615).
-        Assert.Equal(19, Rules.GlobalSpecsPointAtALoad(hooks, new Dictionary<string, string>()).Count);
+        // the sound object list for the Debug BGM probe (#1615), and the lip-sync controller for the voice hold (#1091).
+        Assert.Equal(20, Rules.GlobalSpecsPointAtALoad(hooks, new Dictionary<string, string>()).Count);
         Assert.Empty(Rules.GlobalSpecsPointAtALoad(hooks, Scanned.SignaturePatterns()));
     }
 }
