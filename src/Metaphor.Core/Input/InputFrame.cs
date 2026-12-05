@@ -48,6 +48,22 @@ public interface IKeyWatcher
     void Keys(IReadOnlyList<int> keys);
 }
 
+/// <summary>A key watcher as controls (#1565): it hears each keyboard read that reaches the controls and hands on every
+/// read unchanged, so a feature module can watch keys without a hook of its own.</summary>
+public sealed class WatchedKeys(IKeyWatcher watcher) : IInputControls
+{
+    /// <summary>The watcher each read goes to.</summary>
+    public IKeyWatcher Watcher => watcher;
+
+    public int Pad(int pad, int buttons, bool made) => buttons;
+
+    public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
+    {
+        watcher.Keys(keys);
+        return keys;
+    }
+}
+
 /// <summary>Watches each pad read without changing it, such as the settings confirm questions (#562).</summary>
 public interface IPadWatcher
 {

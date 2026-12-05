@@ -15,6 +15,19 @@ public static class GameActions
     /// <summary>Common's Confirm: Space.</summary>
     public static GameAction Confirm { get; } = new(4, 0x20);
 
+    /// <summary>Common's Cancel/Back: C.</summary>
+    public static GameAction Cancel { get; } = new(5, 0x43);
+
+    /// <summary>The Menu action: Tab, pad Menu. The name entry's confirm step takes it to confirm
+    /// (docs/findings/name-entry-enter-is-a-window-character.md); Tab opened Settings' Restore Defaults by ear on
+    /// 2026-12-04 (#1565). That the settings pages take this action rather than another Tab one is [NEEDS VERIFICATION].
+    /// </summary>
+    public static GameAction Menu { get; } = new(6, 0x09);
+
+    /// <summary>The name entry's change-name action, which the confirm step takes back to typing
+    /// (docs/findings/name-entry-enter-is-a-window-character.md): F, pad Y.</summary>
+    public static GameAction ChangeName { get; } = new(11, 0x46);
+
     /// <summary>Battle's Skill (the wheel's Archetype): E.</summary>
     public static GameAction Archetype { get; } = new(77, 0x45);
 
@@ -85,6 +98,14 @@ public sealed class BoundKeys
 
     /// <summary>Keys that always say their defaults' fixed names: no map, no layout names.</summary>
     public static BoundKeys Defaults { get; } = new(() => null, _ => null);
+
+    /// <summary>The virtual-key code <paramref name="action"/> is bound to now: the live map's, else the default key;
+    /// <see cref="ActionBindings.Unbound"/> when cleared.</summary>
+    public int Key(GameAction action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        return bindings() is { } live && live.TryGetValue(action.Id, out var binding) ? binding.Key : action.DefaultKey;
+    }
 
     /// <summary>The words for <paramref name="action"/>'s key now.</summary>
     public string Name(GameAction action)

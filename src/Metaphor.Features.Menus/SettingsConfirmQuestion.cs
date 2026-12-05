@@ -1,26 +1,28 @@
 using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
 /// <summary>Knows which question a settings page's yes/no dialog asks (#562), from the press that opened it: B on a
 /// page, or A on its OK button, opens the save-changes question; Start opens the Restore Defaults one. Both dialogs are
 /// alike in every cursor record, so the press is all that tells them apart. A press is a button going down on a pad
-/// read the game made (#225); the question is kept until the dialog opens, and forgotten when the focus moves or
+/// read the game made (#225), or a key going down whose action stands for one of those buttons (#1565); the question is kept until the dialog opens, and forgotten when the focus moves or
 /// another screen opens first, as when B leaves a page with nothing changed. Safe to call from several threads.
 /// </summary>
 /// <remarks>On build 548ddc95 (docs/raw-sources/settings-confirm-dialogs-session-2026-11-21.md): every dialog that opened
 /// on a page followed one of those presses, B and A-on-OK going on to the category list and Start back to the page. The
 /// labels are the system file's <c>System_Option_63</c> and <c>System_Option_64</c>; that the dialogs draw them is
-/// <c>[NEEDS VERIFICATION]</c> (by ear). Keyboard presses aren't watched: which keys open the dialogs is
-/// <c>[NEEDS VERIFICATION]</c>. A dialog opened from a screen inside a page, such as the brightness screen's, gets no
+/// <c>[NEEDS VERIFICATION]</c> (by ear). Keyboard presses count too (#1565): Tab opened Restore Defaults by ear on
+/// 2026-12-04; that the other keys open the dialogs as their pad buttons do is <c>[NEEDS VERIFICATION]</c>. A dialog opened from a screen inside a page, such as the brightness screen's, gets no
 /// question, but for B on the brightness screen while its setting is on: that dialog opened after both B presses there and
 /// went back to the Graphics page after Yes (docs/raw-sources/settings-brightness-confirm-session-2026-11-21.md). Its label is taken as <c>System_Option_111</c> "Confirm
 /// brightness?" over <c>_110</c>, which adds "You can adjust this setting later."; which the dialog draws is <c>[NEEDS VERIFICATION]</c> (by ear). On the Key Configuration page Start opens its Restore Defaults dialog too, given
 /// the same label; whether that dialog draws <c>System_Option_64</c> or the key configuration's own
 /// <c>System_message_PC_19</c> is <c>[NEEDS VERIFICATION]</c>
 /// (docs/raw-sources/key-config-restore-defaults-session-2026-11-21.md).</remarks>
-public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IYesNoQuestion
+[FeatureSetting<MenusFeature>(MenusFeature.Menus)]
+public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IKeyWatcher, IYesNoQuestion
 {
     // The game's pad mask bits on build 548ddc95 (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).
     private const int AButton = 0x4000;
@@ -31,9 +33,15 @@ public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IYes
     private const string DefaultsLabel = "System_Option_64";
     private const string BrightnessLabel = "System_Option_111";
 
+    // Escape is no action's key in the live map (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md), so it is
+    // taken as a fixed back key, as SkipSceneQuestion takes it; that it goes back on a settings page and opens the save
+    // question there is [NEEDS VERIFICATION] by ear (#1565).
+    private const int EscapeKey = 0x1B;
+
     private readonly Func<bool> brightnessOn;
     private readonly Lock gate = new();
     private readonly Dictionary<int, int> held = [];
+    private readonly HashSet<int> heldKeys = [];
 
     // The focus while a page holds it, else null.
     private ScreenEvent? page;
@@ -46,6 +54,10 @@ public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IYes
         : this(brightnessOn: () => false)
     {
     }
+
+    /// <summary>The keys the game's actions are bound to now (#1506), which a keyboard press is read by; the defaults when
+    /// unset.</summary>
+    public BoundKeys BoundKeys { get; init; } = BoundKeys.Defaults;
 
     /// <param name="brightnessOn">Whether the brightness screen's question is given, read when its dialog opens.</param>
     public SettingsConfirmQuestion(Func<bool> brightnessOn)
@@ -88,18 +100,43 @@ public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IYes
         {
             var pressed = buttons & ~held.GetValueOrDefault(pad);
             held[pad] = buttons;
-            if (pressed == 0)
+            if (pressed != 0)
             {
-                return;
+                Pressed(
+                    confirm: (pressed & AButton) != 0, back: (pressed & BButton) != 0, menu: (pressed & StartButton) != 0);
             }
-            question = page is null ? null
-                : page.ScreenClass == SettingsPages.KeyConfigClass ? ((pressed & StartButton) != 0 ? DefaultsLabel : null)
-                : page.ScreenClass == CursorScreens.BrightnessClass ? ((pressed & BButton) != 0 ? BrightnessLabel : null)
-                : (pressed & BButton) != 0 || ((pressed & AButton) != 0 && page.OffList) ? SaveLabel
-                : (pressed & StartButton) != 0 ? DefaultsLabel
-                : null;
         }
     }
+
+    /// <summary>Takes one keyboard read and keeps the question its press on a page opens (#1565): the keys Confirm,
+    /// Cancel and Menu are bound to now stand for A, B and Start, and Escape for B.</summary>
+    public void Keys(IReadOnlyList<int> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        lock (gate)
+        {
+            var pressed = keys.Where(key => !heldKeys.Contains(key)).ToList();
+            heldKeys.Clear();
+            heldKeys.UnionWith(keys);
+            if (pressed.Count > 0)
+            {
+                var cancel = BoundKeys.Key(GameActions.Cancel);
+                Pressed(
+                    confirm: pressed.Contains(BoundKeys.Key(GameActions.Confirm)),
+                    back: pressed.Contains(cancel) || pressed.Contains(EscapeKey),
+                    menu: pressed.Contains(BoundKeys.Key(GameActions.Menu)));
+            }
+        }
+    }
+
+    // Keeps the question a press opens on the focused page, or none. Called under the gate.
+    private void Pressed(bool confirm, bool back, bool menu) =>
+        question = page is null ? null
+            : page.ScreenClass == SettingsPages.KeyConfigClass ? (menu ? DefaultsLabel : null)
+            : page.ScreenClass == CursorScreens.BrightnessClass ? (back ? BrightnessLabel : null)
+            : back || (confirm && page.OffList) ? SaveLabel
+            : menu ? DefaultsLabel
+            : null;
 
     /// <inheritdoc/>
     public string? TakeQuestion()

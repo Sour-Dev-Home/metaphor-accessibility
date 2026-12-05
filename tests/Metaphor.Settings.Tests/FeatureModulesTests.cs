@@ -102,6 +102,20 @@ public sealed class FeatureModulesTests
             < controls.ToList().FindIndex(control => control is FieldControls));
     }
 
+    // A settings page's dialog opened by a key says its question too (#1565): the question hears the keyboard reads,
+    // by the live bindings; the name entry's confirm step names them too (#1566).
+    [Fact]
+    public void TheSettingsQuestionAndTheNameEntryReadTheLiveBindings()
+    {
+        var bound = new BoundKeys(() => null, _ => null);
+        var registered = Registered(withReport: true, boundKeys: bound);
+
+        var watched = Assert.Single(
+            registered.Context.Controls.OfType<WatchedKeys>(), keys => keys.Watcher is SettingsConfirmQuestion);
+        Assert.Same(bound, ((SettingsConfirmQuestion)watched.Watcher).BoundKeys);
+        Assert.Same(bound, registered.Context.Find<NameEntrySpeech>()?.KeyNames);
+    }
+
     // The first-time tips are polled on each input read, so a tip is heard only once spoken in full (#1109), and the
     // speech's progress reaches them through the stoppable announcer.
     [Fact]
@@ -433,7 +447,7 @@ public sealed class FeatureModulesTests
 
     private static Registration Registered(
         bool withReport, IBattlePurse? purse = null, StringWriter? reportText = null, FreeRoamNow? freeRoam = null,
-        MessageLog? log = null, bool fieldRoaming = false)
+        MessageLog? log = null, bool fieldRoaming = false, BoundKeys? boundKeys = null)
     {
         var announcer = new RecordingAnnouncer();
         var library = new MessageLibrary();
@@ -459,6 +473,7 @@ public sealed class FeatureModulesTests
             Names = new GameNames(new NoNames(), library),
             Cleaner = new TextCleaner(TextCleanerRules.None),
             LastDevice = new LastInputDevice(),
+            BoundKeys = boundKeys ?? BoundKeys.Defaults,
             Tutorials = new TutorialTableSource(),
             BattleParty = new NoParty(),
             BattleScene = new NoBattle(),

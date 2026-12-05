@@ -251,7 +251,7 @@ public sealed class NameEntryKeyboardTests
         Press(A);
 
         Assert.Equal(['\b', '\b', 'A', 'l', 'e', 'x', '\r'], posted);
-        Assert.Equal(new Announcement("Alex. " + NameEntrySpeech.ConfirmHint, Interrupt: true, Private: true),
+        Assert.Equal(new Announcement("Alex. " + NameEntrySpeech.PadConfirmHint, Interrupt: true, Private: true),
             announcer.Said[^1]);
         Assert.Equal(B, Press(B));
     }
@@ -267,7 +267,8 @@ public sealed class NameEntryKeyboardTests
         keyboard.Pad(0, 0, made: true);
 
         Assert.Equal(['\r'], posted);
-        Assert.Equal(NameEntrySpeech.ConfirmHint, Last);
+        // #1566: the confirm step's hints, both buttons the screen draws.
+        Assert.Equal("Y to change the name, Menu to confirm.", Last);
         Assert.Equal(Start, Press(Start));
     }
 

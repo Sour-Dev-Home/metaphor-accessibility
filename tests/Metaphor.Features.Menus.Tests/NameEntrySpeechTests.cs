@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
@@ -169,9 +170,9 @@ public sealed class NameEntrySpeechTests
         Assert.Equal([new Announcement("Not that one.", Interrupt: true)], announcer.Said);
     }
 
-    // #593, by ear: Enter doesn't confirm the name; Tab or the pad's Menu button does.
+    // #593, by ear: Enter ends typing; the confirm step then takes Tab to confirm and, #1566, F to change the name.
     [Fact]
-    public void EnterOnTheScreenSaysHowToConfirmOncePerPress()
+    public void EnterOnTheScreenSaysTheConfirmStepsKeysOncePerPress()
     {
         SystemFileCompiled();
         Frame("Ada");
@@ -183,11 +184,31 @@ public sealed class NameEntrySpeechTests
         now += 16;
         speech.Keys([0x41, 0x0D]);
 
+        const string Hint = "F to change the name, Tab to confirm.";
         Assert.Equal(
-            [new Announcement(NameEntrySpeech.ConfirmHint, Interrupt: true), new Announcement(NameEntrySpeech.ConfirmHint, Interrupt: true)],
+            [new Announcement(Hint, Interrupt: true), new Announcement(Hint, Interrupt: true)],
             announcer.Said.Skip(before));
-        Assert.Equal("Press Tab or the Menu button to confirm.", NameEntrySpeech.ConfirmHint);
     }
+
+    // #1566: the keys are the ones bound now (#1506); a cleared one leaves the hint without keys.
+    [Fact]
+    public void TheConfirmStepsKeysAreTheBoundOnes()
+    {
+        var remapped = new NameEntrySpeech(new MessageLibrary(), announcer, new TextCleaner(TextCleanerRules.None), () => now)
+        {
+            KeyNames = new BoundKeys(() => Live((11, 0x47), (6, 0x4D)), _ => null),
+        };
+        var cleared = new NameEntrySpeech(new MessageLibrary(), announcer, new TextCleaner(TextCleanerRules.None), () => now)
+        {
+            KeyNames = new BoundKeys(() => Live((11, 0x47), (6, ActionBindings.Unbound)), _ => null),
+        };
+
+        Assert.Equal("G to change the name, M to confirm.", remapped.KeyboardConfirmHint());
+        Assert.Equal(NameEntrySpeech.NeutralConfirmHint, cleared.KeyboardConfirmHint());
+    }
+
+    private static Dictionary<int, ActionBinding> Live(params (int Action, int Key)[] keys) =>
+        keys.ToDictionary(pair => pair.Action, pair => new ActionBinding(0, 0, pair.Key));
 
     // The keyboard's dev log listed the typed name's key codes (#593's review); it hides them while the screen is up.
     [Fact]
@@ -209,7 +230,7 @@ public sealed class NameEntrySpeechTests
         now += NameEntrySpeech.OnScreenMilliseconds + 1;
         speech.Keys([0x0D]);
 
-        Assert.DoesNotContain(announcer.Said, said => said.Text == NameEntrySpeech.ConfirmHint);
+        Assert.DoesNotContain(announcer.Said, said => said.Text == speech.KeyboardConfirmHint());
     }
 
     // #585: the read-back key says the name typed so far (maintainer's decision, 2026-11-21: the details binding, R3).
