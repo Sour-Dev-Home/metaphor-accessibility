@@ -1,4 +1,5 @@
 using Metaphor.Core.Features;
+using Metaphor.Core.Logging;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
@@ -31,7 +32,13 @@ public sealed class DialogueModule : IFeatureModule
         var dialogueOutput = context.Output(DialogueFeature.Dialogue);
         var dialogueSpeech = dialogueOutput.Reader;
         // The line on screen, recorded spoken or not, for the context keys (#879).
-        var shown = new ShownLine();
+        // Debug builds only: each speaker for the field's trail (#1586), a typed name never as typed.
+        var shown = new ShownLine
+        {
+            Talk = PlaythroughEvents.In(context) is { } happenings
+                ? new TalkLog(happenings, new TypedNames(context.Names).Holds, () => Environment.TickCount64)
+                : null,
+        };
         var dialogue = new DialogueAnnouncer(
             windowSpeech.Through(dialogueSpeech), cleaner, history, () => settings.Current.VoicedLines,
             context.VoiceLanguage, () => settings.Current.IsOn(DialogueFeature.ChoiceCount),
@@ -121,5 +128,32 @@ public sealed class DialogueModule : IFeatureModule
         // Scene descriptions (#1563), testing: after the lines, so a summary queues behind its line.
         SceneDescriptionsWiring.Register(context, windowSpeech);
         context.AddKeys(DialogueKeys.All);
+    }
+}
+
+/// <summary>The names the player typed (#1586: never logged), as <paramref name="names"/> reads them, each kept once
+/// read, so a read that fails for a moment doesn't let a known name through. Safe from any game thread.</summary>
+public sealed class TypedNames(GameNames names)
+{
+    private readonly GameNames names = names ?? throw new ArgumentNullException(nameof(names));
+    private readonly Lock gate = new();
+    private readonly HashSet<string> known = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether <paramref name="speaker"/> holds a typed name read now or before.</summary>
+    public bool Holds(string speaker)
+    {
+        ArgumentNullException.ThrowIfNull(speaker);
+        var now = new[] { names.Typed(TypedName.Hero), names.Typed(TypedName.Player) };
+        lock (gate)
+        {
+            foreach (var name in now)
+            {
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    known.Add(name.Trim());
+                }
+            }
+            return known.Any(name => speaker.Contains(name, StringComparison.OrdinalIgnoreCase));
+        }
     }
 }

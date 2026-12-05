@@ -63,12 +63,17 @@ public sealed class ItemGetNotice : ILayoutAnimationObserver, ISerialResolveObse
     /// <inheritdoc/>
     public IReadOnlyCollection<string> Layouts { get; } = [Layout];
 
-    /// <summary>Only during a watch while on, so it never by itself keeps the serial hook reading.</summary>
+    /// <summary>Debug builds only (#1586): told each item name heard in a watch, on or off, and whether the item window
+    /// showed it (else a field pickup's guide). None when null.</summary>
+    public Action<string, bool>? Got { get; init; }
+
+    /// <summary>Only during a watch while on or told (<see cref="Got"/>), so it never by itself keeps the serial hook
+    /// reading.</summary>
     public bool Listening
     {
         get
         {
-            if (!On())
+            if (!On() && Got is null)
             {
                 return false;
             }
@@ -101,18 +106,29 @@ public sealed class ItemGetNotice : ILayoutAnimationObserver, ISerialResolveObse
     {
         var isName = resolve.Flags == NameFlags && IsItemName(resolve.Serial);
         var isDescription = resolve.Flags == DescriptionFlags && IsItemDescription(resolve.Serial);
-        if (!(isName || isDescription) || !On())
+        var on = On();
+        if (!(isName || isDescription) || !(on || Got is not null))
         {
             return;
         }
+        bool window;
         lock (gate)
         {
             if (!Watching(millisecondsNow()) || (isDescription && !windowWatch) || !said.Add(resolve.Serial))
             {
                 return;
             }
+            window = windowWatch;
         }
-        if (serials.TextOf(resolve.Serial, cleaner) is { } text)
+        if (serials.TextOf(resolve.Serial, cleaner) is not { } text)
+        {
+            return;
+        }
+        if (isName)
+        {
+            Got?.Invoke(text, window);
+        }
+        if (on)
         {
             announcer.Announce(new Announcement(isName ? "Got " + text : text, Interrupt: false));
         }

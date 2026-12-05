@@ -443,6 +443,32 @@ public sealed class FeatureModulesTests
         Assert.Equal(trails, registered.Added[typeof(FieldModule)].OfType<EveryKeysRead>().Count());
     }
 
+    // #1586: only a Debug build shares the playthrough events, and a battle's start wipe raises one on them.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PlaythroughEventsAreOnlyWhereThereIsAMessageLog(bool debugBuild)
+    {
+        var log = debugBuild ? new MessageLog(new StringWriter(), () => 0) : null;
+        var registered = Registered(withReport: true, log: log, fieldRoaming: true);
+        var events = registered.Context.Find<Core.Logging.PlaythroughEvents>();
+        var raised = new List<string>();
+        if (events is not null)
+        {
+            events.Raised += e => raised.Add(e.Why);
+        }
+
+        registered.Context.Layouts.Played(new LayoutAnimation(BattleStartLine.Layout, BattleStartLine.AmbushAnimation));
+        registered.Context.Find<IBattleEnemyObserver>()!.Enemies(0x100, [0x10]);
+        foreach (var controls in registered.Added[typeof(MenusModule)].OfType<IInputControls>())
+        {
+            controls.Keys([MarkKey.DefaultInterestingKey]);
+        }
+
+        Assert.Equal(debugBuild, events is not null);
+        Assert.Equal(debugBuild ? ["battle", "enemies", "f7"] : [], raised);
+    }
+
     // #652: a Debug build hears each scene's compile and logs its waypoint candidate on the next keys read.
     [Fact]
     public void ASceneStartLogsAWaypointCandidateInADebugBuild()

@@ -4,6 +4,7 @@ using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
+using Metaphor.Core.Logging;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
@@ -83,6 +84,16 @@ public sealed class BattleModule : IFeatureModule
         context.Find<BattleListAdditions>()?.AddEnemies(serial => affinities.Analysed(serial, hitLines.AllEnemies()));
         // "Battle!" at a non-ambush start (#696), testing; observed before the start stun so it is said first.
         context.Layouts.Observe(new BattleBeginsLine(context.Output(BattleFeature.BattleBegins).Reader));
+        // Debug builds only: each battle's start, enemies and results for the field's trail (#1586).
+        var encounter = PlaythroughEvents.In(context) is { } happenings
+            ? new EncounterLog(happenings, units, context.ItemName)
+            : null;
+        if (encounter is not null)
+        {
+            context.Layouts.Observe(encounter);
+        }
+        IBattleEnemyObserver[] EnemyObservers(params IBattleEnemyObserver[] first) =>
+            encounter is null ? first : [.. first, encounter];
         // The enemies stunned as a battle starts (#772, #626), testing, from the same list; and a condition a hit gives
         // (#164), testing, labelled as the hit lines label it.
         if (units is not null)
@@ -98,13 +109,14 @@ public sealed class BattleModule : IFeatureModule
                 Log = log is null ? null : text => log.Requested("NewConditions", text),
             };
             context.Layouts.Observe(startStun);
-            context.Provide<IBattleEnemyObserver>(new BattleEnemyFanOut(hitLines, startStun, conditions));
+            context.Provide<IBattleEnemyObserver>(new BattleEnemyFanOut(EnemyObservers(hitLines, startStun, conditions)));
             // The hit lines hear each hit first, so a new battle's number is in place when the others hear it.
             context.Provide<IBattleHitObserver>(new BattleHitFanOut(hitLines, affinities, conditions));
         }
         else
         {
-            context.Provide<IBattleEnemyObserver>(hitLines);
+            context.Provide<IBattleEnemyObserver>(
+                encounter is null ? hitLines : new BattleEnemyFanOut(hitLines, encounter));
             context.Provide<IBattleHitObserver>(new BattleHitFanOut(hitLines, affinities));
         }
         // The skill tables come from the player's own archive, read-only, off the game's thread, on the first input
@@ -213,7 +225,8 @@ public sealed class BattleModule : IFeatureModule
             // Observed before the results text, so a line it holds for "Victory" finds the results line waiting.
             context.Layouts.Observe(rewards);
             // The results screen's own numbers, as its setup hands them to the layout (#1092).
-            context.Provide<IBattleResultsObserver>(rewards);
+            context.Provide<IBattleResultsObserver>(
+                encounter is null ? rewards : new BattleResultsFanOut(rewards, encounter));
             context.AddControls(settings.Input(BattleFeature.BattleRewards, rewards));
             resultsSpeech = rewards.Behind(resultsSpeech);
             // Rank-ups come after the results line, whichever reaches the announcer first (#1092).
