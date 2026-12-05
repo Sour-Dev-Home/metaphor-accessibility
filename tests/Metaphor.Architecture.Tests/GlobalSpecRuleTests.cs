@@ -1,3 +1,6 @@
+using Mono.Cecil;
+using Mono.Cecil.Cil;
+
 namespace Metaphor.Architecture.Tests;
 
 /// <summary>#321 (#300's globals): each game global the loader locates points at a RIP-relative load in its signature's
@@ -85,13 +88,43 @@ public sealed class GlobalSpecRuleTests
     {
         var hooks = Scanned.Load(Rules.HookLayer);
 
-        // With no patterns every spec is a violation, so this counts the specs the rule found: the dialogue window and
-        // the menus-open flag (#300), the game data and the character and follower tables (#81, #107), the voice
-        // language (#538), the field's world, scene, database and person table (#181), the field scene again for the
-        // battle status key (#631), the mission table (#658), the glyph device (#778), the action bindings (#1229), and
-        // the calendar data and main-quest calendar (#193), the follower layout (#1404), the quest NPC layout (#687), and
-        // the sound object list for the Debug BGM probe (#1615), and the lip-sync controller for the voice hold (#1091).
-        Assert.Equal(20, Rules.GlobalSpecsPointAtALoad(hooks, new Dictionary<string, string>()).Count);
+        // With no patterns every spec is a violation, so this counts the specs the rule found: one per reader
+        // HookServices.Globals lists (#1657); each reader's own summary names its issue.
+        Assert.Equal(
+            GlobalsListed(hooks).Count, Rules.GlobalSpecsPointAtALoad(hooks, new Dictionary<string, string>()).Count);
         Assert.Empty(Rules.GlobalSpecsPointAtALoad(hooks, Scanned.SignaturePatterns()));
     }
+
+    // #1657: a reader left out of Globals is never located, so it would read as unknown for good.
+    [Fact]
+    public void EveryGlobalReaderOnHookServicesIsInGlobals()
+    {
+        var hooks = Scanned.Load(Rules.HookLayer);
+
+        var declared = Services(hooks).Properties
+            .Where(property => ReadsAGlobal(property.PropertyType))
+            .Select(property => property.Name)
+            .ToList();
+
+        Assert.NotEmpty(declared);
+        Assert.Empty(declared.Except(GlobalsListed(hooks), StringComparer.Ordinal));
+    }
+
+    private const string ReadsGlobal = "Metaphor.Hooks.IReadsGlobal";
+
+    private static TypeDefinition Services(AssemblyDefinition hooks) => hooks.MainModule.GetType(Rules.HookServices);
+
+    /// <summary>The <c>HookServices</c> properties <c>Globals</c> reads, one per entry.</summary>
+    private static List<string> GlobalsListed(AssemblyDefinition hooks) =>
+        [.. Services(hooks).Properties.Single(property => property.Name == "Globals").GetMethod.Body.Instructions
+            .Where(i => i.OpCode.Code is Code.Call or Code.Callvirt)
+            .Select(i => (MethodReference)i.Operand)
+            .Where(method => method.DeclaringType.FullName == Rules.HookServices &&
+                method.Name.StartsWith("get_", StringComparison.Ordinal))
+            .Select(method => method.Name["get_".Length..])];
+
+    private static bool ReadsAGlobal(TypeReference type) =>
+        type.Resolve() is { } definition &&
+        (definition.Interfaces.Any(i => i.InterfaceType.FullName == ReadsGlobal) ||
+            (definition.BaseType is { } baseType && ReadsAGlobal(baseType)));
 }
