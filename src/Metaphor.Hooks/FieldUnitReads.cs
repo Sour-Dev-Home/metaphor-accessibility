@@ -166,7 +166,7 @@ internal sealed class FieldUnitReads(DataTableRead people, GameNames names)
 
     internal static string Number(int? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "?";
 
-    private static byte? ReadByte(long address)
+    internal static byte? ReadByte(long address)
     {
         var value = new byte[1];
         return ModuleMemoryReader.ReadBytes((nint)address, value) ? value[0] : null;

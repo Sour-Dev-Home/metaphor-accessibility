@@ -82,4 +82,41 @@ public sealed class GatherPointTests
 
         Assert.Equal(new GatherState(1, -1, -1, null), Read());
     }
+
+    private bool? Taken(int bit, long? banks = Banks) =>
+        GatherPoint.Taken(bit, banks, address => pointers.TryGetValue(address, out var p) ? p : null,
+            address => bytes.TryGetValue(address, out var b) ? b : null);
+
+    // A data pickup's bit by number (#1584): a made-up gather bank where bits 3, 9 and 295 are set.
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(4, false)]
+    [InlineData(9, true)]
+    [InlineData(10, false)]
+    [InlineData(294, false)]
+    [InlineData(295, true)]
+    public void ABitByNumberReadsByteNShiftedThreeAndBitNAndSeven(int bit, bool set)
+    {
+        bytes[Bytes] = 0b0000_1000;
+        bytes[Bytes + 1] = 0b0000_0010;
+        bytes[Bytes + (295 >> 3)] = 0b1000_0000;
+
+        Assert.Equal(set, Taken(bit));
+    }
+
+    [Fact]
+    public void ABitByNumberIsUnknownWithoutTheBanks() => Assert.Null(Taken(3, banks: null));
+
+    [Fact]
+    public void ABitByNumberIsUnknownWhenItsByteIsUnreadable() => Assert.Null(Taken(800));
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0x100001)]
+    public void ABitOutOfRangeIsUnknown(int bit)
+    {
+        bytes[Bytes] = 0xff;
+
+        Assert.Null(Taken(bit));
+    }
 }
