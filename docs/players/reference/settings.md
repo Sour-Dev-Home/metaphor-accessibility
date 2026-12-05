@@ -226,7 +226,7 @@ the game.
 | `stickScan` | Hold RB and push the right stick: the nearest thing that way is said, such as "Left: Chest, 3 steps left", and the camera stays still. U says the nearest thing ahead, left, right and behind. Still being tested. | testing, off |
 | `autoWalk` | While the guidance beep guides, H, or LB with Y on the pad, walks you toward it by pushing the left stick for you. Any button, key or stick you press stops it, and so does arriving, a line, a menu, a battle or a new area. With no controller connected it needs `keyboardWalk`. Still being tested. | testing, off |
 | `keyboardWalk` | With no controller connected, auto-walk presses the game's movement keys for you (W, A, S and D unless `field.moveUpKey`, `moveLeftKey`, `moveDownKey` and `moveRightKey` name others), one or two at a time toward the beep; a movement key you hold wins. Off, auto-walk with no controller says "Auto-walk needs a controller". Still being tested. | testing, off |
-| `mapCursor` | Hold V and use the arrow keys, or hold LB and push the right stick, to move a cursor over the map 5 steps at a time: it says what is there, open floor or wall, and how far and which way it is from you. Let go and it is back on you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Down and Up) jump to this map's bookmarks, and G (LB with D-pad Right) guides you there with the beep. Still being tested. | testing, off |
+| `mapCursor` | Hold V and use the arrow keys, or hold LB and push the right stick, to move a cursor over the map 5 steps at a time: it says what is there, open floor or wall, and how far and which way it is from you. Let go and it is back on you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Down and Up) jump to this map's bookmarks, and Y (LB with D-pad Right) guides you there with the beep. Still being tested. | testing, off |
 | `blockedBump` | A low thud when you hold a move key or the left stick in the field and go nowhere for 0.4 seconds, at most once a second. | `true` |
 | `nearFieldPan` | Softens left-right pan within close range so a nearby person, chest or door glides smoothly across the stereo field as you walk past instead of jumping ear to ear. Still being tested. | testing, off |
 | `sharpCentrePan` | Steepens stereo pan near straight ahead so a sound slightly off-centre moves onto its side sooner, making straight-ahead alignment easier to hear. Still being tested. | testing, off |
@@ -419,7 +419,7 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `field.nextButton` | With the held button: the next thing on the nearby list. | `"DpadDown"` |
 | `field.previousButton` | With the held button: the thing before. | `"DpadUp"` |
 | `field.placeButton` | With the held button: where you are. | `"DpadLeft"` |
-| `field.guideKey` | Starts or stops the guidance beep. | `"G"` |
+| `field.guideKey` | Starts or stops the guidance beep. | `"Y"` |
 | `field.guideButton` | With the held button: starts or stops the guidance beep. | `"DpadRight"` |
 | `field.nextKey` | The next thing on the nearby list, from the keyboard. | `"K"` |
 | `field.previousKey` | The thing before, from the keyboard. | `"J"` |

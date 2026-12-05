@@ -42,7 +42,7 @@ public sealed class WelcomeMessage : IScreenObserver
 
     /// <summary>The welcome for <paramref name="modVersion"/>, in the maintainer's words (#617, 2026-11-22).</summary>
     public static string Text(string modVersion) =>
-        $"Metaphor accessibility {modVersion} is running. In the field, N says what's near you, L says where you are, G guides you.";
+        $"Metaphor accessibility {modVersion} is running. In the field, N says what's near you, L says where you are, Y guides you.";
 
     [SuppressMessage("Design", "CA1031", Justification = "A flag that can't be written must never reach the game.")]
     public void Observe(ScreenEvent change)

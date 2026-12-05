@@ -204,7 +204,7 @@ public enum FieldFeature
         "the arrow keys, or hold LB and push the right stick, to move a cursor over the map 5 steps at a time: it " +
         "says what is there, open floor or wall, and how far and which way it is from you. Let go and it is back on " +
         "you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Down and Up) " +
-        "jump to this map's bookmarks, and G (LB with D-pad Right) guides you there with the beep.")]
+        "jump to this map's bookmarks, and Y (LB with D-pad Right) guides you there with the beep.")]
     MapCursor,
 
     /// <summary>The blocked-bump thud when move input is held in free roam with no position change (#929).</summary>
