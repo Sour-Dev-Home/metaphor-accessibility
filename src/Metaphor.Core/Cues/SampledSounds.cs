@@ -20,7 +20,10 @@ public enum SampledSoundSetting
 /// in <c>licenses/sampled-sounds/</c>. A sound without a sampled file keeps the generated one, so sets 1 and 2 fill
 /// every gap.</summary>
 /// <remarks>The samples come from Kenney's Impact Sounds 1.0 and Interface Sounds 1.0 (https://kenney.nl, CC0 1.0),
-/// trimmed, levelled and converted to 16-bit mono WAV; see <c>licenses/sampled-sounds/kenney/SOURCE.md</c>.</remarks>
+/// and the person sonar's from a marimba note in Versilian Studios' VSCO 2: Community Edition
+/// (https://github.com/sgossner/VSCO-2-CE, Sam Gossner, CC0 1.0, master at commit 44030090), trimmed, levelled and converted
+/// to 16-bit mono WAV; see <c>SOURCE.md</c> in <c>licenses/sampled-sounds/kenney/</c> and
+/// <c>licenses/sampled-sounds/vsco-2-ce/</c>.</remarks>
 public static class SampledSounds
 {
     /// <summary>The sound set whose sounds may be sampled.</summary>

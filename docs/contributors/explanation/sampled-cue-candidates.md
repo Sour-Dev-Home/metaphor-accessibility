@@ -2,7 +2,9 @@
 
 Draft for [ADR 0033](../../adr/0033-sampled-cues-from-free-licensed-sets.md). The first six shipped in #636 from
 Kenney's Impact Sounds and Interface Sounds (files and changes in
-`src/Metaphor.Core/licenses/sampled-sounds/kenney/SOURCE.md`); the rest are still unfetched.
+`src/Metaphor.Core/licenses/sampled-sounds/kenney/SOURCE.md`); the rest are still unfetched. After the 2026-12-05
+by-ear pass the person sonar became a marimba note from VSCO 2: Community Edition (CC0, the same author as the
+marimba row below; `src/Metaphor.Core/licenses/sampled-sounds/vsco-2-ce/SOURCE.md`).
 Sources and licences: [survey](../../raw-sources/free-sound-sources-survey-2026-12-05.md) (2026-12-05).
 
 **Every candidate is unheard.** Pack pages name no files, and the pitch column is a guess from the description

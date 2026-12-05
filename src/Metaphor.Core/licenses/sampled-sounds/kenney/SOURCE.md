@@ -1,8 +1,8 @@
 # Kenney sound packs (sound set 3's sampled sounds)
 
-The mod's sampled sounds (`field.sampledSounds`, sound set 3, ADR 0033, #636) are cut from two Kenney packs. Both are
-CC0 1.0 (`https://creativecommons.org/publicdomain/zero/1.0/`); their own licence files ship beside this note. Credit is
-not required; we give it anyway.
+Five of the mod's sampled sounds (`field.sampledSounds`, sound set 3, ADR 0033, #636) are cut from two Kenney packs
+(the person sonar's comes from `../vsco-2-ce/`). Both are CC0 1.0
+(`https://creativecommons.org/publicdomain/zero/1.0/`); their own licence files ship beside this note. Credit is not required; we give it anyway.
 
 - **Author:** Kenney (Kenney Vleugels), `https://kenney.nl`.
 - **Impact Sounds 1.0** (created 2019-12-19): page `https://kenney.nl/assets/impact-sounds`, zip SHA-256
@@ -18,9 +18,12 @@ not required; we give it anyway.
 | `sampled-enemy-hit.wav` | Impact Sounds 1.0 | `Audio/impactPlate_light_000.ogg` | The enemy hit cue (battle) |
 | `sampled-bump.wav` | Impact Sounds 1.0 | `Audio/impactSoft_medium_000.ogg` | `bump.wav`, the blocked bump |
 | `sampled-sonar-exits.wav` | Impact Sounds 1.0 | `Audio/impactWood_light_000.ogg` | `sonar-exits.wav` |
-| `sampled-sonar-people.wav` | Interface Sounds 1.0 | `Audio/pluck_002.ogg` | `sonar-people.wav` |
 | `sampled-sonar-objects.wav` | Interface Sounds 1.0 | `Audio/glass_001.ogg` | `sonar-objects.wav` |
 
 **Changes:** each was decoded with FFmpeg 9.0.2 to mono 44.1 kHz, its leading silence (below 1% of the peak) cut, kept
 to its last sample above 1% of the peak (at most 250 ms), faded out over its last 10 ms, scaled to a set peak (0.55 to
 0.95, so its loudness sits near the generated sound it stands in for) and written as 16-bit PCM WAV.
+
+**Levels after the 2026-12-05 by-ear pass:** `sampled-bump.wav` raised 3.4 dB (+2.9 LU, -23.2 to -20.4 LUFS momentary)
+and `sampled-sonar-exits.wav` raised 9.3 dB (+8.1 LU, -29.1 to -21.0, beside objects' -22.2 and people's -21.0), each
+through a soft knee (linear to 0.7, a tanh curve above it, never past 0.95) so the transient doesn't clip.

@@ -27,15 +27,16 @@ come from how each sound is made. Where the code doesn't say, the page says so w
 
 ## Sampled sounds (set 3, testing)
 
-With `field.sampledSounds` on and sound set 3, six sounds are recorded ones from Kenney's free CC0 packs instead of
-generated ones. Every other sound stays as set 3 has it, and each sound still means the same thing.
+With `field.sampledSounds` on and sound set 3, six sounds are recorded ones from free CC0 sets (Kenney's packs and
+VSCO 2: Community Edition) instead of generated ones. Every other sound stays as set 3 has it, and each sound still
+means the same thing.
 
 | Sound | Recorded sound |
 |---|---|
 | Ally hit (battle) | A dull, low punch. |
 | Enemy hit (battle) | A bright, light metal plate hit. |
 | Blocked bump | A soft, low thud. |
-| Sonar: people | A short, bright pluck. |
+| Sonar: people | A soft, ringing marimba note. |
 | Sonar: objects | A short glassy chime. |
 | Sonar: exits | A light wooden knock. |
 
