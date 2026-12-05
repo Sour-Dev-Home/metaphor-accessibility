@@ -106,9 +106,10 @@ public sealed class DoorPlacesTests
         var files = new Dictionary<string, byte[]>
         {
             [DoorPlaces.ScenePath(1, 1)] = Scene([("p_pf.layout", default, false), ("t_pf.layout", default, true)],
-                (4, 3, new(1, 2, 3))),
+                (4, 3, new(1, 2, 3)), (4, 8, new(4, 4, 4))),
             [DoorPlaces.PrefabPath("p_pf.layout")] = Scene([], (4, 3, new(5, 5, 5))),
-            [DoorPlaces.PrefabPath("t_pf.layout")] = Scene([], (4, 7, new(6, 6, 6))),
+            // 7 only in the turned prefab; 8 also there, so it is held twice.
+            [DoorPlaces.PrefabPath("t_pf.layout")] = Scene([], (4, 7, new(6, 6, 6)), (4, 8, new(7, 7, 7))),
         };
 
         var places = DoorPlaces.Find(1, 1, path => files.GetValueOrDefault(path));

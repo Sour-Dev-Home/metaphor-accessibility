@@ -39,18 +39,21 @@ public sealed class LayoutScene
 
     private static ReadOnlySpan<byte> Magic => "HnXx"u8;
 
-    private LayoutScene(IReadOnlyList<ScenePrefab> prefabs, IReadOnlyList<SceneEntry> entries)
+    private LayoutScene(IReadOnlyList<ScenePrefab> prefabs, IReadOnlyList<SceneEntry> entries, bool placed)
     {
         Prefabs = prefabs;
         Entries = entries;
+        Placed = placed;
     }
 
     /// <summary>The prefabs placed, in file order.</summary>
     public IReadOnlyList<ScenePrefab> Prefabs { get; }
 
-    /// <summary>The root's entries, in file order, with the root's offset added; empty when the root is turned or
-    /// scaled.</summary>
+    /// <summary>The root's entries, in file order, with the root's offset added when <see cref="Placed"/>.</summary>
     public IReadOnlyList<SceneEntry> Entries { get; }
+
+    /// <summary>Whether the root is neither turned nor scaled, so its entries' positions hold.</summary>
+    public bool Placed { get; }
 
     /// <summary>The scene in <paramref name="bytes"/>, or null when they aren't one or a count runs past the end.</summary>
     public static LayoutScene? Parse(ReadOnlySpan<byte> bytes)
@@ -82,14 +85,15 @@ public sealed class LayoutScene
         }
         var offset = Offset(bytes[(int)root..]);
         var entries = new List<SceneEntry>();
-        for (var i = 0; offset is { } shift && i < (int)count; i++)
+        for (var i = 0; i < (int)count; i++)
         {
             var entry = bytes.Slice((int)entriesAt + (i * EntrySize), EntrySize);
             entries.Add(new(BinaryPrimitives.ReadInt32LittleEndian(entry[KindAt..]),
                 BinaryPrimitives.ReadInt32LittleEndian(entry[ObjectAt..]),
-                BinaryPrimitives.ReadInt32LittleEndian(entry[InstanceAt..]), Vector(entry[EntryPositionAt..]) + shift));
+                BinaryPrimitives.ReadInt32LittleEndian(entry[InstanceAt..]),
+                Vector(entry[EntryPositionAt..]) + (offset ?? Vector3.Zero)));
         }
-        return new(prefabs, entries);
+        return new(prefabs, entries, offset is not null);
     }
 
     private static bool Fits(ReadOnlySpan<byte> bytes, uint at, uint count, int size) =>

@@ -31,23 +31,26 @@ public static class DoorPlaces
         return seen.Where(p => p.Value is not null).ToDictionary(p => p.Key, p => p.Value!.Value);
     }
 
-    private static void Walk(string path, Vector3 offset, int depth, Func<string, byte[]?> read,
+    // offset is null inside a turned or scaled scene: its ids are still counted, so a duplicate there makes the id
+    // ambiguous, but they get no place.
+    private static void Walk(string path, Vector3? offset, int depth, Func<string, byte[]?> read,
         Dictionary<int, Vector3?> seen)
     {
         if (depth > MaxDepth || read(path) is not { } bytes || LayoutScene.Parse(bytes) is not { } scene)
         {
             return;
         }
+        var here = scene.Placed ? offset : null;
         foreach (var entry in scene.Entries.Where(e => e.Instance > 0))
         {
             // A second entry with the same number makes the id ambiguous: null, never the first one's place.
-            seen[entry.Instance] = seen.ContainsKey(entry.Instance) ? null : entry.At + offset;
+            seen[entry.Instance] = seen.ContainsKey(entry.Instance) || here is not { } shift ? null : entry.At + shift;
         }
         foreach (var prefab in scene.Prefabs)
         {
-            if (prefab.Offset is { } shift && prefab.Name.Length > 0 && !prefab.Name.Contains('/', StringComparison.Ordinal))
+            if (prefab.Name.Length > 0 && !prefab.Name.Contains('/', StringComparison.Ordinal))
             {
-                Walk(PrefabPath(prefab.Name), offset + shift, depth + 1, read, seen);
+                Walk(PrefabPath(prefab.Name), here + prefab.Offset, depth + 1, read, seen);
             }
         }
     }
