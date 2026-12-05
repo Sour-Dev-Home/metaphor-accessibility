@@ -91,18 +91,21 @@ public sealed class MenusModule : IFeatureModule
         context.AddControls(new WatchedKeys(settingsQuestion));
         // The quick menu's Return to title dialog says its question too, while tested (#810).
         var titleQuestion = new ReturnToTitleQuestion(() => settings.Current.IsOn(MenusFeature.ReturnToTitleQuestion));
+        // The level-up point screen's dialog says its question, known from the screen's last focus (#1578).
+        var levelUpQuestion = new LevelUpConfirmQuestion(() => settings.Current.IsOn(MenusFeature.LevelUpPoints));
         // The name confirmation says the name typed where the game's text has <V 0> (#850); the name entry's module,
         // after this one, says where that name is.
         var typedName = new TypedNameSource();
         context.Provide(typedName);
         var yesNo = new YesNoDialogFocus(
-            library, menuSpeech, cleaner, new YesNoQuestions([settingsQuestion, titleQuestion]))
+            library, menuSpeech, cleaner, new YesNoQuestions([settingsQuestion, titleQuestion, levelUpQuestion]))
         {
             TypedName = typedName.Name,
         };
         screens.Observe(yesNo);
         screens.Observe(settingsQuestion);
         screens.Observe(titleQuestion);
+        screens.Observe(levelUpQuestion);
         events.ObserveChoices(yesNo);
         events.ObserveSelects(yesNo);
         // The cutscene's skip menu (#809) is not wired: its layout's animation and its component's show request are both
