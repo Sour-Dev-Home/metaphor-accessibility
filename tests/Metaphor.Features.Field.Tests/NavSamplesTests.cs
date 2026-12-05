@@ -79,6 +79,31 @@ public sealed class NavSamplesTests
     }
 
     [Fact]
+    public void SetThreeWithSampledSoundsPlaysTheRecordedFilesAndTheGeneratedOnesForTheRest()
+    {
+        // #636, ADR 0033: the shipped samples come first in set 3; sets 1 and 2, and every sound without one, are generated.
+        var activeSet = 3;
+        var sampled = true;
+        var samples = new NavSamples(Shipped, () => true, () => activeSet) { Sampled = () => sampled };
+
+        Assert.Equal("sampled-sonar-people.wav", samples.For(SonarKind.People)?.Name);
+        Assert.Equal("sampled-sonar-objects.wav", samples.For(SonarKind.Objects)?.Name);
+        Assert.Equal("sampled-sonar-exits.wav", samples.For(SonarKind.Exits)?.Name);
+        Assert.Equal("sampled-bump.wav", samples.Bump()?.Name);
+        Assert.Equal(NavSamples.FileName(SonarKind.Pickups, 3), samples.For(SonarKind.Pickups)?.Name);
+        Assert.Equal(NavSamples.FileName(WallDirection.Ahead), samples.For(WallDirection.Ahead)?.Name);
+        Assert.Equal(NavSamples.EnemyNoticedFileName, samples.For(Cue.EnemyNoticed)?.Name);
+        sampled = false;
+        Assert.Equal(NavSamples.FileName(SonarKind.People, 3), samples.For(SonarKind.People)?.Name);
+        Assert.Equal(NavSamples.BumpFileName(), samples.Bump()?.Name);
+        sampled = true;
+        activeSet = 1;
+        Assert.Equal(NavSamples.FileName(SonarKind.People), samples.For(SonarKind.People)?.Name);
+        activeSet = 2;
+        Assert.Equal(NavSamples.BumpFileName(2), samples.Bump()?.Name);
+    }
+
+    [Fact]
     public void ReloadSwapsTheBankInPlaceAndBumpWorksWithSoundFilesOff()
     {
         var samples = new NavSamples(SoundBank.Empty, () => false, () => 2);

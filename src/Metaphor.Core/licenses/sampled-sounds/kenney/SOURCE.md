@@ -1,0 +1,26 @@
+# Kenney sound packs (sound set 3's sampled sounds)
+
+The mod's sampled sounds (`field.sampledSounds`, sound set 3, ADR 0033, #636) are cut from two Kenney packs. Both are
+CC0 1.0 (`https://creativecommons.org/publicdomain/zero/1.0/`); their own licence files ship beside this note. Credit is
+not required; we give it anyway.
+
+- **Author:** Kenney (Kenney Vleugels), `https://kenney.nl`.
+- **Impact Sounds 1.0** (created 2019-12-19): page `https://kenney.nl/assets/impact-sounds`, zip SHA-256
+  `029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8`, fetched 2026-12-05. Licence:
+  `impact-sounds-License.txt`.
+- **Interface Sounds 1.0** (created 2020-02-11): page `https://kenney.nl/assets/interface-sounds`, zip SHA-256
+  `f2193d072726d6758a5f7871b2dcc54dcce0d5c35c6f0a62f92549b327c81232`, fetched 2026-12-05. Licence:
+  `interface-sounds-License.txt`.
+
+| File in `data/sounds/` | Pack | Source file | Stands in for |
+|---|---|---|---|
+| `sampled-ally-hit.wav` | Impact Sounds 1.0 | `Audio/impactPunch_medium_000.ogg` | The ally hit cue (battle) |
+| `sampled-enemy-hit.wav` | Impact Sounds 1.0 | `Audio/impactPlate_light_000.ogg` | The enemy hit cue (battle) |
+| `sampled-bump.wav` | Impact Sounds 1.0 | `Audio/impactSoft_medium_000.ogg` | `bump.wav`, the blocked bump |
+| `sampled-sonar-exits.wav` | Impact Sounds 1.0 | `Audio/impactWood_light_000.ogg` | `sonar-exits.wav` |
+| `sampled-sonar-people.wav` | Interface Sounds 1.0 | `Audio/pluck_002.ogg` | `sonar-people.wav` |
+| `sampled-sonar-objects.wav` | Interface Sounds 1.0 | `Audio/glass_001.ogg` | `sonar-objects.wav` |
+
+**Changes:** each was decoded with FFmpeg 9.0.2 to mono 44.1 kHz, its leading silence (below 1% of the peak) cut, kept
+to its last sample above 1% of the peak (at most 250 ms), faded out over its last 10 ms, scaled to a set peak (0.55 to
+0.95, so its loudness sits near the generated sound it stands in for) and written as 16-bit PCM WAV.

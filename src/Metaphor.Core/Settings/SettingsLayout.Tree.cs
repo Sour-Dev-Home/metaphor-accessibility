@@ -100,7 +100,7 @@ public static partial class SettingsLayout
                 "sounds.enemyGaveUp.on", "sounds.enemyGaveUp.volume", "sounds.strikeInReach.on",
                 "sounds.strikeInReach.volume", "sounds.squadBattleInReach.on", "sounds.squadBattleInReach.volume",
                 "limits.field.sonarLoudest",
-                "limits.field.sonarQuietest", "limits.field.soundSet"]),
+                "limits.field.sonarQuietest", "limits.field.soundSet", "field.sampledSounds"]),
         new(Sounds, "Hear the sounds",
             ["speech.soundLibrary", HearTheSoundsKey],
             []),
