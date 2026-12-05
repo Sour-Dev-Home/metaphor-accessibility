@@ -13,6 +13,8 @@
   - unnamed, at 0x1bbe70 | 0x1bbe70 | .ecode | Battle | known only | A battle action's coroutine: loads the skill's sound bank and effects, and calls `0x362bc0` at two places. | finding
   - unnamed, at 0x360610 | 0x360610 | .ecode | Battle | known only | The Synthesis sequence's current frame (`+0x10` of the object at `+0x5200`), or -1 with none. | finding
   - unnamed, at 0x360630 | 0x360630 | .ecode | Battle | known only | The Synthesis sequence's length from its camera, capped by `+0x4fb0`, or -1 with none. | finding
+  - BattleTimeScale | 0x2023f0 | .ecode | Battle | known only | The battle's time scale for this frame: steps a scale tween and returns 0 while the Camp status is open; the battle update multiplies the frame time by it. | finding
+  - BattleCutscenePlayerUpdate | 0x2bc090 | .ecode | Battle | known only | `btl::event::CutscenePlayer` slot 4: steps the battle's BCD cutscene (its camera commands and its clock) by the scaled frame time. | finding
 
 For #1547, after Arcana v0.10.0's Theurgy hold (CREDITS.md). A Synthesis in battle runs as its own task, created, by
 its name, by the Synthesis path `[NEEDS VERIFICATION]`: the action coroutine `0x1bbe70` calls `SyntheseSequenceStart` `0x362bc0`, which starts a task
@@ -20,6 +22,12 @@ named `[SyntheseSequence] Main Task` whose per-frame callback is `0x365ea0`. Ski
 running") before its first call holds the sequence at state 0, before its camera animation is built. An ordinary skill
 never creates this task as far as the code shows, so the point tells Synthesis apart by itself `[NEEDS VERIFICATION]`.
 All `.ecode` with real prologues; none of it has been tried in the game `[NEEDS VERIFICATION]`.
+
+**Update after the by-ear try (2026-12-04):** the hold at `0x365ea0` singled out Synthesis but froze only the units; the
+camera kept cutting and the cutscene clock ran on, so release jumped to the damage. Both are driven by the battle
+update `0x21e1c0` with a scaled frame time, not by the sequence task: see
+[Camera and clock](#camera-and-clock-after-the-by-ear-try). The new best hold is the battle's time scale `0x2023f0`,
+paired with the task hold.
 
 ## Candidates, ranked
 
@@ -32,6 +40,66 @@ All `.ecode` with real prologues; none of it has been tried in the game `[NEEDS 
 
 Nothing here is in `.text1` or an `.ecode` stub into it; the task system that calls `0x365ea0` is protected, which a hook
 on the callback's own entry doesn't touch.
+
+## Camera and clock (after the by-ear try)
+
+By ear on 2026-12-04 (Debug at `d490f5c0`, this build; the result is on #1547): skills 149 and 7 started a sequence and
+were held, skills 29 and 349 weren't; during the hold the units stood still but the camera cut on and the cutscene ran
+to its end, so release went straight to the damage. Statically, the camera and that clock are not the sequence's:
+
+| # | Point | What a hold does | Shared with | What still runs |
+|---|---|---|---|---|
+| 1 | `BattleTimeScale` `0x2023f0` (`.ecode`, `40 53 48 83 EC 40`, `CC` padding before it), paired with the task hold `0x365ea0` | Return 0.0 without calling the original: the battle's frame time becomes 0 for the cutscene player, the actions and the scene speed, as the game itself does while the Camp status is open; the task hold keeps the sequence at state 0. Release both on the same frame | Its one caller is `0x21e1c0`, so every battle frame: the hold must arm only from `hold-start` to release | The camera controller (`+0xe0`) and two objects at `+0x358` and `+0x3d8` take the raw frame time; music and any cue already playing; the battle UI and input |
+| 2 | `BattleCutscenePlayerUpdate` `0x2bc090` (`.ecode`, `48 89 74 24 10 57`, `CC` padding before it), paired with `0x365ea0` | Return 0 without calling the original: the BCD cutscene's camera commands and its clock stop; the sequence stays held | Every battle cutscene the player runs (phases, bosses, all-out attacks) `[NEEDS VERIFICATION]`; reached only through its vtable | As 1, plus the actions' own update and the scene speed, so effects and any motion outside the sequence go on |
+| 3 | `BattlePackageUpdate` `0x21e1c0` (`.ecode`, `48 8B C4 48 89 58 10`; already hooked as `BattlePackageUpdateHook`) | Skip the whole battle frame | Everything in battle: phases, actions, camera, turn order | Too broad: it would also stop what the mod reads from it each frame |
+
+The finding's rank 2, `SyntheseSequenceUpdate` `0x360a20`, is dropped: it advances only the sequence's own frame
+(adds the time it is given to a float at `+0x14` and counts whole frames into `+0x10`) and builds the sequence's own camera animations, so a hold there behaves as the
+tried one. The event timeline step `0x43b6d0` is the field EVT path; nothing in the battle path calls it (its one
+analysed caller, `0x47acf0`, is reached only through data), so it isn't a candidate here.
+
+- **The battle frame.** `0x21e1c0` calls `0x2023f0` on the package's `+0x100` and multiplies the frame time by the
+  result; it passes that scale to `0x3208a0`, which stores it at `+0x240` of the package's `+0x20` object (`0x1091ee0`),
+  a scene speed by our reading `[NEEDS VERIFICATION]`; it keeps a scaled clock at `+0x2cc` and a raw one at `+0x2d0`.
+  It then steps the cutscene player at `+0x7e8` through slot 4 with the scaled time times `+0x7f0`, each running
+  action through slot `0xb0` with the scaled time, and the camera controller at `+0xe0` through slot 1 with the raw
+  time.
+- **The scale.** `0x2023f0` steps a tween (`+0x8` on, `+0xc` elapsed, `+0x10` length, from `+0x18` to `+0x1c`, value
+  `+0x14`) and returns `+0x14`, or 0 when `0xfd8750` reports the Camp status open (`CampStatusIsOpenBody`) or when an
+  object from `0x39fa560` (outside `.ecode`, not read) says so. So 0 is a value the game already gives the battle: a
+  hold returning it reuses the game's own pause rather than making a new state. That nothing divides by it is
+  `[NEEDS VERIFICATION]`.
+- **The cutscene.** `0x199370` hands out the package's `+0x7e8` as `SmartPointer<btl::event::CutscenePlayer>`. Its slot 4
+  (`0x2bc090`) steps the playing cutscene through `0x2bb850` (a jump into `btl::event::Cutscene` slot 4, `0x2bb7c0`)
+  and `0x2c2220`, with the time it is given; `0x2bb550` reads that cutscene's clock. The action coroutine `0x1bbe70`
+  loads `COMMON/battle/event/BCD/archetype/%04d/bes_arch%04d_%04d.BCD` (and a `_%03d` variant) through `0x2bb220` and
+  waits on its end. Camera commands such as `btl::event::CutsceneCmd_Cam_upshot` (slot 5, `0x2cb4b0`) build
+  `btl::CameraAnimation`s (`0x29ecd0`). That a Synthesis's cuts come from this BCD cutscene, not from the camera
+  controller, is our reading `[NEEDS VERIFICATION]`; rank 1 covers both the cutscene and the actions either way.
+- **Why release jumped.** After the first call site the action sets `0x2000000` and goes on without waiting on the
+  sequence, and its later waits are on the cutscene's end. So the cutscene, running on during the hold, ended, and the
+  damage followed; the held sequence then started late. Which of the two call sites a Synthesis takes is
+  `[NEEDS VERIFICATION]`: at the second the action waits on the sequence's frames, which the task hold freezes.
+- **What still runs under rank 1.** The camera controller, on raw time: a mode's own drift or shake could go on
+  `[NEEDS VERIFICATION]`. Music is the sound engine's, not the battle's time `[NEEDS VERIFICATION]`. Cues are fired by
+  cutscene commands and the sequence (`0x92e3e0` with `0x19d`, `0x19e`), so new ones wait; one already started plays
+  out. The action coroutine still steps each frame, but its waits are on the frozen cutscene and sequence.
+
+### The revised probe (proposed)
+
+Keep `SynthesisHold`'s detection and release as they are. Add a second hook on `0x2023f0`, signature checked on disk and
+in memory first: while a hold is active (from `hold-start` to `hold-release`), return 0.0 without calling the original;
+otherwise call it. Release clears both on the same frame. Log `synthesis scale-hold calls=<n>` at release, so the log
+shows the scale was held as long as the task.
+
+### By-ear steps for the revised probe (Debug, testing on)
+
+1. Get NVDA on, deploy with `-OptIn synthesis-hold`, and load a save with a Synthesis learned and a fight nearby.
+2. Use a Synthesis. Listen: no cut-in sound and no camera cut should come. Press F8 at once.
+3. Wait about 5 s, then press A: the Synthesis should play whole, camera cuts and sound included, then the damage.
+4. Use an ordinary skill: nothing held, no `hold-start` or `scale-hold` in the log.
+5. Use a Synthesis and let it time out. Note whether the music stopped, and whether anything (the camera drifting, a
+   cue) moved during either hold.
 
 ## Evidence
 
@@ -64,7 +132,7 @@ on the callback's own entry doesn't touch.
   action's coroutine ends, which (at the second call site) waits on the sequence `[NEEDS VERIFICATION]`. No wall-clock
   battle timer was found in this path; the action's wait counts the sequence's frames.
 
-## The probe (built in #1547, not yet tried)
+## The probe (built in #1547, tried 2026-12-04: holds the units only)
 
 `SynthesisHold`, DevOnly, opt-in `opt-in-synthesis-hold.txt` (`pwsh scripts/dev/session.ps1 run -OptIn synthesis-hold`),
 the shape of `EventStartHold`; the file's content is the longest hold in seconds (default 5, at most 60). As built, it
@@ -105,5 +173,17 @@ Ghidra 12.2 with JDK 25.0.5+8, the shared project from `pwsh scripts/dev/ghidra.
 3. `dotnet run --project tools/Metaphor.SignatureCheck -c Release -- --bytes "$METAPHOR_GAME_EXE" 0x365e90 48` (`CC`
    padding, then `40 53 48 83 EC 20` at `0x365ea0`), and `… 16` at `0x360a20`, `0x363aa0`, `0x362bc0`: each starts with
    register saves, not `E9`, and lies in `.ecode` (`0x1000`-`0x17c0000`).
+
+For the camera and clock, the same tools on the same build, 2026-12-04:
+
+4. `decompile` `0x1bbe70` (the call sites, the BCD load and its waits), `0x360a20`, `0x360610`, `0x360630`, `0x362bc0`,
+   `0x365ea0`, `0x21e1c0`, `0x2023f0`, `0x3208a0`, `0x1091ee0`, `0xfd8750`, `0x199370`, `0x199100`, `0x2bc090`,
+   `0x2bb850`, `0x2bb550`, `0x2bb7c0`, `0x2bbfb0`, `0x29f080`, `0x29f180`; `vtable` of `btl::event::CutscenePlayer`,
+   `btl::event::Cutscene`, `btl::CameraController`.
+5. `callers` of `0x43b6d0`, `0x47acf0`, `0x29ecd0`, `0x29f080`, `0x29f180`, `0x2bb220`, `0x2bbfb0`, `0x2bc810`,
+   `0x2023f0`, `0x2bc090`, `0x21e1c0`.
+6. `Metaphor.SignatureCheck --bytes` (Release) on the exe at `0x2023e0`, `0x2bc080`, `0x21e1b0` (32 bytes each): `CC`
+   padding or a `C3`, then a register-save prologue at `0x2023f0`, `0x2bc090`, `0x21e1c0`, all in `.ecode`; and at
+   `0x2bb840`: `0x2bb850` opens with a compare and a jump into `0x2bb7c0`'s body, so it isn't a hook point.
 
 Nothing in `.text1`, `.xcode` or `.xtext` was decompiled.
