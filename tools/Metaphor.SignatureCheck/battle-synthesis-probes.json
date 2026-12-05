@@ -1,3 +1,4 @@
 [
-  { "name": "SyntheseTaskUpdate", "pattern": "40 53 48 83 EC 20 48 8B 59 48 48 8B CB E8 ?? ?? ?? ?? 0F B6 43 50 F6 D8 48 1B C0 48 F7 D8 48 FF C8 48 83 C4 20 5B C3", "source": "docs/findings/battle-synthesis-hold-static.md" }
+  { "name": "SyntheseTaskUpdate", "pattern": "40 53 48 83 EC 20 48 8B 59 48 48 8B CB E8 ?? ?? ?? ?? 0F B6 43 50 F6 D8 48 1B C0 48 F7 D8 48 FF C8 48 83 C4 20 5B C3", "source": "docs/findings/battle-synthesis-hold-static.md" },
+  { "name": "BattleTimeScale", "pattern": "40 53 48 83 EC 40 C5 F8 29 74 24 30 33 DB 83 79 08 01 C5 F8 29 7C 24 20 C5 C8 57 F6 75 49 C5 EA 58 41 0C C5 FA 10 49 10 C5 F8 2F C1 C5 FA 11 41 0C 73 06 C5 FA 5E D1 EB 0B C5 FA 10 15 ?? ?? ?? ?? 89 59 08", "source": "docs/findings/battle-synthesis-hold-static.md" }
 ]

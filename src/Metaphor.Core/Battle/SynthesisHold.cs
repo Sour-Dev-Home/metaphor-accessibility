@@ -8,8 +8,9 @@ namespace Metaphor.Core.Battle;
 /// before its camera starts (docs/findings/battle-synthesis-hold-static.md; never tried in the game,
 /// <c>[NEEDS VERIFICATION]</c>). This decides, for each update, whether to skip it: a new run of a sequence at state 0
 /// in battle starts a hold, which a fresh A or Enter press (kept from the game until let go) or the timeout ends. One
-/// hold at a time, once per run. It logs every move banner's skill and every new sequence, held or not, so the log shows
-/// whether an ordinary skill ever runs this task. Each line is ids and numbers, no game text. Thread-safe: updates,
+/// hold at a time, once per run; while it's on, <see cref="Scale"/> also holds the battle's frame time. It logs every
+/// move banner's skill and every new sequence, held or not, so the log shows whether an ordinary skill ever runs this
+/// task. Each line is ids and numbers, no game text. Thread-safe: updates,
 /// banners and input reads may come from different game threads.</summary>
 public sealed class SynthesisHold : IInputControls
 {
@@ -43,6 +44,9 @@ public sealed class SynthesisHold : IInputControls
 
     private int? skill;
     private (long Sequence, long Since, int Calls)? held;
+
+    // The scale calls answered 0 in the current hold; 0 until the first.
+    private int scaleCalls;
 
     /// <summary>A hold of <paramref name="holdMilliseconds"/>, timed by <paramref name="now"/> in milliseconds, whose
     /// lines go to <paramref name="log"/>.</summary>
@@ -121,6 +125,30 @@ public sealed class SynthesisHold : IInputControls
         }
     }
 
+    /// <summary>One call of the battle's frame-time scale <c>0x2023f0</c> on <paramref name="self"/>: 0 while a hold is
+    /// on, as the game itself answers while the Camp status is open, so the battle's cutscene and actions stand still
+    /// with the held sequence; otherwise <paramref name="original"/>'s answer. A hold past its timeout is released here
+    /// too, so the scale comes back even if the task stops being called.</summary>
+    public double Scale(nint self, Func<nint, double> original)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        lock (gate)
+        {
+            Expire();
+            if (held is { } hold)
+            {
+                if (scaleCalls == 0)
+                {
+                    log(string.Create(CultureInfo.InvariantCulture,
+                        $"synthesis scale-hold start seq=0x{hold.Sequence:x}"));
+                }
+                scaleCalls++;
+                return 0;
+            }
+        }
+        return original(self);
+    }
+
     public int Pad(int pad, int buttons, bool made)
     {
         var pressed = made && (buttons & A) != 0;
@@ -187,8 +215,15 @@ public sealed class SynthesisHold : IInputControls
     private void Release(string reason)
     {
         var hold = held!.Value;
+        var scaled = scaleCalls;
         held = null;
+        scaleCalls = 0;
         log(string.Create(CultureInfo.InvariantCulture,
             $"synthesis hold-release seq=0x{hold.Sequence:x} reason={reason} after={now() - hold.Since}ms calls={hold.Calls}"));
+        if (scaled > 0)
+        {
+            log(string.Create(CultureInfo.InvariantCulture,
+                $"synthesis scale-hold release seq=0x{hold.Sequence:x} calls={scaled}"));
+        }
     }
 }

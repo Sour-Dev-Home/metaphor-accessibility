@@ -194,4 +194,78 @@ public sealed class SynthesisHoldTests
         Assert.Contains("synthesis seq task=0x2008 seq=0x1008 state=0 skill=-", lines);
         Assert.Single(lines, l => l.Contains("hold-start", StringComparison.Ordinal));
     }
+
+    // The battle's frame-time scale (0x2023f0), held with the task while a hold is on.
+    private const nint Scaler = 0x3000;
+    private int scaleCalls;
+
+    private double Original(nint self)
+    {
+        Assert.Equal(Scaler, self);
+        scaleCalls++;
+        return 0.75;
+    }
+
+    [Fact]
+    public void WithNoHoldTheScaleIsTheGamesOwn()
+    {
+        var hold = NewHold();
+
+        Assert.Equal(0.75, hold.Scale(Scaler, Original));
+        Assert.Equal(1, scaleCalls);
+        Assert.False(Logged("scale-hold"));
+    }
+
+    [Fact]
+    public void DuringAHoldTheScaleIsZeroWithoutCallingTheGame()
+    {
+        var hold = NewHold();
+        Assert.True(hold.Update(Task, Sequence, 0, true));
+
+        Assert.Equal(0.0, hold.Scale(Scaler, Original));
+        Assert.Equal(0.0, hold.Scale(Scaler, Original));
+        Assert.Equal(0, scaleCalls);
+        Assert.Single(lines, l => l.StartsWith("synthesis scale-hold start seq=0x1000", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void APressReleasesTheScaleWithTheTask()
+    {
+        var hold = NewHold();
+        Assert.True(hold.Update(Task, Sequence, 0, true));
+        Assert.Equal(0.0, hold.Scale(Scaler, Original));
+        Assert.Equal(0.0, hold.Scale(Scaler, Original));
+
+        hold.Keys([Enter]);
+
+        Assert.Equal(0.75, hold.Scale(Scaler, Original));
+        Assert.False(hold.Update(Task, Sequence, 1, true));
+        Assert.Contains("synthesis scale-hold release seq=0x1000 calls=2", lines);
+    }
+
+    [Fact]
+    public void TheTimeoutReleasesTheScaleEvenIfTheTaskStopsBeingCalled()
+    {
+        var hold = NewHold();
+        Assert.True(hold.Update(Task, Sequence, 0, true));
+        Assert.Equal(0.0, hold.Scale(Scaler, Original));
+
+        now += 5000;
+
+        Assert.Equal(0.75, hold.Scale(Scaler, Original));
+        Assert.True(Logged("reason=timeout"));
+        Assert.Contains("synthesis scale-hold release seq=0x1000 calls=1", lines);
+    }
+
+    [Fact]
+    public void AHoldTheScaleWasNeverCalledInLogsNoScaleLines()
+    {
+        var hold = NewHold();
+        Assert.True(hold.Update(Task, Sequence, 0, true));
+
+        hold.Keys([Enter]);
+
+        Assert.True(Logged("hold-release"));
+        Assert.False(Logged("scale-hold"));
+    }
 }
