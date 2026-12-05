@@ -294,14 +294,24 @@ public sealed class NavSoundFilesTests
     }
 
     [Fact]
-    public void TheGaveUpCueBendsDownNearItsEnd()
+    public void TheGaveUpCueFallsInPitchAcrossItsWholeLength()
     {
-        // Zero crossings per 40 ms: the last note's pitch falls, so the end crosses less often than just before the bend.
-        var samples = Recipes.EnemyGaveUp.Render();
-        int Crossings(int fromMs) => Enumerable.Range(fromMs * 441 / 10, 40 * 441 / 10)
-            .Count(i => samples[i] < 0 != samples[i + 1] < 0);
+        // By ear 2026-12-05: the give-up should sound like falling away. Measured on the committed file by zero
+        // crossings: the pitch falls from each 40 ms window to the next, start to end, with no flat stretch, and by the
+        // release it is under 2200 Hz even with the higher notes still ringing over the last (the old cue, which bent
+        // only over its last 140 ms, measured 2275 Hz there). The bend starts at once, so already at 100 to 140 ms it is
+        // under 2700 Hz (the old cue: 2812.5 Hz).
+        var wav = File.ReadAllBytes(Path.Combine(RepositoryRoot(), NavSoundSet.RelativeFolder,
+            NavSamples.EnemyGaveUpFileName));
+        var samples = CueSample.Parse(NavSamples.EnemyGaveUpFileName, wav, out var problem)!.Samples.ToArray();
+        double Hertz(int fromMs) => Enumerable.Range(fromMs * 441 / 10, 40 * 441 / 10)
+            .Count(i => samples[i] < 0 != samples[i + 1] < 0) / 2.0 / 0.04;
+        var windows = Enumerable.Range(0, 7).Select(n => Hertz(10 + (n * 45))).ToArray();
 
-        Assert.True(Crossings(300) < Crossings(170), $"{Crossings(300)} at the end, {Crossings(170)} before the bend");
+        Assert.Null(problem);
+        Assert.True(windows.Zip(windows.Skip(1)).All(p => p.Second < p.First), string.Join(", ", windows));
+        Assert.True(Hertz(100) < 2700, $"{Hertz(100)} Hz at 100 ms");
+        Assert.True(Hertz(290) < 2200, $"{Hertz(290)} Hz at the release");
     }
 
     [Theory]

@@ -6,7 +6,7 @@ namespace Metaphor.NavSounds;
 /// "an awful crackling" (by ear 2026-12-01c). Each keeps clear of the wall noise's band (<see cref="WallNoise.LowHertz"/>
 /// to <see cref="WallNoise.HighHertz"/>) and the sonar's pitches, loops with no seam (every frequency and envelope a
 /// whole number of cycles over the loop, or silent at its ends), and is scaled to the sizzle's RMS, so switching keeps
-/// the level the warning's volume curve was set for; and the hum, the default since, the same way but louder.</summary>
+/// the level the warning's volume curve was set for; and the hum, the same way but louder.</summary>
 public static class SightZoneRecipes
 {
     /// <summary>The pulse's pitch: G4, a minor third over the sonar's people sound (330 Hz), above the wall band.

@@ -16,11 +16,12 @@ public sealed class SightZoneSoundTests
     private readonly long now = 1000;
 
     [Fact]
-    public void TheSettingReadsEachSoundAndDefaultsToTheHum()
+    public void TheSettingReadsEachSoundAndDefaultsToThePulse()
     {
+        // By ear 2026-12-05: the hum was piercing and the thump too muffled, so the pulse is the default.
         var catalogue = SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>(), [SightZoneSounds.Choice]);
 
-        Assert.Equal(SightZoneSound.Hum, SightZoneSounds.From(ModSettings.Defaults));
+        Assert.Equal(SightZoneSound.Pulse, SightZoneSounds.From(ModSettings.Defaults));
         foreach (var sound in Enum.GetValues<SightZoneSound>())
         {
             var name = SightZoneSounds.Choice.Names[(int)sound];
@@ -49,7 +50,7 @@ public sealed class SightZoneSoundTests
     }
 
     [Fact]
-    public void WithNoChoiceGivenTheWarningHoldsTheHum()
+    public void WithNoChoiceGivenTheWarningHoldsThePulse()
     {
         var warning = new SightZoneWarning(
             field, cues, () => now, () => true, samples: new NavSamples(NavSamplesTests.Shipped, () => true));
@@ -58,7 +59,7 @@ public sealed class SightZoneSoundTests
 
         warning.Check();
 
-        Assert.Equal("sight-zone-hum.wav", cues.Now(ToneChannel.SightZone)!.Value.Sample!.Name);
+        Assert.Equal("sight-zone-pulse.wav", cues.Now(ToneChannel.SightZone)!.Value.Sample!.Name);
     }
 
     // Measured as the mixer reads each file: folded to mono, RMS over the whole loop.

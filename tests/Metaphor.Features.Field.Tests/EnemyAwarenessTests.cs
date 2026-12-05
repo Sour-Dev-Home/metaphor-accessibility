@@ -79,18 +79,69 @@ public sealed class EnemyAwarenessTests
     }
 
     [Theory]
-    // #649, by ear 2026-12-01c: a circling enemy (10/11) went 11 -> 5 -> 6 -> 3 -> 4 while it chased, never 30;
-    // standing ones go 0 -> 5 or 6. And 31, the perception test's choice, as 8 -> 31 -> 3 in earlier logs.
-    [InlineData(11, 5)]
-    [InlineData(0, 6)]
+    // 30, and 31, the perception test's choice, as 8 -> 31 -> 3 in earlier logs.
+    [InlineData(8, 30)]
     [InlineData(8, 31)]
-    public void GoingStraightToAttackOrTheSeenStateIsNoticing(int calm, int noticed)
+    public void GoingToTheSeenStateIsNoticing(int calm, int noticed)
     {
         Read(Enemy(500, calm));
         Read(Enemy(480, noticed));
 
         Assert.Equal([Cue.EnemyNoticed], cues.Played.Select(p => p.Cue));
         Assert.Equal([EnemyAwareness.NoticedText], said.Said.Select(a => a.Text));
+    }
+
+    [Theory]
+    // #649, by ear 2026-12-01c: a circling enemy (10/11) went 11 -> 5 -> 6 -> 3 -> 4 while it chased, never 30;
+    // standing ones go 0 -> 5 or 6. By ear 2026-12-05: that is an attack, and the game plays its own attack sound, so
+    // the mod plays and says nothing, requested or current.
+    [InlineData(11, 5, null)]
+    [InlineData(0, 6, null)]
+    [InlineData(0, 0, 5)]
+    public void GoingStraightToAttackPlaysNothing(int calm, int attack, int? requested)
+    {
+        Read(Enemy(500, calm));
+        Read(Enemy(480, attack, requested));
+
+        Assert.Empty(cues.Played);
+        Assert.Empty(said.Said);
+    }
+
+    [Theory]
+    // The seen state, current or requested, still notices beside an attack.
+    [InlineData(EnemyAwareness.NoticedState, 5)]
+    [InlineData(5, EnemyAwareness.NoticedState)]
+    public void TheSeenStateBesideAnAttackIsNoticing(int state, int requested)
+    {
+        Read(Enemy(500, Patrol));
+        Read(Enemy(480, state, requested));
+
+        Assert.Equal([Cue.EnemyNoticed], cues.Played.Select(p => p.Cue));
+    }
+
+    [Fact]
+    public void TheSeenStateMidwayThroughAnAttacksChaseIsNotANewNotice()
+    {
+        // 38->31 and 31->5 occur mid-chase in the logs; the attack already began the chase.
+        Read(Enemy(500, Patrol));
+        Read(Enemy(480, 5));
+        Read(Enemy(460, 38));
+        Read(Enemy(440, 31));
+
+        Assert.Empty(cues.Played);
+    }
+
+    [Fact]
+    public void AChaseStartedByAnAttackStillGivesUp()
+    {
+        // The attack still starts a chase (docs/findings/field-enemy-chase-states.md), so its end is still heard.
+        Read(Enemy(500, Patrol));
+        Read(Enemy(480, 5));
+        Read(Enemy(460, 4));
+        Read(Enemy(440, 14));
+
+        Assert.Equal([Cue.EnemyGaveUp], cues.Played.Select(p => p.Cue));
+        Assert.Empty(said.Said);
     }
 
     [Theory]
@@ -117,7 +168,7 @@ public sealed class EnemyAwarenessTests
         Read(Enemy(480, attack));
         Read(Enemy(460, moving));
 
-        Assert.Equal([Cue.EnemyNoticed], cues.Played.Select(p => p.Cue));
+        Assert.Empty(cues.Played);
     }
 
     [Fact]
@@ -155,7 +206,7 @@ public sealed class EnemyAwarenessTests
     // with 15->5. In every log, 14 follows 3, 4 or 6 and leads only into 38, and 15 follows only 38.
     [InlineData(14)]
     [InlineData(15)]
-    public void LosingYouEndsTheChaseOnceAndALaterAttackNoticesAgain(int lost)
+    public void LosingYouEndsTheChaseOnceAndALaterAttackStartsAnother(int lost)
     {
         Read(Enemy(500, Patrol));
         Read(Enemy(480, 5));
@@ -164,8 +215,10 @@ public sealed class EnemyAwarenessTests
         Read(Enemy(430, 38));
         Read(Enemy(420, 15));
         Read(Enemy(400, 5));
+        Read(Enemy(380, 4));
+        Read(Enemy(360, 14));
 
-        Assert.Equal([Cue.EnemyNoticed, Cue.EnemyGaveUp, Cue.EnemyNoticed], cues.Played.Select(p => p.Cue));
+        Assert.Equal([Cue.EnemyGaveUp, Cue.EnemyGaveUp], cues.Played.Select(p => p.Cue));
     }
 
     [Fact]
@@ -173,7 +226,7 @@ public sealed class EnemyAwarenessTests
     {
         // 38 goes back into 4, 6 or 31 and 23 back into 4, 5 or 6 mid-chase in the logs.
         Read(Enemy(500, Patrol));
-        Read(Enemy(480, 5));
+        Read(Enemy(480, EnemyAwareness.NoticedState));
         Read(Enemy(460, 38));
         Read(Enemy(440, 4));
         Read(Enemy(430, 23));
@@ -194,7 +247,7 @@ public sealed class EnemyAwarenessTests
         Read(Enemy(440, 4));
         Read(Enemy(420, between));
 
-        Assert.Equal([Cue.EnemyNoticed], cues.Played.Select(p => p.Cue));
+        Assert.Empty(cues.Played);
     }
 
     [Fact]

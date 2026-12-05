@@ -19,8 +19,8 @@ namespace Metaphor.Features.Field;
 /// Whether the game's own sight is stopped by every edge of the mesh, such as a railing or a drop it can see across, is
 /// [NEEDS VERIFICATION].
 /// <para>It goes quiet once any read enemy has noticed (its state or the one it is asked to change to is in
-/// <see cref="NoticedStates"/>), so <see cref="EnemyAwareness"/>'s cue takes over; a chase's later states 3 and 4
-/// aren't among them, so it may sound again once the chase leaves the attack
+/// <see cref="NoticedStates"/>), so <see cref="EnemyAwareness"/>'s cue, or on an attack the game's own sound, takes
+/// over; a chase's later states 3 and 4 aren't among them, so it may sound again once the chase leaves the attack
 /// (docs/findings/field-enemy-chase-states.md). Like that cue it needs the AI state, which only Debug builds read, so
 /// it is heard only in by-ear sessions until the states are settled. Nothing plays behind an enemy: past
 /// <see cref="AngleMargin"/> outside its half-angle, however close, since that is where a first strike comes from.</para>
@@ -110,7 +110,7 @@ public sealed class SightZoneWarning : IInputControls
     /// keeps time by <paramref name="milliseconds"/> and acts only while <paramref name="on"/> says so. Its far ear is
     /// shaded while <paramref name="headShadow"/> says so (#1035), off when null; with a sound in
     /// <paramref name="samples"/> it plays that instead of its tone: the one <paramref name="sound"/> names on each read
-    /// (<c>field.sightZoneSound</c>), the hum when null. While <paramref name="hrtf"/> says so (#834,
+    /// (<c>field.sightZoneSound</c>), the pulse when null. While <paramref name="hrtf"/> says so (#834,
     /// <see cref="FieldFeature.Hrtf"/>) it takes the HRTF from the enemy's bearing instead of the pan.
     /// <paramref name="walls"/> gives a map's walls once loaded (the wall tones' <see cref="MapEdges"/>), null before;
     /// with none nothing is blocked. <paramref name="height"/>, read on each check, is <see cref="Height"/>;
@@ -121,7 +121,7 @@ public sealed class SightZoneWarning : IInputControls
         Func<int, NavEdges?>? walls = null, Func<int>? height = null)
     {
         this.hrtf = hrtf ?? (() => false);
-        this.sound = sound ?? (() => SightZoneSound.Hum);
+        this.sound = sound ?? (() => SightZoneSound.Pulse);
         this.walls = walls ?? (_ => null);
         this.height = height ?? (() => (int)HeightReach);
         ArgumentNullException.ThrowIfNull(field);
