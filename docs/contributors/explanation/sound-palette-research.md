@@ -211,6 +211,34 @@ Chapter 1 field, town and dungeon music for each key family; the throb against b
 tritone read as a cue or as music?); pickups chime over choir passages; walls over low strings. Record, in words and
 numbers only (AGENTS.md rule 4), the track name, perceived key, tempo, and which cue clashed.
 
+## The soundtrack measured, and the retune (2026-12-05)
+
+**SA** is a maintainer-run analysis, 2026-12-05: the game's 61-track soundtrack, analysed outside the repository with
+librosa 0.11.0 (third-octave band energy and a key estimate per track), keeping numbers only, no audio and no track
+titles (AGENTS.md rule 4). The game build it came from isn't recorded `[NEEDS VERIFICATION]`.
+
+- Nearly every track is busiest from 100 Hz to 1 kHz (SA).
+- The relatively quiet range is 2.5 to 4 kHz (SA), with a caveat: third-octave energy carries the music's spectral
+  tilt, so "quiet" is relative to the busy bands, not silence.
+- The key estimates cover nearly every key (SA), so no fixed pitch avoids every clash; the C minor and B-flat major
+  points above (KT) are two of many.
+
+So, following recommendation 1, #1159 moved the two sounds that sat in the busy range (generator, ADR 0030):
+
+| Sound | Before | After |
+| --- | --- | --- |
+| Sight-zone hum | A4 440, E5 659.5, A5 880 Hz | E7 2637 and A7 3520 Hz, pure sines with the same slow shimmer, trimmed 4.3 dB by RMS so its A-weighted level (IEC 61672-1) stays where it was |
+| Sonar enemies | A2 110 Hz and a tritone above, 5 Hz flutter, 0.8 s swell | Noise through two band-passes at 3150 Hz (about 1.6 kHz wide), the same 5 Hz flutter, 0.8 s; no pitch, so no key to clash with |
+
+- Neither lands on another cue's fundamental: the nearest are the strike cue's D7 (2349 Hz) and the pickups' B6
+  (1976 Hz), both short struck notes, where the hum is steady and the enemy voice is pitchless.
+- The hum's two tones sit inside the enemy hiss's band, and both can sound near an enemy. The hiss spreads its power
+  over several critical bands and comes in 0.8 s bursts, so the steady tones should still carry through it, but
+  whether it masks the hum is a by-ear question `[NEEDS VERIFICATION]`.
+- The sonar dulls far things with a low-pass falling to 1 kHz (`SonarMix.cs`), which takes more off a 3 kHz band than
+  off the pickups' lower notes; a by-ear check decides whether far enemies need more volume `[NEEDS VERIFICATION]`.
+- Both still need a by-ear pass over the field music, as above. Cues that follow the music are #1615.
+
 ## Adaptive matching: recommendation
 
 **Recommend none for now:** the mitigations above plus a player-chosen pitch. Because clash is observed, **pin which
