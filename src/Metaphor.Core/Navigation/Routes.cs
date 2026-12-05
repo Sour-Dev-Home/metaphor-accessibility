@@ -66,6 +66,9 @@ public sealed class NavRoutePlanner : IRoutePlanner
 
     private readonly Func<int, (int A, int B)?> fileFor;
     private readonly Func<int, int, Task<WalkGraph?>?> load;
+    // The last goal found for a target past the mesh's edge: every replan toward it would walk back again (a second on
+    // f_0150_004, #1580). Swapped whole, so a plan on another thread reads one or the other.
+    private volatile EdgeMemo? edgeMemo;
 
     /// <summary>A planner that names a map's file with <paramref name="fileFor"/> and gets its graph from
     /// <paramref name="load"/> (as <see cref="NavMeshSource.Load"/>), never waiting on a read that hasn't finished.
@@ -106,28 +109,48 @@ public sealed class NavRoutePlanner : IRoutePlanner
         {
             return RoutePlan.Failed(RouteOutcome.OffMesh, player + " cell=none");
         }
-        var cells = Text($"{player} cell={Cell(graph, first)}");
         var goals = GoalCells(graph, target, vertical).Take(MaxGoalTries).ToList();
+        // A target past the mesh's edge (#1580: f_0150_004's marker, 1280 units out) takes a cell on the way to it.
+        if (goals.Count == 0 && EdgeGoal(graph, target, start, first) is { } edge)
+        {
+            goals.Add(edge);
+        }
         if (goals.Count == 0)
         {
-            return RoutePlan.Failed(RouteOutcome.OffMesh, cells + " goal=none");
+            return RoutePlan.Failed(RouteOutcome.OffMesh, Text($"{player} cell={Cell(graph, first)} goal=none"));
         }
-        var goal = goals[0];
-        IReadOnlyList<NavCell>? path = null;
-        foreach (var candidate in goals)
+        var (from, goal, path) = Search(graph, first, goals);
+        // A start on an island the mesh left (#1580: the f_0150_001 cliff) tries the nearby cells of other areas.
+        foreach (var other in path is null ? NavGaps.OtherStarts(graph, start, vertical, first) : [])
         {
-            goal = candidate;
-            if ((path = PathFinder.Path(graph, first, candidate)) is not null)
+            if (Search(graph, other, goals) is { Path: not null } found)
             {
+                (from, goal, path) = found;
                 break;
             }
         }
-        cells = Text($"{cells} goal={Cell(graph, goal)} goalY={graph.Centre(goal).Y:0.#} tried={goals.IndexOf(goal) + 1}");
+        var bridged = "";
+        IReadOnlyList<NavCell> cut = [];
+        if (path is not null)
+        {
+            cut = PathFinder.Corners(graph, path);
+        }
+        else if (NavGaps.Bridge(graph, first, goals[0], target, graph.Climb) is { } bridge)
+        {
+            // Stairs or a slope missing from the cells (#1580: the f_0150_002 fort): across the gap as a straight leg.
+            (from, goal) = (first, goals[0]);
+            cut = [.. PathFinder.Corners(graph, bridge.Lead), bridge.Onward[0], .. PathFinder.Corners(graph, bridge.Onward)];
+            path = [.. bridge.Lead, .. bridge.Onward];
+            bridged = Text($" bridge={Cell(graph, bridge.Lead[^1])}->{Cell(graph, bridge.Onward[0])}");
+        }
+        var cells = Text($"{player} cell={Cell(graph, from)} goal={Cell(graph, goal)} goalY={graph.Centre(goal).Y:0.#} tried={goals.IndexOf(goal) + 1}");
         if (path is null)
         {
+            // A kept edge goal that no longer has a path (the player moved to another area) is looked for again.
+            edgeMemo = null;
             return RoutePlan.Failed(RouteOutcome.NoPath, cells + " path=none");
         }
-        var corners = PathFinder.Corners(graph, path).Select(graph.Centre).ToList();
+        var corners = cut.Select(graph.Centre).ToList();
         if (corners.Count == 0)
         {
             corners.Add(target);
@@ -136,7 +159,38 @@ public sealed class NavRoutePlanner : IRoutePlanner
         {
             corners[^1] = target;
         }
-        return new(RouteOutcome.Found, corners, Text($"{cells} path={path.Count} corners={corners.Count}"));
+        return new(RouteOutcome.Found, corners, Text($"{cells} path={path.Count} corners={corners.Count}{bridged}"));
+    }
+
+    // NavGaps.EdgeGoal, kept for the same graph and target.
+    private NavCell? EdgeGoal(WalkGraph graph, Vector3 target, Vector3 start, NavCell first)
+    {
+        if (edgeMemo is { } memo && memo.Graph == graph && memo.Target == target)
+        {
+            return memo.Cell;
+        }
+        var cell = NavGaps.EdgeGoal(graph, target, start, first);
+        if (cell is { } found)
+        {
+            edgeMemo = new(graph, target, found);
+        }
+        return cell;
+    }
+
+    private sealed record EdgeMemo(WalkGraph Graph, Vector3 Target, NavCell Cell);
+
+    // The first of goals with a path from start, as before (#918): the last tried and no path when none has one.
+    private static (NavCell Start, NavCell Goal, IReadOnlyList<NavCell>? Path) Search(
+        WalkGraph graph, NavCell start, List<NavCell> goals)
+    {
+        foreach (var goal in goals)
+        {
+            if (PathFinder.Path(graph, start, goal) is { } path)
+            {
+                return (start, goal, path);
+            }
+        }
+        return (start, goals[^1], null);
     }
 
     // The cells to try as the route's goal, best first (#918, #919). The nearest cell at about the target's height comes
