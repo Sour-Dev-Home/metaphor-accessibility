@@ -59,7 +59,9 @@ Session 2026-12-04c run 2, `field beacon route NoPath` at 1324.4 s, 1330.1 s and
 | `goal=149:655,322 goalY=1.8` | cell centre (555.6, 1.8, 726.4), inside area 0's bounds (45,580 cells, y -1459 to 167); area 5 tops out at y -487 |
 | `sonar ... id=door-182 at=(600,0,123.4)` | the door near the goal, also inside area 0's bounds |
 
-Area 5 and area 0 share no cell link, so the plain search over the cells can't join them, and the beacon said
+Area 0 is the only listed area whose bounds (give or take 50 units) hold the goal or the door; that the goal's own cell
+is in area 0 rather than a small area inside those bounds is inferred, not looked up. Area 5 and area 0 share no cell
+link, so the plain search over the cells can't join them, and the beacon said
 "no path found". The data's only gaps between them are the two at x 255.6 and 855.6, both 240 across, 117 up,
 `crossable: true`: the stairs. #1599 (merged after that session) now crosses them with `NavGaps.Bridge`, which tests
 only height and distance and so could equally cross to a ledge behind a wall.

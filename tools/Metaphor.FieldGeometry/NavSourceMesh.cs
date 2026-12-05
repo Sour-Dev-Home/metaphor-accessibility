@@ -18,6 +18,8 @@ public sealed class NavSourceMesh
     private const int SlopeAt = 0x70;
     private const float Bucket = 200;
     private const float MaxSpan = 100_000;
+    // Beyond this a bucket key could saturate at int.MaxValue and its loop never end.
+    private const float MaxCoordinate = 1e8f;
 
     private readonly Vector3[] vertices;
     private readonly int[] indices;
@@ -33,8 +35,12 @@ public sealed class NavSourceMesh
         for (var t = 0; t < TriangleCount; t++)
         {
             var (a, b, c) = Triangle(t);
-            var span = Vector3.Max(a, Vector3.Max(b, c)) - Vector3.Min(a, Vector3.Min(b, c));
-            if (!float.IsFinite(span.X + span.Y + span.Z) || span.X > MaxSpan || span.Z > MaxSpan)
+            var high = Vector3.Max(a, Vector3.Max(b, c));
+            var low = Vector3.Min(a, Vector3.Min(b, c));
+            var span = high - low;
+            if (!float.IsFinite(span.X + span.Y + span.Z) || span.X > MaxSpan || span.Z > MaxSpan ||
+                MathF.Max(MathF.Abs(low.X), MathF.Abs(high.X)) > MaxCoordinate ||
+                MathF.Max(MathF.Abs(low.Z), MathF.Abs(high.Z)) > MaxCoordinate)
             {
                 // Not a surface anyone stands on, and a bucket loop over it would never end.
                 continue;

@@ -106,6 +106,7 @@ public static partial class FieldGeometryCommand
         return File.Exists(file) ? file : null;
     }
 
-    [GeneratedRegex(@"^f_(\d{4})_(\d{3})$")]
+    // [0-9], not \d: \d takes any Unicode digit, which int.Parse would then refuse.
+    [GeneratedRegex(@"^f_([0-9]{4})_([0-9]{3})$")]
     private static partial Regex FieldName();
 }

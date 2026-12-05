@@ -256,16 +256,123 @@ public sealed class FieldGeometryTests
     [Theory]
     [InlineData("f_150_002")]
     [InlineData("../f_0150_002")]
+    [InlineData("f_٠١٥٠_٠٠٢")]
     public void OtherNamesAreRefused(string name) => Assert.Null(FieldGeometryCommand.ParseField(name));
 
     [Fact]
-    public void AnArchiveNameWithAFolderIsAUsageError()
+    public void AnArchiveNameWithAFolderIsAUsageErrorEvenBesideTheExe()
     {
-        var error = new StringWriter();
+        var folder = Directory.CreateTempSubdirectory("field-geometry-");
+        try
+        {
+            var exe = Path.Combine(folder.FullName, "game.exe");
+            File.WriteAllBytes(exe, []);
+            File.WriteAllBytes(Path.Combine(folder.FullName, "base.cpk"), []);
+            string? Environment(string name) => name == "METAPHOR_GAME_EXE" ? exe : null;
+            var error = new StringWriter();
 
-        var code = FieldGeometryCommand.Run(["../base.cpk", "f_0150_002"], _ => null, TextWriter.Null, error);
+            var plain = FieldGeometryCommand.Run(["base.cpk", "f_0150_002"], Environment, TextWriter.Null, TextWriter.Null);
+            var withFolder = FieldGeometryCommand.Run(
+                [Path.Combine("..", folder.Name, "base.cpk"), "f_0150_002"], Environment, TextWriter.Null, error);
 
-        Assert.Equal(2, code);
-        Assert.StartsWith("usage:", error.ToString(), StringComparison.Ordinal);
+            Assert.Equal((0, 2), (plain, withFolder));
+            Assert.StartsWith("usage:", error.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ATriangleFarOutIsSkippedNotLoopedOver()
+    {
+        var far = new Vector3(1e20f, 0, 1e20f);
+        var bytes = NavBytes.File([], gap: Source([far, far + Vector3.UnitX, far + Vector3.UnitZ], [0, 1, 2]));
+
+        var mesh = NavSourceMesh.Parse(bytes)!;
+
+        Assert.Equal(1, mesh.TriangleCount);
+        Assert.Empty(mesh.WalkableHeights(1e20f, 1e20f));
+    }
+
+    [Fact]
+    public void SourceMeshRefusesAnotherVersionOrAPartTriangle()
+    {
+        var upstream = Stairs();
+        BitConverter.GetBytes(2).CopyTo(upstream, 4);
+        var part = NavBytes.File([], gap: Source([Vector3.Zero, Vector3.UnitX], [0, 1]));
+
+        Assert.Null(NavSourceMesh.Parse(upstream));
+        Assert.Null(NavSourceMesh.Parse(part));
+        Assert.Equal(45f, NavSourceMesh.Parse(Stairs())!.MaxSlope);
+    }
+
+    [Fact]
+    public void DoorTableRefusesAnotherMagicOrACountPastTheEnd()
+    {
+        var bytes = Doors((1, "door_0001", null));
+        var wrong = (byte[])bytes.Clone();
+        "HITTBL"u8.ToArray().CopyTo(wrong, 0);
+        BitConverter.GetBytes(2).CopyTo(bytes, 8);
+
+        Assert.Null(DoorTable.Parse(wrong));
+        Assert.Null(DoorTable.Parse(bytes));
+    }
+
+    [Fact]
+    public void AreasUnderFiftyCellsAreCountedNotListed()
+    {
+        var nav = NavBytes.File(
+        [
+            NavBytes.Layer.Open(0, 0, Size, Cell).Entry(),
+            NavBytes.Layer.Open(4, 0, 4, Cell).Entry(),
+        ], cellSize: Cell, tileCells: Size);
+
+        var areas = Areas(nav);
+
+        Assert.Equal((1, 1, 16), (areas.Areas.Count, areas.SmallAreas, areas.SmallCells));
+        Assert.Null(areas.AreaAt(new(325, 0, 15), 5, 0));
+    }
+
+    [Fact]
+    public void ADestinationNamesItsFieldAndArrivalPoint()
+    {
+        // MapData: map 7's row names field f_0150_002 (file numbers at +0x8 and +0xa).
+        var table = new byte[0x10 + (8 * NavMapFiles.RowSize)];
+        "MAPD"u8.ToArray().CopyTo(table, 0);
+        BitConverter.GetBytes(8).CopyTo(table, 8);
+        for (var m = 0; m < 8; m++)
+        {
+            BitConverter.GetBytes((ushort)(m == 7 ? 150 : 0xffff)).CopyTo(table, 0x10 + (m * NavMapFiles.RowSize) + 8);
+            BitConverter.GetBytes((ushort)2).CopyTo(table, 0x10 + (m * NavMapFiles.RowSize) + 0xa);
+        }
+        var files = new Dictionary<string, byte[]>
+        {
+            [FieldGeometryBuilder.PosPath(150, 2)] = Layout("POS", ("position_000", new(1, 2, 3), 0, Vector3.Zero),
+                ("position_001", new(4, 5, 6), 0, Vector3.Zero)),
+            [FieldGeometryBuilder.DoorPath(150, 2)] = Doors((1, "door_0001", null)),
+            [FieldGeometryBuilder.DoorScriptPath(150, 2)] = SquirrelMapCallsTests.Script(new("main", [], [],
+                SquirrelMapCallsTests.Exit("door_0001", 7, 1))),
+        };
+
+        var field = FieldGeometryBuilder.Build(150, 2, path => files.GetValueOrDefault(path), NavMapFiles.Parse(table));
+
+        Assert.Equal([7], field.Maps);
+        Assert.Equal(new Destination(7, 1, "f_0150_002", new(4, 5, 6)), Assert.Single(field.Doors).To);
+    }
+
+    [Fact]
+    public void JsonWritesMinusZeroAsZero()
+    {
+        var field = FieldGeometryBuilder.Build(1, 4, _ => null, maps: null) with
+        {
+            Areas = [new WalkArea(0, 60, new(-0.04f, -0.0f, 1.26f), new(2, 2, 2))],
+        };
+
+        var json = GeometryJson.Write([field]);
+
+        Assert.Contains("\"min\": [0.0, 0.0, 1.3]", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("-0.0", json, StringComparison.Ordinal);
     }
 }
