@@ -45,6 +45,8 @@ public static class SightZoneSounds
             "muted low double thump like a slow heartbeat; swell, a breathy rush over a soft chord that rises and " +
             "falls; sizzle, the first sound, a dense crackle. Testing.",
         Order = 2405,
+        DefaultChangedNote = "The recommended sight zone sound is now {default}. Yours stays {saved}. " +
+            "To try {default}, change Sight zone sound in settings.",
     };
 
     /// <summary>The sound <paramref name="settings"/> give.</summary>

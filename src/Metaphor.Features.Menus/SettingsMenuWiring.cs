@@ -62,6 +62,7 @@ internal static class SettingsMenuWiring
         {
             // A preset's keys go in one write (#1198).
             SaveAll = editor.SetAll,
+            Device = () => context.LastDevice.Known,
             // The layout line on opening, while tested (#927).
             SayIntro = () => settings.Current.IsOn(SettingsMenuFeature.SettingsMenuIntro),
             // The game's volume lowered while open, through Windows' per-app volume, while tested (#927).
@@ -80,7 +81,19 @@ internal static class SettingsMenuWiring
             QuietPreview = soundLibrary.Quiet,
             // Sections by task, Start first, advanced rows while shown (#1174).
             Layout = rows => SettingsLayout.Arrange(rows, SettingsMenuLevel.Shown(settings.Current)),
-            Opened = () => tips.Say(SettingsMenu.TipId, SettingsMenu.TipText, context.Output(MenusFeature.SettingsMenu).Now),
+            Opened = () =>
+            {
+                var say = context.Output(MenusFeature.SettingsMenu).Now;
+                tips.Say(SettingsMenu.TipId, SettingsMenu.TipText, say);
+                // A saved choice that differs from a recommended new default is told once, never changed (#1662).
+                foreach (var choice in settings.Catalogue.Choices)
+                {
+                    if (settings.Current.DefaultChange(choice) is var (id, note))
+                    {
+                        tips.Say(id, note, say);
+                    }
+                }
+            },
         };
         var menuOpen = ShoulderTaps.MenuOpen(context.Screens, context.Cursors);
         var battle = context.BattleScene;

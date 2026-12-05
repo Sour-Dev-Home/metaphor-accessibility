@@ -82,6 +82,23 @@ public sealed record ModSettings
         return Choices.Get(choice.Path, choice.Default);
     }
 
+    /// <summary>What to tell the player once about <paramref name="choice"/> (#1662): its
+    /// <see cref="SettingChoice.DefaultChangedNote"/>, with <c>{saved}</c> and <c>{default}</c> as the levels saved and recommended, when the file saves a
+    /// level other than the default and the note's tip isn't heard yet; otherwise null. Their choice is left alone.</summary>
+    public (string Id, string Note)? DefaultChange(SettingChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+        if (choice.DefaultChangedNote is not { } note
+            || !Choices.Entries.TryGetValue(choice.Path, out var saved)
+            || saved == choice.Default || saved < 0 || saved >= choice.SaidAs.Count)
+        {
+            return null;
+        }
+        var id = $"default-changed-{choice.Path}";
+        return HasHeardTip(id) ? null : (id, note.Replace("{saved}", choice.SaidAs[saved], StringComparison.Ordinal)
+            .Replace("{default}", choice.SaidAs[choice.Default], StringComparison.Ordinal));
+    }
+
     /// <summary>The file inside the mod's folder that turns every testing feature on (#783). Only a Debug build reads
     /// it, and the session script adds it for the length of a session; a release package never carries it.</summary>
     public const string TestingFile = "opt-in-testing.txt";

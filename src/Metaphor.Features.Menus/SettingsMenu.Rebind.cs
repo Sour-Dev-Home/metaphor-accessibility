@@ -100,7 +100,7 @@ public sealed partial class SettingsMenu
         if (change.Ask is { } question)
         {
             asking = (row, change);
-            Say(question);
+            SayQuestion(question);
             return;
         }
         Commit(row, change);
