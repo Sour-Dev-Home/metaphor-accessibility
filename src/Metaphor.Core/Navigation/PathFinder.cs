@@ -18,9 +18,15 @@ public static class PathFinder
     /// steps costing one and diagonal ones √2; or null when there is none, either isn't walkable, or the search closed
     /// <paramref name="maxVisited"/> cells first.</summary>
     public static IReadOnlyList<NavCell>? Path(
-        WalkGraph graph, NavCell from, NavCell to, float? climb = null, int maxVisited = WalkGraph.DefaultMaxVisited)
+        WalkGraph graph, NavCell from, NavCell to, float? climb = null, int maxVisited = WalkGraph.DefaultMaxVisited) =>
+        Find(graph, from, to, out _, climb, maxVisited);
+
+    // Path, with how many cells the search closed in closed: its cost, for the planner's log (#652).
+    internal static IReadOnlyList<NavCell>? Find(WalkGraph graph, NavCell from, NavCell to, out int closed,
+        float? climb = null, int maxVisited = WalkGraph.DefaultMaxVisited)
     {
         ArgumentNullException.ThrowIfNull(graph);
+        closed = 0;
         if (!graph.IsWalkable(from) || !graph.IsWalkable(to))
         {
             return null;
@@ -29,21 +35,22 @@ public static class PathFinder
         var goal = graph.GridCell(to);
         var costs = new Dictionary<NavCell, float> { [from] = 0 };
         var parents = new Dictionary<NavCell, NavCell> { [from] = from };
-        var closed = new HashSet<NavCell>();
+        var done = new HashSet<NavCell>();
         var open = new PriorityQueue<NavCell, float>();
         var steps = new List<(NavCell Cell, float Cost)>(2 * Sides);
         open.Enqueue(from, Octile(graph.GridCell(from), goal));
         while (open.TryDequeue(out var cell, out _))
         {
-            if (!closed.Add(cell))
+            if (!done.Add(cell))
             {
                 continue;
             }
+            closed = done.Count;
             if (cell == to)
             {
                 return Trace(parents, from, to);
             }
-            if (closed.Count >= maxVisited)
+            if (done.Count >= maxVisited)
             {
                 return null;
             }
@@ -53,7 +60,7 @@ public static class PathFinder
             foreach (var (next, step) in steps)
             {
                 var reached = cost + step;
-                if (closed.Contains(next) || (costs.TryGetValue(next, out var known) && known <= reached))
+                if (done.Contains(next) || (costs.TryGetValue(next, out var known) && known <= reached))
                 {
                     continue;
                 }

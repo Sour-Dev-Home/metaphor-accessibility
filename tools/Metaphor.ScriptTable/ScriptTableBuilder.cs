@@ -57,7 +57,7 @@ public sealed class SceneFilter
 public static class ScriptTableBuilder
 {
     private const string CharaIdPath = "COMMON/init/data/CharaID.bin";
-    private const string EventFolder = "COMMON/event/";
+    internal const string EventFolder = "COMMON/event/";
     private const string MovieFolder = "COMMON/movie/event/";
 
     public static ScriptTableResult Build(IGameFiles files, string language, SceneFilter scenes)
@@ -149,7 +149,7 @@ public static class ScriptTableBuilder
     }
 
     // The scene id of a file named <id><extension> (extension in any case), or null.
-    private static string? SceneOf(string path, string extension)
+    internal static string? SceneOf(string path, string extension)
     {
         var name = path[(path.LastIndexOf('/') + 1)..];
         return name.Length > extension.Length && name.EndsWith(extension, StringComparison.OrdinalIgnoreCase)
