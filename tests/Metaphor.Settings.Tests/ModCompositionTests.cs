@@ -55,6 +55,33 @@ public sealed class ModCompositionTests
         Assert.Same(ranks, composed.Context.Find<IFollowerRanks>());
     }
 
+    // #1598: the probes' reads the hook layer hands over are what the field module finds; none, none found.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ThePlaythroughProbeReadsAreProvidedOnlyWhenTheHooksGaveThem(bool given)
+    {
+        var probes = given ? new NoProbeReads() : null;
+        var modules = FeatureModules.Create();
+        var announcer = new RecordingAnnouncer();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("{}");
+
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with { PlaythroughProbes = probes }, new StoppableAnnouncer(announcer, () => { }),
+            new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+
+        Assert.Same(probes, composed.Context.Find<Core.Logging.IPlaythroughProbeReads>());
+    }
+
+    private sealed class NoProbeReads : Core.Logging.IPlaythroughProbeReads
+    {
+        public byte[]? StoryFlags() => null;
+
+        public byte[]? QuestRecords() => null;
+    }
+
     // The menus hand the provided ranks to the Followers list: a row fetched as Gallica (follower 1, CharaName serial 21
     // on build 548ddc95) says her rank. Made-up text; the labels are the game's.
     [Fact]

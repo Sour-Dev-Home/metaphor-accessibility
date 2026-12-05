@@ -443,6 +443,28 @@ public sealed class FeatureModulesTests
         Assert.Equal(trails, registered.Added[typeof(FieldModule)].OfType<EveryKeysRead>().Count());
     }
 
+    // #1598: the playthrough probes poll only in a Debug build, and only when the hook layer provided their reads (its
+    // opt-in file); Release, with no trail, never polls them.
+    [Theory]
+    [InlineData(true, true, 2)]
+    [InlineData(true, false, 1)]
+    [InlineData(false, true, 0)]
+    public void ThePlaythroughProbesPollOnlyInADebugBuildWithTheirReads(bool debugBuild, bool provided, int polls)
+    {
+        var log = debugBuild ? new MessageLog(new StringWriter(), () => 0) : null;
+        var registered = Registered(
+            withReport: false, log: log, fieldRoaming: true, probes: provided ? new NoProbeReads() : null);
+
+        Assert.Equal(polls, registered.Added[typeof(FieldModule)].OfType<EveryKeysRead>().Count());
+    }
+
+    private sealed class NoProbeReads : Core.Logging.IPlaythroughProbeReads
+    {
+        public byte[]? StoryFlags() => null;
+
+        public byte[]? QuestRecords() => null;
+    }
+
     // #1586: only a Debug build shares the playthrough events, and a battle's start wipe raises one on them.
     [Theory]
     [InlineData(true)]
@@ -498,7 +520,8 @@ public sealed class FeatureModulesTests
 
     private static Registration Registered(
         bool withReport, IBattlePurse? purse = null, StringWriter? reportText = null, FreeRoamNow? freeRoam = null,
-        MessageLog? log = null, bool fieldRoaming = false, BoundKeys? boundKeys = null)
+        MessageLog? log = null, bool fieldRoaming = false, BoundKeys? boundKeys = null,
+        Core.Logging.IPlaythroughProbeReads? probes = null)
     {
         var announcer = new RecordingAnnouncer();
         var library = new MessageLibrary();
@@ -541,6 +564,10 @@ public sealed class FeatureModulesTests
         if (freeRoam is not null)
         {
             context.Provide(freeRoam);
+        }
+        if (probes is not null)
+        {
+            context.Provide(probes);
         }
         var added = new Dictionary<Type, List<IInputControls>>();
         foreach (var module in InHookOrder())

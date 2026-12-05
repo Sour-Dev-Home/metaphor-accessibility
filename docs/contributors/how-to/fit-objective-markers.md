@@ -149,8 +149,20 @@ Playthrough events (#1586) are lines of their own, with details in a `data` obje
 | `f7` | F7, the "interesting" mark: a secret or side path; says "Marked" | |
 | `f8` | F8's problem mark | its number |
 
-Not logged, since the mod doesn't read them: a first strike, a noticed start or a Squad Battle told apart, a chest left
-unopened, other story flags than the objective's and the dungeon's, whether a speaker gives a quest, and quests.
+With the probes' opt-in (`-OptIn playthrough-probes`, #1598, Debug only), the trail also has:
+
+| `why` | When | `what` and `data` |
+|---|---|---|
+| `story` | a scene start (`what`: the scene) or a map change (`map`) | `set`, `cleared`: each story flag that changed since the last of these, in hex; `more`: past 64 |
+| `quest` | a quest record's state or progression changed, read once a second | the quest id; `from`, `state` (`obtained`, `accepted`, `ready`, `completed`, `expired`), `progression` |
+| `chest` | a chest on the map read opened, in free roam | `opened`; `at`: the chest's `x,y,z` |
+| `chests` | leaving a map where chests were read | `unopened`; `from`: the map; counts `unopened`, `opened`; `at`: each unopened one, `;` between; `more`: past 64 |
+
+The first read of each is the baseline and says nothing. Where these live is in
+[the probes' finding](../../findings/story-flags-and-quests-for-the-trail-static.md).
+
+Not logged, since the mod doesn't read them: a first strike, a noticed start or a Squad Battle told apart, and whether a
+speaker gives a quest (a `quest` line just after a `talk` line is the nearest sign).
 
 Lines are buffered and written every 5 seconds, an interaction's at once, so the last few seconds before a crash can
 be missing. Like the other logs, never commit it.
