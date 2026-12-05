@@ -5,7 +5,7 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Menus;
 
 /// <summary>Says the mod's keys for menus as the game's menus open (#1029, the mod-keys half): as a first-time tip
-/// (#1109, <see cref="TipStore"/>), so on the first opening only, until "Replay tips"; queued after the first screen's own line, such as "Keys in menus. Read the focused item's details: F, or R3 on the
+/// (#1109, <see cref="TipStore"/>), so on the first opening only, until "Replay tips"; queued after the first screen's own line, such as "Keys in menus. Read the focused item's details: F3, or R3 on the
 /// pad." The keys are the help key's (<see cref="KeyHelp.Line"/>), so they follow a rebinding and a feature turned off.
 /// The title screen is left out: the welcome and the first-launch setup speak there. The game's own prompt bar isn't
 /// read yet; that needs a finding (#1029). The idea of each menu saying its keys as it opens comes from Unseen Desire

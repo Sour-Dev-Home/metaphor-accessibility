@@ -55,7 +55,7 @@ public static class MenuKeys
     public static BoundKey DetailsButtons { get; } = new("menus", "detailsButtons", MenuBindings.Default.DetailsButtons);
 
     /// <summary><c>keys.menus.nameReadBackKey</c>.</summary>
-    public static BoundKey NameReadBackKey { get; } = new("menus", "nameReadBackKey", 0x52);
+    public static BoundKey NameReadBackKey { get; } = new("menus", "nameReadBackKey", 0x73);
 
     /// <summary><c>keys.report.markKey</c>.</summary>
     public static BoundKey MarkKey { get; } = new("report", "markKey", Menus.MarkKey.DefaultKey);
@@ -124,10 +124,7 @@ public static class MenuKeys
         }),
         new(KeyPlaces.Menu, MenusFeature.Menus, new("Turn the reader on or off", ReaderKey, ReaderButtons)),
         new(KeyPlaces.Menu, MenusFeature.NameReadBack,
-            new("On the name entry screen, read back the name typed", NameReadBackKey, DetailsButtons)
-            {
-                WithCtrl = true,
-            }),
+            new("On the name entry screen, read back the name typed", NameReadBackKey, DetailsButtons)),
         new(KeyPlaces.Menu, MenusFeature.TravelMapList, TravelMapNext),
         new(KeyPlaces.Menu, MenusFeature.TravelMapList, TravelMapPrevious),
         .. SettingsMenuKeys.Select(key => new KeyEntry(KeyPlaces.SettingsMenu, MenusFeature.SettingsMenu, key)),

@@ -14,7 +14,7 @@ public sealed class SoundLibraryTests
     private const int Down = 0x28;
     private const int PageUp = 0x21;
     private const int Enter = 0x0D;
-    private const int F = 0x46;
+    private const int F = 0x72;
     private const int Escape = 0x1B;
 
     private readonly RecordingAnnouncer said = new();

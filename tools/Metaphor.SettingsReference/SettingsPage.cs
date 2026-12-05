@@ -184,8 +184,8 @@ public static class SettingsPage
         | `dialogue.speakerKey` | In dialogue, says who is speaking, reader on or off (testing: `dialogueKeys`). | `"O"` |
         | `dialogue.lineKey` | In dialogue, says the line on screen without its speaker (testing: `dialogueKeys`). | `"U"` |
         | `dialogue.stopButtons`, `dialogue.speakerButtons`, `dialogue.lineButtons` | The same three on the pad. | `"none"` |
-        | `menus.detailsKey` | Reads the rest of the focused menu item's details. | `"F"` |
-        | `menus.nameReadBackKey` | With Ctrl held, reads back the name you typed, on the name entry screen. | `"R"` |
+        | `menus.detailsKey` | Reads the rest of the focused menu item's details. | `"F3"` |
+        | `menus.nameReadBackKey` | Reads back the name you typed, on the name entry screen. | `"F4"` |
         | `menus.detailsButtons` | The same on the pad. | `"RS"` |
         | `battle.statusKey` | In a battle, says each party member's HP and the enemies hit so far. | `"B"` |
         | `battle.statusButtons` | The same on the pad, held; a tap reaches the game (Retry on `LS`). | `"LS"` |

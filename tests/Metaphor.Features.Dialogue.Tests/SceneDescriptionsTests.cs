@@ -268,7 +268,7 @@ public sealed class SceneDescriptionsTests
     {
         var presses = 0;
         var key = new SceneDescriptionKey(() => SceneDescriptionBindings.Default, () => presses++);
-        const int F = 0x46;
+        const int F = 0x72;
 
         key.Keys([F]);
         key.Keys([]);

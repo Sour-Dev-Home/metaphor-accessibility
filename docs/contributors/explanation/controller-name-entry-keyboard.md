@@ -66,7 +66,7 @@ players prefer, a grid or a wheel, rests on the precedents above, not on players
 | Steam's gamepad keyboard | Grid | D-pad | Not read by a screen reader on Windows (Arcana) | Steam's own | Steam's own | Steamworks, Arcana v0.6.0 |
 | Arcana v0.6.0 | QWERTY grid, 5 rows, action row | D-pad, no wrap, quiet repeats at an edge | Key + "2 of 10" across, key + "row 3" down; "capital Q" | A type, B erase, Y capitals, Start done; auto capital at word start | X: name + key + place | Arcana code at `73db802` |
 | Stardew Access | The game's own keyboard | The game's | Each key's character; named action buttons | The game's Backspace, Space, OK | Box read on change | Stardew Access code at `c3568b6` |
-| Ours today, #970 (not wired) | Four groups (capitals, small, digits, symbols) | Left/right in a group (wraps), up/down between groups | The character; the group's name on a group change | Pick types, Delete deletes | R3 / Ctrl+R (#585) | #970's `NameEntryPicker`, removed when the grid was built (#870) |
+| Ours today, #970 (not wired) | Four groups (capitals, small, digits, symbols) | Left/right in a group (wraps), up/down between groups | The character; the group's name on a group change | Pick types, Delete deletes | R3 / F4 (#585) | #970's `NameEntryPicker`, removed when the grid was built (#870) |
 
 **Grid against wheel.** A wheel (#970's groups) needs no layout knowledge, and wrapping keeps any letter within 13
 presses of the last, though the average is about 6.5 per letter. A QWERTY grid is what every platform keyboard above

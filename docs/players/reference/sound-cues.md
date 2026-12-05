@@ -29,7 +29,7 @@ A simple way to remember them: low and falling is bad news for you, high and ris
 
 With `soundLibrary` on in `speech` (the default): the mod's settings menu (`F2`, or `LT` and `RT` held then `View`) adds a
 Hear the sounds group at the end of Sounds and volume. Moving to a row plays that sound and says its name and what it means; `Enter` or `A`
-plays it again, and `F` or `R3` reads the full description.
+plays it again, and `F3` or `R3` reads the full description.
 
 ## Turn the sounds off or change their volume
 

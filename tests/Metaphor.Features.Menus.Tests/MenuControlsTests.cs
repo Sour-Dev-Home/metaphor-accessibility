@@ -17,7 +17,7 @@ public sealed class MenuControlsTests
     private const int R3 = 0x0004;
     private const int A = 0x4000;
     private const int LbRb = 0x400 | 0x800;
-    private const int KeyF = 0x46;
+    private const int KeyF = 0x72;
     private const int KeyT = 0x54;
 
     private static readonly Screen Items = new("Items", ItemClass);
@@ -138,7 +138,7 @@ public sealed class MenuControlsTests
         var settings = ModSettings.Parse(
             """{ "keys": { "menus": { "detailsButtons": "LS" } } }""", SettingCatalogue.Empty, _ => { });
 
-        Assert.Equal(new MenuBindings(0x0002, 0x46) { ReaderButtons = LbRb, ReaderKey = KeyT }, MenuBindings.From(settings, LbRb, KeyT));
+        Assert.Equal(new MenuBindings(0x0002, 0x72) { ReaderButtons = LbRb, ReaderKey = KeyT }, MenuBindings.From(settings, LbRb, KeyT));
     }
 
     [Fact]

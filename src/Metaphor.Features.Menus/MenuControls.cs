@@ -26,11 +26,11 @@ public sealed record MenuBindings(int DetailsButtons, int DetailsKey)
     /// <c>0xA6</c>, so it lists F (<c>0x46</c>) when held: docs/raw-sources/pad-and-keyboard-state-2026-11-16.md.
     /// The settings file can rebind each (#661, <see cref="From"/>).
     /// </summary>
-    public static MenuBindings Default { get; } = new(0x0004, 0x46);
+    public static MenuBindings Default { get; } = new(0x0004, 0x72);
 
     /// <summary>The key that, held with Ctrl, reads the typed name back on the name entry screen (#585, the
     /// maintainer's decision): R, since F types a letter there. The pad uses <see cref="DetailsButtons"/>.</summary>
-    public int NameReadBackKey { get; init; } = 0x52;
+    public int NameReadBackKey { get; init; } = 0x73;
 
     /// <summary>The bindings the settings file's <c>keys.menus</c> object names (#661), each missing or unusable one
     /// the default, with the reader binding the wiring hands in from the dialogue's.</summary>
@@ -43,7 +43,7 @@ public sealed record MenuBindings(int DetailsButtons, int DetailsKey)
         {
             ReaderButtons = readerButtons,
             ReaderKey = readerKey,
-            NameReadBackKey = settings.Binding("menus", "nameReadBackKey", 0x52),
+            NameReadBackKey = settings.Binding("menus", "nameReadBackKey", 0x73),
         };
     }
 }

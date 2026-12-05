@@ -3,13 +3,13 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Dialogue;
 
-/// <summary>The details key's bindings (ADR 0031): <c>F</c> on the keyboard, R3 on the pad.</summary>
+/// <summary>The details key's bindings (ADR 0031): <c>F3</c> on the keyboard, R3 on the pad.</summary>
 /// <param name="Key">The keyboard key.</param>
 /// <param name="Buttons">The pad buttons.</param>
 public sealed record SceneDescriptionBindings(int Key, int Buttons)
 {
-    /// <summary>F (<c>0x46</c>) and R3 (<see cref="ShoulderTaps.RightThumb"/>).</summary>
-    public static SceneDescriptionBindings Default { get; } = new(0x46, ShoulderTaps.RightThumb);
+    /// <summary>F3 (<c>0x72</c>, VK_F3) and R3 (<see cref="ShoulderTaps.RightThumb"/>).</summary>
+    public static SceneDescriptionBindings Default { get; } = new(0x72, ShoulderTaps.RightThumb);
 
     /// <summary>The bindings in the settings file, each defaulting as above.</summary>
     public static SceneDescriptionBindings From(ModSettings settings)
