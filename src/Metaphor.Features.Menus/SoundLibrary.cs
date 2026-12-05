@@ -130,7 +130,7 @@ public sealed class SoundLibrary
         new(
             "Sonar: enemy",
             "a field enemy near you",
-            "A field enemy near you, within the enemy voice's range: a low, uneasy throb from the side it is on, " +
+            "A field enemy near you, within the enemy voice's range: a high, fluttering hiss from the side it is on, " +
             "louder when nearer. Testing, off by default.",
             Channel: ToneChannel.Sonar,
             SampleFile: "sonar-enemies.wav",
