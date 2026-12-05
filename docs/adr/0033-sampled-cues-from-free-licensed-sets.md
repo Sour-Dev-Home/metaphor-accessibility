@@ -1,12 +1,12 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Sampled cues from free-licensed sets become sound set 3
 
 Proposed for [#1619](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1619) item 9, from the maintainer's
 2026-12-05 wish for real sound effects with timbre. Amends [ADR 0030](0030-designed-timbres-from-the-navsounds-generator.md),
-which said CC0 samples are allowed "only by amending this ADR". Nothing ships until the maintainer accepts this.
+which said CC0 samples are allowed "only by amending this ADR". Accepted by the maintainer on 2026-12-05.
 
 Samples are allowed when each one is **CC0, Zlib, MIT or CC BY 4.0**, with a pinned version, its licence text and a
 credit in `CREDITS.md` and a code comment ([ADR 0005](0005-prism-speech-backend.md)'s licence rule,

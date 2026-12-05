@@ -11,7 +11,8 @@ Decided by the maintainer in a grilling on 2026-11-29, for
 
 `tools/Metaphor.NavSounds` already generates the shipped `.wav` sets from sine notes (ADR 0019). It grows the
 synthesis needed for designed cues: a plucked string, a bell-like tone and a soft mallet. Every sound stays our own
-GPL code, with no samples; CC0 samples are allowed later only by amending this ADR. Shipped third-party content follows
+GPL code, with no samples; CC0 samples are allowed later only by amending this ADR (amended 2026-12-05 by
+[ADR 0033](0033-sampled-cues-from-free-licensed-sets.md): free-licensed samples become sound set 3). Shipped third-party content follows
 [ADR 0005](0005-prism-speech-backend.md)'s licence rule.
 
 - **Timbres by kind:** people a warm mallet or marimba, objects a bell or glockenspiel, exits a low wood or plucked
