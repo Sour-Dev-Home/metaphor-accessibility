@@ -221,6 +221,27 @@ public sealed class TipStoreTests
         Assert.Equal(2, said.Said.Count);
     }
 
+    // #1567: a tip spoken for a while then cut was said in part: it counts as heard, so a trigger a minute later
+    // (past RetryAfter) doesn't say it again.
+    [Fact]
+    public void ATipCutAfterSpeakingForAWhileIsHeardAndNotSaidAgain()
+    {
+        var tips = Listening();
+        progress.Speaking = true;
+        tips.Say("a", "One.", said);
+        for (var spoken = TimeSpan.Zero; spoken <= TipStore.EarlyCut; spoken += TipStore.PollInterval)
+        {
+            Frame(tips, true);
+        }
+        progress.Cuts++; // the player moved on mid-tip
+        Frame(tips, true);
+
+        Assert.True(Current.HasHeardTip("a"));
+        clock.Advance(TimeSpan.FromSeconds(65));
+        Assert.False(tips.Say("a", "One.", said));
+        Assert.Single(said.Said);
+    }
+
     [Fact]
     public void ATipCutOnEveryTriggerIsQueuedAtMostTwiceInARun()
     {

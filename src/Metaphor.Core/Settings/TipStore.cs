@@ -9,7 +9,8 @@ namespace Metaphor.Core.Settings;
 /// <see cref="Tick"/>, on each input read, asks <see cref="ISpeechProgress"/> at most once per
 /// <see cref="PollInterval"/> while a tip is pending. The tip is heard once the backend has been quiet for
 /// <see cref="QuietTime"/> after speaking with no cut since the tip was queued; a cut (an interrupting line, a stop, a
-/// change of backend) leaves it unheard, so a trigger at least <see cref="RetryAfter"/> after it was queued says it once more
+/// change of backend) within <see cref="EarlyCut"/> of it starting leaves it unheard (a later cut counts as heard, #1567), so a
+/// trigger at least <see cref="RetryAfter"/> after it was queued says it once more
 /// (a second cut leaves it for the next run), unless the backend had already been quiet for
 /// <see cref="CutGrace"/>, when the tip had finished. The quiet time is there because the backend may read "not
 /// speaking" in the gap between two queued lines, such as the screen's line and the tip, and how long that gap is
@@ -34,6 +35,10 @@ public sealed class TipStore
 
     /// <summary>How long a tip stays pending at most before it counts as heard.</summary>
     public static readonly TimeSpan MaxWait = TimeSpan.FromSeconds(30);
+
+    /// <summary>How long a tip must have been heard speaking before a cut counts it as said in part, and so heard;
+    /// a cut sooner leaves it to be queued once more (#1567).</summary>
+    public static readonly TimeSpan EarlyCut = TimeSpan.FromSeconds(1.5);
 
     /// <summary>How long after a cut tip was queued it may be queued once more; a second cut leaves it for the next
     /// run, so a tip that triggers every loop doesn't repeat (#1243).</summary>
@@ -173,9 +178,15 @@ public sealed class TipStore
                     {
                         MarkHeard(tip.Id); // Already quiet a while before the cut: it had finished.
                     }
+                    else if (tip.StartedAt is { } began && tip.SpokeAt is { } lastSpoke
+                        && clock.GetElapsedTime(began, lastSpoke) >= EarlyCut)
+                    {
+                        MarkHeard(tip.Id); // Said in part for a while: heard, never again (#1567).
+                    }
                     else
                     {
-                        // Cut off: said again once, after RetryAfter; then left for the next run (#1243).
+                        // Cut off in its first moments: said again once, after RetryAfter; then left for the next
+                        // run (#1243).
                         if (!retried.Contains(tip.Id))
                         {
                             retryFrom[tip.Id] = tip.Queued;
@@ -188,6 +199,7 @@ public sealed class TipStore
                 }
                 else if (speaking.Value)
                 {
+                    tip.StartedAt ??= now;
                     tip.SpokeAt = now;
                     tip.QuietAt = null;
                     continue;
@@ -233,6 +245,7 @@ public sealed class TipStore
         public string Id { get; } = id;
         public long Cuts { get; } = cuts;
         public long Queued { get; } = queued;
+        public long? StartedAt { get; set; }
         public long? SpokeAt { get; set; }
         public long? QuietAt { get; set; }
         public bool Dropped { get; set; }
