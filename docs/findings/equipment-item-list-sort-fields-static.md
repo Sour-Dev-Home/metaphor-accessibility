@@ -17,9 +17,18 @@
 
 For #217. `EquipMenuItemList` holds the sort keys it offers as a `fw::StaticArray` of up to nine `EQUIP_SORT_TYPE`s:
 the count at `+0x3f0` and 32-bit keys from `+0x3f8`. The key shown is the one at the position in `+0x420`. Which key
-is which on-screen label (ATK, DEF and so on) is not known `[NEEDS VERIFICATION]`, so the mod doesn't say the sort yet;
+is which on-screen label it shows: known for weapons and armour from 2026-12-04 (next section), not for accessories;
 a Debug build logs these fields with each item-list input (`OwnerStates`) so a session can map them. Since #1368 the
 cursor records also carry `+0x420` as `mode=` (`ScreenModes.EquipItemSortOffset`); the mod takes a change as a sort.
+
+## Sort labels, read by ear
+
+On 2026-12-04 (game build 548ddc95, Debug build, second by-ear session) the maintainer read the on-screen sort label
+at each LB/RB press and matched it to the cursor records' `mode=` (log `message-log.txt`, `cursor ... mode=`, about
+707000-742000 ms; the log isn't committed). Weapon list: 0 Atk, 1 Hit, 2 Newest, 3 Rarity. Armour list: 0 Def, 1 EVA,
+2 Newest, 3 Rarity. Accessory list and the gear (boots) list: not checked `[NEEDS VERIFICATION]`. The game's own label
+serial for the sort button is still unknown, so the mod says these English labels as its own words
+(`EquipmentSortLabels`, "Sorted by Hit"), only for weapons and armour (#1368).
 
 ## Evidence
 

@@ -5,7 +5,7 @@ namespace Metaphor.Features.Menus.Tests;
 
 /// <summary>The camp Equipment screen (#217): entering the character list says "Equipment" and the position, and each
 /// move says its position, on the characters, the five slots, the slot's items and the swap's characters. Names, the
-/// "equipped" mark and the sort key are not spoken yet: no finding gives their source ([NEEDS VERIFICATION], reported
+/// "equipped" mark and the sort label are in EquipmentItemNamesTests (#1368) (reported
 /// on the issue). Hook events in, announcements out; made-up numbers only.</summary>
 [Trait("Category", "Unit")]
 public sealed class EquipmentFocusTests

@@ -305,6 +305,6 @@ public sealed class EquipmentStatsTests
         SortedRow(0, SpearId, sort: 1);
         SortedRow(3, SwordId, sort: 1);
 
-        Assert.Equal(["Sword, equipped, 1 of 18", "Spear, 1 of 18", "Sword, equipped, 4 of 18"], Said().TakeLast(3));
+        Assert.Equal(["Sword, equipped, 1 of 18", "Sorted by Hit, Spear, 1 of 18", "Sword, equipped, 4 of 18"], Said().TakeLast(3));
     }
 }
