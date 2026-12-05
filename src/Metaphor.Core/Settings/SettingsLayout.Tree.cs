@@ -81,7 +81,7 @@ public static partial class SettingsLayout
         new(Exploring, "Enemies",
             ["field.stunCallouts", "field.fieldStrikes", "field.fieldResult", "field.enemyAwareness",
                 "field.strikeReach", "field.squadBattleCue", "limits.field.squadBattleReach", "field.enemyVoice",
-                "limits.field.enemyVoiceRange", "limits.field.enemyVoiceVolume", "field.sightZones", "field.sightZoneSound", "field.pauseInSettings", "field.quietInSettings"],
+                "limits.field.enemyVoiceRange", "limits.field.enemyVoiceVolume", "field.sightZones", "field.sightZoneSound", "limits.field.sightZoneHeight", "field.pauseInSettings", "field.quietInSettings"],
             []),
         new(Exploring, "Map cursor",
             ["field.mapCursor", "field.cursorNorthUp", "field.cursorListener", "field.cursorWalls", "field.cursorWalk"],

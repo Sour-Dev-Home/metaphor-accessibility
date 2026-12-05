@@ -487,6 +487,28 @@ public sealed class SpeechPolicyTests : IDisposable
         Assert.Equal(["Person, in reach", "Person, in reach"], Said());
     }
 
+    [Fact]
+    public void ALastingBattleEventSkipsTheRepeatFilter()
+    {
+        // #1449: two enemies' same attack for the same number are two actions, each never dropped.
+        policy.Announce(Line("Attack: Strohl 18", SpeechKind.BattleEvent, lasting: true));
+        policy.Announce(Line("Attack: Strohl 18", SpeechKind.BattleEvent, lasting: true));
+        SpeechEnds();
+
+        Assert.Equal(["Attack: Strohl 18", "Attack: Strohl 18"], Said());
+    }
+
+    [Theory]
+    [InlineData(SpeechKind.BattleEvent, false)]
+    [InlineData(SpeechKind.Status, true)]
+    public void OtherRepeatsAreStillDropped(SpeechKind kind, bool lasting)
+    {
+        policy.Announce(Line("Grand Trad", kind, lasting: lasting));
+        policy.Announce(Line("Grand Trad", kind, lasting: lasting));
+
+        Assert.Equal(["Grand Trad"], Said());
+    }
+
     [Theory]
     [InlineData(SpeechKind.Key)]
     [InlineData(SpeechKind.Dialogue)]

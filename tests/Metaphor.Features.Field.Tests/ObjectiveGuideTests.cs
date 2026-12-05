@@ -397,11 +397,15 @@ public sealed class ObjectiveGuideTests
     }
 
     // Map 8 is field f_0001_003 and map 9 f_0001_004, each a destination an exit can lead to.
-    private ObjectiveGuide GuideWithExits() => new(
-        flag => set.Contains(flag), () => rows, map => map switch { Map => (1, 2), 8 => (1, 3), 9 => (1, 4), _ => null },
-        new MapIconPointSource(path => archive.GetValueOrDefault(path), _ => { }, run), conversion, waypoints,
-        (a, b) => (a, b) == (1, 2) ? graph : null,
-        new ExitFallback(new FieldExitSource((path, _) => archive.GetValueOrDefault(path), _ => { }, exitRun), () => exitsOn));
+    private ObjectiveGuide GuideWithExits(bool lookAhead = false)
+    {
+        var points = new MapIconPointSource(path => archive.GetValueOrDefault(path), _ => { }, run);
+        return new(
+            flag => set.Contains(flag), () => rows, map => map switch { Map => (1, 2), 8 => (1, 3), 9 => (1, 4), _ => null },
+            points, conversion, waypoints, (a, b) => (a, b) == (1, 2) ? graph : null,
+            new ExitFallback(new FieldExitSource((path, _) => archive.GetValueOrDefault(path), _ => { }, exitRun), () => exitsOn),
+            ahead: lookAhead ? new ObjectiveFieldIndex(points, waypoints, []) : null);
+    }
 
     [Fact]
     public void WithNoMarkerTheExitThatLeadsOnIsTheTarget()
@@ -477,6 +481,36 @@ public sealed class ObjectiveGuideTests
         Assert.Equal((900f, 900f), (target.X, target.Z));
         Assert.EndsWith(" exits=near->8/0@(300,0,300) toward->9/0@(900,0,900) leadsOn=toward", guide.Describe("key", Map, At(0, 0)),
             StringComparison.Ordinal);
+    }
+
+    // #1593: row 1 has no marker here or anywhere, so the look-ahead rule picks the exit into row 2's field where two
+    // exits to different maps would leave none leading on.
+    [Fact]
+    public void TheExitIntoALaterRowsFieldLeadsOnByTheLookAhead()
+    {
+        conversion = Fit(0, 0, 1, 1);
+        waypoints = [new("f_0001_004", 2, 5, 5)];
+        Exits(("near", 300, 300, 8), ("toward", 900, 900, 9));
+
+        var without = GuideWithExits().Find(Map, At(0, 0));
+        var with = GuideWithExits(lookAhead: true).Find(Map, At(0, 0)).Target!.Unit;
+
+        Assert.Null(without.Target);
+        Assert.Equal((900f, 900f), (with.X, with.Z));
+    }
+
+    // A field with a marker for the current row still wins over the look-ahead's, even when the later one is nearer.
+    [Fact]
+    public void TheExitIntoTheCurrentRowsFieldWinsOverALaterRows()
+    {
+        conversion = Fit(0, 0, 1, 1);
+        archive[MapIconPoints.ArchivePath(1, 3, 0)] = MapIconPointsTests.File((5, 5, 4, 1));
+        waypoints = [new("f_0001_004", 2, 5, 5)];
+        Exits(("current", 900, 900, 8), ("later", 300, 300, 9));
+
+        var target = GuideWithExits(lookAhead: true).Find(Map, At(0, 0)).Target!.Unit;
+
+        Assert.Equal((900f, 900f), (target.X, target.Z));
     }
 
     [Fact]

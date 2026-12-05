@@ -3,7 +3,7 @@ namespace Metaphor.TrailMap;
 /// <summary>The trail map's command line: the trail file and where to write.</summary>
 public static class TrailCommand
 {
-    public const string Usage = "usage: trail-map <trail.txt> [--out <map.md>]";
+    public const string Usage = "usage: trail-map [propose | places] <trail.txt> [--out <file.md>]";
 
     /// <summary>Runs the tool; returns its exit code.</summary>
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
@@ -13,7 +13,15 @@ public static class TrailCommand
         ArgumentNullException.ThrowIfNull(error);
         string? trail = null;
         string? outPath = null;
-        for (var i = 0; i < args.Count; i++)
+        // The map by default; "propose" for waypoint proposals and "places" for place links (#1593), both for review.
+        var command = args.Count > 0 && args[0] is "propose" or "places" ? args[0] : null;
+        Func<IReadOnlyList<TrailLine>, string> write = command switch
+        {
+            "propose" => WaypointProposals.Write,
+            "places" => PlaceLinks.Write,
+            _ => TrailReport.Write,
+        };
+        for (var i = command is null ? 0 : 1; i < args.Count; i++)
         {
             switch (args[i])
             {
@@ -39,7 +47,7 @@ public static class TrailCommand
             error.WriteLine($"no file named {Path.GetFileName(trail)} there");
             return 2;
         }
-        var map = TrailReport.Write(TrailLine.Parse(File.ReadLines(trail)));
+        var map = write(TrailLine.Parse(File.ReadLines(trail)));
         if (outPath is null)
         {
             output.Write(map);

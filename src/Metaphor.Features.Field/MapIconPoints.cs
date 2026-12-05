@@ -139,6 +139,11 @@ public sealed class MapIconPointSource
         return task.IsCompletedSuccessfully ? task.Result : null;
     }
 
+    /// <summary>Each field read so far with its points, for the look-ahead rule (#1593); none waits.</summary>
+    public IEnumerable<(int A, int B, FieldIconPoints Points)> Loaded() =>
+        fields.Where(field => field.Value.IsCompletedSuccessfully && field.Value.Result is not null)
+            .Select(field => (field.Key.A, field.Key.B, field.Value.Result!));
+
     /// <summary>Whether field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s read has been asked for and is still running.</summary>
     public bool Loading(int a, int b) => fields.TryGetValue((a, b), out var task) && !task.IsCompleted;
 

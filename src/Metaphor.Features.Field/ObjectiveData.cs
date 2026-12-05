@@ -233,7 +233,7 @@ public sealed partial class ObjectiveData
         public static WaypointFile None { get; } = new([], []);
     }
 
-    private static T? Read<T>(string path, Action<string> problem, Func<string, T> parse)
+    internal static T? Read<T>(string path, Action<string> problem, Func<string, T> parse)
         where T : class
     {
         try
@@ -266,7 +266,7 @@ public sealed partial class ObjectiveData
 
     // The rows of the array named by key and of each optional one present, each an object; the file is one object
     // holding only those arrays.
-    private static Dictionary<string, List<JsonElement>> Lists(
+    internal static Dictionary<string, List<JsonElement>> Lists(
         string json, string fileName, string key, params string[] optional)
     {
         ArgumentNullException.ThrowIfNull(json);
@@ -316,7 +316,7 @@ public sealed partial class ObjectiveData
         return list;
     }
 
-    private static string Field(JsonElement row, string fileName) =>
+    internal static string Field(JsonElement row, string fileName) =>
         row.TryGetProperty("field", out var value) && value.ValueKind == JsonValueKind.String &&
         value.GetString() is { } field && FieldPattern().IsMatch(field)
             ? field
@@ -333,7 +333,7 @@ public sealed partial class ObjectiveData
             ? scale
             : throw Refused(ConversionsFile, $"{field}: {key} must be a number other than 0");
 
-    private static void Only(JsonElement element, string fileName, params string[] allowed)
+    internal static void Only(JsonElement element, string fileName, params string[] allowed)
     {
         foreach (var property in element.EnumerateObject())
         {
@@ -344,7 +344,7 @@ public sealed partial class ObjectiveData
         }
     }
 
-    private static FormatException Refused(string fileName, string why) => new($"{fileName}: {why}");
+    internal static FormatException Refused(string fileName, string why) => new($"{fileName}: {why}");
 
     [GeneratedRegex(@"^f_[0-9]{4}_[0-9]{3}$", RegexOptions.CultureInvariant)]
     private static partial Regex FieldPattern();

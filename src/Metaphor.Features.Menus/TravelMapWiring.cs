@@ -1,5 +1,8 @@
+using System.Globalization;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Features;
+using Metaphor.Core.Logging;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
@@ -14,6 +17,8 @@ internal static class TravelMapWiring
         var destination = context.Find<TravelMapDestination>()
             ?? throw new InvalidOperationException("the travel map list needs the travel map's destination speech");
         var output = context.Output(MenusFeature.TravelMap, MenusFeature.TravelMapList);
+        // The field module provides the objective's places after this one registers, so it is found on each press.
+        var happenings = PlaythroughEvents.In(context);
         var list = new TravelMapList(
             context.FilesById, output.Through(reader), context.Cleaner, () => Environment.TickCount64,
             () => settings.Current is var now && now.IsOn(MenusFeature.TravelMap) && now.IsOn(MenusFeature.TravelMapList))
@@ -21,6 +26,11 @@ internal static class TravelMapWiring
             FirstOpen = text => tips.Say(TravelMapList.TipId, text, output.Now),
             KeyNames = () => (MenuKeys.TravelMapNext.Keys(settings.Current), MenuKeys.TravelMapPrevious.Keys(settings.Current)),
             Jumped = destination.Quiet,
+            Objective = () => context.Find<IObjectivePlaces>()?.Find() ?? new([], false, null),
+            // In a Debug build, the trail's place lines, from which the trail map tool learns each field's place (#1593).
+            PinMoved = happenings is null ? null : place => happenings.Raise(new("place", null, [
+                new("region", place.Region.ToString(CultureInfo.InvariantCulture)),
+                new("place", place.Place.ToString(CultureInfo.InvariantCulture))])),
         };
         context.Provide(list);
         context.AddControls(settings.Input(

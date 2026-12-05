@@ -15,11 +15,11 @@ public sealed class SightZoneSoundTests
     private readonly long now = 1000;
 
     [Fact]
-    public void TheSettingReadsEachSoundAndDefaultsToTheSwell()
+    public void TheSettingReadsEachSoundAndDefaultsToTheHum()
     {
         var catalogue = SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>(), [SightZoneSounds.Choice]);
 
-        Assert.Equal(SightZoneSound.Swell, SightZoneSounds.From(ModSettings.Defaults));
+        Assert.Equal(SightZoneSound.Hum, SightZoneSounds.From(ModSettings.Defaults));
         foreach (var sound in Enum.GetValues<SightZoneSound>())
         {
             var name = SightZoneSounds.Choice.Names[(int)sound];
@@ -33,6 +33,7 @@ public sealed class SightZoneSoundTests
     [InlineData(SightZoneSound.Thump, "sight-zone-thump.wav")]
     [InlineData(SightZoneSound.Swell, "sight-zone-swell.wav")]
     [InlineData(SightZoneSound.Sizzle, "sight-zone.wav")]
+    [InlineData(SightZoneSound.Hum, "sight-zone-hum.wav")]
     public void TheWarningHoldsTheChosenSoundsFile(SightZoneSound sound, string file)
     {
         var warning = new SightZoneWarning(
@@ -47,7 +48,7 @@ public sealed class SightZoneSoundTests
     }
 
     [Fact]
-    public void WithNoChoiceGivenTheWarningHoldsTheSwell()
+    public void WithNoChoiceGivenTheWarningHoldsTheHum()
     {
         var warning = new SightZoneWarning(
             field, cues, () => now, () => true, samples: new NavSamples(NavSamplesTests.Shipped, () => true));
@@ -56,7 +57,7 @@ public sealed class SightZoneSoundTests
 
         warning.Check();
 
-        Assert.Equal("sight-zone-swell.wav", cues.Now(ToneChannel.SightZone)!.Value.Sample!.Name);
+        Assert.Equal("sight-zone-hum.wav", cues.Now(ToneChannel.SightZone)!.Value.Sample!.Name);
     }
 
     // Measured as the mixer reads each file: folded to mono, RMS over the whole loop.
@@ -77,6 +78,34 @@ public sealed class SightZoneSoundTests
         var step = candidate.Zip(candidate.Skip(1), (a, b) => Math.Abs(b - a)).Max();
         Assert.True(Math.Abs(candidate[0] - candidate[^1]) <= step, $"{sound} loop seam jumped");
         Assert.True(candidate.Max(Math.Abs) < 0.9, $"{sound} peaks too near full scale");
+    }
+
+    // By ear 2026-12-03 and 2026-12-04 the swell still sounded crackly and too quiet: the hum is louder by a set amount,
+    // loops without a seam, keeps clear of full scale, and has nothing noisy or sharp in it.
+    [Fact]
+    public void TheHumIsLouderThanTheSwellBySetDecibelsAndSmooth()
+    {
+        var hum = Shipped(SightZoneSound.Hum);
+        var swell = Shipped(SightZoneSound.Swell);
+
+        Assert.Equal(6, SightZoneSounds.HumLouderDecibels);
+        Assert.InRange(
+            20 * Math.Log10(Rms(hum) / Rms(swell)), SightZoneSounds.HumLouderDecibels - 0.5,
+            SightZoneSounds.HumLouderDecibels + 0.5);
+        var step = hum.Zip(hum.Skip(1), (a, b) => Math.Abs(b - a)).Max();
+        Assert.True(Math.Abs(hum[0] - hum[^1]) <= step, "hum loop seam jumped");
+        // No clipping: well under full scale, and a crest factor a few sines give, not a crackle's spikes.
+        Assert.True(hum.Max(Math.Abs) < 0.7, "hum peaks too near full scale");
+        Assert.True(hum.Max(Math.Abs) / Rms(hum) < 3, "hum has spikes");
+        // No noise or aliasing: its sample-to-sample change says its energy sits below 1 kHz (a crackle or a noise
+        // band reads far higher), and nothing above 2 kHz stands out of the silence.
+        Assert.True(EffectiveHertz(hum) < 1000, $"hum's energy centres at {EffectiveHertz(hum):0} Hz");
+        var rate = hum.Length / 2.0;
+        var total = Rms(hum) * Rms(hum);
+        foreach (var hertz in new[] { 2000.0, 3000, 5000, 8000, 12000, 16000 })
+        {
+            Assert.True(Power(hum, rate, hertz) < total * 1e-6, $"hum has energy at {hertz} Hz");
+        }
     }
 
     // By ear 2026-12-01d the unpitched swell "sounds too much like white noise": its chord must stand out of the breath.
@@ -116,6 +145,14 @@ public sealed class SightZoneSoundTests
 
     private static float[] Shipped(SightZoneSound sound) =>
         NavSamplesTests.Shipped.Find(SightZoneSounds.FileName(sound))!.Samples.ToArray();
+
+    // The frequency a pure sine with the same ratio of first-difference RMS to RMS would have: 2 sin(πf / rate).
+    private static double EffectiveHertz(float[] samples)
+    {
+        var steps = samples.Zip(samples.Skip(1), (a, b) => (float)(b - a)).ToArray();
+        var ratio = Math.Min(2, Rms(steps) / Rms(samples));
+        return Math.Asin(ratio / 2) * (samples.Length / 2.0) / Math.PI;
+    }
 
     private static double Rms(float[] samples) =>
         Math.Sqrt(samples.Sum(value => (double)value * value) / samples.Length);

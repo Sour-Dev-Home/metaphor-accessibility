@@ -81,6 +81,10 @@ internal static class HookServicesBuilder
             CalendarEventLabels = calendarEvents.Shown,
             OpenArchive = OpenArchive,
             KeyName = WindowsKeyNames.Of,
+#if DEBUG
+            // The playthrough probes (#1598), Debug and opt-in only: read-only copies for the trail.
+            PlaythroughProbes = PlaythroughProbeMemory.OptedIn(modFolder, gameData),
+#endif
         };
         var composed = ModComposition.Compose(
             modules, reads, stoppable, cues, settings, report, log, modFolder, modLog, store, gameVolume, configFolder);

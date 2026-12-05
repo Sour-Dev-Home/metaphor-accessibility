@@ -22,7 +22,8 @@ namespace Metaphor.Core.Announcements;
 /// <item>Urgent cuts anything but a dialogue line; behind one, it waits first in the queue.</item>
 /// </list>
 /// A line of any kind but <see cref="SpeechKind.Key"/> and <see cref="SpeechKind.Dialogue"/> that repeats the last line
-/// said, exactly, within <see cref="RepeatWindow"/> is dropped silently. When the speech can't tell whether it is
+/// said, exactly, within <see cref="RepeatWindow"/> is dropped silently, unless it is a lasting
+/// <see cref="SpeechKind.BattleEvent"/> (#1449: each action's line is never dropped). When the speech can't tell whether it is
 /// speaking (<see cref="ISpeechProgress.IsSpeaking"/> null), nothing can be held back: a queued line is said queued at
 /// once, as <see cref="WaitingLine"/> does. While the setting is off, and for a line with no kind, every line is passed on
 /// unchanged, as before the policy. Thread-safe; its poll runs on the clock's timer.</summary>
@@ -94,7 +95,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
                 Say(announcement);
                 return;
             }
-            if (!SpeechKinds.SkipsRepeatFilter(kind) && IsRepeat(announcement.Text))
+            if (!SpeechKinds.SkipsRepeatFilter(kind) && !NeverDropped(announcement) && IsRepeat(announcement.Text))
             {
                 Timing.Dropped(announcement, "repeat");
                 return;
@@ -348,6 +349,10 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
     // speaking" just after it started one (PacedBackend.Settle).
     private bool Busy() =>
         progress.IsSpeaking() is true || (said is { } at && clock.GetElapsedTime(at) < PacedBackend.Settle);
+
+    // A lasting battle event (an action's line, a new condition, a turn or a result) is its own event, never dropped
+    // (#1449): two enemies' same attack for the same number is two actions, not a repeat.
+    private static bool NeverDropped(Announcement line) => line.Kind == SpeechKind.BattleEvent && line.Lasting;
 
     private bool IsRepeat(string text) =>
         said is { } at && clock.GetElapsedTime(at) < RepeatWindow

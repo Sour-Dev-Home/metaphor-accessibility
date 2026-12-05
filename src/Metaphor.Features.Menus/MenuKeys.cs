@@ -93,6 +93,13 @@ public static class MenuKeys
         "On the travel map, jump to the place before", TravelMapPreviousKey, TravelMapPreviousButton,
         TravelMapHoldButtons);
 
+    /// <summary><c>keys.menus.travelMapObjectiveKey</c> (#1593): O, the field's objective key.</summary>
+    public static BoundKey TravelMapObjectiveKey { get; } = new("menus", "travelMapObjectiveKey", 0x4F);
+
+    /// <summary>The travel map's objective key (#1593).</summary>
+    public static ModKey TravelMapObjective { get; } =
+        new("On the travel map, jump to the objective's place", TravelMapObjectiveKey);
+
     /// <summary>The settings menu's own keys, fixed (#754).</summary>
     public static IReadOnlyList<ModKey> SettingsMenuKeys { get; } =
     [
@@ -127,6 +134,7 @@ public static class MenuKeys
             new("On the name entry screen, read back the name typed", NameReadBackKey, DetailsButtons)),
         new(KeyPlaces.Menu, MenusFeature.TravelMapList, TravelMapNext),
         new(KeyPlaces.Menu, MenusFeature.TravelMapList, TravelMapPrevious),
+        new(KeyPlaces.Menu, MenusFeature.TravelMapList, TravelMapObjective),
         .. SettingsMenuKeys.Select(key => new KeyEntry(KeyPlaces.SettingsMenu, MenusFeature.SettingsMenu, key)),
     ];
 }

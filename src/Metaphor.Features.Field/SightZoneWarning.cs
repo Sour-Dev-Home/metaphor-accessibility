@@ -1,7 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
 using Metaphor.Core;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Input;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
 
@@ -10,8 +12,12 @@ namespace Metaphor.Features.Field;
 /// blind player can sneak up for a first strike or keep clear. Its sight is <see cref="FieldUnit.Sight"/>, the zone the
 /// game's own sector test reads: a radius across the ground and a half-angle either side of the enemy's facing, settled
 /// from the code and the 2026-11-30 and 2026-12-01 session logs on game build 548ddc95… (Steam build 18330018)
-/// (docs/findings/field-enemy-sight-sector-angle-static.md). That the player is seen the moment they cross it, and
-/// that walls and height hide them as this ignores, are [NEEDS VERIFICATION].
+/// (docs/findings/field-enemy-sight-sector-angle-static.md). That the player is seen the moment they cross it is
+/// [NEEDS VERIFICATION]. It stays quiet for an enemy past <see cref="Height"/> above or below, and for one with a wall
+/// between it and the player, as the wall tones find walls (<see cref="NavEdges"/>, the navmesh's
+/// <see cref="Core.Navigation.WalkGraph.DistanceToWall"/>) (by ear 2026-12-04: it sounded through walls and floors).
+/// Whether the game's own sight is stopped by every edge of the mesh, such as a railing or a drop it can see across, is
+/// [NEEDS VERIFICATION].
 /// <para>It goes quiet once any read enemy has noticed (its state or the one it is asked to change to is in
 /// <see cref="NoticedStates"/>), so <see cref="EnemyAwareness"/>'s cue takes over; a chase's later states 3 and 4
 /// aren't among them, so it may sound again once the chase leaves the attack
@@ -43,10 +49,25 @@ public sealed class SightZoneWarning : IInputControls
     /// </summary>
     public const double AngleMargin = 0.5;
 
-    /// <summary>How far above or below an enemy it warns: <see cref="Nearby.HeightThreshold"/>. The game picks a zone
-    /// by the height difference (docs/findings/field-enemy-sight-zones-static.md), so zone 1 alone past this is
+    /// <summary>How far above or below an enemy it warns by default: <see cref="Nearby.HeightThreshold"/>. The game picks
+    /// a zone by the height difference (docs/findings/field-enemy-sight-zones-static.md), so zone 1 alone past this is
     /// [NEEDS VERIFICATION].</summary>
     public const double HeightReach = Nearby.HeightThreshold;
+
+    /// <summary>The settings file's <c>limits.field.sightZoneHeight</c>: how far above or below the player, in game
+    /// units, an enemy's sight still sounds; past it the enemy counts as on another floor (by ear 2026-12-04).</summary>
+    public static SliderLimit Height { get; } = new("field", "sightZoneHeight", (int)HeightReach, 50, 1000, 50)
+    {
+        Spoken = "Sight zone height",
+        Description = "How far above or below you an enemy can be and its sight zone (`sightZones`) still sound, in " +
+            "game units; past it the enemy is taken to be on another floor.",
+        Order = 150,
+    };
+
+    /// <summary>How far short of the enemy the navmesh's wall can stop and still not count as between them: the enemy
+    /// may stand in the strip along a wall the mesh leaves out. The mod's choice [NEEDS VERIFICATION: by ear].
+    /// </summary>
+    public const double WallSlack = 100;
 
     /// <summary>The volume on the edge and inside: the sonar's loudest by default
     /// (<see cref="SonarLimits.LoudestSlider"/>, 70).</summary>
@@ -75,6 +96,8 @@ public sealed class SightZoneWarning : IInputControls
     private readonly Func<bool> hrtf;
     private readonly NavSamples samples;
     private readonly Func<SightZoneSound> sound;
+    private readonly Func<int, NavEdges?> walls;
+    private readonly Func<int> height;
 
     /// <summary>Where the warning's sound comes from; <see cref="NavSamples.None"/> when no sound files were given.</summary>
     public NavSamples Samples => samples;
@@ -87,14 +110,20 @@ public sealed class SightZoneWarning : IInputControls
     /// keeps time by <paramref name="milliseconds"/> and acts only while <paramref name="on"/> says so. Its far ear is
     /// shaded while <paramref name="headShadow"/> says so (#1035), off when null; with a sound in
     /// <paramref name="samples"/> it plays that instead of its tone: the one <paramref name="sound"/> names on each read
-    /// (<c>field.sightZoneSound</c>), the pulse when null. While <paramref name="hrtf"/> says so (#834,
-    /// <see cref="FieldFeature.Hrtf"/>) it takes the HRTF from the enemy's bearing instead of the pan.</summary>
+    /// (<c>field.sightZoneSound</c>), the hum when null. While <paramref name="hrtf"/> says so (#834,
+    /// <see cref="FieldFeature.Hrtf"/>) it takes the HRTF from the enemy's bearing instead of the pan.
+    /// <paramref name="walls"/> gives a map's walls once loaded (the wall tones' <see cref="MapEdges"/>), null before;
+    /// with none nothing is blocked. <paramref name="height"/>, read on each check, is <see cref="Height"/>;
+    /// <see cref="HeightReach"/> when null.</summary>
     public SightZoneWarning(
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, Func<bool>? headShadow = null,
-        NavSamples? samples = null, Func<SightZoneSound>? sound = null, Func<bool>? hrtf = null)
+        NavSamples? samples = null, Func<SightZoneSound>? sound = null, Func<bool>? hrtf = null,
+        Func<int, NavEdges?>? walls = null, Func<int>? height = null)
     {
         this.hrtf = hrtf ?? (() => false);
-        this.sound = sound ?? (() => SightZoneSound.Swell);
+        this.sound = sound ?? (() => SightZoneSound.Hum);
+        this.walls = walls ?? (_ => null);
+        this.height = height ?? (() => (int)HeightReach);
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
         ArgumentNullException.ThrowIfNull(milliseconds);
@@ -135,7 +164,8 @@ public sealed class SightZoneWarning : IInputControls
             checkedAt = now;
             try
             {
-                if (!on() || !roam.Open() || field.Read() is not { } view || Nearest(view) is not { } near)
+                if (!on() || !roam.Open() || field.Read() is not { } view ||
+                    Nearest(view, height(), view.MapId is { } map ? walls(map) : null) is not { } near)
                 {
                     Quiet();
                     return;
@@ -206,8 +236,27 @@ public sealed class SightZoneWarning : IInputControls
             : Math.Acos(Math.Clamp(((dx * sight.ForwardX) + (dz * sight.ForwardZ)) / (distance * length), -1, 1));
     }
 
-    // The awake, unaware enemy whose sight's edge is nearest the player, within the margins; none once any has noticed.
-    private static (FieldUnit Unit, double Edge)? Nearest(FieldView view)
+    /// <summary>Whether <paramref name="walls"/> put a wall between the player in <paramref name="view"/> and
+    /// <paramref name="sight"/>'s origin: the wall tones' probe from the player toward it stops more than
+    /// <see cref="WallSlack"/> short. False with no walls known, or when the probe finds no start on the mesh.</summary>
+    public static bool Walled(NavEdges? walls, FieldView view, EnemySight sight)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        if (walls is null)
+        {
+            return false;
+        }
+        var dx = sight.X - view.X;
+        var dz = sight.Z - view.Z;
+        var distance = MathF.Sqrt((dx * dx) + (dz * dz));
+        return distance > WallSlack &&
+            walls.Distance(new Vector3(view.X, view.Y, view.Z), new Vector2(dx, dz), distance) is { } wall &&
+            wall + WallSlack < distance;
+    }
+
+    // The awake, unaware enemy whose sight's edge is nearest the player, within the margins, on the player's floor and
+    // with no wall between; none once any has noticed.
+    private static (FieldUnit Unit, double Edge)? Nearest(FieldView view, int height, NavEdges? walls)
     {
         (FieldUnit Unit, double Edge)? nearest = null;
         foreach (var unit in view.Units)
@@ -221,7 +270,7 @@ public sealed class SightZoneWarning : IInputControls
                 return null;
             }
             if (unit is not { Sight: { } sight, AiState: not null, Stunned: false } || unit.Hp is <= 0 ||
-                Math.Abs(unit.Y - view.Y) >= HeightReach)
+                Math.Abs(unit.Y - view.Y) >= height)
             {
                 continue;
             }
@@ -233,7 +282,7 @@ public sealed class SightZoneWarning : IInputControls
                 continue;
             }
             var edge = EdgeDistance(sight, view.X, view.Z);
-            if (edge <= Margin && (nearest is null || edge < nearest.Value.Edge))
+            if (edge <= Margin && (nearest is null || edge < nearest.Value.Edge) && !Walled(walls, view, sight))
             {
                 nearest = (unit, edge);
             }

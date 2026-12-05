@@ -11,10 +11,12 @@ namespace Metaphor.Features.Menus;
 /// dialogue line key, both limited to their own screens, so they don't meet the travel map's. The pad chord is the
 /// field's (<c>FieldBindings</c>): LB <c>0x0400</c>, D-pad Down <c>0x0040</c> and Up <c>0x0010</c> in the game's mask
 /// (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md). Whether the travel map uses LB itself is
-/// [NEEDS VERIFICATION].</remarks>
-public sealed record TravelMapBindings(int NextKey, int PreviousKey, int HoldButtons, int NextButton, int PreviousButton)
+/// [NEEDS VERIFICATION]. The objective key (#1593) is O, as in the field: the field's keys don't work on the travel
+/// map, so they don't meet; whether the game uses O there is [NEEDS VERIFICATION]. Keyboard only; 0 for none.</remarks>
+public sealed record TravelMapBindings(
+    int NextKey, int PreviousKey, int HoldButtons, int NextButton, int PreviousButton, int ObjectiveKey = 0x4F)
 {
-    /// <summary>U and Y, and LB with D-pad Down and Up.</summary>
+    /// <summary>U and Y, and LB with D-pad Down and Up; O for the objective.</summary>
     public static TravelMapBindings Default { get; } = new(0x55, 0x59, 0x0400, 0x0040, 0x0010);
 
     /// <summary>The bindings the settings file names, each missing or unusable one the default.</summary>
@@ -24,11 +26,12 @@ public sealed record TravelMapBindings(int NextKey, int PreviousKey, int HoldBut
         return new(
             MenuKeys.TravelMapNextKey.From(settings), MenuKeys.TravelMapPreviousKey.From(settings),
             MenuKeys.TravelMapHoldButtons.From(settings), MenuKeys.TravelMapNextButton.From(settings),
-            MenuKeys.TravelMapPreviousButton.From(settings));
+            MenuKeys.TravelMapPreviousButton.From(settings), MenuKeys.TravelMapObjectiveKey.From(settings));
     }
 }
 
-/// <summary>Hands the travel map list's key presses to <see cref="TravelMapList.Step"/>. While the map is up the
+/// <summary>Hands the travel map list's key presses to <see cref="TravelMapList.Step"/>, and the objective key's to
+/// <see cref="TravelMapList.ToObjective"/>. While the map is up the
 /// bindings are kept from the game, so the D-pad doesn't also move the pin; elsewhere every read passes unchanged. A
 /// press is an up-to-down edge on any pad or the keyboard. Any of the game's threads may call it.</summary>
 [FeatureSetting<MenusFeature>(MenusFeature.TravelMapList)]
@@ -37,6 +40,7 @@ public sealed class TravelMapKeys(TravelMapList list, Func<TravelMapBindings> bi
     private readonly Lock gate = new();
     private readonly KeyPress next = new();
     private readonly KeyPress previous = new();
+    private readonly KeyPress objective = new();
 
     public int Pad(int pad, int buttons, bool made)
     {
@@ -58,9 +62,32 @@ public sealed class TravelMapKeys(TravelMapList list, Func<TravelMapBindings> bi
         var now = bindings();
         var nextHeld = now.NextKey != 0 && keys.Contains(now.NextKey);
         var previousHeld = now.PreviousKey != 0 && keys.Contains(now.PreviousKey);
-        return Read(KeyPress.KeyboardSource, nextHeld, previousHeld)
-            ? [.. keys.Where(key => !(nextHeld && key == now.NextKey) && !(previousHeld && key == now.PreviousKey))]
+        var objectiveHeld = now.ObjectiveKey != 0 && keys.Contains(now.ObjectiveKey);
+        var kept = Read(KeyPress.KeyboardSource, nextHeld, previousHeld);
+        var objectiveKept = Objective(objectiveHeld);
+        return kept || objectiveKept
+            ? [.. keys.Where(key => !(kept && nextHeld && key == now.NextKey) &&
+                !(kept && previousHeld && key == now.PreviousKey) && !(objectiveKept && key == now.ObjectiveKey))]
             : keys;
+    }
+
+    // As Read, for the objective key (#1593).
+    private bool Objective(bool held)
+    {
+        bool pressed;
+        lock (gate)
+        {
+            pressed = objective.Update(KeyPress.KeyboardSource, held);
+        }
+        if (!held)
+        {
+            return false;
+        }
+        if (pressed)
+        {
+            list.ToObjective();
+        }
+        return list.IsUp;
     }
 
     // Records what the source holds, steps on a press, and says whether to keep the held bindings from the game: held

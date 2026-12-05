@@ -5,6 +5,7 @@ using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Navigation;
 using Metaphor.Core.Settings;
 
@@ -24,7 +25,7 @@ public sealed class FieldModule : IFeatureModule
     [
         TiltLimits.Down, TiltLimits.Up, TiltLimits.Margin, WallLimits.Range, WallLimits.Loudness,
         RoutePingLimits.Loudness, CueVolumes.Sonar, Sonar.ModeLimit, NavSamples.SoundSet, CueVolumes.Guidance,
-        CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps, SquadBattleCue.ReachSlider,
+        CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps, SquadBattleCue.ReachSlider, SightZoneWarning.Height,
         .. SonarLimits.Sliders,
     ];
 
@@ -147,15 +148,23 @@ public sealed class FieldModule : IFeatureModule
         // waypoints.json (a bad file is left out, said in the dev log).
         var objectiveData = ObjectiveData.Load(
             Path.Combine(context.ModFolder, "data", "objectives"), problem => log?.FieldRead("objectives: " + problem));
+        var iconPoints = MapIconPointSource.FromArchive(context.OpenArchive, navLog);
+        // The look-ahead rule (#1593): the fields holding each row's targets, and data/objectives/places.json's links
+        // from a field to its travel map place, for the travel map's objective key.
+        var targetFields = new ObjectiveFieldIndex(iconPoints, objectiveData.Waypoints, objectiveData.MarkerGates);
+        context.Provide<IObjectivePlaces>(new ObjectivePlaces(
+            context.StoryFlag, () => fieldTables.Objectives, targetFields,
+            TravelPlaceLinks.Load(Path.Combine(context.ModFolder, "data", "objectives"),
+                problem => log?.FieldRead("objectives: " + problem)),
+            () => field.MapId() is { } map && fieldTables.FileOf(map) is { } file ? MapIconPoints.FieldName(file.A, file.B) : null));
         var objective = new ObjectiveGuide(
-            context.StoryFlag, () => fieldTables.Objectives, fieldTables.FileOf,
-            MapIconPointSource.FromArchive(context.OpenArchive, navLog),
+            context.StoryFlag, () => fieldTables.Objectives, fieldTables.FileOf, iconPoints,
             new OverriddenMapToWorld(objectiveData.Conversions, MiniMapFrameSource.FromArchive(context.OpenArchive, navLog)),
             objectiveData.Waypoints, navMeshes.Get,
             // With no marker for the objective, the exit that leads on (#1215), testing.
             new ExitFallback(FieldExitSource.FromArchive(context.OpenArchive, navLog),
                 () => settings.Current.IsOn(FieldFeature.ObjectiveExits)),
-            objectiveData.MarkerGates);
+            objectiveData.MarkerGates, targetFields);
         // The continuous sonar (#827, #928), testing: its mode and radius are read on each tick, and the hold chord
         // comes from its controls, made below.
         SonarControls? sonarControls = null;
@@ -299,6 +308,14 @@ public sealed class FieldModule : IFeatureModule
         context.Events.ObserveFiles(controls);
         if (trail is not null)
         {
+            // The playthrough probes (#1598), only with the reads a Debug build provides with their opt-in file; before
+            // the trail, so what they raise is written on the same read.
+            if (context.Find<IPlaythroughProbeReads>() is { } probeReads && PlaythroughEvents.In(context) is { } raised)
+            {
+                var probes = new PlaythroughProbes(probeReads, gameField, raised, () => Environment.TickCount64);
+                context.AddControls(new EveryKeysRead(probes.Poll));
+                context.Events.ObserveFiles(probes);
+            }
             // After the field's controls, so an F9 or a callout they took this read is written on it.
             context.AddControls(new EveryKeysRead(trail.Poll));
             context.Events.ObserveFiles(trail);
@@ -343,11 +360,14 @@ public sealed class FieldModule : IFeatureModule
             () => settings.Current.IsOn(FieldFeature.SquadBattleCue),
             () => SquadBattleCue.ReachSlider.From(settings.Current), () => settings.Current.IsOn(FieldFeature.HeadShadow),
             samples));
-        // The sight-zone warning (#693), testing: a held sizzle near an unaware enemy's sight, quiet once one notices.
+        // The sight-zone warning (#693), testing: a held sound near an unaware enemy's sight, quiet once one notices,
+        // behind a wall (the wall tones' navmesh) or on another floor.
         context.AddControls(new SightZoneWarning(
             field, context.Output(FieldFeature.SightZones).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.SightZones), () => settings.Current.IsOn(FieldFeature.HeadShadow),
-            samples, () => SightZoneSounds.From(settings.Current), () => settings.Current.IsOn(FieldFeature.Hrtf)));
+            samples, () => SightZoneSounds.From(settings.Current), () => settings.Current.IsOn(FieldFeature.Hrtf),
+            map => edges.For(map) is { IsCompletedSuccessfully: true } loaded ? loaded.Result : null,
+            () => SightZoneWarning.Height.From(settings.Current)));
         context.AddKeys(FieldKeys.All);
         // LB and RB held back in free roam until let go, so the reader's and the list's chords open no screen (#811),
         // testing.

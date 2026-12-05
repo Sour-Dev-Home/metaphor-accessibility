@@ -312,7 +312,8 @@ public enum FieldFeature
     [SettingKey("field", "sightZones", "Enemy sight zones", Testing = true, Order = 2400, Description = "A soft " +
         "sound (`sightZoneSound`) from a field enemy's side when you come near the edge of what it can see before " +
         "it has noticed you, louder the nearer the edge and loudest inside it, so you can sneak up behind it or keep clear. It stops " +
-        "once an enemy notices you. Not heard behind an enemy. Follows `sonarVolume`.")]
+        "once an enemy notices you. Not heard behind an enemy, through a wall or from another floor " +
+        "(`sightZoneHeight`). Follows `sonarVolume`.")]
     SightZones,
 
     /// <summary>The game's objects (<c>fldGmcObject</c>) in the nearby list and the sonar as things to examine (#949,
