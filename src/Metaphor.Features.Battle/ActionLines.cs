@@ -31,7 +31,7 @@ public sealed record ActionHit(
 /// (<see cref="Next"/>, #1437), a turn starting (<see cref="TurnLine"/>, but see <see cref="TurnStarted"/>), a party
 /// member's command panel coming back after the action (<see cref="MemberTurnLine.PanelReturned"/>, #1486: 0.7 to 1.9 s
 /// after the action's last hit and before the player's menu,
-/// docs/findings/battle-command-panel-returns-after-an-action-logged.md) or showing (<see cref="MemberTurnLine"/>), the turn panel's end animation (<see cref="BattleEndLine"/>, played right after the
+/// docs/findings/battle-command-panel-returns-after-an-action-logged.md) or showing (<see cref="MemberTurnLine"/>), the turn panel's end animation (<see cref="BattleEndLine"/>, up to 3 s after the
 /// last enemy's defeating hit, docs/findings/battle-turn-side-start-and-end-layouts-logged.md) or the battle ending
 /// (<see cref="HitLines.BattleOver"/>). In the 2026-12-03 ambush (#1449, game build 548ddc95…, Steam 18330018) each
 /// action's hits landed within 0.4 s (Myriad Shots, 1608561 to 1608958 ms), and the next action's hits came seconds

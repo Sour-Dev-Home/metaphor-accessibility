@@ -112,6 +112,34 @@ public sealed class BattleWinningHitTests
     }
 
     [Fact]
+    public void ALaterHitOnAnEnemyAlreadyAtZeroKeepsOneLine()
+    {
+        FirstTwoDefeated(lines);
+        lines.Actions.Named("Zap");
+        lines.Observe(Enemy(0xc0, -1034, 0));
+
+        // An overkill popup, if the game shows one, isn't another win: it waits for the action's end.
+        lines.Observe(Enemy(0xc0, -50, 0));
+
+        Assert.Equal(["Zap: Third enemy, 1034, defeated"], Said());
+    }
+
+    [Fact]
+    public void ANextBattleWithNoListYetWaitsAsBefore()
+    {
+        FirstTwoDefeated(lines);
+        lines.Observe(Enemy(0xc0, -1034, 0));
+        lines.BattleOver();
+        setup = announcer.Said.Count;
+        lines.ActionStarted();
+        lines.Actions.Named("Zap");
+
+        lines.Observe(Enemy(0xd0, -900, 0));
+
+        Assert.Empty(Said());
+    }
+
+    [Fact]
     public void WithoutTheEnemyListTheLineWaitsAsBefore()
     {
         // Only the enemies hit are known then, so one defeat can't tell the battle is won.

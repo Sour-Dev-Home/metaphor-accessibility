@@ -86,6 +86,8 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
     private long hitsBattle;
     // The package the enemy list came from, 0 for none this battle.
     private long listPackage;
+    // The battle the enemy list was last taken for (#1668), -1 for none.
+    private long listBattle = -1;
 
     /// <summary>Whether the enemy list numbers the enemies (<see cref="BattleFeature.BattleEnemyList"/>); off when
     /// unset.</summary>
@@ -132,6 +134,7 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
                 battle++;
                 listPackage = package;
             }
+            listBattle = battle;
             foreach (var record in records.Where(record => !enemies.Contains(record)))
             {
                 enemies.Add(record);
@@ -233,6 +236,8 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
                 hitsBattle = battle;
             }
             set = hits;
+            // #1668: only the hit that takes the last standing enemy to 0 wins, not a later popup on one already at 0.
+            var wasStanding = !enemyHp.TryGetValue(hit.Target, out var before) || before.Hp > 0;
             if (hit.Side == BattleSide.Enemy)
             {
                 if (!enemies.Contains(hit.Target))
@@ -280,7 +285,7 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
             var order = hit.Side == BattleSide.Enemy ? OrderOf(hit.Target) : hit.Slot ?? PartySlots;
             grouped = new ActionHit(
                 hit, order, Change(hit.HpChange), Word(style), Word(said), line, () => Cues(hit.Side, place));
-            won = hit is { Side: BattleSide.Enemy, HpLeft: 0, HpChange: < 0 } && EveryEnemyDefeated();
+            won = hit is { Side: BattleSide.Enemy, HpLeft: 0, HpChange: < 0 } && wasStanding && EveryEnemyDefeated();
         }
         // Outside the gate: the action lines take their own lock, and call back into Label under it.
         if (Actions.Add(grouped))
