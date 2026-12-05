@@ -2,8 +2,8 @@
 
 "Guide me to the objective" (`O`, #652) places each marker from the map's own minimap record, read from the player's
 `base.cpk`; no fit is needed. This page covers the one live check, an override for a field whose record turns out
-wrong, and a hand-written waypoint for an objective with no marker. The overrides and waypoints are two JSON files under
-`data/objectives/`, both empty. The conversion, `x = Ox − s × px`, `z = Oz − s × py`, is in
+wrong, a hand-written waypoint for an objective with no marker, and the Debug trail of where you went. The overrides
+and waypoints are two JSON files under `data/objectives/`, both empty. The conversion, `x = Ox − s × px`, `z = Oz − s × py`, is in
 [the minimap finding](../../findings/minimap-data-converts-map-points-to-world.md); the markers are in
 [the icon-points finding](../../findings/objective-map-icon-points-static.md).
 
@@ -57,11 +57,27 @@ Debug build and press `F9` (`field.recordWaypointKey`, Debug builds only; Releas
 "Waypoint logged" and writes a line to the report log and the message log, like this one with made-up numbers:
 
 ```text
-waypoint map=1 field=f_0001_001 row=1 flag=0x1166 player=(120.5,7,-340.2) entry={ "field": "f_0001_001", "row": 1, "x": 120.5, "z": -340.2 }
+waypoint map=1 field=f_0001_001 row=1 flag=0x1166 dungeonFlags=none player=(120.5,7,-340.2) entry={ "field": "f_0001_001", "row": 1, "x": 120.5, "z": -340.2 }
 ```
 
 Paste what follows `entry=` into `data/objectives/waypoints.json`. With no objective row, field or position it says
-"No waypoint logged" and ends `entry=none`. Without `F9`, take the `field`, `row` and `player` `x` and `z` (not `y`)
+"No waypoint logged" and ends `entry=none`. `dungeonFlags` are the top set flags of the dungeon mission table
+(`DungeonMissionFlags`): two spots with the same `row` and different `dungeonFlags` are two steps of one objective.
+
+When walking onto a trigger starts a scene before you can press `F9`, look for the scene's `waypoint-candidate` line in
+the same two logs. A Debug build writes one, silently, whenever an event scene's `message/event/<scene>.msg` compiles,
+from the last spot you stood in free roam before it:
+
+```text
+waypoint-candidate why=scene scene=e01_004_001 age=120 map=1 field=f_0001_001 row=1 flag=0x1166 dungeonFlags=none player=(120.5,7,-340.2) entry={ "field": "f_0001_001", "row": 1, "x": 120.5, "z": -340.2 }
+```
+
+`age` is how many milliseconds before the compile that spot was read (`?` with none yet); a large one means you
+weren't in free roam just before, so check the spot before pasting its entry. The compile isn't specific
+([the event-start finding](../../findings/event-start-and-voice-end-signals.md)): a save load or a skipped movie
+compiles one too, and a scene with no `.msg` of its own gives none, so press `F9` where you can.
+
+Without `F9`, take the `field`, `row` and `player` `x` and `z` (not `y`)
 of an `L` record:
 
 ```json
@@ -74,3 +90,23 @@ of an `L` record:
 
 `O` guides to the nearest marker or waypoint for the row. The field tests check both files' schema
 (`ObjectiveDataTests`), and the dev log names a file the mod left out.
+
+## 4. Read the trail of where you went
+
+A Debug build also keeps `trail.txt` beside `message-log.txt` in the mod's folder, to map other areas, secrets and items
+later. Each run adds to it, after a `"why":"start"` line. It is one JSON object a line:
+
+```json
+{"ms":5123456,"why":"move","map":1,"field":"f_0001_001","row":1,"flag":"0x1166","dungeonFlags":"0x3c98,0x3c10","x":120.5,"y":7,"z":-340.2}
+```
+
+- `why` is `move` after you walk more than `limits.field.trailSteps` steps (3 by default, 1 to 50; a step is 100 game
+  units) from the last line's spot in free roam, `map` on the first spot of a new map, and for each interaction the mod
+  sees: `reach` (a door, chest, person or thing to examine said in reach, named in `what`), `item` (the item-get
+  window: a chest's, a scripted event's or a won battle's items), `f9`, and `scene` (the scene in `what`).
+- An interaction's line is at the last free-roam spot, with `age`: the milliseconds from reading that spot to the
+  interaction.
+- `ms` is the system's uptime clock, so lines from one run sort in order; `null` is a value the mod couldn't read.
+
+Lines are buffered and written every 5 seconds, an interaction's at once, so the last few seconds before a crash can
+be missing. Like the other logs, never commit it.

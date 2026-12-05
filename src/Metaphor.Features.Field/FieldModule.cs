@@ -2,6 +2,7 @@ using Metaphor.Core;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
+using Metaphor.Core.Input;
 using Metaphor.Core.Navigation;
 using Metaphor.Core.Settings;
 
@@ -196,6 +197,16 @@ public sealed class FieldModule : IFeatureModule
                 calendar, context.Library, cleaner, context.Output(FieldFeature.HudDate).Reader, new FreeRoamGate(field),
                 () => Environment.TickCount64, log is null ? null : log.FieldRead)
             : null;
+        // Debug builds only, which alone have the message log (#652): the trail of where the player goes, beside it, and
+        // a waypoint candidate before each scene; its lines and F9's go to the report log and the message log.
+        var trail = log is null ? null : new FieldTrail(
+            gameField, objective, FieldTrail.Open(context.ModFolder, log.FieldRead),
+            line =>
+            {
+                log.FieldRead(line);
+                report?.Note(line);
+            },
+            () => Environment.TickCount64, () => FieldTrail.Steps.From(settings.Current) * Nearby.UnitsPerStep);
         controls = new FieldControls(
             fieldKeys, feature => settings.Current.IsOn(feature), field, place,
             controlsOutput.Now, controlsOutput.Cues, () => Environment.TickCount64, log is null ? null : log.FieldRead,
@@ -203,7 +214,10 @@ public sealed class FieldModule : IFeatureModule
             // People (#1168) and things to examine (#1406) in it, testing: said through the reach callout's gate.
             new ReachCallouts(field, context.Output(FieldFeature.Reach).Now, () => Environment.TickCount64,
                 () => settings.Current.IsOn(FieldFeature.PeopleReach),
-                () => settings.Current.IsOn(FieldFeature.ExamineReach), log is null ? null : log.FieldRead),
+                () => settings.Current.IsOn(FieldFeature.ExamineReach), log is null ? null : log.FieldRead)
+            {
+                Reached = trail is null ? null : text => trail.Mark("reach", text),
+            },
             mission, log is null ? null : context.StoryFlag, routes,
             // Stun callouts (#772), testing: said through their own setting's gate.
             new StunCallouts(
@@ -230,12 +244,9 @@ public sealed class FieldModule : IFeatureModule
                 field, context.Output(FieldFeature.Landmarks).Cues, () => Environment.TickCount64,
                 () => settings.Current.IsOn(FieldFeature.Landmarks), nearbyNames, samples, placement, listener),
             // Debug builds only, which alone have the message log: F9 logs a waypoints.json entry for the objective
-            // at the player's spot (#652, #1097), to the report log beside the F8 marks and to the message log.
-            log is null ? null : line =>
-            {
-                log.FieldRead(line);
-                report?.Note(line);
-            },
+            // at the player's spot (#652, #1097), to the report log beside the F8 marks and to the message log, and marks
+            // the trail.
+            trail is null ? null : trail.Waypoint,
             hudDate,
             // The game's own free roam, before the input-lock and settings-menu gates (#1539): a held field key stays
             // from the game while the lock shuts the gate after a map loads.
@@ -281,6 +292,13 @@ public sealed class FieldModule : IFeatureModule
         context.AddControls(sonarControls);
         context.AddControls(blockedBump);
         context.AddControls(controls);
+        if (trail is not null)
+        {
+            // After the field's controls, so an F9 or a callout they took this read is written on it.
+            context.AddControls(new EveryKeysRead(trail.Poll));
+            context.Events.ObserveFiles(trail);
+            context.ItemGetWindows.Observe(trail);
+        }
         // Scan by direction (#701) and auto-walk (#184), testing: with the blocked bump (#929), the only controls that
         // take the pad's sticks. Each reads its setting on every read, as the stick reads skip settings.Input's gate.
         context.AddControls(new StickScan(

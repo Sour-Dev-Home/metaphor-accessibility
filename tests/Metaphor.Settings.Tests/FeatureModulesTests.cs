@@ -431,6 +431,31 @@ public sealed class FeatureModulesTests
         Assert.Equal(reachesTheGame, controls.Keys([F9]).Contains(F9));
     }
 
+    // #652: only a Debug build keeps the trail and logs scene-start waypoint candidates; a Release build does neither.
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void TheTrailIsOnlyWhereThereIsAMessageLog(bool debugBuild, int trails)
+    {
+        var log = debugBuild ? new MessageLog(new StringWriter(), () => 0) : null;
+        var registered = Registered(withReport: false, log: log, fieldRoaming: true);
+
+        Assert.Equal(trails, registered.Added[typeof(FieldModule)].OfType<EveryKeysRead>().Count());
+    }
+
+    // #652: a Debug build hears each scene's compile and logs its waypoint candidate on the next keys read.
+    [Fact]
+    public void ASceneStartLogsAWaypointCandidateInADebugBuild()
+    {
+        using var text = new StringWriter();
+        var registered = Registered(withReport: false, log: new MessageLog(text, () => 0), fieldRoaming: true);
+
+        registered.Context.Events.Compiled(new MessageFileCompiled("EN/message/event/e01_004_001.msg", 1, ""));
+        registered.Added[typeof(FieldModule)].OfType<EveryKeysRead>().Single().Keys([]);
+
+        Assert.Contains("waypoint-candidate why=scene scene=e01_004_001 ", text.ToString(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheModulesInTheHookListAreEveryModule()
     {
