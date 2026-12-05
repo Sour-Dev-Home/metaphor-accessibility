@@ -21,7 +21,7 @@ public enum SettingsMenuFeature
     SettingsMenuQuietGame,
 
     /// <summary>Changing the mod's keys in the settings menu (#1166).</summary>
-    [SettingKey("speech", "keyRebinding", "Change keys in F2", Testing = true, Order = 1239, Description =
+    [SettingKey("speech", "keyRebinding", "Change keys in F2", Order = 1239, Description =
         "In the mod's settings menu, under Controls and keys, a row for each mod key, saying where it works. Enter or " +
         "A, then the new key, changes it; Escape or B cancels; Delete or X puts it back to its default. A key another " +
         "action uses in the same place asks to swap them. Pad chords and Ctrl keys stay as they are. Needs " +

@@ -9,7 +9,7 @@ namespace Metaphor.Features.Battle;
 internal static class BattleListsWiring
 {
     // The skill lists' costs (#692 (b)) and Weak tag (#165) and the Synthesis list (#260), which the menus' battle lists
-    // speak; the Party screen (#258) and the Formation watch (#259). Each its own testing setting.
+    // speak; the Party screen (#258) and the Formation watch (#259). Each its own setting.
     internal static void Register(
         FeatureContext context, HitLines hitLines, SkillCostSource costSource, SkillCostLoad costLoad,
         EnemyAffinities affinities, EnemyTableSource enemyTables, EnemyTableLoad tableLoad,

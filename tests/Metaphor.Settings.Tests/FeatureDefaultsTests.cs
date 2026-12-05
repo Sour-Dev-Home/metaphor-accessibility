@@ -241,6 +241,45 @@ public sealed class FeatureDefaultsTests
         Assert.False(ModSettings.Defaults.IsOn(feature));
     }
 
+    // By-ear passes of 2026-12-05 (Debug, build 548ddc95, Steam 18330018, two runs), so each ships on (#1165).
+    [Theory]
+    [InlineData(BattleFeature.BattleScreenOrder)]
+    [InlineData(BattleFeature.BattlePartyScreen)]
+    [InlineData(BattleFeature.BattleReserveHealth)]
+    public void BattleFeaturesThatPassedByEarOn20261205AreOnByDefault(BattleFeature feature)
+    {
+        Assert.False(SettingKey.Of(feature).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(feature));
+    }
+
+    [Theory]
+    [InlineData(FieldFeature.DoorDestinations)]
+    [InlineData(FieldFeature.SightZones)]
+    public void FieldFeaturesThatPassedByEarOn20261205AreOnByDefault(FieldFeature feature)
+    {
+        Assert.False(SettingKey.Of(feature).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(feature));
+    }
+
+    [Fact]
+    public void MenusFeaturesThatPassedByEarOn20261205AreOnByDefault()
+    {
+        Assert.False(SettingKey.Of(MenusFeature.ArchetypeTreeDescription).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(MenusFeature.ArchetypeTreeDescription));
+        Assert.False(SettingKey.Of(SettingsMenuFeature.KeyRebinding).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(SettingsMenuFeature.KeyRebinding));
+    }
+
+    // Still testing: an open problem (#750 for the enemy list) or no pass of its own yet.
+    [Theory]
+    [InlineData(BattleFeature.BattleEnemyList)]
+    [InlineData(BattleFeature.BattleActionLines)]
+    public void BattleFeaturesWithoutAPassStayOffWhileTesting(BattleFeature feature)
+    {
+        Assert.True(SettingKey.Of(feature).Testing);
+        Assert.False(ModSettings.Defaults.IsOn(feature));
+    }
+
     // LB with the D-pad passed by ear on 2026-11-24 (build 2fdf9f63, #811), so the enemy pad chords ship on.
     [Fact]
     public void TheEnemyPadChordsPassedByEarAndAreOnByDefault()
