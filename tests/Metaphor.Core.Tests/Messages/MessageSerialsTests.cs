@@ -198,6 +198,12 @@ public sealed class MessageSerialsTests
         Assert.Contains(new SerialRange(MessageSerials.QuestTexts, 9644, 457), MessageSerials.Steam18330018);
     }
 
+    // The archetype descriptions (#933), as the range test at 0x9f4be0 holds them on build 548ddc95
+    // (docs/findings/archetype-description-serials-static.md).
+    [Fact]
+    public void TheBuildsTableHoldsTheArchetypeDescriptions() =>
+        Assert.Contains(new SerialRange(MessageSerials.ArchetypeHelp, 10196, 60), MessageSerials.Steam18330018);
+
     [Fact]
     public void TheBuildsTableHoldsTheEnemyNamesFileRightAfterTheCharacterNames() =>
         Assert.Contains(new SerialRange(MessageSerials.EnemyNames, 122, 421), MessageSerials.Steam18330018);

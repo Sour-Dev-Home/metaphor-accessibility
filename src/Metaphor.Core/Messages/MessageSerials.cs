@@ -32,7 +32,8 @@ public sealed class MessageSerials : IMessageBySerial, IMessageFileObserver
     /// them with those counts is <c>[NEEDS VERIFICATION]</c>, and a file that doesn't is dropped. The equipment,
     /// character and archetype name files' ranges are read from the same table and match their compiled counts in a
     /// Debug log (docs/findings/equipment-character-archetype-serials-static.md), as do the quest files'
-    /// (docs/findings/quest-message-serials-static.md). The class names' and battle commands' ranges are from their
+    /// (docs/findings/quest-message-serials-static.md), and the archetype descriptions'
+    /// (docs/findings/archetype-description-serials-static.md). The class names' and battle commands' ranges are from their
     /// compiled counts and their neighbours' ranges (docs/findings/class-name-and-battle-item-tab-serials.md); the
     /// enemy names' range the same way (docs/findings/battle-banner-enemy-name-serials-static.md).</summary>
     public static IReadOnlyList<SerialRange> Steam18330018 { get; } =
@@ -52,6 +53,7 @@ public sealed class MessageSerials : IMessageBySerial, IMessageFileObserver
         new(ArchetypeNames, 9441, 18),
         new(QuestNames, 9508, 136),
         new(QuestTexts, 9644, 457),
+        new(ArchetypeHelp, 10196, 60),
         new("message/system/System_Message_PC.msg", 11453, 354),
     ];
 
@@ -75,6 +77,11 @@ public sealed class MessageSerials : IMessageBySerial, IMessageFileObserver
     /// <summary>The archetype names file, one name per archetype line (Seeker, Mage, ...): the Equipment screen fetches
     /// each character's from it (#217).</summary>
     public const string ArchetypeNames = "message/ATCategoryName.msg";
+
+    /// <summary>The Archetype Tree's descriptions, <c>Academy_Text_HELP_CLASS&lt;nn&gt;</c>, one per
+    /// <see cref="ClassNames"/> position: the game compiles it in play, not at start-up, before the tree's first lookup in it (#933,
+    /// docs/findings/archetype-description-serials-static.md).</summary>
+    public const string ArchetypeHelp = "message/system/Academy_Message_2.msg";
 
     /// <summary>The specific archetypes file, <c>ClassName_&lt;line&gt;_&lt;rank&gt;</c> under each archetype line (Soul
     /// Hacker under Seeker): the Equipment list and the Archetype Tree fetch the current or focused one from it (#857,

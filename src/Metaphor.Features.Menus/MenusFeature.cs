@@ -136,6 +136,12 @@ public enum MenusFeature
         "and rank; the details key (F3, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`.")]
     ArchetypeTree,
 
+    /// <summary>The Archetype Tree's descriptions on the details key (#933), while tested.</summary>
+    [SettingKey("speech", "archetypeTreeDescription", "Archetype Tree descriptions", Testing = true, Order = 1097,
+        Description = "On the Archetype Tree, the details key (F3, or R3 on the pad) says the archetype's description " +
+        "before whether it is studied or what it needs. Needs `archetypeTree`.")]
+    ArchetypeTreeDescription,
+
     /// <summary>The level-up point screen's stats (#624). Separate from the menus while it is tested; off, the screen
     /// says positions only.</summary>
     [SettingKey("speech", "levelUpPoints", "Level-up points", Testing = true, Order = 1069, Description =
