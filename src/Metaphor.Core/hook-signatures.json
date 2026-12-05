@@ -336,6 +336,13 @@
     "evidence": "Our reading of the exe in Ghidra 12.2: 0x539640, a kind-5 person's follower row, whose mov rcx at +0x9 loads fldFollowerLayout 0x2ee73f0 (docs/findings/field-follower-layout-names-kind-5-static.md); one match on disk; read only, never hooked or called"
   },
   {
+    "name": "FieldQuestNpcLayoutRead",
+    "section": ".ecode",
+    "pattern": "48 89 5C 24 10 89 4C 24 08 57 48 83 EC 40 48 8B 1D ?? ?? ?? ?? 4C 8D 44 24 60 8B FA 48 8D 54 24 20 89 4C 24 60 48 8D 4B 20 E8 ?? ?? ?? ?? 4C 8B 00 49 83 78 18 00 74",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: 0x55d360, a kind-1 person's quest row, whose mov rbx at +0xe loads fldQuestNpcLayout 0x2ee73e8 (docs/findings/field-quest-npc-layout-names-kind-1-static.md); one match on disk; read only, never hooked or called"
+  },
+  {
     "name": "TravelMapPanelShow",
     "section": ".ecode",
     "pattern": "44 88 44 24 18 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 78 C5 F8 29 74 24 60 C5 F8 29 7C 24 50 49 8B F1",
