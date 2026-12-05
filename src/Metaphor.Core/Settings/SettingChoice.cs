@@ -14,6 +14,11 @@ public sealed record SettingChoice(
     /// <summary>What it does, for players: its row in <c>docs/players/reference/settings.md</c>.</summary>
     public string Description { get; init; } = "";
 
+    /// <summary>Said once in the settings menu to a player whose file saves a level other than the new default (#1662),
+    /// <c>{saved}</c> and <c>{default}</c> standing for the levels saved and recommended; null for a default that hasn't changed. It never changes their
+    /// choice, and is remembered in <c>tipsHeard</c> as <c>default-changed-group.name</c>.</summary>
+    public string? DefaultChangedNote { get; init; }
+
     /// <summary>Where its row sits among the choices, smallest first.</summary>
     public int Order { get; init; }
 

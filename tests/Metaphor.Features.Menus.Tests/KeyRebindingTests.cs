@@ -211,7 +211,7 @@ public sealed class KeyRebindingTests
         Press(Enter);
 
         Press(KeyK);
-        Assert.Equal("K is Next enemy. Swap them? Yes or no.", Last);
+        Assert.Equal("K is Next enemy. Swap them? Yes or no. Y or N, or A or B on a pad.", Last);
         Press(KeyY);
 
         Assert.Equal("Enemy before, K, and Next enemy, J, saved.", Last);
@@ -242,7 +242,7 @@ public sealed class KeyRebindingTests
 
         Press(F1);
 
-        Assert.Equal("F1 is Say the keys. Swap them? Yes or no.", Last);
+        Assert.Equal("F1 is Say the keys. Swap them? Yes or no. Y or N, or A or B on a pad.", Last);
     }
 
     // Review of #1166: one key, two actions in its places: no single swap fixes both, so nothing changes.
@@ -434,7 +434,7 @@ public sealed class KeyRebindingTests
         }
 
         Press(Enter);
-        Assert.Equal("Put every key back to its default? Yes or no.", Last);
+        Assert.Equal("Put every key back to its default? Yes or no. Y or N, or A or B on a pad.", Last);
         Press(KeyY);
 
         Assert.Equal("Every key back to its default, saved.", Last);

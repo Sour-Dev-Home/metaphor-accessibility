@@ -41,6 +41,7 @@ public sealed class GameKeyClashRebindingTests
     private readonly TextStore store = new();
     private Dictionary<int, ActionBinding> game = [];
     private SettingsMenu? built;
+    private InputDevice? device;
     private KeyRebinding? rebinding;
 
     private BoundKeys Keys => new(() => game, _ => null);
@@ -52,6 +53,7 @@ public sealed class GameKeyClashRebindingTests
         () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false)
     {
         SaveAll = new SettingsEditor(store, settings).SetAll,
+        Device = () => device,
     };
 
     private string Last => said.Said[^1].Text;
@@ -87,9 +89,22 @@ public sealed class GameKeyClashRebindingTests
     {
         Rebind(0, KeyF);
 
-        Assert.Equal("F is also the game's Melee in a battle. Keep it? Yes or no.", Last);
+        Assert.Equal("F is also the game's Melee in a battle. Keep it? Yes or no. Y or N, or A or B on a pad.", Last);
         Assert.Equal(KeyJ, Bound(BattleBinding));
         Assert.Equal(0, store.Writes);
+    }
+
+    [Theory]
+    [InlineData(InputDevice.Keyboard, "Y or N.")]
+    [InlineData(InputDevice.Controller, "A or B.")]
+    public void TheQuestionNamesTheAnswerKeysOfTheDeviceInUseAndAsksAgainWithThem(InputDevice used, string keys)
+    {
+        device = used;
+        Rebind(0, KeyF);
+
+        Assert.EndsWith($"Keep it? Yes or no. {keys}", Last, StringComparison.Ordinal);
+        Press(KeyJ);
+        Assert.EndsWith($"Keep it? Yes or no. {keys}", Last, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -148,7 +163,7 @@ public sealed class GameKeyClashRebindingTests
 
         Press(Enter);
         Press(KeyZ);
-        Assert.Equal("Z is also the game's Melee in a battle. Keep it? Yes or no.", Last);
+        Assert.Equal("Z is also the game's Melee in a battle. Keep it? Yes or no. Y or N, or A or B on a pad.", Last);
     }
 
     [Fact]

@@ -180,6 +180,9 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     /// back whatever this says now.</summary>
     public Func<bool> QuietGame { get; init; } = () => false;
 
+    /// <summary>The device last used, so a question names its own answer keys; null (the default) names both.</summary>
+    public Func<InputDevice?> Device { get; init; } = () => null;
+
     /// <summary>Saves a change and its <see cref="SettingChange.Also"/> keys in one write (#1198); unset, each key is
     /// saved on its own through the constructor's save.</summary>
     public Func<IReadOnlyList<SettingChange>, bool>? SaveAll { get; init; }
@@ -319,11 +322,19 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
         {
             // Nothing is written until the player says Yes (#1174).
             asking = (row, change);
-            Say(question);
+            SayQuestion(question);
             return;
         }
         Commit(row, change);
     }
+
+    // A question with its answer keys: Y or N on the keyboard, A or B on a pad, both when the device is unknown (#1662).
+    private void SayQuestion(string question) => Say($"{question} " + Device() switch
+    {
+        InputDevice.Keyboard => "Y or N.",
+        InputDevice.Controller => "A or B.",
+        _ => "Y or N, or A or B on a pad.",
+    });
 
     // Yes or No to a change's question: Yes writes it, No leaves every setting as it was; any other press asks again.
     private void Answer(bool? yes)
@@ -331,7 +342,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
         var (row, change) = asking!.Value;
         if (yes is null)
         {
-            Say(change.Ask!);
+            SayQuestion(change.Ask!);
             return;
         }
         asking = null;

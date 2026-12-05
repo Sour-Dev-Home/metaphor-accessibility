@@ -113,7 +113,7 @@ public sealed class PadChordRebindingTests
     private void Capture(int first, int second, bool keep = true)
     {
         Pad(PadA, 0, first, first | second, 0);
-        if (keep && Last.EndsWith("Keep it? Yes or no.", StringComparison.Ordinal))
+        if (keep && Last.EndsWith("Keep it? Yes or no. Y or N, or A or B on a pad.", StringComparison.Ordinal))
         {
             Pad(PadA, 0);
         }
@@ -217,7 +217,7 @@ public sealed class PadChordRebindingTests
 
         Assert.StartsWith("X and Y is also the game's ", Last, StringComparison.Ordinal);
         Assert.Contains("the game's Melee in a battle", Last, StringComparison.Ordinal);
-        Assert.EndsWith("Keep it? Yes or no.", Last, StringComparison.Ordinal);
+        Assert.EndsWith("Keep it? Yes or no. Y or N, or A or B on a pad.", Last, StringComparison.Ordinal);
         Assert.Equal(0, NextChord1.From(settings.Current));
 
         Press(KeyN);
