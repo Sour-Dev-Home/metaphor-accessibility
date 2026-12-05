@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\tools\Metaphor.HrtfData\Metaphor.HrtfData.csproj" />
     <ProjectReference Include="..\..\tools\Metaphor.ScriptTable\Metaphor.ScriptTable.csproj" />
     <ProjectReference Include="..\..\tools\Metaphor.SpeechTimingReport\Metaphor.SpeechTimingReport.csproj" />
+    <ProjectReference Include="..\..\tools\Metaphor.StoryFlags\Metaphor.StoryFlags.csproj" />
     <ProjectReference Include="..\..\tools\Metaphor.TrailMap\Metaphor.TrailMap.csproj" />
   </ItemGroup>
 

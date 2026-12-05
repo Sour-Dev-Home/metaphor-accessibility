@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The story flag graph (#1619 item 3): reads the game's compiled scripts from extracted/ and writes, for each
+       scene and field script, the story flags it needs and the ones it sets. A local tool, never shipped in the mod. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Metaphor.Features.Field\Metaphor.Features.Field.csproj" />
+  </ItemGroup>
+
+</Project>

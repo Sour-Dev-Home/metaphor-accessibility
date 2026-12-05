@@ -137,6 +137,12 @@
           "Metaphor.Core": "[1.0.0, )"
         }
       },
+      "metaphor.features.field": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Core": "[1.0.0, )"
+        }
+      },
       "metaphor.hrtfdata": {
         "type": "Project",
         "dependencies": {
@@ -152,6 +158,12 @@
       },
       "metaphor.speechtimingreport": {
         "type": "Project"
+      },
+      "metaphor.storyflags": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Features.Field": "[1.0.0, )"
+        }
       },
       "metaphor.trailmap": {
         "type": "Project"
