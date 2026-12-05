@@ -217,6 +217,17 @@ internal sealed class GameDataRead : IReadsGlobal, IGameCalendar
 
     private nint? Data() =>
         global != 0 && ModuleMemoryReader.ReadPointer(global) is { } data && data != 0 ? data : null;
+
+#if DEBUG
+    /// <summary>A copy of the <paramref name="size"/> bytes at <c>G + </c><paramref name="offset"/>, or null when
+    /// unknown: the playthrough probes' tables (#1598, <see cref="PlaythroughProbeMemory"/>), Debug builds only.
+    /// </summary>
+    public byte[]? Block(int offset, int size)
+    {
+        var bytes = new byte[size];
+        return Data() is { } data && ModuleMemoryReader.ReadBytes(data + offset, bytes) ? bytes : null;
+    }
+#endif
 }
 
 /// <summary>Reads one of the game's data tables loaded from <c>COMMON/init/data</c> (#81, #107): the pointer at a
