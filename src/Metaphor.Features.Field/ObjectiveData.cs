@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -71,11 +72,32 @@ public sealed class FittedMapToWorld(IReadOnlyDictionary<string, MapConversion> 
 /// <param name="Row">The objective table's row it guides to.</param>
 /// <param name="X">World <c>x</c>, as the "where am I" log line gives the player's.</param>
 /// <param name="Z">World <c>z</c>.</param>
-public sealed record ObjectiveWaypoint(string Field, int Row, float X, float Z);
+/// <param name="Gate">The dungeon flags it waits for, or null to guide to it whenever its row is current (#1582).</param>
+public sealed record ObjectiveWaypoint(string Field, int Row, float X, float Z, FlagGate? Gate = null);
 
-/// <summary>The objective guidance's own data (#652), both under <c>data/objectives/</c> in the mod folder and both
-/// empty for now: <c>map-to-world.json</c>, fitted conversions that override the minimap records, and <c>waypoints.json</c>, the hand-written
-/// waypoints. The format is in docs/contributors/how-to/fit-objective-markers.md. A file outside the schema is left out
+/// <summary>A story-step condition on a target (#1582): open once dungeon mission flag <paramref name="After"/> is set,
+/// when given, and until <paramref name="Before"/> is set, when given (<see cref="DungeonMissionFlags"/>). One objective
+/// row can have several targets on one map, one per step.</summary>
+public sealed record FlagGate(int? After, int? Before)
+{
+    /// <summary>Whether the target is valid for the flags <paramref name="storyFlag"/> reads. A flag that can't be read
+    /// leaves the gate open, so a failed read doesn't take guidance away.</summary>
+    public bool IsOpen(Func<int, bool?> storyFlag)
+    {
+        ArgumentNullException.ThrowIfNull(storyFlag);
+        return (After is not { } after || storyFlag(after) != false) &&
+            (Before is not { } before || storyFlag(before) != true);
+    }
+}
+
+/// <summary>A condition on the game's own markers for objective row <paramref name="Row"/> on field
+/// <paramref name="Field"/> (#1582): out of the guide while the gate is shut, such as a door marker whose step is done.
+/// </summary>
+public sealed record MarkerGate(string Field, int Row, FlagGate Gate);
+
+/// <summary>The objective guidance's own data (#652), both under <c>data/objectives/</c> in the mod folder:
+/// <c>map-to-world.json</c>, fitted conversions that override the minimap records, and <c>waypoints.json</c>, the
+/// hand-written waypoints and the gates on the game's markers (#1582). The format is in docs/contributors/how-to/fit-objective-markers.md. A file outside the schema is left out
 /// and its problem logged, so the other still loads.</summary>
 public sealed partial class ObjectiveData
 {
@@ -88,20 +110,25 @@ public sealed partial class ObjectiveData
     /// <summary>A file larger than this is left out, so a huge file can't stop the mod's start.</summary>
     public const long MaxFileBytes = 1024 * 1024;
 
-    private ObjectiveData(FittedMapToWorld conversions, IReadOnlyList<ObjectiveWaypoint> waypoints)
+    private ObjectiveData(FittedMapToWorld conversions, WaypointFile targets)
     {
         Conversions = conversions;
-        Waypoints = waypoints;
+        Waypoints = targets.Waypoints;
+        MarkerGates = targets.Markers;
     }
 
-    /// <summary>No conversions and no waypoints.</summary>
-    public static ObjectiveData Empty { get; } = new(FittedMapToWorld.Empty, []);
+    /// <summary>No conversions, no waypoints and no marker gates.</summary>
+    public static ObjectiveData Empty { get; } = new(FittedMapToWorld.Empty, WaypointFile.None);
 
     /// <summary>Each field's fitted conversion.</summary>
     public FittedMapToWorld Conversions { get; }
 
     /// <summary>The hand-written waypoints, in file order.</summary>
     public IReadOnlyList<ObjectiveWaypoint> Waypoints { get; }
+
+    /// <summary>The conditions on the game's own markers, from <c>waypoints.json</c>'s optional <c>markers</c> (#1582).
+    /// </summary>
+    public IReadOnlyList<MarkerGate> MarkerGates { get; }
 
     /// <summary>Both files in <paramref name="folder"/>; a missing one is empty, and one that can't be read or breaks the
     /// schema is empty with its problem handed to <paramref name="problem"/>.</summary>
@@ -110,8 +137,8 @@ public sealed partial class ObjectiveData
         ArgumentNullException.ThrowIfNull(folder);
         ArgumentNullException.ThrowIfNull(problem);
         var conversions = Read(Path.Combine(folder, ConversionsFile), problem, ParseConversions) ?? FittedMapToWorld.Empty;
-        var waypoints = Read(Path.Combine(folder, WaypointsFile), problem, ParseWaypoints) ?? [];
-        return new(conversions, waypoints);
+        var targets = Read(Path.Combine(folder, WaypointsFile), problem, ParseWaypointFile) ?? WaypointFile.None;
+        return new(conversions, targets);
     }
 
     /// <summary>The conversions in <paramref name="json"/>; throws a <see cref="FormatException"/> saying what breaks
@@ -136,21 +163,74 @@ public sealed partial class ObjectiveData
 
     /// <summary>The waypoints in <paramref name="json"/>; throws a <see cref="FormatException"/> saying what breaks the
     /// schema.</summary>
-    public static IReadOnlyList<ObjectiveWaypoint> ParseWaypoints(string json)
+    public static IReadOnlyList<ObjectiveWaypoint> ParseWaypoints(string json) => ParseWaypointFile(json).Waypoints;
+
+    /// <summary>The marker gates in <paramref name="json"/>, a <c>waypoints.json</c>; throws a
+    /// <see cref="FormatException"/> saying what breaks the schema.</summary>
+    public static IReadOnlyList<MarkerGate> ParseMarkerGates(string json) => ParseWaypointFile(json).Markers;
+
+    private static WaypointFile ParseWaypointFile(string json)
     {
+        var lists = Lists(json, WaypointsFile, "waypoints", "markers");
         var waypoints = new List<ObjectiveWaypoint>();
-        foreach (var row in Rows(json, WaypointsFile, "waypoints"))
+        foreach (var row in lists["waypoints"])
         {
-            Only(row, WaypointsFile, "field", "row", "x", "z");
+            Only(row, WaypointsFile, "field", "row", "x", "z", "after", "before");
             var field = Field(row, WaypointsFile);
-            if (!row.TryGetProperty("row", out var rowValue) || !rowValue.TryGetInt32(out var index) || index < 0)
-            {
-                throw Refused(WaypointsFile, $"a waypoint on {field} needs row, the objective's row as a whole number");
-            }
-            waypoints.Add(new(
-                field, index, (float)Number(row, WaypointsFile, "x", field), (float)Number(row, WaypointsFile, "z", field)));
+            var index = Row(row, field, "a waypoint");
+            var x = (float)Number(row, WaypointsFile, "x", field);
+            var z = (float)Number(row, WaypointsFile, "z", field);
+            waypoints.Add(new(field, index, x, z, Gate(row, field)));
         }
-        return waypoints;
+        var markers = new List<MarkerGate>();
+        foreach (var row in lists.GetValueOrDefault("markers") ?? [])
+        {
+            Only(row, WaypointsFile, "field", "row", "after", "before");
+            var field = Field(row, WaypointsFile);
+            var index = Row(row, field, "a marker gate");
+            markers.Add(new(field, index,
+                Gate(row, field) ?? throw Refused(WaypointsFile, $"{field}: a marker gate needs after or before")));
+        }
+        return new(waypoints, markers);
+    }
+
+    private static int Row(JsonElement row, string field, string what) =>
+        row.TryGetProperty("row", out var value) && value.ValueKind == JsonValueKind.Number &&
+        value.TryGetInt32(out var index) && index >= 0
+            ? index
+            : throw Refused(WaypointsFile, $"{what} on {field} needs row, the objective's row as a whole number");
+
+    // The row's after and before, each a dungeon mission flag such as "0x3c0f", or null with neither.
+    private static FlagGate? Gate(JsonElement row, string field)
+    {
+        var after = Flag(row, "after", field);
+        var before = Flag(row, "before", field);
+        if (after is { } from && from == before)
+        {
+            throw Refused(WaypointsFile, $"{field}: after and before must differ");
+        }
+        return after is null && before is null ? null : new(after, before);
+    }
+
+    private static int? Flag(JsonElement row, string key, string field)
+    {
+        if (!row.TryGetProperty(key, out var value))
+        {
+            return null;
+        }
+        var text = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        return text is not null && text.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
+            int.TryParse(text.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var flag) &&
+            flag >= DungeonMissionFlags.FirstFlag && flag < DungeonMissionFlags.FirstFlag + DungeonMissionFlags.Rows
+            ? flag
+            : throw Refused(WaypointsFile,
+                $"{field}: {key} must be a dungeon mission flag, \"0x3c0c\" to \"0x{DungeonMissionFlags.FirstFlag + DungeonMissionFlags.Rows - 1:x}\"");
+    }
+
+    // waypoints.json's lists: its waypoints and, when given, its marker gates.
+    private sealed record WaypointFile(IReadOnlyList<ObjectiveWaypoint> Waypoints, IReadOnlyList<MarkerGate> Markers)
+    {
+        public static WaypointFile None { get; } = new([], []);
     }
 
     private static T? Read<T>(string path, Action<string> problem, Func<string, T> parse)
@@ -182,7 +262,12 @@ public sealed partial class ObjectiveData
     }
 
     // The rows of the array named by key, each an object; the file is one object holding only that array.
-    private static List<JsonElement> Rows(string json, string fileName, string key)
+    private static List<JsonElement> Rows(string json, string fileName, string key) => Lists(json, fileName, key)[key];
+
+    // The rows of the array named by key and of each optional one present, each an object; the file is one object
+    // holding only those arrays.
+    private static Dictionary<string, List<JsonElement>> Lists(
+        string json, string fileName, string key, params string[] optional)
     {
         ArgumentNullException.ThrowIfNull(json);
         JsonDocument document;
@@ -202,18 +287,33 @@ public sealed partial class ObjectiveData
             {
                 throw Refused(fileName, $"must hold one object with {key}, a list");
             }
-            Only(root, fileName, key);
-            var list = new List<JsonElement>();
-            foreach (var row in rows.EnumerateArray())
+            Only(root, fileName, [key, .. optional]);
+            var lists = new Dictionary<string, List<JsonElement>>(StringComparer.Ordinal) { [key] = Objects(rows, fileName, key) };
+            foreach (var name in optional)
             {
-                if (row.ValueKind != JsonValueKind.Object)
+                if (root.TryGetProperty(name, out var more))
                 {
-                    throw Refused(fileName, $"each of {key} must be an object");
+                    lists[name] = more.ValueKind == JsonValueKind.Array
+                        ? Objects(more, fileName, name)
+                        : throw Refused(fileName, $"must hold one object with {name}, a list");
                 }
-                list.Add(row.Clone());
             }
-            return list;
+            return lists;
         }
+    }
+
+    private static List<JsonElement> Objects(JsonElement rows, string fileName, string key)
+    {
+        var list = new List<JsonElement>();
+        foreach (var row in rows.EnumerateArray())
+        {
+            if (row.ValueKind != JsonValueKind.Object)
+            {
+                throw Refused(fileName, $"each of {key} must be an object");
+            }
+            list.Add(row.Clone());
+        }
+        return list;
     }
 
     private static string Field(JsonElement row, string fileName) =>

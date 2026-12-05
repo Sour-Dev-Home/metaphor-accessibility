@@ -141,8 +141,8 @@ public sealed class FieldModule : IFeatureModule
             log: log is null ? null : log.FieldRead, samples: samples, placement: placement, turnDegrees: turnDegrees);
         // "Guide me to the objective" (#652), testing: the field's icon points read from the archive per field, and the
         // minimap frames that convert them to world once, both off the game's thread. A field in
-        // data/objectives/map-to-world.json overrides its frame; the hand-written waypoints are waypoints.json (both
-        // empty; a bad file is left out, said in the dev log).
+        // data/objectives/map-to-world.json overrides its frame; the hand-written waypoints and the marker gates are
+        // waypoints.json (a bad file is left out, said in the dev log).
         var objectiveData = ObjectiveData.Load(
             Path.Combine(context.ModFolder, "data", "objectives"), problem => log?.FieldRead("objectives: " + problem));
         var objective = new ObjectiveGuide(
@@ -152,7 +152,8 @@ public sealed class FieldModule : IFeatureModule
             objectiveData.Waypoints, navMeshes.Get,
             // With no marker for the objective, the exit that leads on (#1215), testing.
             new ExitFallback(FieldExitSource.FromArchive(context.OpenArchive, navLog),
-                () => settings.Current.IsOn(FieldFeature.ObjectiveExits)));
+                () => settings.Current.IsOn(FieldFeature.ObjectiveExits)),
+            objectiveData.MarkerGates);
         // The continuous sonar (#827, #928), testing: its mode and radius are read on each tick, and the hold chord
         // comes from its controls, made below.
         SonarControls? sonarControls = null;
