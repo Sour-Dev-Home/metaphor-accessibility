@@ -315,14 +315,8 @@ public sealed class FieldModule : IFeatureModule
         context.Events.ObserveFiles(controls);
         if (trail is not null)
         {
-            // The playthrough probes (#1598), only with the reads a Debug build provides with their opt-in file; before
-            // the trail, so what they raise is written on the same read.
-            if (context.Find<IPlaythroughProbeReads>() is { } probeReads && PlaythroughEvents.In(context) is { } raised)
-            {
-                var probes = new PlaythroughProbes(probeReads, gameField, raised, () => Environment.TickCount64);
-                context.AddControls(new EveryKeysRead(probes.Poll));
-                context.Events.ObserveFiles(probes);
-            }
+            // The probes (#1598, #1619) before the trail, so what they raise is written on the same read.
+            SessionProbes.AddTo(context, gameField, field);
             // After the field's controls, so an F9 or a callout they took this read is written on it.
             context.AddControls(new EveryKeysRead(trail.Poll));
             context.Events.ObserveFiles(trail);

@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Runtime.CompilerServices;
 
 namespace Metaphor.Core.Navigation;
 
@@ -7,24 +6,23 @@ namespace Metaphor.Core.Navigation;
 /// docs/findings/field-geometry-chapter1-static.md, "What guidance should use instead"). An area is a set of linked
 /// cells; the f_0150_002 fort's lower yard and upper floor are two, joined only by stairs that the cells leave out. A*
 /// over the gaps picks which to cross, with the straight distance across the ground between them as each step's cost;
-/// <see cref="PathFinder.Path"/> then walks each area's leg. Thread-safe: each graph's area labels are kept under a
-/// lock.</summary>
+/// <see cref="PathFinder.Path"/> then walks each area's leg, the areas being <see cref="AreaLabels"/>'.
+/// Thread-safe.</summary>
 internal static class NavAreas
 {
     /// <summary>How far, in cells, a gap's end may lie from a walkable cell to count: the data's ends are cell centres.
     /// </summary>
     public const int SnapCells = 1;
 
-    private static readonly ConditionalWeakTable<WalkGraph, Labels> Cache = [];
-
     /// <summary>The legs of a route from <paramref name="start"/> to <paramref name="goal"/> through
     /// <paramref name="links"/>: each leg a cell path within one area, a gap crossed from each leg's last cell to the
     /// next one's first. One leg when both are in the same area; null when no chain of gaps joins their areas or a leg's
-    /// search fails.</summary>
+    /// search fails. <paramref name="searched"/> gains the cells the legs' searches closed.
+    /// </summary>
     public static IReadOnlyList<IReadOnlyList<NavCell>>? Route(
-        WalkGraph graph, NavCell start, NavCell goal, IReadOnlyList<NavLink> links, float vertical)
+        WalkGraph graph, NavCell start, NavCell goal, IReadOnlyList<NavLink> links, float vertical, ref int searched)
     {
-        var labels = Cache.GetValue(graph, g => new Labels(g));
+        var labels = AreaLabels.For(graph);
         var ends = new List<(NavCell Cell, int Area)>();
         foreach (var link in links)
         {
@@ -45,14 +43,18 @@ internal static class NavAreas
         var from = start;
         foreach (var end in crossings)
         {
-            if (PathFinder.Path(graph, from, ends[end].Cell) is not { } leg)
+            var leg = PathFinder.Find(graph, from, ends[end].Cell, out var closed);
+            searched += closed;
+            if (leg is null)
             {
                 return null;
             }
             legs.Add(leg);
             from = ends[end ^ 1].Cell;
         }
-        if (PathFinder.Path(graph, from, goal) is not { } last)
+        var last = PathFinder.Find(graph, from, goal, out var lastClosed);
+        searched += lastClosed;
+        if (last is null)
         {
             return null;
         }
@@ -111,41 +113,5 @@ internal static class NavAreas
         }
         return null;
     }
-
     private static float Ground(Vector3 a, Vector3 b) => Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z));
-
-    // Each cell's area, found by a walk over the cell links the first time one of its cells is asked for.
-    private sealed class Labels(WalkGraph graph)
-    {
-        private readonly Dictionary<NavCell, int> areas = [];
-        private int next;
-
-        public int Of(NavCell cell)
-        {
-            lock (areas)
-            {
-                if (areas.TryGetValue(cell, out var known))
-                {
-                    return known;
-                }
-                var area = next++;
-                areas[cell] = area;
-                var queue = new Queue<NavCell>();
-                queue.Enqueue(cell);
-                while (queue.TryDequeue(out var at))
-                {
-                    var floor = graph.Centre(at).Y;
-                    foreach (var (_, linked) in graph.Neighbours(at))
-                    {
-                        // The step PathFinder takes: no higher than the climb, so a leg in one area has a path.
-                        if (MathF.Abs(graph.Centre(linked).Y - floor) <= graph.Climb && areas.TryAdd(linked, area))
-                        {
-                            queue.Enqueue(linked);
-                        }
-                    }
-                }
-                return area;
-            }
-        }
-    }
 }
