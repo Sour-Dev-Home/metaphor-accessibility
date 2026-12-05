@@ -48,8 +48,8 @@ public enum BattleFeature
     BattleEnemyList,
 
     /// <summary>The enemies numbered left to right as they stand on screen (#1447), by each enemy's world X
-    /// (docs/findings/battle-enemy-screen-x-on-the-unit.md); the list order when it can't be read. Testing.</summary>
-    [SettingKey("speech", "battleScreenOrder", "Enemies left to right", Testing = true, Order = 1022, Description =
+    /// (docs/findings/battle-enemy-screen-x-on-the-unit.md); the list order when it can't be read.</summary>
+    [SettingKey("speech", "battleScreenOrder", "Enemies left to right", Order = 1022, Description =
         "Numbers a battle's enemies left to right as they stand on screen, so the leftmost is \"First enemy\" and " +
         "\"1 of 3\" on the target cursor, the hit lines, the action lines and the enemy keys. When their places " +
         "can't be read, the enemy list's order stands. Needs `battleEnemyList`.")]
@@ -158,15 +158,15 @@ public enum BattleFeature
     BattleAffinitiesFoundOnly,
 
     /// <summary>The Order menu's Party screen (#258): each battle member's name, HP, MP and row (#922).</summary>
-    [SettingKey("speech", "battlePartyScreen", "Party screen", Testing = true, Order = 1049, Description =
+    [SettingKey("speech", "battlePartyScreen", "Party screen", Order = 1049, Description =
         "On the battle Order menu's Party screen, says each member's name, HP, MP and front or back row with their " +
         "position, and the " +
         "name of each reserve ally you can swap in.")]
     BattlePartyScreen,
 
-    /// <summary>The Party screen's reserve rows' HP, MP and row (#1102), read from their unit records, while tested.
+    /// <summary>The Party screen's reserve rows' HP, MP and row (#1102), read from their unit records. Passed by ear 2026-12-05.
     /// </summary>
-    [SettingKey("speech", "battleReserveHealth", "Reserve health", Testing = true, Order = 1246, Description =
+    [SettingKey("speech", "battleReserveHealth", "Reserve health", Order = 1246, Description =
         "On the battle Party screen's reserve list, each ally's HP, MP and front or back row after their name. Needs " +
         "`battlePartyScreen`.")]
     BattleReserveHealth,

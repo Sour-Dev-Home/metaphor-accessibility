@@ -3,7 +3,7 @@ field.quietInSettings | Settings menu quiets the field sounds | on | done
 report.markKey | Mark key | on | done
 report.silentScreens | Silent screen list | on | done
 speech.archetypeTree | Archetype Tree | on | done
-speech.archetypeTreeDescription | Archetype Tree descriptions | off | testing
+speech.archetypeTreeDescription | Archetype Tree descriptions | on | done
 speech.autosaveNotice | Autosave notice | on | done
 speech.battleAnalyse | Analyse screen | off | testing
 speech.battleConfirms | Confirm prompts | on | done
@@ -29,7 +29,7 @@ speech.itemMenuCounts | Item menu counts | on | done
 speech.itemMenuStats | Item menu gear stats | off | testing
 speech.keyConfigBindings | Key Configuration bindings | off | testing
 speech.keyHelp | Key help | on | done
-speech.keyRebinding | Change keys in F2 | off | testing
+speech.keyRebinding | Change keys in F2 | on | done
 speech.learnedSettingValues | Learned setting values | on | done
 speech.levelUpPoints | Level-up points | off | testing
 speech.loadMessage | Load message | on | done

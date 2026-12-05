@@ -99,8 +99,8 @@ says its name; in a short section they jump a whole section. `Shift` with `Page 
 jump to the next or previous section. The position, such as "3 of 12", counts within the group. Some rarely changed
 settings are listed only while "Show advanced settings", in Start and in Help and tips, is on. A feature still being
 tested says so after its value: "Sonar, off, testing"; it is listed last in its group. A setting that needs another one
-on says so while that one is off: "Outcomes, on, needs Hits". Keys are listed too, in Controls and keys,
-but are changed in the file for now. While "Change keys in F2" is on (testing), each action there also has a "your pad
+on says so while that one is off: "Outcomes, on, needs Hits". Keys are listed too, in Controls and keys.
+While "Change keys in F2" is on (the default), each action there also has a "your pad
 chords" row: press `A`, hold the buttons you want and let go, and the mod says them back, such as "Next enemy, LB and
 Y, saved". Each action takes up to two; `B` pressed alone cancels, and `X` clears them, leaving the action's own keys
 ([settings](settings.md#keys)). `[NEEDS VERIFICATION]` By ear in the game. With `soundLibrary` on (the default), Sounds and volume ends with Hear the sounds,

@@ -24,14 +24,14 @@ speech.battleMemberTurn | Member turn | off | testing
 speech.battleMoveNames | Move names | off | testing
 speech.battleNumberReset | Number reset | off | testing
 speech.battleOutcomes | Outcomes | on | done
-speech.battlePartyScreen | Party screen | off | testing
+speech.battlePartyScreen | Party screen | on | done
 speech.battleRankUps | Rank ups | on | done
-speech.battleReserveHealth | Reserve health | off | testing
+speech.battleReserveHealth | Reserve health | on | done
 speech.battleResultsScreen | Results while shown | off | testing
 speech.battleResultsText | Results text | off | testing
 speech.battleRewardExp | Reward EXP | off | testing
 speech.battleRewards | Rewards | off | testing
-speech.battleScreenOrder | Enemies left to right | off | testing
+speech.battleScreenOrder | Enemies left to right | on | done
 speech.battleSkillCosts | Skill costs | on | done
 speech.battleSkillWeak | Skill Weak tag | off | testing
 speech.battleStart | Start | on | done

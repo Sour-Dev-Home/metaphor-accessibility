@@ -137,7 +137,7 @@ public enum MenusFeature
     ArchetypeTree,
 
     /// <summary>The Archetype Tree's descriptions on the details key (#933), while tested.</summary>
-    [SettingKey("speech", "archetypeTreeDescription", "Archetype Tree descriptions", Testing = true, Order = 1097,
+    [SettingKey("speech", "archetypeTreeDescription", "Archetype Tree descriptions", Order = 1097,
         Description = "On the Archetype Tree, the details key (F3, or R3 on the pad) says the archetype's description " +
         "before whether it is studied or what it needs. Needs `archetypeTree`.")]
     ArchetypeTreeDescription,

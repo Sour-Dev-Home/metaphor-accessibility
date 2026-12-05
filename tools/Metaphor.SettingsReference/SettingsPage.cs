@@ -158,7 +158,7 @@ public static class SettingsPage
         ## Keys
 
         In the settings menu, Controls and keys has a "Hear the key list" row: press `Enter` or `A` on it and the menu closes
-        and says every key and what it does, as one list. While "Change keys in F2" is on (still being tested), each key has its
+        and says every key and what it does, as one list. While "Change keys in F2" is on (the default), each key has its
         own row there: `Enter` or `A`, then the new key, changes it; `Delete` or `X` puts it back. Mod keys act alongside the
         game's own: the menu doesn't check the game's keys.
 

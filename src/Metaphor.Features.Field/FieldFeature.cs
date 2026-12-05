@@ -322,7 +322,7 @@ public enum FieldFeature
     LockPause,
 
     /// <summary>The sound near an unaware field enemy's sight (#693, <see cref="SightZoneWarning"/>).</summary>
-    [SettingKey("field", "sightZones", "Enemy sight zones", Testing = true, Order = 2400, Description = "A soft " +
+    [SettingKey("field", "sightZones", "Enemy sight zones", Order = 2400, Description = "A soft " +
         "sound (`sightZoneSound`) from a field enemy's side when you come near the edge of what it can see before " +
         "it has noticed you, louder the nearer the edge and loudest inside it, so you can sneak up behind it or keep clear. It stops " +
         "once an enemy notices you. Not heard behind an enemy, through a wall or from another floor " +
@@ -381,7 +381,7 @@ public enum FieldFeature
 
     /// <summary>A door the game gives no name named from our chapter 1 data (#1619, <see cref="DoorDestinationsGate"/>).
     /// </summary>
-    [SettingKey("field", "doorDestinations", "Door destinations from map data", Testing = true, Order = 2475,
+    [SettingKey("field", "doorDestinations", "Door destinations from map data", Order = 2475,
         Description = "With names for doors on, a door the game gives no name is named by where our chapter 1 map " +
         "data says it leads, such as \"Door to the barracks\". A door the data doesn't know is still \"Door\".")]
     DoorDestinations,
