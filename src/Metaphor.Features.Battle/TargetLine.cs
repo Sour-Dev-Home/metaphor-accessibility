@@ -72,7 +72,8 @@ public sealed class TargetLine : IBattleTargetObserver
             }
         }
         var enemies = hits.AllEnemies();
-        if (BattleTargetSlot.EnemyIndex(slot, enemies.Count) is not { } index)
+        // The slot is a list index; its place counts left to right with the screen order on (#1447).
+        if (hits.PlaceAtSlot(slot) is not { } index || index < 0 || index >= enemies.Count)
         {
             return;
         }

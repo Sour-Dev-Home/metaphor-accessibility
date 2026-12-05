@@ -10,6 +10,10 @@
   [`battle-target-cursor-index-static.md`](battle-target-cursor-index-static.md)
 - **Functions:** none
 
+Update 2026-12-05: step 3 found a world X on the unit for one 3-enemy fight, and the mod sorts by it behind
+`battleScreenOrder` ([`battle-enemy-screen-x-on-the-unit.md`](battle-enemy-screen-x-on-the-unit.md)); step 4 is still
+open.
+
 For #1447. With `battleEnemyList` on, every enemy number the mod says ("N of M" on the target cursor and the K/J keys,
 the hit lines' "First enemy", the affinity lines) is the enemy's index in the battle package's enemy list, which is
 the encounter record's slot order; with it off, the hit lines number enemies in the order they were first hit. By ear that order is not left to right: in a three-enemy fight the middle enemy said "1 of 3". No field read

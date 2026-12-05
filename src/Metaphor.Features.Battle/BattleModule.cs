@@ -47,6 +47,7 @@ public sealed class BattleModule : IFeatureModule
             ActionsOn = () => settings.Current.IsOn(BattleFeature.BattleActionLines) &&
                 settings.Current.IsOn(BattleFeature.BattleHits),
             ListOn = () => settings.Current.IsOn(BattleFeature.BattleEnemyList),
+            ScreenOrderOn = () => settings.Current.IsOn(BattleFeature.BattleScreenOrder),
             StyleOn = () => settings.Current.IsOn(BattleFeature.BattleHitStyle),
             NumbersOnly = () => HitLevel() == HitSpeechLevel.Numbers,
             PlaceSound = () => HitLevel() != HitSpeechLevel.Summary,

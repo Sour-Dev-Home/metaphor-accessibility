@@ -54,6 +54,14 @@ public enum BattleFeature
         "`L` take in every enemy, hit or not. Needs `battleHits`.")]
     BattleEnemyList,
 
+    /// <summary>The enemies numbered left to right as they stand on screen (#1447), by each enemy's world X
+    /// (docs/findings/battle-enemy-screen-x-on-the-unit.md); the list order when it can't be read. Testing.</summary>
+    [SettingKey("speech", "battleScreenOrder", "Enemies left to right", Testing = true, Order = 1022, Description =
+        "Numbers a battle's enemies left to right as they stand on screen, so the leftmost is \"First enemy\" and " +
+        "\"1 of 3\" on the target cursor, the hit lines, the action lines and the enemy keys. When their places " +
+        "can't be read, the enemy list's order stands. Needs `battleEnemyList`.")]
+    BattleScreenOrder,
+
     /// <summary>The enemy HP keys starting from the enemy the target cursor is on (#253), read through the cursor's
     /// vtable slot.</summary>
     [SettingKey("speech", "battleEnemyTarget", "Targeted enemy first", Testing = true, Order = 1033,

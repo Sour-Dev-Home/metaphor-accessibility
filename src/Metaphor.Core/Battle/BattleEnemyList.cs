@@ -5,6 +5,11 @@ namespace Metaphor.Core.Battle;
 public interface IBattleEnemyObserver
 {
     void Enemies(long package, IReadOnlyList<long> records);
+
+    /// <summary>The same list with each enemy's place on screen from the left (#1447), by list index, or null when
+    /// unread (<see cref="BattleEnemyList.ScreenPlaces"/>). An observer that passes the list on forwards this one;
+    /// the rest ignore the places.</summary>
+    void Enemies(long package, IReadOnlyList<long> records, IReadOnlyList<int>? places) => Enemies(package, records);
 }
 
 /// <summary>An observer that ignores the enemy list: what the package hook reports to when nothing uses it.</summary>
@@ -61,17 +66,27 @@ public static class BattleEnemyList
     private const int UnitAt = 0x30;
     private const int RecordAt = 0x8;
 
+    /// <summary>The float on an enemy's unit that is its world X (#1447), on build 548ddc95…: it grew left to right on
+    /// screen in one 3-enemy fight; other fights and cameras are <c>[NEEDS VERIFICATION]</c>
+    /// (docs/findings/battle-enemy-screen-x-on-the-unit.md).</summary>
+    public const int ScreenXAt = 0x90;
+
     /// <summary>Each enemy's unit record in list order, or null when a link can't be read or a record is null.
     /// </summary>
-    public static IReadOnlyList<long>? Records(long package, Func<long, long?> readAddress)
+    public static IReadOnlyList<long>? Records(long package, Func<long, long?> readAddress) =>
+        Units(package, readAddress)?.Select(enemy => enemy.Record).ToList();
+
+    /// <summary>Each enemy's unit and its record in list order, or null when a link can't be read or a record is null.
+    /// </summary>
+    public static IReadOnlyList<(long Unit, long Record)>? Units(long package, Func<long, long?> readAddress)
     {
         ArgumentNullException.ThrowIfNull(readAddress);
         if (readAddress(package + HeadAt) is not { } node)
         {
             return null;
         }
-        var records = new List<long>();
-        while (node != 0 && records.Count < MostEnemies)
+        var units = new List<(long, long)>();
+        while (node != 0 && units.Count < MostEnemies)
         {
             if (readAddress(node + ActionAt) is not { } action || action == 0 ||
                 readAddress(action + UnitAt) is not { } unit || unit == 0 ||
@@ -80,26 +95,55 @@ public static class BattleEnemyList
             {
                 return null;
             }
-            records.Add(record);
+            units.Add((unit, record));
             node = next;
         }
-        return records;
+        return units;
+    }
+
+    /// <summary>Each enemy's place on screen from the left (#1447), by list index: the smallest X is place 0, and equal
+    /// Xs keep the list order. Null when an X is unread or not finite, or when several enemies all share one X, as
+    /// before the fight has placed them; the list order stands then.</summary>
+    public static IReadOnlyList<int>? ScreenPlaces(IReadOnlyList<float?> xs)
+    {
+        ArgumentNullException.ThrowIfNull(xs);
+        if (xs.Any(x => x is not { } read || !float.IsFinite(read)) ||
+            (xs.Count > 1 && xs.All(x => x == xs[0])))
+        {
+            return null;
+        }
+        var places = new int[xs.Count];
+        var place = 0;
+        // OrderBy is stable, so a tie keeps the list order.
+        foreach (var index in Enumerable.Range(0, xs.Count).OrderBy(index => xs[index]!.Value))
+        {
+            places[index] = place++;
+        }
+        return places;
     }
 }
 
 /// <summary>Watches the battle package's per-frame update for the enemy list (#750): each frame costs one read, the
 /// count, and the list is walked and handed on only when the package is new, the count changed, or the frames stopped
 /// for <see cref="GapMilliseconds"/> (between two battles, which may reuse one package). Called on the game's battle
-/// thread; not for several threads at once.</summary>
+/// thread; not for several threads at once. With <paramref name="readSingle"/> each list goes with the enemies' places
+/// on screen (#1447, <see cref="BattleEnemyList.ScreenPlaces"/>); a list whose places can't be read yet goes on without
+/// them, then once more with them if they can be read within <see cref="MostPlaceTries"/> frames.</summary>
 public sealed class BattleEnemyWatch(
-    IBattleEnemyObserver observer, Func<long> millisecondsNow, Func<long, long?> readAddress, Func<long, int?> readNumber)
+    IBattleEnemyObserver observer, Func<long> millisecondsNow, Func<long, long?> readAddress, Func<long, int?> readNumber,
+    Func<long, float?>? readSingle = null)
 {
     /// <summary>How long without a frame before the next one is taken as a new battle's.</summary>
     public const long GapMilliseconds = 2000;
 
+    /// <summary>How many more frames a list whose places were unread is walked again for them: about two seconds.
+    /// </summary>
+    public const int MostPlaceTries = 120;
+
     private long package;
     private int? count;
     private long lastFrame = long.MinValue / 2;
+    private int placeTries;
 
     /// <summary>One update of <paramref name="framePackage"/>.</summary>
     public void Frame(long framePackage)
@@ -110,17 +154,40 @@ public sealed class BattleEnemyWatch(
             // Walked again even at the same count, until a walk succeeds.
             package = framePackage;
             count = null;
+            placeTries = 0;
         }
         lastFrame = now;
-        if (readNumber(framePackage + BattleEnemyList.CountAt) is not { } read || read == count)
+        if (readNumber(framePackage + BattleEnemyList.CountAt) is not { } read)
         {
             return;
         }
-        if (BattleEnemyList.Records(framePackage, readAddress) is not { } records)
+        var tryPlaces = read == count && placeTries > 0;
+        if (tryPlaces)
+        {
+            // Counted before the walk, so a list that stops being readable is not walked for ever.
+            placeTries--;
+        }
+        if ((read == count && !tryPlaces) || BattleEnemyList.Units(framePackage, readAddress) is not { } units)
         {
             return;
         }
-        count = read;
-        observer.Enemies(framePackage, records);
+        var places = readSingle is null
+            ? null
+            : BattleEnemyList.ScreenPlaces(
+                [.. units.Select(unit => readSingle(unit.Unit + BattleEnemyList.ScreenXAt))]);
+        if (tryPlaces)
+        {
+            if (places is null)
+            {
+                return;
+            }
+            placeTries = 0;
+        }
+        else
+        {
+            count = read;
+            placeTries = readSingle is not null && places is null ? MostPlaceTries : 0;
+        }
+        observer.Enemies(framePackage, [.. units.Select(unit => unit.Record)], places);
     }
 }
