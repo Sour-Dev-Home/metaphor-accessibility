@@ -43,7 +43,7 @@ language is `[NEEDS VERIFICATION]`. 122 name a script at `+0x60`, all in `COMMON
 | Emotion icons | `MIc_` (2,829) | Icon ids `[NEEDS VERIFICATION]` |
 | Spawn, despawn | `MRgs` (3,003) | Not checked |
 | Sound effects, music | ECS: `Snd_` (2,993), `SndA` (382), `MFs_` (1,968) | ECS header: count, offset `0x10`, record `0x70`. `Snd_` data `+0x04` is 1, 3 or 4 (P5: 1 BGM, 3 event SFX); cue at data `+0x10` (`0x416` in `e01_004_001`). Cue names need the ACB `[NEEDS VERIFICATION]` |
-| Camera, fades, shake | `CSD_` (6,813), `Fd__` (2,801), `CShk` (1,315) | Not checked |
+| Camera, fades, shake | `CSD_` (6,813), `Fd__` (2,801), `CShk` (1,315) | `CSD_` decoded in [csd-camera-set-static.md](csd-camera-set-static.md); `Fd__`, `CShk` not checked |
 | Subtitled voice | `Subs` (506 in 19 EVTs) | Contents `[NEEDS VERIFICATION]` |
 
 Command codes found: 88. The ten most common, by EVTs that use them: `Fd__` 782, `FS__` 776, `MSD_` 772, `CSD_` 766,
