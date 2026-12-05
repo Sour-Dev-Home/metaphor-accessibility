@@ -1,5 +1,6 @@
 using System.Globalization;
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
@@ -16,8 +17,9 @@ namespace Metaphor.Features.Menus;
 /// on the game's thread. Where you are is the place the pin is on when the map opens, which the game likely puts there
 /// ([NEEDS VERIFICATION] by ear: docs/findings/travel-map-pin-jump-static.md). An opening is a frame after
 /// <see cref="OpenGapMilliseconds"/> without one; whether a long question or animation on the map also stops the frames
-/// that long is [NEEDS VERIFICATION]. Days per place, routes and the story objective's place aren't read yet (same
-/// note).</remarks>
+/// that long is [NEEDS VERIFICATION]. Days per place and routes aren't read yet (same note). The game's own objective
+/// place isn't read either: the objective key (<see cref="ToObjective()"/>, #1593) uses our field-to-place links
+/// through <see cref="Objective"/>.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.TravelMapList)]
 public sealed class TravelMapList
 {
@@ -42,6 +44,10 @@ public sealed class TravelMapList
     private int region;
     private (float X, float Y)? home;
     private int unavailable;
+    private (int Kind, int Id)? rested;
+
+    // The pending step that asks for the objective's place rather than a next or previous one.
+    private const int ObjectiveStep = 2;
 
     /// <param name="messages">The message files, for the places' names.</param>
     /// <param name="announcer">Where the list speaks.</param>
@@ -72,6 +78,19 @@ public sealed class TravelMapList
 
     /// <summary>Called with the name of the place the pin jumps to, so the panel doesn't say it a second time.</summary>
     public Action<MessageReference?>? Jumped { get; init; }
+
+    /// <summary>The objective's places for the objective key (#1593), asked on the frame after a press; unset, the key
+    /// says <see cref="NoObjectiveText"/>.</summary>
+    public Func<ObjectivePlaceAnswer>? Objective { get; init; }
+
+    /// <summary>Told each place the pin comes to rest on, for the Debug trail's map-to-place links (#1593).</summary>
+    public Action<TravelPlace>? PinMoved { get; init; }
+
+    /// <summary>Said by the objective key when no objective place can be asked for.</summary>
+    public const string NoObjectiveText = "No objective place known";
+
+    /// <summary>Said by the objective key when the objective's places aren't ones the pin can rest on yet.</summary>
+    public const string NotAvailableText = "The objective's place isn't available yet";
 
     /// <summary>Whether the map has shown a frame in the last <see cref="UpMilliseconds"/>.</summary>
     public bool IsUp
@@ -120,6 +139,26 @@ public sealed class TravelMapList
         }
     }
 
+    /// <summary>An objective-key press (#1593): the next frame jumps the pin to the objective's place, by the look-ahead
+    /// rule when the objective has no map of its own. Returns whether the map is up, so the key is the list's.</summary>
+    public bool ToObjective()
+    {
+        if (!on())
+        {
+            return false;
+        }
+        var now = clock();
+        lock (gate)
+        {
+            if (now - lastFrame >= UpMilliseconds)
+            {
+                return false;
+            }
+            pending = ObjectiveStep;
+            return true;
+        }
+    }
+
     /// <summary>One frame of the map, on the game's thread: the opening line once the pin's place is known, and any
     /// step asked for since the last frame.</summary>
     public void Frame(ITravelMapView view)
@@ -137,6 +176,7 @@ public sealed class TravelMapList
             {
                 announced = false;
                 home = null;
+                rested = null;
                 pending = 0;
             }
             lastFrame = now;
@@ -148,10 +188,60 @@ public sealed class TravelMapList
         {
             Open(view, at);
         }
-        if (step != 0 && view.TakesInput)
+        Rested(pin);
+        if (step == ObjectiveStep && view.TakesInput)
+        {
+            JumpToObjective(view);
+        }
+        else if (step != 0 && view.TakesInput)
         {
             Move(view, pin, step);
         }
+    }
+
+    // Tells PinMoved of a new resting place, once per change.
+    private void Rested((int Kind, int Id)? pin)
+    {
+        if (PinMoved is not { } moved || pin is not { } at)
+        {
+            return;
+        }
+        lock (gate)
+        {
+            if (rested == at)
+            {
+                return;
+            }
+            rested = at;
+        }
+        moved(new TravelPlace(at.Kind, at.Id));
+    }
+
+    private void JumpToObjective(ITravelMapView view)
+    {
+        if (Objective?.Invoke() is not { } answer)
+        {
+            announcer.Announce(new Announcement(NoObjectiveText, Interrupt: true));
+            return;
+        }
+        if (answer.Places.Count == 0)
+        {
+            announcer.Announce(new Announcement(answer.Text ?? NoObjectiveText, Interrupt: true));
+            return;
+        }
+        var target = answer.Places
+            .Select(place => view.Places(place.Region).FirstOrDefault(shown => shown.Id == place.Place && shown.Pickable))
+            .FirstOrDefault(shown => shown is not null);
+        if (target is null)
+        {
+            announcer.Announce(new Announcement(NotAvailableText, Interrupt: true));
+            return;
+        }
+        view.Jump(target);
+        Jumped?.Invoke(target.Name);
+        var line = string.Create(CultureInfo.InvariantCulture,
+            $"{NameOf(target) ?? "Unnamed place"}, {(answer.Ahead ? "next objective" : "objective")}, {Quests(target.Quests)}");
+        announcer.Announce(new Announcement(line, Interrupt: true));
     }
 
     private void Open(ITravelMapView view, (int Kind, int Id) at)

@@ -5,6 +5,7 @@ using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Navigation;
 using Metaphor.Core.Settings;
 
@@ -147,15 +148,23 @@ public sealed class FieldModule : IFeatureModule
         // waypoints.json (a bad file is left out, said in the dev log).
         var objectiveData = ObjectiveData.Load(
             Path.Combine(context.ModFolder, "data", "objectives"), problem => log?.FieldRead("objectives: " + problem));
+        var iconPoints = MapIconPointSource.FromArchive(context.OpenArchive, navLog);
+        // The look-ahead rule (#1593): the fields holding each row's targets, and data/objectives/places.json's links
+        // from a field to its travel map place, for the travel map's objective key.
+        var targetFields = new ObjectiveFieldIndex(iconPoints, objectiveData.Waypoints, objectiveData.MarkerGates);
+        context.Provide<IObjectivePlaces>(new ObjectivePlaces(
+            context.StoryFlag, () => fieldTables.Objectives, targetFields,
+            TravelPlaceLinks.Load(Path.Combine(context.ModFolder, "data", "objectives"),
+                problem => log?.FieldRead("objectives: " + problem)),
+            () => field.MapId() is { } map && fieldTables.FileOf(map) is { } file ? MapIconPoints.FieldName(file.A, file.B) : null));
         var objective = new ObjectiveGuide(
-            context.StoryFlag, () => fieldTables.Objectives, fieldTables.FileOf,
-            MapIconPointSource.FromArchive(context.OpenArchive, navLog),
+            context.StoryFlag, () => fieldTables.Objectives, fieldTables.FileOf, iconPoints,
             new OverriddenMapToWorld(objectiveData.Conversions, MiniMapFrameSource.FromArchive(context.OpenArchive, navLog)),
             objectiveData.Waypoints, navMeshes.Get,
             // With no marker for the objective, the exit that leads on (#1215), testing.
             new ExitFallback(FieldExitSource.FromArchive(context.OpenArchive, navLog),
                 () => settings.Current.IsOn(FieldFeature.ObjectiveExits)),
-            objectiveData.MarkerGates);
+            objectiveData.MarkerGates, targetFields);
         // The continuous sonar (#827, #928), testing: its mode and radius are read on each tick, and the hold chord
         // comes from its controls, made below.
         SonarControls? sonarControls = null;

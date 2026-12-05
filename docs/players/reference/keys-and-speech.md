@@ -45,6 +45,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Read more of the focused menu entry | `F3` | Right stick press (`R3`) | A menu is open |
 | Read back the name you typed | `F4` | `R3` | The name entry screen |
 | Jump the pin to the next or previous place, nearest first (testing) | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The travel map |
+| Jump the pin to the objective's place, or the next objective's when this one has no map (testing) | `O` | None | The travel map |
 | Say each party member's HP and the enemies hit so far | `B` | `L3` | In a battle |
 | Step to the next enemy and say its HP | `K` | `LB` held, then D-pad `Down` | In a battle |
 | Step to the previous enemy | `J` | `LB` held, then D-pad `Left` | In a battle |

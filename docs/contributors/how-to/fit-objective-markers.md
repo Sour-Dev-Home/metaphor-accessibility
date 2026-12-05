@@ -148,6 +148,7 @@ Playthrough events (#1586) are lines of their own, with details in a `data` obje
 | `talk` | a speaker's line, once a minute each | the speaker; a typed name is `<name>` |
 | `f7` | F7, the "interesting" mark: a secret or side path; says "Marked" | |
 | `f8` | F8's problem mark | its number |
+| `place` | the travel map's pin moves onto a place (#1593) | `region`, `place`: the place's region and point id |
 
 Not logged, since the mod doesn't read them: a first strike, a noticed start or a Squad Battle told apart, a chest left
 unopened, other story flags than the objective's and the dungeon's, whether a speaker gives a quest, and quests.
@@ -161,3 +162,29 @@ map's points and events as Markdown:
 ```sh
 dotnet run --project tools/Metaphor.TrailMap -c Release -v q -- captures/trail.txt --out captures/trail-map.md
 ```
+
+## 5. Propose waypoints and place links from a trail
+
+The same tool proposes targets from a playthrough (#1593), for review: it never writes `waypoints.json` or
+`places.json`; paste what holds up.
+
+```sh
+dotnet run --project tools/Metaphor.TrailMap -c Release -v q -- propose captures/trail.txt --out captures/proposals.md
+dotnet run --project tools/Metaphor.TrailMap -c Release -v q -- places captures/trail.txt --out captures/places.md
+```
+
+- `propose`: the last stop (10 seconds in one spot) or interaction (`reach`, `item`, `scene`, `pickup`, `talk`)
+  in the 2 minutes before each `flags` line becomes a waypoint, and so does each `f9`. Each is gated `after` the dungeon flag gained
+  last on its row and `before` the one its own step set; a row change clears both. Ordered by time, with the `f7` and
+  `f8` marks in the same table and the entries as JSON. A stray `f9` is proposed too: drop it.
+- `places`: a `place` line followed by a `map` line with no `move` between is a travel; the field it arrived on
+  belongs to that place. Closing the map and stepping straight through a door within 3 steps writes no `move`, so
+  check each row against where you went. Rows for `data/objectives/places.json`: `{ "field": "f_0150_002", "region": 0, "place": 1 }`,
+  one a field, region 0 to 4 and place 0 to 49; a file outside that is left out and said in the dev log. The map's own
+  place data names no field ([pin note](../../findings/travel-map-pin-jump-static.md), "Not found"), so the links are
+  learned, not read. The shipped row is the Northern Border Fort, from the 2026-12-04c session (game build 548ddc95):
+  its `map panel kind=0 index=1` record, then the next field reached was `f_0150_002`.
+
+The look-ahead rule uses both: when the objective's row has no marker where you are, such as "Choose a destination",
+the travel map's `O` jumps the pin to the place of the first of the next 3 rows with a target (a waypoint, a marker
+gate, or a marker on a field read so far), and in the field the exit fallback prefers the exit into that row's field.
