@@ -26,6 +26,8 @@
     <ProjectReference Include="..\..\src\Metaphor.Features.Field\Metaphor.Features.Field.csproj" />
     <!-- The navigation sounds' generator (#839): its tests check data/sounds/ is what it writes. -->
     <ProjectReference Include="..\..\tools\Metaphor.NavSounds\Metaphor.NavSounds.csproj" />
+    <!-- The field geometry tool (#1619 item 1), tested on made-up layout and .NAV bytes. -->
+    <ProjectReference Include="..\..\tools\Metaphor.FieldGeometry\Metaphor.FieldGeometry.csproj" />
   </ItemGroup>
 
 </Project>
