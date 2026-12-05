@@ -348,7 +348,7 @@ public static class Synth
 
     // Chamberlin state-variable band-pass run over a periodic buffer with a warm-up pass, so sample N-1 wraps to 0
     // seamlessly with no transient click. Uses only Synth.Sin and IEEE arithmetic for cross-platform byte identity.
-    private static double[] BandPassLoop(double[] periodic, double centerHertz, double damping)
+    internal static double[] BandPassLoop(double[] periodic, double centerHertz, double damping)
     {
         var f = 2 * Sin(Math.Clamp(centerHertz, 40, SampleRate * 0.4) / (2 * SampleRate));
         var q = Math.Clamp(damping, 0.05, 1.0);

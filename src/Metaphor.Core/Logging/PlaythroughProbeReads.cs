@@ -11,7 +11,17 @@ public interface IPlaythroughProbeReads
     /// <summary>The quest records, <see cref="PlaythroughProbeLayout.QuestCount"/> ×
     /// <see cref="PlaythroughProbeLayout.QuestRecordSize"/> bytes, or null.</summary>
     byte[]? QuestRecords();
+
+    /// <summary>The playing BGM's state (#1615), or null when unread.</summary>
+    BgmState? Bgm();
 }
+
+/// <summary>What the BGM object holds (#1615; docs/findings/bgm-cue-and-start-static.md, game build 548ddc95…):
+/// <paramref name="Cue"/>, the cue <c>BgmPlay</c> wrote at its <c>+0x84</c>; <paramref name="Playback"/>, its player's
+/// <c>+0x10</c>, read as the CRI playback id, new at each start <c>[NEEDS VERIFICATION]</c>; and
+/// <paramref name="PlayerCue"/>, the cue <c>CuePlay</c> keeps at the player's <c>+0x28</c>. The playback status itself
+/// is only read by calling code in <c>.text1</c>, which the probe doesn't do.</summary>
+public readonly record struct BgmState(int Cue, uint Playback, int PlayerCue);
 
 /// <summary>Where the probes' tables sit in the game-data block <c>G</c>, on game build 548ddc95… (Steam build
 /// 18330018), static (docs/findings/story-flags-and-quests-for-the-trail-static.md).</summary>

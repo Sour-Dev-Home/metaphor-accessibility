@@ -155,6 +155,30 @@ public static class Voices
         return Finish(mix, attackMilliseconds: 0, releaseMilliseconds: 0, peak);
     }
 
+    /// <summary>A pitchless hiss (#1159): seeded noise through two band-passes at <paramref name="centerHertz"/>
+    /// (<paramref name="damping"/> each, smaller is narrower), under <see cref="Hum"/>'s tremolo, faded in over
+    /// <paramref name="attackMilliseconds"/> and out over <paramref name="releaseMilliseconds"/>, so it carries a
+    /// rhythm but no key.</summary>
+    public static double[] Hiss(
+        double centerHertz, double damping, int milliseconds, uint seed, double peak, double tremoloHertz,
+        double tremoloDepth, int attackMilliseconds, int releaseMilliseconds)
+    {
+        var length = Frames(milliseconds);
+        var noise = new Synth.Noise(seed);
+        var raw = new double[length];
+        for (var i = 0; i < length; i++)
+        {
+            raw[i] = noise.Next();
+        }
+        var band = Synth.BandPassLoop(Synth.BandPassLoop(raw, centerHertz, damping), centerHertz, damping);
+        for (var i = 0; i < length; i++)
+        {
+            var seconds = i / (double)Synth.SampleRate;
+            band[i] *= 1 - (tremoloDepth * Square(Synth.Sin(tremoloHertz * seconds / 2)));
+        }
+        return Finish(band, attackMilliseconds, releaseMilliseconds, peak);
+    }
+
     /// <summary>The number of samples in <paramref name="milliseconds"/>.</summary>
     public static int Frames(int milliseconds) => (int)((long)milliseconds * Synth.SampleRate / 1000);
 

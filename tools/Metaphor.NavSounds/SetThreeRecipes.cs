@@ -62,7 +62,7 @@ public static class SetThreeRecipes
     /// <summary>Pickups (#1584): set 1's two-note chime, played whole.</summary>
     public static Recipe Pickups { get; } = Recipes.PickupsFor(Set);
 
-    /// <summary>Enemies (#1583): set 1's low throb, played whole.</summary>
+    /// <summary>Enemies (#1583): set 1's fluttering hiss (#1159), played whole.</summary>
     public static Recipe Enemies { get; } = Recipes.EnemiesFor(Set);
 
     /// <summary>The set's recipes, lowest layer first, then the pickup and enemy voices.</summary>

@@ -43,7 +43,7 @@ public static class SonarTips
 
     // What each sound is called, from docs/players/reference/sound-legend.md: plain tones with soundFiles off, else the
     // active set's sounds (1 mallet, bell, pluck; 2 murmur, shimmer, breeze; 3 mallet pair, bell-like hum, long pluck;
-    // pickups a two-note chime and enemies a low throb in sets 1 and 3).
+    // pickups a two-note chime and enemies a fluttering hiss in sets 1 and 3).
     private static string Meaning(SonarKind kind, ModSettings settings)
     {
         var (sound, what) = kind switch
@@ -62,7 +62,7 @@ public static class SonarTips
                 (2, SonarKind.Pickups) => "glitter",
                 (2, SonarKind.Enemies) => "low rumble",
                 (_, SonarKind.Pickups) => "two-note chime",
-                (_, SonarKind.Enemies) => "low throb",
+                (_, SonarKind.Enemies) => "fluttering hiss",
                 (2, SonarKind.People) => "murmur",
                 (2, SonarKind.Objects) => "shimmer",
                 (2, _) => "breeze",

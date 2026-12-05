@@ -137,8 +137,8 @@ public enum FieldFeature
 
     /// <summary>Field enemies in the sonar, with their own voice (#1583).</summary>
     [SettingKey("field", "enemyVoice", "Enemy sonar voice", Testing = true, Order = 2157, Description = "The sonar " +
-        "(`sonar`) sounds field enemies near you with a low, uneasy throb of their own, so you know where they are. " +
-        "Awareness only: nothing locks on. Only enemies within the range in `limits` sound, so a crowded dungeon " +
+        "(`sonar`) sounds field enemies near you with a high, fluttering hiss of their own, so you know where they " +
+        "are. Awareness only: nothing locks on. Only enemies within the range in `limits` sound, so a crowded dungeon " +
         "isn't constant noise; the volume is in `limits` too.")]
     EnemyVoice,
 

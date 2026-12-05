@@ -122,7 +122,12 @@ internal sealed record HookServices
     /// </summary>
     public IReadOnlyList<IReadsGlobal> Globals =>
         [MenusOpen, DialogueWindow, GameData, CharacterTable, FollowerTable, Voice, BattleScene, FieldWorld, FieldScene,
-            FieldDatabase, FieldFollowers, PersonTable, MissionTable, InputDevice, ActionBindings, CalendarTable, CalendarGate];
+            FieldDatabase, FieldFollowers, PersonTable, MissionTable, InputDevice, ActionBindings, CalendarTable, CalendarGate,
+            BgmObject];
+
+    /// <summary>Reads the BGM object for the Debug playthrough probes (#1615); the loader locates what it reads.
+    /// </summary>
+    public BgmObjectRead BgmObject { get; init; } = new();
 
     /// <summary>Reads the calendar data's day events (#193); the loader locates what it reads.</summary>
     public CalendarTableRead CalendarTable { get; init; } = new();
