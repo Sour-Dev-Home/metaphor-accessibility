@@ -17,8 +17,8 @@ public enum BattleSide
 /// <param name="Target">The hit unit's record address, to tell one target from another.</param>
 /// <param name="HpChange">The HP change: negative is damage (heard by the maintainer on 2026-11-21, #631).</param>
 /// <param name="HpLeft">The HP the target has left, which the game clamps to 0..max HP.</param>
-/// <param name="Kind">The popup's kind (<c>result+0x304</c>); which kind is a miss or a weakness is
-/// <c>[NEEDS VERIFICATION]</c>.</param>
+/// <param name="Kind">The popup's kind (<c>result+0x304</c>): <see cref="MissKind"/> and <see cref="NullKind"/> as
+/// logged, <see cref="UnseenKind"/> unknown; a weakness is a <paramref name="Style"/>.</param>
 /// <param name="Side">Whether the target is a party member, by its record's place among the party's units.</param>
 /// <param name="Slot">The party slot of a party member, from 0, or null.</param>
 /// <param name="HpMax">The target's max HP, as the request's clamp holds it, or null when unreadable.</param>
@@ -47,6 +47,19 @@ public sealed record BattleHit(
     /// 1, <c>0x400</c> and <c>0x1000</c>. The others (4, <c>0x100</c>, <c>0x200</c>) send one without a number.
     /// </summary>
     public bool HasNumber => Kind is 1 or 0x400 or 0x1000;
+
+    /// <summary>The kind of a miss: one of four party members hit by an area attack got it, with no HP change, while
+    /// the rest took damage (docs/findings/battle-hit-kind-miss-null-logged.md); inferred from three samples,
+    /// <c>[NEEDS VERIFICATION]</c> by ear.</summary>
+    public const int MissKind = 4;
+
+    /// <summary>The kind of a nulled hit: the one sample came on an enemy whose table row nulls the skill's element
+    /// (docs/findings/battle-hit-kind-miss-null-logged.md); more samples <c>[NEEDS VERIFICATION]</c>.</summary>
+    public const int NullKind = 0x100;
+
+    /// <summary>The third kind with no number, never seen in a log: which result it is is
+    /// <c>[NEEDS VERIFICATION]</c>.</summary>
+    public const int UnseenKind = 0x200;
 }
 
 /// <summary>Told of each target a battle action hit.</summary>

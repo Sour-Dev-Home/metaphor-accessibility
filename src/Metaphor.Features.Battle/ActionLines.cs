@@ -27,7 +27,8 @@ public sealed record ActionHit(
 /// <see cref="SpeechSet"/> and lasting, so no later line replaces it or lets it go stale. Safe to call from several
 /// threads.</summary>
 /// <remarks>
-/// <para>An action ends at the next signal the battle code already hears, never on a timer: the next move or item banner
+/// <para>An action ends <see cref="SettleMilliseconds"/> after its latest hit or note (#1679), or sooner at the next
+/// signal the battle code already hears: the next move or item banner
 /// (<see cref="Next"/>, #1437), a turn starting (<see cref="TurnLine"/>, but see <see cref="TurnStarted"/>), a party
 /// member's command panel coming back after the action (<see cref="MemberTurnLine.PanelReturned"/>, #1486: 0.7 to 1.9 s
 /// after the action's last hit and before the player's menu,
@@ -36,9 +37,9 @@ public sealed record ActionHit(
 /// (<see cref="HitLines.BattleOver"/>). In the 2026-12-03 ambush (#1449, game build 548ddc95…, Steam 18330018) each
 /// action's hits landed within 0.4 s (Myriad Shots, 1608561 to 1608958 ms), and the next action's hits came seconds
 /// later (Raging Edge, 1615483); "Your turn" came about 0.1 s after the last hit line was started (1619901). An action
-/// with no banner joins the one before it, as hit sets did (#1437).</para>
-/// <para>Miss, block, null, repel and drain are not named: which popup kind is which is <c>[NEEDS VERIFICATION]</c>
-/// (docs/findings/battle-hit-result-hp-left-static.md), and those popups carry no number.</para>
+/// with no banner joins the one before it while that one hasn't settled, as hit sets did (#1437); after the settle it
+/// is its own line, with no name.</para>
+/// <para>A hit with no number comes as a note from <see cref="HitLines.ResultWord"/> (#1679): "missed", "nulled".</para>
 /// </remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleActionLines)]
 public sealed class ActionLines : ILayoutAnimationObserver
@@ -49,9 +50,18 @@ public sealed class ActionLines : ILayoutAnimationObserver
     /// <summary>The steps an enemy's bar is said in (#855: eighths).</summary>
     public const int BarSteps = 8;
 
+    /// <summary>How long after an action's latest hit or note its line is said when nothing has ended it sooner (#1679).
+    /// Sized from the logged hit spacing (docs/findings/battle-action-hit-spacing-logged.md): one action's hits came at
+    /// most 269 ms apart, the next result at least 467 ms after an action's last hit. The margins are thin, so a hitch
+    /// could split an action in two, <c>[NEEDS VERIFICATION]</c> by ear.</summary>
+    public const int SettleMilliseconds = 400;
+
     private readonly IAnnouncer announcer;
     private readonly Func<BattleHit, string> label;
     private readonly ActionLineCues sounds;
+    private readonly TimeProvider time;
+    private ITimer? settle;
+    private long settleSerial;
     private readonly Lock gate = new();
     private readonly List<ActionHit> hits = [];
     private readonly List<(BattleHit Hit, string Part)> notes = [];
@@ -92,7 +102,8 @@ public sealed class ActionLines : ILayoutAnimationObserver
         ArgumentNullException.ThrowIfNull(label);
         this.announcer = announcer;
         this.label = label;
-        sounds = new ActionLineCues(time ?? TimeProvider.System);
+        this.time = time ?? TimeProvider.System;
+        sounds = new ActionLineCues(this.time);
     }
 
     /// <summary>Whether actions are said as one line (<see cref="BattleFeature.BattleActionLines"/>); off when unset.
@@ -126,6 +137,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
         lock (gate)
         {
             hits.Add(hit);
+            Settle();
         }
         return true;
     }
@@ -142,9 +154,22 @@ public sealed class ActionLines : ILayoutAnimationObserver
         lock (gate)
         {
             notes.Add((hit, part));
+            Settle();
         }
         return true;
     }
+
+    // Under the gate: the line is said SettleMilliseconds after this hit or note unless another comes first (#1679).
+    private void Settle()
+    {
+        settle?.Dispose();
+        var armed = ++settleSerial;
+        settle = time.CreateTimer(
+            _ => Settled(armed), null, TimeSpan.FromMilliseconds(SettleMilliseconds), Timeout.InfiniteTimeSpan);
+    }
+
+    // The settle timer fired: the action ends unless a later hit re-armed it or something else ended it first.
+    private void Settled(long armed) => End(armed);
 
     /// <summary>The action's move name, from its banner (<see cref="MoveNames"/>), said first in its line; false when
     /// off.</summary>
@@ -221,7 +246,11 @@ public sealed class ActionLines : ILayoutAnimationObserver
     }
 
     /// <summary>The action under way ended: its line is said, if it has one, then any line held behind it.</summary>
-    public void Ended()
+    public void Ended() => End(null);
+
+    // Ends the action; with <paramref name="armed"/>, only while that settle is still the latest, checked under the same
+    // lock that takes the action, so a stale timer never says the next action's name early.
+    private void End(long? armed)
     {
         string? line;
         IReadOnlyList<Action> cues;
@@ -232,6 +261,10 @@ public sealed class ActionLines : ILayoutAnimationObserver
         bool damaged;
         lock (gate)
         {
+            if (armed is { } at && at != settleSerial)
+            {
+                return;
+            }
             lineHadDamage = false;
             (line, cues, heals) = Compose();
             damaged = lineHadDamage;
@@ -243,6 +276,10 @@ public sealed class ActionLines : ILayoutAnimationObserver
             awaitingHits = false;
             after = held.ToArray();
             held.Clear();
+            // Ended now, so a settle still waiting has nothing left to say.
+            settle?.Dispose();
+            settle = null;
+            settleSerial++;
             // Read under the gate, so two lines ended at once never share a source.
             action = ++serial;
         }

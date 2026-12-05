@@ -194,8 +194,9 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   A status every enemy hit shares is said once, "All weak", and the bars of several enemies are one summary by place,
   "Slam Shatter: 537, 526, 516. All weak. First 2, second 3, third 2 eighths." Places follow the mod's enemy order, as
   the enemy keys number them, not the screen yet. A hit on one enemy the target cursor has named says the name, "Mage
-  Fire: Feral Hundo, 69, defeated"; bars stay by place. The last action is said when the results screen comes up,
-  before the results. A party member healed during an attack on enemies gets their own
+  Fire: Feral Hundo, 69, defeated"; bars stay by place. Each line is said 0.4 seconds after the action's last hit,
+  before the next turn's lines. A hit that does no damage says what it was after the numbers, "First ally missed" or
+  "Enemy nulled". A party member healed during or just after an attack on enemies gets their own
   line after it, such as "Basilio healed 26". The first three damage lines of a session say "damage" after the number
   ("Opening Volley: Enemy, 25 damage"), then the short form, and one tip says once ever: "An action line is the skill,
   the target, then the damage. Eighths are the enemy's health left." `[NEEDS VERIFICATION]` By ear.

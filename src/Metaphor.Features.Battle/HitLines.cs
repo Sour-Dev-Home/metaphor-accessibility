@@ -209,7 +209,12 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
     public void Observe(BattleHit hit)
     {
         ArgumentNullException.ThrowIfNull(hit);
-        if (!hit.HasNumber || !repeats.LetThrough(hit.Target, ((long)hit.HpChange << 32) | (uint)hit.HpLeft))
+        if (!hit.HasNumber)
+        {
+            Unnumbered(hit);
+            return;
+        }
+        if (!repeats.LetThrough(hit.Target, ((long)hit.HpChange << 32) | (uint)hit.HpLeft))
         {
             return;
         }
@@ -297,6 +302,38 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
         }
         Cues(hit.Side, place);
         announcer.Announce(new Announcement(line, Interrupt: false) { Kind = SpeechKind.BattleEvent, Set = set });
+    }
+
+    /// <summary>What a hit with no number was, as the action line says it after its target (#1679): "missed" for kind 4,
+    /// "nulled" for kind <c>0x100</c> (docs/findings/battle-hit-kind-miss-null-logged.md), "no damage" for <c>0x200</c>,
+    /// never seen in a log, so which result it is is <c>[NEEDS VERIFICATION]</c>; null for a kind with a number.
+    /// </summary>
+    public static string? ResultWord(int kind) => kind switch
+    {
+        BattleHit.MissKind => "missed",
+        BattleHit.NullKind => "nulled",
+        BattleHit.UnseenKind => "no damage",
+        _ => null,
+    };
+
+    // A hit with no number (#1679): with the action lines on, its result joins the action as a note, so the line says
+    // more than the skill's name. Off, nothing is said, as before.
+    private void Unnumbered(BattleHit hit)
+    {
+        if (ResultWord(hit.Kind) is not { } word || !ActionsOn() ||
+            // Bit 62 keeps the key apart from the numbered hits' HP-change keys.
+            !repeats.LetThrough(hit.Target, (1L << 62) | ((long)hit.Kind << 32) | (uint)hit.HpLeft))
+        {
+            return;
+        }
+        lock (gate)
+        {
+            if (hit.Side == BattleSide.Enemy && !enemies.Contains(hit.Target))
+            {
+                enemies.Add(hit.Target);
+            }
+        }
+        Actions.Note(hit, word);
     }
 
     // ", weak" as the action line's exception word, "weak"; null for none.
