@@ -197,7 +197,8 @@ public sealed class NavSoundFilesTests
         static int Crossings(double[] samples) => Enumerable.Range(0, samples.Length - 1)
             .Count(i => samples[i] < 0 != samples[i + 1] < 0) * 1000 / samples.Length;
 
-        Assert.InRange(gap, -1.5, 1.5);
+        // By ear 2026-12-05 (run 2, #636) the gave-up was made 3 dB quieter, so the others sit 3 dB above it.
+        Assert.InRange(gap, 1.5, 4.5);
         Assert.True(Crossings(squad) * 2 < Crossings(Recipes.StrikeInReach.Render()), "the squad call sits far below the bell");
     }
 
@@ -225,7 +226,8 @@ public sealed class NavSoundFilesTests
         static double Rms(double[] samples) => Math.Sqrt(samples.Sum(s => s * s) / samples.Length);
         var gap = 20 * Math.Log10(Rms(Recipes.StrikeInReach.Render()) / Rms(Recipes.EnemyGaveUp.Render()));
 
-        Assert.InRange(gap, -1.5, 1.5);
+        // The gave-up was made 3 dB quieter by ear 2026-12-05 (run 2, #636), so the strike sits 3 dB above it.
+        Assert.InRange(gap, 1.5, 4.5);
     }
 
     [Fact]
