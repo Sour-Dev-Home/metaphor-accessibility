@@ -26,6 +26,10 @@ public sealed class EquipmentItemRows
     // The sort position the visit opened with, and whether it has changed since (#1368).
     private int? openingSort;
     private bool sorted;
+    private int? lastSort;
+
+    /// <summary>The sort position the last settled input changed the list to (a sort, not the opening), else null.</summary>
+    public int? SortedTo { get; private set; }
 
     /// <summary>The row the list opened on, where the slot's worn item is; null when the slot has none or after a
     /// sort.</summary>
@@ -67,10 +71,13 @@ public sealed class EquipmentItemRows
     {
         var fetched = batch.ToList();
         batch.Clear();
+        SortedTo = null;
         if (input.IsMove)
         {
             return;
         }
+        SortedTo = visit && lastSort is { } before && input.Mode is { } after && after != before ? after : null;
+        lastSort = visit ? input.Mode ?? lastSort : input.Mode;
         if (!visit)
         {
             visit = true;

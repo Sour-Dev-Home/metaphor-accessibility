@@ -17,8 +17,8 @@ namespace Metaphor.Features.Menus;
 /// <see cref="EquipSwapMembers"/>, the ID's numbering <c>[NEEDS VERIFICATION]</c>), since the swap fetches no name. The
 /// item list's worn row, the one it opens on until a sort, adds <see cref="Equipped"/>. A worn item's effect, fetched just before its
 /// name (<see cref="EffectFlags"/>), follows its description on the details key and, when short, its stats on the slot
-/// line; an accessory's isn't said, its description says it (#217). The sort key is not spoken yet (#1368,
-/// docs/findings/equipment-item-list-sort-fields-static.md). Safe to call from several threads.</summary>
+/// line; an accessory's isn't said, its description says it (#217). A sort says "Sorted by Hit" and the like first
+/// (<see cref="EquipmentSortLabels"/>, #1368). Safe to call from several threads.</summary>
 /// <remarks>Classes on build 548ddc95 (docs/raw-sources/screen-class-session-2026-11-17.md): the characters, slots,
 /// items and swap, in that order. The block (docs/raw-sources/item-equipment-menus-message-log-2026-11-22.md): the
 /// member's <c>CharaName.msg</c> serial (flags 9), the archetype's <c>ATCategoryName.msg</c> serial (flags 8), then each
@@ -415,12 +415,14 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         int?[] names;
         string? current = null;
         string? equipped;
+        string? sortLine;
         int? effect;
         lock (gate)
         {
             effect = change.Screen == Slots ? SaidEffect(change.Index) : null;
             // The row the screen marks "E": the one the list opens on (#217), or the worn item's after a sort (#1368).
             equipped = change.Screen == Items && itemRows.IsWorn(change.Index, NameOf(change.RowId)) ? Equipped : null;
+            sortLine = change.Screen == Items && itemRows.SortedTo is { } mode ? EquipmentSortLabels.Say(slot, mode) : null;
             if (change.Screen == Characters)
             {
                 character = change.Index;
@@ -445,7 +447,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         var protagonist = change.Screen == Characters && change.Index == 0 ? ProtagonistName?.Invoke()
             : change.Screen == Swap && change.RowId is { } id ? SwapMember(id)
             : null;
-        string?[] said = [protagonist, .. names.Select(serial => serial is { } known ? serials.TextOf(known, cleaner!) : null)];
+        string?[] said = [sortLine, protagonist, .. names.Select(serial => serial is { } known ? serials.TextOf(known, cleaner!) : null)];
         // A slot row says its worn item's stats after the name, as the details key does (#217), while Equipment is on.
         var wornStats = change.Screen == Slots && change.Index is >= 1 and <= SlotRows && names.Length == 2
             && names[1] is { } wornName && Equipment is { } tables && EquipmentOn()

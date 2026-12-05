@@ -242,7 +242,41 @@ public sealed class EquipmentItemNamesTests
         Cursor(ItemsClass, 5, 0, count: 18, sort: 1);
         Cursor(ItemsClass, 4, 0, count: 18, sort: 1);
 
-        Assert.Equal(["Worn mail, equipped, 6 of 18", "6 of 18", "5 of 18"], Said().Skip(1));
+        Assert.Equal(["Worn mail, equipped, 6 of 18", "Sorted by EVA, 6 of 18", "5 of 18"], Said().Skip(1));
+    }
+
+    // #1368, by ear 2026-12-04 on build 548ddc95: the armour list's positions 0 to 3 are Def, EVA, Newest, Rarity.
+    [Fact]
+    public void ASortSaysItsLabelOnceForTheArmourList()
+    {
+        OpenArmourList(Worn, top: 5, count: 18, 2601, 2602, 2603, 2604, 2605);
+        Cursor(ItemsClass, 5, 0, count: 18, sort: 0);
+        Cursor(ItemsClass, 5, 0, count: 18, sort: 2);
+        Cursor(ItemsClass, 4, 0, count: 18, sort: 2);
+        Cursor(ItemsClass, 5, 0, count: 18, sort: 3);
+
+        Assert.Equal(
+            ["Sorted by Newest, Worn mail, equipped, 6 of 18", "Armour 5, 5 of 18", "Sorted by Rarity, Worn mail, equipped, 6 of 18"],
+            Said().TakeLast(3));
+    }
+
+    [Fact]
+    public void AMoveAfterASortDoesNotSayItAgain()
+    {
+        OpenArmourList(Worn, top: 5, count: 18, 2601, 2602, 2603, 2604, 2605);
+        Cursor(ItemsClass, 5, 0, count: 18, sort: 0);
+        Cursor(ItemsClass, 5, 0, count: 18, sort: 1);
+        Cursor(ItemsClass, 4, 0, count: 18, sort: 1);
+
+        Assert.DoesNotContain("Sorted", Said().Last());
+    }
+
+    [Fact]
+    public void AnUnverifiedListSaysNothingNewForASort()
+    {
+        Assert.Null(EquipmentSortLabels.Say(4, 1));
+        Assert.Null(EquipmentSortLabels.Say(1, 4));
+        Assert.Equal("Sorted by Hit", EquipmentSortLabels.Say(1, 1));
     }
 
     // A sort position the hook can't read leaves the list as it opened.
