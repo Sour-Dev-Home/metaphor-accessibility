@@ -9,7 +9,7 @@ public enum StoryTriggerKind
     /// <summary>A collision block: a volume of the field's <c>.hit</c> whose <c>.hittbl</c> row names its function.</summary>
     Collision,
 
-    /// <summary>A door block: one of the field's doors (not placed yet).</summary>
+    /// <summary>A door block: one of the field's doors, placed where the chapter 1 data has it (#1619).</summary>
     Door,
 
     /// <summary>A field entry block (<c>fini_*</c>): entering the field runs it.</summary>
