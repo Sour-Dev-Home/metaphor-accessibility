@@ -86,8 +86,9 @@ public sealed class StatusLinesReplayTests : IDisposable
         Assert.All(backend.Said.Where(line => line.Kind == SpeechKind.Status), line => Assert.False(line.Interrupt));
         // No separate stop at all, so neither "Autosaving" nor a dialogue line was cut by one.
         Assert.Equal(0, stops);
+        // #1091: the date and mission, waiting together, are said as one line.
         Assert.Equal(
-            [Area, "Watersday, month 10, day 12, Afternoon", "Mission: The Final Battle.", "Autosaving",
+            [Area, "Watersday, month 10, day 12, Afternoon. Mission: The Final Battle.", "Autosaving",
                 "Gallica: We're exploring this area today, right?", "Gallica: All right, let's go!",
                 "Junah: The Trial of the Dragon..."],
             backend.Said.Select(line => line.Text));

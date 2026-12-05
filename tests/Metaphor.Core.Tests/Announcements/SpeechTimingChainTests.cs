@@ -128,6 +128,24 @@ public sealed class SpeechTimingChainTests : IDisposable
         Assert.Contains("dropped id=2 why=focus", events);
     }
 
+    // #1091: status lines folded into one start under the first one's id; the others are logged as folded.
+    [Fact]
+    public void FoldedStatusLinesStartUnderTheFirstOnesId()
+    {
+        policy.Announce(Line("Gallica: Let's go!", SpeechKind.Dialogue, interrupt: true));
+        progress.Speaking = true;
+        policy.Announce(StatusLine.Of("Old Town", StatusLine.Area, lasting: true));
+        policy.Announce(StatusLine.Of("Watersday", StatusLine.Date, lasting: true));
+        progress.Speaking = false;
+        clock.Advance(PacedBackend.Settle);
+        clock.Tick();
+
+        var events = Events();
+        Assert.Contains("started id=2 mode=queue", events);
+        Assert.Contains("dropped id=3 why=folded", events);
+        Assert.DoesNotContain(events, line => line.StartsWith("queued id=4", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void AnExactRepeatIsDroppedAsARepeat()
     {

@@ -3,7 +3,8 @@ namespace Metaphor.Core.Announcements;
 /// <summary>Low-priority status lines (#1485, the maintainer's decision of 2026-12-04): the area, the date, the mission
 /// and "Autosaving" queue behind what is being said and never cut it. Each is a <see cref="SpeechKind.Status"/> line,
 /// queued, in a <see cref="SpeechSet"/> of its source's own: while it waits, only a later line of the same source takes
-/// its place (a newer area for a waiting area), never one of another source.</summary>
+/// its place (a newer area for a waiting area), never one of another source. At their turn, those waiting together are
+/// said as one line (#1091).</summary>
 public static class StatusLine
 {
     /// <summary>The source of the area line.</summary>

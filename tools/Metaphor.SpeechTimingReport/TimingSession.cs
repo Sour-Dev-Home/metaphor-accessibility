@@ -228,8 +228,9 @@ public sealed class TimingSession
         if (line.DroppedWhy is not null)
         {
             line.Outcome = Outcome.Dropped;
-            // An exact repeat dropped unsaid was just heard, so it loses no words.
-            line.WordsLost = line.DroppedWhy == "repeat" ? 0 : line.Words;
+            // An exact repeat dropped unsaid was just heard, and a folded one is said in the line it joined (#1091), so
+            // neither loses words.
+            line.WordsLost = line.DroppedWhy is "repeat" or "folded" ? 0 : line.Words;
             return;
         }
         if (line.StartAt is not { } start)
