@@ -12,7 +12,8 @@ For #1619. The [geometry note](field-geometry-chapter1-static.md) decoded each f
 scripts' destinations but found no position for them. A field's scene layout, `layout/f_<a>_<b>.layout`, and the
 prefabs it places (`layout/prefabs/*_pf.layout`) hold the positions: **a door stands at the one scene entry whose
 instance number (`+0x4c`) equals its `.doortbl` id**. `tools/Metaphor.FieldGeometry` now writes each door's `at` into
-[`data/fields/chapter1-geometry.json`](../../data/fields/chapter1-geometry.json): 14 of the 16 doors in its ten chapter 1 fields.
+[`data/fields/chapter1-geometry.json`](../../data/fields/chapter1-geometry.json): 14 of the 16 doors in its ten
+fields.
 
 ## Evidence
 
@@ -46,8 +47,8 @@ linked through its own table is `[NEEDS VERIFICATION]`; only entries whose numbe
 ### 3. What isn't placed
 
 - `f_0011_007`'s `BARRACK01_KING03` and `f_0016_001`'s `backToField`: no entry has their id.
-- An id that two entries hold, or that only a turned or scaled prefab holds, gets no position; whether a chapter 1 field has
-  either is unchecked `[NEEDS VERIFICATION]`; applying a turn is unimplemented.
+- An id that two entries hold, or that only a turned or scaled prefab holds, gets no position; whether a chapter 1
+  field has either is unchecked `[NEEDS VERIFICATION]`; applying a turn is unimplemented.
 - Which code reads `+0x4c` into a door is not traced: of the writers of `door+0x28c4` (the link), `fldGmcObject::vf7`
   (`0x69e640`) looks a gimmick's name up in the table at `fldDatabase+0x10830`, not the door table, and `0x69b530` has
   only a data reference `[NEEDS VERIFICATION]`. The three matches above are the evidence.
