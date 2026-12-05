@@ -46,6 +46,24 @@ public static class GameKeyUses
         ];
     }
 
+    /// <summary>The game uses whose pad binding now, per <paramref name="game"/> (<see cref="BoundKeys.Pad"/>), clashes
+    /// with the pad chord <paramref name="mask"/> (<see cref="KeyClashes.PadsClash"/>: the same buttons, or a single
+    /// button inside it), live in a place a mod key working in <paramref name="places"/> is (#1188).</summary>
+    public static IReadOnlyList<GameKeyUse> ClashingPad(int mask, KeyPlaces places, BoundKeys game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        if (mask <= 0)
+        {
+            return [];
+        }
+        return
+        [
+            .. All.Where(use => KeyClashes.Overlap(use.Places, places) && game.Pad(use.Action) is var pad && pad != 0 &&
+                    KeyClashes.PadsClash(pad, mask))
+                .DistinctBy(use => (use.Does, use.Where)),
+        ];
+    }
+
     /// <summary>"the game's Map in the field", "the game's Choose in menus and the game's Log in dialogue".</summary>
     public static string Said(IReadOnlyList<GameKeyUse> uses) =>
         string.Join(" and ", uses.Take(2).Select(use => $"the game's {use.Does} {use.Where}"));

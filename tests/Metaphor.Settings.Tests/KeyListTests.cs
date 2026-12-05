@@ -63,6 +63,22 @@ public sealed class KeyListTests
         Assert.Equal(rows.Count, rows.DistinctBy(row => (row.Section, row.Key, row.Spoken)).Count());
     }
 
+    // #1188: each action's pad chords have names of their own, none another binding's, so two actions never share one.
+    [Fact]
+    public void EveryActionsPadChordsHaveNamesOfTheirOwn()
+    {
+        IReadOnlyList<KeyEntry> all = [.. MenuKeys.All, .. DialogueKeys.All, .. FieldKeys.All, .. BattleKeys.All];
+        var chords = PadChords.Of(all).SelectMany(action => action.Chords).Select(chord => $"{chord.Group}.{chord.Name}")
+            .ToList();
+        var bindings = all.SelectMany(entry => entry.Key.Bindings).Select(binding => $"{binding.Group}.{binding.Name}")
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.NotEmpty(chords);
+        Assert.Equal(chords.Count, chords.Distinct(StringComparer.Ordinal).Count());
+        Assert.DoesNotContain(chords, bindings.Contains);
+        Assert.All(chords, chord => Assert.True(BindingNames.IsButtons(chord)));
+    }
+
     // Planted: a list missing one key fails.
     [Fact]
     public void AListMissingAKeyFails() =>

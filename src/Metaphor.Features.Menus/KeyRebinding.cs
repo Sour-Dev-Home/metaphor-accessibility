@@ -5,7 +5,8 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Menus;
 
 /// <summary>F2's key rows (#1166, the maintainer's decisions of 2026-11-30): a row for each keyboard key and each single
-/// pad button (<see cref="ModKey.ButtonRebindable"/>) a mod key reads, said with where it works, then "Reset all keys".
+/// pad button (<see cref="ModKey.ButtonRebindable"/>) a mod key reads, said with where it works, then a row of the
+/// player's own pad chords for each action (<see cref="PadChordRow"/>, #1188), then "Reset all keys".
 /// Pad chords, Ctrl keys, fixed keys and the keys in <c>fixedKeys</c> (the open-settings key) have none. A new binding
 /// that clashes with an active key in the same place (<see cref="KeyClashes.Overlap"/>) asks to swap; the same key in
 /// another place is fine.</summary>
@@ -14,6 +15,7 @@ public sealed class KeyRebinding
     private readonly IReadOnlyList<KeyEntry> entries;
     private readonly List<KeyBindingRow> keyRows = [];
     private readonly BoundKeys? game;
+    private readonly PadChordRules chords;
 
     /// <param name="entries">Every listed key, as registered.</param>
     /// <param name="fixedKeys">Keys F2 never changes, though they claim their key in a clash.</param>
@@ -58,8 +60,23 @@ public sealed class KeyRebinding
             }
         }
         keyRows.AddRange(found.Select(row => new KeyBindingRow(this, row.Binding, row.Does, row.Places, keyName)));
-        Rows = [.. keyRows, new ResetAllKeysRow(keyRows, after => KeyClashes.Find(after, this.entries))];
+        // Each action's own pad chords (#1188), after the key rows.
+        chords = new PadChordRules(this.entries, game);
+        PadChordRow[] chordRows = [.. chords.Actions.Select(action => new PadChordRow(this, action))];
+        Rows =
+        [
+            .. keyRows, .. chordRows,
+            new ResetAllKeysRow(keyRows, after => KeyClashes.Find(after, this.entries)) { Cleared = chords.ClearAll },
+        ];
     }
+
+    /// <summary>What adding <paramref name="chord"/> to <paramref name="row"/>'s action does (#1188).</summary>
+    internal (SettingChange? Change, string? Refusal) BindChord(PadChordRow row, ModSettings now, int chord) =>
+        chords.Bind(row, now, chord);
+
+    /// <summary>What clearing <paramref name="row"/>'s chords does (#1188).</summary>
+    internal static (SettingChange? Change, string? Refusal) ClearChords(PadChordRow row, ModSettings now) =>
+        PadChordRules.Clear(row, now);
 
     /// <summary>The key rows in registration order, then "Reset all keys".</summary>
     public IReadOnlyList<PlayerSetting> Rows { get; }
@@ -73,6 +90,11 @@ public sealed class KeyRebinding
         if (TakesAMenuKey(row, code))
         {
             return (null, $"{name} is one of the settings menu's own keys. Nothing changed.");
+        }
+        // A button inside one of the player's own chords (#1188) would take the chord, or be taken by it.
+        if (row.Binding.Buttons && chords.ChordsHolding(code, row.Places, now, row.Binding) is [_, ..] inChords)
+        {
+            return (null, $"{name} is {string.Join(" and ", inChords)}. Nothing changed.");
         }
         var clashes = Clashes(row.Binding, row.Places, now, code, Path(row.Binding));
         var gameUses = reset || game is null || row.Binding.Buttons
