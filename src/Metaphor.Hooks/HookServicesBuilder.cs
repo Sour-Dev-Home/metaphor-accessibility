@@ -88,7 +88,7 @@ internal static class HookServicesBuilder
             KeyName = WindowsKeyNames.Of,
 #if DEBUG
             // The playthrough probes (#1598), Debug and opt-in only: read-only copies for the trail.
-            PlaythroughProbes = PlaythroughProbeMemory.OptedIn(modFolder, gameData, bgmObject),
+            PlaythroughProbes = PlaythroughProbeMemory.OptedIn(modFolder, gameData, bgmObject, fieldFollowers),
 #endif
         };
         var composed = ModComposition.Compose(

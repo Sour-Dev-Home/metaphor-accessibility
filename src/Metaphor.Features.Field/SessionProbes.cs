@@ -70,9 +70,10 @@ public sealed class SessionProbes : IMessageFileObserver, IScreenObserver
         this.milliseconds = milliseconds;
     }
 
-    /// <summary>Adds the playthrough probes (#1598) and these to <paramref name="context"/>, only with the reads a Debug
-    /// build provides with their opt-in file: the playthrough probes on <paramref name="gameField"/>, these on
-    /// <paramref name="gated"/>, the reads the nearby list and the sonar use.</summary>
+    /// <summary>Adds the playthrough probes (#1598), these and the follower probes (#196) to <paramref name="context"/>,
+    /// only with the reads a Debug build provides with their opt-in file: the playthrough probes on
+    /// <paramref name="gameField"/>, these on <paramref name="gated"/>, the reads the nearby list and the sonar use.
+    /// </summary>
     public static void AddTo(FeatureContext context, IFieldReads gameField, IFieldReads gated)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -87,6 +88,9 @@ public sealed class SessionProbes : IMessageFileObserver, IScreenObserver
         context.AddControls(new EveryKeysRead(session.Poll));
         context.Events.ObserveFiles(session);
         context.Screens.Observe(session);
+        var followers = new FollowerProbes(reads, raised, () => Environment.TickCount64);
+        context.AddControls(new EveryKeysRead(followers.Poll));
+        context.Screens.Observe(followers);
     }
 
     /// <summary>A message file compiled: an event scene's id is raised on the next read.</summary>
