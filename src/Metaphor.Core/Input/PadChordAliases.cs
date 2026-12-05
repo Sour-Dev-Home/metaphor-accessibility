@@ -63,7 +63,9 @@ public sealed class PadChordAliases(
                 return keys;
             }
             var added = keysHeld.Values.Where(key => key != 0 && !keys.Contains(key)).Distinct().ToList();
-            return added.Count == 0 ? keys : [.. keys, .. added];
+            // Concat, not a spread: a spread into a list compiles to CollectionsMarshal, which the raw-memory rule
+            // keeps out of Metaphor.Core.
+            return added.Count == 0 ? keys : keys.Concat(added).ToList();
         }
     }
 
