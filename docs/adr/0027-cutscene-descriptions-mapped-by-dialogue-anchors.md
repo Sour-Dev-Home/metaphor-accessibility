@@ -20,6 +20,22 @@ idea credit to Arcana).
 - **In-engine playback:** [ADR 0031](0031-in-engine-scene-descriptions-play-on-a-key-never-over-voice.md)
 - **Data:** our text per anchor, brief and full, one file per language following the game's
   ([ADR 0025](0025-mod-text-in-string-tables-following-the-game-language.md)); layout in #1018.
+- **Scene cards** (amended 2026-12-04, [#1563](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1563)):
+  the mod reads gpu-fleet's export (`scene-card-v2`, gpu-fleet ADR 0067) from
+  `data/scene-cards/<scene>/scene-card.json`, `<scene>` being the message file's name (`e01_007_001`). It reads only
+  `scene`, `kind` (`evt` or `movie`) and, per entry, `type`, `seq`, `brief` (else `full`), `label` and `occurrence`;
+  it plays `orientation`, `box`, `card` and `recap`, and ignores other fields and types. A missing field is tolerated
+  (scene from the folder, kind from a `card` entry, file order without `seq`); an entry with no text is left out.
+  Text goes through the dialogue's cleaner, and `<HERO_NAME>` says the typed name or "the protagonist", never dropped
+  (`DescriptionText`). Example, invented text:
+
+  ```json
+  {"schema": "scene-card-v2", "scene": "e90_001_001", "kind": "evt", "entries": [
+    {"id": "orientation", "seq": 1, "type": "orientation", "brief": "Dusk. <HERO_NAME> waits at a mill."},
+    {"id": "box:e90_001_001:2", "seq": 2, "type": "box", "label": "MES_e90_001_001_002", "occurrence": 1,
+     "brief": "A lamp flickers."}]}
+  ```
+
 - **Never ships:** footage, frames, transcripts, drafts or game content (rule 4); capture never changes the game (rule 5).
 
 ## Considered options

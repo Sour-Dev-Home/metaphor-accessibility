@@ -8,6 +8,7 @@ speech.moreTermNames | More term names | off | testing
 speech.movieSubtitles | Movie subtitles | off | testing
 speech.nameStandIn | Name stand-in | off | testing
 speech.narration | Narration | off | testing
+speech.sceneDescriptions | Scene descriptions | off | testing
 speech.speakerOncePerScene | Speaker once per scene | off | testing
 speech.termNames | Term names | on | done
 speech.windowCloseStop | Window close stop | on | done

@@ -31,5 +31,10 @@ public static class DialogueKeys
         new(KeyPlaces.Dialogue, DialogueFeature.DialogueKeys, new(
             "Say the line on screen",
             new("dialogue", "lineKey", Context.LineKey), new("dialogue", "lineButtons", Context.LineButtons))),
+        // The details key (#1563), behind the scene descriptions' setting; SceneDescriptionBindings.From reads it.
+        new(KeyPlaces.Dialogue, DialogueFeature.SceneDescriptions, new(
+            "Describe the scene",
+            new("dialogue", "detailsKey", SceneDescriptionBindings.Default.Key),
+            new("dialogue", "detailsButtons", SceneDescriptionBindings.Default.Buttons))),
     ];
 }
