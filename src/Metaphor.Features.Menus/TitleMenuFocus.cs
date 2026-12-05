@@ -18,7 +18,7 @@ public sealed class TitleMenuFocus : IScreenObserver
 {
     /// <summary>The title menu: its choice's class on build 548ddc95, from its run-time type information
     /// (docs/raw-sources/screen-class-session-2026-11-17.md).</summary>
-    public static Screen Screen { get; } = new("Title menu", "TitleChoice@ope@ui@app");
+    public static Screen Screen { get; } = new("Title menu", CursorScreens.TitleClass);
 
     // The message whose lines are the title menu's items in cursor order, and how many there are, on build 548ddc95
     // (docs/raw-sources/title-menu-labels-2026-11-16.md).

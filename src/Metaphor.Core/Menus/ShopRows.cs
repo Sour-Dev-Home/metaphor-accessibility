@@ -32,6 +32,9 @@ public static class ShopRows
     /// <summary>The quantity box's choice, by its run-time type name.</summary>
     public const string QuantityClass = "PurchaseNumSelectChoice@ope@ui@app";
 
+    /// <summary>The two-row confirm after a purchase's quantity, by its run-time type name.</summary>
+    public const string ConfirmClass = "ItemShopConfirmChoice@ope@ui@app";
+
     /// <summary>The quantity choice's count (<c>int</c>), the same field the step hook reads
     /// (docs/findings/shop-rows-quantity-and-rank-up-notice-static.md; by ear 2026-12-01d).</summary>
     public const int QuantityCountOffset = 0x418;

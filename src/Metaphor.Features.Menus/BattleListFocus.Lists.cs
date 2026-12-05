@@ -11,7 +11,7 @@ public sealed partial class BattleListFocus
     public static Screen SkillList { get; } = new("Skills", "BTL_SkillSelect@ope@ui@app", OutsideMenus: true);
 
     /// <summary>Battle's item list, by its owner's class on build 548ddc95 (#247).</summary>
-    public static Screen ItemList { get; } = new("Items", "BTL_ItemSelect@ope@ui@app", OutsideMenus: true);
+    public static Screen ItemList { get; } = new("Items", BattleItemRows.ScreenClass, OutsideMenus: true);
 
     /// <summary>Battle's Synthesis list, by its owner's class on build 548ddc95 (#260), which fetches its rows' names and
     /// descriptions as the skill list does (docs/findings/battle-synthesis-list-static.md).</summary>

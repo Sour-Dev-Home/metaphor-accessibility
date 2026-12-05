@@ -24,7 +24,6 @@ public sealed class ShopQuantitySpeech : IShopQuantityObserver, ICursorObserver
     private long? manager;
     private DateTimeOffset? lastRecord;
 
-    private const string ConfirmClass = "ItemShopConfirmChoice@ope@ui@app";
     private static readonly TimeSpan OpenGap = TimeSpan.FromSeconds(1);
 
     /// <summary>The clock for the gap between quantity records.</summary>
@@ -51,7 +50,7 @@ public sealed class ShopQuantitySpeech : IShopQuantityObserver, ICursorObserver
     public void Observe(CursorInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (input.ScreenClass is ShopRows.ScreenClass or ConfirmClass)
+        if (input.ScreenClass is ShopRows.ScreenClass or ShopRows.ConfirmClass)
         {
             Reset();
         }

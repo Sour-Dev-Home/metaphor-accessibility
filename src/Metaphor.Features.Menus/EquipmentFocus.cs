@@ -38,10 +38,10 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     public static Screen Slots { get; } = new("Equipment slots", "EquipPartsChoice@ope@ui@app");
 
     /// <summary>The list of items for a slot.</summary>
-    public static Screen Items { get; } = new("Equipment items", "EquipMenuItemList@ope@ui@app");
+    public static Screen Items { get; } = new("Equipment items", EquipMenuItems.ScreenClass);
 
     /// <summary>The characters a swap can go to.</summary>
-    public static Screen Swap { get; } = new("Equipment swap", "EquipSwapCharaSelChoice@ope@ui@app");
+    public static Screen Swap { get; } = new("Equipment swap", EquipSwapMembers.ScreenClass);
 
     /// <summary>All the Equipment screens.</summary>
     public static IReadOnlyList<Screen> Screens { get; } = [Characters, Slots, Items, Swap];
