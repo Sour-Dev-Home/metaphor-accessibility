@@ -13,9 +13,10 @@
 #                                                 locally BASE is origin/main, and without it the step skips.
 #
 # The diff is BASE's merge-base with HEAD against HEAD; without HEAD, against the index (the staged tree `check.sh full`
-# records a pass for). Run from the repository root. Its test files are the changed or added tests/<project>/**.cs holding a [Fact] or [Theory], in a
-# folder with a *Tests.csproj. Within a file a changed line inside a test (its attributes to its closing brace) selects
-# that test; any other changed line (a field, a helper, a using) selects the class it's in, or every class in the file
+# records a pass for), from the later merge-base with MERGE_HEAD during a staged merge. Run from the repository root.
+# Its test files are the changed or added tests/<project>/**.cs holding a [Fact] or [Theory], in a folder
+# with a *Tests.csproj. Within a file a changed line inside a test (its attributes to its closing brace) selects that
+# test; any other changed line (a field, a helper, a using) selects the class it's in, or every class in the file
 # when it's outside one. An added file selects every class in it. Selection is by name contains (FullyQualifiedName~),
 # so it may take a namesake too; it never misses one.
 #
@@ -34,8 +35,15 @@ die() {
 # set_range BASE [HEAD]: the `git diff` arguments for the range, in the array `range`.
 range=()
 set_range() {
-  local base
+  local base merging
   base="$(git merge-base "$1" "${2:-HEAD}" 2> /dev/null)" || base="$1"
+  # A staged merge (`full` runs before the merge commit): HEAD is still the branch's tip, so the base also takes in what
+  # the merge brings, or main's new tests count as the branch's own and repeat too (#1659).
+  if [ -z "${2:-}" ] && merging="$(git rev-parse -q --verify MERGE_HEAD)" &&
+    merging="$(git merge-base "$1" "$merging" 2> /dev/null)" &&
+    git merge-base --is-ancestor "$base" "$merging" 2> /dev/null; then
+    base="$merging"
+  fi
   if [ -n "${2:-}" ]; then range=("$base" "$2"); else range=(--cached "$base"); fi
 }
 

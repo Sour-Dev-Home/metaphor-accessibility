@@ -140,6 +140,20 @@ pick HEAD
 check "with HEAD, the committed change is selected" [ "$out" = "tests/Demo.Tests FullyQualifiedName~WidgetTests.Stops" ]
 git reset -q --hard origin/main
 
+# A staged merge of main (`full` runs before the merge commit): HEAD is still the branch's tip, so main's new tests
+# must not count as the branch's changes. The branch changes Spins; main meanwhile adds MainTests.
+git checkout -q -b topic
+sed -i 's/Assert.Equal(3, _size);/Assert.Equal(3, _size - 0);/' tests/Demo.Tests/WidgetTests.cs && git add -A &&
+  git commit -qm topic
+git checkout -q main
+printf 'namespace Demo.Tests;\npublic class MainTests\n{\n    [Fact]\n    public void Lands() { }\n}\n' > tests/Demo.Tests/MainTests.cs
+git add -A && git commit -qm main-moves && git update-ref refs/remotes/origin/main HEAD
+git checkout -q topic && git merge -q --no-commit --no-ff origin/main > /dev/null
+pick
+check "a staged merge of main selects only the branch's own changes" \
+  [ "$out" = "tests/Demo.Tests FullyQualifiedName~WidgetTests.Spins" ]
+git merge --abort && git checkout -q main && git branch -q -D topic
+
 # The runs. CALLS is the stand-in's record; repeat runs the selection that `full` would, against origin/main.
 spin() { sed -i 's/Assert.Equal(3, _size);/Assert.Equal(3, _size * 1);/' tests/Demo.Tests/WidgetTests.cs && git add -A; }
 repeat() {
