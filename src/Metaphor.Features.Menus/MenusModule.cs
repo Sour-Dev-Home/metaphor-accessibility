@@ -236,6 +236,7 @@ public sealed class MenusModule : IFeatureModule
             serials, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.ArchetypeTree))
         {
             ProtagonistName = Protagonist,
+            Describe = () => settings.Current.IsOn(MenusFeature.ArchetypeTreeDescription),
         };
         screens.Observe(archetypeTree);
         events.ObserveSerials(archetypeTree);

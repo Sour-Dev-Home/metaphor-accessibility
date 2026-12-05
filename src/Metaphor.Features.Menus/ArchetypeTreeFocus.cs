@@ -9,10 +9,11 @@ namespace Metaphor.Features.Menus;
 /// position; on the tree, each archetype the cursor reaches as "&lt;archetype&gt;, &lt;line&gt;, rank &lt;n&gt;", each
 /// cutting off the last. The rank is the archetype's place in its line (<see cref="ClassNames"/>), the tree's position
 /// until #220 settles another. Off (<see cref="MenusFeature.ArchetypeTree"/>), the pick says positions only and the tree says nothing, as
-/// before. The details key on the tree (#933) says the focused archetype's study state: "Studied", or the game's
-/// requirement line and the archetypes it needs, from the messages the node fetches after its name. Not said,
-/// <c>[NEEDS VERIFICATION]</c>: the archetype's description (no fetch of it is pinned; the node's <c>lookup id=55</c> is
-/// a lead), requirements other than archetypes, and the follower each archetype is tied to. Safe to call from several
+/// before. The details key on the tree (#933) says the focused archetype's description, while
+/// <see cref="MenusFeature.ArchetypeTreeDescription"/> is tested, from <see cref="MessageSerials.ArchetypeHelp"/> at its
+/// ClassName position; then its study state: "Studied", or the game's requirement line and the archetypes it needs, from
+/// the messages the node fetches after its name. Not said, <c>[NEEDS VERIFICATION]</c>: requirements other than
+/// archetypes (no fetch of them is pinned), and the follower each archetype is tied to. Safe to call from several
 /// threads.</summary>
 /// <remarks>On build 548ddc95 (2026-11-23 evening session, docs/findings/class-name-and-battle-item-tab-serials.md): the
 /// pick is <c>AcademiaClassGetCharaSel</c>, which fetches the members' names with flags 9 in row order before its first
@@ -25,6 +26,9 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     // The study state a node fetches after its name (docs/findings/class-name-and-battle-item-tab-serials.md).
     private const string StudiedLabel = "System_Academy_24";
     private const string RequirementLabel = "System_Academy_02";
+
+    // An archetype's description, numbered from 1 by its ClassName position.
+    private const string HelpPrefix = "Academy_Text_HELP_CLASS";
 
     /// <summary>The flags the pick fetches a member's name with.</summary>
     public const int MemberFlags = 9;
@@ -84,6 +88,10 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
 
     /// <summary>The protagonist's name as the player typed it, or null when it can't be read: the pick's row 0.</summary>
     public Func<string?>? ProtagonistName { get; init; }
+
+    /// <summary>Whether the details key says the archetype's description first (#933), read at each press; unset, it
+    /// doesn't.</summary>
+    public Func<bool>? Describe { get; init; }
 
     /// <summary>Speaks the pick's row, and notes whether the tree's visit goes on.</summary>
     public void Observe(ScreenEvent change)
@@ -160,8 +168,9 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         }
     }
 
-    /// <summary>The focused node's study state for the details key on the tree (#933), or null off the tree, before a
-    /// node is focused, when nothing was fetched for it, or when it is off.</summary>
+    /// <summary>The focused node's details for the details key on the tree (#933): its description when
+    /// <see cref="Describe"/> is on, then its study state; null off the tree, before a node is focused, when nothing is
+    /// known for it, or when it is off.</summary>
     public string? Details(ScreenEvent focus)
     {
         ArgumentNullException.ThrowIfNull(focus);
@@ -169,18 +178,22 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         {
             return null;
         }
+        int focused;
         int? state;
         int[] needed;
         lock (gate)
         {
-            if (node is null || studyState is null)
+            if (node is not { } current)
             {
                 return null;
             }
+            focused = current;
             state = studyState;
             needed = [.. prerequisites];
         }
-        string?[] parts = [serials.TextOf(state.Value, cleaner), .. needed.Select(serial => ClassNames.Text(serials, serial, cleaner))];
+        var description = Describe?.Invoke() == true ? Description(focused) : null;
+        string?[] parts = [description, state is { } study ? serials.TextOf(study, cleaner) : null,
+            .. needed.Select(serial => ClassNames.Text(serials, serial, cleaner))];
         var said = string.Join(", ", parts.OfType<string>().Where(part => part.Length > 0));
         return said.Length > 0 ? said : null;
     }
@@ -218,6 +231,20 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
                 prerequisites.Add(resolve.Serial);
             }
         }
+    }
+
+    // The archetype's description: the help message at its ClassName position, which the tree looks up by that position
+    // (docs/findings/archetype-description-serials-static.md); null when the file isn't kept, the label isn't that
+    // position's or the slot is unused.
+    private string? Description(int classSerial)
+    {
+        if (serials.SerialAt(MessageSerials.ClassNames, 0) is not { } first
+            || serials.SerialAt(MessageSerials.ArchetypeHelp, classSerial - first) is not { } help
+            || serials.FindBySerial(help)?.Label != FormattableString.Invariant($"{HelpPrefix}{classSerial - first + 1:00}"))
+        {
+            return null;
+        }
+        return serials.TextOf(help, cleaner) is { } text && !text.StartsWith('@') ? text : null;
     }
 
     // "<archetype>, <line>, rank <n>", or null for a serial that isn't a used archetype.
