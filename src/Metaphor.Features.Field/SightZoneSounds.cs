@@ -3,12 +3,13 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Field;
 
 /// <summary>What the sight-zone warning (#693) plays: three smoother candidates for the maintainer's A/B, after the
-/// sizzle tracked well but sounded like "an awful crackling" (by ear 2026-12-01c), the sizzle itself, and the hum, the
-/// default since the swell still crackled (by ear 2026-12-03 and 2026-12-04). Each is a loop from
-/// <c>tools/Metaphor.NavSounds</c> (ADR 0030), level-matched to the sizzle but for the hum.</summary>
+/// sizzle tracked well but sounded like "an awful crackling" (by ear 2026-12-01c), the sizzle itself, and the hum. The
+/// pulse is the default since the hum sounded piercing and the thump too muffled (by ear 2026-12-05). Each is a loop
+/// from <c>tools/Metaphor.NavSounds</c> (ADR 0030), level-matched to the sizzle but for the hum.</summary>
 public enum SightZoneSound
 {
-    /// <summary>A soft G4 tone that swells in and out two and a half times a second.</summary>
+    /// <summary>A soft G4 tone that swells in and out two and a half times a second: the default (by ear 2026-12-05).
+    /// </summary>
     Pulse,
 
     /// <summary>A muted low double thump, like a slow heartbeat, once a second.</summary>
@@ -21,8 +22,7 @@ public enum SightZoneSound
     Sizzle,
 
     /// <summary>A smooth, steady chord of pure tones with a slow shimmer and no noise, <see cref="SightZoneSounds.HumLouderDecibels"/>
-    /// louder than the others: the default since the swell still sounded crackly and quiet (by ear 2026-12-03 and
-    /// 2026-12-04).</summary>
+    /// louder than the others: the default from 2026-12-03 until it sounded piercing (by ear 2026-12-05).</summary>
     Hum,
 }
 
@@ -33,17 +33,17 @@ public static class SightZoneSounds
     /// 2026-12-03).</summary>
     public const double HumLouderDecibels = 6;
 
-    /// <summary>The settings file's <c>field.sightZoneSound</c>: hum (the default), pulse, thump, swell or sizzle.
+    /// <summary>The settings file's <c>field.sightZoneSound</c>: pulse (the default), thump, swell, sizzle or hum.
     /// </summary>
     public static SettingChoice Choice { get; } = new(
         "field", "sightZoneSound", ["pulse", "thump", "swell", "sizzle", "hum"],
-        ["pulse", "thump", "swell", "sizzle", "hum"], (int)SightZoneSound.Hum)
+        ["pulse", "thump", "swell", "sizzle", "hum"], (int)SightZoneSound.Pulse)
     {
         Spoken = "Sight zone sound",
-        Description = "What the enemy sight-zone warning (`sightZones`) plays: hum (the default), a smooth, steady " +
-            "chord with a slow shimmer, louder than the rest; pulse, a soft tone that swells in and out; thump, a " +
-            "muted low double thump like a slow heartbeat; swell, a breathy rush over a soft chord that rises and " +
-            "falls; sizzle, the first sound, a dense crackle. Testing.",
+        Description = "What the enemy sight-zone warning (`sightZones`) plays: pulse (the default), a soft tone " +
+            "that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush " +
+            "over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady " +
+            "chord with a slow shimmer, louder than the rest. Testing.",
         Order = 2405,
     };
 

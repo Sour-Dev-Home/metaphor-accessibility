@@ -11,7 +11,8 @@ namespace Metaphor.Features.Field;
 /// you' once; when it gives up, a softer falling sound, no speech"). It reads each nearby enemy's AI state,
 /// <see cref="FieldUnit.AiState"/>, which only Debug builds read, so it is heard only in by-ear sessions until a
 /// session settles the states.
-/// <para>An enemy notices when its state, or the state it is asked to change to, is one of <see cref="NoticedStates"/>,
+/// <para>An enemy notices when its state, or the state it is asked to change to, is one of <see cref="NoticedStates"/>
+/// (silently for <see cref="AttackStates"/>, which the game sounds itself),
 /// pinned from the Debug session logs on game build 548ddc95… (Steam build 18330018)
 /// (docs/findings/field-enemy-chase-states.md); and it gives up when it enters one of <see cref="LostStates"/>, or is
 /// back in the state it was in before it noticed, its patrol, whatever that index is ([NEEDS VERIFICATION]). Debug
@@ -36,6 +37,10 @@ public sealed class EnemyAwareness : IInputControls
     /// the names <c>Attack</c> and <c>AttackWait</c> are [NEEDS VERIFICATION]); <see cref="NoticedState"/>; and 31,
     /// the perception test's choice (docs/findings/field-enemy-chase-states.md).</summary>
     public static IReadOnlySet<int> NoticedStates { get; } = new HashSet<int> { 5, 6, NoticedState, 31 };
+
+    /// <summary>States 5 and 6 of <see cref="NoticedStates"/>, an attack: they start a chase, so its end still plays the
+    /// give-up cue, but the game plays its own attack sound, so they play and say nothing (by ear 2026-12-05).</summary>
+    public static IReadOnlySet<int> AttackStates { get; } = new HashSet<int> { 5, 6 };
 
     /// <summary>States 3 and 4, which carry a chase on but also occur far from the player, so they are neither a notice
     /// nor a calm state to give up into (docs/findings/field-enemy-chase-states.md).</summary>
@@ -254,7 +259,8 @@ public sealed class EnemyAwareness : IInputControls
             if (!Noticed && alert)
             {
                 Noticed = true;
-                return Cue.EnemyNoticed;
+                // An attack starts the chase silently: the game plays its own sound (by ear 2026-12-05).
+                return Discovery(State) || Discovery(Requested) ? Cue.EnemyNoticed : null;
             }
             var lost = State is { } current && LostStates.Contains(current);
             var calmAgain = Calm is { } calm && State == calm && (Requested is null || Requested == calm);
@@ -272,5 +278,8 @@ public sealed class EnemyAwareness : IInputControls
             }
             return null;
         }
+
+        private static bool Discovery(int? state) =>
+            state is { } s && NoticedStates.Contains(s) && !AttackStates.Contains(s);
     }
 }

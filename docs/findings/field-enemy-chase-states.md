@@ -13,7 +13,8 @@ index means the same for every enemy type; types differ in which states they pas
 either through state 30 or 31, or by going **straight from a calm state into 5 or 6**. In the order of the 40 names
 in `.udata` those are `Attack` and `AttackWait`, which fits everything logged. The mod's "noticed" test is now any of
 5, 6, 30 or 31, current or requested. States 3 and 4 carry a chase on, but enemies also sit in them far from the
-player, so they're left out.
+player, so they're left out. Since the by-ear session of 2026-12-05, a chase that starts in 5 or 6 plays no "noticed"
+cue, because the game plays its own attack sound; it still counts as a chase, so its end plays "gave up".
 
 ## Evidence
 
@@ -49,6 +50,12 @@ player, so they're left out.
   601618 ms at 3060 to 5625 units, after the mod said "Enemy noticed you" at 584762 ms (transcript). The one entry into 14
   came from 4 (591868 ms, noticed). No exit from 15 is logged before the enemies left the radius. So 14 and 15 still
   hold as the give-up edge; the cue's sound is the open by-ear question, not the state (#649).
+- **2026-12-05 by ear** (Debug, main `8ae05fd0`, same game build; `message-log.txt` kept local). Of 325
+  `enemy ai` lines, 31 changes made the mod mark an enemy noticed: 19 into 30 or 31 (from calm states 8, 10 or 11,
+  from 15, or once from 38) and 12 into 5 or 6. Only 2 of the 12 came from a calm state (`8->5`, `10->5`); the rest
+  were first reads already in 5 or 6 (5), or `3->5`, `23->6` and `15->5`. The maintainer asked for no "noticed" cue on
+  an attack, since the game's own attack sound covers it. Most 5 and 6 entries lead into 3, 4, 14 or 38, a chase
+  ([evidence above](#evidence)), so the mod still counts one as a chase and plays "gave up" when it ends.
 - **Not chase ends.** 38 (`InitTurn` in that order) goes back into the chase as often as out of it: `38->4` 18 times,
   `38->6` and `38->31` once, beside `38->15` 13 times and `38->1` 8 times. 23 (`Warp`) goes into 4, 5 or 6 every time
   (5 exits). Neither ends a chase, and neither is taken as the calm state an enemy gives up into: n=230 on

@@ -59,7 +59,7 @@ public static class Recipes
     private const double G7 = 3135.963;
     private const double DSharp7 = 2489.016;
     private const double C7 = 2093.005;
-    private const double WholeToneDown = 0.890899;
+    private const double MinorThirdDown = 0.840896;
 
     // A clear, quickly fading ping with a faint octave: sharper than the give-up's marimba.
     private static readonly IReadOnlyList<Overtone> Ping = [new(1, 1, 180), new(2, 0.12, 40)];
@@ -128,12 +128,13 @@ public static class Recipes
             Ping, EnemyNoticedPeak, attackMilliseconds: 2, releaseMilliseconds: 60, bend: null));
 
     /// <summary>"Enemy lost you": three falling notes, G7, D#7, C7 (a C minor chord downwards), on a soft mallet,
-    /// struck 70 ms apart so each rings into the next, all bending down a whole tone over the last 140 ms.</summary>
+    /// struck 70 ms apart so each rings into the next, all bending down a minor third across the whole cue so it
+    /// sounds like falling away (by ear 2026-12-05).</summary>
     public static Recipe EnemyGaveUp { get; } = new(
         NavSamples.EnemyGaveUpFileName, EnemyGaveUpPeak,
         () => Voices.Mallet(
             EnemyGaveUpMilliseconds, [new(G7, 0), new(DSharp7, 70, 0.9), new(C7, 140, 0.85)], EnemyGaveUpPeak,
-            attackMilliseconds: 4, releaseMilliseconds: 70, bend: new(220, 360, WholeToneDown)));
+            attackMilliseconds: 4, releaseMilliseconds: 70, bend: new(0, EnemyGaveUpMilliseconds, MinorThirdDown)));
 
     /// <summary>"Strike in reach" (#186): the cue's three rising notes on a bell, struck 30 ms apart so they ring
     /// together into a bright chord, short enough to come and go before the player swings.</summary>

@@ -118,10 +118,11 @@ With `field.enemyAwareness`, from the side the enemy is on, each with its own se
 
 - **Enemy noticed** (`sounds.enemyNoticed`): two notes see-sawing twice, high-low-high-low, like a short siren. The
   mod also says "Enemy noticed you". With `soundFiles` on in sound set 1 or 3 they are high, clear pings (B7 and F7,
-  above the music); in set 2 they are plain notes.
+  above the music); in set 2 they are plain notes. An enemy that goes straight into an attack plays nothing: the game
+  sounds its own attack.
 - **Enemy gave up** (`sounds.enemyGaveUp`): three notes falling, gentler than the notice. With `soundFiles` on in sound
-  set 1 or 3 the notes are high, soft marimba strokes (G7, D#7, C7, above the music) that ring into each other and bend
-  down a whole tone at the end; in set 2 they are lower plain notes.
+  set 1 or 3 the notes are high, soft marimba strokes (G7, D#7, C7, above the music) that ring into each other and
+  slide down a minor third across the whole cue, like falling away; in set 2 they are lower plain notes.
 
 With `field.strikeReach`, from the side the enemy is on:
 
@@ -146,9 +147,9 @@ With `field.sightZones`, from the side the enemy is on:
   attacking you. It stays quiet when a wall stands between you and the enemy, or when the enemy is on another floor
   (more than `limits.field.sightZoneHeight` above or below you). Its volume follows `sonarVolume`; with `soundFiles`
   off it is a plain tone. `field.sightZoneSound` picks the sound:
-  - **hum** (the default): a smooth, steady pair of high pure tones (E7 and A7, about 2.6 and 3.5 kHz, above most of
+  - **pulse** (the default): a soft mid tone, G4, that swells in and out two and a half times a second.
+  - **hum**: a smooth, steady pair of high pure tones (E7 and A7, about 2.6 and 3.5 kHz, above most of
     the music) with a slow shimmer and no noise, about 6 dB louder to the ear than the others.
-  - **pulse**: a soft mid tone, G4, that swells in and out two and a half times a second.
   - **thump**: a muted low double thump, like a slow heartbeat, once a second.
   - **swell**: a breathy rush around 700 Hz over a soft D major chord (D4, F#4, A4, D5), so it has a
     pitch and doesn't read as plain noise, rising and falling every two seconds.
