@@ -32,12 +32,14 @@ public sealed partial class Sonar
     /// <summary>Low-pass ceiling for a thing well below the player (#928, from #650).</summary>
     public const double BelowCutoffHertz = 900;
 
-    /// <summary>A kind's base pitch when playing synthesized tones: people E4, objects B5, exits E3, separated across
-    /// octaves so they stay distinct even without sample files.</summary>
+    /// <summary>A kind's base pitch when playing synthesized tones: people E4, objects B5, exits E3, pickups E6 (#1584)
+    /// and enemies A2 (#1583), separated across octaves so they stay distinct even without sample files.</summary>
     public static double Hertz(SonarKind kind) => kind switch
     {
         SonarKind.People => 330,
         SonarKind.Objects => 988,
+        SonarKind.Pickups => 1319,
+        SonarKind.Enemies => 110,
         _ => 165,
     };
 

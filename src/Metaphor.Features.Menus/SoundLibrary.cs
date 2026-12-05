@@ -76,6 +76,14 @@ public sealed class SoundLibrary
             "1 or 3 they are bright bell strokes; this plays that sound.",
             Cue: Cue.StrikeInReach,
             SampleFile: "strike-in-reach.wav"),
+        Cue.SquadBattleInReach => new(
+            "Squad Battle in reach",
+            "a field enemy is close enough to start a Squad Battle",
+            "A field enemy came close enough to start a Squad Battle with the engage button, stunned or not. A low " +
+            "note twice, then a fifth up, like a short horn call, from the enemy's side. With navigation sound files " +
+            "on and sound set 1 or 3 it is a brassy call; this plays that sound.",
+            Cue: Cue.SquadBattleInReach,
+            SampleFile: "squad-battle-in-reach.wav"),
         _ => throw new ArgumentOutOfRangeException(nameof(cue), cue, $"Cue.{cue} has no SoundLibrary entry"),
     };
 
@@ -111,6 +119,22 @@ public sealed class SoundLibrary
             Channel: ToneChannel.Sonar,
             SampleFile: "sonar-exits.wav",
             FallbackSteps: [new ToneStep(330, 70)]),
+        new(
+            "Sonar: pickup",
+            "something to pick up near you",
+            "Something to pick up near you in the field: two quick bright notes rising, like a coin, from the side it " +
+            "is on, louder when nearer. Unlike people and objects, so one beside them isn't missed.",
+            Channel: ToneChannel.Sonar,
+            SampleFile: "sonar-pickups.wav",
+            FallbackSteps: [new ToneStep(1319, 50), new ToneStep(1976, 60)]),
+        new(
+            "Sonar: enemy",
+            "a field enemy near you",
+            "A field enemy near you, within the enemy voice's range: a low, uneasy throb from the side it is on, " +
+            "louder when nearer. Testing, off by default.",
+            Channel: ToneChannel.Sonar,
+            SampleFile: "sonar-enemies.wav",
+            FallbackSteps: [new ToneStep(110, 120), new ToneStep(156, 120)]),
         new(
             "Wall ahead",
             "a wall ahead of you in the field",

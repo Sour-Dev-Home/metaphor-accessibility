@@ -4,8 +4,8 @@ using Metaphor.Core.Announcements;
 
 namespace Metaphor.Features.Field;
 
-/// <summary>Says a door or chest as it comes into reach (#644), the moment the game's action prompt would show: "Door, in
-/// reach". It's said once, and again only after the thing has been out of reach for <see cref="LeaveMilliseconds"/>
+/// <summary>Says a door, chest or pickup as it comes into reach (#644, #1584), the moment the game's action prompt would
+/// show: "Door, in reach", "Item, in reach". It's said once, and again only after the thing has been out of reach for <see cref="LeaveMilliseconds"/>
 /// and come back; a slightly wider reach (<see cref="Nearby.NearReach"/>) holds it meanwhile, so standing at the edge
 /// doesn't flicker. Reach is the game's own test with its distance 20% longer (<see cref="Nearby.CalloutReach"/>). The
 /// game's action prompt itself, and the target it picks, sit behind <c>.text1</c> and aren't read

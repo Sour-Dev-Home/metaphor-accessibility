@@ -162,8 +162,10 @@ public sealed class NavSoundFilesTests
         var rendered = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => sound.Wav);
 
         Assert.Equal(
-            ["sonar-people.wav", "sonar-objects.wav", "sonar-exits.wav", "enemy-gave-up.wav", "strike-in-reach.wav"],
+            ["sonar-people.wav", "sonar-objects.wav", "sonar-exits.wav", "sonar-pickups.wav", "sonar-enemies.wav",
+                "enemy-gave-up.wav", "strike-in-reach.wav", "squad-battle-in-reach.wav"],
             Recipes.All.Select(recipe => recipe.Name));
+        Assert.Equal(NavSamples.SquadBattleInReachFileName, Recipes.SquadBattleInReach.Name);
         Assert.Equal(NavSamples.EnemyGaveUpFileName, Recipes.EnemyGaveUp.Name);
         Assert.Equal(NavSamples.StrikeInReachFileName, Recipes.StrikeInReach.Name);
         foreach (var kind in Enum.GetValues<SonarKind>())
@@ -175,6 +177,38 @@ public sealed class NavSoundFilesTests
         // Set 2 plays the give-up and strike-in-reach cues' notes, so they have no file there.
         Assert.DoesNotContain("enemy-gave-up-b.wav", rendered.Keys);
         Assert.DoesNotContain("strike-in-reach-b.wav", rendered.Keys);
+        Assert.DoesNotContain("squad-battle-in-reach-b.wav", rendered.Keys);
+    }
+
+    [Fact]
+    public void TheSquadBattleCueIsLevelMatchedToTheGaveUpCueAndUnlikeTheStrikeBell()
+    {
+        // #1583: as loud as the other one-shot enemy cues, within 1.5 dB RMS, but lower than the strike bell throughout.
+        static double Rms(double[] samples) => Math.Sqrt(samples.Sum(s => s * s) / samples.Length);
+        var squad = Recipes.SquadBattleInReach.Render();
+        var gap = 20 * Math.Log10(Rms(squad) / Rms(Recipes.EnemyGaveUp.Render()));
+        static int Crossings(double[] samples) => Enumerable.Range(0, samples.Length - 1)
+            .Count(i => samples[i] < 0 != samples[i + 1] < 0) * 1000 / samples.Length;
+
+        Assert.InRange(gap, -1.5, 1.5);
+        Assert.True(Crossings(squad) * 2 < Crossings(Recipes.StrikeInReach.Render()), "the squad call sits far below the bell");
+    }
+
+    [Fact]
+    public void ThePickupAndEnemyVoicesAreTheirOwnAndKeepTheMixUnderFullScale()
+    {
+        // #1584, #1583: sets 1 and 3 share each new voice; each peak is at most a third, as the other sonar voices.
+        Assert.Equal(Recipes.SonarPickups.Render(), SetThreeRecipes.Pickups.Render());
+        Assert.Equal(Recipes.SonarEnemies.Render(), SetThreeRecipes.Enemies.Render());
+        Assert.All([Recipes.SonarPickups, Recipes.SonarEnemies], recipe => Assert.InRange(recipe.Peak, 0.1, 0.34));
+        var rendered = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => sound.Wav);
+        foreach (var set in new[] { 1, 2, 3 })
+        {
+            var pickups = rendered[NavSamples.FileName(SonarKind.Pickups, set)];
+            Assert.All(
+                new[] { SonarKind.People, SonarKind.Objects, SonarKind.Exits, SonarKind.Enemies },
+                kind => Assert.NotEqual(pickups, rendered[NavSamples.FileName(kind, set)]));
+        }
     }
 
     [Fact]

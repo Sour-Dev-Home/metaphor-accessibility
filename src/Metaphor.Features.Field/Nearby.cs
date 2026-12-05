@@ -269,11 +269,14 @@ public static class Nearby
 
     /// <summary>The ground reach of <paramref name="kind"/> by the game's test, or null when the game has none for it
     /// that the mod can read (people's isn't found, enemies aren't used). A door's is 150 when the field database's value
-    /// is 1 or 2 and 300 otherwise; unknown is taken as 150, so "in reach" is never said too early.</summary>
+    /// is 1 or 2 and 300 otherwise; unknown is taken as 150, so "in reach" is never said too early. A pickup's
+    /// (<c>fldGmcGather</c>, #1584) is taken as the gimmick test's 300, as a chest's; that the gather point keeps
+    /// <c>fldGimmick::vf44</c> rather than a test of its own is [NEEDS VERIFICATION]
+    /// (docs/findings/field-interaction-prompt-static.md lists only the chest's slot).</summary>
     public static double? ReachLimit(FieldKind kind, int? doorReachValue) => kind switch
     {
         FieldKind.Door => doorReachValue is null or 1 or 2 ? NearDoorReach : FarReach,
-        FieldKind.Chest => FarReach,
+        FieldKind.Chest or FieldKind.Pickup => FarReach,
         _ => null,
     };
 
@@ -323,7 +326,8 @@ public static class Nearby
         var distance = Math.Sqrt(dx * dx + dz * dz);
         var bearing = Normalised(Math.Atan2(dx, dz) - pose.Heading);
         // An opened chest has nothing left to open (#1306), so it is never in reach.
-        var reach = unit.Opened ? null : reachLimit ?? ReachLimit(unit.Kind, doorReachValue);
+        // A taken pickup (#1584) stays in the view; like an opened chest it is never in reach.
+        var reach = unit.Opened || unit.Taken ? null : reachLimit ?? ReachLimit(unit.Kind, doorReachValue);
         var inReach = reach is { } limit && distance < limit * rangeScale + slack &&
             Math.Abs(unit.Y - pose.Y) < HeightReach + slack && Math.Abs(bearing) < FacingReach + facingSlack;
         return (distance, bearing, inReach);

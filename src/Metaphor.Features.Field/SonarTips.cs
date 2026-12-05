@@ -7,8 +7,8 @@ namespace Metaphor.Features.Field;
 /// sounds, saying what the sound is and how the sonar's key works. The key is read from its binding
 /// (<see cref="FieldKeys.All"/>), so a rebinding changes the tip; whether the key matters depends on the mode
 /// (<see cref="SonarMode"/>): the key only works in held mode. The tip names the sound the player hears: the active
-/// sound set's when <see cref="FieldFeature.SoundFiles"/> is on, else a plain tone. Objects include chests, items and things to
-/// examine, so pickups.</summary>
+/// sound set's when <see cref="FieldFeature.SoundFiles"/> is on, else a plain tone. Objects include chests and things to
+/// examine, and pickups too while their own voice (<see cref="FieldFeature.PickupVoice"/>, #1584) is off.</summary>
 public static class SonarTips
 {
     /// <summary>What the sonar calls when a kind first sounds: says its tip once, queued, through <paramref name="tips"/>.</summary>
@@ -42,19 +42,27 @@ public static class SonarTips
     }
 
     // What each sound is called, from docs/players/reference/sound-legend.md: plain tones with soundFiles off, else the
-    // active set's sounds (1 mallet, bell, pluck; 2 murmur, shimmer, breeze; 3 mallet pair, bell-like hum, long pluck).
+    // active set's sounds (1 mallet, bell, pluck; 2 murmur, shimmer, breeze; 3 mallet pair, bell-like hum, long pluck;
+    // pickups a two-note chime and enemies a low throb in sets 1 and 3).
     private static string Meaning(SonarKind kind, ModSettings settings)
     {
         var (sound, what) = kind switch
         {
             SonarKind.People => ("", "a person"),
-            SonarKind.Objects => ("", "an object or a pickup"),
+            SonarKind.Objects => ("", settings.IsOn(FieldFeature.PickupVoice) ? "an object" : "an object or a pickup"),
+            SonarKind.Pickups => ("", "something to pick up"),
+            SonarKind.Enemies => ("", "an enemy"),
             _ => ("", "an exit"),
         };
         if (settings.IsOn(FieldFeature.SoundFiles))
         {
             sound = (NavSamples.SoundSet.From(settings), kind) switch
             {
+                // Sets 1 and 3 share the pickup and enemy sounds; set 2 has their steady loops (#1584, #1583).
+                (2, SonarKind.Pickups) => "glitter",
+                (2, SonarKind.Enemies) => "low rumble",
+                (_, SonarKind.Pickups) => "two-note chime",
+                (_, SonarKind.Enemies) => "low throb",
                 (2, SonarKind.People) => "murmur",
                 (2, SonarKind.Objects) => "shimmer",
                 (2, _) => "breeze",

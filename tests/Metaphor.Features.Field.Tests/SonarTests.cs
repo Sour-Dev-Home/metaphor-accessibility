@@ -31,16 +31,16 @@ public sealed class SonarTests
         radius: () => radius, limits: () => SonarLimits.Default with { PerKind = 1 });
 
     [Fact]
-    public void EachKindHasItsOwnTimbreAndEnemiesAreLeftOut()
+    public void EachKindHasItsOwnTimbre()
     {
-        Assert.Equal(3, Enum.GetValues<SonarKind>().Select(Sonar.Hertz).Distinct().Count());
+        Assert.Equal(5, Enum.GetValues<SonarKind>().Select(Sonar.Hertz).Distinct().Count());
         Assert.Equal(SonarKind.People, Sonar.KindOf(NearbyKind.Person));
         Assert.Equal(SonarKind.Objects, Sonar.KindOf(NearbyKind.Chest));
-        Assert.Equal(SonarKind.Objects, Sonar.KindOf(NearbyKind.Item));
+        Assert.Equal(SonarKind.Pickups, Sonar.KindOf(NearbyKind.Item));
         Assert.Equal(SonarKind.Objects, Sonar.KindOf(NearbyKind.Examine));
         Assert.Equal(SonarKind.Exits, Sonar.KindOf(NearbyKind.Door));
         Assert.Equal(SonarKind.Exits, Sonar.KindOf(NearbyKind.Exit));
-        Assert.Null(Sonar.KindOf(NearbyKind.Enemy));
+        Assert.Equal(SonarKind.Enemies, Sonar.KindOf(NearbyKind.Enemy));
     }
 
     [Fact]
