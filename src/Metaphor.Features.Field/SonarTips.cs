@@ -68,9 +68,28 @@ public static class SonarTips
         }
         var heard = sound.Length == 0 ? "tone" : sound;
         return kind == SonarKind.People
-            ? $"That {heard} shows where people are. To go to someone, press N to pick them, then G"
+            ? $"That {heard} shows where people are{GoTo(settings)}"
             : $"That {heard} is {what} nearby";
     }
+
+    // How to walk to a person, from the bound keys (#1506): the next-thing key picks them, the guide key beeps toward
+    // them. With no next key bound the sentence is left out.
+    private static string GoTo(ModSettings settings)
+    {
+        var pick = Bound(settings, "nextKey");
+        var guide = Bound(settings, "guideKey");
+        return (pick, guide) switch
+        {
+            (not null, not null) => $". To go to someone, pick them with {pick}, then guide with {guide}",
+            (null, not null) => $". To go to someone, pick them from the nearby list, then guide with {guide}",
+            _ => "",
+        };
+    }
+
+    private static string? Bound(ModSettings settings, string name) => FieldKeys.All
+        .Select(entry => entry.Key)
+        .First(key => key.Key?.Name == name)
+        .Keys(settings);
 
     // Spoken, so it can't link to the sound legend page (#1085); the settings menu plays every sound.
     private const string WhereToHear = " Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.";
