@@ -17,7 +17,8 @@ namespace Metaphor.Hooks;
 /// <c>AutoSavingLayout</c>, <c>SavingLayout</c> and <c>SystemSavingLayout</c>; other animations a layout starts land
 /// here too. It hands <see cref="LayoutAnimations"/> the animations of the layout classes features asked for, such as
 /// the cutscene skip menu's (#809). A Debug build also logs each call's layout class, address and animation number,
-/// dropping a repeat of the same animation on the same layout within a second. In a Release build with no class asked
+/// dropping a repeat of the same animation on the same layout within a second, and runs <see cref="RewardStackProbe"/>
+/// when the field reward stack opens (#544). In a Release build with no class asked
 /// for a call reads nothing; otherwise it costs a pointer read and a lock-free lookup for the class, a set lookup, and
 /// for an asked class an int read and one small allocation.</summary>
 [GameHook(GameBuilds.Steam18330018)]
@@ -29,12 +30,14 @@ internal sealed class LayoutAnimationListener : IGameHook, IObserves5
     private readonly LayoutAnimations layouts;
     private readonly ClassNames names = new();
     private readonly RepeatGate repeats = new(QuietMilliseconds, () => Environment.TickCount64);
+    private readonly RewardStackProbe? rewardStack;
 
     public LayoutAnimationListener(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
         log = services.Log;
         layouts = services.Layouts;
+        rewardStack = log is null ? null : new RewardStackProbe(log, names);
     }
 
     public string SignatureName => "LayoutAnimationPlay";
@@ -56,6 +59,10 @@ internal sealed class LayoutAnimationListener : IGameHook, IObserves5
         if (log is not null && repeats.LetThrough(first, animation ?? -1))
         {
             log.UiAnimated(layout, first, animation);
+            if (RewardStackLayout.Opens(layout, animation))
+            {
+                rewardStack?.Opened(first);
+            }
         }
         if (wanted && layout is not null && animation is { } number)
         {
