@@ -52,8 +52,8 @@ spoken names and types.
 
 - **General:** Voiced lines (choice: auto), Update check, Sound cues, Sound cue volume (number: 60).
 - **Speech › Dialogue:** Dialogue, Term names, More term names†, Name stand-in†, Button names, Choice count, Choice
-  delay, Window close stop, Dialogue keys, Message log†, Narration†, Movie subtitles†, Speaker names (choice: unvoiced
-  lines only).
+  delay, Window close stop, Dialogue keys, Message log†, Narration†, Movie subtitles†, Speaker names (choice: on change
+  by default).
 - **Speech › Menus:** Menus, Return to title question, Brightness question†, Skip scene question†, Quick
   menu help†, Quick menu help on focus†, Item menu, Item and gear descriptions†, Calendar, Quest list, Follower list,
   Archetype Tree, Level-up points†, Save slots, Save slot details†, Learned setting values, Settings help, Name entry,
