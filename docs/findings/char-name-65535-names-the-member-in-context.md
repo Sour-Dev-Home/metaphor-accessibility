@@ -41,3 +41,14 @@ The maintainer's Debug session of 2026-12-03 evening (main `c793b913`), `message
 
 By ear, to settle whom the lines mean: when the growth page says "name's Max HP increased!", open the Party menu and note
 whose Max HP rose since before the battle, and whose archetype is at rank 20 (mastered).
+
+## Later reading (2026-12-05)
+
+The maintainer's Debug sessions of 2026-12-01, 2026-12-01c and 2026-12-01d (same game build; the latter two on main `91885fd6` and `fdde5ae2`) replay one save. In each,
+`MES_MASTER_BONUS_001_000` follows `rankup unit=6 archetype=2 from=19 to=20` (Eupha) in the same battle, after
+`unit=3 from=9 to=10` and `unit=8 from=15 to=16` in earlier ones. The 2026-12-03 session logged that same `unit=3`
+rank-up first, so its master-bonus lines likely mean the member who mastered there too, with the watch not having heard
+the rise `[NEEDS VERIFICATION]`. So `<CHAR_NAME 65535>` with no member heard now asks who has reached rank 20 since the
+battle's start wipe (`ArchetypeRankUps.MasteredSinceStart`), not the protagonist. These logs show the lines once per
+session, after that mastery, not after most fights; if they come after a battle in which no one reached rank 20, they
+still say "name", and whom they mean there stays `[NEEDS VERIFICATION]`.
