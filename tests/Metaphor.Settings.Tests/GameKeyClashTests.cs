@@ -92,6 +92,19 @@ public sealed class GameKeyClashTests
         Assert.True(clashes.Count == 0, string.Join(", ", clashes));
     }
 
+    // #1029: the screen keys key works anywhere, so it is checked against every game default and every mod key.
+    [Fact]
+    public void TheScreenKeysKeyIsListedAndClashesWithNothing()
+    {
+        var entry = Assert.Single(Entries, entry => entry.Key == MenuKeys.ScreenKeys);
+        var key = entry.Key.Key!.Default;
+
+        Assert.Equal(0x7A, key);
+        Assert.False(GameLive.ContainsKey(key));
+        Assert.Single(Entries, other => other.Key.Key?.Default == key);
+        Assert.Empty(KeyClashes.Find(ModSettings.Defaults.WithTesting(true), Entries));
+    }
+
     // The allowlist is only what still clashes: an entry that no longer overlaps is deleted.
     [Fact]
     public void EveryKnownOverlapStillOverlaps()

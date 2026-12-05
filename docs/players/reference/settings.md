@@ -182,7 +182,9 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `soundLibrary` | In the mod's settings menu, under Sounds and volume, Hear the sounds lists every mod sound cue and plays it as you focus it or press Enter or A, with its name and what it means. Needs `settingsMenu`. | `true` |
 | `keyRebinding` | In the mod's settings menu, under Controls and keys, a row for each mod key, saying where it works. Enter or A, then the new key, changes it; Escape or B cancels; Delete or X puts it back to its default. A key another action uses in the same place asks to swap them. Pad chords and Ctrl keys stay as they are. Needs `settingsMenu`. Still being tested. | testing, off |
 | `keyHelp` | The help key, F1, or LT and RT held then Y on the pad: says the mod's keys that work where you are now, with their current bindings. | `true` |
+| `screenKeys` | The screen keys key, F11: says the game's keys for the screen you are on, with your bindings from Key Configuration, then the mod's keys that work there. Off leaves F11 to the game. Still being tested. | testing, off |
 | `menuKeysOnOpen` | As the game's menus open, after the first screen's own line, the mod's keys that work in menus, with your bindings. Not on the title screen. Off leaves them to the help key. Still being tested. | testing, off |
+| `screenKeysOnOpen` | As a menu screen opens, after its own line, the line the screen keys key says: the game's keys for that screen, then the mod's. Each different line once per opening of the menus, so menus with the same keys say them once. Works with the key itself off; with it on, `menuKeysOnOpen` can go off, as this says the same keys. Still being tested. | testing, off |
 | `padSpeechStop` | Pressing a controller button stops whatever announcement is being read before what that button brings up is said. Triggers (LT and RT) and held chord buttons (LB and RB) do not stop speech. | `true` |
 | `positions` | How much of an item's place is said, in lists, menus and choices: always, "Tonic, 3 of 37"; first focus only, the "of 37" on the first item of a list; never, the name alone. In the file: always, firstFocus or never. An older file's true and false mean always and never. | `"always"` |
 | `battleHitSpeech` | What each battle hit says: summary, the target and the number, "Second enemy, 45"; numbers, the number alone, with the hit sound placed from the left for the first enemy or party member through to the right for the last, so an attack on every enemy stays short; both, the summary with the placed sound. Numbers and both are testing: they act as summary unless `battleHitNumbers` is on. Needs `battleHits`. | `"summary"` |
@@ -368,8 +370,8 @@ read as one list, without its group names.
 | Controls and keys › Dialogue keys | a row per dialogue key (while `speech.keyRebinding` is on) |
 | Controls and keys › Exploring keys | a row per exploring key (while `speech.keyRebinding` is on) |
 | Controls and keys › Battle keys | a row per battle key (while `speech.keyRebinding` is on) |
-| Help and tips › Help | `preset`, `speech.keyHelp`, `speech.tutorials`, `speech.welcome`, `speech.loadMessage`, `speech.speechMoves`, `checkForUpdates`, `speech.updateNotice`, Replay tips (an action), `speech.settingsMenuAdvanced`, `speech.firstLaunchSetup`, Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.tutorialGuidance`, `speech.tutorialKeyHint` |
-| Help and tips › Help, advanced | `speech.menuKeysOnOpen`, `speech.settingsMenuIntro`, `speech.tutorialList`, `speech.storyList` |
+| Help and tips › Help | `preset`, `speech.keyHelp`, `speech.screenKeys`, `speech.tutorials`, `speech.welcome`, `speech.loadMessage`, `speech.speechMoves`, `checkForUpdates`, `speech.updateNotice`, Replay tips (an action), `speech.settingsMenuAdvanced`, `speech.firstLaunchSetup`, Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.tutorialGuidance`, `speech.tutorialKeyHint` |
+| Help and tips › Help, advanced | `speech.menuKeysOnOpen`, `speech.screenKeysOnOpen`, `speech.settingsMenuIntro`, `speech.tutorialList`, `speech.storyList` |
 | Help and tips › Reporting, advanced | `report.markKey`, `report.silentScreens` |
 
 ## Keys
@@ -443,6 +445,7 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `menus.settingsMenuButton` | With the held buttons: opens the settings menu. | `"Back"` |
 | `menus.helpKey` | Says the mod's keys that work where you are (testing: `keyHelp`). | `"F1"` |
 | `menus.helpButton` | With the held buttons: the same. | `"Y"` |
+| `menus.screenKeysKey` | Says the game's keys for the screen you are on, then the mod's (testing: `screenKeys`). | `"F11"` |
 
 A key the game also uses still reaches the game whenever the mod isn't using it, so choose one the game leaves free
 where you'll press it.

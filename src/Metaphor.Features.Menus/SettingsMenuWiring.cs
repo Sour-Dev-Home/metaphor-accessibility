@@ -91,6 +91,8 @@ internal static class SettingsMenuWiring
         context.AddControls(settings.Input(MenusFeature.FirstLaunchSetup, setup));
         // The help leaves each read to the menu while a key row waits (#1166), so F1 can be bound.
         context.AddControls(settings.Input(MenusFeature.KeyHelp, new RebindingPause(help, () => settingsMenu.TakesEveryKey)));
+        // The screen keys (#1029) ask the help where the player is, and work in the settings menu as it does.
+        ScreenKeysWiring.Register(context, help, settingsMenu);
         context.AddControls(settings.Input(MenusFeature.SettingsMenu, settingsMenu));
         context.Provide<IInputBlock>(new EitherInputBlock(settingsMenu, setup));
         // The field paused while the menu is open in free roam (#955, Arcana's idea), while tested; the hook layer

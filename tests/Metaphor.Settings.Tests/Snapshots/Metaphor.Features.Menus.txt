@@ -50,6 +50,8 @@ speech.quickMenuHelpOnFocus | Quick menu help on focus | off | testing
 speech.returnToTitleQuestion | Return to title question | on | done
 speech.saveSlotDetails | Save slot details | on | done
 speech.saveSlots | Save slots | on | done
+speech.screenKeys | Screen keys | off | testing
+speech.screenKeysOnOpen | Screen keys on open | off | testing
 speech.settingsHelp | Settings help | on | done
 speech.settingsMenu | Settings menu | on | done
 speech.settingsMenuIntro | Settings menu layout | off | testing

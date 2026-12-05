@@ -147,6 +147,8 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Any | Position, "n of total" | Entering and each move on an unknown screen | Navigation | interrupt | yes | no | Metaphor.Features.Menus/UnknownScreenFocus.cs:46 |
 | Menus | Tested screens, while off | Position, "n of total" | As above, feature off | Navigation | interrupt | yes | no | Metaphor.Features.Menus/TestedScreensFallback.cs:39 |
 | Menus | Any | The mod's keys that work here | Help key (F1 or chord) | Key | interrupt | yes | no | Metaphor.Features.Menus/KeyHelp.cs:148 |
+| Menus | Any | The game's keys for the screen, then the mod's | Screen keys key (F11) | Key | interrupt | yes | no | Metaphor.Features.Menus/ScreenKeys.cs:76 |
+| Menus | Any menu | The screen keys line | Each menu screen's first entry per opening | Help | queue | no | no | Metaphor.Features.Menus/ScreenKeysOnOpen.cs:61 |
 | Menus | Mod settings menu | Name, section, row; value; "Settings closed."; "Nothing changed."; "...saved."; key prompts | F2 and each move or change | Key | interrupt | yes (reading queues) | no | Metaphor.Features.Menus/SettingsMenu.cs:391 (callers :154-:361) |
 | Menus | Mod settings menu | Every binding as one list, or "No keys." | Enter or A on "Hear the key list" | Key | interrupt | yes | no | Metaphor.Features.Menus/KeyListRow.cs:26 |
 | Menus | Mod settings menu | Replay tips confirmation | Enter or A on "Replay tips" | Key | interrupt | no | no | Metaphor.Features.Menus/ReplayTipsRow.cs:21 |
@@ -162,7 +164,7 @@ Not found: no separate chase-start voicing; the enemy-noticed line is also the c
 Tip rows (every `TipStore.Say` caller) and the shared focus helpers (`ListFocus.cs:26`, `MessageLines`) speak through the
 rows above; they are not separate rows.
 
-Row count: 112 (63 interrupt, 46 queue, 1 queue for a second line, 2 urgent).
+Row count: 114 (64 interrupt, 47 queue, 1 queue for a second line, 2 urgent).
 
 ## Kinds in code
 

@@ -409,6 +409,19 @@ public enum MenusFeature
         "bindings.")]
     KeyHelp,
 
+    /// <summary>The screen keys key, which says the game's keys for the screen, then the mod's (#1029).</summary>
+    [SettingKey("speech", "screenKeys", "Screen keys", Testing = true, Order = 1241, Description = "The screen keys " +
+        "key, F11: says the game's keys for the screen you are on, with your bindings from Key Configuration, then the " +
+        "mod's keys that work there. Off leaves F11 to the game.")]
+    ScreenKeys,
+
+    /// <summary>The screen keys line, said as each menu screen opens (#1029).</summary>
+    [SettingKey("speech", "screenKeysOnOpen", "Screen keys on open", Testing = true, Order = 1243, Description =
+        "As a menu screen opens, after its own line, the line the screen keys key says: the game's keys for that " +
+        "screen, then the mod's. Each different line once per opening of the menus, so menus with the same keys say them " +
+        "once. Works with the key itself off; with it on, `menuKeysOnOpen` can go off, as this says the same keys.")]
+    ScreenKeysOnOpen,
+
     /// <summary>The mod's keys for menus, said as the game's menus open (#1029).</summary>
     [SettingKey("speech", "menuKeysOnOpen", "Menu keys on open", Testing = true, Order = 1242, Description =
         "As the game's menus open, after the first screen's own line, the mod's keys that work in menus, with your " +
