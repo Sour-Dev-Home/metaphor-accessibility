@@ -10,8 +10,9 @@ namespace Metaphor.Core.Navigation;
 public readonly record struct NavLink(Vector3 Start, Vector3 End);
 
 /// <summary>A door the data places (#1619): where it stands, the MD5 of the label naming where it leads (null for none),
-/// and the map its script loads (null for none).</summary>
-public readonly record struct FieldDoor(Vector3 At, string? Label, int? ToMap);
+/// the map its script loads (null for none), and its <c>.doortbl</c> row's name, the door script's function (#652).
+/// </summary>
+public readonly record struct FieldDoor(Vector3 At, string? Label, int? ToMap, string? Name = null);
 
 /// <summary>The decoded links of one field's mesh (#652): its crossable gaps, plus its map ids and placed doors (#1619),
 /// from
@@ -113,7 +114,8 @@ public sealed class FieldLinks
         return ints;
     }
 
-    // Doors with an "at"; a label of anything but 32 hex digits and a "to" without an int "map" read as none.
+    // Doors with an "at"; a label of anything but 32 hex digits, a "to" without an int "map" and a name that isn't a
+    // string read as none.
     private static List<FieldDoor> DoorsOf(JsonElement field)
     {
         var doors = new List<FieldDoor>();
@@ -132,7 +134,8 @@ public sealed class FieldLinks
             int? to = door.TryGetProperty("to", out var t) && t.ValueKind == JsonValueKind.Object &&
                 t.TryGetProperty("map", out var m) && m.ValueKind == JsonValueKind.Number && m.TryGetInt32(out var map)
                 ? map : null;
-            doors.Add(new(at, label, to));
+            var name = door.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+            doors.Add(new(at, label, to, name));
         }
         return doors;
     }

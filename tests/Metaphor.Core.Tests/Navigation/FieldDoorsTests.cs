@@ -21,6 +21,10 @@ public sealed class FieldDoorsTests
     }
 
     [Fact]
+    public void APlacedDoorCarriesItsScriptName() =>
+        Assert.Contains(FieldLinks.For(150, 2)!.Doors, door => door is { Name: "door_0013", At.X: -10887.6f, ToMap: null });
+
+    [Fact]
     public void NoDoorFarFromAnyIsFound() =>
         Assert.Null(FieldLinks.ForMap(138)!.DoorAt(new Vector3(0, 0, 0), 50));
 }

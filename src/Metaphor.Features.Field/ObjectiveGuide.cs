@@ -224,8 +224,8 @@ public sealed class ObjectiveGuide
             : new(new BeaconTarget(new FieldUnit(FieldKind.Person, exit.X, exit.Y, exit.Z, FieldExits.TargetName), null), null);
     }
 
-    // With the story guess on (#652): its trigger here, else the open exit into a field holding the next triggers; null
-    // to fall back to the current behaviour.
+    // With the story guess on (#652): its trigger here (a door into another map named as the exit), else the open exit
+    // into a field holding the next triggers; null to fall back to the current behaviour.
     private ObjectiveAnswer? StoryAnswer(int map, (int A, int B) file, FieldPose pose, bool route)
     {
         if (story?.Pick(map, file, new(pose.X, pose.Y, pose.Z), storyFlag, route) is not { } pick)
@@ -234,8 +234,9 @@ public sealed class ObjectiveGuide
         }
         if (pick.Trigger is not null)
         {
+            var name = pick.Exit ? FieldExits.TargetName : TargetName;
             return Beacon.Arrived(Math.Sqrt(Ground(pose, pick.Place.X, pick.Place.Z)), inReach: false) ? new(null, ArrivedText)
-                : new(new BeaconTarget(new FieldUnit(FieldKind.Person, pick.Place.X, pick.Place.Y, pick.Place.Z, TargetName), null), null);
+                : new(new BeaconTarget(new FieldUnit(FieldKind.Person, pick.Place.X, pick.Place.Y, pick.Place.Z, name), null), null);
         }
         bool Toward(int to) => fieldOf(to) is { } next && pick.Toward.Contains(MapIconPoints.FieldName(next.A, next.B));
         if (exits?.Exits.For(file.A, file.B) is not { } found || !found.Any(exit => FieldExits.IsOpen(exit, storyFlag) && Toward(exit.To.Map)) ||

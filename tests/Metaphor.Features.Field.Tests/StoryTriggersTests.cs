@@ -67,8 +67,54 @@ public sealed class StoryTriggersTests
     }
 
     private StoryTriggerGuess Guess(StoryTriggers table, Dictionary<string, IReadOnlyList<Vector3>>? volumes,
-        IRoutePlanner? routes = null) =>
-        new(table, (a, b) => (a, b) == (1, 2) ? volumes : new Dictionary<string, IReadOnlyList<Vector3>>(), () => on, routes);
+        IRoutePlanner? routes = null, IReadOnlyList<FieldDoor>? doors = null) =>
+        new(table, (a, b) => (a, b) == (1, 2) ? volumes : new Dictionary<string, IReadOnlyList<Vector3>>(), () => on, routes,
+            (a, b) => (a, b) == (1, 2) ? doors ?? [] : []);
+
+    [Fact]
+    public void ADoorTriggerStandsAtItsDoorAndOneIntoAnotherMapIsAnExit()
+    {
+        var table = Table(Trigger("door_0001", kind: StoryTriggerKind.Door, sets: [0x102], step: 0x102),
+            Trigger("c001", sets: [0x102], step: 0x102));
+        var volumes = new Dictionary<string, IReadOnlyList<Vector3>> { ["c001"] = [new(0, 0, 900)] };
+        Vector3 door = new(100, 5, 0);
+
+        var inside = Guess(table, volumes, doors: [new(door, null, 7, "door_0001"), new(new(1, 0, 1), null, null, "door_0002")])
+            .Pick(7, (1, 2), Vector3.Zero, Flag)!;
+        var leaving = Guess(table, volumes, doors: [new(door, null, 9, "door_0001")]).Pick(7, (1, 2), Vector3.Zero, Flag)!;
+
+        Assert.Equal(("door_0001", door, false), (inside.Trigger!.Function, inside.Place, inside.Exit));
+        Assert.Equal(("door_0001", door, true), (leaving.Trigger!.Function, leaving.Place, leaving.Exit));
+        Assert.Equal("c001", Guess(table, volumes, doors: [new(new(0, 0, 9000), null, 9, "door_0001")])
+            .Pick(7, (1, 2), Vector3.Zero, Flag)!.Trigger!.Function);
+    }
+
+    [Fact]
+    public void WhileVolumesLoadADoorWaitsForANextVolumeButStandsAlone()
+    {
+        var doorTrigger = Trigger("door_0001", kind: StoryTriggerKind.Door, sets: [0x102], step: 0x102);
+        IReadOnlyList<FieldDoor> doors = [new(new(100, 0, 0), null, null, "door_0001")];
+
+        Assert.Null(Guess(Table(doorTrigger, Trigger("c001", sets: [0x102], step: 0x102)), null, doors: doors)
+            .Pick(7, (1, 2), Vector3.Zero, Flag));
+        Assert.Equal("door_0001",
+            Guess(Table(doorTrigger), null, doors: doors).Pick(7, (1, 2), Vector3.Zero, Flag)!.Trigger!.Function);
+    }
+
+    // Run 2026-12-04c run2 (game build 548ddc95, Steam build 18330018): on f_0150_002 at step 0x116e, the first O press
+    // stood at (642,-610,-4204) and the play went on through door_0001; e_3's volume centre is the logged exit's.
+    [Fact]
+    public void TheFortsStepGoesThroughItsDoorByTheShippedData()
+    {
+        var table = StoryTriggers.Load(Path.Combine(RepoRoot(), "data", "objectives"), _ => { });
+        var done = Enumerable.Range(0x1166, 0x116e - 0x1166).ToHashSet();
+        var guess = new StoryTriggerGuess(table,
+            (a, b) => new Dictionary<string, IReadOnlyList<Vector3>> { ["e_3"] = [new(-10264, 2775, 7091)] }, () => true);
+
+        var pick = guess.Pick(138, (150, 2), new(642, -610, -4204), flag => done.Contains(flag))!;
+
+        Assert.Equal(("door_0001", new Vector3(600, 0, 123.4f), false), (pick.Trigger!.Function, pick.Place, pick.Exit));
+    }
 
     [Fact]
     public void TiesOnTheFieldGoToTheClosestByRoute()
@@ -105,7 +151,7 @@ public sealed class StoryTriggersTests
             Trigger("away", field: "f_0001_003", sets: [0x102], step: 0x102));
         var loading = Table(Trigger("c001", sets: [0x102], step: 0x102));
 
-        Assert.Null(Guess(door, []).Pick(7, (1, 2), Vector3.Zero, Flag));
+        Assert.Null(Guess(door, [], doors: [new(Vector3.One, null, null, "door_0002")]).Pick(7, (1, 2), Vector3.Zero, Flag));
         Assert.Null(Guess(loading, null).Pick(7, (1, 2), Vector3.Zero, Flag));
     }
 

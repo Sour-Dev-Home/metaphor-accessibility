@@ -1,4 +1,5 @@
 using System.Numerics;
+using Metaphor.Core.Navigation;
 
 namespace Metaphor.Features.Field.Tests;
 
@@ -25,7 +26,10 @@ public sealed class ObjectiveStoryGuessTests
         exits: new ExitFallback(
             new FieldExitSource((path, _) => archive.GetValueOrDefault(path), _ => { }, load => Task.FromResult(load())),
             () => false),
-        story: new StoryTriggerGuess(table, (a, b) => (a, b) == (1, 2) ? volumes : [], () => true));
+        story: new StoryTriggerGuess(table, (a, b) => (a, b) == (1, 2) ? volumes : [], () => true,
+            doors: (a, b) => (a, b) == (1, 2) ? doors : []));
+
+    private readonly List<FieldDoor> doors = [];
 
     private static StoryTrigger Trigger(string function, string field = "f_0001_002", int step = 0x1167) =>
         new(function, field, StoryTriggerKind.Collision, function, [0x1166], [], [step], step);
@@ -67,6 +71,20 @@ public sealed class ObjectiveStoryGuessTests
         volumes["Col_done"] = [new(500, 0, 600)];
 
         Assert.Equal(ObjectiveGuide.NoPointsText, Guide().Find(Map, At(0, 0)).Text);
+    }
+
+    [Fact]
+    public void ADoorTriggerIsGuidedToAtItsDoorAndAsTheExitWhenItLeavesTheMap()
+    {
+        table = new(0x1165, 0x1170, [new("door", "f_0001_002", StoryTriggerKind.Door, "door_0003", [0x1166], [], [0x1167], 0x1167)]);
+        doors.Add(new(new(300, 0, 400), null, Map, "door_0003"));
+
+        var inside = Guide().Find(Map, At(0, 0)).Target!.Unit;
+        doors[0] = doors[0] with { ToMap = 8 };
+        var leaving = Guide().Find(Map, At(0, 0)).Target!.Unit;
+
+        Assert.Equal((300f, 400f, ObjectiveGuide.TargetName), (inside.X, inside.Z, inside.Name));
+        Assert.Equal((300f, 400f, FieldExits.TargetName), (leaving.X, leaving.Z, leaving.Name));
     }
 
     [Fact]
