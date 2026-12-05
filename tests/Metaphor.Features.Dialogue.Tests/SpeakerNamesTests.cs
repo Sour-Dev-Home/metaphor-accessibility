@@ -74,11 +74,11 @@ public sealed class SpeakerNamesTests
         Assert.Equal(["Ada", "Ada: Two."], Said());
     }
 
-    // #1153: a player who knows the cast knows the voice, so a voiced line says no name; an unvoiced one keeps it.
+    // #1568: on change is the default; #1153 unvoiced-only stays a choice.
     [Fact]
-    public void UnvoicedOnlyIsTheDefault()
+    public void OnChangeIsTheDefault()
     {
-        Assert.Equal(SpeakerNameLevel.UnvoicedOnly, (SpeakerNameLevel)DialogueSettings.SpeakerNames.Default);
+        Assert.Equal(SpeakerNameLevel.OnChange, (SpeakerNameLevel)DialogueSettings.SpeakerNames.Default);
     }
 
     [Fact]
