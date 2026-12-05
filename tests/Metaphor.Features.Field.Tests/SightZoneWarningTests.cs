@@ -1,3 +1,4 @@
+using System.Numerics;
 using Metaphor.Core;
 using Metaphor.Core.Cues;
 
@@ -185,6 +186,81 @@ public sealed class SightZoneWarningTests
     [Fact]
     public void AnEnemyFarAboveOrBelowIsSilent() =>
         Assert.Null(Read(Enemy(0, Radius - 100, 0, -1) with { Y = (float)SightZoneWarning.HeightReach + 10 }));
+
+    // By ear 2026-12-04: a zone on another floor sounded. The reach is field.sightZoneHeight, read on each check.
+    [Fact]
+    public void AnEnemyPastTheHeightLimitIsSilentAndTheLimitIsTheSetting()
+    {
+        var height = 300;
+        var limited = new SightZoneWarning(field, cues, () => now, () => on, height: () => height);
+        var below = Enemy(0, Radius - 100, 0, -1) with { Y = -200 };
+        field.Units = [below];
+
+        now += SightZoneWarning.CheckIntervalMilliseconds;
+        limited.Check();
+        Assert.NotNull(cues.Now(ToneChannel.SightZone));
+
+        height = 150;
+        now += SightZoneWarning.CheckIntervalMilliseconds;
+        limited.Check();
+        Assert.Null(cues.Now(ToneChannel.SightZone));
+        Assert.Equal(300, SightZoneWarning.Height.Default);
+    }
+
+    // A walled enemy whose edge is nearer doesn't hide an open one farther off; one within the slack is never walled.
+    [Fact]
+    public void AWalledNearerEnemyLeavesTheOpenOneAndACloseOneIsNeverWalled()
+    {
+        // Walls only on the left (+x): the enemy there is walled, the one ahead is open.
+        var walled = new SightZoneWarning(
+            field, cues, () => now, () => on,
+            walls: _ => new NavEdges((_, heading, max) => heading.X > 0.5f ? 10 : max, _ => null));
+        field.Units = [Enemy(Radius - 300, 0, -1, 0), Facing(200)];
+
+        now += SightZoneWarning.CheckIntervalMilliseconds;
+        walled.Check();
+        Assert.Equal(0, cues.Now(ToneChannel.SightZone)!.Value.Pan, 6);
+
+        field.Units = [Enemy((float)SightZoneWarning.WallSlack - 10, 0, -1, 0)];
+        now += SightZoneWarning.CheckIntervalMilliseconds;
+        walled.Check();
+        Assert.NotNull(cues.Now(ToneChannel.SightZone));
+    }
+
+    // By ear 2026-12-04: the zone sounded through walls. The wall tones' navmesh probe along the line to the enemy
+    // finds a wall well short of it: silent; a wall only past it, or no mesh loaded yet: it sounds as before.
+    [Theory]
+    [InlineData(500f, false)]
+    [InlineData(5000f, true)]
+    [InlineData(null, true)]
+    // Within the slack of the enemy (1400 away): the strip along a wall the mesh leaves out, not a wall between.
+    [InlineData(1350f, true)]
+    [InlineData(1250f, false)]
+    public void AWallBetweenThePlayerAndTheEnemyBlocksIt(float? wall, bool heard)
+    {
+        var probes = new List<(Vector3 From, Vector2 Heading, float Max)>();
+        NavEdges Walls(float at) => new((from, heading, max) =>
+        {
+            probes.Add((from, heading, max));
+            return Math.Min(at, max);
+        }, _ => null);
+        var walled = new SightZoneWarning(
+            field, cues, () => now, () => on, walls: map => wall is { } at && map == field.Map ? Walls(at) : null);
+        field.Units = [Facing(-300)];
+
+        now += SightZoneWarning.CheckIntervalMilliseconds;
+        walled.Check();
+
+        Assert.Equal(heard, cues.Now(ToneChannel.SightZone) is not null);
+        if (wall is not null)
+        {
+            // From the player, toward the enemy ahead (+z), as far as the enemy.
+            var probe = Assert.Single(probes);
+            Assert.Equal(Vector3.Zero, probe.From);
+            Assert.True(probe.Heading.Y > 0 && Math.Abs(probe.Heading.X) < 1e-6);
+            Assert.Equal(Radius - 300, probe.Max, 1);
+        }
+    }
 
     [Fact]
     public void AReadThatThrowsSilencesIt()

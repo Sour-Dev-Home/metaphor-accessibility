@@ -240,7 +240,7 @@ the game.
 | `peopleReach` | The reach callout (`reach`) says people too when the game's talk prompt comes onto them, by name when the nearby list knows it: "Testa, in reach", or "Person, in reach". It's meant to say only people you can talk to, each time the prompt moves to someone else; still being checked by ear. | `true` |
 | `hidePassersBy` | The nearby list leaves out passers-by, the people the game never lets you talk to, so People holds only people you may be able to talk to. Turn it off to list passers-by again. Still being tested. | testing, off |
 | `lockPause` | Field sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to the next map, and come back when the lock ends. Still being tested. | testing, off |
-| `sightZones` | A soft sound (`sightZoneSound`) from a field enemy's side when you come near the edge of what it can see before it has noticed you, louder the nearer the edge and loudest inside it, so you can sneak up behind it or keep clear. It stops once an enemy notices you. Not heard behind an enemy. Follows `sonarVolume`. Still being tested. | testing, off |
+| `sightZones` | A soft sound (`sightZoneSound`) from a field enemy's side when you come near the edge of what it can see before it has noticed you, louder the nearer the edge and loudest inside it, so you can sneak up behind it or keep clear. It stops once an enemy notices you. Not heard behind an enemy, through a wall or from another floor (`sightZoneHeight`). Follows `sonarVolume`. Still being tested. | testing, off |
 | `examineObjects` | The nearby list also lists the game's field objects as "Something to examine" under Examine, and the sonar sounds them as objects. Still being tested. | testing, off |
 | `openedChests` | A chest you have already opened is no longer said as a chest: the nearby list says "Object" under Examine, it isn't called out in reach, and the sonar still sounds it as an object, since you can still walk into it. Still being tested. | testing, off |
 | `checkPrompts` | Something the game stores as a person but prompts you to check rather than talk to, such as a shop's igniter, is said as "Something to examine" under Examine in the nearby list, not as a person. Someone the game prompts you to listen to stays with people, said with "listen", such as "Igniter Shopper, listen". Still being tested. | testing, off |
@@ -253,7 +253,7 @@ the game.
 | `pauseInSettings` | While the mod's settings menu is open as you roam the field, the field stops: enemies stand still and can't reach you, and it moves again when the menu closes. Not in battle or in the game's own menus. Needs `settingsMenu`. Still being tested. | testing, off |
 | `quietInSettings` | While the mod's settings menu is open as you roam the field, the mod's own field sounds stop: enemy sight zones, sonar, walls, route pings and the beacon. The field's automatic call-outs wait too. They come back when the menu closes. The settings menu's own speech and the game's own sound aren't touched. Needs `settingsMenu`. | `true` |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music; pad, a soft low chord-like voice on the nearest two walls, brighter than the noise so the behind muffle (`behindMuffle`) dulls it clearly. Testing. | `"noise"` |
-| `sightZoneSound` | What the enemy sight-zone warning (`sightZones`) plays: pulse, a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell (the default), a breathy rush over a soft chord that rises and falls; sizzle, the first sound, a dense crackle. Testing. | `"swell"` |
+| `sightZoneSound` | What the enemy sight-zone warning (`sightZones`) plays: hum (the default), a smooth, steady chord with a slow shimmer, louder than the rest; pulse, a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush over a soft chord that rises and falls; sizzle, the first sound, a dense crackle. Testing. | `"hum"` |
 
 ## Report
 
@@ -321,6 +321,7 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.behindMuffleDegrees` | How far round from straight ahead, in degrees either way, a navigation sound must come from to be muffled as behind you (`behindMuffle`). 90 to 170, in steps of 5. | `100` |
 | `field.turnPingDegrees` | How far the camera must turn, in degrees, for the sonar's or a route ping's last sound to play again (`turnPings`). 10 to 90, in steps of 5. | `30` |
 | `field.nearbyRadius` | How far the nearby list looks (`nearby`), in steps. 5 to 60, in steps of 5. | `30` |
+| `field.sightZoneHeight` | How far above or below you an enemy can be and its sight zone (`sightZones`) still sound, in game units; past it the enemy is taken to be on another floor. 50 to 1000, in steps of 50. | `300` |
 
 ## Where each setting is in F2
 
@@ -347,7 +348,7 @@ read as one list, without its group names.
 | Exploring › Guidance, advanced | `field.objectiveExits`, `field.lockPause`, `field.turnPings`, `limits.field.turnPingDegrees` |
 | Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `limits.field.sonarRange`, `field.soundFiles`, `field.blockedBump` |
 | Exploring › Walls and sonar, advanced | `field.behindMuffle`, `limits.field.behindMuffleDegrees`, `field.heightPan`, `field.nearFieldPan`, `field.sharpCentrePan`, `field.headShadow`, `field.hrtf`, `limits.field.sonarExitEvery`, `limits.field.sonarPitch`, `limits.field.sonarPerKind`, `limits.field.sonarVoices`, `limits.field.sonarLoop`, `limits.field.sonarSpacing`, `limits.field.sonarLength`, `field.sonarGrid` |
-| Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.fieldResult`, `field.enemyAwareness`, `field.strikeReach`, `field.sightZones`, `field.sightZoneSound`, `field.pauseInSettings`, `field.quietInSettings` |
+| Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.fieldResult`, `field.enemyAwareness`, `field.strikeReach`, `field.sightZones`, `field.sightZoneSound`, `limits.field.sightZoneHeight`, `field.pauseInSettings`, `field.quietInSettings` |
 | Exploring › Map cursor | `field.mapCursor`, `field.cursorNorthUp`, `field.cursorListener`, `field.cursorWalls`, `field.cursorWalk` |
 | Exploring › Camera, advanced | `field.cameraTilt`, `limits.field.cameraDownDegrees`, `limits.field.cameraUpDegrees`, `limits.field.cameraMarginDegrees` |
 | Sounds and volume › Volume | `soundCueVolume`, `limits.cues.sonarVolume`, `limits.cues.guidanceVolume`, `limits.field.wallVolume`, `limits.field.routePingVolume`, `limits.cues.otherVolume`, `speech.settingsMenuQuietGame` |

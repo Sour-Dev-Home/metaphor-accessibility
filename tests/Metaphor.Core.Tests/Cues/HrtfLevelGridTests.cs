@@ -25,7 +25,7 @@ public sealed class HrtfLevelGridTests(ITestOutputHelper output)
             ?? throw new InvalidDataException(file);
         // Each cue as the field builds it, mirroring Beacon, SonarMix, RoutePings and SightZoneWarning (which Core's
         // tests can't reference): the channel, the tone at a bearing in radians, and its volume. The samples are the
-        // defaults: sonar set 3 (NavSamples.SoundSet, "-c"), route pings set A, the sight zone's swell. The sight zone
+        // defaults: sonar set 3 (NavSamples.SoundSet, "-c"), route pings set A, the sight zone's hum. The sight zone
         // never passes an elevation, so in game only its elevation 0 row plays.
         var cues = new (string Name, ToneChannel Channel, Func<double, HeldTone> Tone)[]
         {
@@ -35,7 +35,7 @@ public sealed class HrtfLevelGridTests(ITestOutputHelper output)
             ("sonar-exits", ToneChannel.Sonar, _ => new HeldTone(165, 0, 85, Sample("sonar-exits-c.wav"), true, Broadband: true)),
             ("route-straight", ToneChannel.Route, _ => new HeldTone(440, 0, 95, Sample("route-straight.wav"), Broadband: true)),
             ("route-around", ToneChannel.Route, _ => new HeldTone(440, 0, 95, Sample("route-around.wav"), Broadband: true)),
-            ("sight-zone-swell", ToneChannel.SightZone, _ => new HeldTone(330, 0, 70, Sample("sight-zone-swell.wav"), true, Broadband: true)),
+            ("sight-zone-hum", ToneChannel.SightZone, _ => new HeldTone(330, 0, 70, Sample("sight-zone-hum.wav"), true, Broadband: true)),
         };
         var cells = 0;
         foreach (var (name, channel, make) in cues)

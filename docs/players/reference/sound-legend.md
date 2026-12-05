@@ -109,11 +109,14 @@ With `field.sightZones`, from the side the enemy is on:
 - **Enemy sight zone**: a sound that plays while you are near the edge of what a field enemy can see and it hasn't
   noticed you. It grows louder as you near the edge and is loudest inside it. It doesn't play behind an enemy, so
   silence close behind one means you can sneak up for the first strike. It stops while any enemy is noticing or
-  attacking you. Its volume follows `sonarVolume`; with `soundFiles` off it is a plain tone. `field.sightZoneSound`
-  picks the sound, all at the same level:
+  attacking you. It stays quiet when a wall stands between you and the enemy, or when the enemy is on another floor
+  (more than `limits.field.sightZoneHeight` above or below you). Its volume follows `sonarVolume`; with `soundFiles`
+  off it is a plain tone. `field.sightZoneSound` picks the sound:
+  - **hum** (the default): a smooth, steady chord of pure tones (A4, E5, A5) with a slow shimmer and no noise, 6 dB
+    louder than the others.
   - **pulse**: a soft mid tone, G4, that swells in and out two and a half times a second.
   - **thump**: a muted low double thump, like a slow heartbeat, once a second.
-  - **swell** (the default): a breathy rush around 700 Hz over a soft D major chord (D4, F#4, A4, D5), so it has a
+  - **swell**: a breathy rush around 700 Hz over a soft D major chord (D4, F#4, A4, D5), so it has a
     pitch and doesn't read as plain noise, rising and falling every two seconds.
   - **sizzle**: the first sound, dense short bursts of noise, like crackling.
 
