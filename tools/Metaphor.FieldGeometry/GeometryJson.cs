@@ -55,7 +55,7 @@ public static class GeometryJson
         text.Append("    }");
     }
 
-    private static void List<T>(StringBuilder text, string name, IReadOnlyList<T> items, Func<T, string> item,
+    internal static void List<T>(StringBuilder text, string name, IReadOnlyList<T> items, Func<T, string> item,
         bool last = false)
     {
         text.Append("      ").Append(Str(name)).Append(": [");
@@ -66,28 +66,28 @@ public static class GeometryJson
         text.Append(items.Count == 0 ? "]" : "\n      ]").Append(last ? "\n" : ",\n");
     }
 
-    private static string Dest(Destination? to) => to is not { } d ? "null"
+    internal static string Dest(Destination? to) => to is not { } d ? "null"
         : $"{{\"map\": {Int(d.Map)}, \"position\": {Int(d.Position)}, \"field\": {OptStr(d.Field)}, " +
           $"\"at\": {(d.At is { } at ? Vec(at) : "null")}}}";
 
-    private static string Vec(Vector3 v) => $"[{Num(v.X)}, {Num(v.Y)}, {Num(v.Z)}]";
+    internal static string Vec(Vector3 v) => $"[{Num(v.X)}, {Num(v.Y)}, {Num(v.Z)}]";
 
     // Rounded to 0.1, with -0.0 written as 0.0.
-    private static string Num(float value) => float.IsFinite(value)
+    internal static string Num(float value) => float.IsFinite(value)
         ? (Math.Round(value, 1) is var r && r == 0 ? 0 : r).ToString("0.0", CultureInfo.InvariantCulture)
         : "null";
 
-    private static string Opt(float? value) => value is { } v ? Num(v) : "null";
+    internal static string Opt(float? value) => value is { } v ? Num(v) : "null";
 
-    private static string Opt(int? value) => value is { } v ? Int(v) : "null";
+    internal static string Opt(int? value) => value is { } v ? Int(v) : "null";
 
-    private static string Flag(int? value) => value is { } v ? Str($"0x{v:x}") : "null";
+    internal static string Flag(int? value) => value is { } v ? Str($"0x{v:x}") : "null";
 
-    private static string Bool(bool? value) => value is { } v ? (v ? "true" : "false") : "null";
+    internal static string Bool(bool? value) => value is { } v ? (v ? "true" : "false") : "null";
 
-    private static string Int(int value) => value.ToString(CultureInfo.InvariantCulture);
+    internal static string Int(int value) => value.ToString(CultureInfo.InvariantCulture);
 
-    private static string Str(string value) => "\"" + JsonEncodedText.Encode(value).ToString() + "\"";
+    internal static string Str(string value) => "\"" + JsonEncodedText.Encode(value).ToString() + "\"";
 
-    private static string OptStr(string? value) => value is null ? "null" : Str(value);
+    internal static string OptStr(string? value) => value is null ? "null" : Str(value);
 }

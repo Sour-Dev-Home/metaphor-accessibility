@@ -59,8 +59,9 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Say the game's keys for this screen, with your bindings, then the mod's (testing) | `F11` | none yet | Anywhere in the game |
 
 The screen keys (`F11`) know chapter 1's screens: the field, a battle, dialogue, the main menu, the game's settings, the
-travel map, the name entry and any other menu. The game's keys are worked out from Key Configuration, not read from the
-prompt bar, so a screen may show a key they leave out. They name the mod's keys for that screen only; `F1` also says
+travel map, the name entry and any other menu. The game's keys for the field, a battle and dialogue come from the
+game's own prompt lists, the rest from Key Configuration. They aren't read from the bar on screen, so the field's list
+names every prompt it can show, some of them for later chapters, and a screen may show a key they leave out. They name the mod's keys for that screen only; `F1` also says
 those that work anywhere. With `screenKeysOnOpen` on, a menu screen says the same as it opens, each different line once
 each time you open the menus.
 
