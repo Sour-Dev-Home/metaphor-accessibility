@@ -1,5 +1,6 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
+using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
@@ -29,6 +30,10 @@ public sealed class BattleModule : IFeatureModule
         var battleSpeech = context.Output(BattleFeature.BattleHits).Reader;
         // The enemy list from the battle's start (#750) and numbers-only hits with a placed sound (#855), each testing.
         HitSpeechLevel HitLevel() => BattleChoices.Level(settings.Current);
+        // The two recorded hit sounds of sound set 3 (ADR 0033, #636), read once; missing files play the notes.
+        var hitSamples = SoundBank.Load(
+            Path.Combine(context.ModFolder, "data", "sounds"), problem => log?.Requested("BattleHits", "sounds: " + problem),
+            SampledSounds.BattleFiles);
         // Party members named as the turn lines name them (#1449: "Hulkenberg weak", not "Fourth ally").
         var hitLines = new HitLines(
             battleSpeech, TimeProvider.System, context.Names.Character,
@@ -43,7 +48,9 @@ public sealed class BattleModule : IFeatureModule
             NumbersOnly = () => HitLevel() == HitSpeechLevel.Numbers,
             PlaceSound = () => HitLevel() != HitSpeechLevel.Summary,
             // Played only with numbers or both, as the hit lines ask for it.
-            SlotCue = new PlacedHitCue(context.Output(BattleFeature.BattleHits).Cues).Play,
+            SlotCue = new PlacedHitCue(
+                context.Output(BattleFeature.BattleHits).Cues,
+                cue => SampledSounds.For(cue, hitSamples, SampledSounds.On(settings.Current))).Play,
         };
         // Each line the battle's speech rules drop unsaid goes to the speech timing log (#1462), as the policy's do.
         void Dropped(Announcement line, string why) => context.Stoppable.Timing.Dropped(line, why);

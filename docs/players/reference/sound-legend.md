@@ -22,6 +22,25 @@ come from how each sound is made. Where the code doesn't say, the page says so w
   missing, the mod plays plain tones instead.
 - The sound set is `limits.field.soundSet`: 3 (the default), 1 or 2. It changes the sonar, wall pads, route pings and
   blocked bump as described below.
+- `field.sampledSounds` (testing, off by default) adds recorded sounds to set 3; see
+  [sampled sounds](#sampled-sounds-set-3-testing).
+
+## Sampled sounds (set 3, testing)
+
+With `field.sampledSounds` on and sound set 3, six sounds are recorded ones from Kenney's free CC0 packs instead of
+generated ones. Every other sound stays as set 3 has it, and each sound still means the same thing.
+
+| Sound | Recorded sound |
+|---|---|
+| Ally hit (battle) | A dull, low punch. |
+| Enemy hit (battle) | A bright, light metal plate hit. |
+| Blocked bump | A soft, low thud. |
+| Sonar: people | A short, bright pluck. |
+| Sonar: objects | A short glassy chime. |
+| Sonar: exits | A light wooden knock. |
+
+The sonar and bump also need `soundFiles`. The credits are in `CREDITS.md`, and the licences in
+`licenses/sampled-sounds/` in the mod folder. [NEEDS VERIFICATION by ear]
 
 ## The sonar: people, objects and exits
 

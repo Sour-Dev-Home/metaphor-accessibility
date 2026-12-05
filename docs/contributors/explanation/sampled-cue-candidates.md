@@ -1,6 +1,8 @@
 # Sampled cue candidates for sound set 3 (#1619 item 9)
 
-Draft for [ADR 0033](../../adr/0033-sampled-cues-from-free-licensed-sets.md). Nothing here is downloaded or shipped.
+Draft for [ADR 0033](../../adr/0033-sampled-cues-from-free-licensed-sets.md). The first six shipped in #636 from
+Kenney's Impact Sounds and Interface Sounds (files and changes in
+`src/Metaphor.Core/licenses/sampled-sounds/kenney/SOURCE.md`); the rest are still unfetched.
 Sources and licences: [survey](../../raw-sources/free-sound-sources-survey-2026-12-05.md) (2026-12-05).
 
 **Every candidate is unheard.** Pack pages name no files, and the pitch column is a guess from the description

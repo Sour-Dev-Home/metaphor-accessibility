@@ -55,6 +55,7 @@ public sealed class FeatureDefaultsTests
             .. Enum.GetValues<SettingsMenuFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<UpdatesFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<SpeechPolicySetting>().Select(setting => (Enum)setting),
+            .. Enum.GetValues<SampledSoundSetting>().Select(setting => (Enum)setting),
         ];
 
         Assert.Equal(declared.Length, Features.Features.Count);

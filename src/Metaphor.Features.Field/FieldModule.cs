@@ -18,7 +18,10 @@ namespace Metaphor.Features.Field;
 /// controls take each input read last.</summary>
 public sealed class FieldModule : IFeatureModule
 {
-    public IEnumerable<Enum> Settings => Enum.GetValues<FieldFeature>().Select(feature => (Enum)feature);
+    // Core's sampled-sounds switch (#636) is listed here, beside the sound set it refines; the battle reads it too.
+    public IEnumerable<Enum> Settings =>
+        Enum.GetValues<FieldFeature>().Select(feature => (Enum)feature)
+            .Concat(Enum.GetValues<SampledSoundSetting>().Select(setting => (Enum)setting));
 
     // The field's sliders, and the volumes of the two kinds of sound only the field plays.
     public IEnumerable<SliderLimit> Limits =>
@@ -82,7 +85,11 @@ public sealed class FieldModule : IFeatureModule
             {
                 report?.Note($"soundSet={setName}");
                 log?.FieldRead($"soundSet={setName}");
-            });
+            })
+        {
+            // Set 3's recorded sounds (ADR 0033, #636), testing; the generated ones fill every gap.
+            Sampled = () => SampledSounds.On(settings.Current),
+        };
         // Where the positional sounds come from (#903, #650, #1035) and the turn re-pings (#827, #831), all testing;
         // their settings and angles are read on each sound.
         var placement = new CuePlacement(

@@ -19,6 +19,9 @@
     <!-- FastLZ's MIT licence, for the decompressor ported in Navigation/FastLz.cs (#179); it ships with the mod. -->
     <None Include="licenses/fastlz/LICENSE.MIT" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
+    <!-- The sampled sounds' licences and source notes (#636, ADR 0033); the samples ship in data/sounds/. -->
+    <None Include="licenses/sampled-sounds/**/*" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

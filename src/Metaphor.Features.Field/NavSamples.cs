@@ -32,21 +32,15 @@ public sealed class NavSamples
         NoteActiveSet();
     }
 
-    /// <summary>The settings file's <c>limits.field.soundSet</c> (#928): 1 for set A, 2 for set B (<c>-b.wav</c>), 3 for
-    /// set C (<c>-c.wav</c>, #1085 round 2: the sonar, and any one-shot cue with its own <c>-c</c> file, #649; its other
-    /// sounds are set A's).</summary>
-    public static SliderLimit SoundSet { get; } = new("field", "soundSet", 3, 1, 3, 1)
-    {
-        Spoken = "Sound set",
-        Description = "Which navigation sound set (`soundFiles`) plays: 1 is the first designed sounds (a mallet for people, " +
-            "a bell for objects, a plucked string for exits, and a bending give-up cue), 2 the earlier ones, and 3 " +
-            "set 1 with layered sonar sounds an octave apart (a long low tone for exits, a swelling bell hum for " +
-            "objects, two mallet notes for people), the default.",
-        Order = 95,
-    };
+    /// <summary>The settings file's <c>limits.field.soundSet</c> (#928), Core's <see cref="SampledSounds.SoundSet"/> so
+    /// the battle reads it too.</summary>
+    public static SliderLimit SoundSet => SampledSounds.SoundSet;
 
-    /// <summary>No sounds: every feature plays its tones. Declared after <see cref="SoundSet"/>, which the
-    /// constructor reads, so static initialisation order matters.</summary>
+    /// <summary>Whether set 3 plays the sampled sounds (ADR 0033, #636): a <c>sampled-</c> file comes before the set's
+    /// own, and the generated one fills any sound without it. Set before the first lookup.</summary>
+    public Func<bool> Sampled { get; init; } = () => false;
+
+    /// <summary>No sounds: every feature plays its tones.</summary>
     public static NavSamples None { get; } = new(SoundBank.Empty, () => false);
 
     /// <summary>The active sound-set number, 1 to 3.</summary>
@@ -132,7 +126,7 @@ public sealed class NavSamples
     /// <summary>A one-shot cue's designed sound (#1085) in sets 1 and 3, or null for its notes: only
     /// <see cref="Cue.EnemyNoticed"/> and <see cref="Cue.EnemyGaveUp"/> (#649), <see cref="Cue.StrikeInReach"/> (#186)
     /// and <see cref="Cue.SquadBattleInReach"/> (#1583) have one so far. Set 3 plays the cue's own <c>-c</c> file when
-    /// the folder has one (proposed ADR 0033's sampled cues), and set 1's otherwise.</summary>
+    /// the folder has one (#649), and a <c>sampled-</c> one before it with <see cref="Sampled"/> on (ADR 0033, #636), and set 1's otherwise.</summary>
     public CueSample? For(Cue cue)
     {
         var name = cue switch
@@ -163,7 +157,10 @@ public sealed class NavSamples
         {
             current = bank;
         }
-        return current.Find(nameForSet(chosen)) ?? (chosen != 1 ? current.Find(nameForSet(1)) : null);
+        var sampled = chosen == SampledSounds.Set && Sampled()
+            ? current.Find(SampledSounds.FileName(nameForSet(1)))
+            : null;
+        return sampled ?? current.Find(nameForSet(chosen)) ?? (chosen != 1 ? current.Find(nameForSet(1)) : null);
     }
 
     private int NoteActiveSet()

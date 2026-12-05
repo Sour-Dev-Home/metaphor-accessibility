@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using Metaphor.Core.Cues;
 using Metaphor.NavSounds;
 
 namespace Metaphor.Features.Field.Tests;
@@ -17,7 +18,10 @@ public sealed class NavSoundFilesTests
 
         Assert.Equal(
             sounds.Select(sound => sound.Name),
-            Directory.GetFiles(folder, "*.wav").Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            Directory.GetFiles(folder, "*.wav").Select(Path.GetFileName)
+                // The sampled sounds (#636, ADR 0033) are recorded, not generated; SampledSoundsTests checks them.
+                .Where(name => !name!.StartsWith(SampledSounds.Prefix, StringComparison.Ordinal))
+                .Order(StringComparer.Ordinal));
         Assert.All(sounds, sound => Assert.True(
             File.ReadAllBytes(Path.Combine(folder, sound.Name)).AsSpan().SequenceEqual(sound.Wav),
             $"{sound.Name} is stale: {NavSoundSet.Regenerate}"));
