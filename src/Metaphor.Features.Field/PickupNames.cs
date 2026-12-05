@@ -4,8 +4,11 @@ using System.Text.Json;
 namespace Metaphor.Features.Field;
 
 /// <summary>A pickup our data places (#1584): where its gather record stands, its taken bit, and the item its gather
-/// table row gives, null for none (a bookshelf access point).</summary>
-public readonly record struct StaticPickup(float X, float Z, int? Bit, int? Item);
+/// table row gives, null for none (a bookshelf access point). <paramref name="Access"/> marks an access point (a row
+/// with a prompt label, kind <c>"access"</c>), and <paramref name="Label"/> is its <c>AccessPointName.msg</c> label
+/// hash.</summary>
+public readonly record struct StaticPickup(
+    float X, float Z, int? Bit, int? Item, bool Access = false, string? Label = null);
 
 /// <summary>The pickups of <c>data/fields/*-interactables.json</c> (#1584), written by
 /// <c>tools/Metaphor.FieldGeometry --interactables</c> from the game's gather table and layouts on game build
@@ -74,7 +77,8 @@ public sealed class PickupTable
                 foreach (var pickup in field.GetProperty("pickups").EnumerateArray())
                 {
                     var at = pickup.GetProperty("at");
-                    pickups.Add(new(at[0].GetSingle(), at[2].GetSingle(), Number(pickup, "bit"), Item(pickup)));
+                    pickups.Add(new(at[0].GetSingle(), at[2].GetSingle(), Number(pickup, "bit"), Item(pickup),
+                        Text(pickup, "kind") == "access", Text(pickup, "label")));
                 }
                 fields[field.GetProperty("field").GetString() ?? throw new FormatException("a field has no name")] =
                     pickups;
@@ -91,6 +95,10 @@ public sealed class PickupTable
     private static int? Number(JsonElement pickup, string name) =>
         pickup.GetProperty(name) is { ValueKind: JsonValueKind.Number } value ? value.GetInt32() : null;
 
+    // An optional string, null when absent or not a string.
+    private static string? Text(JsonElement pickup, string name) =>
+        pickup.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
     // "0x4001", or null for none.
     private static int? Item(JsonElement pickup) =>
         pickup.GetProperty("item") is { ValueKind: JsonValueKind.String } value &&
@@ -105,7 +113,9 @@ public sealed class PickupTable
 /// (<see cref="PickupTable"/>) in the same field within <see cref="Reach"/> across the ground, and its name the item
 /// tables' (the one source #1377's item tags use). No match, no item, or no name keeps "Item". The data's positions
 /// stood within 5 units of 58 of 58 sightings on the 2026-12-04c trail (the finding's §3); the names said in play are
-/// [NEEDS VERIFICATION] by ear. Testing.</summary>
+/// [NEEDS VERIFICATION] by ear. Testing. Whatever the setting, a pickup that matches an access point giving no item (the
+/// study's bookshelves, #1664) is said as something to examine, by its label's words, and dropped when a thing to
+/// examine already stands within <see cref="Reach"/>.</summary>
 /// <param name="inner">The reads to name.</param>
 /// <param name="fileOf">A map id's field file numbers, or null when unknown.</param>
 /// <param name="pickups">The data's pickups.</param>
@@ -114,9 +124,10 @@ public sealed class PickupTable
 /// own bit already drops it from the lists (<see cref="FieldUnit.Taken"/>); this reads a data pickup's bit by number
 /// (<see cref="Metaphor.Core.GatherPoint.Taken"/>).</param>
 /// <param name="on">Whether the setting is on, read on each read.</param>
+/// <param name="labelWords">The words for an <c>AccessPointName.msg</c> label hash, or null when unknown.</param>
 public sealed class PickupNamesGate(
     IFieldReads inner, Func<int, (int A, int B)?> fileOf, PickupTable pickups, Func<int, string?> itemName,
-    Func<int, bool?> taken, Func<bool> on) : IFieldReads
+    Func<int, bool?> taken, Func<bool> on, Func<string, string?> labelWords) : IFieldReads
 {
     /// <summary>How far across the ground, in world units, a pickup may be from the data's point: ten times the 5
     /// units every trail sighting stood within, and under half the gap between any two of a field's pickups in the
@@ -138,22 +149,51 @@ public sealed class PickupNamesGate(
 
     public string? PlayerLocks() => inner.PlayerLocks();
 
-    private static bool Nameless(FieldUnit unit) => unit.Kind == FieldKind.Pickup && unit.Name is null;
-
     private FieldView Name(FieldView view)
     {
-        if (!view.Units.Any(Nameless) || !on() || view.MapId is not { } map || fileOf(map) is not { } file ||
+        if (!view.Units.Any(unit => unit.Kind == FieldKind.Pickup) || view.MapId is not { } map ||
+            fileOf(map) is not { } file ||
             pickups.In(MapIconPoints.FieldName(file.A, file.B)) is not { Count: > 0 } found)
         {
             return view;
         }
-        return view with
+        var naming = on();
+        var units = new List<FieldUnit>(view.Units.Count);
+        var changed = false;
+        foreach (var unit in view.Units)
         {
-            Units = [.. view.Units.Select(unit =>
-                Nameless(unit) && Nearest(found, unit) is { Item: { } item } && itemName(item) is { Length: > 0 } name
-                    ? unit with { Name = name }
-                    : unit)],
-        };
+            var match = unit.Kind == FieldKind.Pickup ? Nearest(found, unit) : null;
+            if (match is { Access: true, Item: null } point)
+            {
+                // A bookshelf is read, not picked up (#1664): said as something to examine, unless a thing to examine
+                // already stands on it, whatever the setting.
+                changed = true;
+                if (!view.Units.Any(other => other.Says == NearbyKind.Examine && Within(other, unit)))
+                {
+                    units.Add(unit with
+                    {
+                        Kind = FieldKind.Examinable,
+                        Name = unit.Name ?? (point.Label is { } label ? labelWords(label) : null),
+                    });
+                }
+                continue;
+            }
+            if (naming && unit.Name is null && match is { Item: { } item } && itemName(item) is { Length: > 0 } name)
+            {
+                changed = true;
+                units.Add(unit with { Name = name });
+                continue;
+            }
+            units.Add(unit);
+        }
+        return changed ? view with { Units = units } : view;
+    }
+
+    private static bool Within(FieldUnit a, FieldUnit b)
+    {
+        var dx = a.X - b.X;
+        var dz = a.Z - b.Z;
+        return (dx * dx) + (dz * dz) <= Reach * Reach;
     }
 
     private StaticPickup? Nearest(IReadOnlyList<StaticPickup> found, FieldUnit unit)
