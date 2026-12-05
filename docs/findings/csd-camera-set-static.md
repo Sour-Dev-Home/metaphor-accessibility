@@ -1,4 +1,4 @@
-# CSD_ is a camera cut: eye position, yaw, pitch, roll and field of view; MSD_ places actors in the same space
+# `CSD_` is a camera cut: eye position, yaw, pitch, roll and field of view; `MSD_` places actors in the same space
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Reading the game's own data archives (CPK) offline with our read-only tool (`tools/Metaphor.CpkExtract`),
@@ -20,8 +20,8 @@
 Item 5 of #1619, for #1563's scene cards and the audio-description work. Every `CSD_` is an instant camera set (a cut):
 a flag word, the camera's eye position, yaw, pitch and roll in degrees, and a vertical field of view with the focal
 length and film height it comes from. The layout is EvtTool's P5 one, 16 bytes longer, and three checks across all
-6,813 `CSD_` (in 766 of the 783 EVTs) back it. `MSD_` puts an actor at a position in the same space, and `MLa_` names the object
-looked at. Type `0x00040101` is a character-like model. The handlers themselves are in protected code and weren't read.
+6,813 `CSD_` (in 766 of the 783 EVTs) back it. `MSD_` puts an actor at a position in the same space, and `MLa_`
+probably names the object looked at. Type `0x00040101` is a character-like model. The handlers themselves are in protected code and weren't read.
 A scene index for chapter 1 is [`data/scenes/chapter1-scenes.json`](../../data/scenes/chapter1-scenes.json).
 
 ## For the audio-description work
@@ -73,8 +73,8 @@ object id 0. `+0x58` and `+0x5C` are always 0.
   median 2.9°); the four other conventions tried reach 14% to 28%. Counting only objects placed at or before the cut
   (6,784 cuts) gives the same picture: 84.8%, 96.1%, median 3.0°, others 13% to 27% (the reviewer's re-run). Of those
   within 10°, pitch minus the elevation to a point 140 above the object is within 10° in 71% (median −4.5°); with the
-  sign flipped, 40%. The camera-to-object distance has a median of about 450 to 480, depending on the variant. So `+0x04`..`+0x0C` is the
-  eye, not a look-at point, and `MSD_` positions share its space.
+  sign flipped, 40%. The camera-to-object distance has a median of about 450 to 480, depending on the variant. So
+  `+0x04`..`+0x0C` is the eye, not a look-at point, and `MSD_` positions share its space.
 - **Flag bits.** `0x100` (730 cuts) goes with `+0x40` non-zero in 99% (1% without) and `+0x54` in 79% (0% without);
   `0x1` (1,644) with `+0x44` non-zero in 87% (14% without). No field tracks `0x10` (5,035) or `0x2` (238). What any bit
   does on screen is `[NEEDS VERIFICATION]`.
@@ -92,10 +92,10 @@ about 54% for random ids), 176 are `0x301`, 167 are `0x00040101`, and 68 are oth
 their own object, and one holds `0x3f800000` (1.0f). So "target object id" is likely but `[NEEDS VERIFICATION]`. The
 target point at `+0x0C`..`+0x14` holds world-sized values. `+0x1C` is 1 in 7,555 `[NEEDS VERIFICATION]` (a bone?).
 
-**Object type `0x00040101`.** 436 objects in 82 EVTs; resources 115 (136 of them, minor ids 1 to 3), 7024 (44), 116 (30), 2 (23),
-99 (20), 3, 4, 5. Commands sent to them are the character family: `MFb_` 1,826, `MAB_` 1,517, `MSD_` 712, `MRgs` 541,
-`MLa_` 424, `MCPr` 63, `MScl` 58, `MIc_` 51, `MPg_` 47, `MAt_` 35. In the code, `0x3f5a60` tests an object's type against `0x01000101`, `0x00040101`,
-`0x02000101` and `0x03000101` together before reading its transform; `0x4574e0` returns `"E"` for `0x01000101`,
+**Object type `0x00040101`.** 436 objects in 82 EVTs; resources 115 (136 of them, minor ids 1 to 3), 7024 (44),
+116 (30), 2 (23), 99 (20), 3, 4, 5. Commands sent to them are the character family: `MFb_` 1,826, `MAB_` 1,517, `MSD_`
+712, `MRgs` 541, `MLa_` 424, `MCPr` 63, `MScl` 58, `MIc_` 51, `MPg_` 47, `MAt_` 35. In the code, `0x3f5a60` tests an
+object's type against `0x01000101`, `0x00040101`, `0x02000101` and `0x03000101` together before reading its transform; `0x4574e0` returns `"E"` for `0x01000101`,
 `0x01000201`, `0x01000301` and `0x02000101`, `"F"` for `0x00040101` and `0x02000201`, and `"B"` for `0x301` and
 `0x03000101`. Character model files end in the same letters (`COMMON/model/character/0001/c_0001_001_E.GFS`, `_F`,
 `_B`). Every `0x00040101` object's resource and minor id name an existing `c_<resource>_<minor>_E.GFS` (436 of 436) and
