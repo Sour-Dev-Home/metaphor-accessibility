@@ -226,6 +226,7 @@ public static class SettingsPage
         | `menus.settingsMenuButton` | With the held buttons: opens the settings menu. | `"Back"` |
         | `menus.helpKey` | Says the mod's keys that work where you are (testing: `keyHelp`). | `"F1"` |
         | `menus.helpButton` | With the held buttons: the same. | `"Y"` |
+        | `menus.screenKeysKey` | Says the game's keys for the screen you are on, then the mod's (testing: `screenKeys`). | `"F11"` |
 
         A key the game also uses still reaches the game whenever the mod isn't using it, so choose one the game leaves free
         where you'll press it.

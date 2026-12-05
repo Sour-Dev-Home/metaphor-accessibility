@@ -113,6 +113,14 @@ public static class MenuKeys
     /// <summary>The help key (#868), as the help says it and as a tutorial pop-up's hint names it (#806).</summary>
     public static ModKey Help { get; } = new("Say the keys for where you are", HelpKey, HelpButton, ChordButtons);
 
+    /// <summary><c>keys.menus.screenKeysKey</c> (#1029): F11, free among the mod's keys and in no game default
+    /// (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md); F10 is Windows' menu key and F12 Steam's
+    /// screenshot.</summary>
+    public static BoundKey ScreenKeysKey { get; } = new("menus", "screenKeysKey", 0x7A);
+
+    /// <summary>The screen keys key (#1029), as the help says it.</summary>
+    public static ModKey ScreenKeys { get; } = new("Say the game's keys for this screen, then the mod's", ScreenKeysKey);
+
     /// <summary>The settings menu's open key (#754), as the help says it and as the first-launch setup names it (#876).
     /// </summary>
     public static ModKey Settings { get; } = new("Open the mod's settings", SettingsKey, SettingsButton, ChordButtons);
@@ -122,6 +130,7 @@ public static class MenuKeys
     [
         new(KeyPlaces.Anywhere, MenusFeature.SettingsMenu, Settings),
         new(KeyPlaces.Anywhere | KeyPlaces.SettingsMenu, MenusFeature.KeyHelp, Help),
+        new(KeyPlaces.Anywhere | KeyPlaces.SettingsMenu, MenusFeature.ScreenKeys, ScreenKeys),
         new(KeyPlaces.Anywhere | KeyPlaces.SettingsMenu, MenusFeature.MarkKey,
             new("Write a marker to the report log (pad: hold for 1 second)", MarkKey, MarkButtons)),
         // R3 alone, so F2 can change it (#1166).

@@ -56,6 +56,13 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | Hold `View` and `Menu` together for 1 second | Anywhere in the game |
 | Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear)) | `F2` | `LT` and `RT` held, then `View` | Anywhere in the game |
 | Say the mod's keys that work here (testing) | `F1` | `LT` and `RT` held, then `Y` | Anywhere in the game |
+| Say the game's keys for this screen, with your bindings, then the mod's (testing) | `F11` | none yet | Anywhere in the game |
+
+The screen keys (`F11`) know chapter 1's screens: the field, a battle, dialogue, the main menu, the game's settings, the
+travel map, the name entry and any other menu. The game's keys are worked out from Key Configuration, not read from the
+prompt bar, so a screen may show a key they leave out. They name the mod's keys for that screen only; `F1` also says
+those that work anywhere. With `screenKeysOnOpen` on, a menu screen says the same as it opens, each different line once
+each time you open the menus.
 
 In the field, `J`, `K` and `L` are the mod's keys, so they no longer turn the game's camera from the keyboard. This is
 on purpose: the right stick and Reset Camera (`0`) still turn and reset it. The command wheel moved from `C` (the game's

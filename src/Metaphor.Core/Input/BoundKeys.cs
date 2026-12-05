@@ -12,6 +12,19 @@ public sealed record GameAction(int Id, int DefaultKey);
 /// (Steam build 18330018).</summary>
 public static class GameActions
 {
+    /// <summary>Movement's W (#1029). Actions 0 to 3 hold W, S, D and A; which way each moves is [NEEDS VERIFICATION].
+    /// </summary>
+    public static GameAction MoveW { get; } = new(0, 0x57);
+
+    /// <summary>Movement's S (#1029).</summary>
+    public static GameAction MoveS { get; } = new(1, 0x53);
+
+    /// <summary>Movement's D (#1029).</summary>
+    public static GameAction MoveD { get; } = new(2, 0x44);
+
+    /// <summary>Movement's A (#1029).</summary>
+    public static GameAction MoveA { get; } = new(3, 0x41);
+
     /// <summary>Common's Confirm: Space.</summary>
     public static GameAction Confirm { get; } = new(4, 0x20);
 

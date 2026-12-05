@@ -1,0 +1,25 @@
+using Metaphor.Core.Features;
+
+namespace Metaphor.Features.Menus;
+
+/// <summary>Wires the screen keys key and its on-open line (#1029) beside the help key, whose places and mod keys they
+/// use. The name entry and the travel map register after this, so each is found when the key is pressed.</summary>
+internal static class ScreenKeysWiring
+{
+    internal static void Register(FeatureContext context, KeyHelp help, SettingsMenu settingsMenu)
+    {
+        var settings = context.Settings;
+        var screens = context.Screens;
+        var entries = ScreenKeys.ChapterOne(
+            context.Find<NameEntrySpeech>, context.Find<TravelMapList>, () => screens.CurrentClass);
+        var screenKeys = new ScreenKeys(
+            help, entries, context.BoundKeys, context.Output(MenusFeature.ScreenKeys).Now,
+            () => MenuKeys.ScreenKeysKey.From(settings.Current));
+        // As the help key, it leaves each read to the menu while a key row waits (#1166), so F11 can be bound.
+        context.AddControls(settings.Input(
+            MenusFeature.ScreenKeys, new RebindingPause(screenKeys, () => settingsMenu.TakesEveryKey)));
+        screens.Observe(new ScreenKeysOnOpen(
+            screenKeys.Line, context.Output(MenusFeature.ScreenKeysOnOpen).Through(context.Reader),
+            () => screens.MenusOpen, TitleMenuFocus.Screen));
+    }
+}

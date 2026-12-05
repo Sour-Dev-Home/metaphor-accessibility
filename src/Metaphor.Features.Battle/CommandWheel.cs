@@ -29,24 +29,14 @@ namespace Metaphor.Features.Battle;
 [FeatureSetting<BattleFeature>(BattleFeature.BattleHits, BattleFeature.BattleCommandWheel)]
 public sealed class CommandWheel : IInputControls
 {
-    // The wheel's commands in the keyboard line's order, each with its game action (#1504). Formation and Target are
-    // each two actions, said "Up and Down".
-    private static readonly (string Name, GameAction[] Actions)[] KeyboardCommands =
-    [
-        ("Archetype", [GameActions.Archetype]), ("Melee", [GameActions.Melee]), ("Guard", [GameActions.Guard]),
-        ("Synthesis", [GameActions.Synthesis]), ("Item", [GameActions.Item]), ("Pass", [GameActions.Pass]),
-        ("Retry", [GameActions.Retry]), ("Analyse", [GameActions.Analyse]), ("Assist", [GameActions.Assist]),
-        ("Status", [GameActions.Status]), ("Auto Battle", [GameActions.AutoBattle]), ("Tactics", [GameActions.Tactics]),
-        ("Formation", [GameActions.FormationUp, GameActions.FormationDown]),
-        ("Target", [GameActions.TargetLeft, GameActions.TargetRight]),
-    ];
-
-    /// <summary>What the keyboard key says: each command with the key it is bound to now (#1504).</summary>
+    /// <summary>What the keyboard key says: each command with the key it is bound to now (#1504), in the wheel's order,
+    /// which the screen keys share (<see cref="GamePrompts.Battle"/>, #1029). Formation and Target are each two actions,
+    /// said "Up and Down".</summary>
     public static string KeyboardLine(BoundKeys keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
-        return string.Join(", ", KeyboardCommands.Select(command =>
-            $"{command.Name} {string.Join(" and ", command.Actions.Select(keys.Name))}"));
+        return string.Join(", ", GamePrompts.Battle.Prompts.Select(command =>
+            $"{command.Does} {string.Join(" and ", command.Actions.Select(keys.Name))}"));
     }
 
     /// <summary>Names each command's key now (#1504); the defaults' fixed names when unset.</summary>
