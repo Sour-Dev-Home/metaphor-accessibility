@@ -47,7 +47,8 @@ public static class Recipes
 
     // Under the notes' full-volume peak (CueWave.MaxPeak) so the strike and Squad Battle cues stay level-matched to it
     // by RMS at its higher pitches (#649); its decaying notes make it gentler than the notice.
-    private const double EnemyGaveUpPeak = 0.75;
+    // The gave-up is 3 dB under its first level, 0.75 (by ear 2026-12-05, run 2, #636).
+    private const double EnemyGaveUpPeak = 0.53;
     private const double EnemyNoticedPeak = 0.8;
 
     // #649, #1159: both awareness cues sit in 2 to 4 kHz, where the music is quietest (maintainer-run analysis,
