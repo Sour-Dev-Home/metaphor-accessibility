@@ -60,6 +60,8 @@ public static class TimingReport
         WriteSummary(text, stats);
         WriteBehind(text, stats);
         WriteTop(text, stats);
+        TimingReportBreakdowns.WriteCauses(text, sessions);
+        TimingReportBreakdowns.WriteSessions(text, sessions);
         return text.ToString();
     }
 

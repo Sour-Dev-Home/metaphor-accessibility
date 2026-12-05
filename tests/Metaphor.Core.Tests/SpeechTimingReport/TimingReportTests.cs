@@ -177,6 +177,36 @@ public sealed class TimingReportTests
     }
 
     [Fact]
+    public void CutsAndDropsAreCountedByCause()
+    {
+        var report = Report(50, "battle-backlog.txt");
+
+        // "Attack" cut by the next line; the long hit line cut by the press; "Hit, 80" never started; "A tip" replaced;
+        // the second "Enemy noticed" a repeat.
+        Assert.Contains("| Context | cut by line | cut by press | dropped: cut-before-start | dropped: repeat | dropped: replaced |", report, StringComparison.Ordinal);
+        Assert.Contains("| battle | 1 | 1 | 1 | 1 | 1 |", report, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EachLogGetsARowSplittingGameScriptFromModLines()
+    {
+        var game = TimingSession.Parse("game.txt",
+        [
+            "1000 queued id=1 ctx=dialogue kind=Dialogue set=none held=0 ahead=0 chars=10 words=2 text=\"x y\"",
+            "1000 started id=1 mode=interrupt",
+            "1100 queued id=2 ctx=dialogue kind=Navigation set=none held=0 ahead=1 chars=10 words=2 text=\"a b\"",
+            "1100 cut ids=1 by=line:2 speaking=yes",
+            "1100 started id=2 mode=interrupt",
+            "5000 press n=2",
+        ]);
+
+        var report = TimingReport.Write([game, Load("battle-backlog.txt")], 50);
+
+        Assert.Contains("| game.txt | 1 | 1 | 1 | 1 | 0 | 2 | 2 |", report, StringComparison.Ordinal);
+        Assert.Contains("| battle-backlog.txt | 0 | 7 | 2 | 2 | 3 | 11 | 3 |", report, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void EscapedTextIsReadBack()
     {
         var session = TimingSession.Parse("x", ["1 queued id=1 ctx=menu kind=Key set=none held=0 ahead=0 chars=9 words=2 text=\"Say \\x22yes\\x22\""]);
