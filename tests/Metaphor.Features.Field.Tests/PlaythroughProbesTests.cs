@@ -33,6 +33,16 @@ public sealed class PlaythroughProbesTests
 
         public byte[]? QuestRecords() => Quests is null ? null : (byte[])Quests.Clone();
 
+        public BgmState? Music { get; set; }
+
+        public int BgmReads { get; private set; }
+
+        public BgmState? Bgm()
+        {
+            BgmReads++;
+            return Music;
+        }
+
         public void Set(int flag, bool on)
         {
             if (on)
@@ -264,6 +274,135 @@ public sealed class PlaythroughProbesTests
         public byte[]? StoryFlags() => throw new InvalidOperationException("unreadable");
 
         public byte[]? QuestRecords() => throw new InvalidOperationException("unreadable");
+
+        public BgmState? Bgm() => throw new InvalidOperationException("unreadable");
+    }
+
+    // #1615: the BGM object's cue and playback id, read a few times a second; each change is one `bgm` event.
+    [Fact]
+    public void TheFirstReadBgmSaysWhatPlaysFromNothing()
+    {
+        reads.Music = new BgmState(12, 0x101, 12);
+
+        Poll();
+
+        var bgm = Assert.Single(heard);
+        Assert.Equal(("bgm", "12"), (bgm.Why, bgm.What));
+        Assert.Equal(("", "257", "", "12"),
+            (Data(bgm, "from"), Data(bgm, "playback"), Data(bgm, "fromPlayback"), Data(bgm, "playerCue")));
+    }
+
+    [Fact]
+    public void ACueChangeSaysTheOldAndNewCue()
+    {
+        reads.Music = new BgmState(12, 0x101, 12);
+        Poll();
+        heard.Clear();
+        reads.Music = new BgmState(40, 0x102, 40);
+
+        now += PlaythroughProbes.BgmPollMilliseconds;
+        probes.Poll();
+
+        var bgm = Assert.Single(heard);
+        Assert.Equal(("bgm", "40"), (bgm.Why, bgm.What));
+        Assert.Equal(("12", "40", "257", "258"),
+            (Data(bgm, "from"), Data(bgm, "playerCue"), Data(bgm, "fromPlayback"), Data(bgm, "playback")));
+    }
+
+    [Fact]
+    public void ANewPlaybackOfTheSameCueIsAChange()
+    {
+        reads.Music = new BgmState(12, 0x101, 12);
+        Poll();
+        heard.Clear();
+        reads.Music = new BgmState(12, 0x105, 12);
+
+        Poll();
+
+        Assert.Equal(("12", "261"), (Data(Assert.Single(heard), "from"), Data(heard[0], "playback")));
+    }
+
+    [Fact]
+    public void APlayerCueChangeAloneIsAChange()
+    {
+        reads.Music = new BgmState(12, 0x101, 12);
+        Poll();
+        heard.Clear();
+        reads.Music = new BgmState(12, 0x101, 13);
+
+        Poll();
+
+        Assert.Equal("13", Data(Assert.Single(heard), "playerCue"));
+    }
+
+    [Fact]
+    public void AnUnchangedBgmSaysNothing()
+    {
+        reads.Music = new BgmState(12, 0x101, 12);
+        Poll();
+        heard.Clear();
+
+        Poll();
+        Poll();
+
+        Assert.Empty(heard);
+    }
+
+    [Fact]
+    public void AnUnreadableBgmSaysNothingAndKeepsTheLastRead()
+    {
+        reads.Music = new BgmState(12, 0x101, 12);
+        Poll();
+        heard.Clear();
+        reads.Music = null;
+        Poll();
+        reads.Music = new BgmState(12, 0x101, 12);
+
+        Poll();
+
+        Assert.Empty(heard);
+    }
+
+    [Fact]
+    public void TheBgmIsReadOftenerThanTheTables()
+    {
+        Poll();
+        var before = reads.BgmReads;
+
+        for (var i = 0; i < 4; i++)
+        {
+            now += PlaythroughProbes.BgmPollMilliseconds;
+            probes.Poll();
+        }
+        now += 1;
+        probes.Poll();
+
+        Assert.True(PlaythroughProbes.BgmPollMilliseconds < PlaythroughProbes.PollMilliseconds);
+        Assert.Equal(before + 4, reads.BgmReads);
+    }
+
+    [Fact]
+    public void ABgmReadThatThrowsStillReadsTheRest()
+    {
+        var music = new ThrowingMusic(reads);
+        var throwing = new PlaythroughProbes(music, field, events, () => now);
+        now += PlaythroughProbes.PollMilliseconds;
+        throwing.Poll();
+        reads.Quest(4, 2);
+        now += PlaythroughProbes.PollMilliseconds;
+
+        throwing.Poll();
+
+        Assert.Equal("quest", Assert.Single(heard).Why);
+    }
+
+    private sealed class ThrowingMusic(StandInReads tables) : IPlaythroughProbeReads
+    {
+        public byte[]? StoryFlags() => tables.StoryFlags();
+
+        public byte[]? QuestRecords() => tables.QuestRecords();
+
+        public BgmState? Bgm() => throw new InvalidOperationException("unreadable");
     }
 
     [Fact]
