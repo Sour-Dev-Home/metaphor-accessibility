@@ -99,4 +99,70 @@ public sealed class DialogueVoiceClockTests
 
         Assert.False(clock.Playing());
     }
+
+    [Fact]
+    public void AVoicedBarkPlaysForItsClipNotTheTextTimedWord()
+    {
+        // lip-sync-length-word.md: cue 1121's clip is 456 ms, and the word read 6.23 s on its line.
+        var barks = Clocked(new LineClip(Voiced: true, Milliseconds: 456));
+        barks.Observe(new LineShown(0, "bark"));
+        now += 100;
+        sample = new(true, 6.23f);
+
+        Assert.True(barks.Playing());
+        now += 455;
+        Assert.True(barks.Playing());
+        now += 1;
+        Assert.False(barks.Playing());
+    }
+
+    [Fact]
+    public void ALineWithNoClipHoldsNothingWhateverTheWordSays()
+    {
+        var unvoiced = Clocked(new LineClip(Voiced: false, Milliseconds: null));
+        unvoiced.Observe(new LineShown(0, "plain"));
+        now += 100;
+        sample = new(true, 4.0f);
+
+        Assert.False(unvoiced.Playing());
+    }
+
+    [Fact]
+    public void AnEventClipOrAnUnknownLineKeepsTheWord()
+    {
+        foreach (var clip in new LineClip?[] { new LineClip(Voiced: true, Milliseconds: null), null })
+        {
+            sample = new(false, 0f);
+            var voiced = Clocked(clip);
+            voiced.Observe(new LineShown(0, "event"));
+            now += 100;
+            sample = new(true, 4.0f);
+
+            Assert.True(voiced.Playing());
+            now += 3999;
+            Assert.True(voiced.Playing());
+            now += 1;
+            Assert.False(voiced.Playing());
+        }
+    }
+
+    [Fact]
+    public void ALongerClipThanTheWordKeepsTheWord()
+    {
+        var odd = Clocked(new LineClip(Voiced: true, Milliseconds: 9_000));
+        odd.Observe(new LineShown(0, "bark"));
+        now += 100;
+        sample = new(true, 2.0f);
+
+        Assert.True(odd.Playing());
+        now += 2000;
+        Assert.False(odd.Playing());
+    }
+
+    private DialogueVoiceClock Clocked(LineClip? clip)
+    {
+        var voice = new DialogueVoiceClock(() => now, () => sample) { Clip = _ => clip };
+        voice.Playing();
+        return voice;
+    }
 }

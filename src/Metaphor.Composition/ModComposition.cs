@@ -162,8 +162,16 @@ public static class ModComposition
             Timing = timing,
         };
         // The voice hold (#1091), testing, in front of the policy: the mod's notices wait while a voiced line plays, timed
-        // from the lip-sync controller; no line up, or no read, holds nothing.
-        var voiceClock = new DialogueVoiceClock(() => Environment.TickCount64, reads.Voice);
+        // from the lip-sync controller; no line up, or no read, holds nothing. While it's on, the shown line's VOICE tag
+        // bounds the timing: no clip holds nothing, and a field bark holds for its clip's length from partvoice.acb, not
+        // the text-timed length word (docs/findings/lip-sync-length-word.md).
+        var library = new MessageLibrary();
+        var barks = new PartVoiceLengthSource(reads.OpenArchive, line => log?.Requested("BarkLengths", line));
+        var voiceClock = new DialogueVoiceClock(() => Environment.TickCount64, reads.Voice)
+        {
+            Clip = hash => settings.Current.IsOn(SpeechPolicySetting.VoiceHold) &&
+                library.FindByLabelHash(hash) is { } message ? barks.Clip(reads.VoiceLanguage(), message.Text) : null,
+        };
         var voiceHold = new VoiceHold(
             policy, VoiceHold.Signal(reads.Voice, voiceClock.Playing),
             () => settings.Current.IsOn(SpeechPolicySetting.VoiceHold), TimeProvider.System)
@@ -184,7 +192,6 @@ public static class ModComposition
         // them; its entries go to the report log only.
         var silence = report is null ? null : new SilentScreens(announcer, report, () => settings.Current);
         announcer = (IAnnouncer?)silence ?? announcer;
-        var library = new MessageLibrary();
         // Serials as build 548ddc95 numbers them; the message file hook that feeds it installs on that build only.
         var serials = new MessageSerials(MessageSerials.Steam18330018);
         var filesById = new MessageFilesById();

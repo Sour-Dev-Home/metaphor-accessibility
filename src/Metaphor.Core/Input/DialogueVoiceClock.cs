@@ -15,6 +15,10 @@ public readonly record struct VoiceSample(bool Playing, float Seconds)
             : new(controller[0] != 0, BinaryPrimitives.ReadSingleLittleEndian(controller[4..]));
 }
 
+/// <summary>What a shown line's message says of its voice (#1091): whether it carries a VOICE clip, and the clip's own
+/// length in milliseconds when it is known (a field bark's, <see cref="Messages.PartVoiceLengthSource"/>).</summary>
+public readonly record struct LineClip(bool Voiced, int? Milliseconds);
+
 /// <summary>Whether the shown dialogue line's voice is still playing, for the dialogue hold probe (#1512), so its test
 /// line waits for the voice. The playing byte drops only on an advance and never rose for event voices, so it is no end
 /// signal (docs/findings/event-start-and-voice-end-signals.md); this times the voice instead: a voice starts when the
@@ -22,7 +26,9 @@ public readonly record struct VoiceSample(bool Playing, float Seconds)
 /// <see cref="StartSlackMilliseconds"/> before the line on counts, so the last line's voice, cut short by the advance,
 /// doesn't hold an unvoiced line. Whether a line's voice starts after the line shows, and whether the same clip twice
 /// in a row always lifts the byte again, is [NEEDS VERIFICATION]; the probe logs each wait for the by-ear check.
-/// <see cref="Playing"/> samples, so it is called on every input read. Locked: pad and keyboard reads may come on
+/// The length word is the clip's length for event voices but a longer, text-timed one for field barks
+/// (docs/findings/lip-sync-length-word.md), so <see cref="Clip"/> can bound it by the line's clip: a line with no clip
+/// has no voice, and a bark plays for its clip's length. <see cref="Playing"/> samples, so it is called on every input read. Locked: pad and keyboard reads may come on
 /// different threads.</summary>
 public sealed class DialogueVoiceClock : ILineShownObserver
 {
@@ -39,6 +45,11 @@ public sealed class DialogueVoiceClock : ILineShownObserver
     private long? started;
     private long length;
     private long lineAt = long.MinValue / 2;
+    private LineClip? lineClip;
+
+    /// <summary>What the shown line's message says of its voice, by the line's label hash; null when the message isn't
+    /// known, and then the length word alone times the voice. Null for all when omitted.</summary>
+    public Func<string, LineClip?> Clip { get; init; } = _ => null;
 
     /// <param name="milliseconds">The clock.</param>
     /// <param name="read">Reads the controller, or null when it can't be read.</param>
@@ -52,9 +63,12 @@ public sealed class DialogueVoiceClock : ILineShownObserver
 
     public void Observe(LineShown line)
     {
+        ArgumentNullException.ThrowIfNull(line);
+        var clip = Clip(line.LabelHash);
         lock (gate)
         {
             lineAt = milliseconds();
+            lineClip = clip;
         }
     }
 
@@ -76,7 +90,16 @@ public sealed class DialogueVoiceClock : ILineShownObserver
             {
                 last = sample;
             }
-            return started is { } start && start >= lineAt - StartSlackMilliseconds && now < start + length;
+            return started is { } start && start >= lineAt - StartSlackMilliseconds && now < start + Length();
         }
     }
+
+    // The length word, bounded by the shown line's clip: none for a line without one, and a bark's own length (the
+    // word is at least that, docs/findings/lip-sync-length-word.md).
+    private long Length() => lineClip switch
+    {
+        { Voiced: false } => 0,
+        { Milliseconds: { } clip } => Math.Min(clip, length),
+        _ => length,
+    };
 }
