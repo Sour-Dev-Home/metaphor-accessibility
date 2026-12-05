@@ -6,7 +6,7 @@ namespace Metaphor.Features.Field.Tests;
 
 /// <summary>The map cursor with bookmarks (#877, the maintainer's decision of 2026-11-24): hold V (or LB with the right
 /// stick) and move a cursor over the map in 5-step moves, hearing what's there; let go and it is back at the player. B
-/// bookmarks its spot, K and J jump to the map's bookmarks, G guides to it. Made-up maps and positions; the camera looks
+/// bookmarks its spot, K and J jump to the map's bookmarks, Y guides to it. Made-up maps and positions; the camera looks
 /// along +Z, so +X is the screen's left.</summary>
 [Trait("Category", "Unit")]
 public sealed class MapCursorTests

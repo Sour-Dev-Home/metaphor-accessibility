@@ -203,7 +203,7 @@ public static class SettingsPage
         | `field.nextButton` | With the held button: the next thing on the nearby list. | `"DpadDown"` |
         | `field.previousButton` | With the held button: the thing before. | `"DpadUp"` |
         | `field.placeButton` | With the held button: where you are. | `"DpadLeft"` |
-        | `field.guideKey` | Starts or stops the guidance beep. | `"G"` |
+        | `field.guideKey` | Starts or stops the guidance beep. | `"Y"` |
         | `field.guideButton` | With the held button: starts or stops the guidance beep. | `"DpadRight"` |
         | `field.nextKey` | The next thing on the nearby list, from the keyboard. | `"K"` |
         | `field.previousKey` | The thing before, from the keyboard. | `"J"` |

@@ -34,7 +34,7 @@ If the download came as a zip, the page also says how to check it
    running. The other two mean it is off; if you hear one of them, or nothing, open
    [Troubleshoot the mod](../how-to/troubleshoot.md).
 3. The first time, the title screen adds a welcome: the mod's name and version, then "is running. In the field, N says
-   what's near you, L says where you are, G guides you." It is said once. `[NEEDS VERIFICATION]` By ear with NVDA.
+   what's near you, L says where you are, Y guides you." It is said once. `[NEEDS VERIFICATION]` By ear with NVDA.
 
 The mod speaks through your screen reader. The game's own voiced lines are the actors; what the mod reads of them is a
 setting, covered in step 4.
