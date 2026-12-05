@@ -26,7 +26,8 @@ public sealed class PickupNamesTests
     private static string? ItemName(int id) => id switch { Herb => "Medicinal Herb", Coin => "Old Coin", _ => null };
 
     private static PickupNamesGate Gate(FieldView view, bool on = true, Func<int, bool?>? taken = null) => new(
-        new ViewField(view), map => map == Map ? (150, 2) : null, Table, ItemName, taken ?? (_ => null), () => on);
+        new ViewField(view), map => map == Map ? (150, 2) : null, Table, ItemName, taken ?? (_ => null), () => on,
+        _ => null);
 
     private static FieldView View(params FieldUnit[] units) => new(0, 0, 0, 0, units, MapId: Map);
 
@@ -94,7 +95,7 @@ public sealed class PickupNamesTests
     public void AnUnknownItemNameStaysItem()
     {
         var gate = new PickupNamesGate(new ViewField(View(Pickup(1000, 2000))), _ => (150, 2), Table, _ => null,
-            _ => null, () => true);
+            _ => null, () => true, _ => null);
 
         Assert.Equal("Item", Assert.Single(gate.Read()!.Units).Spoken);
     }
@@ -128,6 +129,83 @@ public sealed class PickupNamesTests
                 }
             }
         }
+    }
+
+    // #1664: f_0016_001's bookshelves are gather points of kind "access" with no item, as the shipped data gives them
+    // (gather_pos_007, bit 350; gather_pos_026, bit 347). The 2026-12-05 session's sonar rang both as Pickup, beside
+    // the live object Examinable@682,220.
+    private const int Study = 58;
+
+    private const string StudyJson = """
+        {"build": "test", "fields": [
+          {"field": "f_0016_001", "pickups": [
+            {"point": 7, "at": [692.0, 120.0, 223.0], "bit": 350, "kind": "access", "item": null, "label": "92134F6E28B9159FD1977142D53F9E73"},
+            {"point": 26, "at": [328.0, 102.0, 280.0], "bit": 347, "kind": "access", "item": null, "label": "BA0D9E312EDF6C42FD9E61A33C00DAF1"}
+          ]}
+        ]}
+        """;
+
+    private static PickupNamesGate StudyGate(FieldView view, bool on, Func<string, string?>? words = null) => new(
+        new ViewField(view), map => map == Study ? (16, 1) : null, PickupTable.From(StudyJson), ItemName, _ => null,
+        () => on, words ?? (_ => null));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnAccessPointWithNoItemIsSomethingToExamineNotAPickup(bool on)
+    {
+        var view = new FieldView(0, 0, 0, 0,
+            [Pickup(692, 223), new FieldUnit(FieldKind.Examinable, 681.7f, 15, 220), Pickup(328, 280)], MapId: Study);
+
+        var units = StudyGate(view, on).Read()!.Units;
+
+        Assert.DoesNotContain(units, unit => unit.Kind == FieldKind.Pickup);
+        Assert.Equal(2, units.Count);
+        Assert.Equal(["Examinable@682,220", "Examinable@328,280"],
+            units.Select(unit => $"{unit.Kind}@{Math.Round(unit.X)},{Math.Round(unit.Z)}"));
+        Assert.All(units, unit => Assert.Equal("Something to examine", unit.Spoken));
+    }
+
+    [Fact]
+    public void AnAccessPointThatGivesAnItemStaysAPickup()
+    {
+        var table = PickupTable.From("""
+            {"fields": [{"field": "f_0011_007", "pickups": [
+              {"at": [10.0, 0.0, 20.0], "bit": 329, "kind": "access", "item": "0x4001", "label": "AB"}]}]}
+            """);
+        var view = new FieldView(0, 0, 0, 0, [Pickup(10, 20)], MapId: 26);
+        var gate = new PickupNamesGate(new ViewField(view), map => map == 26 ? (11, 7) : null, table, ItemName,
+            _ => null, () => true, _ => "Words");
+
+        var unit = Assert.Single(gate.Read()!.Units);
+
+        Assert.Equal(FieldKind.Pickup, unit.Kind);
+        Assert.Equal("Medicinal Herb", unit.Spoken);
+    }
+
+    [Fact]
+    public void AnAccessPointTakesItsLabelsWords()
+    {
+        var view = new FieldView(0, 0, 0, 0, [Pickup(328, 280)], MapId: Study);
+
+        var unit = Assert.Single(StudyGate(view, on: false,
+            words: hash => hash == "BA0D9E312EDF6C42FD9E61A33C00DAF1" ? "A Book" : null).Read()!.Units);
+
+        Assert.Equal(FieldKind.Examinable, unit.Kind);
+        Assert.Equal("A Book", unit.Spoken);
+    }
+
+    [Fact]
+    public void TheShippedStudyBookshelvesAreAccessPointsWithNoItem()
+    {
+        var table = PickupTable.Load(Path.Combine(RepositoryRoot(), "data", "fields"),
+            problem => Assert.Fail(problem));
+
+        var study = table.In("f_0016_001");
+        Assert.Equal(22, study.Count);
+        Assert.All(study, pickup => Assert.True(pickup is { Access: true, Item: null }));
+        Assert.Contains(study, pickup => pickup is { X: 692, Z: 223, Bit: 350 });
+        Assert.Contains(study, pickup => pickup is { X: 328, Z: 280, Bit: 347 });
     }
 
     private static string RepositoryRoot()

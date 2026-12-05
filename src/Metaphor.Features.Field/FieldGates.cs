@@ -29,7 +29,8 @@ internal static class FieldGates
         var menuQuiet = context.Find<SettingsMenuQuietNow>();
         // A pickup says its item while field.pickupNames is on (#1584): our data's pickups, shipped as
         // data/fields/*-interactables.json, named by the item tables. A data pickup whose gather bit reads set is
-        // skipped, as the live unit's bit already drops a taken one.
+        // skipped, as the live unit's bit already drops a taken one. A bookshelf access point, which gives no item, is
+        // something to examine whatever the setting (#1664).
         var pickupData = PickupTable.Load(
             Path.Combine(context.ModFolder, "data", "fields"), problem => log?.FieldRead("pickup data: " + problem));
         return new PickupNamesGate(new ExamineNamesGate(new ExaminePointsGate(new GameNamesGate(new DoorDestinationsGate(new OptInListsGate(
@@ -49,6 +50,6 @@ internal static class FieldGates
             () => settings.Current.IsOn(FieldFeature.ExaminePoints)),
             fieldTables.FileOf, examinePoints.For, pointWords, () => settings.Current.IsOn(FieldFeature.ExamineNames)),
             fieldTables.FileOf, pickupData, context.ItemName, context.PickupTaken,
-            () => settings.Current.IsOn(FieldFeature.PickupNames));
+            () => settings.Current.IsOn(FieldFeature.PickupNames), pointWords);
     }
 }
