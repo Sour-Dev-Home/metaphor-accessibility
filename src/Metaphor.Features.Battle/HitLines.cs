@@ -30,21 +30,22 @@ public sealed record ListedEnemy(string Label, long Target, int? Hp, int? HpMax)
 /// <remarks>
 /// <para>No safe read of a unit's name is known yet: a party member is named by <c>memberName</c> when it knows its unit
 /// number, else "First ally" and so on by slot; an enemy is "Enemy", or the name the target cursor gave it this battle
-/// (<see cref="NameEnemyAt"/>) when no other enemy of the battle shares it ("Feral Hundo, 52"). An enemy's ordinal is the order it was first hit,
-/// not its place on screen, which isn't read, and is the one it has when the hit lands.</para>
+/// (<see cref="NameEnemyAt"/>) when no other enemy of the battle shares it ("Feral Hundo, 52"). Without the enemy list an enemy's ordinal
+/// is the order it was first hit, and is the one it has when the hit lands.</para>
 /// <para>The game gives no "battle over" signal the mod reads, so a battle ends at a long quiet gap
 /// (<see cref="BattleGapMilliseconds"/>), which forgets its enemies; the length is a guess to check by ear. Leaving the battle scene ends one sooner
 /// (<see cref="BattleEnds"/>, #750).</para>
 /// <para>With <see cref="ListOn"/> (#750, <see cref="BattleFeature.BattleEnemyList"/>) the battle package's enemy list
-/// (<see cref="Enemies"/>) sets the ordinals from the battle's start, in list order, which is not yet known to be the
-/// order on screen (<c>[NEEDS VERIFICATION]</c>, docs/findings/battle-enemy-list-order-and-update-hook-static.md). With
+/// (<see cref="Enemies(long, IReadOnlyList{long})"/>) sets the ordinals from the battle's start, in list order, or with
+/// <see cref="ScreenOrderOn"/> (#1447) left to right by each enemy's world X, which ran left to right in one fight
+/// (docs/findings/battle-enemy-screen-x-on-the-unit.md; other fights <c>[NEEDS VERIFICATION]</c>). With
 /// <see cref="NumbersOnly"/> (#855, <see cref="BattleChoices.HitSpeech"/>) a hit says its number alone and
 /// <see cref="SlotCue"/> marks whose it was by side and place. With <see cref="ActionsOn"/> (#1449) each hit goes
 /// to <see cref="Actions"/>, which says the action's hits as one line once it ends.</para>
 /// </remarks>
 [FeatureSetting<BattleFeature>(
     BattleFeature.BattleHits, BattleFeature.BattleOutcomes, BattleFeature.BattleEnemyList,
-    BattleFeature.BattleHitStyle)]
+    BattleFeature.BattleHitStyle, BattleFeature.BattleScreenOrder)]
 public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
 {
     /// <summary>The party's slots, the count a party member's <see cref="SlotCue"/> is placed among.</summary>
@@ -75,6 +76,8 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
     private readonly Lock gate = new();
     private readonly List<long> enemies = [];
     private readonly Dictionary<long, (int Hp, int? HpMax)> enemyHp = [];
+    // Each enemy's place on screen from the left (#1447), from the battle's enemy list; empty when unread.
+    private readonly Dictionary<long, int> screenPlaces = [];
     private long lastHit = long.MinValue / 2;
     private long battle;
     private SpeechSet? hits;
@@ -105,7 +108,12 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
     /// <summary>The battle package's enemy list (#750): a new package starts a new battle with these enemies in list
     /// order; the same one adds any enemy not yet known at the end, so a defeat, which shrinks the list, keeps every
     /// ordinal. Ignored unless <see cref="ListOn"/>.</summary>
-    public void Enemies(long package, IReadOnlyList<long> records)
+    public void Enemies(long package, IReadOnlyList<long> records) => Enemies(package, records, null);
+
+    /// <summary>The enemy list as <see cref="Enemies(long, IReadOnlyList{long})"/> takes it, with each enemy's place on
+    /// screen from the left (#1447), which <see cref="ScreenOrderOn"/> numbers by. A list's places are taken when it
+    /// holds every enemy known and more than were placed, so a defeat keeps them.</summary>
+    public void Enemies(long package, IReadOnlyList<long> records, IReadOnlyList<int>? places)
     {
         ArgumentNullException.ThrowIfNull(records);
         if (!ListOn())
@@ -118,12 +126,24 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
             {
                 enemies.Clear();
                 enemyHp.Clear();
+                screenPlaces.Clear();
                 battle++;
                 listPackage = package;
             }
             foreach (var record in records.Where(record => !enemies.Contains(record)))
             {
                 enemies.Add(record);
+            }
+            // Places from a list holding every enemy known: the first, or one that grew past the last placed (#1447). A
+            // list a defeat shrank keeps the places it had.
+            if (places is { } placed && placed.Count == records.Count && records.Count == enemies.Count &&
+                records.Count > screenPlaces.Count)
+            {
+                screenPlaces.Clear();
+                for (var i = 0; i < records.Count; i++)
+                {
+                    screenPlaces[records[i]] = placed[i];
+                }
             }
             // The list belongs to this battle, so the quiet gap counts from it too.
             lastHit = Now();
@@ -198,6 +218,7 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
             {
                 enemies.Clear();
                 enemyHp.Clear();
+                screenPlaces.Clear();
                 battle++;
             }
             lastHit = now;
@@ -243,7 +264,7 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
             // Numbers only (#855): the place goes to a sound, so an area attack's lines stay short.
             place = (PlaceSound ?? NumbersOnly)() ? hit.Side switch
             {
-                BattleSide.Enemy => (enemies.IndexOf(hit.Target), enemies.Count),
+                BattleSide.Enemy => (OrderOf(hit.Target), enemies.Count),
                 BattleSide.Ally when hit.Slot is { } at => (at, PartySlots),
                 _ => null,
             } : null;
@@ -253,7 +274,7 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
                 BattleSide.Enemy => $"{EnemyLabel(hit.Target)}, {change}",
                 _ => $"Target, {change}",
             };
-            var order = hit.Side == BattleSide.Enemy ? enemies.IndexOf(hit.Target) : hit.Slot ?? PartySlots;
+            var order = hit.Side == BattleSide.Enemy ? OrderOf(hit.Target) : hit.Slot ?? PartySlots;
             grouped = new ActionHit(
                 hit, order, Change(hit.HpChange), Word(style), Word(said), line, () => Cues(hit.Side, place));
         }
@@ -290,27 +311,53 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
         Actions.Next();
     }
 
-    /// <summary>The enemies this battle has hit, in the order first hit: for the status and details keys.</summary>
+    /// <summary>The enemies this battle has hit, in the order first hit (left to right with
+    /// <see cref="ScreenOrderOn"/>): for the status and details keys.</summary>
     public IReadOnlyList<KnownEnemy> KnownEnemies()
     {
         lock (gate)
         {
-            return [.. enemies.Where(enemyHp.ContainsKey)
+            return [.. Ordered().Where(enemyHp.ContainsKey)
                 .Select(enemy => new KnownEnemy(EnemyLabel(enemy), enemyHp[enemy].Hp, enemyHp[enemy].HpMax, enemy))];
         }
     }
 
-    /// <summary>Every enemy this battle knows, hit or not, in its order (the list's with <see cref="ListOn"/>), each
-    /// with the HP its last hit left, null before one (#750).</summary>
+    /// <summary>Every enemy this battle knows, hit or not, in its order (the list's with <see cref="ListOn"/>, left to
+    /// right on screen with <see cref="ScreenOrderOn"/>), each with the HP its last hit left, null before one (#750).
+    /// </summary>
     public IReadOnlyList<ListedEnemy> AllEnemies()
     {
         lock (gate)
         {
-            return [.. enemies.Select(enemy => enemyHp.TryGetValue(enemy, out var hp)
+            return [.. Ordered().Select(enemy => enemyHp.TryGetValue(enemy, out var hp)
                 ? new ListedEnemy(EnemyLabel(enemy), enemy, hp.Hp, hp.HpMax)
                 : new ListedEnemy(EnemyLabel(enemy), enemy, null, null))];
         }
     }
+
+    /// <summary>Where the enemy at target cursor <paramref name="slot"/> stands in <see cref="AllEnemies"/> (#1447):
+    /// the slot is a list index (<see cref="BattleTargetSlot"/>), so with the screen order the two differ. Null when
+    /// the slot is past the list.</summary>
+    public int? PlaceAtSlot(int slot)
+    {
+        lock (gate)
+        {
+            return BattleTargetSlot.EnemyIndex(slot, enemies.Count) is { } index ? OrderOf(enemies[index]) : null;
+        }
+    }
+
+    /// <summary>Whether enemies are numbered left to right on screen (#1447, <see cref="BattleFeature.BattleScreenOrder"/>)
+    /// when the enemy list brought their places; the list order stands otherwise. Off when unset.</summary>
+    public Func<bool> ScreenOrderOn { get; init; } = () => false;
+
+    // Called under the gate: the enemies left to right with ScreenOrderOn and places read, any without one after them
+    // in list order; else the list's own order.
+    private List<long> Ordered() => screenPlaces.Count > 0 && ScreenOrderOn()
+        ? [.. enemies.OrderBy(enemy => screenPlaces.TryGetValue(enemy, out var place) ? place : int.MaxValue)]
+        : enemies;
+
+    // Called under the gate: the enemy's zero-based number, -1 when unknown.
+    private int OrderOf(long enemy) => Ordered().IndexOf(enemy);
 
     /// <summary>Whether this battle has hit an enemy it still remembers.</summary>
     public bool RemembersEnemies
@@ -333,6 +380,7 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
         {
             enemies.Clear();
             enemyHp.Clear();
+            screenPlaces.Clear();
             battle++;
         }
     }
@@ -411,7 +459,7 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
     // Called under the gate.
     private string PlaceLabel(long enemy) =>
         enemies.Count > 1
-            ? Ordinal(enemies.IndexOf(enemy) + 1, "enemy")
+            ? Ordinal(OrderOf(enemy) + 1, "enemy")
             : "Enemy";
 
     private long Now() => time.GetUtcNow().ToUnixTimeMilliseconds();

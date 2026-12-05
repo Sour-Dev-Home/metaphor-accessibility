@@ -225,8 +225,8 @@ internal sealed class BattleHitResultHook : IGameHook, IObserves6WithResult
 /// <c>.ecode</c>, a full function body with one caller, the battle task's update
 /// (docs/findings/battle-enemy-list-order-and-update-hook-static.md, build 548ddc95…). Observed before the original
 /// runs; each call hands the package to <see cref="BattleEnemyWatch"/>, which reads the enemy count, and walks the enemy
-/// list only when it may have changed. Reads through <see cref="ModuleMemoryReader"/> only, never writes or calls. The
-/// float travels in <c>xmm1</c>, which the shape passes on untouched. First built and reviewed on the closed
+/// list only when it may have changed, with each enemy unit's world X for its place on screen (#1447). Reads through
+/// <see cref="ModuleMemoryReader"/> only, never writes or calls. The float travels in <c>xmm1</c>, which the shape passes on untouched. First built and reviewed on the closed
 /// <c>247-battle</c> branch (commit <c>8be3b86</c>, #251). In a Debug build each list it hands on is logged, one line per
 /// enemy, so a by-ear run can match list order against the screen.</summary>
 [GameHook(GameBuilds.Steam18330018)]
@@ -245,7 +245,11 @@ internal sealed class BattlePackageUpdateHook : IGameHook, IObserves2WithDouble
         watch = new BattleEnemyWatch(
             enemies, () => Environment.TickCount64,
             address => ModuleMemoryReader.ReadPointer((nint)address),
-            address => ModuleMemoryReader.ReadInt32((nint)address));
+            address => ModuleMemoryReader.ReadInt32((nint)address),
+            // Each enemy unit's world X (#1447, docs/findings/battle-enemy-screen-x-on-the-unit.md), read as its bits.
+            address => ModuleMemoryReader.ReadInt32((nint)address) is { } bits
+                ? BitConverter.Int32BitsToSingle(bits)
+                : null);
     }
 
     public string SignatureName => "BtlPackageUpdate";
@@ -265,10 +269,14 @@ internal sealed class BattlePackageUpdateHook : IGameHook, IObserves2WithDouble
     {
         private const int HeadLength = 0x60;
 
-        public void Enemies(long package, IReadOnlyList<long> records)
+        public void Enemies(long package, IReadOnlyList<long> records) => Enemies(package, records, null);
+
+        // With each enemy's place on screen from the left (#1447), or "-" when unread.
+        public void Enemies(long package, IReadOnlyList<long> records, IReadOnlyList<int>? places)
         {
+            var placed = places is null ? "-" : string.Join(',', places);
             log.Requested(function, string.Create(CultureInfo.InvariantCulture,
-                $"package=0x{package:x} enemies={records.Count}"));
+                $"package=0x{package:x} enemies={records.Count} places={placed}"));
             for (var i = 0; i < records.Count; i++)
             {
                 // The record's first bytes too, to find its enemy id (EnemyName serial minus 122, #739) and the
@@ -281,7 +289,7 @@ internal sealed class BattlePackageUpdateHook : IGameHook, IObserves2WithDouble
                     $"enemy index={i} record=0x{records[i]:x} hp={units.Hp(records[i])} mp={units.Mp(records[i])} head={bytes}"));
             }
             probe?.Enemies(package, records);
-            next.Enemies(package, records);
+            next.Enemies(package, records, places);
         }
     }
 }

@@ -47,7 +47,7 @@ Each kind has its own pitch, so you can tell people, objects, exits, pickups and
 | Objects | A glockenspiel (bell) note, high and bright (B5), a little quieter than the others. | A gentle, crystalline shimmer, high. | A bell-like hum that swells in and out over one second with a slow flutter (3 Hz), an octave above the exits (E4). |
 | Exits | A low, soft wooden pluck (E3). | A soft breeze of filtered air over a low tone, low. | One long, low plucked tone that rises slowly and rings for 1.8 seconds (E3), the lowest layer. |
 | Pickups | Two quick bright notes a fifth apart, E6 then B6, on a hollow coin-like bar: the highest sonar voice. | A high glitter over a bright tone. | As set 1, played whole. |
-| Enemies (testing) | A low, uneasy throb on A2 with a tritone above it, swelling in and out with a fast flutter (5 Hz) over 0.8 seconds: the lowest sonar voice. | A low rumble of filtered noise over a low tone. | As set 1, played whole. |
+| Enemies (testing) | A high hiss of filtered noise around 3 kHz with no pitch, fluttering fast (5 Hz) over 0.8 seconds: the only sonar voice with no note. | A low rumble of filtered noise over a low tone. | As set 1, played whole. |
 
 Sets 1 and 3 share everything but the sonar, so set 3 differs from set 1 only in the layered sonar sounds. Set 3
 is the default since 2026-11-30 (#1085); the code describes it as "for an A/B against set 1" (`tools/Metaphor.NavSounds/SetThreeRecipes.cs`).
@@ -126,8 +126,8 @@ With `field.sightZones`, from the side the enemy is on:
   attacking you. It stays quiet when a wall stands between you and the enemy, or when the enemy is on another floor
   (more than `limits.field.sightZoneHeight` above or below you). Its volume follows `sonarVolume`; with `soundFiles`
   off it is a plain tone. `field.sightZoneSound` picks the sound:
-  - **hum** (the default): a smooth, steady chord of pure tones (A4, E5, A5) with a slow shimmer and no noise, 6 dB
-    louder than the others.
+  - **hum** (the default): a smooth, steady pair of high pure tones (E7 and A7, about 2.6 and 3.5 kHz, above most of
+    the music) with a slow shimmer and no noise, about 6 dB louder to the ear than the others.
   - **pulse**: a soft mid tone, G4, that swells in and out two and a half times a second.
   - **thump**: a muted low double thump, like a slow heartbeat, once a second.
   - **swell**: a breathy rush around 700 Hz over a soft D major chord (D4, F#4, A4, D5), so it has a

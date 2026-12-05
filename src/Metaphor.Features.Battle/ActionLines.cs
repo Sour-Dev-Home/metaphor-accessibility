@@ -8,8 +8,8 @@ namespace Metaphor.Features.Battle;
 
 /// <summary>One hit of an action as the hit lines hand it on (#1449).</summary>
 /// <param name="Hit">The hit.</param>
-/// <param name="Order">The party slot, or the enemy's place in the hit lines' order (first hit, or the enemy list).
-/// #1447 is to make it the enemy's place on screen, left to right; this is the seam it replaces.</param>
+/// <param name="Order">The party slot, or the enemy's place in the hit lines' order (first hit, the enemy list, or
+/// left to right on screen with <c>battleScreenOrder</c>, #1447).</param>
 /// <param name="Number">The number as said: "34", "34 healed".</param>
 /// <param name="Style">"critical" or "weak", or null.</param>
 /// <param name="Outcome">"knocked out", "defeated" or "revived", or null.</param>
@@ -98,7 +98,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
 
     /// <summary>An enemy's name for the exceptions, such as the target cursor's (<see cref="EnemyNames"/>): "Spear weak"
     /// (#855's decision of 2026-12-03). Null keeps the hit lines' label ("Third enemy"). None when unset. The numbers'
-    /// order stays <see cref="ActionHit.Order"/>, the seam for left-to-right numbering (#1447).</summary>
+    /// order stays <see cref="ActionHit.Order"/>, left to right with the screen order on (#1447).</summary>
     public Func<BattleHit, string?> EnemyName { get; set; } = _ => null;
 
     /// <summary>A target by its place, never its name, for a bar (#1555: by position, no names), such as
@@ -403,7 +403,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
 
     // Several enemies' bars as one summary by position, in the numbers' order, with no names (#1555, the maintainer's
     // decision of 2026-12-04): "First 5, second 6, third 6 eighths." The position is the hit lines' numbering
-    // (ActionHit.Order) until #1447 makes it the screen's, left to right.
+    // (ActionHit.Order), left to right on screen with battleScreenOrder (#1447).
     private static string Summary(List<(ActionHit Last, int Steps)> bars)
     {
         var sorted = bars.OrderBy(bar => bar.Last.Order).ToList();

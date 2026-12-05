@@ -233,6 +233,46 @@ public sealed class NavSoundFilesTests
     }
 
     [Fact]
+    public void TheEnemyVoiceIsAFlutteringHissAboveTheMusicsBusyRangeAsLoudAsThePickups()
+    {
+        // #1159: the music is busiest from 100 Hz to 1 kHz and quietest from 2.5 to 4 kHz (maintainer-run analysis,
+        // 2026-12-05), so the throb left A2 for a noise band there, with no pitch to clash with any key.
+        var enemies = Recipes.SonarEnemies.Render();
+        var rate = (double)Synth.SampleRate;
+        double Band(double from, double to) => Enumerable.Range(0, 16).Select(k => from + ((to - from) * k / 15))
+            .Average(hertz => Power(enemies, rate, hertz));
+
+        var inBand = Band(2600, 3800);
+        Assert.True(inBand > 30 * Band(100, 1000), "the throb has energy in the music's busy range");
+        Assert.True(inBand > 10 * Band(6000, 10000), "the throb has bright air above its band");
+        // Its 5 Hz flutter stays: the flutter's crest (0.4 s) is well over its troughs (0.3, 0.5 s).
+        double Window(double seconds) =>
+            Rms(enemies.Skip((int)((seconds - 0.01) * rate)).Take((int)(0.02 * rate)).ToArray());
+        Assert.True(Window(0.4) > 1.8 * Math.Max(Window(0.3), Window(0.5)), "the throb lost its flutter");
+        // Loudness near the pickups', the other voice this high. At the sonar's peak cap of a third, noise's higher
+        // crest costs it about 3 dB of RMS against struck notes, which a band several critical bands wide (about
+        // 1.6 kHz against the ear's few hundred hertz here) makes up in loudness; so 3.5 dB under to 1 dB over.
+        Assert.InRange(Recipes.SonarEnemies.Peak, 0.32, 0.34);
+        var gap = 20 * Math.Log10(Rms(enemies) / Rms(Recipes.SonarPickups.Render()));
+        Assert.InRange(gap, -3.5, 1);
+
+        static double Rms(double[] samples) => Math.Sqrt(samples.Sum(s => s * s) / samples.Length);
+    }
+
+    // Signal power at one frequency (a single-bin Goertzel-style sum).
+    private static double Power(double[] samples, double rate, double hertz)
+    {
+        double re = 0, im = 0;
+        for (var i = 0; i < samples.Length; i++)
+        {
+            var angle = 2 * Math.PI * hertz * i / rate;
+            re += samples[i] * Math.Cos(angle);
+            im += samples[i] * Math.Sin(angle);
+        }
+        return ((re * re) + (im * im)) / samples.Length;
+    }
+
+    [Fact]
     public void ThreeSonarVoicesAtOnceStayBelowFullScale()
     {
         // #1085: the mixer sums the sonar's voices; even the loudest set the limits allow (sonarVoices' maximum, at

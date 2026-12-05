@@ -37,11 +37,21 @@ public sealed class TargetedEnemy(HitLines hits) : IBattleTargetObserver
     public (int Index, long Moves)? In(int enemies)
     {
         var now = hits.Battle;
+        int at;
+        long moved;
         lock (gate)
         {
-            return slot is { } at && battle == now && BattleTargetSlot.EnemyIndex(at, enemies) is { } index
-                ? (index, moves)
-                : null;
+            if (slot is not { } focused || battle != now)
+            {
+                return null;
+            }
+            (at, moved) = (focused, moves);
         }
+        // The slot is a list index; where it stands in the hit lines' order, left to right with the screen order on
+        // (#1447). Asked outside this gate, as the hit lines take their own.
+        return BattleTargetSlot.EnemyIndex(at, enemies) is not null && hits.PlaceAtSlot(at) is { } index &&
+            index >= 0 && index < enemies
+            ? (index, moved)
+            : null;
     }
 }
