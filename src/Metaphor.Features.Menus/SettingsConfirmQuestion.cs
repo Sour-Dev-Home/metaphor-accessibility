@@ -84,8 +84,8 @@ public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IKey
                 return;
             }
             question = null;
-            page = SettingsPages.IsPage(change.ScreenClass) || change.ScreenClass is SettingsPages.KeyConfigClass or CursorScreens.BrightnessClass
-                ? change : null;
+            page = CursorScreens.IdOf(change.ScreenClass)
+                is CursorScreenId.SettingsPage or CursorScreenId.KeyConfig or CursorScreenId.Brightness ? change : null;
         }
     }
 
@@ -132,8 +132,8 @@ public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IKey
     // Keeps the question a press opens on the focused page, or none. Called under the gate.
     private void Pressed(bool confirm, bool back, bool menu) =>
         question = page is null ? null
-            : page.ScreenClass == SettingsPages.KeyConfigClass ? (menu ? DefaultsLabel : null)
-            : page.ScreenClass == CursorScreens.BrightnessClass ? (back ? BrightnessLabel : null)
+            : CursorScreens.IdOf(page.ScreenClass) == CursorScreenId.KeyConfig ? (menu ? DefaultsLabel : null)
+            : CursorScreens.IdOf(page.ScreenClass) == CursorScreenId.Brightness ? (back ? BrightnessLabel : null)
             : back || (confirm && page.OffList) ? SaveLabel
             : menu ? DefaultsLabel
             : null;

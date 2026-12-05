@@ -53,10 +53,10 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
     public static Screen Top { get; } = new("Shop", "ItemShopMenuChoice@ope@ui@app");
 
     /// <summary>The Buy list or a Sell tab, by its owner's class on build 548ddc95.</summary>
-    public static Screen List { get; } = new("Shop items", "ItemShopChoice@ope@ui@app");
+    public static Screen List { get; } = new("Shop items", ShopRows.ScreenClass);
 
     /// <summary>The two-row confirm after a purchase's quantity, by its owner's class on build 548ddc95.</summary>
-    public static Screen Confirm { get; } = new("Shop confirm", "ItemShopConfirmChoice@ope@ui@app");
+    public static Screen Confirm { get; } = new("Shop confirm", ShopRows.ConfirmClass);
 
     /// <summary>The shop screens.</summary>
     public static IReadOnlyList<Screen> Screens { get; } = [Top, List, Confirm];

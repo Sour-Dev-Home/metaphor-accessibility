@@ -197,7 +197,7 @@ public sealed class InputFrame
         var window = ReadState();
         padWatcher?.Pad(pad, buttons, made);
         lastDevice?.Pad(buttons);
-        if (made && block?.BlocksPad != true && screens.CurrentClass == SettingsPages.KeyConfigClass)
+        if (made && block?.BlocksPad != true && CursorScreens.IdOf(screens.CurrentClass) == CursorScreenId.KeyConfig)
         {
             // Key Configuration (#1324, evidence: the 2026-12-01d log on the issue, R3 read 0x0004, handed 0x0000): the game waits for a button to assign, so no control takes the read and the
             // game gets every button as read (R3, the settings and help chords, the mark key, the shoulders). The

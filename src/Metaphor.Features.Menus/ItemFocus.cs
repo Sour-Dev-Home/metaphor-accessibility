@@ -54,7 +54,7 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
     private const int FirstRowSerial = 1142;
 
     /// <summary>The Item list, by its owner's class on build 548ddc95.</summary>
-    public static Screen List { get; } = new("Item", "ItemMenuChoice@ope@ui@app");
+    public static Screen List { get; } = new("Item", CampItemRows.ScreenClass);
 
     /// <summary>The party-member target list, by its owner's class on build 548ddc95.</summary>
     public static Screen Target { get; } = new("Item target", "ItemCharaSelChoice@ope@ui@app");

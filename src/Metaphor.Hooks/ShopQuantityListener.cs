@@ -20,7 +20,6 @@ internal sealed class ShopQuantityListener : IGameHook, IObserves4WithResult
 {
     private const int Count = 0x418;
     private const int UnitPrice = 0x424;
-    private const string QuantityClass = "PurchaseNumSelectChoice@ope@ui@app";
 
     private readonly MessageLog? log;
     private readonly IShopQuantityObserver? quantity;
@@ -49,7 +48,7 @@ internal sealed class ShopQuantityListener : IGameHook, IObserves4WithResult
         log?.MenuNote(string.Create(CultureInfo.InvariantCulture,
             $"quantity this=0x{choice:x} class={type ?? "?"} count={Text(count)} price={Text(price)}"));
         // Only the quantity choice's own fields are spoken: another class at this slot would mean a misread.
-        if (type == QuantityClass)
+        if (type == ShopRows.QuantityClass)
         {
             quantity?.Stepped(count ?? -1, price ?? -1);
         }

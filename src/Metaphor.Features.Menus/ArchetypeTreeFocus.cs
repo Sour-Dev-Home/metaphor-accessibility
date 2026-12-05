@@ -50,7 +50,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     {
         CharacterPick.ScreenClass,
         "AcademiaClassSelectChoice@ope@ui@app",
-        "AcademiaClassDetailChoice@ope@ui@app",
+        CursorScreens.AcademiaDetailsClass,
         "AcademiaClassDetailLearnChoice@ope@ui@app",
         "AcademiaClassChangeConfirm@ope@ui@app",
     };

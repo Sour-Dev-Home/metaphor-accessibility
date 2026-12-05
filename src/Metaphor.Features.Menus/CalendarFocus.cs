@@ -20,7 +20,7 @@ public sealed class CalendarFocus : IScreenObserver
 {
     /// <summary>The Calendar: its class on build 548ddc95, as the mod's cursor hook logs it
     /// (tests/fixtures/sessions/title-file-during-play.txt).</summary>
-    public static Screen Screen { get; } = new("Calendar", "CalendarChoice@ope@ui@app");
+    public static Screen Screen { get; } = new("Calendar", CalendarMonth.ScreenClass);
 
     // The five weekdays, by grid column (index mod 5): the columns' headings are serials 9290 to 9294, whose text the log
     // never records, so the names are as heard in session 2026-11-22 "c" (issue #193), exact spelling

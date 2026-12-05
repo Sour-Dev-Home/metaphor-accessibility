@@ -109,6 +109,14 @@ public static class CursorScreens
     /// cursor log); spoken like <see cref="YesNoDialogClass"/>.</summary>
     public const string EquipClassChangeConfirmClass = "EquipMenuClassChangeConfirm@ope@ui@app";
 
+    /// <summary>The title menu's choice class on build 548ddc95, from its run-time type information
+    /// (docs/raw-sources/screen-class-session-2026-11-17.md).</summary>
+    public const string TitleClass = "TitleChoice@ope@ui@app";
+
+    /// <summary>The Archetype Tree's details screen, one of <see cref="CursorScreenId.ArchetypeDetails"/>'s classes, on
+    /// build 548ddc95 (docs/findings/follower-and-archetype-tree-screen-classes-static.md).</summary>
+    public const string AcademiaDetailsClass = "AcademiaClassDetailChoice@ope@ui@app";
+
     /// <summary>Every screen's rule, one per screen; no class is in two.</summary>
     public static IReadOnlyList<CursorScreenRule> Rules { get; } =
     [
@@ -135,10 +143,9 @@ public static class CursorScreens
         new(CursorScreenId.ShopQuantity, [ShopRows.QuantityClass], CursorReads.ShopQuantity),
         new(CursorScreenId.Calendar, [CalendarMonth.ScreenClass], CursorReads.CalendarMonth,
             OwnerStates: Menus.OwnerStates.Calendar),
-        new(CursorScreenId.Title, ["TitleChoice@ope@ui@app"], ModeOffset: ScreenModes.TitleChoiceModeOffset),
+        new(CursorScreenId.Title, [TitleClass], ModeOffset: ScreenModes.TitleChoiceModeOffset),
         new(CursorScreenId.ArchetypeDetails,
-            ["EquipClassDetailChoice@ope@ui@app", "StatusMenuClassDetailChoice@ope@ui@app",
-                "AcademiaClassDetailChoice@ope@ui@app"],
+            ["EquipClassDetailChoice@ope@ui@app", "StatusMenuClassDetailChoice@ope@ui@app", AcademiaDetailsClass],
             OwnerStates: Menus.OwnerStates.ArchetypeDetails),
         new(CursorScreenId.Brightness, [BrightnessClass], OwnerStates: Menus.OwnerStates.Brightness),
     ];
@@ -147,6 +154,11 @@ public static class CursorScreens
     private static readonly Dictionary<string, CursorScreenRule> ByClass =
         Rules.SelectMany(rule => rule.Classes, (rule, screenClass) => (rule, screenClass))
             .ToDictionary(pair => pair.screenClass, pair => pair.rule, StringComparer.Ordinal);
+
+    /// <summary>The screen of <paramref name="screenClass"/> (null when unknown), <see cref="CursorScreenId.Other"/> when
+    /// no rule names it: for a check of which screen is shown, on any cursor.</summary>
+    public static CursorScreenId IdOf(string? screenClass) =>
+        screenClass is not null && ByClass.TryGetValue(screenClass, out var rule) ? rule.Id : CursorScreenId.Other;
 
     /// <summary>The screen an input is on and what the hook reads on it, from the owner's
     /// <paramref name="screenClass"/> (null when unknown) and the manager's <paramref name="classRva"/> (its vtable as a
