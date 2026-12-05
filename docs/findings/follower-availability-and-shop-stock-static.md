@@ -49,6 +49,13 @@ That `0x5d44700`'s copy is this stored record (so the absence byte is one of nod
 shown: the session dumps each node and looks for a byte that is 1 exactly for the followers the Followers screen shows
 as unavailable. Confidence: low-medium.
 
+Static recheck (#196, 2026-12-05): no script function sets absence (of the 1,515 names in
+[the script function list](../raw-sources/squirrel-script-functions-all-2026-11-16.md), `FldFollowerIsAbsence` is
+the only one naming absence or availability), so it isn't a story flag a script writes by name; the `FollowerTable`, `FollowerRankUp` and
+`FollowerLayout` templates name no absence field. Still unsettled. The Debug playthrough probes now log the walked
+map (`followers list` on opening the Followers list, `follower` on each node's change; `FollowerProbes`), trying
+`F+0x70` too when `F+0x60` doesn't read as a map.
+
 ### 2. Follower location
 
 `FldFollowerGetJumpToZoneID` (`0x8de100`) gets an index from `.text1` (`0x5d5bb10`), then `0x539640(id, index)`: the

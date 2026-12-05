@@ -68,7 +68,8 @@ what changed in between.
 
 To see what a stretch of play changes without asking, run with `-OptIn playthrough-probes` (#1598): the trail then
 logs every story flag that changed at each scene start and map change, each quest's state change, chests opened or
-left unopened, and each BGM cue or playback change ([its lines](fit-objective-markers.md#4-read-the-trail-of-where-you-went)). Like the inspector it only
+left unopened, each BGM cue or playback change, and the follower map's candidate absence bytes when the Followers
+list opens and whenever a follower's bytes change (#196) ([its lines](fit-objective-markers.md#4-read-the-trail-of-where-you-went)). Like the inspector it only
 reads, through `ModuleMemoryReader`, and a Release build has none of it. Both opt-ins can run together.
 
 ## What it doesn't do

@@ -14,6 +14,10 @@ public interface IPlaythroughProbeReads
 
     /// <summary>The playing BGM's state (#1615), or null when unread.</summary>
     BgmState? Bgm();
+
+    /// <summary>The follower manager's per-follower map (#196, <see cref="FollowerMapWalk"/>), or null when unread.
+    /// </summary>
+    FollowerMap? Followers() => null;
 }
 
 /// <summary>What the BGM object holds (#1615; docs/findings/bgm-cue-and-start-static.md, game build 548ddc95…):
