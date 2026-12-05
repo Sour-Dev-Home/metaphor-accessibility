@@ -81,4 +81,72 @@ public sealed class ReserveScreenFocusTests
 
         Assert.Equal(["Reserve, 1 of 3"], Said());
     }
+
+    // #1102: with the health setting on, a named row adds its unit's HP, MP and row, read by its CharaName_PCnn label's
+    // unit. Made-up names and values; labels as the game's (docs/raw-sources/camp-party-reserve-rows-message-log-2026-11-30.md).
+    private (ReserveScreenFocus Focus, List<string> Logged) Health(bool on, params PartyMember[] reserves)
+    {
+        var labelled = new MessageSerials([new SerialRange(MessageSerials.CharacterNames, NameFirst, 3)]);
+        labelled.Observe(new MessageFileCompiled("EN/message/CharaName.msg", 1, string.Join("\n\n",
+            ["//--------\n@CharaName_PC02_One\n{\nAlly One\n<WAIT>\n}", "//--------\n@CharaName_PC03_Two\n{\nAlly Two\n<WAIT>\n}",
+                "//--------\n@Other_Label\n{\nAlly Three\n<WAIT>\n}"])));
+        List<string> logged = [];
+        var healthy = new ReserveScreenFocus(labelled, new TextCleaner(TextCleanerRules.None), announcer, () => now)
+        {
+            Party = new Reserves(reserves),
+            HealthOn = () => on,
+            Log = logged.Add,
+        };
+        return (healthy, logged);
+    }
+
+    private void Land(ReserveScreenFocus on, ScreenChange change, int index, int position)
+    {
+        on.Observe(new ScreenEvent(change, BattleScreens.Reserve, ReserveClass, index, Count: 3));
+        now += 75;
+        on.Observe(new SerialResolved(NameFirst + position, ReserveScreenFocus.NameFlags));
+    }
+
+    [Fact]
+    public void WithHealthOnANamedRowSaysItsUnitsHpMpAndRow()
+    {
+        var (healthy, logged) = Health(true,
+            new PartyMember(-1, 2, 480, null, Mp: 210, Flags: PartyMember.BackRowBit),
+            new PartyMember(-1, 3, 527, 527, Mp: 544, Flags: 0));
+
+        Land(healthy, ScreenChange.Entered, 0, 0);
+        now += 500;
+        Land(healthy, ScreenChange.FocusMoved, 1, 1);
+
+        Assert.Equal(
+            ["Reserve, 1 of 3", "Reserve, Ally One, 480 HP, 210 MP, back row, 1 of 3", "2 of 3",
+                "Ally Two, 527 max HP, 544 MP, front row, 2 of 3"],
+            Said());
+        Assert.Contains("reserve-row index=1 label=CharaName_PC03_Two unit=3 hp=527 mp=544 flags=0x0", logged);
+    }
+
+    [Fact]
+    public void WithHealthOffOrNoUnitARowSaysItsNameOnly()
+    {
+        var reserve = new PartyMember(-1, 2, 480, null, Mp: 210, Flags: 0);
+        var (off, _) = Health(false, reserve);
+        Land(off, ScreenChange.Entered, 0, 0);
+        var (on, _) = Health(true, reserve);
+        now += 500;
+        Land(on, ScreenChange.Entered, 2, 2);
+        now += 500;
+        Land(on, ScreenChange.FocusMoved, 1, 1);
+
+        Assert.Equal(
+            ["Reserve, 1 of 3", "Reserve, Ally One, 1 of 3", "Reserve, 3 of 3", "Reserve, Ally Three, 3 of 3", "2 of 3",
+                "Ally Two, 2 of 3"],
+            Said());
+    }
+
+    private sealed class Reserves(IReadOnlyList<PartyMember> reserves) : IBattleParty
+    {
+        public IReadOnlyList<PartyMember> Members() => [];
+
+        public PartyMember? Member(int unit) => reserves.FirstOrDefault(member => member.Unit == unit);
+    }
 }

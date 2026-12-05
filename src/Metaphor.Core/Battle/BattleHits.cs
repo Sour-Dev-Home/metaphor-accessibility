@@ -113,6 +113,22 @@ public sealed record PartyMember(int Slot, int Unit, int Hp, int? HpMax, int? Mp
         return stats;
     }
 
+    private const string NameLabel = "CharaName_PC";
+
+    /// <summary>The unit a member's name label names (#1101, #1102): the <c>nn</c> of <c>CharaName_PCnn_&lt;name&gt;</c>,
+    /// as the 2026-11-30 session's party slots matched them on build 548ddc95…
+    /// (docs/raw-sources/camp-party-reserve-rows-message-log-2026-11-30.md); null for any other label.</summary>
+    public static int? UnitOfName(string? label)
+    {
+        if (label is null || !label.StartsWith(NameLabel, StringComparison.Ordinal))
+        {
+            return null;
+        }
+        var end = label.IndexOf('_', NameLabel.Length);
+        return int.TryParse(label.AsSpan(NameLabel.Length, (end < 0 ? label.Length : end) - NameLabel.Length),
+            NumberStyles.None, CultureInfo.InvariantCulture, out var unit) ? unit : null;
+    }
+
     /// <summary>The level's offset in the unit: a <c>short</c>, which <c>0x3e62d0</c> returns on build 548ddc95…
     /// (docs/findings/level-up-point-distribution-choice-static.md); the 2026-12-01c session saw unit 1's go from 1 to
     /// 60 on loading a save (docs/findings/party-unit-level-and-max-hp-logged.md).</summary>
