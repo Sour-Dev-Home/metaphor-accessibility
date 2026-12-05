@@ -29,6 +29,12 @@ public sealed class FieldNameKeysTests
     private const long FollowRows = 0x84000;
     private const long FollowRowBegin = 0x85000;
     private const long FollowRowOne = 0x86000;
+    private const long Quests = 0x90000;
+    private const long QuestHead = 0x91000;
+    private const long QuestNode = 0x92000;
+    private const long QuestRows = 0x93000;
+    private const long QuestRowBegin = 0x94000;
+    private const long QuestRowZero = 0x95000;
 
     private readonly Dictionary<long, long> pointers = new()
     {
@@ -75,8 +81,8 @@ public sealed class FieldNameKeysTests
         [DefaultRow + 0x34] = Convert.FromHexString("FFEEDDCCBBAA99887766554433221100"),
     };
 
-    private int? Index(long? database = Database, long? followers = Followers) =>
-        FieldNameKeys.NpcIdIndex(Unit, database, followers, ReadPointer, ReadInt32);
+    private int? Index(long? database = Database, long? followers = Followers, long? quests = Quests) =>
+        FieldNameKeys.NpcIdIndex(Unit, database, followers, quests, ReadPointer, ReadInt32);
 
     private string? Door(long? database = Database) =>
         FieldNameKeys.DoorLabel(Unit, database, ReadPointer, ReadInt32, (address, into) =>
@@ -164,10 +170,65 @@ public sealed class FieldNameKeysTests
         Assert.Null(Index());
     }
 
+    // fldQuestNpcLayout (#687): the same map at +0x20, keyed by the unit's +0x363c, row by its +0x3640, the NpcID index
+    // at the row's +0x10.
+    private void QuestPerson()
+    {
+        ints[Unit + 0x3630] = 1;
+        ints[Unit + 0x363c] = 7;
+        ints[Unit + 0x3640] = 0;
+        pointers[Quests + 0x20 + 0x8] = QuestHead;
+        pointers[Quests + 0x20 + 0x10] = 1;
+        pointers[QuestHead] = QuestNode;
+        pointers[QuestNode] = QuestHead;
+        ints[QuestNode + 0x10] = 7;
+        pointers[QuestNode + 0x18] = QuestRows;
+        pointers[QuestRows] = QuestRowBegin;
+        pointers[QuestRows + 0x8] = QuestRowBegin + 8;
+        pointers[QuestRowBegin] = QuestRowZero;
+        ints[QuestRowZero + 0x10] = 1942;
+        ints[QuestRowZero + 0xc] = 3;
+    }
+
+    [Fact]
+    public void AKindOnePersonsIndexIsTheirQuestRowsInt()
+    {
+        QuestPerson();
+
+        Assert.Equal(1942, Index());
+        Assert.Equal(1942, Index(database: null, followers: null));
+    }
+
+    [Fact]
+    public void AKindOnePersonWithNoQuestLayoutGroupOrRowHasNoIndex()
+    {
+        QuestPerson();
+
+        Assert.Null(Index(quests: null));
+        ints[Unit + 0x3640] = 1;
+        Assert.Null(Index());
+        ints[Unit + 0x3640] = 0;
+        ints[Unit + 0x363c] = 8;
+        Assert.Null(Index());
+    }
+
+    [Fact]
+    public void AKindOnePersonIsNotReadThroughTheFollowerLayout()
+    {
+        QuestPerson();
+        // The follower layout's group 40 has a row 1 (index 512); a kind-1 person with that key isn't looked up there.
+        ints[Unit + 0x363c] = 40;
+        ints[Unit + 0x3640] = 1;
+        ints[FollowRowOne + 0x10] = 600;
+
+        Assert.Null(Index(quests: null));
+    }
+
     [Theory]
-    [InlineData(1)]
     [InlineData(2)]
-    public void KindsFoundThroughACallOrNoneHaveNoIndex(int kind)
+    [InlineData(3)]
+    [InlineData(4)]
+    public void KindsWithNoCharacterHaveNoIndex(int kind)
     {
         ints[Unit + 0x3630] = kind;
 

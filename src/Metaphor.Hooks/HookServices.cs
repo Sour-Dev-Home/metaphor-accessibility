@@ -122,8 +122,8 @@ internal sealed record HookServices
     /// </summary>
     public IReadOnlyList<IReadsGlobal> Globals =>
         [MenusOpen, DialogueWindow, GameData, CharacterTable, FollowerTable, Voice, BattleScene, FieldWorld, FieldScene,
-            FieldDatabase, FieldFollowers, PersonTable, MissionTable, InputDevice, ActionBindings, CalendarTable, CalendarGate,
-            BgmObject];
+            FieldDatabase, FieldFollowers, FieldQuestPeople, PersonTable, MissionTable, InputDevice, ActionBindings, CalendarTable,
+            CalendarGate, BgmObject];
 
     /// <summary>Reads the BGM object for the Debug playthrough probes (#1615); the loader locates what it reads.
     /// </summary>
@@ -149,6 +149,9 @@ internal sealed record HookServices
 
     /// <summary>Reads the follower layout for kind-5 people's names (#1404); the loader locates it.</summary>
     public FieldGlobal FieldFollowers { get; init; } = FieldGlobal.FollowerLayout();
+
+    /// <summary>Reads the quest NPC layout for kind-1 people's names (#687); the loader locates it.</summary>
+    public FieldGlobal FieldQuestPeople { get; init; } = FieldGlobal.QuestNpcLayout();
 
     /// <summary>Reads the person table for people's names (#181); the loader locates it.</summary>
     public DataTableRead PersonTable { get; init; } = DataTableRead.People();

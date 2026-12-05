@@ -45,6 +45,7 @@ internal static class HookServicesBuilder
         var fieldScene = FieldGlobal.SceneRoot();
         var fieldDatabase = FieldGlobal.Database();
         var fieldFollowers = FieldGlobal.FollowerLayout();
+        var fieldQuestPeople = FieldGlobal.QuestNpcLayout();
         var personTable = DataTableRead.People();
         // Debug builds only: the "where am I" record lists the main-mission flags, read through the build-checked flag
         // global (#658, docs/findings/mission-box-text-source-static.md).
@@ -74,7 +75,8 @@ internal static class HookServicesBuilder
             UnitArchetypes = ArchetypeReads(gameData, log),
             BattleScene = battleScene,
             Field = names => new FieldMemory(
-                fieldWorld, fieldScene, fieldDatabase, fieldFollowers, personTable, names, menusOpen, window, gameData),
+                fieldWorld, fieldScene, fieldDatabase, fieldFollowers, fieldQuestPeople, personTable, names, menusOpen, window,
+                gameData),
             MissionRows = new MissionRows(missionTable.Rows),
             GameDevice = inputDevice.Value,
             ActionBindings = actionBindings.Read,
@@ -170,6 +172,7 @@ internal static class HookServicesBuilder
             FieldScene = fieldScene,
             FieldDatabase = fieldDatabase,
             FieldFollowers = fieldFollowers,
+            FieldQuestPeople = fieldQuestPeople,
             PersonTable = personTable,
             Field = field,
             FieldPlace = context.Find<FieldPlace>(),
