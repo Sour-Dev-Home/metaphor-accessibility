@@ -52,6 +52,58 @@ public sealed class RowToggleLineTests
     }
 
     [Fact]
+    public void ARowThatFlipsLateInTheWatchIsStillSaid()
+    {
+        line.Pad(0, 0, made: true);
+        Press(frames: 6);
+        party.Flags = 0x408001;
+        Press(0, frames: 2);
+
+        Assert.Equal(["Back row"], Said());
+    }
+
+    [Fact]
+    public void TwoQuickTogglesAreBothSaid()
+    {
+        line.Pad(0, 0, made: true);
+        line.Pad(0, RightShoulder, made: true);
+        party.Flags = 0x408001;
+        now += 50;
+        line.Pad(0, 0, made: true);
+        line.Pad(0, RightShoulder, made: true);
+        party.Flags = 0x8001;
+        now += 50;
+        line.Pad(0, 0, made: true);
+
+        Assert.Equal(["Back row", "Front row"], Said());
+    }
+
+    [Fact]
+    public void ARowSaidIsRecentForASecondForThatUnitOnly()
+    {
+        line.Pad(0, 0, made: true);
+        party.Flags = 0x408001;
+        Press();
+
+        Assert.True(line.SaidRecently(Unit));
+        Assert.False(line.SaidRecently(3));
+        now += RowToggleLine.RecentMilliseconds;
+        Assert.False(line.SaidRecently(Unit));
+    }
+
+    [Fact]
+    public void APressAfterTheWatchEndsIsNeededToReadAgain()
+    {
+        line.Pad(0, 0, made: true);
+        Press(frames: 12);
+        party.Flags = 0x408001;
+        Press(0, frames: 4);
+
+        Assert.Empty(Said());
+        Assert.Equal(1 + 11, party.Reads);
+    }
+
+    [Fact]
     public void APressThatChangesNothingSaysNothing()
     {
         line.Pad(0, 0, made: true);
