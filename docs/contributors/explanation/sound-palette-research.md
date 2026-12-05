@@ -239,6 +239,28 @@ So, following recommendation 1, #1159 moved the two sounds that sat in the busy 
   off the pickups' lower notes; a by-ear check decides whether far enemies need more volume `[NEEDS VERIFICATION]`.
 - Both still need a by-ear pass over the field music, as above. Cues that follow the music are #1615.
 
+#649 then gave the awareness cues designed sounds in the same band (generator, ADR 0030); set 2 keeps the plain notes
+in the table above:
+
+| Sound | Before | After |
+| --- | --- | --- |
+| Enemy noticed | No designed sound; plain F6 1397 and B5 988 | B7 3951 and F7 2794 (a tritone) see-sawing on a clear ping, 55 ms apart, 0.3 s |
+| Enemy gave up | E5 659, C5 523, A4 440 on a marimba, bending down a whole tone | G7 3136, D#7 2489, C7 2093 (C minor, downwards) on the same marimba and bend, 0.36 s, peak 0.75, at least 1 dB under the notice by RMS |
+
+- None of the five pitches is another cue's fundamental: not the hum's E7 and A7, the strike's D7 or the pickups' B6.
+  The give-up's bend ends near A#6 (1865 Hz), just under the band.
+- The notice's low note, F7, sits three semitones over the strike bell's top D7: by ear on 2026-12-01d the two were
+  confused (issue #649), and a test keeps the gap.
+- The give-up's G7 and the notice's F7 lie inside the enemy hiss's band (3150 Hz, about 1.6 kHz wide), which can sound
+  in the same encounter. Struck tones over a noise band should still carry, but that is a by-ear question
+  `[NEEDS VERIFICATION]`.
+- The strike and Squad Battle cues stay level-matched to the give-up by RMS (`NavSoundFilesTests`), so its peak fell to
+  0.75. Moving it up about two octaves raises its A-weighted level by about 4 dB (IEC 61672-1 weights at 500 Hz and
+  2.5 kHz), which brings it nearer the strike bell's. Whether it now sits too loud over the music is a by-ear question
+  `[NEEDS VERIFICATION]`.
+- A set-3 file named `enemy-noticed-c.wav` or `enemy-gave-up-c.wav` replaces the set-1 sound in set 3 when present
+  (proposed ADR 0033); none ships yet.
+
 ## Adaptive matching: recommendation
 
 **Recommend none for now:** the mitigations above plus a player-chosen pitch. Because clash is observed, **pin which

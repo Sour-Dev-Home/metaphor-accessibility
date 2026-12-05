@@ -134,9 +134,9 @@ public sealed class EnemyAwarenessTests
     }
 
     [Fact]
-    public void GivingUpPlaysItsDesignedSoundWhenTheSoundFilesHaveOne()
+    public void NoticingAndGivingUpPlayTheirDesignedSoundsWhenTheSoundFilesHaveThem()
     {
-        // #1085: the give-up cue plays enemy-gave-up.wav from set 1; the notice keeps its notes.
+        // #1085, #649: both cues play their set-1 files, enemy-noticed.wav and enemy-gave-up.wav.
         var designed = new EnemyAwareness(
             field, cues, said, () => now, () => on, samples: new NavSamples(NavSamplesTests.Shipped, () => true));
         foreach (var enemy in new[] { Enemy(-500, Patrol), Enemy(-400, EnemyAwareness.NoticedState), Enemy(-350, Patrol) })
@@ -147,7 +147,7 @@ public sealed class EnemyAwarenessTests
         }
 
         Assert.Equal([Cue.EnemyNoticed, Cue.EnemyGaveUp], cues.Played.Select(p => p.Cue));
-        Assert.Equal([null, NavSamples.EnemyGaveUpFileName], cues.Samples);
+        Assert.Equal([NavSamples.EnemyNoticedFileName, NavSamples.EnemyGaveUpFileName], cues.Samples);
     }
 
     [Theory]
