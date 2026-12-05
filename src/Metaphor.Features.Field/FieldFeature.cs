@@ -109,6 +109,13 @@ public enum FieldFeature
         "trigger ahead of the nearest door.")]
     ObjectiveExits,
 
+    /// <summary>The objective key guessing from the story flags when the area has no marker (#652).</summary>
+    [SettingKey("field", "objectiveStoryTriggers", "Objective story triggers", Testing = true, Order = 2146,
+        Description = "When the current objective has no marker or waypoint in this area, O guides to the next " +
+        "story trigger the game's own scripts say is open at this point in the story: the nearest one in this area, " +
+        "or, when it's in an area next to this one, the exit into that area. Otherwise O works as before.")]
+    ObjectiveStoryTriggers,
+
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
     [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Defeated\" " +
         "when a strike of yours takes the last HP of a field enemy near you, and \"Chain hit, defeated\" when an " +

@@ -35,6 +35,7 @@ field.nearbyCategories | Nearby categories | on | done
 field.nearbyHeight | Nearby height | off | testing
 field.objectiveExits | Objective exits | off | testing
 field.objectiveGuidance | Objective guidance | on | done
+field.objectiveStoryTriggers | Objective story triggers | off | testing
 field.openedChests | Opened chests as objects | off | testing
 field.peopleNames | Names for people | off | testing
 field.peopleReach | People reach callouts | on | done

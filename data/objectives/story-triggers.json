@@ -1,0 +1,717 @@
+{
+  "generatedBy": "tools/Metaphor.StoryFlags --objectives",
+  "steps": {
+    "from": "0x1166",
+    "to": "0x1193"
+  },
+  "triggers": [
+    {
+      "id": "field/source/script/init/fini_0150_001.cnut:init",
+      "field": "f_0150_001",
+      "kind": "entry",
+      "function": "init",
+      "needs": [],
+      "needsOff": [],
+      "sets": [
+        "0x2932",
+        "0x2933",
+        "0x1c09",
+        "0x2912",
+        "0x290b",
+        "0x290c",
+        "0x2904",
+        "0x3c0c"
+      ],
+      "step": "0x1167"
+    },
+    {
+      "id": "field/source/script/collision/f_0150_001.cnut:c002",
+      "field": "f_0150_001",
+      "kind": "collision",
+      "function": "c002",
+      "needs": [],
+      "needsOff": [
+        "0x292e"
+      ],
+      "sets": [],
+      "step": "0x1167"
+    },
+    {
+      "id": "field/source/script/collision/f_0150_004.cnut:c001",
+      "field": "f_0150_004",
+      "kind": "collision",
+      "function": "c001",
+      "needs": [],
+      "needsOff": [
+        "0x2928"
+      ],
+      "sets": [
+        "0x2928",
+        "0x1167",
+        "0x1168"
+      ],
+      "step": "0x1167"
+    },
+    {
+      "id": "field/source/script/collision/f_0001_001.cnut:Col_e02_002_001",
+      "field": "f_0001_001",
+      "kind": "collision",
+      "function": "Col_e02_002_001",
+      "needs": [
+        "0x1168"
+      ],
+      "needsOff": [
+        "0x1929"
+      ],
+      "sets": [
+        "0x1929",
+        "0x1169"
+      ],
+      "step": "0x1169"
+    },
+    {
+      "id": "field/source/script/collision/f_0001_003.cnut:Col_e02_002_002m",
+      "field": "f_0001_003",
+      "kind": "collision",
+      "function": "Col_e02_002_002m",
+      "needs": [
+        "0x1168"
+      ],
+      "needsOff": [
+        "0x116a"
+      ],
+      "sets": [
+        "0x116a",
+        "0x1929"
+      ],
+      "step": "0x116a"
+    },
+    {
+      "id": "field/source/script/init/fini_0001_003.cnut:init",
+      "field": "f_0001_003",
+      "kind": "entry",
+      "function": "init",
+      "needs": [],
+      "needsOff": [],
+      "sets": [
+        "0x1169",
+        "0x1914",
+        "0x1915"
+      ],
+      "step": "0x1169"
+    },
+    {
+      "id": "field/source/script/collision/f_0011_007.cnut:Col_e02_003_001",
+      "field": "f_0011_007",
+      "kind": "collision",
+      "function": "Col_e02_003_001",
+      "needs": [
+        "0x116a"
+      ],
+      "needsOff": [
+        "0x116b"
+      ],
+      "sets": [
+        "0x116b"
+      ],
+      "step": "0x116b"
+    },
+    {
+      "id": "field/source/script/door/door_0150_002.cnut:door_0001",
+      "field": "f_0150_002",
+      "kind": "door",
+      "function": "door_0001",
+      "needs": [],
+      "needsOff": [
+        "0x2937"
+      ],
+      "sets": [
+        "0x3c0f",
+        "0x2937"
+      ],
+      "step": "0x116e"
+    },
+    {
+      "id": "field/source/script/collision/f_0150_002.cnut:e_3",
+      "field": "f_0150_002",
+      "kind": "collision",
+      "function": "e_3",
+      "needs": [],
+      "needsOff": [
+        "0x2948"
+      ],
+      "sets": [
+        "0x2948"
+      ],
+      "step": "0x116e"
+    },
+    {
+      "id": "field/source/script/door/door_0150_002.cnut:door_0013#2:\u002B0x2936",
+      "field": "f_0150_002",
+      "kind": "door",
+      "function": "door_0013",
+      "needs": [],
+      "needsOff": [],
+      "sets": [
+        "0x2936",
+        "0x293c",
+        "0x293d",
+        "0x293e",
+        "0x113e",
+        "0x112b",
+        "0x290d"
+      ],
+      "step": "0x116e"
+    },
+    {
+      "id": "field/source/script/init/fini_0150_006.cnut:init",
+      "field": "f_0150_006",
+      "kind": "entry",
+      "function": "init",
+      "needs": [],
+      "needsOff": [
+        "0x906"
+      ],
+      "sets": [
+        "0x906"
+      ],
+      "step": "0x116e"
+    },
+    {
+      "id": "field/source/script/init/fini_0190_001.cnut:init",
+      "field": "f_0190_001",
+      "kind": "entry",
+      "function": "init",
+      "needs": [],
+      "needsOff": [
+        "0x906"
+      ],
+      "sets": [
+        "0x906"
+      ],
+      "step": "0x116e"
+    },
+    {
+      "id": "field/source/script/init/fini_0151_001.cnut:init#2:\u002B0x2a1f",
+      "field": "f_0151_001",
+      "kind": "entry",
+      "function": "init",
+      "needs": [],
+      "needsOff": [
+        "0x2a1f"
+      ],
+      "sets": [
+        "0x2a1f"
+      ],
+      "step": "0x1171"
+    },
+    {
+      "id": "field/source/script/collision/f_0151_001.cnut:c007",
+      "field": "f_0151_001",
+      "kind": "collision",
+      "function": "c007",
+      "needs": [],
+      "needsOff": [
+        "0x2a01"
+      ],
+      "sets": [
+        "0x2a01"
+      ],
+      "step": "0x1171"
+    },
+    {
+      "id": "field/source/script/collision/f_0151_003.cnut:e_1",
+      "field": "f_0151_003",
+      "kind": "collision",
+      "function": "e_1",
+      "needs": [],
+      "needsOff": [
+        "0x2a21"
+      ],
+      "sets": [
+        "0x2a21"
+      ],
+      "step": "0x1171"
+    },
+    {
+      "id": "field/source/script/collision/f_0151_003.cnut:w_2",
+      "field": "f_0151_003",
+      "kind": "collision",
+      "function": "w_2",
+      "needs": [],
+      "needsOff": [
+        "0x2a02"
+      ],
+      "sets": [
+        "0x2a02",
+        "0x2a0b",
+        "0x1171"
+      ],
+      "step": "0x1171"
+    },
+    {
+      "id": "field/source/script/collision/f_0151_004.cnut:e_1",
+      "field": "f_0151_004",
+      "kind": "collision",
+      "function": "e_1",
+      "needs": [],
+      "needsOff": [
+        "0x2a0c"
+      ],
+      "sets": [
+        "0x2a0c"
+      ],
+      "step": "0x1172"
+    },
+    {
+      "id": "field/source/script/collision/f_0151_008.cnut:e_20",
+      "field": "f_0151_008",
+      "kind": "collision",
+      "function": "e_20",
+      "needs": [],
+      "needsOff": [],
+      "sets": [
+        "0x2a05"
+      ],
+      "step": "0x1172"
+    },
+    {
+      "id": "field/source/script/collision/f_0151_007.cnut:e_4",
+      "field": "f_0151_007",
+      "kind": "collision",
+      "function": "e_4",
+      "needs": [],
+      "needsOff": [
+        "0x2a04"
+      ],
+      "sets": [
+        "0x3c14",
+        "0x2a04"
+      ],
+      "step": "0x1172"
+    },
+    {
+      "id": "field/source/script/door/door_0151_006.cnut:door_0001#2:\u002B0x2a03",
+      "field": "f_0151_006",
+      "kind": "door",
+      "function": "door_0001",
+      "needs": [],
+      "needsOff": [
+        "0x2a03"
+      ],
+      "sets": [
+        "0x2a03",
+        "0x1172"
+      ],
+      "step": "0x1172"
+    },
+    {
+      "id": "field/source/script/init/fini_3020_001.cnut:init",
+      "field": "f_3020_001",
+      "kind": "entry",
+      "function": "init",
+      "needs": [],
+      "needsOff": [
+        "0x2920"
+      ],
+      "sets": [
+        "0x2920"
+      ],
+      "step": "0x1173"
+    },
+    {
+      "id": "field/source/script/collision/f_0001_002.cnut:Col_e04_001_003m",
+      "field": "f_0001_002",
+      "kind": "collision",
+      "function": "Col_e04_001_003m",
+      "needs": [
+        "0x1174"
+      ],
+      "needsOff": [
+        "0x1175"
+      ],
+      "sets": [
+        "0x1175"
+      ],
+      "step": "0x1175"
+    },
+    {
+      "id": "field/source/script/door/door_0001_002.cnut:KING02_INN01",
+      "field": "f_0001_002",
+      "kind": "door",
+      "function": "KING02_INN01",
+      "needs": [],
+      "needsOff": [],
+      "sets": [
+        "0x1176",
+        "0x17a"
+      ],
+      "step": "0x1176"
+    },
+    {
+      "id": "field/source/script/collision/f_0001_002.cnut:Col_e04_007_003m",
+      "field": "f_0001_002",
+      "kind": "collision",
+      "function": "Col_e04_007_003m",
+      "needs": [
+        "0x1177"
+      ],
+      "needsOff": [
+        "0x1178"
+      ],
+      "sets": [
+        "0x1178"
+      ],
+      "step": "0x1178"
+    },
+    {
+      "id": "field/source/script/collision/f_0001_003.cnut:Col_e04_008_001",
+      "field": "f_0001_003",
+      "kind": "collision",
+      "function": "Col_e04_008_001",
+      "needs": [
+        "0x1177"
+      ],
+      "needsOff": [
+        "0x1179"
+      ],
+      "sets": [
+        "0x1179",
+        "0x90f",
+        "0x980",
+        "0x97f",
+        "0x39ee"
+      ],
+      "step": "0x1179"
+    },
+    {
+      "id": "field/source/script/door/door_0153_004.cnut:door_0004",
+      "field": "f_0153_004",
+      "kind": "door",
+      "function": "door_0004",
+      "needs": [],
+      "needsOff": [],
+      "sets": [
+        "0x117b",
+        "0x117a",
+        "0x2905",
+        "0x2b01",
+        "0x117c"
+      ],
+      "step": "0x117a"
+    },
+    {
+      "id": "field/source/script/door/door_0153_004.cnut:door_0001",
+      "field": "f_0153_004",
+      "kind": "door",
+      "function": "door_0001",
+      "needs": [],
+      "needsOff": [
+        "0x2b0b"
+      ],
+      "sets": [
+        "0x3c19",
+        "0x2b0b"
+      ],
+      "step": "0x117d"
+    },
+    {
+      "id": "field/source/script/init/fini_0153_002.cnut:init#2:\u002B0x2b5d",
+      "field": "f_0153_002",
+      "kind": "entry",
+      "function": "init",
+      "needs": [],
+      "needsOff": [
+        "0x117e",
+        "0x2b5d"
+      ],
+      "sets": [
+        "0x2b5d"
+      ],
+      "step": "0x117e"
+    },
+    {
+      "id": "field/source/script/door/door_0153_003.cnut:door_0001#3:\u002B0x2b02",
+      "field": "f_0153_003",
+      "kind": "door",
+      "function": "door_0001",
+      "needs": [],
+      "needsOff": [
+        "0x2b02"
+      ],
+      "sets": [
+        "0x2b02",
+        "0x2b5e",
+        "0x2b03",
+        "0x2905"
+      ],
+      "step": "0x117e"
+    },
+    {
+      "id": "field/source/script/door/door_0153_003.cnut:door_0010#1:\u002B0x2b12",
+      "field": "f_0153_003",
+      "kind": "door",
+      "function": "door_0010",
+      "needs": [],
+      "needsOff": [
+        "0x2b15"
+      ],
+      "sets": [
+        "0x2b12",
+        "0x2b15"
+      ],
+      "step": "0x117e"
+    },
+    {
+      "id": "field/source/script/collision/f_0001_001.cnut:Col_Action04#1:d03_006_000",
+      "field": "f_0001_001",
+      "kind": "collision",
+      "function": "Col_Action04",
+      "needs": [
+        "0x117e"
+      ],
+      "needsOff": [
+        "0x1208"
+      ],
+      "sets": [],
+      "step": "0x117f"
+    },
+    {
+      "id": "field/source/script/collision/f_0153_003.cnut:c019",
+      "field": "f_0153_003",
+      "kind": "collision",
+      "function": "c019",
+      "needs": [
+        "0x117e"
+      ],
+      "needsOff": [
+        "0x19e"
+      ],
+      "sets": [
+        "0x19e"
+      ],
+      "step": "0x117f"
+    },
+    {
+      "id": "field/source/script/init/fini_0153_009.cnut:post_fadein_init",
+      "field": "f_0153_009",
+      "kind": "entry",
+      "function": "post_fadein_init",
+      "needs": [],
+      "needsOff": [
+        "0x2b29"
+      ],
+      "sets": [
+        "0x2b29",
+        "0x3c1b",
+        "0x117f"
+      ],
+      "step": "0x117f"
+    },
+    {
+      "id": "field/source/script/door/door_0153_009.cnut:door_0003",
+      "field": "f_0153_009",
+      "kind": "door",
+      "function": "door_0003",
+      "needs": [],
+      "needsOff": [
+        "0x2b21"
+      ],
+      "sets": [
+        "0x3c1d",
+        "0x2b21",
+        "0x2b28",
+        "0x1180",
+        "0x1181"
+      ],
+      "step": "0x1180"
+    },
+    {
+      "id": "field/source/script/door/door_0153_013.cnut:door_0002#1:\u002B0x2b3a",
+      "field": "f_0153_013",
+      "kind": "door",
+      "function": "door_0002",
+      "needs": [],
+      "needsOff": [
+        "0x2b04"
+      ],
+      "sets": [
+        "0x2b3a",
+        "0x3c20"
+      ],
+      "step": "0x1182"
+    },
+    {
+      "id": "field/source/script/door/door_0153_013.cnut:door_0002#2:\u002B0x2b04",
+      "field": "f_0153_013",
+      "kind": "door",
+      "function": "door_0002",
+      "needs": [
+        "0x2b3a"
+      ],
+      "needsOff": [
+        "0x2b04"
+      ],
+      "sets": [
+        "0x2b04",
+        "0x1182",
+        "0x2b4c"
+      ],
+      "step": "0x1182"
+    },
+    {
+      "id": "field/source/script/collision/f_0153_013.cnut:c023",
+      "field": "f_0153_013",
+      "kind": "collision",
+      "function": "c023",
+      "needs": [
+        "0x2b04"
+      ],
+      "needsOff": [
+        "0x2b3c"
+      ],
+      "sets": [
+        "0x2b3c",
+        "0x3c21"
+      ],
+      "step": "0x1183"
+    },
+    {
+      "id": "field/source/script/door/door_0153_014.cnut:door_0002",
+      "field": "f_0153_014",
+      "kind": "door",
+      "function": "door_0002",
+      "needs": [],
+      "needsOff": [
+        "0x2b60"
+      ],
+      "sets": [
+        "0x2b60",
+        "0x3c21"
+      ],
+      "step": "0x1183"
+    },
+    {
+      "id": "field/source/script/collision/f_0153_014.cnut:e_1",
+      "field": "f_0153_014",
+      "kind": "collision",
+      "function": "e_1",
+      "needs": [],
+      "needsOff": [
+        "0x2b5f"
+      ],
+      "sets": [
+        "0x3c22",
+        "0x1183",
+        "0x2b5f"
+      ],
+      "step": "0x1183"
+    },
+    {
+      "id": "field/source/script/collision/f_0153_016.cnut:e_2",
+      "field": "f_0153_016",
+      "kind": "collision",
+      "function": "e_2",
+      "needs": [],
+      "needsOff": [
+        "0x2b61"
+      ],
+      "sets": [
+        "0x3c24",
+        "0x2b61"
+      ],
+      "step": "0x1184"
+    },
+    {
+      "id": "field/source/script/door/door_0153_017.cnut:door_0002#2:\u002B0x97b",
+      "field": "f_0153_017",
+      "kind": "door",
+      "function": "door_0002",
+      "needs": [],
+      "needsOff": [],
+      "sets": [
+        "0x97b",
+        "0x924",
+        "0x2b05"
+      ],
+      "step": "0x1184"
+    },
+    {
+      "id": "field/source/script/collision/f_0153_021.cnut:e_2#2:e04_029_001",
+      "field": "f_0153_021",
+      "kind": "collision",
+      "function": "e_2",
+      "needs": [],
+      "needsOff": [],
+      "sets": [
+        "0x2b06",
+        "0x2905",
+        "0x2afc"
+      ],
+      "step": "0x1184"
+    },
+    {
+      "id": "field/source/script/collision/f_0001_003.cnut:Col_e05_002_001m",
+      "field": "f_0001_003",
+      "kind": "collision",
+      "function": "Col_e05_002_001m",
+      "needs": [
+        "0x1186"
+      ],
+      "needsOff": [
+        "0x1187"
+      ],
+      "sets": [
+        "0x1187"
+      ],
+      "step": "0x1187"
+    },
+    {
+      "id": "field/source/script/init/fini_0001_002.cnut:func_D4_sword",
+      "field": "f_0001_002",
+      "kind": "entry",
+      "function": "func_D4_sword",
+      "needs": [],
+      "needsOff": [],
+      "sets": [
+        "0x1c0a",
+        "0x1bee"
+      ],
+      "step": "0x118c"
+    },
+    {
+      "id": "field/source/script/collision/f_0030_001.cnut:Col_e07_004_003m",
+      "field": "f_0030_001",
+      "kind": "collision",
+      "function": "Col_e07_004_003m",
+      "needs": [
+        "0x118b"
+      ],
+      "needsOff": [
+        "0x118e"
+      ],
+      "sets": [
+        "0x118e",
+        "0x118f",
+        "0x914"
+      ],
+      "step": "0x118e"
+    },
+    {
+      "id": "field/source/script/init/fini_0030_001.cnut:Col_e07_004_003m",
+      "field": "f_0030_001",
+      "kind": "entry",
+      "function": "Col_e07_004_003m",
+      "needs": [],
+      "needsOff": [
+        "0x118e"
+      ],
+      "sets": [
+        "0x118e",
+        "0x118f",
+        "0x914"
+      ],
+      "step": "0x118e"
+    }
+  ]
+}

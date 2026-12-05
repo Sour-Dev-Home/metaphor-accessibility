@@ -164,7 +164,14 @@ public sealed class FieldModule : IFeatureModule
             // With no marker for the objective, the exit that leads on (#1215), testing.
             new ExitFallback(FieldExitSource.FromArchive(context.OpenArchive, navLog),
                 () => settings.Current.IsOn(FieldFeature.ObjectiveExits)),
-            objectiveData.MarkerGates, targetFields);
+            objectiveData.MarkerGates, targetFields,
+            // With no waypoint or marker, the next story trigger by the live flags (#652), testing: the triggers are
+            // data/objectives/story-triggers.json, from tools/Metaphor.StoryFlags.
+            new StoryTriggerGuess(
+                StoryTriggers.Load(Path.Combine(context.ModFolder, "data", "objectives"),
+                    problem => log?.FieldRead("objectives: " + problem)),
+                TriggerVolumeSource.FromArchive(context.OpenArchive, navLog).For,
+                () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers), routes));
         // The continuous sonar (#827, #928), testing: its mode and radius are read on each tick, and the hold chord
         // comes from its controls, made below.
         SonarControls? sonarControls = null;
