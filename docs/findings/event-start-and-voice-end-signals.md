@@ -92,12 +92,13 @@ So `+0x50` answers "a field voice is playing" but not "an event voice is playing
 opposed to the msg-only opening) set it is `[NEEDS VERIFICATION]`: no capture session reached an EVT scene with voice
 on unskipped.
 
-**The length word.** `+0x54`, read as a 32-bit float, is the same for the same cue in every session and different
-between cues. Cue 3477 reads 4.06 s in all seven sightings, 8653 reads 10.85 s and 3965 reads 1.47 s. The opening's
-cues read 1.5 to 13.1 s. It changes for event clips too, while `+0x50` stays 0 (`+0x51` reads 1 throughout). That it is
-the clip's length is `[NEEDS VERIFICATION]` against the ACB `CueTable` `Length`, which voice-clip-families.md read
-and which no committed tool reads yet. If it holds, "still playing" is `now − start < length`, and an advance cuts it
-short (`VoicePlayByName` stops the playing voice first).
+**The length word.** `+0x54`, read as a 32-bit float, was the same for the same cue in these sessions and different
+between cues. Cue 3477 reads 4.06 s in all seven sightings (4.13 s on another line in 2026-12-04c, see below),
+8653 reads 10.85 s and 3965 reads 1.47 s. The opening's cues read 1.5 to 13.1 s. It changes for event clips too,
+while `+0x50` stays 0 (`+0x51` reads 1 throughout). Checked against the ACB `CueTable` `Length` since
+([lip-sync-length-word.md](lip-sync-length-word.md)): it is the clip's length for event voices (table 0), but a
+longer, text-timed length for field `partvoice` barks (table 2). For event voices, "still playing" is
+`now − start < length`, and an advance cuts it short (`VoicePlayByName` stops the playing voice first).
 
 **No natural end was seen.** In all 35 cues the player pressed before the clip's length had passed. So neither the
 byte's drop nor the length has been checked against a clip ending by itself.
@@ -143,6 +144,8 @@ first: the sequence type `[[base+0x2ee8980]+0x48]+0x4`, logged on change beside 
 3. **A movie scene, `e01_002_001`** (anime). Check whether the type turns 6 too, so a summary hook can tell movies
    from in-engine events.
 4. **Field, Gallica's dungeon-start remark (cue 3477, 4.06 s).** Let it play out with no press: does `playing` drop to
-   0 about 4.06 s after the cue?
+   0 about 4.06 s after the cue? (Its clip is 659 ms; 4.06 s is the line's text-timed length,
+   [lip-sync-length-word.md](lip-sync-length-word.md).)
 5. **Offline, no game:** read `CueTable` `Length` for cues 3477, 3965 and 8653 in `EN/sound/partvoice.acb` and for
-   cues 1 to 11 in the opening's archive. Compare with `value54`.
+   cues 1 to 11 in the opening's archive. Compare with `value54`. Done in
+   [lip-sync-length-word.md](lip-sync-length-word.md).
