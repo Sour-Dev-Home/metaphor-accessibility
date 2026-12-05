@@ -1121,7 +1121,7 @@ public sealed class FieldControlsTests
 
         Assert.Equal([], recording.Keys([KeyF9]));
 
-        Assert.Equal(["waypoint map=3 field=f_0001_001 row=1 flag=0x1166 player=(120.5,7,-340.2) " +
+        Assert.Equal(["waypoint map=3 field=f_0001_001 row=1 flag=0x1166 dungeonFlags=none player=(120.5,7,-340.2) " +
             "entry={ \"field\": \"f_0001_001\", \"row\": 1, \"x\": 120.5, \"z\": -340.2 }"], recorded);
         Assert.Equal([ObjectiveGuide.RecordedText], Said());
     }

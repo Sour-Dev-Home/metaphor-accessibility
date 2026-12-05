@@ -81,6 +81,9 @@ public sealed class ReachCallouts
         this.examine = examine ?? (() => false);
     }
 
+    /// <summary>Hears each callout's text before it is said, Debug builds only: the trail marks it (#652).</summary>
+    public Action<string>? Reached { get; init; }
+
     /// <summary>Reads the field when a check is due and the player roams freely, and says what has come into reach since
     /// the last read. What stays in reach through a menu or a dialogue isn't said again after it; an unreadable field
     /// changes nothing. A read that throws says nothing, so it never reaches the game.</summary>
@@ -114,6 +117,7 @@ public sealed class ReachCallouts
         }
         if (text is not null)
         {
+            Reached?.Invoke(text);
             // Interrupts, so passing several people in a row says the newest at once rather than a stale queue
             // (by ear 2026-12-01b, #1168).
             announcer.Announce(new Announcement(text, Interrupt: true) { Kind = SpeechKind.Callout });

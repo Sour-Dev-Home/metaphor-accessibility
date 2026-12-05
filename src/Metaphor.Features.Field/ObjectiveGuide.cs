@@ -22,6 +22,11 @@ public sealed record ExitFallback(FieldExitSource Exits, Func<bool> IsOn);
 /// <param name="Entry">The waypoint the entry reads back as, or null.</param>
 public sealed record WaypointRecord(string Line, ObjectiveWaypoint? Entry);
 
+/// <summary>Where the player is in the objective's terms (#652), for the Debug trail: the map's field or null, the
+/// current objective's row or null and its flag (<c>0x1166</c> or <c>?</c>), and the top dungeon flags
+/// (<see cref="DungeonMissionFlags.Top"/>), which tell two spots on one row apart.</summary>
+public sealed record ObjectiveSpot(string? Field, int? Row, string Flag, string DungeonFlags);
+
 /// <summary>Finds where the beacon guides for "guide me to the objective" (#652): the current field objective's row
 /// (<see cref="MainMissionFlags.CurrentIndex"/>), the current map's field (<c>MapData.bin</c>'s file numbers), that
 /// field's markers for the row (<see cref="MapIconPoints"/>), plus its kind-5 points for the current dungeon row
@@ -245,14 +250,14 @@ public sealed class ObjectiveGuide
     }
 
     /// <summary>The Debug record key's line (#652, #1097): the map, its field, the objective's row and flag and the
-    /// player's position, as <see cref="Describe"/> reads them, then a <c>waypoints.json</c> entry for the row at the
-    /// player's <c>x, z</c>, to paste into the file after a by-ear session. No other read.</summary>
-    public WaypointRecord Record(int? map, FieldPose? pose)
+    /// player's position, as <see cref="Describe"/> reads them, and the dungeon flags, then a <c>waypoints.json</c> entry
+    /// for the row at the player's <c>x, z</c>, to paste into the file after a by-ear session. The line starts with
+    /// <paramref name="kind"/>: the scene-start candidate's is its own (#652). No other read.</summary>
+    public WaypointRecord Record(int? map, FieldPose? pose, string kind = "waypoint")
     {
-        var (row, flag) = CurrentRow();
-        var field = map is { } id && fieldOf(id) is { } file ? MapIconPoints.FieldName(file.A, file.B) : null;
+        var (field, row, flag, dungeonFlags) = Spot(map);
         var head = string.Create(CultureInfo.InvariantCulture,
-            $"waypoint map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field ?? "?"} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} player={Player(pose)} entry=");
+            $"{kind} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field ?? "?"} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={dungeonFlags} player={Player(pose)} entry=");
         // A position waypoints.json would refuse (ObjectiveData: finite numbers only) is no entry.
         if (row is not { } current || field is null || pose is not { } at ||
             !float.IsFinite(at.X) || !float.IsFinite(at.Z))
@@ -265,6 +270,15 @@ public sealed class ObjectiveGuide
         return new(
             head + $"{{ \"field\": \"{field}\", \"row\": {current.ToString(CultureInfo.InvariantCulture)}, \"x\": {x}, \"z\": {z} }}",
             new(field, current, float.Parse(x, CultureInfo.InvariantCulture), float.Parse(z, CultureInfo.InvariantCulture)));
+    }
+
+    /// <summary>The <paramref name="map"/>'s field and the objective's row, flag and dungeon flags, as
+    /// <see cref="Record"/> logs them, for the Debug trail (#652).</summary>
+    public ObjectiveSpot Spot(int? map)
+    {
+        var (row, flag) = CurrentRow();
+        var field = map is { } id && fieldOf(id) is { } file ? MapIconPoints.FieldName(file.A, file.B) : null;
+        return new(field, row, flag, DungeonMissionFlags.Top(storyFlag));
     }
 
     // The current field objective's row and its flag as "0x1166", or null and "?".

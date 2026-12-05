@@ -311,12 +311,44 @@ public sealed class ObjectiveGuideTests
     {
         var record = Guide().Record(Map, new FieldPose(-2269.44f, 24, 8609.8f, 0));
 
-        Assert.Equal("waypoint map=7 field=f_0001_002 row=1 flag=0x1166 player=(-2269.4,24,8609.8) " +
+        Assert.Equal("waypoint map=7 field=f_0001_002 row=1 flag=0x1166 dungeonFlags=none player=(-2269.4,24,8609.8) " +
             "entry={ \"field\": \"f_0001_002\", \"row\": 1, \"x\": -2269.4, \"z\": 8609.8 }", record.Line);
         var entry = record.Line[(record.Line.IndexOf("entry=", StringComparison.Ordinal) + "entry=".Length)..];
         var read = Assert.Single(ObjectiveData.ParseWaypoints($$"""{ "waypoints": [ {{entry}} ] }"""));
         Assert.Equal(new ObjectiveWaypoint("f_0001_002", 1, -2269.4f, 8609.8f), read);
         Assert.Equal(read, record.Entry);
+    }
+
+    // The F9 line names the dungeon flags too, so two spots on one row tell apart (#652).
+    [Fact]
+    public void RecordNamesTheDungeonFlags()
+    {
+        set.Add(0x3c98);
+        set.Add(0x3c10);
+
+        Assert.Contains(" flag=0x1166 dungeonFlags=0x3c98,0x3c10 player=", Guide().Record(Map, At(1, 2)).Line,
+            StringComparison.Ordinal);
+    }
+
+    // A scene-start candidate is the F9 line under its own head (#652).
+    [Fact]
+    public void RecordUnderAnotherHeadKeepsTheLine()
+    {
+        var record = Guide().Record(Map, At(1, 2), "waypoint-candidate why=scene scene=e01_004_001 age=40");
+
+        Assert.Equal("waypoint-candidate why=scene scene=e01_004_001 age=40 map=7 field=f_0001_002 row=1 flag=0x1166 " +
+            "dungeonFlags=none player=(1,10,2) entry={ \"field\": \"f_0001_002\", \"row\": 1, \"x\": 1, \"z\": 2 }",
+            record.Line);
+    }
+
+    // The trail's read of where the player is in the objective's terms (#652).
+    [Fact]
+    public void SpotNamesTheFieldRowFlagAndDungeonFlags()
+    {
+        set.Add(0x3c0c);
+
+        Assert.Equal(new ObjectiveSpot("f_0001_002", 1, "0x1166", "0x3c0c"), Guide().Spot(Map));
+        Assert.Equal(new ObjectiveSpot(null, 1, "0x1166", "0x3c0c"), Guide().Spot(null));
     }
 
     [Fact]
@@ -327,13 +359,13 @@ public sealed class ObjectiveGuideTests
         var record = Guide().Record(Map, At(1, 2));
 
         Assert.Null(record.Entry);
-        Assert.Equal("waypoint map=7 field=f_0001_002 row=? flag=? player=(1,10,2) entry=none", record.Line);
+        Assert.Equal("waypoint map=7 field=f_0001_002 row=? flag=? dungeonFlags=none player=(1,10,2) entry=none", record.Line);
     }
 
     [Fact]
     public void RecordOnAnUnknownFieldOrWithNoPoseLogsNoEntry()
     {
-        Assert.Equal("waypoint map=8 field=? row=1 flag=0x1166 player=(1,10,2) entry=none",
+        Assert.Equal("waypoint map=8 field=? row=1 flag=0x1166 dungeonFlags=none player=(1,10,2) entry=none",
             Guide().Record(Map + 1, At(1, 2)).Line);
         Assert.Null(Guide().Record(Map, null).Entry);
     }
