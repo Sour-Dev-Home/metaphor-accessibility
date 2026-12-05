@@ -446,9 +446,9 @@ public sealed class FeatureModulesTests
     }
 
     // #1598: the playthrough probes poll only in a Debug build, and only when the hook layer provided their reads (its
-    // opt-in file); Release, with no trail, never polls them.
+    // opt-in file); Release, with no trail, never polls them. With their reads, the session probes (#1619) poll too.
     [Theory]
-    [InlineData(true, true, 2)]
+    [InlineData(true, true, 3)]
     [InlineData(true, false, 1)]
     [InlineData(false, true, 0)]
     public void ThePlaythroughProbesPollOnlyInADebugBuildWithTheirReads(bool debugBuild, bool provided, int polls)
