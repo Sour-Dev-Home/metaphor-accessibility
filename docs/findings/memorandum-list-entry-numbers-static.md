@@ -17,7 +17,9 @@ element it builds a row item tagged `BookID` with that number, and asks a table 
 - The function's loop runs while its index is below `*(uint*)(this+0x998)`, reads element i as a 4-byte value through
   the array object at `this+0x990`, and passes it as `datBookID`. Rows are built in the array's order.
 - The element pointer comes from the array object's own getter, so that the elements sit inline from `+0x9a0` is
-  `[NEEDS VERIFICATION]`: the tutorial list's array of the same shape keeps them at count + 8.
+  `[NEEDS VERIFICATION]`: the tutorial list's array of the same shape keeps them at count + 8. Settled 2026-12-05 run
+  2: the `owner-state` bytes hold them inline from `+0x9a0`
+  ([`memorandum-book-id-table-label-hashes.md`](memorandum-book-id-table-label-hashes.md)).
 - No `Memorandum_Message_Title` string is in the executable, and the session of 2026-12-05 (mod 8ae05fd0, Debug,
   `GetMessageBySerial` hooked) resolved no title while the list's cursor moved; `EN/message/system/Memorandum_Title.msg`
   (273 messages) is compiled at start-up. So a title is fetched by position. That entry number n is message n, from
@@ -25,7 +27,9 @@ element it builds a row item tagged `BookID` with that number, and asks a table 
   [`new-entry-notice-reward-stack-lead-static.md`](new-entry-notice-reward-stack-lead-static.md). A competing lead:
   `app::dat::Memorandom::vf0` loads `COMMON/ui/Memorandum/BookIDTable`
   ([`new-entry-notice-vf5-probe-silent.md`](new-entry-notice-vf5-probe-silent.md)), so a number may be looked up
-  there, or count from 1, rather than be a title position. The probe's numbers against the screen settle it.
+  there, or count from 1, rather than be a title position. The probe's numbers against the screen settle it. Settled
+  2026-12-05 run 2: number n is not message n; `BookIDTable.bin` row n hashes the title's label
+  ([`memorandum-book-id-table-label-hashes.md`](memorandum-book-id-table-label-hashes.md)).
 - The session's cursor records give the list's class and count (2) at 828879 to 831982 ms.
 
 ## Steps

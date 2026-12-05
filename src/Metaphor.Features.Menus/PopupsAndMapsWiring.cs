@@ -1,5 +1,7 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Features;
+using Metaphor.Core.Input;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
@@ -35,9 +37,14 @@ internal static class PopupsAndMapsWiring
         // The System Story list's rows by their titles, while tested (#1454); off, positions.
         context.Screens.Observe(new StoryListFocus(
             context.FilePositions, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.StoryList)));
-        // The Memorandum list's rows by their entries' titles, while tested (#1087); off, positions.
+        // The Memorandum list's rows by their entries' titles, while tested (#1087); off, positions. The game's entry
+        // table, which names each entry's title, is read once the setting is first on.
+        var memorandum = new MemorandumBookIdSource(
+            context.OpenArchive, line => context.Log?.Requested("Memorandum", line));
+        context.AddControls(settings.Input(MenusFeature.MemorandumList, new StartOnFirstInput(memorandum.Start)));
         context.Screens.Observe(new MemorandumListFocus(
-            context.FilePositions, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.MemorandumList)));
+            context.FilePositions, () => memorandum.Table, menuSpeech, cleaner,
+            () => settings.Current.IsOn(MenusFeature.MemorandumList)));
         // A Story entry's pop-up, title and pages, while tested (#1454): it looks like a tutorial's and is spoken the
         // same way, from the story table loaded with the tutorials'.
         var storyPopups = new StoryPopups(
