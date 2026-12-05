@@ -6,7 +6,7 @@ namespace Metaphor.NavSounds;
 /// "an awful crackling" (by ear 2026-12-01c). Each keeps clear of the wall noise's band (<see cref="WallNoise.LowHertz"/>
 /// to <see cref="WallNoise.HighHertz"/>) and the sonar's pitches, loops with no seam (every frequency and envelope a
 /// whole number of cycles over the loop, or silent at its ends), and is scaled to the sizzle's RMS, so switching keeps
-/// the level the warning's volume curve was set for.</summary>
+/// the level the warning's volume curve was set for; and the hum, the default since, the same way but louder.</summary>
 public static class SightZoneRecipes
 {
     /// <summary>The pulse's pitch: G4, a minor third over the sonar's people sound (330 Hz), above the wall band.
@@ -22,13 +22,47 @@ public static class SightZoneRecipes
     /// <summary>The swell's band centre.</summary>
     public const double SwellHertz = 700;
 
-    /// <summary>The three candidate files, centred (the mixer places them).</summary>
+    /// <summary>The three candidate files and the hum, centred (the mixer places them).</summary>
     public static IEnumerable<NavSound> All(double[] sizzle)
     {
         var rms = Rms(sizzle);
         yield return new(SightZoneSounds.FileName(SightZoneSound.Pulse), Synth.Wav(Scale(Pulse(), rms), 0));
         yield return new(SightZoneSounds.FileName(SightZoneSound.Thump), Synth.Wav(Scale(Thump(), rms), 0));
         yield return new(SightZoneSounds.FileName(SightZoneSound.Swell), Synth.Wav(Scale(Swell(), rms), 0));
+        var louder = Math.Pow(10, SightZoneSounds.HumLouderDecibels / 20);
+        yield return new(SightZoneSounds.FileName(SightZoneSound.Hum), Synth.Wav(Scale(Hum(), rms * louder), 0));
+    }
+
+    /// <summary>The hum's partials in hertz: A4, E5 and A5, an open fifth and its octave, above the wall noise's band and
+    /// clear of the sonar's people sound (330 Hz) and the pulse (392 Hz); each a whole number of cycles over the 2 s
+    /// loop.</summary>
+    public static readonly double[] HumHertz = [440, 659.5, 880];
+
+    private static readonly double[] HumLevels = [1, 0.6, 0.3];
+
+    /// <summary>The default sight-zone sound since the swell still crackled (by ear 2026-12-03 and 2026-12-04): pure
+    /// sines (<see cref="HumHertz"/>) and nothing else, no noise and no attack, so nothing in it reaches past about
+    /// 900 Hz to crackle or alias; each partial's level drifts between half and all of it at its own slow rate (once,
+    /// twice and three times over the 2 s loop), a gentle shimmer that never falls silent. Scaled
+    /// <see cref="SightZoneSounds.HumLouderDecibels"/> over the sizzle.</summary>
+    public static double[] Hum()
+    {
+        var total = 2 * Synth.SampleRate;
+        var samples = new double[total];
+        for (var i = 0; i < total; i++)
+        {
+            var seconds = i / (double)Synth.SampleRate;
+            var loop = i / (double)total;
+            var sum = 0.0;
+            for (var k = 0; k < HumHertz.Length; k++)
+            {
+                // A raised cosine from 0.5 to 1, k + 1 times a loop, each partial offset a third of a turn.
+                var drift = 0.75 + (0.25 * Synth.Sin(((k + 1) * loop) + (k / 3.0) + 0.25));
+                sum += HumLevels[k] * drift * Synth.Sin(HumHertz[k] * seconds);
+            }
+            samples[i] = sum;
+        }
+        return samples;
     }
 
     /// <summary>A soft G4 with two quiet overtones, swelling in and out <see cref="PulseRate"/> times a second on a

@@ -24,7 +24,7 @@ public sealed class FieldModule : IFeatureModule
     [
         TiltLimits.Down, TiltLimits.Up, TiltLimits.Margin, WallLimits.Range, WallLimits.Loudness,
         RoutePingLimits.Loudness, CueVolumes.Sonar, Sonar.ModeLimit, NavSamples.SoundSet, CueVolumes.Guidance,
-        CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps,
+        CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps, SightZoneWarning.Height,
         .. SonarLimits.Sliders,
     ];
 
@@ -337,11 +337,14 @@ public sealed class FieldModule : IFeatureModule
             field, context.Output(FieldFeature.StrikeReach).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.StrikeReach), () => settings.Current.IsOn(FieldFeature.HeadShadow),
             samples));
-        // The sight-zone warning (#693), testing: a held sizzle near an unaware enemy's sight, quiet once one notices.
+        // The sight-zone warning (#693), testing: a held sound near an unaware enemy's sight, quiet once one notices,
+        // behind a wall (the wall tones' navmesh) or on another floor.
         context.AddControls(new SightZoneWarning(
             field, context.Output(FieldFeature.SightZones).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.SightZones), () => settings.Current.IsOn(FieldFeature.HeadShadow),
-            samples, () => SightZoneSounds.From(settings.Current), () => settings.Current.IsOn(FieldFeature.Hrtf)));
+            samples, () => SightZoneSounds.From(settings.Current), () => settings.Current.IsOn(FieldFeature.Hrtf),
+            map => edges.For(map) is { IsCompletedSuccessfully: true } loaded ? loaded.Result : null,
+            () => SightZoneWarning.Height.From(settings.Current)));
         context.AddKeys(FieldKeys.All);
         // LB and RB held back in free roam until let go, so the reader's and the list's chords open no screen (#811),
         // testing.
