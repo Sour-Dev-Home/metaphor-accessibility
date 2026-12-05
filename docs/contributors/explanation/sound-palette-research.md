@@ -15,6 +15,7 @@ this page proposes the rest.
 Sources, cited as **AD**, **ML**, **ST** and **AM** plus the source number:
 
 - **AD**: [auditory display](../../raw-sources/auditory-display-sonification-2026-11-29.md)
+- **KT**: [key and tempo estimates](../../raw-sources/metaphor-soundtrack-key-tempo-estimates-2026-12-05.md)
 - **ML**: [music layering](../../raw-sources/music-layering-consonance-2026-11-29.md)
 - **ST**: [the soundtrack](../../raw-sources/metaphor-soundtrack-published-2026-11-29.md)
 - **AM**: [adaptive matching](../../raw-sources/adaptive-bgm-matching-2026-11-30.md)
@@ -170,6 +171,45 @@ content, and no game build applies (our own code).
 - A pitch setting of up to six semitones shifts every cue together, so it keeps their relations but moves them off or
   onto the music's key. A two-note fifth shifted by a whole number of semitones is consonant by itself, so the
   setting is safe to offer; it can't make a cue match a track without knowing the key.
+
+## The newer sounds against the music (2026-12-05)
+
+Public sources still give almost no music data. **KT** is the [key and tempo note](../../raw-sources/metaphor-soundtrack-key-tempo-estimates-2026-12-05.md):
+
+- The battle theme "Warriors in Valour" is C minor at 155 BPM by an algorithmic estimate (KT 2).
+- One community transcription, "Akademia", is B-flat major at 86 BPM (KT 1); its chapter is unknown.
+- No field, town or Chapter 1 key, tempo or register is published (ST, KT 3).
+
+So everything below is reasoning from those two points and the instrumentation (orchestra, choir, chant, woodwinds,
+ST 1 to 5); `[NEEDS VERIFICATION]` throughout.
+
+| Sound (source) | Pitch and register | Likely issue |
+| --- | --- | --- |
+| Walls (`WallNoise.cs`) | Noise, 110 to 220 Hz, no pitch | Masks the lowest strings, bass chant and cello fundamentals; can't clash in key |
+| Sight-zone hum (#1600) | A4 440, E5 659, A5 880 Hz, a drifting open fifth | Sits mid-register under melody and voices. A and E are both outside C minor (its third is E-flat, a semitone below E); in B-flat major A fits and E is the sharp fourth. Likeliest to clash. |
+| Sight-zone pulse | G4 392 Hz | In C minor and B-flat major; a minor third over the people sound (E4) |
+| Sonar pickups (#1603) | E6 1319 then B6 1976 Hz, short, odd partials | Above most melodies, short: low risk of masking or key clash |
+| Sonar enemies (#1603, testing) | A2 110 Hz and a tritone above (about 156 Hz), 5 Hz flutter | Low register shared with bass; the tritone is deliberate, so it will always sound uneasy. A2 is out of C minor. |
+| Squad Battle cue (#1603) | C4 262, C4, G4 392 Hz, 150 ms | Root and fifth of C: fits the C minor battle estimate; short |
+| Sonar people, objects, exits | E3 to E5 across sets (the people pitch differs between the code and docs) | Mallet notes in the melody's register; the earlier crowding and clash complaints |
+
+Recommendations, cheapest first:
+
+1. **Keep the sustained layer pitchless or inharmonic, and put pitched notes short and high.** Walls already are
+   noise; the hum is the one sustained pitched layer sitting in the music's densest register (about 400 to 900 Hz).
+   Offer a noise or breath timbre for it, or move it up an octave or two, rather than relying on the A fifth.
+2. **Don't assume a key: use root and fifth only, and let the pitch setting move them.** The cues stack fifths on
+   A, D, E; the only keys found put A or E outside the scale (C minor). A whole-semitone shift keeps the fifth
+   consonant, so a per-family pitch setting (hum separate from the sonar) is safe, and a default needs the
+   by-ear pass below. Squad C-C-G needs no change.
+3. **Keep levels below the music and avoid rhythms close to its tempo.** The estimated tempos are 86 and 155 BPM
+   (1.4 and 2.6 beats a second); the 1 s thump, 2 s hum drift and 0.8 s throb swell are slow beats of their own and
+   can read as the music "dragging". Prefer non-integer ratios to a beat, and test by ear.
+
+**By-ear checks** (the game is needed; nobody should run NVDA, see the project rules): the hum alone over the
+Chapter 1 field, town and dungeon music for each key family; the throb against battle-less dungeon music (does the
+tritone read as a cue or as music?); pickups chime over choir passages; walls over low strings. Record, in words and
+numbers only (AGENTS.md rule 4), the track name, perceived key, tempo, and which cue clashed.
 
 ## Adaptive matching: recommendation
 
