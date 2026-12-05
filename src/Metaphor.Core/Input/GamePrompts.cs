@@ -28,26 +28,36 @@ public sealed record ScreenPrompts(string Id, string Where, IReadOnlyList<GamePr
 }
 
 /// <summary>Chapter 1's screens' game keys (#1029). The game's prompt bar (<c>GuideLayout</c>) is located but not read
-/// live (docs/findings/button-prompt-guide-bar-static.md), so each screen's keys are derived: the actions from the
-/// recorded defaults (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md) and Key Configuration's rows, said
-/// through the player's bindings (<see cref="BoundKeys"/>). Game build 548ddc95… (Steam build 18330018). That each
-/// screen's prompt bar shows these, in this order, is [NEEDS VERIFICATION] by ear per screen, as each notes.</summary>
+/// live (docs/findings/button-prompt-guide-bar-static.md); its per-set prompts are read from the game's guide tables
+/// (docs/findings/prompt-bar-sets-from-guide-tables.md), where a screen's set is known by its prompts. The rest are
+/// derived from the recorded defaults (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md) and Key
+/// Configuration's rows. All are said through the player's bindings (<see cref="BoundKeys"/>). Game build 548ddc95…
+/// (Steam build 18330018). Which set each screen shows, and which of its prompts are up at a time, is
+/// [NEEDS VERIFICATION] by ear per screen, as each notes.</summary>
 public static class GamePrompts
 {
     private static readonly GamePrompt Choose = new("Choose", GameActions.Confirm);
     private static readonly GamePrompt Back = new("Back", GameActions.Cancel);
 
-    /// <summary>The field, walking: the four movement actions, Confirm and Menu. That Confirm talks or checks in the
-    /// field is [NEEDS VERIFICATION]; Tab opening the menu is the Menu action's (BoundKeys.cs).</summary>
+    /// <summary>The field, walking: the four movement actions, guide set 75's one slot without words, then its other
+    /// prompts in table order. That the wordless action (67, E) talks or checks is [NEEDS VERIFICATION], as is which
+    /// prompts show in chapter 1. Dungeons use set 76, whose talk, map and menu actions (70, 73, 71) share these
+    /// defaults but not a rebinding of 67, 34 or 68.</summary>
     public static ScreenPrompts Field { get; } = new("Field", "in the field",
     [
         new("Move", GameActions.MoveW, GameActions.MoveA, GameActions.MoveS, GameActions.MoveD),
-        new("Talk or check", GameActions.Confirm),
-        new("Open the menu", GameActions.Menu),
+        new("Talk or check", GameActions.FieldAction),
+        new("Map", GameActions.FieldMap), new("Menu", GameActions.FieldMenu), new("Save", GameActions.FieldSave),
+        new("Log", GameActions.Log), new("Royal Virtues", GameActions.RoyalVirtues),
+        new("Gallica", GameActions.Gallica), new("Travellers' Voices", GameActions.TravellersVoices),
+        new("Fae Sight", GameActions.FaeSight), new("Requests", GameActions.Requests),
+        new("Follower", GameActions.Follower), new("Memorandum", GameActions.FieldMemorandum),
+        new("Blade-riding", GameActions.BladeRiding), new("Popularity Ranking", GameActions.PopularityRanking),
     ]);
 
     /// <summary>A battle: the command wheel's commands in its keyboard line's order (#1504), matched to Key
-    /// Configuration's Battle rows in the raw source above; Formation and Target are [NEEDS VERIFICATION] there.</summary>
+    /// Configuration's Battle rows in the raw source above. Guide set 45, the battle bar, holds the same actions,
+    /// Formation as 89 and 90 and Target as 87 and 88 (the guide tables' finding).</summary>
     public static ScreenPrompts Battle { get; } = new("Battle", "in a battle",
     [
         new("Archetype", GameActions.Archetype), new("Melee", GameActions.Melee), new("Guard", GameActions.Guard),
@@ -59,11 +69,17 @@ public static class GamePrompts
         new("Target", GameActions.TargetLeft, GameActions.TargetRight),
     ]);
 
-    /// <summary>A dialogue line: Confirm advances it. [NEEDS VERIFICATION] by ear; the game-over screen's line takes
-    /// Confirm the same way (GameOverScreen.cs).</summary>
-    public static ScreenPrompts Dialogue { get; } = new("Dialogue", "in dialogue", [new("Next line", GameActions.Confirm)]);
+    /// <summary>A dialogue line: Confirm advances it, as the game-over screen's line takes it (GameOverScreen.cs); Auto
+    /// and Log are in both message-window guide sets (40 and 123), Skip only in set 40, which also has the scene
+    /// speeds. Which set a line in chapter 1 shows is [NEEDS VERIFICATION].</summary>
+    public static ScreenPrompts Dialogue { get; } = new("Dialogue", "in dialogue",
+    [
+        new("Next line", GameActions.Confirm), new("Auto", GameActions.Auto), new("Log", GameActions.Log),
+        new("Skip the scene", GameActions.SkipScene),
+    ]);
 
-    /// <summary>Any other menu: Common's Confirm and Cancel/Back. [NEEDS VERIFICATION] per menu.</summary>
+    /// <summary>Any other menu: Common's Confirm and Cancel/Back, which most guide sets start with. [NEEDS
+    /// VERIFICATION] per menu.</summary>
     public static ScreenPrompts Menu { get; } = new("Menu", "in menus", [Choose, Back]);
 
     /// <summary>The main menu. That Back closes it is [NEEDS VERIFICATION].</summary>
@@ -71,7 +87,8 @@ public static class GamePrompts
         new("MainMenu", "on the main menu", [Choose, new("Close the menu", GameActions.Cancel)]);
 
     /// <summary>The game's settings pages: the Menu action, Tab, opened Restore Defaults by ear on 2026-12-04 (#1565,
-    /// BoundKeys.cs); the rest [NEEDS VERIFICATION].</summary>
+    /// BoundKeys.cs), and guide set 21 labels action 6 Default beside Confirm and Back; the rest [NEEDS VERIFICATION].
+    /// </summary>
     public static ScreenPrompts Settings { get; } =
         new("Settings", "in the settings", [Choose, Back, new("Restore defaults", GameActions.Menu)]);
 

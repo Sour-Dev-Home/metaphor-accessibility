@@ -52,9 +52,9 @@ public sealed class ScreenKeysTests
         Assert.Empty(screenKeys.Keys([F11]));
 
         Assert.Equal(
-            "Game keys in the field. Move: W, A, S and D. Talk or check: Space. Open the menu: Tab. " +
-            "Keys in the field. Nearby: N.",
+            GamePrompts.Field.Line(BoundKeys.Defaults) + " Keys in the field. Nearby: N.",
             Assert.Single(said.Said).Text);
+        Assert.StartsWith("Game keys in the field. Move: W, A, S and D. Talk or check: E. Map: M.", said.Said[0].Text);
     }
 
     [Fact]

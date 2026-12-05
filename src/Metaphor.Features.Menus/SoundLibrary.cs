@@ -53,7 +53,7 @@ public sealed class SoundLibrary
         Cue.Mark => new(
             "Mark",
             "the mark key wrote a marker to the report log",
-            "You pressed the mark key, F8, and the mod wrote a marker to its report log. Two short high clicks on the same note.",
+            "You pressed the mark key and the mod wrote a marker to its report log. Two short high clicks on the same note.",
             Cue: Cue.Mark),
         Cue.EnemyNoticed => new(
             "Enemy noticed",

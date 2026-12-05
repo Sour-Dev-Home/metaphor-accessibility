@@ -173,15 +173,17 @@ public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver, IMovie
     /// <summary>Says the question as the menu opens.</summary>
     public void Opened()
     {
-        // Escape is no action's key in the live map (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md), so it
-        // is taken as fixed; that it still goes back with Cancel remapped, and that this screen takes Confirm
-        // (action 4) rather than another Space action, are [NEEDS VERIFICATION] by ear (#1506). A cleared Confirm
-        // says "Confirm".
+        // The keyboard says Confirm's and Cancel's bound keys (#1506). That this screen takes Confirm (action 4) and
+        // Cancel (action 5) rather than other actions with those keys is [NEEDS VERIFICATION] by ear. A cleared
+        // Confirm says "Confirm"; Escape is no action's key in the live map
+        // (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md) and going back with it is [NEEDS VERIFICATION], so a cleared Cancel says it.
         var (confirm, back) = device.Known switch
         {
             InputDevice.Keyboard => (KeyNames.Name(GameActions.Confirm) is var key and not KeyWords.Unassigned
                 ? key
-                : "Confirm", "Escape"),
+                : "Confirm", KeyNames.Name(GameActions.Cancel) is var cancel and not KeyWords.Unassigned
+                ? cancel
+                : "Escape"),
             InputDevice.Controller => ("A", "B"),
             _ => ("Confirm", "back"),
         };

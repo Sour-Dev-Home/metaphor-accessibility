@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Metaphor.Core;
+using Metaphor.Core.Menus;
+using Metaphor.Core.Messages;
 using Metaphor.Core.Navigation;
 
 namespace Metaphor.FieldGeometry;
@@ -9,8 +11,10 @@ namespace Metaphor.FieldGeometry;
 public static partial class FieldGeometryCommand
 {
     public const string Usage =
-        "usage: field-geometry <cpk> <f_aaaa_bbb>... [--out <file.json>]\n" +
-        "  the archive is named by file name only, such as base.cpk, and found beside METAPHOR_GAME_EXE";
+        "usage: field-geometry <cpk> <f_aaaa_bbb>... [--out <file.json>] [--interactables <file.json>]\n" +
+        "         [--trail <message-log.txt>]\n" +
+        "  the archive is named by file name only, such as base.cpk, and found beside METAPHOR_GAME_EXE;\n" +
+        "  --trail prints how a Debug session's pickup, sonar and mark lines match the interactables";
 
     /// <summary>The largest file read from the archive (the desert's navmesh is about 31 MB).</summary>
     public const int MaxFileSize = 64 * 1024 * 1024;
@@ -25,12 +29,22 @@ public static partial class FieldGeometryCommand
         ArgumentNullException.ThrowIfNull(error);
         string? archiveName = null;
         string? outPath = null;
+        string? interactablesPath = null;
+        string? trailPath = null;
         var fields = new List<(int A, int B)>();
         for (var i = 0; i < args.Count; i++)
         {
             if (args[i] == "--out" && i + 1 < args.Count)
             {
                 outPath = args[++i];
+            }
+            else if (args[i] == "--interactables" && i + 1 < args.Count)
+            {
+                interactablesPath = args[++i];
+            }
+            else if (args[i] == "--trail" && i + 1 < args.Count)
+            {
+                trailPath = args[++i];
             }
             else if (archiveName is null && !args[i].StartsWith("--", StringComparison.Ordinal))
             {
@@ -73,6 +87,25 @@ public static partial class FieldGeometryCommand
                     $"{f.Field}: {f.Areas.Count} areas, {f.Gaps.Count} gaps, {f.Volumes.Count} volumes, " +
                     $"{f.Arrivals.Count} arrivals, {f.Doors.Count} doors"));
             }
+            if (interactablesPath is not null || trailPath is not null)
+            {
+                var things = Interactables(fields, Read);
+                if (interactablesPath is not null)
+                {
+                    File.WriteAllText(interactablesPath, InteractablesJson.Write(things), new System.Text.UTF8Encoding(false));
+                    output.WriteLine($"wrote {Path.GetFileName(interactablesPath)}");
+                }
+                foreach (var f in things)
+                {
+                    error.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                        $"{f.Field}: {f.Pickups.Count} pickups, {f.Chests.Count} chests, {f.Objects.Count} objects, " +
+                        $"{f.Gimmicks.Count} gimmicks, {f.Examines.Count} labelled volumes"));
+                }
+                if (trailPath is not null)
+                {
+                    output.Write(InteractableTrail.Describe(InteractableTrail.Check(File.ReadLines(trailPath), things)));
+                }
+            }
             return 0;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -81,6 +114,27 @@ public static partial class FieldGeometryCommand
             error.WriteLine($"could not read or write a file ({e.GetType().Name})");
             return 1;
         }
+    }
+
+    /// <summary>The <paramref name="fields"/>' interactables, with the gather table, the item tables and the examine
+    /// prompts' labels read through <paramref name="read"/>; a table it can't read leaves its part null.</summary>
+    public static IReadOnlyList<FieldInteractables> Interactables(IEnumerable<(int A, int B)> fields,
+        Func<string, byte[]?> read)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        ArgumentNullException.ThrowIfNull(read);
+        var gathers = read(GatherTable.Path) is { } table ? GatherTable.Parse(table) : null;
+        var equipment = EquipmentTables.Paths.Select(read).ToList();
+        var items = equipment.All(b => b is not null) &&
+            EquipmentTables.Parse(equipment[0], equipment[1], equipment[2], equipment[3]) is { } gear &&
+            read(ItemTables.ConsumablePath) is { } consumables && read(ItemTables.EventPath) is { } events
+            ? ItemTables.Parse(gear, consumables, events)
+            : null;
+        var points = read(InteractablesBuilder.PointNamesPath) is { } names
+            ? InteractablesBuilder.PointLabels(new System.Text.UTF8Encoding(false).GetString(names))
+            : null;
+        return [.. fields.Select(f => InteractablesBuilder.Build(f.A, f.B, read, gathers,
+            items is null ? null : items.LabelHashOf, points))];
     }
 
     /// <summary>The numbers in a field name such as <c>f_0150_002</c>, or null when it isn't one.</summary>

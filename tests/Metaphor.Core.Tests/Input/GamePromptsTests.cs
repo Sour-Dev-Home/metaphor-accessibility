@@ -15,8 +15,26 @@ public sealed class GamePromptsTests
     public void TheFieldSaysItsKeysInOrderWithTheDefaults()
     {
         Assert.Equal(
-            "Game keys in the field. Move: W, A, S and D. Talk or check: Space. Open the menu: Tab.",
+            "Game keys in the field. Move: W, A, S and D. Talk or check: E. Map: M. Menu: Tab. Save: 2. Log: B. " +
+            "Royal Virtues: 9. Gallica: T. Travellers' Voices: N. Fae Sight: G. Requests: 3. Follower: 1. " +
+            "Memorandum: 4. Blade-riding: V. Popularity Ranking: 7.",
             GamePrompts.Field.Line(BoundKeys.Defaults));
+    }
+
+    [Fact]
+    public void TheFieldsTalkKeyIsTheBarsOwnActionNotConfirm()
+    {
+        var line = GamePrompts.Field.Line(Live((4, 0x0D), (67, 0x52)));
+
+        Assert.Contains("Talk or check: R.", line);
+    }
+
+    [Fact]
+    public void DialogueSaysTheMessageWindowsKeys()
+    {
+        Assert.Equal(
+            "Game keys in dialogue. Next line: Space. Auto: X. Log: B. Skip the scene: F.",
+            GamePrompts.Dialogue.Line(BoundKeys.Defaults));
     }
 
     [Fact]
