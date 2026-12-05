@@ -135,6 +135,7 @@ public sealed class NavSoundFilesTests
     [InlineData("sonar-people.wav", Recipes.SonarMilliseconds)]
     [InlineData("sonar-objects.wav", Recipes.SonarMilliseconds)]
     [InlineData("sonar-exits.wav", Recipes.SonarMilliseconds)]
+    [InlineData("enemy-noticed.wav", Recipes.EnemyNoticedMilliseconds)]
     [InlineData("enemy-gave-up.wav", Recipes.EnemyGaveUpMilliseconds)]
     [InlineData("strike-in-reach.wav", Recipes.StrikeInReachMilliseconds)]
     public void EachRecipeLastsItsLengthStartsAndEndsSilentAndPeaksAtItsPeakUnclipped(string name, int milliseconds)
@@ -163,9 +164,10 @@ public sealed class NavSoundFilesTests
 
         Assert.Equal(
             ["sonar-people.wav", "sonar-objects.wav", "sonar-exits.wav", "sonar-pickups.wav", "sonar-enemies.wav",
-                "enemy-gave-up.wav", "strike-in-reach.wav", "squad-battle-in-reach.wav"],
+                "enemy-noticed.wav", "enemy-gave-up.wav", "strike-in-reach.wav", "squad-battle-in-reach.wav"],
             Recipes.All.Select(recipe => recipe.Name));
         Assert.Equal(NavSamples.SquadBattleInReachFileName, Recipes.SquadBattleInReach.Name);
+        Assert.Equal(NavSamples.EnemyNoticedFileName, Recipes.EnemyNoticed.Name);
         Assert.Equal(NavSamples.EnemyGaveUpFileName, Recipes.EnemyGaveUp.Name);
         Assert.Equal(NavSamples.StrikeInReachFileName, Recipes.StrikeInReach.Name);
         foreach (var kind in Enum.GetValues<SonarKind>())
@@ -176,6 +178,7 @@ public sealed class NavSoundFilesTests
         }
         // Set 2 plays the give-up and strike-in-reach cues' notes, so they have no file there.
         Assert.DoesNotContain("enemy-gave-up-b.wav", rendered.Keys);
+        Assert.DoesNotContain("enemy-noticed-b.wav", rendered.Keys);
         Assert.DoesNotContain("strike-in-reach-b.wav", rendered.Keys);
         Assert.DoesNotContain("squad-battle-in-reach-b.wav", rendered.Keys);
     }
@@ -295,6 +298,50 @@ public sealed class NavSoundFilesTests
             .Count(i => samples[i] < 0 != samples[i + 1] < 0);
 
         Assert.True(Crossings(300) < Crossings(170), $"{Crossings(300)} at the end, {Crossings(170)} before the bend");
+    }
+
+    [Theory]
+    [InlineData("enemy-noticed.wav")]
+    [InlineData("enemy-gave-up.wav")]
+    public void TheAwarenessCuesSitInTheMusicsQuietRange(string name)
+    {
+        // #649, #1159: the music is busiest from 100 Hz to 1 kHz and quietest from 2.5 to 4 kHz (maintainer-run
+        // analysis, 2026-12-05), so both awareness cues ring between 2 and 4 kHz (zero crossings give the pitch), and a
+        // 1 ms moving average, which passes 1 kHz and lower, keeps little of them.
+        var samples = Recipes.All.Single(r => r.Name == name).Render();
+        var loud = samples.Where(s => Math.Abs(s) > 0.01).Count();
+        var crossings = Enumerable.Range(0, samples.Length - 1)
+            .Count(i => Math.Abs(samples[i]) > 0.01 && samples[i] < 0 != samples[i + 1] < 0);
+        var hertz = crossings / 2.0 * Synth.SampleRate / loud;
+        const int Width = 44;
+        var smoothed = Enumerable.Range(0, samples.Length - Width)
+            .Select(i => new ArraySegment<double>(samples, i, Width).Average()).ToArray();
+
+        Assert.InRange(hertz, 2000, 4000);
+        Assert.True(Rms(smoothed) < 0.1 * Rms(samples), $"{name} keeps {Rms(smoothed) / Rms(samples):0.00} below 1 kHz");
+
+        static double Rms(double[] values) => Math.Sqrt(values.Sum(s => s * s) / values.Length);
+    }
+
+    [Fact]
+    public void TheNoticeSeeSawsAndIsLouderThanTheGaveUpCue()
+    {
+        // #649: the notice turns at every note, high-low-high-low, where the give-up falls; and it is the sharper of
+        // the two, at least 1 dB over the give-up's RMS, as the maintainer's "softer falling sound" asks.
+        var samples = Recipes.EnemyNoticed.Render();
+        int Crossings(int fromMs) => Enumerable.Range(fromMs * 441 / 10, 30 * 441 / 10)
+            .Count(i => samples[i] < 0 != samples[i + 1] < 0);
+        var notes = Enumerable.Range(0, 4).Select(n => Crossings(10 + (n * Recipes.EnemyNoticedStepMilliseconds)))
+            .ToArray();
+        static double Rms(double[] values) => Math.Sqrt(values.Sum(s => s * s) / values.Length);
+        var gap = 20 * Math.Log10(Rms(samples) / Rms(Recipes.EnemyGaveUp.Render()));
+
+        Assert.True(notes[0] > notes[1] && notes[1] < notes[2] && notes[2] > notes[3], string.Join(", ", notes));
+        Assert.True(gap > 1, $"the notice is {gap:0.0} dB over the give-up");
+        // By ear 2026-12-01d the notice was mistaken for the strike bell: even its low note sits over a whole tone
+        // (12%) above the strike's top note, D7 (2349 Hz), which crosses zero twice a cycle.
+        const double D7Crossings = 2 * 2349.318 * 0.030;
+        Assert.True(notes.Min() > 1.12 * D7Crossings, $"the notice's low note {notes.Min()} against D7's {D7Crossings:0}");
     }
 
     [Fact]

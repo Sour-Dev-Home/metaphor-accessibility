@@ -33,7 +33,8 @@ public sealed class NavSamples
     }
 
     /// <summary>The settings file's <c>limits.field.soundSet</c> (#928): 1 for set A, 2 for set B (<c>-b.wav</c>), 3 for
-    /// set C (<c>-c.wav</c>, #1085 round 2, sonar only; its other sounds are set A's).</summary>
+    /// set C (<c>-c.wav</c>, #1085 round 2: the sonar, and any one-shot cue with its own <c>-c</c> file, #649; its other
+    /// sounds are set A's).</summary>
     public static SliderLimit SoundSet { get; } = new("field", "soundSet", 3, 1, 3, 1)
     {
         Spoken = "Sound set",
@@ -89,6 +90,10 @@ public sealed class NavSamples
     /// <summary>The designed give-up cue's file (#1085), set 1 only: set 2 plays the cue's notes.</summary>
     public const string EnemyGaveUpFileName = "enemy-gave-up.wav";
 
+    /// <summary>The designed notice cue's file (#649), played in sets 1 and 3 (<see cref="For(Cue)"/>); set 2 plays the
+    /// cue's notes.</summary>
+    public const string EnemyNoticedFileName = "enemy-noticed.wav";
+
     /// <summary>The designed strike-in-reach cue's file (#186), set 1 only, as the give-up cue's.</summary>
     public const string StrikeInReachFileName = "strike-in-reach.wav";
 
@@ -125,18 +130,20 @@ public sealed class NavSamples
     public CueSample? SightZone(SightZoneSound sound) => FindGated(_ => SightZoneSounds.FileName(sound));
 
     /// <summary>A one-shot cue's designed sound (#1085) in sets 1 and 3, or null for its notes: only
-    /// <see cref="Cue.EnemyGaveUp"/>, <see cref="Cue.StrikeInReach"/> (#186) and <see cref="Cue.SquadBattleInReach"/>
-    /// (#1583) have one so far.</summary>
+    /// <see cref="Cue.EnemyNoticed"/> and <see cref="Cue.EnemyGaveUp"/> (#649), <see cref="Cue.StrikeInReach"/> (#186)
+    /// and <see cref="Cue.SquadBattleInReach"/> (#1583) have one so far. Set 3 plays the cue's own <c>-c</c> file when
+    /// the folder has one (proposed ADR 0033's sampled cues), and set 1's otherwise.</summary>
     public CueSample? For(Cue cue)
     {
         var name = cue switch
         {
+            Cue.EnemyNoticed => EnemyNoticedFileName,
             Cue.EnemyGaveUp => EnemyGaveUpFileName,
             Cue.StrikeInReach => StrikeInReachFileName,
             Cue.SquadBattleInReach => SquadBattleInReachFileName,
             _ => null,
         };
-        return name is not null && on() && ActiveSet != 2 ? FindFromBank(_ => name) : null;
+        return name is not null && on() && ActiveSet != 2 ? FindFromBank(s => WithSet(Path.GetFileNameWithoutExtension(name), s)) : null;
     }
 
     /// <summary>The route ping kind's sound, or null for its notes.</summary>

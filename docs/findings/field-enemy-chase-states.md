@@ -43,6 +43,12 @@ player, so they're left out.
   into 15 come from 38, and the exits go into a calm state (10 twice, 1 once) or 5 (once). 14 is entered 1559 to 4693
   units from the player. So the mod now takes entering 14 or 15 as giving up. In the name order, 14 and 15 are `Lost`
   and `LostWarn`, which fits, but the names are `[NEEDS VERIFICATION]`.
+- **2026-12-04c run 2 fits** (Debug build of main from 2026-12-04; the session notes don't record the commit
+  `[NEEDS VERIFICATION]`; its `message-log.txt` and `transcript.txt` are kept local): of 480 `enemy ai`
+  lines, all 10 entries into 15 come from 38, 7 of them by enemies the mod had marked noticed, between 596333 and
+  601618 ms at 3060 to 5625 units, after the mod said "Enemy noticed you" at 584762 ms (transcript). The one entry into 14
+  came from 4 (591868 ms, noticed). No exit from 15 is logged before the enemies left the radius. So 14 and 15 still
+  hold as the give-up edge; the cue's sound is the open by-ear question, not the state (#649).
 - **Not chase ends.** 38 (`InitTurn` in that order) goes back into the chase as often as out of it: `38->4` 18 times,
   `38->6` and `38->31` once, beside `38->15` 13 times and `38->1` 8 times. 23 (`Warp`) goes into 4, 5 or 6 every time
   (5 exits). Neither ends a chase, and neither is taken as the calm state an enemy gives up into: n=230 on

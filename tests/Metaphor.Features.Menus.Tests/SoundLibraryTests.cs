@@ -65,20 +65,22 @@ public sealed class SoundLibraryTests
     }
 
     [Fact]
-    public void TheGaveUpCuePlaysItsDesignedFileWhenTheFolderHasOne()
+    public void TheAwarenessCuesPlayTheirDesignedFilesWhenTheFolderHasThem()
     {
-        // #1085: the library plays set 1's designed give-up sound; a cue with no file plays its notes.
+        // #1085, #649: the library plays set 1's designed give-up and notice sounds; a cue with no file plays its notes.
         var folder = Directory.CreateTempSubdirectory("sound-library-").FullName;
         try
         {
             File.WriteAllBytes(Path.Combine(folder, "enemy-gave-up.wav"), MonoWav(4410));
+            File.WriteAllBytes(Path.Combine(folder, "enemy-noticed.wav"), MonoWav(4410));
             var library = new SoundLibrary(cues, () => SoundBank.Load(folder, _ => { }));
 
             library.Play(SoundLibrary.ForCue(Cue.EnemyGaveUp));
             library.Play(SoundLibrary.ForCue(Cue.EnemyNoticed));
+            library.Play(SoundLibrary.ForCue(Cue.EnemyHit));
 
-            Assert.Equal([Cue.EnemyGaveUp, Cue.EnemyNoticed], cues.PlayedCues);
-            Assert.Equal(["enemy-gave-up.wav", null], cues.Samples);
+            Assert.Equal([Cue.EnemyGaveUp, Cue.EnemyNoticed, Cue.EnemyHit], cues.PlayedCues);
+            Assert.Equal(["enemy-gave-up.wav", "enemy-noticed.wav", null], cues.Samples);
         }
         finally
         {
