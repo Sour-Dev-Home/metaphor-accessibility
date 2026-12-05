@@ -3,7 +3,7 @@ using Metaphor.Core.Battle;
 
 namespace Metaphor.Features.Battle.Tests;
 
-/// <summary>The targeted enemy said as the target cursor moves (#253 follow-up): "Second enemy, 840 of 1320, 2 of 3",
+/// <summary>The targeted enemy said as the target cursor moves (#253 follow-up): "Second enemy, about 6 eighths left, 2 of 3",
 /// cutting off the line before, once per move however often the game reports the slot, from the slot a target hook
 /// reports. Made-up records and numbers only.</summary>
 [Trait("Category", "Unit")]
@@ -41,7 +41,7 @@ public sealed class TargetLineTests
         line.Focused(Cursor, 1);
 
         var said = Assert.Single(announcer.Said);
-        Assert.Equal("Second enemy, 840 of 1320, 2 of 3", said.Text);
+        Assert.Equal("Second enemy, about 6 eighths left, 2 of 3", said.Text);
         Assert.True(said.Interrupt);
         Assert.Equal(SpeechKind.Target, said.Kind); // #1326
     }
@@ -54,7 +54,7 @@ public sealed class TargetLineTests
 
         line.Focused(Cursor, 1);
 
-        Assert.Equal(["Second enemy, 840 of 1320"], Said());
+        Assert.Equal(["Second enemy, about 6 eighths left"], Said());
     }
 
     // #664: first focus only asks for the position on the first enemy of a target cursor.
@@ -82,13 +82,13 @@ public sealed class TargetLineTests
     }
 
     [Fact]
-    public void AnEnemyNotHitYetSaysTheHpItsRecordHolds()
+    public void AnEnemyNotHitYetSaysNoNumber()
     {
-        var read = new TargetLine(hits, announcer, time) { Units = new Units(), SayPositions = _ => false };
+        var read = new TargetLine(hits, announcer, time) { SayPositions = _ => false };
 
         read.Focused(Cursor, 0);
 
-        Assert.Equal(["First enemy, 77 left"], Said());
+        Assert.Equal(["First enemy, not hit yet"], Said());
     }
 
     [Fact]
@@ -177,12 +177,5 @@ public sealed class TargetLineTests
 
         Assert.Equal(["Second enemy, not hit yet, 2 of 3"], Said());
         Assert.Equal((1, 1L), targeted.In(3));
-    }
-
-    private sealed class Units : IBattleUnits
-    {
-        public int? Hp(long record) => record == 0xA0 ? 77 : null;
-
-        public int? Mp(long record) => null;
     }
 }

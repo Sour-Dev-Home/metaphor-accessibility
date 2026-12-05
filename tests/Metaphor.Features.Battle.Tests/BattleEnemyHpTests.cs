@@ -112,39 +112,40 @@ public sealed class BattleEnemyHpTests
         Assert.Equal(BattleBindings.Default, BattleBindings.From(ModSettings.Defaults));
     }
 
-    // #854: the "of max HP" is a setting; off says the current HP alone, as for an enemy whose maximum isn't known.
-    [Fact]
-    public void WithTheMaxHpTurnedOffALineSaysTheCurrentHpAlone()
+    // The maintainer's decision of 2026-12-04: the game never shows sighted players an enemy's HP number, so the keys
+    // say its bar in eighths, in the action lines' wording; 2026-12-04c said "Enemy, 39 of 80, 1 of 1".
+    [Theory]
+    [InlineData(39, 80, "Enemy, about 4 eighths left")]
+    [InlineData(1, 80, "Enemy, about 1 eighth left")]
+    [InlineData(79, 80, "Enemy, nearly full")]
+    [InlineData(80, 80, "Enemy, full")]
+    [InlineData(0, 80, "Enemy, defeated")]
+    public void AnEnemysHpIsSaidInEighthsNeverAsANumber(int left, int max, string said)
     {
-        var say = true;
-        var quiet = new BattleEnemyHp(() => BattleBindings.Default, hits, scene, announcer) { SayMaxHp = () => say };
-        TwoEnemiesHit();
-        quiet.Keyboard.Keys([]);
+        hits.Observe(new BattleHit(0xa0, left - max, left, Number, BattleSide.Enemy, HpMax: max));
+        Press(KeyK);
 
-        say = false;
-        quiet.Keyboard.Keys([KeyK]);
-        quiet.Keyboard.Keys([]);
-        say = true;
-        quiet.Keyboard.Keys([KeyK]);
-
-        // Off says the bare number (#854); on with no maximum known still says "left".
-        Assert.Equal(["First enemy, 840", "Second enemy, 50 left"], Said());
+        Assert.Equal([said], Said());
     }
 
     [Fact]
-    public void AnEnemyAtItsMaxHpSaysMaxAndWithMaxOffTheBareNumber()
+    public void AnEnemyWhoseMaxIsNotKnownSaysNoNumber()
     {
-        var say = true;
-        var full = new BattleEnemyHp(() => BattleBindings.Default, hits, scene, announcer) { SayMaxHp = () => say };
-        hits.Observe(new BattleHit(0xa0, 0, 1200, Number, BattleSide.Enemy, HpMax: 1200));
-        full.Keyboard.Keys([]);
+        TwoEnemiesHit();
+        Press(KeyL);
 
-        full.Keyboard.Keys([KeyK]);
-        full.Keyboard.Keys([]);
-        say = false;
-        full.Keyboard.Keys([KeyK]);
+        Assert.Equal(["First enemy, about 6 eighths left. Second enemy, HP not known"], Said());
+    }
 
-        Assert.Equal(["Enemy, 1200 max", "Enemy, 1200"], Said());
+    // 2026-12-04c: the cursor said "Feral Hundo, 1 of 1" at the start, then the HP key "Enemy, 39 of 80".
+    [Fact]
+    public void AnEnemyTheCursorNamedIsSaidByName()
+    {
+        hits.Observe(new BattleHit(0xa0, -41, 39, Number, BattleSide.Enemy, HpMax: 80));
+        hits.NameEnemyAt(0, "Feral Hundo");
+        Press(KeyK);
+
+        Assert.Equal(["Feral Hundo, about 4 eighths left"], Said());
     }
 
     [Fact]
@@ -157,7 +158,7 @@ public sealed class BattleEnemyHpTests
         Press(KeyK);
         Press(KeyK);
 
-        Assert.Equal(["First enemy, 840 of 1200", "Second enemy, 50 left", "First enemy, 840 of 1200"], Said());
+        Assert.Equal(["First enemy, about 6 eighths left", "Second enemy, HP not known", "First enemy, about 6 eighths left"], Said());
         Assert.All(announcer.Said, said => Assert.True(said.Interrupt));
     }
 
@@ -170,7 +171,7 @@ public sealed class BattleEnemyHpTests
         Press(KeyJ);
         Press(KeyK);
 
-        Assert.Equal(["Second enemy, 50 left", "First enemy, 840 of 1200", "Second enemy, 50 left"], Said());
+        Assert.Equal(["Second enemy, HP not known", "First enemy, about 6 eighths left", "Second enemy, HP not known"], Said());
     }
 
     [Fact]
@@ -180,7 +181,7 @@ public sealed class BattleEnemyHpTests
 
         Assert.Empty(enemies.Keyboard.Keys([KeyL]));
 
-        Assert.Equal(["First enemy, 840 of 1200. Second enemy, 50 left"], Said());
+        Assert.Equal(["First enemy, about 6 eighths left. Second enemy, HP not known"], Said());
     }
 
     [Fact]
@@ -192,7 +193,7 @@ public sealed class BattleEnemyHpTests
 
         Press(KeyK);
 
-        Assert.Equal(["Enemy, 55 left", "Second enemy, 50 left"], Said());
+        Assert.Equal(["Enemy, HP not known", "Second enemy, HP not known"], Said());
     }
 
     [Fact]
@@ -206,7 +207,7 @@ public sealed class BattleEnemyHpTests
 
         Press(KeyK);
 
-        Assert.Equal("First enemy, 840 of 1200", Said().Last());
+        Assert.Equal("First enemy, about 6 eighths left", Said().Last());
     }
 
     [Fact]
@@ -248,8 +249,8 @@ public sealed class BattleEnemyHpTests
 
         Assert.Equal(
             [
-                "First enemy, 840 of 1200", "Second enemy, 50 left", "First enemy, 840 of 1200",
-                "First enemy, 840 of 1200. Second enemy, 50 left",
+                "First enemy, about 6 eighths left", "Second enemy, HP not known", "First enemy, about 6 eighths left",
+                "First enemy, about 6 eighths left. Second enemy, HP not known",
             ],
             Said());
     }
@@ -319,7 +320,7 @@ public sealed class BattleEnemyHpTests
 
         Assert.Equal([KeyK], rebound.Keyboard.Keys([KeyK]));
         Assert.Empty(rebound.Keyboard.Keys([0x71]));
-        Assert.Equal(["First enemy, 840 of 1200"], Said());
+        Assert.Equal(["First enemy, about 6 eighths left"], Said());
     }
 
     // For the next session's target read: each summary logs every known enemy's record, to match against the target.
@@ -351,7 +352,7 @@ public sealed class BattleEnemyHpTests
         };
 
         Assert.Equal([0, 0, 0, 0, 0, 0], handed);
-        Assert.Equal(["First enemy, 840 of 1200"], Said());
+        Assert.Equal(["First enemy, about 6 eighths left"], Said());
     }
 
     [Fact]
@@ -412,8 +413,8 @@ public sealed class BattleEnemyHpTests
         looking.Keyboard.Keys([KeyK]);
 
         Assert.Equal(
-            ["look at First enemy", "First enemy, 840 of 1200", "Second enemy, 50 left", "look at Second enemy",
-                "First enemy, 840 of 1200"],
+            ["look at First enemy", "First enemy, about 6 eighths left", "Second enemy, HP not known", "look at Second enemy",
+                "First enemy, about 6 eighths left"],
             Said());
     }
 

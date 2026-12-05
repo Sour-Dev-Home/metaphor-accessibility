@@ -217,7 +217,8 @@ public sealed class EnemyAffinitiesTests
         enemyHp.Keyboard.Keys([]);
 
         Assert.Equal(
-            ["First enemy, 1140 of 1440, 1 of 2, weak to Fire", "First enemy, 1140 of 1440, 1 of 2, weak to Fire"],
+            ["First enemy, about 7 eighths left, 1 of 2, weak to Fire",
+                "First enemy, about 7 eighths left, 1 of 2, weak to Fire"],
             announcer.Said.Select(said => said.Text));
     }
 

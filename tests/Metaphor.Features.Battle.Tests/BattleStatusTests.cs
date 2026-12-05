@@ -88,7 +88,7 @@ public sealed class BattleStatusTests
         Assert.Empty(Said());
         time.Advance(1);
         Assert.Equal(0, Game(L3));
-        Assert.Equal(["Rowan 89 of 120, Second ally, 40 HP. Enemy, 55"], Said());
+        Assert.Equal(["Rowan 89 of 120, Second ally, 40 HP. Enemy, HP not known"], Said());
 
         time.Advance(16);
         var released = new[] { Game(0), Game(0), Game(0) };

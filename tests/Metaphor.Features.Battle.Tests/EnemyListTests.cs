@@ -24,7 +24,6 @@ public sealed class EnemyListTests
     private bool listOn = true;
     private bool numbersOnly;
     private bool positions = true;
-    private bool maxHp = true;
     private readonly HitLines hits;
     private readonly BattleEnemyHp enemyHp;
 
@@ -41,7 +40,6 @@ public sealed class EnemyListTests
             Units = units,
             ListOn = () => listOn,
             SayPositions = _ => positions,
-            SayMaxHp = () => maxHp,
         };
     }
 
@@ -169,8 +167,8 @@ public sealed class EnemyListTests
         Press(KeyK);
 
         Assert.Equal(
-            ["First enemy, 1320 left, 1 of 3", "Second enemy, 840 of 1200, 2 of 3", "Third enemy, not hit yet, 3 of 3",
-                "First enemy, 1320 left, 1 of 3"],
+            ["First enemy, not hit yet, 1 of 3", "Second enemy, about 6 eighths left, 2 of 3", "Third enemy, not hit yet, 3 of 3",
+                "First enemy, not hit yet, 1 of 3"],
             keys.Said.Select(said => said.Text));
     }
 
@@ -182,20 +180,19 @@ public sealed class EnemyListTests
 
         Press(KeyJ);
 
-        Assert.Equal("Second enemy, 500 left, 2 of 2", LastKey());
+        Assert.Equal("Second enemy, not hit yet, 2 of 2", LastKey());
     }
 
     [Fact]
-    public void PositionsAndMaxHpOffLeaveThemOut()
+    public void PositionsOffLeavesThemOut()
     {
         positions = false;
-        maxHp = false;
         hits.Enemies(Package, [0xA0, 0xB0]);
         hits.Observe(Enemy(0xA0, -360, 840, max: 1200));
 
         Press(KeyK);
 
-        Assert.Equal("First enemy, 840", LastKey());
+        Assert.Equal("First enemy, about 6 eighths left", LastKey());
     }
 
     [Fact]
@@ -207,7 +204,7 @@ public sealed class EnemyListTests
 
         Press(KeyL);
 
-        Assert.Equal("First enemy, 840 of 1200. Second enemy, 500 left", LastKey());
+        Assert.Equal("First enemy, about 6 eighths left. Second enemy, not hit yet", LastKey());
     }
 
     [Fact]
@@ -219,7 +216,7 @@ public sealed class EnemyListTests
 
         Press(KeyK);
 
-        Assert.Equal("Enemy, 840 of 1200", LastKey());
+        Assert.Equal("Enemy, about 6 eighths left", LastKey());
     }
 
     private sealed class Units : IBattleUnits

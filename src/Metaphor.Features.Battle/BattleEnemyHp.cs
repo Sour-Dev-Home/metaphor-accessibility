@@ -8,9 +8,9 @@ namespace Metaphor.Features.Battle;
 
 /// <summary>The enemy HP keys in a battle (#631, #767; the maintainer's decision of 2026-11-23): the next and previous
 /// keys (<c>keys.battle.enemyNextKey</c> and <c>enemyPreviousKey</c>, K and J) step through the enemies this battle has
-/// hit, in the order <see cref="HitLines"/> numbers them, and say the one stepped to ("Second enemy, 50 left"); the
-/// all-enemies key (<c>enemyHpKey</c>, L) says every one in a line ("First enemy, 840 of 1200. Second enemy, 50
-/// left"), "of max" when a hit has shown it. On the pad, <c>enemyHoldButtons</c> (LB) held with the next, previous and
+/// hit, in the order <see cref="HitLines"/> numbers them, and say the one stepped to by name when the target cursor
+/// gave one, its bar in eighths ("Feral Hundo, about 4 eighths left", <see cref="Line"/>); the all-enemies key
+/// (<c>enemyHpKey</c>, L) says every one in a line ("First enemy, full. Second enemy, about 1 eighth left"). On the pad, <c>enemyHoldButtons</c> (LB) held with the next, previous and
 /// all-enemies buttons (D-pad Down, Up and Left) does the same, mirroring the field list. <see cref="Keyboard"/> and
 /// <see cref="Pad"/> are separate controls, so each can wait for its own by-ear check. Each key acts as
 /// <see cref="ScopedKey"/> does in a battle: pressed alone in a battle it is hidden from the game, elsewhere it reaches it; a chord
@@ -206,10 +206,6 @@ public sealed class BattleEnemyHp
         return -1;
     }
 
-    /// <summary>Whether a line says "of max HP" when the maximum is known (#854); on by default, read at each line.
-    /// </summary>
-    public Func<bool> SayMaxHp { get; init; } = () => true;
-
     /// <summary>Whether the keys take in every enemy in the battle's list, hit or not (#750,
     /// <see cref="BattleFeature.BattleEnemyList"/>); off when unset.</summary>
     public Func<bool> ListOn { get; init; } = () => false;
@@ -225,25 +221,30 @@ public sealed class BattleEnemyHp
     /// the first of a run of steps; on when unset.</summary>
     public Func<bool, bool> SayPositions { get; init; } = _ => true;
 
-    /// <summary>Reads an enemy's HP before a hit has shown it (#750); none when null.</summary>
+    /// <summary>Reads an enemy's HP before a hit has shown it (#750), for the Debug log only, as no maximum is read for
+    /// it; none when null.</summary>
     public IBattleUnits? Units { get; init; }
 
-    // An enemy not yet hit has the HP its record holds, which the hit popup's getter reads for every target
-    // (docs/findings/battle-hit-result-hp-left-static.md); for enemies that is [NEEDS VERIFICATION] by ear.
-    private string Hp(ListedEnemy enemy) => Line(enemy, Units, SayMaxHp());
+    private static string Hp(ListedEnemy enemy) => Line(enemy);
 
-    /// <summary>An enemy's HP line: "Second enemy, 840 of 1200", "Second enemy, 50 left" when the maximum isn't known,
-    /// "Second enemy, 840" with <paramref name="sayMax"/> off (the maintainer's decision of 2026-11-24 on #854), or
-    /// "Second enemy, not hit yet"; <paramref name="units"/> reads the HP of one not yet hit.</summary>
-    internal static string Line(ListedEnemy enemy, IBattleUnits? units, bool sayMax) =>
-        (enemy.Hp ?? units?.Hp(enemy.Target), enemy.HpMax) switch
-        {
-            ({ } hp, { } max) when sayMax =>
-                $"{enemy.Label}, {HpWording.Of(hp, max)}",
-            ({ } hp, _) when !sayMax => string.Create(CultureInfo.InvariantCulture, $"{enemy.Label}, {hp}"),
-            ({ } hp, _) => string.Create(CultureInfo.InvariantCulture, $"{enemy.Label}, {hp} left"),
-            _ => $"{enemy.Label}, not hit yet",
-        };
+    /// <summary>An enemy's HP line as its bar shows it, never the number, which the game doesn't show sighted players
+    /// (the maintainer's decision of 2026-12-04): "Feral Hundo, about 4 eighths left" in the action lines' wording
+    /// (<see cref="ActionLines.BarSays"/>), "full", "defeated", "not hit yet" before a hit has shown the maximum, or
+    /// "HP not known" when a hit didn't. An enemy not yet hit has no maximum read, so its record's HP alone would be a
+    /// number; it isn't said.</summary>
+    internal static string Line(ListedEnemy enemy) => (enemy.Hp, enemy.HpMax) switch
+    {
+        ({ } hp, > 0 and var max) => $"{enemy.Label}, {Bar(hp, max)}",
+        (null, _) => $"{enemy.Label}, not hit yet",
+        _ => $"{enemy.Label}, HP not known",
+    };
+
+    /// <summary>A bar's level: "defeated" at 0, "full" at the maximum, else <see cref="ActionLines.BarSays"/>.</summary>
+    internal static string Bar(int hp, int max) => hp <= 0
+        ? "defeated"
+        : hp >= max
+            ? "full"
+            : ActionLines.BarSays(ActionLines.Steps(hp, max));
 
     private void Say(string text) => announcer.Announce(new Announcement(text, Interrupt: true));
 }
