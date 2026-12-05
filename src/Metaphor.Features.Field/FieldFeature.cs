@@ -23,7 +23,7 @@ public enum FieldFeature
 
     /// <summary>The guidance beep toward a nearby thing, and its keys (#183).</summary>
     [SettingKey("field", "guidance", "Guidance beep", Order = 2030, Description = "The guidance beep toward a nearby " +
-        "thing: G, or LB with Right on the D-pad.")]
+        "thing: Y, or LB with Right on the D-pad.")]
     Guidance,
 
     /// <summary>The guidance beep pausing while the game has control and settling before it returns (#702, #709), not

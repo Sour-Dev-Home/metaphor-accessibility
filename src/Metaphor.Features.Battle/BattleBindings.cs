@@ -33,9 +33,10 @@ public sealed record BattleBindings(
     /// 2026-11-22 (below) and of the mod's.</summary>
     public const int KeyI = 0x49;
 
-    /// <summary>The C key, code <c>0x43</c>: the command wheel key (#252), free of the game's battle keys read aloud on
-    /// 2026-11-22 (docs/raw-sources/battle-key-bindings-2026-11-22.md) and of the mod's.</summary>
-    public const int KeyC = 0x43;
+    /// <summary>The F6 key, code <c>0x75</c> (VK_F6): the command wheel key (#252). It was C until #1575: C is the game's
+    /// Cancel/Back (action 5, docs/raw-sources/action-default-keys-by-log-2026-12-01c.md) and the mod hid it in a battle.
+    /// F6 is in no game default and no mod default, and types nothing in name entry.</summary>
+    public const int KeyC = 0x75;
 
     /// <summary>D-pad Up in the game's pad mask, <c>0x0010</c> on build 548ddc95…
     /// (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md): held with <see cref="EnemyHoldButtons"/> (LB), the

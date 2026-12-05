@@ -114,7 +114,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `saveSlots` | The save and load screens' slots. | `true` |
 | `saveSlotDetails` | Each save and load slot's place, level, playtime and date; the details key adds the weekday and time of day. Still being tested. | testing, off |
 | `battleEnemyLooks` | In a battle, `I` says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An enemy with none yet says so. Needs `battleHits`. Still being tested. | testing, off |
-| `battleCommandWheel` | In a battle, `C`, or `LB` held with D-pad `Up`, or `R3` held, says the command wheel's commands with the key or button for each: the keyboard's keys on `C`, the controller's buttons on the chord and `R3`. A quick `R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs `battleHits`. | `true` |
+| `battleCommandWheel` | In a battle, `F6`, or `LB` held with D-pad `Up`, or `R3` held, says the command wheel's commands with the key or button for each: the keyboard's keys on `F6`, the controller's buttons on the chord and `R3`. A quick `R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs `battleHits`. | `true` |
 | `battleResultsText` | Once said the results screen's text after "Victory" and the rewards; says nothing now, as the screen shows none of what it fetched. Still being tested. | testing, off |
 | `battleRankUps` | After a won battle, says each member whose archetype ranked up, with the old and new rank: "Hulkenberg's archetype ranked up, 9 to 10". Still being tested. | testing, off |
 | `battleConditions` | When a hit gives an enemy or party member a new condition, says the game's name for it: "Second enemy, Poison". Which name goes with which condition is still being checked. A condition the game has no name for is said by number, "Enemy, new condition 3". Still being tested. | testing, off |
@@ -199,7 +199,7 @@ the game.
 | `nearby` | The nearby list: N, or LB with Down and Up on the D-pad. | `true` |
 | `nearbyCategories` | The nearby list's categories: `]` and `[`, or the pad chord if you bind one. | `true` |
 | `whereAmI` | "Where am I": L, or LB with Left on the D-pad. | `true` |
-| `guidance` | The guidance beep toward a nearby thing: G, or LB with Right on the D-pad. | `true` |
+| `guidance` | The guidance beep toward a nearby thing: Y, or LB with Right on the D-pad. | `true` |
 | `guidancePause` | The beep pausing, not ending, while the game has control (a cutscene or a line), and coming back once free roam has held. Needs `guidance`. | `true` |
 | `reach` | The callout when a door or chest comes into reach: "Door, in reach". | `true` |
 | `stunCallouts` | The callout when a field enemy near you is stunned: "Enemy stunned". | `true` |

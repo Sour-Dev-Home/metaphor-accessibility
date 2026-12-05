@@ -96,8 +96,8 @@ public enum BattleFeature
     /// <summary>The command wheel read aloud (#252, the maintainer's decision of 2026-11-24): its commands and the
     /// button or key for each, on <c>C</c>, LB held with D-pad Up, or R3 held (#1094).</summary>
     [SettingKey("speech", "battleCommandWheel", "Command wheel", Order = 1083, Description =
-        "In a battle, `C`, or `LB` held with D-pad `Up`, or `R3` held, says the command wheel's commands with the " +
-        "key or button for each: the keyboard's keys on `C`, the controller's buttons on the chord and `R3`. A quick " +
+        "In a battle, `F6`, or `LB` held with D-pad `Up`, or `R3` held, says the command wheel's commands with the " +
+        "key or button for each: the keyboard's keys on `F6`, the controller's buttons on the chord and `R3`. A quick " +
         "`R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs " +
         "`battleHits`.")]
     BattleCommandWheel,

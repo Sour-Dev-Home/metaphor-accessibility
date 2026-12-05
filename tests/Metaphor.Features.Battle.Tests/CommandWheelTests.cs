@@ -12,7 +12,7 @@ namespace Metaphor.Features.Battle.Tests;
 [Trait("Category", "Unit")]
 public sealed class CommandWheelTests
 {
-    private const int KeyC = 0x43;
+    private const int KeyC = 0x75;
     private const int Lb = 0x0400;
     private const int Up = 0x0010;
     private const int Down = 0x0040;
