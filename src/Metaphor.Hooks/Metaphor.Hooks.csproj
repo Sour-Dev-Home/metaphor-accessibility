@@ -52,6 +52,9 @@
     <!-- The objective guidance's map-to-world conversions and hand-written waypoints (#652), read from data/objectives/. -->
     <None Include="../../data/objectives/*.json" Link="data/objectives/%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The pickups' items by field (#1584), our own data from tools/Metaphor.FieldGeometry, read from data/fields/. -->
+    <None Include="../../data/fields/*-interactables.json" Link="data/fields/%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- The generated navigation sounds (#839, #841), our own work from tools/Metaphor.NavSounds, read from
          data/sounds/ in the mod folder. -->
     <None Include="../../data/sounds/*.wav" Link="data/sounds/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"

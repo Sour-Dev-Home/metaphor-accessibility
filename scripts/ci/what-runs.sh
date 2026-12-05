@@ -192,6 +192,10 @@ select_runs() {
     if [[ "$f" == data/objectives/* ]]; then
       mark tests/Metaphor.Features.Field.Tests/Metaphor.Features.Field.Tests.csproj "$f changed (the objective data, which these tests check)"
     fi
+    # And the field data, whose pickups the field tests check (#1584).
+    if [[ "$f" == data/fields/* ]]; then
+      mark tests/Metaphor.Features.Field.Tests/Metaphor.Features.Field.Tests.csproj "$f changed (the field data, which these tests check)"
+    fi
     # The settings reference is generated from the settings in code (#784, ADR 0022); these tests check it is current.
     if [[ "$f" == docs/players/reference/settings.md ]]; then
       mark tests/Metaphor.Settings.Tests/Metaphor.Settings.Tests.csproj "$f changed (generated, which these tests check)"
