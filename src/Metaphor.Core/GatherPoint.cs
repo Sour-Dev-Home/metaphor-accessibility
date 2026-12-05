@@ -55,14 +55,24 @@ public static class GatherPoint
         {
             return new GatherState(row, link, null, null);
         }
-        if (bit is < 0 or > MaxBit || flagBanks is not { } banks ||
-            readPointer(banks + BankOffset) is not { } bank || bank == 0 ||
-            readPointer(bank + BankBytes) is not { } bytes || bytes == 0 ||
-            readByte(bytes + (bit >> 3)) is not { } value)
-        {
-            return new GatherState(row, link, bit, null);
-        }
-        return new GatherState(row, link, bit, BitSet(value, bit));
+        return new GatherState(row, link, bit, Taken(bit, flagBanks, readPointer, readByte));
+    }
+
+    /// <summary>Whether gather bit <paramref name="bit"/> is set in the flag banks at <paramref name="flagBanks"/>, or
+    /// null when unread (#1584). The bit is a row's <c>+0xc</c>, the number the chapter 1 data carries per pickup: the
+    /// 11 pickups read live on one chapter 1 trail had the same bit (docs/findings/field-items-chapter1-static.md §3;
+    /// other chapters [NEEDS VERIFICATION]). The bank is reached through the pointer at <c>G+0xac368</c>, not the story
+    /// flags inline at <c>G+0x22c5c</c> (docs/findings/story-flags-and-quests-for-the-trail-static.md).</summary>
+    public static bool? Taken(int bit, long? flagBanks, Func<long, long?> readPointer, Func<long, byte?> readByte)
+    {
+        ArgumentNullException.ThrowIfNull(readPointer);
+        ArgumentNullException.ThrowIfNull(readByte);
+        return bit is >= 0 and <= MaxBit && flagBanks is { } banks &&
+            readPointer(banks + BankOffset) is { } bank && bank != 0 &&
+            readPointer(bank + BankBytes) is { } bytes && bytes != 0 &&
+            readByte(bytes + (bit >> 3)) is { } value
+                ? BitSet(value, bit)
+                : null;
     }
 
     /// <summary>Bit <paramref name="bit"/> mod 8 of a flag bank byte, as the game's bank set and test (<c>0x70cf20</c>,

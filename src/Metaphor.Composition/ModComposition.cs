@@ -75,6 +75,9 @@ public sealed record GameReads
     /// <summary>Reads one story flag (#658); null when it can't be read.</summary>
     public required Func<int, bool?> StoryFlag { get; init; }
 
+    /// <summary>Reads one pickup's gather bit by number (#1584); null when it can't be read.</summary>
+    public Func<int, bool?> PickupTaken { get; init; } = _ => null;
+
     /// <summary>The labels the Calendar's day panel shows for a month and day, or null when unread (#193).</summary>
     public Func<int, int, IReadOnlyList<string>?> CalendarEventLabels { get; init; } = (_, _) => null;
 
@@ -249,6 +252,7 @@ public static class ModComposition
             BattleScene = reads.BattleScene,
             VoiceLanguage = reads.VoiceLanguage,
             StoryFlag = reads.StoryFlag,
+            PickupTaken = reads.PickupTaken,
             CalendarEventLabels = reads.CalendarEventLabels,
             OpenArchive = reads.OpenArchive,
             SettingsStore = store ?? new NoSettingsStore(),

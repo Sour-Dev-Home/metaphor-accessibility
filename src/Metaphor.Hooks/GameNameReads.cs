@@ -215,6 +215,12 @@ internal sealed class GameDataRead : IReadsGlobal, IGameCalendar
     public nint? FlagBanks() =>
         Data() is { } data && ModuleMemoryReader.ReadPointer(data + FlagBanksAt) is { } banks && banks != 0 ? banks : null;
 
+    /// <summary>Whether pickup gather bit <paramref name="bit"/> is set (#1584), through the same build-checked flag
+    /// banks the live pickup read uses (<see cref="GatherPoint.Taken"/>); read-only, null when unread.</summary>
+    public bool? PickupTaken(int bit) =>
+        GatherPoint.Taken(bit, FlagBanks(), address => ModuleMemoryReader.ReadPointer((nint)address),
+            FieldUnitReads.ReadByte);
+
     private nint? Data() =>
         global != 0 && ModuleMemoryReader.ReadPointer(global) is { } data && data != 0 ? data : null;
 

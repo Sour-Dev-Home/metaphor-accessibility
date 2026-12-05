@@ -25,6 +25,7 @@ public sealed class ArchetypeTreeFocusTests
     private const int FirstSystem = 1600;
     private const int Requirement = FirstSystem;
     private const int Studied = FirstSystem + 1;
+    private const int FirstHelp = 1700;
     private static readonly ScreenEvent PickFocus = new(ScreenChange.FocusMoved, ArchetypeTreeFocus.CharacterPick, PickClass, 0, 7);
 
     private readonly RecordingAnnouncer announcer = new();
@@ -32,6 +33,7 @@ public sealed class ArchetypeTreeFocusTests
     private readonly MessageEvents messages = new();
     private readonly ArchetypeTreeFocus focus;
     private bool on = true;
+    private bool describe;
 
     public ArchetypeTreeFocusTests()
     {
@@ -40,6 +42,7 @@ public sealed class ArchetypeTreeFocusTests
             new SerialRange(MessageSerials.ArchetypeNames, FirstLine, 3),
             new SerialRange(MessageSerials.ClassNames, FirstClass, 4),
             new SerialRange("message/system/System_Message.msg", FirstSystem, 2),
+            new SerialRange(MessageSerials.ArchetypeHelp, FirstHelp, 4),
         ]);
         messages.ObserveFiles(serials);
         messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message.msg", 21, string.Join("\n\n",
@@ -52,11 +55,13 @@ public sealed class ArchetypeTreeFocusTests
         messages.Compiled(new MessageFileCompiled("EN/message/ClassName.msg", 5, string.Join("\n\n",
             Entry("ClassName_01_01", "Seeker"), Entry("ClassName_01_03", "Hacker"),
             Entry("ClassName_01_04", "@ClassName_01_04"), Entry("ClassName_03_02", "Brute"))));
+        CompileHelp("Academy_Text_HELP_CLASS02");
         var screens = new MenuScreens(KnownScreens.All);
         screens.MenusRead(open: true);
         focus = new ArchetypeTreeFocus(serials, announcer, new TextCleaner(TextCleanerRules.None), () => on)
         {
             ProtagonistName = () => "Will",
+            Describe = () => describe,
         };
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -66,6 +71,12 @@ public sealed class ArchetypeTreeFocusTests
     }
 
     private static string Entry(string label, string text) => $"//--------\n@{label}\n{{\n{text}\n<WAIT>\n}}";
+
+    // The archetype descriptions, one per ClassName position; the Hacker's under the label and with the body given.
+    private void CompileHelp(string hackerLabel, string hackerText = "Hacker help") =>
+        messages.Compiled(new MessageFileCompiled("EN/message/system/Academy_Message_2.msg", 134, string.Join("\n\n",
+            Entry("Academy_Text_HELP_CLASS01", "Seeker help"), Entry(hackerLabel, hackerText),
+            Entry("Academy_Text_HELP_CLASS03", "@Academy_Text_HELP_CLASS03"), Entry("Academy_Text_HELP_CLASS04", "Brute help"))));
 
     private void Cursor(string screenClass, int index, int count = 7) =>
         cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, Command: 0x1, Result: 1, Top: index, Row: 0, Flags: 0x66,
@@ -150,7 +161,7 @@ public sealed class ArchetypeTreeFocusTests
     [Fact]
     public void ThePickIsAKnownScreen() => Assert.Contains(ArchetypeTreeFocus.CharacterPick, KnownScreens.All);
 
-    // #933: the details key on the tree said "No more details".
+    // #933: the details key on the tree said "No more details". Descriptions are off here, though their file is kept.
     [Fact]
     public void TheDetailsOfAStudiedNodeSayStudied()
     {
@@ -192,6 +203,88 @@ public sealed class ArchetypeTreeFocusTests
         Node(Hacker);
         messages.Resolved(new SerialResolved(Studied, 6));
         on = false;
+
+        Assert.Null(focus.Details(PickFocus));
+    }
+
+    // #933: the details key said the study state only, not the description under the archetype's name.
+    [Fact]
+    public void WithDescriptionsOnTheDetailsSayTheDescriptionThenStudied()
+    {
+        describe = true;
+        OpenPick();
+        Node(Hacker);
+        messages.Resolved(new SerialResolved(Studied, 6));
+
+        Assert.Equal("Hacker help, Studied", focus.Details(PickFocus));
+    }
+
+    [Fact]
+    public void WithDescriptionsOnTheDetailsSayTheDescriptionThenTheRequirements()
+    {
+        describe = true;
+        OpenPick();
+        Node(Brute);
+        messages.Resolved(new SerialResolved(Requirement, 6));
+        messages.Resolved(new SerialResolved(Hacker, ArchetypeTreeFocus.MemberFlags));
+
+        Assert.Equal("Brute help, Requires, Hacker", focus.Details(PickFocus));
+    }
+
+    [Fact]
+    public void ANodeWithNoStudyStateFetchedSaysItsDescription()
+    {
+        describe = true;
+        OpenPick();
+        Node(Hacker);
+
+        Assert.Equal("Hacker help", focus.Details(PickFocus));
+    }
+
+    [Fact]
+    public void ADescriptionUnderAnotherLabelIsNotSaid()
+    {
+        describe = true;
+        CompileHelp("Academy_Text_HELP_CLASS09");
+        OpenPick();
+        Node(Hacker);
+        messages.Resolved(new SerialResolved(Studied, 6));
+
+        Assert.Equal("Studied", focus.Details(PickFocus));
+    }
+
+    // An archetype with a name but no description: its help body is its own label.
+    [Fact]
+    public void AnUnusedDescriptionSlotIsNotSaid()
+    {
+        describe = true;
+        CompileHelp("Academy_Text_HELP_CLASS02", "@Academy_Text_HELP_CLASS02");
+        OpenPick();
+        Node(Hacker);
+        messages.Resolved(new SerialResolved(Studied, 6));
+
+        Assert.Equal("Studied", focus.Details(PickFocus));
+    }
+
+    // Another count means another build's file, which isn't kept: the study state alone.
+    [Fact]
+    public void WithoutTheDescriptionsFileTheDetailsSayTheStudyState()
+    {
+        describe = true;
+        messages.Compiled(new MessageFileCompiled("EN/message/system/Academy_Message_2.msg", 134,
+            Entry("Academy_Text_HELP_CLASS01", "Seeker help")));
+        OpenPick();
+        Node(Hacker);
+        messages.Resolved(new SerialResolved(Studied, 6));
+
+        Assert.Equal("Studied", focus.Details(PickFocus));
+    }
+
+    [Fact]
+    public void WithDescriptionsOffANodeWithNoStudyStateHasNoDetails()
+    {
+        OpenPick();
+        Node(Hacker);
 
         Assert.Null(focus.Details(PickFocus));
     }
