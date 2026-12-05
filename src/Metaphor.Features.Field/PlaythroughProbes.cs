@@ -14,8 +14,10 @@ namespace Metaphor.Features.Field;
 /// <item><c>quest</c>: a quest record's state or progression changed (<c>what</c> is its id).</item>
 /// <item><c>chest</c> <c>opened</c>: a chest on the map read opened after reading closed, in free roam; <c>chests</c>
 /// <c>unopened</c>: on leaving a map, the chests read on it that were never read opened.</item>
+/// <item><c>bgm</c>: the BGM object's cue, its player's playback id or its player's cue changed (#1615; <c>what</c> is the new cue), read every
+/// <see cref="BgmPollMilliseconds"/>; the first read says what plays, from nothing.</item>
 /// </list>
-/// The first read of each is the baseline and says nothing. <see cref="Poll"/> runs on each keys read and reads at most
+/// The first read of the others is the baseline and says nothing. <see cref="Poll"/> runs on each keys read and reads at most
 /// every <see cref="PollMilliseconds"/>, or at once after a scene start. The layout is
 /// <see cref="PlaythroughProbeLayout"/>'s; a chest's opened state is <see cref="FieldUnit.Opened"/> (unread reads as
 /// closed).</summary>
@@ -23,6 +25,9 @@ public sealed class PlaythroughProbes : IMessageFileObserver
 {
     /// <summary>The least time between two reads.</summary>
     public const long PollMilliseconds = 1000;
+
+    /// <summary>The least time between two reads of the BGM, which changes on a beat's scale.</summary>
+    public const long BgmPollMilliseconds = 250;
 
     /// <summary>The most flags or chest spots one line lists; the rest are counted in <c>more</c>.</summary>
     public const int ListLimit = 64;
@@ -44,6 +49,9 @@ public sealed class PlaythroughProbes : IMessageFileObserver
     private int? map;
     private byte[]? flags;
     private byte[]? quests;
+    private bool bgmPolled;
+    private long bgmPolledAt;
+    private BgmState? bgm;
 
     /// <summary>Probes that read <paramref name="reads"/> and <paramref name="field"/> and raise what changed on
     /// <paramref name="events"/>, keeping time by <paramref name="milliseconds"/>.</summary>
@@ -80,6 +88,12 @@ public sealed class PlaythroughProbes : IMessageFileObserver
             try
             {
                 var now = milliseconds();
+                if (!bgmPolled || now - bgmPolledAt >= BgmPollMilliseconds)
+                {
+                    bgmPolled = true;
+                    bgmPolledAt = now;
+                    Bgm();
+                }
                 var started = Interlocked.Exchange(ref scene, null);
                 if (started is null && polled && now - polledAt < PollMilliseconds)
                 {
@@ -115,6 +129,32 @@ public sealed class PlaythroughProbes : IMessageFileObserver
             }
         }
     }
+
+    // The BGM's state, said when it differs from the last read; an unread one keeps the last. A throw raises nothing
+    // and leaves the tables' read to go on.
+    [SuppressMessage("Design", "CA1031", Justification = "A Debug probe must never reach the game.")]
+    private void Bgm()
+    {
+        try
+        {
+            if (reads.Bgm() is not { } read || read == bgm)
+            {
+                return;
+            }
+            var before = bgm;
+            bgm = read;
+            events.Raise(new PlaythroughEvent("bgm", Number(read.Cue),
+                [new("from", before is { } was ? Number(was.Cue) : ""), new("playback", Number(read.Playback)),
+                    new("fromPlayback", before is { } had ? Number(had.Playback) : ""),
+                    new("playerCue", Number(read.PlayerCue))]));
+        }
+        catch (Exception)
+        {
+            // Nothing from the BGM this read.
+        }
+    }
+
+    private static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
 
     private void Flags(string why)
     {

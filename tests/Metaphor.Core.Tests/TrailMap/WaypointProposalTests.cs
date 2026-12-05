@@ -135,6 +135,9 @@ public sealed class WaypointProposalTests
 
         Assert.Equal(0, TrailCommand.Run(["propose", trail], proposed, new StringWriter()));
         Assert.Equal(0, TrailCommand.Run(["places", trail], places, new StringWriter()));
+        var music = new StringWriter();
+        Assert.Equal(0, TrailCommand.Run(["music", trail], music, new StringWriter()));
+        Assert.StartsWith("# Music cues", music.ToString(), StringComparison.Ordinal);
 
         Assert.StartsWith("# Waypoint proposals", proposed.ToString(), StringComparison.Ordinal);
         Assert.Contains("""{ "field": "f_0150_002", "region": 0, "place": 1 }""", places.ToString(), StringComparison.Ordinal);
