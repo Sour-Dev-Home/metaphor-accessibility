@@ -155,6 +155,11 @@ public static class CursorScreens
         Rules.SelectMany(rule => rule.Classes, (rule, screenClass) => (rule, screenClass))
             .ToDictionary(pair => pair.screenClass, pair => pair.rule, StringComparer.Ordinal);
 
+    /// <summary>The screen of <paramref name="screenClass"/> (null when unknown), <see cref="CursorScreenId.Other"/> when
+    /// no rule names it: for a check of which screen is shown, on any cursor.</summary>
+    public static CursorScreenId IdOf(string? screenClass) =>
+        screenClass is not null && ByClass.TryGetValue(screenClass, out var rule) ? rule.Id : CursorScreenId.Other;
+
     /// <summary>The screen an input is on and what the hook reads on it, from the owner's
     /// <paramref name="screenClass"/> (null when unknown) and the manager's <paramref name="classRva"/> (its vtable as a
     /// module offset, null when unreadable). A grid cursor (<see cref="GridCursor.ClassRva"/>) always has its cell read,

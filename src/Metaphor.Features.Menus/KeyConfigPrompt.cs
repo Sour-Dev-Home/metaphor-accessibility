@@ -59,7 +59,7 @@ public sealed class KeyConfigPrompt : IScreenObserver, ISerialResolveObserver
             {
                 // A yes/no dialog opened over the page (the clash question) keeps it: after No the game waits for a
                 // key again and fetches the prompt as the dialog closes.
-                onPage = change.ScreenClass == SettingsPages.KeyConfigClass
+                onPage = CursorScreens.IdOf(change.ScreenClass) == CursorScreenId.KeyConfig
                     || (onPage && change.ScreenClass == CursorScreens.YesNoDialogClass);
             }
             said = false;

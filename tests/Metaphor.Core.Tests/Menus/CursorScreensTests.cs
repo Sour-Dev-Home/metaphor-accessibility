@@ -133,6 +133,17 @@ public sealed class CursorScreensTests
     }
 
     [Fact]
+    public void IdOfNamesTheScreenFromItsClassAlone()
+    {
+        foreach (var screenClass in CursorScreens.Rules.SelectMany(rule => rule.Classes))
+        {
+            Assert.Equal(CursorScreens.Of(screenClass, null).Id, CursorScreens.IdOf(screenClass));
+        }
+        Assert.Equal(CursorScreenId.Other, CursorScreens.IdOf("RootMenuChoice@ope@ui@app"));
+        Assert.Equal(CursorScreenId.Other, CursorScreens.IdOf(null));
+    }
+
+    [Fact]
     public void NoClassIsInTwoRulesAndNoScreenHasTwo()
     {
         var classes = CursorScreens.Rules.SelectMany(rule => rule.Classes).ToList();

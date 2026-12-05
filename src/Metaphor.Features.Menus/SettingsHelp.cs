@@ -106,7 +106,7 @@ public sealed class SettingsHelp : ISerialResolveObserver, ICursorObserver, IScr
         lock (gate)
         {
             if (pending is { } serial && input.ScreenClass is { } screenClass
-                && SettingsPages.Classes.Contains(screenClass) && !input.OffList)
+                && CursorScreens.IdOf(screenClass) == CursorScreenId.SettingsPage && !input.OffList)
             {
                 learned[(screenClass, input.Count ?? -1, input.Index)] = AfterFocusedName(input, screenClass) ?? serial;
             }
@@ -122,7 +122,7 @@ public sealed class SettingsHelp : ISerialResolveObserver, ICursorObserver, IScr
     public string? Details(ScreenEvent focus)
     {
         ArgumentNullException.ThrowIfNull(focus);
-        if (!On() || focus.OffList || !SettingsPages.Classes.Contains(focus.ScreenClass))
+        if (!On() || focus.OffList || CursorScreens.IdOf(focus.ScreenClass) != CursorScreenId.SettingsPage)
         {
             return null;
         }
