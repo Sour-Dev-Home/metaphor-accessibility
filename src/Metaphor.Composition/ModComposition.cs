@@ -210,6 +210,7 @@ public static class ModComposition
         // situation file (#692) is kept by the same store: one "file + position" key.
         var filePositions = new MessageFilePositions([
             .. GameTerms.Steam18330018, BattleBanners.Steam18330018, StoryListFocus.Steam18330018,
+            MemorandumListFocus.Steam18330018,
         ]);
         // The game's own glyph device names the device when it can (#778); the mod's reads are the fallback. Button
         // icons follow it (#109).
