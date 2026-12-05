@@ -90,11 +90,11 @@ public sealed class FieldModule : IFeatureModule
             Path.Combine(context.ModFolder, "data", "names"), problem => log?.FieldRead("names table: " + problem));
         // The beacon's routes (#690) run over the map's .NAV cells, read off the game's thread from the archive, opened
         // read-only for each file (NavMeshSource). The map's file is named by the archive's map table (NavMapFiles,
-        // #741), read once on the first route.
+        // #741), read once on the first route. Chapter 1's areas join by their decoded stairs (FieldLinks, #652).
         var navLog = log is null ? (Action<string>)(_ => { }) : log.FieldRead;
         var navMeshes = new NavMeshSource(context.OpenArchive, navLog);
         var navFiles = NavMapFiles.FromArchive(context.OpenArchive, navLog);
-        var routes = new NavRoutePlanner(navFiles, navMeshes.Load);
+        var routes = new NavRoutePlanner(navFiles, navMeshes.Load, FieldLinks.For);
         // The navigation sounds take turns (#823): the sonar waits for the beep and a route ping, and the wall tones
         // duck under them. The controls, made below, say whether the beep guides.
         FieldControls? controls = null;

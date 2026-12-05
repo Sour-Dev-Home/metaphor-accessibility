@@ -155,13 +155,15 @@ internal static class NavBytes
     /// <summary>A version-3 file: the Atlus header, <paramref name="gap"/> bytes of the undescribed block, the first
     /// run of tiles (whose count the header gives), then <paramref name="trailing"/> bytes.</summary>
     public static byte[] File(IEnumerable<byte[]> entries, float cellSize = 10, float cellHeight = 1, int tileCells = 4,
-        byte[]? gap = null, byte[]? trailing = null, int version = 3, int? headerTiles = null, float climb = 2)
+        byte[]? gap = null, byte[]? trailing = null, int version = 3, int? headerTiles = null, float climb = 2,
+        Vector3 origin = default)
     {
         var list = entries.ToList();
         var header = new byte[version == 3 ? 0xb0 : 0x5c];
         "TEST"u8.CopyTo(header);
         Int(header, 4, version);
         Int(header, 8, headerTiles ?? list.Count);
+        Vec(header, 0x28, origin);
         Float(header, 0x34, cellSize);
         Float(header, 0x38, cellHeight);
         Int(header, 0x3c, tileCells);
