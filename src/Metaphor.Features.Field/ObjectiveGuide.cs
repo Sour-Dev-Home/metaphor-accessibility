@@ -84,6 +84,7 @@ public sealed class ObjectiveGuide
     private readonly Func<int, int, WalkGraph?>? mesh;
     private readonly ExitFallback? exits;
     private readonly IReadOnlyList<MarkerGate> markerGates;
+    private readonly ObjectiveFieldIndex? ahead;
     private readonly Lock gate = new();
     private long? polledAt;
 
@@ -92,14 +93,16 @@ public sealed class ObjectiveGuide
     /// <paramref name="fieldOf"/>, the field's markers from <paramref name="points"/>, converts them with
     /// <paramref name="toWorld"/>, and adds <paramref name="waypoints"/>. The Debug log measures each converted marker
     /// against field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s walk graph from <paramref name="mesh"/> (null while it loads). With
-    /// <paramref name="exits"/>, a field with no marker for the objective guides to its exit that leads on (#1215).
-    /// </summary>
+    /// <paramref name="exits"/>, a field with no marker for the objective guides to its exit that leads on (#1215), and
+    /// with <paramref name="ahead"/> prefers the exit into a later row's field by the look-ahead rule (#1593).</summary>
     public ObjectiveGuide(
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf,
         MapIconPointSource points, IMapToWorld toWorld, IReadOnlyList<ObjectiveWaypoint> waypoints,
-        Func<int, int, WalkGraph?>? mesh = null, ExitFallback? exits = null, IReadOnlyList<MarkerGate>? markerGates = null)
+        Func<int, int, WalkGraph?>? mesh = null, ExitFallback? exits = null, IReadOnlyList<MarkerGate>? markerGates = null,
+        ObjectiveFieldIndex? ahead = null)
     {
         this.mesh = mesh;
+        this.ahead = ahead;
         this.exits = exits;
         this.markerGates = markerGates ?? [];
         ArgumentNullException.ThrowIfNull(storyFlag);
@@ -212,11 +215,15 @@ public sealed class ObjectiveGuide
             : new(new BeaconTarget(new FieldUnit(FieldKind.Person, exit.X, exit.Y, exit.Z, FieldExits.TargetName), null), null);
     }
 
-    // The open exit that leads on (FieldExits.LeadingOn), preferring one into a field holding a marker for the row. A
-    // destination's markers are read on the first ask, so the preference holds from the next press.
-    private FieldExit? LeadingOn(IReadOnlyList<FieldExit> found, int map, FieldPose pose, int row) =>
-        FieldExits.LeadingOn(found, map, pose.X, pose.Z, storyFlag,
-            to => fieldOf(to) is { } next && Markers(points.For(next.A, next.B), row).Any());
+    // The open exit that leads on (FieldExits.LeadingOn), preferring one into a field with a marker for the row, else by
+    // the look-ahead rule (#1593) a later row's target; markers are read on the first ask, so it holds from the next.
+    private FieldExit? LeadingOn(IReadOnlyList<FieldExit> found, int map, FieldPose pose, int row)
+    {
+        bool Marked(int to) => fieldOf(to) is { } next && Markers(points.For(next.A, next.B), row).Any();
+        var later = ahead is null || found.Any(exit => Marked(exit.To.Map)) ? null : ahead.Later(row, objectives());
+        return FieldExits.LeadingOn(found, map, pose.X, pose.Z, storyFlag, later is null ? Marked
+            : to => fieldOf(to) is { } next && later.Contains(MapIconPoints.FieldName(next.A, next.B)));
+    }
 
     /// <summary>The exit that leads on, as a nearby exit for the sonar's exit voice to prefer over the nearest door
     /// (#1215): only with the fallback's setting on and while the objective key would guide to it, else null.</summary>

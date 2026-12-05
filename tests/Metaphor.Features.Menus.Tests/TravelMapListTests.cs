@@ -1,5 +1,7 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
+using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus.Tests;
 
@@ -41,8 +43,13 @@ public sealed class TravelMapListTests
             FirstOpen = text => heardTips.Add(TravelMapList.TipId) && Say(text),
             KeyNames = () => ("U", "Y"),
             Jumped = jumpedNames.Add,
+            Objective = () => objective,
+            PinMoved = rested.Add,
         };
     }
+
+    private readonly List<TravelPlace> rested = [];
+    private ObjectivePlaceAnswer objective = new([], false, "No map known");
 
     private bool Say(string text)
     {
@@ -263,6 +270,82 @@ public sealed class TravelMapListTests
         Frame();
 
         Assert.Equal(["Travel map, 1 place", "First. Unnamed place, no quests, 1 of 1"], Said());
+    }
+
+    // #1593: the objective key jumps to the field's answer, here the fort (2) as a later row's place.
+    [Fact]
+    public void TheObjectiveKeyJumpsToTheObjectivesPlaceSayingItIsTheNextObjective()
+    {
+        objective = new([new(1, 9), new(0, 2)], Ahead: true, null);
+        Open();
+
+        Assert.True(list.ToObjective());
+        Frame();
+
+        Assert.Equal([2], view.Jumps.Select(place => place.Id));
+        Assert.Equal(["Fort, next objective, 2 quests"], Said());
+        Assert.Equal(view.Jumps.Select(place => place.Name), jumpedNames);
+    }
+
+    [Fact]
+    public void TheObjectiveKeySaysWhyWhenThereIsNoPlaceToJumpTo()
+    {
+        Open();
+        list.ToObjective();
+        Frame();
+        objective = new([new(0, 4)], Ahead: false, null);
+        list.ToObjective();
+        Frame();
+
+        Assert.Empty(view.Jumps);
+        Assert.Equal(["No map known", TravelMapList.NotAvailableText], Said());
+    }
+
+    [Fact]
+    public void OIsTheObjectiveKeyKeptFromTheGameOnlyWhileTheMapIsUp()
+    {
+        var keys = new TravelMapKeys(list, () => TravelMapBindings.Default);
+        const int O = 0x4F;
+        objective = new([new(0, 3)], Ahead: false, null);
+
+        Assert.Equal([O], keys.Keys([O]));
+        keys.Keys([]);
+        Assert.False(list.ToObjective());
+        Open();
+        Assert.Empty(keys.Keys([O]));
+        Frame();
+
+        Assert.Equal([3], view.Jumps.Select(place => place.Id));
+    }
+
+    [Fact]
+    public void TheObjectiveKeyDoesNothingWithTheListOff()
+    {
+        Open();
+        on = false;
+
+        Assert.False(list.ToObjective());
+    }
+
+    [Fact]
+    public void TheObjectiveKeyIsReadFromTheSettings()
+    {
+        var settings = ModSettings.Parse("""{ "keys": { "menus": { "travelMapObjectiveKey": "P" } } }""",
+            SettingCatalogue.Empty, _ => { });
+
+        Assert.Equal(0x50, TravelMapBindings.From(settings).ObjectiveKey);
+        Assert.Equal(0x4F, TravelMapBindings.From(ModSettings.Defaults).ObjectiveKey);
+    }
+
+    [Fact]
+    public void EachPlaceThePinRestsOnIsToldOnce()
+    {
+        Open();
+        Frame(2);
+        list.Step(1);
+        Frame(2);
+
+        Assert.Equal([new TravelPlace(0, 0), new TravelPlace(0, 2)], rested);
     }
 
     private sealed class FakeView : ITravelMapView
