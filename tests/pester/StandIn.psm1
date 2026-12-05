@@ -99,6 +99,19 @@ function Stop-StandIn([Parameter(Mandatory)] [string] $Folder) {
     }
 }
 
+# Starts COMMAND from MODULE with PARAMETERS in a runspace of its own, for a test that stops it partway: returns the
+# [powershell], which the test stops with BeginStop and disposes. One script, never a batch (#1609): a batch's later
+# statement ran on a thread-pool thread that could still be reading the runspace after the stop had signalled, and the
+# test's Dispose closed it under that thread, so the unhandled exception ended the whole Pester process. Under a loaded
+# full run that thread lagged far enough to lose the race; alone it rarely did.
+function Start-InRunspace([string] $Module, [string] $Command, [hashtable] $Parameters) {
+    $shell = [powershell]::Create()
+    $null = $shell.AddScript({ param($Module, $Command, $Parameters) Import-Module $Module; & $Command @Parameters }).
+    AddArgument($Module).AddArgument($Command).AddArgument($Parameters)
+    $null = $shell.BeginInvoke()
+    $shell
+}
+
 # A watchdog for a test that waits on a stand-in run (#629). run 45115023838 and 45131721170 hung for 602 s in the
 # interrupted-run test, in a loop whose own 120 s deadline never fired: the test's thread was stuck in one call until the
 # run's 600 s ended, and the job only failed then, with no hint of where. The watchdog runs in a runspace of its own, so
@@ -128,4 +141,4 @@ function Start-HangWatchdog([hashtable] $Progress, [int] $Seconds, [scriptblock]
     $dog
 }
 
-Export-ModuleMember -Function New-SessionFixture, Get-FixtureArgs, Stop-StandIn, Start-HangWatchdog
+Export-ModuleMember -Function New-SessionFixture, Get-FixtureArgs, Stop-StandIn, Start-InRunspace, Start-HangWatchdog

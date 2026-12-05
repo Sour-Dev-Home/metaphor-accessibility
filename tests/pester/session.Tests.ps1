@@ -388,7 +388,12 @@ Describe 'session.ps1' {
             # Ctrl+C stops the running pipeline; stopping an in-process one does the same. Two runs of this test hung
             # for 602 s on CI (#629): the watchdog fails it within 60 s, naming what it waited on, and stops the run.
             $progress = [hashtable]::Synchronized(@{ Phase = 'the run to start'; Done = $false; GameExe = $f.GameExe })
-            $session = [powershell]::Create()
+            $session = Start-InRunspace (Join-Path $repo 'scripts/dev/GameSession.psm1') 'Invoke-GameSession' @{
+                Verb = 'run'; Options = @{
+                    GameExe = $f.GameExe; LauncherExe = $f.Launcher; ReloadedConfig = $f.Config; KnownBuilds = $f.Known
+                    Project = $f.Project; Seconds = 600; OptIn = @('ui-text-panes'); TimeoutSeconds = 60
+                }
+            }
             $progress.Session = $session
             $watchdog = Start-HangWatchdog $progress 60 -OnHung {
                 param($message, $progress)
@@ -401,12 +406,6 @@ Describe 'session.ps1' {
                 [Console]::Error.WriteLine("session.Tests: $message; ending this Pester process")
                 [Environment]::Exit(1)
             }
-            $null = $session.AddCommand('Import-Module').AddArgument((Join-Path $repo 'scripts/dev/GameSession.psm1')).AddStatement()
-            $null = $session.AddCommand('Invoke-GameSession').AddParameter('Verb', 'run').AddParameter('Options', @{
-                    GameExe = $f.GameExe; LauncherExe = $f.Launcher; ReloadedConfig = $f.Config; KnownBuilds = $f.Known
-                    Project = $f.Project; Seconds = 600; OptIn = @('ui-text-panes'); TimeoutSeconds = 60
-                })
-            $null = $session.BeginInvoke()
             try {
                 # Partway: the game is running with the opt-in in place.
                 $deadline = (Get-Date).AddSeconds(40)
@@ -436,6 +435,25 @@ Describe 'session.ps1' {
             "$($f.Config).session-backup" | Should -Not -Exist
             Get-OptInFiles | Should -BeNullOrEmpty
             Get-Game | Should -BeNullOrEmpty
+        }
+
+        It 'a run in its own runspace can be stopped and disposed at once without ending the process (#1609)' {
+            # The interrupted-run test's pattern, many times over in a process of its own: a batch there crashed it.
+            $loop = {
+                param($StandIn)
+                Import-Module $StandIn
+                foreach ($i in 1..100) {
+                    $shell = Start-InRunspace 'Microsoft.PowerShell.Utility' 'Start-Sleep' @{ Seconds = 30 }
+                    Start-Sleep -Milliseconds 20
+                    $null = $shell.BeginStop($null, $null).AsyncWaitHandle.WaitOne(10000)
+                    $shell.Dispose()
+                }
+                'stopped 100'
+            }
+            $output = & pwsh -NoProfile -Command $loop -args (Join-Path $PSScriptRoot 'StandIn.psm1') 2>&1
+
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+            "$(@($output)[-1])" | Should -Be 'stopped 100'
         }
 
         It 'the hang watchdog reports a test that stalls, naming what it waited on, and ends one that stays stuck (#629)' {
