@@ -55,6 +55,8 @@ bytes, version 3, 283 tiles):
   size 16; then `max_bound` (2077.7, 2027.7, 5842.2) and `min_bound`, which equals `orig`. The header ends at `+0xb0`.
 - From `+0xb0` to the first tile (about 32 KB here) is a block Rirurin's crate doesn't describe: a count (1069 here),
   then floats including unit-cube corners (±0.5). Perhaps convex volumes or obstacle shapes `[NEEDS VERIFICATION]`.
+  Since read as a triangle mesh: vertices, indices, two zero counts
+  ([field geometry note](field-geometry-chapter1-static.md)).
 
 ### 3. The tiles
 
