@@ -14,7 +14,8 @@ namespace Metaphor.Core.Announcements;
 /// <item>Queue waits until the speech has ended, first in first out, one line at a time. A newer line of a kind takes
 /// the place of a waiting one of that kind (never of the one speaking). The lines of a <see cref="SpeechSet"/> (#1385)
 /// are exempt: they wait in turn, and only a later set from the same source takes their place. A line older than
-/// <see cref="StaleAfter"/> at its turn is dropped, except urgent and <see cref="Announcement.Lasting"/> ones. A line
+/// <see cref="StaleAfter"/> at its turn is dropped, except urgent and <see cref="Announcement.Lasting"/> ones. At a
+/// <see cref="SpeechKind.Status"/> line's turn, the other status lines waiting are said with it as one line (#1091). A line
 /// dropped unsaid has its <see cref="Announcement.OnDropped"/> called, outside the lock. One exception (#1448): a
 /// <see cref="SpeechKind.Target"/> line whose call interrupts, said when the last line said was a target line, cuts it
 /// and drops the waiting target lines, since a target move is the player's own and only the current target matters.
@@ -334,7 +335,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
                 Timing.Dropped(line, "stale");
                 continue;
             }
-            Say(line, interrupt: false);
+            Say(line.Kind == SpeechKind.Status ? Folded(line) : line, interrupt: false);
         }
         if (waiting.Count == 0 || disposed)
         {
@@ -343,6 +344,36 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
         }
         timer ??= clock.CreateTimer(_ => Flush(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         timer.Change(Poll, Poll);
+    }
+
+    // #1091: the status line at its turn with the other fresh waiting ones folded in, in order, so a scene start's area,
+    // date, mission and "Autosaving" make one line, not starts spaced over the next voiced line; SayNext drops stale ones.
+    private Announcement Folded(Announcement first)
+    {
+        var text = first.Text;
+        for (var i = 0; i < waiting.Count; i++)
+        {
+            var (line, since) = waiting[i];
+            if (line.Kind is SpeechKind.Urgent or SpeechKind.Dialogue || line.Set is { Kept: true })
+            {
+                break; // Never jump a line held ahead of the rest.
+            }
+            if (line.Kind != SpeechKind.Status || (!line.Lasting && clock.GetElapsedTime(since) > StaleAfter))
+            {
+                continue;
+            }
+            waiting.RemoveAt(i--);
+            Timing.Dropped(line, "folded");
+            text = string.Concat(text, text.EndsWith('.') || text.EndsWith('!') || text.EndsWith('?') ? " " : ". ",
+                line.Text);
+        }
+        if (text == first.Text)
+        {
+            return first;
+        }
+        var folded = first with { Text = text };
+        Timing.Alias(first, folded);
+        return folded;
     }
 
     // Whether the speech may still be going, counting the settle after our own line, as the backend may report "not

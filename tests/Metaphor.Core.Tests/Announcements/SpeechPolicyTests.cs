@@ -56,26 +56,77 @@ public sealed class SpeechPolicyTests : IDisposable
     public void EachKindHasTheDecidedClass(SpeechKind kind, SpeechClass expected) =>
         Assert.Equal(expected, SpeechKinds.ClassOf(kind));
 
-    // #1485: on a save load the area, date and mission came together behind a dialogue line; each waits its turn and
-    // none takes another's place, and a lasting one outlives a long line.
+    // #1485: on a save load the area, date and mission came together behind a dialogue line; none takes another's
+    // place, and a lasting one outlives a long line. #1091: at their turn they are said as one line, not three starts
+    // spaced out over the scene start, each of which can land on the next voiced line.
     [Fact]
-    public void StatusLinesWaitInTurnAndOnlyALaterOneOfTheSameSourceReplacesOne()
+    public void StatusLinesWaitingTogetherAreSaidAsOneLineAndOnlyALaterOneOfTheSameSourceReplacesOne()
     {
         policy.Announce(Line("Gallica: All right, let's go!", SpeechKind.Dialogue, interrupt: true));
         Speaking();
         policy.Announce(StatusLine.Of("Old Town", StatusLine.Area, lasting: true));
         policy.Announce(StatusLine.Of("Watersday", StatusLine.Date, lasting: true));
-        policy.Announce(StatusLine.Of("Mission: Go", StatusLine.Mission, lasting: true));
+        policy.Announce(StatusLine.Of("Mission: Go.", StatusLine.Mission, lasting: true));
+        policy.Announce(StatusLine.Of("Autosaving", StatusLine.Autosave));
         policy.Announce(StatusLine.Of("Forsaken Tower", StatusLine.Area, lasting: true));
         clock.Advance(StaleAfter());
         SpeechEnds();
         Speaking();
         SpeechEnds();
+
+        Assert.Equal(["Gallica: All right, let's go!", "Forsaken Tower. Watersday. Mission: Go."], Said());
+        Assert.False(speech.Said[1].Interrupt);
+        Assert.Equal(0, policy.Waiting);
+    }
+
+    // #1091: a fold takes only the status lines; a line of another kind waiting between them keeps its turn after it.
+    [Fact]
+    public void AFoldTakesOnlyStatusLinesAndTheOthersFollowIt()
+    {
+        policy.Announce(Line("Gallica: All right, let's go!", SpeechKind.Dialogue, interrupt: true));
+        Speaking();
+        policy.Announce(StatusLine.Of("Old Town", StatusLine.Area, lasting: true));
+        policy.Announce(Line("Press F1 for help.", SpeechKind.Help));
+        policy.Announce(StatusLine.Of("Autosaving", StatusLine.Autosave));
+        SpeechEnds();
         Speaking();
         SpeechEnds();
 
-        Assert.Equal(["Gallica: All right, let's go!", "Forsaken Tower", "Watersday", "Mission: Go"], Said());
-        Assert.All(speech.Said.Skip(1), line => Assert.False(line.Interrupt));
+        Assert.Equal(["Gallica: All right, let's go!", "Old Town. Autosaving", "Press F1 for help."], Said());
+    }
+
+    // #1091: a fold never jumps a kept set's line (#1450) waiting between two status lines.
+    [Fact]
+    public void AFoldStopsAtAKeptSetsLine()
+    {
+        var results = new SpeechSet("results") { Kept = true };
+        policy.Announce(Line("Victory", SpeechKind.BattleEvent) with { Set = results });
+        Speaking();
+        policy.Announce(Line("100 EXP", SpeechKind.BattleEvent) with { Set = results });
+        policy.Announce(StatusLine.Of("Old Town", StatusLine.Area, lasting: true));
+        policy.Announce(Line("50 Reeve", SpeechKind.BattleEvent) with { Set = results });
+        policy.Announce(StatusLine.Of("Autosaving", StatusLine.Autosave));
+        for (var i = 0; i < 4; i++)
+        {
+            SpeechEnds();
+            Speaking();
+        }
+
+        Assert.Equal(["Victory", "100 EXP", "Old Town", "50 Reeve", "Autosaving"], Said());
+    }
+
+    // #1091: a status line too stale to say is dropped, not folded in.
+    [Fact]
+    public void AStaleStatusLineIsNotFoldedIn()
+    {
+        policy.Announce(Line("Gallica: All right, let's go!", SpeechKind.Dialogue, interrupt: true));
+        Speaking();
+        policy.Announce(StatusLine.Of("Old Town", StatusLine.Area, lasting: true));
+        policy.Announce(StatusLine.Of("Autosaving", StatusLine.Autosave));
+        clock.Advance(StaleAfter());
+        SpeechEnds();
+
+        Assert.Equal(["Gallica: All right, let's go!", "Old Town"], Said());
     }
 
     private static TimeSpan StaleAfter() => SpeechPolicy.StaleAfter + TimeSpan.FromSeconds(1);

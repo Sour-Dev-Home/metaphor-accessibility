@@ -144,6 +144,20 @@ public sealed class TimingReportTests
         Assert.Equal((Outcome.Cut, 0), (session.Lines[0].Outcome, session.Lines[0].WordsLost));
     }
 
+    // #1091: a status line folded into the one said before it is heard there, so it loses no words.
+    [Fact]
+    public void AFoldedLineLosesNoWords()
+    {
+        var session = TimingSession.Parse("folded.txt", [
+            "1000 queued id=1 ctx=field kind=Status set=date held=0 ahead=1 chars=9 words=1 text=\"Watersday\"",
+            "1500 dropped id=1 why=folded",
+        ]);
+
+        session.Resolve(50);
+
+        Assert.Equal((Outcome.Dropped, 0), (session.Lines[0].Outcome, session.Lines[0].WordsLost));
+    }
+
     [Fact]
     public void OneFinishedEventForSeveralLinesEndsOnlyTheLastThere()
     {
