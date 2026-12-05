@@ -77,6 +77,11 @@ internal static class BattleListsWiring
         };
         context.Screens.Observe(reserveScreen);
         context.Events.ObserveSerials(reserveScreen);
+        // LB or RB toggling the focused member's row (#1669).
+        var rowToggles = new RowToggleLine(
+            context.BattleParty, context.Output(BattleFeature.BattlePartyScreen).Reader,
+            () => Environment.TickCount64, () => partyScreen.FocusedUnit ?? reserveScreen.FocusedUnit);
+        context.AddControls(settings.Input(BattleFeature.BattlePartyScreen, rowToggles));
         context.AddControls(settings.Input(
             BattleFeature.BattleFormation,
             new FormationWatch(
@@ -89,6 +94,8 @@ internal static class BattleListsWiring
                 Log = log is null ? null : text => log.Requested("BattleFormation", text),
                 // The member a swap took out, by the name the Party screen last fetched for them (#258).
                 NameOf = partyScreen.NameOf,
+                // The Party screen's toggle line said the row itself (#1669).
+                RowSaidElsewhere = rowToggles.SaidRecently,
             }));
     }
 }
