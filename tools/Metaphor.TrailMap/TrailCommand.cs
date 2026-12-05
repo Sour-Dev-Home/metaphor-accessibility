@@ -3,7 +3,7 @@ namespace Metaphor.TrailMap;
 /// <summary>The trail map's command line: the trail file and where to write.</summary>
 public static class TrailCommand
 {
-    public const string Usage = "usage: trail-map [propose | places] <trail.txt> [--out <file.md>]";
+    public const string Usage = "usage: trail-map [propose | places | music] <trail.txt> [--out <file.md>]";
 
     /// <summary>Runs the tool; returns its exit code.</summary>
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
@@ -13,12 +13,14 @@ public static class TrailCommand
         ArgumentNullException.ThrowIfNull(error);
         string? trail = null;
         string? outPath = null;
-        // The map by default; "propose" for waypoint proposals and "places" for place links (#1593), both for review.
-        var command = args.Count > 0 && args[0] is "propose" or "places" ? args[0] : null;
+        // The map by default; "propose" for waypoint proposals and "places" for place links (#1593), both for review;
+        // "music" for the cue-to-area map (#1615).
+        var command = args.Count > 0 && args[0] is "propose" or "places" or "music" ? args[0] : null;
         Func<IReadOnlyList<TrailLine>, string> write = command switch
         {
             "propose" => WaypointProposals.Write,
             "places" => PlaceLinks.Write,
+            "music" => MusicCues.Write,
             _ => TrailReport.Write,
         };
         for (var i = command is null ? 0 : 1; i < args.Count; i++)

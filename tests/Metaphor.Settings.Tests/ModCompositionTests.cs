@@ -80,6 +80,8 @@ public sealed class ModCompositionTests
         public byte[]? StoryFlags() => null;
 
         public byte[]? QuestRecords() => null;
+
+        public Core.Logging.BgmState? Bgm() => null;
     }
 
     // The menus hand the provided ranks to the Followers list: a row fetched as Gallica (follower 1, CharaName serial 21
