@@ -87,10 +87,23 @@ public sealed class SonarTipsTests
     }
 
     [Fact]
+    public void ThePersonTipNamesThePickAndGuideKeysAsBoundNow()
+    {
+        file = """{ "keys": { "field": { "nextKey": "B", "nextButton": "none", "guideKey": "V", "guideButton": "none" } } }""";
+        Assert.StartsWith(
+            "That pair of mallet notes shows where people are. To go to someone, pick them with B, then guide with V;",
+            SonarTips.Text(SonarKind.People, Current));
+
+        file = """{ "keys": { "field": { "nextKey": "none", "nextButton": "none", "guideKey": "none", "guideButton": "none" } } }""";
+        Assert.StartsWith(
+            "That pair of mallet notes shows where people are;", SonarTips.Text(SonarKind.People, Current));
+    }
+
+    [Fact]
     public void TheTipNamesTheSonarKeyAsBoundNow()
     {
         Assert.Equal(
-            "That pair of mallet notes shows where people are. To go to someone, press N to pick them, then G; in the settings the sonar can sound only while you hold Z, or LB with X " +
+            "That pair of mallet notes shows where people are. To go to someone, pick them with K, or LB with D-pad down on the pad, then guide with Y, or LB with D-pad right on the pad; in the settings the sonar can sound only while you hold Z, or LB with X " +
             "on the pad. Hear every sound in the settings menu, under Sounds and volume, Hear the sounds.",
             SonarTips.Text(SonarKind.People, ModSettings.Defaults));
 
@@ -119,7 +132,7 @@ public sealed class SonarTipsTests
     {
         file = $$"""{ "limits": { "field": { "soundSet": {{set}} } } }""";
 
-        Assert.StartsWith($"That {person} shows where people are. To go to someone, press N to pick them, then G", SonarTips.Text(SonarKind.People, Current));
+        Assert.StartsWith($"That {person} shows where people are. To go to someone, pick them with K, or LB with D-pad down on the pad, then guide with Y, or LB with D-pad right on the pad", SonarTips.Text(SonarKind.People, Current));
         Assert.StartsWith($"That {objects} is an object nearby", SonarTips.Text(SonarKind.Objects, Current));
         Assert.StartsWith($"That {exit} is an exit nearby", SonarTips.Text(SonarKind.Exits, Current));
         Assert.EndsWith("Hear the sounds.", SonarTips.Text(SonarKind.Exits, Current));
@@ -147,7 +160,7 @@ public sealed class SonarTipsTests
         file = """{ "field": { "soundFiles": false }, "limits": { "field": { "soundSet": 2 } } }""";
 
         var off = ModSettings.Parse(file, SettingCatalogue.Of<FieldFeature>(), _ => { });
-        Assert.StartsWith("That tone shows where people are. To go to someone, press N to pick them, then G", SonarTips.Text(SonarKind.People, off));
+        Assert.StartsWith("That tone shows where people are. To go to someone, pick them with K, or LB with D-pad down on the pad, then guide with Y, or LB with D-pad right on the pad", SonarTips.Text(SonarKind.People, off));
         Assert.StartsWith("That tone is an object nearby", SonarTips.Text(SonarKind.Objects, off));
         Assert.StartsWith("That tone is an exit nearby", SonarTips.Text(SonarKind.Exits, off));
     }

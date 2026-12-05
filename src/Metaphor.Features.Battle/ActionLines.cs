@@ -59,6 +59,27 @@ public sealed class ActionLines : ILayoutAnimationObserver
     private bool bannerSaid;
     private bool awaitingHits;
     private long serial;
+    private int damageSaid;
+    private bool lineHadDamage;
+
+    /// <summary>The first lines that say "damage" in play (#1577); a few, so #1555's short lines stay short.</summary>
+    public const int DamageWordLimit = 3;
+
+    /// <summary>How many action lines of a session say "damage" after their number before the short form (#1577: the
+    /// bare "Opening Volley: Enemy, 25" left the maintainer unsure what 25 was); <see cref="DamageWordLimit"/> in play.
+    /// None when 0, the default.</summary>
+    public int DamageWords { get; set; }
+
+    /// <summary>The tip's id in the list of tips heard.</summary>
+    public const string TipId = "battle-action-line";
+
+    /// <summary>What the tip after the first damage line says (#1577), once ever through the tip store.</summary>
+    public const string TipText =
+        "An action line is the skill, the target, then the damage. Eighths are the enemy's health left.";
+
+    /// <summary>Told after a line with damage is said, so the one-time tip can follow it (#1577); the tip store says it
+    /// once. None when null.</summary>
+    public Action? Tip { get; set; }
 
     /// <summary>Action lines said through <paramref name="announcer"/>, each target named by <paramref name="label"/>
     /// (the hit lines' <see cref="HitLines.Label"/>) as the line is made, so an enemy numbered by a later hit of the
@@ -205,9 +226,12 @@ public sealed class ActionLines : ILayoutAnimationObserver
         long action;
         string? gameSaid;
         Announcement[] after;
+        bool damaged;
         lock (gate)
         {
+            lineHadDamage = false;
             (line, cues, heals) = Compose();
+            damaged = lineHadDamage;
             gameSaid = hits.Count == 0 && notes.Count == 0 && bannerSaid ? name : null;
             hits.Clear();
             notes.Clear();
@@ -245,6 +269,11 @@ public sealed class ActionLines : ILayoutAnimationObserver
                 Lasting = true,
             });
         }
+        if (damaged && line is not null)
+        {
+            // Queued after the line, once ever by the tip store (#1577).
+            Tip?.Invoke();
+        }
         foreach (var waited in after)
         {
             announcer.Announce(waited);
@@ -262,6 +291,13 @@ public sealed class ActionLines : ILayoutAnimationObserver
         }
     }
 
+    // Under the gate: this line has damage, so the tip follows it; true for the first <see cref="DamageWords"/> of them.
+    private bool SaysDamage()
+    {
+        lineHadDamage = true;
+        return damageSaid++ < DamageWords;
+    }
+
     // Under the gate.
     private (string? Line, Action? Cues, string? Heals) Compose()
     {
@@ -273,7 +309,13 @@ public sealed class ActionLines : ILayoutAnimationObserver
         var sentences = new List<string>();
         if (hits.Count == 1 && hits[0] is var only)
         {
-            sentences.Add(only.Line);
+            var onlyLine = only.Line;
+            if (only.Hit.HpChange < 0 && SaysDamage() && onlyLine.LastIndexOf(only.Number, StringComparison.Ordinal) is
+                    >= 0 and var at)
+            {
+                onlyLine = onlyLine.Insert(at + only.Number.Length, " damage");
+            }
+            sentences.Add(onlyLine);
             sentences.AddRange(Exceptions(styled: false));
             // Today's line as it was when nothing follows it.
             return (prefix + string.Join(". ", sentences) + (sentences.Count > 1 ? "." : ""), only.Cues, null);
@@ -297,6 +339,10 @@ public sealed class ActionLines : ILayoutAnimationObserver
             .Select(entry => entry.hit)
             .ToList();
         var numbers = string.Join(", ", ordered.Select(hit => hit.Number));
+        if (ordered.All(hit => hit.Hit.HpChange < 0) && SaysDamage())
+        {
+            numbers += " damage";
+        }
         // Several hits on one target keep its name, as its own lines did: "Second enemy 50, 60".
         if (ordered.Count > 0)
         {

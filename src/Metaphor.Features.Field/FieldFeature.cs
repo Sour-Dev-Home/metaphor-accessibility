@@ -59,7 +59,7 @@ public enum FieldFeature
     /// <summary>The continuous field sonar for nearby people, objects and exits (#827, #928).</summary>
     [SettingKey("field", "sonar", "Sonar", Order = 2090, Description = "Continuous steady sounds " +
         "fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within " +
-        "`field.nearbyRadius`: with `soundFiles`, a mallet note for people you can talk to (never passers-by; to go to someone press N to pick them, then G), a bell for objects and a plucked string " +
+        "`field.nearbyRadius`: with `soundFiles`, a mallet note for people you can talk to (never passers-by; the tip names the keys to pick and guide to them), a bell for objects and a plucked string " +
         "for exits in sound set 1, " +
         "quieter and duller farther off, higher above you and lower below (`limits.field.sonarMode` chooses " +
         "always, held chord or off; the settings menu's one Sonar row sets both).")]
