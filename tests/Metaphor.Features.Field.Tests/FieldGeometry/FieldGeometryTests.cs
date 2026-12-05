@@ -1,0 +1,271 @@
+using System.Numerics;
+using System.Text;
+using System.Text.Json;
+using Metaphor.Core.Navigation;
+using Metaphor.Core.Tests.Navigation;
+using Metaphor.FieldGeometry;
+
+namespace Metaphor.Features.Field.Tests.FieldGeometry;
+
+/// <summary>The field geometry tool (#1619 item 1, docs/findings/field-geometry-chapter1-static.md): layout records,
+/// door rows, the <c>.NAV</c> source mesh, walkable areas and the gaps between them. Made-up bytes only, never the
+/// game's files.</summary>
+[Trait("Category", "Unit")]
+public sealed class FieldGeometryTests
+{
+    private const int Size = 8;
+    private const float Cell = 10;
+
+    // A layout file of the shared shape: magic, version, date, count, then 0xa0-byte records.
+    internal static byte[] Layout(string magic, params (string Name, Vector3 At, float Turn, Vector3 Size)[] records)
+    {
+        var bytes = new byte[0x10 + (records.Length * LayoutRecords.RecordSize)];
+        Encoding.ASCII.GetBytes(magic + "\0").CopyTo(bytes, 0);
+        BitConverter.GetBytes(records.Length).CopyTo(bytes, 0xc);
+        for (var i = 0; i < records.Length; i++)
+        {
+            var at = 0x10 + (i * LayoutRecords.RecordSize);
+            BitConverter.GetBytes(i).CopyTo(bytes, at);
+            Encoding.ASCII.GetBytes(records[i].Name).CopyTo(bytes, at + 4);
+            Vec(bytes, at + 0x44, records[i].At);
+            Vec(bytes, at + 0x50, new(0, records[i].Turn, 0));
+            Vec(bytes, at + 0x5c, Vector3.One);
+            Vec(bytes, at + 0x68, records[i].Size);
+        }
+        return bytes;
+    }
+
+    // A door table: each row's id (-1 unused), name and label hash bytes (null for the empty string's MD5).
+    private static byte[] Doors(params (int Id, string Name, byte[]? Label)[] rows)
+    {
+        var bytes = new byte[0x10 + (rows.Length * DoorTable.RowSize)];
+        "DORTBL"u8.ToArray().CopyTo(bytes, 0);
+        BitConverter.GetBytes(rows.Length).CopyTo(bytes, 8);
+        for (var i = 0; i < rows.Length; i++)
+        {
+            var at = 0x10 + (i * DoorTable.RowSize);
+            BitConverter.GetBytes(rows[i].Id).CopyTo(bytes, at);
+            Encoding.ASCII.GetBytes(rows[i].Name).CopyTo(bytes, at + 4);
+            (rows[i].Label ?? Convert.FromHexString("D41D8CD98F00B204E9800998ECF8427E")).CopyTo(bytes, at + 0x26);
+        }
+        return bytes;
+    }
+
+    // The block between a version-3 header and the first tile: vertices, indices, then two zero counts.
+    private static byte[] Source(Vector3[] vertices, int[] indices)
+    {
+        var bytes = new List<byte>(BitConverter.GetBytes(vertices.Length));
+        foreach (var v in vertices)
+        {
+            bytes.AddRange(BitConverter.GetBytes(v.X));
+            bytes.AddRange(BitConverter.GetBytes(v.Y));
+            bytes.AddRange(BitConverter.GetBytes(v.Z));
+        }
+        bytes.AddRange(BitConverter.GetBytes(indices.Length));
+        foreach (var i in indices)
+        {
+            bytes.AddRange(BitConverter.GetBytes(i));
+        }
+        bytes.AddRange(new byte[8]);
+        return [.. bytes];
+    }
+
+    // A quad from x0 to x1 across z -10 to 90, its height going from y0 to y1 along x, as two triangles.
+    private static (Vector3[] Vertices, int[] Indices) Quad(float x0, float y0, float x1, float y1, int first) =>
+        ([new(x0, y0, -10), new(x1, y1, -10), new(x1, y1, 90), new(x0, y0, 90)],
+            [first, first + 1, first + 2, first, first + 2, first + 3]);
+
+    // A wall: a vertical quad at x from y -5 to 50, across z -10 to 90.
+    private static (Vector3[] Vertices, int[] Indices) Wall(float x, int first) =>
+        ([new(x, -5, -10), new(x, 50, -10), new(x, 50, 90), new(x, -5, 90)],
+            [first, first + 1, first + 2, first, first + 2, first + 3]);
+
+    // The fort's case in small: a lower floor tile at y 0 (x 0 to 80), an upper one at y 10 (x 160 to 240), no cells
+    // between, and a source mesh of the two floors and the ramp between them, plus a wall across it if asked.
+    private static byte[] Stairs(bool ramp = true, bool wall = false)
+    {
+        var parts = new List<(Vector3[] Vertices, int[] Indices)>
+        {
+            Quad(-10, 0, 80, 0, 0),
+            Quad(160, 10, 250, 10, 4),
+        };
+        if (ramp)
+        {
+            parts.Add(Quad(80, 0, 160, 10, 8));
+        }
+        if (wall)
+        {
+            parts.Add(Wall(120, 12));
+        }
+        var source = Source([.. parts.SelectMany(p => p.Vertices)], [.. parts.SelectMany(p => p.Indices)]);
+        return NavBytes.File(
+            [NavBytes.Layer.Open(0, 0, Size, Cell).Entry(), NavBytes.Layer.Open(2, 0, Size, Cell, floor: 10).Entry()],
+            cellSize: Cell, tileCells: Size, gap: source);
+    }
+
+    private static AreaGraph Areas(byte[] nav) => AreaGraph.Build(new WalkGraph(NavMeshFile.Parse(nav)!));
+
+    private static void Vec(byte[] bytes, int at, Vector3 v)
+    {
+        BitConverter.GetBytes(v.X).CopyTo(bytes, at);
+        BitConverter.GetBytes(v.Y).CopyTo(bytes, at + 4);
+        BitConverter.GetBytes(v.Z).CopyTo(bytes, at + 8);
+    }
+
+    [Fact]
+    public void LayoutRecordsGiveNamePositionTurnAndSize()
+    {
+        var records = LayoutRecords.Parse(Layout("COL", ("r_5", new(586.5f, -455, -1549), 17, new(1219, 100, 100))), "COL");
+
+        var record = Assert.Single(records!);
+        Assert.Equal(("r_5", new Vector3(586.5f, -455, -1549), 17f, new Vector3(1219, 100, 100)),
+            (record.Name, record.Position, record.Rotation.Y, record.Extra));
+    }
+
+    [Fact]
+    public void LayoutRecordsRefuseAnotherMagicOrACountPastTheEnd()
+    {
+        var bytes = Layout("POS", ("position_000", Vector3.Zero, 0, Vector3.Zero));
+
+        Assert.Null(LayoutRecords.Parse(bytes, "COL"));
+        BitConverter.GetBytes(2).CopyTo(bytes, 0xc);
+        Assert.Null(LayoutRecords.Parse(bytes, "POS"));
+    }
+
+    [Fact]
+    public void DoorRowsSkipUnusedRowsAndEmptyLabels()
+    {
+        var label = Enumerable.Range(1, 16).Select(i => (byte)i).ToArray();
+
+        var rows = DoorTable.Parse(Doors((1, "door_0001", null), (-1, "", null), (4, "door_0004", label)));
+
+        Assert.Equal([new DoorRow(1, "door_0001", null), new DoorRow(4, "door_0004", Convert.ToHexString(label))], rows);
+    }
+
+    [Fact]
+    public void SourceMeshGivesWalkableHeightsAndSkipsWalls()
+    {
+        var mesh = NavSourceMesh.Parse(Stairs(wall: true))!;
+
+        Assert.Equal((16, 8, 0, 0), (mesh.VertexCount, mesh.TriangleCount, mesh.TailA, mesh.TailB));
+        // Off the ramp's diagonal, where only one of its triangles lies; the wall at x 120 is too steep to count.
+        Assert.Equal(3.75f, Assert.Single(mesh.WalkableHeights(110, 60)), 3);
+        Assert.Empty(mesh.WalkableHeights(300, 40));
+        Assert.True(mesh.WallCrosses(new(100, 3, 40), new(140, 7, 40)));
+        Assert.False(mesh.WallCrosses(new(100, 60, 40), new(140, 60, 40)));
+    }
+
+    [Fact]
+    public void SourceMeshRefusesAnIndexPastTheVertices()
+    {
+        var bytes = Stairs();
+        // The first index, after the header, the vertex count and the 12 vertices' 12 bytes each.
+        BitConverter.GetBytes(12).CopyTo(bytes, 0xb0 + 4 + (12 * 12) + 4);
+
+        Assert.Null(NavSourceMesh.Parse(bytes));
+    }
+
+    [Fact]
+    public void TilesWithNoLinkBetweenThemAreTwoAreas()
+    {
+        var areas = Areas(Stairs());
+
+        Assert.Equal([64, 64], areas.Areas.Select(a => a.Cells));
+        Assert.Equal((0, 1), (areas.AreaAt(new(40, 0, 40), 5, 2), areas.AreaAt(new(200, 10, 40), 5, 2)));
+    }
+
+    [Fact]
+    public void AGapOverARampWithNoWallIsCrossable()
+    {
+        var nav = Stairs();
+
+        var gap = Assert.Single(Areas(nav).Gaps(NavSourceMesh.Parse(nav)));
+
+        Assert.Equal((0, 1, 90f, 10f, true), (gap.From, gap.To, gap.Across, MathF.Abs(gap.Rise), gap.Crossable));
+    }
+
+    [Fact]
+    public void AGapWithAWallAcrossOrNoSurfaceIsNotCrossable()
+    {
+        var walled = Stairs(wall: true);
+        var open = Stairs(ramp: false);
+
+        var wall = Assert.Single(Areas(walled).Gaps(NavSourceMesh.Parse(walled)));
+        var hole = Assert.Single(Areas(open).Gaps(NavSourceMesh.Parse(open)));
+
+        Assert.Equal((true, true, false), (wall.Surface, wall.Wall, wall.Crossable));
+        Assert.Equal((false, false), (hole.Surface, hole.Crossable));
+        Assert.Null(Assert.Single(Areas(walled).Gaps(null)).Surface);
+    }
+
+    [Fact]
+    public void BuildJoinsVolumesArrivalsAndDoorsToAreasAndDestinations()
+    {
+        var files = new Dictionary<string, byte[]>
+        {
+            [FieldGeometryBuilder.NavPath(150, 2)] = Stairs(),
+            [FieldExits.HitPath(150, 2)] = Layout("COL", ("e_3", new(200, 10, 40), 0, new(100, 200, 100)),
+                ("r_5", new(100, 3, 40), 0, new(50, 100, 100))),
+            [FieldExits.TablePath(150, 2)] = FieldExitsTests.Table(0, ("e_3", "e_3"), ("r_5", "r_5")),
+            [FieldExits.ScriptPath(150, 2)] = SquirrelMapCallsTests.Script(new("main", [], [],
+                SquirrelMapCallsTests.Exit("e_3", 7, 1))),
+            [FieldGeometryBuilder.PosPath(150, 2)] = Layout("POS", ("position_000", new(40, 0, 40), 0, Vector3.Zero)),
+            [FieldGeometryBuilder.DoorPath(150, 2)] = Doors((1, "door_0001", null)),
+            [FieldGeometryBuilder.DoorScriptPath(150, 2)] = SquirrelMapCallsTests.Script(new("main", [], [],
+                SquirrelMapCallsTests.Exit("door_0001", 7, 0))),
+        };
+        var field = FieldGeometryBuilder.Build(150, 2, path => files.GetValueOrDefault(path), maps: null);
+
+        Assert.Equal(["e_3", "r_5"], field.Volumes.Select(v => v.Name));
+        Assert.Equal((1, new Destination(7, 1, null, null)), (field.Volumes[0].Area, field.Volumes[0].To));
+        Assert.Equal((0, (Destination?)null), (field.Volumes[1].Area, field.Volumes[1].To));
+        Assert.Equal(0, Assert.Single(field.Arrivals).Area);
+        Assert.Equal(new Destination(7, 0, null, null), Assert.Single(field.Doors).To);
+        Assert.True(Assert.Single(field.Gaps).Crossable);
+    }
+
+    [Fact]
+    public void BuildWithNoFilesGivesAnEmptyField()
+    {
+        var field = FieldGeometryBuilder.Build(1, 4, _ => null, maps: null);
+
+        Assert.Equal(("f_0001_004", 0, 0, 0), (field.Field, field.Tiles, field.Areas.Count, field.Volumes.Count));
+    }
+
+    [Fact]
+    public void JsonIsValidAndRoundsToATenth()
+    {
+        var field = FieldGeometryBuilder.Build(150, 2, path => path.EndsWith(".NAV", StringComparison.Ordinal)
+            ? Stairs()
+            : null, maps: null);
+
+        using var json = JsonDocument.Parse(GeometryJson.Write([field]));
+
+        var written = json.RootElement.GetProperty("fields")[0];
+        Assert.Equal("f_0150_002", written.GetProperty("field").GetString());
+        Assert.Equal(90.0, written.GetProperty("gaps")[0].GetProperty("across").GetDouble());
+        Assert.Equal(GeometryJson.Build, json.RootElement.GetProperty("build").GetString());
+    }
+
+    [Theory]
+    [InlineData("f_0150_002", 150, 2)]
+    [InlineData("f_0001_001", 1, 1)]
+    public void FieldNamesParse(string name, int a, int b) =>
+        Assert.Equal((a, b), FieldGeometryCommand.ParseField(name));
+
+    [Theory]
+    [InlineData("f_150_002")]
+    [InlineData("../f_0150_002")]
+    public void OtherNamesAreRefused(string name) => Assert.Null(FieldGeometryCommand.ParseField(name));
+
+    [Fact]
+    public void AnArchiveNameWithAFolderIsAUsageError()
+    {
+        var error = new StringWriter();
+
+        var code = FieldGeometryCommand.Run(["../base.cpk", "f_0150_002"], _ => null, TextWriter.Null, error);
+
+        Assert.Equal(2, code);
+        Assert.StartsWith("usage:", error.ToString(), StringComparison.Ordinal);
+    }
+}

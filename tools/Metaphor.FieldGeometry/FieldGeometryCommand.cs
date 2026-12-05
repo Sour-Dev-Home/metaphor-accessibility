@@ -1,0 +1,111 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Metaphor.Core;
+using Metaphor.Core.Navigation;
+
+namespace Metaphor.FieldGeometry;
+
+/// <summary>The field geometry tool's command line: the archive, the fields, and where to write.</summary>
+public static partial class FieldGeometryCommand
+{
+    public const string Usage =
+        "usage: field-geometry <cpk> <f_aaaa_bbb>... [--out <file.json>]\n" +
+        "  the archive is named by file name only, such as base.cpk, and found beside METAPHOR_GAME_EXE";
+
+    /// <summary>The largest file read from the archive (the desert's navmesh is about 31 MB).</summary>
+    public const int MaxFileSize = 64 * 1024 * 1024;
+
+    /// <summary>Runs the tool; returns 0 done, 1 a file couldn't be read, 2 a usage error.</summary>
+    public static int Run(IReadOnlyList<string> args, Func<string, string?> environment, TextWriter output,
+        TextWriter error)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(error);
+        string? archiveName = null;
+        string? outPath = null;
+        var fields = new List<(int A, int B)>();
+        for (var i = 0; i < args.Count; i++)
+        {
+            if (args[i] == "--out" && i + 1 < args.Count)
+            {
+                outPath = args[++i];
+            }
+            else if (archiveName is null && !args[i].StartsWith("--", StringComparison.Ordinal))
+            {
+                archiveName = args[i];
+            }
+            else if (ParseField(args[i]) is { } field)
+            {
+                fields.Add(field);
+            }
+            else
+            {
+                error.WriteLine(Usage);
+                return 2;
+            }
+        }
+        if (archiveName is null || fields.Count == 0 || ArchivePath(archiveName, environment) is not { } archive)
+        {
+            error.WriteLine(Usage);
+            return 2;
+        }
+        try
+        {
+            using var stream = new FileStream(archive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            byte[]? Read(string path) => CpkArchive.ReadFile(stream, path, MaxFileSize);
+            var maps = Read(NavMapFiles.ArchivePath) is { } table ? NavMapFiles.Parse(table) : null;
+            var built = fields.Select(f => FieldGeometryBuilder.Build(f.A, f.B, Read, maps)).ToList();
+            var json = GeometryJson.Write(built);
+            if (outPath is null)
+            {
+                output.Write(json);
+            }
+            else
+            {
+                File.WriteAllText(outPath, json, new System.Text.UTF8Encoding(false));
+                output.WriteLine($"wrote {Path.GetFileName(outPath)}");
+            }
+            foreach (var f in built)
+            {
+                error.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                    $"{f.Field}: {f.Areas.Count} areas, {f.Gaps.Count} gaps, {f.Volumes.Count} volumes, " +
+                    $"{f.Arrivals.Count} arrivals, {f.Doors.Count} doors"));
+            }
+            return 0;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Only the exception's kind: its message can hold a local path.
+            error.WriteLine($"could not read or write a file ({e.GetType().Name})");
+            return 1;
+        }
+    }
+
+    /// <summary>The numbers in a field name such as <c>f_0150_002</c>, or null when it isn't one.</summary>
+    public static (int A, int B)? ParseField(string name)
+    {
+        var match = FieldName().Match(name ?? "");
+        return match.Success
+            ? (int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture),
+                int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture))
+            : null;
+    }
+
+    // The archive beside the game exe, as Metaphor.CpkExtract finds it; null for a name with a folder in it.
+    private static string? ArchivePath(string name, Func<string, string?> environment)
+    {
+        if (name != Path.GetFileName(name) || !name.EndsWith(".cpk", StringComparison.OrdinalIgnoreCase) ||
+            environment("METAPHOR_GAME_EXE") is not { Length: > 0 } exe ||
+            Path.GetDirectoryName(Path.GetFullPath(exe)) is not { } folder)
+        {
+            return null;
+        }
+        var file = Path.Combine(folder, name);
+        return File.Exists(file) ? file : null;
+    }
+
+    [GeneratedRegex(@"^f_(\d{4})_(\d{3})$")]
+    private static partial Regex FieldName();
+}

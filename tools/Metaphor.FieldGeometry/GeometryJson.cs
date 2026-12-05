@@ -1,0 +1,93 @@
+using System.Globalization;
+using System.Numerics;
+using System.Text;
+using System.Text.Json;
+
+namespace Metaphor.FieldGeometry;
+
+/// <summary>Writes field geometry as JSON, one record per line so diffs stay readable. Positions are world units
+/// rounded to 0.1; only our derived numbers, ids and names go in, never the game's bytes.</summary>
+public static class GeometryJson
+{
+    /// <summary>The game build the data was read from.</summary>
+    public const string Build = "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504";
+
+    /// <summary>The JSON for <paramref name="fields"/>.</summary>
+    public static string Write(IEnumerable<FieldGeometryData> fields)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        var text = new StringBuilder();
+        text.Append("{\n  \"build\": ").Append(Str(Build)).Append(",\n");
+        text.Append("  \"source\": \"tools/Metaphor.FieldGeometry, docs/findings/field-geometry-chapter1-static.md\",\n");
+        text.Append("  \"fields\": [\n");
+        var first = true;
+        foreach (var field in fields)
+        {
+            text.Append(first ? "" : ",\n");
+            first = false;
+            WriteField(text, field);
+        }
+        text.Append("\n  ]\n}\n");
+        return text.ToString();
+    }
+
+    private static void WriteField(StringBuilder text, FieldGeometryData f)
+    {
+        text.Append("    {\n");
+        text.Append("      \"field\": ").Append(Str(f.Field)).Append(",\n");
+        text.Append("      \"maps\": [").Append(string.Join(", ", f.Maps.Select(Int))).Append("],\n");
+        text.Append("      \"nav\": {\"tiles\": ").Append(Int(f.Tiles)).Append(", \"cells\": ").Append(Int(f.Cells))
+            .Append(", \"cellSize\": ").Append(Num(f.CellSize)).Append(", \"climb\": ").Append(Num(f.Climb))
+            .Append(", \"radius\": ").Append(Num(f.Radius)).Append(", \"slope\": ").Append(Opt(f.Slope))
+            .Append(", \"sourceTriangles\": ").Append(Int(f.SourceTriangles)).Append(", \"sourceTail\": ")
+            .Append(f.SourceTail is { } tail ? $"[{Int(tail.A)}, {Int(tail.B)}]" : "null")
+            .Append(", \"smallAreas\": ").Append(Int(f.SmallAreas)).Append(", \"smallCells\": ")
+            .Append(Int(f.SmallCells)).Append("},\n");
+        List(text, "areas", f.Areas, a => $"{{\"id\": {Int(a.Id)}, \"cells\": {Int(a.Cells)}, \"min\": {Vec(a.Min)}, \"max\": {Vec(a.Max)}}}");
+        List(text, "gaps", f.Gaps, g => $"{{\"from\": {Int(g.From)}, \"to\": {Int(g.To)}, \"start\": {Vec(g.Start)}, " +
+            $"\"end\": {Vec(g.End)}, \"across\": {Num(g.Across)}, \"rise\": {Num(g.Rise)}, \"surface\": {Bool(g.Surface)}, \"wall\": {Bool(g.Wall)}, \"crossable\": {Bool(g.Crossable)}}}");
+        List(text, "volumes", f.Volumes, v => $"{{\"name\": {Str(v.Name)}, \"function\": {OptStr(v.Function)}, " +
+            $"\"kind\": {Opt(v.Kind)}, \"requires\": {Flag(v.Requires)}, \"done\": {Flag(v.Done)}, \"at\": {Vec(v.At)}, " +
+            $"\"size\": {Vec(v.Size)}, \"turn\": {Num(v.Turn)}, \"area\": {Opt(v.Area)}, \"to\": {Dest(v.To)}}}");
+        List(text, "arrivals", f.Arrivals, p => $"{{\"index\": {Int(p.Index)}, \"at\": {Vec(p.At)}, \"area\": {Opt(p.Area)}}}");
+        List(text, "doors", f.Doors, d => $"{{\"id\": {Int(d.Id)}, \"name\": {Str(d.Name)}, \"label\": {OptStr(d.Label)}, " +
+            $"\"to\": {Dest(d.To)}}}", last: true);
+        text.Append("    }");
+    }
+
+    private static void List<T>(StringBuilder text, string name, IReadOnlyList<T> items, Func<T, string> item,
+        bool last = false)
+    {
+        text.Append("      ").Append(Str(name)).Append(": [");
+        for (var i = 0; i < items.Count; i++)
+        {
+            text.Append(i == 0 ? "\n" : ",\n").Append("        ").Append(item(items[i]));
+        }
+        text.Append(items.Count == 0 ? "]" : "\n      ]").Append(last ? "\n" : ",\n");
+    }
+
+    private static string Dest(Destination? to) => to is not { } d ? "null"
+        : $"{{\"map\": {Int(d.Map)}, \"position\": {Int(d.Position)}, \"field\": {OptStr(d.Field)}, " +
+          $"\"at\": {(d.At is { } at ? Vec(at) : "null")}}}";
+
+    private static string Vec(Vector3 v) => $"[{Num(v.X)}, {Num(v.Y)}, {Num(v.Z)}]";
+
+    // Rounded to 0.1, with -0.0 written as 0.0.
+    private static string Num(float value) => float.IsFinite(value)
+        ? (Math.Round(value, 1) is var r && r == 0 ? 0 : r).ToString("0.0", CultureInfo.InvariantCulture)
+        : "null";
+
+    private static string Opt(float? value) => value is { } v ? Num(v) : "null";
+
+    private static string Opt(int? value) => value is { } v ? Int(v) : "null";
+
+    private static string Flag(int? value) => value is { } v ? Str($"0x{v:x}") : "null";
+
+    private static string Bool(bool? value) => value is { } v ? (v ? "true" : "false") : "null";
+
+    private static string Int(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private static string Str(string value) => "\"" + JsonEncodedText.Encode(value).ToString() + "\"";
+
+    private static string OptStr(string? value) => value is null ? "null" : Str(value);
+}
