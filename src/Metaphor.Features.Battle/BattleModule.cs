@@ -59,6 +59,10 @@ public sealed class BattleModule : IFeatureModule
         // Each line the battle's speech rules drop unsaid goes to the speech timing log (#1462), as the policy's do.
         void Dropped(Announcement line, string why) => context.Stoppable.Timing.Dropped(line, why);
         hitLines.Actions.Dropped = Dropped;
+        // The first action lines say "damage" after the number, and a tip explains the line once ever (#1577).
+        hitLines.Actions.DamageWords = ActionLines.DamageWordLimit;
+        hitLines.Actions.Tip = () => context.Tips.Say(
+            ActionLines.TipId, ActionLines.TipText, context.Output(BattleFeature.BattleActionLines).Now);
         var units = context.Find<IBattleUnits>();
         // The enemy tables from the player's own archive (#164, #166), read off the game's thread on the first input
         // read with affinities or enemy looks on; each enemy's affinities found in play, tracked this game session.
