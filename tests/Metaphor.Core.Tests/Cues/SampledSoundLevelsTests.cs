@@ -7,13 +7,35 @@ namespace Metaphor.Core.Tests.Cues;
 [Trait("Category", "Unit")]
 public sealed class SampledSoundLevelsTests
 {
-    /// <summary>#1655's bump, measured with <see cref="Loudness"/> before the by-ear pass.</summary>
-    private const double FirstBumpLufs = -23.2;
+    // Levels (LUFS momentary, <see cref="Loudness"/>) after #1665 and #1667, before the second by-ear pass.
+    private const double SecondBumpLufs = -20.4;
+    private const double SecondObjectsLufs = -22.2;
+    private const double SecondGaveUpLufs = -10.5;
 
     [Fact]
-    public void TheBumpIsThreeDecibelsLouderThanItsFirstCut()
+    public void TheBumpIsAnotherThreeDecibelsLouder()
     {
-        Assert.InRange(Loudness(Load("sampled-bump.wav")) - FirstBumpLufs, 2.5, 3.5);
+        // By ear 2026-12-05, run 2. Its peak was already near full scale, so it is raised through a soft knee.
+        var bump = Load("sampled-bump.wav");
+
+        Assert.InRange(Loudness(bump) - SecondBumpLufs, 2.5, 3.5);
+        Assert.True(bump.Max(Math.Abs) <= 0.95f);
+    }
+
+    [Fact]
+    public void TheObjectSonarIsThreeDecibelsLouder()
+    {
+        var objects = Load("sampled-sonar-objects.wav");
+
+        Assert.InRange(Loudness(objects) - SecondObjectsLufs, 2.5, 3.5);
+        Assert.True(objects.Max(Math.Abs) <= 0.95f);
+    }
+
+    [Fact]
+    public void TheGaveUpCueIsThreeDecibelsQuieter()
+    {
+        // The generated file, not a sampled one: its recipe's peak is 3 dB under the 0.75 it had.
+        Assert.InRange(Loudness(Load("enemy-gave-up.wav")) - SecondGaveUpLufs, -3.5, -2.5);
     }
 
     [Fact]

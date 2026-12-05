@@ -27,3 +27,7 @@ to its last sample above 1% of the peak (at most 250 ms), faded out over its las
 **Levels after the 2026-12-05 by-ear pass:** `sampled-bump.wav` raised 3.4 dB (+2.9 LU, -23.2 to -20.4 LUFS momentary)
 and `sampled-sonar-exits.wav` raised 9.3 dB (+8.1 LU, -29.1 to -21.0, beside objects' -22.2 and people's -21.0), each
 through a soft knee (linear to 0.7, a tanh curve above it, never past 0.95) so the transient doesn't clip.
+
+**Levels after the second by-ear pass (2026-12-05, run 2):** `sampled-sonar-objects.wav` raised 3.0 dB (-22.2 to -19.2
+LUFS momentary, peak 0.88) and `sampled-bump.wav` raised 5.5 dB at the input (+3.0 LU, -20.4 to -17.3, peak 0.95; its
+peak was already near full scale), each through the same soft knee, applied to the shipped file.
