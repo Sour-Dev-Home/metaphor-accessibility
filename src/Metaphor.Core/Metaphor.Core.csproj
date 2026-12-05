@@ -12,6 +12,8 @@
     <EmbeddedResource Include="../../scripts/player/settings-presets.json" LogicalName="Metaphor.Core.settings-presets.json" />
     <!-- The MIT KEMAR HRTF filters (#834, ADR 0032), made by tools/Metaphor.HrtfData; their notice ships with the mod. -->
     <EmbeddedResource Include="../../data/hrtf/mit-kemar-diffuse.hrtf" LogicalName="mit-kemar-diffuse.hrtf" />
+    <!-- Chapter 1's crossable gaps (#1624), read by the route planner's area search (#652, FieldLinks). -->
+    <EmbeddedResource Include="../../data/fields/chapter1-geometry.json" LogicalName="Metaphor.Core.chapter1-geometry.json" />
     <None Include="licenses/mit-kemar/NOTICE.md" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
     <!-- FastLZ's MIT licence, for the decompressor ported in Navigation/FastLz.cs (#179); it ships with the mod. -->
