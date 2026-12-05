@@ -62,6 +62,22 @@ public sealed class ReserveScreenFocus : IScreenObserver, ISerialResolveObserver
     /// <summary>A Debug build's log of each row's health read. None, when not set.</summary>
     public Action<string>? Log { get; init; }
 
+    /// <summary>The unit of the reserve focused, by its name label's <c>PCnn</c> (<see cref="PartyMember.UnitOfName"/>),
+    /// or null when the list isn't focused or the row isn't named yet, for the row toggles (#1669,
+    /// <see cref="RowToggleLine"/>).</summary>
+    public int? FocusedUnit
+    {
+        get
+        {
+            int? serial;
+            lock (gate)
+            {
+                serial = focus is { } current && names.TryGetValue(current.Index, out var known) ? known : null;
+            }
+            return serial is { } named ? PartyMember.UnitOfName(serials.FindBySerial(named)?.Label) : null;
+        }
+    }
+
     /// <summary>Speaks the focus when the list is entered or its focus moves.</summary>
     public void Observe(ScreenEvent change)
     {

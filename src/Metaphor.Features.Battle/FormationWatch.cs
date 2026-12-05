@@ -64,6 +64,10 @@ public sealed class FormationWatch : IInputControls
     /// <summary>The name a character goes by, for the member a swap took out (#258); none known when unset.</summary>
     public Func<int, string?> NameOf { get; init; } = _ => null;
 
+    /// <summary>Whether a unit's row change is said by another line, such as the Party screen's toggle line (#1669,
+    /// <see cref="RowToggleLine"/>), so "row changed" isn't said over it; never when unset.</summary>
+    public Func<int, bool> RowSaidElsewhere { get; init; } = _ => false;
+
     public int Pad(int pad, int buttons, bool made)
     {
         Tick();
@@ -120,7 +124,10 @@ public sealed class FormationWatch : IInputControls
                 {
                     logged.Add(string.Create(CultureInfo.InvariantCulture,
                         $"slot={member.Slot} unit={member.Unit} bit {was.Bit} -> {bit}"));
-                    said.Add(memberSays(member.Slot, member.Unit, "row changed"));
+                    if (!RowSaidElsewhere(member.Unit))
+                    {
+                        said.Add(memberSays(member.Slot, member.Unit, "row changed"));
+                    }
                 }
                 rows[member.Slot] = (member.Unit, bit);
             }

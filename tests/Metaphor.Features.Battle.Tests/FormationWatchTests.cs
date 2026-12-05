@@ -52,6 +52,23 @@ public sealed class FormationWatchTests
         Assert.Contains("slot=0 unit=1 bit False -> True", logged);
     }
 
+    // #1669: the Party screen's toggle line says the row, so "row changed" isn't said over it.
+    [Fact]
+    public void ARowSaidElsewhereIsNotSaidAgain()
+    {
+        var quiet = new FormationWatch(
+            party, scene, announcer, time, (slot, unit, rest) => $"Member {slot} of {unit}, {rest}")
+        {
+            RowSaidElsewhere = unit => unit == 1,
+        };
+        party.Now = [Member(0, 1, 0x10), Member(1, 5, 0x10)];
+        Frames(500, quiet);
+        party.Now = [Member(0, 1, Back | 0x10), Member(1, 5, Back | 0x10)];
+        Frames(500, quiet);
+
+        Assert.Equal(["Member 1 of 5, row changed"], Said());
+    }
+
     [Fact]
     public void ASwapSaysWhoCameInForWhomAndOtherFlagsDontCount()
     {

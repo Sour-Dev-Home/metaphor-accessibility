@@ -86,6 +86,19 @@ public sealed class PartyScreenFocus : IScreenObserver, ISerialResolveObserver
             : unit == Protagonist ? ProtagonistName?.Invoke() : null;
     }
 
+    /// <summary>The unit of the member focused on the screen, or null when it isn't focused or the slot is empty, for
+    /// the row toggles (#1669, <see cref="RowToggleLine"/>).</summary>
+    public int? FocusedUnit
+    {
+        get
+        {
+            lock (gate)
+            {
+                return focus is null ? null : focusUnit;
+            }
+        }
+    }
+
     /// <summary>Speaks the focus when the screen is entered or its focus moves.</summary>
     public void Observe(ScreenEvent change)
     {
