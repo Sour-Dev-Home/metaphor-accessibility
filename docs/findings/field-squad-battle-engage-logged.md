@@ -1,4 +1,4 @@
-# Every logged engage press within about 415 units of a field enemy started a battle
+# Every logged engage press within about 415 units of a field enemy was followed by a battle start
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Our own Reloaded-II mod reading the running game's memory and hooking its functions, as those community
@@ -10,9 +10,11 @@
 
 For #1583. In the eight Debug sessions of 2026-11-29 to 2026-12-01e, all 11 presses of the pad's Y (game mask `0x1000`)
 made within 600 ms of a `capture zone` line putting an enemy under 1500 units away were followed within 3 s by a battle
-start (`BattleCutInWipeLayout` 906 or 907), at 103 to 415 units. No such press missed, so the game's engage range is at
-least about 415 units; its edge, and whether the enemy must be in front, are [NEEDS VERIFICATION]. The mod's Squad
-Battle cue takes 400 units as its default (`limits.field.squadBattleReach`).
+start (`BattleCutInWipeLayout` 906 or 907), at 103 to 415 units. No such press missed. Most of these followed a field
+strike, which may itself have started the battle, and the one start with no strike seen was at 103 units, so this does
+not show the engage range; it only puts 400 units inside every logged start. The range, and whether the enemy must be
+in front, are [NEEDS VERIFICATION]. The mod's Squad Battle cue takes 400 units as a guessed default
+(`limits.field.squadBattleReach`).
 
 ## Evidence
 
@@ -43,8 +45,8 @@ to the player, read every 255 ms or so, so it may lag a running player by up to 
 
 ## Steps
 
-1. Debug builds of the mod on the game build above, with an Xbox pad; sessions `session-2026-11-29` to
-   `session-2026-12-01e` under `%USERPROFILE%\Documents\MetaphorSessions\` (not committed).
+1. Debug builds of the mod from `main` as of each session's date (the logs don't record the commit), on the game
+   build above, with an Xbox pad; sessions `session-2026-11-29` to `session-2026-12-01e` under `%USERPROFILE%\Documents\MetaphorSessions\` (not committed).
 2. In each `message-log.txt`, for every `input pad0 buttons=0x1000` line, take the last `capture zone ... dist=` line
    before it; keep presses where that line is under 600 ms old and under 1500 units.
 3. Mark a press a battle start when a `BattleCutInWipeLayout` line with `anim=906` or `anim=907` follows within 3000

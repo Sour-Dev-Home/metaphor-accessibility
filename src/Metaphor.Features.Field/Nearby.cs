@@ -326,7 +326,8 @@ public static class Nearby
         var distance = Math.Sqrt(dx * dx + dz * dz);
         var bearing = Normalised(Math.Atan2(dx, dz) - pose.Heading);
         // An opened chest has nothing left to open (#1306), so it is never in reach.
-        var reach = unit.Opened ? null : reachLimit ?? ReachLimit(unit.Kind, doorReachValue);
+        // A taken pickup (#1584) stays in the view; like an opened chest it is never in reach.
+        var reach = unit.Opened || unit.Taken ? null : reachLimit ?? ReachLimit(unit.Kind, doorReachValue);
         var inReach = reach is { } limit && distance < limit * rangeScale + slack &&
             Math.Abs(unit.Y - pose.Y) < HeightReach + slack && Math.Abs(bearing) < FacingReach + facingSlack;
         return (distance, bearing, inReach);

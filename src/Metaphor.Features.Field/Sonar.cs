@@ -242,15 +242,26 @@ public sealed partial class Sonar
             }
             // The range was the scan's to judge (Select); between scans the voice stays, so an enemy at the edge doesn't
             // flicker.
-            if (index < 0 || VoiceOf(unit, 0, limits) is not { } kind)
+            if (index < 0)
             {
+                continue;
+            }
+            // Its voice turned off, or the enemy defeated, since the scan: silent now, not at the next scan.
+            if (VoiceOf(unit, 0, limits) is not { } kind)
+            {
+                if (slots[index].Key is not null)
+                {
+                    slots[index].Clear();
+                    cues.Silence(VoiceChannels[index]);
+                }
                 continue;
             }
             var dx = unit.X - pose.X;
             var dz = unit.Z - pose.Z;
             var distance = Math.Sqrt((dx * dx) + (dz * dz));
-            var volume = Volume(distance, maxRadius, limits.Loudest, limits.Quietest) * share / 100 *
-                VolumePercent(kind, limits) / 100;
+            // One rounding, so a low share doesn't truncate twice.
+            var volume = (int)((long)Volume(distance, maxRadius, limits.Loudest, limits.Quietest) * share *
+                VolumePercent(kind, limits) / 10000);
             if (volume <= 0)
             {
                 if (slots[index].Key is not null)

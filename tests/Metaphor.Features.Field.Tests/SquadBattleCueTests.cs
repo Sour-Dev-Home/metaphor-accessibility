@@ -89,6 +89,21 @@ public sealed class SquadBattleCueTests
     }
 
     [Fact]
+    public void OnlyALevelEnemyCountsAndTheNearestGivesTheSide()
+    {
+        Read(new FieldUnit(FieldKind.Person, 0, 0, 100), new FieldUnit(FieldKind.Pickup, 0, 0, 100));
+        Read(new FieldUnit(FieldKind.Enemy, 0, (float)SquadBattleCue.HeightReach + 10, 100, Hp: 500));
+        Assert.Empty(cues.Played);
+
+        // The nearer enemy is on the left (+x), the farther on the right.
+        Read(Enemy(-300, 0), Enemy(150, 0));
+
+        var (_, pan) = Assert.Single(cues.Played);
+        Assert.True(pan < 0 == (CameraFrame.Pan(CameraFrame.Bearing(field.Pose!.Value, 150, 0)) < 0));
+        Assert.NotEqual(CameraFrame.Pan(CameraFrame.Bearing(field.Pose!.Value, -300, 0)), pan);
+    }
+
+    [Fact]
     public void OutOfFreeRoamPlaysNothing()
     {
         field.Roaming = false;

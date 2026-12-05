@@ -75,6 +75,26 @@ public sealed class ReachCalloutsTests
         Assert.Equal(["Item, in reach"], Said());
     }
 
+    // #1584: a taken pickup stays in the view but is never in reach, so it isn't said again.
+    [Fact]
+    public void ATakenPickupIsNeverSaid()
+    {
+        Tick(Standing(0, new FieldUnit(FieldKind.Pickup, 0, 0, 200, Taken: true)));
+
+        Assert.Empty(announcer.Said);
+        Assert.Empty(Nearby.InReach(Standing(0, new FieldUnit(FieldKind.Pickup, 0, 0, 200, Taken: true))));
+    }
+
+    // #1584: the pickup's reach (the gimmick test's 300) also ends guidance to it: the beacon counts it as arrived.
+    [Fact]
+    public void APickupInReachCountsAsArrivedForTheGuide()
+    {
+        var thing = Assert.Single(Nearby.InReach(Standing(0, new FieldUnit(FieldKind.Pickup, 0, 0, 250))));
+
+        Assert.True(Beacon.Arrived(thing));
+        Assert.Empty(Nearby.InReach(Standing(0, new FieldUnit(FieldKind.Pickup, 0, 0, 350))));
+    }
+
     // The Debug trail hears each callout once, as it is said (#652).
     [Fact]
     public void EachCalloutReachesTheTrailOnce()

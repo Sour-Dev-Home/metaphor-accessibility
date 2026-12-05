@@ -101,6 +101,39 @@ public sealed class SonarVoicesTests
     }
 
     [Fact]
+    public void TheVoiceSettingsAreReadFromTheSettingsFile()
+    {
+        var settings = ModSettings.Parse(
+            """
+            { "field": { "pickupVoice": false, "enemyVoice": true },
+              "limits": { "field": { "pickupVoiceVolume": 40, "enemyVoiceVolume": 25, "enemyVoiceRange": 8 } } }
+            """,
+            SettingCatalogue.Of<FieldFeature>(), _ => { });
+        var read = SonarLimits.From(settings);
+
+        Assert.False(read.PickupVoice);
+        Assert.True(read.EnemyVoice);
+        Assert.Equal(40, read.PickupVolume);
+        Assert.Equal(25, read.EnemyVolume);
+        Assert.Equal(800, read.EnemyRange);
+    }
+
+    [Fact]
+    public void TurningTheEnemyVoiceOffSilencesItBeforeTheNextScan()
+    {
+        limits = SonarLimits.Default with { EnemyVoice = true };
+        field.Units = [Enemy(300)];
+        sonar.Tick();
+        Assert.Equal(["sonar-Enemies"], Voiced());
+
+        // The sonar's clock stands still, so no new scan: the voice must still go.
+        limits = SonarLimits.Default;
+        sonar.Tick();
+
+        Assert.Empty(Voiced());
+    }
+
+    [Fact]
     public void APickupAtZeroVolumeIsSilent()
     {
         limits = SonarLimits.Default with { PickupVolume = 0 };
