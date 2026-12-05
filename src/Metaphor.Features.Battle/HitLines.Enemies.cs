@@ -50,6 +50,11 @@ public sealed partial class HitLines
         ? [.. enemies.OrderBy(enemy => screenPlaces.TryGetValue(enemy, out var place) ? place : int.MaxValue)]
         : enemies;
 
+    // Called under the gate: whether the battle is won (#1668), every enemy of the enemy list at 0 HP after a hit. Only
+    // the list knows the enemies not hit yet, so without one (ListOn off, or no list this battle) it is never.
+    private bool EveryEnemyDefeated() => ListOn() && listPackage != 0 && enemies.Count > 0 &&
+        enemies.TrueForAll(enemy => enemyHp.TryGetValue(enemy, out var hp) && hp.Hp == 0);
+
     // Called under the gate: the enemy's zero-based number, -1 when unknown.
     private int OrderOf(long enemy) => Ordered().IndexOf(enemy);
 

@@ -33,7 +33,9 @@ public sealed record ActionHit(
 /// after the action's last hit and before the player's menu,
 /// docs/findings/battle-command-panel-returns-after-an-action-logged.md) or showing (<see cref="MemberTurnLine"/>), the turn panel's end animation (<see cref="BattleEndLine"/>, played right after the
 /// last enemy's defeating hit, docs/findings/battle-turn-side-start-and-end-layouts-logged.md) or the battle ending
-/// (<see cref="HitLines.BattleOver"/>). In the 2026-12-03 ambush (#1449, game build 548ddc95…, Steam 18330018) each
+/// (<see cref="HitLines.BattleOver"/>). With the enemy list on, the hit that leaves every listed enemy at 0 HP ends it
+/// too (#1668): in the 2026-12-05 session (same build) that hit landed at 1408122 ms and the victory layout came at
+/// 1411167. In the 2026-12-03 ambush (#1449, game build 548ddc95…, Steam 18330018) each
 /// action's hits landed within 0.4 s (Myriad Shots, 1608561 to 1608958 ms), and the next action's hits came seconds
 /// later (Raging Edge, 1615483); "Your turn" came about 0.1 s after the last hit line was started (1619901). An action
 /// with no banner joins the one before it, as hit sets did (#1437).</para>

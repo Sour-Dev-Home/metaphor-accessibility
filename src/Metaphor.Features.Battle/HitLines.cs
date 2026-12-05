@@ -211,6 +211,7 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
         SpeechSet set;
         (int Index, int Count)? place;
         ActionHit grouped;
+        bool won;
         lock (gate)
         {
             var now = Now();
@@ -277,10 +278,16 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
             var order = hit.Side == BattleSide.Enemy ? OrderOf(hit.Target) : hit.Slot ?? PartySlots;
             grouped = new ActionHit(
                 hit, order, Change(hit.HpChange), Word(style), Word(said), line, () => Cues(hit.Side, place));
+            won = hit is { Side: BattleSide.Enemy, HpLeft: 0, HpChange: < 0 } && EveryEnemyDefeated();
         }
         // Outside the gate: the action lines take their own lock, and call back into Label under it.
         if (Actions.Add(grouped))
         {
+            if (won)
+            {
+                // #1668: nothing is left to hit, so the line comes now, not at the victory layout ~3 s later.
+                Actions.Ended();
+            }
             return;
         }
         Cues(hit.Side, place);
