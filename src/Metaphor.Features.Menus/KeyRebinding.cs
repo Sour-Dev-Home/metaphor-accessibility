@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Metaphor.Core.Input;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
@@ -12,15 +13,21 @@ public sealed class KeyRebinding
 {
     private readonly IReadOnlyList<KeyEntry> entries;
     private readonly List<KeyBindingRow> keyRows = [];
+    private readonly BoundKeys? game;
 
     /// <param name="entries">Every listed key, as registered.</param>
     /// <param name="fixedKeys">Keys F2 never changes, though they claim their key in a clash.</param>
     /// <param name="keyName">A key's name on the player's keyboard (Windows' name, #589), or null for none.</param>
-    public KeyRebinding(IEnumerable<KeyEntry> entries, IEnumerable<BoundKey> fixedKeys, Func<int, string?> keyName)
+    /// <param name="game">The game's own bindings now: a new key that one of its actions holds where the mod key works
+    /// asks to keep it (#1207). Null checks nothing.</param>
+    public KeyRebinding(
+        IEnumerable<KeyEntry> entries, IEnumerable<BoundKey> fixedKeys, Func<int, string?> keyName,
+        BoundKeys? game = null)
     {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(fixedKeys);
         ArgumentNullException.ThrowIfNull(keyName);
+        this.game = game;
         this.entries = [.. entries];
         var fixedPaths = fixedKeys.Select(Path).ToHashSet(StringComparer.Ordinal);
         List<(BoundKey Binding, string Does, KeyPlaces Places)> found = [];
@@ -68,10 +75,16 @@ public sealed class KeyRebinding
             return (null, $"{name} is one of the settings menu's own keys. Nothing changed.");
         }
         var clashes = Clashes(row.Binding, row.Places, now, code, Path(row.Binding));
+        var gameUses = reset || game is null || row.Binding.Buttons
+            ? []
+            : GameKeyUses.Clashing(code, row.Places, game);
         if (clashes.Count == 0)
         {
-            return (Write(row, code) with { Said = reset ? $"{row.Does}, back to {name}." : $"{row.Does}, {name}, saved." },
-                null);
+            return (Write(row, code) with
+            {
+                Said = reset ? $"{row.Does}, back to {name}." : $"{row.Does}, {name}, saved.",
+                Ask = gameUses.Count == 0 ? null : $"{name} is also {GameKeyUses.Said(gameUses)}. Keep it? Yes or no.",
+            }, null);
         }
         if (clashes.Count > 1)
         {
@@ -98,7 +111,9 @@ public sealed class KeyRebinding
         return (Write(row, code) with
         {
             Also = [Write(other, old)],
-            Ask = $"{name} is {clash.Does}. Swap them? Yes or no.",
+            Ask = gameUses.Count == 0
+                ? $"{name} is {clash.Does}. Swap them? Yes or no."
+                : $"{name} is {clash.Does}, and also {GameKeyUses.Said(gameUses)}. Swap them anyway? Yes or no.",
             Said = $"{row.Does}, {name}, and {clash.Does}, {oldName}, saved.",
         }, null);
     }

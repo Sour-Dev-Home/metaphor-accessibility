@@ -163,6 +163,9 @@ public sealed class BoundKeys
     /// <summary>Keys that always say their defaults' fixed names: no map, no layout names.</summary>
     public static BoundKeys Defaults { get; } = new(() => null, _ => null);
 
+    /// <summary>Whether the live map has been read; until then every key is a default.</summary>
+    public bool IsLive => bindings() is not null;
+
     /// <summary>The virtual-key code <paramref name="action"/> is bound to now: the live map's, else the default key;
     /// <see cref="ActionBindings.Unbound"/> when cleared.</summary>
     public int Key(GameAction action)
