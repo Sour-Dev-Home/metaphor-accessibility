@@ -65,8 +65,8 @@ public enum MenusFeature
         "The tab's name when the battle item list opens or you switch tabs with LB or RB. Needs `battleLists`.")]
     BattleItemTabs,
 
-    /// <summary>The battle item list's counts (#937). Separate from the battle lists while it is tested.</summary>
-    [SettingKey("speech", "battleItemCounts", "Item counts", Testing = true, Order = 1051, Description =
+    /// <summary>The battle item list's counts (#937). Passed by ear, so on by default.</summary>
+    [SettingKey("speech", "battleItemCounts", "Item counts", Order = 1051, Description =
         "How many of each item you hold, said after its name in the battle item list. Needs `battleLists`.")]
     BattleItemCounts,
 
@@ -82,7 +82,7 @@ public enum MenusFeature
     BattleOrderMenu,
 
     /// <summary>Battle's Retry and other confirm prompts (#262, #257), their question and Yes or No.</summary>
-    [SettingKey("speech", "battleConfirms", "Confirm prompts", Testing = true, Order = 1048, Description =
+    [SettingKey("speech", "battleConfirms", "Confirm prompts", Order = 1048, Description =
         "Battle's Retry and confirm prompts: the question, then Yes or No.")]
     BattleConfirms,
 
@@ -107,13 +107,13 @@ public enum MenusFeature
     [SettingKey("speech", "calendar", "Calendar", Order = 1060, Description = "The Calendar's day grid.")]
     Calendar,
 
-    /// <summary>The month the Calendar shows (#193), while it is tested: read statically, not yet heard.</summary>
-    [SettingKey("speech", "calendarMonth", "Calendar month", Testing = true, Order = 1061, Description =
+    /// <summary>The month the Calendar shows (#193); passed by ear, on by default.</summary>
+    [SettingKey("speech", "calendarMonth", "Calendar month", Order = 1061, Description =
         "The month the Calendar shows, on opening it and when the month changes. Needs `calendar`.")]
     CalendarMonth,
 
-    /// <summary>A Calendar day's events (#193), while tested: read statically, not yet heard.</summary>
-    [SettingKey("speech", "calendarEvents", "Calendar events", Testing = true, Order = 1062, Description =
+    /// <summary>A Calendar day's events (#193); passed by ear, on by default.</summary>
+    [SettingKey("speech", "calendarEvents", "Calendar events", Order = 1062, Description =
         "The events the Calendar lists for the focused day, such as Day of the Hero, after its date. Needs `calendar`.")]
     CalendarEvents,
 
@@ -148,8 +148,8 @@ public enum MenusFeature
     SaveSlots,
 
     /// <summary>Each save slot's place, level, playtime and date (#622, #773), and the details key's weekday and time of
-    /// day (#934). Separate from the slots while it is tested.</summary>
-    [SettingKey("speech", "saveSlotDetails", "Save slot details", Testing = true, Order = 1081, Description =
+    /// day (#934). Passed by ear, so on by default.</summary>
+    [SettingKey("speech", "saveSlotDetails", "Save slot details", Order = 1081, Description =
         "Each save and load slot's place, level, playtime and date; the details key adds the weekday and time of day.")]
     SaveSlotDetails,
 
@@ -207,8 +207,8 @@ public enum MenusFeature
         "keeps working beside it. Needs `nameEntry`.")]
     NameEntryKeyboard,
 
-    /// <summary>The Equipment screen's focus (#217). Separate from the menus while it is tested.</summary>
-    [SettingKey("speech", "equipmentMenu", "Equipment menu", Testing = true, Order = 1110, Description = "The " +
+    /// <summary>The Equipment screen's focus (#217). Passed by ear, so on by default.</summary>
+    [SettingKey("speech", "equipmentMenu", "Equipment menu", Order = 1110, Description = "The " +
         "Equipment screen's slots and gear.")]
     EquipmentMenu,
 
@@ -223,8 +223,8 @@ public enum MenusFeature
         "details key (F3, or R3 on the pad).")]
     SkillMenu,
 
-    /// <summary>A skill's cost after its name in the camp Skill list (#1104), while tested.</summary>
-    [SettingKey("speech", "skillMenuCosts", "Skill menu costs", Testing = true, Order = 1113, Description = "Says " +
+    /// <summary>A skill's cost after its name in the camp Skill list (#1104); passed by ear, on by default.</summary>
+    [SettingKey("speech", "skillMenuCosts", "Skill menu costs", Order = 1113, Description = "Says " +
         "what a skill costs after its name in the camp Skill list, such as \"3 MP\", as the battle skill list does. " +
         "Needs `skillMenu` and `battleSkillCosts`.")]
     SkillMenuCosts,
@@ -261,8 +261,8 @@ public enum MenusFeature
     StatusPage,
 
     /// <summary>The Status page's EXP to the next level (#1412), from the game's level table, in place of the total
-    /// EXP, while tested.</summary>
-    [SettingKey("speech", "statusExpToNext", "Status page EXP to next level", Testing = true, Order = 1119,
+    /// EXP; passed by ear, on by default.</summary>
+    [SettingKey("speech", "statusExpToNext", "Status page EXP to next level", Order = 1119,
         Description = "On a member's Status page, the EXP they still need for their next level, as the page shows " +
         "it, instead of their total EXP.")]
     StatusExpToNext,
@@ -427,8 +427,8 @@ public enum MenusFeature
         Description = "The question B on the Screen Brightness setting asks before Yes and No. Needs `menus`.")]
     BrightnessQuestion,
 
-    /// <summary>Each New Game difficulty's description (#1271). Separate from the menus while it is tested.</summary>
-    [SettingKey("speech", "difficultyDescriptions", "Difficulty descriptions", Testing = true, Order = 1019,
+    /// <summary>Each New Game difficulty's description (#1271). Passed by ear, so on by default.</summary>
+    [SettingKey("speech", "difficultyDescriptions", "Difficulty descriptions", Order = 1019,
         Description = "What each difficulty on New Game's list says about itself, said after its name and again on the " +
         "details key (F3, or R3 on the pad). Needs `menus`.")]
     DifficultyDescriptions,

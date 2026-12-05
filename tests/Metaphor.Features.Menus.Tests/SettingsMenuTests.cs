@@ -123,7 +123,7 @@ public sealed class SettingsMenuTests
         Press(Down);
         Assert.Equal("Speech. Menus, on, 1 of 2", Last);
         Press(Down);
-        Assert.Equal("Equipment menu, off, testing, 2 of 2", Last);
+        Assert.Equal("Equipment menu, on, testing, 2 of 2", Last);
         Press(Up);
         Assert.Equal("Menus, on, 1 of 2", Last);
     }

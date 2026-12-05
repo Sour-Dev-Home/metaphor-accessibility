@@ -62,7 +62,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `skipSceneQuestion` | The question and its two buttons when Start, Escape or a mouse click opens the skip menu in a cutscene. Still being tested. | testing, off |
 | `quickMenuHelp` | The quick menu's help line for the focused row, such as "Use an item", on the details key (F3, or R3 on the pad). Needs `menus`. Still being tested. | testing, off |
 | `quickMenuHelpOnFocus` | The quick menu's help line said after each row as the focus moves, without pressing the details key. Off says the row alone. Needs `quickMenuHelp`. Still being tested. | testing, off |
-| `difficultyDescriptions` | What each difficulty on New Game's list says about itself, said after its name and again on the details key (F3, or R3 on the pad). Needs `menus`. Still being tested. | testing, off |
+| `difficultyDescriptions` | What each difficulty on New Game's list says about itself, said after its name and again on the details key (F3, or R3 on the pad). Needs `menus`. | `true` |
 | `battleHits` | Each battle hit as it lands, the battle status key and the enemy HP keys. Off also leaves those keys to the game. | `true` |
 | `battleActionLines` | Says each battle action as one line once its hits are in, instead of a line per hit: "Myriad Shots: 98, 170, 148, 125. Hulkenberg weak. Basilio Anxiety." A party member left under a quarter of max HP gets their HP at the end, and an enemy's bar is said in eighths when it drops. A single hit on one target keeps its own line. The turn line waits for these lines. Needs `battleHits`. Still being tested. | testing, off |
 | `battleHitStyle` | "Critical" or "weak" after a battle hit's number when the hit was one. Needs `battleHits`. Still being tested. | testing, off |
@@ -75,19 +75,19 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleEnemyKeys` | In a battle, `K` and `J` step to the next or previous enemy hit and say its HP; `L` says every one's. Needs `battleHits`. | `true` |
 | `battleEnemyPad` | In a battle, `LB` held with D-pad `Down`, `Left` or `Right` does what `K`, `J` and `L` do. `LB` tapped alone opens Tactics when you let go. Needs `battleHits`. | `true` |
 | `battleEnemyMaxHp` | No effect: enemy HP is said in eighths of its bar, as the game shows it, never as a number. | `true` |
-| `battleHpMp` | In a battle, `M` says each party member's HP and MP. Needs `battleHits`. Still being tested. | testing, off |
+| `battleHpMp` | In a battle, `M` says each party member's HP and MP. Needs `battleHits`. | `true` |
 | `battleLists` | Battle's skill and item lists, row by row. Separate from `menus`. | `true` |
-| `battleSkillCosts` | Says what a skill costs after its name in the battle skill list and Synthesis list, such as "4 MP" or "88 HP" (a percent of the member's max HP, once a hit has shown it). The Synthesis list says its turn icons too. Needs `battleLists`. Still being tested. | testing, off |
+| `battleSkillCosts` | Says what a skill costs after its name in the battle skill list and Synthesis list, such as "4 MP" or "88 HP" (a percent of the member's max HP, once a hit has shown it). The Synthesis list says its turn icons too. Needs `battleLists`. | `true` |
 | `battleSynthesis` | Says each Synthesis in battle by name with its position, and `F` reads its description. Needs `battleLists`. | `true` |
 | `battleAffinities` | After an enemy's HP on `K`, `J` and the target cursor, says the affinities the game shows you have found: "weak to Fire, resists Ice". Needs `battleEnemyKeys` or `battleTargetSpeech`. | `true` |
 | `battleAffinitiesFoundOnly` | The affinities line says only what the game shows you have found. Off reveals every affinity from the game's tables, found or not. Needs `battleAffinities`. | `true` |
 | `battleListViews` | Names the rows of battle's skill and item lists after a wrap to the bottom, not only their positions. Needs `battleLists`. | `true` |
 | `battleItemTabs` | The tab's name when the battle item list opens or you switch tabs with LB or RB. Needs `battleLists`. | `true` |
 | `battleOrderMenu` | Battle's Order menu, opened with LB, and its Tactics submenu. | `true` |
-| `battleConfirms` | Battle's Retry and confirm prompts: the question, then Yes or No. Still being tested. | testing, off |
+| `battleConfirms` | Battle's Retry and confirm prompts: the question, then Yes or No. | `true` |
 | `battlePartyScreen` | On the battle Order menu's Party screen, says each member's name, HP, MP and front or back row with their position, and the name of each reserve ally you can swap in. Still being tested. | testing, off |
 | `itemMenu` | The Item screen's rows and its party-member list. | `true` |
-| `battleItemCounts` | How many of each item you hold, said after its name in the battle item list. Needs `battleLists`. Still being tested. | testing, off |
+| `battleItemCounts` | How many of each item you hold, said after its name in the battle item list. Needs `battleLists`. | `true` |
 | `gearDescriptions` | The description of the focused row on the Item screen, and of the gear worn in a slot on the Equipment screen, on the details key (F3, or R3 on the pad); with `equipmentMenu` on, also the gear's stats and the gear focused in a slot's list. Needs `menus`. | `true` |
 | `battleAnalyse` | Battle's Analyse screen: the enemy's name, its level, HP and found affinities, each of its skills, and on the details key the skill's description and the enemy's spoils. Affinities need `battleAffinities`. Still being tested. | testing, off |
 | `battleHitSlotSounds` | With the "numbers" or "both" level of `battleHitSpeech`, an enemy's hit plays its slot's own sound, in the centre: one quick note for the first enemy, two for the second, up to six, each higher. Off, the hit sound is placed left to right. Needs `battleHitNumbers`. Still being tested. | testing, off |
@@ -95,8 +95,8 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `itemMenuCounts` | How many of each item you hold, said after its name in the Item screen's list. Needs `itemMenu`. | `true` |
 | `itemMenuStats` | A weapon's Attack and Hit, or armour's and gear's Defence and Evasion, said before its description on the Item screen's details key (F3, or R3 on the pad). Needs `itemMenu` and `gearDescriptions`. Still being tested. | testing, off |
 | `calendar` | The Calendar's day grid. | `true` |
-| `calendarMonth` | The month the Calendar shows, on opening it and when the month changes. Needs `calendar`. Still being tested. | testing, off |
-| `calendarEvents` | The events the Calendar lists for the focused day, such as Day of the Hero, after its date. Needs `calendar`. Still being tested. | testing, off |
+| `calendarMonth` | The month the Calendar shows, on opening it and when the month changes. Needs `calendar`. | `true` |
+| `calendarEvents` | The events the Calendar lists for the focused day, such as Day of the Hero, after its date. Needs `calendar`. | `true` |
 | `questList` | Each quest's name on the quest list, and an opened quest's name and description. Needs `menus`. | `true` |
 | `followerList` | Each follower's name, archetype and rank on the Followers list. Needs `menus`. | `true` |
 | `archetypeTree` | On the Archetype Tree, each character on the pick, then each archetype the cursor reaches, with its line and rank; the details key (F3, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`. | `true` |
@@ -112,11 +112,11 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleFormation` | In a battle, says "row changed" with the member when a party member moves between the front and back row, and "Strohl, in for Hulkenberg" when a reserve ally is swapped in. Still being tested. | testing, off |
 | `battleRewardExp` | As the results close, adds the EXP and archetype EXP a won battle gave to the money line: "Gained 1067 experience, 467 archetype experience, 1559 MAG, and 444 money". Needs `battleRewards`. Still being tested. | testing, off |
 | `saveSlots` | The save and load screens' slots. | `true` |
-| `saveSlotDetails` | Each save and load slot's place, level, playtime and date; the details key adds the weekday and time of day. Still being tested. | testing, off |
+| `saveSlotDetails` | Each save and load slot's place, level, playtime and date; the details key adds the weekday and time of day. | `true` |
 | `battleEnemyLooks` | In a battle, `I` says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An enemy with none yet says so. Needs `battleHits`. Still being tested. | testing, off |
 | `battleCommandWheel` | In a battle, `F6`, or `LB` held with D-pad `Up`, or `R3` held, says the command wheel's commands with the key or button for each: the keyboard's keys on `F6`, the controller's buttons on the chord and `R3`. A quick `R3` press still reaches the game (Auto Battle); `commandWheelHold` sets how long a hold is. Needs `battleHits`. | `true` |
 | `battleResultsText` | Once said the results screen's text after "Victory" and the rewards; says nothing now, as the screen shows none of what it fetched. Still being tested. | testing, off |
-| `battleRankUps` | After a won battle, says each member whose archetype ranked up, with the old and new rank: "Hulkenberg's archetype ranked up, 9 to 10". Still being tested. | testing, off |
+| `battleRankUps` | After a won battle, says each member whose archetype ranked up, with the old and new rank: "Hulkenberg's archetype ranked up, 9 to 10". | `true` |
 | `battleConditions` | When a hit gives an enemy or party member a new condition, says the game's name for it: "Second enemy, Poison". Which name goes with which condition is still being checked. A condition the game has no name for is said by number, "Enemy, new condition 3". Still being tested. | testing, off |
 | `battleItemBanners` | Says the item a battle's item banner shows as it is used, such as "Poison Stinger", before its hits. Still being tested. | testing, off |
 | `battleTurnGains` | Says "Half turn gained" or "Turn lost" before the actions left when an action gives back or costs more than an ordinary one, as a weakness or a critical does. Needs `battleTurnLine`. Still being tested. | testing, off |
@@ -132,16 +132,16 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `nameReadBack` | On the name entry screen, the details button (R3) saying the name typed so far. Needs `nameEntry`. | `true` |
 | `nameEntryPadEnter` | On the name entry screen, pressing A on the pad also presses Enter once, so you can finish typing a name with only a controller. Nothing else is pressed for you, and A on other screens is unchanged. Still being tested. | testing, off |
 | `nameEntryKeyboard` | On the name entry screen, a pad press opens a spoken keyboard: the D-pad moves, A types, B deletes, Y capitals, X reads the name, Start finishes. It offers a ready name first. The keyboard keeps working beside it. Needs `nameEntry`. Still being tested. | testing, off |
-| `equipmentMenu` | The Equipment screen's slots and gear. Still being tested. | testing, off |
+| `equipmentMenu` | The Equipment screen's slots and gear. | `true` |
 | `skillMenuSynthesisNeeds` | On the camp Skill list, the details key (F3, or R3 on the pad) says after a Synthesis's description which archetypes its partners need, such as "Needs a partner from Knight or Warrior". Needs `skillMenu` and `battleSkillCosts`. | `true` |
 | `equipmentRank` | On the Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`. Still being tested. | testing, off |
-| `skillMenuCosts` | Says what a skill costs after its name in the camp Skill list, such as "3 MP", as the battle skill list does. Needs `skillMenu` and `battleSkillCosts`. Still being tested. | testing, off |
+| `skillMenuCosts` | Says what a skill costs after its name in the camp Skill list, such as "3 MP", as the battle skill list does. Needs `skillMenu` and `battleSkillCosts`. | `true` |
 | `skillMenu` | The Skill screen's characters, their skills and the Archetype or Synthesis tab, and a skill's description on the details key (F3, or R3 on the pad). | `true` |
 | `newSkillView` | After a battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the Archetype, Inherited or Synthesis tab, and a skill's description on the details key (F3, or R3 on the pad). Still being tested. | testing, off |
 | `partyMenu` | The Party screen's members with their HP, MP and row, a member's Status page, and the Tactics options, the details key (F3, or R3 on the pad) saying the one focused's description. | `true` |
 | `partyLevel` | On the Party screen, each member's level after their name. Still being tested. | testing, off |
 | `statusPage` | On a member's Status page (Y on Party), their name, level, stats with equipment, EXP and conditions, and again for each character LB and RB switch to. | `true` |
-| `statusExpToNext` | On a member's Status page, the EXP they still need for their next level, as the page shows it, instead of their total EXP. Still being tested. | testing, off |
+| `statusExpToNext` | On a member's Status page, the EXP they still need for their next level, as the page shows it, instead of their total EXP. | `true` |
 | `travelMap` | Each destination on the travel map. | `true` |
 | `travelMapList` | On the travel map, keys that jump the pin from place to place, nearest first, saying each one's name, quests and position in the list, and a line on opening. Not yet checked by ear. Needs `travelMap`. Still being tested. | testing, off |
 | `systemMenu` | The System menu's rows. | `true` |

@@ -18,7 +18,7 @@ speech.battleHitNumbers | Hit numbers only | off | testing
 speech.battleHitSlotSounds | Hit slot sounds | off | testing
 speech.battleHitStyle | Critical and weak | off | testing
 speech.battleHits | Hits | on | done
-speech.battleHpMp | HP and MP key | off | testing
+speech.battleHpMp | HP and MP key | on | done
 speech.battleItemBanners | Item banners | off | testing
 speech.battleLevelUps | Level ups | off | testing
 speech.battleMemberTurn | Member turn | off | testing
@@ -26,12 +26,12 @@ speech.battleMoveNames | Move names | off | testing
 speech.battleNumberReset | Number reset | off | testing
 speech.battleOutcomes | Outcomes | on | done
 speech.battlePartyScreen | Party screen | off | testing
-speech.battleRankUps | Rank ups | off | testing
+speech.battleRankUps | Rank ups | on | done
 speech.battleResultsScreen | Results while shown | off | testing
 speech.battleResultsText | Results text | off | testing
 speech.battleRewardExp | Reward EXP | off | testing
 speech.battleRewards | Rewards | off | testing
-speech.battleSkillCosts | Skill costs | off | testing
+speech.battleSkillCosts | Skill costs | on | done
 speech.battleSkillWeak | Skill Weak tag | off | testing
 speech.battleStart | Start | on | done
 speech.battleStartStun | Start stun | on | done

@@ -202,6 +202,44 @@ public sealed class FeatureDefaultsTests
         Assert.Equal(95, SoundLibrary.Entries.Single(e => e.Channel == ToneChannel.Guidance).Volume);
     }
 
+    // By-ear passes recorded on #193, #1271, #692, #1093, #262, #622, #217, #937, #1412 and #1104 (2026-11-24 to
+    // 2026-12-04, game build 548ddc95), so each ships on (#1165). Saved player values still win.
+    [Theory]
+    [InlineData(BattleFeature.BattleHpMp)]
+    [InlineData(BattleFeature.BattleRankUps)]
+    [InlineData(BattleFeature.BattleSkillCosts)]
+    public void MoreBattleFeaturesThatPassedByEarAreOnByDefault(BattleFeature feature)
+    {
+        Assert.False(SettingKey.Of(feature).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(feature));
+    }
+
+    [Theory]
+    [InlineData(MenusFeature.CalendarMonth)]
+    [InlineData(MenusFeature.CalendarEvents)]
+    [InlineData(MenusFeature.DifficultyDescriptions)]
+    [InlineData(MenusFeature.BattleConfirms)]
+    [InlineData(MenusFeature.SaveSlotDetails)]
+    [InlineData(MenusFeature.EquipmentMenu)]
+    [InlineData(MenusFeature.BattleItemCounts)]
+    [InlineData(MenusFeature.StatusExpToNext)]
+    [InlineData(MenusFeature.SkillMenuCosts)]
+    public void MenusFeaturesThatPassedByEarAreOnByDefault(MenusFeature feature)
+    {
+        Assert.False(SettingKey.Of(feature).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(feature));
+    }
+
+    // The ones left testing: no by-ear pass yet, or an open problem (#1578 for the level-up confirm).
+    [Theory]
+    [InlineData(MenusFeature.LevelUpPoints)]
+    [InlineData(MenusFeature.EquipmentRank)]
+    public void FeaturesWithoutAPassStayOffWhileTesting(MenusFeature feature)
+    {
+        Assert.True(SettingKey.Of(feature).Testing);
+        Assert.False(ModSettings.Defaults.IsOn(feature));
+    }
+
     // LB with the D-pad passed by ear on 2026-11-24 (build 2fdf9f63, #811), so the enemy pad chords ship on.
     [Fact]
     public void TheEnemyPadChordsPassedByEarAndAreOnByDefault()
