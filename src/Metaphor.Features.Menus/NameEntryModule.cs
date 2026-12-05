@@ -15,7 +15,11 @@ public sealed class NameEntryModule : IFeatureModule
     {
         ArgumentNullException.ThrowIfNull(context);
         var speech = context.Output(MenusFeature.NameEntry).Reader;
-        var nameEntry = new NameEntrySpeech(context.Library, speech, context.Cleaner, () => Environment.TickCount64);
+        // The confirm step's hints name the keys bound now (#1566).
+        var nameEntry = new NameEntrySpeech(context.Library, speech, context.Cleaner, () => Environment.TickCount64)
+        {
+            KeyNames = context.BoundKeys,
+        };
         context.Events.ObserveShownLines(nameEntry);
         context.Provide(nameEntry);
         context.Find<TypedNameSource>()?.ReadFrom(nameEntry.LastName);

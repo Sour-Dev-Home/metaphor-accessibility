@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 
@@ -257,5 +258,102 @@ public sealed class SettingsConfirmQuestionTests
         DialogOpens();
 
         Assert.Equal("Keep these? Aye, 1 of 2", LastSaid());
+    }
+
+    private const int Tab = 0x09;
+    private const int Space = 0x20;
+    private const int CKey = 0x43;
+    private const int Escape = 0x1B;
+
+    private static void Type(SettingsConfirmQuestion watched, int key)
+    {
+        watched.Keys([key]);
+        watched.Keys([]);
+    }
+
+    // #1565, by ear 2026-12-04: Tab opened Return to default settings and only the answer was said.
+    [Fact]
+    public void TabOnAPageOpensTheRestoreDefaultsQuestion()
+    {
+        OnPage(row: 3);
+
+        Type(question, Tab);
+        DialogOpens();
+
+        Assert.Equal("Back to the start? Aye, 1 of 2", LastSaid());
+    }
+
+    [Fact]
+    public void TabOnKeyConfigurationOpensTheRestoreDefaultsQuestion()
+    {
+        Cursor(KeyConfigClass, row: 4, flags: OnKeyConfig, count: 23);
+
+        Type(question, Tab);
+        DialogOpens();
+
+        Assert.Equal("Back to the start? Aye, 1 of 2", LastSaid());
+    }
+
+    [Theory]
+    [InlineData(CKey)]
+    [InlineData(Escape)]
+    public void BackOnAPageOpensTheSaveQuestion(int key)
+    {
+        OnPage(row: 16);
+
+        Type(question, key);
+        DialogOpens();
+
+        Assert.Equal("Keep these? Aye, 1 of 2", LastSaid());
+    }
+
+    [Fact]
+    public void ConfirmOnThePagesOkButtonOpensTheSaveQuestionButNotOnARow()
+    {
+        OnPage(row: 0, flags: OnOkButton);
+        Type(question, Space);
+        DialogOpens();
+        Assert.Equal("Keep these? Aye, 1 of 2", LastSaid());
+
+        OnPage(row: 2);
+        Type(question, Space);
+        DialogOpens();
+        Assert.Equal("Aye, 1 of 2", LastSaid());
+    }
+
+    // The keys are the live map's (#1506): Restore Defaults moved to M opens on M, not on Tab.
+    [Fact]
+    public void TheMenuKeyIsTheOneItIsBoundToNow()
+    {
+        var remapped = new SettingsConfirmQuestion
+        {
+            BoundKeys = new BoundKeys(() => new Dictionary<int, ActionBinding> { [6] = new(0, 0, 0x4D) }, _ => null),
+        };
+        screens.Observe(new YesNoDialogFocus(library, announcer, new TextCleaner(TextCleanerRules.None), remapped));
+        screens.Observe(remapped);
+        OnPage(row: 3);
+
+        Type(remapped, Tab);
+        DialogOpens();
+        Assert.Equal("Aye, 1 of 2", LastSaid());
+
+        OnPage(row: 3);
+        Type(remapped, 0x4D);
+        DialogOpens();
+        Assert.Equal("Back to the start? Aye, 1 of 2", LastSaid());
+    }
+
+    // A key held down across reads is one press: the focus moving forgets it, and holding it on gives no question.
+    [Fact]
+    public void AHeldKeyIsOnePress()
+    {
+        OnPage(row: 3);
+        question.Keys([Tab]);
+        OnPage(row: 4);
+
+        question.Keys([Tab]);
+        DialogOpens();
+
+        Assert.Equal("Aye, 1 of 2", LastSaid());
     }
 }

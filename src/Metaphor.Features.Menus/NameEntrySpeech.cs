@@ -7,7 +7,7 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Menus;
 
 /// <summary>Speaks a name entry screen (#585): its title when the player reaches it, then each character typed or
-/// deleted, how to confirm when Enter is pressed, and the game's "name cannot be used" message. The title and the error are the game's own messages, looked up
+/// deleted, the confirm step's keys when Enter is pressed, and the game's "name cannot be used" message. The title and the error are the game's own messages, looked up
 /// at run time (<see cref="MessageLibrary"/>). Typed characters are the player's name: they go out as private
 /// announcements, spoken but never recorded. Safe to call from several threads.</summary>
 /// <remarks>On build 548ddc95 the screen's update shows <c>System_NameEntry_07</c> for the player's own name and
@@ -21,9 +21,29 @@ public sealed class NameEntrySpeech : INameEntryObserver, ILineShownObserver, IK
     /// while the box takes input (docs/findings/name-entry-static.md), so a few frames' gap means typing ended.</summary>
     public const long TypingMilliseconds = 250;
 
-    /// <summary>What is said when Enter is pressed on the screen: the name is confirmed with Tab or the pad's Menu
-    /// button, not Enter (the maintainer, by ear and by hand, on #593, 2026-11-21).</summary>
-    public const string ConfirmHint = "Press Tab or the Menu button to confirm.";
+    /// <summary>The confirm step's button hints for a pad (#1566): Enter ends typing, then the screen draws Y to change
+    /// the name and Menu to confirm (heard by the maintainer on #1566, 2026-12-04; the steps' actions 11 and 6 in
+    /// docs/findings/name-entry-enter-is-a-window-character.md). The words are the mod's: the drawn hint's message is
+    /// not resolved.</summary>
+    public const string PadConfirmHint = "Y to change the name, Menu to confirm.";
+
+    /// <summary>The confirm step's hints while a key they name is cleared in Key Configuration.</summary>
+    public const string NeutralConfirmHint = "Change the name, or confirm it.";
+
+    /// <summary>Names the keys the confirm step's actions are bound to now (#1506); the defaults' fixed names when unset.
+    /// </summary>
+    public BoundKeys KeyNames { get; init; } = BoundKeys.Defaults;
+
+    /// <summary>The confirm step's hints for the keyboard, with the keys bound now (#1566): F and Tab by default.
+    /// </summary>
+    public string KeyboardConfirmHint()
+    {
+        var change = KeyNames.Name(GameActions.ChangeName);
+        var confirm = KeyNames.Name(GameActions.Menu);
+        return change is KeyWords.Unassigned or "" || confirm is KeyWords.Unassigned or ""
+            ? NeutralConfirmHint
+            : $"{change} to change the name, {confirm} to confirm.";
+    }
 
     /// <summary>An Enter pressed this long after the screen's last update isn't on the screen.</summary>
     public const long OnScreenMilliseconds = 1000;
@@ -159,8 +179,8 @@ public sealed class NameEntrySpeech : INameEntryObserver, ILineShownObserver, IK
         }
     }
 
-    /// <summary>Says how to confirm the name when Enter goes down while the screen is up: once a press, nothing for a
-    /// held key or away from the screen. The keys reach the game unchanged.</summary>
+    /// <summary>Says the confirm step's hints with the keyboard's keys when Enter goes down while the screen is up: once
+    /// a press, nothing for a held key or away from the screen. The keys reach the game unchanged.</summary>
     public void Keys(IReadOnlyList<int> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
@@ -174,7 +194,7 @@ public sealed class NameEntrySpeech : INameEntryObserver, ILineShownObserver, IK
         }
         if (pressed)
         {
-            announcer.Announce(new Announcement(ConfirmHint, Interrupt: true));
+            announcer.Announce(new Announcement(KeyboardConfirmHint(), Interrupt: true));
         }
     }
 

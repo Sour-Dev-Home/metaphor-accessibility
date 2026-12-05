@@ -20,6 +20,16 @@ public sealed class BoundKeysTests
     }
 
     [Fact]
+    public void AnActionsKeyCodeIsTheLiveOneElseTheDefault()
+    {
+        Assert.Equal(0x09, new BoundKeys(() => null, _ => null).Key(GameActions.Menu));
+        var live = new BoundKeys(() => Live((6, 0x4D), (5, ActionBindings.Unbound)), _ => null);
+        Assert.Equal(0x4D, live.Key(GameActions.Menu));
+        Assert.Equal(ActionBindings.Unbound, live.Key(GameActions.Cancel));
+        Assert.Equal(0x20, live.Key(GameActions.Confirm));
+    }
+
+    [Fact]
     public void ARemappedKeyIsNamedForTheLayout()
     {
         var keys = new BoundKeys(() => Live((4, 0x0D)), code => code == 0x0D ? "Enter" : null);

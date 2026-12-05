@@ -58,8 +58,8 @@ confirm button (`0x7b3390`), sends it on to 6 and 7, the confirm question. `0x7b
 keyboard read's key list at `0x2f13d84` and refuses Enter while the fixed-key mask at `0x2f13d80` has `0x4` set
 ([pad-and-keyboard-state](../raw-sources/pad-and-keyboard-state-2026-11-16.md) layout). So the mod's existing Enter
 injection, which writes code 0x0D into that list, fits state 3, though it can't end typing. Which binding input action 6
-is (the mod's hint says Tab or the pad's Menu button, `NameEntrySpeech.ConfirmHint`, heard 2026-11-21) is
-`[NEEDS VERIFICATION]` against the live map.
+is (the mod's hint said Tab or the pad's Menu button, heard 2026-11-21; since #1566 it names action 6's and 11's
+bound keys, `NameEntrySpeech.KeyboardConfirmHint`) is `[NEEDS VERIFICATION]` against the live map.
 
 **What a sighted pad player gets.** On every start of text input, `0x7e1d00` calls `ISteamUtils::ShowGamepadTextInput`
 (vtable `+0xa0`: normal mode, single line, an empty description, at most 64 characters). If Steam says yes, it sets

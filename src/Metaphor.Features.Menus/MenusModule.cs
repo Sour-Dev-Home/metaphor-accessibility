@@ -83,7 +83,12 @@ public sealed class MenusModule : IFeatureModule
         // the scripts (#569).
         // A settings page's dialog says its question, known from the press that opened it (#562); the brightness
         // screen's only while tested.
-        var settingsQuestion = new SettingsConfirmQuestion(() => settings.Current.IsOn(MenusFeature.BrightnessQuestion));
+        // Keys count as their pad buttons (#1565), read by the live bindings.
+        var settingsQuestion = new SettingsConfirmQuestion(() => settings.Current.IsOn(MenusFeature.BrightnessQuestion))
+        {
+            BoundKeys = context.BoundKeys,
+        };
+        context.AddControls(new WatchedKeys(settingsQuestion));
         // The quick menu's Return to title dialog says its question too, while tested (#810).
         var titleQuestion = new ReturnToTitleQuestion(() => settings.Current.IsOn(MenusFeature.ReturnToTitleQuestion));
         // The name confirmation says the name typed where the game's text has <V 0> (#850); the name entry's module,

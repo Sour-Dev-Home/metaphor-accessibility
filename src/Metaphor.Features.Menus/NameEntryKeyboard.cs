@@ -270,7 +270,7 @@ public sealed class NameEntryKeyboard : IInputControls
         }
         if (post(NameEntryCharacters.Enter))
         {
-            Close(said, NameEntrySpeech.ConfirmHint);
+            Close(said, NameEntrySpeech.PadConfirmHint);
         }
     }
 
@@ -294,7 +294,7 @@ public sealed class NameEntryKeyboard : IInputControls
         }
         if (post(NameEntryCharacters.Enter))
         {
-            Close(said, $"{ReadyName}. {NameEntrySpeech.ConfirmHint}");
+            Close(said, $"{ReadyName}. {NameEntrySpeech.PadConfirmHint}");
         }
     }
 
