@@ -158,8 +158,12 @@ With the probes' opt-in (`-OptIn playthrough-probes`, #1598, Debug only), the tr
 | `quest` | a quest record's state or progression changed, read once a second | the quest id; `from`, `state` (`obtained`, `accepted`, `ready`, `completed`, `expired`), `progression` |
 | `chest` | a chest on the map read opened, in free roam | `opened`; `at`: the chest's `x,y,z` |
 | `chests` | leaving a map where chests were read | `unopened`; `from`: the map; counts `unopened`, `opened`; `at`: each unopened one, `;` between; `more`: past 64 |
+| `bgm` | the BGM object's cue, its player's playback id or its player's cue changed, read 4 times a second (#1615); the first read says what plays | the new cue; `from`, `fromPlayback`: the last read's cue and playback id (empty on the first); `playback`; `playerCue`: the cue its CRI player holds |
 
-The first read of each is the baseline and says nothing. Where these live is in
+The playback status itself is read only by calling the game's `.text1` code, which the probe doesn't do, so `playback`
+(the player's `+0x10`, read as the CRI playback id `[NEEDS VERIFICATION]`) stands in: a new one marks a new start
+([the finding](../../findings/bgm-cue-and-start-static.md)). Apart from `bgm`, the first read of each is the baseline
+and says nothing. Where these live is in
 [the probes' finding](../../findings/story-flags-and-quests-for-the-trail-static.md).
 
 Not logged, since the mod doesn't read them: a first strike, a noticed start or a Squad Battle told apart, and whether a
@@ -173,6 +177,14 @@ map's points and events as Markdown:
 
 ```sh
 dotnet run --project tools/Metaphor.TrailMap -c Release -v q -- captures/trail.txt --out captures/trail-map.md
+```
+
+With the probes' `bgm` lines, `music` writes the cue-to-area map (#1615): each cue, its total time, each play's length
+and the fields where it played, longest first. A cue plays from its `bgm` line to the next, the trail's end or a
+restart.
+
+```sh
+dotnet run --project tools/Metaphor.TrailMap -c Release -v q -- music captures/trail.txt --out captures/music.md
 ```
 
 ## 5. Propose waypoints and place links from a trail

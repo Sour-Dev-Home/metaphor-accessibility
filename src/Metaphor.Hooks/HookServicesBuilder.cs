@@ -55,6 +55,8 @@ internal static class HookServicesBuilder
         // A Calendar day's events (#193); a Debug build logs each change in what the reads found.
         var calendarTable = new CalendarTableRead();
         var calendarGate = new CalendarGateRead();
+        // The BGM object, read only by the Debug playthrough probes (#1615).
+        var bgmObject = new BgmObjectRead();
         var calendarEvents = new CalendarEventLabels(
             calendarTable, calendarGate, gameData.StoryFlag, log is null ? null : log.MenuNote);
         // The cursors' owners, shared with the message log's rows, which find the log from its cursor (#685).
@@ -85,7 +87,7 @@ internal static class HookServicesBuilder
             KeyName = WindowsKeyNames.Of,
 #if DEBUG
             // The playthrough probes (#1598), Debug and opt-in only: read-only copies for the trail.
-            PlaythroughProbes = PlaythroughProbeMemory.OptedIn(modFolder, gameData),
+            PlaythroughProbes = PlaythroughProbeMemory.OptedIn(modFolder, gameData, bgmObject),
 #endif
         };
         var composed = ModComposition.Compose(
@@ -179,6 +181,7 @@ internal static class HookServicesBuilder
             MissionTable = missionTable,
             CalendarTable = calendarTable,
             CalendarGate = calendarGate,
+            BgmObject = bgmObject,
             InputDevice = inputDevice,
             ActionBindings = actionBindings,
             Cues = cues,

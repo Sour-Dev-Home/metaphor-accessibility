@@ -1,6 +1,7 @@
 using Metaphor.Core;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Settings;
+using Metaphor.NavSounds;
 
 namespace Metaphor.Features.Field.Tests;
 
@@ -81,7 +82,8 @@ public sealed class SightZoneSoundTests
     }
 
     // By ear 2026-12-03 and 2026-12-04 the swell still sounded crackly and too quiet: the hum is louder by a set amount,
-    // loops without a seam, keeps clear of full scale, and has nothing noisy or sharp in it.
+    // loops without a seam, keeps clear of full scale, and has nothing noisy or sharp in it. #1159 moved it up to
+    // 2.5-4 kHz, out of the music's busy 100 Hz-1 kHz, trimmed so its A-weighted loudness stays where it was.
     [Fact]
     public void TheHumIsLouderThanTheSwellBySetDecibelsAndSmooth()
     {
@@ -89,23 +91,53 @@ public sealed class SightZoneSoundTests
         var swell = Shipped(SightZoneSound.Swell);
 
         Assert.Equal(6, SightZoneSounds.HumLouderDecibels);
-        Assert.InRange(
-            20 * Math.Log10(Rms(hum) / Rms(swell)), SightZoneSounds.HumLouderDecibels - 0.5,
-            SightZoneSounds.HumLouderDecibels + 0.5);
+        var louder = SightZoneSounds.HumLouderDecibels + SightZoneRecipes.HumTrimDecibels;
+        Assert.InRange(20 * Math.Log10(Rms(hum) / Rms(swell)), louder - 0.5, louder + 0.5);
         var step = hum.Zip(hum.Skip(1), (a, b) => Math.Abs(b - a)).Max();
         Assert.True(Math.Abs(hum[0] - hum[^1]) <= step, "hum loop seam jumped");
         // No clipping: well under full scale, and a crest factor a few sines give, not a crackle's spikes.
         Assert.True(hum.Max(Math.Abs) < 0.7, "hum peaks too near full scale");
         Assert.True(hum.Max(Math.Abs) / Rms(hum) < 3, "hum has spikes");
-        // No noise or aliasing: its sample-to-sample change says its energy sits below 1 kHz (a crackle or a noise
-        // band reads far higher), and nothing above 2 kHz stands out of the silence.
-        Assert.True(EffectiveHertz(hum) < 1000, $"hum's energy centres at {EffectiveHertz(hum):0} Hz");
+        // Pure sines in the music's quiet 2.5-4 kHz: its partials hold nearly all its power (the rest is the slow
+        // shimmer's sidebands, under a hertz away), and nothing in the busy range below or the air above stands out of
+        // the silence.
+        Assert.All(SightZoneRecipes.HumHertz, hertz => Assert.InRange(hertz, 2500, 4000));
         var rate = hum.Length / 2.0;
         var total = Rms(hum) * Rms(hum);
-        foreach (var hertz in new[] { 2000.0, 3000, 5000, 8000, 12000, 16000 })
+        Assert.True(SightZoneRecipes.HumHertz.Sum(hertz => 2 * Power(hum, rate, hertz) / hum.Length) > total * 0.9);
+        foreach (var hertz in new[] { 110.0, 220, 440, 659.5, 880, 1000, 2000, 5000, 8000, 12000, 16000 })
         {
             Assert.True(Power(hum, rate, hertz) < total * 1e-6, $"hum has energy at {hertz} Hz");
         }
+    }
+
+    // The trim is the A-weighting (IEC 61672-1) gap between #1600's A4/E5/A5 hum and the new partials, at their levels,
+    // so the move up keeps the loudness the warning's curve was set for rather than its raw RMS.
+    [Fact]
+    public void TheHumsTrimMatchesItsOldAWeightedLoudness()
+    {
+        var old = AWeighted([(440, 1), (659.5, 0.36), (880, 0.09)]);
+        var now = AWeighted(
+            SightZoneRecipes.HumHertz.Zip(SightZoneRecipes.HumLevels, (hertz, level) => (hertz, level * level)));
+
+        Assert.InRange(SightZoneRecipes.HumTrimDecibels, old - now - 0.25, old - now + 0.25);
+    }
+
+    // A power-weighted mean of the A-weighting curve over (hertz, power) partials, in decibels.
+    private static double AWeighted(IEnumerable<(double Hertz, double Power)> partials)
+    {
+        var list = partials.ToList();
+        var weighted = list.Sum(p => p.Power * Math.Pow(10, AWeighting(p.Hertz) / 10));
+        return 10 * Math.Log10(weighted / list.Sum(p => p.Power));
+    }
+
+    // IEC 61672-1's A-weighting in decibels.
+    private static double AWeighting(double f)
+    {
+        var f2 = f * f;
+        var middle = Math.Sqrt((f2 + (107.7 * 107.7)) * (f2 + (737.9 * 737.9)));
+        var r = 12194.0 * 12194 * f2 * f2 / ((f2 + (20.6 * 20.6)) * middle * (f2 + (12194.0 * 12194)));
+        return (20 * Math.Log10(r)) + 2.0;
     }
 
     // By ear 2026-12-01d the unpitched swell "sounds too much like white noise": its chord must stand out of the breath.
@@ -145,14 +177,6 @@ public sealed class SightZoneSoundTests
 
     private static float[] Shipped(SightZoneSound sound) =>
         NavSamplesTests.Shipped.Find(SightZoneSounds.FileName(sound))!.Samples.ToArray();
-
-    // The frequency a pure sine with the same ratio of first-difference RMS to RMS would have: 2 sin(πf / rate).
-    private static double EffectiveHertz(float[] samples)
-    {
-        var steps = samples.Zip(samples.Skip(1), (a, b) => (float)(b - a)).ToArray();
-        var ratio = Math.Min(2, Rms(steps) / Rms(samples));
-        return Math.Asin(ratio / 2) * (samples.Length / 2.0) / Math.PI;
-    }
 
     private static double Rms(float[] samples) =>
         Math.Sqrt(samples.Sum(value => (double)value * value) / samples.Length);

@@ -140,9 +140,9 @@ public sealed class SonarTipsTests
 
     // #1584, #1583: the pickup and enemy voices have tips of their own, and objects no longer claim pickups.
     [Theory]
-    [InlineData(1, "two-note chime", "low throb")]
+    [InlineData(1, "two-note chime", "fluttering hiss")]
     [InlineData(2, "glitter", "low rumble")]
-    [InlineData(3, "two-note chime", "low throb")]
+    [InlineData(3, "two-note chime", "fluttering hiss")]
     public void PickupsAndEnemiesNameTheirOwnSounds(int set, string pickup, string enemy)
     {
         file = $$"""{ "limits": { "field": { "soundSet": {{set}} } } }""";

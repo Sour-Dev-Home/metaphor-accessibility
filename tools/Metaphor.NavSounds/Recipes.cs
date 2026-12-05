@@ -71,9 +71,10 @@ public static class Recipes
     // Odd partials only, like a struck hollow bar or a coin: unlike the marimba's 4th and the glockenspiel's 2.76th.
     private static readonly IReadOnlyList<Overtone> Coin = [new(1, 1, 220), new(3, 0.22, 90), new(5, 0.08, 50)];
 
-    // A2's fundamental, the tritone above it, the octave and twelfth: low, with an uneasy beat.
-    private static readonly IReadOnlyList<Overtone> Uneasy =
-        [new(1, 1, 0), new(1.414214, 0.45, 0), new(2, 0.3, 0), new(3, 0.12, 0)];
+    // The enemy hiss's band (#1159): centred in 2.5 to 4 kHz, where the music is quietest (maintainer-run analysis,
+    // 2026-12-05), each of its two band-passes about 1.6 kHz wide there.
+    private const double EnemiesHertz = 3150;
+    private const double EnemiesDamping = 0.5;
 
     // Strong low harmonics, slowly fading, like a short horn call.
     private static readonly IReadOnlyList<Overtone> Brass =
@@ -121,8 +122,9 @@ public static class Recipes
     /// and 3 share it.</summary>
     public static Recipe SonarPickups { get; } = PickupsFor(1);
 
-    /// <summary>Enemies (#1583): a low, uneasy throb on A2 with a tritone above it, swelling in and out under a 5 Hz
-    /// tremolo, below and darker than every other sonar voice. Sets 1 and 3 share it.</summary>
+    /// <summary>Enemies (#1583, #1159): a high hiss of noise around 3.15 kHz under the old throb's 5 Hz flutter, fading
+    /// in over 120 ms and out over 250 ms of its 0.8 s; pitchless, so it is the one sonar voice with no note to clash
+    /// with the music's key, and above the music's busy 100 Hz to 1 kHz. Sets 1 and 3 share it.</summary>
     public static Recipe SonarEnemies { get; } = EnemiesFor(1);
 
     /// <summary>"Squad Battle in reach" (#1583): the cue's low note twice and then a fifth up, on a brassy bar (strong
@@ -143,9 +145,9 @@ public static class Recipes
     /// <summary>The enemy voice's recipe for sound set <paramref name="set"/>.</summary>
     public static Recipe EnemiesFor(int set) => new(
         NavSamples.FileName(SonarKind.Enemies, set), EnemiesPeak,
-        () => Voices.Hum(
-            Sonar.Hertz(SonarKind.Enemies), EnemiesMilliseconds, Uneasy, EnemiesPeak, tremoloHertz: 5,
-            tremoloDepth: 0.6));
+        () => Voices.Hiss(
+            EnemiesHertz, EnemiesDamping, EnemiesMilliseconds, NavSoundSet.Seed + 150, EnemiesPeak, tremoloHertz: 5,
+            tremoloDepth: 0.6, attackMilliseconds: 120, releaseMilliseconds: 250));
 
     /// <summary>Every recipe, sonar first.</summary>
     public static IReadOnlyList<Recipe> All { get; } =

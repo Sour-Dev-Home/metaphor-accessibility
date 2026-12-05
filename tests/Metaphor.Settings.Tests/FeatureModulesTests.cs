@@ -465,6 +465,8 @@ public sealed class FeatureModulesTests
         public byte[]? StoryFlags() => null;
 
         public byte[]? QuestRecords() => null;
+
+        public Core.Logging.BgmState? Bgm() => null;
     }
 
     // #1586: only a Debug build shares the playthrough events, and a battle's start wipe raises one on them.
