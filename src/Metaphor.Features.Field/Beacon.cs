@@ -64,12 +64,7 @@ public sealed class Beacon
     private readonly IAnnouncer announcer;
     private readonly Func<long> milliseconds;
     private readonly Action<string>? log;
-    private readonly IRoutePlanner? routes;
-    private readonly Func<Func<RoutePlan>, Task<RoutePlan>> run;
-    private readonly RouteFollower follower = new();
-    private Task<RoutePlan>? pending;
-    private Vector3 pendingFrom;
-    private bool saidStraight;
+    private readonly BeaconRoute route;
     private readonly FreeRoamGate roam;
     private readonly Func<bool> pauseOn;
     private int? map;
@@ -100,8 +95,6 @@ public sealed class Beacon
     {
         this.pauseOn = pauseOn ?? (() => true);
         this.placement = placement ?? CuePlacement.Plain;
-        this.routes = routes;
-        this.run = run ?? Task.Run;
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
         ArgumentNullException.ThrowIfNull(announcer);
@@ -111,6 +104,7 @@ public sealed class Beacon
         this.announcer = announcer;
         this.milliseconds = milliseconds;
         this.log = log;
+        route = new BeaconRoute(routes, run ?? Task.Run, field, log);
         roam = new FreeRoamGate(field, FreeRoamSettleMilliseconds, milliseconds);
     }
 
@@ -170,9 +164,7 @@ public sealed class Beacon
             map = startMap;
             paused = false;
             target = next;
-            follower.Reset();
-            pending = null;
-            saidStraight = false;
+            route.Reset();
             polled = false;
             sounding = false;
             nextPulseAt = milliseconds();
@@ -271,7 +263,7 @@ public sealed class Beacon
                     distance = far;
                     // The beep's direction is from what is ahead on screen, the camera-relative frame (maintainer, by
                     // ear 2026-11-21 on PR #667); the facing, which the reach test needs, stands in when it isn't read.
-                    var aim = Aim(guided.Unit, pose, now, ref straight) ??
+                    var aim = route.Aim(guided.Unit, pose, now, ref straight) ??
                         new Vector3(guided.Unit.X, guided.Unit.Y, guided.Unit.Z);
                     bearing = CameraFrame.Bearing(pose, aim.X, aim.Z);
                     elevation = CameraFrame.Elevation(pose, aim.X, aim.Y, aim.Z);
@@ -313,61 +305,6 @@ public sealed class Beacon
                 announcer.Announce(new Announcement(NoPathText, Interrupt: false));
             }
         }
-    }
-
-    // The next corner of the route to guide toward, or null to guide straight: takes a finished plan, follows the
-    // route, and asks for a new one when the follower wants it. Sets straight when a plan has found no route, the
-    // first time since the start. Called under the gate.
-    private Vector3? Aim(FieldUnit unit, FieldPose pose, long now, ref bool straight)
-    {
-        if (routes is null)
-        {
-            return null;
-        }
-        var player = new Vector3(pose.X, pose.Y, pose.Z);
-        straight |= TakePlan(now);
-        var step = follower.Step(player, now);
-        if (step.Replan is { } why && pending is null)
-        {
-            Ask(routes, field.MapId(), player, new Vector3(unit.X, unit.Y, unit.Z));
-            log?.Invoke($"beacon route asked: {why}");
-            // A plan that finished at once (or a planner run inline) is followed from this poll.
-            straight |= TakePlan(now);
-            if (pending is null)
-            {
-                step = follower.Step(player, now);
-            }
-        }
-        return step.Aim;
-    }
-
-    // Starts planning; its own method so the closure is allocated only when a route is asked for.
-    private void Ask(IRoutePlanner planner, int? mapId, Vector3 player, Vector3 to)
-    {
-        pendingFrom = player;
-        pending = run(() => planner.Plan(mapId, player, to));
-    }
-
-    // Hands a finished plan to the follower; true when it is the first since the start to find no route.
-    private bool TakePlan(long now)
-    {
-        if (pending is not { IsCompleted: true } done)
-        {
-            return false;
-        }
-        pending = null;
-        var plan = done.IsCompletedSuccessfully
-            ? done.Result
-            : RoutePlan.Failed(RouteOutcome.NoNavMesh, $"plan failed: {done.Exception?.InnerException?.GetType().Name}");
-        follower.Accept(plan, pendingFrom, now);
-        log?.Invoke(string.Create(CultureInfo.InvariantCulture,
-            $"beacon route {plan.Outcome} corners={plan.Corners.Count} {plan.Detail}"));
-        if (plan.Outcome is RouteOutcome.Found or RouteOutcome.Loading || saidStraight)
-        {
-            return false;
-        }
-        saidStraight = true;
-        return true;
     }
 
     private static string Name(BeaconTarget guided) => guided.Unit.Name ?? Nearby.KindWord(guided.Unit.Says);

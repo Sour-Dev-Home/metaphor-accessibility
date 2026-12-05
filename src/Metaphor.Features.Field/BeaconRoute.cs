@@ -1,0 +1,82 @@
+using System.Globalization;
+using System.Numerics;
+using Metaphor.Core.Navigation;
+
+namespace Metaphor.Features.Field;
+
+/// <summary>The <see cref="Beacon"/>'s route (#690): asks <paramref name="routes"/> for a plan, run by
+/// <paramref name="run"/> off the game's thread, follows it with a <see cref="RouteFollower"/>, and gives the corner to
+/// aim at, or null to aim straight at the target. Logs each plan's outcome to <paramref name="log"/>. Not thread-safe:
+/// the beacon calls it under its lock.</summary>
+internal sealed class BeaconRoute(
+    IRoutePlanner? routes, Func<Func<RoutePlan>, Task<RoutePlan>> run, IFieldReads field, Action<string>? log)
+{
+    private readonly RouteFollower follower = new();
+    private Task<RoutePlan>? pending;
+    private Vector3 pendingFrom;
+    private bool saidStraight;
+
+    /// <summary>Forgets the route, a plan being made and whether no route was said, for a new start.</summary>
+    public void Reset()
+    {
+        follower.Reset();
+        pending = null;
+        saidStraight = false;
+    }
+
+    /// <summary>The next corner of the route to guide toward from <paramref name="pose"/>, or null to guide straight
+    /// at <paramref name="unit"/>: takes a finished plan, follows the route, and asks for a new one when the follower
+    /// wants it. Sets <paramref name="straight"/> when a plan has found no route, the first time since the start.
+    /// </summary>
+    public Vector3? Aim(FieldUnit unit, FieldPose pose, long now, ref bool straight)
+    {
+        if (routes is null)
+        {
+            return null;
+        }
+        var player = new Vector3(pose.X, pose.Y, pose.Z);
+        straight |= TakePlan(now);
+        var step = follower.Step(player, now);
+        if (step.Replan is { } why && pending is null)
+        {
+            Ask(routes, field.MapId(), player, new Vector3(unit.X, unit.Y, unit.Z));
+            log?.Invoke($"beacon route asked: {why}");
+            // A plan that finished at once (or a planner run inline) is followed from this poll.
+            straight |= TakePlan(now);
+            if (pending is null)
+            {
+                step = follower.Step(player, now);
+            }
+        }
+        return step.Aim;
+    }
+
+    // Starts planning; its own method so the closure is allocated only when a route is asked for.
+    private void Ask(IRoutePlanner planner, int? mapId, Vector3 player, Vector3 to)
+    {
+        pendingFrom = player;
+        pending = run(() => planner.Plan(mapId, player, to));
+    }
+
+    // Hands a finished plan to the follower; true when it is the first since the start to find no route.
+    private bool TakePlan(long now)
+    {
+        if (pending is not { IsCompleted: true } done)
+        {
+            return false;
+        }
+        pending = null;
+        var plan = done.IsCompletedSuccessfully
+            ? done.Result
+            : RoutePlan.Failed(RouteOutcome.NoNavMesh, $"plan failed: {done.Exception?.InnerException?.GetType().Name}");
+        follower.Accept(plan, pendingFrom, now);
+        log?.Invoke(string.Create(CultureInfo.InvariantCulture,
+            $"beacon route {plan.Outcome} corners={plan.Corners.Count} {plan.Detail}"));
+        if (plan.Outcome is RouteOutcome.Found or RouteOutcome.Loading || saidStraight)
+        {
+            return false;
+        }
+        saidStraight = true;
+        return true;
+    }
+}
