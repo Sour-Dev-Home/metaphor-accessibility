@@ -62,6 +62,19 @@ public sealed class ReachCalloutsTests
         Assert.Equal(["Door, in reach"], Said());
     }
 
+    // #1584: a pickup is said as "Item, in reach" at the gimmick reach, as a chest is.
+    [Fact]
+    public void APickupComingIntoReachIsSaidAsAnItem()
+    {
+        Tick(Standing(0, new FieldUnit(FieldKind.Pickup, 0, 0, 900)));
+        Assert.Empty(announcer.Said);
+
+        Tick(Standing(0, new FieldUnit(FieldKind.Pickup, 0, 0, 250)));
+        Tick(Standing(0, new FieldUnit(FieldKind.Pickup, 0, 0, 200)));
+
+        Assert.Equal(["Item, in reach"], Said());
+    }
+
     // The Debug trail hears each callout once, as it is said (#652).
     [Fact]
     public void EachCalloutReachesTheTrailOnce()

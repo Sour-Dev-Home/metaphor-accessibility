@@ -201,7 +201,7 @@ the game.
 | `whereAmI` | "Where am I": L, or LB with Left on the D-pad. | `true` |
 | `guidance` | The guidance beep toward a nearby thing: Y, or LB with Right on the D-pad. | `true` |
 | `guidancePause` | The beep pausing, not ending, while the game has control (a cutscene or a line), and coming back once free roam has held. Needs `guidance`. | `true` |
-| `reach` | The callout when a door or chest comes into reach: "Door, in reach". | `true` |
+| `reach` | The callout when a door, chest or thing to pick up comes into reach: "Door, in reach", "Item, in reach". | `true` |
 | `stunCallouts` | The callout when a field enemy near you is stunned: "Enemy stunned". | `true` |
 | `shoulderHold` | In the field, LB and RB reach the game when you let go, so LB with RB (the reader) and LB with the D-pad open neither the popularity ranking nor the map. Tapped alone, they still open them. | `true` |
 | `cameraTilt` | "Camera looking down" or "Camera looking up" when the camera tilts past a limit, "Camera level" when it comes back, and the camera's tilt at the end of "where am I". The limits are in `limits`. | `true` |
@@ -215,6 +215,8 @@ the game.
 | `fieldStrikes` | "Defeated" when a strike of yours takes the last HP of a field enemy near you, and "Chain hit, defeated" when an enemy's explosion after your strike does. A hit that leaves HP isn't said: the game plays a sound. | `true` |
 | `fieldResult` | After you defeat a field enemy, says what the Result box gave: "Result: 47 experience, 23 archetype experience, 92 MAG and 63 money". Items aren't said yet. | `true` |
 | `strikeReach` | A short bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so attacking now lands the first strike. Once per approach: again only after it has left your reach. Its sound has its own key in `sounds`. Still being tested. | testing, off |
+| `squadBattleCue` | A low call of three notes from the enemy's side when a field enemy comes close enough to start a Squad Battle with the engage button (Y on the pad), stunned or not. Once per approach: again only after it has moved away. The distance is in `limits`; its sound has its own key in `sounds`. Still being tested. | testing, off |
+| `enemyVoice` | The sonar (`sonar`) sounds field enemies near you with a low, uneasy throb of their own, so you know where they are. Awareness only: nothing locks on. Only enemies within the range in `limits` sound, so a crowded dungeon isn't constant noise; the volume is in `limits` too. Still being tested. | testing, off |
 | `cornerAdvice` | The advice Gallica and the party give in the top-left corner as you roam, with the speaker's name, after the line before it. | `true` |
 | `behindMuffle` | The sonar, route pings, wall tones and guidance beep sound duller and a little quieter when they come from behind the screen's facing, so front and back differ. The angle is in `limits`. Still being tested. | testing, off |
 | `turnPings` | When you turn the camera, a recent route ping plays again from its new side, so turning tells you whether a sound is ahead or behind. The angle is in `limits`. Still being tested. | testing, off |
@@ -235,7 +237,8 @@ the game.
 | `cursorWalls` | A map cursor move stops just short of a wall on the walking map and says Wall first. Still being tested. | testing, off |
 | `cursorWalk` | While the map cursor is out, the auto-walk key H (or the auto-walk chord) starts the guidance beep toward the cursor and walks you there. Needs auto-walk on, and with no controller `keyboardWalk` too. Still being tested. | testing, off |
 | `landmarks` | A quiet chime from each of the 4 nearest named exits on the map, however far, one at a time every few seconds, so you can tell which way they are. A map with no named exit has none. Still being tested. | testing, off |
-| `pickups` | Things to pick up on the ground in the nearby list, as "Item" under chests and items, and in the sonar as objects. One you have taken drops out on the next press or scan. | `true` |
+| `pickups` | Things to pick up on the ground in the nearby list, as "Item" under chests and items, and in the sonar. One you have taken drops out on the next press or scan. | `true` |
+| `pickupVoice` | The sonar (`sonar`) sounds things to pick up (`pickups`) with a bright two-note chime of their own, unlike people and objects. Off, they sound as objects. The volume is in `limits`. | `true` |
 | `sonarGrid` | The sonar (`sonar`) gives people, objects and exits their own turns in one round, packed one spacing apart, so no two of its sounds play at once and a round is only as long as the sounds in it. Replaces the loop length (`sonarLoop`). Still being tested. | testing, off |
 | `peopleReach` | The reach callout (`reach`) says people too when the game's talk prompt comes onto them, by name when the nearby list knows it: "Testa, in reach", or "Person, in reach". It's meant to say only people you can talk to, each time the prompt moves to someone else; still being checked by ear. | `true` |
 | `hidePassersBy` | The nearby list leaves out passers-by, the people the game never lets you talk to, so People holds only people you may be able to talk to. Turn it off to list passers-by again. Still being tested. | testing, off |
@@ -283,6 +286,7 @@ from 0 to 100 that is a share of `soundCueVolume`: 50 plays it at half the sound
 | `enemyNoticed` | A field enemy noticed you, from its side. Needs `field.enemyAwareness`. | on, volume 100 |
 | `enemyGaveUp` | A field enemy gave up the search, from its side. Needs `field.enemyAwareness`. | on, volume 100 |
 | `strikeInReach` | A field enemy is in reach of your strike, in front of you, from its side. Needs `field.strikeReach`. | on, volume 100 |
+| `squadBattleInReach` | A field enemy is close enough to start a Squad Battle, from its side. Needs `field.squadBattleCue`. | on, volume 100 |
 
 ## Limits
 
@@ -317,6 +321,10 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.sonarExitEvery` | Exits sound in the sonar (`sonar`) once every this many loops; people and objects every loop. 1 to 4, in steps of 1. | `2` |
 | `field.sonarPitch` | Shifts every sonar (`sonar`) sound up or down by this many semitones, 0 unchanged, for when it clashes with the music. Walls aren't affected. -6 to 6, in steps of 1. | `0` |
 | `cues.guidanceVolume` | How loud the guidance beep is, as a share of `soundCueVolume`. 0 to 100, in steps of 5. | `100` |
+| `field.pickupVoiceVolume` | How loud the sonar's pickup voice (`pickupVoice`) is, in percent of the sonar's volume. 0 to 100, in steps of 5. | `100` |
+| `field.enemyVoiceVolume` | How loud the sonar's enemy voice (`enemyVoice`) is, in percent of the sonar's volume. 0 to 100, in steps of 5. | `100` |
+| `field.enemyVoiceRange` | How far away, in steps, an enemy still sounds in the sonar (`enemyVoice`). Never past the sonar's own range. 3 to 40, in steps of 1. | `15` |
+| `field.squadBattleReach` | How near, in game units (100 is a step), a field enemy must be for the Squad Battle cue (`squadBattleCue`). The game's own distance isn't known yet; 400 is inside every engage logged so far. 100 to 1000, in steps of 50. | `400` |
 | `cues.otherVolume` | How loud the one-shot sounds are (hits and the mark sound), as a share of `soundCueVolume`. 0 to 100, in steps of 5. | `100` |
 | `field.behindMuffleDegrees` | How far round from straight ahead, in degrees either way, a navigation sound must come from to be muffled as behind you (`behindMuffle`). 90 to 170, in steps of 5. | `100` |
 | `field.turnPingDegrees` | How far the camera must turn, in degrees, for the sonar's or a route ping's last sound to play again (`turnPings`). 10 to 90, in steps of 5. | `30` |
@@ -345,13 +353,13 @@ read as one list, without its group names.
 | Exploring › Finding things, advanced | `field.nearbyHeight` |
 | Exploring › Guidance | `field.guidance`, `field.objectiveGuidance`, `field.guidancePause`, `field.cornerAdvice`, `field.routePings`, `field.autoWalk`, `field.keyboardWalk` |
 | Exploring › Guidance, advanced | `field.objectiveExits`, `field.lockPause`, `field.turnPings`, `limits.field.turnPingDegrees` |
-| Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `limits.field.sonarRange`, `field.soundFiles`, `field.blockedBump` |
+| Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `limits.field.sonarRange`, `field.pickupVoice`, `limits.field.pickupVoiceVolume`, `field.soundFiles`, `field.blockedBump` |
 | Exploring › Walls and sonar, advanced | `field.behindMuffle`, `limits.field.behindMuffleDegrees`, `field.heightPan`, `field.nearFieldPan`, `field.sharpCentrePan`, `field.headShadow`, `field.hrtf`, `limits.field.sonarExitEvery`, `limits.field.sonarPitch`, `limits.field.sonarPerKind`, `limits.field.sonarVoices`, `limits.field.sonarLoop`, `limits.field.sonarSpacing`, `limits.field.sonarLength`, `field.sonarGrid` |
-| Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.fieldResult`, `field.enemyAwareness`, `field.strikeReach`, `field.sightZones`, `field.sightZoneSound`, `field.pauseInSettings`, `field.quietInSettings` |
+| Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.fieldResult`, `field.enemyAwareness`, `field.strikeReach`, `field.squadBattleCue`, `limits.field.squadBattleReach`, `field.enemyVoice`, `limits.field.enemyVoiceRange`, `limits.field.enemyVoiceVolume`, `field.sightZones`, `field.sightZoneSound`, `field.pauseInSettings`, `field.quietInSettings` |
 | Exploring › Map cursor | `field.mapCursor`, `field.cursorNorthUp`, `field.cursorListener`, `field.cursorWalls`, `field.cursorWalk` |
 | Exploring › Camera, advanced | `field.cameraTilt`, `limits.field.cameraDownDegrees`, `limits.field.cameraUpDegrees`, `limits.field.cameraMarginDegrees` |
 | Sounds and volume › Volume | `soundCueVolume`, `limits.cues.sonarVolume`, `limits.cues.guidanceVolume`, `limits.field.wallVolume`, `limits.field.routePingVolume`, `limits.cues.otherVolume`, `speech.settingsMenuQuietGame` |
-| Sounds and volume › Volume, advanced | `sounds.allyHit.on`, `sounds.allyHit.volume`, `sounds.enemyHit.on`, `sounds.enemyHit.volume`, `sounds.mark.on`, `sounds.mark.volume`, `sounds.enemyNoticed.on`, `sounds.enemyNoticed.volume`, `sounds.enemyGaveUp.on`, `sounds.enemyGaveUp.volume`, `sounds.strikeInReach.on`, `sounds.strikeInReach.volume`, `limits.field.sonarLoudest`, `limits.field.sonarQuietest`, `limits.field.soundSet` |
+| Sounds and volume › Volume, advanced | `sounds.allyHit.on`, `sounds.allyHit.volume`, `sounds.enemyHit.on`, `sounds.enemyHit.volume`, `sounds.mark.on`, `sounds.mark.volume`, `sounds.enemyNoticed.on`, `sounds.enemyNoticed.volume`, `sounds.enemyGaveUp.on`, `sounds.enemyGaveUp.volume`, `sounds.strikeInReach.on`, `sounds.strikeInReach.volume`, `sounds.squadBattleInReach.on`, `sounds.squadBattleInReach.volume`, `limits.field.sonarLoudest`, `limits.field.sonarQuietest`, `limits.field.soundSet` |
 | Sounds and volume › Hear the sounds | `speech.soundLibrary`, each sound, one row per sound (while `speech.soundLibrary` is on) |
 | Controls and keys › Controls | `speech.padSpeechStop`, `speech.policy`, `field.shoulderHold`, `limits.shoulders.tapLength`, `speech.nameEntryPadEnter`, `speech.nameEntryKeyboard` |
 | Controls and keys › Keys | Hear the key list (an action), every key (read-only and hidden for now, see Keys), `speech.keyRebinding`, Reset all keys (an action, while `speech.keyRebinding` is on) |

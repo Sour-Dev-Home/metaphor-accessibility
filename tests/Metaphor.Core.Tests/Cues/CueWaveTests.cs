@@ -94,6 +94,19 @@ public sealed class CueWaveTests
         Assert.True(noticed.Count >= 3);
     }
 
+    [Fact]
+    public void TheSquadBattleCueSitsBelowEveryOtherEnemyCueAndRepeatsBeforeItRises()
+    {
+        // #1583: told from the strike bell (and the notice and gave-up) by register and shape.
+        var squad = CueCatalogue.For(Cue.SquadBattleInReach).Steps.Where(s => s.Hertz > 0).Select(s => s.Hertz).ToList();
+        var others = new[] { Cue.StrikeInReach, Cue.EnemyGaveUp, Cue.EnemyNoticed }
+            .SelectMany(c => CueCatalogue.For(c).Steps).Select(s => s.Hertz).Where(hertz => hertz > 0);
+
+        Assert.True(squad.Max() < others.Min());
+        Assert.Equal(squad[0], squad[1]);
+        Assert.True(squad[2] > squad[1]);
+    }
+
     [Theory]
     [InlineData(-1, 1, 0)]
     [InlineData(0, 0.70710678, 0.70710678)]

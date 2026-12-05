@@ -11,6 +11,12 @@ public enum SonarKind
     People,
     Objects,
     Exits,
+
+    /// <summary>Things to pick up (#1584): their own voice, so one beside people isn't masked.</summary>
+    Pickups,
+
+    /// <summary>Field enemies (#1583): a low, wary voice, within its own range.</summary>
+    Enemies,
 }
 
 /// <summary>The redesigned field sonar (#827, #928, maintainer decisions 2026-11-24): continuous per-thing steady
@@ -18,7 +24,8 @@ public enum SonarKind
 /// <see cref="SonarLimits.PerKind"/> (two) of the same kind within the nearby list's radius (#931), each sounding once
 /// per loop (#1110, <see cref="SonarLimits"/>: every pacing and volume value is a setting). People play a synthesized
 /// voice-like murmur, objects a gentle shimmer and exits a soft filtered breeze (<see cref="NavSamples"/>; distinct
-/// fallback pitches when sound files are off). Farther things play both quieter and duller (a distance low-pass), and
+/// fallback pitches when sound files are off); pickups and enemies have voices of their own (#1584, #1583,
+/// <see cref="VoiceOf"/>). Farther things play both quieter and duller (a distance low-pass), and
 /// things on another floor (#650, moved into #928) shift higher and brighter above the player or lower and duller below
 /// (<see cref="Nearby.HeightThreshold"/>). Path-finding beeps (<see cref="Beacon"/>, <see cref="RoutePings"/>) sit
 /// outside the 3-voice cap on their own channels, while the sonar ducks to <see cref="NavFloor.DuckedPercent"/> under
@@ -123,57 +130,6 @@ public sealed partial class Sonar
     /// <summary>The sonar channels, one per voice.</summary>
     public static IReadOnlyList<ToneChannel> Channels => VoiceChannels;
 
-    /// <summary>The sonar's kind for a thing the nearby list calls <paramref name="kind"/>, or null for one it doesn't
-    /// sound (enemies).</summary>
-    public static SonarKind? KindOf(NearbyKind kind) => kind switch
-    {
-        NearbyKind.Person => SonarKind.People,
-        NearbyKind.Chest or NearbyKind.Item or NearbyKind.Examine or NearbyKind.Obstacle => SonarKind.Objects,
-        NearbyKind.Door or NearbyKind.Exit => SonarKind.Exits,
-        _ => null,
-    };
-
-    /// <summary>Picks up to <paramref name="voices"/> (at most <see cref="MaxVoices"/>) nearest sonar-eligible things
-    /// within <paramref name="maxRadius"/> of <paramref name="view"/>, with at most <paramref name="perKind"/> of any
-    /// one <see cref="SonarKind"/> (#928, #1110). <paramref name="first"/>, the exit that leads on (#1215), comes before
-    /// everything nearer while it is within range.</summary>
-    public static IReadOnlyList<FieldUnit> Select(
-        FieldView view, double maxRadius, int perKind, int voices, FieldUnit? first = null)
-    {
-        ArgumentNullException.ThrowIfNull(view);
-        voices = Math.Clamp(voices, 0, MaxVoices);
-        var picked = new List<FieldUnit>(voices);
-        if (voices == 0)
-        {
-            return picked;
-        }
-        var counts = new int[Enum.GetValues<SonarKind>().Length];
-        var lead = first is null ? [] : Nearby.AllWithin(view with { Units = [first] }, radius: maxRadius);
-        foreach (var thing in lead.Concat(Nearby.AllWithin(view, radius: maxRadius)))
-        {
-            if (KindOf(thing.Unit.Says) is not { } kind)
-            {
-                continue;
-            }
-            // Awareness only (#1541): a person the game never lets the player talk to (PassersBy) doesn't ring.
-            if (kind == SonarKind.People && PassersBy.Is(thing.Unit))
-            {
-                continue;
-            }
-            if (counts[(int)kind] >= perKind)
-            {
-                continue;
-            }
-            counts[(int)kind]++;
-            picked.Add(thing.Unit);
-            if (picked.Count == voices)
-            {
-                break;
-            }
-        }
-        return picked;
-    }
-
     /// <summary>Updates the three continuous sonar voices to match the field now, or silences them when off, in
     /// <see cref="SonarMode.Off"/>, unheld in <see cref="SonarMode.Held"/>, or out of free roam.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it goes quiet.")]
@@ -239,7 +195,8 @@ public sealed partial class Sonar
                         CameraHeading = pose.Value.CameraHeading,
                         CameraPitch = pose.Value.CameraPitch,
                     };
-                    active = [.. Select(viewAtListener, maxRadius, limits.PerKind, limits.Voices, leadsOn?.Invoke(viewAtListener))];
+                    active = [.. Select(
+                        viewAtListener, maxRadius, limits.PerKind, limits.Voices, leadsOn?.Invoke(viewAtListener), limits)];
                 }
                 Voice(pose.Value, maxRadius, limits, now);
             }
@@ -249,7 +206,6 @@ public sealed partial class Sonar
             }
         }
     }
-
 
     /// <summary>The sonar's active set for an F8 mark (#928): each voice's key in channel order, <c>-</c> for a silent
     /// one, such as <c>p1|Door@-300,0|-</c>. Keys are ids or kinds and places, never names.</summary>
@@ -284,14 +240,17 @@ public sealed partial class Sonar
             {
                 index = Array.FindIndex(slots, s => s.Key is null);
             }
-            if (index < 0 || KindOf(unit.Says) is not { } kind)
+            // The range was the scan's to judge (Select); between scans the voice stays, so an enemy at the edge doesn't
+            // flicker.
+            if (index < 0 || VoiceOf(unit, 0, limits) is not { } kind)
             {
                 continue;
             }
             var dx = unit.X - pose.X;
             var dz = unit.Z - pose.Z;
             var distance = Math.Sqrt((dx * dx) + (dz * dz));
-            var volume = Volume(distance, maxRadius, limits.Loudest, limits.Quietest) * share / 100;
+            var volume = Volume(distance, maxRadius, limits.Loudest, limits.Quietest) * share / 100 *
+                VolumePercent(kind, limits) / 100;
             if (volume <= 0)
             {
                 if (slots[index].Key is not null)

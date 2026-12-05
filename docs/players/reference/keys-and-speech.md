@@ -148,8 +148,8 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   you get there. Press again to stop: "Guidance off". A menu or a dialogue stops it too. The beep points at the next
   turn of a walking route around walls, and plans again if you stray or get stuck; with no route it points straight
   and says "No path found, pointing straight" once (#690). It plays only while sound cues are on.
-- With no key: walking up to a door or chest says "Door, in reach" or "Chest, in reach" once, after anything being
-  said. Move away or turn, then come back, and it says it again. A new callout cuts off the one being said instead of
+- With no key: walking up to a door, chest or thing to pick up says "Door, in reach", "Chest, in reach" or "Item, in
+  reach" once, after anything being said. Move away or turn, then come back, and it says it again. A new callout cuts off the one being said instead of
   waiting behind it. People are said this way too (`peopleReach`): "Testa, in
   reach", or "Person, in reach" without a name.
 - Distances are rough steps: treat them as near or far.

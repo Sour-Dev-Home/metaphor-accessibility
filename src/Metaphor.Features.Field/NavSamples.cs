@@ -92,6 +92,9 @@ public sealed class NavSamples
     /// <summary>The designed strike-in-reach cue's file (#186), set 1 only, as the give-up cue's.</summary>
     public const string StrikeInReachFileName = "strike-in-reach.wav";
 
+    /// <summary>The designed Squad Battle cue's file (#1583), set 1 only, as the give-up cue's.</summary>
+    public const string SquadBattleInReachFileName = "squad-battle-in-reach.wav";
+
     /// <summary>Replaces the loaded bank in place (#928 reload key), returning how many files loaded.</summary>
     public int Reload(Func<SoundBank> load)
     {
@@ -122,13 +125,15 @@ public sealed class NavSamples
     public CueSample? SightZone(SightZoneSound sound) => FindGated(_ => SightZoneSounds.FileName(sound));
 
     /// <summary>A one-shot cue's designed sound (#1085) in sets 1 and 3, or null for its notes: only
-    /// <see cref="Cue.EnemyGaveUp"/> and <see cref="Cue.StrikeInReach"/> (#186) have one so far.</summary>
+    /// <see cref="Cue.EnemyGaveUp"/>, <see cref="Cue.StrikeInReach"/> (#186) and <see cref="Cue.SquadBattleInReach"/>
+    /// (#1583) have one so far.</summary>
     public CueSample? For(Cue cue)
     {
         var name = cue switch
         {
             Cue.EnemyGaveUp => EnemyGaveUpFileName,
             Cue.StrikeInReach => StrikeInReachFileName,
+            Cue.SquadBattleInReach => SquadBattleInReachFileName,
             _ => null,
         };
         return name is not null && on() && ActiveSet != 2 ? FindFromBank(_ => name) : null;

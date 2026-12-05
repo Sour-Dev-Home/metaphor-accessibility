@@ -33,15 +33,21 @@ The sonar sounds up to 3 of the nearest things in the field at once, within 40 s
 sounds in it. It is controlled by
 `field.sonar`, and `limits.field.sonarMode` says when: 1 always (the default), 2 only while the sonar key is held, 0 off.
 Its volume is `limits.cues.sonarVolume`; `limits.field.sonarPitch` shifts every sonar sound up or down by up to 6
-semitones if it clashes with the music. People are only those you can talk to, never passers-by; the ringing is for awareness, and you go to someone with N, then G. Objects include chests, items and things to examine.
+semitones if it clashes with the music. People are only those you can talk to, never passers-by; the ringing is for awareness, and you go to someone with N, then G. Objects include chests and things to examine. Things to pick up (`field.pickups`)
+have their own voice (`field.pickupVoice`, on; `limits.field.pickupVoiceVolume`), so one beside people isn't lost
+under them; with it off they sound as objects. Field enemies have a low voice of their own while the testing
+`field.enemyVoice` is on, only within `limits.field.enemyVoiceRange` (15 steps by default) and while alive; it is
+for awareness only and locks on to nothing (`limits.field.enemyVoiceVolume`).
 
-Each kind has its own pitch, so you can tell people, objects and exits apart without looking:
+Each kind has its own pitch, so you can tell people, objects, exits, pickups and enemies apart without looking:
 
 | Kind | Sound set 1 | Sound set 2 | Sound set 3 (default) |
 |---|---|---|---|
 | People | A soft marimba (mallet) note, in the middle of the range (E4). | A steady, voice-like murmur, in the middle. | Two short marimba notes 200 ms apart, the second a little lighter, two octaves above the exits (E5). |
 | Objects | A glockenspiel (bell) note, high and bright (B5), a little quieter than the others. | A gentle, crystalline shimmer, high. | A bell-like hum that swells in and out over one second with a slow flutter (3 Hz), an octave above the exits (E4). |
 | Exits | A low, soft wooden pluck (E3). | A soft breeze of filtered air over a low tone, low. | One long, low plucked tone that rises slowly and rings for 1.8 seconds (E3), the lowest layer. |
+| Pickups | Two quick bright notes a fifth apart, E6 then B6, on a hollow coin-like bar: the highest sonar voice. | A high glitter over a bright tone. | As set 1, played whole. |
+| Enemies (testing) | A low, uneasy throb on A2 with a tritone above it, swelling in and out with a fast flutter (5 Hz) over 0.8 seconds: the lowest sonar voice. | A low rumble of filtered noise over a low tone. | As set 1, played whole. |
 
 Sets 1 and 3 share everything but the sonar, so set 3 differs from set 1 only in the layered sonar sounds. Set 3
 is the default since 2026-11-30 (#1085); the code describes it as "for an A/B against set 1" (`tools/Metaphor.NavSounds/SetThreeRecipes.cs`).
@@ -103,6 +109,14 @@ With `field.strikeReach`, from the side the enemy is on:
   comes within reach of your strike in front of you. Attack then and the first strike lands. It plays again only after
   the enemy has left your reach. With `soundFiles` on in sound set 1 or 3 the notes are bright bell strokes; in set 2
   they are plain notes.
+
+With `field.squadBattleCue` (testing), from the side the enemy is on:
+
+- **Squad Battle in reach** (`sounds.squadBattleInReach`): a low note twice, then a fifth up, like a short horn call,
+  once when a field enemy comes close enough to start a Squad Battle with the engage button (Y on the pad), on any
+  side, stunned or not. It is far lower than the strike bell. It plays again only after the enemy has moved away. The
+  distance is `limits.field.squadBattleReach` (400 by default, a guess inside every engage logged so far). With
+  `soundFiles` on in sound set 1 or 3 it is a brassy call; in set 2 plain notes.
 
 With `field.sightZones`, from the side the enemy is on:
 

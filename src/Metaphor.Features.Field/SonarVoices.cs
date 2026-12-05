@@ -1,0 +1,79 @@
+namespace Metaphor.Features.Field;
+
+/// <summary>What the sonar sounds (#928, #1584, #1583): which kind's voice a thing takes, and the nearest things it picks
+/// to voice. Split from <c>Sonar.cs</c> when pickups and enemies got voices of their own.</summary>
+public sealed partial class Sonar
+{
+    /// <summary>The sonar's kind for a thing the nearby list calls <paramref name="kind"/>, or null for one it never
+    /// sounds. Pickups (<see cref="NearbyKind.Item"/>) have their own voice (#1584) and enemies theirs (#1583); whether
+    /// those play, and how, is <see cref="VoiceOf"/>'s.</summary>
+    public static SonarKind? KindOf(NearbyKind kind) => kind switch
+    {
+        NearbyKind.Person => SonarKind.People,
+        NearbyKind.Item => SonarKind.Pickups,
+        NearbyKind.Enemy => SonarKind.Enemies,
+        NearbyKind.Chest or NearbyKind.Examine or NearbyKind.Obstacle => SonarKind.Objects,
+        NearbyKind.Door or NearbyKind.Exit => SonarKind.Exits,
+        _ => null,
+    };
+
+    /// <summary>The voice <paramref name="unit"/>, <paramref name="distance"/> away on the ground, plays under
+    /// <paramref name="limits"/>, or null for none. With the pickup voice off a pickup sounds as an object, as before
+    /// #1584. An enemy sounds only with the enemy voice on, alive (its HP above 0, or unread) and within the enemy range
+    /// (#1583): awareness only, so a crowded dungeon isn't constant noise. A person the game never lets the player talk
+    /// to (<see cref="PassersBy"/>) doesn't sound (#1541).</summary>
+    public static SonarKind? VoiceOf(FieldUnit unit, double distance, SonarLimits limits)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        return KindOf(unit.Says) switch
+        {
+            SonarKind.People when PassersBy.Is(unit) => null,
+            SonarKind.Pickups when !limits.PickupVoice => SonarKind.Objects,
+            SonarKind.Enemies when !limits.EnemyVoice || unit.Hp is <= 0 || distance > limits.EnemyRange => null,
+            var kind => kind,
+        };
+    }
+
+    /// <summary>The share of the sonar's volume <paramref name="kind"/> plays at, in percent: the pickup and enemy
+    /// voices' own volume settings (#1584, #1583), 100 for the rest.</summary>
+    public static int VolumePercent(SonarKind kind, SonarLimits limits) => kind switch
+    {
+        SonarKind.Pickups => limits.PickupVolume,
+        SonarKind.Enemies => limits.EnemyVolume,
+        _ => 100,
+    };
+
+    /// <summary>Picks up to <paramref name="voices"/> (at most <see cref="MaxVoices"/>) nearest sonar-eligible things
+    /// within <paramref name="maxRadius"/> of <paramref name="view"/>, with at most <paramref name="perKind"/> of any
+    /// one <see cref="SonarKind"/> (#928, #1110). <paramref name="first"/>, the exit that leads on (#1215), comes before
+    /// everything nearer while it is within range. <paramref name="voicing"/>'s voice settings say which voice each
+    /// thing takes (<see cref="VoiceOf"/>), <see cref="SonarLimits.Default"/>'s when null.</summary>
+    public static IReadOnlyList<FieldUnit> Select(
+        FieldView view, double maxRadius, int perKind, int voices, FieldUnit? first = null, SonarLimits? voicing = null)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        voices = Math.Clamp(voices, 0, MaxVoices);
+        var picked = new List<FieldUnit>(voices);
+        if (voices == 0)
+        {
+            return picked;
+        }
+        var limits = voicing ?? SonarLimits.Default;
+        var counts = new int[Enum.GetValues<SonarKind>().Length];
+        var lead = first is null ? [] : Nearby.AllWithin(view with { Units = [first] }, radius: maxRadius);
+        foreach (var thing in lead.Concat(Nearby.AllWithin(view, radius: maxRadius)))
+        {
+            if (VoiceOf(thing.Unit, thing.Distance, limits) is not { } kind || counts[(int)kind] >= perKind)
+            {
+                continue;
+            }
+            counts[(int)kind]++;
+            picked.Add(thing.Unit);
+            if (picked.Count == voices)
+            {
+                break;
+            }
+        }
+        return picked;
+    }
+}

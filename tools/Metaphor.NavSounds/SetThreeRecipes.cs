@@ -59,6 +59,12 @@ public static class SetThreeRecipes
             PeopleMilliseconds, [new(PeopleHertz, 0), new(PeopleHertz, 200, 0.85)], PeoplePeak,
             attackMilliseconds: 15, releaseMilliseconds: 120));
 
-    /// <summary>The set's recipes, lowest layer first.</summary>
-    public static IReadOnlyList<Recipe> All { get; } = [Exits, Objects, People];
+    /// <summary>Pickups (#1584): set 1's two-note chime, played whole.</summary>
+    public static Recipe Pickups { get; } = Recipes.PickupsFor(Set);
+
+    /// <summary>Enemies (#1583): set 1's low throb, played whole.</summary>
+    public static Recipe Enemies { get; } = Recipes.EnemiesFor(Set);
+
+    /// <summary>The set's recipes, lowest layer first, then the pickup and enemy voices.</summary>
+    public static IReadOnlyList<Recipe> All { get; } = [Exits, Objects, People, Pickups, Enemies];
 }

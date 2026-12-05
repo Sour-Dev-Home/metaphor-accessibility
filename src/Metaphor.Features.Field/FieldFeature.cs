@@ -34,8 +34,8 @@ public enum FieldFeature
     GuidancePause,
 
     /// <summary>The callout when a door or chest comes into reach (#644).</summary>
-    [SettingKey("field", "reach", "Reach callouts", Order = 2050, Description = "The callout when a door or chest " +
-        "comes into reach: \"Door, in reach\".")]
+    [SettingKey("field", "reach", "Reach callouts", Order = 2050, Description = "The callout when a door, chest " +
+        "or thing to pick up comes into reach: \"Door, in reach\", \"Item, in reach\".")]
     Reach,
 
     /// <summary>The callout when a field enemy is stunned (#772).</summary>
@@ -127,6 +127,20 @@ public enum FieldFeature
         "attacking now lands the first strike. Once per approach: again only after it has left your reach. Its " +
         "sound has its own key in `sounds`.")]
     StrikeReach,
+
+    /// <summary>The cue when a field enemy comes within reach of the game's Squad Battle engage (#1583).</summary>
+    [SettingKey("field", "squadBattleCue", "Squad Battle cue", Testing = true, Order = 2156, Description = "A low " +
+        "call of three notes from the enemy's side when a field enemy comes close enough to start a Squad Battle " +
+        "with the engage button (Y on the pad), stunned or not. Once per approach: again only after it has moved " +
+        "away. The distance is in `limits`; its sound has its own key in `sounds`.")]
+    SquadBattleCue,
+
+    /// <summary>Field enemies in the sonar, with their own voice (#1583).</summary>
+    [SettingKey("field", "enemyVoice", "Enemy sonar voice", Testing = true, Order = 2157, Description = "The sonar " +
+        "(`sonar`) sounds field enemies near you with a low, uneasy throb of their own, so you know where they are. " +
+        "Awareness only: nothing locks on. Only enemies within the range in `limits` sound, so a crowded dungeon " +
+        "isn't constant noise; the volume is in `limits` too.")]
+    EnemyVoice,
 
     /// <summary>The top-left corner advice from Gallica and the party (#587).</summary>
     [SettingKey("field", "cornerAdvice", "Corner advice", Order = 2160, Description = "The advice " +
@@ -256,9 +270,15 @@ public enum FieldFeature
     /// <summary>Pickups (gather points) in the nearby list and the sonar as items, taken ones left out (#949, #950,
     /// <see cref="OptInListsGate"/>).</summary>
     [SettingKey("field", "pickups", "Pickups", Order = 2350, Description = "Things to pick up " +
-        "on the ground in the nearby list, as \"Item\" under chests and items, and in the sonar as objects. One you " +
+        "on the ground in the nearby list, as \"Item\" under chests and items, and in the sonar. One you " +
         "have taken drops out on the next press or scan.")]
     Pickups,
+
+    /// <summary>Pickups' own sonar voice (#1584), so one beside people isn't masked.</summary>
+    [SettingKey("field", "pickupVoice", "Pickup sonar voice", Order = 2351, Description = "The sonar (`sonar`) " +
+        "sounds things to pick up (`pickups`) with a bright two-note chime of their own, unlike people and " +
+        "objects. Off, they sound as objects. The volume is in `limits`.")]
+    PickupVoice,
 
     /// <summary>The sonar's shared beat grid (#1085, <see cref="SonarGrid"/>).</summary>
     [SettingKey("field", "sonarGrid", "Sonar beat grid", Testing = true, Order = 2360, Description = "The sonar " +

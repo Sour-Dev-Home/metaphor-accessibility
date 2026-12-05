@@ -94,6 +94,14 @@ public static class NavSoundSet
         var exits = Synth.FilteredNoise(
             sonarSeconds, Seed + (was * 30), 760, 0.28, (int)Sonar.Hertz(SonarKind.Exits), 0.45, ExitsGain);
         sounds.Add(new(NavSamples.FileName(SonarKind.Exits, set), Synth.Wav(exits, 0)));
+
+        // Pickups (#1584) and enemies (#1583), steady loops in the same style: a high glitter and a low rumble.
+        var pickups = Synth.FilteredNoise(
+            sonarSeconds, Seed + 40, 3200, 0.12, (int)Sonar.Hertz(SonarKind.Pickups), 0.70, ObjectsGain);
+        sounds.Add(new(NavSamples.FileName(SonarKind.Pickups, set), Synth.Wav(pickups, 0)));
+        var enemies = Synth.FilteredNoise(
+            sonarSeconds, Seed + 41, 260, 0.30, (int)Sonar.Hertz(SonarKind.Enemies), 0.60, ExitsGain);
+        sounds.Add(new(NavSamples.FileName(SonarKind.Enemies, set), Synth.Wav(enemies, 0)));
     }
 
     private static void RenderSet(List<NavSound> sounds, int set)

@@ -24,7 +24,7 @@ public sealed class FieldModule : IFeatureModule
     [
         TiltLimits.Down, TiltLimits.Up, TiltLimits.Margin, WallLimits.Range, WallLimits.Loudness,
         RoutePingLimits.Loudness, CueVolumes.Sonar, Sonar.ModeLimit, NavSamples.SoundSet, CueVolumes.Guidance,
-        CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps,
+        CuePlacement.MuffleDegrees, TurnPings.Degrees, Nearby.RadiusSteps, SquadBattleCue.ReachSlider,
         .. SonarLimits.Sliders,
     ];
 
@@ -336,6 +336,12 @@ public sealed class FieldModule : IFeatureModule
         context.AddControls(new StrikeReach(
             field, context.Output(FieldFeature.StrikeReach).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.StrikeReach), () => settings.Current.IsOn(FieldFeature.HeadShadow),
+            samples));
+        // The Squad Battle cue (#1583), testing: as the strike cue, at the reach in limits.
+        context.AddControls(new SquadBattleCue(
+            field, context.Output(FieldFeature.SquadBattleCue).Cues, () => Environment.TickCount64,
+            () => settings.Current.IsOn(FieldFeature.SquadBattleCue),
+            () => SquadBattleCue.ReachSlider.From(settings.Current), () => settings.Current.IsOn(FieldFeature.HeadShadow),
             samples));
         // The sight-zone warning (#693), testing: a held sizzle near an unaware enemy's sight, quiet once one notices.
         context.AddControls(new SightZoneWarning(
