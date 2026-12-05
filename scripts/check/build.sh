@@ -403,7 +403,7 @@ pre_push_stage() {
   fi
   take_lock nowait
   root="$(git rev-parse --show-toplevel)" || die "could not find the repository root"
-  solution="$root/Metaphor.sln"
+  solution="$root/Metaphor.slnx"
   [ -f "$solution" ] || die "pre-push stage needs $(basename "$solution") at the repository root"
   command -v dotnet > /dev/null || die "pre-push stage needs the .NET SDK (dotnet) on PATH"
   export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
@@ -453,7 +453,7 @@ full_dotnet_checks() {
   timed_step repeat bash "$check_dir/check/repeat-tests.sh" run "$(category_filter)" ||
     report "tests: a new or changed test failed when repeated (see the names above)"
   timed_step format dotnet format whitespace "$solution" --verify-no-changes ||
-    report "format: files need formatting (run: dotnet format whitespace Metaphor.sln)"
+    report "format: files need formatting (run: dotnet format whitespace Metaphor.slnx)"
   # The scripts' own Pester tests, against the stand-in game (no game needed). Pester 5 or later, every
   # test of every file, each file split across processes run at once (scripts/check/run-pester.sh). Then the check-script
   # suites (scripts/check/run-check-suites.sh). On a clean tree both get --reuse: a suite whose declared paths are

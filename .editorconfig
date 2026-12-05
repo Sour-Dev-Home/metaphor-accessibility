@@ -8,7 +8,7 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 4
 
-[*.{json,yml,yaml,props,targets,csproj,sln}]
+[*.{json,yml,yaml,props,targets,csproj,sln,slnx}]
 indent_size = 2
 
 # The .NET tools (dotnet new, dotnet sln, Visual Studio) write these with a BOM; match them rather than fight them.

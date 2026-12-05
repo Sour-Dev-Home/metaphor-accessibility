@@ -79,7 +79,7 @@ public sealed class GameDataTests : IDisposable
     private string MakeRepo()
     {
         var repo = Directory.CreateDirectory(Path.Combine(_temp.FullName, "repo")).FullName;
-        File.WriteAllText(Path.Combine(repo, "Metaphor.sln"), "");
+        File.WriteAllText(Path.Combine(repo, "Metaphor.slnx"), "");
         return repo;
     }
 

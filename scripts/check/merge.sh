@@ -129,7 +129,7 @@ merge_checks() {
       report "build: failed, see the errors above"
     fi
     timed_step format dotnet format whitespace "$solution" --verify-no-changes ||
-      report "format: files need formatting (run: dotnet format whitespace Metaphor.sln)"
+      report "format: files need formatting (run: dotnet format whitespace Metaphor.slnx)"
   else
     echo "full: .NET build and tests reused: no project's inputs changed on both sides"
   fi

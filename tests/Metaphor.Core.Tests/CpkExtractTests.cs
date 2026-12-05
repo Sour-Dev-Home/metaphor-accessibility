@@ -19,7 +19,7 @@ public sealed class CpkExtractTests : IDisposable
         repo = Path.Combine(temp, "repo");
         game = Path.Combine(temp, "game");
         Directory.CreateDirectory(Path.Combine(repo, ".git"));
-        File.WriteAllText(Path.Combine(repo, "Metaphor.sln"), "");
+        File.WriteAllText(Path.Combine(repo, "Metaphor.slnx"), "");
         Directory.CreateDirectory(Path.Combine(repo, "docs"));
         Directory.CreateDirectory(game);
         using var archive = CpkArchiveTests.Archive(

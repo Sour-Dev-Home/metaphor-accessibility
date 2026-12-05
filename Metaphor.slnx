@@ -1,0 +1,48 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/installer/">
+    <Project Path="installer/Metaphor.Installer/Metaphor.Installer.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Metaphor.Composition/Metaphor.Composition.csproj" />
+    <Project Path="src/Metaphor.Core/Metaphor.Core.csproj" />
+    <Project Path="src/Metaphor.Features.Battle/Metaphor.Features.Battle.csproj" />
+    <Project Path="src/Metaphor.Features.Dialogue/Metaphor.Features.Dialogue.csproj" />
+    <Project Path="src/Metaphor.Features.Field/Metaphor.Features.Field.csproj" />
+    <Project Path="src/Metaphor.Features.Menus/Metaphor.Features.Menus.csproj" />
+    <Project Path="src/Metaphor.Features.Updates/Metaphor.Features.Updates.csproj" />
+    <Project Path="src/Metaphor.Hooks/Metaphor.Hooks.csproj" />
+    <Project Path="tests/Metaphor.Core.Tests/Metaphor.Core.Tests.csproj" />
+    <Project Path="tests/Metaphor.Features.Field.Tests/Metaphor.Features.Field.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Metaphor.Architecture.Tests/Metaphor.Architecture.Tests.csproj" />
+    <Project Path="tests/Metaphor.Features.Battle.Tests/Metaphor.Features.Battle.Tests.csproj" />
+    <Project Path="tests/Metaphor.Features.Dialogue.Tests/Metaphor.Features.Dialogue.Tests.csproj" />
+    <Project Path="tests/Metaphor.Features.Menus.Tests/Metaphor.Features.Menus.Tests.csproj" />
+    <Project Path="tests/Metaphor.Features.Updates.Tests/Metaphor.Features.Updates.Tests.csproj" />
+    <Project Path="tests/Metaphor.Input.Tests/Metaphor.Input.Tests.csproj" />
+    <Project Path="tests/Metaphor.Installer.Tests/Metaphor.Installer.Tests.csproj" />
+    <Project Path="tests/Metaphor.Settings.Tests/Metaphor.Settings.Tests.csproj" />
+    <Project Path="tests/Metaphor.StandInGame/Metaphor.StandInGame.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Metaphor.BgmCues/Metaphor.BgmCues.csproj" />
+    <Project Path="tools/Metaphor.CpkExtract/Metaphor.CpkExtract.csproj" />
+    <Project Path="tools/Metaphor.FieldGeometry/Metaphor.FieldGeometry.csproj" />
+    <Project Path="tools/Metaphor.HrtfData/Metaphor.HrtfData.csproj" />
+    <Project Path="tools/Metaphor.NavSounds/Metaphor.NavSounds.csproj" />
+    <Project Path="tools/Metaphor.ScriptTable/Metaphor.ScriptTable.csproj" />
+    <Project Path="tools/Metaphor.SessionFixture/Metaphor.SessionFixture.csproj" />
+    <Project Path="tools/Metaphor.SessionLog/Metaphor.SessionLog.csproj" />
+    <Project Path="tools/Metaphor.SettingsReference/Metaphor.SettingsReference.csproj" />
+    <Project Path="tools/Metaphor.SignatureCheck/Metaphor.SignatureCheck.csproj" />
+    <Project Path="tools/Metaphor.SpeechTimingReport/Metaphor.SpeechTimingReport.csproj" />
+    <Project Path="tools/Metaphor.StoryFlags/Metaphor.StoryFlags.csproj" />
+    <Project Path="tools/Metaphor.TrailMap/Metaphor.TrailMap.csproj" />
+  </Folder>
+</Solution>

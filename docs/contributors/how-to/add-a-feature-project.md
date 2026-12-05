@@ -27,9 +27,13 @@ A feature never patches or hooks anything ([ADR 0003](../../adr/0003-thin-hook-l
 3. Add both to the solution, from the repository root:
 
    ```sh
-   dotnet sln Metaphor.sln add src/Metaphor.Features.<Name>/Metaphor.Features.<Name>.csproj
-   dotnet sln Metaphor.sln add tests/Metaphor.Features.<Name>.Tests/Metaphor.Features.<Name>.Tests.csproj
+   dotnet sln Metaphor.slnx add src/Metaphor.Features.<Name>/Metaphor.Features.<Name>.csproj
+   dotnet sln Metaphor.slnx add tests/Metaphor.Features.<Name>.Tests/Metaphor.Features.<Name>.Tests.csproj
    ```
+
+   `Metaphor.slnx` merges by union (`.gitattributes`), so parallel PRs that each add a project keep both lines. GitHub's
+   web merges don't honour `.gitattributes` drivers ([discussion 9288](https://github.com/orgs/community/discussions/9288);
+   the merge queue is [NEEDS VERIFICATION]), so after a conflict there, merge `main` in locally.
 
 4. **Add the project to the architecture tests.** In
    [`Metaphor.Architecture.Tests.csproj`](../../../tests/Metaphor.Architecture.Tests/Metaphor.Architecture.Tests.csproj)
@@ -39,7 +43,7 @@ A feature never patches or hooks anything ([ADR 0003](../../adr/0003-thin-hook-l
    fails when a lock file is missing or stale:
 
    ```sh
-   dotnet restore Metaphor.sln
+   dotnet restore Metaphor.slnx
    ```
 
 6. To use the feature in the mod, add a `ProjectReference` to it in

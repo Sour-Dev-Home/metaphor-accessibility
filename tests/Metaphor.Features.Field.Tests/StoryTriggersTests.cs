@@ -205,7 +205,7 @@ public sealed class StoryTriggersTests
     private static string RepoRoot()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Metaphor.sln")))
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Metaphor.slnx")))
         {
             folder = folder.Parent;
         }
