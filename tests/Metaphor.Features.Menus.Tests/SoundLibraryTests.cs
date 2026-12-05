@@ -48,6 +48,15 @@ public sealed class SoundLibraryTests
     }
 
     [Fact]
+    public void NoDescriptionNamesTheMarkKeyForItCanBeRebound()
+    {
+        // #1506: the mark key is bindable (keys.report.markKey), so its sound's line says "the mark key", not F8.
+        var mark = Assert.Single(SoundLibrary.Entries, entry => entry.Cue == Cue.Mark);
+
+        Assert.DoesNotContain("F8", mark.Description, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void EveryCueInTheCatalogueIsListedAndPlayable()
     {
         var listedCues = SoundLibrary.Entries.Select(entry => entry.Cue).OfType<Cue>().ToList();
