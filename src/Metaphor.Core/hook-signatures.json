@@ -441,6 +441,13 @@
     "evidence": "Our reading of the exe in Ghidra 12.2: the [SyntheseSequence] Main Task's per-frame update, 0x365ea0, which starts with register saves after CC padding, not a jump (docs/findings/battle-synthesis-hold-static.md, #1547); the whole 39-byte function with the call displacement wildcarded, one match on disk (tools/Metaphor.SignatureCheck/battle-synthesis-probes.json); not yet checked in memory"
   },
   {
+    "name": "BattleTimeScale",
+    "section": ".ecode",
+    "pattern": "40 53 48 83 EC 40 C5 F8 29 74 24 30 33 DB 83 79 08 01 C5 F8 29 7C 24 20 C5 C8 57 F6 75 49 C5 EA 58 41 0C C5 FA 10 49 10 C5 F8 2F C1 C5 FA 11 41 0C 73 06 C5 FA 5E D1 EB 0B C5 FA 10 15 ?? ?? ?? ?? 89 59 08",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: the battle's frame-time scale, 0x2023f0, which starts with register saves after CC padding, not a jump, and returns 0 while the Camp status is open; its one caller is the battle frame 0x21e1c0 (docs/findings/battle-synthesis-hold-static.md, #1547); its first 68 bytes with the constant's displacement wildcarded, one match on disk (tools/Metaphor.SignatureCheck/battle-synthesis-probes.json); not yet checked in memory"
+  },
+  {
     "name": "UiSoundPlay",
     "section": ".ecode",
     "pattern": "48 89 5C 24 08 57 48 83 EC 70 8B F9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 33 D2 48 8B D8 48 8B 48 10 E8 ?? ?? ?? ?? 33 C9 E8 ?? ?? ?? ?? 48 8D 4C",

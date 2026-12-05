@@ -85,12 +85,15 @@ analysed caller, `0x47acf0`, is reached only through data), so it isn't a candid
   cutscene commands and the sequence (`0x92e3e0` with `0x19d`, `0x19e`), so new ones wait; one already started plays
   out. The action coroutine still steps each frame, but its waits are on the frozen cutscene and sequence.
 
-### The revised probe (proposed)
+### The revised probe (built in #1547, not yet tried)
 
-Keep `SynthesisHold`'s detection and release as they are. Add a second hook on `0x2023f0`, signature checked on disk and
-in memory first: while a hold is active (from `hold-start` to `hold-release`), return 0.0 without calling the original;
-otherwise call it. Release clears both on the same frame. Log `synthesis scale-hold calls=<n>` at release, so the log
-shows the scale was held as long as the task.
+`SynthesisHold`'s detection and release are unchanged. A second hook, `SynthesisScaleHoldHook` on `0x2023f0` under the
+same opt-in file, returns 0.0 without calling the original while a hold is active (from `hold-start` to
+`hold-release`) and calls it otherwise; a timeout seen by either hook releases both. Its first 68 bytes, with the
+constant's displacement wildcarded, match once on disk (`tools/Metaphor.SignatureCheck --probes` with
+`battle-synthesis-probes.json`; `--bytes` at `0x2023f0` reads `40 53 48 83 EC 40 C5 F8 29 74 24 30 33 DB 83 79`). The log
+says `synthesis scale-hold start seq=…` at the first held scale call and `synthesis scale-hold release seq=… calls=<n>`
+after `hold-release`, so it shows the scale was held as long as the task.
 
 ### By-ear steps for the revised probe (Debug, testing on)
 
