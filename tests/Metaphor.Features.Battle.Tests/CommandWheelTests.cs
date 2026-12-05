@@ -51,8 +51,27 @@ public sealed class CommandWheelTests
         Assert.Empty(handed);
         var said = announcer.Said.Single();
         Assert.True(said.Interrupt);
-        Assert.Equal(CommandWheel.KeyboardLine, said.Text);
-        Assert.StartsWith("Archetype E, Melee F, Guard H, Synthesis Q, Item 4, Pass N, Retry 1", said.Text);
+        // The defaults while the game's map is unread (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md).
+        Assert.Equal("Archetype E, Melee F, Guard H, Synthesis Q, Item R, Pass N, Retry 1, Analyse T, Assist 5, " +
+            "Status 2, Auto Battle 3, Tactics Tab, Formation Up and Down, Target Left and Right", said.Text);
+    }
+
+    [Fact]
+    public void TheKeyboardLineFollowsTheGamesBindings()
+    {
+        // #1504: Item (input action 82) rebound from R to K, Tactics (84) to Q.
+        var live = new Dictionary<int, ActionBinding> { [82] = new(0x0008, 0, 0x4B), [84] = new(0x0400, 0, 0x51) };
+        var remapped = new CommandWheel(scene, announcer, () => BattleBindings.Default, time)
+        {
+            KeyNames = new BoundKeys(() => live, _ => null),
+        };
+
+        remapped.Keys([KeyC]);
+
+        var said = announcer.Said.Single().Text;
+        Assert.Contains("Item K, ", said, StringComparison.Ordinal);
+        Assert.Contains("Tactics Q, ", said, StringComparison.Ordinal);
+        Assert.StartsWith("Archetype E, ", said, StringComparison.Ordinal);
     }
 
     [Fact]

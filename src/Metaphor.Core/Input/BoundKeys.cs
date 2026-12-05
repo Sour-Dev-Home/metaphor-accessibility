@@ -1,0 +1,130 @@
+using System.Collections.Frozen;
+using Metaphor.Core.Settings;
+
+namespace Metaphor.Core.Input;
+
+/// <summary>One of the game's input actions the mod names a key for: its ID in the live binding map and its default
+/// key's virtual-key code.</summary>
+public sealed record GameAction(int Id, int DefaultKey);
+
+/// <summary>The game's input actions the mod's lines name keys for (#1504, #1506), matched to Key Configuration's rows
+/// by their default key and pad mask: docs/raw-sources/action-default-keys-by-log-2026-12-01c.md. Game build 548ddc95…
+/// (Steam build 18330018).</summary>
+public static class GameActions
+{
+    /// <summary>Common's Confirm: Space.</summary>
+    public static GameAction Confirm { get; } = new(4, 0x20);
+
+    /// <summary>Battle's Skill (the wheel's Archetype): E.</summary>
+    public static GameAction Archetype { get; } = new(77, 0x45);
+
+    /// <summary>Battle's Wield Arms (Melee): F.</summary>
+    public static GameAction Melee { get; } = new(78, 0x46);
+
+    /// <summary>Battle's Use Synthesis: Q.</summary>
+    public static GameAction Synthesis { get; } = new(79, 0x51);
+
+    /// <summary>Battle's Raise Defences (Guard): H.</summary>
+    public static GameAction Guard { get; } = new(80, 0x48);
+
+    /// <summary>Battle's Yield Turn (Pass): N.</summary>
+    public static GameAction Pass { get; } = new(81, 0x4E);
+
+    /// <summary>Battle's Use Item: R.</summary>
+    public static GameAction Item { get; } = new(82, 0x52);
+
+    /// <summary>Battle's Analyse: T.</summary>
+    public static GameAction Analyse { get; } = new(83, 0x54);
+
+    /// <summary>Battle's Tactics/Escape: Tab.</summary>
+    public static GameAction Tactics { get; } = new(84, 0x09);
+
+    /// <summary>Battle's Status: 2.</summary>
+    public static GameAction Status { get; } = new(85, 0x32);
+
+    /// <summary>Battle's Auto-Battle: 3.</summary>
+    public static GameAction AutoBattle { get; } = new(86, 0x33);
+
+    /// <summary>The wheel's Target right, D-pad right: Right. Target is [NEEDS VERIFICATION].</summary>
+    public static GameAction TargetRight { get; } = new(87, 0x27);
+
+    /// <summary>The wheel's Target left, D-pad left: Left. [NEEDS VERIFICATION] by ear, as above.</summary>
+    public static GameAction TargetLeft { get; } = new(88, 0x25);
+
+    /// <summary>The wheel's Formation up, D-pad up: Up. [NEEDS VERIFICATION] by ear, as above.</summary>
+    public static GameAction FormationUp { get; } = new(89, 0x26);
+
+    /// <summary>The wheel's Formation down, D-pad down: Down. [NEEDS VERIFICATION] by ear, as above.</summary>
+    public static GameAction FormationDown { get; } = new(90, 0x28);
+
+    /// <summary>Battle's Retry: 1.</summary>
+    public static GameAction Retry { get; } = new(91, 0x31);
+
+    /// <summary>Battle's Assist: 5.</summary>
+    public static GameAction Assist { get; } = new(92, 0x35);
+}
+
+/// <summary>The key a game action is bound to now, as words (#1504, #1506): read from the game's live binding map
+/// (<see cref="ActionBindings"/>, which Key Configuration's OK rewrites), named for the player's keyboard layout by the
+/// hook layer's lookup, else by the mod's fixed name; while the map is unread or lacks the action, the default key's
+/// fixed name, as the lines said before the map was read.</summary>
+public sealed class BoundKeys
+{
+    private readonly Func<IReadOnlyDictionary<int, ActionBinding>?> bindings;
+    private readonly Func<int, string?> keyName;
+
+    /// <param name="bindings">The live map, or null when unread.</param>
+    /// <param name="keyName">A key's layout name by its virtual-key code, or null when it has none.</param>
+    public BoundKeys(Func<IReadOnlyDictionary<int, ActionBinding>?> bindings, Func<int, string?> keyName)
+    {
+        ArgumentNullException.ThrowIfNull(bindings);
+        ArgumentNullException.ThrowIfNull(keyName);
+        this.bindings = bindings;
+        this.keyName = keyName;
+    }
+
+    /// <summary>Keys that always say their defaults' fixed names: no map, no layout names.</summary>
+    public static BoundKeys Defaults { get; } = new(() => null, _ => null);
+
+    /// <summary>The words for <paramref name="action"/>'s key now.</summary>
+    public string Name(GameAction action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        if (bindings() is not { } live || !live.TryGetValue(action.Id, out var binding))
+        {
+            return BindingNames.SpokenKey(action.DefaultKey) ?? "";
+        }
+        return binding.Key == ActionBindings.Unbound
+            ? KeyWords.Unassigned
+            : KeyWords.Of(binding.Key, keyName) ?? BindingNames.SpokenKey(binding.Key) ?? KeyWords.Unassigned;
+    }
+}
+
+/// <summary>A key's layout name as said (#589): the lookup's name for a virtual-key code, a bare mark, which a
+/// screen reader may skip, said as its word.</summary>
+public static class KeyWords
+{
+    /// <summary>What a cleared binding is said as.</summary>
+    public const string Unassigned = "unassigned";
+
+    private const int MostKeyCode = 0xFE;
+
+    private static readonly FrozenDictionary<string, string> Marks = new (string Mark, string Word)[]
+    {
+        (".", "Period"), (",", "Comma"), ("/", "Slash"), ("\\", "Backslash"), (";", "Semicolon"), (":", "Colon"),
+        ("'", "Apostrophe"), ("\"", "Quote"), ("`", "Grave accent"), ("´", "Acute accent"), ("^", "Caret"),
+        ("~", "Tilde"), ("[", "Left bracket"), ("]", "Right bracket"), ("-", "Minus"), ("=", "Equals"), ("+", "Plus"),
+        ("#", "Hash"), ("<", "Less than"), (">", "Greater than"), ("*", "Asterisk"), ("!", "Exclamation mark"),
+        ("§", "Section"), ("°", "Degree"), ("¨", "Diaeresis"),
+    }.ToFrozenDictionary(pair => pair.Mark, pair => pair.Word, StringComparer.Ordinal);
+
+    /// <summary>The key's name from <paramref name="keyName"/>, its mark as a word; null when the code is no key or
+    /// the lookup has no name for it.</summary>
+    public static string? Of(int code, Func<int, string?> keyName)
+    {
+        ArgumentNullException.ThrowIfNull(keyName);
+        return code is > 0 and <= MostKeyCode && keyName(code) is { Length: > 0 } name
+            ? Marks.GetValueOrDefault(name, name)
+            : null;
+    }
+}

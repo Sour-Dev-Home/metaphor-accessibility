@@ -166,6 +166,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `choiceDelay` | A reply choice's options waiting until they are on screen, not said straight after the prompt. Needs `dialogue`. | `true` |
 | `windowCloseStop` | A closed dialogue window stopping the line still being spoken. Needs `dialogue`. | `true` |
 | `dialogueKeys` | In dialogue, the keys that stop the speech, say who is speaking and say the line on screen, with the reader on or off. | `true` |
+| `sceneDescriptions` | Described cutscenes, where the mod has a description for the scene: a short summary after the scene's first unvoiced line, the description of what is on screen when you press the details key (F, or R3 on the pad) in a dialogue box, a movie's description before it plays and its recap on the details key after. The repeat key reads a description again. Needs `dialogue`. Still being tested. | testing, off |
 | `messageLog` | The game's message log, the backlog of recent dialogue, saying each line's speaker, words and position as you move through it. Still being tested. | testing, off |
 | `speakerOncePerScene` | In a voiced scene, each speaker named only the first time they talk; in an unvoiced one, only when the speaker changes, not again after the dialogue box closes between lines. A scene ends when you can walk freely again. Needs `dialogue`. Still being tested. | testing, off |
 | `narration` | The day count ("1 day remains") and the narration that opens a place, said without a speaker, after the line being said rather than over it. Needs `dialogue`. Still being tested. | testing, off |
@@ -331,7 +332,7 @@ read as one list, without its group names.
 |---|---|
 | Start | `preset`, `voicedLines`, `speech.speakerNames`, `speech.positions`, `soundCueVolume`, `speech.battleHitSpeech`, Replay tips (an action), Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.settingsMenuAdvanced` |
 | Dialogue and story › Lines and choices | `speech.dialogue`, `voicedLines`, `speech.speakerNames`, `speech.choiceCount`, `speech.choiceDelay`, `speech.windowCloseStop`, `speech.dialogueKeys`, `speech.messageLog` |
-| Dialogue and story › Lines and choices, advanced | `speech.narration`, `speech.movieSubtitles`, `speech.speakerOncePerScene` |
+| Dialogue and story › Lines and choices, advanced | `speech.narration`, `speech.movieSubtitles`, `speech.speakerOncePerScene`, `speech.sceneDescriptions` |
 | Dialogue and story › Names and places | `speech.termNames`, `speech.buttonNames`, `speech.placeNames`, `speech.fieldMapPlace`, `speech.autosaveNotice`, `speech.itemGetNotice`, `speech.newArchetype` |
 | Dialogue and story › Names and places, advanced | `speech.nameStandIn`, `speech.moreTermNames` |
 | Menus › Screens | `speech.menus`, `speech.positions`, `speech.itemMenu`, `speech.skillMenu`, `speech.partyMenu`, `speech.saveSlots`, `speech.shopMenu`, `speech.travelMap`, `speech.calendar`, `speech.questList`, `speech.archetypeTree`, `speech.nameEntry` |

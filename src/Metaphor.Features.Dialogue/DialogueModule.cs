@@ -49,7 +49,10 @@ public sealed class DialogueModule : IFeatureModule
         }
         // The game-over screen's words follow its voiced line once the window closes (#623); they go through the
         // dialogue's setting like the line before them.
-        var gameOver = new GameOverScreen(new ShownSpeakers(library, names), dialogue, dialogueSpeech, context.LastDevice);
+        var gameOver = new GameOverScreen(new ShownSpeakers(library, names), dialogue, dialogueSpeech, context.LastDevice)
+        {
+            KeyNames = context.BoundKeys,
+        };
         // The bindings are the settings file's (#661), worked out again only when it changes. While a pop-up is up,
         // the repeat binding says its page again; the menus' module, which registers first, provides it.
         var dialogueBindings = settings.Live(DialogueBindings.From);
@@ -115,6 +118,8 @@ public sealed class DialogueModule : IFeatureModule
             new DialogueContextKeys(
                 settings.Live(DialogueKeyBindings.From), shown, context.Output(DialogueFeature.DialogueKeys).Now,
                 context.Stoppable.StopAll)));
+        // Scene descriptions (#1563), testing: after the lines, so a summary queues behind its line.
+        SceneDescriptionsWiring.Register(context, windowSpeech);
         context.AddKeys(DialogueKeys.All);
     }
 }

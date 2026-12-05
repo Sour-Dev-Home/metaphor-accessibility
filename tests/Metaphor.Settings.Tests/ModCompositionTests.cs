@@ -2,6 +2,7 @@ using Metaphor.Composition;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
+using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
@@ -273,6 +274,41 @@ public sealed class ModCompositionTests
         {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    [Fact]
+    public void TheBoundKeysReadTheGamesLiveBindings()
+    {
+        // #1504, #1506: Confirm (input action 4) rebound to Enter in the game's map.
+        var live = new Dictionary<int, ActionBinding> { [4] = new(0x4000, 1, 0x0D) };
+        var composed = ComposeOver(
+            FakeReads.Make() with { ActionBindings = () => live, KeyName = code => code == 0x0D ? "Enter" : null },
+            "{}");
+
+        Assert.Equal("Enter", composed.Context.BoundKeys.Name(GameActions.Confirm));
+    }
+
+    [Fact]
+    public void BeforeAnyPressAButtonIconNamesNoDevice()
+    {
+        // #1508: no pad button named before the first press; the pad's press names it after.
+        var composed = ComposeOver(FakeReads.Make(), """{"speech":{"termNames":true,"buttonNames":true}}""");
+
+        Assert.Contains("button", composed.Context.Cleaner.Clean("Press <PAD_ICON 1> now."), StringComparison.Ordinal);
+
+        composed.LastDevice.Pad(0x4000);
+        Assert.Contains("R3", composed.Context.Cleaner.Clean("Press <PAD_ICON 1> now."), StringComparison.Ordinal);
+    }
+
+    private static ComposedMod ComposeOver(GameReads reads, string settingsFile)
+    {
+        var announcer = new RecordingAnnouncer();
+        var modules = FeatureModules.Create();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load(settingsFile);
+        return ModComposition.Compose(
+            modules, reads, new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null,
+            log: null, modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
     }
 
     internal static ComposedMod Compose(

@@ -17,6 +17,21 @@ public sealed class LastInputDeviceTests
     }
 
     [Fact]
+    public void NoDeviceIsKnownBeforeAnyInput()
+    {
+        // #1508: lines name no device's buttons until a press or the game's glyphs name one.
+        var device = new LastInputDevice(() => 1);
+        device.Pad(0);
+        device.Keys([]);
+
+        Assert.Null(device.Known);
+
+        device.Keys([0x20]);
+        Assert.Equal(InputDevice.Keyboard, device.Known);
+        Assert.Equal(InputDevice.Controller, new LastInputDevice(() => 0).Known);
+    }
+
+    [Fact]
     public void AKeyDownMakesItTheKeyboardAndAButtonMakesItTheControllerAgain()
     {
         var device = new LastInputDevice();

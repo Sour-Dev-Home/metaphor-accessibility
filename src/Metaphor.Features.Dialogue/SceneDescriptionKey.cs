@@ -1,0 +1,88 @@
+using Metaphor.Core.Input;
+using Metaphor.Core.Settings;
+
+namespace Metaphor.Features.Dialogue;
+
+/// <summary>The details key's bindings (ADR 0031): <c>F</c> on the keyboard, R3 on the pad.</summary>
+/// <param name="Key">The keyboard key.</param>
+/// <param name="Buttons">The pad buttons.</param>
+public sealed record SceneDescriptionBindings(int Key, int Buttons)
+{
+    /// <summary>F (<c>0x46</c>) and R3 (<see cref="ShoulderTaps.RightThumb"/>).</summary>
+    public static SceneDescriptionBindings Default { get; } = new(0x46, ShoulderTaps.RightThumb);
+
+    /// <summary>The bindings in the settings file, each defaulting as above.</summary>
+    public static SceneDescriptionBindings From(ModSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return new(
+            settings.Binding("dialogue", "detailsKey", Default.Key),
+            settings.Binding("dialogue", "detailsButtons", Default.Buttons));
+    }
+}
+
+/// <summary>The details key (#1563, ADR 0031): while the dialogue window holds a message, a press reads the scene
+/// description in effect, and the key is hidden from the game; elsewhere it does nothing and the game keeps it. A press
+/// is an up-to-down edge on any pad or the keyboard, as for <see cref="DialogueContextKeys"/>.</summary>
+[FeatureSetting<DialogueFeature>(DialogueFeature.SceneDescriptions)]
+public sealed class SceneDescriptionKey : IWindowInputControls
+{
+    private readonly Lock gate = new();
+    private readonly Func<SceneDescriptionBindings> liveBindings;
+    private readonly Action details;
+    private readonly KeyPress held = new();
+    private bool open;
+
+    /// <param name="bindings">The bindings in force, read on each input read.</param>
+    /// <param name="details">Reads the description in effect.</param>
+    public SceneDescriptionKey(Func<SceneDescriptionBindings> bindings, Action details)
+    {
+        ArgumentNullException.ThrowIfNull(bindings);
+        ArgumentNullException.ThrowIfNull(details);
+        liveBindings = bindings;
+        this.details = details;
+    }
+
+    public void WindowRead(long? currentMessage)
+    {
+        lock (gate)
+        {
+            open = currentMessage is { } message && message != 0;
+        }
+    }
+
+    public int Pad(int pad, int buttons, bool made)
+    {
+        if (!made)
+        {
+            return buttons;
+        }
+        var binding = liveBindings().Buttons;
+        return Read(pad, held.Holds(buttons, binding)) ? buttons & ~binding : buttons;
+    }
+
+    public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        var key = liveBindings().Key;
+        var now = held.Holds(keys, key);
+        return Read(KeyPress.KeyboardSource, now) && now ? [.. keys.Where(k => k != key)] : keys;
+    }
+
+    // Records what the source holds, reads on a press, and says whether the binding is hidden: while the window is open.
+    private bool Read(int source, bool now)
+    {
+        bool pressed;
+        bool inDialogue;
+        lock (gate)
+        {
+            inDialogue = open;
+            pressed = held.Update(source, now) && open;
+        }
+        if (pressed)
+        {
+            details();
+        }
+        return inDialogue;
+    }
+}

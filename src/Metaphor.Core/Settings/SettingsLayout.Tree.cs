@@ -19,7 +19,7 @@ public static partial class SettingsLayout
         new(Dialogue, "Lines and choices",
             ["speech.dialogue", "voicedLines", "speech.speakerNames", "speech.choiceCount", "speech.choiceDelay",
                 "speech.windowCloseStop", "speech.dialogueKeys", "speech.messageLog"],
-            ["speech.narration", "speech.movieSubtitles", "speech.speakerOncePerScene"]),
+            ["speech.narration", "speech.movieSubtitles", "speech.speakerOncePerScene", "speech.sceneDescriptions"]),
         new(Dialogue, "Names and places",
             ["speech.termNames", "speech.buttonNames", "speech.placeNames", "speech.fieldMapPlace", "speech.autosaveNotice",
                 "speech.itemGetNotice", "speech.newArchetype"],

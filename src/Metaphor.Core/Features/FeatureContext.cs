@@ -111,6 +111,10 @@ public sealed class FeatureContext
     /// (#589); never null itself.</summary>
     public Func<int, string?> KeyName { get; init; } = _ => null;
 
+    /// <summary>The key a game action is bound to now, as words, from the game's live binding map (#1504, #1506); the
+    /// defaults' fixed names when unset.</summary>
+    public BoundKeys BoundKeys { get; init; } = BoundKeys.Defaults;
+
     /// <summary>An item ID's name from the item tables (#83, #166), uncleaned, or null while they load or when it has
     /// none (docs/findings/item-tag-numbers-are-item-ids.md); never null itself.</summary>
     public Func<int, string?> ItemName { get; init; } = _ => null;

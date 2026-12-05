@@ -18,18 +18,39 @@ namespace Metaphor.Features.Battle;
 /// <remarks>The pad's buttons are the wheel's on-screen ones (docs/raw-sources/battle-inventory-2026-11-17.md, build
 /// 548ddc95…): Archetype Y, Melee X, Guard B, Synthesis A, Retry L3 (the maintainer's note of 2026-11-24 on #925),
 /// Auto Battle R3, Analyse LT, Assist RT, Tactics LB, and the D-pad's Formation and Target. Item's and Pass's are the
-/// default bindings, Menu and RB (docs/raw-sources/button-defaults-by-ear-2026-11-30.md); a player who remaps them
-/// still hears the defaults, since the binding table is read only on Key Configuration. The keyboard's keys are the
-/// game's bindings screen, read aloud on 2026-11-22 (docs/raw-sources/battle-key-bindings-2026-11-22.md), matched to
-/// the wheel's names: Skill is Archetype, Wield Arms Melee, Raise Defences Guard, Yield Turn Pass. The wheel is said as
-/// a fixed list, so a command the game greys out for a turn is still in it. That the game's auto-battle takes the
+/// default bindings, Menu and RB (docs/raw-sources/button-defaults-by-ear-2026-11-30.md); a player who remaps a pad
+/// button still hears the default. The keyboard's keys are read from the game's live binding map at each press (#1504,
+/// <see cref="BoundKeys"/>), the commands matched to its input actions in
+/// docs/raw-sources/action-default-keys-by-log-2026-12-01c.md: Skill is Archetype, Wield Arms Melee, Raise Defences
+/// Guard, Yield Turn Pass. That Formation and Target are the arrows' actions is <c>[NEEDS VERIFICATION]</c> by ear.
+/// The wheel is said as a fixed list, so a command the game greys out for a turn is still in it. That the game's
+/// auto-battle takes the
 /// delayed tap of the shoulders' tap length is <c>[NEEDS VERIFICATION]</c> by ear, as for L3's Retry on #925.</remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleHits, BattleFeature.BattleCommandWheel)]
 public sealed class CommandWheel : IInputControls
 {
-    /// <summary>What the keyboard key says.</summary>
-    public const string KeyboardLine = "Archetype E, Melee F, Guard H, Synthesis Q, Item 4, Pass N, Retry 1, " +
-        "Analyse T, Assist 5, Status 2, Auto Battle 3, Tactics Tab";
+    // The wheel's commands in the keyboard line's order, each with its game action (#1504). Formation and Target are
+    // each two actions, said "Up and Down".
+    private static readonly (string Name, GameAction[] Actions)[] KeyboardCommands =
+    [
+        ("Archetype", [GameActions.Archetype]), ("Melee", [GameActions.Melee]), ("Guard", [GameActions.Guard]),
+        ("Synthesis", [GameActions.Synthesis]), ("Item", [GameActions.Item]), ("Pass", [GameActions.Pass]),
+        ("Retry", [GameActions.Retry]), ("Analyse", [GameActions.Analyse]), ("Assist", [GameActions.Assist]),
+        ("Status", [GameActions.Status]), ("Auto Battle", [GameActions.AutoBattle]), ("Tactics", [GameActions.Tactics]),
+        ("Formation", [GameActions.FormationUp, GameActions.FormationDown]),
+        ("Target", [GameActions.TargetLeft, GameActions.TargetRight]),
+    ];
+
+    /// <summary>What the keyboard key says: each command with the key it is bound to now (#1504).</summary>
+    public static string KeyboardLine(BoundKeys keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        return string.Join(", ", KeyboardCommands.Select(command =>
+            $"{command.Name} {string.Join(" and ", command.Actions.Select(keys.Name))}"));
+    }
+
+    /// <summary>Names each command's key now (#1504); the defaults' fixed names when unset.</summary>
+    public BoundKeys KeyNames { get; init; } = BoundKeys.Defaults;
 
     /// <summary>What the pad chord says.</summary>
     public const string PadLine = "Archetype Y, Melee X, Guard B, Synthesis A, Item Menu, Pass RB, Retry L3, " +
@@ -82,7 +103,7 @@ public sealed class CommandWheel : IInputControls
         hold = new PadHold(scene, time, () => HoldTime());
         key = new ScopedKey(
             () => 0, () => bindings().CommandWheelKey, scene.InBattle,
-            () => announcer.Announce(new Announcement(KeyboardLine, Interrupt: true)));
+            () => announcer.Announce(new Announcement(KeyboardLine(KeyNames), Interrupt: true)));
         chord = new ScopedKey(
             () => bindings() is var b && b.CommandWheelButton != 0 ? b.EnemyHoldButtons | b.CommandWheelButton : 0,
             () => 0,

@@ -16,7 +16,12 @@ public sealed class GameOverScreen : ILineShownObserver
 
     // The words are ours, English only: "Fantasy is Dead" is drawn, and no compiled message holds it (heard by the
     // maintainer on 2026-11-22, #623). Confirm is A on a pad or Space on the keyboard, and the words name the key of
-    // the device last used (maintainer's decision, 2026-11-22, Q29 on #623).
+    // the device last used (maintainer's decision, 2026-11-22, Q29 on #623): the key Confirm is bound to now (#1506),
+    // and the neutral "confirm" before any press names a device (#1508) or when Confirm is cleared. That this screen
+    // takes Confirm (action 4) rather than another Space action (45) is [NEEDS VERIFICATION] by ear.
+
+    /// <summary>Names the key Confirm is bound to now (#1506); the defaults' fixed names when unset.</summary>
+    public BoundKeys KeyNames { get; init; } = BoundKeys.Defaults;
 
     private readonly IMessageLookup messages;
     private readonly DialogueAnnouncer dialogue;
@@ -70,7 +75,14 @@ public sealed class GameOverScreen : ILineShownObserver
             }
             shown = false;
         }
-        var key = device.Current == InputDevice.Keyboard ? "Space" : "A";
+        var key = device.Known switch
+        {
+            InputDevice.Keyboard => KeyNames.Name(GameActions.Confirm) is var bound and not KeyWords.Unassigned
+                ? bound
+                : "confirm",
+            InputDevice.Controller => "A",
+            _ => "confirm",
+        };
         announcer.Announce(new Announcement($"Fantasy is Dead. Press {key} to continue.", Interrupt: true)
         {
             Kind = SpeechKind.Notice,

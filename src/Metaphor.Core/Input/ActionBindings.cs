@@ -18,6 +18,10 @@ public static class ActionBindings
     /// <summary>The most nodes the walk follows: the game seeds about 60 actions; more means a bad read.</summary>
     public const int MostActions = 256;
 
+    /// <summary>An unbound action's key code (docs/findings/live-action-bindings-static.md, the input readers' test).
+    /// </summary>
+    public const int Unbound = 10000;
+
     private const int HeadOffset = 0x8;
     private const int SizeOffset = 0x10;
     private const int ActionOffset = 0x10;

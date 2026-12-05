@@ -96,4 +96,14 @@ public enum DialogueFeature
         "only when the speaker changes, not again after the dialogue box closes between lines. A scene ends when " +
         "you can walk freely again. Needs `dialogue`.")]
     SpeakerOncePerScene,
+
+    /// <summary>Scene descriptions from the scene cards (#1563, ADR 0027, ADR 0031): a scene's summary, its box
+    /// descriptions on the details key, and a movie's card and recap (<see cref="SceneDescriptions"/>). Its own
+    /// setting while it is tested.</summary>
+    [SettingKey("speech", "sceneDescriptions", "Scene descriptions", Testing = true, Order = 1214,
+        Description = "Described cutscenes, where the mod has a description for the scene: a short summary after " +
+        "the scene's first unvoiced line, the description of what is on screen when you press the details key (F, " +
+        "or R3 on the pad) in a dialogue box, a movie's description before it plays and its recap on the details " +
+        "key after. The repeat key reads a description again. Needs `dialogue`.")]
+    SceneDescriptions,
 }
