@@ -94,7 +94,7 @@ public sealed class SkipSceneQuestionTests
 
         Question().Opened();
 
-        Assert.Equal("Skip scene? Space to skip, Escape to keep watching.", Assert.Single(announcer.Said).Text);
+        Assert.Equal("Skip scene? Space to skip, C to keep watching.", Assert.Single(announcer.Said).Text);
     }
 
     [Fact]
@@ -110,7 +110,38 @@ public sealed class SkipSceneQuestionTests
 
         question.Opened();
 
-        Assert.Equal("Skip scene? E to skip, Escape to keep watching.", Assert.Single(announcer.Said).Text);
+        Assert.Equal("Skip scene? E to skip, C to keep watching.", Assert.Single(announcer.Said).Text);
+    }
+
+    [Fact]
+    public void TheKeyboardsBackIsTheKeyCancelIsBoundTo()
+    {
+        // #1506: Cancel (input action 5) rebound from C to X.
+        glyphDevice = 2;
+        var live = new Dictionary<int, ActionBinding> { [5] = new(A, 1, 0x58) };
+        var question = new SkipSceneQuestion(announcer, new LastInputDevice(() => glyphDevice), () => now, () => on)
+        {
+            KeyNames = new BoundKeys(() => live, _ => null),
+        };
+
+        question.Opened();
+
+        Assert.Equal("Skip scene? Space to skip, X to keep watching.", Assert.Single(announcer.Said).Text);
+    }
+
+    [Fact]
+    public void AClearedCancelSaysEscapeWhichAlwaysGoesBack()
+    {
+        glyphDevice = 2;
+        var live = new Dictionary<int, ActionBinding> { [5] = new(A, 1, ActionBindings.Unbound) };
+        var question = new SkipSceneQuestion(announcer, new LastInputDevice(() => glyphDevice), () => now, () => on)
+        {
+            KeyNames = new BoundKeys(() => live, _ => null),
+        };
+
+        question.Opened();
+
+        Assert.Equal("Skip scene? Space to skip, Escape to keep watching.", Assert.Single(announcer.Said).Text);
     }
 
     [Fact]
@@ -290,7 +321,7 @@ public sealed class SkipSceneQuestionTests
         question.Paused(10, paused: true);
         question.Played(MenuOpenCue);
 
-        Assert.Equal("Skip scene? Space to skip, Escape to keep watching.", Assert.Single(announcer.Said).Text);
+        Assert.Equal("Skip scene? Space to skip, C to keep watching.", Assert.Single(announcer.Said).Text);
     }
 
     // The same log: at 734511 ms ids 3, 4 and 5 paused with no cue and no menu.
