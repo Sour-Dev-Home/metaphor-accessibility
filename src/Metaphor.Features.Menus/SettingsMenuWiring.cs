@@ -74,7 +74,8 @@ internal static class SettingsMenuWiring
                 .. settings.Current.IsOn(MenusFeature.SoundLibrary) ? libraryRows : [],
                 .. settings.Current.IsOn(MenusFeature.FirstLaunchSetup) ? setupRows : [],
                 .. settings.Current.IsOn(SettingsMenuFeature.KeyRebinding)
-                    ? (rebinding ??= new KeyRebinding(context.Keys, [MenuKeys.SettingsKey], context.KeyName)).Rows
+                    ? (rebinding ??= new KeyRebinding(
+                        context.Keys, [MenuKeys.SettingsKey], context.KeyName, context.BoundKeys)).Rows
                     : []],
             QuietPreview = soundLibrary.Quiet,
             // Sections by task, Start first, advanced rows while shown (#1174).
@@ -93,6 +94,10 @@ internal static class SettingsMenuWiring
         context.AddControls(settings.Input(MenusFeature.KeyHelp, new RebindingPause(help, () => settingsMenu.TakesEveryKey)));
         // The screen keys (#1029) ask the help where the player is, and work in the settings menu as it does.
         ScreenKeysWiring.Register(context, help, settingsMenu);
+        // A saved key the game's rebinding has since taken is said once (#1207).
+        context.Screens.Observe(new GameKeyClashOnLoad(
+            () => context.Keys, () => settings.Current, context.BoundKeys, context.KeyName,
+            context.Output(MenusFeature.SettingsMenu, SettingsMenuFeature.KeyRebinding).Through(context.Reader)));
         context.AddControls(settings.Input(MenusFeature.SettingsMenu, settingsMenu));
         context.Provide<IInputBlock>(new EitherInputBlock(settingsMenu, setup));
         // The field paused while the menu is open in free roam (#955, Arcana's idea), while tested; the hook layer
