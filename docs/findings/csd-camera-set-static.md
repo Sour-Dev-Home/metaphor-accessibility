@@ -57,7 +57,7 @@ object id 0. `+0x58` and `+0x5C` are always 0.
 | `+0x10` | Yaw, degrees | −180 to 180 | High (aim check) |
 | `+0x14` | Pitch, degrees, up positive | 5th to 95th percentile −23.9 to 16.6, median −2.4 | Medium (aim check) |
 | `+0x18` | Roll, degrees | 0 in 6,038 | Medium (range only) |
-| `+0x1C` | Vertical field of view, degrees | 6 to 76, median 37 | High (formula) |
+| `+0x1C` | Vertical field of view, degrees | 6 to 76, median 37 | High (formula, one by-ear shot) |
 | `+0x20` | Focal length, mm | 15.4 to 229, median 35.9 | High (formula) |
 | `+0x24` | Film height, mm | 24.0 in every one | High (formula) |
 | `+0x28` | A distance, maybe focus | 0 to 22,019, median 448 | Low `[NEEDS VERIFICATION]` |
@@ -67,6 +67,27 @@ object id 0. `+0x58` and `+0x5C` are always 0.
   35 mm film's 24 mm height, so `+0x1C` is vertical and `+0x20`/`+0x24` are the lens. A camera's height of about 158
   fits eye level in the centimetre-like units the field uses ([raw source](../raw-sources/field-position-camera-session6-2026-11-17.md),
   units `[NEEDS VERIFICATION]` there).
+- **One shot seen in game (fits vertical better; doesn't settle it).** In the 2026-12-05 by-ear session the
+  maintainer marked (F8, mark 8) a shot of `e01_004_001` with the protagonist at the frame's left edge, close and
+  blurred. The logs hold no live camera or actor position (the trail's field position is the field's, and its `evt`
+  line has no camera), so the shot was placed from the logs' message order and projected from the EVT. The frame is
+  taken as 16:9 and screen-right as (cos yaw, −sin yaw) in x and z, both `[NEEDS VERIFICATION]` (the render size has
+  no read, #1634). The message log shows six message windows before the mark, with voice cues 0, 1, 2, 3, 5 and 7,
+  and the last still open at the mark. Taking cue n as the message file's nth voiced entry (an inference from the
+  order), the sixth window is the `Msg_` at frame 320; counting windows against `Msg_` frames instead gives 305.
+  Either way it is the last cut (frames 295 to 365): eye (10783.9, 102.1, −69.7), yaw 27.91, pitch 1.54, `+0x1C`
+  16.07, focal 85. The protagonist (object 3, resource 1, last `MSD_` (10700, −32, −170)), taken at the eye's height
+  of 102, lies 12.0° left of the axis at a depth of 128 (at the `MSD_` point itself: 12.35°, depth 124).
+  - As vertical, the half-width is 14.09°: his centre line is 7.6% in from the left edge (6.4% at the `MSD_` point),
+    part of him out of frame.
+  - As horizontal, the half-width is 8.04°: his centre line is a quarter of the frame's width past the left edge
+    (25.4%, or 27.6%), so only his near side could show.
+
+  Both put him at the left edge, so this shot alone doesn't exclude horizontal. It fits vertical better, beside the
+  formula. Object 4 (resource 11, the speaker of that line), at 209, projects to 64% across and 11% up from the bottom
+  as vertical. As horizontal its root is below the frame, though that root's height (85, set at frame 240 after −15
+  before) is `[NEEDS VERIFICATION]`. `+0x28` is 223 there and 263 in the cut before, where object
+  4 is 268 away, so `+0x28` may be the focus distance, which would blur the nearer protagonist `[NEEDS VERIFICATION]`.
 - **The aim check.** For each `CSD_` with an `MSD_`-placed object in its scene (6,796), the yaw was compared with the
   direction from the eye to each object's last `MSD_` position at or before the cut (or its first `MSD_`, when that
   comes later), keeping the closest. With yaw = atan2(−dx, −dz), 85% are within 10° of an object (96% within 20°,
@@ -133,11 +154,20 @@ frames (median 528), all at rate 30. No text: ids, counts and frames.
    `-- extracted/1619-5/COMMON --out out/story-flags` gave 229 nodes, 88 edges, as #1626 reports.
 6. `dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- scene-index --story-graph
    out/story-flags/story-graph.json --scenes "e00_*,e01_*" --out data/scenes/chapter1-scenes.json`.
+7. The shot check (same build, 2026-12-05): `scripts/dev/session-marks.sh` on the session folder and its report log for
+   mark 8; the report log's and message log's lines from the `e01_004_001` scene start to the mark (message windows,
+   voice cues); step 1's tool for `COMMON/event/chapter01/e01_004_001.EVT` and `EN/message/event/e01_004_001.msg` (its
+   entries' order and voice tags only). Throwaway Python (not kept) listed the EVT's commands with their data and
+   projected each actor's last `MSD_` (and the protagonist's also at the eye's height) through the cut: forward (−sin yaw·cos pitch, sin pitch, −cos yaw·cos pitch),
+   right (cos yaw, 0, −sin yaw), half-heights tan(`+0x1C`/2) as vertical or tan(`+0x1C`/2)·9/16 as horizontal.
 
 ## To confirm next
 
 - Item 7 of #1619: a probe logging the live camera at a cut against the `CSD_` it starts from, which pins the units,
-  pitch sign and roll.
+  pitch sign and roll. No existing safe read reaches the scene camera, its frame or the render size (#1634), so no
+  probe line can capture them at an F8 mark yet.
+- A by-ear shot that settles the field of view: an actor wholly inside the frame under one reading and wholly outside
+  under the other (its angle off the axis between the two half-widths, with room for its body).
 - A reader for `MSD_` and `MLa_` beside `EvtTimeline.Cameras`, once the facing of yaw 0 and the `MLa_` target are
   pinned; today only this note decodes them.
 - What flag bits `0x1`, `0x10`, `0x100` do; `+0x28`..`+0x54` (depth of field is a guess).
