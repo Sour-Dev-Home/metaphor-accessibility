@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using Metaphor.Core.Features;
+using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
@@ -66,6 +68,25 @@ public sealed class SessionProbes : IMessageFileObserver, IScreenObserver
         this.field = field;
         this.events = events;
         this.milliseconds = milliseconds;
+    }
+
+    /// <summary>Adds the playthrough probes (#1598) and these to <paramref name="context"/>, only with the reads a Debug
+    /// build provides with their opt-in file: the playthrough probes on <paramref name="gameField"/>, these on
+    /// <paramref name="gated"/>, the reads the nearby list and the sonar use.</summary>
+    public static void AddTo(FeatureContext context, IFieldReads gameField, IFieldReads gated)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.Find<IPlaythroughProbeReads>() is not { } reads || PlaythroughEvents.In(context) is not { } raised)
+        {
+            return;
+        }
+        var probes = new PlaythroughProbes(reads, gameField, raised, () => Environment.TickCount64);
+        context.AddControls(new EveryKeysRead(probes.Poll));
+        context.Events.ObserveFiles(probes);
+        var session = new SessionProbes(gated, raised, () => Environment.TickCount64);
+        context.AddControls(new EveryKeysRead(session.Poll));
+        context.Events.ObserveFiles(session);
+        context.Screens.Observe(session);
     }
 
     /// <summary>A message file compiled: an event scene's id is raised on the next read.</summary>
