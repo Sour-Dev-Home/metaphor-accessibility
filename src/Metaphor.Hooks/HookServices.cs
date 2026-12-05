@@ -119,11 +119,31 @@ internal sealed record HookServices
     public DataTableRead FollowerTable { get; init; } = DataTableRead.Followers();
 
     /// <summary>Every reader of a game global, which the loader hands each global it locates before any hook goes in.
-    /// </summary>
+    /// One per line, alphabetical (#1657): the order changes only the order they're logged and
+    /// listed missing in.</summary>
     public IReadOnlyList<IReadsGlobal> Globals =>
-        [MenusOpen, DialogueWindow, GameData, CharacterTable, FollowerTable, Voice, BattleScene, FieldWorld, FieldScene,
-            FieldDatabase, FieldFollowers, FieldQuestPeople, PersonTable, MissionTable, InputDevice, ActionBindings, CalendarTable,
-            CalendarGate, BgmObject, VoiceController];
+    [
+        ActionBindings,
+        BattleScene,
+        BgmObject,
+        CalendarGate,
+        CalendarTable,
+        CharacterTable,
+        DialogueWindow,
+        FieldDatabase,
+        FieldFollowers,
+        FieldQuestPeople,
+        FieldScene,
+        FieldWorld,
+        FollowerTable,
+        GameData,
+        InputDevice,
+        MenusOpen,
+        MissionTable,
+        PersonTable,
+        Voice,
+        VoiceController,
+    ];
 
     /// <summary>Reads the lip-sync controller for the voice hold (#1091); the loader locates what it reads.</summary>
     public VoiceControllerRead VoiceController { get; init; } = new();

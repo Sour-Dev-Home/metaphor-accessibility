@@ -273,6 +273,32 @@ public sealed class HookInstallationTests
             log);
     }
 
+    // #1657: HookServices.Globals is kept alphabetical, so the order the globals come in changes only the order they're
+    // logged and handed out, not what each one is decided as, nor any hook.
+    [Fact]
+    public void TheGlobalsOrderChangesNoDecision()
+    {
+        GlobalSpec Global(string name, string signature) => new(name, [Build], signature, 0, 3, 7, $"{name} controls");
+        GlobalSpec[] specs = [Global("window", "show-line"), Global("flag", "nowhere"), Global("same load", "show-line")];
+        (List<string> Globals, List<string> Hooks) RunWith(IReadOnlyList<GlobalSpec> globals)
+        {
+            var (decided, installed) = (new List<string>(), new List<string>());
+            HookInstallation.Run(
+                Build, [Hook("Choices", "show-choice")], Signatures, Found,
+                () => (hook, decision) => installed.Add($"{hook.Name} {decision.Rva}"), _ => { },
+                globals: new(globals, rva => rva == 0x9e3b70 + 3 ? 0x100 : null,
+                    decision => decided.Add($"{decision.Name} {decision.Rva} {decision.WhyNot}")));
+            return ([.. decided.Order(StringComparer.Ordinal)], installed);
+        }
+
+        var given = RunWith(specs);
+        var reversed = RunWith([.. specs.Reverse()]);
+
+        Assert.Equal(given.Globals, reversed.Globals);
+        Assert.Equal(given.Hooks, reversed.Hooks);
+        Assert.Equal(3, given.Globals.Count);
+    }
+
     [Fact]
     public void AGlobalsUserThatThrowsStopsNoHook()
     {
