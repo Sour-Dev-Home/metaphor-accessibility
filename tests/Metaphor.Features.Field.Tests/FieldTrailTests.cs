@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Metaphor.Core.Logging;
 using Metaphor.Core.Messages;
 
 namespace Metaphor.Features.Field.Tests;
@@ -88,6 +89,67 @@ public sealed class FieldTrailTests : IDisposable
         Assert.Equal(["start", "move", "move", "map"], Whys());
         Assert.Equal(301, Lines()[2].GetProperty("x").GetDouble());
         Assert.Equal(JsonValueKind.Null, Lines()[3].GetProperty("field").ValueKind);
+    }
+
+    // #1586: a map change names the map left and its last spot, so the tool can draw the link.
+    [Fact]
+    public void AMapLineNamesTheMapLeftAndItsLastSpot()
+    {
+        At(0, 0);
+        At(100, 50);
+        field.Map = 4;
+        At(-20, 9);
+
+        var line = Lines()[^1];
+        Assert.Equal("map", line.GetProperty("why").GetString());
+        Assert.Equal("3", line.GetProperty("data").GetProperty("from").GetString());
+        Assert.Equal("100,7,50", line.GetProperty("data").GetProperty("exit").GetString());
+        Assert.Equal(-20, line.GetProperty("x").GetDouble());
+    }
+
+    // #1586: a flag that changes is a line of its own where it was seen, with the old values.
+    [Fact]
+    public void AChangedFlagIsALineWithItsOldValues()
+    {
+        At(0, 0);
+        set.Add(0x3c98);
+        At(1, 0);
+        At(2, 0);
+
+        Assert.Equal(["start", "move", "flags"], Whys());
+        var line = Lines()[^1];
+        Assert.Equal("0x3c98", line.GetProperty("dungeonFlags").GetString());
+        Assert.Equal("none", line.GetProperty("data").GetProperty("fromDungeonFlags").GetString());
+        Assert.Equal("1", line.GetProperty("data").GetProperty("fromRow").GetString());
+        Assert.Equal("0x1166", line.GetProperty("data").GetProperty("fromFlag").GetString());
+    }
+
+    // #1586: a flag set as a door is crossed comes after the map line, so the crossing is drawn from the map line.
+    [Fact]
+    public void AFlagChangedAtACrossingComesAfterTheMapLine()
+    {
+        At(0, 0);
+        set.Add(0x3c98);
+        field.Map = 4;
+        At(1, 0);
+
+        Assert.Equal(["start", "move", "map", "flags"], Whys());
+    }
+
+    // #1586: another feature's event is a line at the last spot, with its details.
+    [Fact]
+    public void AnotherFeaturesEventIsALineWithItsData()
+    {
+        At(5, 6);
+        trail.Heard(new PlaythroughEvent("battle", "ambush", [new("wipe", "910")]));
+        now += 10;
+        trail.Poll();
+
+        var line = Lines()[^1];
+        Assert.Equal("battle", line.GetProperty("why").GetString());
+        Assert.Equal("ambush", line.GetProperty("what").GetString());
+        Assert.Equal("910", line.GetProperty("data").GetProperty("wipe").GetString());
+        Assert.Equal(5, line.GetProperty("x").GetDouble());
     }
 
     [Fact]

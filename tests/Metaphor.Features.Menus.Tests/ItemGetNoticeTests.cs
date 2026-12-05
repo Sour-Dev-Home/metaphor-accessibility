@@ -64,6 +64,29 @@ public sealed class ItemGetNoticeTests
         Assert.False(announcer.Said[0].Interrupt);
     }
 
+    // #1586: the Debug trail hears each item name and its route even with the notice off, which then says nothing.
+    [Fact]
+    public void TheTrailHearsEachNameAndItsRouteWithTheNoticeOff()
+    {
+        var got = new List<(string Name, bool Window)>();
+        var quiet = new ItemGetNotice(serials, new TextCleaner(TextCleanerRules.None), announcer, () => now)
+        {
+            On = () => false,
+            Got = (name, window) => got.Add((name, window)),
+        };
+
+        quiet.Played(new LayoutAnimation(ItemGetNotice.Layout, ItemGetNotice.PickupAnimation));
+        Assert.True(quiet.Listening);
+        quiet.Observe(new SerialResolved(First, Name));
+        quiet.Observe(new SerialResolved(First + 1, Description));
+        now += 1000;
+        quiet.ItemWindowOpened();
+        quiet.Observe(new SerialResolved(First + 3, Name));
+
+        Assert.Equal([("Herb", false), ("Sword", true)], got);
+        Assert.Empty(Said());
+    }
+
     [Fact]
     public void ANameFetchedOutsideTheWatchSaysNothing()
     {

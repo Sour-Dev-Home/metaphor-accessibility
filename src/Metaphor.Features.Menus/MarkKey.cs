@@ -1,4 +1,5 @@
 using Metaphor.Core;
+using Metaphor.Core.Announcements;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Input;
 using Metaphor.Core.Settings;
@@ -24,6 +25,7 @@ public sealed class MarkKey : IInputControls
     private readonly ISessionReport report;
     private readonly Func<long> millisecondsNow;
     private bool held;
+    private bool interestingHeld;
     private bool padFired;
     private long? padHeldSince;
     private int marks;
@@ -86,25 +88,54 @@ public sealed class MarkKey : IInputControls
         return buttons & ~chord;
     }
 
+    /// <summary>F7 (<c>0x76</c>), the Debug "interesting" mark (#1586): beside F8, in no game default (the full table in
+    /// docs/raw-sources/action-default-keys-by-log-2026-12-01c.md has no function keys) and no other mod default, as
+    /// checked on #1586 (2026-12-04).</summary>
+    public const int DefaultInterestingKey = 0x76;
+
+    /// <summary>What the interesting mark says.</summary>
+    public const string InterestingText = "Marked";
+
+    /// <summary>Debug builds only (#1586): told each press of <c>keys.report.interestingKey</c>
+    /// (<see cref="DefaultInterestingKey"/>), which then also plays the mark cue and says <see cref="InterestingText"/>
+    /// through <see cref="Speech"/>; the game never sees the key. None, and the key left to the game, when null.
+    /// </summary>
+    public Action? Interesting { get; init; }
+
+    /// <summary>Where the interesting mark's word is said; nothing said when null.</summary>
+    public IAnnouncer? Speech { get; init; }
+
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);
         var now = settings();
+        var on = now.IsOn(MenusFeature.MarkKey);
         var key = now.Binding("report", "markKey", DefaultKey);
-        var down = now.IsOn(MenusFeature.MarkKey) && key != 0 && keys.Contains(key);
+        var down = on && key != 0 && keys.Contains(key);
+        var other = Interesting is null ? 0 : now.Binding("report", "interestingKey", DefaultInterestingKey);
+        var otherDown = on && other != 0 && other != key && keys.Contains(other);
         int number;
+        bool pressed;
+        bool otherPressed;
         lock (gate)
         {
-            var pressed = down && !held;
+            pressed = down && !held;
             held = down;
-            if (!pressed)
-            {
-                return down ? [.. keys.Where(k => k != key)] : keys;
-            }
-            number = ++marks;
+            otherPressed = otherDown && !interestingHeld;
+            interestingHeld = otherDown;
+            number = pressed ? ++marks : 0;
         }
-        report.Mark(number);
-        cues.Play(Cue.Mark);
-        return [.. keys.Where(k => k != key)];
+        if (pressed)
+        {
+            report.Mark(number);
+            cues.Play(Cue.Mark);
+        }
+        if (otherPressed)
+        {
+            Interesting?.Invoke();
+            cues.Play(Cue.Mark);
+            Speech?.Announce(new Announcement(InterestingText, Interrupt: true));
+        }
+        return down || otherDown ? [.. keys.Where(k => k != key && (!otherDown || k != other))] : keys;
     }
 }

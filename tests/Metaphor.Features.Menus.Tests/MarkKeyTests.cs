@@ -1,4 +1,5 @@
 using Metaphor.Core;
+using Metaphor.Core.Announcements;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
@@ -10,6 +11,7 @@ namespace Metaphor.Features.Menus.Tests;
 [Trait("Category", "Unit")]
 public sealed class MarkKeyTests
 {
+    private const int F7 = 0x76;
     private const int F8 = 0x77;
     private const int W = 0x57;
 
@@ -183,6 +185,34 @@ public sealed class MarkKeyTests
         key.Pad(0, 0x0006, made: true);
 
         Assert.Equal([1], report.Marks);
+    }
+
+    // #1586: F7, the Debug "interesting" mark, tells the trail, plays the mark cue and says "Marked"; F8's count is
+    // untouched, and the game never sees F7.
+    [Fact]
+    public void TheInterestingKeyTellsTheTrailAndSaysMarked()
+    {
+        var told = 0;
+        var said = new RecordingAnnouncer();
+        var key = new MarkKey(() => settings, cues, report, () => now) { Interesting = () => told++, Speech = said };
+
+        var passed = key.Keys([W, F7]);
+        key.Keys([F7]);
+        key.Keys([]);
+        key.Keys([F7]);
+
+        Assert.Equal(2, told);
+        Assert.Equal([W], passed);
+        Assert.Empty(report.Marks);
+        Assert.Equal([Cue.Mark, Cue.Mark], cues.Played);
+        Assert.Equal(["Marked", "Marked"], said.Said.Select(line => line.Text));
+    }
+
+    [Fact]
+    public void WithoutTheTrailF7GoesToTheGame()
+    {
+        Assert.Equal([F7], Key().Keys([F7]));
+        Assert.Empty(cues.Played);
     }
 
     private sealed class Report : ISessionReport

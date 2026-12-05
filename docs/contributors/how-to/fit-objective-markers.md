@@ -135,5 +135,29 @@ later. Each run adds to it, after a `"why":"start"` line. It is one JSON object 
   interaction.
 - `ms` is the system's uptime clock, so lines from one run sort in order; `null` is a value the mod couldn't read.
 
+Playthrough events (#1586) are lines of their own, with details in a `data` object of text values:
+
+| `why` | When | `what` and `data` |
+|---|---|---|
+| `map` | the first spot on a new map | `from`: the map left; `exit`: its last spot, `x,y,z` |
+| `flags` | the objective's row, flag or dungeon flags changed, seen at the next free-roam spot | `fromRow`, `fromFlag`, `fromDungeonFlags` |
+| `pickup` | an item name in the item-get banner, the notice on or off | the item; `from`: `field` or `window` |
+| `battle` | a battle's start wipe | `ambush` or `not-ambush`; `wipe`: its animation |
+| `enemies` | a battle's first enemy list | `count`; `rows`: each `Enemy.TBL` row, `?` unread |
+| `results` | the results screen | `exp`, `archetypeExp`, `money`, `mag`, `items` |
+| `talk` | a speaker's line, once a minute each | the speaker; a typed name is `<name>` |
+| `f7` | F7, the "interesting" mark: a secret or side path; says "Marked" | |
+| `f8` | F8's problem mark | its number |
+
+Not logged, since the mod doesn't read them: a first strike, a noticed start or a Squad Battle told apart, a chest left
+unopened, other story flags than the objective's and the dungeon's, whether a speaker gives a quest, and quests.
+
 Lines are buffered and written every 5 seconds, an interaction's at once, so the last few seconds before a crash can
 be missing. Like the other logs, never commit it.
+
+To read a session, the trail map tool writes the map-link graph (each crossing's exit, arrival and count) and each
+map's points and events as Markdown:
+
+```sh
+dotnet run --project tools/Metaphor.TrailMap -c Release -v q -- captures/trail.txt --out captures/trail-map.md
+```
