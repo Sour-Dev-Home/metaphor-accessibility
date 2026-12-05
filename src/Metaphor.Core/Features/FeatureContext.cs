@@ -134,6 +134,10 @@ public sealed class FeatureContext
     /// <summary>Reads one story flag (#658); null when it can't be read.</summary>
     public required Func<int, bool?> StoryFlag { get; init; }
 
+    /// <summary>Whether a pickup's gather bit is set, by number (#1584, <see cref="GatherPoint.Taken"/>); null when it
+    /// can't be read.</summary>
+    public Func<int, bool?> PickupTaken { get; init; } = _ => null;
+
     /// <summary>The <c>Calendar_Message</c> labels the Calendar's day panel shows for a month and day (#193,
     /// <see cref="Menus.CalendarEvents"/>), or null when unread; never null itself.</summary>
     public Func<int, int, IReadOnlyList<string>?> CalendarEventLabels { get; init; } = (_, _) => null;

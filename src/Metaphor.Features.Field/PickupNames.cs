@@ -111,8 +111,8 @@ public sealed class PickupTable
 /// <param name="pickups">The data's pickups.</param>
 /// <param name="itemName">Item id's name, or null while the tables load or when there's none.</param>
 /// <param name="taken">Whether a taken bit is set, or null when unread: a set one's pickup is skipped. The live unit's
-/// own bit already drops it from the lists (<see cref="FieldUnit.Taken"/>); this is the seam for reading a data
-/// pickup's bit by number, which no read offers yet.</param>
+/// own bit already drops it from the lists (<see cref="FieldUnit.Taken"/>); this reads a data pickup's bit by number
+/// (<see cref="Metaphor.Core.GatherPoint.Taken"/>).</param>
 /// <param name="on">Whether the setting is on, read on each read.</param>
 public sealed class PickupNamesGate(
     IFieldReads inner, Func<int, (int A, int B)?> fileOf, PickupTable pickups, Func<int, string?> itemName,

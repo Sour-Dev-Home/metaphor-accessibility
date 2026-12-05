@@ -82,6 +82,7 @@ internal static class HookServicesBuilder
             ActionBindings = actionBindings.Read,
             VoiceLanguage = voiceLanguage.Read,
             StoryFlag = gameData.StoryFlag,
+            PickupTaken = gameData.PickupTaken,
             CalendarEventLabels = calendarEvents.Shown,
             OpenArchive = OpenArchive,
             KeyName = WindowsKeyNames.Of,

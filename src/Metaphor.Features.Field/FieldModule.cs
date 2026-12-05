@@ -59,8 +59,8 @@ public sealed class FieldModule : IFeatureModule
         var menuQuiet = context.Find<SettingsMenuQuietNow>();
         var gameField = context.Find<IFieldReads>() ?? throw new InvalidOperationException("no field reads provided");
         // A pickup says its item while field.pickupNames is on (#1584): our data's pickups, shipped as
-        // data/fields/*-interactables.json, named by the item tables. A data pickup's own taken bit isn't read by
-        // number yet, so the seam says unread; the live unit's bit still drops a taken one.
+        // data/fields/*-interactables.json, named by the item tables. A data pickup whose gather bit reads set is
+        // skipped, as the live unit's bit already drops a taken one.
         var pickupData = PickupTable.Load(
             Path.Combine(context.ModFolder, "data", "fields"), problem => log?.FieldRead("pickup data: " + problem));
         var field = new PickupNamesGate(new ExamineNamesGate(new ExaminePointsGate(new GameNamesGate(new OptInListsGate(
@@ -79,7 +79,7 @@ public sealed class FieldModule : IFeatureModule
             fieldTables.FileOf, examinePoints.For, pointWords, context.StoryFlag,
             () => settings.Current.IsOn(FieldFeature.ExaminePoints)),
             fieldTables.FileOf, examinePoints.For, pointWords, () => settings.Current.IsOn(FieldFeature.ExamineNames)),
-            fieldTables.FileOf, pickupData, context.ItemName, _ => null,
+            fieldTables.FileOf, pickupData, context.ItemName, context.PickupTaken,
             () => settings.Current.IsOn(FieldFeature.PickupNames));
         var missionRows = context.Find<MissionRows>() ?? throw new InvalidOperationException("no mission rows provided");
         var place = new FieldPlace(cleaner, fieldTables.MapNameHash, context.Unknowns, () => fieldTables.MapsLoaded);

@@ -75,6 +75,23 @@ public sealed class ModCompositionTests
         Assert.Same(probes, composed.Context.Find<Core.Logging.IPlaythroughProbeReads>());
     }
 
+    [Fact]
+    public void ThePickupTakenReadReachesTheFeatures()
+    {
+        var modules = FeatureModules.Create();
+        var announcer = new RecordingAnnouncer();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("{}");
+
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with { PickupTaken = bit => bit == 295 },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+
+        Assert.True(composed.Context.PickupTaken(295));
+        Assert.False(composed.Context.PickupTaken(294));
+    }
+
     private sealed class NoProbeReads : Core.Logging.IPlaythroughProbeReads
     {
         public byte[]? StoryFlags() => null;
