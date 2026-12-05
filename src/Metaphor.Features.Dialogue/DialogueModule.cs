@@ -118,6 +118,8 @@ public sealed class DialogueModule : IFeatureModule
             new DialogueContextKeys(
                 settings.Live(DialogueKeyBindings.From), shown, context.Output(DialogueFeature.DialogueKeys).Now,
                 context.Stoppable.StopAll)));
+        // Scene descriptions (#1563), testing: after the lines, so a summary queues behind its line.
+        SceneDescriptionsWiring.Register(context, windowSpeech);
         context.AddKeys(DialogueKeys.All);
     }
 }

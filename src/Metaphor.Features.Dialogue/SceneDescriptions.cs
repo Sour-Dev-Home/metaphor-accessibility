@@ -1,0 +1,215 @@
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Messages;
+using Metaphor.Core.Settings;
+
+namespace Metaphor.Features.Dialogue;
+
+/// <summary>Plays gpu-fleet's scene descriptions (#1563, ADR 0027 and ADR 0031): a scene's card is chosen when the
+/// game compiles the scene's message file, named after the scene (<c>event/e01_007_001.msg</c>,
+/// docs/findings/event-start-and-voice-end-signals.md). Every text goes through <see cref="DescriptionText"/>, so
+/// through the dialogue's cleaner, and into the dialogue history, so the repeat key reads it again.
+/// <list type="bullet">
+/// <item>In-engine summary: said once, queued behind the scene's first unvoiced line. Over a voiced line nothing is
+/// said (ADR 0031): the summary waits for the details key or the next unvoiced line, since the mod can't yet tell
+/// when a box's voice ends (#1424).</item>
+/// <item>Box descriptions: one starts at the line its label anchors and stays in effect until the next; the details
+/// key reads the one in effect, after the summary when the summary hasn't been heard. A second press repeats.</item>
+/// <item>Movies: the card is said, queued, when the movie's file compiles, the one signal before it plays (ADR 0027:
+/// heard before the movie; <see cref="MovieSubtitles"/> follows the same compile, but its fades come only once the
+/// movie runs). Once another file has compiled and a dialogue line from outside the movie shows, the movie is over and
+/// the details key reads the recap.</item>
+/// </list>
+/// A line belongs to the scene when its label holds the scene's name (<c>MES_e01_007_001_005</c>). An event file with
+/// no card ends the scene, so an old description isn't read in a later one.</summary>
+[FeatureSetting<DialogueFeature>(DialogueFeature.SceneDescriptions)]
+public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserver, ILineShownObserver
+{
+    /// <summary>Said by the details key when nothing is in effect.</summary>
+    public const string NoDescription = "No description";
+
+    private readonly IReadOnlyDictionary<string, SceneCard> cards;
+    private readonly IMessageLookup messages;
+    private readonly DescriptionText text;
+    private readonly IAnnouncer automatic;
+    private readonly IAnnouncer onKey;
+    private readonly DialogueHistory history;
+    private readonly Lock gate = new();
+    private readonly Dictionary<string, int> showings = new(StringComparer.Ordinal);
+    private SceneCard? scene;
+    private SceneEntry? inEffect;
+    private bool summaryPending;
+    private bool movieOver;
+    private bool fileAfterMovie;
+    // The label last requested, until the window shows it: the request and the showing are one box (as DialogueLines).
+    private string? requested;
+
+    /// <param name="cards">The scene cards by scene.</param>
+    /// <param name="messages">The game's messages, to find a shown line's label and text.</param>
+    /// <param name="text">Cleans each description.</param>
+    /// <param name="automatic">Where what plays by itself is said: the summary and a movie's card.</param>
+    /// <param name="onKey">Where the details key's reading is said.</param>
+    /// <param name="history">The dialogue history, so the repeat key reads a description again.</param>
+    public SceneDescriptions(
+        IReadOnlyDictionary<string, SceneCard> cards, IMessageLookup messages, DescriptionText text,
+        IAnnouncer automatic, IAnnouncer onKey, DialogueHistory history)
+    {
+        ArgumentNullException.ThrowIfNull(cards);
+        ArgumentNullException.ThrowIfNull(messages);
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(automatic);
+        ArgumentNullException.ThrowIfNull(onKey);
+        ArgumentNullException.ThrowIfNull(history);
+        this.cards = cards;
+        this.messages = messages;
+        this.text = text;
+        this.automatic = automatic;
+        this.onKey = onKey;
+        this.history = history;
+    }
+
+    /// <summary>Whether descriptions are said now; off, the scene is still followed but nothing is cleaned or said, so
+    /// the hero name isn't read. On when omitted.</summary>
+    public Func<bool> On { get; init; } = () => true;
+
+    /// <summary>Chooses the card of the scene whose file compiled. An event file with no card ends the scene; any other
+    /// file with none changes nothing but counts as a file after a movie.</summary>
+    public void Observe(MessageFileCompiled file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        if (!cards.TryGetValue(Path.GetFileNameWithoutExtension(file.Path), out var card))
+        {
+            var eventFile = file.Path.Replace('\\', '/').Contains("event/", StringComparison.OrdinalIgnoreCase);
+            lock (gate)
+            {
+                fileAfterMovie = true;
+                if (eventFile && scene?.Kind == SceneKind.Event)
+                {
+                    scene = null;
+                    inEffect = null;
+                    summaryPending = false;
+                }
+            }
+            return;
+        }
+        lock (gate)
+        {
+            scene = card;
+            showings.Clear();
+            requested = null;
+            movieOver = false;
+            fileAfterMovie = false;
+            inEffect = card.Kind == SceneKind.Movie ? card.Card : card.Orientation;
+            summaryPending = card.Kind == SceneKind.Event && card.Orientation is not null;
+        }
+        if (card.Kind == SceneKind.Movie && card.Card is { } movieCard)
+        {
+            Say(automatic, [movieCard], interrupt: false);
+        }
+    }
+
+    public void Observe(LineRequested line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        if (line.Kind == 0 && messages.Find(line.Label) is { } message)
+        {
+            Line(message, shown: false);
+        }
+    }
+
+    public void Observe(LineShown line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        if (line.Kind == 0 && messages.FindByLabelHash(line.LabelHash) is { } message)
+        {
+            Line(message, shown: true);
+        }
+    }
+
+    /// <summary>The details key: reads the description in effect, after the summary when it is still unheard.</summary>
+    public void Details()
+    {
+        if (!On())
+        {
+            return;
+        }
+        List<SceneEntry> parts = [];
+        lock (gate)
+        {
+            if (summaryPending && scene?.Orientation is { } summary)
+            {
+                parts.Add(summary);
+                summaryPending = false;
+            }
+            if (inEffect is { } entry && !parts.Contains(entry))
+            {
+                parts.Add(entry);
+            }
+        }
+        if (parts.Count == 0)
+        {
+            onKey.Announce(new Announcement(NoDescription, Interrupt: true));
+            return;
+        }
+        Say(onKey, parts, interrupt: true);
+    }
+
+    private void Line(GameMessage message, bool shown)
+    {
+        var label = SceneCards.Plain(message.Label);
+        SceneEntry? summary = null;
+        lock (gate)
+        {
+            // The request and the window's showing of one line arrive both; the showing is the same box.
+            var already = shown && requested == label;
+            requested = shown ? null : label;
+            if (scene is not { } card || already)
+            {
+                return;
+            }
+            var ours = label.Contains(card.Scene, StringComparison.OrdinalIgnoreCase);
+            if (card.Kind == SceneKind.Movie)
+            {
+                // A line from the box still open as the movie's file compiles isn't the movie's end.
+                if (!ours && !movieOver && fileAfterMovie)
+                {
+                    movieOver = true;
+                    inEffect = card.Recap;
+                }
+                return;
+            }
+            if (!ours)
+            {
+                return;
+            }
+            var showing = showings[label] = showings.GetValueOrDefault(label) + 1;
+            if (card.Box(label, showing) is { } box)
+            {
+                inEffect = box;
+            }
+            if (summaryPending && !VoiceClips.ReadsTheWholeLine(message.Text))
+            {
+                summaryPending = false;
+                summary = card.Orientation;
+            }
+        }
+        if (summary is not null)
+        {
+            Say(automatic, [summary], interrupt: false);
+        }
+    }
+
+    private void Say(IAnnouncer announcer, IReadOnlyList<SceneEntry> entries, bool interrupt)
+    {
+        if (!On())
+        {
+            return;
+        }
+        var said = string.Join(" ", entries.Select(entry => text.Clean(entry.Text)).Where(part => part.Length > 0));
+        if (said.Length == 0)
+        {
+            return;
+        }
+        history.Add(said);
+        announcer.Announce(new Announcement(said, interrupt));
+    }
+}
