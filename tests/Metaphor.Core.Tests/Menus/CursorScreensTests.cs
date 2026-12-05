@@ -17,7 +17,8 @@ public sealed class CursorScreensTests
         EquipMenuItems.ScreenClass, "BTL_ItemSelect@ope@ui@app", CampItemRows.ScreenClass, LevelUpPoints.ScreenClass,
         ShopRows.ScreenClass, ShopRows.QuantityClass, CalendarMonth.ScreenClass, "TitleChoice@ope@ui@app",
         "EquipClassDetailChoice@ope@ui@app", "StatusMenuClassDetailChoice@ope@ui@app",
-        "AcademiaClassDetailChoice@ope@ui@app", "ConfigBrightnessChoice@ope@ui@app", "", null,
+        "AcademiaClassDetailChoice@ope@ui@app", "ConfigBrightnessChoice@ope@ui@app",
+        MemorandumList.ScreenClass, "", null,
     ];
 
     // ScreenModes.FieldOffset before #1397, which ScreenClassLookup.ModeOf read the owner's mode at.
@@ -42,6 +43,7 @@ public sealed class CursorScreensTests
         EquipMenuItems.ScreenClass => [new(0x2458, 0x120), new(0x3f0, 0x34)],
         "ConfigBrightnessChoice@ope@ui@app" => [new(0x3d8, 0x20)],
         CalendarMonth.ScreenClass => [new(0x970, 0x20)],
+        MemorandumList.ScreenClass => [new(0x990, 0x120)],
         _ => [],
     };
 
@@ -84,6 +86,7 @@ public sealed class CursorScreensTests
             : screenClass == BattleItemRows.ScreenClass
                 ? new(CaptureLines.BattleItemCountOffset, BattleItemRows.SecondOffset)
             : screenClass == CampItemRows.ScreenClass ? new(CampItemRows.CountOffset, CampItemRows.SecondOffset)
+            : screenClass == MemorandumList.ScreenClass ? new(MemorandumList.CountOffset, MemorandumList.EntryOffset)
             : null;
         RowIntRead? rowItemId = screenClass == BattleItemRows.ScreenClass
             ? new(CaptureLines.BattleItemCountOffset, BattleItemRows.IdOffset)
@@ -124,6 +127,7 @@ public sealed class CursorScreensTests
     [InlineData("StatusMenuClassDetailChoice@ope@ui@app", CursorScreenId.ArchetypeDetails)]
     [InlineData("AcademiaClassDetailChoice@ope@ui@app", CursorScreenId.ArchetypeDetails)]
     [InlineData("ConfigBrightnessChoice@ope@ui@app", CursorScreenId.Brightness)]
+    [InlineData(MemorandumList.ScreenClass, CursorScreenId.MemorandumList)]
     [InlineData("RootMenuChoice@ope@ui@app", CursorScreenId.Other)]
     [InlineData(null, CursorScreenId.Other)]
     public void AClassNamesItsScreenOnAnyCursor(string? screenClass, CursorScreenId id)
@@ -188,6 +192,7 @@ public sealed class CursorScreensTests
     [InlineData(EquipMenuItems.ScreenClass, EquipMenuItems.CountOffset)]
     [InlineData(BattleItemRows.ScreenClass, CaptureLines.BattleItemCountOffset)]
     [InlineData(CampItemRows.ScreenClass, CampItemRows.CountOffset)]
+    [InlineData(MemorandumList.ScreenClass, MemorandumList.CountOffset)]
     public void AListReadsItsRowNumberOffTheGridOnly(string screenClass, int countOffset)
     {
         Assert.Equal(countOffset, CursorScreens.Of(screenClass, OtherRva).RowId?.CountOffset);
@@ -250,6 +255,7 @@ public sealed class CursorScreensTests
     [InlineData(EquipMenuItems.ScreenClass, 0x2458)]
     [InlineData("ConfigBrightnessChoice@ope@ui@app", 0x3d8)]
     [InlineData(CalendarMonth.ScreenClass, 0x970)]
+    [InlineData(MemorandumList.ScreenClass, 0x990)]
     public void EachOwnerStateBranchLogsItsSpansOnAnyCursor(string screenClass, int first)
     {
         foreach (var rva in FactRvas)

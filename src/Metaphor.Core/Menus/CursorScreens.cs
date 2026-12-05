@@ -24,6 +24,7 @@ public enum CursorScreenId
     Title,
     ArchetypeDetails,
     Brightness,
+    MemorandumList,
 }
 
 /// <summary>The fixed-shape reads and Debug logs the cursor hook runs on an input, beside the row reads
@@ -148,6 +149,8 @@ public static class CursorScreens
             ["EquipClassDetailChoice@ope@ui@app", "StatusMenuClassDetailChoice@ope@ui@app", AcademiaDetailsClass],
             OwnerStates: Menus.OwnerStates.ArchetypeDetails),
         new(CursorScreenId.Brightness, [BrightnessClass], OwnerStates: Menus.OwnerStates.Brightness),
+        new(CursorScreenId.MemorandumList, [MemorandumList.ScreenClass],
+            RowId: new(MemorandumList.CountOffset, MemorandumList.EntryOffset), OwnerStates: Menus.OwnerStates.Memorandum),
     ];
 
     // Throws at first use if a class is in two rules, which the catalogue test also checks.

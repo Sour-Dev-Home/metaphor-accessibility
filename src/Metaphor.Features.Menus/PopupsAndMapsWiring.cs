@@ -35,6 +35,9 @@ internal static class PopupsAndMapsWiring
         // The System Story list's rows by their titles, while tested (#1454); off, positions.
         context.Screens.Observe(new StoryListFocus(
             context.FilePositions, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.StoryList)));
+        // The Memorandum list's rows by their entries' titles, while tested (#1087); off, positions.
+        context.Screens.Observe(new MemorandumListFocus(
+            context.FilePositions, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.MemorandumList)));
         // A Story entry's pop-up, title and pages, while tested (#1454): it looks like a tutorial's and is spoken the
         // same way, from the story table loaded with the tutorials'.
         var storyPopups = new StoryPopups(

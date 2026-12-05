@@ -368,6 +368,12 @@ public enum MenusFeature
         "on the System menu's Story list, and an opened entry's title and pages. Needs `menus` for the list.")]
     StoryList,
 
+    /// <summary>The Memorandum list's entry titles (#1087). Separate from the menus while it is tested; off, the list
+    /// says positions only.</summary>
+    [SettingKey("speech", "memorandumList", "Memorandum list", Testing = true, Order = 1176, Description = "Each " +
+        "entry's title on the Memorandum list. Needs `menus`.")]
+    MemorandumList,
+
     /// <summary>The load message's success line (#661, the maintainer's decision of 2026-11-24): "Metaphor
     /// accessibility loaded" as the game starts. Said from start-up, not a feature module; a refusal or a failure is
     /// said whatever this is.</summary>

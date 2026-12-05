@@ -27,6 +27,7 @@ public static class KnownScreens
         SystemMenuFocus.Screen,
         TutorialListFocus.Screen,
         StoryListFocus.Screen,
+        MemorandumListFocus.Screen,
         .. ShopFocus.Screens,
         .. SettingsFocus.Screens,
         QuickMenuFocus.Screen,
