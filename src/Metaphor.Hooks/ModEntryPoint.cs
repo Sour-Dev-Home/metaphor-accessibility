@@ -168,7 +168,11 @@ public sealed class ModEntryPoint : IMod
                 : $"settings: defaults, no {ModSettings.FileName} yet");
             // Sound cues play on their own thread through waveOut channels, at the settings in force (#636, #637,
             // ADR 0019).
-            cues = new CuePlayer(new WaveOutDevice(), () => settings.Current, log.ErrorsFor(LogArea.Sounds));
+            // With a report log, each one-shot cue is noted in it and listed at F8 marks (#1671).
+            var cueTrail = report is null
+                ? null
+                : new CueTrail(report, () => Environment.TickCount64, () => SampledSounds.SoundSet.From(settings.Current));
+            cues = new CuePlayer(new WaveOutDevice(), () => settings.Current, log.ErrorsFor(LogArea.Sounds), cueTrail);
             log.Result(settings.Current.SoundCues ? "sounds: on" : "sounds: off in the settings");
             // The game's own volume, which the settings menu lowers while open (#927); its thread first puts back a
             // level a run that ended while ducked left behind, whatever the settings say.

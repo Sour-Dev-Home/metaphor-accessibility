@@ -139,14 +139,17 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
     private readonly AutoResetEvent wake = new(false);
     private readonly Thread worker;
     private int waitingCount;
+    private readonly CueTrail? trail;
     private volatile bool disposing;
 
     /// <param name="device">Where the mixer opens its stream.</param>
     /// <param name="settings">The settings in force.</param>
     /// <param name="log">Where the first failure to play is reported.</param>
-    public CuePlayer(IWaveDevice device, Func<ModSettings> settings, Action<string> log)
+    /// <param name="trail">Told of each one-shot cue accepted for playing (#1671); null without a report log.</param>
+    public CuePlayer(IWaveDevice device, Func<ModSettings> settings, Action<string> log, CueTrail? trail = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        this.trail = trail;
         mixer = new CueMixer(device, log);
         this.settings = settings;
         worker = new Thread(Run) { IsBackground = true, Name = "Metaphor sound cues" };
@@ -176,6 +179,7 @@ public sealed class CuePlayer : ICuePlayer, IDisposable
             return;
         }
         waiting.Enqueue((cue, pan, volume, headShadow, sample));
+        trail?.Played(cue, pan, volume, sample);
         Wake();
     }
 
