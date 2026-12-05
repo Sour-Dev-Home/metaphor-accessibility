@@ -92,9 +92,12 @@ public sealed class NavMeshSource
                 log($"navmesh: {name}: {Why(found.Status)}");
                 return null;
             }
+            var graph = new WalkGraph(file);
+            // The areas are worked out here, off the game's thread, once a load, so no route press waits on them (#652).
+            var areas = AreaLabels.For(graph).Count;
             log(string.Create(CultureInfo.InvariantCulture,
-                $"navmesh: {name}: {file.Tiles.Count} tiles read, {file.FailedTiles} skipped, {StepTimer.Took(started)}"));
-            return new WalkGraph(file);
+                $"navmesh: {name}: {file.Tiles.Count} tiles read, {file.FailedTiles} skipped, {areas} areas, {StepTimer.Took(started)}"));
+            return graph;
         }
         catch (Exception e)
         {

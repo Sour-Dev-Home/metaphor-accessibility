@@ -126,11 +126,12 @@ public sealed class NavRoutePlanner : IRoutePlanner
         {
             return RoutePlan.Failed(RouteOutcome.OffMesh, Text($"{player} cell={Cell(graph, first)} goal=none"));
         }
-        var (from, goal, path) = Search(graph, first, goals);
+        var searched = 0;
+        var (from, goal, path) = Search(graph, first, goals, ref searched);
         // A start on an island the mesh left (#1580: the f_0150_001 cliff) tries the nearby cells of other areas.
         foreach (var other in path is null ? NavGaps.OtherStarts(graph, start, vertical, first) : [])
         {
-            if (Search(graph, other, goals) is { Path: not null } found)
+            if (Search(graph, other, goals, ref searched) is { Path: not null } found)
             {
                 (from, goal, path) = found;
                 break;
@@ -146,10 +147,13 @@ public sealed class NavRoutePlanner : IRoutePlanner
         if (path is null && decoded is { Count: > 0 })
         {
             // Stairs the cells leave out (#652: the f_0150_002 fort's yard and upper floor): the mesh's crossable gaps
-            // join the areas. The bridge below stays the last resort (finding's "What guidance should use instead").
+            // join the areas. The bridge below stays the last resort (finding's "What guidance should use instead"). One
+            // try an area: another goal in it takes the same chain of gaps.
+            var areas = AreaLabels.For(graph);
+            var tried = new HashSet<int>();
             foreach (var candidate in goals)
             {
-                if (NavAreas.Route(graph, first, candidate, decoded, vertical) is { } legs)
+                if (tried.Add(areas.Of(candidate)) && NavAreas.Route(graph, first, candidate, decoded, vertical, ref searched) is { } legs)
                 {
                     (from, goal) = (first, candidate);
                     cut = Join(graph, legs);
@@ -167,7 +171,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
             path = [.. bridge.Lead, .. bridge.Onward];
             bridged = Text($" bridge={Cell(graph, bridge.Lead[^1])}->{Cell(graph, bridge.Onward[0])}");
         }
-        var cells = Text($"{player} cell={Cell(graph, from)} goal={Cell(graph, goal)} goalY={graph.Centre(goal).Y:0.#} tried={goals.IndexOf(goal) + 1}");
+        var cells = Text($"{player} cell={Cell(graph, from)} goal={Cell(graph, goal)} goalY={graph.Centre(goal).Y:0.#} tried={goals.IndexOf(goal) + 1} searched={searched}");
         if (path is null)
         {
             // A kept edge goal that no longer has a path (the player moved to another area) is looked for again.
@@ -224,15 +228,30 @@ public sealed class NavRoutePlanner : IRoutePlanner
         return corners;
     }
 
-    // The first of goals with a path from start, as before (#918): the last tried and no path when none has one.
+    // The first of goals with a path from start, as before (#918): the last tried and no path when none has one. A goal
+    // in another area has none, so isn't searched (#652: twelve searches of 200,000 cells took four seconds a press at
+    // f_0150_001's size). After a search stopped at its bound the rest, a few cells away, would stop there too; one
+    // that ended short of it (a one-way link) leaves the next goal tried, as before.
     private static (NavCell Start, NavCell Goal, IReadOnlyList<NavCell>? Path) Search(
-        WalkGraph graph, NavCell start, List<NavCell> goals)
+        WalkGraph graph, NavCell start, List<NavCell> goals, ref int searched)
     {
+        var areas = AreaLabels.For(graph);
+        var area = areas.Of(start);
         foreach (var goal in goals)
         {
-            if (PathFinder.Path(graph, start, goal) is { } path)
+            if (areas.Of(goal) != area)
+            {
+                continue;
+            }
+            var path = PathFinder.Find(graph, start, goal, out var closed);
+            searched += closed;
+            if (path is not null)
             {
                 return (start, goal, path);
+            }
+            if (closed >= WalkGraph.DefaultMaxVisited)
+            {
+                break;
             }
         }
         return (start, goals[^1], null);
