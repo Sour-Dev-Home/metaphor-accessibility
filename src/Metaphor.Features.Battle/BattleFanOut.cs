@@ -18,11 +18,14 @@ internal sealed class BattleHitFanOut(params IBattleHitObserver[] observers) : I
 /// </summary>
 internal sealed class BattleEnemyFanOut(params IBattleEnemyObserver[] observers) : IBattleEnemyObserver
 {
-    public void Enemies(long package, IReadOnlyList<long> records)
+    public void Enemies(long package, IReadOnlyList<long> records) => Enemies(package, records, null);
+
+    // With the places on screen (#1447), which the hit lines take.
+    public void Enemies(long package, IReadOnlyList<long> records, IReadOnlyList<int>? places)
     {
         foreach (var observer in observers)
         {
-            observer.Enemies(package, records);
+            observer.Enemies(package, records, places);
         }
     }
 }

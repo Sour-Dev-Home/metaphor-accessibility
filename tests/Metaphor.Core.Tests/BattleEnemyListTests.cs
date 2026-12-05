@@ -13,6 +13,8 @@ public sealed class BattleEnemyListTests
     private readonly Dictionary<long, long> pointers = [];
     private readonly Dictionary<long, int> ints = [];
     private readonly List<(long Package, IReadOnlyList<long> Records)> seen = [];
+    private readonly Dictionary<long, float> floats = [];
+    private readonly List<IReadOnlyList<int>?> placed = [];
     private long now;
 
     private long? Pointer(long address) => pointers.TryGetValue(address, out var value) ? value : null;
@@ -105,8 +107,148 @@ public sealed class BattleEnemyListTests
         Assert.Empty(seen);
     }
 
-    private sealed class Recorder(List<(long, IReadOnlyList<long>)> seen) : IBattleEnemyObserver
+    // #1447: each node's unit is at node + 0x80, so its world X is at node + 0x80 + 0x90.
+    private void Xs(long package, params float?[] xs)
+    {
+        for (var i = 0; i < xs.Length; i++)
+        {
+            var unit = package + 0x2000 + i * 0x100 + 0x80;
+            if (xs[i] is { } x)
+            {
+                floats[unit + BattleEnemyList.ScreenXAt] = x;
+            }
+            else
+            {
+                floats.Remove(unit + BattleEnemyList.ScreenXAt);
+            }
+        }
+    }
+
+    private BattleEnemyWatch PlacedWatch() => new(
+        new Recorder(seen, placed), () => now, address => Pointer(address), address => Int32(address),
+        address => floats.TryGetValue(address, out var value) ? value : null);
+
+    [Theory]
+    [InlineData(new[] { 5f, -5f }, new[] { 1, 0 })]
+    [InlineData(new[] { 1f, -169f, 171.4f }, new[] { 1, 0, 2 })]
+    [InlineData(new[] { 30f, -90f, 90f, -30f }, new[] { 2, 0, 3, 1 })]
+    [InlineData(new[] { 0f, -200f, 200f, -100f, 100f }, new[] { 2, 0, 4, 1, 3 })]
+    public void PlacesRunFromTheSmallestXOnTheLeft(float[] xs, int[] places)
+    {
+        Assert.Equal(places, BattleEnemyList.ScreenPlaces([.. xs.Select(x => (float?)x)]));
+    }
+
+    [Fact]
+    public void EqualXsKeepTheListOrder()
+    {
+        Assert.Equal([2, 0, 1], BattleEnemyList.ScreenPlaces([50f, -10f, -10f]));
+    }
+
+    [Theory]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    public void ANonFiniteXLeavesNoPlaces(float bad)
+    {
+        Assert.Null(BattleEnemyList.ScreenPlaces([0f, bad, 10f]));
+    }
+
+    [Fact]
+    public void AnUnreadXOrEveryXEqualLeavesNoPlaces()
+    {
+        Assert.Null(BattleEnemyList.ScreenPlaces([0f, null, 10f]));
+        Assert.Null(BattleEnemyList.ScreenPlaces([0f, 0f, 0f]));
+        Assert.Equal([0], BattleEnemyList.ScreenPlaces([0f]));
+    }
+
+    [Fact]
+    public void TheWatchHandsOnEachEnemysPlaceFromItsUnitsX()
+    {
+        List(Package, 0xA0, 0xB0, 0xC0);
+        Xs(Package, 1f, -169f, 171.4f);
+
+        PlacedWatch().Frame(Package);
+
+        Assert.Equal([[1, 0, 2]], placed);
+    }
+
+    [Fact]
+    public void UnreadXsHandTheListOnWithoutPlacesThenOnceMoreWhenTheyCanBeRead()
+    {
+        var watch = PlacedWatch();
+        List(Package, 0xA0, 0xB0);
+        Xs(Package, 0f, 0f);
+
+        watch.Frame(Package);
+        now += 16;
+        watch.Frame(Package);
+        Xs(Package, 20f, -20f);
+        now += 16;
+        watch.Frame(Package);
+        now += 16;
+        watch.Frame(Package);
+
+        Assert.Equal([null, [1, 0]], placed);
+    }
+
+    [Fact]
+    public void XsNeverReadStopBeingTriedAfterTheMostTries()
+    {
+        var watch = PlacedWatch();
+        List(Package, 0xA0, 0xB0);
+
+        for (var frame = 0; frame <= BattleEnemyWatch.MostPlaceTries + 1; frame++)
+        {
+            watch.Frame(Package);
+            now += 16;
+        }
+        Xs(Package, 20f, -20f);
+        watch.Frame(Package);
+
+        Assert.Equal([null], placed);
+    }
+
+    [Fact]
+    public void AListThatTurnsUnreadableIsNotWalkedForEver()
+    {
+        var watch = PlacedWatch();
+        List(Package, 0xA0, 0xB0);
+        watch.Frame(Package);
+        var link = pointers[Package + 0x2100 + 0x28];
+        pointers.Remove(Package + 0x2100 + 0x28);
+
+        for (var frame = 0; frame < BattleEnemyWatch.MostPlaceTries; frame++)
+        {
+            now += 16;
+            watch.Frame(Package);
+        }
+        pointers[Package + 0x2100 + 0x28] = link;
+        Xs(Package, 20f, -20f);
+        now += 16;
+        watch.Frame(Package);
+
+        Assert.Equal([null], placed);
+    }
+
+    [Fact]
+    public void TheLatestRecordsPassThePlacesOn()
+    {
+        var latest = new LatestEnemyRecords(new Recorder(seen, placed));
+
+        latest.Enemies(Package, [0xA0L, 0xB0], [1, 0]);
+
+        Assert.Equal([[1, 0]], placed);
+        Assert.Equal([0xA0L, 0xB0], latest.Records);
+    }
+
+    private sealed class Recorder(List<(long, IReadOnlyList<long>)> seen, List<IReadOnlyList<int>?>? placed = null)
+        : IBattleEnemyObserver
     {
         public void Enemies(long package, IReadOnlyList<long> records) => seen.Add((package, records));
+
+        public void Enemies(long package, IReadOnlyList<long> records, IReadOnlyList<int>? places)
+        {
+            placed?.Add(places);
+            Enemies(package, records);
+        }
     }
 }
