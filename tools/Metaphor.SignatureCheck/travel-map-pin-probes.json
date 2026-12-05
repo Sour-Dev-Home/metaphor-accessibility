@@ -1,0 +1,4 @@
+[
+  { "name": "TravelMapPointerStep", "pattern": "40 55 57 48 8B EC 48 83 EC 68 48 8B F9 C5 F8 29 74 24 40 48 8D 4D 28 C7 45 28 06 00 00 00 C5 F8 28 F1 E8 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? 38 87 05 00 46 00", "source": "docs/findings/travel-map-pin-jump-static.md" },
+  { "name": "TravelMapPinPlace", "pattern": "48 89 5C 24 10 48 89 74 24 18 57 48 83 EC 50 8B DA 41 0F B6 F0 48 8B F9 83 FA 3C 77 4C 48 81 C1 50 D2 43 00", "source": "docs/findings/travel-map-pin-jump-static.md" }
+]

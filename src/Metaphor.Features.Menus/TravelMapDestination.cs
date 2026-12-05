@@ -27,6 +27,8 @@ public sealed class TravelMapDestination
     private readonly Lock gate = new();
     private (MessageReference? Name, MessageReference? Detail)? last;
     private long lastAt;
+    private MessageReference? quiet;
+    private long quietAt;
 
     public TravelMapDestination(IMessageByReference messages, IAnnouncer announcer, TextCleaner cleaner, Func<long> clock)
     {
@@ -48,9 +50,11 @@ public sealed class TravelMapDestination
         lock (gate)
         {
             var repeat = last == (name, detail) && now - lastAt < RepeatMilliseconds;
+            var expected = quiet is not null && quiet == name && now - quietAt < RepeatMilliseconds;
             last = (name, detail);
             lastAt = now;
-            if (repeat)
+            quiet = null;
+            if (repeat || expected)
             {
                 return null;
             }
@@ -65,6 +69,18 @@ public sealed class TravelMapDestination
         // The first destination read is the first open of the world map: its first-time tip queues after it (#1099).
         FirstRead?.Invoke();
         return said;
+    }
+
+    /// <summary>The travel map list (#1579) jumped the pin to the place named <paramref name="name"/> and said it: its
+    /// next showing within <see cref="RepeatMilliseconds"/> is not said again. A null name quiets nothing.</summary>
+    public void Quiet(MessageReference? name)
+    {
+        var now = clock();
+        lock (gate)
+        {
+            quiet = name;
+            quietAt = now;
+        }
     }
 
     private string? TextOf(MessageReference? reference) =>

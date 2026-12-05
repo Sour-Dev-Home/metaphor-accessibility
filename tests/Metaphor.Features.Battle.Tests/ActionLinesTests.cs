@@ -546,6 +546,30 @@ public sealed class ActionLinesTests
             ["Slam Shatter: 537, 526. All weak. First enemy defeated. Second enemy about 7 eighths left."], Said());
     }
 
+    // 2026-12-04c: the cursor said "Feral Hundo, 1 of 1" at the start, then the action line "Mage Fire: Enemy, 69,
+    // defeated". The name the cursor gave is the hit's label; a bar stays by place (#1555).
+    [Fact]
+    public void AHitOnAnEnemyTheCursorNamedSaysItsName()
+    {
+        lines.Enemies(0x50, [0xa0]);
+        lines.NameEnemyAt(0, "Feral Hundo");
+        Action("Mage Fire", Enemy(0xa0, -69, 0, 80));
+        lines.Actions.Ended();
+
+        Assert.Equal(["Mage Fire: Feral Hundo, 69, defeated"], Said());
+    }
+
+    [Fact]
+    public void SeveralHitsOnANamedEnemyKeepItsNameAndItsBarItsPlace()
+    {
+        lines.Enemies(0x50, [0xa0, 0xb0]);
+        lines.NameEnemyAt(0, "Feral Hundo");
+        Action("Myriad Shots", Enemy(0xa0, -10, 70, 80), Enemy(0xa0, -20, 50, 80));
+        lines.Actions.Ended();
+
+        Assert.Equal(["Myriad Shots: Feral Hundo 10, 20. First enemy about 5 eighths left."], Said());
+    }
+
     [Fact]
     public void EveryEnemyDefeatedIsSaidOnce()
     {

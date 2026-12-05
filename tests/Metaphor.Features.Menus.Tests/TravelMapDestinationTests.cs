@@ -75,4 +75,26 @@ public sealed class TravelMapDestinationTests
 
         Assert.Equal(3, Said().Count());
     }
+
+    [Fact]
+    public void APlaceTheListJumpedToIsNotSaidAgainButTheNextOneIs()
+    {
+        destination.Quiet(new(Places, 1));
+        now += 100;
+        destination.Shown(new(Places, 1), new(Lines, 1));
+        now += 100;
+        destination.Shown(new(Places, 0), new(Lines, 0));
+
+        Assert.Equal(["Harbour. A town by the sea."], Said());
+    }
+
+    [Fact]
+    public void AQuietPlaceShownTooLateIsSaid()
+    {
+        destination.Quiet(new(Places, 1));
+        now += TravelMapDestination.RepeatMilliseconds;
+        destination.Shown(new(Places, 1), new(Lines, 1));
+
+        Assert.Equal(["Old Mill. Grain is ground here."], Said());
+    }
 }

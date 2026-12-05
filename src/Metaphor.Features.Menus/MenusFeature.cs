@@ -271,6 +271,13 @@ public enum MenusFeature
     [SettingKey("speech", "travelMap", "Travel map", Order = 1120, Description = "Each destination on the travel map.")]
     TravelMap,
 
+    /// <summary>The travel map's destination list (#1579): keys that jump the pin from place to place, nearest first,
+    /// and the map's opening line. Tested until heard by ear.</summary>
+    [SettingKey("speech", "travelMapList", "Travel map list", Testing = true, Order = 1121, Description = "On the " +
+        "travel map, keys that jump the pin from place to place, nearest first, saying each one's name, quests and " +
+        "position in the list, and a line on opening. Not yet checked by ear. Needs `travelMap`.")]
+    TravelMapList,
+
     /// <summary>The System menu's rows (#733). Separate from the menus.</summary>
     [SettingKey("speech", "systemMenu", "System menu", Order = 1130, Description = "The System menu's rows.")]
     SystemMenu,

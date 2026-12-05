@@ -108,6 +108,94 @@ public sealed class BattleResultsScreenTests
         Assert.Equal([Line], Said());
     }
 
+    // The 2026-12-04c by-ear session (Debug, main 500e91b0, game build 548ddc95…): chapter 1's story fights filled the
+    // screen with afterVictory=False and played no "Victory", so the line waited for one and was never said.
+    [Fact]
+    public void AScreenWithNoVictoryIsSaidAfterItsWait()
+    {
+        Start();
+        rewards.Opened(Shown);
+        Wait(BattleRewards.ScreenAloneMilliseconds - 100);
+        Assert.Empty(Said());
+        Wait(150);
+
+        Assert.Equal([Line], Said());
+        Close();
+        Assert.Equal([Line], Said());
+    }
+
+    [Fact]
+    public void AVictoryAfterTheScreenWasSaidAloneSaysItNoMore()
+    {
+        Start();
+        rewards.Opened(Shown);
+        Wait(BattleRewards.ScreenAloneMilliseconds + 100);
+        Won();
+        Wait(BattleRewards.ResultsDelayMilliseconds * 2);
+        rewards.Opened(Shown);
+        Wait(BattleRewards.ScreenAloneMilliseconds + 100);
+        Close();
+
+        Assert.Equal([Line], Said());
+    }
+
+    [Fact]
+    public void AScreenFilledAgainAfterItWasSaidAloneIsNotSaidAgainButTheNextBattlesIs()
+    {
+        Start();
+        rewards.Opened(Shown);
+        Wait(BattleRewards.ScreenAloneMilliseconds + 100);
+        rewards.Opened(Shown);
+        Wait(BattleRewards.ScreenAloneMilliseconds + 100);
+        Assert.Equal([Line], Said());
+        Start();
+        rewards.Opened(Shown);
+        Wait(BattleRewards.ScreenAloneMilliseconds + 100);
+
+        Assert.Equal([Line, Line], Said());
+    }
+
+    [Fact]
+    public void AScreenHeardBeforeVictoryAndFilledAgainIsSaidOnce()
+    {
+        Start();
+        rewards.Opened(Shown);
+        Won();
+        Wait(BattleRewards.ResultsDelayMilliseconds + 100);
+        rewards.Opened(Shown);
+        Wait(BattleRewards.ScreenAloneMilliseconds + BattleRewards.ResultsDelayMilliseconds);
+
+        Assert.Equal([Line], Said());
+    }
+
+    // 2026-12-04c: "Mage Fire: Enemy, 69, defeated" was said about 100 s after the fight, when the battle scene ended
+    // after the level-up screens. The screen's fill ends the action first, so its line comes before the results.
+    [Fact]
+    public void TheScreenEndsTheLastActionSoItsLineComesFirst()
+    {
+        var hits = new HitLines(announcer, time, _ => null) { ActionsOn = () => true };
+        var told = new BattleRewards(purse, announcer, time)
+        {
+            ScreenOn = () => true,
+            ExpOn = () => true,
+            ScreenOpened = hits.Actions.Ended,
+        };
+        told.Played(new LayoutAnimation(BattleStartLine.Layout, 906));
+        hits.ActionStarted();
+        hits.Actions.Named("Mage Fire");
+        hits.Observe(new BattleHit(0x13a144b38, -78, 0, 1, BattleSide.Enemy, HpMax: 200));
+        Assert.Empty(Said());
+        told.Opened(Shown);
+        Assert.Equal(["Mage Fire: Enemy, 78, defeated"], Said());
+        for (var waited = 0L; waited <= BattleRewards.ScreenAloneMilliseconds; waited += 50)
+        {
+            time.Advance(50);
+            told.Keys([]);
+        }
+
+        Assert.Equal(["Mage Fire: Enemy, 78, defeated", Line], Said());
+    }
+
     [Fact]
     public void AScreenFilledTwiceIsSaidOnce()
     {

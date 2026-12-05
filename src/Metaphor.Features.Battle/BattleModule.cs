@@ -207,6 +207,8 @@ public sealed class BattleModule : IFeatureModule
                 Party = context.Find<IPartyExp>(),
                 On = () => settings.Current.IsOn(BattleFeature.BattleRewards),
                 Log = log is null ? null : text => log.Requested("BattleRewards", text),
+                // The screen ends the last action, so a story fight's killing blow isn't said after the level-ups.
+                ScreenOpened = hitLines.Actions.Ended,
             };
             // Observed before the results text, so a line it holds for "Victory" finds the results line waiting.
             context.Layouts.Observe(rewards);
@@ -295,9 +297,7 @@ public sealed class BattleModule : IFeatureModule
             On = () => settings.Current.IsOn(BattleFeature.BattleHits) &&
                 settings.Current.IsOn(BattleFeature.BattleEnemyList) &&
                 settings.Current.IsOn(BattleFeature.BattleTargetSpeech),
-            SayMaxHp = () => settings.Current.IsOn(BattleFeature.BattleEnemyMaxHp),
             SayPositions = new PositionSpeech(() => settings.Current).Say,
-            Units = units,
             Affinities = affinities.Says,
         };
         // Said by the enemy name the battle fetches for the target (#253), the only target read so far.
@@ -335,7 +335,6 @@ public sealed class BattleModule : IFeatureModule
             battleBindings, hitLines, context.BattleScene, battleSpeech,
             log is null ? null : text => log.Requested("BattleDetails", text))
         {
-            SayMaxHp = () => settings.Current.IsOn(BattleFeature.BattleEnemyMaxHp),
             ListOn = () => settings.Current.IsOn(BattleFeature.BattleEnemyList),
             Target = targeted,
             TargetOn = () => settings.Current.IsOn(BattleFeature.BattleEnemyTarget),

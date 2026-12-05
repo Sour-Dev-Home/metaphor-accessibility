@@ -102,10 +102,11 @@ public enum BattleFeature
         "`battleHits`.")]
     BattleCommandWheel,
 
-    /// <summary>The "of &lt;max HP&gt;" in an enemy's HP line ("840 of 1200") when a hit has shown the maximum (#854).
-    /// Off says the current HP alone, "840".</summary>
-    [SettingKey("speech", "battleEnemyMaxHp", "Enemy max HP", Order = 1038, Description = "The \"of max HP\" " +
-        "in an enemy's HP line: \"840 of 1200\". Off says only the number, \"840\". Needs `battleEnemyKeys`.")]
+    /// <summary>No effect since enemy HP is said in eighths of its bar, never as a number (the maintainer's decision of
+    /// 2026-12-04, <see cref="BattleEnemyHp.Line"/>); was the "of &lt;max HP&gt;" in it (#854). Kept so saved settings
+    /// keep loading as they did.</summary>
+    [SettingKey("speech", "battleEnemyMaxHp", "Enemy max HP", Order = 1038, Description = "No effect: enemy HP " +
+        "is said in eighths of its bar, as the game shows it, never as a number.")]
     BattleEnemyMaxHp,
 
     /// <summary>A key that says the party's HP and MP in a battle (#692): <c>M</c>, no pad button yet.</summary>

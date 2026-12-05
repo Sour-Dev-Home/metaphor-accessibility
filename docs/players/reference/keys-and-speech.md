@@ -44,6 +44,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | With the map cursor out and `cursorWalk` on: auto-walk there (testing) | `H` | `Y`, with `LB` held | Walking in the field |
 | Read more of the focused menu entry | `F3` | Right stick press (`R3`) | A menu is open |
 | Read back the name you typed | `F4` | `R3` | The name entry screen |
+| Jump the pin to the next or previous place, nearest first (testing) | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The travel map |
 | Say each party member's HP and the enemies hit so far | `B` | `L3` | In a battle |
 | Step to the next enemy and say its HP | `K` | `LB` held, then D-pad `Down` | In a battle |
 | Step to the previous enemy | `J` | `LB` held, then D-pad `Left` | In a battle |
@@ -162,9 +163,11 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - The enemy HP keys `K`, `J` and `L` are on (`battleEnemyKeys`), and so are the pad's `LB` chords
   (`battleEnemyPad`, [settings](settings.md)). `LB` tapped alone opens Tactics when you let go. They know only the
   enemies hit so far in this battle, numbered by the order they were first hit.
-- `K` and `J`, or `LB` with D-pad `Down` for the next, step to the next or previous enemy and say it, such as "Second
-  enemy, 50 of 300", or "50 left" when its full HP isn't known. With `battleEnemyMaxHp` off they say only the number,
-  "Second enemy, 50". With no enemy hit yet: "No enemy hit yet".
+- `K` and `J`, or `LB` with D-pad `Down` for the next, step to the next or previous enemy and say its HP bar in
+  eighths, as the game shows it, never the number: "Second enemy, about 3 eighths left", "full", "nearly full" or
+  "defeated". An enemy the target cursor has named is said by that name, such as "Feral Hundo, about 4 eighths left",
+  unless another enemy in the battle has the same name. With no enemy hit yet: "No enemy hit yet". The status key
+  says the enemies the same way.
 - With `battleCommandWheel` on (the default): `C` says the command wheel's commands with the keyboard key for each,
   "Archetype E, Melee F, Guard H, ...", and `LB` with D-pad `Up`, or `R3` held for 400 ms, says them with the
   controller's buttons. A quick `R3` press still reaches the game as Auto Battle, as you let go; the setting
@@ -173,7 +176,9 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - Testing, with `battleActionLines` on: each action is one line, the move's name, the numbers, then what stands out.
   A status every enemy hit shares is said once, "All weak", and the bars of several enemies are one summary by place,
   "Slam Shatter: 537, 526, 516. All weak. First 2, second 3, third 2 eighths." Places follow the mod's enemy order, as
-  the enemy keys number them, not the screen yet. A party member healed during an attack on enemies gets their own
+  the enemy keys number them, not the screen yet. A hit on one enemy the target cursor has named says the name, "Mage
+  Fire: Feral Hundo, 69, defeated"; bars stay by place. The last action is said when the results screen comes up,
+  before the results. A party member healed during an attack on enemies gets their own
   line after it, such as "Basilio healed 26". `[NEEDS VERIFICATION]` By ear.
 - A stunned enemy's skipped turn is said short: "Second enemy is stunned", by the enemy's place, or "Enemy stunned"
   when its place isn't known. `[NEEDS VERIFICATION]` By ear.
@@ -184,8 +189,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - As the target cursor moves, the mod says the name of the enemy it is on. Not
   yet its HP or its place in the line.
 - Testing, with `battleEnemyList` on: the keys know every enemy in the battle from its start, hit or not, and a step
-  ends with its place, such as "First enemy, 840 of 1320, 1 of 3". An enemy not hit yet says the HP the game holds for
-  it, or "not hit yet".
+  ends with its place, such as "First enemy, about 6 eighths left, 1 of 3". An enemy not hit yet says "not hit yet".
 - Testing, with `battleEnemyTarget` on as well: after the target cursor moves, the next step says the enemy the cursor
   is on, and `L` starts from it. With no target yet in this battle, they start from the first enemy.
 - Testing, with `battleHpMp` on: `M` says each party member's HP and MP.

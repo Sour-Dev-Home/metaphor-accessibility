@@ -55,6 +55,13 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     /// limit is <c>[NEEDS VERIFICATION]</c>.</summary>
     public const long HoldMilliseconds = 2_000;
 
+    /// <summary>How long a results screen heard with no "Victory" waits for one before its line is said alone. In the
+    /// 2026-12-04c by-ear session (Debug, main 500e91b0, game build 548ddc95…, Steam 18330018; log outside git) chapter
+    /// 1's four story fights filled the screen (<c>afterVictory=False</c>) and played no "Victory", so the line waited
+    /// for one and was never said. In the one logged fight with both (2026-12-04), "Victory" came 1.8 s before the
+    /// screen; one heard before it is unlogged, so this wait is <c>[NEEDS VERIFICATION]</c> by ear.</summary>
+    public const long ScreenAloneMilliseconds = 3_000;
+
     private readonly IBattlePurse purse;
     private readonly IAnnouncer announcer;
     private readonly TimeProvider time;
@@ -73,6 +80,10 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     private IReadOnlyList<BattleSpoil> screenSpoils = [];
     private IReadOnlyList<BattleSpoil> pendingSpoils = [];
     private bool screenHeard;
+    private long screenAloneAt;
+    // The screen's line is taken this battle (to say after "Victory" or alone), so a later "Victory" or fill says it no
+    // more.
+    private bool screenSaid;
 
     /// <summary>Rewards read from <paramref name="purse"/> and said through <paramref name="announcer"/>, timed by
     /// <paramref name="time"/>.</summary>
@@ -115,7 +126,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
 
     // Under the gate: the results line waits, or the purse is rising and its line is about to be said (#1092: a
     // rank-up line came 34 ms before it on 2026-12-01).
-    private bool Holds() => pending is not null || watch.Rising ||
+    private bool Holds() => pending is not null || screenLine is not null && On() || watch.Rising ||
         watch.ExpRoseAt is { } rose && (held.Count > 0 || Now() - rose <= HoldMilliseconds);
 
     /// <summary>A start wipe stops any watch; "Victory" takes the purse and starts the watch; another ending stops it.
@@ -135,6 +146,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
                 screenSpoils = [];
                 pendingSpoils = [];
                 screenHeard = false;
+                screenSaid = false;
                 held.Clear();
             }
         }
@@ -156,9 +168,11 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
                 victoryAt = won ? now : null;
                 // Kept (#1450): the player's own move waits for the results line rather than cutting it.
                 results = won ? new SpeechSet("results") { Kept = true } : results;
-                // A results screen heard before "Victory" played is said after it, as one heard after is.
-                pending = won ? screenLine ?? line : null;
+                // A results screen heard before "Victory" played is said after it, as one heard after is; one already
+                // said alone is not said again.
+                pending = won && !screenSaid ? screenLine ?? line : null;
                 pendingSpoils = won && screenLine is not null ? screenSpoils : [];
+                screenSaid = won && (screenSaid || screenLine is not null);
                 screenLine = null;
                 screenSpoils = [];
                 screenHeard = won && screenHeard;
@@ -197,12 +211,15 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
 
     /// <summary>The results screen's numbers as it is set up (#1092). With <see cref="On"/> and <see cref="ScreenOn"/>
     /// they make the results line, the EXP in it only with <see cref="ExpOn"/>: said
-    /// <see cref="ResultsDelayMilliseconds"/> after "Victory", or at once when that has passed, and the purse's rise
-    /// that follows says nothing. The screen's <paramref name="spoils"/> (#166) follow the line, named by
+    /// <see cref="ResultsDelayMilliseconds"/> after "Victory", or at once when that has passed, or
+    /// <see cref="ScreenAloneMilliseconds"/> after the screen when no "Victory" comes; once a battle, and the purse's
+    /// rise that follows says nothing. The screen's <paramref name="spoils"/> (#166) follow the line, named by
     /// <see cref="Spoils"/>, which hears the names the screen's fill fetches, so the line waits at least
     /// <see cref="SpoilNames.WatchMilliseconds"/> for them. A Debug build logs them either way.</summary>
     public void Opened(BattleResultNumbers numbers, IReadOnlyList<BattleSpoil>? spoils = null)
     {
+        // The battle is over: the last action's line goes first, not after the level-up screens.
+        ScreenOpened?.Invoke();
         var exp = ExpOn();
         var on = On() && ScreenOn();
         var line = on
@@ -221,19 +238,26 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
             if (line is not null || items.Count > 0)
             {
                 screenHeard = true;
-                if (victoryAt is { } victory)
+                if (screenSaid)
+                {
+                    // Once a battle: a second fill of the same screen is not said again.
+                }
+                else if (victoryAt is { } victory)
                 {
                     pending = line ?? string.Empty;
                     pendingSpoils = items;
                     var named = items.Count > 0 ? now + SpoilNames.WatchMilliseconds : now;
                     pendingAt = Math.Max(named, victory + ResultsDelayMilliseconds);
-                    // Once a battle: a second fill of the same screen waits for a "Victory" that never comes.
                     victoryAt = null;
+                    screenSaid = true;
                 }
                 else
                 {
                     screenLine = line ?? string.Empty;
                     screenSpoils = items;
+                    // Said alone if no "Victory" comes (story fights play none), the spoils' names given their time.
+                    var named = items.Count > 0 ? now + SpoilNames.WatchMilliseconds : now;
+                    screenAloneAt = Math.Max(named, now + ScreenAloneMilliseconds);
                 }
             }
         }
@@ -242,6 +266,12 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
         Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
             $"results screen exp={numbers.Exp} archetypeExp={numbers.ArchetypeExp} money={numbers.Money} mag={numbers.Mag} spoils={ids} afterVictory={afterVictory} said={(line is null && items.Count == 0 ? "no" : "yes")}"));
     }
+
+    /// <summary>Told as each results screen fills, before anything is said: the battle is over, so the module ends the
+    /// action under way there and its line comes before the results (in the 2026-12-04c story fights, which play no
+    /// "Victory", the killing blows were said only as the battle scene ended, after the level-up screens, up to 100 s
+    /// late). None when unset.</summary>
+    public Action? ScreenOpened { get; init; }
 
     /// <summary>Names the results screen's spoils (#166); none when unset, so they are said unnamed.</summary>
     public SpoilNames? Spoils { get; init; }
@@ -279,6 +309,19 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
         SpeechSet set;
         lock (gate)
         {
+            var alone = screenLine is not null && victoryAt is null && now >= screenAloneAt;
+            if (alone && screenLine is { } screen)
+            {
+                // No "Victory" came for the screen (a story fight): its line is said now, once this battle.
+                results = new SpeechSet("results") { Kept = true };
+                pending = screen;
+                pendingSpoils = screenSpoils;
+                pendingAt = now;
+                screenLine = null;
+                screenSpoils = [];
+                purseCloses = false;
+                screenSaid = true;
+            }
             set = results;
             if (pending is { } numbers && now >= pendingAt)
             {
@@ -294,8 +337,12 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
                 // Lines sent behind while these are said still wait for them; see HeldLines.Release.
                 held.Releasing = due.Count > 0;
                 shown = purseCloses && line.Length > 0 ? line : null;
+                var when = alone
+                    ? "with no Victory"
+                    : string.Create(CultureInfo.InvariantCulture,
+                        $"after {now - (pendingAt - ResultsDelayMilliseconds)} ms");
                 logged = string.Create(CultureInfo.InvariantCulture,
-                    $"results line said after {now - (pendingAt - ResultsDelayMilliseconds)} ms spoils={pendingSpoils.Count} names={string.Join('|', names)}");
+                    $"results line said {when} spoils={pendingSpoils.Count} names={string.Join('|', names)}");
                 pendingSpoils = [];
             }
             if (logged is null)

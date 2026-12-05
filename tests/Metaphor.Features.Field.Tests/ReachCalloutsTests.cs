@@ -62,6 +62,21 @@ public sealed class ReachCalloutsTests
         Assert.Equal(["Door, in reach"], Said());
     }
 
+    // The Debug trail hears each callout once, as it is said (#652).
+    [Fact]
+    public void EachCalloutReachesTheTrailOnce()
+    {
+        var heard = new List<string>();
+        var marked = new ReachCallouts(field, announcer, () => now) { Reached = heard.Add };
+        field.View = Standing(0, Door(100));
+
+        marked.Check();
+        now += ReachCallouts.CheckIntervalMilliseconds;
+        marked.Check();
+
+        Assert.Equal(["Door, in reach"], heard);
+    }
+
     // Enough checks, one interval apart, to outlast the leave time.
     private void Away(FieldView view)
     {
