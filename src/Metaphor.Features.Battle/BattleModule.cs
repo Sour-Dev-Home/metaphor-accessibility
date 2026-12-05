@@ -47,7 +47,7 @@ public sealed class BattleModule : IFeatureModule
             StyleOn = () => settings.Current.IsOn(BattleFeature.BattleHitStyle),
             NumbersOnly = () => HitLevel() == HitSpeechLevel.Numbers,
             PlaceSound = () => HitLevel() != HitSpeechLevel.Summary,
-            // Played only with numbers or both, as the hit lines ask for it.
+            // Played with numbers or both, as the hit lines ask for it, and before each action line's damage (#636).
             SlotCue = new PlacedHitCue(
                 context.Output(BattleFeature.BattleHits).Cues,
                 cue => SampledSounds.For(cue, hitSamples, SampledSounds.On(settings.Current))).Play,

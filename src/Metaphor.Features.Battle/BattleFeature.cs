@@ -22,7 +22,8 @@ public enum BattleFeature
         "Says each battle action as one line once its hits are in, instead of a line per hit: \"Myriad Shots: 98, " +
         "170, 148, 125. Hulkenberg weak. Basilio Anxiety.\" A party member left under a quarter of max HP gets their " +
         "HP at the end, and an enemy's bar is said in eighths when it drops. A single hit on one target keeps its " +
-        "own line. The turn line waits for these lines. Needs `battleHits`.")]
+        "own line. Each line with damage plays the placed hit sound first, one per target hit (at most three, spaced, left to " +
+        "right), whatever `battleHitSpeech` says. The turn line waits for these lines. Needs `battleHits`.")]
     BattleActionLines,
 
     /// <summary>", critical" or ", weak" after a hit's number, from the popup's style (#695). Testing.</summary>
@@ -35,7 +36,8 @@ public enum BattleFeature
     [SettingKey("speech", "battleHitNumbers", "Hit numbers only", Testing = true, Order = 1032, Description =
         "Unlocks the \"numbers\" and \"both\" levels of `battleHitSpeech`: the number alone, or the summary too, with " +
         "the hit sound placed from the left for the first enemy or party member through to the right for the last. " +
-        "Off, those levels act as \"summary\". Needs `battleHits`.")]
+        "Off, those levels act as \"summary\". With `battleActionLines` on, every line plays the placed sound anyway. " +
+        "Needs `battleHits`.")]
     BattleHitNumbers,
 
     /// <summary>The battle's enemy list from its start (#750, #253): hits numbered by the list, and the enemy HP keys

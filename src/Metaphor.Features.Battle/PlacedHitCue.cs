@@ -4,7 +4,8 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle;
 
-/// <summary>The sound before a number-only hit (#855): the side's hit cue, placed from left to right by the target's
+/// <summary>The sound before a number-only hit (#855) and before an action line's damage (#636, via
+/// <see cref="ActionLineCues"/>): the side's hit cue, placed from left to right by the target's
 /// place (<see cref="HitLines.Pan"/>), so a player hears which enemy or party member took it. Per-slot sounds were
 /// declined on 2026-12-03; the grouped lines replaced them. In sound set 3 with sampled sounds on (ADR 0033, #636) each
 /// side plays its recorded hit (<see cref="SampledSounds"/>: Kenney's Impact Sounds, CC0), else its notes.</summary>
