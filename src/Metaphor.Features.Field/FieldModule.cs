@@ -46,7 +46,7 @@ public sealed class FieldModule : IFeatureModule
         // while field.examineNames is on (#687): the map's layout files are read off the game's thread, and the words are
         // the AccessPointName.msg labels the game compiled. The examine points with nothing on them are things to examine
         // of their own only while field.examinePoints is on (#949). A person takes their NpcName.msg name only while
-        // field.peopleNames is on, and a door its place only while field.doorNames is on (#687).
+        // field.peopleNames is on, and a door its place only while field.doorNames is on (#687; #1619 adds the data's).
         // The map and objective tables load from the archive later; until then a place is its lookups alone and a
         // mission its title (#742, #743).
         var fieldTables = new FieldTablesSource();
@@ -63,7 +63,7 @@ public sealed class FieldModule : IFeatureModule
         // skipped, as the live unit's bit already drops a taken one.
         var pickupData = PickupTable.Load(
             Path.Combine(context.ModFolder, "data", "fields"), problem => log?.FieldRead("pickup data: " + problem));
-        var field = new PickupNamesGate(new ExamineNamesGate(new ExaminePointsGate(new GameNamesGate(new OptInListsGate(
+        var field = new PickupNamesGate(new ExamineNamesGate(new ExaminePointsGate(new GameNamesGate(new DoorDestinationsGate(new OptInListsGate(
             new CheckPromptsGate(
                 new OpenedChestsGate(
                     new InputLockGate(
@@ -73,8 +73,8 @@ public sealed class FieldModule : IFeatureModule
                         () => settings.Current.IsOn(FieldFeature.LockPause)),
                     () => settings.Current.IsOn(FieldFeature.OpenedChests)),
                 () => settings.Current.IsOn(FieldFeature.CheckPrompts)),
-            () => OptInListsGate.From(settings.Current)),
-            context.Library.FindByLabelHash, cleaner.Clean,
+            () => OptInListsGate.From(settings.Current)), FieldLinks.ForMap, fieldTables.MapNameHash,
+            () => settings.Current.IsOn(FieldFeature.DoorDestinations)), context.Library.FindByLabelHash, cleaner.Clean,
             () => settings.Current.IsOn(FieldFeature.PeopleNames), () => settings.Current.IsOn(FieldFeature.DoorNames)),
             fieldTables.FileOf, examinePoints.For, pointWords, context.StoryFlag,
             () => settings.Current.IsOn(FieldFeature.ExaminePoints)),
