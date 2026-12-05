@@ -1,4 +1,5 @@
-# reads: scripts/player/ scripts/release/ src/Metaphor.Hooks/ tests/Metaphor.Settings.Tests/Snapshots/
+# reads: scripts/player/ scripts/release/ src/Metaphor.Hooks/Metaphor.Hooks.csproj tests/Metaphor.Settings.Tests/Snapshots/
+# Of the mod's source only its project file (#1607): package-mod.sh --list builds nothing, so no .cs file is read.
 # reads: docs/raw-sources/ .gitattributes
 # Tests for scripts/player/install.ps1 and the installer's steps in scripts/player/MetaphorInstall.psm1 (#303), against
 # stand-ins in the test folder: a release folder laid out as the package is, a Steam library holding a stand-in game,

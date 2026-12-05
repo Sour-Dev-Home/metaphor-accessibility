@@ -1,4 +1,5 @@
-# reads: src/Metaphor.Hooks/ Directory.* global.json .editorconfig
+# reads: src/Metaphor.Hooks/Metaphor.Hooks.csproj Directory.* global.json .editorconfig
+# Only the project file and the build-wide files (#1607): msbuild evaluates one property; nothing compiles.
 # Tests that a local Release build maps the checkout's path out of its outputs (#600): Directory.Build.props turns on
 # ContinuousIntegrationBuild for Release outside CI too, so build-release.sh's rebuild at another path matches.
 # Evaluates the property with the pinned SDK; no build, no network.

@@ -349,7 +349,13 @@ run_selected_pester() {
     return 0
   fi
   echo "tests: Pester smoke tests because $file $reason"
-  timed_step pester bash "$check_dir/check/run-pester.sh" ||
+  # As full's (#1607): each file whose declared paths are unchanged since it last passed is skipped; run-pester.sh
+  # checks the tree matches the index first. CI (its pre-push-hook job pushes for real) and METAPHOR_FULL_TESTS run
+  # them all.
+  local reuse=--reuse
+  [ -z "${METAPHOR_FULL_TESTS:-}" ] && [ "${GITHUB_ACTIONS:-}" != true ] || reuse=""
+  # shellcheck disable=SC2086 # reuse is one word or none
+  timed_step pester bash "$check_dir/check/run-pester.sh" $reuse ||
     report "tests: smoke or deploy script tests failed (run: bash scripts/check/run-pester.sh)"
 }
 

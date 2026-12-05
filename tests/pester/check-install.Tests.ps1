@@ -1,4 +1,5 @@
-# reads: scripts/player/ src/Metaphor.Hooks/
+# reads: scripts/player/ src/Metaphor.Hooks/Metaphor.Hooks.csproj src/Metaphor.Hooks/PrismSpeech.cs
+# Of the mod's source only the two files the tests open (#1607); nothing here builds it.
 # Tests for scripts/player/check-install.ps1 and the check in scripts/player/MetaphorInstall.psm1 (#283), against
 # stand-ins in the test folder: a release folder laid out as the package is, a Reloaded-II config with its apps and
 # mods folders, a game exe, and a screen-reader probe that finds none. No build, no network, no speech.

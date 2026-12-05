@@ -8,13 +8,15 @@
 # (`git ls-files -s`) of those paths, the suite itself and its runner's files; a pass is recorded under that key and
 # reused while it matches. A suite with no declaration, or one whose declared path matches no tracked file, reads
 # everything: it always runs and records nothing. Only `--reuse` turns this on (`check.sh full` passes it on a clean
-# tree), so CI and a direct run still run every suite. Sourced from the repository root; reads nothing else.
+# tree, and pre-push to the Pester runner outside CI), so CI and a direct run still run every suite. Sourced from the repository root; reads nothing else.
 #
 # Run globals: suite_reuse_tree, set by suite_reuse_start and read by suite_reuse_valid.
 
 suite_reuse_tree=""
-# suite_passes: print the file holding "<suite> <key>" lines, newest first, in this clone's git dir.
-suite_passes() { echo "$(git rev-parse --absolute-git-dir 2> /dev/null)/check-suite-passes"; }
+# suite_passes: print the file holding "<suite> <key>" lines, newest first, in the clone's common git dir, so every
+# linked worktree shares it (#1607): agents each work in a fresh worktree, and a file per worktree was always empty.
+# A key names the content it covers, so a pass from another worktree holds wherever the key matches.
+suite_passes() { echo "$(git rev-parse --path-format=absolute --git-common-dir 2> /dev/null)/check-suite-passes"; }
 # suite_reads FILE: print the pathspecs FILE declares, every `# reads:` line's on one line; nothing when it declares none.
 suite_reads() {
   local line n=0 reads=""
@@ -74,15 +76,16 @@ suite_reuse_valid() {
 }
 # suite_cached SUITE KEY: exit 0 when SUITE passed under KEY.
 suite_cached() {
-  local file line
+  local file
   file="$(suite_passes)"
-  [ -f "$file" ] || return 1
-  while IFS= read -r line; do [ "$line" != "$1 $2" ] || return 0; done < "$file"
-  return 1
+  [ -f "$file" ] && grep -qxF -- "$1 $2" "$file"
 }
-# suite_record SUITE KEY...: record each SUITE KEY pair given as one word "SUITE KEY"; keep the last 500.
+# suite_record SUITE KEY...: record each SUITE KEY pair given as one word "SUITE KEY"; keep the last 3000 (every
+# worktree writes here, about 60 suites a run). The temporary file is this process's own, so two worktrees recording
+# at once can drop each other's lines (a later run records them again) but never mix one file into the other.
 suite_record() {
   local file
   file="$(suite_passes)"
-  { printf '%s\n' "$@"; cat "$file" 2> /dev/null || true; } | head -n 500 > "$file.new" && mv "$file.new" "$file"
+  { printf '%s\n' "$@"; cat "$file" 2> /dev/null || true; } | head -n 3000 > "$file.new.$$" &&
+    mv "$file.new.$$" "$file" || rm -f "$file.new.$$"
 }

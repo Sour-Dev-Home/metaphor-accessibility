@@ -1449,6 +1449,28 @@ test_pre_push_warns_when_pwsh_is_missing_for_the_pester_tests() {
   expect 0 "warning: pwsh isn't on PATH, so the Pester tests didn't run" "PowerShell 7"
 }
 
+# #1607: pre-push's Pester run skips each file on its own recorded pass, as full's does; METAPHOR_FULL_TESTS runs all.
+test_pre_push_pester_reuses_each_files_recorded_pass() {
+  mkdir -p "$WORK/pwsh-bin" && printf '#!/usr/bin/env bash\nexit 0\n' > "$WORK/pwsh-bin/pwsh" && chmod +x "$WORK/pwsh-bin/pwsh"
+  out="$(unset GITHUB_ACTIONS METAPHOR_FULL_TESTS SKIP_SCRIPT_TESTS
+    check_dir="$MERGE_GATE" MERGE_LOG="$WORK/pester.log" PATH="$WORK/pwsh-bin:$PATH" \
+      run_selected_pester "pester scripts/dev/session.ps1 changed" 2>&1)"
+  code=$?
+  expect 0 "tests: Pester smoke tests because scripts/dev/session.ps1 changed"
+  out="$(cat "$WORK/pester.log")" && expect 0 "check/run-pester.sh --reuse"
+  rm -f "$WORK/pester.log"
+  out="$(unset GITHUB_ACTIONS SKIP_SCRIPT_TESTS
+    METAPHOR_FULL_TESTS=1 check_dir="$MERGE_GATE" MERGE_LOG="$WORK/pester.log" PATH="$WORK/pwsh-bin:$PATH" \
+      run_selected_pester "pester scripts/dev/session.ps1 changed" 2>&1)"
+  out="$(cat "$WORK/pester.log")" && expect_absent "--reuse"
+  # CI's pre-push-hook job pushes for real: a retry there must not skip what the first try passed.
+  rm -f "$WORK/pester.log"
+  out="$(unset METAPHOR_FULL_TESTS SKIP_SCRIPT_TESTS
+    GITHUB_ACTIONS=true check_dir="$MERGE_GATE" MERGE_LOG="$WORK/pester.log" PATH="$WORK/pwsh-bin:$PATH" \
+      run_selected_pester "pester scripts/dev/session.ps1 changed" 2>&1)"
+  out="$(cat "$WORK/pester.log")" && expect 0 "check/run-pester.sh" && expect_absent "--reuse"
+}
+
 # hold_lock: every build slot (one) is held by a live process, so a build stage would have to wait.
 hold_lock() {
   test_slots=1

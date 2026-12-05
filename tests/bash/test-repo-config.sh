@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# reads: .github/ scripts/ src/Metaphor.Hooks/
+# reads: .github/ scripts/ci/vuln-audit.sh scripts/check/build.sh src/Metaphor.Hooks/Metaphor.Hooks.csproj
+# Narrowed (#1607): CODEOWNERS names /src/Metaphor.Hooks/ and /scripts/ only to check they exist, which a tracked
+# file in each (the project file, the two scripts read below) stands for; the rest is .github/.
 # Checks the committed repository settings against the repo itself: the main ruleset's required checks must name CI
 # jobs (a renamed job never reports, so every PR would wait forever), and every CODEOWNERS path must exist (a moved
 # folder silently loses its owner). It also holds the supply-chain rules: actions pinned to commits, read-only
