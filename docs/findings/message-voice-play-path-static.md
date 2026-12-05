@@ -43,6 +43,10 @@ Static only; which value the byte holds during and after a clip is `[NEEDS VERIF
   `MsgVoiceCommand` `48 89 5C 24 20 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D9 48 81 EC 90 00 00 00
   C7 05 ?? ?? ?? ?? FF FF FF FF B3 01` at rva `0x9fa010`; `VoicePlayByName` `4C 8B DC 49 89 5B 18 49 89 6B 20 49 89 4B
   08 56 57 41 56 48 81 EC 90 00 00 00 49 8B E8 48 8B DA 48 8B F1 45 33 F6 4C 39 35` at rva `0x7c3a00`.
+- **The controller's load.** At rva `0x7c3bd5`, inside `0x7c3a00`, `48 8D 0D D4 4D 72 02` (`lea rcx,[rip+disp32]`)
+  names `0x2ee89b0` and is followed by `call 0x102e3e0`. Read with `tools/Metaphor.SignatureCheck -- --bytes <exe>
+  0x7c3bc0 0x40` on this build, 2026-12-05; the signature `VoicePlayLipSyncCheck` (from that `lea` on, displacements
+  wildcarded) matches once on disk. The voice hold (#1091) locates the controller by it, read only.
 
 ## What this settles and what it doesn't
 

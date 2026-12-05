@@ -264,6 +264,45 @@ public sealed class ModCompositionTests
         public FieldPose? ReadPose() => null;
     }
 
+    // #1091: with the voice hold on, a voice the key reads saw start holds a status line until a stop drops it; with it
+    // off, or no line up to read, the line is said at once.
+    [Theory]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
+    public void AStatusLineWaitsForAVoiceTheKeyReadsSaw(bool holdOn, bool lineUp, bool said)
+    {
+        var modules = FeatureModules.Create();
+        var announcer = new RecordingAnnouncer();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load(holdOn
+            ? """{"speech":{"policy":true,"voiceHold":true}}"""
+            : """{"speech":{"policy":true,"voiceHold":false}}""");
+        var stoppable = new StoppableAnnouncer(announcer, () => { });
+        var sample = new VoiceSample(false, 0f);
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with { Voice = () => lineUp ? sample : null }, stoppable, new SilentCuePlayer(),
+            settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+        foreach (var controls in composed.Context.Controls)
+        {
+            controls.Keys([]);
+        }
+        sample = new VoiceSample(true, 30f); // A voice starts: the next keys read sees it.
+        foreach (var controls in composed.Context.Controls)
+        {
+            controls.Keys([]);
+        }
+
+        composed.Context.Announcer.Announce(new Announcement("Grand Trad", Interrupt: false) { Kind = SpeechKind.Status });
+
+        Assert.Equal(said, announcer.Said.Any(line => line.Text == "Grand Trad"));
+        stoppable.StopAll();
+        sample = new VoiceSample(false, 0f);
+        composed.Context.Announcer.Announce(new Announcement("Dialogue", Interrupt: true) { Kind = SpeechKind.Dialogue });
+        Assert.Equal(said ? 1 : 0, announcer.Said.Count(line => line.Text == "Grand Trad"));
+    }
+
     // #1413: each stop reaches the mod's log with its cause, so a session's cut line can be traced.
     [Fact]
     public void EachStopIsWrittenToTheModsLog()

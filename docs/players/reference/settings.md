@@ -56,6 +56,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 |---|---|---|
 | `dialogue` | Dialogue lines and reply choices. Off also leaves the repeat and reader keys to the game in dialogue. | `true` |
 | `policy` | Your own moves and keys cut what is being said; notices, callouts, help, battle events and pop-ups wait their turn, and are dropped after 5 seconds of waiting; a battle target move cuts the target said before it; enemy alerts and ambushes cut anything but dialogue. A line said twice within 2 seconds is said once, except keys and dialogue. Still being tested. | testing, off |
+| `voiceHold` | While a voiced dialogue line plays, the mod's own notices (the area, date, mission, "Autosaving", tips and settings notices) wait until the voice ends, at most 6 seconds. Danger alerts, dialogue and your own moves and keys are never held. Still being tested. | testing, off |
 | `menus` | The title menu, the main menu, the quick menu, Settings, the difficulty list, yes or no questions and any other menu. Off also leaves the details key to the game. | `true` |
 | `returnToTitleQuestion` | The question Return to title asks before Yes and No, from the quick menu or the System menu. Needs `menus`. | `true` |
 | `brightnessQuestion` | The question B on the Screen Brightness setting asks before Yes and No. Needs `menus`. Still being tested. | testing, off |
@@ -368,7 +369,7 @@ read as one list, without its group names.
 | Sounds and volume › Volume | `soundCueVolume`, `limits.cues.sonarVolume`, `limits.cues.guidanceVolume`, `limits.field.wallVolume`, `limits.field.routePingVolume`, `limits.cues.otherVolume`, `speech.settingsMenuQuietGame` |
 | Sounds and volume › Volume, advanced | `sounds.allyHit.on`, `sounds.allyHit.volume`, `sounds.enemyHit.on`, `sounds.enemyHit.volume`, `sounds.mark.on`, `sounds.mark.volume`, `sounds.enemyNoticed.on`, `sounds.enemyNoticed.volume`, `sounds.enemyGaveUp.on`, `sounds.enemyGaveUp.volume`, `sounds.strikeInReach.on`, `sounds.strikeInReach.volume`, `sounds.squadBattleInReach.on`, `sounds.squadBattleInReach.volume`, `limits.field.sonarLoudest`, `limits.field.sonarQuietest`, `limits.field.soundSet` |
 | Sounds and volume › Hear the sounds | `speech.soundLibrary`, each sound, one row per sound (while `speech.soundLibrary` is on) |
-| Controls and keys › Controls | `speech.padSpeechStop`, `speech.policy`, `field.shoulderHold`, `limits.shoulders.tapLength`, `speech.nameEntryPadEnter`, `speech.nameEntryKeyboard` |
+| Controls and keys › Controls | `speech.padSpeechStop`, `speech.policy`, `speech.voiceHold`, `field.shoulderHold`, `limits.shoulders.tapLength`, `speech.nameEntryPadEnter`, `speech.nameEntryKeyboard` |
 | Controls and keys › Keys | Hear the key list (an action), every key (read-only and hidden for now, see Keys), `speech.keyRebinding`, Reset all keys (an action, while `speech.keyRebinding` is on) |
 | Controls and keys › Menu keys | a row per key that works anywhere or in menus (while `speech.keyRebinding` is on) |
 | Controls and keys › Dialogue keys | a row per dialogue key (while `speech.keyRebinding` is on) |

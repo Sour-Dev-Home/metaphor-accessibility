@@ -123,7 +123,10 @@ internal sealed record HookServices
     public IReadOnlyList<IReadsGlobal> Globals =>
         [MenusOpen, DialogueWindow, GameData, CharacterTable, FollowerTable, Voice, BattleScene, FieldWorld, FieldScene,
             FieldDatabase, FieldFollowers, FieldQuestPeople, PersonTable, MissionTable, InputDevice, ActionBindings, CalendarTable,
-            CalendarGate, BgmObject];
+            CalendarGate, BgmObject, VoiceController];
+
+    /// <summary>Reads the lip-sync controller for the voice hold (#1091); the loader locates what it reads.</summary>
+    public VoiceControllerRead VoiceController { get; init; } = new();
 
     /// <summary>Reads the BGM object for the Debug playthrough probes (#1615); the loader locates what it reads.
     /// </summary>

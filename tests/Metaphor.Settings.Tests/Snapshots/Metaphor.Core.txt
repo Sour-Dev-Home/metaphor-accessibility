@@ -6,3 +6,4 @@ sounds.mark | Mark sound | on | done
 sounds.squadBattleInReach | Squad Battle cue sound | on | done
 sounds.strikeInReach | Strike in reach sound | on | done
 speech.policy | Speech policy | off | testing
+speech.voiceHold | Hold notices for voices | off | testing

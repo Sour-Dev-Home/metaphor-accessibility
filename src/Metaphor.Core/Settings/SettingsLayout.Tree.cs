@@ -105,7 +105,7 @@ public static partial class SettingsLayout
             ["speech.soundLibrary", HearTheSoundsKey],
             []),
         new(Controls, "Controls",
-            ["speech.padSpeechStop", "speech.policy", "field.shoulderHold", "limits.shoulders.tapLength",
+            ["speech.padSpeechStop", "speech.policy", "speech.voiceHold", "field.shoulderHold", "limits.shoulders.tapLength",
                 "speech.nameEntryPadEnter", "speech.nameEntryKeyboard"],
             []),
         new(Controls, "Keys",

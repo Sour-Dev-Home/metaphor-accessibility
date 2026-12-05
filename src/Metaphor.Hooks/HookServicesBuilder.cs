@@ -57,6 +57,8 @@ internal static class HookServicesBuilder
         var calendarGate = new CalendarGateRead();
         // The BGM object, read only by the Debug playthrough probes (#1615).
         var bgmObject = new BgmObjectRead();
+        // The lip-sync controller, for the voice hold (#1091); read only while the dialogue window holds a line.
+        var voiceController = new VoiceControllerRead();
         var calendarEvents = new CalendarEventLabels(
             calendarTable, calendarGate, gameData.StoryFlag, log is null ? null : log.MenuNote);
         // The cursors' owners, shared with the message log's rows, which find the log from its cursor (#685).
@@ -81,6 +83,7 @@ internal static class HookServicesBuilder
             GameDevice = inputDevice.Value,
             ActionBindings = actionBindings.Read,
             VoiceLanguage = voiceLanguage.Read,
+            Voice = () => window.Read() is > 0 ? voiceController.Read() : null,
             StoryFlag = gameData.StoryFlag,
             PickupTaken = gameData.PickupTaken,
             CalendarEventLabels = calendarEvents.Shown,
@@ -183,6 +186,7 @@ internal static class HookServicesBuilder
             CalendarTable = calendarTable,
             CalendarGate = calendarGate,
             BgmObject = bgmObject,
+            VoiceController = voiceController,
             InputDevice = inputDevice,
             ActionBindings = actionBindings,
             Cues = cues,
