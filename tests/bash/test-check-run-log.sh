@@ -49,7 +49,7 @@ rm -rf "$WORK/repo" && mkdir -p "$WORK/repo" && cd "$WORK/repo" || exit 2
 git init -q -b main
 git config user.name test && git config user.email test@example.invalid
 git config core.autocrlf false && git config commit.gpgsign false
-: > Metaphor.sln
+: > Metaphor.slnx
 echo one > notes.md
 mkdir src && echo 'class A {}' > src/a.cs
 git add -A && git commit -q -m "chore: seed"

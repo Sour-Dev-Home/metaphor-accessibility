@@ -185,7 +185,7 @@ main() {
   list_entries > "$tmp/entries" || die "could not list files (is this a git repository?)"
   # A change that lists no files means the listing went wrong; passing it would record a pass that scanned nothing.
   [ ! -s "$tmp/changed" ] || [ -s "$tmp/entries" ] || die "could not list the changed files"
-  solution="$root/Metaphor.sln"
+  solution="$root/Metaphor.slnx"
   if [ "$stage" = full ]; then
     [ -f "$solution" ] || die "full stage needs $(basename "$solution") at the repository root"
     [ -n "$merge_note" ] && [ -z "$merge_dotnet" ] || command -v dotnet > /dev/null ||
@@ -254,7 +254,7 @@ pre_commit_checks() {
     else
       (cd "$root" && DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
         dotnet format whitespace "$solution" --verify-no-changes --include "${staged_cs[@]}") ||
-        report "format: files need formatting (run: dotnet format whitespace Metaphor.sln)"
+        report "format: files need formatting (run: dotnet format whitespace Metaphor.slnx)"
     fi
     staged_growth_check
   fi

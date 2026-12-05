@@ -15,18 +15,18 @@ public static class OutputGuard
     public const string ExtractedFolder = "extracted";
 
     /// <summary>The repository root above <paramref name="start"/>: the nearest folder holding both <c>.git</c> (a
-    /// folder, or a file in a worktree) and <c>Metaphor.sln</c>.</summary>
+    /// folder, or a file in a worktree) and <c>Metaphor.slnx</c>.</summary>
     public static string FindRepositoryRoot(string start)
     {
         for (var dir = new DirectoryInfo(Path.GetFullPath(start)); dir is not null; dir = dir.Parent)
         {
             if ((Directory.Exists(Path.Combine(dir.FullName, ".git")) || File.Exists(Path.Combine(dir.FullName, ".git"))) &&
-                File.Exists(Path.Combine(dir.FullName, "Metaphor.sln")))
+                File.Exists(Path.Combine(dir.FullName, "Metaphor.slnx")))
             {
                 return dir.FullName;
             }
         }
-        throw new RefusedPathException("run this from inside the repository: no Metaphor.sln beside a .git was found above the current folder");
+        throw new RefusedPathException("run this from inside the repository: no Metaphor.slnx beside a .git was found above the current folder");
     }
 
     /// <summary>The full path of <paramref name="requested"/> when it lies inside <c>extracted/</c> under

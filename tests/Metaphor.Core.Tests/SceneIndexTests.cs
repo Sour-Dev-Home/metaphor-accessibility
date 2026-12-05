@@ -206,11 +206,11 @@ public sealed class SceneIndexTests
         Assert.DoesNotContain("MES_", json, StringComparison.Ordinal);
     }
 
-    // A temporary repository (a .git folder beside Metaphor.sln) holding the made-up game under extracted/ and the graph.
+    // A temporary repository (a .git folder beside Metaphor.slnx) holding the made-up game under extracted/ and the graph.
     private static string Repo(string temp)
     {
         Directory.CreateDirectory(Path.Combine(temp, ".git"));
-        File.WriteAllText(Path.Combine(temp, "Metaphor.sln"), "");
+        File.WriteAllText(Path.Combine(temp, "Metaphor.slnx"), "");
         foreach (var (path, bytes) in Game())
         {
             var file = Path.Combine(temp, "extracted", "game", path);
@@ -298,7 +298,7 @@ public sealed class SceneIndexTests
 
     [Theory]
     [InlineData("--story-graph graph.json --extracted extracted/game --out ../outside.json")]
-    [InlineData("--story-graph graph.json --extracted extracted/game --out Metaphor.sln")]
+    [InlineData("--story-graph graph.json --extracted extracted/game --out Metaphor.slnx")]
     [InlineData("--story-graph graph.json --extracted extracted/game --out .git/x.json")]
     [InlineData("--story-graph graph.json --out")]
     [InlineData("--story-graph missing.json --extracted extracted/game --out data/x.json")]
@@ -315,7 +315,7 @@ public sealed class SceneIndexTests
             Assert.Equal(2, SceneIndexCommand.Run(args.Split(' '), _ => null, repo, TextWriter.Null, error));
             Assert.NotEqual("", error.ToString());
             Assert.False(File.Exists(Path.Combine(repo, "data", "x.json")));
-            Assert.Equal("", File.ReadAllText(Path.Combine(repo, "Metaphor.sln")));
+            Assert.Equal("", File.ReadAllText(Path.Combine(repo, "Metaphor.slnx")));
         }
         finally
         {

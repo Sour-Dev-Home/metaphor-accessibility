@@ -167,12 +167,12 @@ public sealed class NavSamplesTests
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
         {
-            if (File.Exists(Path.Combine(folder.FullName, "Metaphor.sln")))
+            if (File.Exists(Path.Combine(folder.FullName, "Metaphor.slnx")))
             {
                 return folder.FullName;
             }
         }
-        throw new DirectoryNotFoundException("no Metaphor.sln above the test folder");
+        throw new DirectoryNotFoundException("no Metaphor.slnx above the test folder");
     }
 
     /// <summary>A short mono 16-bit 44.1 kHz sine WAV (RIFF/WAVE PCM header, 44-byte layout).</summary>

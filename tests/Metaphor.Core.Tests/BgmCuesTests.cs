@@ -106,7 +106,7 @@ public sealed class BgmCuesTests : IDisposable
     {
         var repo = Path.Combine(temp, "repo");
         Directory.CreateDirectory(Path.Combine(repo, ".git"));
-        File.WriteAllText(Path.Combine(repo, "Metaphor.sln"), "");
+        File.WriteAllText(Path.Combine(repo, "Metaphor.slnx"), "");
         Directory.CreateDirectory(Path.Combine(repo, "extracted"));
         File.WriteAllBytes(Path.Combine(repo, "extracted", "bgm.acb"), Acb());
         var output = new StringWriter();
@@ -126,7 +126,7 @@ public sealed class BgmCuesTests : IDisposable
     {
         var repo = Path.Combine(temp, "repo");
         Directory.CreateDirectory(Path.Combine(repo, ".git"));
-        File.WriteAllText(Path.Combine(repo, "Metaphor.sln"), "");
+        File.WriteAllText(Path.Combine(repo, "Metaphor.slnx"), "");
         File.WriteAllBytes(Path.Combine(repo, "bad.acb"), Bytes(1, 2, 3));
 
         Assert.Equal(1, BgmCuesCommand.Run(["--acb", "bad.acb"], _ => null, repo, TextWriter.Null, TextWriter.Null));

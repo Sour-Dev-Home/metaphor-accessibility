@@ -17,7 +17,7 @@ internal sealed record GameData(string Root, string Build)
     public const string UnknownBuild = "unknown";
 
     private const string FallbackFolder = "extracted";
-    private const string RepositoryMarker = "Metaphor.sln";
+    private const string RepositoryMarker = "Metaphor.slnx";
     private const int Sha256HexLength = 64;
 
     /// <summary>The search for this test run's data.</summary>

@@ -12,7 +12,7 @@
 #                         that doesn't as FILE:LINE and exits 1. Run from the repository root; `check.sh full` runs it.
 #                         A test in a protected project (below) can't be quarantined at all, issue or not.
 #   quarantine.sh list    print "FILE:LINE #ISSUE" per quarantined class or test
-#   quarantine.sh run     the nightly run: dotnet test Metaphor.sln on Category=Flaky. A failing quarantined test is a
+#   quarantine.sh run     the nightly run: dotnet test Metaphor.slnx on Category=Flaky. A failing quarantined test is a
 #                         warning (in GitHub Actions an annotation); only a run that couldn't build or start exits 1.
 #   quarantine.sh issues  each cited issue's state through gh; a closed one is a warning. The nightly job gives the
 #                         token to this step alone, before any test code runs.
@@ -111,7 +111,7 @@ run() {
   out="$(mktemp)" || return 2
   trap 'rm -f "$out"' RETURN
   export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
-  dotnet test Metaphor.sln -c Release -v q --filter "Category=Flaky" 2>&1 | tee "$out"
+  dotnet test Metaphor.slnx -c Release -v q --filter "Category=Flaky" 2>&1 | tee "$out"
   code="${PIPESTATUS[0]}"
   if grep -q ' \[FAIL\]' "$out"; then
     awk '/ \[FAIL\]/ { s = $0; sub(/^.*\[xUnit\.net [^]]*\][[:space:]]+/, "", s); sub(/ \[FAIL\].*$/, "", s); print s }' "$out" |

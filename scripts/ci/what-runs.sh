@@ -141,7 +141,7 @@ select_runs() {
   local code="" compile="" pester="" reads="" docs="" check="" varied="" hook="" every="" owner="" best f untested=()
   for f in "${files[@]}"; do
     case "$f" in
-      Directory.Build.* | Directory.Packages.props | global.json | Metaphor.sln | .editorconfig) every="$f" ;;
+      Directory.Build.* | Directory.Packages.props | global.json | Metaphor.slnx | .editorconfig) every="$f" ;;
       scripts/* | tests/pester/* | tests/Metaphor.StandInGame/* | installer/* | .github/workflows/*) pester="${pester:-$f}" ;;
     esac
     # What the Pester tests read besides: the projects they build (pester_built, below), the build-wide files,
@@ -158,7 +158,7 @@ select_runs() {
       *) code="${code:-$f}" ;;
     esac
     # Files whose change can change the build or the tests' result.
-    [[ ! "$f" =~ (\.(cs|csproj|props|targets|sln|json|editorconfig)|(^|/)global\.json)$ ]] || compile="${compile:-$f}"
+    [[ ! "$f" =~ (\.(cs|csproj|props|targets|sln|slnx|json|editorconfig)|(^|/)global\.json)$ ]] || compile="${compile:-$f}"
     # The check scripts, what they read and their tests: test-check.sh's own ground. The policy, release and slow
     # suites in tests/bash also read the licences, the agent rules, tools/slow, tests/fixtures and the download page;
     # test-what-runs.sh the real project graph, test-ci-matrix.sh the Pester test files. A deletion, which a

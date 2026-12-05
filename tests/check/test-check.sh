@@ -370,7 +370,7 @@ test_full_stage_fails_closed_without_a_solution() {
   git add notes.md
   git commit -q -m "notes" --no-verify
   run_check full
-  expect 2 "Metaphor.sln"
+  expect 2 "Metaphor.slnx"
 }
 
 test_signatures_stage_fails_closed_without_a_game_exe() {
@@ -1413,32 +1413,32 @@ test_pre_push_skips_the_build_when_no_code_changed() {
 test_pre_push_builds_when_code_changed() {
   push_repo src/Menu.cs
   run_pre_push "$HEAD" "$BASE"
-  expect 2 "pre-push stage needs Metaphor.sln"
+  expect 2 "pre-push stage needs Metaphor.slnx"
 }
 
 test_pre_push_runs_pester_when_a_script_changed() {
   # The 2026-11-19 push of scripts/setup/onboard.ps1 skipped everything as "no code changes" (#413).
   push_repo scripts/setup/onboard.ps1
   run_pre_push "$HEAD" "$BASE"
-  expect 2 "pre-push stage needs Metaphor.sln"
+  expect 2 "pre-push stage needs Metaphor.slnx"
   expect_absent "no code changes"
   push_repo tests/pester/a.Tests.ps1
   run_pre_push "$HEAD" "$BASE"
-  expect 2 "pre-push stage needs Metaphor.sln"
+  expect 2 "pre-push stage needs Metaphor.slnx"
 }
 
 test_pre_push_builds_when_it_cant_tell_what_changed() {
   # A new branch with no origin/main to compare against.
   push_repo docs/notes.md
   run_pre_push "$HEAD" "$ZERO"
-  expect 2 "pre-push stage needs Metaphor.sln"
+  expect 2 "pre-push stage needs Metaphor.slnx"
 }
 
 test_pre_push_skips_a_deleted_branch() {
   push_repo src/Menu.cs
   run_pre_push "$ZERO" "$HEAD"
   expect 0
-  expect_absent "Metaphor.sln"
+  expect_absent "Metaphor.slnx"
 }
 
 # #456: a script change selects the Pester tests; without pwsh the pre-push run says it skipped them, as CI won't.
@@ -1492,7 +1492,7 @@ test_pre_push_tests_ignore_the_machine_lock() {
   local real="$PWD/machine.lock"
   mkdir "$real" && echo "$$" > "$real/pid"
   METAPHOR_CHECK_LOCK="$real" METAPHOR_CHECK_SLOTS=1 run_pre_push "$HEAD" "$BASE"
-  expect 2 "pre-push stage needs Metaphor.sln"
+  expect 2 "pre-push stage needs Metaphor.slnx"
   expect_absent "every build slot is busy"
 }
 
@@ -1547,7 +1547,7 @@ pass_merge_repo() {
     printf '<Project Sdk="Microsoft.NET.Sdk">\n  <ItemGroup>\n    <ProjectReference Include="..\\..\\src\\%s\\%s.csproj" />\n  </ItemGroup>\n</Project>\n' \
       "$f" "$f" > "tests/$f.Tests/$f.Tests.csproj"
   done
-  : > Metaphor.sln
+  : > Metaphor.slnx
   mkdir scripts && printf 'echo one\n' > scripts/one.sh
   printf '# Changelog\n' > CHANGELOG.md
   git add -A && git commit -q --no-verify -m "chore: base"
@@ -2700,7 +2700,7 @@ test_stamp_touches_prints_nothing_for_what_the_hook_lets_through() {
 # auto-imported files in any folder, the SDK pin (global.json in any folder too) and the package sources. A change to
 # one could hide a vulnerable package.
 AUDIT_FILES=(Directory.Build.props src/App/Directory.Build.targets src/App/Directory.Build.rsp
-  Directory.Packages.props src/App/Directory.Packages.props Directory.Solution.targets after.Metaphor.sln.targets
+  Directory.Packages.props src/App/Directory.Packages.props Directory.Solution.targets after.Metaphor.sln.targets after.Metaphor.slnx.targets
   global.json src/App/global.json nuget.config NuGet.config src/App/NuGet.Config)
 
 test_stamp_touches_each_file_the_audit_reads() {

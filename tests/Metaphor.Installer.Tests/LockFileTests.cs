@@ -87,9 +87,9 @@ public sealed class LockFileTests
     private static string RepositoryRoot()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(folder.FullName, "Metaphor.sln")))
+        while (!File.Exists(Path.Combine(folder.FullName, "Metaphor.slnx")))
         {
-            folder = folder.Parent ?? throw new InvalidOperationException("No Metaphor.sln above the test folder");
+            folder = folder.Parent ?? throw new InvalidOperationException("No Metaphor.slnx above the test folder");
         }
         return folder.FullName;
     }

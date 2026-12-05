@@ -309,7 +309,7 @@ public sealed class ScriptTableTests : IDisposable
         var repo = Path.Combine(temp, "repo");
         var extracted = Path.Combine(repo, "extracted", "game");
         Directory.CreateDirectory(Path.Combine(repo, ".git"));
-        File.WriteAllText(Path.Combine(repo, "Metaphor.sln"), "");
+        File.WriteAllText(Path.Combine(repo, "Metaphor.slnx"), "");
         foreach (var (path, bytes) in Game())
         {
             var file = Path.Combine(extracted, path);
