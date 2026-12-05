@@ -110,7 +110,7 @@ public enum BattleFeature
     BattleEnemyMaxHp,
 
     /// <summary>A key that says the party's HP and MP in a battle (#692): <c>M</c>, no pad button yet.</summary>
-    [SettingKey("speech", "battleHpMp", "HP and MP key", Testing = true, Order = 1039, Description = "In a " +
+    [SettingKey("speech", "battleHpMp", "HP and MP key", Order = 1039, Description = "In a " +
         "battle, `M` says each party member's HP and MP. Needs `battleHits`.")]
     BattleHpMp,
 
@@ -122,7 +122,7 @@ public enum BattleFeature
 
     /// <summary>A skill's HP or MP cost after its name in the battle skill and Synthesis lists (#692 (b), #260), from
     /// the game's skill tables.</summary>
-    [SettingKey("speech", "battleSkillCosts", "Skill costs", Testing = true, Order = 1041, Description =
+    [SettingKey("speech", "battleSkillCosts", "Skill costs", Order = 1041, Description =
         "Says what a skill costs after its name in the battle skill list and Synthesis list, such as \"4 MP\" or " +
         "\"88 HP\" (a percent of the member's max HP, once a hit has shown it). The Synthesis list says its turn " +
         "icons too. Needs `battleLists`.")]
@@ -249,7 +249,7 @@ public enum BattleFeature
 
     /// <summary>"Hulkenberg's archetype ranked up, 9 to 10" after a won battle (#1093), from the units' ranks at its
     /// start and end.</summary>
-    [SettingKey("speech", "battleRankUps", "Rank ups", Testing = true, Order = 1085, Description = "After a " +
+    [SettingKey("speech", "battleRankUps", "Rank ups", Order = 1085, Description = "After a " +
         "won battle, says each member whose archetype ranked up, with the old and new rank: \"Hulkenberg's " +
         "archetype ranked up, 9 to 10\".")]
     BattleRankUps,

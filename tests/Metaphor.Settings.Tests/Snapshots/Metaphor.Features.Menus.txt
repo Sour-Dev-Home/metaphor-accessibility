@@ -5,18 +5,18 @@ report.silentScreens | Silent screen list | on | done
 speech.archetypeTree | Archetype Tree | on | done
 speech.autosaveNotice | Autosave notice | on | done
 speech.battleAnalyse | Analyse screen | off | testing
-speech.battleConfirms | Confirm prompts | off | testing
-speech.battleItemCounts | Item counts | off | testing
+speech.battleConfirms | Confirm prompts | on | done
+speech.battleItemCounts | Item counts | on | done
 speech.battleItemTabs | Item tabs | on | done
 speech.battleListViews | List views | on | done
 speech.battleLists | Lists | on | done
 speech.battleOrderMenu | Order menu | on | done
 speech.brightnessQuestion | Brightness question | off | testing
 speech.calendar | Calendar | on | done
-speech.calendarEvents | Calendar events | off | testing
-speech.calendarMonth | Calendar month | off | testing
-speech.difficultyDescriptions | Difficulty descriptions | off | testing
-speech.equipmentMenu | Equipment menu | off | testing
+speech.calendarEvents | Calendar events | on | done
+speech.calendarMonth | Calendar month | on | done
+speech.difficultyDescriptions | Difficulty descriptions | on | done
+speech.equipmentMenu | Equipment menu | on | done
 speech.equipmentRank | Equipment rank | off | testing
 speech.fieldMapPlace | Field map place | off | testing
 speech.firstLaunchSetup | First-launch setup | off | testing
@@ -48,7 +48,7 @@ speech.questList | Quest list | on | done
 speech.quickMenuHelp | Quick menu help | off | testing
 speech.quickMenuHelpOnFocus | Quick menu help on focus | off | testing
 speech.returnToTitleQuestion | Return to title question | on | done
-speech.saveSlotDetails | Save slot details | off | testing
+speech.saveSlotDetails | Save slot details | on | done
 speech.saveSlots | Save slots | on | done
 speech.settingsHelp | Settings help | on | done
 speech.settingsMenu | Settings menu | on | done
@@ -59,12 +59,12 @@ speech.shopDescriptions | Shop item descriptions | off | testing
 speech.shopMenu | Shop menu | on | done
 speech.shopValues | Shop prices and quantities | off | testing
 speech.skillMenu | Skill menu | on | done
-speech.skillMenuCosts | Skill menu costs | off | testing
+speech.skillMenuCosts | Skill menu costs | on | done
 speech.skillMenuSynthesisNeeds | Skill menu Synthesis needs | on | done
 speech.skipSceneQuestion | Skip scene question | off | testing
 speech.soundLibrary | Hear the sounds | on | done
 speech.speechMoves | Speech moves | on | done
-speech.statusExpToNext | Status page EXP to next level | off | testing
+speech.statusExpToNext | Status page EXP to next level | on | done
 speech.statusPage | Status page | on | done
 speech.storyList | Story list | off | testing
 speech.systemMenu | System menu | on | done
