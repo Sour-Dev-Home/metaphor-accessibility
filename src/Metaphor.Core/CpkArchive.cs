@@ -181,7 +181,9 @@ public readonly record struct CpkFile(byte[]? Bytes, CpkFileStatus Status);
 /// <summary>A CRI <c>@UTF</c> table (big-endian), as CriFsV2Lib reads one
 /// (docs/raw-sources/cri-cpk-table-layout-2026-11-21.md): the header, the columns from <c>+0x20</c>, then fixed-size
 /// rows. A column has a flag byte (its type in the low four bits; <c>0x10</c> named, <c>0x20</c> a default value
-/// follows, <c>0x40</c> stored in each row), a name, and its default. Every read is bounds-checked.</summary>
+/// follows, <c>0x40</c> stored in each row), a name, and its default. Data columns (type 11) and the row-width rule
+/// follow vgmstream's <c>src/util/cri_utf.c</c> (github.com/vgmstream/vgmstream, ISC-style licence, commit 977457a7; no
+/// code copied; docs/raw-sources/cri-acb-cue-tables-2026-12-05.md). Every read is bounds-checked.</summary>
 public sealed class UtfTable
 {
     private const int BaseOffset = 8;
@@ -189,20 +191,24 @@ public sealed class UtfTable
     private const byte Named = 0x10;
     private const byte HasDefault = 0x20;
     private const byte PerRow = 0x40;
+    private const byte FloatType = 8;
     private const byte StringType = 10;
+    private const byte DataType = 11;
 
     private readonly byte[] bytes;
     private readonly int rowsStart;
     private readonly int rowSize;
     private readonly int stringPool;
+    private readonly int dataPool;
     private readonly Dictionary<string, Column> columns;
 
-    private UtfTable(byte[] bytes, int rowsStart, int rowSize, int stringPool, int rowCount, Dictionary<string, Column> columns)
+    private UtfTable(byte[] bytes, int rowsStart, int rowSize, (int Strings, int Data) pools, int rowCount, Dictionary<string, Column> columns)
     {
         this.bytes = bytes;
         this.rowsStart = rowsStart;
         this.rowSize = rowSize;
-        this.stringPool = stringPool;
+        stringPool = pools.Strings;
+        dataPool = pools.Data;
         this.columns = columns;
         RowCount = rowCount;
     }
@@ -255,6 +261,30 @@ public sealed class UtfTable
             ? StringAt(BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(at.Offset)))
             : null;
 
+    /// <summary>The 32-bit float in <paramref name="column"/> at <paramref name="row"/>, or null when there's no such
+    /// column or it isn't a float.</summary>
+    public float? Real(int row, string column) =>
+        Value(row, column) is { Column.Type: FloatType } at
+            ? BinaryPrimitives.ReadSingleBigEndian(bytes.AsSpan(at.Offset))
+            : null;
+
+    /// <summary>A copy of the bytes a data column (type 11: an offset into the data pool, then a size, as vgmstream's
+    /// <c>utf_query_col_data</c> reads them) holds at <paramref name="row"/>, or null when there's no such column, it
+    /// isn't data, or its bytes run past the table. An ACB nests whole <c>@UTF</c> tables this way.</summary>
+    public byte[]? Data(int row, string column)
+    {
+        if (Value(row, column) is not { Column.Type: DataType } at)
+        {
+            return null;
+        }
+        var start = (long)dataPool + BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(at.Offset));
+        var size = BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(at.Offset + sizeof(int)));
+        return start + size > bytes.Length ? null : bytes.AsSpan((int)start, (int)size).ToArray();
+    }
+
+    /// <summary>Whether the table has a column named <paramref name="column"/>.</summary>
+    public bool Has(string column) => columns.ContainsKey(column);
+
     private static UtfTable? ParseChecked(byte[] bytes)
     {
         if (bytes.Length < ColumnsStart || !bytes.AsSpan().StartsWith("@UTF"u8))
@@ -264,6 +294,8 @@ public sealed class UtfTable
         var span = bytes.AsSpan();
         var rowsStart = BinaryPrimitives.ReadUInt16BigEndian(span[0x0a..]) + BaseOffset;
         var stringPool = BinaryPrimitives.ReadInt32BigEndian(span[0x0c..]) + BaseOffset;
+        // A data pool out of range only fails Data(), which checks every value against the table's end.
+        var dataPool = (int)Math.Min(BinaryPrimitives.ReadUInt32BigEndian(span[0x10..]) + (long)BaseOffset, bytes.Length);
         var columnCount = BinaryPrimitives.ReadUInt16BigEndian(span[0x18..]);
         var rowSize = BinaryPrimitives.ReadUInt16BigEndian(span[0x1a..]);
         var rowCount = BinaryPrimitives.ReadInt32BigEndian(span[0x1c..]);
@@ -300,7 +332,10 @@ public sealed class UtfTable
                 rowOffset = inRow;
                 inRow += length;
             }
-            if (length == 0 || inRow > rowSize || at > bytes.Length)
+            // A column may end past the stated row width (bgm.acb's header row does) but, as vgmstream's cri_utf.c
+            // allows, never past the rows section: the last row's value must end before the string pool.
+            if (length == 0 || at > bytes.Length ||
+                (rowCount > 0 && rowsStart + (long)rowSize * (rowCount - 1) + inRow > stringPool))
             {
                 return null;
             }
@@ -309,7 +344,7 @@ public sealed class UtfTable
                 columns.TryAdd(name, new(type, rowOffset, defaultAt));
             }
         }
-        return new(bytes, rowsStart, rowSize, stringPool, rowCount, columns);
+        return new(bytes, rowsStart, rowSize, (stringPool, dataPool), rowCount, columns);
     }
 
     // CriFsV2Lib's GetValueLength; 0 for a type it doesn't know.
