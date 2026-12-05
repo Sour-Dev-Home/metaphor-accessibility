@@ -36,7 +36,7 @@ public sealed class FieldGeometryTests
     }
 
     // A door table: each row's id (-1 unused), name and label hash bytes (null for the empty string's MD5).
-    private static byte[] Doors(params (int Id, string Name, byte[]? Label)[] rows)
+    internal static byte[] Doors(params (int Id, string Name, byte[]? Label)[] rows)
     {
         var bytes = new byte[0x10 + (rows.Length * DoorTable.RowSize)];
         "DORTBL"u8.ToArray().CopyTo(bytes, 0);

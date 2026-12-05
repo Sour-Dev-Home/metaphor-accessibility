@@ -58,7 +58,7 @@ public sealed class FieldModule : IFeatureModule
         // the free-roam gate stops; the menu's wiring provides the read, and without it nothing is quiet.
         var menuQuiet = context.Find<SettingsMenuQuietNow>();
         var gameField = context.Find<IFieldReads>() ?? throw new InvalidOperationException("no field reads provided");
-        var field = new ExamineNamesGate(new ExaminePointsGate(new GameNamesGate(new OptInListsGate(
+        var field = new ExamineNamesGate(new ExaminePointsGate(new GameNamesGate(new DoorDestinationsGate(new OptInListsGate(
             new CheckPromptsGate(
                 new OpenedChestsGate(
                     new InputLockGate(
@@ -69,6 +69,7 @@ public sealed class FieldModule : IFeatureModule
                     () => settings.Current.IsOn(FieldFeature.OpenedChests)),
                 () => settings.Current.IsOn(FieldFeature.CheckPrompts)),
             () => OptInListsGate.From(settings.Current)),
+            FieldLinks.ForMap, fieldTables.MapNameHash, () => settings.Current.IsOn(FieldFeature.DoorDestinations)),
             context.Library.FindByLabelHash, cleaner.Clean,
             () => settings.Current.IsOn(FieldFeature.PeopleNames), () => settings.Current.IsOn(FieldFeature.DoorNames)),
             fieldTables.FileOf, examinePoints.For, pointWords, context.StoryFlag,

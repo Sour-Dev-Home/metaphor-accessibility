@@ -9,6 +9,7 @@ field.cursorListener | Hear from the map cursor | off | testing
 field.cursorNorthUp | Map cursor north up | off | testing
 field.cursorWalk | Auto-walk to the map cursor | off | testing
 field.cursorWalls | Walls stop the map cursor | off | testing
+field.doorDestinations | Door destinations from map data | off | testing
 field.doorNames | Names for doors | on | done
 field.enemyAwareness | Enemy awareness | off | testing
 field.enemyVoice | Enemy sonar voice | off | testing

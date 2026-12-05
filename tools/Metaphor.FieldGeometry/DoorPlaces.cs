@@ -1,0 +1,54 @@
+using System.Numerics;
+using Metaphor.Features.Field;
+
+namespace Metaphor.FieldGeometry;
+
+/// <summary>Where a field's doors stand: the scene entry whose instance number equals a <c>.doortbl</c> row's id, in the
+/// field's <c>.layout</c> or the prefabs it places (and theirs), with the prefabs' offsets added. Two checks hold the
+/// join on game build 548ddc95… (Steam build 18330018): a runtime door's logged position and label match its row's
+/// entry exactly, in the fort and in Grand Trad (docs/findings/field-door-positions-static.md). An id held by no entry,
+/// or by more than one, has no position.</summary>
+public static class DoorPlaces
+{
+    /// <summary>How deep prefabs placing prefabs are followed.</summary>
+    public const int MaxDepth = 4;
+
+    private const string Layout = "COMMON/field/source/layout/";
+
+    /// <summary>The field's scene layout.</summary>
+    public static string ScenePath(int a, int b) => $"{Layout}{MapIconPoints.FieldName(a, b)}.layout";
+
+    /// <summary>A prefab's scene layout, by the file name a scene gives.</summary>
+    public static string PrefabPath(string name) => $"{Layout}prefabs/{name}";
+
+    /// <summary>Each instance number held by exactly one entry, and its position, for field <c>f_&lt;a&gt;_&lt;b&gt;</c>.
+    /// </summary>
+    public static IReadOnlyDictionary<int, Vector3> Find(int a, int b, Func<string, byte[]?> read)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        var seen = new Dictionary<int, Vector3?>();
+        Walk(ScenePath(a, b), Vector3.Zero, 0, read, seen);
+        return seen.Where(p => p.Value is not null).ToDictionary(p => p.Key, p => p.Value!.Value);
+    }
+
+    private static void Walk(string path, Vector3 offset, int depth, Func<string, byte[]?> read,
+        Dictionary<int, Vector3?> seen)
+    {
+        if (depth > MaxDepth || read(path) is not { } bytes || LayoutScene.Parse(bytes) is not { } scene)
+        {
+            return;
+        }
+        foreach (var entry in scene.Entries.Where(e => e.Instance > 0))
+        {
+            // A second entry with the same number makes the id ambiguous: null, never the first one's place.
+            seen[entry.Instance] = seen.ContainsKey(entry.Instance) ? null : entry.At + offset;
+        }
+        foreach (var prefab in scene.Prefabs)
+        {
+            if (prefab.Offset is { } shift && prefab.Name.Length > 0 && !prefab.Name.Contains('/', StringComparison.Ordinal))
+            {
+                Walk(PrefabPath(prefab.Name), offset + shift, depth + 1, read, seen);
+            }
+        }
+    }
+}

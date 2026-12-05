@@ -625,10 +625,10 @@
         {"index": 7, "at": [-11535.8, 2775.0, 7200.0], "area": 1}
       ],
       "doors": [
-        {"id": 1, "name": "door_0001", "label": null, "to": {"map": 138, "position": 1, "field": "f_0150_002", "at": [590.6, 150.0, 3305.4]}},
-        {"id": 4, "name": "door_0004", "label": null, "to": null},
-        {"id": 12, "name": "door_0012", "label": null, "to": null},
-        {"id": 13, "name": "door_0013", "label": null, "to": null}
+        {"id": 1, "name": "door_0001", "label": null, "at": [600.0, 0.0, 123.4], "to": {"map": 138, "position": 1, "field": "f_0150_002", "at": [590.6, 150.0, 3305.4]}},
+        {"id": 4, "name": "door_0004", "label": null, "at": [-4200.0, 2193.7, 8926.1], "to": null},
+        {"id": 12, "name": "door_0012", "label": null, "at": [-8350.3, -1461.6, 2271.6], "to": null},
+        {"id": 13, "name": "door_0013", "label": null, "at": [-10887.6, 2775.0, 7200.6], "to": null}
       ]
     },
     {
@@ -791,9 +791,9 @@
         {"index": 50, "at": [1842.3, 24.0, 11650.0], "area": 0}
       ],
       "doors": [
-        {"id": 2, "name": "KING01_INN02", "label": "1A0C676938FF2A4D59E4E5632709EF52", "to": null},
-        {"id": 3, "name": "KING01_MADOUKI01", "label": "385A34BC759B42677EAD1B714BEA4A08", "to": null},
-        {"id": 1, "name": "KING01_CHURCH01", "label": "BBE7481C5A95E10A3C3E4994A0729212", "to": {"map": 114, "position": 1, "field": "f_0030_001", "at": [9.1, 400.0, 53.2]}}
+        {"id": 2, "name": "KING01_INN02", "label": "1A0C676938FF2A4D59E4E5632709EF52", "at": [4025.0, 24.0, 1760.0], "to": null},
+        {"id": 3, "name": "KING01_MADOUKI01", "label": "385A34BC759B42677EAD1B714BEA4A08", "at": [-2916.2, 21.0, 9513.4], "to": null},
+        {"id": 1, "name": "KING01_CHURCH01", "label": "BBE7481C5A95E10A3C3E4994A0729212", "at": [3850.0, 184.0, 10430.0], "to": {"map": 114, "position": 1, "field": "f_0030_001", "at": [9.1, 400.0, 53.2]}}
       ]
     },
     {
@@ -906,11 +906,11 @@
         {"index": 36, "at": [-18012.1, -1750.0, 7105.2], "area": 0}
       ],
       "doors": [
-        {"id": 21, "name": "KING02_INN01", "label": "AEDC106B63EBC43794231B595EF0F83B", "to": {"map": 20, "position": 6, "field": "f_0011_001", "at": [1631.6, 43.0, -406.6]}},
-        {"id": 4, "name": "KING02_MAGIC01", "label": "251FE5D4506B9D835C4F5D6D2055623C", "to": null},
-        {"id": 1, "name": "KING02_WEAPON01", "label": "F884F77F011214992CF04FBE5C782842", "to": null},
-        {"id": 2, "name": "KING02_ARMOR01", "label": "C02970DEBDD43B6B77C2910057446AE4", "to": null},
-        {"id": 3, "name": "KING02_GENERAL01", "label": "2196F3B714CD2B5A273319B718F70E33", "to": null}
+        {"id": 21, "name": "KING02_INN01", "label": "AEDC106B63EBC43794231B595EF0F83B", "at": [-26042.7, -2143.0, 6250.8], "to": {"map": 20, "position": 6, "field": "f_0011_001", "at": [1631.6, 43.0, -406.6]}},
+        {"id": 4, "name": "KING02_MAGIC01", "label": "251FE5D4506B9D835C4F5D6D2055623C", "at": [-19050.0, -1736.0, 9824.0], "to": null},
+        {"id": 1, "name": "KING02_WEAPON01", "label": "F884F77F011214992CF04FBE5C782842", "at": [-15021.8, -1544.0, 14417.3], "to": null},
+        {"id": 2, "name": "KING02_ARMOR01", "label": "C02970DEBDD43B6B77C2910057446AE4", "at": [-17154.6, -1550.0, 14042.9], "to": null},
+        {"id": 3, "name": "KING02_GENERAL01", "label": "2196F3B714CD2B5A273319B718F70E33", "at": [-17083.7, -1135.0, 16631.2], "to": null}
       ]
     },
     {
@@ -1114,8 +1114,8 @@
         {"index": 55, "at": [-26188.3, 24.0, 38852.8], "area": 0}
       ],
       "doors": [
-        {"id": 2, "name": "KING03_BARRACK01", "label": "A6113AACE94FEA4205D61E13E6A2AEAE", "to": null},
-        {"id": 1, "name": "KING03_CharnelHouse_Gate", "label": "891E19549436A0FBC5577FB6A5793B1C", "to": null}
+        {"id": 2, "name": "KING03_BARRACK01", "label": "A6113AACE94FEA4205D61E13E6A2AEAE", "at": [-20200.7, 264.0, 37434.3], "to": null},
+        {"id": 1, "name": "KING03_CharnelHouse_Gate", "label": "891E19549436A0FBC5577FB6A5793B1C", "at": [-15500.0, 24.0, 37650.0], "to": null}
       ]
     },
     {
@@ -1186,7 +1186,7 @@
         {"index": 9, "at": [443.0, 0.0, 363.7], "area": 0}
       ],
       "doors": [
-        {"id": 1, "name": "BARRACK01_KING03", "label": "5F3F5D62E31272013152DFADB7FD0850", "to": null}
+        {"id": 1, "name": "BARRACK01_KING03", "label": "5F3F5D62E31272013152DFADB7FD0850", "at": null, "to": null}
       ]
     },
     {
@@ -1272,7 +1272,7 @@
         {"index": 10, "at": [169.2, 0.0, 647.9], "area": 1}
       ],
       "doors": [
-        {"id": 1, "name": "backToField", "label": null, "to": {"map": 142, "position": 2, "field": "f_0151_004", "at": [-5346.0, -316.7, -88.0]}}
+        {"id": 1, "name": "backToField", "label": null, "at": null, "to": {"map": 142, "position": 2, "field": "f_0151_004", "at": [-5346.0, -316.7, -88.0]}}
       ]
     }
   ]

@@ -366,6 +366,13 @@ public enum FieldFeature
         "to the names table still come first.")]
     DoorNames,
 
+    /// <summary>A door the game gives no name named from our chapter 1 data (#1619, <see cref="DoorDestinationsGate"/>).
+    /// </summary>
+    [SettingKey("field", "doorDestinations", "Door destinations from map data", Testing = true, Order = 2475,
+        Description = "With names for doors on, a door the game gives no name is named by where our chapter 1 map " +
+        "data says it leads, such as \"Door to the barracks\". A door the data doesn't know is still \"Door\".")]
+    DoorDestinations,
+
     /// <summary>Things to examine in the reach callout (#1406, <see cref="ReachCallouts"/>).</summary>
     [SettingKey("field", "examineReach", "Examine reach callouts", Testing = true, Order = 2480, Description = "The " +
         "reach callout (`reach`) also says a thing to examine by its name as you come up to it, such as \"Shop " +

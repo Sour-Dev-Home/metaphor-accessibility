@@ -51,7 +51,7 @@ public static class GeometryJson
             $"\"size\": {Vec(v.Size)}, \"turn\": {Num(v.Turn)}, \"area\": {Opt(v.Area)}, \"to\": {Dest(v.To)}}}");
         List(text, "arrivals", f.Arrivals, p => $"{{\"index\": {Int(p.Index)}, \"at\": {Vec(p.At)}, \"area\": {Opt(p.Area)}}}");
         List(text, "doors", f.Doors, d => $"{{\"id\": {Int(d.Id)}, \"name\": {Str(d.Name)}, \"label\": {OptStr(d.Label)}, " +
-            $"\"to\": {Dest(d.To)}}}", last: true);
+            $"\"at\": {(d.At is { } at ? Vec(at) : "null")}, \"to\": {Dest(d.To)}}}", last: true);
         text.Append("    }");
     }
 

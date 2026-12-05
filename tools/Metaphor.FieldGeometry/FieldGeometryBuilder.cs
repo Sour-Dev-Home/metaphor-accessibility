@@ -18,9 +18,9 @@ public readonly record struct Volume(string Name, string? Function, int? Kind, i
 /// <summary>An arrival point from the field's <c>.pos</c> file, with the walkable area it stands in.</summary>
 public readonly record struct Arrival(int Index, Vector3 At, int? Area);
 
-/// <summary>A door: its <c>.doortbl</c> row, and where the door script's function of the same name leads, if it loads a
-/// map. Where the door stands isn't in these files [NEEDS VERIFICATION].</summary>
-public readonly record struct Door(int Id, string Name, string? Label, Destination? To);
+/// <summary>A door: its <c>.doortbl</c> row, where it stands (<see cref="DoorPlaces"/>; null when no single scene entry
+/// holds its id), and where the door script's function of the same name leads, if it loads a map.</summary>
+public readonly record struct Door(int Id, string Name, string? Label, Vector3? At, Destination? To);
 
 /// <summary>One field's geometry: its map ids, navmesh numbers, areas, gaps, volumes, arrival points and doors.</summary>
 public sealed record FieldGeometryData(
@@ -58,7 +58,7 @@ public static class FieldGeometryBuilder
     public static IReadOnlyList<string> PathsOf(int a, int b) =>
     [
         NavPath(a, b), FieldExits.HitPath(a, b), FieldExits.TablePath(a, b), FieldExits.ScriptPath(a, b),
-        PosPath(a, b), DoorPath(a, b), DoorScriptPath(a, b),
+        PosPath(a, b), DoorPath(a, b), DoorScriptPath(a, b), DoorPlaces.ScenePath(a, b),
     ];
 
     /// <summary>The field's navmesh file.</summary>
@@ -119,7 +119,9 @@ public static class FieldGeometryBuilder
         var doorCalls = doorRows.Count > 0 && read(DoorScriptPath(a, b)) is { } doorScript
             ? SquirrelMapCalls.Parse(doorScript)
             : null;
+        var places = doorRows.Count > 0 ? DoorPlaces.Find(a, b, read) : new Dictionary<int, Vector3>();
         var doors = doorRows.Select(d => new Door(d.Id, d.Name, d.Label,
+            places.TryGetValue(d.Id, out var at) ? at : null,
             doorCalls is not null && doorCalls.TryGetValue(d.Name, out var call) ? Lead(call) : null)).ToList();
         var mapIds = maps is null ? [] : Enumerable.Range(0, maps.Count).Where(m => maps.FileOf(m) == (a, b)).ToList();
         return new(field, mapIds, nav.File?.Tiles.Count ?? 0, areas is null ? 0 : areas.Areas.Sum(x => x.Cells) + areas.SmallCells,

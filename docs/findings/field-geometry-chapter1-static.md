@@ -94,7 +94,8 @@ logged (`field=` and `file=`), plus the fort's roof and the desert entrance.
 - **Doors.** A `.doortbl` row is 0x70 bytes: id, name (`door_0001`), the label hash at `+0x26`; id -1 is unused. The
   door script `script/door/door_<a>_<b>.cnut` has a function per door that loads a map: `door_0001` in the fort leads
   to map 138 position 1 (590.6, 150, 3305.4). Where a door stands isn't in these files (no layout record names one,
-  and the runtime door `door-182` matches no `.doortbl` id) `[NEEDS VERIFICATION]`.
+  and the runtime door `door-182` matches no `.doortbl` id); the scene layouts hold it, as
+  [`field-door-positions-static.md`](field-door-positions-static.md) found.
 - **What a gap is.** Two listed areas whose cells come within 15 cells across, with a rise the agent could climb at the
   file's slope. `surface` samples the mesh each cell along the line for a walkable triangle within the climb of it;
   `wall` tests the line raised by the climb against triangles steeper than the slope. Of the 484 gaps, 397 have a

@@ -9,7 +9,12 @@ namespace Metaphor.Core.Navigation;
 /// either side, in the game's units; it is walked both ways.</summary>
 public readonly record struct NavLink(Vector3 Start, Vector3 End);
 
-/// <summary>The decoded links of one field's mesh (#652): its crossable gaps, from
+/// <summary>A door the data places (#1619): where it stands, the MD5 of the label naming where it leads (null for none),
+/// and the map its script loads (null for none).</summary>
+public readonly record struct FieldDoor(Vector3 At, string? Label, int? ToMap);
+
+/// <summary>The decoded links of one field's mesh (#652): its crossable gaps, plus its map ids and placed doors (#1619),
+/// from
 /// <c>data/fields/chapter1-geometry.json</c> (#1624, game build 548ddc95, Steam build 18330018;
 /// docs/findings/field-geometry-chapter1-static.md). A gap counts when the mesh has a walkable surface along it and no
 /// wall (<c>"crossable": true</c>). A gap whose ends land on no walkable cell of the loaded <c>.NAV</c> is left out;
@@ -26,15 +31,39 @@ public sealed class FieldLinks
         return stream is null ? new Dictionary<string, FieldLinks>() : Parse(stream);
     });
 
-    private FieldLinks(IReadOnlyList<NavLink> gaps) => Gaps = gaps;
+    private FieldLinks(IReadOnlyList<NavLink> gaps, IReadOnlyList<int> maps, IReadOnlyList<FieldDoor> doors)
+    {
+        Gaps = gaps;
+        Maps = maps;
+        Doors = doors;
+    }
 
     /// <summary>The crossable gaps.</summary>
     public IReadOnlyList<NavLink> Gaps { get; }
+
+    /// <summary>The map ids that load this field.</summary>
+    public IReadOnlyList<int> Maps { get; }
+
+    /// <summary>The doors with a position (docs/findings/field-door-positions-static.md); a door the data couldn't place
+    /// is left out.</summary>
+    public IReadOnlyList<FieldDoor> Doors { get; }
 
     /// <summary>The shipped links of file <c>f_AAAA_BBB</c>, or null for a field the data doesn't cover (its routes use
     /// the cells alone). The data is read on the first call.</summary>
     public static FieldLinks? For(int a, int b) =>
         Shipped.Value.TryGetValue(Name(a, b), out var links) ? links : null;
+
+    /// <summary>The shipped links of the field map <paramref name="map"/> loads, or null for one the data doesn't cover.
+    /// </summary>
+    public static FieldLinks? ForMap(int map) => Shipped.Value.Values.FirstOrDefault(f => f.Maps.Contains(map));
+
+    /// <summary>The door standing within <paramref name="within"/> units of <paramref name="at"/>, the nearest when
+    /// several do, or null.</summary>
+    public FieldDoor? DoorAt(Vector3 at, float within) => Doors
+        .Where(d => Vector3.Distance(d.At, at) <= within)
+        .OrderBy(d => Vector3.Distance(d.At, at))
+        .Select(d => (FieldDoor?)d)
+        .FirstOrDefault();
 
     /// <summary>Each field of a geometry file (as <c>data/fields/</c>), by its file name (<c>f_0150_002</c>). A gap
     /// whose ends aren't three finite numbers each is left out.</summary>
@@ -67,9 +96,45 @@ public sealed class FieldLinks
                     }
                 }
             }
-            fields[name.GetString()!] = new(gaps);
+            fields[name.GetString()!] = new(gaps, Ints(field, "maps"), DoorsOf(field));
         }
         return fields;
+    }
+
+    private static List<int> Ints(JsonElement row, string property)
+    {
+        var ints = new List<int>();
+        if (row.TryGetProperty(property, out var list) && list.ValueKind == JsonValueKind.Array)
+        {
+            ints.AddRange(list.EnumerateArray()
+                .Where(v => v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out _))
+                .Select(v => v.GetInt32()));
+        }
+        return ints;
+    }
+
+    // Doors with an "at"; a label of anything but 32 hex digits and a "to" without an int "map" read as none.
+    private static List<FieldDoor> DoorsOf(JsonElement field)
+    {
+        var doors = new List<FieldDoor>();
+        if (!field.TryGetProperty("doors", out var rows) || rows.ValueKind != JsonValueKind.Array)
+        {
+            return doors;
+        }
+        foreach (var door in rows.EnumerateArray())
+        {
+            if (door.ValueKind != JsonValueKind.Object || Point(door, "at") is not { } at)
+            {
+                continue;
+            }
+            var label = door.TryGetProperty("label", out var l) && l.ValueKind == JsonValueKind.String &&
+                l.GetString() is { Length: 32 } hex && hex.All(char.IsAsciiHexDigit) ? hex.ToUpperInvariant() : null;
+            int? to = door.TryGetProperty("to", out var t) && t.ValueKind == JsonValueKind.Object &&
+                t.TryGetProperty("map", out var m) && m.ValueKind == JsonValueKind.Number && m.TryGetInt32(out var map)
+                ? map : null;
+            doors.Add(new(at, label, to));
+        }
+        return doors;
     }
 
     private static string Name(int a, int b) => string.Create(CultureInfo.InvariantCulture, $"f_{a:D4}_{b:D3}");
