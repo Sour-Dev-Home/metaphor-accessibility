@@ -1,0 +1,83 @@
+using System.Globalization;
+
+namespace Metaphor.StoryFlags;
+
+/// <summary>The story flag graph's command line.</summary>
+public static class StoryFlagsCommand
+{
+    /// <summary>Chapter 1's objective rows 1 to 28 have the flags 0x1166 to 0x1193
+    /// (docs/findings/objective-guidance-gaps-chapter-1-static.md).</summary>
+    public const int ChapterOneFrom = 0x1166, ChapterOneTo = 0x1193;
+
+    public const string Usage =
+        "usage: story-flags <scripts folder> [--from 0x1166] [--to 0x1193] [--out <folder>] [--check <evidence.txt>]";
+
+    /// <summary>Runs the tool; returns its exit code: 0, or 2 on a usage error or a missing folder.</summary>
+    public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(error);
+        string? root = null, outDir = null, evidence = null;
+        int from = ChapterOneFrom, to = ChapterOneTo;
+        for (var i = 0; i < args.Count; i++)
+        {
+            switch (args[i])
+            {
+                case "--from" when i + 1 < args.Count && TryHex(args[i + 1], out from):
+                case "--to" when i + 1 < args.Count && TryHex(args[i + 1], out to):
+                    i++;
+                    break;
+                case "--out" when i + 1 < args.Count:
+                    outDir = args[++i];
+                    break;
+                case "--check" when i + 1 < args.Count:
+                    evidence = args[++i];
+                    break;
+                case var arg when arg.StartsWith("--", StringComparison.Ordinal) || root is not null:
+                    error.WriteLine(Usage);
+                    return 2;
+                default:
+                    root = args[i];
+                    break;
+            }
+        }
+        if (root is null || from > to)
+        {
+            error.WriteLine(Usage);
+            return 2;
+        }
+        // Only the last folder name or file name: output can go into an issue, which holds no local paths.
+        if (!Directory.Exists(root))
+        {
+            error.WriteLine($"no folder named {Path.GetFileName(root)} there");
+            return 2;
+        }
+        if (evidence is not null && !File.Exists(evidence))
+        {
+            error.WriteLine($"no file named {Path.GetFileName(evidence)} there");
+            return 2;
+        }
+        var read = ScriptFolder.Read(root);
+        var graph = StoryGraph.Build(read.Nodes, from, to);
+        output.WriteLine($"scripts {read.Files}, unreadable {read.Unreadable}, flag calls with a variable flag " +
+            $"{read.Unresolved}; graph {graph.Nodes.Count} nodes, {graph.Edges.Count} edges");
+        if (outDir is not null)
+        {
+            Directory.CreateDirectory(outDir);
+            var utf8 = new System.Text.UTF8Encoding(false);
+            File.WriteAllText(Path.Combine(outDir, "story-graph.json"), GraphWriter.Json(graph), utf8);
+            File.WriteAllText(Path.Combine(outDir, "story-graph.md"), GraphWriter.Markdown(graph, from, to), utf8);
+            output.WriteLine("wrote story-graph.json and story-graph.md");
+        }
+        if (evidence is not null)
+        {
+            output.Write(GraphWriter.Check(EvidenceCheck.Run(graph, File.ReadLines(evidence))));
+        }
+        return 0;
+    }
+
+    private static bool TryHex(string text, out int value) =>
+        int.TryParse(text.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? text[2..] : text,
+            NumberStyles.HexNumber, CultureInfo.InvariantCulture, out value);
+}

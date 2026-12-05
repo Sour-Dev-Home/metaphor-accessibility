@@ -71,6 +71,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Metaphor.SpeechTimingReport
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Metaphor.TrailMap", "tools\Metaphor.TrailMap\Metaphor.TrailMap.csproj", "{ADDA89BA-9E2C-4633-A9E9-3D392358406E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Metaphor.StoryFlags", "tools\Metaphor.StoryFlags\Metaphor.StoryFlags.csproj", "{E07C317C-E85E-49A7-8570-6F28863EAB6A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -441,6 +443,18 @@ Global
 		{ADDA89BA-9E2C-4633-A9E9-3D392358406E}.Release|x64.Build.0 = Release|Any CPU
 		{ADDA89BA-9E2C-4633-A9E9-3D392358406E}.Release|x86.ActiveCfg = Release|Any CPU
 		{ADDA89BA-9E2C-4633-A9E9-3D392358406E}.Release|x86.Build.0 = Release|Any CPU
+		{E07C317C-E85E-49A7-8570-6F28863EAB6A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E07C317C-E85E-49A7-8570-6F28863EAB6A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E07C317C-E85E-49A7-8570-6F28863EAB6A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{E07C317C-E85E-49A7-8570-6F28863EAB6A}.Debug|x64.Build.0 = Debug|Any CPU
+		{E07C317C-E85E-49A7-8570-6F28863EAB6A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{E07C317C-E85E-49A7-8570-6F28863EAB6A}.Debug|x86.Build.0 = Debug|Any CPU
+		{E07C317C-E85E-49A7-8570-6F28863EAB6A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E07C317C-E85E-49A7-8570-6F28863EAB6A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E07C317C-E85E-49A7-8570-6F28863EAB6A}.Release|x64.ActiveCfg = Release|Any CPU
+		{E07C317C-E85E-49A7-8570-6F28863EAB6A}.Release|x64.Build.0 = Release|Any CPU
+		{E07C317C-E85E-49A7-8570-6F28863EAB6A}.Release|x86.ActiveCfg = Release|Any CPU
+		{E07C317C-E85E-49A7-8570-6F28863EAB6A}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -476,5 +490,6 @@ Global
 		{4482221D-8966-4C3E-91E0-21D91F4BCD2E} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 		{5FCD2DB1-C0DE-4AFB-B560-99A1AC99A34F} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 		{ADDA89BA-9E2C-4633-A9E9-3D392358406E} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
+		{E07C317C-E85E-49A7-8570-6F28863EAB6A} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 EndGlobal
