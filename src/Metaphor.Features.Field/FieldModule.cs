@@ -293,6 +293,8 @@ public sealed class FieldModule : IFeatureModule
         context.AddControls(sonarControls);
         context.AddControls(blockedBump);
         context.AddControls(controls);
+        // A scene starting ends the beacon's guiding, said once free roam is back (#1581).
+        context.Events.ObserveFiles(controls);
         if (trail is not null)
         {
             // After the field's controls, so an F9 or a callout they took this read is written on it.

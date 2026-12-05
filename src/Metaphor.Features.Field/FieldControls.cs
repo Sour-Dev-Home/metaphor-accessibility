@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Input;
+using Metaphor.Core.Messages;
 using Metaphor.Core.Navigation;
 using Metaphor.Core.Settings;
 
@@ -25,7 +26,7 @@ namespace Metaphor.Features.Field;
 [FeatureSetting<FieldFeature>(
     FieldFeature.Nearby, FieldFeature.NearbyCategories, FieldFeature.WhereAmI, FieldFeature.Guidance,
     FieldFeature.GuidancePause, FieldFeature.CameraTilt, FieldFeature.ObjectiveGuidance)]
-public sealed class FieldControls : IInputControls, IMouseControls
+public sealed class FieldControls : IInputControls, IMouseControls, IMessageFileObserver
 {
     /// <summary>How long the pad's place on the list lasts after a step; the next step after that starts again at the
     /// nearest.</summary>
@@ -133,7 +134,11 @@ public sealed class FieldControls : IInputControls, IMouseControls
         }.OfType<Action>()];
         beacon = new Beacon(
             field, cues, announcer, milliseconds, log, routes, pauseOn: () => this.isOn(FieldFeature.GuidancePause),
-            placement: placement);
+            placement: placement,
+            // The hint said the first time guidance ends by itself (#1581): the objective key, when there is one.
+            nextStep: () => ObjectiveOn() && BindingNames.SpokenKey(liveBindings().ObjectiveKey) is { } key
+                ? $"Press {key} for the next step"
+                : null);
         list = new NearbyListControl(
             field, names ?? NamesTable.Empty, isOn, milliseconds, nearbyRadius ?? (() => Nearby.Radius), log,
             routePings);
@@ -282,6 +287,17 @@ public sealed class FieldControls : IInputControls, IMouseControls
 
     /// <summary>Whether the beacon is guiding.</summary>
     public bool Guiding => beacon.Active;
+
+    /// <summary>A message file compiled: an event scene's ends the beacon's guiding (<see cref="Beacon.SceneStarted"/>,
+    /// #1581), as the trail marks it (PR #1587).</summary>
+    public void Observe(MessageFileCompiled file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        if (EventStartHold.SceneOf(file.Path) is { } scene)
+        {
+            beacon.SceneStarted(scene);
+        }
+    }
 
     /// <summary>Where the beacon points, as <see cref="Beacon.Bearing"/>: what auto-walk steers by (#184).</summary>
     public double? GuideBearing => beacon.Bearing;
