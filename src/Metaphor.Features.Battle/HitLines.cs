@@ -41,7 +41,9 @@ public sealed record ListedEnemy(string Label, long Target, int? Hp, int? HpMax)
 /// (docs/findings/battle-enemy-screen-x-on-the-unit.md; other fights <c>[NEEDS VERIFICATION]</c>). With
 /// <see cref="NumbersOnly"/> (#855, <see cref="BattleChoices.HitSpeech"/>) a hit says its number alone and
 /// <see cref="SlotCue"/> marks whose it was by side and place. With <see cref="ActionsOn"/> (#1449) each hit goes
-/// to <see cref="Actions"/>, which says the action's hits as one line once it ends.</para>
+/// to <see cref="Actions"/>, which says the action's hits as one line once it ends. With the list, a hit that leaves
+/// every listed enemy at 0 HP ends it (#1668): in the 2026-12-05 session (same build) that hit landed at 1408122 ms and
+/// the victory layout, the action's only later end, at 1411167.</para>
 /// </remarks>
 [FeatureSetting<BattleFeature>(
     BattleFeature.BattleHits, BattleFeature.BattleOutcomes, BattleFeature.BattleEnemyList,
