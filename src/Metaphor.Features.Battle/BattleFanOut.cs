@@ -26,3 +26,16 @@ internal sealed class BattleEnemyFanOut(params IBattleEnemyObserver[] observers)
         }
     }
 }
+
+/// <summary>Each results screen's numbers to the rewards line, then to the Debug encounter log (#1586), in order.
+/// </summary>
+internal sealed class BattleResultsFanOut(params IBattleResultsObserver[] observers) : IBattleResultsObserver
+{
+    public void Opened(BattleResultNumbers numbers, IReadOnlyList<BattleSpoil>? spoils = null)
+    {
+        foreach (var observer in observers)
+        {
+            observer.Opened(numbers, spoils);
+        }
+    }
+}

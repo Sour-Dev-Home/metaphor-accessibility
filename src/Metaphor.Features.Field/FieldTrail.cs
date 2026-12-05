@@ -2,9 +2,11 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using Metaphor.Core.Logging;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
+using Pairs = System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string, string>>;
 
 namespace Metaphor.Features.Field;
 
@@ -18,6 +20,9 @@ namespace Metaphor.Features.Field;
 /// <see cref="Poll"/> runs on each keys read (<c>EveryKeysRead</c>), samples every <see cref="SampleMilliseconds"/> and
 /// allocates only on a write; lines are buffered and flushed every <see cref="FlushMilliseconds"/>, an interaction's at
 /// once. Events from other threads wait for the next keys read, so every game read is on its thread. Speaks nothing.
+/// Playthrough events (#1586) are lines of their own: a map change names the map left and the last spot on it
+/// (<c>from</c>, <c>exit</c>), a change in the objective's row, flag or dungeon flags is a <c>flags</c> line with the
+/// old values, and each <see cref="PlaythroughEvent"/> another feature raises is a line with its <c>data</c>.
 /// </summary>
 public sealed class FieldTrail : IMessageFileObserver, IItemGetWindowObserver
 {
@@ -42,8 +47,8 @@ public sealed class FieldTrail : IMessageFileObserver, IItemGetWindowObserver
     private readonly Lock gate = new();
     // Marks wait in pending under their own lock, so a game thread never waits on a write; a read swaps them out.
     private readonly Lock queue = new();
-    private List<(string Why, string? What, long At)> pending = new(PendingLimit);
-    private List<(string Why, string? What, long At)> draining = new(PendingLimit);
+    private List<(string Why, string? What, long At, Pairs? Data)> pending = new(PendingLimit);
+    private List<(string Why, string? What, long At, Pairs? Data)> draining = new(PendingLimit);
 
     private bool polled;
     private long polledAt;
@@ -58,6 +63,8 @@ public sealed class FieldTrail : IMessageFileObserver, IItemGetWindowObserver
     private double writtenStep;
     private bool dirty;
     private long flushedAt;
+    // The objective's terms at the last free-roam sample, so a change writes a flags line.
+    private ObjectiveSpot? lastSpot;
 
     /// <summary>A trail that reads <paramref name="field"/>, names the objective's terms with
     /// <paramref name="objective"/>, writes to <paramref name="writer"/>, sends each candidate and F9 line to
@@ -79,7 +86,7 @@ public sealed class FieldTrail : IMessageFileObserver, IItemGetWindowObserver
         this.note = note;
         this.milliseconds = milliseconds;
         this.step = step;
-        pending.Add(("start", null, milliseconds()));
+        pending.Add(("start", null, milliseconds(), null));
     }
 
     /// <summary>The distance between two written spots, in steps (<see cref="Nearby.UnitsPerStep"/>): the settings
@@ -128,15 +135,22 @@ public sealed class FieldTrail : IMessageFileObserver, IItemGetWindowObserver
         Mark("f9");
     }
 
-    /// <summary>Marks the trail at the last spot with <paramref name="why"/> and <paramref name="what"/> on the next
-    /// read.</summary>
-    public void Mark(string why, string? what = null)
+    /// <summary>A playthrough event another feature raised (#1586): a line of its own on the next read.</summary>
+    public void Heard(PlaythroughEvent happened)
+    {
+        ArgumentNullException.ThrowIfNull(happened);
+        Mark(happened.Why, happened.What, happened.Data);
+    }
+
+    /// <summary>Marks the trail at the last spot with <paramref name="why"/>, <paramref name="what"/> and
+    /// <paramref name="data"/> on the next read.</summary>
+    public void Mark(string why, string? what = null, Pairs? data = null)
     {
         lock (queue)
         {
             if (pending.Count < PendingLimit)
             {
-                pending.Add((why, what, milliseconds()));
+                pending.Add((why, what, milliseconds(), data));
             }
         }
     }
@@ -179,7 +193,7 @@ public sealed class FieldTrail : IMessageFileObserver, IItemGetWindowObserver
 
     private void Drain(long now)
     {
-        foreach (var (why, what, at) in draining)
+        foreach (var (why, what, at, data) in draining)
         {
             if (why == "scene")
             {
@@ -188,7 +202,7 @@ public sealed class FieldTrail : IMessageFileObserver, IItemGetWindowObserver
                     sampled ? sampledMap : null, sampled ? sampledPose : null,
                     $"waypoint-candidate why=scene scene={what} age={age}").Line);
             }
-            Write(why, what, now, at);
+            Write(why, what, now, at, data);
         }
         draining.Clear();
         Flush(now);
@@ -202,27 +216,55 @@ public sealed class FieldTrail : IMessageFileObserver, IItemGetWindowObserver
             return;
         }
         var map = field.MapId();
+        // The last spot on the map being left: the sample before this one, or the last written spot.
+        var exit = sampled && sampledMap == writtenMap ? sampledPose : writtenPose;
         sampled = true;
         sampledAt = now;
         sampledMap = map;
         sampledPose = pose;
+        var spot = objective.Spot(map);
+        var before = lastSpot;
+        lastSpot = spot;
         if (!written || map != writtenMap)
         {
-            Write(written ? "map" : "move", null, now);
-            return;
+            Pairs? left = written
+                ? [new("from", writtenMap?.ToString(CultureInfo.InvariantCulture) ?? ""), new("exit", Spot(exit))]
+                : null;
+            Write(written ? "map" : "move", null, now, null, left, spot);
         }
-        var (dx, dy, dz) = (pose.X - writtenPose.X, pose.Y - writtenPose.Y, pose.Z - writtenPose.Z);
-        var far = writtenStep;
-        if (((double)dx * dx) + ((double)dy * dy) + ((double)dz * dz) > far * far)
+        else
         {
-            Write("move", null, now);
+            var (dx, dy, dz) = (pose.X - writtenPose.X, pose.Y - writtenPose.Y, pose.Z - writtenPose.Z);
+            var far = writtenStep;
+            if (((double)dx * dx) + ((double)dy * dy) + ((double)dz * dz) > far * far)
+            {
+                Write("move", null, now, null, null, spot);
+            }
+        }
+        // After the map line, so a flag set at a door doesn't come before the crossing. The field changes with the map,
+        // which the map line says, and a count of unread flags is no flag: only the flags make a flags line.
+        if (before is not null && (before.Row, before.Flag, Read(before.DungeonFlags)) !=
+            (spot.Row, spot.Flag, Read(spot.DungeonFlags)))
+        {
+            Write("flags", null, now, now, [
+                new("fromRow", before.Row?.ToString(CultureInfo.InvariantCulture) ?? ""),
+                new("fromFlag", before.Flag),
+                new("fromDungeonFlags", before.DungeonFlags)], spot);
         }
     }
 
-    private void Write(string why, string? what, long now, long? markedAt = null)
+    // DungeonMissionFlags.Top's flags without its " unread=n" count.
+    private static string Read(string flags)
+    {
+        var unread = flags.IndexOf(" unread=", StringComparison.Ordinal);
+        return unread < 0 ? flags : flags[..unread];
+    }
+
+    private void Write(
+        string why, string? what, long now, long? markedAt = null, Pairs? data = null, ObjectiveSpot? known = null)
     {
         var map = sampled ? sampledMap : null;
-        var spot = objective.Spot(map);
+        var spot = known ?? objective.Spot(map);
         var line = new StringBuilder(256)
             .Append(CultureInfo.InvariantCulture, $"{{\"ms\":{now},\"why\":{Text(why)}");
         if (what is not null)
@@ -232,6 +274,15 @@ public sealed class FieldTrail : IMessageFileObserver, IItemGetWindowObserver
         if (markedAt is { } at)
         {
             line.Append(",\"age\":").Append(sampled ? (at - sampledAt).ToString(CultureInfo.InvariantCulture) : "null");
+        }
+        if (data is { Count: > 0 })
+        {
+            line.Append(",\"data\":{");
+            for (var i = 0; i < data.Count; i++)
+            {
+                line.Append(i == 0 ? "" : ",").Append(Text(data[i].Key)).Append(':').Append(Text(data[i].Value));
+            }
+            line.Append('}');
         }
         line.Append(",\"map\":").Append(map?.ToString(CultureInfo.InvariantCulture) ?? "null")
             .Append(",\"field\":").Append(Text(spot.Field))
@@ -262,6 +313,9 @@ public sealed class FieldTrail : IMessageFileObserver, IItemGetWindowObserver
 
     private static string Text(string? text) =>
         text is null ? "null" : "\"" + JsonEncodedText.Encode(text) + "\"";
+
+    private static string Spot(FieldPose pose) => string.Create(
+        CultureInfo.InvariantCulture, $"{Coordinate(pose.X)},{Coordinate(pose.Y)},{Coordinate(pose.Z)}");
 
     private static string Coordinate(float? value) =>
         value?.ToString("0.#", CultureInfo.InvariantCulture) ?? "null";

@@ -4,6 +4,7 @@ using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
+using Metaphor.Core.Logging;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
@@ -49,10 +50,16 @@ public sealed class MenusModule : IFeatureModule
         // It leaves each read to the settings menu while a key row there waits for a new key (#1166), so F8 can be bound;
         // the menu is made after it, so it is asked through settingsMenu.
         SettingsMenu? settingsMenu = null;
+        // Debug builds only: playthrough events for the field's trail (#1586), F7's interesting mark among them.
+        var happenings = PlaythroughEvents.In(context);
         if (context.Report is { } report)
         {
             context.AddControls(new RebindingPause(
-                new MarkKey(() => settings.Current, context.Output(MenusFeature.MarkKey).Cues, report),
+                new MarkKey(() => settings.Current, context.Output(MenusFeature.MarkKey).Cues, report)
+                {
+                    Interesting = happenings is null ? null : () => happenings.Raise(new("f7")),
+                    Speech = context.Output(MenusFeature.MarkKey).Now,
+                },
                 () => settingsMenu?.TakesEveryKey == true));
         }
         var (help, tips, menu) = SettingsMenuWiring.Register(context);
@@ -117,6 +124,9 @@ public sealed class MenusModule : IFeatureModule
             serials, cleaner, context.Output(MenusFeature.ItemGetNotice).Through(reader), () => Environment.TickCount64)
         {
             On = () => settings.Current.IsOn(MenusFeature.ItemGetNotice),
+            Got = happenings is null
+                ? null
+                : (name, window) => happenings.Raise(new("pickup", name, [new("from", window ? "window" : "field")])),
         };
         context.Layouts.Observe(itemGet);
         context.ItemGetWindows.Observe(itemGet);

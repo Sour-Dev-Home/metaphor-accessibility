@@ -1,8 +1,10 @@
+using System.Globalization;
 using Metaphor.Core;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
+using Metaphor.Core.Logging;
 using Metaphor.Core.Navigation;
 using Metaphor.Core.Settings;
 
@@ -301,6 +303,15 @@ public sealed class FieldModule : IFeatureModule
             context.AddControls(new EveryKeysRead(trail.Poll));
             context.Events.ObserveFiles(trail);
             context.ItemGetWindows.Observe(trail);
+            // Playthrough events from the other features (#1586), and each F8 mark by its number.
+            if (PlaythroughEvents.In(context) is { } happenings)
+            {
+                happenings.Raised += trail.Heard;
+            }
+            if (report is not null)
+            {
+                report.Marked += number => trail.Mark("f8", number.ToString(CultureInfo.InvariantCulture));
+            }
         }
         // Scan by direction (#701) and auto-walk (#184), testing: with the blocked bump (#929), the only controls that
         // take the pad's sticks. Each reads its setting on every read, as the stick reads skip settings.Input's gate.
