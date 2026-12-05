@@ -68,7 +68,7 @@ public sealed class BattleModuleWiringTests
         banners.Shown(BattleBanners.MoveKind, 6);
 
         var said = Assert.Single(announcer.Said, said => said.Kind == SpeechKind.BattleEvent);
-        Assert.StartsWith("10, 12.", said.Text, StringComparison.Ordinal);
+        Assert.StartsWith("10, 12 damage.", said.Text, StringComparison.Ordinal);
         Assert.True(said.Lasting);
     }
 
@@ -96,7 +96,7 @@ public sealed class BattleModuleWiringTests
         panel.Frame(27, 0x1000);
 
         var said = Assert.Single(announcer.Said, said => said.Kind == SpeechKind.BattleEvent);
-        Assert.StartsWith("511, 506.", said.Text, StringComparison.Ordinal);
+        Assert.StartsWith("511, 506 damage.", said.Text, StringComparison.Ordinal);
     }
 
     private sealed class NoUnits : IBattleUnits

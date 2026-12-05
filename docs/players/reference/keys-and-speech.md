@@ -185,7 +185,9 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   the enemy keys number them, not the screen yet. A hit on one enemy the target cursor has named says the name, "Mage
   Fire: Feral Hundo, 69, defeated"; bars stay by place. The last action is said when the results screen comes up,
   before the results. A party member healed during an attack on enemies gets their own
-  line after it, such as "Basilio healed 26". `[NEEDS VERIFICATION]` By ear.
+  line after it, such as "Basilio healed 26". The first three damage lines of a session say "damage" after the number
+  ("Opening Volley: Enemy, 25 damage"), then the short form, and one tip says once ever: "An action line is the skill,
+  the target, then the damage. Eighths are the enemy's health left." `[NEEDS VERIFICATION]` By ear.
 - A stunned enemy's skipped turn is said short: "Second enemy is stunned", by the enemy's place, or "Enemy stunned"
   when its place isn't known. `[NEEDS VERIFICATION]` By ear.
 - Testing, with `battleRewardExp` on: as the results close, the money line starts with what the battle gave, such as
