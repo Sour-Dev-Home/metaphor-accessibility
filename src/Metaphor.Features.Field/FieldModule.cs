@@ -58,7 +58,12 @@ public sealed class FieldModule : IFeatureModule
         // the free-roam gate stops; the menu's wiring provides the read, and without it nothing is quiet.
         var menuQuiet = context.Find<SettingsMenuQuietNow>();
         var gameField = context.Find<IFieldReads>() ?? throw new InvalidOperationException("no field reads provided");
-        var field = new ExamineNamesGate(new ExaminePointsGate(new GameNamesGate(new DoorDestinationsGate(new OptInListsGate(
+        // A pickup says its item while field.pickupNames is on (#1584): our data's pickups, shipped as
+        // data/fields/*-interactables.json, named by the item tables. A data pickup's own taken bit isn't read by
+        // number yet, so the seam says unread; the live unit's bit still drops a taken one.
+        var pickupData = PickupTable.Load(
+            Path.Combine(context.ModFolder, "data", "fields"), problem => log?.FieldRead("pickup data: " + problem));
+        var field = new PickupNamesGate(new ExamineNamesGate(new ExaminePointsGate(new GameNamesGate(new DoorDestinationsGate(new OptInListsGate(
             new CheckPromptsGate(
                 new OpenedChestsGate(
                     new InputLockGate(
@@ -73,7 +78,9 @@ public sealed class FieldModule : IFeatureModule
             () => settings.Current.IsOn(FieldFeature.PeopleNames), () => settings.Current.IsOn(FieldFeature.DoorNames)),
             fieldTables.FileOf, examinePoints.For, pointWords, context.StoryFlag,
             () => settings.Current.IsOn(FieldFeature.ExaminePoints)),
-            fieldTables.FileOf, examinePoints.For, pointWords, () => settings.Current.IsOn(FieldFeature.ExamineNames));
+            fieldTables.FileOf, examinePoints.For, pointWords, () => settings.Current.IsOn(FieldFeature.ExamineNames)),
+            fieldTables.FileOf, pickupData, context.ItemName, _ => null,
+            () => settings.Current.IsOn(FieldFeature.PickupNames));
         var missionRows = context.Find<MissionRows>() ?? throw new InvalidOperationException("no mission rows provided");
         var place = new FieldPlace(cleaner, fieldTables.MapNameHash, context.Unknowns, () => fieldTables.MapsLoaded);
         context.Events.ObserveFiles(place);
@@ -308,14 +315,8 @@ public sealed class FieldModule : IFeatureModule
         context.Events.ObserveFiles(controls);
         if (trail is not null)
         {
-            // The playthrough probes (#1598), only with the reads a Debug build provides with their opt-in file; before
-            // the trail, so what they raise is written on the same read.
-            if (context.Find<IPlaythroughProbeReads>() is { } probeReads && PlaythroughEvents.In(context) is { } raised)
-            {
-                var probes = new PlaythroughProbes(probeReads, gameField, raised, () => Environment.TickCount64);
-                context.AddControls(new EveryKeysRead(probes.Poll));
-                context.Events.ObserveFiles(probes);
-            }
+            // The probes (#1598, #1619) before the trail, so what they raise is written on the same read.
+            SessionProbes.AddTo(context, gameField, field);
             // After the field's controls, so an F9 or a callout they took this read is written on it.
             context.AddControls(new EveryKeysRead(trail.Poll));
             context.Events.ObserveFiles(trail);

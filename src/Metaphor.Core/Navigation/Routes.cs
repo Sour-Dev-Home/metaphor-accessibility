@@ -126,11 +126,12 @@ public sealed class NavRoutePlanner : IRoutePlanner
         {
             return RoutePlan.Failed(RouteOutcome.OffMesh, Text($"{player} cell={Cell(graph, first)} goal=none"));
         }
-        var (from, goal, path) = Search(graph, first, goals);
+        var searched = 0;
+        var (from, goal, path) = Search(graph, first, goals, ref searched);
         // A start on an island the mesh left (#1580: the f_0150_001 cliff) tries the nearby cells of other areas.
         foreach (var other in path is null ? NavGaps.OtherStarts(graph, start, vertical, first) : [])
         {
-            if (Search(graph, other, goals) is { Path: not null } found)
+            if (Search(graph, other, goals, ref searched) is { Path: not null } found)
             {
                 (from, goal, path) = found;
                 break;
@@ -146,10 +147,13 @@ public sealed class NavRoutePlanner : IRoutePlanner
         if (path is null && decoded is { Count: > 0 })
         {
             // Stairs the cells leave out (#652: the f_0150_002 fort's yard and upper floor): the mesh's crossable gaps
-            // join the areas. The bridge below stays the last resort (finding's "What guidance should use instead").
+            // join the areas. The bridge below stays the last resort (finding's "What guidance should use instead"). One
+            // try an area: another goal in it takes the same chain of gaps.
+            var areas = AreaLabels.For(graph);
+            var tried = new HashSet<int>();
             foreach (var candidate in goals)
             {
-                if (NavAreas.Route(graph, first, candidate, decoded, vertical) is { } legs)
+                if (tried.Add(areas.Of(candidate)) && NavAreas.Route(graph, first, candidate, decoded, vertical, ref searched) is { } legs)
                 {
                     (from, goal) = (first, candidate);
                     cut = Join(graph, legs);
@@ -167,7 +171,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
             path = [.. bridge.Lead, .. bridge.Onward];
             bridged = Text($" bridge={Cell(graph, bridge.Lead[^1])}->{Cell(graph, bridge.Onward[0])}");
         }
-        var cells = Text($"{player} cell={Cell(graph, from)} goal={Cell(graph, goal)} goalY={graph.Centre(goal).Y:0.#} tried={goals.IndexOf(goal) + 1}");
+        var cells = Text($"{player} cell={Cell(graph, from)} goal={Cell(graph, goal)} goalY={graph.Centre(goal).Y:0.#} tried={goals.IndexOf(goal) + 1} searched={searched}");
         if (path is null)
         {
             // A kept edge goal that no longer has a path (the player moved to another area) is looked for again.
@@ -224,15 +228,30 @@ public sealed class NavRoutePlanner : IRoutePlanner
         return corners;
     }
 
-    // The first of goals with a path from start, as before (#918): the last tried and no path when none has one.
+    // The first of goals with a path from start, as before (#918): the last tried and no path when none has one. A goal
+    // in another area has none, so isn't searched (#652: twelve searches of 200,000 cells took four seconds a press at
+    // f_0150_001's size). After a search stopped at its bound the rest, a few cells away, would stop there too; one
+    // that ended short of it (a one-way link) leaves the next goal tried, as before.
     private static (NavCell Start, NavCell Goal, IReadOnlyList<NavCell>? Path) Search(
-        WalkGraph graph, NavCell start, List<NavCell> goals)
+        WalkGraph graph, NavCell start, List<NavCell> goals, ref int searched)
     {
+        var areas = AreaLabels.For(graph);
+        var area = areas.Of(start);
         foreach (var goal in goals)
         {
-            if (PathFinder.Path(graph, start, goal) is { } path)
+            if (areas.Of(goal) != area)
+            {
+                continue;
+            }
+            var path = PathFinder.Find(graph, start, goal, out var closed);
+            searched += closed;
+            if (path is not null)
             {
                 return (start, goal, path);
+            }
+            if (closed >= WalkGraph.DefaultMaxVisited)
+            {
+                break;
             }
         }
         return (start, goals[^1], null);
@@ -274,134 +293,4 @@ public sealed class NavRoutePlanner : IRoutePlanner
     }
 
     private static string Text(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
-}
-
-/// <summary>One step of <see cref="RouteFollower"/>.</summary>
-/// <param name="Aim">The point to guide toward, or null when there is no route (guide straight to the target).</param>
-/// <param name="Replan">Why a new route is wanted, or null when none is.</param>
-public readonly record struct RouteStep(Vector3? Aim, string? Replan);
-
-/// <summary>Follows a planned route (#690): aims at the next corner, moves on within <see cref="AdvanceRadius"/>, and
-/// asks for a new route when the player is more than <see cref="OffPathDistance"/> from the leg being walked or makes no
-/// progress toward its corner for <see cref="StuckMilliseconds"/> (the files miss the game's run-time obstacles). With
-/// no route it asks again after <see cref="RetryMilliseconds"/> (<see cref="LoadingRetryMilliseconds"/> while the
-/// navmesh loads). It asks once and waits for <see cref="Accept"/>. Distances are across the ground (<c>X</c>,
-/// <c>Z</c>), in the game's units; the values are ours, to tune by ear [NEEDS VERIFICATION by ear]. Not thread-safe.
-/// </summary>
-public sealed class RouteFollower
-{
-    /// <summary>How near a corner counts as passed: five 20-unit cells.</summary>
-    public const double AdvanceRadius = 100;
-
-    /// <summary>How far from the leg being walked asks for a new route: eight 20-unit cells.</summary>
-    public const double OffPathDistance = 160;
-
-    /// <summary>How near the corner a step must bring the player to count as progress: one cell.</summary>
-    public const double ProgressDistance = 20;
-
-    /// <summary>How long without progress asks for a new route.</summary>
-    public const long StuckMilliseconds = 3000;
-
-    /// <summary>How long after a plan that found no route the next is asked for.</summary>
-    public const long RetryMilliseconds = 5000;
-
-    /// <summary>As <see cref="RetryMilliseconds"/>, while the map's navmesh loads.</summary>
-    public const long LoadingRetryMilliseconds = 500;
-
-    private IReadOnlyList<Vector3> corners = [];
-    private int index;
-    private Vector2 legStart;
-    private bool requested;
-    private RouteOutcome? last;
-    private long acceptedAt;
-    private double best;
-    private long bestAt;
-
-    /// <summary>Whether a route is being followed.</summary>
-    public bool HasRoute => corners.Count > 0;
-
-    /// <summary>The index in the route of the corner aimed at.</summary>
-    public int Corner => index;
-
-    /// <summary>Forgets the route and any plan asked for, so the next <see cref="Step"/> asks for one.</summary>
-    public void Reset()
-    {
-        corners = [];
-        requested = false;
-        last = null;
-    }
-
-    /// <summary>Takes the plan last asked for, planned from <paramref name="from"/>: its route on
-    /// <see cref="RouteOutcome.Found"/>, otherwise none.</summary>
-    public void Accept(RoutePlan plan, Vector3 from, long now)
-    {
-        ArgumentNullException.ThrowIfNull(plan);
-        requested = false;
-        last = plan.Outcome;
-        acceptedAt = now;
-        corners = plan.Outcome == RouteOutcome.Found ? plan.Corners : [];
-        index = 0;
-        legStart = Flat(from);
-        best = double.PositiveInfinity;
-        bestAt = now;
-    }
-
-    /// <summary>Moves on to the player at <paramref name="player"/>: the corner to aim at, and whether to plan anew.
-    /// </summary>
-    public RouteStep Step(Vector3 player, long now)
-    {
-        var at = Flat(player);
-        if (corners.Count == 0)
-        {
-            if (requested)
-            {
-                return new(null, null);
-            }
-            var wait = last == RouteOutcome.Loading ? LoadingRetryMilliseconds : RetryMilliseconds;
-            if (last is not null && now - acceptedAt < wait)
-            {
-                return new(null, null);
-            }
-            requested = true;
-            return new(null, last is null ? "start" : "retry");
-        }
-        while (index < corners.Count - 1 && Vector2.Distance(at, Flat(corners[index])) <= AdvanceRadius)
-        {
-            legStart = Flat(corners[index]);
-            index++;
-            best = double.PositiveInfinity;
-            bestAt = now;
-        }
-        var aim = corners[index];
-        if (requested)
-        {
-            return new(aim, null);
-        }
-        var distance = Vector2.Distance(at, Flat(aim));
-        if (distance < best - ProgressDistance || double.IsPositiveInfinity(best))
-        {
-            (best, bestAt) = (distance, now);
-        }
-        string? why = null;
-        if (SegmentDistance(at, legStart, Flat(aim)) > OffPathDistance)
-        {
-            why = "off path";
-        }
-        else if (now - bestAt >= StuckMilliseconds)
-        {
-            why = "stuck";
-        }
-        requested = why is not null;
-        return new(aim, why);
-    }
-
-    private static Vector2 Flat(Vector3 v) => new(v.X, v.Z);
-
-    private static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)
-    {
-        var ab = b - a;
-        var length = ab.LengthSquared();
-        var t = length < 1e-6f ? 0 : Math.Clamp(Vector2.Dot(p - a, ab) / length, 0, 1);
-        return Vector2.Distance(p, a + (t * ab));
-    }
 }

@@ -280,6 +280,12 @@ public enum FieldFeature
         "objects. Off, they sound as objects. The volume is in `limits`.")]
     PickupVoice,
 
+    /// <summary>A pickup called by its item's name (#1584, <see cref="PickupNamesGate"/>).</summary>
+    [SettingKey("field", "pickupNames", "Names for pickups", Testing = true, Order = 2352, Description = "A thing " +
+        "to pick up (`pickups`) is called by the item it gives, such as \"Medicinal Herb, in reach\", instead of " +
+        "\"Item\", in the fields our data knows (chapter 1 for now). Elsewhere it stays \"Item\".")]
+    PickupNames,
+
     /// <summary>The sonar's shared beat grid (#1085, <see cref="SonarGrid"/>).</summary>
     [SettingKey("field", "sonarGrid", "Sonar beat grid", Testing = true, Order = 2360, Description = "The sonar " +
         "(`sonar`) gives people, objects and exits their own turns in one round, packed one spacing apart, so no " +

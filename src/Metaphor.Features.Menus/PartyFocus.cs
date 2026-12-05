@@ -47,9 +47,8 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     public const int ProtagonistUnit = MemberRanks.ProtagonistUnit;
 
     // The options' labels are System_Battle_Tactics_NN, their descriptions System_Battle_Tactics_TextNN; a member's name
-    // CharaName_PCnn_<name>, whose nn is its character's unit.
+    // CharaName_PCnn_<name>, whose nn is its character's unit (PartyMember.UnitOfName).
     private const string TacticsLabel = "System_Battle_Tactics_";
-    private const string CharacterLabel = "CharaName_PC";
 
     // Gallica's unit (CharaName_PC11_Gallica). Her record holds hidden placeholders (level 1, 10 HP, 100 MP) the game
     // shows nowhere, so her Party row says only name and position (by ear 2026-12-01d, game build 548ddc95, recorded in
@@ -352,16 +351,7 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
 
     private string? LabelOf(int? serial) => serial is { } known ? serials.FindBySerial(known)?.Label : null;
 
-    private static int? UnitOf(string? label)
-    {
-        if (label is null || !label.StartsWith(CharacterLabel, StringComparison.Ordinal))
-        {
-            return null;
-        }
-        var end = label.IndexOf('_', CharacterLabel.Length);
-        return int.TryParse(label.AsSpan(CharacterLabel.Length, (end < 0 ? label.Length : end) - CharacterLabel.Length),
-            NumberStyles.None, CultureInfo.InvariantCulture, out var unit) ? unit : null;
-    }
+    private static int? UnitOf(string? label) => PartyMember.UnitOfName(label);
 
     // The option labels (flags 9) and the descriptions under them (flags 7), each fetched as the list opens or refreshes.
     private FetchedRows? TacticsRows(SerialResolved resolve)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
@@ -14,7 +15,12 @@ namespace Metaphor.Features.Battle;
 /// <remarks>The maintainer's 2026-11-24 log (Debug, Steam 18330018): each landing on <c>BTL_OrderPartyReserve</c> was
 /// followed 72 to 76 ms later by one <c>CharaName</c> fetch for that row, and a move also fetched the row it left in
 /// the move's own millisecond, before the landing, as on the Party screen (<see cref="PartyScreenFocus"/>). A revisit
-/// sometimes fetched nothing. The reserve members' HP isn't read: they have no battle unit.</remarks>
+/// sometimes fetched nothing. With <see cref="HealthOn"/> (#1102) a named row adds its unit's HP, MP and row
+/// (<see cref="PartyMember.Says"/>): the unit is its name label's <c>PCnn</c> (<see cref="PartyMember.UnitOfName"/>), and
+/// its record the one at <c>G+0x228 + unit × 0x16A8</c> that the active rows read, which takes any unit 1 to 19 on build
+/// 548ddc95… (docs/findings/battle-party-units-static.md,
+/// docs/findings/battle-party-swap-and-formation-static.md). That a reserve's record holds its live HP, MP and row in
+/// battle is <c>[NEEDS VERIFICATION]</c> by ear; <see cref="Log"/> records each read.</remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattlePartyScreen)]
 public sealed class ReserveScreenFocus : IScreenObserver, ISerialResolveObserver
 {
@@ -46,6 +52,15 @@ public sealed class ReserveScreenFocus : IScreenObserver, ISerialResolveObserver
         this.announcer = announcer;
         this.millisecondsNow = millisecondsNow;
     }
+
+    /// <summary>The party records a row's health is read from; none says names only.</summary>
+    public IBattleParty? Party { get; init; }
+
+    /// <summary>Whether a named row says its HP, MP and row (#1102, a testing setting).</summary>
+    public Func<bool> HealthOn { get; init; } = () => false;
+
+    /// <summary>A Debug build's log of each row's health read. None, when not set.</summary>
+    public Action<string>? Log { get; init; }
 
     /// <summary>Speaks the focus when the list is entered or its focus moves.</summary>
     public void Observe(ScreenEvent change)
@@ -99,8 +114,26 @@ public sealed class ReserveScreenFocus : IScreenObserver, ISerialResolveObserver
 
     private Announcement Line(ScreenEvent change, int? serial)
     {
-        var row = change.Positioned(serial is { } known ? serials.TextOf(known, cleaner) : null);
+        string?[] parts = serial is { } known ? [serials.TextOf(known, cleaner), .. Health(change.Index, known)] : [null];
+        var row = change.Positioned(parts);
         return new Announcement(
             change.Change == ScreenChange.Entered ? $"{BattleScreens.Reserve.Name}, {row}" : row, Interrupt: true);
+    }
+
+    // The row's HP, MP and row while HealthOn, by its name's unit; none when off or unread.
+    private IReadOnlyList<string?> Health(int index, int serial)
+    {
+        if (Party is not { } party || !HealthOn())
+        {
+            return [];
+        }
+        var label = serials.FindBySerial(serial)?.Label;
+        var unit = PartyMember.UnitOfName(label);
+        var member = unit is { } known ? party.Member(known) : null;
+        Log?.Invoke(member is null
+            ? string.Create(CultureInfo.InvariantCulture, $"reserve-row index={index} label={label ?? "?"} unit=?")
+            : string.Create(CultureInfo.InvariantCulture,
+                $"reserve-row index={index} label={label} unit={member.Unit} hp={member.Hp} mp={member.Mp} flags=0x{member.Flags ?? 0:x}"));
+        return member?.Says() ?? [];
     }
 }

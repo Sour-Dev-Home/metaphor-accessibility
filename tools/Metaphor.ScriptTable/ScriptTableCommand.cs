@@ -38,39 +38,15 @@ public static class ScriptTableCommand
             var root = OutputGuard.FindRepositoryRoot(currentDirectory);
             var folder = Path.GetFullPath(Path.Combine(root, OutputFolder));
             OutputGuard.EnsureInside(root, folder);
-            ScriptTableResult table;
-            if (options.Extracted is { } extracted)
+            return WithFiles(options.Game, options.Extracted, environment, currentDirectory, error, files =>
             {
-                var source = Path.GetFullPath(extracted, currentDirectory);
-                if (!Directory.Exists(source))
-                {
-                    error.WriteLine("the --extracted folder doesn't exist");
-                    return 2;
-                }
-                table = ScriptTableBuilder.Build(new FolderGameFiles(source), options.Language, options.Scenes);
-            }
-            else
-            {
-                var game = options.Game ?? (environment("METAPHOR_GAME_EXE") is { Length: > 0 } exe ? Path.GetDirectoryName(Path.GetFullPath(exe)) : null);
-                var archive = game is null ? null : Path.Combine(Path.GetFullPath(game, currentDirectory), "base.cpk");
-                if (archive is null || !File.Exists(archive))
-                {
-                    error.WriteLine("no base.cpk found: pass --game <folder> or --extracted <folder>, or set METAPHOR_GAME_EXE");
-                    return 2;
-                }
-                using var files = CpkGameFiles.Open(archive);
-                if (files is null)
-                {
-                    error.WriteLine("base.cpk isn't an archive this reads (its table of contents is missing, damaged or encrypted)");
-                    return 1;
-                }
-                table = ScriptTableBuilder.Build(files, options.Language, options.Scenes);
-            }
-            Directory.CreateDirectory(folder);
-            ScriptTableWriter.Write(table, folder);
-            output.Write(ScriptTableWriter.Summary(table.Summary));
-            output.WriteLine("written to " + OutputFolder + "/");
-            return 0;
+                var table = ScriptTableBuilder.Build(files, options.Language, options.Scenes);
+                Directory.CreateDirectory(folder);
+                ScriptTableWriter.Write(table, folder);
+                output.Write(ScriptTableWriter.Summary(table.Summary));
+                output.WriteLine("written to " + OutputFolder + "/");
+                return 0;
+            });
         }
         catch (RefusedPathException refused)
         {
@@ -88,6 +64,38 @@ public static class ScriptTableCommand
             error.WriteLine("a --scenes pattern took too long to match");
             return 2;
         }
+    }
+
+    // Runs work on the game's files: an extracted folder, or base.cpk from --game or METAPHOR_GAME_EXE's folder.
+    // Returns work's exit code, or 2 (no source) or 1 (an archive this doesn't read).
+    internal static int WithFiles(
+        string? game, string? extracted, Func<string, string?> environment, string currentDirectory, TextWriter error,
+        Func<IGameFiles, int> work)
+    {
+        if (extracted is not null)
+        {
+            var source = Path.GetFullPath(extracted, currentDirectory);
+            if (!Directory.Exists(source))
+            {
+                error.WriteLine("the --extracted folder doesn't exist");
+                return 2;
+            }
+            return work(new FolderGameFiles(source));
+        }
+        game ??= environment("METAPHOR_GAME_EXE") is { Length: > 0 } exe ? Path.GetDirectoryName(Path.GetFullPath(exe)) : null;
+        var archive = game is null ? null : Path.Combine(Path.GetFullPath(game, currentDirectory), "base.cpk");
+        if (archive is null || !File.Exists(archive))
+        {
+            error.WriteLine("no base.cpk found: pass --game <folder> or --extracted <folder>, or set METAPHOR_GAME_EXE");
+            return 2;
+        }
+        using var files = CpkGameFiles.Open(archive);
+        if (files is null)
+        {
+            error.WriteLine("base.cpk isn't an archive this reads (its table of contents is missing, damaged or encrypted)");
+            return 1;
+        }
+        return work(files);
     }
 
     private sealed record Options(string? Game, string? Extracted, string Language, SceneFilter Scenes)

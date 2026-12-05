@@ -26,6 +26,7 @@ speech.battleNumberReset | Number reset | off | testing
 speech.battleOutcomes | Outcomes | on | done
 speech.battlePartyScreen | Party screen | off | testing
 speech.battleRankUps | Rank ups | on | done
+speech.battleReserveHealth | Reserve health | off | testing
 speech.battleResultsScreen | Results while shown | off | testing
 speech.battleResultsText | Results text | off | testing
 speech.battleRewardExp | Reward EXP | off | testing
