@@ -10,7 +10,7 @@ namespace Metaphor.Core.Tests.Cues;
 [Trait("Category", "Unit")]
 public sealed partial class SampledSoundsTests
 {
-    private static readonly string Sounds = Path.Combine(RepositoryRoot(), "data", "sounds");
+    internal static readonly string Sounds = Path.Combine(RepositoryRoot(), "data", "sounds");
     private static readonly string Licences = Path.Combine(RepositoryRoot(), "src", "Metaphor.Core", "licenses",
         "sampled-sounds");
 
@@ -51,7 +51,8 @@ public sealed partial class SampledSoundsTests
         {
             var sample = CueSample.Parse(Path.GetFileName(path), File.ReadAllBytes(path), out var problem);
             Assert.True(sample is not null, $"{path}: {problem}");
-            Assert.InRange(sample!.Milliseconds, 1, 300);
+            // At most the generated sonar sounds' 500 ms (the person sample rings for 450, #636 by ear).
+            Assert.InRange(sample!.Milliseconds, 1, 500);
         });
     }
 
