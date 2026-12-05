@@ -1,0 +1,110 @@
+namespace Metaphor.Features.Field.Tests;
+
+/// <summary>Gating a waypoint or a field's markers by a dungeon mission flag (#1582): one row can have several targets
+/// on one map, one per step of the story, so <c>O</c> guides only to those valid for the flags. Made-up rows, fields
+/// and points; the flags are the dungeon table's range.</summary>
+[Trait("Category", "Unit")]
+public sealed class ObjectiveGatingTests
+{
+    private const int Map = 7;
+    private const int Step = 0x3c0f;
+
+    private readonly List<MainMissionRow> rows = [new(0x1165, "A0"), new(0x1166, "A1")];
+    private readonly HashSet<int> set = [0x1165, 0x1166];
+    private readonly Dictionary<int, bool?> unread = [];
+    private readonly Dictionary<string, byte[]> archive = [];
+    private List<ObjectiveWaypoint> waypoints = [];
+    private List<MarkerGate> gates = [];
+
+    private ObjectiveGuide Guide() => new(
+        flag => unread.TryGetValue(flag, out var state) ? state : set.Contains(flag), () => rows,
+        map => map == Map ? (1, 2) : null,
+        new MapIconPointSource(path => archive.GetValueOrDefault(path), _ => { }, MapIconPointsTests.Inline),
+        new FittedMapToWorld(new Dictionary<string, MapConversion> { ["f_0001_002"] = new(0, 0, 10, 10) }),
+        waypoints, markerGates: gates);
+
+    private static FieldPose At(float x, float z) => new(x, 10, z, 0);
+
+    private (float X, float Z) Target(float x, float z) =>
+        Guide().Find(Map, At(x, z)).Target is { } target ? (target.Unit.X, target.Unit.Z) : (float.NaN, float.NaN);
+
+    // A row-1 marker at world (1000, 1000), gated off once the step's flag is set; an "after" waypoint far away.
+    private void MarkerThenWaypoint()
+    {
+        archive[MapIconPoints.ArchivePath(1, 2, 0)] = MapIconPointsTests.File((100, 100, 4, 1));
+        gates = [new("f_0001_002", 1, new(null, Step))];
+        waypoints = [new("f_0001_002", 1, 9000, 9000, new(Step, null))];
+    }
+
+    [Fact]
+    public void BeforeTheStepTheMarkerLeadsAndTheLaterWaypointWaits()
+    {
+        MarkerThenWaypoint();
+
+        Assert.Equal((1000f, 1000f), Target(0, 0));
+        // Standing on the marker is arriving, not a turn toward the waypoint that isn't due yet.
+        Assert.Equal(ObjectiveGuide.ArrivedText, Guide().Find(Map, At(1000, 1000)).Text);
+    }
+
+    [Fact]
+    public void AfterTheStepTheDoneMarkerIsDroppedForTheWaypoint()
+    {
+        MarkerThenWaypoint();
+        set.Add(Step);
+
+        // The marker is nearer, but its step is done.
+        Assert.Equal((9000f, 9000f), Target(1000, 1000));
+    }
+
+    [Fact]
+    public void TheMapCursorStopsMarkingADoneMarkerAsTheObjective()
+    {
+        MarkerThenWaypoint();
+
+        Assert.Equal([(1000f, 1000f, true)], Guide().Marks(Map, 10));
+        set.Add(Step);
+        Assert.Equal([(1000f, 1000f, false)], Guide().Marks(Map, 10));
+    }
+
+    [Fact]
+    public void AMarkerGateOnAnotherRowOrFieldLeavesTheMarker()
+    {
+        archive[MapIconPoints.ArchivePath(1, 2, 0)] = MapIconPointsTests.File((100, 100, 4, 1));
+        gates = [new("f_0001_002", 2, new(null, Step)), new("f_0001_003", 1, new(null, Step))];
+        set.Add(Step);
+
+        Assert.Equal((1000f, 1000f), Target(0, 0));
+    }
+
+    [Fact]
+    public void WithEveryTargetGatedOffNoMarkerIsSaid()
+    {
+        archive[MapIconPoints.ArchivePath(1, 2, 0)] = MapIconPointsTests.File((100, 100, 4, 1));
+        gates = [new("f_0001_002", 1, new(null, Step))];
+        waypoints = [new("f_0001_002", 1, 9000, 9000, new(Step + 1, null))];
+        set.Add(Step);
+
+        Assert.Equal(ObjectiveGuide.NoMarkerText, Guide().Find(Map, At(0, 0)).Text);
+    }
+
+    [Fact]
+    public void AWaypointWithBothBoundsGuidesOnlyBetweenThem()
+    {
+        waypoints = [new("f_0001_002", 1, 500, 500, new(Step, Step + 1)), new("f_0001_002", 1, 9000, 9000)];
+
+        Assert.Equal((9000f, 9000f), Target(0, 0));
+        set.Add(Step);
+        Assert.Equal((500f, 500f), Target(0, 0));
+        set.Add(Step + 1);
+        Assert.Equal((9000f, 9000f), Target(0, 0));
+    }
+
+    [Fact]
+    public void AFlagThatCantBeReadLeavesTheTargetOpen()
+    {
+        waypoints = [new("f_0001_002", 1, 500, 500, new(Step, null))];
+        unread[Step] = null;
+
+        Assert.Equal((500f, 500f), Target(0, 0));
+    }
+}

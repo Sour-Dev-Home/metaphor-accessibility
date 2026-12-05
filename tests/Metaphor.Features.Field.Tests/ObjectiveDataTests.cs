@@ -69,11 +69,39 @@ public sealed class ObjectiveDataTests
         "waypoints.json: f_0001_001: z must be a number")]
     [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "y": 0 } ] }""",
         "waypoints.json: holds y")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "after": 15375 } ] }""",
+        "waypoints.json: f_0001_001: after must be a dungeon mission flag")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "before": "0x1166" } ] }""",
+        "waypoints.json: f_0001_001: before must be a dungeon mission flag")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "after": "0x3c99" } ] }""",
+        "waypoints.json: f_0001_001: after must be a dungeon mission flag")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "after": "0x3c10", "before": "0x3c10" } ] }""",
+        "waypoints.json: f_0001_001: after and before must differ")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": "3", "x": 0, "z": 0 } ] }""",
+        "waypoints.json: a waypoint on f_0001_001 needs row")]
+    [InlineData("""{ "waypoints": [], "markers": [ { "field": "f_0001_001", "row": 1 } ] }""",
+        "waypoints.json: f_0001_001: a marker gate needs after or before")]
+    [InlineData("""{ "waypoints": [], "markers": [ { "field": "f_0001_001", "row": 1, "before": "0x3c0f", "x": 0 } ] }""",
+        "waypoints.json: holds x")]
+    [InlineData("""{ "waypoints": [], "markers": {} }""", "waypoints.json: must hold one object with markers, a list")]
     public void AWaypointOutsideTheSchemaIsRefused(string json, string problem)
     {
         var refused = Assert.Throws<FormatException>(() => ObjectiveData.ParseWaypoints(json));
 
         Assert.StartsWith(problem, refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AWaypointAndAFieldsMarkersMayBeGatedByDungeonFlags()
+    {
+        const string json = """
+            { "waypoints": [ { "field": "f_0150_002", "row": 5, "x": 1, "z": 2, "after": "0x3c0f", "before": "0x3C10" } ],
+              "markers": [ { "field": "f_0150_002", "row": 5, "before": "0x3c0f" } ] }
+            """;
+
+        Assert.Equal([new ObjectiveWaypoint("f_0150_002", 5, 1, 2, new(0x3c0f, 0x3c10))], ObjectiveData.ParseWaypoints(json));
+        Assert.Equal([new MarkerGate("f_0150_002", 5, new(null, 0x3c0f))], ObjectiveData.ParseMarkerGates(json));
+        Assert.Empty(ObjectiveData.ParseMarkerGates("""{ "waypoints": [] }"""));
     }
 
     [Fact]
@@ -84,13 +112,17 @@ public sealed class ObjectiveDataTests
         {
             File.WriteAllText(Path.Combine(folder, ObjectiveData.ConversionsFile), "{");
             File.WriteAllText(Path.Combine(folder, ObjectiveData.WaypointsFile),
-                """{ "waypoints": [ { "field": "f_0001_002", "row": 3, "x": 1, "z": 2 } ] }""");
+                """
+                { "waypoints": [ { "field": "f_0001_002", "row": 3, "x": 1, "z": 2 } ],
+                  "markers": [ { "field": "f_0001_002", "row": 3, "after": "0x3c0c" } ] }
+                """);
             var problems = new List<string>();
 
             var data = ObjectiveData.Load(folder, problems.Add);
 
             Assert.Equal(0, data.Conversions.Count);
             Assert.Single(data.Waypoints);
+            Assert.Single(data.MarkerGates);
             Assert.Equal(["map-to-world.json: isn't JSON"], problems);
         }
         finally
@@ -111,8 +143,7 @@ public sealed class ObjectiveDataTests
         Assert.Empty(problems);
     }
 
-    /// <summary>The check on the shipped files: both keep the schema, and stay empty until a marker walk fits them.
-    /// </summary>
+    /// <summary>The check on the shipped files: both keep the schema.</summary>
     [Fact]
     public void TheRepositorysFilesKeepTheSchema()
     {
@@ -120,6 +151,19 @@ public sealed class ObjectiveDataTests
 
         Assert.NotNull(ObjectiveData.ParseConversions(File.ReadAllText(Path.Combine(folder, ObjectiveData.ConversionsFile))));
         Assert.NotNull(ObjectiveData.ParseWaypoints(File.ReadAllText(Path.Combine(folder, ObjectiveData.WaypointsFile))));
+    }
+
+    /// <summary>The burning fort (<c>f_0150_002</c>, row 5, #1582): the game's door marker until dungeon flag
+    /// <c>0x3c0f</c>, then only the two waypoints logged after it on 2026-12-04 (game build 548ddc95).</summary>
+    [Fact]
+    public void TheFortsRowFiveTargetsAreGatedInStoryOrder()
+    {
+        var json = File.ReadAllText(Path.Combine(RepositoryRoot(), "data", "objectives", ObjectiveData.WaypointsFile));
+
+        Assert.Contains(new MarkerGate("f_0150_002", 5, new(null, 0x3c0f)), ObjectiveData.ParseMarkerGates(json));
+        var fort = ObjectiveData.ParseWaypoints(json).Where(waypoint => waypoint is { Field: "f_0150_002", Row: 5 }).ToList();
+        Assert.Equal(2, fort.Count);
+        Assert.All(fort, waypoint => Assert.Equal(0x3c0f, waypoint.Gate?.After));
     }
 
     private static string RepositoryRoot()

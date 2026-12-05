@@ -3,7 +3,7 @@
 "Guide me to the objective" (`O`, #652) places each marker from the map's own minimap record, read from the player's
 `base.cpk`; no fit is needed. This page covers the one live check, an override for a field whose record turns out
 wrong, a hand-written waypoint for an objective with no marker, and the Debug trail of where you went. The overrides
-and waypoints are two JSON files under `data/objectives/`, both empty. The conversion, `x = Ox − s × px`, `z = Oz − s × py`, is in
+and waypoints are two JSON files under `data/objectives/`. The conversion, `x = Ox − s × px`, `z = Oz − s × py`, is in
 [the minimap finding](../../findings/minimap-data-converts-map-points-to-world.md); the markers are in
 [the icon-points finding](../../findings/objective-map-icon-points-static.md).
 
@@ -90,6 +90,33 @@ of an `L` record:
 
 `O` guides to the nearest marker or waypoint for the row. The field tests check both files' schema
 (`ObjectiveDataTests`), and the dev log names a file the mod left out.
+
+### Gate a target by the story's step
+
+One row can need several targets on one map, one per step: on the burning fort (`f_0150_002`, row 5) the game's door
+marker, then two spots after dungeon flag `0x3c0f` (#1582). Nearest-wins can't tell them apart, so a waypoint may carry
+`after` (guide to it once that flag is set) and `before` (until that flag is set), and an optional `markers` list gates
+the game's own markers for a field and row the same way:
+
+```json
+{
+  "waypoints": [
+    { "field": "f_0150_002", "row": 5, "x": 457.8, "z": 5418, "after": "0x3c0f" }
+  ],
+  "markers": [
+    { "field": "f_0150_002", "row": 5, "before": "0x3c0f" }
+  ]
+}
+```
+
+Each flag is a dungeon mission flag as a hex string, `"0x3c0c"` to `"0x3c98"`: copy it from the `dungeonFlags` of the
+`F9` or `L` line at that step, where the new top flag is the step's. `after` and `before` must differ, and a marker
+gate needs one of them. A flag that can't be read leaves its target open. Among the open targets `O` still picks the
+nearest, so two waypoints of one step need a further flag to order them: the fort's fire-scene spot and stairs door
+both wait only for `0x3c0f`, as no later flag was logged between them `[NEEDS VERIFICATION]`. The shipped
+points were logged with `F9` in a by-ear session on game build `548ddc955c176867…` (Steam 18330018, 2026-12-04, #1582):
+`f_0011_007` row 3 on the "Join the queue" spot, and the fort's two. The `f_0150_004` row 1 point is the last route
+position before that road's scene, not yet checked to be on the trigger's side `[NEEDS VERIFICATION]`.
 
 ## 4. Read the trail of where you went
 
