@@ -273,6 +273,8 @@ public sealed class BattleModule : IFeatureModule
             };
             context.Layouts.Observe(rankUps);
             context.AddControls(settings.Input(BattleFeature.BattleRankUps, rankUps));
+            // ...or, when the watch heard no one master, whoever has since the battle started (#107).
+            context.Names.ContextMemberNow = rankUps.MasteredSinceStart;
         }
         // The results screen's text (#921), testing, after the results line.
         var resultsText = new BattleResultsText(

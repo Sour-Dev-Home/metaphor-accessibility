@@ -390,6 +390,29 @@ public sealed class GameNamesTests
         Assert.Empty(missing);
     }
 
+    // #107: no member was heard mastering, so the line asks who has mastered since the battle started.
+    [Fact]
+    public void ACharacterNameWithNoNumberAndNoMemberHeardAsksWhoMasteredNow()
+    {
+        var (names, _, library) = Setup();
+        names.ContextMemberNow = () => "Eupha";
+        var cleaner = new TextCleaner(GameNames.Rules, (key, args) => names.PlaceholderOrStandIn(key, args, null));
+
+        Assert.Equal(
+            "Eupha's mastery has resulted in continued growth!",
+            cleaner.Clean(library.Find("MES_MASTER_BONUS_001_000")!.Text));
+    }
+
+    [Fact]
+    public void AMemberHeardMasteringIsSaidWithoutAsking()
+    {
+        var (names, _, _) = Setup();
+        names.ContextMember = "Eupha";
+        names.ContextMemberNow = () => throw new InvalidOperationException("not asked");
+
+        Assert.Equal("Eupha", names.Placeholder("character-name", "65535"));
+    }
+
     [Fact]
     public void ACharacterNumberStillSaysThatCharacterNotTheMemberTheLineIsAbout()
     {

@@ -36,6 +36,8 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
     private readonly TimeProvider time;
     private readonly Lock gate = new();
     private Dictionary<int, ArchetypeSlot>? atStart;
+    private Dictionary<int, ArchetypeSlot>? battleStart;
+    private long? battleEndedAt;
     private long? wonAt;
     private SpeechSet rankUps = new("rank-ups");
     private long lastRead = long.MinValue / 2;
@@ -80,6 +82,9 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
             lock (gate)
             {
                 atStart = start;
+                // Its own copy: the watch moves atStart on as it says each rise.
+                battleStart = new Dictionary<int, ArchetypeSlot>(start);
+                battleEndedAt = null;
                 wonAt = null;
                 risen = null;
             }
@@ -99,8 +104,30 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
                 // A battle's start is compared with its own end only.
                 atStart = won ? atStart : null;
                 risen = null;
+                // A battle that wasn't won masters no one; a won one's mastery is asked about as the results show.
+                battleStart = played.Animation == BattleEndLine.VictoryAnimation ? battleStart : null;
+                battleEndedAt = Now();
             }
         }
+    }
+
+    /// <summary>The name of the one member whose archetype has reached <see cref="ArchetypeRank.Max"/> since the last
+    /// start wipe, read now, whether or not the watch has said it; null when none, two or more, no start was seen, the
+    /// battle wasn't won, or it ended more than <see cref="WaitMilliseconds"/> ago, so menus long after don't name
+    /// that member. The master-bonus lines ask it (#107): a 2026-12-03 battle showed them with no rank-up said.</summary>
+    public string? MasteredSinceStart()
+    {
+        Dictionary<int, ArchetypeSlot>? start;
+        lock (gate)
+        {
+            start = battleEndedAt is { } ended && Now() - ended > WaitMilliseconds ? null : battleStart;
+        }
+        if (start is null)
+        {
+            return null;
+        }
+        var mastered = RankUps(start, Read()).Where(up => up.To == ArchetypeRank.Max).ToList();
+        return mastered.Count == 1 ? nameOf(mastered[0].Unit) : null;
     }
 
     /// <summary>What a rank-up says; <paramref name="name"/> null leaves the member unnamed.</summary>

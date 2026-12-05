@@ -238,6 +238,80 @@ public sealed class ArchetypeRankUpsTests
         Assert.Equal([null, "Will", null], mastered);
     }
 
+    // #107: the master-bonus lines were heard as "name's …" in a battle whose rank-ups the watch never said, so the
+    // member is read when a line asks, not only when the watch hears the rise.
+    [Fact]
+    public void TheMemberMasteredSinceTheStartIsReadWhenAskedWithNoVictory()
+    {
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max - 1);
+        Start();
+        units.Set(1, archetype: 1, rank: 13);
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max);
+
+        Assert.Equal("Hulkenberg", rankUps.MasteredSinceStart());
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void NoMemberMasteredSinceTheStartOrNoStartNamesNone()
+    {
+        Assert.Null(rankUps.MasteredSinceStart());
+
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max);
+        Start();
+        units.Set(1, archetype: 1, rank: 13);
+
+        Assert.Null(rankUps.MasteredSinceStart());
+    }
+
+    [Fact]
+    public void TwoMembersMasteredSinceTheStartNameNeither()
+    {
+        units.Set(1, archetype: 1, rank: ArchetypeRank.Max - 1);
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max - 1);
+        Start();
+        units.Set(1, archetype: 1, rank: ArchetypeRank.Max);
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max);
+
+        Assert.Null(rankUps.MasteredSinceStart());
+    }
+
+    [Fact]
+    public void ABattleNotWonOrLongOverNamesNoMasteredMember()
+    {
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max - 1);
+        Start();
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max);
+        Ended(BattleEndLine.EscapedAnimation);
+
+        Assert.Null(rankUps.MasteredSinceStart());
+
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max - 1);
+        Start();
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max);
+        Ended(BattleEndLine.VictoryAnimation);
+        time.Advance(ArchetypeRankUps.WaitMilliseconds);
+
+        Assert.Equal("Hulkenberg", rankUps.MasteredSinceStart());
+
+        time.Advance(1);
+
+        Assert.Null(rankUps.MasteredSinceStart());
+    }
+
+    [Fact]
+    public void TheWatchSayingTheMasteryStillLeavesItReadable()
+    {
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max - 1);
+        Start();
+        Ended(BattleEndLine.VictoryAnimation);
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max);
+        Wait(ArchetypeRankUps.SettleMilliseconds + 500);
+
+        Assert.Single(Said());
+        Assert.Equal("Hulkenberg", rankUps.MasteredSinceStart());
+    }
+
     private sealed class FakeUnits : IUnitArchetypes
     {
         private readonly Dictionary<int, byte[]> bytes = [];

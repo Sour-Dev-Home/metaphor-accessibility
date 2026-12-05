@@ -160,9 +160,9 @@ public sealed class GameNames
     /// <summary>The name a <c>&lt;CHAR_NAME 65535&gt;</c> says, null for none (#108). The tag's handler wasn't found,
     /// and 65535 meaning "no fixed character" is a lead by analogy `[NEEDS VERIFICATION]`
     /// (docs/findings/title-names-voice-tutorials-static.md), so the feature that last heard whom the coming lines are
-    /// about sets it, as the archetype rank-ups do for the master-bonus lines (2026-12-01 session, #108). The tag
-    /// stands for different members in 27 labels, so it isn't read as the protagonist; master-bonus lines with no
-    /// member at rank 20 keep the stand-in `[NEEDS VERIFICATION]`
+    /// about sets it, as the archetype rank-ups do for the master-bonus lines (2026-12-01 session, #108), else
+    /// <see cref="ContextMemberNow"/> is asked. The tag stands for different members in 27 labels, so it isn't read as
+    /// the protagonist; master-bonus lines with no member at rank 20 keep the stand-in `[NEEDS VERIFICATION]`
     /// (docs/findings/char-name-65535-names-the-member-in-context.md, #107).</summary>
     public string? ContextMember
     {
@@ -171,6 +171,17 @@ public sealed class GameNames
     }
 
     private string? contextMember;
+
+    /// <summary>Asked for a <c>&lt;CHAR_NAME 65535&gt;</c>'s name when <see cref="ContextMember"/> is null: the member
+    /// who has mastered an archetype since the battle started, read when the line comes, since a 2026-12-03 battle
+    /// showed the master-bonus lines with no rank-up heard (#107); none when null.</summary>
+    public Func<string?>? ContextMemberNow
+    {
+        get => Volatile.Read(ref contextMemberNow);
+        set => Volatile.Write(ref contextMemberNow, value);
+    }
+
+    private Func<string?>? contextMemberNow;
 
     private const string NoCharacter = "65535";
 
@@ -219,7 +230,7 @@ public sealed class GameNames
     /// <summary>A placeholder's value for <see cref="Rules"/>, from its key and its tag's arguments, or null.</summary>
     public string? Placeholder(string key, string arguments) => key switch
     {
-        CharacterKey => arguments == NoCharacter ? ContextMember : Number(arguments) is { } n ? Character(n) : null,
+        CharacterKey => arguments == NoCharacter ? ContextMember ?? ContextMemberNow?.Invoke() : Number(arguments) is { } n ? Character(n) : null,
         FollowerKey => Number(arguments) is { } n ? Follower(n) : null,
         PlayerKey => Typed(TypedName.Player),
         HeroKey => Typed(TypedName.Hero),
