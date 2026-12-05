@@ -159,12 +159,21 @@ With the probes' opt-in (`-OptIn playthrough-probes`, #1598, Debug only), the tr
 | `chest` | a chest on the map read opened, in free roam | `opened`; `at`: the chest's `x,y,z` |
 | `chests` | leaving a map where chests were read | `unopened`; `from`: the map; counts `unopened`, `opened`; `at`: each unopened one, `;` between; `more`: past 64 |
 | `bgm` | the BGM object's cue, its player's playback id or its player's cue changed, read 4 times a second (#1615); the first read says what plays | the new cue; `from`, `fromPlayback`: the last read's cue and playback id (empty on the first); `playback`; `playerCue`: the cue its CRI player holds |
+| `area` | entering a map, once settled: 2 s on, in free roam, the unit count steady on two reads (#1619) | the map; `units`: the count read; per kind (`person`, `door`, `chest`, `enemy`, `pickup`, `examinable`) each unit as `id@x,y,z`, `;` between, the id the mod keys it by or its first raw id; `<kind>More`: past 32 |
+| `screen` | a menu cursor enters on another screen class (#1619) | the screen class; `name`: the screen's name, if the mod knows it |
+| `evt` | a scene's message file compiles (#1619) | the EVT id; `map`; `cameraHeading`, `cameraPitch`: the field camera, in radians, when read |
 
 The playback status itself is read only by calling the game's `.text1` code, which the probe doesn't do, so `playback`
 (the player's `+0x10`, read as the CRI playback id `[NEEDS VERIFICATION]`) stands in: a new one marks a new start
 ([the finding](../../findings/bgm-cue-and-start-static.md)). Apart from `bgm`, the first read of each is the baseline
 and says nothing. Where these live is in
 [the probes' finding](../../findings/story-flags-and-quests-for-the-trail-static.md).
+
+`area` lists only what the nearby list and the sonar read, so pickups and objects only with their settings on. `screen`
+stands in for the prompt bar: the likely bar (`GuideLayout`) is filled in `.ecode` and the mod has no read of it
+([the finding](../../findings/button-prompt-guide-bar-static.md)). `evt` has no frame: the timeline writes it to a
+context's `+0xd0` ([the finding](../../findings/event-first-box-hold-static.md)), and no path from a global to that
+context is known `[NEEDS VERIFICATION]`. Units past 32 of a kind can't match in `verify`, so they show as missing.
 
 Not logged, since the mod doesn't read them: a first strike, a noticed start or a Squad Battle told apart, and whether a
 speaker gives a quest (a `quest` line just after a `talk` line is the nearest sign).
@@ -185,6 +194,15 @@ restart.
 
 ```sh
 dotnet run --project tools/Metaphor.TrailMap -c Release -v q -- music captures/trail.txt --out captures/music.md
+```
+
+With the `area` lines, `verify` compares each map's last snapshot with `data/fields/*.json` (#1619): per kind, how many
+were logged, how many the data places, matched (by id, such as `door-4` against a door `id` of 4, else by spot within
+200 units), missing and extra. With `--cues` and the BGM cue tool's `bgm-cues.csv`, it also says which `bgm` cues are
+ids in the table and how often the object's cue matched its player's.
+
+```sh
+dotnet run --project tools/Metaphor.TrailMap -c Release -v q -- verify captures/trail.txt --cues out/bgm-cues/bgm-cues.csv --out captures/verify.md
 ```
 
 ## 5. Propose waypoints and place links from a trail

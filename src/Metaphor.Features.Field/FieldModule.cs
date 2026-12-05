@@ -315,6 +315,11 @@ public sealed class FieldModule : IFeatureModule
                 var probes = new PlaythroughProbes(probeReads, gameField, raised, () => Environment.TickCount64);
                 context.AddControls(new EveryKeysRead(probes.Poll));
                 context.Events.ObserveFiles(probes);
+                // The session probes (#1619): what the nearby list and the sonar read, so the gated reads.
+                var session = new SessionProbes(field, raised, () => Environment.TickCount64);
+                context.AddControls(new EveryKeysRead(session.Poll));
+                context.Events.ObserveFiles(session);
+                context.Screens.Observe(session);
             }
             // After the field's controls, so an F9 or a callout they took this read is written on it.
             context.AddControls(new EveryKeysRead(trail.Poll));
