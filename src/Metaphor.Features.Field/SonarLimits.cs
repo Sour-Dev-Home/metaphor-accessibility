@@ -1,3 +1,4 @@
+using Metaphor.Core.Cues;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
@@ -22,10 +23,13 @@ namespace Metaphor.Features.Field;
 /// <param name="PickupVolume">The pickup voice's share of the sonar's volume, in percent.</param>
 /// <param name="EnemyVolume">The enemy voice's share of the sonar's volume, in percent.</param>
 /// <param name="EnemyRange">How far, on the ground, an enemy still sounds, in game units.</param>
+/// <param name="Sampled">The sampled sounds play (<see cref="SampledSounds.On"/>, sound set 3): exits sound every loop,
+/// whatever <see cref="ExitEvery"/> says, and the nearest exit in range keeps a slot (#636).</param>
 public readonly record struct SonarLimits(
     int PerKind, int Voices, int LoopMilliseconds, int SpacingMilliseconds, int SoundMilliseconds, int Loudest,
     int Quietest, int ExitEvery = 2, int PitchSemitones = 0, bool Grid = false, bool PickupVoice = true,
-    bool EnemyVoice = false, int PickupVolume = 100, int EnemyVolume = 100, double EnemyRange = 1500)
+    bool EnemyVoice = false, int PickupVolume = 100, int EnemyVolume = 100, double EnemyRange = 1500,
+    bool Sampled = false)
 {
     /// <summary>The settings file's <c>limits.field.pickupVoiceVolume</c> (#1584): the pickup voice's share of the
     /// sonar's volume.</summary>
@@ -69,11 +73,12 @@ public readonly record struct SonarLimits(
     public static double RangeFrom(ModSettings settings) => RangeSteps.From(settings) * Nearby.UnitsPerStep;
 
     /// <summary>The settings file's <c>limits.field.sonarExitEvery</c> (#1085): the long exit tone every second loop
-    /// by default, so it doesn't crowd the others.</summary>
+    /// by default, so it doesn't crowd the others. The short sampled exit sound plays every loop (#636).</summary>
     public static SliderLimit ExitEverySlider { get; } = new("field", "sonarExitEvery", 2, 1, 4, 1)
     {
         Spoken = "Sonar exit loops",
-        Description = "Exits sound in the sonar (`sonar`) once every this many loops; people and objects every loop.",
+        Description = "Exits sound in the sonar (`sonar`) once every this many loops; people and objects every loop. " +
+            "With the sampled sounds (sound set 3) exits sound every loop.",
         Order = 99,
     };
 
@@ -91,8 +96,8 @@ public readonly record struct SonarLimits(
     public double PitchRatio => Math.Pow(2, PitchSemitones / 12.0);
 
     /// <summary>How many loops apart <paramref name="kind"/> sounds: <see cref="ExitEvery"/> for exits, 1 for the
-    /// others; never below 1.</summary>
-    public int Every(SonarKind kind) => kind == SonarKind.Exits ? Math.Max(1, ExitEvery) : 1;
+    /// others and for every kind with <see cref="Sampled"/>; never below 1.</summary>
+    public int Every(SonarKind kind) => kind == SonarKind.Exits && !Sampled ? Math.Max(1, ExitEvery) : 1;
 
     /// <summary>The settings file's <c>limits.field.sonarPerKind</c>.</summary>
     public static SliderLimit PerKindSlider { get; } = new("field", "sonarPerKind", 2, 1, 2, 1)
@@ -169,6 +174,6 @@ public readonly record struct SonarLimits(
             ExitEverySlider.From(settings), PitchSlider.From(settings), settings.IsOn(FieldFeature.SonarGrid),
             settings.IsOn(FieldFeature.PickupVoice), settings.IsOn(FieldFeature.EnemyVoice),
             PickupVolumeSlider.From(settings), EnemyVolumeSlider.From(settings),
-            EnemyRangeSteps.From(settings) * Nearby.UnitsPerStep);
+            EnemyRangeSteps.From(settings) * Nearby.UnitsPerStep, SampledSounds.On(settings));
     }
 }

@@ -4,7 +4,8 @@ namespace Metaphor.Features.Field;
 /// owns one slot of a round, people first, then objects, then exits, each kind's voices in channel order. Slots are
 /// packed densely, one spacing apart or as long as the sound if that is longer, so no two sonar sounds ever play at
 /// once and a round is only as long as the voices in it. Exits keep their slot and sound in every
-/// <see cref="SonarLimits.ExitEvery"/>th round, on the same clock, so they never drift against the others.</summary>
+/// <see cref="SonarLimits.Every"/>th round (every round with the sampled sounds, #636), on the same clock,
+/// so they never drift against the others.</summary>
 public static class SonarGrid
 {
     /// <summary>One voice the grid places: its channel index, its kind and how long its sound lasts.</summary>

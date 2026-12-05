@@ -328,7 +328,7 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.sonarLength` | How long each sonar (`sonar`) sound lasts, fading in and out, in milliseconds. 200 to 1000, in steps of 100. | `500` |
 | `field.sonarLoudest` | How loud the sonar (`sonar`) is for a thing close by, within the sound cue volume. 20 to 100, in steps of 5. | `70` |
 | `field.sonarQuietest` | How loud the sonar (`sonar`) is for a thing at the edge of its range. 0 to 60, in steps of 2. | `14` |
-| `field.sonarExitEvery` | Exits sound in the sonar (`sonar`) once every this many loops; people and objects every loop. 1 to 4, in steps of 1. | `2` |
+| `field.sonarExitEvery` | Exits sound in the sonar (`sonar`) once every this many loops; people and objects every loop. With the sampled sounds (sound set 3) exits sound every loop. 1 to 4, in steps of 1. | `2` |
 | `field.sonarPitch` | Shifts every sonar (`sonar`) sound up or down by this many semitones, 0 unchanged, for when it clashes with the music. Walls aren't affected. -6 to 6, in steps of 1. | `0` |
 | `cues.guidanceVolume` | How loud the guidance beep is, as a share of `soundCueVolume`. 0 to 100, in steps of 5. | `100` |
 | `field.pickupVoiceVolume` | How loud the sonar's pickup voice (`pickupVoice`) is, in percent of the sonar's volume. 0 to 100, in steps of 5. | `100` |
