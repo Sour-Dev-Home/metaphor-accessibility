@@ -68,7 +68,13 @@ internal static class BattleListsWiring
         // The reserve list it swaps from (#922), with the same setting.
         var reserveScreen = new ReserveScreenFocus(
             serials, context.Cleaner, context.Output(BattleFeature.BattlePartyScreen).Reader,
-            () => Environment.TickCount64);
+            () => Environment.TickCount64)
+        {
+            // Each named row's HP, MP and row (#1102), while tested.
+            Party = context.BattleParty,
+            HealthOn = () => settings.Current.IsOn(BattleFeature.BattleReserveHealth),
+            Log = log is null ? null : text => log.Requested("BattlePartyScreen", text),
+        };
         context.Screens.Observe(reserveScreen);
         context.Events.ObserveSerials(reserveScreen);
         context.AddControls(settings.Input(

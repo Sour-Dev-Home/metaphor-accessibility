@@ -162,6 +162,13 @@ public enum BattleFeature
         "name of each reserve ally you can swap in.")]
     BattlePartyScreen,
 
+    /// <summary>The Party screen's reserve rows' HP, MP and row (#1102), read from their unit records, while tested.
+    /// </summary>
+    [SettingKey("speech", "battleReserveHealth", "Reserve health", Testing = true, Order = 1246, Description =
+        "On the battle Party screen's reserve list, each ally's HP, MP and front or back row after their name. Needs " +
+        "`battlePartyScreen`.")]
+    BattleReserveHealth,
+
     /// <summary>"Row changed" when a party member's Formation row changes in battle (#259), and who came in for whom on a
     /// swap with the reserve (#258).</summary>
     [SettingKey("speech", "battleFormation", "Formation", Testing = true, Order = 1078, Description =
