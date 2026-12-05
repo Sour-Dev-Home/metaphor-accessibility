@@ -19,7 +19,8 @@ fault in the reader. `NavGaps` in `src/Metaphor.Core/Navigation` handles each on
   7,583 cells at height -487. Its nearest neighbour with the goal in it is the upper area (45,580 cells). The two are 12
   cells (240 units) apart across the ground, from (675, -1653) to (675, -1413), and 117 units apart in height, with no
   cell between them. The session's later positions show the player walking up through that gap: (688,-384,-1436),
-  then (599,0,-660). The stairs aren't in the cells. Whether the file holds off-mesh links that our reader skips (it reads only the
+  then (599,0,-660). The stairs aren't in the cells; they are in the file's triangle mesh
+  ([field geometry note](field-geometry-chapter1-static.md)). Whether the file holds off-mesh links that our reader skips (it reads only the
   tile layers) is [NEEDS VERIFICATION]. A bridge (`NavGaps.Bridge`) tests only the two cells' heights and distance,
   not what lies between them, so it could also cross to a balcony or a ledge behind a wall [NEEDS VERIFICATION by
   ear]. It is tried only after every plain route has failed.

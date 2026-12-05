@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Field geometry (#1619 item 1): reads a field's navmesh and layout files from base.cpk and writes our own compact
+       data (walkable areas, the gaps between them, exits, triggers, arrival points, doors). A local tool, never shipped
+       in the mod. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Metaphor.Core\Metaphor.Core.csproj" />
+    <ProjectReference Include="..\..\src\Metaphor.Features.Field\Metaphor.Features.Field.csproj" />
+  </ItemGroup>
+
+</Project>
