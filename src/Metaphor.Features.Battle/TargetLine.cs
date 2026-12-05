@@ -5,7 +5,7 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle;
 
-/// <summary>Says the enemy the target cursor moves to (#253): "Second enemy, 840 of 1320, 2 of 3", the enemy HP keys'
+/// <summary>Says the enemy the target cursor moves to (#253): "Second enemy, about 6 eighths left, 2 of 3", the enemy HP keys'
 /// line with "n of total" (<c>speech.positions</c>), cutting off the line before (ADR 0023). It hears the slot a target
 /// hook reports (<see cref="TargetedEnemy.Then"/>; none does yet, the Debug target probes look for the read) and maps it
 /// to the battle's enemy list
@@ -45,15 +45,9 @@ public sealed class TargetLine : IBattleTargetObserver
     /// <summary>Whether a move is said: the target line's setting and the enemy list's; on when unset.</summary>
     public Func<bool> On { get; init; } = () => true;
 
-    /// <summary>Whether a line says "of max HP" when the maximum is known (#854); on when unset.</summary>
-    public Func<bool> SayMaxHp { get; init; } = () => true;
-
     /// <summary>Whether a line ends in "n of total" (<c>speech.positions</c>), asked with whether it is the first enemy
     /// of a target list; on when unset.</summary>
     public Func<bool, bool> SayPositions { get; init; } = _ => true;
-
-    /// <summary>Reads an enemy's HP before a hit has shown it; none when null.</summary>
-    public IBattleUnits? Units { get; init; }
 
     /// <summary>Says the enemy at <paramref name="slot"/> when the report is a move.</summary>
     public void Focused(long cursor, int slot)
@@ -82,7 +76,7 @@ public sealed class TargetLine : IBattleTargetObserver
         {
             return;
         }
-        var said = BattleEnemyHp.Line(enemies[index], Units, SayMaxHp());
+        var said = BattleEnemyHp.Line(enemies[index]);
         var line = SayPositions(firstFocus)
             ? string.Create(CultureInfo.InvariantCulture, $"{said}, {index + 1} of {enemies.Count}")
             : said;

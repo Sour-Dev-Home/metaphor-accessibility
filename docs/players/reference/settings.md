@@ -74,7 +74,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleNumberReset` | Numbers each battle's enemies from "First enemy", not on from the battle before. Needs `battleHits`. Still being tested. | testing, off |
 | `battleEnemyKeys` | In a battle, `K` and `J` step to the next or previous enemy hit and say its HP; `L` says every one's. Needs `battleHits`. | `true` |
 | `battleEnemyPad` | In a battle, `LB` held with D-pad `Down`, `Left` or `Right` does what `K`, `J` and `L` do. `LB` tapped alone opens Tactics when you let go. Needs `battleHits`. | `true` |
-| `battleEnemyMaxHp` | The "of max HP" in an enemy's HP line: "840 of 1200". Off says only the number, "840". Needs `battleEnemyKeys`. | `true` |
+| `battleEnemyMaxHp` | No effect: enemy HP is said in eighths of its bar, as the game shows it, never as a number. | `true` |
 | `battleHpMp` | In a battle, `M` says each party member's HP and MP. Needs `battleHits`. Still being tested. | testing, off |
 | `battleLists` | Battle's skill and item lists, row by row. Separate from `menus`. | `true` |
 | `battleSkillCosts` | Says what a skill costs after its name in the battle skill list and Synthesis list, such as "4 MP" or "88 HP" (a percent of the member's max HP, once a hit has shown it). The Synthesis list says its turn icons too. Needs `battleLists`. Still being tested. | testing, off |

@@ -8,8 +8,8 @@ namespace Metaphor.Features.Battle;
 
 /// <summary>The status key (#631, the maintainer's choice of 2026-11-21): in a battle, B on the keyboard pressed alone,
 /// or L3 on the pad held alone for <see cref="HoldMilliseconds"/>, says every party member "name HP of max" ("of max"
-/// once a hit has shown it), then the enemies this battle has hit, as <see cref="HitLines"/> labels them, with the HP
-/// each had left, and the press is hidden from the game. An L3 tap reaches the game (#925, the maintainer's decision of
+/// once a hit has shown it), then the enemies this battle has hit, as <see cref="HitLines"/> labels them, each with its
+/// bar in eighths as the enemy HP keys say it (<see cref="BattleEnemyHp.Bar"/>, never the number), and the press is hidden from the game. An L3 tap reaches the game (#925, the maintainer's decision of
 /// 2026-11-24: Retry is on L3): the shoulder taps (<see cref="ShoulderTaps"/>, #811) hold L3 back while
 /// <see cref="HeldButtons"/> says so and hand it on as a tap on release, of the shoulders' tap length, unless the hold
 /// spoke. Outside a battle the key does nothing and reaches the game: L3 recentres the world map's cursor (heard by the
@@ -125,7 +125,7 @@ public sealed class BattleStatus : IInputControls
             ? hits.MemberSays(member.Slot, member.Unit, HpWording.Of(member.Hp, max))
             : hits.MemberSays(member.Slot, member.Unit, string.Create(CultureInfo.InvariantCulture, $"{member.Hp} HP")));
         var enemies = hits.KnownEnemies()
-            .Select(enemy => string.Create(CultureInfo.InvariantCulture, $"{enemy.Label}, {enemy.Hp}"));
+            .Select(enemy => BattleEnemyHp.Line(new ListedEnemy(enemy.Label, enemy.Target, enemy.Hp, enemy.HpMax)));
         var parts = new[] { string.Join(", ", members) }.Where(part => part.Length > 0).Concat(enemies).ToList();
         return parts.Count > 0 ? string.Join(". ", parts) : "No party status";
     }

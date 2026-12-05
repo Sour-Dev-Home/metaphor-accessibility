@@ -29,7 +29,6 @@ public sealed class TargetedEnemyTests
         enemyHp = new BattleEnemyHp(() => BattleBindings.Default, hits, new Scene(), keys)
         {
             ListOn = () => true,
-            SayMaxHp = () => false,
             Target = target,
             TargetOn = () => targetOn,
         };

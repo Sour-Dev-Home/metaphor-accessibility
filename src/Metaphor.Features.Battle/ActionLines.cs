@@ -80,6 +80,10 @@ public sealed class ActionLines : ILayoutAnimationObserver
     /// order stays <see cref="ActionHit.Order"/>, the seam for left-to-right numbering (#1447).</summary>
     public Func<BattleHit, string?> EnemyName { get; set; } = _ => null;
 
+    /// <summary>A target by its place, never its name, for a bar (#1555: by position, no names), such as
+    /// <see cref="HitLines.Place"/>; the label given to the constructor when unset.</summary>
+    public Func<BattleHit, string>? Place { get; set; }
+
     /// <summary>Told of each line these rules drop unsaid, with why, for the speech timing log (#1462). None when null.
     /// </summary>
     public Action<Announcement, string>? Dropped { get; set; }
@@ -324,7 +328,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
                 : bars.Count > 1
                     ? new[] { Summary(bars) }
                     // One bar by its place too, as the summary names them (#1555: one scheme, no names).
-                    : bars.Select(bar => $"{label(bar.Last.Hit)} {BarSays(bar.Steps)}"));
+                    : bars.Select(bar => $"{(Place ?? label)(bar.Last.Hit)} {BarSays(bar.Steps)}"));
         }
         said.AddRange(Sentences(notes.Select(note => (note.Hit,
             hits.FirstOrDefault(known => known.Hit.Target == note.Hit.Target)?.Order ?? int.MaxValue, note.Part))));

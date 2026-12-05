@@ -29,7 +29,8 @@ public sealed record ListedEnemy(string Label, long Target, int? Hp, int? HpMax)
 /// from several threads.</summary>
 /// <remarks>
 /// <para>No safe read of a unit's name is known yet: a party member is named by <c>memberName</c> when it knows its unit
-/// number, else "First ally" and so on by slot; an enemy is "Enemy". An enemy's ordinal is the order it was first hit,
+/// number, else "First ally" and so on by slot; an enemy is "Enemy", or the name the target cursor gave it this battle
+/// (<see cref="NameEnemyAt"/>) when no other enemy of the battle shares it ("Feral Hundo, 52"). An enemy's ordinal is the order it was first hit,
 /// not its place on screen, which isn't read, and is the one it has when the hit lands.</para>
 /// <para>The game gives no "battle over" signal the mod reads, so a battle ends at a long quiet gap
 /// (<see cref="BattleGapMilliseconds"/>), which forgets its enemies; the length is a guess to check by ear. Leaving the battle scene ends one sooner
@@ -149,11 +150,13 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
         this.memberName = memberName;
         this.cue = cue;
         repeats = new RepeatGate(RepeatMilliseconds, Now);
-        enemyNames = new EnemyNames(() => Battle);
+        // Read without the gate: the labels ask the names under it, so the names must never wait for it.
+        enemyNames = new EnemyNames(() => Volatile.Read(ref battle));
         Actions = new ActionLines(announcer, Label)
         {
             On = () => ActionsOn(),
             EnemyName = hit => enemyNames.NameOf(hit.Target),
+            Place = Place,
         };
     }
 
@@ -390,8 +393,23 @@ public sealed class HitLines : IBattleHitObserver, IBattleEnemyObserver
     private static readonly string[] Ordinals =
         ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"];
 
+    /// <summary>The hit's target by its place alone, never its name ("Second enemy", "Enemy"), for the action lines'
+    /// bars (#1555: one scheme by position, no names); a party member as <see cref="Label"/> names it.</summary>
+    public string Place(BattleHit hit)
+    {
+        ArgumentNullException.ThrowIfNull(hit);
+        lock (gate)
+        {
+            return hit.Side == BattleSide.Enemy && enemies.Contains(hit.Target) ? PlaceLabel(hit.Target) : Label(hit);
+        }
+    }
+
+    // Called under the gate. The cursor's name when it gave one (2026-12-04c: "Feral Hundo, 1 of 1" at the start, then
+    // "Enemy, 39 of 80" from the HP key).
+    private string EnemyLabel(long enemy) => enemyNames.NameOf(enemy) ?? PlaceLabel(enemy);
+
     // Called under the gate.
-    private string EnemyLabel(long enemy) =>
+    private string PlaceLabel(long enemy) =>
         enemies.Count > 1
             ? Ordinal(enemies.IndexOf(enemy) + 1, "enemy")
             : "Enemy";
