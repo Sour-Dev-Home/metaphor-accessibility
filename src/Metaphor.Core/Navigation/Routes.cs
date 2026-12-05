@@ -37,7 +37,8 @@ public sealed record RoutePlan(RouteOutcome Outcome, IReadOnlyList<Vector3> Corn
 public interface IRoutePlanner
 {
     /// <summary>The route on map <paramref name="mapId"/> from <paramref name="start"/> to <paramref name="target"/>, in the
-    /// game's units (<c>X</c> and <c>Z</c> across the ground, <c>Y</c> up).</summary>
+    /// game's units (<c>X</c> and <c>Z</c> across the ground, <c>Y</c> up). The target is the caller's choice (the
+    /// objective, a door, or later the story order's next step, #1619); a planner only finds the way to it.</summary>
     RoutePlan Plan(int? mapId, Vector3 start, Vector3 target);
 }
 
@@ -66,19 +67,25 @@ public sealed class NavRoutePlanner : IRoutePlanner
 
     private readonly Func<int, (int A, int B)?> fileFor;
     private readonly Func<int, int, Task<WalkGraph?>?> load;
+    private readonly Func<int, int, FieldLinks?> links;
     // The last goal found for a target past the mesh's edge: every replan toward it would walk back again (a second on
     // f_0150_004, #1580). Swapped whole, so a plan on another thread reads one or the other.
     private volatile EdgeMemo? edgeMemo;
 
     /// <summary>A planner that names a map's file with <paramref name="fileFor"/> and gets its graph from
     /// <paramref name="load"/> (as <see cref="NavMeshSource.Load"/>), never waiting on a read that hasn't finished.
-    /// </summary>
-    public NavRoutePlanner(Func<int, (int A, int B)?> fileFor, Func<int, int, Task<WalkGraph?>?> load)
+    /// <paramref name="links"/> gives a file's decoded crossable gaps (as <see cref="FieldLinks.For"/>; none when
+    /// omitted): a field with them routes between areas over those gaps first (#652); <see cref="NavGaps.Bridge"/>
+    /// stays the last resort, and the only one for a field without them.</summary>
+    public NavRoutePlanner(
+        Func<int, (int A, int B)?> fileFor, Func<int, int, Task<WalkGraph?>?> load,
+        Func<int, int, FieldLinks?>? links = null)
     {
         ArgumentNullException.ThrowIfNull(fileFor);
         ArgumentNullException.ThrowIfNull(load);
         this.fileFor = fileFor;
         this.load = load;
+        this.links = links ?? ((_, _) => null);
     }
 
     /// <inheritdoc/>
@@ -131,11 +138,28 @@ public sealed class NavRoutePlanner : IRoutePlanner
         }
         var bridged = "";
         IReadOnlyList<NavCell> cut = [];
+        var decoded = links(a, b)?.Gaps;
         if (path is not null)
         {
             cut = PathFinder.Corners(graph, path);
         }
-        else if (NavGaps.Bridge(graph, first, goals[0], target, graph.Climb) is { } bridge)
+        if (path is null && decoded is { Count: > 0 })
+        {
+            // Stairs the cells leave out (#652: the f_0150_002 fort's yard and upper floor): the mesh's crossable gaps
+            // join the areas. The bridge below stays the last resort (finding's "What guidance should use instead").
+            foreach (var candidate in goals)
+            {
+                if (NavAreas.Route(graph, first, candidate, decoded, vertical) is { } legs)
+                {
+                    (from, goal) = (first, candidate);
+                    cut = Join(graph, legs);
+                    path = [.. legs.SelectMany(leg => leg)];
+                    bridged = Text($" gaps={string.Join(";", legs.Skip(1).Select(leg => Cell(graph, leg[0])))}");
+                    break;
+                }
+            }
+        }
+        if (path is null && NavGaps.Bridge(graph, first, goals[0], target, graph.Climb) is { } bridge)
         {
             // Stairs or a slope missing from the cells (#1580: the f_0150_002 fort): across the gap as a straight leg.
             (from, goal) = (first, goals[0]);
@@ -178,6 +202,27 @@ public sealed class NavRoutePlanner : IRoutePlanner
     }
 
     private sealed record EdgeMemo(WalkGraph Graph, Vector3 Target, NavCell Cell);
+
+    // The corners of NavAreas.Route's legs: each gap's near side (the last of a leg) and far side (the first of the
+    // next) in turn, so the beacon aims across the stairs rather than at a corner beyond them.
+    private static List<NavCell> Join(WalkGraph graph, IReadOnlyList<IReadOnlyList<NavCell>> legs)
+    {
+        var corners = new List<NavCell>();
+        for (var i = 0; i < legs.Count; i++)
+        {
+            if (i > 0)
+            {
+                // A first leg of one cell is the player's own: not a corner to aim at.
+                if ((i > 1 || legs[0].Count > 1) && (corners.Count == 0 || corners[^1] != legs[i - 1][^1]))
+                {
+                    corners.Add(legs[i - 1][^1]);
+                }
+                corners.Add(legs[i][0]);
+            }
+            corners.AddRange(PathFinder.Corners(graph, legs[i]));
+        }
+        return corners;
+    }
 
     // The first of goals with a path from start, as before (#918): the last tried and no path when none has one.
     private static (NavCell Start, NavCell Goal, IReadOnlyList<NavCell>? Path) Search(

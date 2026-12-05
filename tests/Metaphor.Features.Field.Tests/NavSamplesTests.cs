@@ -36,23 +36,46 @@ public sealed class NavSamplesTests
     }
 
     [Fact]
-    public void OnlyTheGaveUpAndStrikeInReachCuesHaveADesignedSoundAndNotInSetTwo()
+    public void TheEnemyCuesHaveADesignedSoundAndNotInSetTwo()
     {
-        // #1085, #186: set 1 is the designed set; set 2 is today's, where the cues play their notes.
+        // #1085, #186, #649: set 1 is the designed set; set 2 is today's, where the cues play their notes.
         var activeSet = 1;
         var on = true;
         var samples = new NavSamples(Shipped, () => on, () => activeSet);
 
         Assert.Equal(NavSamples.EnemyGaveUpFileName, samples.For(Cue.EnemyGaveUp)?.Name);
+        Assert.Equal(NavSamples.EnemyNoticedFileName, samples.For(Cue.EnemyNoticed)?.Name);
         Assert.Equal(NavSamples.StrikeInReachFileName, samples.For(Cue.StrikeInReach)?.Name);
-        Assert.Null(samples.For(Cue.EnemyNoticed));
+        Assert.Null(samples.For(Cue.EnemyHit));
         activeSet = 2;
+        Assert.Null(samples.For(Cue.EnemyNoticed));
         Assert.Null(samples.For(Cue.EnemyGaveUp));
         Assert.Null(samples.For(Cue.StrikeInReach));
         activeSet = 1;
         on = false;
         Assert.Null(samples.For(Cue.EnemyGaveUp));
         Assert.Null(samples.For(Cue.StrikeInReach));
+    }
+
+    [Fact]
+    public void SetThreePlaysACuesOwnFileWhenItHasOneAndSetOnesOtherwise()
+    {
+        // #649, proposed ADR 0033: a sampled set-3 cue drops in as "<name>-c.wav"; until then set 3 plays set 1's.
+        var folder = Directory.CreateTempSubdirectory("nav-samples-set3-").FullName;
+        try
+        {
+            File.WriteAllBytes(Path.Combine(folder, NavSamples.EnemyNoticedFileName), SineWav());
+            File.WriteAllBytes(Path.Combine(folder, "enemy-noticed-c.wav"), SineWav());
+            File.WriteAllBytes(Path.Combine(folder, NavSamples.EnemyGaveUpFileName), SineWav());
+            var samples = new NavSamples(SoundBank.Load(folder, _ => { }), () => true, () => 3);
+
+            Assert.Equal("enemy-noticed-c.wav", samples.For(Cue.EnemyNoticed)?.Name);
+            Assert.Equal(NavSamples.EnemyGaveUpFileName, samples.For(Cue.EnemyGaveUp)?.Name);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [Fact]

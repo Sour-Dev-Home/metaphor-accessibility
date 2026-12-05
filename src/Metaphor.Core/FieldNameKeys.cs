@@ -7,7 +7,8 @@ namespace Metaphor.Core;
 /// <c>0x67a650</c> finds it: for kind 0 (<c>int +0x3630</c>) the <c>int +0x1e0</c> of row <c>int +0x3638</c> of the field
 /// database's table at <c>+0x10950</c>, for kind 6 the <c>int +0x8</c> of row <c>int +0x3658</c> of the table at
 /// <c>+0x10bb8</c>, for kind 7 the <c>int +0x365c</c>, for kind 5 the <c>int +0xc</c> of the follower row
-/// (docs/findings/field-follower-layout-names-kind-5-static.md, #1404). Its <c>NpcID.bin</c> entry holds the MD5 of an <c>NpcName.msg</c>
+/// (docs/findings/field-follower-layout-names-kind-5-static.md, #1404), for kind 1 the <c>int +0x10</c> of the quest
+/// NPC row (docs/findings/field-quest-npc-layout-names-kind-1-static.md). Its <c>NpcID.bin</c> entry holds the MD5 of an <c>NpcName.msg</c>
 /// label at <c>+0x10</c>. A door's link row (<c>int +0x28c4</c>, -1 for none) in the table at <c>+0x109b8</c> holds the
 /// MD5 of an <c>AccessPointName.msg</c> or <c>MapName.msg</c> label at <c>+0x34</c>. A row is <c>[[table+0x8] + n×8]</c>,
 /// or <c>[table+0x58]</c> for -1 (<c>0x58e2f0</c>). That these read so in memory is [NEEDS VERIFICATION]: the mod logs
@@ -30,12 +31,19 @@ public static class FieldNameKeys
     private const int FollowerKind = 5;
     private const int FollowerGroup = 0x3650;
     private const int FollowerRow = 0x3654;
-    private const int FollowerMap = 0x20;
+    private const int LayoutMap = 0x20;
     private const int MapHead = 0x8;
     private const int MapSize = 0x10;
     private const int NodeKey = 0x10;
     private const int NodeRows = 0x18;
     private const int FollowerIndex = 0xc;
+    // Kind 1 (#687): the quest group's key at +0x363c and its row's position at +0x3640, which 0x55d360 looks up in
+    // fldQuestNpcLayout's map of the same shape at +0x20; the row's NpcID index is its int at +0x10
+    // (docs/findings/field-quest-npc-layout-names-kind-1-static.md).
+    private const int QuestKind = 1;
+    private const int QuestGroup = 0x363c;
+    private const int QuestRow = 0x3640;
+    private const int QuestIndex = 0x10;
     // A bound on the walk, so a list read mid-change can't loop: well above the groups one map holds [NEEDS
     // VERIFICATION].
     private const int MaxGroups = 4096;
@@ -56,10 +64,11 @@ public static class FieldNameKeys
     };
 
     /// <summary>The NpcID index of the person at <paramref name="unit"/>, through the field database at
-    /// <paramref name="database"/> or, for kind 5, the follower layout at <paramref name="followers"/>, or null when
-    /// unread, out of range, or of a kind found through a call (1) or none.</summary>
+    /// <paramref name="database"/>, for kind 5 the follower layout at <paramref name="followers"/> or for kind 1 the
+    /// quest NPC layout at <paramref name="quests"/>, or null when unread, out of range, or of a kind with none.</summary>
     public static int? NpcIdIndex(
-        long unit, long? database, long? followers, Func<long, long?> readPointer, Func<long, int?> readInt32)
+        long unit, long? database, long? followers, long? quests, Func<long, long?> readPointer,
+        Func<long, int?> readInt32)
     {
         ArgumentNullException.ThrowIfNull(readPointer);
         ArgumentNullException.ThrowIfNull(readInt32);
@@ -76,8 +85,16 @@ public static class FieldNameKeys
         {
             index = followers is { } layout && readInt32(unit + FollowerGroup) is { } group &&
                     readInt32(unit + FollowerRow) is { } position &&
-                    FollowerRowAt(layout, group, position, readPointer, readInt32) is { } row
+                    LayoutRowAt(layout, group, position, readPointer, readInt32) is { } row
                 ? readInt32(row + FollowerIndex)
+                : null;
+        }
+        else if (kind == QuestKind)
+        {
+            index = quests is { } layout && readInt32(unit + QuestGroup) is { } group &&
+                    readInt32(unit + QuestRow) is { } position &&
+                    LayoutRowAt(layout, group, position, readPointer, readInt32) is { } row
+                ? readInt32(row + QuestIndex)
                 : null;
         }
         else if (Source(kind) is { } source && database is { } db && readInt32(unit + source.Row) is { } row &&
@@ -132,13 +149,13 @@ public static class FieldNameKeys
         return readBytes(row + DoorLabelAt, label) ? Label(label) : null;
     }
 
-    // The row 0x539640 returns: the group's node found by walking the map's list (keys are unique, so the walk finds
-    // what the game's bucket lookup finds, without inserting a missing key as the game's operator[] does), then the
-    // row at <position> of its vector, bounds-checked where the game isn't.
-    private static long? FollowerRowAt(
+    // The row 0x539640 (followers) or 0x55d360 (quest people) returns: the group's node found by walking the map's list
+    // (keys are unique, so the walk finds what the game's bucket lookup finds, without inserting a missing key as the
+    // game's operator[] does), then the row at <position> of its vector, bounds-checked where the game isn't.
+    private static long? LayoutRowAt(
         long layout, int group, int position, Func<long, long?> readPointer, Func<long, int?> readInt32)
     {
-        var map = layout + FollowerMap;
+        var map = layout + LayoutMap;
         if (readPointer(map + MapHead) is not { } head || head == 0 || readPointer(map + MapSize) is not { } size)
         {
             return null;

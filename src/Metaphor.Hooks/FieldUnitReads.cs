@@ -138,12 +138,12 @@ internal sealed class FieldUnitReads(DataTableRead people, GameNames names)
             address => ModuleMemoryReader.ReadInt32((nint)address));
 
     /// <summary>The <c>NpcName.msg</c> label hash of the person at <paramref name="unit"/> (#687): their NpcID index
-    /// through the field database or, for kind 5, the follower layout (#1404), both build-checked globals, then that
-    /// entry's hash, or its CharaID's <c>CharaName.msg</c> one when it has none (<see cref="FieldNameKeys.PersonKey"/>);
-    /// null when they have none or it is unread.</summary>
-    internal string? PersonLabel(nint unit, FieldGlobal database, FieldGlobal followers)
+    /// through the field database, for kind 5 the follower layout (#1404) or for kind 1 the quest NPC layout, all
+    /// build-checked globals, then that entry's hash, or its CharaID's <c>CharaName.msg</c> one when it has none
+    /// (<see cref="FieldNameKeys.PersonKey"/>); null when they have none or it is unread.</summary>
+    internal string? PersonLabel(nint unit, FieldGlobal database, FieldGlobal followers, FieldGlobal quests)
     {
-        if (FieldNameKeys.NpcIdIndex(unit, database.Object(), followers.Object(),
+        if (FieldNameKeys.NpcIdIndex(unit, database.Object(), followers.Object(), quests.Object(),
                 address => ModuleMemoryReader.ReadPointer((nint)address),
                 address => ModuleMemoryReader.ReadInt32((nint)address)) is not { } index)
         {

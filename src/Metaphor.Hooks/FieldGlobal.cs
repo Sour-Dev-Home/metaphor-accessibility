@@ -34,6 +34,12 @@ internal sealed class FieldGlobal : IReadsGlobal
         "field follower layout", [GameBuilds.Steam18330018], "FieldFollowerLayoutRead",
         LoadOffset: 0x9, DisplacementOffset: 3, InstructionLength: 7, TurnsOff: "names for follower-table people"));
 
+    /// <summary><c>fldQuestNpcLayout</c> (<c>0x2ee73e8</c>), loaded at <c>+0xe</c> of a kind-1 person's quest-row lookup
+    /// (#687; docs/findings/field-quest-npc-layout-names-kind-1-static.md).</summary>
+    public static FieldGlobal QuestNpcLayout() => new(new(
+        "field quest npc layout", [GameBuilds.Steam18330018], "FieldQuestNpcLayoutRead",
+        LoadOffset: 0xe, DisplacementOffset: 3, InstructionLength: 7, TurnsOff: "names for quest-table people"));
+
     public GlobalSpec Global { get; }
 
     public void Locate(nint address) => global = address;

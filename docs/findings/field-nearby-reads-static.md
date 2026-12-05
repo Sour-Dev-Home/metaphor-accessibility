@@ -27,6 +27,7 @@ runtime value is `[NEEDS VERIFICATION]`.
 | `fldScene_Root` | `0x2ee7348` | `0x522db0` (its only reader) | `+0xd` | `FieldSceneRootRead` |
 | `fldDatabase` | `0x2ee7368` | `0x5767f0` (calls `0x5ab030`) | `+0x9` | `FieldDatabaseRead` |
 | `fldFollowerLayout` | `0x2ee73f0` | `0x539640` ([kind-5 names](field-follower-layout-names-kind-5-static.md)) | `+0x9` | `FieldFollowerLayoutRead` |
+| `fldQuestNpcLayout` | `0x2ee73e8` | `0x55d360` ([kind-1 names](field-quest-npc-layout-names-kind-1-static.md)) | `+0xe` | `FieldQuestNpcLayoutRead` |
 | `NpcID.bin` table | `0x2eebc38` | `ResourceTablesLoaded` `0x89b3b0` (`lea`) | `+0x2c` | `ResourceTablesLoaded` |
 
 ## Evidence

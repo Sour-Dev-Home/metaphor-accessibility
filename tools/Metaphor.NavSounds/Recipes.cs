@@ -8,7 +8,7 @@ namespace Metaphor.NavSounds;
 public sealed record Recipe(string Name, double Peak, Func<double[]> Render);
 
 /// <summary>The designed cues of sound set 1 (#1085, round 1): the sonar's kinds (pickups #1584 and enemies #1583 shared
-/// with set 3), the give-up cue, the strike-in-reach cue (#186) and the Squad Battle cue (#1583). Each first-round sonar
+/// with set 3), the notice and give-up cues (#649), the strike-in-reach cue (#186) and the Squad Battle cue (#1583). Each first-round sonar
 /// sound is one note of <see cref="SonarMilliseconds"/> at its kind's pitch, softly attacked and released; the sonar
 /// plays the first <c>field.sonarLength</c> of it with its own fades (#1110), silent after the file ends. Any three
 /// sonar voices' peaks sum below full scale, so the most the sonar plays at once cannot clip the mixer.</summary>
@@ -39,14 +39,30 @@ public static class Recipes
     private const double ObjectsPeak = 0.26;
     private const double ExitsPeak = 0.33;
 
-    // The notes' own full-volume peak (CueWave.MaxPeak); its decaying notes already make it gentler than the notice.
-    private const double EnemyGaveUpPeak = 0.8;
+    /// <summary>How long the notice cue lasts: four quick strikes and a short ring (#649).</summary>
+    public const int EnemyNoticedMilliseconds = 300;
 
-    // E5, C5, A4 as in CueCatalogue, and a whole tone (2^(-2/12)) for the bend.
-    private const double E5 = 659.255;
-    private const double C5 = 523.251;
-    private const double A4 = 440;
+    /// <summary>How far apart the notice cue's strikes fall.</summary>
+    public const int EnemyNoticedStepMilliseconds = 55;
+
+    // Under the notes' full-volume peak (CueWave.MaxPeak) so the strike and Squad Battle cues stay level-matched to it
+    // by RMS at its higher pitches (#649); its decaying notes make it gentler than the notice.
+    private const double EnemyGaveUpPeak = 0.75;
+    private const double EnemyNoticedPeak = 0.8;
+
+    // #649, #1159: both awareness cues sit in 2 to 4 kHz, where the music is quietest (maintainer-run analysis,
+    // 2026-12-05), on pitches no other cue uses: not the hum's E7 and A7, the strike's D7 or the pickups' B6. The
+    // notice see-saws a tritone, B7 and F7, both well above the strike bell's top D7, which it was once confused with
+    // (#649, by ear 2026-12-01d); the give-up falls G7, D#7, C7, sharing no pitch with it.
+    private const double B7 = 3951.066;
+    private const double F7 = 2793.826;
+    private const double G7 = 3135.963;
+    private const double DSharp7 = 2489.016;
+    private const double C7 = 2093.005;
     private const double WholeToneDown = 0.890899;
+
+    // A clear, quickly fading ping with a faint octave: sharper than the give-up's marimba.
+    private static readonly IReadOnlyList<Overtone> Ping = [new(1, 1, 180), new(2, 0.12, 40)];
 
     // Level-matched to the give-up cue by RMS (#186, NavSoundFilesTests): a bell's quick decay needs a higher peak.
     private const double StrikeInReachPeak = 0.8;
@@ -101,12 +117,22 @@ public static class Recipes
             Sonar.Hertz(SonarKind.Exits), SonarMilliseconds, ExitsPeak, NavSoundSet.Seed + 70, brightness: 0.35,
             sustain: 0.985, attackMilliseconds: 15, releaseMilliseconds: 120));
 
-    /// <summary>"Enemy lost you": the cue's three falling notes on a soft mallet, struck 70 ms apart so each rings into
-    /// the next, all bending down a whole tone over the last 140 ms.</summary>
+    /// <summary>"Enemy noticed you" (#649): a tritone see-sawing twice, B7 and F7, on a clear ping struck every
+    /// <see cref="EnemyNoticedStepMilliseconds"/>, like a short siren.</summary>
+    public static Recipe EnemyNoticed { get; } = new(
+        NavSamples.EnemyNoticedFileName, EnemyNoticedPeak,
+        () => Voices.Struck(
+            EnemyNoticedMilliseconds,
+            [new(B7, 0), new(F7, EnemyNoticedStepMilliseconds, 0.95), new(B7, 2 * EnemyNoticedStepMilliseconds),
+                new(F7, 3 * EnemyNoticedStepMilliseconds, 0.95)],
+            Ping, EnemyNoticedPeak, attackMilliseconds: 2, releaseMilliseconds: 60, bend: null));
+
+    /// <summary>"Enemy lost you": three falling notes, G7, D#7, C7 (a C minor chord downwards), on a soft mallet,
+    /// struck 70 ms apart so each rings into the next, all bending down a whole tone over the last 140 ms.</summary>
     public static Recipe EnemyGaveUp { get; } = new(
         NavSamples.EnemyGaveUpFileName, EnemyGaveUpPeak,
         () => Voices.Mallet(
-            EnemyGaveUpMilliseconds, [new(E5, 0), new(C5, 70, 0.9), new(A4, 140, 0.85)], EnemyGaveUpPeak,
+            EnemyGaveUpMilliseconds, [new(G7, 0), new(DSharp7, 70, 0.9), new(C7, 140, 0.85)], EnemyGaveUpPeak,
             attackMilliseconds: 4, releaseMilliseconds: 70, bend: new(220, 360, WholeToneDown)));
 
     /// <summary>"Strike in reach" (#186): the cue's three rising notes on a bell, struck 30 ms apart so they ring
@@ -151,6 +177,6 @@ public static class Recipes
 
     /// <summary>Every recipe, sonar first.</summary>
     public static IReadOnlyList<Recipe> All { get; } =
-        [SonarPeople, SonarObjects, SonarExits, SonarPickups, SonarEnemies, EnemyGaveUp, StrikeInReach,
+        [SonarPeople, SonarObjects, SonarExits, SonarPickups, SonarEnemies, EnemyNoticed, EnemyGaveUp, StrikeInReach,
             SquadBattleInReach];
 }

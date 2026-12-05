@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The BGM cue table (#1619 item 4): bgm.acb's cue ids, names, lengths, loop points and tempos, read from the
+       sheet's @UTF tables and written to the git-ignored out/bgm-cues/. A local tool, never shipped in the mod.
+       CpkExtract gives it the repository root and the link guard. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Metaphor.Core\Metaphor.Core.csproj" />
+    <ProjectReference Include="..\Metaphor.CpkExtract\Metaphor.CpkExtract.csproj" />
+  </ItemGroup>
+
+</Project>

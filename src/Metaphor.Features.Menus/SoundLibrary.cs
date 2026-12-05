@@ -58,14 +58,16 @@ public sealed class SoundLibrary
         Cue.EnemyNoticed => new(
             "Enemy noticed",
             "a field enemy near you noticed you",
-            "A field enemy near you noticed you. Two notes see-sawing twice, high-low-high-low like a short siren, from the enemy's side.",
-            Cue: Cue.EnemyNoticed),
+            "A field enemy near you noticed you. Two notes see-sawing twice, high-low-high-low like a short siren, from the enemy's side. " +
+            "With navigation sound files on and sound set 1 or 3, they are high, clear pings; this plays that sound.",
+            Cue: Cue.EnemyNoticed,
+            SampleFile: "enemy-noticed.wav"),
         Cue.EnemyGaveUp => new(
             "Enemy gave up",
             "a field enemy gave up the search",
-            "A field enemy that noticed you gave up the search. Three lower notes falling, from the enemy's side. " +
-            "With navigation sound files on and sound set 1, they ring into each other and bend down at the end; this " +
-            "plays that sound.",
+            "A field enemy that noticed you gave up the search. Three notes falling, softer than the notice, from the " +
+            "enemy's side. With navigation sound files on and sound set 1 or 3, they are high, soft mallet strokes " +
+            "that ring into each other and bend down at the end; this plays that sound.",
             Cue: Cue.EnemyGaveUp,
             SampleFile: "enemy-gave-up.wav"),
         Cue.StrikeInReach => new(
