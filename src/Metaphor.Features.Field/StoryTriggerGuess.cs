@@ -13,27 +13,31 @@ namespace Metaphor.Features.Field;
 /// <param name="Trigger">The trigger picked, or null when it is elsewhere.</param>
 /// <param name="Place">Its volume's centre, with <paramref name="Trigger"/>.</param>
 /// <param name="Toward">The fields to head for, when no next trigger is on this field.</param>
-public sealed record StoryPick(StoryTrigger? Trigger, Vector3 Place, IReadOnlySet<string> Toward);
+/// <param name="Exit">Whether <paramref name="Trigger"/> is a door that loads another map: the way on is through it.
+/// </param>
+public sealed record StoryPick(StoryTrigger? Trigger, Vector3 Place, IReadOnlySet<string> Toward, bool Exit = false);
 
 /// <summary>The objective key's guess from the live story flags (#652, #1593), only while its setting is on: among the
-/// next triggers (<see cref="StoryTriggers.Next"/>), a collision trigger on the player's field, closest by route, else
-/// the fields of the next triggers when none is on this field (a field entry trigger here doesn't count: the player is
-/// already in it). A next trigger on this field that can't be placed (a door, or a volume still loading) leaves the
-/// guess to the current behaviour, as no open trigger does.</summary>
+/// next triggers (<see cref="StoryTriggers.Next"/>), a collision trigger or a placed door (#1619) on the player's field,
+/// closest by route, else the fields of the next triggers when none is on this field (a field entry trigger here doesn't
+/// count: the player is already in it). A next trigger on this field that can't be placed (a door the data has no
+/// position for, or a volume still loading) leaves the guess to the current behaviour, as no open trigger does.</summary>
 public sealed class StoryTriggerGuess
 {
     private readonly StoryTriggers table;
     private readonly Func<int, int, IReadOnlyDictionary<string, IReadOnlyList<Vector3>>?> volumes;
     private readonly Func<bool> isOn;
     private readonly IRoutePlanner? routes;
+    private readonly Func<int, int, IReadOnlyList<FieldDoor>?> doors;
 
     /// <summary>A guess over <paramref name="table"/> that places collision triggers through <paramref name="volumes"/>
-    /// (field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s volume centres by function, null while loading), on while
-    /// <paramref name="isOn"/> says so, ranking ties on the field by <paramref name="routes"/>' walking distance (the
-    /// straight line without it).</summary>
+    /// (field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s volume centres by function, null while loading) and door triggers at the
+    /// door of their function's name in <paramref name="doors"/> (by default the shipped chapter 1 data,
+    /// <see cref="FieldLinks.Doors"/>), on while <paramref name="isOn"/> says so, ranking ties on the field by
+    /// <paramref name="routes"/>' walking distance (the straight line without it).</summary>
     public StoryTriggerGuess(
         StoryTriggers table, Func<int, int, IReadOnlyDictionary<string, IReadOnlyList<Vector3>>?> volumes, Func<bool> isOn,
-        IRoutePlanner? routes = null)
+        IRoutePlanner? routes = null, Func<int, int, IReadOnlyList<FieldDoor>?>? doors = null)
     {
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(volumes);
@@ -42,6 +46,7 @@ public sealed class StoryTriggerGuess
         this.volumes = volumes;
         this.isOn = isOn;
         this.routes = routes;
+        this.doors = doors ?? ((a, b) => FieldLinks.For(a, b)?.Doors);
     }
 
     /// <summary>Whether the guess's setting is on.</summary>
@@ -76,16 +81,29 @@ public sealed class StoryTriggerGuess
             return away.Count == 0 ? null : new(null, default, away);
         }
         var placed = volumes(file.A, file.B);
-        var places = placed is null ? [] : here.Where(trigger => trigger.Kind == StoryTriggerKind.Collision)
-            .SelectMany(trigger => placed.GetValueOrDefault(trigger.Function) is { } at
-                ? at.Select(place => (Trigger: trigger, Place: place)) : [])
+        if (placed is null && here.Any(trigger => trigger.Kind == StoryTriggerKind.Collision))
+        {
+            // Still loading: a door alone could beat a nearer volume not read yet.
+            return null;
+        }
+        var standing = doors(file.A, file.B) ?? [];
+        // Another map of this same field isn't somewhere else.
+        var own = FieldLinks.For(file.A, file.B)?.Maps ?? [];
+        var places = here.SelectMany(trigger => trigger.Kind switch
+            {
+                StoryTriggerKind.Collision => placed?.GetValueOrDefault(trigger.Function) is { } at
+                    ? at.Select(place => (Trigger: trigger, Place: place, Exit: false)) : [],
+                StoryTriggerKind.Door => standing.Where(door => door.Name == trigger.Function)
+                    .Select(door => (Trigger: trigger, Place: door.At, Exit: door.ToMap is { } to && to != map && !own.Contains(to))),
+                _ => [],
+            })
             .ToList();
         if (places.Count == 0)
         {
             return null;
         }
         var best = places.Count == 1 ? places[0] : places.MinBy(pair => Distance(map, start, pair.Place, route));
-        return new(best.Trigger, best.Place, new HashSet<string>(StringComparer.Ordinal));
+        return new(best.Trigger, best.Place, new HashSet<string>(StringComparer.Ordinal), best.Exit);
     }
 
     /// <summary>The Debug log's word for the guess: <c>off</c>, <c>none</c>, the trigger and its place, or the fields

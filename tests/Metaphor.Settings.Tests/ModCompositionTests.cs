@@ -303,6 +303,41 @@ public sealed class ModCompositionTests
         Assert.Equal(said ? 1 : 0, announcer.Said.Count(line => line.Text == "Grand Trad"));
     }
 
+    // #1091: the shown line's VOICE tag bounds the voice hold: a voice start on a line without a clip holds nothing, and
+    // one on a voiced line (here an event clip, whose length word stands) holds.
+    [Theory]
+    [InlineData("""<VOICE "v_e00_002_001_01">Wake up.""", false)]
+    [InlineData("Wake up.", true)]
+    public void TheShownLinesClipDecidesTheHold(string text, bool said)
+    {
+        var modules = FeatureModules.Create();
+        var announcer = new RecordingAnnouncer();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("""{"speech":{"policy":true,"voiceHold":true}}""");
+        var stoppable = new StoppableAnnouncer(announcer, () => { });
+        var sample = new VoiceSample(false, 0f);
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with { Voice = () => sample }, stoppable, new SilentCuePlayer(),
+            settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+        composed.Events.Compiled(new MessageFileCompiled("EN/message/event/e00.msg", 1, $"@MES_w\n{{\n{text}\n<WAIT>\n}}"));
+        foreach (var controls in composed.Context.Controls)
+        {
+            controls.Keys([]);
+        }
+        composed.Events.Shown(new LineShown(0, MessageLibrary.LabelHash("MES_w")));
+        sample = new VoiceSample(true, 5f);
+        foreach (var controls in composed.Context.Controls)
+        {
+            controls.Keys([]);
+        }
+
+        composed.Context.Announcer.Announce(new Announcement("Grand Trad", Interrupt: false) { Kind = SpeechKind.Status });
+
+        Assert.Equal(said, announcer.Said.Any(line => line.Text == "Grand Trad"));
+        stoppable.StopAll();
+    }
+
     // #1413: each stop reaches the mod's log with its cause, so a session's cut line can be traced.
     [Fact]
     public void EachStopIsWrittenToTheModsLog()
