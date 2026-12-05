@@ -47,7 +47,9 @@ public sealed partial class Sonar
     /// within <paramref name="maxRadius"/> of <paramref name="view"/>, with at most <paramref name="perKind"/> of any
     /// one <see cref="SonarKind"/> (#928, #1110). <paramref name="first"/>, the exit that leads on (#1215), comes before
     /// everything nearer while it is within range. <paramref name="voicing"/>'s voice settings say which voice each
-    /// thing takes (<see cref="VoiceOf"/>), <see cref="SonarLimits.Default"/>'s when null.</summary>
+    /// thing takes (<see cref="VoiceOf"/>), <see cref="SonarLimits.Default"/>'s when null. With
+    /// <see cref="SonarLimits.Sampled"/> the last slot is kept for the nearest exit in range when no nearer exit took
+    /// one (#636: 1 exit of 9 slots at PR #1665's marks); with none in range it goes to the next nearest thing.</summary>
     public static IReadOnlyList<FieldUnit> Select(
         FieldView view, double maxRadius, int perKind, int voices, FieldUnit? first = null, SonarLimits? voicing = null)
     {
@@ -61,9 +63,17 @@ public sealed partial class Sonar
         var limits = voicing ?? SonarLimits.Default;
         var counts = new int[Enum.GetValues<SonarKind>().Length];
         var lead = first is null ? [] : Nearby.AllWithin(view with { Units = [first] }, radius: maxRadius);
-        foreach (var thing in lead.Concat(Nearby.AllWithin(view, radius: maxRadius)))
+        var things = lead.Concat(Nearby.AllWithin(view, radius: maxRadius)).ToList();
+        var keepForExit = limits.Sampled && perKind > 0
+            && things.Exists(t => VoiceOf(t.Unit, t.Distance, limits) == SonarKind.Exits);
+        foreach (var thing in things)
         {
             if (VoiceOf(thing.Unit, thing.Distance, limits) is not { } kind || counts[(int)kind] >= perKind)
+            {
+                continue;
+            }
+            if (keepForExit && kind != SonarKind.Exits && counts[(int)SonarKind.Exits] == 0
+                && picked.Count == voices - 1)
             {
                 continue;
             }

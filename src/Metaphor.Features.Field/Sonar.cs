@@ -292,7 +292,7 @@ public sealed partial class Sonar
             var file = samples.For(kind);
             // One sound per loop (#1110): a file's sound, or the synthesized fallback, cut to the chosen length, faded in
             // and out and set on this voice's offset of the loop. Set 3 plays its files whole, keeping their own
-            // envelopes, and exits sound only every few loops (#1085).
+            // envelopes. Exits sound only every few loops (#1085), or every loop with the sampled sounds (#636).
             var whole = samples.WholeMilliseconds(file);
             var sound = whole ?? limits.SoundMilliseconds;
             var own = limits with { SoundMilliseconds = sound, LoopMilliseconds = limits.LoopMilliseconds * limits.Every(kind) };
