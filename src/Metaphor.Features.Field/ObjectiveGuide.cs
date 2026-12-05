@@ -37,7 +37,7 @@ public sealed record ObjectiveSpot(string? Field, int? Row, string Flag, string 
 /// map with no minimap record and no override says <see cref="NotReadyText"/>. The row join is
 /// [NEEDS VERIFICATION] until a marker stop confirms it. In a Debug build each press of the key and of "where am I"
 /// logs what the check needs (<see cref="Describe"/>). Safe to call from several threads.</summary>
-[FeatureSetting<FieldFeature>(FieldFeature.ObjectiveGuidance, FieldFeature.ObjectiveExits)]
+[FeatureSetting<FieldFeature>(FieldFeature.ObjectiveGuidance, FieldFeature.ObjectiveExits, FieldFeature.ObjectiveStoryTriggers)]
 public sealed class ObjectiveGuide
 {
     /// <summary>What is said when the field has markers but no fitted conversion, or the map isn't known.</summary>
@@ -85,6 +85,7 @@ public sealed class ObjectiveGuide
     private readonly ExitFallback? exits;
     private readonly IReadOnlyList<MarkerGate> markerGates;
     private readonly ObjectiveFieldIndex? ahead;
+    private readonly StoryTriggerGuess? story;
     private readonly Lock gate = new();
     private long? polledAt;
 
@@ -94,15 +95,18 @@ public sealed class ObjectiveGuide
     /// <paramref name="toWorld"/>, and adds <paramref name="waypoints"/>. The Debug log measures each converted marker
     /// against field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s walk graph from <paramref name="mesh"/> (null while it loads). With
     /// <paramref name="exits"/>, a field with no marker for the objective guides to its exit that leads on (#1215), and
-    /// with <paramref name="ahead"/> prefers the exit into a later row's field by the look-ahead rule (#1593).</summary>
+    /// with <paramref name="ahead"/> prefers the exit into a later row's field by the look-ahead rule (#1593). With
+    /// <paramref name="story"/> on, a field with no waypoint or marker for the objective first guides by the story
+    /// guess: the next story trigger here, or the exit toward the field holding it (#652).</summary>
     public ObjectiveGuide(
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf,
         MapIconPointSource points, IMapToWorld toWorld, IReadOnlyList<ObjectiveWaypoint> waypoints,
         Func<int, int, WalkGraph?>? mesh = null, ExitFallback? exits = null, IReadOnlyList<MarkerGate>? markerGates = null,
-        ObjectiveFieldIndex? ahead = null)
+        ObjectiveFieldIndex? ahead = null, StoryTriggerGuess? story = null)
     {
         this.mesh = mesh;
         this.ahead = ahead;
+        this.story = story;
         this.exits = exits;
         this.markerGates = markerGates ?? [];
         ArgumentNullException.ThrowIfNull(storyFlag);
@@ -137,7 +141,8 @@ public sealed class ObjectiveGuide
         if (map() is { } id && fieldOf(id) is { } file)
         {
             _ = points.For(file.A, file.B);
-            if (exits is { } fallback && fallback.IsOn())
+            story?.Poll(file.A, file.B);
+            if (exits is { } fallback && (fallback.IsOn() || story?.IsOn() == true))
             {
                 _ = fallback.Exits.For(file.A, file.B);
             }
@@ -146,7 +151,10 @@ public sealed class ObjectiveGuide
 
     /// <summary>The nearest marker or waypoint for the current objective on map <paramref name="map"/>, from the player
     /// at <paramref name="pose"/>, or what to say when there is none.</summary>
-    public ObjectiveAnswer Find(int? map, FieldPose pose)
+    public ObjectiveAnswer Find(int? map, FieldPose pose) => Find(map, pose, route: true);
+
+    // As Find; the story guess plans routes only with route, so the sonar's ask stays cheap.
+    private ObjectiveAnswer Find(int? map, FieldPose pose, bool route)
     {
         if (objectives() is not { } table || MainMissionFlags.CurrentIndex(storyFlag, table) is not { } row)
         {
@@ -177,7 +185,8 @@ public sealed class ObjectiveGuide
                 places.Add(world);
             }
         }
-        if (places.Count == 0 && loaded is not null && markers.Count == 0 && ExitAnswer(id, file, pose, row) is { } exit)
+        if (places.Count == 0 && loaded is not null && markers.Count == 0 &&
+            (StoryAnswer(id, file, pose, route) ?? ExitAnswer(id, file, pose, row)) is { } exit)
         {
             return exit;
         }
@@ -215,6 +224,29 @@ public sealed class ObjectiveGuide
             : new(new BeaconTarget(new FieldUnit(FieldKind.Person, exit.X, exit.Y, exit.Z, FieldExits.TargetName), null), null);
     }
 
+    // With the story guess on (#652): its trigger here, else the open exit into a field holding the next triggers; null
+    // to fall back to the current behaviour.
+    private ObjectiveAnswer? StoryAnswer(int map, (int A, int B) file, FieldPose pose, bool route)
+    {
+        if (story?.Pick(map, file, new(pose.X, pose.Y, pose.Z), storyFlag, route) is not { } pick)
+        {
+            return null;
+        }
+        if (pick.Trigger is not null)
+        {
+            return Beacon.Arrived(Math.Sqrt(Ground(pose, pick.Place.X, pick.Place.Z)), inReach: false) ? new(null, ArrivedText)
+                : new(new BeaconTarget(new FieldUnit(FieldKind.Person, pick.Place.X, pick.Place.Y, pick.Place.Z, TargetName), null), null);
+        }
+        bool Toward(int to) => fieldOf(to) is { } next && pick.Toward.Contains(MapIconPoints.FieldName(next.A, next.B));
+        if (exits?.Exits.For(file.A, file.B) is not { } found || !found.Any(exit => FieldExits.IsOpen(exit, storyFlag) && Toward(exit.To.Map)) ||
+            FieldExits.LeadingOn(found, map, pose.X, pose.Z, storyFlag, Toward) is not { } leads)
+        {
+            return null;
+        }
+        return Beacon.Arrived(Math.Sqrt(Ground(pose, leads.X, leads.Z)), inReach: false) ? new(null, ArrivedText)
+            : new(new BeaconTarget(new FieldUnit(FieldKind.Person, leads.X, leads.Y, leads.Z, FieldExits.TargetName), null), null);
+    }
+
     // The open exit that leads on (FieldExits.LeadingOn), preferring one into a field with a marker for the row, else by
     // the look-ahead rule (#1593) a later row's target; markers are read on the first ask, so it holds from the next.
     private FieldExit? LeadingOn(IReadOnlyList<FieldExit> found, int map, FieldPose pose, int row)
@@ -229,7 +261,7 @@ public sealed class ObjectiveGuide
     /// (#1215): only with the fallback's setting on and while the objective key would guide to it, else null.</summary>
     public FieldUnit? ExitLeadingOn(int? map, FieldPose pose)
     {
-        if (exits is not { } fallback || !fallback.IsOn() || Find(map, pose).Target?.Unit is not { Name: FieldExits.TargetName } exit)
+        if (exits is not { } fallback || !fallback.IsOn() || Find(map, pose, route: false).Target?.Unit is not { Name: FieldExits.TargetName } exit)
         {
             return null;
         }
@@ -258,7 +290,7 @@ public sealed class ObjectiveGuide
             ? World(converted, walked, Markers(loaded, current), pose?.Y ?? 0)
             : "none";
         return string.Create(CultureInfo.InvariantCulture,
-            $"objective {why} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field} player={player} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={DungeonMissionFlags.Top(storyFlag)} kind5={DungeonMissionFlags.Points(loaded?.Points, storyFlag)} conversion={conversion} waypoints={written} variant1={loaded?.HasVariant == true} points={state} world={world}{Exits(file, map, pose, row)}");
+            $"objective {why} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field} player={player} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={DungeonMissionFlags.Top(storyFlag)} kind5={DungeonMissionFlags.Points(loaded?.Points, storyFlag)} conversion={conversion} waypoints={written} variant1={loaded?.HasVariant == true} points={state} world={world}{Exits(file, map, pose, row)}{(story is null ? "" : " story=" + story.Describe(map, file, pose is { } p ? new(p.X, p.Y, p.Z) : null, storyFlag))}");
     }
 
     /// <summary>The Debug record key's line (#652, #1097): the map, its field, the objective's row and flag and the

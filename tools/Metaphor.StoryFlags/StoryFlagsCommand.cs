@@ -10,7 +10,8 @@ public static class StoryFlagsCommand
     public const int ChapterOneFrom = 0x1166, ChapterOneTo = 0x1193;
 
     public const string Usage =
-        "usage: story-flags <scripts folder> [--from 0x1166] [--to 0x1193] [--out <folder>] [--check <evidence.txt>]";
+        "usage: story-flags <scripts folder> [--from 0x1166] [--to 0x1193] [--out <folder>] [--check <evidence.txt>]" +
+        " [--objectives <story-triggers.json>]";
 
     /// <summary>Runs the tool; returns its exit code: 0, or 2 on a usage error or a missing folder.</summary>
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
@@ -18,7 +19,7 @@ public static class StoryFlagsCommand
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
-        string? root = null, outDir = null, evidence = null;
+        string? root = null, outDir = null, evidence = null, objectives = null;
         int from = ChapterOneFrom, to = ChapterOneTo;
         for (var i = 0; i < args.Count; i++)
         {
@@ -33,6 +34,9 @@ public static class StoryFlagsCommand
                     break;
                 case "--check" when i + 1 < args.Count:
                     evidence = args[++i];
+                    break;
+                case "--objectives" when i + 1 < args.Count:
+                    objectives = args[++i];
                     break;
                 case var arg when arg.StartsWith("--", StringComparison.Ordinal) || root is not null:
                     error.WriteLine(Usage);
@@ -69,6 +73,11 @@ public static class StoryFlagsCommand
             File.WriteAllText(Path.Combine(outDir, "story-graph.json"), GraphWriter.Json(graph), utf8);
             File.WriteAllText(Path.Combine(outDir, "story-graph.md"), GraphWriter.Markdown(graph, from, to), utf8);
             output.WriteLine("wrote story-graph.json and story-graph.md");
+        }
+        if (objectives is not null)
+        {
+            File.WriteAllText(objectives, TriggerWriter.Json(graph, from, to), new System.Text.UTF8Encoding(false));
+            output.WriteLine($"wrote {Path.GetFileName(objectives)}");
         }
         if (evidence is not null)
         {
