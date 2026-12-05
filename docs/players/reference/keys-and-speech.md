@@ -44,6 +44,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | With the map cursor out and `cursorWalk` on: auto-walk there (testing) | `H` | `Y`, with `LB` held | Walking in the field |
 | Read more of the focused menu entry | `F` | Right stick press (`R3`) | A menu is open |
 | Read back the name you typed | `Ctrl` and `R` | `R3` | The name entry screen |
+| Jump the pin to the next or previous place, nearest first (testing) | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The travel map |
 | Say each party member's HP and the enemies hit so far | `B` | `L3` | In a battle |
 | Step to the next enemy and say its HP | `K` | `LB` held, then D-pad `Down` | In a battle |
 | Step to the previous enemy | `J` | `LB` held, then D-pad `Left` | In a battle |

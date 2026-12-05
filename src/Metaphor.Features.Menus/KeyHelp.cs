@@ -22,6 +22,8 @@ public sealed class KeyHelp : IWindowInputControls
     private readonly Func<KeyPlaces> places;
     private readonly Dictionary<int, int> padsBefore = [];
     private readonly HashSet<int> keysBefore = [];
+    private readonly Lock extrasGate = new();
+    private readonly List<Func<string?>> extras = [];
     private long? window;
 
     /// <param name="keys">Every listed key; a list the modules are still adding to is read at each press.</param>
@@ -145,8 +147,27 @@ public sealed class KeyHelp : IWindowInputControls
         return where | KeyPlaces.Anywhere;
     }
 
-    private void Speak() =>
-        speech.Announce(new Announcement(Line(Where()), Interrupt: true) { Kind = SpeechKind.Key });
+    /// <summary>Adds a line said after the keys while it gives one, such as the travel map's places not yet available
+    /// (#1579).</summary>
+    public void AddExtra(Func<string?> extra)
+    {
+        ArgumentNullException.ThrowIfNull(extra);
+        lock (extrasGate)
+        {
+            extras.Add(extra);
+        }
+    }
+
+    private void Speak()
+    {
+        Func<string?>[] added;
+        lock (extrasGate)
+        {
+            added = [.. extras];
+        }
+        var line = string.Join(" ", added.Select(extra => extra()).OfType<string>().Prepend(Line(Where())));
+        speech.Announce(new Announcement(line, Interrupt: true) { Kind = SpeechKind.Key });
+    }
 
     private static readonly (KeyPlaces Place, string Said)[] Places =
     [

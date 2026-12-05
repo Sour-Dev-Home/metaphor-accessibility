@@ -254,6 +254,10 @@ internal sealed record HookServices
     /// <summary>The travel map's destination panel (#545): the panel hook hands it each destination shown.</summary>
     public required TravelMapDestination TravelMap { get; init; }
 
+    /// <summary>The travel map's destination list (#1579): the pointer-step hook hands it each map frame; null for none.
+    /// </summary>
+    public TravelMapList? TravelMapList { get; init; }
+
     /// <summary>The field map's name strip (#586): its composer and set hooks hand it each place's name and showing.
     /// </summary>
     public required FieldMapName FieldMapName { get; init; }

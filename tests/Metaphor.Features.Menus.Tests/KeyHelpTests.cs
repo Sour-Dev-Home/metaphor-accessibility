@@ -47,6 +47,24 @@ public sealed class KeyHelpTests
     }
 
     [Fact]
+    public void AnAddedLineFollowsTheKeysWhileItGivesOne()
+    {
+        places = KeyPlaces.Menu;
+        var extra = (string?)"Travel map: 2 more places not available yet.";
+        Help.AddExtra(() => extra);
+
+        Help.Keys([F1]);
+        Help.Keys([]);
+        extra = null;
+        Help.Keys([F1]);
+
+        Assert.Equal(
+            ["Keys in menus. Details: F. Mark: F8. Travel map: 2 more places not available yet.",
+                "Keys in menus. Details: F. Mark: F8."],
+            said.Said.Select(line => line.Text));
+    }
+
+    [Fact]
     public void InAMenuItSaysTheMenusKeys()
     {
         places = KeyPlaces.Menu;

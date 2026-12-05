@@ -69,6 +69,30 @@ public static class MenuKeys
     /// <summary><c>keys.dialogue.readerButtons</c>.</summary>
     public static BoundKey ReaderButtons { get; } = new("dialogue", "readerButtons", ReaderBinding.Default.Buttons);
 
+    /// <summary><c>keys.menus.travelMapNextKey</c> (#1579).</summary>
+    public static BoundKey TravelMapNextKey { get; } = new("menus", "travelMapNextKey", 0x55);
+
+    /// <summary><c>keys.menus.travelMapPreviousKey</c>.</summary>
+    public static BoundKey TravelMapPreviousKey { get; } = new("menus", "travelMapPreviousKey", 0x59);
+
+    /// <summary><c>keys.menus.travelMapHoldButtons</c>, held for the list's pad buttons.</summary>
+    public static BoundKey TravelMapHoldButtons { get; } = new("menus", "travelMapHoldButtons", 0x0400);
+
+    /// <summary><c>keys.menus.travelMapNextButton</c>.</summary>
+    public static BoundKey TravelMapNextButton { get; } = new("menus", "travelMapNextButton", 0x0040);
+
+    /// <summary><c>keys.menus.travelMapPreviousButton</c>.</summary>
+    public static BoundKey TravelMapPreviousButton { get; } = new("menus", "travelMapPreviousButton", 0x0010);
+
+    /// <summary>The travel map list's next-place key (#1579), as the help and the map's first opening say it.</summary>
+    public static ModKey TravelMapNext { get; } =
+        new("On the travel map, jump to the next place", TravelMapNextKey, TravelMapNextButton, TravelMapHoldButtons);
+
+    /// <summary>The travel map list's previous-place key.</summary>
+    public static ModKey TravelMapPrevious { get; } = new(
+        "On the travel map, jump to the place before", TravelMapPreviousKey, TravelMapPreviousButton,
+        TravelMapHoldButtons);
+
     /// <summary>The settings menu's own keys, fixed (#754).</summary>
     public static IReadOnlyList<ModKey> SettingsMenuKeys { get; } =
     [
@@ -104,6 +128,8 @@ public static class MenuKeys
             {
                 WithCtrl = true,
             }),
+        new(KeyPlaces.Menu, MenusFeature.TravelMapList, TravelMapNext),
+        new(KeyPlaces.Menu, MenusFeature.TravelMapList, TravelMapPrevious),
         .. SettingsMenuKeys.Select(key => new KeyEntry(KeyPlaces.SettingsMenu, MenusFeature.SettingsMenu, key)),
     ];
 }

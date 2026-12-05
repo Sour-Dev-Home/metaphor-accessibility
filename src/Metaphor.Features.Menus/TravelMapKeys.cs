@@ -1,0 +1,91 @@
+using Metaphor.Core.Input;
+using Metaphor.Core.Settings;
+
+namespace Metaphor.Features.Menus;
+
+/// <summary>The travel map list's keys (#1579), under <c>keys.menus</c>: U for the next place and Y for the one before,
+/// or LB held with D-pad Down or Up on the pad.</summary>
+/// <remarks>The design named K and J, the field's next and previous keys, but both are game defaults (J actions 15 and
+/// 32, K action 30: docs/raw-sources/action-default-keys-by-log-2026-12-01c.md, build 548ddc95), so the nearest keys
+/// no game action uses stand in: U beside J, Y beside it for the one before. U is also the field's scan key and a
+/// dialogue line key, both limited to their own screens, so they don't meet the travel map's. The pad chord is the
+/// field's (<c>FieldBindings</c>): LB <c>0x0400</c>, D-pad Down <c>0x0040</c> and Up <c>0x0010</c> in the game's mask
+/// (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md). Whether the travel map uses LB itself is
+/// [NEEDS VERIFICATION].</remarks>
+public sealed record TravelMapBindings(int NextKey, int PreviousKey, int HoldButtons, int NextButton, int PreviousButton)
+{
+    /// <summary>U and Y, and LB with D-pad Down and Up.</summary>
+    public static TravelMapBindings Default { get; } = new(0x55, 0x59, 0x0400, 0x0040, 0x0010);
+
+    /// <summary>The bindings the settings file names, each missing or unusable one the default.</summary>
+    public static TravelMapBindings From(ModSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return new(
+            MenuKeys.TravelMapNextKey.From(settings), MenuKeys.TravelMapPreviousKey.From(settings),
+            MenuKeys.TravelMapHoldButtons.From(settings), MenuKeys.TravelMapNextButton.From(settings),
+            MenuKeys.TravelMapPreviousButton.From(settings));
+    }
+}
+
+/// <summary>Hands the travel map list's key presses to <see cref="TravelMapList.Step"/>. While the map is up the
+/// bindings are kept from the game, so the D-pad doesn't also move the pin; elsewhere every read passes unchanged. A
+/// press is an up-to-down edge on any pad or the keyboard. Any of the game's threads may call it.</summary>
+[FeatureSetting<MenusFeature>(MenusFeature.TravelMapList)]
+public sealed class TravelMapKeys(TravelMapList list, Func<TravelMapBindings> bindings) : IInputControls
+{
+    private readonly Lock gate = new();
+    private readonly KeyPress next = new();
+    private readonly KeyPress previous = new();
+
+    public int Pad(int pad, int buttons, bool made)
+    {
+        if (!made)
+        {
+            return buttons;
+        }
+        var now = bindings();
+        var chord = now.HoldButtons != 0 && (buttons & now.HoldButtons) == now.HoldButtons;
+        var nextHeld = chord && now.NextButton != 0 && (buttons & now.NextButton) == now.NextButton;
+        var previousHeld = chord && now.PreviousButton != 0 && (buttons & now.PreviousButton) == now.PreviousButton;
+        var kept = Read(pad, nextHeld, previousHeld);
+        return kept ? buttons & ~((nextHeld ? now.NextButton : 0) | (previousHeld ? now.PreviousButton : 0)) : buttons;
+    }
+
+    public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        var now = bindings();
+        var nextHeld = now.NextKey != 0 && keys.Contains(now.NextKey);
+        var previousHeld = now.PreviousKey != 0 && keys.Contains(now.PreviousKey);
+        return Read(KeyPress.KeyboardSource, nextHeld, previousHeld)
+            ? [.. keys.Where(key => !(nextHeld && key == now.NextKey) && !(previousHeld && key == now.PreviousKey))]
+            : keys;
+    }
+
+    // Records what the source holds, steps on a press, and says whether to keep the held bindings from the game: held
+    // while the map is up.
+    private bool Read(int source, bool nextHeld, bool previousHeld)
+    {
+        bool nextPressed;
+        bool previousPressed;
+        lock (gate)
+        {
+            nextPressed = next.Update(source, nextHeld);
+            previousPressed = previous.Update(source, previousHeld);
+        }
+        if (!nextHeld && !previousHeld)
+        {
+            return false;
+        }
+        if (nextPressed)
+        {
+            list.Step(1);
+        }
+        else if (previousPressed)
+        {
+            list.Step(-1);
+        }
+        return list.IsUp;
+    }
+}
