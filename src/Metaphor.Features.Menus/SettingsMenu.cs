@@ -41,7 +41,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     private int padKept;
     private bool open;
     private (PlayerSetting Row, SettingChange Change)? asking;
-    private (KeyBindingRow Row, long Since)? capturing;
+    private (PlayerSetting Row, long Since)? capturing;
     private int index;
     private long? window;
 
@@ -273,6 +273,11 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
             // #1166: the next press binds, Escape or B cancels, and so does 10 s without one.
             capturing = (key, MillisecondsNow());
             Say(key.Binding.Buttons ? $"Press the new button for {key.Does}." : $"Press the new key for {key.Does}.");
+            return;
+        }
+        if (active[index] is PadChordRow chord)
+        {
+            StartChord(chord);
             return;
         }
         if (active[index] is IActionRow action)

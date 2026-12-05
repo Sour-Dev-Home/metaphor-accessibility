@@ -32,6 +32,11 @@ public static class PadIconButtons
         (0x8000, [16, 17, 45, 56, 78]),
     ];
 
+    /// <summary>The single button <paramref name="action"/> defaults to on the pad, from the same log; 0 when it has a
+    /// stick, a chord or no default there (#1188).</summary>
+    public static int DefaultMask(int action) =>
+        DefaultsByButton.FirstOrDefault(row => row.Actions.Contains(action)).Mask;
+
     /// <summary>The pad mask a button icon draws now: the one rebound button of the actions defaulting to
     /// <paramref name="defaultMask"/> in <paramref name="live"/>, else <paramref name="defaultMask"/> itself (also when
     /// <paramref name="live"/> is null, the mask is no default button, or the rebound one isn't a single sayable

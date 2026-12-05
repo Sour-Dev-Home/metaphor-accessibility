@@ -1,7 +1,10 @@
+using Metaphor.Core.Settings;
+
 namespace Metaphor.Features.Menus;
 
 // Changing a key in F2 (#1166, the maintainer's decisions of 2026-11-30): a key row's Enter or A starts a capture; the
-// next key, or button on a pad row, binds; Escape or B cancels, as do 10 s without a press; a clash asks to swap.
+// next key, or button on a pad row, binds; Escape or B cancels, as do 10 s without a press; a clash asks to swap. A
+// chord row (#1188) takes the buttons held together, on their release.
 public sealed partial class SettingsMenu
 {
     /// <summary>How long a key row waits for the new key before it gives up (#1166).</summary>
@@ -16,7 +19,7 @@ public sealed partial class SettingsMenu
         {
             lock (gate)
             {
-                return capturing is not null || asking is { Row: KeyBindingRow };
+                return capturing is not null || asking is { Row: KeyBindingRow or PadChordRow };
             }
         }
     }
@@ -24,10 +27,11 @@ public sealed partial class SettingsMenu
     /// <summary>The clock a key row's wait is timed by, in milliseconds.</summary>
     public Func<long> MillisecondsNow { get; init; } = () => Environment.TickCount64;
 
-    // A wait that ran out says so on the next read, with or without a press.
+    // A wait that ran out says so on the next read, with or without a press; not while a chord is being held.
     private void CaptureTimeout()
     {
-        if (capturing is { } capture && MillisecondsNow() - capture.Since >= CaptureMilliseconds)
+        if (capturing is { } capture && (capture.Row is not PadChordRow || chordHeld == 0) &&
+            MillisecondsNow() - capture.Since >= CaptureMilliseconds)
         {
             capturing = null;
             Say("Nothing changed.");
@@ -37,13 +41,57 @@ public sealed partial class SettingsMenu
     private void CancelCapture()
     {
         capturing = null;
+        chordHeld = 0;
         Say("Nothing changed.");
     }
 
-    private void Bind(KeyBindingRow row, int code, bool reset)
+    // The buttons pressed since a chord row's wait began (#1188).
+    private int chordHeld;
+    private int chordPad;
+
+    private void StartChord(PadChordRow row)
+    {
+        capturing = (row, MillisecondsNow());
+        chordHeld = 0;
+        Say($"Hold the buttons for {row.Does}, then let go. B alone cancels.");
+    }
+
+    // A chord row waiting (#1188, the maintainer's conditions): every button pressed since the wait began is the chord,
+    // set once all of them are let go. B pressed and let go alone cancels, so B with others is part of a chord. A
+    // button held from before the wait, such as the A that started it, isn't part of it.
+    // Once a chord has begun, only its pad's reads count: a second pad's idle read is no letting go.
+    private void CaptureChord(PadChordRow row, int pad, int buttons, int down)
+    {
+        if (chordHeld != 0 && pad != chordPad)
+        {
+            return;
+        }
+        if (chordHeld == 0 && down != 0)
+        {
+            chordPad = pad;
+        }
+        chordHeld |= down;
+        if (chordHeld == 0 || (buttons & chordHeld) != 0)
+        {
+            return;
+        }
+        var chord = chordHeld;
+        chordHeld = 0;
+        if (chord == PadB)
+        {
+            CancelCapture();
+            return;
+        }
+        Settle(row, row.Bind(settings(), chord));
+    }
+
+    private void Bind(KeyBindingRow row, int code, bool reset) => Settle(row, row.Bind(settings(), code, reset));
+
+    // A binding's outcome: refused and said, asked about, or saved.
+    private void Settle(PlayerSetting row, (SettingChange? Change, string? Refusal) result)
     {
         capturing = null;
-        var (change, refusal) = row.Bind(settings(), code, reset);
+        var (change, refusal) = result;
         if (change is null)
         {
             Say(refusal!);
@@ -63,6 +111,12 @@ public sealed partial class SettingsMenu
     {
         var active = ActiveRows();
         index = Math.Clamp(index, 0, Math.Max(0, active.Count - 1));
+        if (active[index] is PadChordRow chords)
+        {
+            // Its own chords cleared (#1188); the action's own keys stay.
+            Settle(chords, chords.Clear(settings()));
+            return true;
+        }
         if (active[index] is not KeyBindingRow row)
         {
             return false;

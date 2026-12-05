@@ -162,6 +162,14 @@ public static class SettingsPage
         own row there: `Enter` or `A`, then the new key, changes it; `Delete` or `X` puts it back. Mod keys act alongside the
         game's own: the menu doesn't check the game's keys.
 
+        Each action also has a "your pad chords" row there, for up to two pad chords of your own: `Enter` or `A`, then
+        hold the chord's buttons and let go. `B` pressed alone cancels, so `B` can still be part of a chord. A chord needs
+        two buttons or more; one that holds or sits inside another mod key's buttons where both work is refused, and one
+        with a button the game uses there is said and asks to keep it: the first button you press still reaches the game.
+        A third chord takes the place of the older one. `Delete` or `X` clears them; the
+        action's own keys always keep working. They are saved beside the action's bindings, named after its pad button or
+        key: `"keys": { "battle": { "enemyNextButtonChord1Buttons": "LB+Y" } }`.
+
         Each key and button the mod uses can be moved, inside a `keys` object, then the feature's object. A key is a letter,
         a digit, F1 to F24, a named key such as `"Space"`, `"Delete"` or `"Numpad3"`, or any other key's Windows code in hex,
         written in quotes: `"Q"`, `"7"`, `"F5"`, `"0xBA"`. Pad buttons are their names, joined by a plus sign when

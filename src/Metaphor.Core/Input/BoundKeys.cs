@@ -174,6 +174,17 @@ public sealed class BoundKeys
         return bindings() is { } live && live.TryGetValue(action.Id, out var binding) ? binding.Key : action.DefaultKey;
     }
 
+    /// <summary>The pad mask <paramref name="action"/> is bound to now (#1188): the live map's, else its default single
+    /// button (<see cref="PadIconButtons.DefaultMask"/>); 0 when it has none, a stick or is cleared.</summary>
+    public int Pad(GameAction action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        var mask = bindings() is { } live && live.TryGetValue(action.Id, out var binding)
+            ? binding.Pad
+            : PadIconButtons.DefaultMask(action.Id);
+        return mask > 0 ? mask & 0xFFFF : 0;
+    }
+
     /// <summary>The words for <paramref name="action"/>'s key now.</summary>
     public string Name(GameAction action)
     {

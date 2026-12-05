@@ -65,16 +65,22 @@ public sealed partial class SettingsMenu
                 return buttons & ~padKept;
             }
             CaptureTimeout();
-            if (capturing is { } capture)
+            if (capturing is { Row: PadChordRow chordRow })
+            {
+                // A chord row waiting (#1188): the buttons held, then let go.
+                CaptureChord(chordRow, pad, buttons, down);
+                return 0;
+            }
+            if (capturing is { Row: KeyBindingRow captureRow })
             {
                 // A key row waiting (#1166): B cancels; a pad row binds the next button, a key row waits for a key.
                 if ((down & PadB) != 0)
                 {
                     CancelCapture();
                 }
-                else if (capture.Row.Binding.Buttons && down != 0)
+                else if (captureRow.Binding.Buttons && down != 0)
                 {
-                    Bind(capture.Row, down & -down, reset: false);
+                    Bind(captureRow, down & -down, reset: false);
                 }
                 return 0;
             }
@@ -180,14 +186,15 @@ public sealed partial class SettingsMenu
                         continue;
                     }
                     // A key row waiting (#1166): Escape cancels; a key row binds the next key but a modifier alone.
+                    // A chord row (#1188) takes only Escape from the keyboard.
                     if (key == Escape)
                     {
                         CancelCapture();
                         break;
                     }
-                    if (!capture.Row.Binding.Buttons && !IsModifier(key))
+                    if (capture.Row is KeyBindingRow { Binding.Buttons: false } keyRow && !IsModifier(key))
                     {
-                        Bind(capture.Row, key, reset: false);
+                        Bind(keyRow, key, reset: false);
                         break;
                     }
                     continue;

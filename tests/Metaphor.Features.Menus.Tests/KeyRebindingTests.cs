@@ -109,7 +109,9 @@ public sealed class KeyRebindingTests
     [Fact]
     public void EachKeyAndSinglePadButtonHasARowSayingItsPlace()
     {
-        var lines = Rebinding.Rows.Select(row => $"{row.Spoken}, {row.Value(settings.Current)}").ToList();
+        // The pad chord rows (#1188) are PadChordRebindingTests'.
+        var lines = Rebinding.Rows.Where(row => row is not PadChordRow)
+            .Select(row => $"{row.Spoken}, {row.Value(settings.Current)}").ToList();
 
         Assert.Equal(
             [
@@ -130,7 +132,7 @@ public sealed class KeyRebindingTests
         Assert.Equal(
             ["keyRows.battle", "keyRows.field", "keyRows.battle", "keyRows.menus", "keyRows.menus", "keyRows.menus",
                 "keyRows.menus", SettingsLayout.ResetAllKeysKey],
-            Rebinding.Rows.Select(row => row.Key));
+            Rebinding.Rows.Where(row => row is not PadChordRow).Select(row => row.Key));
 
     [Fact]
     public void EnterAsksForTheKeyAndTheNextPressBindsAndSavesIt()
@@ -425,7 +427,8 @@ public sealed class KeyRebindingTests
         Press(Enter);
         Press(KeyL);
         var writes = store.Writes;
-        for (var i = 0; i < 7; i++)
+        // "Reset all keys" is the last row, after the pad chord rows (#1188).
+        for (var i = 0; i < Rebinding.Rows.Count - 1; i++)
         {
             Press(Down);
         }
@@ -448,7 +451,7 @@ public sealed class KeyRebindingTests
         Press(Enter);
         Press(KeyL);
         Assert.True(new SettingsEditor(store, settings).Set(["keys", "menus", "settingsMenuKey"], "\"K\""));
-        for (var i = 0; i < 7; i++)
+        for (var i = 0; i < Rebinding.Rows.Count - 1; i++)
         {
             Press(Down);
         }

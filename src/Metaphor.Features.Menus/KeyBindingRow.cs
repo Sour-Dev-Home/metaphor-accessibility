@@ -84,17 +84,20 @@ public sealed record KeyBindingRow : PlayerSetting
 /// and said. <paramref name="ClashesAfter"/> finds the clashes in the settings a reset would leave.</summary>
 public sealed record ResetAllKeysRow(
     IReadOnlyList<KeyBindingRow> KeyRows, Func<ModSettings, IReadOnlyList<KeyClash>> ClashesAfter)
-    : PlayerSetting(PlayerSettings.Keys, "Reset all keys", "Puts every key in this list back to its default, after a Yes.")
+    : PlayerSetting(PlayerSettings.Keys, "Reset all keys", "Puts every key in this list back to its default and clears your own pad chords, after a Yes.")
 {
     public override string Key => SettingsLayout.ResetAllKeysKey;
 
     public override string Value(ModSettings settings) => "press Enter or A";
 
+    /// <summary>The changes clearing the player's own pad chords too (#1188); none by default.</summary>
+    public Func<IEnumerable<SettingChange>> Cleared { get; init; } = () => [];
+
     public override SettingChange? Change(ModSettings settings, int steps) => null;
 
     public override SettingChange? Activate(ModSettings settings)
     {
-        var changes = KeyRows.Select(row => KeyRebinding.Write(row, row.Binding.Default)).ToList();
+        var changes = KeyRows.Select(row => KeyRebinding.Write(row, row.Binding.Default)).Concat(Cleared()).ToList();
         if (changes.Count == 0)
         {
             return null;
