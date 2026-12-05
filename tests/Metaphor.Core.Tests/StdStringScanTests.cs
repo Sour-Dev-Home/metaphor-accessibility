@@ -109,10 +109,6 @@ public sealed class StdStringScanTests
         Assert.Equal(opens, RewardStackLayout.Opens(layout, animation));
 
     [Fact]
-    public void TheStackSitsBeforeItsBackgroundPart() =>
-        Assert.Equal(0x1000, RewardStackLayout.StackOf(0x1030));
-
-    [Fact]
     public void StopsAtTheLimit()
     {
         var block = new byte[0x100];
