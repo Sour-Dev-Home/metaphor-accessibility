@@ -18,7 +18,7 @@ public sealed class FieldControlsTests
     private const int Down = 0x0040;
     private const int Left = 0x0080;
     private const int Right = 0x0020;
-    private const int KeyG = 0x47;
+    private const int KeyG = 0x59;
     private const int KeyK = 0x4B;
     private const int KeyJ = 0x4A;
     private const int A = 0x4000;

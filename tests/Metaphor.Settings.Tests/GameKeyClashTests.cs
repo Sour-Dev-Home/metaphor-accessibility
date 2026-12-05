@@ -6,45 +6,105 @@ using Metaphor.Features.Menus;
 
 namespace Metaphor.Settings.Tests;
 
-/// <summary>#1575: no mod keyboard default is a game default. The F key was the details and description key and the
-/// game's fast-forward and Change Name (by ear 2026-12-04). The game's defaults are those recorded in
-/// docs/raw-sources/action-default-keys-by-log-2026-12-01c.md (game build 548ddc95, Steam 18330018), as virtual-key
-/// codes; the ones every action holds, with no regard to where it works.</summary>
+/// <summary>#1575: a mod keyboard default may share a game default only where the two are never live in the same
+/// context. The F key was the details and description key and the game's fast-forward and Change Name (by ear
+/// 2026-12-04). The game's defaults are those recorded in
+/// docs/raw-sources/action-default-keys-by-log-2026-12-01c.md (game build 548ddc95, Steam 18330018) as virtual-key
+/// codes; where each is live is from Key Configuration's keyboard table read aloud (the maintainer's comment on #1503,
+/// 2026-12-04) and the maintainer's research of 2026-12-04, each row <c>[NEEDS VERIFICATION]</c> by ear where noted.
+/// </summary>
 [Trait("Category", "Unit")]
 public sealed class GameKeyClashTests
 {
-    // W S D A, Space, C, Tab, 3, 1, F, L J I K, H, B, the arrows, X, left Ctrl, 0, M, Q, left Shift, R, V, 2, 9, N, 7,
-    // T, G, 4, E, 5.
-    private static readonly HashSet<int> GameDefaults =
-    [
-        0x57, 0x53, 0x44, 0x41, 0x20, 0x43, 0x09, 0x33, 0x31, 0x46, 0x4C, 0x4A, 0x49, 0x4B, 0x48, 0x42, 0x26, 0x28,
-        0x25, 0x27, 0x58, 0xA2, 0x30, 0x4D, 0x51, 0xA0, 0x52, 0x56, 0x32, 0x39, 0x4E, 0x37, 0x54, 0x47, 0x34, 0x45,
-        0x35,
-    ];
+    private const KeyPlaces Everywhere = KeyPlaces.Anywhere | KeyPlaces.Dialogue | KeyPlaces.Menu | KeyPlaces.Field |
+        KeyPlaces.Battle | KeyPlaces.SettingsMenu;
 
-    // Overlaps that predate this test, each a separate follow-up: the key is the setting path.
-    private static readonly HashSet<string> KnownOverlaps =
-    [
-        "dialogue.readerKey", "dialogue.repeatKey", "field.nearbyKey", "field.nextKey", "field.previousKey",
-        "field.placeKey", "field.guideKey", "field.walkKey", "field.cursorKey", "field.bookmarkKey",
-        "battle.statusKey", "battle.hpMpKey", "battle.enemyNextKey", "battle.enemyPreviousKey", "battle.enemyHpKey",
-        "battle.enemyLookKey", "battle.commandWheelKey",
-    ];
+    // Each game default key and where one of its actions is live. Keys the game's actions hold that way everywhere:
+    // Everywhere. Camera rotation (I, J, K, L) is on Key Configuration's Common tab but not the Battle tab, so Field.
+    private static readonly Dictionary<int, KeyPlaces> GameLive = new()
+    {
+        [0x57] = Everywhere,
+        [0x53] = Everywhere,
+        [0x44] = Everywhere,
+        [0x41] = Everywhere, // W S D A
+        [0x20] = Everywhere,
+        [0x43] = Everywhere,
+        [0x09] = Everywhere,                      // Space, C, Tab
+        [0x33] = Everywhere,
+        [0x31] = Everywhere,
+        [0x46] = Everywhere,                      // 3, 1, F
+        [0x4C] = KeyPlaces.Field,
+        [0x4A] = KeyPlaces.Field,
+        [0x49] = KeyPlaces.Field,
+        [0x4B] = KeyPlaces.Field,
+        [0x48] = KeyPlaces.Field | KeyPlaces.Battle,                                        // H: System Commands, Raise Defences
+        [0x42] = Everywhere,                                                                // B: Log (Common)
+        [0x26] = Everywhere,
+        [0x28] = Everywhere,
+        [0x25] = Everywhere,
+        [0x27] = Everywhere,
+        [0x58] = Everywhere,
+        [0xA2] = Everywhere,
+        [0x30] = Everywhere,
+        [0x4D] = KeyPlaces.Field,                                                           // M: Map (Field, Dungeon)
+        [0x51] = KeyPlaces.Battle,
+        [0xA0] = Everywhere,                                     // Q: Synthesis
+        [0x52] = KeyPlaces.Field | KeyPlaces.Battle,                                        // R: Lock On, Use Item
+        [0x56] = KeyPlaces.Field,                                                           // V: Blade-ride, Engage
+        [0x32] = Everywhere,
+        [0x39] = Everywhere,
+        [0x4E] = Everywhere,                                                                // N: Travellers' Voices (Common)
+        [0x37] = Everywhere,
+        [0x54] = KeyPlaces.Battle,                                                          // T: Analyse (61 unknown)
+        [0x47] = KeyPlaces.Field,                                                           // G: Fae Sight
+        [0x34] = Everywhere,
+        [0x45] = Everywhere,
+        [0x35] = Everywhere,
+    };
+
+    // The overlaps left: the setting path and why it stands.
+    private static readonly Dictionary<string, string> KnownOverlaps = new()
+    {
+        ["field.nearbyKey"] = "N is Travellers' Voices (Common): checked by ear before it moves (#1575 decision 4).",
+        ["field.nextKey"] = "K rotates the field camera: kept on purpose, documented for players (#1575 decision 3).",
+        ["field.previousKey"] = "J rotates the field camera: kept on purpose, documented for players (#1575 decision 3).",
+        ["field.placeKey"] = "L rotates the field camera: kept on purpose, documented for players (#1575 decision 3).",
+        ["field.walkKey"] = "H is System Commands in the field; a testing feature, off by default, moves before it leaves testing.",
+        ["field.cursorKey"] = "V is Blade-ride and Engage Squad Battle; a testing feature, off by default, moves before it leaves testing.",
+        ["field.bookmarkKey"] = "B is Log, but the mod acts on B only as a chord with the map cursor held out (testing).",
+        ["battle.statusKey"] = "B is Log (Common): whether Log opens in a battle is NEEDS VERIFICATION by ear.",
+    };
 
     private static IEnumerable<KeyEntry> Entries => [.. MenuKeys.All, .. DialogueKeys.All, .. FieldKeys.All, .. BattleKeys.All];
 
     [Fact]
-    public void NoModKeyDefaultIsAGameDefault()
+    public void NoModKeyDefaultSharesAGameKeyInAContextWhereBothAreLive()
     {
         var clashes = Entries
-            .Where(entry => !entry.Key.Hidden && entry.Key.Fixed is null)
-            .SelectMany(entry => entry.Key.Bindings.Where(binding => !binding.Buttons))
-            .DistinctBy(binding => (binding.Group, binding.Name))
-            .Where(binding => GameDefaults.Contains(binding.Default))
-            .Select(binding => $"{binding.Group}.{binding.Name}=0x{binding.Default:X2}")
-            .Where(clash => !KnownOverlaps.Contains(clash[..clash.IndexOf('=')]))
+            .Where(entry => !entry.Key.Hidden && entry.Key.Fixed is null && entry.Key.Key is not null)
+            .Select(entry => (Binding: entry.Key.Key!, entry.Places))
+            .DistinctBy(pair => (pair.Binding.Group, pair.Binding.Name))
+            .Where(pair => GameLive.TryGetValue(pair.Binding.Default, out var live) && (live & Expand(pair.Places)) != 0)
+            .Select(pair => $"{pair.Binding.Group}.{pair.Binding.Name}=0x{pair.Binding.Default:X2}")
+            .Where(clash => !KnownOverlaps.ContainsKey(clash[..clash.IndexOf('=')]))
             .ToList();
 
         Assert.True(clashes.Count == 0, string.Join(", ", clashes));
     }
+
+    // The allowlist is only what still clashes: an entry that no longer overlaps is deleted.
+    [Fact]
+    public void EveryKnownOverlapStillOverlaps()
+    {
+        var live = Entries
+            .Where(entry => entry.Key.Key is not null)
+            .Where(entry => GameLive.TryGetValue(entry.Key.Key!.Default, out var game) && (game & Expand(entry.Places)) != 0)
+            .Select(entry => $"{entry.Key.Key!.Group}.{entry.Key.Key.Name}")
+            .ToHashSet();
+
+        Assert.All(KnownOverlaps.Keys, path => Assert.Contains(path, live));
+    }
+
+    // The settings menu and Anywhere keys work where any of the others do.
+    private static KeyPlaces Expand(KeyPlaces places) => places.HasFlag(KeyPlaces.Anywhere) ? Everywhere : places;
 }

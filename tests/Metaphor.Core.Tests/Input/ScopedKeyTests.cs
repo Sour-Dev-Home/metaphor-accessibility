@@ -9,7 +9,7 @@ public sealed class ScopedKeyTests
 {
     private const int Lb = 0x400;
     private const int Up = 0x10;
-    private const int KeyC = 0x43;
+    private const int KeyC = 0x75;
 
     private bool inScope = true;
     private int asked;

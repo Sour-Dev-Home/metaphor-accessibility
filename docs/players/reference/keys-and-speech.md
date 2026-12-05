@@ -35,12 +35,12 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Step to the next thing on that list | `K` | `LB` held, then D-pad `Down` | Walking in the field |
 | Step to the previous thing | `J` | `LB` held, then D-pad `Up` | Walking in the field |
 | Say where you are | `L` | `LB` held, then D-pad `Left` | Walking in the field |
-| Guide you to a nearby thing with a beep | `G` | `LB` held, then D-pad `Right` | Walking in the field |
+| Guide you to a nearby thing with a beep | `Y` | `LB` held, then D-pad `Right` | Walking in the field |
 | Next or previous nearby category | `]` and `[` | none yet | Walking in the field |
 | Hold to hear the sonar in held mode (testing) | `Z` held | `LB` held, then `X` | Walking in the field |
 | Reload the navigation sound files (testing) | `F5` | none | Walking in the field |
 | Move the map cursor (testing) | `V` held, then the arrow keys | `LB` held, then the right stick | Walking in the field |
-| With the map cursor out: bookmark its spot, jump to a bookmark, guide there (testing) | `B`; `K` and `J`; `G` | `R3`; D-pad `Down` and `Up`; D-pad `Right`, with `LB` held | Walking in the field |
+| With the map cursor out: bookmark its spot, jump to a bookmark, guide there (testing) | `B`; `K` and `J`; `Y` | `R3`; D-pad `Down` and `Up`; D-pad `Right`, with `LB` held | Walking in the field |
 | With the map cursor out and `cursorWalk` on: auto-walk there (testing) | `H` | `Y`, with `LB` held | Walking in the field |
 | Read more of the focused menu entry | `F3` | Right stick press (`R3`) | A menu is open |
 | Read back the name you typed | `F4` | `R3` | The name entry screen |
@@ -51,10 +51,15 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Say every enemy's HP in one line | `L` | `LB` held, then D-pad `Right` | In a battle |
 | Say the party's HP and MP (testing) | `M` | none yet | In a battle |
 | Say what the enemy looks like (testing) | `I` | none yet | In a battle |
-| Say the command wheel's commands and their keys | `C` | `LB` held, then D-pad `Up`; or hold `R3` | In a battle |
+| Say the command wheel's commands and their keys | `F6` | `LB` held, then D-pad `Up`; or hold `R3` | In a battle |
 | Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | Hold `View` and `Menu` together for 1 second | Anywhere in the game |
 | Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear)) | `F2` | `LT` and `RT` held, then `View` | Anywhere in the game |
 | Say the mod's keys that work here (testing) | `F1` | `LT` and `RT` held, then `Y` | Anywhere in the game |
+
+In the field, `J`, `K` and `L` are the mod's keys, so they no longer turn the game's camera from the keyboard. This is
+on purpose: the right stick and Reset Camera (`0`) still turn and reset it. The command wheel moved from `C` (the game's
+Back in a battle) to `F6`, and the guidance beep from `G` (the game's Fae Sight) to `Y`; a key you saved keeps its
+value.
 
 The first rows are in the code on `main` and in `v0.0.1-unstable.3`. Coming: spoken details for menu entries. Until
 details arrive, the menu key says "No more details".
@@ -130,13 +135,13 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   behind"; after 10 seconds without a step it starts again at the nearest.
 - `]` and `[` move the list to the next or previous category, and say it and how many are near, such as "Doors and
   exits, 2 nearby". The categories are Everything, People, Doors and exits, Chests and items, Enemies and Examine.
-  `N`, the steps and `G` then keep to that category. The controller's `RB` with `Y` comes later.
+  `N`, the steps and `Y` then keep to that category. The controller's `RB` with `Y` comes later.
 - `L` says the place you are in, such as "Principality of Oceana, Forsaken Tower", or "Place not known yet", then the
   current main mission: "Mission:", its title and its current objective. The mod also says a new mission by itself
   once you're back in the field.
 - `O`, with objective guidance on (testing), guides you to the current objective's nearest marker, with the same beep
-  as `G`. Press `O` again while guidance runs to stop it: "Guidance off" (#1445).
-- `G`, or `LB` and D-pad `Right`, guides you to the thing you last stepped to, or to the nearest thing you aren't
+  as `Y`. Press `O` again while guidance runs to stop it: "Guidance off" (#1445).
+- `Y`, or `LB` and D-pad `Right`, guides you to the thing you last stepped to, or to the nearest thing you aren't
   already at if you haven't stepped in the last 10 seconds. At it already: "Already next to", then the name. Otherwise
   "Guiding to", then the name, and a short beep repeats: from the left or right as the thing lies, higher ahead and
   lower behind, faster as you get closer. Walk so the beep is high and in the middle. "Reached", then the name, when
@@ -168,7 +173,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   "defeated". An enemy the target cursor has named is said by that name, such as "Feral Hundo, about 4 eighths left",
   unless another enemy in the battle has the same name. With no enemy hit yet: "No enemy hit yet". The status key
   says the enemies the same way.
-- With `battleCommandWheel` on (the default): `C` says the command wheel's commands with the keyboard key for each,
+- With `battleCommandWheel` on (the default): `F6` says the command wheel's commands with the keyboard key for each,
   "Archetype E, Melee F, Guard H, ...", and `LB` with D-pad `Up`, or `R3` held for 400 ms, says them with the
   controller's buttons. A quick `R3` press still reaches the game as Auto Battle, as you let go; the setting
   `commandWheelHold` sets how long a hold is.
