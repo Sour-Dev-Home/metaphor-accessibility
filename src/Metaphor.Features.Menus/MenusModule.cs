@@ -382,6 +382,7 @@ public sealed class MenusModule : IFeatureModule
         PopupsAndMapsWiring.RegisterTutorials(context, reader, menuSpeech);
         context.Provide<IPadWatcher>(new PadWatchers(settingsQuestion, statusPage, partyFocus));
         PopupsAndMapsWiring.RegisterMaps(context, reader, tips);
+        TravelMapWiring.Register(context, reader, tips, help);
     }
 
     private static int HeldModifiers(IReadOnlyList<Func<int>> holds)

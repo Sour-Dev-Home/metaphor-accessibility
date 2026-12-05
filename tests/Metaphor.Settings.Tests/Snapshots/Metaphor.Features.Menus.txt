@@ -69,6 +69,7 @@ speech.statusPage | Status page | on | done
 speech.storyList | Story list | off | testing
 speech.systemMenu | System menu | on | done
 speech.travelMap | Travel map | on | done
+speech.travelMapList | Travel map list | off | testing
 speech.tutorialGuidance | Tutorial guidance | off | testing
 speech.tutorialKeyHint | Tutorial key hint | off | testing
 speech.tutorialList | Tutorial list | off | testing

@@ -343,6 +343,20 @@
     "evidence": "Our reading of the exe in Ghidra 12.2: sortie::map::Detail's show-a-destination, 0xcccf50 (docs/findings/world-map-destination-panel-static.md, docs/findings/travel-map-destination-text-static.md); one match on disk; not yet checked in memory"
   },
   {
+    "name": "TravelMapPointerStep",
+    "section": ".ecode",
+    "pattern": "40 55 57 48 8B EC 48 83 EC 68 48 8B F9 C5 F8 29 74 24 40 48 8D 4D 28 C7 45 28 06 00 00 00 C5 F8 28 F1 E8 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? 38 87 05 00 46 00",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: the travel map's per-frame pointer step, 0xcd4670 (docs/findings/travel-map-pin-jump-static.md); one match on disk (tools/Metaphor.SignatureCheck/travel-map-pin-probes.json); not yet checked in memory"
+  },
+  {
+    "name": "TravelMapPinPlace",
+    "section": ".ecode",
+    "pattern": "48 89 5C 24 10 48 89 74 24 18 57 48 83 EC 50 8B DA 41 0F B6 F0 48 8B F9 83 FA 3C 77 4C 48 81 C1 50 D2 43 00",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: the travel map's place-the-pin, 0xccdcc0, which fclSortieTownMap::vf2 calls (docs/findings/travel-map-pin-jump-static.md); one match on disk (tools/Metaphor.SignatureCheck/travel-map-pin-probes.json); not yet checked in memory"
+  },
+  {
     "name": "FieldMapNameCompose",
     "section": ".ecode",
     "pattern": "48 89 5C 24 08 48 89 7C 24 10 55 48 8B EC 48 83 EC 40 48 8B FA 48 8B D9 C5 F9 EF C0 C5 FA 7F 45 E0 48 C7 45 F0 00 00 00 00 E8",
