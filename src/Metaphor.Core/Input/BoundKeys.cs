@@ -41,6 +41,55 @@ public static class GameActions
     /// (docs/findings/name-entry-enter-is-a-window-character.md): F, pad Y.</summary>
     public static GameAction ChangeName { get; } = new(11, 0x46);
 
+    /// <summary>The message window's Log, also the field bar's: B (docs/findings/prompt-bar-sets-from-guide-tables.md,
+    /// as are the actions below up to Archetype).</summary>
+    public static GameAction Log { get; } = new(18, 0x42);
+
+    /// <summary>The message window's Auto: X.</summary>
+    public static GameAction Auto { get; } = new(25, 0x58);
+
+    /// <summary>The scene message window's Skip: F.</summary>
+    public static GameAction SkipScene { get; } = new(26, 0x46);
+
+    /// <summary>The field bar's Map: M.</summary>
+    public static GameAction FieldMap { get; } = new(34, 0x4D);
+
+    /// <summary>The field bar's Blade-riding: V.</summary>
+    public static GameAction BladeRiding { get; } = new(50, 0x56);
+
+    /// <summary>The field bar's Requests: 3.</summary>
+    public static GameAction Requests { get; } = new(51, 0x33);
+
+    /// <summary>The field bar's Royal Virtues: 9.</summary>
+    public static GameAction RoyalVirtues { get; } = new(56, 0x39);
+
+    /// <summary>The field bar's Travellers' Voices: N.</summary>
+    public static GameAction TravellersVoices { get; } = new(57, 0x4E);
+
+    /// <summary>The field bar's Follower: 1.</summary>
+    public static GameAction Follower { get; } = new(58, 0x31);
+
+    /// <summary>The field bar's Popularity Ranking: 7.</summary>
+    public static GameAction PopularityRanking { get; } = new(60, 0x37);
+
+    /// <summary>The field bar's Gallica: T.</summary>
+    public static GameAction Gallica { get; } = new(61, 0x54);
+
+    /// <summary>The field bar's Fae Sight: G.</summary>
+    public static GameAction FaeSight { get; } = new(62, 0x47);
+
+    /// <summary>The field bar's Save: 2.</summary>
+    public static GameAction FieldSave { get; } = new(63, 0x32);
+
+    /// <summary>The field bar's Memorandum: 4.</summary>
+    public static GameAction FieldMemorandum { get; } = new(64, 0x34);
+
+    /// <summary>The field bar's one action without words, E and pad A: talk or check is [NEEDS VERIFICATION].</summary>
+    public static GameAction FieldAction { get; } = new(67, 0x45);
+
+    /// <summary>The field bar's Menu: Tab, pad Menu.</summary>
+    public static GameAction FieldMenu { get; } = new(68, 0x09);
+
     /// <summary>Battle's Skill (the wheel's Archetype): E.</summary>
     public static GameAction Archetype { get; } = new(77, 0x45);
 
@@ -71,16 +120,18 @@ public static class GameActions
     /// <summary>Battle's Auto-Battle: 3.</summary>
     public static GameAction AutoBattle { get; } = new(86, 0x33);
 
-    /// <summary>The wheel's Target right, D-pad right: Right. Target is [NEEDS VERIFICATION].</summary>
+    /// <summary>The wheel's Target right, D-pad right: Right. The battle bar's Target slot takes 87 and 88
+    /// (docs/findings/prompt-bar-sets-from-guide-tables.md).</summary>
     public static GameAction TargetRight { get; } = new(87, 0x27);
 
-    /// <summary>The wheel's Target left, D-pad left: Left. [NEEDS VERIFICATION] by ear, as above.</summary>
+    /// <summary>The wheel's Target left, D-pad left: Left.</summary>
     public static GameAction TargetLeft { get; } = new(88, 0x25);
 
-    /// <summary>The wheel's Formation up, D-pad up: Up. [NEEDS VERIFICATION] by ear, as above.</summary>
+    /// <summary>The wheel's Formation up, D-pad up: Up. The battle bar's Formation slot takes 89 and 90 (the same
+    /// finding).</summary>
     public static GameAction FormationUp { get; } = new(89, 0x26);
 
-    /// <summary>The wheel's Formation down, D-pad down: Down. [NEEDS VERIFICATION] by ear, as above.</summary>
+    /// <summary>The wheel's Formation down, D-pad down: Down.</summary>
     public static GameAction FormationDown { get; } = new(90, 0x28);
 
     /// <summary>Battle's Retry: 1.</summary>
