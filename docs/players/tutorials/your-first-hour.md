@@ -45,7 +45,7 @@ The full list, with the controller buttons, is in [Keys and what the mod speaks]
 These are the ones to learn first. Keyboard keys are given first, then the controller.
 
 - The repeat key. In a dialogue window, press `R`, or `X` on the controller, to hear the last line again in full.
-- The details key. In a menu, press `F`, or press the right stick in (`R3`), to hear more about the entry you are on.
+- The details key. In a menu, press `F3`, or press the right stick in (`R3`), to hear more about the entry you are on.
   Some entries have no more to say yet, and the mod says "No more details".
 - Where am I. Walking in the field, press `L`, or hold `LB` and press D-pad Left, to hear where you are.
 - What is near. In the field, press `N` to hear what is near you, nearest first. `K` steps to the next thing on that
@@ -71,7 +71,7 @@ settings a new player changes most. In the menu:
 
 1. `Up` and `Down` move between settings. Each says its name and value.
 2. `Left` and `Right` change the value. The mod saves at once and says "saved".
-3. `F` or `R3` says what the setting does.
+3. `F3` or `R3` says what the setting does.
 4. `Page Down` and `Page Up` jump between groups, and `Shift` with them jumps between sections.
 
 In Start, look at these:

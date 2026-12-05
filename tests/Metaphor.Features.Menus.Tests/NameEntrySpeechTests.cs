@@ -276,14 +276,14 @@ public sealed class NameEntrySpeechTests
     }
 
     [Fact]
-    public void CtrlRReadsTheNameBackOnTheKeyboardAndIsHiddenFromTheGame()
+    public void FFourReadsTheNameBackWithoutCtrlAndIsHiddenFromTheGame()
     {
         var said = new RecordingAnnouncer();
         var readBack = new NameReadBack(speech.ReadBack, said, () => MenuBindings.Default);
         Frame("Ada");
 
-        // Left Ctrl and R together (#585); the letter alone is typing, which only the game sees.
-        Assert.Equal([0xA2], readBack.Keys([0xA2, 0x52]));
+        // #1575: no Ctrl, which the screen reader takes as its stop key.
+        Assert.Empty(readBack.Keys([0x73]));
         Assert.Equal([new Announcement("Ada", Interrupt: true, Private: true)], said.Said);
     }
 
@@ -291,18 +291,20 @@ public sealed class NameEntrySpeechTests
     [InlineData(0xA2)]
     [InlineData(0xA3)]
     [InlineData(0x11)]
-    public void EitherCtrlWorks(int ctrl)
+    public void ASavedLetterKeyStillNeedsEitherCtrl(int ctrl)
     {
         var said = new RecordingAnnouncer();
-        var readBack = new NameReadBack(speech.ReadBack, said, () => MenuBindings.Default);
+        var readBack = new NameReadBack(speech.ReadBack, said, () => MenuBindings.Default with { NameReadBackKey = 0x52 });
         Frame("Ada");
 
+        Assert.Equal([0x52], readBack.Keys([0x52]));
+        Assert.Empty(said.Said);
         Assert.Equal([ctrl], readBack.Keys([ctrl, 0x52]));
         Assert.Single(said.Said);
     }
 
     [Fact]
-    public void RAloneIsTypingAndReadsNothingBack()
+    public void LettersAloneAreTypingAndReadNothingBack()
     {
         var said = new RecordingAnnouncer();
         var readBack = new NameReadBack(speech.ReadBack, said, () => MenuBindings.Default);
@@ -314,12 +316,12 @@ public sealed class NameEntrySpeechTests
     }
 
     [Fact]
-    public void CtrlRAwayFromTheScreenReachesTheGame()
+    public void FFourAwayFromTheScreenReachesTheGame()
     {
         var said = new RecordingAnnouncer();
         var readBack = new NameReadBack(speech.ReadBack, said, () => MenuBindings.Default);
 
-        Assert.Equal([0xA2, 0x52], readBack.Keys([0xA2, 0x52]));
+        Assert.Equal([0x73], readBack.Keys([0x73]));
         Assert.Empty(said.Said);
     }
 
@@ -329,7 +331,7 @@ public sealed class NameEntrySpeechTests
         var settings = ModSettings.Parse(
             """{ "keys": { "menus": { "nameReadBackKey": "N" } } }""", SettingCatalogue.Empty, _ => { });
 
-        Assert.Equal(0x52, MenuBindings.From(ModSettings.Defaults, 0, 0).NameReadBackKey);
+        Assert.Equal(0x73, MenuBindings.From(ModSettings.Defaults, 0, 0).NameReadBackKey);
         Assert.Equal(0x4E, MenuBindings.From(settings, 0, 0).NameReadBackKey);
     }
 

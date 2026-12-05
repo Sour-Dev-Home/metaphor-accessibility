@@ -112,7 +112,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Post-battle | "New archetype for <member>: <name>" | A member gains an archetype | Notice | queue | no | no | Metaphor.Features.Menus/NewArchetypeNotice.cs:37 |
 | Menus | Camp > Item | Tab, row, count (`itemMenuCounts`), position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ItemFocus.cs:105, :129, :209 |
 | Menus | Camp > Skill | Member, tab, skill, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SkillFocus.cs:100, :104, :175 |
-| Menus | Camp > Skill | The skill's description, then a Synthesis's partner lines (#1104) | Details key (F, R3) | Key | interrupt | yes | no | Metaphor.Features.Menus/SkillFocus.cs:113 |
+| Menus | Camp > Skill | The skill's description, then a Synthesis's partner lines (#1104) | Details key (F3, R3) | Key | interrupt | yes | no | Metaphor.Features.Menus/SkillFocus.cs:113 |
 | Menus | Camp > Equipment | "Equipment", position; a gear row "equipped" on the worn item, "Sorted by Hit" after a sort | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/EquipmentFocus.cs:169 |
 | Menus | Camp > Party, Tactics | Member, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/PartyFocus.cs:160 |
 | Menus | Camp > Status | "Status", name, level, HP, MP, St, Ma, En, Ag, Lk with equipment, EXP, conditions; then the same without "Status" | Y on Party; each LB or RB switch of character | Navigation | interrupt | yes | no | Metaphor.Features.Menus/StatusPage.cs:189 |
@@ -140,10 +140,10 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Name entry | Title, each character typed or deleted | Reaching the screen; each key | Navigation | interrupt | yes (typed text no) | no | Metaphor.Features.Menus/NameEntrySpeech.cs:106 |
 | Menus | Name entry | How to confirm | Enter pressed | Key | interrupt | yes | no | Metaphor.Features.Menus/NameEntrySpeech.cs:162 |
 | Menus | Name entry | "Name cannot be used" message | The game rejects the name | Notice | queue | yes | no | Metaphor.Features.Menus/NameEntrySpeech.cs:173 |
-| Menus | Name entry | The name as typed | Read-back key (R3, Ctrl+R) | Key | interrupt | yes | no | Metaphor.Features.Menus/NameReadBack.cs:91 |
+| Menus | Name entry | The name as typed | Read-back key (R3, F4) | Key | interrupt | yes | no | Metaphor.Features.Menus/NameReadBack.cs:87 |
 | Menus | Key Configuration | The "press a key" prompt | A rebind starts | Notice | queue | yes | no | Metaphor.Features.Menus/KeyConfigPrompt.cs:89 |
 | Menus | Any menu | The mod's keys for the menu | First time a menu opens | Help | queue | no | no | Metaphor.Features.Menus/MenuKeysOnOpen.cs:66 |
-| Menus | Any menu | Details text, or "No more details" | Details key (F, R3) | Key | interrupt | yes | no | Metaphor.Features.Menus/MenuControls.cs:204 |
+| Menus | Any menu | Details text, or "No more details" | Details key (F3, R3) | Key | interrupt | yes | no | Metaphor.Features.Menus/MenuControls.cs:204 |
 | Menus | Any | Position, "n of total" | Entering and each move on an unknown screen | Navigation | interrupt | yes | no | Metaphor.Features.Menus/UnknownScreenFocus.cs:46 |
 | Menus | Tested screens, while off | Position, "n of total" | As above, feature off | Navigation | interrupt | yes | no | Metaphor.Features.Menus/TestedScreensFallback.cs:39 |
 | Menus | Any | The mod's keys that work here | Help key (F1 or chord) | Key | interrupt | yes | no | Metaphor.Features.Menus/KeyHelp.cs:148 |

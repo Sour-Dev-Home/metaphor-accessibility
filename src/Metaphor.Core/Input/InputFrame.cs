@@ -270,7 +270,7 @@ public sealed class InputFrame
             watcher?.Keys(keys);
         }
         lastDevice?.Keys(keys);
-        // A Ctrl chord isn't typing (#585's Ctrl+R): with Ctrl held the letters reach the controls, and the game gets
+        // A Ctrl chord isn't typing (#585's Ctrl+R, a saved letter key): with Ctrl held the letters reach the controls, and the game gets
         // only what they hand on.
         var typed = typing?.Invoke() == true && !keys.Any(IsControl);
         var handed = typed && keys.Any(TypesACharacter)

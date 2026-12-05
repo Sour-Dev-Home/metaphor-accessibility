@@ -10,7 +10,7 @@ namespace Metaphor.Features.Menus.Tests;
 public sealed class SettingsMenuTests
 {
     private const int F2 = 0x71;
-    private const int F = 0x46;
+    private const int F = 0x72;
     private const int Escape = 0x1B;
     private const int Up = 0x26;
     private const int Down = 0x28;

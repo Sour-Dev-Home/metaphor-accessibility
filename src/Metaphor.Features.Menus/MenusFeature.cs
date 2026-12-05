@@ -29,7 +29,7 @@ public enum MenusFeature
     /// <summary>The quick menu row's help line on the details key (#907). Separate from the menus while it is tested.
     /// </summary>
     [SettingKey("speech", "quickMenuHelp", "Quick menu help", Testing = true, Order = 1017, Description =
-        "The quick menu's help line for the focused row, such as \"Use an item\", on the details key (F, or R3 on the " +
+        "The quick menu's help line for the focused row, such as \"Use an item\", on the details key (F3, or R3 on the " +
         "pad). Needs `menus`.")]
     QuickMenuHelp,
 
@@ -44,7 +44,7 @@ public enum MenusFeature
     /// menus while it is tested.</summary>
     [SettingKey("speech", "gearDescriptions", "Item and gear descriptions", Order = 1052,
         Description = "The description of the focused row on the Item screen, and of the gear worn in a slot on the " +
-        "Equipment screen, on the details key (F, or R3 on the pad); with `equipmentMenu` on, also the gear's stats and " +
+        "Equipment screen, on the details key (F3, or R3 on the pad); with `equipmentMenu` on, also the gear's stats and " +
         "the gear focused in a slot's list. Needs `menus`.")]
     GearDescriptions,
 
@@ -100,7 +100,7 @@ public enum MenusFeature
     /// not yet heard against the screen.</summary>
     [SettingKey("speech", "itemMenuStats", "Item menu gear stats", Testing = true, Order = 1057, Description =
         "A weapon's Attack and Hit, or armour's and gear's Defence and Evasion, said before its description on the " +
-        "Item screen's details key (F, or R3 on the pad). Needs `itemMenu` and `gearDescriptions`.")]
+        "Item screen's details key (F3, or R3 on the pad). Needs `itemMenu` and `gearDescriptions`.")]
     ItemMenuStats,
 
     /// <summary>The Calendar's day grid (#193). Separate from the menus.</summary>
@@ -133,7 +133,7 @@ public enum MenusFeature
     /// menus while it is tested; off, the pick says positions only.</summary>
     [SettingKey("speech", "archetypeTree", "Archetype Tree", Order = 1068, Description =
         "On the Archetype Tree, each character on the pick, then each archetype the cursor reaches, with its line " +
-        "and rank; the details key (F, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`.")]
+        "and rank; the details key (F3, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`.")]
     ArchetypeTree,
 
     /// <summary>The level-up point screen's stats (#624). Separate from the menus while it is tested; off, the screen
@@ -170,7 +170,7 @@ public enum MenusFeature
     /// <summary>The game's own settings rows' help line on the details key (#560, #907). Separate from the menus while it
     /// is tested.</summary>
     [SettingKey("speech", "settingsHelp", "Settings help", Order = 1095, Description =
-        "The game's help line for the focused row on a Settings page, on the details key (F, or R3 on the pad). The " +
+        "The game's help line for the focused row on a Settings page, on the details key (F3, or R3 on the pad). The " +
         "line is the one the game fetched for the row, so a row you have not moved to yet says no more. Needs `menus`.")]
     SettingsHelp,
 
@@ -220,7 +220,7 @@ public enum MenusFeature
     /// <summary>The Skill screen's focus (#215).</summary>
     [SettingKey("speech", "skillMenu", "Skill menu", Order = 1114, Description = "The Skill " +
         "screen's characters, their skills and the Archetype or Synthesis tab, and a skill's description on the " +
-        "details key (F, or R3 on the pad).")]
+        "details key (F3, or R3 on the pad).")]
     SkillMenu,
 
     /// <summary>A skill's cost after its name in the camp Skill list (#1104), while tested.</summary>
@@ -231,7 +231,7 @@ public enum MenusFeature
 
     /// <summary>A Synthesis's partner needs on the camp Skill list's details key (#1104), while tested.</summary>
     [SettingKey("speech", "skillMenuSynthesisNeeds", "Skill menu Synthesis needs", Order = 1111,
-        Description = "On the camp Skill list, the details key (F, or R3 on the pad) says after a Synthesis's " +
+        Description = "On the camp Skill list, the details key (F3, or R3 on the pad) says after a Synthesis's " +
         "description which archetypes its partners need, such as \"Needs a partner from Knight or Warrior\". Needs " +
         "`skillMenu` and `battleSkillCosts`.")]
     SkillMenuSynthesisNeeds,
@@ -239,13 +239,13 @@ public enum MenusFeature
     /// <summary>The skill list that opens after a battle when a member learns a skill (#219), while tested.</summary>
     [SettingKey("speech", "newSkillView", "New skill view", Testing = true, Order = 1115, Description = "After a " +
         "battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the " +
-        "Archetype, Inherited or Synthesis tab, and a skill's description on the details key (F, or R3 on the pad).")]
+        "Archetype, Inherited or Synthesis tab, and a skill's description on the details key (F3, or R3 on the pad).")]
     NewSkillView,
 
     /// <summary>The Party, Status and Tactics screens' focus (#218, #1101, #1103).</summary>
     [SettingKey("speech", "partyMenu", "Party menu", Order = 1116, Description = "The Party " +
         "screen's members with their HP, MP and row, a member's Status page, and the Tactics options, the details key " +
-        "(F, or R3 on the pad) saying the one focused's description.")]
+        "(F3, or R3 on the pad) saying the one focused's description.")]
     PartyMenu,
 
     /// <summary>The Party screen's members' levels (#1101), read from their unit records, while tested.</summary>
@@ -284,7 +284,7 @@ public enum MenusFeature
     /// <summary>A shop row's description on the details key (#197, #907). Separate from the shop menu while it is
     /// tested.</summary>
     [SettingKey("speech", "shopDescriptions", "Shop item descriptions", Testing = true, Order = 1141, Description =
-        "The description of the focused row in the shop's Buy and Sell lists, on the details key (F, or R3 on the " +
+        "The description of the focused row in the shop's Buy and Sell lists, on the details key (F3, or R3 on the " +
         "pad). Needs `shopMenu`.")]
     ShopDescriptions,
 
@@ -423,7 +423,7 @@ public enum MenusFeature
     /// <summary>Each New Game difficulty's description (#1271). Separate from the menus while it is tested.</summary>
     [SettingKey("speech", "difficultyDescriptions", "Difficulty descriptions", Testing = true, Order = 1019,
         Description = "What each difficulty on New Game's list says about itself, said after its name and again on the " +
-        "details key (F, or R3 on the pad). Needs `menus`.")]
+        "details key (F3, or R3 on the pad). Needs `menus`.")]
     DifficultyDescriptions,
 
     /// <summary>The mark key, which writes a marker to the report log (#597).</summary>

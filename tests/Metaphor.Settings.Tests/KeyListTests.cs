@@ -45,7 +45,7 @@ public sealed class KeyListTests
     }
 
     // #1166, decision 1: F2 changes keyboard keys and the two single pad buttons, R3 for details and L3 for the battle
-    // status; never the open-settings key, a Ctrl key or a pad chord.
+    // status; never the open-settings key or a pad chord.
     [Fact]
     public void FTwoChangesTheKeysAndOnlyTheTwoSinglePadButtons()
     {
@@ -57,7 +57,7 @@ public sealed class KeyListTests
         Assert.Equal(
             ["battle.statusButtons", "menus.detailsButtons"],
             rows.Where(row => row.Binding.Buttons).Select(row => $"{row.Binding.Group}.{row.Binding.Name}").Order());
-        Assert.DoesNotContain(rows, row => row.Binding.Name is "settingsMenuKey" or "nameReadBackKey" or "identifyKey" or
+        Assert.DoesNotContain(rows, row => row.Binding.Name is "settingsMenuKey" or "identifyKey" or
             "recordWaypointKey");
         Assert.Single(rows, row => row.Binding.Name == "readerKey");
         Assert.Equal(rows.Count, rows.DistinctBy(row => (row.Section, row.Key, row.Spoken)).Count());

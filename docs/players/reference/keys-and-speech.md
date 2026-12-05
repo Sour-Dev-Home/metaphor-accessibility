@@ -42,8 +42,8 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Move the map cursor (testing) | `V` held, then the arrow keys | `LB` held, then the right stick | Walking in the field |
 | With the map cursor out: bookmark its spot, jump to a bookmark, guide there (testing) | `B`; `K` and `J`; `G` | `R3`; D-pad `Down` and `Up`; D-pad `Right`, with `LB` held | Walking in the field |
 | With the map cursor out and `cursorWalk` on: auto-walk there (testing) | `H` | `Y`, with `LB` held | Walking in the field |
-| Read more of the focused menu entry | `F` | Right stick press (`R3`) | A menu is open |
-| Read back the name you typed | `Ctrl` and `R` | `R3` | The name entry screen |
+| Read more of the focused menu entry | `F3` | Right stick press (`R3`) | A menu is open |
+| Read back the name you typed | `F4` | `R3` | The name entry screen |
 | Say each party member's HP and the enemies hit so far | `B` | `L3` | In a battle |
 | Step to the next enemy and say its HP | `K` | `LB` held, then D-pad `Down` | In a battle |
 | Step to the previous enemy | `J` | `LB` held, then D-pad `Left` | In a battle |
@@ -76,7 +76,7 @@ anywhere.
 It is on by default (`settingsMenu`, [settings](settings.md)). Press `F2`, or hold `LT` and `RT` and press `View`, on any screen. The mod says "Mod
 settings", the section and the first setting. `Up` and `Down` move, and each setting says its name and value. `Left`
 and `Right` change it, with `Shift` for bigger steps on a number, and the mod saves it to `settings.json` at once and
-says "saved". `F` or `R3` says what the setting does. The sections follow what you are doing: Start, Dialogue and
+says "saved". `F3` or `R3` says what the setting does. The sections follow what you are doing: Start, Dialogue and
 story, Menus, Battle, Exploring, Sounds and volume, Controls and keys, and Help and tips. Start holds the few settings
 a new player changes most; each is also in its own section. The long sections are split into groups such as Hits and
 enemies or Map cursor. `Page Down` and `Page Up`, or `RT` and `LT`, jump to the next or previous group, and the mod
@@ -217,7 +217,7 @@ The mod adds no cursor keys: use the game's own. It speaks what the game's curso
 - Any other menu screen: the position and the list's length, such as "4 of 8", or the position alone when the length
   can't be read.
 - Testing, with `menuKeysOnOpen` on: as the menus open, after the first screen's line, the mod's keys that work in
-  menus, with your bindings, such as "Keys in menus. Read the focused item's details: F, or R3 on the pad." Not on the
+  menus, with your bindings, such as "Keys in menus. Read the focused item's details: F3, or R3 on the pad." Not on the
   title screen. `F1` says them at any time. The game's own button prompts at the bottom of the screen aren't read yet.
   `[NEEDS VERIFICATION]` By ear.
 - Testing, with `tutorialGuidance` on: after the last page of some chapter 1 tutorial pop-ups, "From the mod:" and what

@@ -102,7 +102,7 @@ public enum DialogueFeature
     /// setting while it is tested.</summary>
     [SettingKey("speech", "sceneDescriptions", "Scene descriptions", Testing = true, Order = 1214,
         Description = "Described cutscenes, where the mod has a description for the scene: a short summary after " +
-        "the scene's first unvoiced line, the description of what is on screen when you press the details key (F, " +
+        "the scene's first unvoiced line, the description of what is on screen when you press the details key (F3, " +
         "or R3 on the pad) in a dialogue box, a movie's description before it plays and its recap on the details " +
         "key after. The repeat key reads a description again. Needs `dialogue`.")]
     SceneDescriptions,

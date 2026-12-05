@@ -60,9 +60,9 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `returnToTitleQuestion` | The question Return to title asks before Yes and No, from the quick menu or the System menu. Needs `menus`. | `true` |
 | `brightnessQuestion` | The question B on the Screen Brightness setting asks before Yes and No. Needs `menus`. Still being tested. | testing, off |
 | `skipSceneQuestion` | The question and its two buttons when Start, Escape or a mouse click opens the skip menu in a cutscene. Still being tested. | testing, off |
-| `quickMenuHelp` | The quick menu's help line for the focused row, such as "Use an item", on the details key (F, or R3 on the pad). Needs `menus`. Still being tested. | testing, off |
+| `quickMenuHelp` | The quick menu's help line for the focused row, such as "Use an item", on the details key (F3, or R3 on the pad). Needs `menus`. Still being tested. | testing, off |
 | `quickMenuHelpOnFocus` | The quick menu's help line said after each row as the focus moves, without pressing the details key. Off says the row alone. Needs `quickMenuHelp`. Still being tested. | testing, off |
-| `difficultyDescriptions` | What each difficulty on New Game's list says about itself, said after its name and again on the details key (F, or R3 on the pad). Needs `menus`. Still being tested. | testing, off |
+| `difficultyDescriptions` | What each difficulty on New Game's list says about itself, said after its name and again on the details key (F3, or R3 on the pad). Needs `menus`. Still being tested. | testing, off |
 | `battleHits` | Each battle hit as it lands, the battle status key and the enemy HP keys. Off also leaves those keys to the game. | `true` |
 | `battleActionLines` | Says each battle action as one line once its hits are in, instead of a line per hit: "Myriad Shots: 98, 170, 148, 125. Hulkenberg weak. Basilio Anxiety." A party member left under a quarter of max HP gets their HP at the end, and an enemy's bar is said in eighths when it drops. A single hit on one target keeps its own line. The turn line waits for these lines. Needs `battleHits`. Still being tested. | testing, off |
 | `battleHitStyle` | "Critical" or "weak" after a battle hit's number when the hit was one. Needs `battleHits`. Still being tested. | testing, off |
@@ -88,18 +88,18 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battlePartyScreen` | On the battle Order menu's Party screen, says each member's name, HP, MP and front or back row with their position, and the name of each reserve ally you can swap in. Still being tested. | testing, off |
 | `itemMenu` | The Item screen's rows and its party-member list. | `true` |
 | `battleItemCounts` | How many of each item you hold, said after its name in the battle item list. Needs `battleLists`. Still being tested. | testing, off |
-| `gearDescriptions` | The description of the focused row on the Item screen, and of the gear worn in a slot on the Equipment screen, on the details key (F, or R3 on the pad); with `equipmentMenu` on, also the gear's stats and the gear focused in a slot's list. Needs `menus`. | `true` |
+| `gearDescriptions` | The description of the focused row on the Item screen, and of the gear worn in a slot on the Equipment screen, on the details key (F3, or R3 on the pad); with `equipmentMenu` on, also the gear's stats and the gear focused in a slot's list. Needs `menus`. | `true` |
 | `battleAnalyse` | Battle's Analyse screen: the enemy's name, its level, HP and found affinities, each of its skills, and on the details key the skill's description and the enemy's spoils. Affinities need `battleAffinities`. Still being tested. | testing, off |
 | `battleHitSlotSounds` | With the "numbers" or "both" level of `battleHitSpeech`, an enemy's hit plays its slot's own sound, in the centre: one quick note for the first enemy, two for the second, up to six, each higher. Off, the hit sound is placed left to right. Needs `battleHitNumbers`. Still being tested. | testing, off |
 | `battleSkillWeak` | Says "Weak" after a skill in the battle skill list when its element is a weakness you have found on the enemy you are targeting, as the Weak tag on screen shows; with `battleAffinitiesFoundOnly` off, any weakness. Needs `battleLists`. Still being tested. | testing, off |
 | `itemMenuCounts` | How many of each item you hold, said after its name in the Item screen's list. Needs `itemMenu`. | `true` |
-| `itemMenuStats` | A weapon's Attack and Hit, or armour's and gear's Defence and Evasion, said before its description on the Item screen's details key (F, or R3 on the pad). Needs `itemMenu` and `gearDescriptions`. Still being tested. | testing, off |
+| `itemMenuStats` | A weapon's Attack and Hit, or armour's and gear's Defence and Evasion, said before its description on the Item screen's details key (F3, or R3 on the pad). Needs `itemMenu` and `gearDescriptions`. Still being tested. | testing, off |
 | `calendar` | The Calendar's day grid. | `true` |
 | `calendarMonth` | The month the Calendar shows, on opening it and when the month changes. Needs `calendar`. Still being tested. | testing, off |
 | `calendarEvents` | The events the Calendar lists for the focused day, such as Day of the Hero, after its date. Needs `calendar`. Still being tested. | testing, off |
 | `questList` | Each quest's name on the quest list, and an opened quest's name and description. Needs `menus`. | `true` |
 | `followerList` | Each follower's name, archetype and rank on the Followers list. Needs `menus`. | `true` |
-| `archetypeTree` | On the Archetype Tree, each character on the pick, then each archetype the cursor reaches, with its line and rank; the details key (F, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`. | `true` |
+| `archetypeTree` | On the Archetype Tree, each character on the pick, then each archetype the cursor reaches, with its line and rank; the details key (F3, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`. | `true` |
 | `levelUpPoints` | The level-up screen where you spend points: its heading and each stat's name, and the stat's description on the details key. Needs `menus`. Still being tested. | testing, off |
 | `battleBanners` | The short banner during a battle turn: a boss warning, a stat change. | `true` |
 | `battleBannerNames` | Says who a battle banner is about: "Bow Scourge Malmorta cannot move due to Stun!". Off leaves the name out. Needs `battleBanners`. | `true` |
@@ -126,26 +126,26 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleMemberTurn` | Says whose turn it is in a battle, with their HP and any condition, as the commands open for each party member: "Rowan's turn, 550 max HP". Still being tested. | testing, off |
 | `battleLevelUps` | After a won battle, says each member who leveled up, with the old and new level: "Strohl leveled up, 11 to 12". Still being tested. | testing, off |
 | `battleBegins` | Says "Battle!" when a battle starts without an ambush, as when you strike a field enemy into a battle. | `true` |
-| `settingsHelp` | The game's help line for the focused row on a Settings page, on the details key (F, or R3 on the pad). The line is the one the game fetched for the row, so a row you have not moved to yet says no more. Needs `menus`. | `true` |
+| `settingsHelp` | The game's help line for the focused row on a Settings page, on the details key (F3, or R3 on the pad). The line is the one the game fetched for the row, so a row you have not moved to yet says no more. Needs `menus`. | `true` |
 | `keyConfigBindings` | On the game's Key Configuration page, each action's key, mouse button or controller button and its place, the device and sub-tab names when they change, the prompt when you rebind, and only the new key once it is set. A controller button not yet checked is said by its number. Off says the action and its column and row. Needs `menus`. Still being tested. | testing, off |
 | `nameEntry` | The name entry screen: its title, each letter you type, and when a name is refused. | `true` |
 | `nameReadBack` | On the name entry screen, the details button (R3) saying the name typed so far. Needs `nameEntry`. | `true` |
 | `nameEntryPadEnter` | On the name entry screen, pressing A on the pad also presses Enter once, so you can finish typing a name with only a controller. Nothing else is pressed for you, and A on other screens is unchanged. Still being tested. | testing, off |
 | `nameEntryKeyboard` | On the name entry screen, a pad press opens a spoken keyboard: the D-pad moves, A types, B deletes, Y capitals, X reads the name, Start finishes. It offers a ready name first. The keyboard keeps working beside it. Needs `nameEntry`. Still being tested. | testing, off |
 | `equipmentMenu` | The Equipment screen's slots and gear. Still being tested. | testing, off |
-| `skillMenuSynthesisNeeds` | On the camp Skill list, the details key (F, or R3 on the pad) says after a Synthesis's description which archetypes its partners need, such as "Needs a partner from Knight or Warrior". Needs `skillMenu` and `battleSkillCosts`. | `true` |
+| `skillMenuSynthesisNeeds` | On the camp Skill list, the details key (F3, or R3 on the pad) says after a Synthesis's description which archetypes its partners need, such as "Needs a partner from Knight or Warrior". Needs `skillMenu` and `battleSkillCosts`. | `true` |
 | `equipmentRank` | On the Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`. Still being tested. | testing, off |
 | `skillMenuCosts` | Says what a skill costs after its name in the camp Skill list, such as "3 MP", as the battle skill list does. Needs `skillMenu` and `battleSkillCosts`. Still being tested. | testing, off |
-| `skillMenu` | The Skill screen's characters, their skills and the Archetype or Synthesis tab, and a skill's description on the details key (F, or R3 on the pad). | `true` |
-| `newSkillView` | After a battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the Archetype, Inherited or Synthesis tab, and a skill's description on the details key (F, or R3 on the pad). Still being tested. | testing, off |
-| `partyMenu` | The Party screen's members with their HP, MP and row, a member's Status page, and the Tactics options, the details key (F, or R3 on the pad) saying the one focused's description. | `true` |
+| `skillMenu` | The Skill screen's characters, their skills and the Archetype or Synthesis tab, and a skill's description on the details key (F3, or R3 on the pad). | `true` |
+| `newSkillView` | After a battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the Archetype, Inherited or Synthesis tab, and a skill's description on the details key (F3, or R3 on the pad). Still being tested. | testing, off |
+| `partyMenu` | The Party screen's members with their HP, MP and row, a member's Status page, and the Tactics options, the details key (F3, or R3 on the pad) saying the one focused's description. | `true` |
 | `partyLevel` | On the Party screen, each member's level after their name. Still being tested. | testing, off |
 | `statusPage` | On a member's Status page (Y on Party), their name, level, stats with equipment, EXP and conditions, and again for each character LB and RB switch to. | `true` |
 | `statusExpToNext` | On a member's Status page, the EXP they still need for their next level, as the page shows it, instead of their total EXP. Still being tested. | testing, off |
 | `travelMap` | Each destination on the travel map. | `true` |
 | `systemMenu` | The System menu's rows. | `true` |
 | `shopMenu` | The shop's top menu and its Buy and Sell lists. | `true` |
-| `shopDescriptions` | The description of the focused row in the shop's Buy and Sell lists, on the details key (F, or R3 on the pad). Needs `shopMenu`. Still being tested. | testing, off |
+| `shopDescriptions` | The description of the focused row in the shop's Buy and Sell lists, on the details key (F3, or R3 on the pad). Needs `shopMenu`. Still being tested. | testing, off |
 | `shopValues` | Each Buy and Sell row's price and how many you own ("Tonic, 120 money, owned 3, 2 of 14"), and on the quantity step the count and the total as they change ("3, total 360 money"; development builds only until heard), and after a purchase or sale the total and the money left ("Total 360 money, 1140 money left"). Needs `shopMenu`. Still being tested. | testing, off |
 | `placeNames` | The place name the game shows as you arrive somewhere. | `true` |
 | `fieldMapPlace` | The region and area when the field map opens on a place, such as "Tradia Desert, Sandstorm Barrens", from the names "where am I" knows. Still being tested. | testing, off |
@@ -166,7 +166,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `choiceDelay` | A reply choice's options waiting until they are on screen, not said straight after the prompt. Needs `dialogue`. | `true` |
 | `windowCloseStop` | A closed dialogue window stopping the line still being spoken. Needs `dialogue`. | `true` |
 | `dialogueKeys` | In dialogue, the keys that stop the speech, say who is speaking and say the line on screen, with the reader on or off. | `true` |
-| `sceneDescriptions` | Described cutscenes, where the mod has a description for the scene: a short summary after the scene's first unvoiced line, the description of what is on screen when you press the details key (F, or R3 on the pad) in a dialogue box, a movie's description before it plays and its recap on the details key after. The repeat key reads a description again. Needs `dialogue`. Still being tested. | testing, off |
+| `sceneDescriptions` | Described cutscenes, where the mod has a description for the scene: a short summary after the scene's first unvoiced line, the description of what is on screen when you press the details key (F3, or R3 on the pad) in a dialogue box, a movie's description before it plays and its recap on the details key after. The repeat key reads a description again. Needs `dialogue`. Still being tested. | testing, off |
 | `messageLog` | The game's message log, the backlog of recent dialogue, saying each line's speaker, words and position as you move through it. Still being tested. | testing, off |
 | `speakerOncePerScene` | In a voiced scene, each speaker named only the first time they talk; in an unvoiced one, only when the speaker changes, not again after the dialogue box closes between lines. A scene ends when you can walk freely again. Needs `dialogue`. Still being tested. | testing, off |
 | `narration` | The day count ("1 day remains") and the narration that opens a place, said without a speaker, after the line being said rather than over it. Needs `dialogue`. Still being tested. | testing, off |
@@ -391,8 +391,8 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `dialogue.speakerKey` | In dialogue, says who is speaking, reader on or off (testing: `dialogueKeys`). | `"O"` |
 | `dialogue.lineKey` | In dialogue, says the line on screen without its speaker (testing: `dialogueKeys`). | `"U"` |
 | `dialogue.stopButtons`, `dialogue.speakerButtons`, `dialogue.lineButtons` | The same three on the pad. | `"none"` |
-| `menus.detailsKey` | Reads the rest of the focused menu item's details. | `"F"` |
-| `menus.nameReadBackKey` | With Ctrl held, reads back the name you typed, on the name entry screen. | `"R"` |
+| `menus.detailsKey` | Reads the rest of the focused menu item's details. | `"F3"` |
+| `menus.nameReadBackKey` | Reads back the name you typed, on the name entry screen. | `"F4"` |
 | `menus.detailsButtons` | The same on the pad. | `"RS"` |
 | `battle.statusKey` | In a battle, says each party member's HP and the enemies hit so far. | `"B"` |
 | `battle.statusButtons` | The same on the pad, held; a tap reaches the game (Retry on `LS`). | `"LS"` |

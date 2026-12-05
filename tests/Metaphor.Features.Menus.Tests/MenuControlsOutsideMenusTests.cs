@@ -13,7 +13,7 @@ public sealed class MenuControlsOutsideMenusTests
     private const string MenuClass = "MenuChoice@test";
     private const int Settle = 0x1;
     private const int R3 = 0x0004;
-    private const int KeyF = 0x46;
+    private const int KeyF = 0x72;
 
     private static readonly Screen List = new("List", ListClass, OutsideMenus: true);
     private static readonly Screen Menu = new("Menu", MenuClass);

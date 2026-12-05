@@ -14,7 +14,7 @@ Nothing is read automatically over a voiced line; only a key press can.
   line's voice or earlier on a key press. Moving it before the first box is `[NEEDS VERIFICATION]` (spike pending: a
   scene's message file is compiled 3 to 10 s before its first box and its path names the scene,
   [event-start signals](../findings/event-start-and-voice-end-signals.md), #1424).
-- **Details key** (F, R3 on the pad): reads the description in effect at the open text box; a second press repeats
+- **Details key** (F3, R3 on the pad; F until 2026-12-04, amended: F is the game's own Skip and fast-forward, [#1575](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1575)): reads the description in effect at the open text box; a second press repeats
   it. The repeat key stays for dialogue. During a choice it reads the description in effect at that choice's box, the
   same way (amended 2026-12-04, [#1513](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1513):
   choices often come mid-scene and the description is still useful); the arrows still say the options.
@@ -29,7 +29,7 @@ Nothing is read automatically over a voiced line; only a key press can.
   first step. Both passed by ear 2026-12-04. No new hold; a description's length sets how long they keep the game.
   Repeat key check: `R` has no clash in events (Auto Advance is `X`, Skip `F`), per
   [#1503](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1503)'s default-key list; `X` on the
-  pad is the same repeat as for dialogue. The Details key `F` is the game's Skip in events, already so.
+  pad is the same repeat as for dialogue. The Details key was `F`, the game's Skip in events, and clashed with it (by ear 2026-12-04); it is now `F3`, a key no game action defaults to.
 - **Cue:** a soft sound when a text box opens on a line where a new description starts, so players learn the key.
 - **Auto-detail:** off by default; when on, reads new descriptions, never over a voiced line.
 - **Data:** one summary per scene and descriptions per shot change, not per line, each anchored to the line index

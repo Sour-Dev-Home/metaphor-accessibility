@@ -10,7 +10,7 @@ namespace Metaphor.Features.Menus.Tests;
 public sealed class SettingsMenuLayoutTests
 {
     private const int F2 = 0x71;
-    private const int F = 0x46;
+    private const int F = 0x72;
     private const int Down = 0x28;
     private const int Right = 0x27;
     private const int Left = 0x25;
