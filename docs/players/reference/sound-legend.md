@@ -170,7 +170,8 @@ Played just before the damage number is read (`sounds.allyHit`, `sounds.enemyHit
 - **Ally hit:** two low notes falling, a descending fifth (A4 then D4), like "uh-oh".
 - **Enemy hit:** two high notes rising, a rising fifth (A5 then E6), shorter and brighter.
 - **Placed hit:** with `speech.battleHitSpeech` set to numbers or both, the hit sound comes from left to right
-  by which enemy or party member was hit.
+  by which enemy or party member was hit. With `speech.battleActionLines` on, every action line with damage plays it first, one
+  per target, 0.15 seconds apart; an attack on more than three plays the first, middle and last.
 
 The rule of thumb: low and falling is bad news for you, high and rising is good news.
 

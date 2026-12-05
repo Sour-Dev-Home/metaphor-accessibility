@@ -51,6 +51,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
 
     private readonly IAnnouncer announcer;
     private readonly Func<BattleHit, string> label;
+    private readonly ActionLineCues sounds;
     private readonly Lock gate = new();
     private readonly List<ActionHit> hits = [];
     private readonly List<(BattleHit Hit, string Part)> notes = [];
@@ -83,13 +84,15 @@ public sealed class ActionLines : ILayoutAnimationObserver
 
     /// <summary>Action lines said through <paramref name="announcer"/>, each target named by <paramref name="label"/>
     /// (the hit lines' <see cref="HitLines.Label"/>) as the line is made, so an enemy numbered by a later hit of the
-    /// same action is named by that number. The label must not call back into this.</summary>
-    public ActionLines(IAnnouncer announcer, Func<BattleHit, string> label)
+    /// same action is named by that number. The label must not call back into this. The hit sounds before a line
+    /// (#636) are spaced by <paramref name="time"/>, the system clock when null.</summary>
+    public ActionLines(IAnnouncer announcer, Func<BattleHit, string> label, TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(label);
         this.announcer = announcer;
         this.label = label;
+        sounds = new ActionLineCues(time ?? TimeProvider.System);
     }
 
     /// <summary>Whether actions are said as one line (<see cref="BattleFeature.BattleActionLines"/>); off when unset.
@@ -221,7 +224,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
     public void Ended()
     {
         string? line;
-        Action? cues;
+        IReadOnlyList<Action> cues;
         string? heals;
         long action;
         string? gameSaid;
@@ -250,7 +253,8 @@ public sealed class ActionLines : ILayoutAnimationObserver
         }
         if (line is not null)
         {
-            cues?.Invoke();
+            // The placed hit sounds just before the line (#636), so the hits are heard.
+            sounds.Play(cues);
             announcer.Announce(new Announcement(line, Interrupt: false)
             {
                 Kind = SpeechKind.BattleEvent,
@@ -299,11 +303,11 @@ public sealed class ActionLines : ILayoutAnimationObserver
     }
 
     // Under the gate.
-    private (string? Line, Action? Cues, string? Heals) Compose()
+    private (string? Line, IReadOnlyList<Action> Cues, string? Heals) Compose()
     {
         if (hits.Count == 0 && notes.Count == 0)
         {
-            return (name is null || bannerSaid ? null : name, null, null);
+            return (name is null || bannerSaid ? null : name, [], null);
         }
         var prefix = name is null ? "" : $"{name}: ";
         var sentences = new List<string>();
@@ -318,7 +322,8 @@ public sealed class ActionLines : ILayoutAnimationObserver
             sentences.Add(onlyLine);
             sentences.AddRange(Exceptions(styled: false));
             // Today's line as it was when nothing follows it.
-            return (prefix + string.Join(". ", sentences) + (sentences.Count > 1 ? "." : ""), only.Cues, null);
+            return (prefix + string.Join(". ", sentences) + (sentences.Count > 1 ? "." : ""),
+                only.Hit.HpChange < 0 && only.Cues is { } cue ? [cue] : [], null);
         }
         // A party member healed during an action that hit an enemy, such as by an accessory during Slam Shatter, is its
         // own line naming who (#1555), not a number among the enemies' damage: "Basilio healed 26".
@@ -351,7 +356,10 @@ public sealed class ActionLines : ILayoutAnimationObserver
                 : numbers);
         }
         sentences.AddRange(Exceptions(styled: true));
-        return (prefix + string.Join(". ", sentences) + ".", null, heals);
+        // One placed hit sound per target damaged, in the numbers' order: left to right (#636). A heal is no hit.
+        var cues = ordered.Where(hit => hit.Hit.HpChange < 0).GroupBy(hit => hit.Hit.Target)
+            .Select(group => group.First().Cues).OfType<Action>().ToList();
+        return (prefix + string.Join(". ", sentences) + ".", cues, heals);
     }
 
     // The exceptions, as the maintainer's example orders them ("Hulkenberg weak. Basilio Anxiety. Strohl 3 HP."): what

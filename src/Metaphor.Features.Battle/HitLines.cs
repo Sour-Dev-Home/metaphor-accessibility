@@ -105,7 +105,8 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
     /// sound); <see cref="NumbersOnly"/> when unset.</summary>
     public Func<bool>? PlaceSound { get; init; }
 
-    /// <summary>Played before a hit's line when <see cref="PlaceSound"/> is on: the target's side, its place from 0 (an enemy's in the list,
+    /// <summary>Played before a hit's line when <see cref="PlaceSound"/> is on, and before each action line whatever it
+    /// says (#636, <see cref="ActionLineCues"/>): the target's side, its place from 0 (an enemy's in the list,
     /// a party member's slot) and how many places there are. Null plays nothing.</summary>
     public Action<BattleSide, int, int>? SlotCue { get; init; }
 
@@ -177,7 +178,7 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
         repeats = new RepeatGate(RepeatMilliseconds, Now);
         // Read without the gate: the labels ask the names under it, so the names must never wait for it.
         enemyNames = new EnemyNames(() => Volatile.Read(ref battle));
-        Actions = new ActionLines(announcer, Label)
+        Actions = new ActionLines(announcer, Label, time)
         {
             On = () => ActionsOn(),
             EnemyName = hit => enemyNames.NameOf(hit.Target),
@@ -270,12 +271,7 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
             var said = outcomesOn() ? outcome : "";
             var change = Change(hit.HpChange) + style + said;
             // Numbers only (#855): the place goes to a sound, so an area attack's lines stay short.
-            place = (PlaceSound ?? NumbersOnly)() ? hit.Side switch
-            {
-                BattleSide.Enemy => (OrderOf(hit.Target), enemies.Count),
-                BattleSide.Ally when hit.Slot is { } at => (at, PartySlots),
-                _ => null,
-            } : null;
+            place = (PlaceSound ?? NumbersOnly)() ? PlaceOf(hit) : null;
             line = NumbersOnly() ? change : hit.Side switch
             {
                 BattleSide.Ally => hit.Slot is { } slot ? MemberSays(slot, hit.Unit, change) : $"Ally, {change}",
@@ -283,8 +279,10 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
                 _ => $"Target, {change}",
             };
             var order = hit.Side == BattleSide.Enemy ? OrderOf(hit.Target) : hit.Slot ?? PartySlots;
+            // An action line always plays the placed sound (#636, the maintainer's decision of 2026-12-05), placed as
+            // the line is said, so an enemy first met later in the same action counts among the places.
             grouped = new ActionHit(
-                hit, order, Change(hit.HpChange), Word(style), Word(said), line, () => Cues(hit.Side, place));
+                hit, order, Change(hit.HpChange), Word(style), Word(said), line, () => Cues(hit.Side, PlaceNow(hit)));
             won = hit is { Side: BattleSide.Enemy, HpLeft: 0, HpChange: < 0 } && wasStanding && EveryEnemyDefeated();
         }
         // Outside the gate: the action lines take their own lock, and call back into Label under it.
@@ -303,6 +301,22 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
 
     // ", weak" as the action line's exception word, "weak"; null for none.
     private static string? Word(string part) => part.Length == 0 ? null : part.TrimStart(',', ' ');
+
+    // Under the gate: the hit's target's place from 0 and how many places there are, or null for none.
+    private (int Index, int Count)? PlaceOf(BattleHit hit) => hit.Side switch
+    {
+        BattleSide.Enemy => (OrderOf(hit.Target), enemies.Count),
+        BattleSide.Ally when hit.Slot is { } at => (at, PartySlots),
+        _ => null,
+    };
+
+    private (int Index, int Count)? PlaceNow(BattleHit hit)
+    {
+        lock (gate)
+        {
+            return PlaceOf(hit);
+        }
+    }
 
     private void Cues(BattleSide side, (int Index, int Count)? place)
     {

@@ -29,7 +29,7 @@ public static class BattleChoices
             "the number alone, with the hit sound placed from the left for the first enemy or party member through " +
             "to the right for the last, so an attack on every enemy stays short; both, the summary with the placed " +
             "sound. Numbers and both are testing: they act as summary unless `battleHitNumbers` is on. Needs " +
-            "`battleHits`.",
+            "`battleHits`. With `battleActionLines` on, each line plays the placed sound whatever this says.",
         Order = 1032,
         // "numbers" and "both" are Testing: only with battleHitNumbers on (the maintainer's call of 2026-11-29).
         Gate = BattleFeature.BattleHitNumbers,
