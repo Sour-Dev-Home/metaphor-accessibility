@@ -676,6 +676,19 @@ public sealed class FieldControlsTests
         Assert.True(controls.Guiding);
     }
 
+    // #1581: an event scene's message file compiling ends guiding; another message file leaves it.
+    [Fact]
+    public void AnEventScenesFileEndsGuidingAndOtherFilesDoNot()
+    {
+        controls.Keys([KeyG]);
+        controls.Observe(new MessageFileCompiled("EN/message/field/f00_000.msg", 1, "src"));
+        Assert.True(controls.Guiding);
+
+        controls.Observe(new MessageFileCompiled("EN/message/event/e00_000_001.msg", 2, "src"));
+
+        Assert.False(controls.Guiding);
+    }
+
     [Fact]
     public void GSkipsAPersonAlreadyWithinTheArrivalDistance()
     {

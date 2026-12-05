@@ -342,9 +342,9 @@ public sealed class BeaconTests
             log.Skip(1));
     }
 
-    // A pause that ends on another map has nothing left to guide to: it stops without a word.
+    // A pause that ends on another map has nothing left to guide to: it stops and says so (#1581).
     [Fact]
-    public void FreeRoamComingBackOnAnotherMapStopsWithoutAWord()
+    public void FreeRoamComingBackOnAnotherMapStopsAndSaysGuidanceOff()
     {
         field.Map = 1;
         beacon.Start(Person(0, 1000));
@@ -361,7 +361,77 @@ public sealed class BeaconTests
 
         Assert.False(beacon.Active);
         Assert.Single(cues.Held);
+        Assert.Equal(["Guiding to Testa", "Guidance off"], Said());
+    }
+
+    // #1581, by ear 2026-12-04 (game build 548ddc95): after the fort scene the beep went on toward the old target until
+    // the player pressed O. A scene starting ends guidance; "Guidance off" is said once free roam has held after it, with
+    // the next-step hint the first time only.
+    [Fact]
+    public void ASceneEndsGuidanceAndSaysSoOnceFreeRoamHoldsAfterIt()
+    {
+        var hinted = new Beacon(field, cues, announcer, () => now, nextStep: () => "Press O for the next step");
+        hinted.Start(Person(0, 1000));
+        hinted.Tick();
+        field.Roaming = false;
+        now += Beacon.PollMilliseconds;
+        hinted.Tick();
+
+        hinted.SceneStarted("e00_000_001");
+        Assert.False(hinted.Active);
+        for (var i = 0; i < 40; i++)
+        {
+            now += Beacon.PollMilliseconds;
+            hinted.Tick();
+        }
         Assert.Equal(["Guiding to Testa"], Said());
+
+        field.Roaming = true;
+        now += Beacon.PollMilliseconds;
+        hinted.Tick();
+        Assert.Equal(["Guiding to Testa"], Said());
+        now += Beacon.FreeRoamSettleMilliseconds;
+        hinted.Tick();
+        hinted.Tick();
+
+        Assert.Equal(["Guiding to Testa", "Guidance off. Press O for the next step"], Said());
+        Assert.Single(cues.Held);
+
+        hinted.Start(Person(0, 1000));
+        hinted.SceneStarted("e00_000_002");
+        now += Beacon.FreeRoamSettleMilliseconds;
+        hinted.Tick();
+        Assert.Equal("Guidance off", Said().Last());
+    }
+
+    // A scene file that compiles while free roam still reads open (before the game takes control) is not talked over:
+    // the line waits the settle time from the signal.
+    [Fact]
+    public void ASceneSignalledInFreeRoamWaitsTheSettleTimeBeforeTheLine()
+    {
+        beacon.Start(Person(0, 1000));
+        beacon.Tick();
+        beacon.SceneStarted("e00_000_001");
+        now += Beacon.PollMilliseconds;
+        beacon.Tick();
+        Assert.Equal(["Guiding to Testa"], Said());
+
+        now += Beacon.FreeRoamSettleMilliseconds;
+        beacon.Tick();
+        Assert.Equal(["Guiding to Testa", "Guidance off"], Said());
+    }
+
+    [Fact]
+    public void ASceneWhileIdleOrAfterTheCancelSaysNothing()
+    {
+        beacon.SceneStarted("e00_000_001");
+        beacon.Start(Person(0, 1000));
+        beacon.Stop();
+        beacon.SceneStarted("e00_000_001");
+        now += Beacon.FreeRoamSettleMilliseconds;
+        beacon.Tick();
+
+        Assert.Equal(["Guiding to Testa", "Guidance off"], Said());
     }
 
     [Fact]

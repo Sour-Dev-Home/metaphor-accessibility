@@ -83,6 +83,7 @@ public sealed class ObjectiveGuide
     private readonly IReadOnlyList<ObjectiveWaypoint> waypoints;
     private readonly Func<int, int, WalkGraph?>? mesh;
     private readonly ExitFallback? exits;
+    private readonly IReadOnlyList<MarkerGate> markerGates;
     private readonly Lock gate = new();
     private long? polledAt;
 
@@ -96,10 +97,11 @@ public sealed class ObjectiveGuide
     public ObjectiveGuide(
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf,
         MapIconPointSource points, IMapToWorld toWorld, IReadOnlyList<ObjectiveWaypoint> waypoints,
-        Func<int, int, WalkGraph?>? mesh = null, ExitFallback? exits = null)
+        Func<int, int, WalkGraph?>? mesh = null, ExitFallback? exits = null, IReadOnlyList<MarkerGate>? markerGates = null)
     {
         this.mesh = mesh;
         this.exits = exits;
+        this.markerGates = markerGates ?? [];
         ArgumentNullException.ThrowIfNull(storyFlag);
         ArgumentNullException.ThrowIfNull(objectives);
         ArgumentNullException.ThrowIfNull(fieldOf);
@@ -153,14 +155,17 @@ public sealed class ObjectiveGuide
         }
         var (a, b) = file;
         var field = MapIconPoints.FieldName(a, b);
-        var places = waypoints.Where(waypoint => waypoint.Field == field && waypoint.Row == row)
+        // Only the targets valid for the story's step (#1582): a gated waypoint, or the row's markers on this field
+        // while no gate on them is shut.
+        var places = waypoints.Where(waypoint => waypoint.Field == field && waypoint.Row == row &&
+                (waypoint.Gate is not { } waits || waits.IsOpen(storyFlag)))
             .Select(waypoint => (waypoint.X, waypoint.Z)).ToList();
         var loaded = points.For(a, b);
         if (loaded is null && points.Loading(a, b) && places.Count == 0)
         {
             return new(null, LoadingText);
         }
-        var markers = Markers(loaded, row).ToList();
+        var markers = MarkersOpen(field, row) ? Markers(loaded, row).ToList() : [];
         var spot = new MapSpot(id, field, pose.Y);
         foreach (var marker in markers)
         {
@@ -349,16 +354,21 @@ public sealed class ObjectiveGuide
         var row = objectives() is { } table ? MainMissionFlags.CurrentIndex(storyFlag, table) : null;
         var dungeon = DungeonMissionFlags.CurrentRow(storyFlag);
         var spot = new MapSpot(id, MapIconPoints.FieldName(file.A, file.B), height);
+        var open = row is not { } current || MarkersOpen(spot.Field, current);
         var marks = new List<(float X, float Z, bool Objective)>();
         foreach (var point in loaded.Points)
         {
             if (toWorld.ToWorld(spot, point.X, point.Y) is { } world)
             {
-                marks.Add((world.X, world.Z, Marks(point, row, dungeon)));
+                marks.Add((world.X, world.Z, open && Marks(point, row, dungeon)));
             }
         }
         return marks;
     }
+
+    // Whether no marker gate on field's markers for row is shut (#1582).
+    private bool MarkersOpen(string field, int row) => markerGates.All(
+        marker => marker.Field != field || marker.Row != row || marker.Gate.IsOpen(storyFlag));
 
     private IEnumerable<MapIconPoint> Markers(FieldIconPoints? loaded, int row)
     {
