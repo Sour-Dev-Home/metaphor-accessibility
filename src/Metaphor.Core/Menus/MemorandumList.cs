@@ -3,9 +3,9 @@ namespace Metaphor.Core.Menus;
 /// <summary>The Memorandum list's rows (#1087): its choice keeps the entry number of each row of the tab shown in an
 /// array at <c>+0x990</c>, a 32-bit count at <c>+0x998</c>, the numbers 4 bytes each. Read statically on game build
 /// 548ddc95… (Steam build 18330018): the choice's row builder walks that array, one row per number
-/// (docs/findings/memorandum-list-entry-numbers-static.md). That the numbers sit inline from <c>+0x9a0</c>, as the
-/// tutorial list's do from its count + 8 (<see cref="TutorialList"/>), is <c>[NEEDS VERIFICATION]</c>: the owner-state
-/// log of a Debug session checks it.</summary>
+/// (docs/findings/memorandum-list-entry-numbers-static.md). The numbers sit inline from <c>+0x9a0</c>, as the tutorial
+/// list's do from its count + 8 (<see cref="TutorialList"/>): the owner-state log of the 2026-12-05 by-ear session
+/// showed them there (docs/findings/memorandum-book-id-table-label-hashes.md).</summary>
 public static class MemorandumList
 {
     /// <summary>The list's choice, by its run-time type name (message log of 2026-12-05).</summary>
