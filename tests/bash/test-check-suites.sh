@@ -218,6 +218,26 @@ out="$(cd "$FAKE" && source scripts/check/suite-pass.sh && a="$(suite_seed linux
   b="$(suite_seed linux 5.2.21 scripts/x.sh | git hash-object --stdin)" && [ "$a" != "$b" ] && echo differ)"
 check "a new bash version changes the key" [ "$out" = differ ]
 
+# Linked worktrees share the clone's passes (#1607): each agent works in a fresh worktree, so a pass kept per worktree
+# was never there to reuse. A pass recorded in one worktree serves another at the same declared paths.
+(cd "$FAKE" && git checkout -q . && echo six >> scripts/x.sh && git add -A && git commit -q -m "fix: x shared" &&
+  git worktree add -q "$WORK/linked" HEAD 2> /dev/null && cp -r scripts/check "$WORK/linked/scripts/") || exit 2
+run_fake --reuse
+check "shared: the main checkout records the pass" ran test-a.sh
+rm -f "$SEEN"/*
+out="$(cd "$WORK/linked" && bash scripts/check/run-check-suites.sh --reuse 2>&1)"
+check "shared: a linked worktree reuses the main checkout's pass" skipped test-a.sh
+(cd "$WORK/linked" && echo seven >> scripts/x.sh && git add -A && git commit -q -m "fix: x linked") || exit 2
+rm -f "$SEEN"/*
+out="$(cd "$WORK/linked" && bash scripts/check/run-check-suites.sh --reuse 2>&1)"
+check "shared: a changed declared path in the worktree still runs" ran test-a.sh
+(cd "$FAKE" && echo seven >> scripts/x.sh && git add -A && git commit -q -m "fix: x seven") || exit 2
+run_fake --reuse
+check "shared: the main checkout reuses the worktree's pass at the same paths" skipped test-a.sh
+check "shared: the passes live in the common git dir" [ -s "$FAKE/.git/check-suite-passes" ]
+check "shared: none in the worktree's own git dir" [ ! -e "$(cd "$WORK/linked" && git rev-parse --absolute-git-dir)/check-suite-passes" ]
+(cd "$FAKE" && git worktree remove --force "$WORK/linked") || exit 2
+
 # In Git Bash with WSL (a stand-in wsl.exe), the lookup runs there first and WSL gets only the suites to run, with their
 # keys (--only) and the tree the keys were taken on (--tree); a run whose suites are all reused never starts WSL.
 mkdir -p "$WORK/wbin"

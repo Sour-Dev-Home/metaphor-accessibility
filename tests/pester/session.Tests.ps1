@@ -351,12 +351,15 @@ Describe 'session.ps1' {
         }
 
         It 'refuses to save the logs inside a git repository, before deploying' {
-            $result = Invoke-Session run -Extra '-SaveLog', (Join-Path $repo 'captures')
+            # A folder no checkout has: captures/ itself is git-ignored and may already hold a contributor's
+            # recordings, which failed this test in such a worktree (#1607).
+            $inside = Join-Path $repo "captures-$([guid]::NewGuid().ToString('N'))"
+            $result = Invoke-Session run -Extra '-SaveLog', $inside
 
             $result.ExitCode | Should -Be 2
             $result.Last | Should -Match '^failed: -SaveLog .* is inside the git repository'
             $f.ModFolder | Should -Not -Exist
-            Join-Path $repo 'captures' | Should -Not -Exist
+            $inside | Should -Not -Exist
         }
 
         It 'refuses an unknown opt-in with the list of valid names, before deploying' -ForEach @(

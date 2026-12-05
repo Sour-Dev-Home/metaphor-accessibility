@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# No reads line on purpose (#1120): it reads every .csproj in the checkout, so it runs on every change.
+# reads: scripts/ci/what-runs.sh scripts/check/merge.sh scripts/check.sh *.csproj
+# Its inputs (#1607): the selector, the merge reuse's helpers it sources, check.sh's full stage it greps, and every
+# tracked .csproj (git ls-files and the ProjectReference graph); the other paths it names are changed-file names fed to
+# the selector, not files it opens.
 # Tests for scripts/ci/what-runs.sh (#413): what a change runs, locally (#243) and in CI's jobs (#100).
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

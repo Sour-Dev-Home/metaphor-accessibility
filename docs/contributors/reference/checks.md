@@ -55,9 +55,11 @@ machine-wide build slot only when it builds, so a docs-only push never waits on 
 recorded pass and every slot busy, `pre-push` stops at once instead of waiting, since a waiting push is cut (exit 141).
 
 Each script suite also keeps a pass of its own (#1120). A Pester file or check-script suite lists the tracked paths
-it reads on `# reads:` lines near its top, for example `# reads: scripts/player/ src/Metaphor.Hooks/`. `full` on a
-clean tree skips a suite whose declared paths, own file and runner are unchanged since it last passed there, so a
-C#-only change reruns the build, xUnit and format and leaves the script suites alone. A suite with no `# reads:`
+it reads on `# reads:` lines near its top, for example `# reads: scripts/player/ src/Metaphor.Hooks/`. `full` and
+`pre-push` on a clean tree skip a suite whose declared paths, own file and runner are unchanged since it last passed in
+this clone, in any of its worktrees: the passes live in the common git dir (#1607). So a C#-only change reruns the
+build, xUnit and format and leaves the script suites alone. Declare the narrowest paths that hold everything the suite
+opens, builds or runs: a project file rather than its folder when only that file is read. A suite with no `# reads:`
 line always runs ([`suite-pass.sh`](../../../scripts/check/suite-pass.sh)), and so does every suite in CI, with
 `METAPHOR_FULL_TESTS=1`, or with an untracked file under a declared path. When unsure what a suite reads, declare
 more. Every key also covers the bash, pwsh and Pester versions, so upgrading one reruns every suite. The lookup
