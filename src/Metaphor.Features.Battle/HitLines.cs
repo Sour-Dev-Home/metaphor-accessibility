@@ -41,7 +41,9 @@ public sealed record ListedEnemy(string Label, long Target, int? Hp, int? HpMax)
 /// (docs/findings/battle-enemy-screen-x-on-the-unit.md; other fights <c>[NEEDS VERIFICATION]</c>). With
 /// <see cref="NumbersOnly"/> (#855, <see cref="BattleChoices.HitSpeech"/>) a hit says its number alone and
 /// <see cref="SlotCue"/> marks whose it was by side and place. With <see cref="ActionsOn"/> (#1449) each hit goes
-/// to <see cref="Actions"/>, which says the action's hits as one line once it ends.</para>
+/// to <see cref="Actions"/>, which says the action's hits as one line once it ends. With the list, a hit that leaves
+/// every listed enemy at 0 HP ends it (#1668): in the 2026-12-05 session (same build) that hit landed at 1408122 ms and
+/// the victory layout, the action's only later end, at 1411167.</para>
 /// </remarks>
 [FeatureSetting<BattleFeature>(
     BattleFeature.BattleHits, BattleFeature.BattleOutcomes, BattleFeature.BattleEnemyList,
@@ -84,6 +86,8 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
     private long hitsBattle;
     // The package the enemy list came from, 0 for none this battle.
     private long listPackage;
+    // The battle the enemy list was last taken for (#1668), -1 for none.
+    private long listBattle = -1;
 
     /// <summary>Whether the enemy list numbers the enemies (<see cref="BattleFeature.BattleEnemyList"/>); off when
     /// unset.</summary>
@@ -130,6 +134,7 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
                 battle++;
                 listPackage = package;
             }
+            listBattle = battle;
             foreach (var record in records.Where(record => !enemies.Contains(record)))
             {
                 enemies.Add(record);
@@ -211,6 +216,7 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
         SpeechSet set;
         (int Index, int Count)? place;
         ActionHit grouped;
+        bool won;
         lock (gate)
         {
             var now = Now();
@@ -230,6 +236,8 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
                 hitsBattle = battle;
             }
             set = hits;
+            // #1668: only the hit that takes the last standing enemy to 0 wins, not a later popup on one already at 0.
+            var wasStanding = !enemyHp.TryGetValue(hit.Target, out var before) || before.Hp > 0;
             if (hit.Side == BattleSide.Enemy)
             {
                 if (!enemies.Contains(hit.Target))
@@ -277,10 +285,16 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
             var order = hit.Side == BattleSide.Enemy ? OrderOf(hit.Target) : hit.Slot ?? PartySlots;
             grouped = new ActionHit(
                 hit, order, Change(hit.HpChange), Word(style), Word(said), line, () => Cues(hit.Side, place));
+            won = hit is { Side: BattleSide.Enemy, HpLeft: 0, HpChange: < 0 } && wasStanding && EveryEnemyDefeated();
         }
         // Outside the gate: the action lines take their own lock, and call back into Label under it.
         if (Actions.Add(grouped))
         {
+            if (won)
+            {
+                // #1668: nothing is left to hit, so the line comes now, not at the victory layout ~3 s later.
+                Actions.Ended();
+            }
             return;
         }
         Cues(hit.Side, place);
