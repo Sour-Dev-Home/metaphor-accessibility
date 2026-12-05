@@ -13,7 +13,7 @@ namespace Metaphor.Features.Field;
 /// what's there: a bookmark, an icon point of the map, the nearest thing of the field, "open" or "wall" from the
 /// walking map, and its distance and direction from the player ("Door, open, 5 steps ahead"). Letting go returns it to
 /// the player. While it is held, <see cref="CursorBindings.BookmarkKey"/> (B) bookmarks its spot on this map, the list's
-/// next and previous keys (K, J) jump it to this map's bookmarks, and the guide key (G) starts the beacon toward it, or
+/// next and previous keys (K, J) jump it to this map's bookmarks, and the guide key (Y) starts the beacon toward it, or
 /// toward the bookmark it is on. On the pad, the field's hold buttons (LB) with the right stick move it a step per push
 /// (the game gets the right stick at rest, so the camera stays still and LB becomes a chord), and while it is out LB
 /// with the bookmark button (R3), D-pad Down and Up and D-pad Right do the same; letting go of LB ends it. It only reads

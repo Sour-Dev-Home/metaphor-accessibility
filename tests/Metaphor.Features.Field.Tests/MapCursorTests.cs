@@ -6,14 +6,14 @@ namespace Metaphor.Features.Field.Tests;
 
 /// <summary>The map cursor with bookmarks (#877, the maintainer's decision of 2026-11-24): hold V (or LB with the right
 /// stick) and move a cursor over the map in 5-step moves, hearing what's there; let go and it is back at the player. B
-/// bookmarks its spot, K and J jump to the map's bookmarks, G guides to it. Made-up maps and positions; the camera looks
+/// bookmarks its spot, K and J jump to the map's bookmarks, Y guides to it. Made-up maps and positions; the camera looks
 /// along +Z, so +X is the screen's left.</summary>
 [Trait("Category", "Unit")]
 public sealed class MapCursorTests
 {
     private const int KeyV = 0x56;
     private const int KeyB = 0x42;
-    private const int KeyG = 0x47;
+    private const int KeyG = 0x59;
     private const int KeyK = 0x4B;
     private const int KeyJ = 0x4A;
     private const int Up = 0x26;
@@ -78,8 +78,8 @@ public sealed class MapCursorTests
     [Fact]
     public void TheDefaultKeysAreVAndBClearOfTheModsFieldKeys()
     {
-        // The field's N, L, G, K, J, I, O, U, H and brackets, and the dialogue's R, P, O, U and T.
-        int[] taken = [0x4E, 0x4C, 0x47, 0x4B, 0x4A, 0x49, 0x4F, 0x55, 0x48, 0xDB, 0xDD, 0x52, 0x50, 0x54];
+        // The field's N, L, Y, K, J, I, O, U, H and brackets, and the dialogue's R, P, O, U and T.
+        int[] taken = [0x4E, 0x4C, 0x59, 0x4B, 0x4A, 0x49, 0x4F, 0x55, 0x48, 0xDB, 0xDD, 0x52, 0x50, 0x54];
         var keys = CursorBindings.Default;
 
         Assert.Equal((KeyV, KeyB, R3), (keys.CursorKey, keys.BookmarkKey, keys.BookmarkButton));

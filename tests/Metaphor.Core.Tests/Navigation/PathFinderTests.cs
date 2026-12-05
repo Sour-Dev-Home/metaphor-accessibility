@@ -215,6 +215,73 @@ public sealed class PathFinderTests
         Assert.Contains("goalY=16", plan.Detail, StringComparison.Ordinal);
     }
 
+    // #1580, by ear 2026-12-04 (game build 548ddc95): on the f_0150_001 cliff the player's cell was a one-cell island
+    // beside the main area, and every goal failed from it.
+    [Fact]
+    public void AStartOnAnIslandTakesTheAreaBesideIt()
+    {
+        var layer = Open();
+        foreach (var (x, y) in new[] { (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2) })
+        {
+            layer = layer.Blocked(x, y);
+        }
+
+        var plan = Planner(Graph(layer)).Plan(12, new(15, 0, 15), new(65, 0, 65));
+
+        Assert.Equal(RouteOutcome.Found, plan.Outcome);
+        Assert.DoesNotContain("cell=0:1,1", plan.Detail, StringComparison.Ordinal);
+    }
+
+    // #1580: the f_0150_002 fort's stairs are missing from the cells, a 12-cell gap where the floor rises 117 units.
+    // A gap where the floor rises more than the climb, no steeper than 45°, is crossed as a straight leg.
+    [Fact]
+    public void AGapWhereTheFloorRisesIsBridged()
+    {
+        var heights = new byte[Size * Size];
+        for (var y = 0; y < Size; y++)
+        {
+            heights[6 + (y * Size)] = 6;
+            heights[7 + (y * Size)] = 6;
+        }
+        var stairs = Wall(Wall(Wall(Open() with { Heights = heights }, 3), 4), 5);
+        var target = new Vector3(75, 6, 15);
+
+        var plan = Planner(Graph(stairs)).Plan(12, new(15, 0, 15), target);
+
+        Assert.Equal(RouteOutcome.Found, plan.Outcome);
+        Assert.Contains("bridge=0:2,", plan.Detail, StringComparison.Ordinal);
+        Assert.Contains(plan.Corners, corner => corner.X > 60 && corner.Y == 6 && corner != target);
+        Assert.Equal(target, plan.Corners[^1]);
+    }
+
+    // A rise steeper than 45° across the gap is a cliff face or a ledge above, not stairs: no bridge.
+    [Fact]
+    public void AGapSteeperThan45DegreesIsNotBridged()
+    {
+        var heights = new byte[Size * Size];
+        for (var y = 0; y < Size; y++)
+        {
+            heights[6 + (y * Size)] = 120;
+            heights[7 + (y * Size)] = 120;
+        }
+        var cliff = Wall(Wall(Wall(Open() with { Heights = heights }, 3), 4), 5);
+
+        var plan = Planner(Graph(cliff)).Plan(12, new(15, 0, 15), new(75, 120, 15));
+
+        Assert.Equal(RouteOutcome.NoPath, plan.Outcome);
+    }
+
+    // #1580: f_0150_004's marker lies 1280 units past the map's edge, beyond any goal radius: the route goes to the
+    // edge on the way to it instead of finding no goal.
+    [Fact]
+    public void ATargetPastTheEdgeOfTheMeshGetsAGoalOnTheWayToIt()
+    {
+        var plan = Planner(Graph(Open())).Plan(12, new(15, 0, 15), new(600, 0, 15));
+
+        Assert.Equal(RouteOutcome.Found, plan.Outcome);
+        Assert.Contains("goal=0:7,", plan.Detail, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void AMapWithNoFileHasNoNavMesh()
     {

@@ -53,7 +53,7 @@ public sealed record FieldBindings(
     /// (<c>0x47</c>), K (<c>0x4B</c>) and J (<c>0x4A</c>) among them: docs/raw-sources/pad-and-keyboard-state-2026-11-16.md.
     /// </summary>
     public static FieldBindings Default { get; } =
-        new(0x4E, 0x4C, 0x0400, 0x0040, 0x0010, 0x0080, 0x47, 0x0020, 0x4B, 0x4A);
+        new(0x4E, 0x4C, 0x0400, 0x0040, 0x0010, 0x0080, 0x59, 0x0020, 0x4B, 0x4A);
 
     /// <summary>The bindings the settings file's <c>keys.field</c> object names (#661), each missing or unusable one
     /// the default.</summary>

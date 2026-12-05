@@ -1,0 +1,154 @@
+using System.Numerics;
+
+namespace Metaphor.Core.Navigation;
+
+/// <summary>Ways round the gaps in a map's <c>.NAV</c> cells that left the beacon with no route (#1580, by ear
+/// 2026-12-04 on game build 548ddc95; docs/findings/navmesh-gaps-island-stairs-edge-static.md):
+/// <list type="bullet">
+/// <item>On the f_0150_001 cliff the player's cell was a one-cell island, the main area two cells away: every goal
+/// failed from it (<see cref="OtherStarts"/>).</item>
+/// <item>On the f_0150_002 fort the stairs to the door aren't in the cells at all: the lower yard's edge and the upper
+/// floor are 12 cells (240 units) apart across the ground and 117 units apart in height, with no cell between
+/// (<see cref="Bridge"/>).</item>
+/// <item>On f_0150_004 the objective's point lies 1280 units past the map's west edge, beyond any goal radius
+/// (<see cref="EdgeGoal"/>).</item>
+/// </list>
+/// Each is tried only after the plain search has failed, and only off the game's thread.</summary>
+internal static class NavGaps
+{
+    /// <summary>The most cells a start's area may have for it to count as an island the player isn't really on (the
+    /// cliff's was one).</summary>
+    public const int MaxStartIsland = 8;
+
+    /// <summary>The widest gap a bridge crosses, in cells: the fort's stairs are 12 [NEEDS VERIFICATION by ear on other
+    /// stairs].</summary>
+    public const int BridgeCells = 15;
+
+    /// <summary>The most cells of the player's area that a bridge is looked for from; past this, no bridge is tried.
+    /// </summary>
+    public const int MaxBridgeArea = 50_000;
+
+    /// <summary>The edge cells nearest the target that a bridge is looked for from.</summary>
+    public const int BridgeEdges = 200;
+
+    /// <summary>The most bridges tried.</summary>
+    public const int MaxBridgeTries = 4;
+
+    /// <summary>When <paramref name="first"/> is on an island of at most <see cref="MaxStartIsland"/> cells, the
+    /// nearest walkable cell to <paramref name="start"/> off it, within <see cref="NavRoutePlanner.StartRadiusCells"/>;
+    /// else none. A start on a real area never jumps a wall.</summary>
+    public static IEnumerable<NavCell> OtherStarts(WalkGraph graph, Vector3 start, float vertical, NavCell first)
+    {
+        if (Area(graph, first, MaxStartIsland) is not { } island)
+        {
+            yield break;
+        }
+        foreach (var cell in graph.CellsNear(start, vertical, NavRoutePlanner.StartRadiusCells))
+        {
+            if (!island.Contains(cell))
+            {
+                yield return cell;
+                yield break;
+            }
+        }
+    }
+
+    /// <summary>For a target past the mesh's edge: the first cell found walking back from <paramref name="target"/>
+    /// toward <paramref name="player"/>, in steps of <see cref="NavRoutePlanner.GoalRadiusCells"/>, that isn't on a
+    /// closed area of at most <see cref="MaxBridgeArea"/> cells without <paramref name="first"/> (f_0150_004's nearest
+    /// cells to its marker are such an island, 31348 cells). Null when there is none.</summary>
+    public static NavCell? EdgeGoal(WalkGraph graph, Vector3 target, Vector3 player, NavCell first)
+    {
+        var length = Ground(target, player);
+        var step = NavRoutePlanner.GoalRadiusCells * graph.File.CellSize;
+        if (!(step > 0))
+        {
+            return null;
+        }
+        var islands = new List<HashSet<NavCell>>();
+        for (var along = 0f; along < length; along += step)
+        {
+            var at = Vector3.Lerp(target, player, along / length);
+            foreach (var cell in graph.CellsNear(at, float.PositiveInfinity, NavRoutePlanner.GoalRadiusCells))
+            {
+                if (islands.Exists(island => island.Contains(cell)))
+                {
+                    break;
+                }
+                if (Area(graph, cell, MaxBridgeArea) is not { } area || area.Contains(first))
+                {
+                    return cell;
+                }
+                islands.Add(area);
+                break;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>A route from <paramref name="first"/> to <paramref name="goal"/> that crosses one gap the cells leave
+    /// where the floor rises or falls: from an edge cell of the player's area to a cell of another at most
+    /// <see cref="BridgeCells"/> across, more than <paramref name="climb"/> above or below it and no steeper than 45°
+    /// (stairs or a slope too steep for the mesh, not a wall: flat gaps are left alone, as walls are). The paths to and
+    /// from the gap, or null when none is found.</summary>
+    public static (IReadOnlyList<NavCell> Lead, IReadOnlyList<NavCell> Onward)? Bridge(
+        WalkGraph graph, NavCell first, NavCell goal, Vector3 target, float climb)
+    {
+        if (Area(graph, first, MaxBridgeArea) is not { } area)
+        {
+            return null;
+        }
+        var edges = area.Where(cell => graph.Neighbours(cell).Count() < 4)
+            .OrderBy(cell => Ground(graph.Centre(cell), target))
+            .Take(BridgeEdges);
+        var pairs = new List<(NavCell From, NavCell To, float Across)>();
+        foreach (var edge in edges)
+        {
+            var at = graph.Centre(edge);
+            foreach (var cell in graph.CellsNear(at, BridgeCells * graph.File.CellSize, BridgeCells))
+            {
+                var there = graph.Centre(cell);
+                var across = Ground(there, at);
+                var rise = MathF.Abs(there.Y - at.Y);
+                if (!area.Contains(cell) && rise > climb && rise <= across)
+                {
+                    pairs.Add((edge, cell, across));
+                    break;
+                }
+            }
+        }
+        foreach (var (from, to, _) in pairs.OrderBy(pair => pair.Across).Take(MaxBridgeTries))
+        {
+            if (PathFinder.Path(graph, to, goal) is { } rest && PathFinder.Path(graph, first, from) is { } lead)
+            {
+                return (lead, rest);
+            }
+        }
+        return null;
+    }
+
+    // Every cell linked to start, or null past limit.
+    private static HashSet<NavCell>? Area(WalkGraph graph, NavCell start, int limit)
+    {
+        var seen = new HashSet<NavCell> { start };
+        var queue = new Queue<NavCell>();
+        queue.Enqueue(start);
+        while (queue.TryDequeue(out var cell))
+        {
+            foreach (var (_, next) in graph.Neighbours(cell))
+            {
+                if (seen.Add(next))
+                {
+                    if (seen.Count > limit)
+                    {
+                        return null;
+                    }
+                    queue.Enqueue(next);
+                }
+            }
+        }
+        return seen;
+    }
+
+    private static float Ground(Vector3 a, Vector3 b) => Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z));
+}

@@ -11,7 +11,7 @@ public sealed class WelcomeMessageTests
 {
     private const string Expected =
         "Metaphor accessibility 0.1.0 is running. In the field, N says what's near you, L says where you are, " +
-        "G guides you.";
+        "Y guides you.";
 
     private static readonly Screen Other = new("Main menu", "RootMenuChoice@ope@ui@app");
 

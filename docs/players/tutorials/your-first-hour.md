@@ -34,7 +34,7 @@ If the download came as a zip, the page also says how to check it
    running. The other two mean it is off; if you hear one of them, or nothing, open
    [Troubleshoot the mod](../how-to/troubleshoot.md).
 3. The first time, the title screen adds a welcome: the mod's name and version, then "is running. In the field, N says
-   what's near you, L says where you are, G guides you." It is said once. `[NEEDS VERIFICATION]` By ear with NVDA.
+   what's near you, L says where you are, Y guides you." It is said once. `[NEEDS VERIFICATION]` By ear with NVDA.
 
 The mod speaks through your screen reader. The game's own voiced lines are the actors; what the mod reads of them is a
 setting, covered in step 4.
@@ -50,7 +50,7 @@ These are the ones to learn first. Keyboard keys are given first, then the contr
 - Where am I. Walking in the field, press `L`, or hold `LB` and press D-pad Left, to hear where you are.
 - What is near. In the field, press `N` to hear what is near you, nearest first. `K` steps to the next thing on that
   list and `J` to the previous one. On the controller, hold `LB` and press D-pad Down or Up.
-- Guide me. In the field, press `G`, or hold `LB` and press D-pad Right, and the mod guides you to a nearby thing with
+- Guide me. In the field, press `Y`, or hold `LB` and press D-pad Right, and the mod guides you to a nearby thing with
   a beep.
 - Settings. Press `F2` on any screen, or hold `LT` and `RT` and press `View` on the controller, to open the mod's
   settings menu. `Escape` or `B` closes it.
@@ -96,7 +96,7 @@ enemy, 45", followed by whether it knocked someone out. A battle that starts wit
 
 Keys in a fight:
 
-- `C`, or hold `LB` and press D-pad Up, or hold `R3`, says the command wheel: each command and the key or button for
+- `F6`, or hold `LB` and press D-pad Up, or hold `R3`, says the command wheel: each command and the key or button for
   it. A quick `R3` press still does Auto Battle.
 - `K` and `J`, or `LB` held with D-pad Down and Left, step to the next and previous enemy and say its HP. They know
   only the enemies you have hit so far, so with none hit yet they say "No enemy hit yet".
