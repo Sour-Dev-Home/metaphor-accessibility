@@ -20,7 +20,7 @@ public sealed class InputFrameReplayTests
     private const int X = 0x8000;
     private const int LeftBumper = 0x0400;
     private const int LbRb = 0x0400 | 0x0800;
-    private const int KeyF = 0x46;
+    private const int KeyF = 0x72;
     private const int KeyR = 0x52;
     private const int KeyT = 0x54;
     private const long OpenWindow = 0x1315afe20;
