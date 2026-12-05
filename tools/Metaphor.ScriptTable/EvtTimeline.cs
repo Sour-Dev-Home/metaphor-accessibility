@@ -10,6 +10,19 @@ public readonly record struct TimedLine(int StartFrame, int LineIndex);
 /// and duration in frames, and for a <c>Msg_</c> the line index it shows (null for any other code).</summary>
 public readonly record struct EvtCommand(int Index, string Code, int ObjectId, int StartFrame, int Duration, int? Line);
 
+/// <summary>An EVT's length in frames (<c>+0x1C</c>) and frame rate (the low 16 bits of <c>+0x20</c>).</summary>
+public readonly record struct EvtHeader(int Frames, int FrameRate);
+
+/// <summary>One object of a scene: its id, type (<c>0x01000101</c> a character) and resource ids.</summary>
+public readonly record struct EvtObject(int Id, int Type, int Resource, int ResourceSub, int ResourceMinor);
+
+/// <summary>One <c>CSD_</c> camera set (docs/findings/csd-camera-set-static.md): start frame, flag word, position,
+/// yaw, pitch and roll in degrees, vertical field of view in degrees, focal length and film height in millimetres.
+/// </summary>
+public readonly record struct EvtCamera(
+    int StartFrame, int Flags, float X, float Y, float Z, float Yaw, float Pitch, float Roll, float Fov, float FocalLength,
+    float FilmHeight);
+
 /// <summary>Reads the commands of an in-engine scene's <c>.EVT</c> timeline (#1015, #1016), in the layout of
 /// docs/findings/event-and-scene-data-static.md (game build 548ddc95…, Steam build 18330018): magic <c>EVT\0</c>, the
 /// command count, offset and record size at <c>+0x40</c>/<c>+0x44</c>/<c>+0x48</c>; each command's code at <c>+0x00</c>,
@@ -32,14 +45,7 @@ public static class EvtTimeline
     /// aren't an EVT this reads or a <c>Msg_</c>'s data lies outside the file.</summary>
     public static IReadOnlyList<EvtCommand>? Commands(ReadOnlySpan<byte> evt)
     {
-        if (evt.Length < HeaderSize || !evt.StartsWith("EVT\0"u8))
-        {
-            return null;
-        }
-        var count = BinaryPrimitives.ReadInt32LittleEndian(evt[0x40..]);
-        var offset = BinaryPrimitives.ReadInt32LittleEndian(evt[0x44..]);
-        var size = BinaryPrimitives.ReadInt32LittleEndian(evt[0x48..]);
-        if (count < 0 || offset < HeaderSize || size < MinCommandSize || (long)offset + (long)count * size > evt.Length)
+        if (Table(evt, 0x40, MinCommandSize) is not { Count: var count, Offset: var offset, Size: var size })
         {
             return null;
         }
@@ -65,5 +71,91 @@ public static class EvtTimeline
         }
         // OrderBy is stable, so equal frames keep the file's order.
         return [.. commands.OrderBy(c => c.StartFrame)];
+    }
+
+    /// <summary>The scene's length and frame rate, or null when the bytes aren't an EVT this reads. The upper half of
+    /// <c>+0x20</c> is non-zero in some files and isn't part of the rate (the finding's step 6).</summary>
+    public static EvtHeader? Header(ReadOnlySpan<byte> evt) =>
+        evt.Length < HeaderSize || !evt.StartsWith("EVT\0"u8)
+            ? null
+            : new EvtHeader(BinaryPrimitives.ReadInt32LittleEndian(evt[0x1c..]), BinaryPrimitives.ReadUInt16LittleEndian(evt[0x20..]));
+
+    /// <summary>Every object in the file's order (count, offset and record size at <c>+0x30</c>/<c>+0x34</c>/
+    /// <c>+0x38</c>; id <c>+0x00</c>, type <c>+0x04</c>, resource <c>+0x10</c>, its sub and minor ids the 16-bit words
+    /// at <c>+0x14</c>/<c>+0x16</c>), or null when the bytes aren't an EVT this reads.</summary>
+    public static IReadOnlyList<EvtObject>? Objects(ReadOnlySpan<byte> evt)
+    {
+        if (Table(evt, 0x30, MinObjectSize) is not { Count: var count, Offset: var offset, Size: var size })
+        {
+            return null;
+        }
+        var objects = new List<EvtObject>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var o = evt.Slice(offset + i * size, size);
+            objects.Add(new(
+                BinaryPrimitives.ReadInt32LittleEndian(o), BinaryPrimitives.ReadInt32LittleEndian(o[0x04..]),
+                BinaryPrimitives.ReadInt32LittleEndian(o[0x10..]), BinaryPrimitives.ReadInt16LittleEndian(o[0x14..]),
+                BinaryPrimitives.ReadInt16LittleEndian(o[0x16..])));
+        }
+        return objects;
+    }
+
+    /// <summary>Every <c>CSD_</c> camera set in start-frame order, or null when the bytes aren't an EVT this reads or
+    /// a <c>CSD_</c>'s data is shorter than its fields or lies outside the file. The layout is
+    /// docs/findings/csd-camera-set-static.md's: flag word <c>+0x00</c>, position <c>+0x04</c>..<c>+0x0C</c>, yaw,
+    /// pitch, roll <c>+0x10</c>..<c>+0x18</c>, field of view <c>+0x1C</c>, focal length <c>+0x20</c>, film height
+    /// <c>+0x24</c>. The field order is EvtTool's P5 one (tge-was-taken/EvtTool, commit 92c539ba,
+    /// <c>src/EvtTool/Commands/CsdCommandData.cs</c>, no licence file: layout facts only, no code copied; CREDITS.md),
+    /// checked against Metaphor's files in that finding.</summary>
+    public static IReadOnlyList<EvtCamera>? Cameras(ReadOnlySpan<byte> evt)
+    {
+        if (Table(evt, 0x40, MinCommandSize) is not { Count: var count, Offset: var offset, Size: var size })
+        {
+            return null;
+        }
+        var cameras = new List<EvtCamera>();
+        for (var i = 0; i < count; i++)
+        {
+            var command = evt.Slice(offset + i * size, size);
+            if (!command.StartsWith("CSD_"u8))
+            {
+                continue;
+            }
+            var dataAt = BinaryPrimitives.ReadInt32LittleEndian(command[0x18..]);
+            var dataSize = BinaryPrimitives.ReadInt32LittleEndian(command[0x1c..]);
+            if (dataAt < 0 || dataSize < CameraFieldsSize || (long)dataAt + dataSize > evt.Length)
+            {
+                return null;
+            }
+            var d = evt.Slice(dataAt, CameraFieldsSize);
+            cameras.Add(new(
+                BinaryPrimitives.ReadInt32LittleEndian(command[0x10..]), BinaryPrimitives.ReadInt32LittleEndian(d),
+                Float(d, 0x04), Float(d, 0x08), Float(d, 0x0c), Float(d, 0x10), Float(d, 0x14), Float(d, 0x18),
+                Float(d, 0x1c), Float(d, 0x20), Float(d, 0x24)));
+        }
+        return [.. cameras.OrderBy(c => c.StartFrame)];
+    }
+
+    private static float Float(ReadOnlySpan<byte> data, int at) => BinaryPrimitives.ReadSingleLittleEndian(data[at..]);
+
+    private const int MinObjectSize = 0x18;
+
+    // The camera fields read: the flag word through the film height.
+    private const int CameraFieldsSize = 0x28;
+
+    // A table's count, offset and record size at header +at, when the magic is there and the table lies in the file.
+    private static (int Count, int Offset, int Size)? Table(ReadOnlySpan<byte> evt, int at, int minSize)
+    {
+        if (evt.Length < HeaderSize || !evt.StartsWith("EVT\0"u8))
+        {
+            return null;
+        }
+        var count = BinaryPrimitives.ReadInt32LittleEndian(evt[at..]);
+        var offset = BinaryPrimitives.ReadInt32LittleEndian(evt[(at + 4)..]);
+        var size = BinaryPrimitives.ReadInt32LittleEndian(evt[(at + 8)..]);
+        return count < 0 || offset < HeaderSize || size < minSize || (long)offset + (long)count * size > evt.Length
+            ? null
+            : (count, offset, size);
     }
 }

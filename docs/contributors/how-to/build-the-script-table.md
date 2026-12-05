@@ -58,7 +58,25 @@ It prints the summary and writes four files to `out/script-table/`, replacing th
 | `duration` | The duration in frames at `+0x14`. |
 | `line` | For a `Msg_`, its line index: the `n` of the table's `MES_<scene>_<n>` label; `null` otherwise. |
 
-No camera or fade fields are decoded: what `CSD_` and `Fd__` data hold is `[NEEDS VERIFICATION]`.
+No camera or fade fields are in the timeline. `CSD_`'s camera fields are decoded in
+[csd-camera-set-static.md](../../findings/csd-camera-set-static.md) and read by `EvtTimeline.Cameras`; `Fd__`'s are
+`[NEEDS VERIFICATION]`.
+
+## The scene index
+
+`scene-index` writes one entry per scene, ids and counts only, so the file can be committed (#1619 item 5). It needs
+the story flag graph that `tools/Metaphor.StoryFlags` writes (#1626):
+
+```sh
+dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- scene-index \
+  --story-graph out/story-flags/story-graph.json --scenes "e00_*,e01_*" --out data/scenes/chapter1-scenes.json
+```
+
+Every scene a graph node plays is indexed, plus the EVT scenes `--scenes` keeps, in story order. Each entry holds the
+length in frames and the frame rate, the speaker ids, the characters (`0x01000101`) and other models (`0x00040101`)
+with their resource ids, a count per command code, the camera cuts (`CSD_`) and their frames, the `Msg_` count, and the
+flags the nodes playing it need, need off, set and clear. `--out` must be under the repository's `data/` or `out/`; `--game`,
+`--extracted` and `--lang` work as above.
 
 ## What to know before using it
 
