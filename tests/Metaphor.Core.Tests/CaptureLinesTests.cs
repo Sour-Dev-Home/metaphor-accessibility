@@ -85,6 +85,24 @@ public sealed class CaptureLinesTests
     }
 
     [Fact]
+    public void APadBitsLineNamesTheMaskTheBitsDownAndUpAndWhatStaysHeld()
+    {
+        Assert.Equal("pad-bits pad0 mask=0x0440 down=0x0040(DpadDown) up=0x0000(none) held=0x0400(LB)",
+            CaptureLines.PadBits(0, 0x0400, 0x0440));
+        Assert.Equal("pad-bits pad1 mask=0x0400 down=0x0000(none) up=0x1000(Y) held=0x0400(LB)",
+            CaptureLines.PadBits(1, 0x1400, 0x0400));
+        Assert.Equal("pad-bits pad0 mask=0xc000 down=0xc000(A+X) up=0x0000(none) held=0x0000(none)",
+            CaptureLines.PadBits(0, 0, 0xC000));
+    }
+
+    [Fact]
+    public void NoPadBitsLineWhenTheMaskDidNotChange()
+    {
+        Assert.Null(CaptureLines.PadBits(0, 0x1400, 0x1400));
+        Assert.Null(CaptureLines.PadBits(0, 0, 0));
+    }
+
+    [Fact]
     public void NoPressLineWhenNoWatchedButtonWentDown()
     {
         Assert.Null(CaptureLines.Presses(0, 0x0008, 0x0008));
