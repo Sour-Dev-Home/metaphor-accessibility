@@ -58,6 +58,11 @@ public sealed class StatusPage : IPadWatcher, ICursorObserver, ISerialResolveObs
     private int? row;
     private bool waiting;
 
+    // A direct opening (#1691): stat names fetched with no Party list last focused arm it, the character's name then
+    // opens the page on that one character until the next cursor record.
+    private bool armed;
+    private bool direct;
+
     public StatusPage(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner, PartyFocus party)
     {
         ArgumentNullException.ThrowIfNull(serials);
@@ -86,14 +91,21 @@ public sealed class StatusPage : IPadWatcher, ICursorObserver, ISerialResolveObs
     /// <summary>A condition bit's name (<see cref="ConditionNames.Name"/>); none when not given.</summary>
     public Func<int, string?> ConditionName { get; init; } = _ => null;
 
-    /// <summary>Whether the page is open: from Y on Party to the next cursor record.</summary>
+    /// <summary>Whether to speak the page when it opens with no Party list before it (#1691), as the treasure-box
+    /// script's <c>CampStatus_OpenWithFixCharacter</c> may open it; off when not given. Which screen that script opens,
+    /// and that the page fetches the stat names and the character's name then as it does on Y, are
+    /// <c>[NEEDS VERIFICATION]</c> by ear, so this is a testing setting.</summary>
+    public Func<bool> OpenedDirectlyOn { get; init; } = () => false;
+
+    /// <summary>Whether the page is open: from Y on Party, or a direct opening's stat names, to the next cursor
+    /// record.</summary>
     public bool Open
     {
         get
         {
             lock (gate)
             {
-                return row is not null;
+                return row is not null || armed || direct;
             }
         }
     }
@@ -117,7 +129,7 @@ public sealed class StatusPage : IPadWatcher, ICursorObserver, ISerialResolveObs
         }
         if (say is { } at)
         {
-            Say(at, heading);
+            SayRow(at, heading);
         }
     }
 
@@ -130,6 +142,8 @@ public sealed class StatusPage : IPadWatcher, ICursorObserver, ISerialResolveObs
             cursorClass = input.ScreenClass;
             row = null;
             waiting = false;
+            armed = false;
+            direct = false;
             if (IsParty(input.ScreenClass))
             {
                 partyRow = input.Index;
@@ -146,12 +160,15 @@ public sealed class StatusPage : IPadWatcher, ICursorObserver, ISerialResolveObs
             : -1;
         if (stat < 0)
         {
+            Named(resolve);
             return;
         }
+        var directOn = OpenedDirectlyOn();
         int? say = null;
         lock (gate)
         {
             statNames[stat] = serials.TextOf(resolve.Serial, cleaner);
+            armed |= directOn && row is null && !direct && !IsParty(cursorClass);
             if (waiting && statNames.All(name => name is not null))
             {
                 waiting = false;
@@ -160,8 +177,33 @@ public sealed class StatusPage : IPadWatcher, ICursorObserver, ISerialResolveObs
         }
         if (say is { } at)
         {
-            Say(at, heading: true);
+            SayRow(at, heading: true);
         }
+    }
+
+    // A direct opening's character: the name fetched next after the stat names, as on Y (the finding above), its PCnn
+    // the unit; one the party can't read says its name alone. Any other fetch but a heading (flags 6, 8) disarms: the
+    // new-skill view fetches the same stat names, then skill texts and names, then a member's name
+    // (docs/raw-sources/new-skill-view-message-log-2026-12-01.md). Whether RB and LB switch character on this route, and
+    // what the protagonist's name fetch is before any Party list, are [NEEDS VERIFICATION]: shoulders say nothing here,
+    // and the protagonist's name falls back to the fetched text.
+    private void Named(SerialResolved resolve)
+    {
+        var member = MemberRun.IsMember(serials, resolve);
+        lock (gate)
+        {
+            if (!armed || !member)
+            {
+                armed &= !member && resolve.Flags is 6 or StatNameFlags;
+                return;
+            }
+            armed = false;
+            direct = true;
+        }
+        var unit = PartyMember.UnitOfName(serials.FindBySerial(resolve.Serial)?.Label);
+        var name = unit == PartyFocus.ProtagonistUnit ? party.NameAt(0) : null;
+        Say(name ?? serials.TextOf(resolve.Serial, cleaner), unit is { } known ? party.MemberOfUnit(known) : null,
+            heading: true);
     }
 
     // Under the gate: Y with the Party list last focused opens the page on its row, said now or once the stat names come.
@@ -189,9 +231,11 @@ public sealed class StatusPage : IPadWatcher, ICursorObserver, ISerialResolveObs
         return row;
     }
 
-    private void Say(int at, bool heading)
+    private void SayRow(int at, bool heading) => Say(party.NameAt(at), party.MemberAt(at), heading);
+
+    private void Say(string? name, PartyMember? member, bool heading)
     {
-        string?[] parts = [heading ? "Status" : null, party.NameAt(at), .. Values(party.MemberAt(at))];
+        string?[] parts = [heading ? "Status" : null, name, .. Values(member)];
         var line = string.Join(", ", parts.OfType<string>());
         if (line.Length > 0)
         {

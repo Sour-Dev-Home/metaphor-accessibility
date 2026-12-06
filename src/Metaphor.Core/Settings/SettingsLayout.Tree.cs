@@ -38,7 +38,7 @@ public static partial class SettingsLayout
                 "speech.settingsHelp",
                 "speech.keyConfigBindings", "speech.nameReadBack", "speech.equipmentMenu", "speech.equipmentRank", "speech.skillMenuCosts", "speech.skillMenuSynthesisNeeds", "speech.systemMenu",
                 "speech.followerList", "speech.partyLevel", "speech.statusPage",
-                "speech.statusExpToNext"]),
+                "speech.statusExpToNext", "speech.statusPageDirect"]),
         new(Battle, "Hits and enemies",
             ["speech.battleHits", "speech.battleHitSpeech", "speech.battleActionLines", "speech.battleOutcomes",
                 "speech.battleHitStyle", "speech.battleEnemyKeys",

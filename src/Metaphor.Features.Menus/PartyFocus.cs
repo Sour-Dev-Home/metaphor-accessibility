@@ -135,6 +135,9 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// Gallica's placeholder.</summary>
     public PartyMember? MemberAt(int row) => Unit(row) is { } unit ? Member(unit) : null;
 
+    /// <summary>The member whose unit is <paramref name="unit"/>, or null when it can't be read (Gallica's never is).</summary>
+    public PartyMember? MemberOfUnit(int unit) => Member(unit);
+
     /// <summary>Speaks the focus when one of the three screens is entered or its focus moves.</summary>
     public void Observe(ScreenEvent change)
     {

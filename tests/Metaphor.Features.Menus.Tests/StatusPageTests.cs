@@ -38,6 +38,7 @@ public sealed class StatusPageTests
     private FakeItems? items = new();
     private bool menusOpen = true;
     private bool expToNext;
+    private bool scripted;
     private LevelExpTable? levels;
     private int mark;
 
@@ -65,6 +66,7 @@ public sealed class StatusPageTests
             ConditionName = mask => mask == Poison ? "Poison" : null,
             ExpToNextOn = () => expToNext,
             LevelExp = () => levels,
+            OpenedDirectlyOn = () => scripted,
         };
         var screens = new MenuScreens(KnownScreens.All);
         screens.MenusRead(open: true);
@@ -331,6 +333,88 @@ public sealed class StatusPageTests
         Cursor(PartyClass, 2);
 
         Assert.Equal(["Hulkenberg, 480 HP, 90 MP, front row, 3 of 5"], Said());
+    }
+
+    // #1691: a field script (CampStatus_OpenWithFixCharacter) may open the page with no Party list before it, so its own
+    // fetches open it: the stat names, then the character's name, whose PCnn names the member.
+    [Fact]
+    public void OpenedWithoutThePartyListItSaysTheCharacterItsNameFetchNames()
+    {
+        scripted = true;
+        menusOpen = false;
+
+        StatNamesFetched(1);
+
+        Assert.Equal(["Status, Hulkenberg, level 40, St 20, Ma 15, En 18, Ag 17, Lk 12"], Said());
+        Assert.True(page.Open);
+    }
+
+    [Fact]
+    public void OpenedWithoutThePartyListOnAMemberItCantReadItSaysTheName()
+    {
+        scripted = true;
+
+        StatNamesFetched(2);
+
+        Assert.Equal(["Status, Heismay"], Said());
+    }
+
+    // The new-skill view's fetches (docs/raw-sources/new-skill-view-message-log-2026-12-01.md): the same stat names,
+    // then a skill's text (flags 7) and name before a member's name, so it isn't the Status page.
+    [Fact]
+    public void TheNewSkillViewsFetchesDontOpenIt()
+    {
+        scripted = true;
+        foreach (var serial in Enumerable.Range(SystemFirst, 5))
+        {
+            messages.Resolved(new SerialResolved(serial, StatusPage.StatNameFlags));
+        }
+        messages.Resolved(new SerialResolved(SystemFirst + 5, 7));
+
+        messages.Resolved(new SerialResolved(1, 9));
+
+        Assert.Empty(Said());
+        Assert.False(page.Open);
+    }
+
+    [Fact]
+    public void OpenedWithoutThePartyListWithTheSettingOffItSaysNothing()
+    {
+        StatNamesFetched(1);
+
+        Assert.Empty(Said());
+        Assert.False(page.Open);
+    }
+
+    [Fact]
+    public void OpenedWithoutThePartyListShouldersDontSwitchAndACursorRecordEndsIt()
+    {
+        scripted = true;
+        OnParty(0);
+        Cursor(TacticsClass, 0);
+        StatNamesFetched(1);
+        mark = announcer.Said.Count;
+
+        Press(RB);
+        Assert.Empty(Said());
+
+        Cursor(TacticsClass, 0);
+        Assert.False(page.Open);
+        messages.Resolved(new SerialResolved(1, 9));
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void WithTheSettingOnYOnPartyStillSaysTheRowOnce()
+    {
+        scripted = true;
+        OnParty(2);
+        mark = announcer.Said.Count;
+        Press(Y);
+
+        StatNamesFetched(1);
+
+        Assert.Equal(["Status, Hulkenberg, level 40, St 20, Ma 15, En 18, Ag 17, Lk 12"], Said());
     }
 
     private sealed class FakeParty : IBattleParty
