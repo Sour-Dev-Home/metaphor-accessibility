@@ -61,6 +61,27 @@ public sealed class ObjectiveGatingTests
         Assert.Equal((-4207.9f, 9000.9f), (target.Unit.X, target.Unit.Z));
     }
 
+    // #1708: a late-game side mission's first door, from the by-ear capture of 2026-12-05 (game build 548ddc95, report
+    // log line quoted on issue #1708; no saved log, [NEEDS VERIFICATION by ear]). f_0178 is outside the f_015x story dungeons (DungeonMissionFlags.IsStoryDungeon), so the row is a main
+    // mission row and the waypoint needs no dungeon gate.
+    [Fact]
+    public void MapThreeSevenOneRowEightyNineLeadsToTheSideMissionsFirstDoor()
+    {
+        var json = File.ReadAllText(Path.Combine(ObjectiveDataTests.RepositoryRoot(), "data", "objectives",
+            ObjectiveData.WaypointsFile));
+        var missionRows = Enumerable.Range(0, 90).Select(row => new MainMissionRow(MainMissionFlags.First + row, $"R{row}")).ToList();
+        var guide = new ObjectiveGuide(
+            flag => flag is >= MainMissionFlags.First and < MainMissionFlags.First + 90, () => missionRows, map => map == 371 ? (178, 41) : null,
+            new MapIconPointSource(_ => null, _ => { }, MapIconPointsTests.Inline),
+            new FittedMapToWorld(new Dictionary<string, MapConversion>()),
+            ObjectiveData.ParseWaypoints(json), markerGates: ObjectiveData.ParseMarkerGates(json));
+
+        var target = guide.Find(371, At(0, 0)).Target;
+
+        Assert.NotNull(target);
+        Assert.Equal((36.3f, 1438.1f), (target.Unit.X, target.Unit.Z));
+    }
+
     [Fact]
     public void BeforeTheStepTheMarkerLeadsAndTheLaterWaypointWaits()
     {

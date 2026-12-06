@@ -8,7 +8,7 @@ namespace Metaphor.Features.Dialogue;
 /// label is shown right after, in the same call, so it is spoken once; so is a choice's prompt, which
 /// <see cref="DialogueChoices"/> speaks as the choice opens and the window shows next (#541,
 /// docs/findings/reply-choice-routes-static.md).</summary>
-[FeatureSetting<DialogueFeature>(DialogueFeature.Narration)]
+[FeatureSetting<DialogueFeature>(DialogueFeature.Narration, DialogueFeature.VirtueRise)]
 public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IChoiceRequestObserver
 {
     private readonly IMessageLookup messages;
@@ -33,8 +33,12 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
     /// so they are left to it.</summary>
     private const string GameOverPrefix = "MES_GAMEOVER_";
 
+    // A Royal Virtue rise says its virtue and amount while this says so (#1720, <see cref="VirtueRise"/>).
+    private readonly Func<bool> virtueRiseOn;
+
     public DialogueLines(
-        IMessageLookup messages, DialogueAnnouncer dialogue, TimeProvider? time = null, Func<bool>? narrationOn = null)
+        IMessageLookup messages, DialogueAnnouncer dialogue, TimeProvider? time = null, Func<bool>? narrationOn = null,
+        Func<bool>? virtueRiseOn = null)
     {
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(dialogue);
@@ -42,6 +46,7 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
         this.dialogue = dialogue;
         this.time = time ?? TimeProvider.System;
         this.narrationOn = narrationOn ?? (() => false);
+        this.virtueRiseOn = virtueRiseOn ?? (() => false);
     }
 
     /// <summary>Speaks the message with the line's label; says nothing when there is none.</summary>
@@ -80,7 +85,8 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
     /// with no request (#622, docs/raw-sources/save-complete-popup-session-2026-11-22.md). Kind 2, the day count and
     /// the arrival narration (#908, docs/findings/chapter1-silent-text-audit-logged.md), is spoken with no speaker, queued
     /// behind what is being said, when the narration setting is on; the game-over lines in it are left to
-    /// <see cref="GameOverScreen"/>.</summary>
+    /// <see cref="GameOverScreen"/>. A Royal Virtue rise names its virtue and amount when that setting is on (#1720).
+    /// </summary>
     public void Observe(LineShown line)
     {
         ArgumentNullException.ThrowIfNull(line);
@@ -108,6 +114,7 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
             dialogue.Show(null, message.Text, interrupt: false);
             return;
         }
-        dialogue.Show(message.Speaker, message.Text);
+        var text = virtueRiseOn() ? VirtueRise.Fill(message, line.Numbers, messages) ?? message.Text : message.Text;
+        dialogue.Show(message.Speaker, text);
     }
 }

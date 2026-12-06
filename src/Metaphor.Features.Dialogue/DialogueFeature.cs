@@ -27,6 +27,13 @@ public enum DialogueFeature
         "stand-in and the others are left out. Needs `termNames`.")]
     MoreTermNames,
 
+    /// <summary>A Royal Virtue rise saying its virtue and how much it rose (#1720), the amount read from the line's
+    /// message variable, not yet heard. Its own setting while it is tested.</summary>
+    [SettingKey("speech", "virtueRise", "Virtue rise", Testing = true, Order = 1182, Description = "A Royal Virtue " +
+        "rise saying which virtue rose and by how much, such as \"Your Royal Virtue of Courage increased by 2!\". " +
+        "Needs `dialogue`.")]
+    VirtueRise,
+
     /// <summary>A name tag whose name can't be read saying "name", reported in Debug builds, rather than being dropped
     /// (#107). Separate from the dialogue while it is tested.</summary>
     [SettingKey("speech", "nameStandIn", "Name stand-in", Testing = true, Order = 1183, Description = "A name a " +

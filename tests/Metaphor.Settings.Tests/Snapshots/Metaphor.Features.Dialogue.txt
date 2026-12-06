@@ -12,4 +12,5 @@ speech.narration | Narration | off | testing
 speech.sceneDescriptions | Scene descriptions | off | testing
 speech.speakerOncePerScene | Speaker once per scene | off | testing
 speech.termNames | Term names | on | done
+speech.virtueRise | Virtue rise | off | testing
 speech.windowCloseStop | Window close stop | on | done
