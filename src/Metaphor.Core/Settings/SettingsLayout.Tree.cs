@@ -72,7 +72,7 @@ public static partial class SettingsLayout
                 "field.routePings", "field.autoWalk", "field.keyboardWalk"],
             ["field.objectiveExits", "field.objectiveStoryTriggers", "field.lockPause", "field.turnPings", "limits.field.turnPingDegrees"]),
         new(Exploring, "Walls and sonar",
-            ["field.wallTones", "limits.field.wallRange", "field.wallSound", "field.sonar",
+            ["field.wallTones", "limits.field.wallRange", "field.wallSound", "field.sonar", "field.sonarToggle",
                 "limits.field.sonarRange", "field.pickupVoice", "limits.field.pickupVoiceVolume", "field.soundFiles",
                 "field.blockedBump"],
             ["field.behindMuffle", "limits.field.behindMuffleDegrees", "field.heightPan", "field.nearFieldPan",

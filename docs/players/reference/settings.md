@@ -208,7 +208,7 @@ the game.
 | `nearby` | The nearby list: N, or LB with Down and Up on the D-pad. | `true` |
 | `nearbyCategories` | The nearby list's categories: `]` and `[`, or the pad chord if you bind one. | `true` |
 | `whereAmI` | "Where am I": L, or LB with Left on the D-pad. | `true` |
-| `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. Still being tested. | testing, off |
+| `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. | `true` |
 | `guidance` | The guidance beep toward a nearby thing: Y, or LB with Right on the D-pad. | `true` |
 | `guidancePause` | The beep pausing, not ending, while the game has control (a cutscene or a line), and coming back once free roam has held. Needs `guidance`. | `true` |
 | `reach` | The callout when a door, chest or thing to pick up comes into reach: "Door, in reach", "Item, in reach". | `true` |
@@ -216,6 +216,7 @@ the game.
 | `shoulderHold` | In the field, LB and RB reach the game when you let go, so LB with RB (the reader) and LB with the D-pad open neither the popularity ranking nor the map. Tapped alone, they still open them. | `true` |
 | `cameraTilt` | "Camera looking down" or "Camera looking up" when the camera tilts past a limit, "Camera level" when it comes back, and the camera's tilt at the end of "where am I". The limits are in `limits`. | `true` |
 | `sonar` | Continuous steady sounds fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within `field.nearbyRadius`: with `soundFiles`, a mallet note for people you can talk to (never passers-by; the tip names the keys to pick and guide to them), a bell for objects and a plucked string for exits in sound set 1, quieter and duller farther off, higher above you and lower below, silent on another floor (`limits.field.sonarMode` chooses always, held chord or off; the settings menu's one Sonar row sets both). | `true` |
+| `sonarToggle` | In free roam, End, or LB with B on the pad, turns the sonar (`sonar`) on or off and says "Sonar on" or "Sonar off". It changes the setting itself, as the settings menu's Sonar row does, so it stays that way; turning it on keeps a held mode, and sets always when the mode was off. Still being tested. | testing, off |
 | `wallTones` | A low steady tone for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps the mod has no walking map for, which it says once. The range and volume are in `limits`. | `true` |
 | `routePings` | A ping from the direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes from the next corner when the way bends, one low note when there is no path. Its volume is in `limits`. Still being tested. | testing, off |
 | `soundFiles` | The sonar, wall tones, route pings and enemy noticed and gave-up sounds play the mod's generated sound sets (`field.soundSet` in `limits`, F5 to reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its plain tone. | `true` |
@@ -367,7 +368,7 @@ read as one list, without its group names.
 | Exploring › Finding things, advanced | `field.nearbyHeight` |
 | Exploring › Guidance | `field.guidance`, `field.objectiveGuidance`, `field.guidancePause`, `field.cornerAdvice`, `field.routePings`, `field.autoWalk`, `field.keyboardWalk` |
 | Exploring › Guidance, advanced | `field.objectiveExits`, `field.objectiveStoryTriggers`, `field.lockPause`, `field.turnPings`, `limits.field.turnPingDegrees` |
-| Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `limits.field.sonarRange`, `field.pickupVoice`, `limits.field.pickupVoiceVolume`, `field.soundFiles`, `field.blockedBump` |
+| Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `field.sonarToggle`, `limits.field.sonarRange`, `field.pickupVoice`, `limits.field.pickupVoiceVolume`, `field.soundFiles`, `field.blockedBump` |
 | Exploring › Walls and sonar, advanced | `field.behindMuffle`, `limits.field.behindMuffleDegrees`, `field.heightPan`, `field.nearFieldPan`, `field.sharpCentrePan`, `field.headShadow`, `field.hrtf`, `limits.field.sonarExitEvery`, `limits.field.sonarPitch`, `limits.field.sonarPerKind`, `limits.field.sonarVoices`, `limits.field.sonarLoop`, `limits.field.sonarSpacing`, `limits.field.sonarLength`, `field.sonarGrid` |
 | Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.fieldResult`, `field.enemyAwareness`, `field.strikeReach`, `field.squadBattleCue`, `limits.field.squadBattleReach`, `field.enemyVoice`, `limits.field.enemyVoiceRange`, `limits.field.enemyVoiceVolume`, `field.sightZones`, `field.sightZoneSound`, `limits.field.sightZoneHeight`, `field.pauseInSettings`, `field.quietInSettings` |
 | Exploring › Map cursor | `field.mapCursor`, `field.cursorNorthUp`, `field.cursorListener`, `field.cursorWalls`, `field.cursorWalk` |

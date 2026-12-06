@@ -35,10 +35,11 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Step to the next thing on that list | `K` | `LB` held, then D-pad `Down` | Walking in the field |
 | Step to the previous thing | `J` | `LB` held, then D-pad `Up` | Walking in the field |
 | Say where you are | `L` | `LB` held, then D-pad `Left` | Walking in the field |
-| Describe the area (testing) | `P` | none | Walking in the field |
+| Describe the area | `P` | none | Walking in the field |
 | Guide you to a nearby thing with a beep | `Y` | `LB` held, then D-pad `Right` | Walking in the field |
 | Next or previous nearby category | `]` and `[` | none yet | Walking in the field |
 | Hold to hear the sonar in held mode (testing) | `Z` held | `LB` held, then `X` | Walking in the field |
+| Turn the sonar on or off, saying "Sonar on" or "Sonar off" (testing) | `End` | `LB` held, then `B` | Walking in the field |
 | Reload the navigation sound files (testing) | `F5` | none | Walking in the field |
 | Move the map cursor (testing) | `V` held, then the arrow keys | `LB` held, then the right stick | Walking in the field |
 | With the map cursor out: bookmark its spot, jump to a bookmark, guide there (testing) | `B`; `K` and `J`; `Y` | `R3`; D-pad `Down` and `Up`; D-pad `Right`, with `LB` held | Walking in the field |
@@ -164,7 +165,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - `L` says the place you are in, such as "Principality of Oceana, Forsaken Tower", or "Place not known yet", then the
   current main mission: "Mission:", its title and its current objective. The mod also says a new mission by itself
   once you're back in the field.
-- `P`, with `areaDescription` on (testing), says a short description of the place you are in, written by the mod's
+- `P`, with `areaDescription` on, says a short description of the place you are in, written by the mod's
   contributors from play, or the place's name when it has none yet. Chapter 1's descriptions are still to be written.
 - `O`, with objective guidance on (testing), guides you to the current objective's nearest marker, with the same beep
   as `Y`. Press `O` again while guidance runs to stop it: "Guidance off" (#1445).

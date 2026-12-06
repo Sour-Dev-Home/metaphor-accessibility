@@ -49,6 +49,9 @@ public static class FieldKeys
         new(KeyPlaces.Field, FieldFeature.Sonar, new(
             "Hold to hear the sonar in held mode", new("field", "sonarKey", SonarKeys.SonarKey),
             new("field", "sonarButton", SonarKeys.SonarButton), Hold)),
+        new(KeyPlaces.Field, FieldFeature.SonarToggle, new(
+            "Turn the sonar on or off", new("field", "sonarToggleKey", SonarKeys.ToggleKey),
+            new("field", "sonarToggleButton", SonarKeys.ToggleButton), Hold)),
         new(KeyPlaces.Field, FieldFeature.SoundFiles, new(
             "Reload the navigation sound files", new("field", "reloadSoundsKey", SonarKeys.ReloadSoundsKey))),
         new(KeyPlaces.Field, FieldFeature.StickScan, new(
