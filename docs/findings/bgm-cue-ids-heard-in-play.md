@@ -4,15 +4,18 @@
 - **Method:** Our own Reloaded-II mod reading the running game's memory, as those community mods do (the
   playthrough probes' `bgm` trail lines, PR #1621); and reading the game's own data archives (CPK) offline with our
   read-only tool (`tools/Metaphor.BgmCues`)
-- **Sources:** none, see Steps; builds on [bgm-cue-and-start-static.md](bgm-cue-and-start-static.md) and
+- **Sources:** [the soundtrack video's track list](../raw-sources/metaphor-special-soundtrack-video-tracks-2026-12-05.md),
+  [published descriptions](../raw-sources/metaphor-soundtrack-published-2026-11-29.md),
+  [key and tempo figures](../raw-sources/metaphor-soundtrack-key-tempo-estimates-2026-12-05.md); builds on [bgm-cue-and-start-static.md](bgm-cue-and-start-static.md) and
   [bgm-cue-table-static.md](bgm-cue-table-static.md)
 - **Functions:** none
 
 For #1615, step 2. Every non-`-1` value the probe read at the BGM object's `+0x84` is a `CueId` in `bgm.acb`'s
 `CueTable`, and equals the cue its player keeps at `+0x28`, which `CuePlay` hands to `criAtomExPlayer_SetCueId`. So
 `+0x84` is the playing cue id, read with no hook. Two sessions heard 12 distinct cues, all in the table, each tied to
-what was happening in [`data/music/bgm-cues-heard.json`](../../data/music/bgm-cues-heard.json). None is matched to a
-track of the #1159 soundtrack analysis yet, so that file's tempo, key and loudness columns are null.
+what was happening in [`data/music/bgm-cues-heard.json`](../../data/music/bgm-cues-heard.json). Matched to the
+soundtrack video's titles: none sure, 3 likely (4017, 1012, 1100), 9 unmatched. The tempo, key and loudness
+columns stay null: the analysis' per-track figures are not on this PC.
 
 ## Evidence
 
@@ -36,11 +39,26 @@ track of the #1159 soundtrack analysis yet, so that file's tempo, key and loudne
 - **Families.** 11 of the 12 are `<NN>_demo` cues (1000 + NN); 4017 is an `<NN>_atlus_demo` cue
   ([cue families](bgm-cue-table-static.md#evidence)). Three carry a `BeatSyncInfoTable` tempo: 1068 at 108 BPM and
   1087 at 93 BPM (4 beats a bar), 4017 at 120 BPM (8).
-- **Why nothing is matched.** The soundtrack analysis on hand gives per track number only LUFS, a tempo, a key and a
-  key-change count; the titles and times are in the GPU fleet's `tracks.json`, not on this PC. Tempo alone can't
+- **Titles to cues.** The cue names (`<NN>_demo`) say nothing, so each match rests on where the cue played, the
+  titles and published descriptions, and loop length; no match is confirmed by ear.
+  - 4017 to 3 "Traversing the Wastes", likely: it played over the Sandstorm Barrens (`f_0150_001`) in both sessions,
+    (session 1 from map 372, session 2 from scene `e01_004_001`), and RPGFan calls "Traversing the Wastes" the
+    overworld theme. Against it: no analysed tempo is near its 120 BPM (below).
+  - 1012 to 13 "Royal Capital Grand Trad", likely: it started at scene `e02_001_001m` and played over Sunlumeo Street
+    (`f_0001_001`, saved as "Grand Trad: Sunlumeo Street") and the Regalith Grand Cathedral. The trail logs no time
+    of day, so 14 "-Night" is the alternative.
+  - 1100 to 23 "Warriors in Valour", likely: a battle cue, RPGFan names "Warriors in Valour" the battle theme, and
+    its loop (43.423 to 105.359 s, 61.936 s) is 40.00 bars of 4 at Tunebat's 155 BPM for that title (an estimate, so
+    a weak check, not proof). The other battle cue, 1057, loops
+    76.8 s, 49.6 such bars; it stays unmatched (11 "Warriors in Arms" or 21 "Formidable Foe").
+  - The other 9 are unmatched, with candidates in the data file where a title fits the place: 1087's free dungeon
+    (maps 371, 372) has no verified in-game name, and several titles name dungeons.
+  - Video lengths include fades and don't separate candidates (13 is 124 s, 14 is 128 s; 1012 loops 0 to 90.967 s).
+- **Analysis figures.** The soundtrack analysis on hand gives per track number only LUFS, a tempo, a key and a
+  key-change count, and is not saved on this PC. Tempo alone can't
   pick a track: 108 BPM sits next to three tracks' 107.7, 93 next to one track's 92.3 whose key margin is 0.041
-  (ambiguous), and no track's tempo is near 120 (nearest 117.5 and 123.0). So every row reads
-  `"match": "unmatched"`. These track figures are from #1159's run (librosa 0.11.0, ffmpeg ebur128, Python 3.12,
+  (ambiguous), and no track's tempo is near 120 (nearest 117.5 and 123.0). Tracks 3, 13 and 23's figures (and 14,
+  11 and 21's, to rule the alternatives out) are still to come from the GPU fleet. These track figures are from #1159's run (librosa 0.11.0, ffmpeg ebur128, Python 3.12,
   2026-12-05, on the GPU fleet PC; numbers only, the audio stays there); no saved copy is in the repository, so they
   are `[NEEDS VERIFICATION]` here.
 
@@ -57,6 +75,7 @@ track of the #1159 soundtrack analysis yet, so that file's tempo, key and loudne
    `two_loops_s`; no cue names are copied.
 4. The context column: for each `bgm` line, the nearest `scene`, `map`, `battle`, `results`, `enemies` and `screen`
    lines in the same trail, by `ms`.
-5. To match a cue to a track later: with `tracks.json`'s times, compare each track with the cue's `twoLoopsS` and,
-   where set, `acbBpm`, as [the cue-table finding](bgm-cue-table-static.md#steps) describes; confirm by ear, then fill
-   `tempoCluster`, `keys` and `lufs` from the analysis (numbers only) and set `match` to the track number.
+5. Matching (2026-12-05): for each cue, the fields and scenes of step 4 against the titles in the track list, the
+   published descriptions and, for the battle cues, `(loop_end_s - loop_start_s) × 155 / 240` bars from step 3's
+   CSV. A match moves to `sure` once heard by ear; then fill `tempoCluster`, `keys` and `lufs` from the analysis
+   (numbers only).
