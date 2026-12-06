@@ -14,7 +14,7 @@ For #1615, step 2. Every non-`-1` value the probe read at the BGM object's `+0x8
 `CueTable`, and equals the cue its player keeps at `+0x28`, which `CuePlay` hands to `criAtomExPlayer_SetCueId`. So
 `+0x84` is the playing cue id, read with no hook. Two sessions heard 12 distinct cues, all in the table, each tied to
 what was happening in [`data/music/bgm-cues-heard.json`](../../data/music/bgm-cues-heard.json). Matched to the
-soundtrack video's titles: none sure, 3 likely (4017, 1012, 1100), 9 unmatched. The tempo, key and loudness
+soundtrack video's titles: none sure, 2 likely (4017, 1012), 10 unmatched. The tempo, key and loudness
 columns stay null: the analysis' per-track figures are not on this PC.
 
 ## Evidence
@@ -43,15 +43,17 @@ columns stay null: the analysis' per-track figures are not on this PC.
   titles and published descriptions, and loop length; no match is confirmed by ear.
   - 4017 to 3 "Traversing the Wastes", likely: it played over the Sandstorm Barrens (`f_0150_001`) in both sessions,
     (session 1 from map 372, session 2 from scene `e01_004_001`), and RPGFan calls "Traversing the Wastes" the
-    overworld theme. Against it: no analysed tempo is near its 120 BPM (below).
+    overworld theme ([review](../raw-sources/rpgfan-metaphor-soundtrack-review-2026-12-05.md)). Against it: no analysed tempo is near its 120 BPM (below).
   - 1012 to 13 "Royal Capital Grand Trad", likely: it started at scene `e02_001_001m` and played over Sunlumeo Street
     (`f_0001_001`, saved as "Grand Trad: Sunlumeo Street") and the Regalith Grand Cathedral. The trail logs no time
     of day, so 14 "-Night" is the alternative.
-  - 1100 to 23 "Warriors in Valour", likely: a battle cue, RPGFan names "Warriors in Valour" the battle theme, and
-    its loop (43.423 to 105.359 s, 61.936 s) is 40.00 bars of 4 at Tunebat's 155 BPM for that title (an estimate, so
-    a weak check, not proof). The other battle cue, 1057, loops
-    76.8 s, 49.6 such bars; it stays unmatched (11 "Warriors in Arms" or 21 "Formidable Foe").
-  - The other 9 are unmatched, with candidates in the data file where a title fits the place: 1087's free dungeon
+  - 1100, unmatched: a battle cue. RPGFan calls both "Warriors in Arms" and "Warriors in Valour" celebrated battle
+    themes ([review](../raw-sources/rpgfan-metaphor-soundtrack-review-2026-12-05.md)), so that does not pick one.
+    Its loop (43.423 to 105.359 s, 61.936 s) is 40.00 bars of 4 at 155 BPM, the figure for "Warriors in Valour" in
+    a Tunebat search summary only: its page returned HTTP 403
+    ([note](../raw-sources/metaphor-soundtrack-key-tempo-estimates-2026-12-05.md)) `[NEEDS VERIFICATION]`. Left
+    unmatched; candidates 11, 21, 23. The other battle cue, 1057, loops 76.8 s, 49.6 such bars; unmatched (11 or 21).
+  - The other 8 are unmatched, with candidates in the data file where a title fits the place: 1087's free dungeon
     (maps 371, 372) has no verified in-game name, and several titles name dungeons.
   - Video lengths include fades and don't separate candidates (13 is 124 s, 14 is 128 s; 1012 loops 0 to 90.967 s).
 - **Analysis figures.** The soundtrack analysis on hand gives per track number only LUFS, a tempo, a key and a
