@@ -36,6 +36,31 @@ public sealed class ObjectiveGatingTests
         waypoints = [new("f_0001_002", 1, 9000, 9000, new(Step, null))];
     }
 
+    // #1698: the fort's shipped waypoints after the camp scene (0x3c0f), replayed from the 2026-12-05 run 3: the O press
+    // after the scene and the one after the first fight. The fire-scene spot was skippable and is gone, so O leads to
+    // the stairs door from both.
+    [Theory]
+    [InlineData(568f, 4036f)]
+    [InlineData(73.6f, 6602.9f)]
+    public void AfterTheFortsCampSceneOLeadsToTheStairsDoor(float x, float z)
+    {
+        var json = File.ReadAllText(Path.Combine(ObjectiveDataTests.RepositoryRoot(), "data", "objectives",
+            ObjectiveData.WaypointsFile));
+        List<MainMissionRow> fortRows =
+            [new(0x1165, "A0"), new(0x1166, "A1"), new(0x1168, "A2"), new(0x116a, "A3"), new(0x116c, "A4"), new(0x116e, "A5")];
+        HashSet<int> fortFlags = [0x1165, 0x1166, 0x1168, 0x116a, 0x116c, 0x116e, 0x3c0c, 0x3c0d, 0x3c0e, 0x3c0f];
+        var guide = new ObjectiveGuide(
+            flag => fortFlags.Contains(flag), () => fortRows, map => map == 138 ? (150, 2) : null,
+            new MapIconPointSource(_ => null, _ => { }, MapIconPointsTests.Inline),
+            new FittedMapToWorld(new Dictionary<string, MapConversion>()),
+            ObjectiveData.ParseWaypoints(json), markerGates: ObjectiveData.ParseMarkerGates(json));
+
+        var target = guide.Find(138, At(x, z)).Target;
+
+        Assert.NotNull(target);
+        Assert.Equal((-4207.9f, 9000.9f), (target.Unit.X, target.Unit.Z));
+    }
+
     [Fact]
     public void BeforeTheStepTheMarkerLeadsAndTheLaterWaypointWaits()
     {

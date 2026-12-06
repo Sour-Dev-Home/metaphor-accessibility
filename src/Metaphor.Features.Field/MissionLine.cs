@@ -13,7 +13,8 @@ namespace Metaphor.Features.Field;
 /// compiled, so it is the game's own words. [NEEDS VERIFICATION] in memory: that the label is the box's title. The
 /// objective under it (#743) is the row of the highest set flag in the field objective table, which starts each
 /// objective with the same flags (docs/findings/field-map-and-objective-tables-static.md); [NEEDS VERIFICATION] that the
-/// box picks it so. A title's trailing colon is dropped, and the objective follows as a sentence of its own. A new
+/// box picks it so. In a story dungeon the box shows the dungeon objective table's row instead
+/// (<see cref="DungeonMissionFlags.IsStoryDungeon"/>, #1698). A title's trailing colon is dropped, and the objective follows as a sentence of its own. A new
 /// mission, or a new objective under the same one, is spoken once, in free roam, looked for at most once a second; the first one seen is not, since it is the
 /// mission the game was loaded on. It belongs to "where am I" (<see cref="FieldFeature.WhereAmI"/>): with that setting
 /// off, it says nothing. Safe to call from several threads.</summary>
@@ -33,6 +34,7 @@ public sealed class MissionLine
     private readonly Func<bool> enabled;
     private readonly Action<string>? log;
     private readonly Func<IReadOnlyList<MainMissionRow>?> objectives;
+    private readonly DungeonObjectives? dungeon;
     private readonly Lock gate = new();
     private long? lastPoll;
     private MainMissionRow? seen;
@@ -49,7 +51,7 @@ public sealed class MissionLine
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> rows, IMessageLookup messages,
         TextCleaner cleaner, IAnnouncer announcer, Func<long> milliseconds, FreeRoamGate roaming,
         Action<string>? log = null, Func<IReadOnlyList<MainMissionRow>?>? objectives = null,
-        Func<bool>? enabled = null)
+        Func<bool>? enabled = null, DungeonObjectives? dungeon = null)
     {
         ArgumentNullException.ThrowIfNull(storyFlag);
         ArgumentNullException.ThrowIfNull(rows);
@@ -68,6 +70,7 @@ public sealed class MissionLine
         this.log = log;
         this.objectives = objectives ?? (() => null);
         this.enabled = enabled ?? (() => true);
+        this.dungeon = dungeon;
     }
 
     /// <summary>The current main mission's title, read now; null when it can't be read or has no known text.</summary>
@@ -114,7 +117,11 @@ public sealed class MissionLine
         // A new objective under the same main mission is a change too (#658's by-ear check of 2026-11-24). The objective
         // table loads after the first look, so an objective is compared only once one has been read.
         var table = objectives();
-        var objective = table is null ? null : MainMissionFlags.Current(storyFlag, table);
+        MainMissionRow? objective = null;
+        if (table is not null && !TryObjective(table, out objective))
+        {
+            return null; // A dungeon flag couldn't be read: wait for the next look rather than flip to the field row.
+        }
         bool first;
         bool missionChanged;
         lock (gate)
@@ -177,10 +184,29 @@ public sealed class MissionLine
             return null;
         }
         title = title.TrimEnd().TrimEnd(':').TrimEnd();
-        return objectives() is { } table && MainMissionFlags.Current(storyFlag, table) is { } objective &&
+        return objectives() is { } table && TryObjective(table, out var objective) && objective is not null &&
             Text(objective.LabelHash) is { } then
             ? $"{title}. {then}"
             : title;
+    }
+
+    // The box's objective: in a story dungeon the top set dungeon row (#1698), else the field table's row. False when a
+    // dungeon flag couldn't be read, so one bad read doesn't swap the objective to the field row and back.
+    private bool TryObjective(IReadOnlyList<MainMissionRow> table, out MainMissionRow? objective)
+    {
+        if (dungeon is not null && dungeon.InDungeon() && dungeon.Rows() is { } rows)
+        {
+            if (!DungeonMissionFlags.TryCurrent(storyFlag, rows, out objective))
+            {
+                return false;
+            }
+            if (objective is not null)
+            {
+                return true;
+            }
+        }
+        objective = MainMissionFlags.Current(storyFlag, table);
+        return true;
     }
 
     private string? Text(string labelHash) =>

@@ -23,7 +23,10 @@ public sealed class FieldTables
     /// <summary>Where the game keeps the field objective table in its archive.</summary>
     public const string ObjectivesPath = "COMMON/mission/source/bin/Mission_Field_Data.bin";
 
-    /// <summary>The largest table read: the game's are 26,680 and 3,472 bytes.</summary>
+    /// <summary>Where the game keeps the dungeon objective table in its archive (#1698).</summary>
+    public const string DungeonObjectivesPath = "COMMON/mission/source/bin/Mission_Dungeon_Data.bin";
+
+    /// <summary>The largest table read: the game's are 26,680, 3,472 and 5,656 bytes.</summary>
     public const int MaxSize = 1024 * 1024;
 
     /// <summary>The size of one map row.</summary>
@@ -31,6 +34,9 @@ public sealed class FieldTables
 
     /// <summary>The size of one objective row.</summary>
     public const int ObjectiveRowSize = 0x24;
+
+    /// <summary>The size of one dungeon objective row.</summary>
+    public const int DungeonObjectiveRowSize = 0x28;
 
     private const int RowsStart = 0x10;
     private const int MapNameAt = 0x1c;
@@ -43,12 +49,18 @@ public sealed class FieldTables
 
     private readonly NavMapFiles? files;
 
-    private FieldTables(IReadOnlyList<string?>? maps, IReadOnlyList<MainMissionRow>? objectives, NavMapFiles? files)
+    private FieldTables(
+        IReadOnlyList<string?>? maps, IReadOnlyList<MainMissionRow>? objectives, NavMapFiles? files,
+        IReadOnlyList<MainMissionRow>? dungeonObjectives)
     {
         this.maps = maps;
         Objectives = objectives;
         this.files = files;
+        DungeonObjectives = dungeonObjectives;
     }
+
+    /// <summary>The dungeon objectives (#1698), or null when their table couldn't be read.</summary>
+    public IReadOnlyList<MainMissionRow>? DungeonObjectives { get; }
 
     /// <summary>Map <paramref name="map"/>'s field file numbers, <c>f_&lt;a&gt;_&lt;b&gt;</c>, as the same table's row
     /// gives them (<see cref="NavMapFiles"/>, #652), or null when it names none.</summary>
@@ -75,7 +87,8 @@ public sealed class FieldTables
         return new(
             map is null ? null : ParseMaps(map),
             file(ObjectivesPath) is { } objectives ? ParseObjectives(objectives) : null,
-            map is null ? null : NavMapFiles.Parse(map));
+            map is null ? null : NavMapFiles.Parse(map),
+            file(DungeonObjectivesPath) is { } dungeon ? ParseDungeonObjectives(dungeon) : null);
     }
 
     /// <summary>Each map id's own name hash (null for an empty one), or null when <paramref name="bytes"/> aren't the
@@ -97,16 +110,27 @@ public sealed class FieldTables
 
     /// <summary>Each field objective's flag and label hash, or null when <paramref name="bytes"/> aren't the objective
     /// table.</summary>
-    public static IReadOnlyList<MainMissionRow>? ParseObjectives(ReadOnlySpan<byte> bytes)
+    public static IReadOnlyList<MainMissionRow>? ParseObjectives(ReadOnlySpan<byte> bytes) =>
+        ParseMissionRows(bytes, "MSN_F"u8, ObjectiveRowSize);
+
+    /// <summary>Each dungeon objective's flag and label hash, or null when <paramref name="bytes"/> aren't the dungeon
+    /// objective table. <c>Mission_Dungeon_Data.bin</c> (<c>MSN_D</c>, <c>0x28</c>-byte rows) holds the label MD5 at
+    /// <c>+0x0</c> and the flag as the <c>u16</c> at <c>+0x20</c>, like the field table
+    /// (docs/findings/field-map-and-objective-tables-static.md; row 2 is <c>0x3c0e</c>,
+    /// <c>MissionText_Dungeon01_01</c>, decoded offline for #1698).</summary>
+    public static IReadOnlyList<MainMissionRow>? ParseDungeonObjectives(ReadOnlySpan<byte> bytes) =>
+        ParseMissionRows(bytes, "MSN_D"u8, DungeonObjectiveRowSize);
+
+    private static MainMissionRow[]? ParseMissionRows(ReadOnlySpan<byte> bytes, ReadOnlySpan<byte> magic, int rowSize)
     {
-        if (Count(bytes, "MSN_F"u8, ObjectiveRowSize) is not { } count)
+        if (Count(bytes, magic, rowSize) is not { } count)
         {
             return null;
         }
         var rows = new MainMissionRow[count];
         for (var i = 0; i < count; i++)
         {
-            var row = bytes.Slice(RowsStart + i * ObjectiveRowSize, ObjectiveRowSize);
+            var row = bytes.Slice(RowsStart + i * rowSize, rowSize);
             rows[i] = new(BinaryPrimitives.ReadUInt16LittleEndian(row[ObjectiveFlagAt..]), Convert.ToHexString(row[..HashSize]));
         }
         return rows;
@@ -135,6 +159,9 @@ public sealed class FieldTablesSource
 
     /// <summary>The field objectives, or null while they load or when they couldn't be read.</summary>
     public IReadOnlyList<MainMissionRow>? Objectives => tables?.Objectives;
+
+    /// <summary>The dungeon objectives (#1698), or null while they load or when they couldn't be read.</summary>
+    public IReadOnlyList<MainMissionRow>? DungeonObjectives => tables?.DungeonObjectives;
 
     /// <summary>Whether the map table has loaded: until it has, every map id reads as unknown (#843).</summary>
     public bool MapsLoaded => tables?.HasMaps == true;

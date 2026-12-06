@@ -56,7 +56,10 @@ public sealed class FieldModule : IFeatureModule
             context.StoryFlag, missionRows.Read, context.Library, cleaner, context.Output(FieldFeature.WhereAmI).Reader,
             () => Environment.TickCount64,
             new FreeRoamGate(field), log is null ? null : log.FieldRead, () => fieldTables.Objectives,
-            () => settings.Current.IsOn(FieldFeature.WhereAmI));
+            () => settings.Current.IsOn(FieldFeature.WhereAmI),
+            // In a story dungeon the box's objective is the dungeon table's row (#1698).
+            new DungeonObjectives(() => fieldTables.DungeonObjectives,
+                () => field.MapId() is { } map && fieldTables.FileOf(map) is { } file && DungeonMissionFlags.IsStoryDungeon(file.A)));
         // The names table (#687) ships as data/names/<map>.json in the mod folder; the checks keep each file to the
         // schema, and a bad one is skipped (said in the dev log) so the rest still name things.
         var nearbyNames = NamesTable.Load(
