@@ -124,7 +124,7 @@ public static class CursorScreens
         new(CursorScreenId.SettingsPage, SettingsPages.Classes, CursorReads.SettingsCopy),
         new(CursorScreenId.KeyConfig, [SettingsPages.KeyConfigClass], CursorReads.KeyConfigLog,
             GridReads: CursorReads.KeyConfigLog | CursorReads.KeyConfigButton | CursorReads.KeyConfigCell),
-        new(CursorScreenId.TutorialList, [TutorialList.ScreenClass],
+        new(CursorScreenId.TutorialList, [TutorialList.ScreenClass, TutorialList.QuickScreenClass],
             RowId: new(TutorialList.CountOffset, TutorialList.NumberOffset), OwnerStates: Menus.OwnerStates.Tutorials),
         new(CursorScreenId.EquipSwapMembers, [EquipSwapMembers.ScreenClass],
             RowId: new(EquipSwapMembers.CountOffset, EquipSwapMembers.IdOffset),

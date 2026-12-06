@@ -34,11 +34,23 @@ public sealed class StoryListFocusTests
     private void Compile(int count = 46) =>
         files.Observe(new MessageFileCompiled("EN/message/system/System_Story_1.msg", 111, Titles(count)));
 
-    private void Cursor(int top, int row, int count = 42) =>
+    private void Cursor(int top, int row, int count = 42, string screenClass = ScreenClass) =>
         cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, Settle, Result: 1, Top: top, Row: row, Flags: 0x46,
-            ScreenClass, Count: count));
+            screenClass, Count: count));
 
     private IEnumerable<string> Said() => announcer.Said.Select(said => said.Text);
+
+    // The quick menu's list (#1702), as on 2026-12-05 run 3: two rows, opening on the second.
+    [Fact]
+    public void TheQuickMenusListSaysEachRowsTitleAndKeepsThePositions()
+    {
+        Compile();
+
+        Cursor(top: 1, row: 0, count: 2, screenClass: "InstantStoryChoice@ope@ui@app");
+        Cursor(top: 0, row: 0, count: 2, screenClass: "InstantStoryChoice@ope@ui@app");
+
+        Assert.Equal(["Story, Made title 1, 2 of 2", "Made title 0, 1 of 2"], Said());
+    }
 
     // The list opens on its last row, as the 2026-12-03 run's did (top 7, row 34 of 42).
     [Fact]

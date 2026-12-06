@@ -231,6 +231,17 @@ public sealed class FeatureDefaultsTests
         Assert.True(ModSettings.Defaults.IsOn(feature));
     }
 
+    // The Memorandum list's titles passed by ear 2026-12-05 run 3 (Debug, build 548ddc95, Steam 18330018; #1087), so
+    // they ship on; an opened entry's text is new and stays testing.
+    [Fact]
+    public void TheMemorandumListPassedByEarAndIsOnByDefault()
+    {
+        Assert.False(SettingKey.Of(MenusFeature.MemorandumList).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(MenusFeature.MemorandumList));
+        Assert.True(SettingKey.Of(MenusFeature.MemorandumEntries).Testing);
+        Assert.False(ModSettings.Defaults.IsOn(MenusFeature.MemorandumEntries));
+    }
+
     // The ones left testing: no by-ear pass yet, or an open problem (#1578 for the level-up confirm).
     [Theory]
     [InlineData(MenusFeature.LevelUpPoints)]

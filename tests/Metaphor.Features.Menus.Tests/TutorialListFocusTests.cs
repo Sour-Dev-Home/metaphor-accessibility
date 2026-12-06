@@ -35,11 +35,22 @@ public sealed class TutorialListFocusTests
         screens.Observe(new UnknownScreenFocus(announcer));
     }
 
-    private void Cursor(int index, int? number, int count = 3) =>
+    private void Cursor(int index, int? number, int count = 3, string screenClass = TutorialList.ScreenClass) =>
         cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, Settle, Result: 1, Top: index, Row: 0, Flags: 0x46,
-            TutorialList.ScreenClass, Count: count, RowId: number));
+            screenClass, Count: count, RowId: number));
 
     private IEnumerable<string> Said() => announcer.Said.Select(said => said.Text);
+
+    // The quick menu's list (#1702), as heard on 2026-12-05 run 3: two rows, the first opening tutorial 46.
+    [Fact]
+    public void TheQuickMenusListSaysEachRowsTitleAndKeepsThePositions()
+    {
+        Cursor(0, number: 1, count: 2, screenClass: TutorialList.QuickScreenClass);
+        Cursor(1, number: 2, count: 2, screenClass: TutorialList.QuickScreenClass);
+        Cursor(0, number: null, count: 1, screenClass: TutorialList.QuickScreenClass);
+
+        Assert.Equal(["Tutorials, One Thing, 1 of 2", "Third Thing, 2 of 2", "1 of 1"], Said());
+    }
 
     [Fact]
     public void EachRowIsSaidByItsTutorialsTitle()
