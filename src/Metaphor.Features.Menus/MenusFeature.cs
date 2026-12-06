@@ -394,6 +394,13 @@ public enum MenusFeature
         "An opened Memorandum entry's title and text. Needs `memorandumList`.")]
     MemorandumEntries,
 
+    /// <summary>The Memorandum tab's name and place on entering the list and on each tab switch (#1726), while tested.
+    /// </summary>
+    [SettingKey("speech", "memorandumTabs", "Memorandum tabs", Testing = true, Order = 1178, Description =
+        "The Memorandum tab's name and place, such as \"Nature, 1 of 5\", on opening the list and on each tab switch. " +
+        "Needs `memorandumList`.")]
+    MemorandumTabs,
+
     /// <summary>The load message's success line (#661, the maintainer's decision of 2026-11-24): "Metaphor
     /// accessibility loaded" as the game starts. Said from start-up, not a feature module; a refusal or a failure is
     /// said whatever this is.</summary>

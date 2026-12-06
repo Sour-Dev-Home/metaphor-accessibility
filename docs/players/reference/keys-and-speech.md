@@ -35,10 +35,11 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Step to the next thing on that list | `K` | `LB` held, then D-pad `Down` | Walking in the field |
 | Step to the previous thing | `J` | `LB` held, then D-pad `Up` | Walking in the field |
 | Say where you are | `L` | `LB` held, then D-pad `Left` | Walking in the field |
-| Describe the area (testing) | `P` | none | Walking in the field |
+| Describe the area | `P` | none | Walking in the field |
 | Guide you to a nearby thing with a beep | `Y` | `LB` held, then D-pad `Right` | Walking in the field |
 | Next or previous nearby category | `]` and `[` | none yet | Walking in the field |
 | Hold to hear the sonar in held mode (testing) | `Z` held | `LB` held, then `X` | Walking in the field |
+| Turn the sonar on or off, saying "Sonar on" or "Sonar off" (testing) | `End` | `LB` held, then `B` | Walking in the field |
 | Reload the navigation sound files (testing) | `F5` | none | Walking in the field |
 | Move the map cursor (testing) | `V` held, then the arrow keys | `LB` held, then the right stick | Walking in the field |
 | With the map cursor out: bookmark its spot, jump to a bookmark, guide there (testing) | `B`; `K` and `J`; `Y` | `R3`; D-pad `Down` and `Up`; D-pad `Right`, with `LB` held | Walking in the field |
@@ -49,7 +50,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Jump the pin to the objective's place, or the next objective's when this one has no map (testing) | `O` | None | The travel map |
 | Jump the cursor to the next or previous archetype, in tree order (testing) | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The Archetype Tree |
 | Say each party member's HP and the enemies hit so far | `B` | `L3` | In a battle |
-| Step to the next enemy and say its HP | `K` | `LB` held, then D-pad `Down` | In a battle |
+| Step to the next enemy and say its HP; with `battleEnemyList` on, say the targeted enemy's HP, place and affinities | `K` | `LB` held, then D-pad `Down` | In a battle |
 | Step to the previous enemy | `J` | `LB` held, then D-pad `Left` | In a battle |
 | Say every enemy's HP in one line | `L` | `LB` held, then D-pad `Right` | In a battle |
 | Say the party's HP and MP (testing) | `M` | none yet | In a battle |
@@ -115,7 +116,7 @@ settings are listed only while "Show advanced settings", in Start and in Help an
 tested says so after its value: "Sonar, off, testing"; it is listed last in its group. A setting that needs another one
 on says so while that one is off: "Outcomes, on, needs Hits". Keys are listed too, in Controls and keys.
 While "Change keys in F2" is on (the default), each action there also has a "your pad
-chords" row: press `A`, hold the buttons you want and let go, and the mod says them back, such as "Next enemy, LB and
+chords" row: press `A`, hold the buttons you want and let go, and the mod says them back, such as "Enemy before, LB and
 Y, saved". Each action takes up to two; `B` pressed alone cancels, and `X` clears them, leaving the action's own keys
 ([settings](settings.md#keys)). `[NEEDS VERIFICATION]` By ear in the game. With `soundLibrary` on (the default), Sounds and volume ends with Hear the sounds,
 which plays each mod sound cue with its name and what it means. `Escape` or `B` closes the menu. While it is
@@ -165,7 +166,7 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
 - `L` says the place you are in, such as "Principality of Oceana, Forsaken Tower", or "Place not known yet", then the
   current main mission: "Mission:", its title and its current objective. The mod also says a new mission by itself
   once you're back in the field.
-- `P`, with `areaDescription` on (testing), says a short description of the place you are in, written by the mod's
+- `P`, with `areaDescription` on, says a short description of the place you are in, written by the mod's
   contributors from play, or the place's name when it has none yet. Chapter 1's descriptions are still to be written.
 - `O`, with objective guidance on (testing), guides you to the current objective's nearest marker, with the same beep
   as `Y`. Press `O` again while guidance runs to stop it: "Guidance off" (#1445).
@@ -229,8 +230,13 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   yet its HP or its place in the line.
 - Testing, with `battleEnemyList` on: the keys know every enemy in the battle from its start, hit or not, and a step
   ends with its place, such as "First enemy, about 6 eighths left, 1 of 3". An enemy not hit yet says "not hit yet".
-- Testing, with `battleEnemyTarget` on as well: after the target cursor moves, the next step says the enemy the cursor
-  is on, and `L` starts from it. With no target yet in this battle, they start from the first enemy.
+  `K`, or its pad chord, no longer steps: it says the enemy the target cursor is on, or was last on, with its HP,
+  place and the weaknesses and resistances you know, the same each press. Before any target in this battle it says
+  "No enemy selected". With `battleAffinities` or `battleEnemyLooks` on as well, the enemy keys say an enemy by its
+  name even before the target cursor has been on it, unless another enemy in the battle has the same name.
+  `[NEEDS VERIFICATION]` By ear.
+- Testing, with `battleEnemyTarget` on as well: after the target cursor moves, `J` says the enemy the cursor is on,
+  then steps on, and `L` starts from it. With no target yet in this battle, they start from the first or last enemy.
 - Testing, with `battleHpMp` on: `M` says each party member's HP and MP.
 - Testing, with `battleEnemyLooks` on: `I` says what the enemy the keys are on looks like, from descriptions written
   for the mod. None is written yet, so for now it says the enemy's name and "no description yet".

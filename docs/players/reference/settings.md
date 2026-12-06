@@ -71,8 +71,8 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleOutcomes` | "Knocked out", "defeated" or "revived" after a battle hit's number. Needs `battleHits`. | `true` |
 | `battleTargetSpeech` | As the target moves, says the name of the enemy it's on and its place ("Sword Scourge, 2 of 3"). It never cuts other speech: it waits its turn, and a newer move replaces a name still waiting. Not said again when a menu opens with the target unchanged. A skill that hits several enemies says their names, each kind once. Not yet its HP. | `true` |
 | `battleHitNumbers` | Unlocks the "numbers" and "both" levels of `battleHitSpeech`: the number alone, or the summary too, with the hit sound placed from the left for the first enemy or party member through to the right for the last. Off, those levels act as "summary". With `battleActionLines` on, every line plays the placed sound anyway. Needs `battleHits`. Still being tested. | testing, off |
-| `battleEnemyTarget` | After the target cursor moves to an enemy, `K` or `J` says that enemy first, then steps on from it, and `L` starts from it. Needs `battleEnemyList`. Still being tested. | testing, off |
-| `battleEnemyList` | Numbers a battle's enemies from its start, so the first hit already says "Second enemy", and `K`, `J` and `L` take in every enemy, hit or not. Needs `battleHits`. Still being tested. | testing, off |
+| `battleEnemyTarget` | After the target cursor moves to an enemy, `J` says that enemy first, then steps on from it, and `L` starts from it. Needs `battleEnemyList`. Still being tested. | testing, off |
+| `battleEnemyList` | Numbers a battle's enemies from its start, so the first hit already says "Second enemy", and `J` and `L` take in every enemy, hit or not. `K`, or its pad chord, says only the enemy the target cursor is on, or was last on: its HP, place and affinities, the same each press; "No enemy selected" before any target this battle. Needs `battleHits`. Still being tested. | testing, off |
 | `battleNumberReset` | Numbers each battle's enemies from "First enemy", not on from the battle before. Needs `battleHits`. Still being tested. | testing, off |
 | `battleEnemyKeys` | In a battle, `K` and `J` step to the next or previous enemy hit and say its HP; `L` says every one's. Needs `battleHits`. | `true` |
 | `battleEnemyPad` | In a battle, `LB` held with D-pad `Down`, `Left` or `Right` does what `K`, `J` and `L` do. `LB` tapped alone opens Tactics when you let go. Needs `battleHits`. | `true` |
@@ -165,6 +165,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `storyList` | Each entry's title on the Story lists of the System menu and the quick menu, and an opened entry's title and pages. Needs `menus` for the lists. Still being tested. | testing, off |
 | `memorandumList` | Each entry's title on the Memorandum list. Needs `menus`. | `true` |
 | `memorandumEntries` | An opened Memorandum entry's title and text. Needs `memorandumList`. Still being tested. | testing, off |
+| `memorandumTabs` | The Memorandum tab's name and place, such as "Nature, 1 of 5", on opening the list and on each tab switch. Needs `memorandumList`. Still being tested. | testing, off |
 | `termNames` | The skill and condition names a line's tags stand for. Off says the tag's stand-in. | `true` |
 | `moreTermNames` | The Archetype, enemy, Royal Virtue and item names a line's tags stand for. Off, an Archetype or an item says its stand-in and the others are left out. Needs `termNames`. Still being tested. | testing, off |
 | `nameStandIn` | A name a line's tag stands for that the mod can't read said as "name", rather than left out. Still being tested. | testing, off |
@@ -209,7 +210,7 @@ the game.
 | `nearby` | The nearby list: N, or LB with Down and Up on the D-pad. | `true` |
 | `nearbyCategories` | The nearby list's categories: `]` and `[`, or the pad chord if you bind one. | `true` |
 | `whereAmI` | "Where am I": L, or LB with Left on the D-pad. | `true` |
-| `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. Still being tested. | testing, off |
+| `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. | `true` |
 | `guidance` | The guidance beep toward a nearby thing: Y, or LB with Right on the D-pad. | `true` |
 | `guidancePause` | The beep pausing, not ending, while the game has control (a cutscene or a line), and coming back once free roam has held. Needs `guidance`. | `true` |
 | `reach` | The callout when a door, chest or thing to pick up comes into reach: "Door, in reach", "Item, in reach". | `true` |
@@ -217,6 +218,7 @@ the game.
 | `shoulderHold` | In the field, LB and RB reach the game when you let go, so LB with RB (the reader) and LB with the D-pad open neither the popularity ranking nor the map. Tapped alone, they still open them. | `true` |
 | `cameraTilt` | "Camera looking down" or "Camera looking up" when the camera tilts past a limit, "Camera level" when it comes back, and the camera's tilt at the end of "where am I". The limits are in `limits`. | `true` |
 | `sonar` | Continuous steady sounds fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within `field.nearbyRadius`: with `soundFiles`, a mallet note for people you can talk to (never passers-by; the tip names the keys to pick and guide to them), a bell for objects and a plucked string for exits in sound set 1, quieter and duller farther off, higher above you and lower below, silent on another floor (`limits.field.sonarMode` chooses always, held chord or off; the settings menu's one Sonar row sets both). | `true` |
+| `sonarToggle` | In free roam, End, or LB with B on the pad, turns the sonar (`sonar`) on or off and says "Sonar on" or "Sonar off". It changes the setting itself, as the settings menu's Sonar row does, so it stays that way; turning it on keeps a held mode, and sets always when the mode was off. Still being tested. | testing, off |
 | `wallTones` | A low steady tone for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps the mod has no walking map for, which it says once. The range and volume are in `limits`. | `true` |
 | `routePings` | A ping from the direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes from the next corner when the way bends, one low note when there is no path. Its volume is in `limits`. Still being tested. | testing, off |
 | `soundFiles` | The sonar, wall tones, route pings and enemy noticed and gave-up sounds play the mod's generated sound sets (`field.soundSet` in `limits`, F5 to reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its plain tone. | `true` |
@@ -368,7 +370,7 @@ read as one list, without its group names.
 | Exploring › Finding things, advanced | `field.nearbyHeight` |
 | Exploring › Guidance | `field.guidance`, `field.objectiveGuidance`, `field.guidancePause`, `field.cornerAdvice`, `field.routePings`, `field.autoWalk`, `field.keyboardWalk` |
 | Exploring › Guidance, advanced | `field.objectiveExits`, `field.objectiveStoryTriggers`, `field.lockPause`, `field.turnPings`, `limits.field.turnPingDegrees` |
-| Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `limits.field.sonarRange`, `field.pickupVoice`, `limits.field.pickupVoiceVolume`, `field.soundFiles`, `field.blockedBump` |
+| Exploring › Walls and sonar | `field.wallTones`, `limits.field.wallRange`, `field.wallSound`, `field.sonar`, `field.sonarToggle`, `limits.field.sonarRange`, `field.pickupVoice`, `limits.field.pickupVoiceVolume`, `field.soundFiles`, `field.blockedBump` |
 | Exploring › Walls and sonar, advanced | `field.behindMuffle`, `limits.field.behindMuffleDegrees`, `field.heightPan`, `field.nearFieldPan`, `field.sharpCentrePan`, `field.headShadow`, `field.hrtf`, `limits.field.sonarExitEvery`, `limits.field.sonarPitch`, `limits.field.sonarPerKind`, `limits.field.sonarVoices`, `limits.field.sonarLoop`, `limits.field.sonarSpacing`, `limits.field.sonarLength`, `field.sonarGrid` |
 | Exploring › Enemies | `field.stunCallouts`, `field.fieldStrikes`, `field.fieldResult`, `field.enemyAwareness`, `field.strikeReach`, `field.squadBattleCue`, `limits.field.squadBattleReach`, `field.enemyVoice`, `limits.field.enemyVoiceRange`, `limits.field.enemyVoiceVolume`, `field.sightZones`, `field.sightZoneSound`, `limits.field.sightZoneHeight`, `field.pauseInSettings`, `field.quietInSettings` |
 | Exploring › Map cursor | `field.mapCursor`, `field.cursorNorthUp`, `field.cursorListener`, `field.cursorWalls`, `field.cursorWalk` |
@@ -383,7 +385,7 @@ read as one list, without its group names.
 | Controls and keys › Exploring keys | a row per exploring key (while `speech.keyRebinding` is on) |
 | Controls and keys › Battle keys | a row per battle key (while `speech.keyRebinding` is on) |
 | Help and tips › Help | `preset`, `speech.keyHelp`, `speech.screenKeys`, `speech.tutorials`, `speech.welcome`, `speech.loadMessage`, `speech.speechMoves`, `checkForUpdates`, `speech.updateNotice`, Replay tips (an action), `speech.settingsMenuAdvanced`, `speech.firstLaunchSetup`, Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.tutorialGuidance`, `speech.tutorialKeyHint` |
-| Help and tips › Help, advanced | `speech.menuKeysOnOpen`, `speech.screenKeysOnOpen`, `speech.settingsMenuIntro`, `speech.tutorialList`, `speech.storyList`, `speech.memorandumList`, `speech.memorandumEntries` |
+| Help and tips › Help, advanced | `speech.menuKeysOnOpen`, `speech.screenKeysOnOpen`, `speech.settingsMenuIntro`, `speech.tutorialList`, `speech.storyList`, `speech.memorandumList`, `speech.memorandumEntries`, `speech.memorandumTabs` |
 | Help and tips › Reporting, advanced | `report.markKey`, `report.silentScreens` |
 
 ## Keys

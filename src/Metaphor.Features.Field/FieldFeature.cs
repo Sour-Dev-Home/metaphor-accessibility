@@ -65,6 +65,13 @@ public enum FieldFeature
         "always, held chord or off; the settings menu's one Sonar row sets both).")]
     Sonar,
 
+    /// <summary>The sonar's quick on/off key and pad chord (#1727, <see cref="SonarToggle"/>).</summary>
+    [SettingKey("field", "sonarToggle", "Sonar quick toggle", Testing = true, Order = 2091, Description = "In free " +
+        "roam, End, or LB with B on the pad, turns the sonar (`sonar`) on or off and says \"Sonar on\" or \"Sonar " +
+        "off\". It changes the setting itself, as the settings menu's Sonar row does, so it stays that way; turning " +
+        "it on keeps a held mode, and sets always when the mode was off.")]
+    SonarToggle,
+
     /// <summary>The wall tones ahead, behind, left and right of the camera (#830).</summary>
     [SettingKey("field", "wallTones", "Wall tones", Order = 2100, Description = "A low steady tone " +
         "for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps " +
@@ -396,7 +403,7 @@ public enum FieldFeature
     HudDate,
 
     /// <summary>The area description key (#698, <see cref="AreaDescriptionControl"/>).</summary>
-    [SettingKey("field", "areaDescription", "Area description", Testing = true, Order = 2025, Description = "P " +
+    [SettingKey("field", "areaDescription", "Area description", Order = 2025, Description = "P " +
         "says a short, hand-written description of the place you are in, or its name when it has no description " +
         "yet.")]
     AreaDescription,

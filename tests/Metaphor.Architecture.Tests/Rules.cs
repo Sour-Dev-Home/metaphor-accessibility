@@ -776,7 +776,7 @@ internal static class Rules
         ["Metaphor.Hooks.ArchetypeTreeCursorHook"] =
             "#1728: calls the game's Archetype Tree node position getter 0xaa64b0 and cursor move 0xab4000 with the " +
             "layout the frame it observes was handed, a class id read from that layout's own node list, and the mod's " +
-            "own stack buffers, on the game's thread inside that frame, only in the cursor mode with the ready byte " +
+            "own arrays, pinned for the call, on the game's thread inside that frame, only in the cursor mode with the ready byte " +
             "set; pinned to one game build, all three signatures matched exactly once, and only while its testing " +
             "setting is on",
     };
