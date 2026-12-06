@@ -21,6 +21,31 @@ public sealed class TravelMapLayoutTests
         BinaryPrimitives.WriteInt32LittleEndian(region.AsSpan(at + 0xb0), namePosition);
     }
 
+    // Main::vf1 runs the pointer step in states 1 to 3 (the finding's states bullet).
+    [Theory]
+    [InlineData(1, 1, false, true)]
+    [InlineData(2, 1, false, true)]
+    [InlineData(3, 1, false, true)]
+    [InlineData(0, 1, false, false)]
+    [InlineData(4, 1, false, false)]
+    [InlineData(6, 1, false, false)]
+    [InlineData(3, 0, false, false)]
+    [InlineData(3, 1, true, false)]
+    [InlineData(null, 1, false, false)]
+    [InlineData(1, null, false, false)]
+    public void ThePinTakesInputInTheStatesThePointerStepRunsIn(int? state, int? input, bool camp, bool takes)
+    {
+        Assert.Equal(takes, TravelMapLayout.TakesInput(state, (byte?)input, camp));
+    }
+
+    [Fact]
+    public void TheInputNoteNamesTheStateTheInputByteAndTheCampMenu()
+    {
+        Assert.Equal("takes no input: state=5 input=1 camp=shut", TravelMapLayout.InputNote(5, 1, campOpen: false));
+        Assert.Equal("takes input: state=3 input=1 camp=shut", TravelMapLayout.InputNote(3, 1, campOpen: false));
+        Assert.Equal("takes no input: state=unread input=unread camp=open", TravelMapLayout.InputNote(null, null, true));
+    }
+
     private void List(int countAt, params byte[] ids)
     {
         BinaryPrimitives.WriteInt32LittleEndian(region.AsSpan(countAt), ids.Length);

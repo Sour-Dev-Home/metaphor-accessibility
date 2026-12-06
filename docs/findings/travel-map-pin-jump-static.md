@@ -39,6 +39,14 @@ All offsets are from the layout (`sortie::map::Main`, the `owner` of the earlier
   (the panel hook's caller). A hit in the regions gives `kind` = region; one in the `+0x45a090` item gives `0xffff`.
   The 2026-12-04c by-ear log's `map panel` records were `kind=0`, ids 0 and 1, so the travel map's places are region 0's
   there. Its entry (`40 55 57 48 8B EC …`) keeps the frame time in `xmm1` (`C5 F8 28 F1`).
+- **States 2 and 3 (2026-12-05).** `0xcd2be0` (reached only through its thunk `0xcd7900` and a data reference) sets
+  state 2 when the state is 1 and it is handed a non-empty list (it shows four parts and draws items of `0x820` bytes
+  from `+0x421340`), and sets 1 again from 2 or 3 when handed an empty one. Case 2 of `vf1`, and `0xcc1cb0`, set 3 once
+  none of those items is still running, then run the pointer step; `0xcce2c0` also sets 2. So the pointer step, and
+  with it the pin's hand moves, runs in 2 and 3 as in 1, and place-the-pin's `0xcd06f0` leaves 2 and 3 unchanged. That the list is the hovered place's route is `[NEEDS VERIFICATION]`. The by-ear
+  run of 2026-12-05 (Debug at main 2ef4a4cc) had U and Y do nothing, unlogged, with the pin on a place, while the list
+  asked for state 1 only; that the state was 2 or 3 then is the likely cause, `[NEEDS VERIFICATION]`. The mod now
+  takes input in 1 to 3, and its report log names the state when a key is dropped.
 - **The glide.** `SortieMapUI_MoveAutoCursor` → `0xf36920` → `0xccc6e0`, which stores `kind` and `id` at
   `+0x45ff94`/`+0x45ff90`, a timer and 1300.0, and sets state 4. `0xcc1d70` steps the pin toward the place's position;
   on arrival it sets state 6, which `vf1` has no case for: only `0xcd06f0` sets 1 again. `0xccc3f0` (state = 4) backs
@@ -78,7 +86,9 @@ Ghidra 12.2 shared project (`scripts/dev/ghidra.ps1 batch`), build above, 2026-1
    `0x4eb180`; `vtable` `0x17f58e0`, `0x17f5908`, `0x17f5818`, `0x17f5868`, `0x17f5890`, `0x17f5930`.
 3. `tools/Metaphor.SignatureCheck --bytes <exe> 0xcd4670 64` and `0xccdcc0 64`; `--probes` with
    `travel-map-pin-probes.json`: one match each.
-4. The `map panel` records of the maintainer's 2026-12-04c by-ear session (Debug at main 500e91b0, the session
+4. 2026-12-05, same project: `decompile` `0xcd2be0`, `0xcce2c0`, `0xcc1cb0`; `callers` of each; `offset` `0x45fef8`
+   again for every writer of the state.
+5. The `map panel` records of the maintainer's 2026-12-04c by-ear session (Debug at main 500e91b0, the session
    #1579 was filed from; its `message-log.txt` is local and not committed): kinds and ids.
 
 Nothing in `.text1`, `.xcode` or `.xtext` was decompiled. Unchecked in play: the jump itself, the pickable test, and
