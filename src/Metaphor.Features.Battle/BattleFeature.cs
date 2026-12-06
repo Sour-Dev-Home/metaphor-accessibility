@@ -61,6 +61,14 @@ public enum BattleFeature
         "can't be read, the enemy list's order stands. Needs `battleEnemyList`.")]
     BattleScreenOrder,
 
+    /// <summary>A key per party slot (#1719, <see cref="PartySlotKeys"/>), with a pair that picks what it says.</summary>
+    [SettingKey("speech", "battlePartyKeys", "Party member keys", Testing = true, Order = 1023, Description =
+        "In a battle, `-`, `=`, `[` and `]` say party members 1 to 4 by party slot, or LB held with " +
+        "`X`, `A`, `B` and `Menu` on the pad. `'` and `;`, or LB with View for the next, pick what they say " +
+        "(`battlePartyDetail`): everything, HP only, MP only, or ailments only, kept in the settings file. A " +
+        "knocked-out member is said as knocked out, an empty slot as empty. Needs `battleHits`.")]
+    BattlePartyKeys,
+
     /// <summary>The enemy HP keys starting from the enemy the target cursor is on (#253), read through the cursor's
     /// vtable slot.</summary>
     [SettingKey("speech", "battleEnemyTarget", "Targeted enemy first", Testing = true, Order = 1033,

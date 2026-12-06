@@ -54,6 +54,8 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Say every enemy's HP in one line | `L` | `LB` held, then D-pad `Right` | In a battle |
 | Say the party's HP and MP (testing) | `M` | none yet | In a battle |
 | Say what the enemy looks like (testing) | `I` | none yet | In a battle |
+| Say party member 1, 2, 3 or 4, by party slot (testing) | `-`, `=`, `[` and `]` | `LB` held, then `X`, `A`, `B` and `Menu` | In a battle |
+| Change what the party member keys say: everything, HP only, MP only, ailments only (testing) | `'` for the next, `;` for the one before | `LB` held, then `View` for the next | In a battle |
 | Say the command wheel's commands and their keys | `F6` | `LB` held, then D-pad `Up`; or hold `R3` | In a battle |
 | Flag the last scene description: too long, wrong, missing something ([flag key](#flag-key-report-a-scene-description-testing)) (testing) | `8` | none | During or up to 30 seconds after a scene description |
 | Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | Hold `View` and `Menu` together for 1 second | Anywhere in the game |
@@ -206,6 +208,13 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   controller's buttons. A quick `R3` press still reaches the game as Auto Battle, as you let go; the setting
   `commandWheelHold` sets how long a hold is.
 - `L`, or `LB` with D-pad `Right`, says every enemy's HP in one line.
+- Testing, with `battlePartyKeys` on: `-`, `=`, `[` and `]`, or `LB` with `X`, `A`, `B` and `Menu`, say party members
+  1 to 4 by party slot, "Strohl 89 of 120 HP, 30 MP, back row, Poison", or "Third ally, knocked out", or "Slot 4 empty".
+  Whether the slots match the Party screen's rows is still to be checked by ear. `'` and `;`, or `LB` with `View` for
+  the next, change what they say and the mod says the new choice, "HP only"; `View` goes round, so it reaches every
+  choice. It stays in the settings file (`battlePartyDetail`). Under `LB`, `Y` and the D-pad stay the enemy keys' and
+  `RB` the dialogue reader's, so the party keys take the other face buttons and `Menu`. The number keys stay the
+  game's (1 Retry, 2 Status, 3 Auto-Battle). Buffs and debuffs aren't read yet.
 - Testing, with `battleActionLines` on: the move's name and the target you chose are said as the move starts, "Skill on
   Spear Foe", or "on all enemies", and the line after its hits gives only the result, "533 damage, weak", or "Missed".
   An enemy's move says its name as it starts and its target with the result. The result gives the numbers, then what
