@@ -36,5 +36,7 @@ public static class DialogueKeys
             "Describe the scene",
             new("dialogue", "detailsKey", SceneDescriptionBindings.Default.Key),
             new("dialogue", "detailsButtons", SceneDescriptionBindings.Default.Buttons))),
+        // The flag key (#1021), anywhere, since a movie's card is said with no dialogue window up.
+        new(KeyPlaces.Anywhere, DialogueFeature.DescriptionFlags, new("Flag the last description", DescriptionFlagKey.Binding)),
     ];
 }

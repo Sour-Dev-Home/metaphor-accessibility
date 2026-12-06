@@ -1,0 +1,56 @@
+namespace Metaphor.Features.Dialogue;
+
+/// <summary>The scene descriptions' capture probe lines (#1019, Debug builds: the message log's <c>capture</c> lines):
+/// ids, line indexes and anchors only, never text, so a play-through shows every anchor firing. The report log already
+/// has each line's label (<c>request kind=0 label=MES_e01_007_001_005</c>); these add which card was chosen and which
+/// anchor each line of its scene put in effect.</summary>
+public static class SceneProbe
+{
+    /// <summary>An entry's anchor: <c>box:&lt;label&gt;:&lt;showing&gt;</c> for a box, else its type
+    /// (<c>orientation</c>, <c>card</c>, <c>recap</c>).</summary>
+    public static string Anchor(SceneEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return entry.Type == "box" && entry.Label is { } label
+            ? $"box:{SceneCards.Plain(label)}:{entry.Occurrence}"
+            : entry.Type;
+    }
+
+    /// <summary>A card was chosen as its scene's file compiled: <c>scene-card scene=e01_007_001 kind=evt
+    /// anchors=orientation,box:MES_e01_007_001_005:1</c>.</summary>
+    public static string Card(SceneCard card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        var kind = card.Kind == SceneKind.Movie ? "movie" : "evt";
+        var anchors = card.Entries.Count == 0 ? "-" : string.Join(',', card.Entries.Select(Anchor));
+        return $"scene-card scene={card.Scene} kind={kind} anchors={anchors}";
+    }
+
+    /// <summary>A line of the scene played: <c>scene-line scene=e01_007_001 line=005 showing=1
+    /// anchor=box:MES_e01_007_001_005:1</c>, the anchor the line put in effect or <c>-</c>. The line index is what the
+    /// label holds after the scene's name: <c>@MES_e01_007_001_001</c> to <c>_018</c> match the EVT's <c>Msg_</c>
+    /// indices (docs/findings/event-and-scene-data-static.md, "Dialogue order").</summary>
+    public static string Line(string scene, string label, int showing, SceneEntry? anchor)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(label);
+        return $"scene-line scene={scene} line={LineIndex(scene, label)} showing={showing} " +
+               $"anchor={(anchor is null ? "-" : Anchor(anchor))}";
+    }
+
+    /// <summary>A movie is over and its recap is in effect: <c>scene-movie-over scene=e01_002_001m anchor=recap</c>, or
+    /// <c>anchor=-</c> when the card has none.</summary>
+    public static string MovieOver(string scene, SceneEntry? recap) =>
+        $"scene-movie-over scene={scene} anchor={(recap is null ? "-" : Anchor(recap))}";
+
+    /// <summary>What <paramref name="label"/> holds after <paramref name="scene"/> and its underscore
+    /// (<c>MES_e01_007_001_005</c> is <c>005</c>); <c>-</c> when nothing.</summary>
+    public static string LineIndex(string scene, string label)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(label);
+        var at = label.IndexOf(scene, StringComparison.OrdinalIgnoreCase);
+        var rest = at < 0 ? "" : label[(at + scene.Length)..].TrimStart('_');
+        return rest.Length == 0 ? "-" : rest;
+    }
+}

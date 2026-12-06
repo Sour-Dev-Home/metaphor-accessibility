@@ -53,6 +53,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Say the party's HP and MP (testing) | `M` | none yet | In a battle |
 | Say what the enemy looks like (testing) | `I` | none yet | In a battle |
 | Say the command wheel's commands and their keys | `F6` | `LB` held, then D-pad `Up`; or hold `R3` | In a battle |
+| Flag the last scene description: too long, wrong, missing something ([flag key](#flag-key-report-a-scene-description-testing)) (testing) | `8` | none | During or up to 30 seconds after a scene description |
 | Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | Hold `View` and `Menu` together for 1 second | Anywhere in the game |
 | Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear)) | `F2` | `LT` and `RT` held, then `View` | Anywhere in the game |
 | Say the mod's keys that work here (testing) | `F1` | `LT` and `RT` held, then `Y` | Anywhere in the game |
@@ -81,6 +82,17 @@ two short clicks and writes a numbered marker with the time to `report-log.txt`,
 session=0:12:03`, so whoever reads your report finds that moment. The game never sees `F8` while the mark key is on.
 On the controller, hold `View` and `Menu` together for 1 second: the same two clicks and the same marker, once per hold; a tap does nothing. The game sees neither button while both are down. Whether the game uses `F8` for anything is `[NEEDS VERIFICATION]`; you can move the
 mark key and the chord in the settings file (`report.markKey`, `report.markButtons`).
+
+### Flag key: report a scene description (testing)
+
+`8` on the keyboard, anywhere in the game, with `descriptionFlags` and `sceneDescriptions` on: during a scene
+description or up to 30 seconds after it, press `8` once to flag it as too long, twice as wrong, three times as
+missing something, four times to clear the flag; each press gives you another 30 seconds. The mod says the flag and writes it to `report-log.txt` with the
+scene and the description's place in it, such as `description-flag scene=e01_007_001 anchor=orientation
+kind=too-long`; the last flag written for a description is the one that counts. With no description that recent it
+says "No description to flag". The first description you hear with the setting on ends with a one-time tip naming
+the key. The game never sees `8` while the setting is on; move it with `dialogue.flagKey`.
+`[NEEDS VERIFICATION]` By ear.
 
 The mod also lists in the same log each screen and each menu move it said nothing for, by the screen's name inside the
 game's code, the position and the list's length, at most 200 a session. Both only write to the log; nothing is sent

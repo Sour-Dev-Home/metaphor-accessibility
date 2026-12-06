@@ -71,6 +71,14 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
     /// the hero name isn't read. On when omitted.</summary>
     public Func<bool> On { get; init; } = () => true;
 
+    /// <summary>The capture probe (#1019, Debug builds): told a <see cref="SceneProbe"/> line as a card is chosen, as
+    /// each line of its scene plays and as a movie ends. None when omitted.</summary>
+    public Action<string>? Probe { get; init; }
+
+    /// <summary>Told each description said, with its scene and entries, for the flag key (#1021). None when omitted.
+    /// </summary>
+    public Action<string, IReadOnlyList<SceneEntry>>? Said { get; init; }
+
     /// <summary>Chooses the card of the scene whose file compiled. An event file with no card ends the scene; any other
     /// file with none changes nothing but counts as a file after a movie.</summary>
     public void Observe(MessageFileCompiled file)
@@ -101,9 +109,10 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
             inEffect = card.Kind == SceneKind.Movie ? card.Card : card.Orientation;
             summaryPending = card.Kind == SceneKind.Event && card.Orientation is not null;
         }
+        Probe?.Invoke(SceneProbe.Card(card));
         if (card.Kind == SceneKind.Movie && card.Card is { } movieCard)
         {
-            Say(automatic, [movieCard], interrupt: false);
+            Say(automatic, card.Scene, [movieCard], interrupt: false);
         }
     }
 
@@ -133,8 +142,10 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
             return;
         }
         List<SceneEntry> parts = [];
+        string? sceneName;
         lock (gate)
         {
+            sceneName = scene?.Scene;
             if (summaryPending && scene?.Orientation is { } summary)
             {
                 parts.Add(summary);
@@ -150,13 +161,15 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
             onKey.Announce(new Announcement(NoDescription, Interrupt: true));
             return;
         }
-        Say(onKey, parts, interrupt: true);
+        Say(onKey, sceneName ?? "", parts, interrupt: true);
     }
 
     private void Line(GameMessage message, bool shown)
     {
         var label = SceneCards.Plain(message.Label);
         SceneEntry? summary = null;
+        string? probe = null;
+        string sceneName;
         lock (gate)
         {
             // The request and the window's showing of one line arrive both; the showing is the same box.
@@ -166,6 +179,7 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
             {
                 return;
             }
+            sceneName = card.Scene;
             var ours = label.Contains(card.Scene, StringComparison.OrdinalIgnoreCase);
             if (card.Kind == SceneKind.Movie)
             {
@@ -174,31 +188,36 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
                 {
                     movieOver = true;
                     inEffect = card.Recap;
+                    probe = SceneProbe.MovieOver(card.Scene, card.Recap);
                 }
-                return;
             }
-            if (!ours)
+            else if (ours)
             {
-                return;
+                var showing = showings[label] = showings.GetValueOrDefault(label) + 1;
+                var box = card.Box(label, showing);
+                if (box is not null)
+                {
+                    inEffect = box;
+                }
+                probe = SceneProbe.Line(card.Scene, label, showing, box);
+                if (summaryPending && !VoiceClips.ReadsTheWholeLine(message.Text))
+                {
+                    summaryPending = false;
+                    summary = card.Orientation;
+                }
             }
-            var showing = showings[label] = showings.GetValueOrDefault(label) + 1;
-            if (card.Box(label, showing) is { } box)
-            {
-                inEffect = box;
-            }
-            if (summaryPending && !VoiceClips.ReadsTheWholeLine(message.Text))
-            {
-                summaryPending = false;
-                summary = card.Orientation;
-            }
+        }
+        if (probe is not null)
+        {
+            Probe?.Invoke(probe);
         }
         if (summary is not null)
         {
-            Say(automatic, [summary], interrupt: false);
+            Say(automatic, sceneName, [summary], interrupt: false);
         }
     }
 
-    private void Say(IAnnouncer announcer, IReadOnlyList<SceneEntry> entries, bool interrupt)
+    private void Say(IAnnouncer announcer, string sceneName, IReadOnlyList<SceneEntry> entries, bool interrupt)
     {
         if (!On())
         {
@@ -211,5 +230,6 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
         }
         history.Add(said);
         announcer.Announce(new Announcement(said, interrupt));
+        Said?.Invoke(sceneName, entries);
     }
 }

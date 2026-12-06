@@ -1,6 +1,7 @@
 speech.buttonNames | Button names | on | done
 speech.choiceCount | Choice count | on | done
 speech.choiceDelay | Choice delay | on | done
+speech.descriptionFlags | Description flags | off | testing
 speech.dialogue | Dialogue | on | done
 speech.dialogueKeys | Dialogue keys | on | done
 speech.messageLog | Message log | off | testing

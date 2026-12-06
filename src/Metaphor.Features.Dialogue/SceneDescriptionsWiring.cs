@@ -21,10 +21,34 @@ internal static class SceneDescriptionsWiring
         // description that says it is logged with the name scrubbed (#824, ModComposition's TypedNameRead).
         var names = context.Names;
         var text = new DescriptionText(context.Cleaner, () => names.Typed(TypedName.Hero));
+        // The flag key (#1021), testing: flags go to the report log; its tip comes once with a description.
+        var flagOutput = context.Output(DialogueFeature.DescriptionFlags);
+        var report = context.Report;
+        // Flags need the descriptions on too; Output is on while any of its features is, so both are asked here.
+        bool FlagsOn() => flagOutput.IsOn && output.IsOn;
+        var flags = new DescriptionFlags(() => Environment.TickCount64, line => report?.Note(line), flagOutput.Now)
+        {
+            On = FlagsOn,
+        };
+        var settings = context.Settings;
+        var tips = context.Tips;
         var descriptions = new SceneDescriptions(
             cards, context.Library, text, speech.Through(output.Reader), speech.Through(output.Now), context.History)
         {
             On = () => output.IsOn,
+            // The capture probe (#1019): the message log is there in Debug builds only.
+            Probe = log is null ? null : log.Capture,
+            Said = (scene, entries) =>
+            {
+                flags.Said(scene, entries);
+                if (FlagsOn())
+                {
+                    tips.Say(
+                        DescriptionFlags.TipId,
+                        DescriptionFlags.TipText(DescriptionFlagKey.Binding.From(settings.Current)),
+                        flagOutput.Now);
+                }
+            },
         };
         context.Events.ObserveFiles(descriptions);
         context.Events.ObserveLines(descriptions);
@@ -32,5 +56,8 @@ internal static class SceneDescriptionsWiring
         context.AddControls(context.Settings.Input(
             DialogueFeature.SceneDescriptions,
             new SceneDescriptionKey(context.Settings.Live(SceneDescriptionBindings.From), descriptions.Details)));
+        context.AddControls(context.Settings.Input(
+            DialogueFeature.DescriptionFlags,
+            new DescriptionFlagKey(() => DescriptionFlagKey.Binding.From(settings.Current), flags.Press) { On = FlagsOn }));
     }
 }
