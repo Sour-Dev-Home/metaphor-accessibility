@@ -12,6 +12,9 @@ public sealed class FieldUnitScanTests
     private readonly List<(long Manager, FieldKind Kind, int Begin, (float X, float Y, float Z) Player)> lists = [];
     private long? manager = Manager;
     private int managerReads;
+    private readonly List<long> linkReads = [];
+    private FieldUnit[] objectsRead = [new(FieldKind.Examinable, 0, 0, 0, Id: "object-1")];
+    private HashSet<string> links = ["object-1"];
 
     [Fact]
     public void ReadWalksTheEnemyPersonChestAndDoorListsOnly()
@@ -69,6 +72,37 @@ public sealed class FieldUnitScanTests
 
         Assert.Equal(1, managerReads);
         Assert.Equal([FieldKind.Pickup, FieldKind.Examinable], both.Select(u => u.Kind));
+    }
+
+    [Fact]
+    public void AnObjectNoPickupLinksToIsNeitherListedNorSounded()
+    {
+        // #1713: map 372's obj_013 and obj_015 (object-46/48 by-ear) have no pickup linked; object-7 has one.
+        objectsRead = [new(FieldKind.Examinable, 0, 0, 100, Id: "object-46"), new(FieldKind.Examinable, 0, 0, 200, Id: "object-7")];
+        links = ["object-7"];
+        var scan = Scan();
+        var view = scan.Read(_ => Player, View)!;
+
+        var objects = scan.ReadOptIn(view, OptInLists.Objects);
+
+        Assert.Equal(["object-7"], objects.Select(u => u.Id));
+        Assert.Equal([Manager], linkReads);
+        // The sonar sounds what the view holds: both objects before the cut, only the linked one after.
+        static IEnumerable<string?> Sounded(IReadOnlyList<FieldUnit> units) =>
+            Sonar.Select(new FieldView(0, 0, 0, 0, units), Nearby.Radius, perKind: 2, voices: 3).Select(u => u.Id);
+        Assert.Equal(["object-46", "object-7"], Sounded(objectsRead));
+        Assert.Equal(["object-7"], Sounded(objects));
+    }
+
+    [Fact]
+    public void PickupsAloneReadNoLinks()
+    {
+        var scan = Scan();
+        var view = scan.Read(_ => Player, View)!;
+
+        scan.ReadOptIn(view, OptInLists.Pickups);
+
+        Assert.Empty(linkReads);
     }
 
     [Fact]
@@ -144,6 +178,18 @@ public sealed class FieldUnitScanTests
         (at, kind, begin, player, into) =>
         {
             lists.Add((at, kind, begin, player));
-            into.Add(new FieldUnit(kind, 0, 0, 0));
+            if (kind == FieldKind.Examinable)
+            {
+                into.AddRange(objectsRead);
+            }
+            else
+            {
+                into.Add(new FieldUnit(kind, 0, 0, 0));
+            }
+        },
+        at =>
+        {
+            linkReads.Add(at);
+            return links;
         });
 }

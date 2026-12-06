@@ -100,7 +100,41 @@ internal sealed class FieldMemory(
     // Made on first use, since its reads are this instance's; one instance is kept, so its last view is.
     private FieldUnitScan Scan() => LazyInitializer.EnsureInitialized(ref scan, () => new FieldUnitScan(
         () => UnitManager(),
-        (manager, kind, begin, player, into) => ReadList((nint)manager, kind, begin, player, into)));
+        (manager, kind, begin, player, into) => ReadList((nint)manager, kind, begin, player, into),
+        manager => ObjectLinks((nint)manager)));
+
+    // The objects the pickups link to (#1713): each fldGmcGather's link at +0x28c4 names the fldGmcObject whose layout
+    // index (+0x2888) matches, as 0x69b5c0 reads it on game build 548ddc95 (Steam 18330018;
+    // docs/findings/field-gather-points-and-taken-state-static.md, static; every pickup read in memory so far had -1).
+    private static HashSet<string> ObjectLinks(nint manager)
+    {
+        var links = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var unit in Units(manager, FieldUnitScan.PickupList))
+        {
+            if (FieldUnitReads.ObjectId(ModuleMemoryReader.ReadInt32(unit + GatherPoint.LinkOffset)) is { } id)
+            {
+                links.Add(id);
+            }
+        }
+        return links;
+    }
+
+    // The unit pointers of the list beginning at begin in the manager, at most MaxPerList, none when unreadable.
+    private static nint[] Units(nint manager, int begin)
+    {
+        if (ModuleMemoryReader.ReadPointer(manager + begin) is not { } first ||
+            ModuleMemoryReader.ReadPointer(manager + begin + 8) is not { } end || first == 0 || end < first)
+        {
+            return [];
+        }
+        var pointers = new byte[(int)Math.Min((end - first) / 8, MaxPerList) * 8];
+        if (!ModuleMemoryReader.ReadBytes(first, pointers))
+        {
+            return [];
+        }
+        return [.. Enumerable.Range(0, pointers.Length / 8)
+            .Select(i => (nint)BinaryPrimitives.ReadInt64LittleEndian(pointers.AsSpan(i * 8))).Where(unit => unit != 0)];
+    }
 
     // The camera object [[fldWorld+0x10]+0x0], its eye at +0x60 and look-at at +0x70: the session-6 reader's chain, its
     // view heading that of look-at − eye and its pitch (#828) that vector's angle above the ground, since moving the
@@ -166,21 +200,9 @@ internal sealed class FieldMemory(
 
     private void ReadList(nint manager, FieldKind kind, int begin, (float X, float Y, float Z) player, List<FieldUnit> units)
     {
-        if (ModuleMemoryReader.ReadPointer(manager + begin) is not { } first ||
-            ModuleMemoryReader.ReadPointer(manager + begin + 8) is not { } end || first == 0 || end < first)
+        foreach (var unit in Units(manager, begin))
         {
-            return;
-        }
-        var count = (int)Math.Min((end - first) / 8, MaxPerList);
-        var pointers = new byte[count * 8];
-        if (!ModuleMemoryReader.ReadBytes(first, pointers))
-        {
-            return;
-        }
-        for (var i = 0; i < count; i++)
-        {
-            var unit = (nint)BinaryPrimitives.ReadInt64LittleEndian(pointers.AsSpan(i * 8));
-            if (unit == 0 || Vector(unit + Position) is not { } at)
+            if (Vector(unit + Position) is not { } at)
             {
                 continue;
             }

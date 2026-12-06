@@ -9,7 +9,7 @@ public enum SampledSoundSetting
     /// <summary>Sound set 3's sampled sounds (ADR 0033, #636), tested: see <see cref="SampledSounds"/>.</summary>
     [SettingKey("field", "sampledSounds", "Sampled sounds", Order = 2125, Description = "In sound " +
         "set 3 (`field.soundSet` in `limits`), recorded sounds from free-licensed packs play in place of the generated " +
-        "ones where the mod has one: the battle hit sounds, the blocked bump, and the sonar's people, objects and exits " +
+        "ones where the mod has one: the battle hit sounds, the blocked bump, and the sonar's people and exits " +
         "(the sonar and bump also need `soundFiles`). Every other sound stays generated, and the meanings don't change.")]
     SampledSounds,
 }
@@ -19,7 +19,8 @@ public enum SampledSoundSetting
 /// (<c>sampled-bump.wav</c> for <c>bump.wav</c>), each credited in <c>CREDITS.md</c> with its licence and source note
 /// in <c>licenses/sampled-sounds/</c>. A sound without a sampled file keeps the generated one, so sets 1 and 2 fill
 /// every gap.</summary>
-/// <remarks>The samples come from Kenney's Impact Sounds 1.0 and Interface Sounds 1.0 (https://kenney.nl, CC0 1.0),
+/// <remarks>The samples come from Kenney's Impact Sounds 1.0 (https://kenney.nl, CC0 1.0; the objects' glass chime
+/// from Interface Sounds was dropped for #1713, heard as the pickup sound),
 /// and the person sonar's from a marimba note in Versilian Studios' VSCO 2: Community Edition
 /// (https://github.com/sgossner/VSCO-2-CE, Sam Gossner, CC0 1.0, master at commit 44030090), trimmed, levelled and converted
 /// to 16-bit mono WAV; see <c>SOURCE.md</c> in <c>licenses/sampled-sounds/kenney/</c> and

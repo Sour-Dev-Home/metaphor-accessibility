@@ -92,7 +92,7 @@ internal sealed class FieldUnitReads(DataTableRead people, GameNames names)
                 // VERIFICATION]: the by-ear check of field.examineObjects logs both with I.
                 var objectLayout = ModuleMemoryReader.ReadInt32(unit + GimmickLayout);
                 return (null, string.Create(CultureInfo.InvariantCulture, $"layout={Number(objectLayout)}"),
-                    LayoutId("object", objectLayout));
+                    ObjectId(objectLayout));
             default:
                 return (null, "", null);
         }
@@ -183,6 +183,9 @@ internal sealed class FieldUnitReads(DataTableRead people, GameNames names)
         7 => NpcDirectIndex,
         _ => null,
     };
+
+    /// <summary>An object's id from its layout index, as its unit and a pickup's link to it (#1713) both give it.</summary>
+    internal static string? ObjectId(int? layout) => LayoutId("object", layout);
 
     private static string? LayoutId(string prefix, int? layout) => layout is { } index and >= 0 and <= 999_999
         ? string.Create(CultureInfo.InvariantCulture, $"{prefix}-{index}") : null;

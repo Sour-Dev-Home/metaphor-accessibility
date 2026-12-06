@@ -27,9 +27,9 @@ come from how each sound is made. Where the code doesn't say, the page says so w
 
 ## Sampled sounds (set 3)
 
-With `field.sampledSounds` on and sound set 3, six sounds are recorded ones from free CC0 sets (Kenney's packs and
-VSCO 2: Community Edition) instead of generated ones. Every other sound stays as set 3 has it, and each sound still
-means the same thing.
+With `field.sampledSounds` on and sound set 3, five sounds are recorded ones from free CC0 sets (Kenney's Impact
+Sounds and VSCO 2: Community Edition) instead of generated ones. Every other sound stays as set 3 has it, and each
+sound still means the same thing. The objects keep set 3's bell-like hum, so they never sound like a pickup.
 
 | Sound | Recorded sound |
 |---|---|
@@ -37,7 +37,6 @@ means the same thing.
 | Enemy hit (battle) | A bright, light metal plate hit. |
 | Blocked bump | A soft, low thud. |
 | Sonar: people | A soft, ringing marimba note. |
-| Sonar: objects | A short glassy chime. |
 | Sonar: exits | A light wooden knock. |
 
 The sonar and bump also need `soundFiles`. The credits are in `CREDITS.md`, and the licences in

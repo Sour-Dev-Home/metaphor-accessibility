@@ -333,8 +333,8 @@ public enum FieldFeature
     /// <summary>The game's objects (<c>fldGmcObject</c>) in the nearby list and the sonar as things to examine (#949,
     /// <see cref="OptInListsGate"/>).</summary>
     [SettingKey("field", "examineObjects", "Objects to examine", Testing = true, Order = 2410, Description = "The " +
-        "nearby list also lists the game's field objects as \"Something to examine\" under Examine, and the sonar " +
-        "sounds them as objects.")]
+        "nearby list also lists the game's field objects you can act on, those a pickup is tied to, as \"Something to " +
+        "examine\" under Examine, and the sonar sounds them as objects. Scenery is left out.")]
     ExamineObjects,
 
     /// <summary>An opened chest said as a plain object (#1306, <see cref="OpenedChestsGate"/>).</summary>
