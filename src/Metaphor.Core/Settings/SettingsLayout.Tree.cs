@@ -122,7 +122,7 @@ public static partial class SettingsLayout
                 "speech.updateNotice", ReplayTipsKey, AdvancedKey, "speech.firstLaunchSetup", SetupKey,
                 "speech.tutorialGuidance", "speech.tutorialKeyHint"],
             ["speech.menuKeysOnOpen", "speech.screenKeysOnOpen", "speech.settingsMenuIntro", "speech.tutorialList", "speech.storyList",
-                "speech.memorandumList", "speech.memorandumEntries"]),
+                "speech.memorandumList", "speech.memorandumEntries", "speech.memorandumTabs"]),
         new(Help, "Reporting",
             [],
             ["report.markKey", "report.silentScreens"]),

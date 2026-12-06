@@ -127,7 +127,8 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             ReadRowInt(manager, screen.RowItemId, top + row),
             screen.Has(CursorReads.ShopRow) ? ReadShopRow(manager, top + row) : null,
             screen.Has(CursorReads.ShopQuantity) ? ReadShopQuantity(manager) : null,
-            screen.Has(CursorReads.CalendarMonth) ? ReadCalendarMonth(manager) : null));
+            screen.Has(CursorReads.CalendarMonth) ? ReadCalendarMonth(manager) : null,
+            screen.Has(CursorReads.MemorandumTabs) ? ReadMemorandumTabs(manager) : null));
         LogSettingsCopy(copy);
         if (screen.Has(CursorReads.KeyConfigLog))
         {
@@ -251,6 +252,16 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         screenClasses.Owners.OwnerOf(manager) is { } owner
             ? CalendarMonth.Of(ReadOwnerInt(owner, CalendarMonth.Offset))
             : null;
+
+    // The Memorandum list's shown tabs (#1726): one fixed-length byte read at a fixed offset of the owner
+    // (MemorandumTabs), inside RowReadLimits.Fields; null when the owner or the read fails or the bytes aren't tabs.
+    private int? ReadMemorandumTabs(nint manager)
+    {
+        var bytes = new byte[MemorandumTabs.Length];
+        return screenClasses.Owners.OwnerOf(manager) is { } owner && ReadOwnerBytes(owner, MemorandumTabs.Offset, bytes)
+            ? MemorandumTabs.MaskOf(bytes)
+            : null;
+    }
 
     // A shop list's focused row's record (#197): the owner's row count, then the record's first bytes only when the
     // count holds the row (ShopRows). A bounded 32-bit read and a fixed-length byte read through ModuleMemoryReader,

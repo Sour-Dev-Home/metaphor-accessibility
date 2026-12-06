@@ -65,6 +65,9 @@ public enum CursorReads
 
     /// <summary>Debug only: battle's item list's rows when they change (#937's probe).</summary>
     BattleItemsLog = 1 << 9,
+
+    /// <summary>The Memorandum list's shown tabs (<see cref="MemorandumTabs"/>, #1726).</summary>
+    MemorandumTabs = 1 << 10,
 }
 
 /// <summary>A focused row's <c>int</c> in the screen's owner: the rows' count at <paramref name="CountOffset"/>, then
@@ -149,7 +152,7 @@ public static class CursorScreens
             ["EquipClassDetailChoice@ope@ui@app", "StatusMenuClassDetailChoice@ope@ui@app", AcademiaDetailsClass],
             OwnerStates: Menus.OwnerStates.ArchetypeDetails),
         new(CursorScreenId.Brightness, [BrightnessClass], OwnerStates: Menus.OwnerStates.Brightness),
-        new(CursorScreenId.MemorandumList, [MemorandumList.ScreenClass],
+        new(CursorScreenId.MemorandumList, [MemorandumList.ScreenClass], CursorReads.MemorandumTabs,
             RowId: new(MemorandumList.CountOffset, MemorandumList.EntryOffset), OwnerStates: Menus.OwnerStates.Memorandum),
     ];
 

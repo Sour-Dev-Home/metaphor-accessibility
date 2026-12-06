@@ -164,6 +164,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `storyList` | Each entry's title on the Story lists of the System menu and the quick menu, and an opened entry's title and pages. Needs `menus` for the lists. Still being tested. | testing, off |
 | `memorandumList` | Each entry's title on the Memorandum list. Needs `menus`. | `true` |
 | `memorandumEntries` | An opened Memorandum entry's title and text. Needs `memorandumList`. Still being tested. | testing, off |
+| `memorandumTabs` | The Memorandum tab's name and place, such as "Nature, 1 of 5", on opening the list and on each tab switch. Needs `memorandumList`. Still being tested. | testing, off |
 | `termNames` | The skill and condition names a line's tags stand for. Off says the tag's stand-in. | `true` |
 | `moreTermNames` | The Archetype, enemy, Royal Virtue and item names a line's tags stand for. Off, an Archetype or an item says its stand-in and the others are left out. Needs `termNames`. Still being tested. | testing, off |
 | `nameStandIn` | A name a line's tag stands for that the mod can't read said as "name", rather than left out. Still being tested. | testing, off |
@@ -382,7 +383,7 @@ read as one list, without its group names.
 | Controls and keys › Exploring keys | a row per exploring key (while `speech.keyRebinding` is on) |
 | Controls and keys › Battle keys | a row per battle key (while `speech.keyRebinding` is on) |
 | Help and tips › Help | `preset`, `speech.keyHelp`, `speech.screenKeys`, `speech.tutorials`, `speech.welcome`, `speech.loadMessage`, `speech.speechMoves`, `checkForUpdates`, `speech.updateNotice`, Replay tips (an action), `speech.settingsMenuAdvanced`, `speech.firstLaunchSetup`, Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.tutorialGuidance`, `speech.tutorialKeyHint` |
-| Help and tips › Help, advanced | `speech.menuKeysOnOpen`, `speech.screenKeysOnOpen`, `speech.settingsMenuIntro`, `speech.tutorialList`, `speech.storyList`, `speech.memorandumList`, `speech.memorandumEntries` |
+| Help and tips › Help, advanced | `speech.menuKeysOnOpen`, `speech.screenKeysOnOpen`, `speech.settingsMenuIntro`, `speech.tutorialList`, `speech.storyList`, `speech.memorandumList`, `speech.memorandumEntries`, `speech.memorandumTabs` |
 | Help and tips › Reporting, advanced | `report.markKey`, `report.silentScreens` |
 
 ## Keys
