@@ -28,6 +28,39 @@ public static class DungeonMissionFlags
         return null;
     }
 
+    /// <summary>The current dungeon objective (#1698): the row of the highest set flag among <paramref name="rows"/>'
+    /// flags, the first row with it, in <paramref name="current"/> (null when none is set). False when a flag above it
+    /// couldn't be read, so a caller can wait rather than fall back for one read.</summary>
+    public static bool TryCurrent(
+        Func<int, bool?> storyFlag, IReadOnlyList<MainMissionRow> rows, out MainMissionRow? current)
+    {
+        ArgumentNullException.ThrowIfNull(storyFlag);
+        ArgumentNullException.ThrowIfNull(rows);
+        current = null;
+        // OrderByDescending is stable, so of rows sharing a flag the first comes first.
+        foreach (var row in rows.OrderByDescending(row => row.Flag))
+        {
+            switch (storyFlag(row.Flag))
+            {
+                case null:
+                    return false;
+                case true:
+                    current = row;
+                    return true;
+            }
+        }
+        return true;
+    }
+
+    /// <summary>Whether field <c>f_&lt;a&gt;_…</c> is a story dungeon, where the field's mission box shows the dungeon
+    /// objective (#1698). On game build 548ddc95… (Steam build 18330018) the kind-5 dungeon mission points sit only on
+    /// <c>f_015x</c> fields (docs/findings/objective-map-icon-points-static.md), and on <c>f_0150_002</c> the box showed
+    /// the top set dungeon row's text (<c>0x3c0e</c>, <c>MissionText_Dungeon01_01</c>) while the field row was
+    /// <c>0x116e</c>'s (by ear, 2026-12-05 run 3). In town (<c>f_0001_001</c>) with <c>0x3c0d</c> set the field row
+    /// matched. The other <c>f_015x</c> fields, and that the game's own test is the field, are [NEEDS VERIFICATION].
+    /// </summary>
+    public static bool IsStoryDungeon(int fileA) => fileA is >= 150 and <= 159;
+
     /// <summary>The first row's flag.</summary>
     public const int FirstFlag = 0x3c0c;
 
@@ -83,3 +116,8 @@ public static class DungeonMissionFlags
 
     private static string Hex(int flag) => "0x" + flag.ToString("x", CultureInfo.InvariantCulture);
 }
+
+/// <summary>Where the mission line finds the dungeon objective (#1698): the dungeon objective table's rows (null while
+/// they load or when they can't be read), and whether the player is in a story dungeon
+/// (<see cref="DungeonMissionFlags.IsStoryDungeon"/>).</summary>
+public sealed record DungeonObjectives(Func<IReadOnlyList<MainMissionRow>?> Rows, Func<bool> InDungeon);

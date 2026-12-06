@@ -52,6 +52,15 @@ builds it in `.text1` ([mission box note](mission-box-text-source-static.md)); w
 (row `0x11fd`'s second label is `MissionText_Field_08_01_01`, "Build strength for the decisive battle"); and the other
 two files (`Mission_Dungeon_Data.bin`, `0x28`-byte rows; `Mission_Battle_Data.bin`, `0x14`), not read. The 96 field rows have 96 distinct flags.
 
+**Dungeon objectives (#1698, same build).** `Mission_Dungeon_Data.bin` (`MSN_D`, count 141) has `0x28`-byte rows from
+`+0x10`: MD5 `+0x0` objective, MD5 `+0x10` second label, `u16 +0x20` flag, six `0xff`. Rows 0 to 3: `0x3c0c` and
+`0x3c0d` `MissionText_Dungeon00_01`, `0x3c0e` `MissionText_Dungeon01_01`, `0x3c0f` `MissionText_Dungeon01_02`. In the
+2026-12-05 run 3 on `f_0150_002` (map 138) the box showed `MissionText_Dungeon01_01`'s text with field row 5 (`0x116e`,
+`MissionText_Field_01_04`) and dungeon flags `0x3c0e,0x3c0d,0x3c0c` set, so in that dungeon the box's objective is the
+top set dungeon row. In town (`f_0001_001`, `0x3c0d` set) the field row matched. Which fields count as dungeons is
+[NEEDS VERIFICATION]; the mod takes `f_015x`, where the kind-5 dungeon points sit
+([icon points note](objective-map-icon-points-static.md)).
+
 ## Steps
 
 1. `Find-MetaphorGame` (`scripts/player/MetaphorInstall.psm1`) for the install; `sha256sum` of the exe matches the
@@ -65,6 +74,8 @@ two files (`Mission_Dungeon_Data.bin`, `0x28`-byte rows; `Mission_Battle_Data.bi
 5. `FieldTables.From` (`src/Metaphor.Features.Field/FieldTables.cs`) on the real archive reads 606 maps and 96
    objectives, map 371's hash is `MapName_FreeD09_05_00`'s, and flag `0x11fd`'s objective is
    `MissionText_Field_08_01_00`'s.
+6. Dungeon rows (#1698): the same Python 3.12 MD5 match over `Mission_Dungeon_Data.bin`, with the labels from the
+   2026-12-05 23.10.15 session log's `compile` records; the trail's `dungeonFlags` at F8 mark 7 for the flags set.
 
 ## What the next session must check
 

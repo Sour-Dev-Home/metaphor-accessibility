@@ -63,6 +63,34 @@ public sealed class FieldTablesTests
         ], FieldTables.ParseObjectives(bytes));
     }
 
+    // #1698: Mission_Dungeon_Data.bin, 0x28-byte rows with the same label and flag places.
+    [Fact]
+    public void EachDungeonObjectiveHasItsFlagAndLabel()
+    {
+        static byte[] DungeonRow(string label, int flag)
+        {
+            var row = new byte[FieldTables.DungeonObjectiveRowSize];
+            Hash(label).CopyTo(row, 0);
+            BitConverter.GetBytes((ushort)flag).CopyTo(row, 0x20);
+            Array.Fill(row, (byte)0xff, 0x22, 6);
+            return row;
+        }
+        var files = new Dictionary<string, byte[]>
+        {
+            [FieldTables.DungeonObjectivesPath] =
+                [.. Header("MSN_D", 2), .. DungeonRow("MissionText_Test_01", 0x3c0c), .. DungeonRow("MissionText_Test_02", 0x3c0e)],
+        };
+
+        Assert.Equal(
+        [
+            new MainMissionRow(0x3c0c, MessageLibrary.LabelHash("MissionText_Test_01")),
+            new MainMissionRow(0x3c0e, MessageLibrary.LabelHash("MissionText_Test_02")),
+        ], FieldTables.From(path => files.GetValueOrDefault(path)).DungeonObjectives);
+        Assert.Null(FieldTables.ParseDungeonObjectives([.. Header("MSN_F", 1), .. DungeonRow("MissionText_Test_01", 0x3c0c)]));
+        Assert.Null(FieldTables.From(_ => null).DungeonObjectives);
+        Assert.Null(new FieldTablesSource().DungeonObjectives);
+    }
+
     [Fact]
     public void BytesThatArentTheTablesGiveNull()
     {

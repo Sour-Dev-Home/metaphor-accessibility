@@ -154,19 +154,20 @@ public sealed class ObjectiveDataTests
     }
 
     /// <summary>The burning fort (<c>f_0150_002</c>, row 5, #1582): the game's door marker until dungeon flag
-    /// <c>0x3c0f</c>, then only the two waypoints logged after it on 2026-12-04 (game build 548ddc95).</summary>
+    /// <c>0x3c0f</c>, then the stairs door logged after it on 2026-12-04 (game build 548ddc95). The fire-scene spot
+    /// logged with it is skippable, so it was dropped (#1698).</summary>
     [Fact]
     public void TheFortsRowFiveTargetsAreGatedInStoryOrder()
     {
         var json = File.ReadAllText(Path.Combine(RepositoryRoot(), "data", "objectives", ObjectiveData.WaypointsFile));
 
         Assert.Contains(new MarkerGate("f_0150_002", 5, new(null, 0x3c0f)), ObjectiveData.ParseMarkerGates(json));
-        var fort = ObjectiveData.ParseWaypoints(json).Where(waypoint => waypoint is { Field: "f_0150_002", Row: 5 }).ToList();
-        Assert.Equal(2, fort.Count);
-        Assert.All(fort, waypoint => Assert.Equal(0x3c0f, waypoint.Gate?.After));
+        var fort = Assert.Single(ObjectiveData.ParseWaypoints(json), waypoint => waypoint is { Field: "f_0150_002", Row: 5 });
+        Assert.Equal(0x3c0f, fort.Gate?.After);
+        Assert.Equal((-4207.9f, 9000.9f), (fort.X, fort.Z));
     }
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(folder.FullName, "Metaphor.slnx")))
