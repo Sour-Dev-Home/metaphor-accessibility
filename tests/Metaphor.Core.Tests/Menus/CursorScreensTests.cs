@@ -199,6 +199,15 @@ public sealed class CursorScreensTests
         Assert.Null(CursorScreens.Of(screenClass, GridCursor.ClassRva).RowId);
     }
 
+    // The quick menu's Tutorials list keeps its rows as the System list does (#1702).
+    [Fact]
+    public void TheQuickMenusTutorialListIsReadAsTheSystemListIs()
+    {
+        Assert.Equal(CursorScreenId.TutorialList, CursorScreens.IdOf(TutorialList.QuickScreenClass));
+        Assert.Equal(
+            CursorScreens.Of(TutorialList.ScreenClass, OtherRva), CursorScreens.Of(TutorialList.QuickScreenClass, OtherRva));
+    }
+
     [Fact]
     public void TheTutorialListsRowNumberIsItsTutorialNumber() =>
         Assert.Equal(TutorialList.NumberOffset(3, 33), CursorScreens.Of(TutorialList.ScreenClass, null).RowId!.Offset(3, 33));

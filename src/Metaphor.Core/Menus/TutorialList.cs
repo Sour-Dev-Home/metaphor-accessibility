@@ -12,6 +12,12 @@ public static class TutorialList
     /// <summary>The list's choice, by its run-time type name.</summary>
     public const string ScreenClass = "SystemTutorialChoice@ope@ui@app";
 
+    /// <summary>The quick menu's Tutorials list (#1702), whose choice keeps its rows as <see cref="ScreenClass"/>'s
+    /// does: on build 548ddc95 its list builder (<c>InstantTutorialChoice::vf17</c>, RVA <c>0xe0bc30</c>) decompiles
+    /// the same as the System list's (<c>0xe0c220</c>) but for the fill call, writing the list at <c>+0x1478</c> and
+    /// testing its count at <c>+0x1480</c> (docs/findings/quick-menu-story-and-tutorial-lists-static.md).</summary>
+    public const string QuickScreenClass = "InstantTutorialChoice@ope@ui@app";
+
     /// <summary>The rows' count, from the choice.</summary>
     public const int CountOffset = 0x1480;
 

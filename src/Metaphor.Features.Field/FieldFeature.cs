@@ -87,7 +87,7 @@ public enum FieldFeature
     SoundFiles,
 
     /// <summary>The sound and line when a field enemy notices you, and the sound when it gives up (#649).</summary>
-    [SettingKey("field", "enemyAwareness", "Enemy awareness", Testing = true, Order = 2130, Description = "A sharp " +
+    [SettingKey("field", "enemyAwareness", "Enemy awareness", Order = 2130, Description = "A sharp " +
         "sound from the enemy's side and \"Enemy noticed you\" when a field enemy near you notices you, and a softer " +
         "falling sound when it gives up the search. Each sound has its own key in `sounds`.")]
     EnemyAwareness,
@@ -315,12 +315,13 @@ public enum FieldFeature
         "the next map, and come back when the lock ends.")]
     LockPause,
 
-    /// <summary>The sound near an unaware field enemy's sight (#693, <see cref="SightZoneWarning"/>).</summary>
-    [SettingKey("field", "sightZones", "Enemy sight zones", Order = 2400, Description = "A soft " +
-        "sound (`sightZoneSound`) from a field enemy's side when you come near the edge of what it can see before " +
-        "it has noticed you, louder the nearer the edge and loudest inside it, so you can sneak up behind it or keep clear. It stops " +
-        "once an enemy notices you. Not heard behind an enemy, through a wall or from another floor " +
-        "(`sightZoneHeight`). Follows `sonarVolume`.")]
+    /// <summary>The pulse from every nearby field enemy, faster once it can see you (#693, #1704,
+    /// <see cref="SightZoneWarning"/>).</summary>
+    [SettingKey("field", "sightZones", "Enemy pulse", Order = 2400, Description = "Every field " +
+        "enemy within 15 steps gives a quiet, slow pulse (`sightZoneSound`) from where it stands, the 3 nearest at " +
+        "once, so you know where enemies are without looking. One that can see you (you're inside what it can see " +
+        "with no wall between, or it has noticed you) pulses louder and three times as fast, and takes a place " +
+        "first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`.")]
     SightZones,
 
     /// <summary>The game's objects (<c>fldGmcObject</c>) in the nearby list and the sonar as things to examine (#949,

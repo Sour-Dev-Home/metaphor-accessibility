@@ -56,7 +56,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 |---|---|---|
 | `dialogue` | Dialogue lines and reply choices. Off also leaves the repeat and reader keys to the game in dialogue. | `true` |
 | `policy` | Your own moves and keys cut what is being said; notices, callouts, help, battle events and pop-ups wait their turn, and are dropped after 5 seconds of waiting; a battle target move cuts the target said before it; enemy alerts and ambushes cut anything but dialogue. A line said twice within 2 seconds is said once, except keys and dialogue. Still being tested. | testing, off |
-| `voiceHold` | While a voiced dialogue line plays, the mod's own notices (the area, date, mission, "Autosaving", tips and settings notices) wait until the voice ends, at most 6 seconds. Danger alerts, dialogue and your own moves and keys are never held. Still being tested. | testing, off |
+| `voiceHold` | While a voiced dialogue line plays, the mod's own notices (the area, date, mission, "Autosaving", tips and settings notices) wait until the voice ends, at most 6 seconds. Danger alerts, dialogue and your own moves and keys are never held. The area, date, mission and "Autosaving" also wait until a scene or event is over and you can walk again, at most 30 seconds after its last line. Still being tested. | testing, off |
 | `menus` | The title menu, the main menu, the quick menu, Settings, the difficulty list, yes or no questions and any other menu. Off also leaves the details key to the game. | `true` |
 | `returnToTitleQuestion` | The question Return to title asks before Yes and No, from the quick menu or the System menu. Needs `menus`. | `true` |
 | `brightnessQuestion` | The question B on the Screen Brightness setting asks before Yes and No. Needs `menus`. Still being tested. | testing, off |
@@ -158,11 +158,12 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `newArchetype` | "New archetype", the member and the archetype's name when a member awakens to or learns an archetype. Still being tested. | testing, off |
 | `updateNotice` | The title screen's notice of a newer version. The request itself is `checkForUpdates`. | `true` |
 | `tutorials` | Tutorial pop-ups: the title, the page count and each page. Off also leaves the repeat key to repeat dialogue, not the pop-up's page. | `true` |
-| `tutorialList` | Each tutorial's title on the System menu's Tutorials list. Needs `menus`. Still being tested. | testing, off |
+| `tutorialList` | Each tutorial's title on the Tutorials lists of the System menu and the quick menu. Needs `menus`. Still being tested. | testing, off |
 | `tutorialGuidance` | After the last page of some chapter 1 tutorial pop-ups, what the mod says on that screen or system, such as what it says in the field or on the save screen. Needs `tutorials`. Still being tested. | testing, off |
 | `tutorialKeyHint` | After a tutorial pop-up's last page, how to hear the mod's keys for where you are, since a tutorial may ask for a button the mod changes. Needs `tutorials` and `keyHelp`. Still being tested. | testing, off |
-| `storyList` | Each entry's title on the System menu's Story list, and an opened entry's title and pages. Needs `menus` for the list. Still being tested. | testing, off |
-| `memorandumList` | Each entry's title on the Memorandum list. Needs `menus`. Still being tested. | testing, off |
+| `storyList` | Each entry's title on the Story lists of the System menu and the quick menu, and an opened entry's title and pages. Needs `menus` for the lists. Still being tested. | testing, off |
+| `memorandumList` | Each entry's title on the Memorandum list. Needs `menus`. | `true` |
+| `memorandumEntries` | An opened Memorandum entry's title and text. Needs `memorandumList`. Still being tested. | testing, off |
 | `termNames` | The skill and condition names a line's tags stand for. Off says the tag's stand-in. | `true` |
 | `moreTermNames` | The Archetype, enemy, Royal Virtue and item names a line's tags stand for. Off, an Archetype or an item says its stand-in and the others are left out. Needs `termNames`. Still being tested. | testing, off |
 | `nameStandIn` | A name a line's tag stands for that the mod can't read said as "name", rather than left out. Still being tested. | testing, off |
@@ -218,8 +219,8 @@ the game.
 | `wallTones` | A low steady tone for each wall near you, ahead, behind, left and right of the screen, louder as the wall nears. Silent on maps the mod has no walking map for, which it says once. The range and volume are in `limits`. | `true` |
 | `routePings` | A ping from the direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes from the next corner when the way bends, one low note when there is no path. Its volume is in `limits`. Still being tested. | testing, off |
 | `soundFiles` | The sonar, wall tones, route pings and enemy noticed and gave-up sounds play the mod's generated sound sets (`field.soundSet` in `limits`, F5 to reload) from `data/sounds` in the mod folder instead of plain tones. A missing or damaged file plays its plain tone. | `true` |
-| `sampledSounds` | In sound set 3 (`field.soundSet` in `limits`), recorded sounds from free-licensed packs play in place of the generated ones where the mod has one: the battle hit sounds, the blocked bump, and the sonar's people, objects and exits (the sonar and bump also need `soundFiles`). Every other sound stays generated, and the meanings don't change. Still being tested. | testing, off |
-| `enemyAwareness` | A sharp sound from the enemy's side and "Enemy noticed you" when a field enemy near you notices you, and a softer falling sound when it gives up the search. Each sound has its own key in `sounds`. Still being tested. | testing, off |
+| `sampledSounds` | In sound set 3 (`field.soundSet` in `limits`), recorded sounds from free-licensed packs play in place of the generated ones where the mod has one: the battle hit sounds, the blocked bump, and the sonar's people, objects and exits (the sonar and bump also need `soundFiles`). Every other sound stays generated, and the meanings don't change. | `true` |
+| `enemyAwareness` | A sharp sound from the enemy's side and "Enemy noticed you" when a field enemy near you notices you, and a softer falling sound when it gives up the search. Each sound has its own key in `sounds`. | `true` |
 | `objectiveGuidance` | O starts the guidance beep toward the current objective's marker on this map, or a waypoint the mod's data gives; G stops it. Says "Objective guidance isn't ready for this area" on a map the game gives no minimap, where the mod can't place the marker. | `true` |
 | `objectiveExits` | When the current objective has no marker in this area, O guides to the exit that leads on instead, from the game's own area triggers (not doors): "Guiding to the exit that leads on", the nearest such trigger that works at this point in the story. Where they go to different places, the one into an area with the objective's marker, once that area's markers are read (from the second press); with none, O says there's no marker as before. The sonar's exit sound plays this trigger ahead of the nearest door. Still being tested. | testing, off |
 | `objectiveStoryTriggers` | When the current objective has no marker or waypoint in this area, O guides to the next story trigger the game's own scripts say is open at this point in the story: the nearest one in this area, or, when it's in an area next to this one, the exit into that area. Otherwise O works as before. Still being tested. | testing, off |
@@ -254,7 +255,7 @@ the game.
 | `peopleReach` | The reach callout (`reach`) says people too when the game's talk prompt comes onto them, by name when the nearby list knows it: "Testa, in reach", or "Person, in reach". It's meant to say only people you can talk to, each time the prompt moves to someone else; still being checked by ear. | `true` |
 | `hidePassersBy` | The nearby list leaves out passers-by, the people the game never lets you talk to, so People holds only people you may be able to talk to. Turn it off to list passers-by again. Still being tested. | testing, off |
 | `lockPause` | Field sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to the next map, and come back when the lock ends. Still being tested. | testing, off |
-| `sightZones` | A soft sound (`sightZoneSound`) from a field enemy's side when you come near the edge of what it can see before it has noticed you, louder the nearer the edge and loudest inside it, so you can sneak up behind it or keep clear. It stops once an enemy notices you. Not heard behind an enemy, through a wall or from another floor (`sightZoneHeight`). Follows `sonarVolume`. | `true` |
+| `sightZones` | Every field enemy within 15 steps gives a quiet, slow pulse (`sightZoneSound`) from where it stands, the 3 nearest at once, so you know where enemies are without looking. One that can see you (you're inside what it can see with no wall between, or it has noticed you) pulses louder and three times as fast, and takes a place first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`. | `true` |
 | `examineObjects` | The nearby list also lists the game's field objects as "Something to examine" under Examine, and the sonar sounds them as objects. Still being tested. | testing, off |
 | `openedChests` | A chest you have already opened is no longer said as a chest: the nearby list says "Object" under Examine, it isn't called out in reach, and the sonar still sounds it as an object, since you can still walk into it. Still being tested. | testing, off |
 | `checkPrompts` | Something the game stores as a person but prompts you to check rather than talk to, such as a shop's igniter, is said as "Something to examine" under Examine in the nearby list, not as a person. Someone the game prompts you to listen to stays with people, said with "listen", such as "Igniter Shopper, listen". Still being tested. | testing, off |
@@ -268,7 +269,7 @@ the game.
 | `pauseInSettings` | While the mod's settings menu is open as you roam the field, the field stops: enemies stand still and can't reach you, and it moves again when the menu closes. Not in battle or in the game's own menus. Needs `settingsMenu`. Still being tested. | testing, off |
 | `quietInSettings` | While the mod's settings menu is open as you roam the field, the mod's own field sounds stop: enemy sight zones, sonar, walls, route pings and the beacon. The field's automatic call-outs wait too. They come back when the menu closes. The settings menu's own speech and the game's own sound aren't touched. Needs `settingsMenu`. | `true` |
 | `wallSound` | What the wall tones play (`wallTones`): tone, a pitched tone on all four sides; noise, an unpitched hum of low band-passed noise on the nearest two walls only, so it can't clash with the music; pad, a soft low chord-like voice on the nearest two walls, brighter than the noise so the behind muffle (`behindMuffle`) dulls it clearly. Testing. | `"noise"` |
-| `sightZoneSound` | What the enemy sight-zone warning (`sightZones`) plays: pulse (the default), a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady chord with a slow shimmer, louder than the rest. Testing. | `"pulse"` |
+| `sightZoneSound` | What each enemy pulse (`sightZones`) plays, its first 0.4 seconds: pulse (the default), a soft tone that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady chord with a slow shimmer, louder than the rest. Testing. | `"pulse"` |
 
 ## Report
 
@@ -341,7 +342,7 @@ Some features have a limit you can move, inside a `limits` object, then the feat
 | `field.behindMuffleDegrees` | How far round from straight ahead, in degrees either way, a navigation sound must come from to be muffled as behind you (`behindMuffle`). 90 to 170, in steps of 5. | `100` |
 | `field.turnPingDegrees` | How far the camera must turn, in degrees, for the sonar's or a route ping's last sound to play again (`turnPings`). 10 to 90, in steps of 5. | `30` |
 | `field.nearbyRadius` | How far the nearby list looks (`nearby`), in steps. 5 to 60, in steps of 5. | `30` |
-| `field.sightZoneHeight` | How far above or below you an enemy can be and its sight zone (`sightZones`) still sound, in game units; past it the enemy is taken to be on another floor. 50 to 1000, in steps of 50. | `300` |
+| `field.sightZoneHeight` | How far above or below you an enemy can be and still pulse (`sightZones`), in game units; past it the enemy is taken to be on another floor. 50 to 1000, in steps of 50. | `300` |
 
 ## Where each setting is in F2
 
@@ -381,7 +382,7 @@ read as one list, without its group names.
 | Controls and keys › Exploring keys | a row per exploring key (while `speech.keyRebinding` is on) |
 | Controls and keys › Battle keys | a row per battle key (while `speech.keyRebinding` is on) |
 | Help and tips › Help | `preset`, `speech.keyHelp`, `speech.screenKeys`, `speech.tutorials`, `speech.welcome`, `speech.loadMessage`, `speech.speechMoves`, `checkForUpdates`, `speech.updateNotice`, Replay tips (an action), `speech.settingsMenuAdvanced`, `speech.firstLaunchSetup`, Run the first-launch setup again (while `speech.firstLaunchSetup` is on), `speech.tutorialGuidance`, `speech.tutorialKeyHint` |
-| Help and tips › Help, advanced | `speech.menuKeysOnOpen`, `speech.screenKeysOnOpen`, `speech.settingsMenuIntro`, `speech.tutorialList`, `speech.storyList`, `speech.memorandumList` |
+| Help and tips › Help, advanced | `speech.menuKeysOnOpen`, `speech.screenKeysOnOpen`, `speech.settingsMenuIntro`, `speech.tutorialList`, `speech.storyList`, `speech.memorandumList`, `speech.memorandumEntries` |
 | Help and tips › Reporting, advanced | `report.markKey`, `report.silentScreens` |
 
 ## Keys

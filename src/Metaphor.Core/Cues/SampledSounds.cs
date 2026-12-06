@@ -7,7 +7,7 @@ namespace Metaphor.Core.Cues;
 public enum SampledSoundSetting
 {
     /// <summary>Sound set 3's sampled sounds (ADR 0033, #636), tested: see <see cref="SampledSounds"/>.</summary>
-    [SettingKey("field", "sampledSounds", "Sampled sounds", Testing = true, Order = 2125, Description = "In sound " +
+    [SettingKey("field", "sampledSounds", "Sampled sounds", Order = 2125, Description = "In sound " +
         "set 3 (`field.soundSet` in `limits`), recorded sounds from free-licensed packs play in place of the generated " +
         "ones where the mod has one: the battle hit sounds, the blocked bump, and the sonar's people, objects and exits " +
         "(the sonar and bump also need `soundFiles`). Every other sound stays generated, and the meanings don't change.")]

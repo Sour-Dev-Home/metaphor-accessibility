@@ -205,10 +205,12 @@ public sealed class NavSoundFilesTests
     [Fact]
     public void ThePickupAndEnemyVoicesAreTheirOwnAndKeepTheMixUnderFullScale()
     {
-        // #1584, #1583: sets 1 and 3 share each new voice; each peak is at most a third, as the other sonar voices.
-        Assert.Equal(Recipes.SonarPickups.Render(), SetThreeRecipes.Pickups.Render());
+        // #1584, #1583: sets 1 and 3 share the enemy voice; set 3's pickups have their own drop (#1704). Each peak is
+        // at most a third, as the other sonar voices.
         Assert.Equal(Recipes.SonarEnemies.Render(), SetThreeRecipes.Enemies.Render());
-        Assert.All([Recipes.SonarPickups, Recipes.SonarEnemies], recipe => Assert.InRange(recipe.Peak, 0.1, 0.34));
+        Assert.All(
+            [Recipes.SonarPickups, SetThreeRecipes.Pickups, Recipes.SonarEnemies],
+            recipe => Assert.InRange(recipe.Peak, 0.1, 0.34));
         var rendered = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => sound.Wav);
         foreach (var set in new[] { 1, 2, 3 })
         {
@@ -337,6 +339,34 @@ public sealed class NavSoundFilesTests
         Assert.True(Rms(smoothed) < 0.1 * Rms(samples), $"{name} keeps {Rms(smoothed) / Rms(samples):0.00} below 1 kHz");
 
         static double Rms(double[] values) => Math.Sqrt(values.Sum(s => s * s) / values.Length);
+    }
+
+    [Fact]
+    public void SetThreesPickupSoundIsUnlikeTheNoticeInTimbreContourAndRegister()
+    {
+        // By ear 2026-12-05, run 3 (#1704): in set 3 the pickup sound and the notice were too alike. Set 3 plays the
+        // notice's own file (it has no -c one), so the pickups' -c file must differ from it in more than level.
+        var rendered = NavSoundSet.Render().ToDictionary(sound => sound.Name, sound => sound.Wav);
+        Assert.NotEqual(rendered[NavSamples.FileName(SonarKind.Pickups, 3)], rendered[NavSamples.EnemyNoticedFileName]);
+        Assert.NotEqual(rendered[NavSamples.FileName(SonarKind.Pickups, 1)], rendered[NavSamples.FileName(SonarKind.Pickups, 3)]);
+
+        var pickups = SetThreeRecipes.Pickups.Render();
+        var notice = Recipes.EnemyNoticed.Render();
+        static int Crossings(double[] samples, int fromMs, int lengthMs) =>
+            Enumerable.Range(fromMs * 441 / 10, lengthMs * 441 / 10).Count(i => samples[i] < 0 != samples[i + 1] < 0);
+
+        // Contour: the drop rises smoothly through its glide, every 20 ms window higher than the last; the notice
+        // see-saws (TheNoticeSeeSawsAndIsLouderThanTheGaveUpCue).
+        var glide = Enumerable.Range(0, 5).Select(n => Crossings(pickups, 10 + (n * 20), 20)).ToArray();
+        Assert.True(glide.Zip(glide.Skip(1)).All(p => p.Second > p.First), string.Join(", ", glide));
+        // Register: the drop stays under 1.4 kHz, the notice above 2.7 kHz, both after its glide or strike.
+        Assert.True(Crossings(pickups, 200, 30) / 2.0 / 0.030 < 1400);
+        Assert.True(Crossings(notice, 10, 30) / 2.0 / 0.030 > 2700);
+        // Timbre: the drop is softly attacked, still under half its peak 3 ms in, where the notice's ping is over it.
+        static double At(double[] samples, int fromMs, int lengthMs) =>
+            Enumerable.Range(fromMs * 441 / 10, lengthMs * 441 / 10).Max(i => Math.Abs(samples[i])) / samples.Max(Math.Abs);
+        Assert.True(At(pickups, 0, 3) < 0.5, $"{At(pickups, 0, 3):0.00}");
+        Assert.True(At(notice, 0, 3) > 0.5, $"{At(notice, 0, 3):0.00}");
     }
 
     [Fact]

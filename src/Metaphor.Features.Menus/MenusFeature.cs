@@ -354,7 +354,7 @@ public enum MenusFeature
     /// <summary>The System &gt; Tutorials list's titles (#806). Separate from the menus while it is tested; off, the
     /// list says positions only.</summary>
     [SettingKey("speech", "tutorialList", "Tutorial list", Testing = true, Order = 1172, Description = "Each " +
-        "tutorial's title on the System menu's Tutorials list. Needs `menus`.")]
+        "tutorial's title on the Tutorials lists of the System menu and the quick menu. Needs `menus`.")]
     TutorialList,
 
     /// <summary>The mod's own guidance after a chapter 1 tutorial pop-up's last page (#1030).</summary>
@@ -372,14 +372,19 @@ public enum MenusFeature
     /// <summary>The System &gt; Story list's titles and its entries' pop-ups (#1454). Separate from the menus while it is
     /// tested; off, the list says positions only and the pop-up nothing.</summary>
     [SettingKey("speech", "storyList", "Story list", Testing = true, Order = 1175, Description = "Each entry's title " +
-        "on the System menu's Story list, and an opened entry's title and pages. Needs `menus` for the list.")]
+        "on the Story lists of the System menu and the quick menu, and an opened entry's title and pages. Needs " +
+        "`menus` for the lists.")]
     StoryList,
 
-    /// <summary>The Memorandum list's entry titles (#1087). Separate from the menus while it is tested; off, the list
-    /// says positions only.</summary>
-    [SettingKey("speech", "memorandumList", "Memorandum list", Testing = true, Order = 1176, Description = "Each " +
-        "entry's title on the Memorandum list. Needs `menus`.")]
+    /// <summary>The Memorandum list's entry titles (#1087), passed by ear 2026-12-05 run 3 (recorded on #1087); off, the list says positions only.</summary>
+    [SettingKey("speech", "memorandumList", "Memorandum list", Order = 1176, Description = "Each entry's title on " +
+        "the Memorandum list. Needs `menus`.")]
     MemorandumList,
+
+    /// <summary>An opened Memorandum entry's title and text (#1087), while tested.</summary>
+    [SettingKey("speech", "memorandumEntries", "Memorandum entries", Testing = true, Order = 1177, Description =
+        "An opened Memorandum entry's title and text. Needs `memorandumList`.")]
+    MemorandumEntries,
 
     /// <summary>The load message's success line (#661, the maintainer's decision of 2026-11-24): "Metaphor
     /// accessibility loaded" as the game starts. Said from start-up, not a feature module; a refusal or a failure is
