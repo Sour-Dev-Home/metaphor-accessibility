@@ -280,6 +280,14 @@ public sealed class FeatureDefaultsTests
         Assert.True(ModSettings.Defaults.IsOn(feature));
     }
 
+    // By-ear run 4 of 2026-12-06: P said the place's name where the map has no description (#698, #1165).
+    [Fact]
+    public void AreaDescriptionPassedByEarOn20261206AndIsOnByDefault()
+    {
+        Assert.False(SettingKey.Of(FieldFeature.AreaDescription).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.AreaDescription));
+    }
+
     [Fact]
     public void MenusFeaturesThatPassedByEarOn20261205AreOnByDefault()
     {

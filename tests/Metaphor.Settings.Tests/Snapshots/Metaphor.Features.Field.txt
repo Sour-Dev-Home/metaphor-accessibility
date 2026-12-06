@@ -1,4 +1,4 @@
-field.areaDescription | Area description | off | testing
+field.areaDescription | Area description | on | done
 field.autoWalk | Auto-walk | off | testing
 field.behindMuffle | Behind muffle | off | testing
 field.blockedBump | Blocked bump sound | on | done
@@ -50,6 +50,7 @@ field.shoulderHold | Shoulder hold or tap | on | done
 field.sightZones | Enemy pulse | on | done
 field.sonar | Sonar | on | done
 field.sonarGrid | Sonar beat grid | off | testing
+field.sonarToggle | Sonar quick toggle | off | testing
 field.soundFiles | Navigation sound files | on | done
 field.squadBattleCue | Squad Battle cue | off | testing
 field.stickScan | Scan by direction | off | testing

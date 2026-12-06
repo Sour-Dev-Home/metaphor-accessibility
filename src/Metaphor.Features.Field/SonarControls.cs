@@ -23,11 +23,19 @@ public enum SonarMode
 /// <param name="SonarButton">Held with <see cref="FieldBindings.HoldButtons"/> on the pad to hear the sonar in held
 /// mode.</param>
 /// <param name="ReloadSoundsKey">Reloads <c>data/sounds</c> from disk and announces the active sound set.</param>
-public sealed record SonarBindings(int SonarKey, int SonarButton, int ReloadSoundsKey)
+/// <param name="ToggleKey">Turns the sonar on or off (#1727, <see cref="SonarToggle"/>).</param>
+/// <param name="ToggleButton">Pressed with <see cref="FieldBindings.HoldButtons"/> on the pad to turn the sonar on
+/// or off.</param>
+public sealed record SonarBindings(
+    int SonarKey, int SonarButton, int ReloadSoundsKey, int ToggleKey = 0x23, int ToggleButton = 0x2000)
 {
     /// <summary>Z (<c>0x5A</c>), X (<c>0x8000</c>) under LB, and F5 (<c>0x74</c>), all within the game's keyboard and
     /// pad reads on build 548ddc95… (Steam build 18330018, docs/raw-sources/pad-and-keyboard-state-2026-11-16.md);
-    /// whether the game's field keyboard map uses Z or F5 is <c>[NEEDS VERIFICATION]</c>.</summary>
+    /// whether the game's field keyboard map uses Z or F5 is <c>[NEEDS VERIFICATION]</c>. The toggle (#1727): End
+    /// (<c>0x23</c>) and B (<c>0x2000</c>) under LB, same source. Every letter is a game default
+    /// (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md, same build), which lists no End; the mod's own
+    /// keys hold the free F keys, as <c>MenuKeys.ScreenKeysKey</c> says. Under LB, the D-pad, X and Y are taken; B over A, so a slipped chord is a cancel,
+    /// not a confirm.</summary>
     public static SonarBindings Default { get; } = new(0x5A, 0x8000, 0x74);
 
     /// <summary>The bindings the settings file's <c>keys.field</c> object names, each missing or unusable one the
@@ -38,7 +46,9 @@ public sealed record SonarBindings(int SonarKey, int SonarButton, int ReloadSoun
         return new(
             settings.Binding("field", "sonarKey", Default.SonarKey),
             settings.Binding("field", "sonarButton", Default.SonarButton),
-            settings.Binding("field", "reloadSoundsKey", Default.ReloadSoundsKey));
+            settings.Binding("field", "reloadSoundsKey", Default.ReloadSoundsKey),
+            settings.Binding("field", "sonarToggleKey", Default.ToggleKey),
+            settings.Binding("field", "sonarToggleButton", Default.ToggleButton));
     }
 }
 
