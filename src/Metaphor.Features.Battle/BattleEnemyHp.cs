@@ -24,7 +24,8 @@ namespace Metaphor.Features.Battle;
 /// enemy's record address, to match against a target read in the next session. With <see cref="ListOn"/> (#750, the
 /// maintainer's decision of 2026-11-23 on #253) the keys take in every enemy in the battle's list, hit or not, from the
 /// first in the list. With <see cref="TargetOn"/> too (#253), a step after the target cursor moves says the enemy it is
-/// on, and the all-enemies key starts from it; with no target in this battle they start from the first.</remarks>
+/// on, and the all-enemies key starts from it; with no target in this battle they start from the first. Over the whole
+/// list the next key no longer steps: it says the targeted enemy's details (<see cref="Details"/>, #1725).</remarks>
 [FeatureSetting<BattleFeature>(
     BattleFeature.BattleHits, BattleFeature.BattleEnemyKeys, BattleFeature.BattleEnemyPad,
     BattleFeature.BattleEnemyList, BattleFeature.BattleEnemyTarget, BattleFeature.BattleEnemyLooks)]
@@ -59,12 +60,12 @@ public sealed class BattleEnemyHp
         this.log = log;
         Keyboard = new ChainedControls(
             new ChainedControls(
-                new ScopedKey(() => 0, () => bindings().EnemyNextKey, scene.InBattle, () => Step(1)),
+                new ScopedKey(() => 0, () => bindings().EnemyNextKey, scene.InBattle, Next),
                 new ScopedKey(() => 0, () => bindings().EnemyPreviousKey, scene.InBattle, () => Step(-1))),
             new ScopedKey(() => 0, () => bindings().EnemyHpKey, scene.InBattle, All));
         Pad = new ChainedControls(
             new ChainedControls(
-                Chord(bindings, b => b.EnemyNextButton, scene, () => Step(1)),
+                Chord(bindings, b => b.EnemyNextButton, scene, Next),
                 Chord(bindings, b => b.EnemyPreviousButton, scene, () => Step(-1))),
             Chord(bindings, b => b.EnemyHpButton, scene, All));
         Look = new ScopedKey(() => 0, () => bindings().EnemyLookKey, scene.InBattle, LookAt);
@@ -107,6 +108,51 @@ public sealed class BattleEnemyHp
         ? hits.AllEnemies()
         : [.. hits.KnownEnemies().Select(enemy => new ListedEnemy(enemy.Label, enemy.Target, enemy.Hp, enemy.HpMax))];
 
+    // The next key: over the whole list the targeted enemy's details (#1725), else a step on.
+    private void Next()
+    {
+        if (ListOn())
+        {
+            Details();
+        }
+        else
+        {
+            Step(1);
+        }
+    }
+
+    /// <summary>The next key over the whole list (#1725, the maintainer's decision of 2026-12-06): the enemy the
+    /// target cursor is on, or was last on this battle, with its HP, place and affinities, the same each press; "No
+    /// enemy selected" when the cursor hasn't been on one this battle. The steps and the look key go on from it.
+    /// </summary>
+    private void Details()
+    {
+        var enemies = Enemies();
+        if (Target?.In(enemies.Count) is not { } cursor)
+        {
+            Say(NoTarget);
+            return;
+        }
+        lock (gate)
+        {
+            current = enemies[cursor.Index].Target;
+            currentBattle = hits.Battle;
+            stepMoves = cursor.Moves;
+        }
+        Say(DetailsLine(enemies, cursor.Index, SayPositions(true)));
+    }
+
+    private const string NoTarget = "No enemy selected";
+
+    // An enemy's line over the list: its HP, "n of total" when said, then its affinities.
+    private string DetailsLine(IReadOnlyList<ListedEnemy> enemies, int at, bool place)
+    {
+        var line = place
+            ? string.Create(CultureInfo.InvariantCulture, $"{Hp(enemies[at])}, {at + 1} of {enemies.Count}")
+            : Hp(enemies[at]);
+        return Affinities?.Invoke(enemies[at]) is { } affinities ? $"{line}, {affinities}" : line;
+    }
+
     private void Step(int by)
     {
         var battle = hits.Battle;
@@ -140,10 +186,7 @@ public sealed class BattleEnemyHp
             currentBattle = battle;
         }
         // "n of total" only over the whole list, where the place means something (#750, speech.positions).
-        var line = ListOn() && SayPositions(firstStep)
-            ? string.Create(CultureInfo.InvariantCulture, $"{Hp(enemies[next])}, {next + 1} of {enemies.Count}")
-            : Hp(enemies[next]);
-        Say(Affinities?.Invoke(enemies[next]) is { } affinities ? $"{line}, {affinities}" : line);
+        Say(DetailsLine(enemies, next, ListOn() && SayPositions(firstStep)));
     }
 
     /// <summary>What an enemy's affinities add after a step's line (#164), or null for nothing; none when unset.
@@ -225,7 +268,29 @@ public sealed class BattleEnemyHp
     /// it; none when null.</summary>
     public IBattleUnits? Units { get; init; }
 
-    private static string Hp(ListedEnemy enemy) => Line(enemy);
+    /// <summary>What the keys call an enemy in place of its label, or null for the label (#1725); none when null.
+    /// </summary>
+    public Func<ListedEnemy, string?>? Name { get; init; }
+
+    /// <summary>The keys' names (#1725): the one the target cursor gave (<paramref name="learned"/>), else the enemy's
+    /// table row's name (<paramref name="rowName"/>) when no other of the battle's enemies (<paramref name="all"/>)
+    /// shares it, else null, so the place stands ("First enemy"). By-ear run 4 (2026-12-06) heard "First enemy" for an
+    /// enemy the cursor named only later, as the cursor names an enemy only once it has been on it.</summary>
+    public static Func<ListedEnemy, string?> Names(
+        Func<long, string?> learned, Func<IReadOnlyList<ListedEnemy>> all, Func<ListedEnemy, string?> rowName)
+    {
+        ArgumentNullException.ThrowIfNull(learned);
+        ArgumentNullException.ThrowIfNull(all);
+        ArgumentNullException.ThrowIfNull(rowName);
+        return enemy => learned(enemy.Target) ?? (rowName(enemy) is { } name &&
+            !all().Any(other => other.Target != enemy.Target && rowName(other) == name)
+                ? name
+                : null);
+    }
+
+    // Named only over the whole list (#1725), where every enemy is known, so a shared name is seen.
+    private string Hp(ListedEnemy enemy) =>
+        Line(ListOn() && Name?.Invoke(enemy) is { Length: > 0 } name ? enemy with { Label = name } : enemy);
 
     /// <summary>An enemy's HP line as its bar shows it, never the number, which the game doesn't show sighted players
     /// (the maintainer's decision of 2026-12-04): "Feral Hundo, about 4 eighths left" in the action lines' wording

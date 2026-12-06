@@ -199,7 +199,8 @@ public sealed class FeatureModulesTests
             menu.Keys([]);
         }
 
-        Assert.Equal(on, said.Said.Any(line => line.Text.Contains("Next enemy and its HP, ", StringComparison.Ordinal) &&
+        Assert.Equal(on, said.Said.Any(line =>
+            line.Text.Contains("Targeted enemy's HP and affinities, or the next enemy, ", StringComparison.Ordinal) &&
             line.Text.Contains(", in battle", StringComparison.Ordinal)));
     }
 

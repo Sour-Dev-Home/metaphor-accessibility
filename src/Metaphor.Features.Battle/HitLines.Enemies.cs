@@ -29,6 +29,10 @@ public sealed partial class HitLines
         }
     }
 
+    /// <summary>The name the target cursor gave the enemy whose record is <paramref name="enemy"/> this battle, or null
+    /// when it gave none, or another enemy of the battle shares it (<see cref="EnemyNames.NameOf"/>).</summary>
+    public string? NameOf(long enemy) => enemyNames.NameOf(enemy);
+
     /// <summary>Where the enemy at target cursor <paramref name="slot"/> stands in <see cref="AllEnemies"/> (#1447):
     /// the slot is a list index (<see cref="BattleTargetSlot"/>), so with the screen order the two differ. Null when
     /// the slot is past the list.</summary>

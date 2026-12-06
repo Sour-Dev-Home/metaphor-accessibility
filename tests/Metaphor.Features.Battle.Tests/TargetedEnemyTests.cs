@@ -3,10 +3,11 @@ using Metaphor.Core.Battle;
 
 namespace Metaphor.Features.Battle.Tests;
 
-/// <summary>The enemy HP keys from the targeted enemy (#253; the maintainer's decision of 2026-11-23): after the target
-/// cursor moves, K or J says the enemy it is on and steps on from there, and L starts from it; with no target in this
-/// battle they start from the first. Behind <c>battleEnemyTarget</c> and <c>battleEnemyList</c>. Made-up records and
-/// numbers only.</summary>
+/// <summary>The enemy keys and the targeted enemy (#253, #1725). The next key (K, or its pad chord) says only the enemy
+/// the target cursor is on, or was last on this battle, with its HP, place and affinities, never stepping on; "No enemy
+/// selected" when the cursor hasn't been on one this battle (the maintainer's decision of 2026-12-06). After the cursor
+/// moves, J says the enemy it is on and steps on from there, and L starts from it, behind <c>battleEnemyTarget</c>
+/// (the decision of 2026-11-23). All behind <c>battleEnemyList</c>. Made-up records, names and numbers only.</summary>
 [Trait("Category", "Unit")]
 public sealed class TargetedEnemyTests
 {
@@ -37,54 +38,125 @@ public sealed class TargetedEnemyTests
 
     private string LastKey() => keys.Said[^1].Text;
 
-    private void Press(int key)
+    private void Press(int key) => Press(enemyHp, key);
+
+    private static void Press(BattleEnemyHp on, int key)
     {
-        enemyHp.Keyboard.Keys([key]);
-        enemyHp.Keyboard.Keys([]);
+        on.Keyboard.Keys([key]);
+        on.Keyboard.Keys([]);
     }
 
     [Fact]
-    public void TheNextKeyStartsFromTheTargetedEnemyThenStepsOn()
+    public void TheNextKeySaysTheTargetedEnemy()
     {
         target.Focused(Cursor, 1);
 
         Press(KeyK);
+
         Assert.Equal("Second enemy, not hit yet, 2 of 3", LastKey());
+    }
+
+    [Fact]
+    public void TheNextKeyPressedAgainSaysTheSameEnemyNeverTheNext()
+    {
+        target.Focused(Cursor, 1);
+
         Press(KeyK);
+        Press(KeyK);
+        Press(KeyK);
+
+        Assert.All(keys.Said, said => Assert.Equal("Second enemy, not hit yet, 2 of 3", said.Text));
+    }
+
+    [Fact]
+    public void TheNextKeyFollowsTheCursorToItsLastEnemy()
+    {
+        target.Focused(Cursor, 0);
+        Press(KeyK);
+        target.Focused(Cursor, 2);
+
+        // Out of the target selection the cursor reports nothing more: its last enemy stands.
+        Press(KeyK);
+
         Assert.Equal("Third enemy, not hit yet, 3 of 3", LastKey());
     }
 
     [Fact]
-    public void ThePreviousKeyStartsFromTheTargetedEnemyToo()
+    public void TheNextKeySaysTheTargetedEnemysAffinitiesToo()
+    {
+        var withAffinities = new BattleEnemyHp(() => BattleBindings.Default, hits, new Scene(), keys)
+        {
+            ListOn = () => true,
+            Target = target,
+            Affinities = enemy => enemy.Target == 0xB0 ? "weak to Fire" : null,
+        };
+        target.Focused(Cursor, 1);
+
+        Press(withAffinities, KeyK);
+
+        Assert.Equal("Second enemy, not hit yet, 2 of 3, weak to Fire", LastKey());
+    }
+
+    [Fact]
+    public void WithNoTargetThisBattleTheNextKeySaysNoEnemySelected()
+    {
+        Press(KeyK);
+
+        Assert.Equal("No enemy selected", LastKey());
+    }
+
+    [Fact]
+    public void ASlotPastTheListIsNoEnemySelected()
+    {
+        target.Focused(Cursor, 7);
+
+        Press(KeyK);
+
+        Assert.Equal("No enemy selected", LastKey());
+    }
+
+    [Fact]
+    public void ATargetFromTheBattleBeforeCountsAsNone()
+    {
+        target.Focused(Cursor, 2);
+        hits.Enemies(0x6000, [0xD0, 0xE0, 0xF0]);
+
+        Press(KeyK);
+
+        Assert.Equal("No enemy selected", LastKey());
+    }
+
+    [Fact]
+    public void TheNextKeySaysTheTargetedEnemyWithTheTargetSettingOffToo()
+    {
+        targetOn = false;
+        target.Focused(Cursor, 2);
+
+        Press(KeyK);
+
+        Assert.Equal("Third enemy, not hit yet, 3 of 3", LastKey());
+    }
+
+    [Fact]
+    public void ThePreviousKeyStartsFromTheTargetedEnemyThenStepsBack()
     {
         target.Focused(Cursor, 2);
 
         Press(KeyJ);
+        Press(KeyJ);
 
-        Assert.Equal("Third enemy, not hit yet, 3 of 3", LastKey());
+        Assert.Equal("Second enemy, not hit yet, 2 of 3", LastKey());
     }
 
     [Fact]
-    public void ACursorMoveAfterAStepStartsAgainFromTheNewTarget()
+    public void ACursorMoveAfterAStepStartsThePreviousKeyAgainFromTheNewTarget()
     {
         target.Focused(Cursor, 0);
-        Press(KeyK);
-        Press(KeyK);
+        Press(KeyJ);
+        Press(KeyJ);
 
-        target.Focused(Cursor, 2);
-        Press(KeyK);
-
-        Assert.Equal("Third enemy, not hit yet, 3 of 3", LastKey());
-    }
-
-    [Fact]
-    public void TheSameSlotEachFrameDoesNotStopTheSteps()
-    {
-        target.Focused(Cursor, 0);
-        Press(KeyK);
-        target.Focused(Cursor, 0);
-
-        Press(KeyK);
+        target.Focused(Cursor, 1);
+        Press(KeyJ);
 
         Assert.Equal("Second enemy, not hit yet, 2 of 3", LastKey());
     }
@@ -100,44 +172,105 @@ public sealed class TargetedEnemyTests
     }
 
     [Fact]
-    public void WithNoTargetTheKeysStartFromTheFirstEnemy()
+    public void OffTheSettingThePreviousKeyIgnoresTheTarget()
     {
-        Press(KeyK);
+        targetOn = false;
+        target.Focused(Cursor, 0);
 
-        Assert.Equal("First enemy, not hit yet, 1 of 3", LastKey());
+        Press(KeyJ);
+
+        Assert.Equal("Third enemy, not hit yet, 3 of 3", LastKey());
     }
 
+    // By-ear run 4 (2026-12-06): the cursor had named only the second enemy when the key said "First enemy, ..., 1 of 3"
+    // and later "Third enemy, ..., 3 of 3", for enemies with names of their own. Each is named by its table row now.
     [Fact]
-    public void ASlotPastTheListFallsBackToTheFirstEnemy()
+    public void TheDetailsNameEveryEnemyByItsRowWhenTheCursorHasNotNamedIt()
     {
-        target.Focused(Cursor, 7);
+        var rows = new Dictionary<long, string> { [0xA0] = "Sword Foe", [0xB0] = "Spear Foe", [0xC0] = "Bow Foe" };
+        var named = Named(rows);
+        hits.NameEnemyAt(1, "Spear Foe");
 
-        Press(KeyK);
-
-        Assert.Equal("First enemy, not hit yet, 1 of 3", LastKey());
-    }
-
-    [Fact]
-    public void ATargetFromTheBattleBeforeCountsAsNone()
-    {
+        target.Focused(Cursor, 0);
+        Press(named, KeyK);
+        target.Focused(Cursor, 1);
+        Press(named, KeyK);
         target.Focused(Cursor, 2);
+        Press(named, KeyK);
+
+        Assert.Equal(
+            ["Sword Foe, not hit yet, 1 of 3", "Spear Foe, not hit yet, 2 of 3", "Bow Foe, not hit yet, 3 of 3"],
+            keys.Said.Select(said => said.Text));
+    }
+
+    [Fact]
+    public void AfterTheBattleEndsTheNextKeySaysNoEnemySelected()
+    {
+        target.Focused(Cursor, 1);
+        hits.BattleOver();
         hits.Enemies(0x6000, [0xD0, 0xE0, 0xF0]);
 
         Press(KeyK);
 
+        Assert.Equal("No enemy selected", LastKey());
+    }
+
+    [Fact]
+    public void ThePreviousKeyGoesOnFromTheDetailsEnemy()
+    {
+        target.Focused(Cursor, 1);
+        Press(KeyK);
+
+        Press(KeyJ);
+
         Assert.Equal("First enemy, not hit yet, 1 of 3", LastKey());
     }
 
     [Fact]
-    public void OffTheSettingTheKeysIgnoreTheTarget()
+    public void OffTheListTheRowNamesAreNotUsed()
     {
-        targetOn = false;
-        target.Focused(Cursor, 2);
+        var offList = new BattleEnemyHp(() => BattleBindings.Default, hits, new Scene(), keys)
+        {
+            Name = BattleEnemyHp.Names(hits.NameOf, hits.AllEnemies, _ => "Sword Foe"),
+        };
+        hits.Observe(new BattleHit(0xA0, -100, 900, 1, BattleSide.Enemy, HpMax: 1000));
 
-        Press(KeyK);
+        Press(offList, KeyK);
+
+        Assert.DoesNotContain("Sword Foe", LastKey(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheCursorsNameWinsOverTheRows()
+    {
+        var named = Named(new Dictionary<long, string> { [0xA0] = "Foe" });
+        hits.NameEnemyAt(0, "Sword Foe");
+        target.Focused(Cursor, 0);
+
+        Press(named, KeyK);
+
+        Assert.Equal("Sword Foe, not hit yet, 1 of 3", LastKey());
+    }
+
+    [Fact]
+    public void ARowNameTwoEnemiesShareKeepsThePlace()
+    {
+        var named = Named(new Dictionary<long, string> { [0xA0] = "Sword Foe", [0xB0] = "Sword Foe" });
+        target.Focused(Cursor, 0);
+
+        Press(named, KeyK);
 
         Assert.Equal("First enemy, not hit yet, 1 of 3", LastKey());
     }
+
+    private BattleEnemyHp Named(Dictionary<long, string> rows) =>
+        new(() => BattleBindings.Default, hits, new Scene(), keys)
+        {
+            ListOn = () => true,
+            Target = target,
+            Name = BattleEnemyHp.Names(
+                hits.NameOf, hits.AllEnemies, enemy => rows.TryGetValue(enemy.Target, out var row) ? row : null),
+        };
 
     private sealed class Scene : IBattleScene
     {

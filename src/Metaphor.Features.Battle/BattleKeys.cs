@@ -9,6 +9,9 @@ public static class BattleKeys
 {
     private static readonly BattleBindings Defaults = BattleBindings.Default;
 
+    // #1725: with the enemy list on, the next key says the targeted enemy only.
+    private const string NextEnemy = "Targeted enemy's HP and affinities, or the next enemy";
+
     /// <summary>Every key the project lists, all in a battle, each behind the setting that gates its control.</summary>
     public static IReadOnlyList<KeyEntry> All { get; } =
     [
@@ -22,7 +25,7 @@ public static class BattleKeys
         new(KeyPlaces.Battle, BattleFeature.BattleHpMp, new(
             "Say each party member's HP and MP", new("battle", "hpMpKey", Defaults.HpMpKey))),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyKeys, new(
-            "Next enemy and its HP", new("battle", "enemyNextKey", Defaults.EnemyNextKey))),
+            NextEnemy, new("battle", "enemyNextKey", Defaults.EnemyNextKey))),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyKeys, new(
             "Enemy before", new("battle", "enemyPreviousKey", Defaults.EnemyPreviousKey))),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyKeys, new(
@@ -30,7 +33,7 @@ public static class BattleKeys
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyLooks, new(
             "What the enemy looks like", new("battle", "enemyLookKey", Defaults.EnemyLookKey))),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyPad, new(
-            "Next enemy and its HP", Button: new("battle", "enemyNextButton", Defaults.EnemyNextButton), Hold: Hold)),
+            NextEnemy, Button: new("battle", "enemyNextButton", Defaults.EnemyNextButton), Hold: Hold)),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyPad, new(
             "Enemy before", Button: new("battle", "enemyPreviousButton", Defaults.EnemyPreviousButton), Hold: Hold)),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyPad, new(
