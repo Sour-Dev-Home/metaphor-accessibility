@@ -71,13 +71,14 @@ public sealed class MemorandumListFocus : IScreenObserver
     }
 
     private string? Title(int? entry) =>
-        entry is { } number && entries() is { } table && Message(table, number) is { } message
+        entry is { } number && entries() is { } table && TitleOf(files, table, number) is { } message
             && cleaner.Clean(message.Text) is { Length: > 0 } text
             ? text
             : null;
 
-    // The titles' message whose label the entry's row hashes: at most 273 hashes, once per cursor move.
-    private GameMessage? Message(MemorandumBookIds table, int entry)
+    /// <summary>The titles' message whose label the entry table hashes for <paramref name="entry"/>, or null when the
+    /// titles' file isn't kept or names none: at most 273 hashes.</summary>
+    internal static GameMessage? TitleOf(MessageFilePositions files, MemorandumBookIds table, int entry)
     {
         for (var position = 0; position < Steam18330018.Count; position++)
         {

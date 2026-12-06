@@ -6,16 +6,20 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
-/// <summary>Speaks the System &gt; Tutorials list (#806): on entering it "Tutorials", then each row as its tutorial's
-/// title and position ("Walking About, 3 of 23"), each cutting off the last. A row's tutorial is the number its list
-/// keeps for it (<see cref="ScreenEvent.RowId"/>, <see cref="TutorialList"/>), and its title the message the tutorial
-/// table names for that number, the same one its pop-up says (#118). A row whose number or title isn't known, or every
-/// row while the feature is off, is said by its position. Safe to call from several threads.</summary>
+/// <summary>Speaks the System &gt; Tutorials list (#806) and the quick menu's (#1702): on entering one "Tutorials",
+/// then each row as its tutorial's title and position ("Walking About, 3 of 23"), each cutting off the last. A row's
+/// tutorial is the number its list keeps for it (<see cref="ScreenEvent.RowId"/>, <see cref="TutorialList"/>), and its
+/// title the message the tutorial table names for that number, the same one its pop-up says (#118). A row whose number
+/// or title isn't known, or every row while the feature is off, is said by its position. Safe to call from several
+/// threads.</summary>
 [FeatureSetting<MenusFeature>(MenusFeature.TutorialList)]
 public sealed class TutorialListFocus : IScreenObserver
 {
     /// <summary>The list, by its choice's class on build 548ddc95.</summary>
     public static Screen Screen { get; } = new("Tutorials", TutorialList.ScreenClass);
+
+    /// <summary>The quick menu's list, which keeps its rows' numbers as the System list does (#1702).</summary>
+    public static Screen QuickScreen { get; } = new("Tutorials", TutorialList.QuickScreenClass);
 
     private readonly IMessageLookup messages;
     private readonly IAnnouncer announcer;
@@ -47,12 +51,13 @@ public sealed class TutorialListFocus : IScreenObserver
     public void Observe(ScreenEvent change)
     {
         ArgumentNullException.ThrowIfNull(change);
-        if (change.Screen != Screen || change.Change == ScreenChange.Left || change.Index < 0)
+        if ((change.Screen != Screen && change.Screen != QuickScreen) || change.Change == ScreenChange.Left
+            || change.Index < 0)
         {
             return;
         }
         var line = change.Positioned(on() ? Title(change.RowId) : null);
-        var heading = change.Change == ScreenChange.Entered ? $"{Screen.Name}, " : "";
+        var heading = change.Change == ScreenChange.Entered ? $"{change.Screen.Name}, " : "";
         announcer.Announce(new Announcement(heading + line, Interrupt: true));
     }
 

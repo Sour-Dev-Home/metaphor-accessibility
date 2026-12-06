@@ -33,7 +33,8 @@ speech.keyRebinding | Change keys in F2 | on | done
 speech.learnedSettingValues | Learned setting values | on | done
 speech.levelUpPoints | Level-up points | off | testing
 speech.loadMessage | Load message | on | done
-speech.memorandumList | Memorandum list | off | testing
+speech.memorandumEntries | Memorandum entries | off | testing
+speech.memorandumList | Memorandum list | on | done
 speech.menuKeysOnOpen | Menu keys on open | off | testing
 speech.menus | Menus | on | done
 speech.nameEntry | Name entry | on | done
