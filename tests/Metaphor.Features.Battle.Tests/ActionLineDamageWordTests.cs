@@ -42,7 +42,10 @@ public sealed class ActionLineDamageWordTests
         Attack("Opening Volley", 35);
 
         Assert.Equal(
-            ["Opening Volley: Enemy, 25 damage", "Opening Volley: Enemy, 30 damage", "Opening Volley: Enemy, 35"],
+            [
+                "Opening Volley", "Enemy, 25 damage", "Opening Volley", "Enemy, 30 damage", "Opening Volley",
+                "Enemy, 35",
+            ],
             Said());
     }
 
@@ -51,7 +54,7 @@ public sealed class ActionLineDamageWordTests
     {
         Attack("Opening Volley", 25);
 
-        Assert.DoesNotContain("damage", Said()[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("damage", Said()[1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -61,7 +64,7 @@ public sealed class ActionLineDamageWordTests
 
         Attack("Raging Edge", 50, 60);
 
-        Assert.Equal("Raging Edge: Enemy 50, 60 damage.", Said()[0]);
+        Assert.Equal("Enemy 50, 60 damage.", Said()[1]);
     }
 
     [Fact]
@@ -71,7 +74,7 @@ public sealed class ActionLineDamageWordTests
 
         Attack("Opening Volley", 25);
 
-        Assert.Equal(1, tips);
+        Assert.Equal(2, tips); // Asked once, with the name and the line both said.
     }
 
     [Fact]
@@ -96,7 +99,7 @@ public sealed class ActionLineDamageWordTests
         lines.Observe(new BattleHit(0xb0, -30, 500, 1, BattleSide.Enemy));
         lines.Actions.Ended();
 
-        Assert.Equal("Slam Shatter: 25, 30 damage.", Said()[0]);
+        Assert.Equal("25, 30 damage.", Said()[1]);
     }
 
     [Fact]
@@ -109,6 +112,6 @@ public sealed class ActionLineDamageWordTests
         lines.Observe(new BattleHit(0x1001, 20, 120, 1, BattleSide.Ally, 1, null, 2));
         lines.Actions.Ended();
 
-        Assert.DoesNotContain("damage", Said()[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("damage", Said()[1], StringComparison.Ordinal);
     }
 }

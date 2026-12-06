@@ -47,11 +47,11 @@ public sealed class ActionLineSettleTests
         lines.Observe(Enemy(0xa0, -665, 0, style: BattleHit.WeakStyle));
         time.Advance(ActionLines.SettleMilliseconds - 1);
 
-        Assert.Empty(Said());
+        Assert.Equal(["Zap"], Said());
 
         time.Advance(1);
 
-        Assert.Equal(["Zap: First enemy, 665, weak, defeated"], Said());
+        Assert.Equal(["Zap", "First enemy, 665, weak, defeated"], Said());
     }
 
     [Fact]
@@ -68,11 +68,11 @@ public sealed class ActionLineSettleTests
         lines.Observe(Enemy(0xc0, -670, 600));
         time.Advance(ActionLines.SettleMilliseconds - 1);
 
-        Assert.Empty(Said());
+        Assert.Equal(["Sweep"], Said());
 
         time.Advance(1);
 
-        Assert.Equal(["Sweep: 677, 698, 670. All about 4 eighths left."], Said());
+        Assert.Equal(["Sweep", "677, 698, 670. All about 4 eighths left."], Said());
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class ActionLineSettleTests
         lines.Observe(Ally(2, 20, 457));
         time.Advance(ActionLines.SettleMilliseconds);
 
-        Assert.Equal(["Crush: Enemy, 534, weak, defeated", "Third ally, 20 healed"], Said());
+        Assert.Equal(["Crush", "Enemy, 534, weak, defeated", "Third ally, 20 healed"], Said());
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class ActionLineSettleTests
         lines.Actions.Ended();
         time.Advance(10 * ActionLines.SettleMilliseconds);
 
-        Assert.Single(Said());
+        Assert.Equal(2, Said().Count); // The name, then the one line.
     }
 
     [Fact]
@@ -111,8 +111,8 @@ public sealed class ActionLineSettleTests
 
         time.Advance(ActionLines.SettleMilliseconds);
 
-        Assert.Equal(["Enemy sound before line 0"], sounds);
-        Assert.Single(Said());
+        Assert.Equal(["Enemy sound before line 1"], sounds); // Line 0 is the move's name, said at the banner.
+        Assert.Equal(2, Said().Count);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class ActionLineSettleTests
         lines.Observe(Enemy(0xa0, 0, 465, kind: BattleHit.NullKind));
         time.Advance(ActionLines.SettleMilliseconds);
 
-        Assert.Equal(["Zap: Enemy nulled."], Said());
+        Assert.Equal(["Zap", "Enemy nulled."], Said());
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public sealed class ActionLineSettleTests
         lines.Observe(Ally(0, 0, 453, kind: BattleHit.MissKind));
         time.Advance(ActionLines.SettleMilliseconds);
 
-        Assert.Equal(["Rain: 30, 30. First ally missed."], Said());
+        Assert.Equal(["Rain", "30, 30. First ally missed."], Said());
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public sealed class ActionLineSettleTests
         lines.Observe(Ally(0, 0, 453, kind: BattleHit.MissKind));
         time.Advance(ActionLines.SettleMilliseconds);
 
-        Assert.Contains("missed", Assert.Single(Said()), StringComparison.Ordinal);
+        Assert.Contains("missed", Assert.Single(Said().Skip(1)), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public sealed class ActionLineSettleTests
         lines.Observe(Enemy(0xa0, -25, 900));
         time.Advance(ActionLines.SettleMilliseconds);
 
-        Assert.Equal(["Volley: First enemy, 25", "Your turn"], Said());
+        Assert.Equal(["Volley", "First enemy, 25", "Your turn"], Said());
     }
 
     [Fact]

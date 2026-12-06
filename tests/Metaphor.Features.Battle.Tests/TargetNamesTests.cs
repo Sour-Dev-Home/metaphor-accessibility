@@ -69,6 +69,30 @@ public sealed class TargetNamesTests : IDisposable
         Assert.Equal([(1, "Spear Foe")], resolved);
     }
 
+    // #1709: each target said is handed on plain, for the action's start line ("Move on Spear Foe"); a burst on every
+    // enemy hands on "all enemies" in place of its names.
+    [Fact]
+    public void EachTargetSaidIsHandedOnForTheActionsStartLine()
+    {
+        var aimed = new List<(string Target, bool First)>();
+        var all = new TargetNames(serials, new TextCleaner(TextCleanerRules.None), scene, line, () => now)
+        {
+            PositionOf = serial => (serial - EnemyFirst, Enemies.Length),
+            Standing = () => Enemies.Length,
+            Aimed = (target, first) => aimed.Add((target, first)),
+        };
+        void Fetch(int enemy) => all.Observe(new SerialResolved(EnemyFirst + enemy, TargetNames.NameFlags));
+
+        Fetch(1);
+        NextMove();
+        Fetch(2);
+        Fetch(0);
+        Fetch(1);
+
+        Assert.Equal(
+            [("Spear Foe", true), ("Bow Foe", true), ("Sword Foe", false), ("all enemies", true)], aimed);
+    }
+
     public void Dispose() => line.Dispose();
 
     private List<string> Said() => [.. announcer.Said.Select(said => said.Text)];
