@@ -3,13 +3,12 @@ using Metaphor.Core.Cues;
 namespace Metaphor.Core.Tests.Cues;
 
 /// <summary>Sound set 3's sampled levels after the maintainer's 2026-12-05 by-ear pass (#636): the bump 3 dB louder,
-/// the exit sonar as loud as people and objects, and a softer, longer person sample.</summary>
+/// the exit sonar as loud as people, and a softer, longer person sample.</summary>
 [Trait("Category", "Unit")]
 public sealed class SampledSoundLevelsTests
 {
     // Levels (LUFS momentary, <see cref="Loudness"/>) after #1665 and #1667, before the second by-ear pass.
     private const double SecondBumpLufs = -20.4;
-    private const double SecondObjectsLufs = -22.2;
     private const double SecondGaveUpLufs = -10.5;
 
     [Fact]
@@ -23,15 +22,6 @@ public sealed class SampledSoundLevelsTests
     }
 
     [Fact]
-    public void TheObjectSonarIsThreeDecibelsLouder()
-    {
-        var objects = Load("sampled-sonar-objects.wav");
-
-        Assert.InRange(Loudness(objects) - SecondObjectsLufs, 2.5, 3.5);
-        Assert.True(objects.Max(Math.Abs) <= 0.95f);
-    }
-
-    [Fact]
     public void TheGaveUpCueIsThreeDecibelsQuieter()
     {
         // The generated file, not a sampled one: its recipe's peak is 3 dB under the 0.75 it had.
@@ -39,13 +29,12 @@ public sealed class SampledSoundLevelsTests
     }
 
     [Fact]
-    public void TheExitSonarIsAsLoudAsPeopleAndObjects()
+    public void TheExitSonarIsAsLoudAsPeople()
     {
-        // By ear the first exit sample was quiet: 7 LU under objects. Kept within 3 LU of each.
+        // By ear the first exit sample was quiet: 7 LU under the objects' sample, which #1713 dropped. Kept within 3 LU.
         var exits = Loudness(Load("sampled-sonar-exits.wav"));
 
         Assert.InRange(exits - Loudness(Load("sampled-sonar-people.wav")), -3, 3);
-        Assert.InRange(exits - Loudness(Load("sampled-sonar-objects.wav")), -3, 3);
     }
 
     [Fact]

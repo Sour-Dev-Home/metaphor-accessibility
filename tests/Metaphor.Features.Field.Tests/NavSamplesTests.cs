@@ -87,7 +87,7 @@ public sealed class NavSamplesTests
         var samples = new NavSamples(Shipped, () => true, () => activeSet) { Sampled = () => sampled };
 
         Assert.Equal("sampled-sonar-people.wav", samples.For(SonarKind.People)?.Name);
-        Assert.Equal("sampled-sonar-objects.wav", samples.For(SonarKind.Objects)?.Name);
+        Assert.Equal(NavSamples.FileName(SonarKind.Objects, 3), samples.For(SonarKind.Objects)?.Name);
         Assert.Equal("sampled-sonar-exits.wav", samples.For(SonarKind.Exits)?.Name);
         Assert.Equal("sampled-bump.wav", samples.Bump()?.Name);
         Assert.Equal(NavSamples.FileName(SonarKind.Pickups, 3), samples.For(SonarKind.Pickups)?.Name);
@@ -101,6 +101,36 @@ public sealed class NavSamplesTests
         Assert.Equal(NavSamples.FileName(SonarKind.People), samples.For(SonarKind.People)?.Name);
         activeSet = 2;
         Assert.Equal(NavSamples.BumpFileName(2), samples.Bump()?.Name);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void TheObjectSoundIsNotThePickupSoundInAnySet(int set)
+    {
+        // #1713: by ear 2026-12-05 (run 3, set 3 with sampled sounds) an object's sound was heard as the item sound.
+        // In every set, with sampled sounds on, objects play their own file and sit lower: their crossings of zero, a
+        // rough pitch, at most three quarters of the pickups' (a fourth or more below).
+        var samples = new NavSamples(Shipped, () => true, () => set) { Sampled = () => true };
+        var objects = samples.For(SonarKind.Objects)!;
+        var pickups = samples.For(SonarKind.Pickups)!;
+
+        Assert.NotEqual(objects.Name, pickups.Name);
+        Assert.False(objects.Samples.SequenceEqual(pickups.Samples));
+        Assert.True(CrossingRate(objects) <= 0.75 * CrossingRate(pickups),
+            $"set {set}: {objects.Name} {CrossingRate(objects):0} Hz, {pickups.Name} {CrossingRate(pickups):0} Hz");
+    }
+
+    // Zero crossings a second, halved, from the first to the last sample above a tenth of the peak: a rough fundamental.
+    private static double CrossingRate(CueSample sample)
+    {
+        var values = sample.Samples.ToArray();
+        var floor = values.Max(Math.Abs) * 0.1;
+        var first = Array.FindIndex(values, v => Math.Abs(v) > floor);
+        var last = Array.FindLastIndex(values, v => Math.Abs(v) > floor);
+        var crossings = Enumerable.Range(first, last - first).Count(i => values[i] < 0 != values[i + 1] < 0);
+        return crossings / 2.0 / ((last - first) / (double)CueWave.SampleRate);
     }
 
     [Fact]

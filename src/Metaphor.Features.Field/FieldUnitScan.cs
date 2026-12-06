@@ -12,7 +12,11 @@ public delegate void UnitListRead(
 /// list (#949) was read in memory on 2026-11-29 (docs/findings/field-gather-points-and-taken-state-static.md). The
 /// pickups and the objects are read apart, so that only <see cref="OptInListsGate"/> reads them, and only while their
 /// setting is on (#1127).</summary>
-public sealed class FieldUnitScan(Func<long?> readManager, UnitListRead readList)
+/// <param name="readManager">The unit manager, or null when it can't be read.</param>
+/// <param name="readList">Reads one of the manager's lists.</param>
+/// <param name="objectLinks">The ids (<c>object-N</c>) of the objects a pickup in the manager's pickups' list links to,
+/// read only when the objects are (#1713).</param>
+public sealed class FieldUnitScan(Func<long?> readManager, UnitListRead readList, Func<long, IReadOnlySet<string>> objectLinks)
 {
     /// <summary>The enemies' list.</summary>
     public const int EnemyList = 0x18;
@@ -25,8 +29,9 @@ public sealed class FieldUnitScan(Func<long?> readManager, UnitListRead readList
 
     /// <summary>The objects' list (<c>fldGmcObject</c>, #949), which <see cref="Read"/> never walks. Its offset follows
     /// from <c>FldObjGetUidByLayoutName</c> (<c>0x8E4D50</c>) in docs/raw-sources/field-actors-2026-11-16.md, static only;
-    /// reading it in memory, and which of its units the player can examine, are [NEEDS VERIFICATION] by ear behind
-    /// <see cref="FieldFeature.ExamineObjects"/>.
+    /// reading it in memory is [NEEDS VERIFICATION] by ear behind <see cref="FieldFeature.ExamineObjects"/>. Only an
+    /// object a pickup links to is kept (#1713): no <c>fldGmcObject</c> function hands the game's action prompt, and a
+    /// linked pickup is how the game acts on one (docs/findings/field-objects-take-no-action-prompt-static.md).
     /// </summary>
     public const int ObjectList = 0x198;
 
@@ -83,7 +88,12 @@ public sealed class FieldUnitScan(Func<long?> readManager, UnitListRead readList
         }
         if (lists.HasFlag(OptInLists.Objects))
         {
-            readList(manager, FieldKind.Examinable, ObjectList, (around.X, around.Y, around.Z), units);
+            // Only the objects a pickup links to (#1713): an fldGmcObject never takes the game's action prompt itself,
+            // so the rest are scenery (ObjectList's note).
+            var objects = new List<FieldUnit>();
+            readList(manager, FieldKind.Examinable, ObjectList, (around.X, around.Y, around.Z), objects);
+            var linked = objectLinks(manager);
+            units.AddRange(objects.Where(unit => unit.Id is { } id && linked.Contains(id)));
         }
         return units;
     }
