@@ -332,10 +332,38 @@ public sealed class ModCompositionTests
             controls.Keys([]);
         }
 
-        composed.Context.Announcer.Announce(new Announcement("Grand Trad", Interrupt: false) { Kind = SpeechKind.Status });
+        // A notice, not a status line: the shown line starts a scene, which holds status lines too (#1705).
+        composed.Context.Announcer.Announce(new Announcement("Grand Trad", Interrupt: false) { Kind = SpeechKind.Notice });
 
         Assert.Equal(said, announcer.Said.Any(line => line.Text == "Grand Trad"));
         stoppable.StopAll();
+    }
+
+    // #1705: behind the policy, a status line after a dialogue line waits for the scene to end; a stop drops it.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void AStatusLineWaitsForTheSceneAndAStopDropsIt(bool holdOn, bool said)
+    {
+        var modules = FeatureModules.Create();
+        var announcer = new RecordingAnnouncer();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load(holdOn
+            ? """{"speech":{"policy":true,"voiceHold":true}}"""
+            : """{"speech":{"policy":true,"voiceHold":false}}""");
+        var stoppable = new StoppableAnnouncer(announcer, () => { });
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make(), stoppable, new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+        var told = 0;
+        composed.Context.Announcer.Announce(new Announcement("Line one", Interrupt: true) { Kind = SpeechKind.Dialogue });
+
+        composed.Context.Announcer.Announce(
+            StatusLine.Of("Grand Trad", StatusLine.Area, lasting: true) with { OnDropped = () => told++ });
+
+        Assert.Equal(said, announcer.Said.Any(line => line.Text == "Grand Trad"));
+        stoppable.StopAll();
+        Assert.Equal(said ? 0 : 1, told);
     }
 
     // #1413: each stop reaches the mod's log with its cause, so a session's cut line can be traced.

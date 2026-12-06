@@ -156,8 +156,17 @@ public static class ModComposition
         // The speech timing log (#1462), in every build: each line's queue, start, end, cut and drop, and the presses.
         var timing = SpeechTimingWiring.Open(modFolder, stoppable.Progress, modLog);
         stoppable.Timing = timing;
+        // The scene hold (#1705), behind the voice hold's setting, between the policy and the speech: status lines wait
+        // while a scene runs, until the player roams with the controls unlocked. The field reads come later, below.
+        IFieldReads? roamReads = null;
+        var sceneHold = new SceneHold(
+            stoppable, () => roamReads is { } roam && roam.InFreeRoam() && !roam.InputLocked(),
+            () => settings.Current.IsOn(SpeechPolicySetting.VoiceHold), TimeProvider.System)
+        {
+            Log = modLog is null ? _ => { } : modLog.For(LogArea.Speech),
+        };
         var policy = new SpeechPolicy(
-            stoppable, stoppable.Progress, () => settings.Current.IsOn(SpeechPolicySetting.Policy), TimeProvider.System)
+            sceneHold, stoppable.Progress, () => settings.Current.IsOn(SpeechPolicySetting.Policy), TimeProvider.System)
         {
             Timing = timing,
             // #1699: NVDA's end of speech comes late or only on a press, so its waits are capped by an estimate.
@@ -184,6 +193,7 @@ public static class ModComposition
         {
             voiceHold.Clear();
             policy.Clear();
+            sceneHold.Clear();
         };
         if (modLog is not null)
         {
@@ -249,6 +259,7 @@ public static class ModComposition
         events.ObserveFiles(filePositions);
         events.ObserveShownLines(voiceClock); // A voice counts only for the line shown (#1512's clock).
         var field = reads.Field(names);
+        roamReads = field;
         var context = new FeatureContext
         {
             Settings = settings,
