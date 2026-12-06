@@ -17,6 +17,7 @@ public enum SpeechPolicySetting
     [SettingKey("speech", "voiceHold", "Hold notices for voices", Testing = true, Order = 1006, Description =
         "While a voiced dialogue line plays, the mod's own notices (the area, date, mission, \"Autosaving\", tips and " +
         "settings notices) wait until the voice ends, at most 6 seconds. Danger alerts, dialogue and your own moves " +
-        "and keys are never held.")]
+        "and keys are never held. The area, date, mission and \"Autosaving\" also wait until a scene or event is " +
+        "over and you can walk again, at most 30 seconds after its last line.")]
     VoiceHold,
 }
