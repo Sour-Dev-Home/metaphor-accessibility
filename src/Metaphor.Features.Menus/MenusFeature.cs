@@ -142,6 +142,14 @@ public enum MenusFeature
         "before whether it is studied or what it needs. Needs `archetypeTree`.")]
     ArchetypeTreeDescription,
 
+    /// <summary>The Archetype Tree's list (#1728): the travel map list's keys step the tree's cursor from archetype to
+    /// archetype in tree order. Tested until heard by ear.</summary>
+    [SettingKey("speech", "archetypeTreeList", "Archetype Tree list", Testing = true, Order = 1098, Description =
+        "On the Archetype Tree, the travel map list's keys move the cursor from archetype to archetype in tree order, " +
+        "saying each one's name, line and rank, whether it is studied, and its position in the list. Not yet checked " +
+        "by ear. Needs `archetypeTree`.")]
+    ArchetypeTreeList,
+
     /// <summary>The level-up point screen's stats (#624). Separate from the menus while it is tested; off, the screen
     /// says positions only.</summary>
     [SettingKey("speech", "levelUpPoints", "Level-up points", Testing = true, Order = 1069, Description =

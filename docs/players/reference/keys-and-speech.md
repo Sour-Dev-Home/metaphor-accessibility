@@ -47,6 +47,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Read back the name you typed | `F4` | `R3` | The name entry screen |
 | Jump the pin to the next or previous place, nearest first (testing) | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The travel map |
 | Jump the pin to the objective's place, or the next objective's when this one has no map (testing) | `O` | None | The travel map |
+| Jump the cursor to the next or previous archetype, in tree order (testing) | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The Archetype Tree |
 | Say each party member's HP and the enemies hit so far | `B` | `L3` | In a battle |
 | Step to the next enemy and say its HP | `K` | `LB` held, then D-pad `Down` | In a battle |
 | Step to the previous enemy | `J` | `LB` held, then D-pad `Left` | In a battle |
@@ -258,6 +259,11 @@ The mod adds no cursor keys: use the game's own. It speaks what the game's curso
 - Testing, with `memorandumList` on: the Memorandum list says "Memorandum" as it opens, then each entry's title and
   position. Off, "Memorandum" and the position alone. The tabs aren't said yet. `[NEEDS VERIFICATION]` By ear: that
   each title matches the entry on screen.
+- Testing, with `archetypeTreeList` on: on the Archetype Tree, the travel map list's keys (`U` and `Y`, or `LB` with
+  the D-pad) move the cursor from archetype to archetype in tree order, each line's ranks in turn, and say each one's
+  name, line and rank, whether it's studied, and its position, such as "Brute, Warrior, rank 2, not studied, 5 of
+  12". It wraps with "First" or "Last". Whether one not studied can be studied yet isn't said. `[NEEDS VERIFICATION]`
+  By ear.
 - Buttons the game's text shows as icons are said by name, such as RB, Y, Menu, or the command wheel's Item and Pass.
 - Any other menu screen: the position and the list's length, such as "4 of 8", or the position alone when the length
   can't be read.
