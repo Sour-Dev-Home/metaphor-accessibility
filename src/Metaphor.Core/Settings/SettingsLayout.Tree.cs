@@ -24,7 +24,7 @@ public static partial class SettingsLayout
         new(Dialogue, "Names and places",
             ["speech.termNames", "speech.buttonNames", "speech.placeNames", "speech.fieldMapPlace", "speech.autosaveNotice",
                 "speech.itemGetNotice", "speech.newArchetype"],
-            ["speech.nameStandIn", "speech.moreTermNames"]),
+            ["speech.nameStandIn", "speech.moreTermNames", "speech.virtueRise"]),
         new(Menus, "Screens",
             ["speech.menus", "speech.positions", "speech.itemMenu", "speech.skillMenu", "speech.partyMenu",
                 "speech.saveSlots", "speech.shopMenu", "speech.travelMap", "speech.travelMapList", "speech.calendar",
