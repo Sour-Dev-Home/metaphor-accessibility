@@ -8,7 +8,7 @@ namespace Metaphor.Features.Menus;
 public static class KnownScreens
 {
     /// <summary>
-    /// The title menu, the main menu, a yes/no dialog, New Game's difficulty list, a dialogue's reply choice, the
+    /// The title menu, the main menu, a yes/no dialog, the warning box, New Game's difficulty list, a dialogue's reply choice, the
     /// Settings list and pages, the field's quick menu, battle's skill, item and Synthesis lists, its Order menu and
     /// Party screen, and the save and load screens' slot lists.
     /// </summary>
@@ -18,6 +18,7 @@ public static class KnownScreens
         MainMenuFocus.Screen,
         YesNoDialogFocus.Screen,
         YesNoDialogFocus.ClassChange,
+        WarningBoxFocus.Screen,
         DifficultyFocus.Screen,
         UnknownScreenFocus.DialogueChoice,
         .. QuestFocus.Screens,

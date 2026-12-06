@@ -373,6 +373,7 @@ public sealed class MenusModule : IFeatureModule
             log is null ? null : log.MenuNote, saveSlotRows.Place);
         screens.Observe(saveSlots);
         var battleDetails = BattleListsWiring.Register(context, reader);
+        screens.Observe(new WarningBoxFocus(menuSpeech));
         screens.Observe(new UnknownScreenFocus(menuSpeech, context.Unknowns));
         var menuBindings = settings.Live(now =>
         {
