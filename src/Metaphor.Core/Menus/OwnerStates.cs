@@ -48,7 +48,8 @@ public static class OwnerStates
     /// and +0x988), #193 (docs/findings/calendar-shown-month-static.md).</summary>
     public static IReadOnlyList<OwnerStateSpan> Calendar { get; } = [new(0x970, 0x20)];
 
-    /// <summary>The Memorandum list's entry array (+0x990), count (+0x998) and its first 68 numbers, #1087
+    /// <summary>The Memorandum list's shown tabs (+0x968, count +0x970, #1726, docs/findings/memorandum-tabs-static.md),
+    /// then its entry array (+0x990), count (+0x998) and its first 68 numbers, #1087
     /// (docs/findings/memorandum-list-entry-numbers-static.md).</summary>
-    public static IReadOnlyList<OwnerStateSpan> Memorandum { get; } = [new(0x990, 0x120)];
+    public static IReadOnlyList<OwnerStateSpan> Memorandum { get; } = [new(0x968, 0x28), new(0x990, 0x120)];
 }

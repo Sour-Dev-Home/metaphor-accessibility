@@ -42,12 +42,14 @@ public enum ScreenChange
 /// list's focused item ID (<see cref="CursorInput.RowItemId"/>, #1272), null elsewhere. <paramref name="ShopRow"/> is
 /// a shop list's focused row (<see cref="CursorInput.ShopRow"/>, #197), null elsewhere. <paramref name="Month"/> is the
 /// month the Calendar shows (<see cref="CursorInput.Month"/>, #193), null elsewhere; its change alone is a focus move.
+/// <paramref name="TabMask"/> is the Memorandum list's shown tabs (<see cref="CursorInput.TabMask"/>, #1726), null
+/// elsewhere; its change alone is no focus move.
 /// </summary>
 public sealed record ScreenEvent(
     ScreenChange Change, Screen? Screen, string ScreenClass, int Index, int? Count = null, int? Mode = null,
     bool OffList = false, GridCursor? Grid = null, SettingValues? Values = null, bool SayPositions = true,
     int? RowId = null, KeyConfigCell? KeyCell = null, LevelUpPoints? LevelUp = null, int? RowItemId = null,
-    ShopRow? ShopRow = null, int? Month = null)
+    ShopRow? ShopRow = null, int? Month = null, int? TabMask = null)
 {
     /// <summary>The focus's position as a screen says it: "n of total", or "n" when the game's count can't be read or
     /// <see cref="SayPositions"/> is off (#664: the "of total" is left out).</summary>
@@ -128,6 +130,7 @@ public sealed class MenuScreens : ICursorObserver
     private int? currentRowItemId;
     private ShopRow? currentShopRow;
     private int? currentMonth;
+    private int? currentTabMask;
     private SettingValues? currentValues;
     private KeyConfigCell? currentKeyCell;
     private LevelUpPoints? currentLevelUp;
@@ -227,6 +230,7 @@ public sealed class MenuScreens : ICursorObserver
             currentRowItemId = input.RowItemId;
             currentShopRow = input.ShopRow;
             currentMonth = input.Month;
+            currentTabMask = input.TabMask;
         }
         var each = Volatile.Read(ref observers);
         foreach (var change in changes)
@@ -291,14 +295,14 @@ public sealed class MenuScreens : ICursorObserver
     private ScreenEvent Current(ScreenChange change, string screenClass) =>
         new(change, known.GetValueOrDefault(screenClass), screenClass, currentIndex, currentCount, currentMode,
             currentOffList, currentGrid, currentValues, sayPositions(change == ScreenChange.Entered), currentRowId,
-            currentKeyCell, currentLevelUp, currentRowItemId, currentShopRow, currentMonth);
+            currentKeyCell, currentLevelUp, currentRowItemId, currentShopRow, currentMonth, currentTabMask);
 
     private ScreenEvent Change(
         ScreenChange change, string screenClass, CursorInput input, SettingValues? values, KeyConfigCell? cell = null,
         LevelUpPoints? levelUp = null) =>
         new(change, known.GetValueOrDefault(screenClass), screenClass, input.Index, input.Count, input.Mode,
             input.OffList, input.Grid, values, sayPositions(change == ScreenChange.Entered), input.RowId,
-            cell ?? input.KeyCell, levelUp ?? input.LevelUp, input.RowItemId, input.ShopRow, input.Month);
+            cell ?? input.KeyCell, levelUp ?? input.LevelUp, input.RowItemId, input.ShopRow, input.Month, input.TabMask);
 
     [SuppressMessage("Design", "CA1031", Justification = "One observer's failure must not keep the change from the others, or reach the game.")]
     private static void TellEach(IScreenObserver[] observers, ScreenEvent change)
