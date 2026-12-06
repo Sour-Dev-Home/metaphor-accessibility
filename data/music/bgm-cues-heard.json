@@ -1,0 +1,19 @@
+{
+  "checkedOn": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "finding": "docs/findings/bgm-cue-ids-heard-in-play.md",
+  "note": "Cue ids the BGM object's +0x84 held in two 2026-12-05 sessions, with where they played. The soundtrack columns stay null until a cue is matched to an analysed track with confidence; none is yet.",
+  "cues": [
+    { "cue": 1068, "heard": "title screen", "fields": [], "acbBpm": 108, "acbBeatsPerBar": 4, "twoLoopsS": 209.028, "match": "unmatched", "tempoCluster": null, "keys": null, "lufs": null },
+    { "cue": 1040, "heard": "new-game scene e00_002_001, through Difficulty", "fields": [], "acbBpm": null, "acbBeatsPerBar": null, "twoLoopsS": 149.828, "match": "unmatched", "tempoCluster": null, "keys": null, "lufs": null },
+    { "cue": 4017, "heard": "scene e01_004_001, then the field", "fields": ["f_0150_001"], "acbBpm": 120, "acbBeatsPerBar": 8, "twoLoopsS": 112.0, "match": "unmatched", "tempoCluster": null, "keys": null, "lufs": null },
+    { "cue": 1095, "heard": "field, from scene e01_004_002m", "fields": ["f_0150_004"], "acbBpm": null, "acbBeatsPerBar": null, "twoLoopsS": 172.735, "match": "unmatched", "tempoCluster": null, "keys": null, "lufs": null },
+    { "cue": 1037, "heard": "scene e01_008_001, under a second; 1027 followed 2.8 s later", "fields": ["f_0150_004"], "acbBpm": null, "acbBeatsPerBar": null, "twoLoopsS": 260.642, "match": "unmatched", "tempoCluster": null, "keys": null, "lufs": null },
+    { "cue": 1027, "heard": "scene e01_008_001 until e02_001_001m", "fields": ["f_0150_004"], "acbBpm": null, "acbBeatsPerBar": null, "twoLoopsS": 221.849, "match": "unmatched", "tempoCluster": null, "keys": null, "lufs": null },
+    { "cue": 1012, "heard": "field", "fields": ["f_0001_001", "f_0001_003"], "acbBpm": null, "acbBeatsPerBar": null, "twoLoopsS": 181.934, "match": "unmatched", "tempoCluster": null, "keys": null, "lufs": null },
+    { "cue": 1079, "heard": "field, from the move to map 58", "fields": ["f_0016_001"], "acbBpm": null, "acbBeatsPerBar": null, "twoLoopsS": 209.646, "match": "unmatched", "tempoCluster": null, "keys": null, "lufs": null },
+    { "cue": 1087, "heard": "field, before and after battles", "fields": ["f_0178_041", "f_0178_042"], "acbBpm": 93, "acbBeatsPerBar": 4, "twoLoopsS": 180.808, "match": "unmatched", "tempoCluster": null, "keys": null, "lufs": null },
+    { "cue": 1057, "heard": "battle (enemy rows 202, 202, 202)", "fields": ["f_0178_042"], "acbBpm": null, "acbBeatsPerBar": null, "twoLoopsS": 165.691, "match": "unmatched", "tempoCluster": null, "keys": null, "lufs": null },
+    { "cue": 1100, "heard": "battle (enemy rows 49, 57, 65)", "fields": ["f_0178_042"], "acbBpm": null, "acbBeatsPerBar": null, "twoLoopsS": 167.294, "match": "unmatched", "tempoCluster": null, "keys": null, "lufs": null },
+    { "cue": 1090, "heard": "battle results", "fields": ["f_0178_042"], "acbBpm": null, "acbBeatsPerBar": null, "twoLoopsS": 165.876, "match": "unmatched", "tempoCluster": null, "keys": null, "lufs": null }
+  ]
+}
