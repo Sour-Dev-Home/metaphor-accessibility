@@ -4,10 +4,16 @@
 // Usage: dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- [--game <folder> | --extracted <folder>]
 //        [--lang EN] [--scenes e01_*,e00_*]
 // Or, for the scene index (#1619 item 5, ids and counts only): ... -- scene-index --story-graph <file> --out <file.json>
+// Or, for the description coverage report (#1019, read-only): ... -- coverage --index data/scenes/chapter1-scenes.json
+//        --cards <scene cards folder>
 // Exit 0 on success, 1 when the files couldn't be read, 2 on a usage error or a refused path.
 
 using Metaphor.ScriptTable;
 
-return args is ["scene-index", .. var rest]
-    ? SceneIndexCommand.Run(rest, Environment.GetEnvironmentVariable, Directory.GetCurrentDirectory(), Console.Out, Console.Error)
-    : ScriptTableCommand.Run(args, Environment.GetEnvironmentVariable, Directory.GetCurrentDirectory(), Console.Out, Console.Error);
+return args switch
+{
+    ["scene-index", .. var rest] =>
+        SceneIndexCommand.Run(rest, Environment.GetEnvironmentVariable, Directory.GetCurrentDirectory(), Console.Out, Console.Error),
+    ["coverage", .. var rest] => SceneCoverageCommand.Run(rest, Directory.GetCurrentDirectory(), Console.Out, Console.Error),
+    _ => ScriptTableCommand.Run(args, Environment.GetEnvironmentVariable, Directory.GetCurrentDirectory(), Console.Out, Console.Error),
+};

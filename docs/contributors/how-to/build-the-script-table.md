@@ -78,6 +78,26 @@ with their resource ids, a count per command code, the camera cuts (`CSD_`) and 
 flags the nodes playing it need, need off, set and clear. `--out` must be under the repository's `data/` or `out/`; `--game`,
 `--extracted` and `--lang` work as above.
 
+## The description coverage report
+
+`coverage` compares each chapter's scene index with the scene cards the mod plays (#1019), reading only:
+
+```sh
+dotnet run --project tools/Metaphor.ScriptTable -c Release -v q -- coverage \
+  --index data/scenes/chapter1-scenes.json --cards <mod folder>/data/scene-cards
+```
+
+Give `--index` once per chapter; the chapter is the number in `chapter<n>-scenes.json`. A card counts as described when
+an entry has a `type` and a `brief` or `full` text, as the mod plays it. Per chapter it prints the scenes, how many are described and the share, then
+the ids not described yet, and last any described scene no index lists. On 2026-12-05, chapter 1 had 144 scenes and
+none described, since no card ships yet.
+
+In a Debug build the mod's message log shows each anchor firing as a play-through goes, as `capture` lines:
+`scene-card scene=… kind=evt anchors=orientation,box:<label>:<showing>,…` when a card is chosen,
+`scene-line scene=… line=005 showing=1 anchor=box:<label>:1` (or `anchor=-`) for each line of its scene, and
+`scene-movie-over scene=… anchor=recap` when a movie ends. An anchor in the card with no `scene-line` naming it never
+fired.
+
 ## What to know before using it
 
 - **Frames aren't seconds.** The EVT header holds 30 at `+0x20`, but that a timeline frame is 1/30 s is

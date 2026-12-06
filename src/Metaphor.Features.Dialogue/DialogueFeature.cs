@@ -106,4 +106,12 @@ public enum DialogueFeature
         "or R3 on the pad) in a dialogue box, a movie's description before it plays and its recap on the details " +
         "key after. The repeat key reads a description again. Needs `dialogue`.")]
     SceneDescriptions,
+
+    /// <summary>The flag key for scene descriptions (#1021, <see cref="DescriptionFlags"/>): a press during or right
+    /// after a description logs a flag on it to the report log. Testing, for testers' feedback.</summary>
+    [SettingKey("speech", "descriptionFlags", "Description flags", Testing = true, Order = 1247,
+        Description = "The flag key (8) for scene descriptions: press it during or up to 30 seconds after a " +
+        "description to note it in the report log for fixing. Once is too long, twice wrong, three times missing " +
+        "something, four times clears the flag. Needs `sceneDescriptions`.")]
+    DescriptionFlags,
 }
