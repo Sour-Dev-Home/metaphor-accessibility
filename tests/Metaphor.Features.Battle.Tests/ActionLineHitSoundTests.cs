@@ -53,8 +53,8 @@ public sealed class ActionLineHitSoundTests
 
         Action(lines, Enemy(0xb0, -45, 500));
 
-        Assert.Equal((Cue.EnemyHit, HitLines.Pan(1, 3), null, 0), Assert.Single(played));
-        Assert.Single(announcer.Said);
+        Assert.Equal((Cue.EnemyHit, HitLines.Pan(1, 3), null, 1), Assert.Single(played)); // After the name, before the line.
+        Assert.Equal(2, announcer.Said.Count);
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class ActionLineHitSoundTests
 
         Action(lines, Ally(2, -30, 400));
 
-        Assert.Equal((Cue.AllyHit, HitLines.Pan(2, HitLines.PartySlots), null, 0), Assert.Single(played));
+        Assert.Equal((Cue.AllyHit, HitLines.Pan(2, HitLines.PartySlots), null, 1), Assert.Single(played));
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class ActionLineHitSoundTests
         time.Advance(10 * ActionLineCues.SpacingMilliseconds);
 
         Assert.Empty(played);
-        Assert.Equal(2, announcer.Said.Count);
+        Assert.Equal(4, announcer.Said.Count); // Two actions, each its name and its line.
     }
 
     [Fact]
@@ -145,8 +145,8 @@ public sealed class ActionLineHitSoundTests
 
         lines.Observe(Enemy(0xa0, -600, 0));
 
-        Assert.Equal((Cue.EnemyHit, 0, null, 0), Assert.Single(played));
-        Assert.Single(announcer.Said);
+        Assert.Equal((Cue.EnemyHit, 0, null, 1), Assert.Single(played));
+        Assert.Equal(2, announcer.Said.Count);
     }
 
     [Fact]

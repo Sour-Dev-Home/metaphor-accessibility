@@ -54,7 +54,7 @@ public sealed class BattleWinningHitTests
 
         lines.Observe(Enemy(0xc0, -1034, 0, BattleHit.WeakStyle));
 
-        Assert.Equal(["Zap: Third enemy, 1034, weak, defeated"], Said());
+        Assert.Equal(["Zap", "Third enemy, 1034, weak, defeated"], Said());
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class BattleWinningHitTests
 
         lines.BattleOver();
 
-        Assert.Equal(["Zap: Third enemy, 1034, weak, defeated"], Said());
+        Assert.Equal(["Zap", "Third enemy, 1034, weak, defeated"], Said());
     }
 
     [Fact]
@@ -79,12 +79,12 @@ public sealed class BattleWinningHitTests
         lines.Actions.Named("Sweep");
         lines.Observe(Enemy(0xa0, -900, 0));
 
-        Assert.Empty(Said());
+        Assert.Equal(["Sweep"], Said());
 
         lines.Observe(Enemy(0xb0, -100, 788));
         lines.Actions.Ended();
 
-        Assert.Single(Said());
+        Assert.Equal(2, Said().Count); // The name, then the one line.
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class BattleWinningHitTests
         lines.Observe(Enemy(0xa0, -900, 0));
         lines.Observe(Enemy(0xb0, -900, 0));
 
-        Assert.Equal(["Sweep: 900, 900. All defeated."], Said());
+        Assert.Equal(["Sweep", "900, 900. All defeated."], Said());
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class BattleWinningHitTests
 
         lines.Observe(Enemy(0xa0, -900, 0));
 
-        Assert.Empty(Said());
+        Assert.Equal(["Zap"], Said());
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class BattleWinningHitTests
         // An overkill popup, if the game shows one, isn't another win: it waits for the action's end.
         lines.Observe(Enemy(0xc0, -50, 0));
 
-        Assert.Equal(["Zap: Third enemy, 1034, defeated"], Said());
+        Assert.Equal(["Zap", "Third enemy, 1034, defeated"], Said());
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class BattleWinningHitTests
 
         lines.Observe(Enemy(0xd0, -900, 0));
 
-        Assert.Empty(Said());
+        Assert.Equal(["Zap"], Said());
     }
 
     [Fact]
@@ -149,6 +149,6 @@ public sealed class BattleWinningHitTests
 
         unlisted.Observe(Enemy(0xc0, -1034, 0, BattleHit.WeakStyle));
 
-        Assert.Empty(Said());
+        Assert.Equal(["Zap"], Said());
     }
 }

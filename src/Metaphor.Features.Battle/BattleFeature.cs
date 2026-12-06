@@ -16,14 +16,17 @@ public enum BattleFeature
         "\"defeated\" or \"revived\" after a battle hit's number. Needs `battleHits`.")]
     BattleOutcomes,
 
-    /// <summary>One line per battle action instead of one per hit (#1449, #855): the move's name, the numbers, then the
-    /// exceptions by name, said once the action's hits are in. Testing.</summary>
+    /// <summary>One line per battle action instead of one per hit (#1449, #855): the move's name as it starts (#1709),
+    /// then the numbers and the exceptions by name, said once the action's hits are in. Testing.</summary>
     [SettingKey("speech", "battleActionLines", "One line per action", Testing = true, Order = 1021, Description =
-        "Says each battle action as one line once its hits are in, instead of a line per hit: \"Myriad Shots: 98, " +
+        "Says each battle action's result as one line once its hits are in, instead of a line per hit: \"98, " +
         "170, 148, 125. Hulkenberg weak. Basilio Anxiety.\" A party member left under a quarter of max HP gets their " +
         "HP at the end, and an enemy's bar is said in eighths when it drops. A single hit on one target keeps its " +
         "own line. Each line with damage plays the placed hit sound first, one per target hit (at most three, spaced, left to " +
-        "right), whatever `battleHitSpeech` says. The turn line waits for these lines. Needs `battleHits`.")]
+        "right), whatever `battleHitSpeech` says. The turn line waits for these lines. The move and the target you " +
+        "chose are said as the move starts, \"Skill on Spear Foe\", so the line after the hits gives only the result, " +
+        "\"533 damage, weak\"; an enemy's move says its name at the start and its target with the result. Needs " +
+        "`battleHits`.")]
     BattleActionLines,
 
     /// <summary>", critical" or ", weak" after a hit's number, from the popup's style (#695). Testing.</summary>

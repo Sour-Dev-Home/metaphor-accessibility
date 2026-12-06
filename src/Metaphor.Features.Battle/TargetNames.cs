@@ -162,6 +162,8 @@ public sealed class TargetNames : ISerialResolveObserver
         {
             Resolved?.Invoke(at, name);
         }
+        // The action's start line names it (#1709): "all enemies" in place of a burst's names.
+        Aimed?.Invoke(all is null ? name : "all enemies", first || all is not null);
         if (all is { } every)
         {
             // In place of the burst's names said or waiting: "All 3 enemies".
@@ -219,6 +221,11 @@ public sealed class TargetNames : ISerialResolveObserver
     /// <summary>Told of each name said with a known place: the zero-based place and the plain name, for the action
     /// lines' exceptions (#1449, <see cref="EnemyNames"/>). None when null.</summary>
     public Action<int, string>? Resolved { get; init; }
+
+    /// <summary>Told of each target said: the plain name, or "all enemies" for a burst on every enemy, and whether it
+    /// starts the targets afresh (a new move) or joins a burst's, for the action's start line (#1709,
+    /// <see cref="ActionLines.Aimed"/>). None when null.</summary>
+    public Action<string, bool>? Aimed { get; init; }
 
     /// <summary>How many enemies are standing, so a burst naming each of them says "All 3 enemies" (#1486). Enemies
     /// sharing a name share a serial, so their burst never counts up to it: they need <see cref="TargetsAll"/>. Whether

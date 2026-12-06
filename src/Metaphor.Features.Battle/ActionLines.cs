@@ -20,8 +20,9 @@ public sealed record ActionHit(
 
 /// <summary>Says each battle action as one line once its hits are in (#1449, #855; the maintainer's decisions of
 /// 2026-12-03), in place of a line per hit, which speech couldn't keep up with: four hits landed within 0.4 s and only
-/// the first was heard. The move's name, the numbers in party or enemy order, then the exceptions by name: "Myriad Shots:
-/// 98, 170, 148, 125. Hulkenberg weak. Basilio Anxiety." A party member left under <see cref="LowHpShare"/> of max HP
+/// the first was heard. The move's name is said as the action starts (<see cref="Named"/>, #1709), then the numbers in
+/// party or enemy order and the exceptions by name: "98, 170, 148, 125. Hulkenberg weak. Basilio Anxiety." A target the
+/// start line named is left out of a result on it alone. A party member left under <see cref="LowHpShare"/> of max HP
 /// gets their HP last ("Strohl 3 HP."); an enemy whose bar crosses an eighth gets its rough level ("about 3 eighths
 /// left"), never its HP. A single hit on one target keeps the line it says on its own. Each line is its own
 /// <see cref="SpeechSet"/> and lasting, so no later line replaces it or lets it go stale. Safe to call from several
@@ -67,6 +68,8 @@ public sealed class ActionLines : ILayoutAnimationObserver
     private readonly List<(BattleHit Hit, string Part)> notes = [];
     private readonly List<Announcement> held = [];
     private string? name;
+    private List<string>? aimed;
+    private string? startTarget;
     private bool bannerSaid;
     private bool awaitingHits;
     private long serial;
@@ -86,7 +89,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
 
     /// <summary>What the tip after the first damage line says (#1577), once ever through the tip store.</summary>
     public const string TipText =
-        "An action line is the skill, the target, then the damage. Eighths are the enemy's health left.";
+        "The skill and target are said as a move starts, the damage after its hits. Eighths are the enemy's health left.";
 
     /// <summary>Told after a line with damage is said, so the one-time tip can follow it (#1577); the tip store says it
     /// once. None when null.</summary>
@@ -118,10 +121,6 @@ public sealed class ActionLines : ILayoutAnimationObserver
     /// <summary>A target by its place, never its name, for a bar (#1555: by position, no names), such as
     /// <see cref="HitLines.Place"/>; the label given to the constructor when unset.</summary>
     public Func<BattleHit, string>? Place { get; set; }
-
-    /// <summary>Told of each line these rules drop unsaid, with why, for the speech timing log (#1462). None when null.
-    /// </summary>
-    public Action<Announcement, string>? Dropped { get; set; }
 
     /// <inheritdoc/>
     public IReadOnlyCollection<string> Layouts { get; } = [BattleEndLine.Layout];
@@ -171,23 +170,96 @@ public sealed class ActionLines : ILayoutAnimationObserver
     // The settle timer fired: the action ends unless a later hit re-armed it or something else ended it first.
     private void Settled(long armed) => End(armed);
 
-    /// <summary>The action's move name, from its banner (<see cref="MoveNames"/>), said first in its line; false when
-    /// off.</summary>
+    /// <summary>The action started: its move name, from its banner (<see cref="MoveNames"/>), is said now with the
+    /// target the player aimed it at (<see cref="Aimed"/>), "Move on Spear Foe", and the action's line after its hits
+    /// says only the result (#1709, the maintainer's decision of 2026-12-05). In run 3 of 2026-12-05 (game build
+    /// 548ddc95…, Steam 18330018; the Debug message log's <c>BattleMessageShow kind=0</c> records at 141621 and 317735 ms
+    /// and the hits' <c>BattleHitResult</c> at 143169 and 319271, replayed in ActionLineStartTests) the banner came about
+    /// 65 ms after the confirm press and 1.55 s before the hit, which was silent till then. An enemy's action has no
+    /// target aimed, so its start says the move alone and its line keeps the target. Queued and lasting, in its own set,
+    /// so neither the hit sounds nor the result line cut it. The same move named again before any hit is the same
+    /// action's banner and says nothing more; an action still open with hits ends first. False when off.
+    /// </summary>
     public bool Named(string move)
     {
         if (!On())
         {
             return false;
         }
+        bool open;
+        lock (gate)
+        {
+            if (name == move && hits.Count == 0 && notes.Count == 0)
+            {
+                return true;
+            }
+            open = hits.Count > 0 || notes.Count > 0;
+        }
+        if (open)
+        {
+            // The banner came before the last action settled: its result first, with its own target.
+            Ended();
+        }
+        string line;
+        long action;
         lock (gate)
         {
             name = move;
+            startTarget = aimed is [var one] ? one : null;
+            line = aimed is { Count: > 0 } targets ? $"{move} on {Listed(targets)}" : move;
+            aimed = null;
+            action = ++serial;
         }
+        announcer.Announce(new Announcement(line, Interrupt: false)
+        {
+            Kind = SpeechKind.BattleEvent,
+            Set = new SpeechSet(string.Create(CultureInfo.InvariantCulture, $"action {action} start")),
+            Lasting = true,
+        });
         return true;
     }
 
-    /// <summary>A situation banner was said during the action, such as "…is powering up!" after "Charge" (#1449): an
-    /// action that then hits no number leaves its name unsaid, as the game's own line said what it did. Nothing when
+    /// <summary>The target line said <paramref name="target"/> (<see cref="TargetNames.Aimed"/>): the plain name, or
+    /// "all enemies"; <paramref name="first"/> starts the targets afresh, else it joins a burst's. The next move banner
+    /// says it (<see cref="Named"/>). Which target is the confirmed one is the last said before the banner; one aimed
+    /// then left for a move with no target screen, such as a buff, would be said with it, <c>[NEEDS VERIFICATION]</c> by
+    /// ear.</summary>
+    public void Aimed(string target, bool first)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        lock (gate)
+        {
+            if (first || aimed is null)
+            {
+                // Not [target]: that lowers to CollectionsMarshal, which the raw-memory rule refuses.
+                aimed = new List<string> { target };
+            }
+            else if (!aimed.Contains(target))
+            {
+                aimed.Add(target);
+            }
+        }
+    }
+
+    /// <summary>A party member's command panel showed (<see cref="MemberTurnLine.PanelShown"/>): a target aimed before
+    /// it isn't this member's, and the action under way ends.</summary>
+    public void MemberTurn()
+    {
+        lock (gate)
+        {
+            aimed = null;
+        }
+        Ended();
+    }
+
+    // "A", "A and B", "A, B and C".
+    private static string Listed(List<string> targets) => targets.Count == 1
+        ? targets[0]
+        : $"{string.Join(", ", targets.Take(targets.Count - 1))} and {targets[^1]}";
+
+    /// <summary>A situation banner was said during the action, such as "…is powering up!" after "Charge" (#1449): the
+    /// game's own line said what it did, so a turn starting ends the action rather than holding it open for hits
+    /// (<see cref="TurnStarted"/>); its name was said as it started (#1709). Nothing when
     /// <paramref name="heard"/> is false: the banners' own setting is off, so the line wasn't said.</summary>
     public void BannerSaid(bool heard = true)
     {
@@ -215,6 +287,8 @@ public sealed class ActionLines : ILayoutAnimationObserver
     {
         lock (gate)
         {
+            // A target aimed in an earlier turn is no action's of this one (#1709).
+            aimed = null;
             if (battlesFirst && name is not null && hits.Count == 0 && notes.Count == 0 && !bannerSaid)
             {
                 awaitingHits = true;
@@ -256,7 +330,6 @@ public sealed class ActionLines : ILayoutAnimationObserver
         IReadOnlyList<Action> cues;
         string? heals;
         long action;
-        string? gameSaid;
         Announcement[] after;
         bool damaged;
         lock (gate)
@@ -268,10 +341,10 @@ public sealed class ActionLines : ILayoutAnimationObserver
             lineHadDamage = false;
             (line, cues, heals) = Compose();
             damaged = lineHadDamage;
-            gameSaid = hits.Count == 0 && notes.Count == 0 && bannerSaid ? name : null;
             hits.Clear();
             notes.Clear();
             name = null;
+            startTarget = null;
             bannerSaid = false;
             awaitingHits = false;
             after = held.ToArray();
@@ -282,11 +355,6 @@ public sealed class ActionLines : ILayoutAnimationObserver
             settleSerial++;
             // Read under the gate, so two lines ended at once never share a source.
             action = ++serial;
-        }
-        if (gameSaid is not null)
-        {
-            // The game's own line said what the move did ("…is powering up!"), so its name is dropped, and told.
-            Dropped?.Invoke(new Announcement(gameSaid, Interrupt: false) { Kind = SpeechKind.BattleEvent }, "game-said");
         }
         if (line is not null)
         {
@@ -342,24 +410,30 @@ public sealed class ActionLines : ILayoutAnimationObserver
     // Under the gate.
     private (string? Line, IReadOnlyList<Action> Cues, string? Heals) Compose()
     {
+        // The move's name was said as the action started (Named, #1709), so nothing is left without a hit or a note.
         if (hits.Count == 0 && notes.Count == 0)
         {
-            return (name is null || bannerSaid ? null : name, [], null);
+            return (null, [], null);
         }
-        var prefix = name is null ? "" : $"{name}: ";
         var sentences = new List<string>();
         if (hits.Count == 1 && hits[0] is var only)
         {
             var onlyLine = only.Line;
-            if (only.Hit.HpChange < 0 && SaysDamage() && onlyLine.LastIndexOf(only.Number, StringComparison.Ordinal) is
-                    >= 0 and var at)
+            var damage = only.Hit.HpChange < 0 && SaysDamage();
+            if (TargetSaidAlone())
+            {
+                // The start named the target: "533 damage, weak".
+                onlyLine = string.Join(", ", new[] { only.Number + (damage ? " damage" : ""), only.Style, only.Outcome }
+                    .OfType<string>());
+            }
+            else if (damage && onlyLine.LastIndexOf(only.Number, StringComparison.Ordinal) is >= 0 and var at)
             {
                 onlyLine = onlyLine.Insert(at + only.Number.Length, " damage");
             }
             sentences.Add(onlyLine);
             sentences.AddRange(Exceptions(styled: false));
             // Today's line as it was when nothing follows it.
-            return (prefix + string.Join(". ", sentences) + (sentences.Count > 1 ? "." : ""),
+            return (string.Join(". ", sentences) + (sentences.Count > 1 ? "." : ""),
                 only.Hit.HpChange < 0 && only.Cues is { } cue ? [cue] : [], null);
         }
         // A party member healed during an action that hit an enemy, such as by an accessory during Slam Shatter, is its
@@ -388,7 +462,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
         // Several hits on one target keep its name, as its own lines did: "Second enemy 50, 60".
         if (ordered.Count > 0)
         {
-            sentences.Add(ordered.Select(hit => hit.Hit.Target).Distinct().Count() == 1
+            sentences.Add(ordered.Select(hit => hit.Hit.Target).Distinct().Count() == 1 && !TargetSaidAlone()
                 ? $"{label(ordered[0].Hit)} {numbers}"
                 : numbers);
         }
@@ -396,8 +470,18 @@ public sealed class ActionLines : ILayoutAnimationObserver
         // One placed hit sound per target damaged, in the numbers' order: left to right (#636). A heal is no hit.
         var cues = ordered.Where(hit => hit.Hit.HpChange < 0).GroupBy(hit => hit.Hit.Target)
             .Select(group => group.First().Cues).OfType<Action>().ToList();
-        return (prefix + string.Join(". ", sentences) + ".", cues, heals);
+        return (string.Join(". ", sentences) + ".", cues, heals);
     }
+
+    // Under the gate: the start line named one target and the action came down on that one enemy alone, the name the
+    // cursor gave it (EnemyName) the start's, so its result leaves the name out (#1709). An enemy of another or no known
+    // name keeps it. A party member healed during it, its own line, doesn't count.
+    private bool TargetSaidAlone() => startTarget is { } named && hits
+        .Where(hit => hit.Hit.Side == BattleSide.Enemy || hit.Hit.HpChange <= 0)
+        .Select(hit => hit.Hit)
+        .Concat(notes.Select(note => note.Hit))
+        .DistinctBy(hit => hit.Target)
+        .ToList() is [{ Side: BattleSide.Enemy } only] && EnemyName(only) == named;
 
     // The exceptions, as the maintainer's example orders them ("Hulkenberg weak. Basilio Anxiety. Strohl 3 HP."): what
     // the hits were (critical, weak, knocked out, defeated), an enemy's bar, new conditions, then the party's low HP
@@ -419,7 +503,9 @@ public sealed class ActionLines : ILayoutAnimationObserver
                 : bars.Count > 1
                     ? new[] { Summary(bars) }
                     // One bar by its place too, as the summary names them (#1555: one scheme, no names).
-                    : bars.Select(bar => $"{(Place ?? label)(bar.Last.Hit)} {BarSays(bar.Steps)}"));
+                    : bars.Select(bar => TargetSaidAlone()
+                        ? Capital(BarSays(bar.Steps))
+                        : $"{(Place ?? label)(bar.Last.Hit)} {BarSays(bar.Steps)}"));
         }
         said.AddRange(Sentences(notes.Select(note => (note.Hit,
             hits.FirstOrDefault(known => known.Hit.Target == note.Hit.Target)?.Order ?? int.MaxValue, note.Part))));
@@ -474,8 +560,14 @@ public sealed class ActionLines : ILayoutAnimationObserver
         .Select(group => (group.First().Hit, group.First().Order, Parts: group.Select(part => part.Part).Distinct()))
         .OrderBy(target => target.Hit.Side == BattleSide.Ally ? 1 : 0)
         .ThenBy(target => target.Order)
-        .Select(target => $"{TargetOf(target.Hit)} {string.Join(", ", target.Parts)}")
+        .Select(target => TargetSaidAlone()
+            ? Capital(string.Join(", ", target.Parts))
+            : $"{TargetOf(target.Hit)} {string.Join(", ", target.Parts)}")
         .ToList();
+
+    // A sentence the start line's target was dropped from starts with a capital: "Missed."
+    private static string Capital(string sentence) =>
+        sentence.Length == 0 ? sentence : char.ToUpperInvariant(sentence[0]) + sentence[1..];
 
     // An exception's target: an enemy by the name the cursor gave it when one is known, else as the hit lines label it.
     private string TargetOf(BattleHit hit) =>

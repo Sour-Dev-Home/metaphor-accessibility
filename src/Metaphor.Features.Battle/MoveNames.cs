@@ -57,7 +57,7 @@ public sealed class MoveNames
         announcer.Announce(new Announcement(name, Interrupt: false));
     }
 
-    /// <summary>Takes the name into its action's line (#1449, <see cref="ActionLines.Named"/>: "Myriad Shots: 98, 170")
-    /// and returns true, or returns false for a line of its own. By default false.</summary>
+    /// <summary>Takes the name as its action's start (#1449, #1709, <see cref="ActionLines.Named"/>: "Skill on Spear
+    /// Foe") and returns true, or returns false for a line of its own. By default false.</summary>
     public Func<string, bool> InAction { get; init; } = _ => false;
 }

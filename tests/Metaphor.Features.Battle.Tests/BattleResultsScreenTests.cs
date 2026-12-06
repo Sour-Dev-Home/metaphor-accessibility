@@ -184,16 +184,16 @@ public sealed class BattleResultsScreenTests
         hits.ActionStarted();
         hits.Actions.Named("Mage Fire");
         hits.Observe(new BattleHit(0x13a144b38, -78, 0, 1, BattleSide.Enemy, HpMax: 200));
-        Assert.Empty(Said());
+        Assert.Equal(["Mage Fire"], Said());
         told.Opened(Shown);
-        Assert.Equal(["Mage Fire: Enemy, 78, defeated"], Said());
+        Assert.Equal(["Mage Fire", "Enemy, 78, defeated"], Said());
         for (var waited = 0L; waited <= BattleRewards.ScreenAloneMilliseconds; waited += 50)
         {
             time.Advance(50);
             told.Keys([]);
         }
 
-        Assert.Equal(["Mage Fire: Enemy, 78, defeated", Line], Said());
+        Assert.Equal(["Mage Fire", "Enemy, 78, defeated", Line], Said());
     }
 
     [Fact]

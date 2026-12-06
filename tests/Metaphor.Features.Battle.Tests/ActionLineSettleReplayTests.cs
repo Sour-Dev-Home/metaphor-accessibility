@@ -92,8 +92,9 @@ public sealed class ActionLineSettleReplayTests
         lines.Actions.Ended();
         At(650000);
 
-        var line = Line("Move B:");
-        Assert.Equal("Move B: Second enemy, 665, weak, defeated", line.Text);
+        Assert.Equal(639596, Line("Move B").At); // The name is said at the banner, ahead of the result.
+        var line = Line("Second enemy, 665");
+        Assert.Equal("Second enemy, 665, weak, defeated", line.Text);
         Assert.Equal(641312 + ActionLines.SettleMilliseconds, line.At);
         Assert.True(line.At < Line("Half turn gained").At);
         // The caster's record says nothing and starts no line of its own.
@@ -126,7 +127,8 @@ public sealed class ActionLineSettleReplayTests
 
         Assert.Equal(
             [
-                (924642L, "Move C: Third enemy, 534, weak, defeated"),
+                (923100L, "Move C"),
+                (924642L, "Third enemy, 534, weak, defeated"),
                 (925325L + ActionLines.SettleMilliseconds, "Third ally, 20 healed"),
                 (928357L, "Victory"),
             ],

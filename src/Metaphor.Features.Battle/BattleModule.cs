@@ -54,7 +54,6 @@ public sealed class BattleModule : IFeatureModule
         };
         // Each line the battle's speech rules drop unsaid goes to the speech timing log (#1462), as the policy's do.
         void Dropped(Announcement line, string why) => context.Stoppable.Timing.Dropped(line, why);
-        hitLines.Actions.Dropped = Dropped;
         // The first action lines say "damage" after the number, and a tip explains the line once ever (#1577).
         hitLines.Actions.DamageWords = ActionLines.DamageWordLimit;
         hitLines.Actions.Tip = () => context.Tips.Say(
@@ -186,7 +185,7 @@ public sealed class BattleModule : IFeatureModule
                 {
                     Log = log is null ? null : text => log.Requested("BattleMemberTurn", text),
                     Name = new ConditionNames(context.FilePositions).Name,
-                    PanelShown = hitLines.Actions.Ended,
+                    PanelShown = hitLines.Actions.MemberTurn, // #1709: and forgets a target aimed before it.
                     PanelReturned = hitLines.Actions.Ended, // #1486: said before the player's menu.
                 };
                 context.Provide<IBattleCommandPanelObserver>(memberTurn);
@@ -249,6 +248,7 @@ public sealed class BattleModule : IFeatureModule
             UnitPosition = unit => TargetNames.PlaceOf(hitLines.AllEnemies(), unit),
             SayPositions = new PositionSpeech(() => settings.Current).Say,
             Resolved = hitLines.NameEnemyAt, // #1449: the action lines' exceptions by name.
+            Aimed = hitLines.Actions.Aimed, // #1709: the action's start line, "Move on Spear Foe".
             // #1486: "All 3 enemies", only with the enemy list on, so an enemy not yet hit is counted.
             Standing = () => hitLines.ListOn() ? hitLines.AllEnemies().Count(enemy => enemy.Hp is not 0) : 0,
             // Same-named enemies too, by the focused skill's table record

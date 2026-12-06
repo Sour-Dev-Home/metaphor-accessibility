@@ -115,7 +115,7 @@ public sealed class ScreenOrderTests
         grouped.Actions.Ended();
 
         // The numbers go left to right too.
-        Assert.Equal(["Opening Volley: 475, 448, 384. First 3, second 5, third 6 eighths."], Said());
+        Assert.Equal(["Opening Volley", "475, 448, 384. First 3, second 5, third 6 eighths."], Said());
     }
 
     [Fact]

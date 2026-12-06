@@ -66,7 +66,7 @@ public sealed class ActionLinesTests
         lines.Actions.Note(Ally(2, -148, 300), "Anxiety");
         lines.ActionStarted();
 
-        Assert.Equal(["Myriad Shots: 98, 170, 148, 125. Hulkenberg weak. Basilio Anxiety."], Said());
+        Assert.Equal(["Myriad Shots", "98, 170, 148, 125. Hulkenberg weak. Basilio Anxiety."], Said());
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class ActionLinesTests
             Enemy(0xc0, -495, 800, style: BattleHit.WeakStyle), Enemy(0xa0, -516, 700), Enemy(0xb0, -522, 600));
         lines.Actions.Ended();
 
-        Assert.Equal(["Slam Shatter: 516, 522, 495. Third enemy weak."], Said());
+        Assert.Equal(["Slam Shatter", "516, 522, 495. Third enemy weak."], Said());
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class ActionLinesTests
             Enemy(0xc0, -495, 800, style: BattleHit.WeakStyle), Enemy(0xa0, -516, 700), Enemy(0xb0, -522, 600));
         lines.Actions.Ended();
 
-        Assert.Equal(["Slam Shatter: 516, 522, 495. Spear weak."], Said());
+        Assert.Equal(["Slam Shatter", "516, 522, 495. Spear weak."], Said());
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class ActionLinesTests
             Enemy(0xc0, -495, 800, style: BattleHit.WeakStyle), Enemy(0xa0, -516, 700), Enemy(0xb0, -522, 600));
         lines.Actions.Ended();
 
-        Assert.Equal(["Slam Shatter: 516, 522, 495. Third enemy weak."], Said());
+        Assert.Equal(["Slam Shatter", "516, 522, 495. Third enemy weak."], Said());
     }
 
     [Fact]
@@ -122,25 +122,22 @@ public sealed class ActionLinesTests
     }
 
     [Fact]
-    public void AMoveNameTheGameSaidIsDroppedAndTold()
+    public void AMoveWithOnlyTheGamesOwnLineSaysItsNameAtTheStartAndNothingAfter()
     {
-        // #1449: "Charge", then "…is powering up!": the game's line stays, the name goes, and the drop is told (#1462).
-        var dropped = new List<(string Text, string Why)>();
-        lines.Actions.Dropped = (line, why) => dropped.Add((line.Text, why));
+        // #1709 in place of #1449's drop: "Charge" is said as the move starts, then the game's "…is powering up!".
         Action("Charge", Enemy(0xa0, 0, 3000));
         lines.Actions.BannerSaid();
         lines.Actions.Ended();
 
-        Assert.Empty(Said());
-        Assert.Equal([("Charge", "game-said")], dropped);
+        Assert.Equal(["Charge"], Said());
     }
 
     [Fact]
-    public void NothingIsSaidUntilTheActionEnds()
+    public void OnlyTheMovesNameIsSaidUntilTheActionEnds()
     {
         Action("Myriad Shots", Ally(3, -125, 400), Ally(2, -148, 300));
 
-        Assert.Empty(Said());
+        Assert.Equal(["Myriad Shots"], Said());
     }
 
     [Fact]
@@ -152,7 +149,7 @@ public sealed class ActionLinesTests
         Action("Kandeon", Ally(1, -131, 300, 441));
         lines.Actions.Ended();
 
-        Assert.Equal(["Enemy, 52", "Kandeon: Strohl 131"], Said());
+        Assert.Equal(["Enemy, 52", "Kandeon", "Strohl 131"], Said());
     }
 
     [Theory]
@@ -167,8 +164,8 @@ public sealed class ActionLinesTests
         var outcome = left == 0 ? ", knocked out" : "";
         Assert.Equal(
             said
-                ? ["Raging Edge: 116, 137. Strohl weak. Strohl 110 HP."]
-                : [$"Raging Edge: 116, 137. Strohl weak{outcome}."],
+                ? ["Raging Edge", "116, 137. Strohl weak. Strohl 110 HP."]
+                : ["Raging Edge", $"116, 137. Strohl weak{outcome}."],
             Said());
     }
 
@@ -181,7 +178,7 @@ public sealed class ActionLinesTests
             Enemy(0xa0, -500, 300, 800), Enemy(0xb0, -10, 780, 800), Enemy(0xc0, -100, 0, 800));
         lines.Actions.Ended();
 
-        Assert.Equal(["Slam Shatter: 500, 10, 100. Third enemy defeated. First enemy about 3 eighths left."], Said());
+        Assert.Equal(["Slam Shatter", "500, 10, 100. Third enemy defeated. First enemy about 3 eighths left."], Said());
     }
 
     [Theory]
@@ -206,12 +203,12 @@ public sealed class ActionLinesTests
     [Fact]
     public void AMoveTheGameStatesInTextLeavesItsNameUnsaid()
     {
-        // 2026-12-03 (#1449): "Charge", then the game's "…is powering up!".
+        // 2026-12-03 (#1449): "Charge", then the game's "…is powering up!". Now the name is said, nothing after it.
         Action("Charge", Ally(0, 0, 500));
         lines.Actions.BannerSaid();
         lines.ActionStarted();
 
-        Assert.Empty(Said());
+        Assert.Equal(["Charge"], Said());
     }
 
     [Fact]
@@ -231,7 +228,7 @@ public sealed class ActionLinesTests
         lines.Actions.Played(new LayoutAnimation(BattleEndLine.Layout, BattleEndLine.VictoryAnimation));
 
         // Named as the line is made: the first enemy is "First enemy" once the second is known.
-        Assert.Equal(["Slam Shatter: 495, 516. First enemy defeated."], Said());
+        Assert.Equal(["Slam Shatter", "495, 516. First enemy defeated."], Said());
     }
 
     [Fact]
@@ -240,7 +237,7 @@ public sealed class ActionLinesTests
         Action("Slam Shatter", Enemy(0xa0, -495, 0), Enemy(0xb0, -516, 100));
         lines.BattleOver();
 
-        Assert.Equal(["Slam Shatter: 495, 516. First enemy defeated."], Said());
+        Assert.Equal(["Slam Shatter", "495, 516. First enemy defeated."], Said());
     }
 
     [Fact]
@@ -293,7 +290,7 @@ public sealed class ActionLinesTests
         Action("Twin Slash", Enemy(0xa0, -50, 300), Enemy(0xa0, -60, 240));
         lines.Actions.Ended();
 
-        Assert.Equal(["Twin Slash: Enemy 50, 60."], Said());
+        Assert.Equal(["Twin Slash", "Enemy 50, 60."], Said());
     }
 
     [Fact]
@@ -326,7 +323,7 @@ public sealed class ActionLinesTests
         kept.Observe(Ally(1, -131, 3, 441));
         icons.Now = new TurnIcons(TurnIcons.PlayerSide, 4, 0);
         Frames();
-        for (var turn = 0; turn < 3; turn++)
+        for (var turn = 0; turn < 4; turn++)
         {
             progress.Speaking = false;
             clock.Advance(PacedBackend.Settle);
@@ -335,7 +332,7 @@ public sealed class ActionLinesTests
         }
 
         Assert.Equal(
-            ["Kandeon: Strohl 131. Strohl 3 HP.", "Your turn, 4 actions"],
+            ["Kandeon", "Strohl 131. Strohl 3 HP.", "Your turn, 4 actions"],
             speech.Said.Select(said => said.Text).Where(text => text != "Enemy turn"));
     }
 
@@ -384,10 +381,14 @@ public sealed class ActionLinesTests
         Assert.Equal(
         [
             "Ambushed",
-            "Myriad Shots: 98, 170, 148, 125. Hulkenberg weak. Basilio Anxiety.",
+            "Myriad Shots",
+            "98, 170, 148, 125. Hulkenberg weak. Basilio Anxiety.",
+            "Charge",
             "Spear Scourge Malmorta is powering up!",
-            "Raging Edge: 116, 137, 170, 91.",
-            "Kandeon: Strohl 131. Strohl 3 HP.",
+            "Raging Edge",
+            "116, 137, 170, 91.",
+            "Kandeon",
+            "Strohl 131. Strohl 3 HP.",
             "Your turn, 4 actions",
         ], Said());
         Assert.False(announcer.Said[^1].Interrupt);
@@ -416,13 +417,13 @@ public sealed class ActionLinesTests
             time.Advance(50);
             turns.Keys([]);
         }
-        Assert.Empty(Said());
+        Assert.Equal(["Opening Volley"], Said());
         lines.Observe(Enemy(0xc0, -372, 828, 1200));
         lines.Observe(Enemy(0xb0, -422, 898, 1320));
         lines.Observe(Enemy(0xa0, -475, 906, 1440));
         lines.Actions.Ended();
 
-        Assert.Equal(["Opening Volley: 475, 422, 372. All about 6 eighths left.", "Your turn, 4 actions"], Said());
+        Assert.Equal(["Opening Volley", "475, 422, 372. All about 6 eighths left.", "Your turn, 4 actions"], Said());
     }
 
     // #1486's leftover: only the battle's first turn keeps a hitless action open (every such case in the logs was the
@@ -469,7 +470,7 @@ public sealed class ActionLinesTests
         lines.Actions.TurnStarted(battlesFirst: true);
         Assert.False(lines.Actions.HoldBehind(new Announcement("Enemy turn", Interrupt: false)));
 
-        Assert.Equal(["Kandeon: Strohl 131. Strohl 3 HP."], Said());
+        Assert.Equal(["Kandeon", "Strohl 131. Strohl 3 HP.", "Charge"], Said());
     }
 
     [Fact]
@@ -494,8 +495,10 @@ public sealed class ActionLinesTests
 
         Assert.Equal(
         [
-            "Slam Shatter: 500, 500, 800. Third enemy defeated. First 3, second 3 eighths.",
-            "Slam Shatter: 200, 100. First 1, second 2 eighths.",
+            "Slam Shatter",
+            "500, 500, 800. Third enemy defeated. First 3, second 3 eighths.",
+            "Slam Shatter",
+            "200, 100. First 1, second 2 eighths.",
         ], Said());
     }
 
@@ -509,8 +512,8 @@ public sealed class ActionLinesTests
         Action("Opening Volley", Enemy(0xa0, -448, 500, 800), Enemy(0xb0, -475, 600, 800), Enemy(0xc0, -384, 600, 800));
         lines.Actions.Ended();
 
-        Assert.Equal(["Opening Volley: 448, 475, 384. First 5, second 6, third 6 eighths."], Said());
-        Assert.True(Words(Said()[0]) <= 15);
+        Assert.Equal(["Opening Volley", "448, 475, 384. First 5, second 6, third 6 eighths."], Said());
+        Assert.True(Words(Said()[1]) <= 15);
     }
 
     // #1555, the same session (1533495 ms): "Slam Shatter: 537, 526, 516, 26 healed. Spear Scourge Malmorta weak. Sword
@@ -528,9 +531,10 @@ public sealed class ActionLinesTests
             Enemy(0xc0, -516, 200, 800, BattleHit.WeakStyle), Ally(2, 26, 300, 500));
         lines.Actions.Ended();
 
-        Assert.Equal(["Slam Shatter: 537, 526, 516. All weak. First 2, second 3, third 2 eighths.", "Basilio healed 26"],
+        Assert.Equal(
+            ["Slam Shatter", "537, 526, 516. All weak. First 2, second 3, third 2 eighths.", "Basilio healed 26"],
             Said());
-        Assert.True(Words(Said()[0]) <= 15);
+        Assert.True(Words(Said()[1]) <= 15);
     }
 
     [Fact]
@@ -543,7 +547,7 @@ public sealed class ActionLinesTests
         lines.Actions.Ended();
 
         Assert.Equal(
-            ["Slam Shatter: 537, 526. All weak. First enemy defeated. Second enemy about 7 eighths left."], Said());
+            ["Slam Shatter", "537, 526. All weak. First enemy defeated. Second enemy about 7 eighths left."], Said());
     }
 
     // 2026-12-04c: the cursor said "Feral Hundo, 1 of 1" at the start, then the action line "Mage Fire: Enemy, 69,
@@ -556,7 +560,7 @@ public sealed class ActionLinesTests
         Action("Mage Fire", Enemy(0xa0, -69, 0, 80));
         lines.Actions.Ended();
 
-        Assert.Equal(["Mage Fire: Feral Hundo, 69, defeated"], Said());
+        Assert.Equal(["Mage Fire", "Feral Hundo, 69, defeated"], Said());
     }
 
     [Fact]
@@ -567,7 +571,7 @@ public sealed class ActionLinesTests
         Action("Myriad Shots", Enemy(0xa0, -10, 70, 80), Enemy(0xa0, -20, 50, 80));
         lines.Actions.Ended();
 
-        Assert.Equal(["Myriad Shots: Feral Hundo 10, 20. First enemy about 5 eighths left."], Said());
+        Assert.Equal(["Myriad Shots", "Feral Hundo 10, 20. First enemy about 5 eighths left."], Said());
     }
 
     [Fact]
@@ -576,7 +580,7 @@ public sealed class ActionLinesTests
         Action("Slam Shatter", Enemy(0xa0, -495, 0), Enemy(0xb0, -516, 0));
         lines.Actions.Ended();
 
-        Assert.Equal(["Slam Shatter: 495, 516. All defeated."], Said());
+        Assert.Equal(["Slam Shatter", "495, 516. All defeated."], Said());
     }
 
     [Fact]
@@ -585,7 +589,7 @@ public sealed class ActionLinesTests
         Action("Media", Ally(1, 120, 400, 500), Ally(2, 130, 400, 500));
         lines.Actions.Ended();
 
-        Assert.Equal(["Media: 120 healed, 130 healed."], Said());
+        Assert.Equal(["Media", "120 healed, 130 healed."], Said());
     }
 
     [Fact]
@@ -595,7 +599,7 @@ public sealed class ActionLinesTests
             Enemy(0xa0, -537, 300), Ally(2, 10, 290, 500), Ally(2, 16, 306, 500), Ally(1, 200, 200, 500));
         lines.Actions.Ended();
 
-        Assert.Equal(["Slam Shatter: 537, 200 healed. Strohl revived.", "Basilio healed 26"], Said());
+        Assert.Equal(["Slam Shatter", "537, 200 healed. Strohl revived.", "Basilio healed 26"], Said());
     }
 
     [Fact]
@@ -605,7 +609,7 @@ public sealed class ActionLinesTests
         Action("Drain", Enemy(0xa0, 500, 790, 800), Enemy(0xb0, -500, 300, 800));
         lines.Actions.Ended();
 
-        Assert.Equal(["Drain: 500 healed, 500. First nearly full, second 3 eighths."], Said());
+        Assert.Equal(["Drain", "500 healed, 500. First nearly full, second 3 eighths."], Said());
     }
 
     private static int Words(string line) => line.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;

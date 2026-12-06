@@ -205,16 +205,19 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   controller's buttons. A quick `R3` press still reaches the game as Auto Battle, as you let go; the setting
   `commandWheelHold` sets how long a hold is.
 - `L`, or `LB` with D-pad `Right`, says every enemy's HP in one line.
-- Testing, with `battleActionLines` on: each action is one line, the move's name, the numbers, then what stands out.
-  A status every enemy hit shares is said once, "All weak", and the bars of several enemies are one summary by place,
-  "Slam Shatter: 537, 526, 516. All weak. First 2, second 3, third 2 eighths." Places follow the mod's enemy order, as
-  the enemy keys number them, not the screen yet. A hit on one enemy the target cursor has named says the name, "Mage
-  Fire: Feral Hundo, 69, defeated"; bars stay by place. Each line is said 0.4 seconds after the action's last hit,
+- Testing, with `battleActionLines` on: the move's name and the target you chose are said as the move starts, "Skill on
+  Spear Foe", or "on all enemies", and the line after its hits gives only the result, "533 damage, weak", or "Missed".
+  An enemy's move says its name as it starts and its target with the result. The result gives the numbers, then what
+  stands out. A status every enemy hit shares is said once, "All weak", and the bars of several enemies are one summary
+  by place, "537, 526, 516. All weak. First 2, second 3, third 2 eighths." Places follow the mod's enemy order, as
+  the enemy keys number them, not the screen yet. A hit on one enemy the target cursor has named, when the start didn't
+  name it, says the name, "Feral Hundo, 69, defeated"; bars stay by place. Each result is said 0.4 seconds after the
+  action's last hit,
   before the next turn's lines. A hit that does no damage says what it was after the numbers, "First ally missed" or
   "Enemy nulled". A party member healed during or just after an attack on enemies gets their own
   line after it, such as "Basilio healed 26". The first three damage lines of a session say "damage" after the number
-  ("Opening Volley: Enemy, 25 damage"), then the short form, and one tip says once ever: "An action line is the skill,
-  the target, then the damage. Eighths are the enemy's health left." `[NEEDS VERIFICATION]` By ear.
+  ("Enemy, 25 damage"), then the short form, and one tip says once ever: "The skill and target are said as a move
+  starts, the damage after its hits. Eighths are the enemy's health left." `[NEEDS VERIFICATION]` By ear.
 - A stunned enemy's skipped turn is said short: "Second enemy is stunned", by the enemy's place, or "Enemy stunned"
   when its place isn't known. `[NEEDS VERIFICATION]` By ear.
 - Testing, with `battleRewardExp` on: as the results close, the money line starts with what the battle gave, such as
