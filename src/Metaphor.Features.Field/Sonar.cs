@@ -26,8 +26,9 @@ public enum SonarKind
 /// voice-like murmur, objects a gentle shimmer and exits a soft filtered breeze (<see cref="NavSamples"/>; distinct
 /// fallback pitches when sound files are off); pickups and enemies have voices of their own (#1584, #1583,
 /// <see cref="VoiceOf"/>). Farther things play both quieter and duller (a distance low-pass), and
-/// things on another floor (#650, moved into #928) shift higher and brighter above the player or lower and duller below
-/// (<see cref="Nearby.HeightThreshold"/>). Path-finding beeps (<see cref="Beacon"/>, <see cref="RoutePings"/>) sit
+/// things well above or below (#650, moved into #928) shift higher and brighter above the player or lower and duller below
+/// (<see cref="Nearby.HeightThreshold"/>); past <see cref="FloorBand"/>, on another floor, they don't sound (#1710).
+/// Path-finding beeps (<see cref="Beacon"/>, <see cref="RoutePings"/>) sit
 /// outside the 3-voice cap on their own channels, while the sonar ducks to <see cref="NavFloor.DuckedPercent"/> under
 /// them. Modes (<see cref="SonarMode"/>): always on (default), only while the sonar chord is held, or off.
 /// <para>The idea of a field sonar comes from Arcana, the Persona 3 Reload accessibility mod

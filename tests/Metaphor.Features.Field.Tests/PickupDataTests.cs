@@ -1,14 +1,12 @@
 namespace Metaphor.Features.Field.Tests;
 
-/// <summary>The setting <c>field.pickupNames</c> (#1584, docs/findings/field-items-chapter1-static.md): a pickup takes
-/// the name of the item the nearest not-taken pickup of our data gives. Made-up positions, ids and names, except the
-/// last test, which reads the shipped data file.</summary>
+/// <summary>Our data's pickups (#1584, docs/findings/field-items-chapter1-static.md) matched to the live ones: a pickup
+/// stays "Item" until taken (#1710, the maintainer's decision of 2026-12-05), and an item-less access point is something
+/// to examine (#1664). Made-up positions and ids, except the tests that read the shipped data file.</summary>
 [Trait("Category", "Unit")]
-public sealed class PickupNamesTests
+public sealed class PickupDataTests
 {
     private const int Map = 138;
-    private const int Herb = 0x4001;
-    private const int Coin = 0x412e;
 
     private const string Json = """
         {"build": "test", "fields": [
@@ -23,81 +21,46 @@ public sealed class PickupNamesTests
 
     private static readonly PickupTable Table = PickupTable.From(Json);
 
-    private static string? ItemName(int id) => id switch { Herb => "Medicinal Herb", Coin => "Old Coin", _ => null };
-
-    private static PickupNamesGate Gate(FieldView view, bool on = true, Func<int, bool?>? taken = null) => new(
-        new ViewField(view), map => map == Map ? (150, 2) : null, Table, ItemName, taken ?? (_ => null), () => on,
-        _ => null);
+    private static PickupDataGate Gate(FieldView view, Func<int, bool?>? taken = null) => new(
+        new ViewField(view), map => map == Map ? (150, 2) : null, Table, taken ?? (_ => null), _ => null);
 
     private static FieldView View(params FieldUnit[] units) => new(0, 0, 0, 0, units, MapId: Map);
 
     private static FieldUnit Pickup(float x, float z) => new(FieldKind.Pickup, x, 0, z);
 
+    // #1710: sighted players don't see what a pickup gives before taking it, so it isn't said; the game's item-get
+    // notice names it on taking.
     [Fact]
-    public void APickupAtADataPointSaysItsItem()
+    public void APickupAtADataPointThatGivesAnItemIsNotNamedBeforeItIsTaken()
+    {
+        var view = View(Pickup(1002, 2001), Pickup(1028, 2000));
+
+        var units = Gate(view).Read()!.Units;
+
+        Assert.All(units, unit => Assert.Null(unit.Name));
+        Assert.Equal(["Item", "Item"], units.Select(unit => unit.Spoken));
+    }
+
+    [Fact]
+    public void APickupInReachIsCalledItemInReach()
     {
         var unit = Assert.Single(Gate(View(Pickup(1002, 2001))).Read()!.Units);
 
-        Assert.Equal("Medicinal Herb", unit.Spoken);
+        var said = new NearbyThing(unit, 40, 0, InReach: true).Text();
+
+        Assert.StartsWith("Item, ", said, StringComparison.Ordinal);
+        Assert.EndsWith(", in reach", said, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void NoDataPointInReachStaysItem()
+    public void PickupsThatGiveItemsOrAreOffTheDataPassUnchanged()
     {
-        var unit = Assert.Single(Gate(View(Pickup(1000 + PickupNamesGate.Reach + 40, 2100))).Read()!.Units);
+        var view = View(Pickup(1000, 2000), Pickup(5000, 5000), Pickup(1000 + PickupDataGate.Reach + 40, 2100),
+            new FieldUnit(FieldKind.Examinable, 1000, 0, 2000));
 
-        Assert.Null(unit.Name);
-        Assert.Equal("Item", unit.Spoken);
-    }
-
-    [Fact]
-    public void ADataPointWithNoItemStaysItem()
-    {
-        Assert.Equal("Item", Assert.Single(Gate(View(Pickup(5000, 5000))).Read()!.Units).Spoken);
-    }
-
-    [Fact]
-    public void OfTwoDataPointsInReachTheNearerNamesIt()
-    {
-        var units = Gate(View(Pickup(1010, 2000), Pickup(1022, 2000))).Read()!.Units;
-
-        Assert.Equal(["Medicinal Herb", "Old Coin"], units.Select(unit => unit.Spoken));
-    }
-
-    [Fact]
-    public void ATakenDataPointIsSkipped()
-    {
-        var unit = Assert.Single(Gate(View(Pickup(1010, 2000)), taken: bit => bit == 3).Read()!.Units);
-
-        Assert.Equal("Old Coin", unit.Spoken);
-    }
-
-    [Fact]
-    public void OffAnotherFieldOrAnotherKindNothingChanges()
-    {
-        var view = View(Pickup(1000, 2000), new FieldUnit(FieldKind.Examinable, 1000, 0, 2000));
-
-        Assert.Same(view, Gate(view, on: false).Read());
+        Assert.Same(view, Gate(view).Read());
         var elsewhere = view with { MapId = 1 };
         Assert.Same(elsewhere, Gate(elsewhere).Read());
-        Assert.Null(Gate(view).Read()!.Units[1].Name);
-    }
-
-    [Fact]
-    public void ANameAlreadyGivenIsKept()
-    {
-        var unit = Assert.Single(Gate(View(Pickup(1000, 2000) with { Name = "Mine" })).Read()!.Units);
-
-        Assert.Equal("Mine", unit.Name);
-    }
-
-    [Fact]
-    public void AnUnknownItemNameStaysItem()
-    {
-        var gate = new PickupNamesGate(new ViewField(View(Pickup(1000, 2000))), _ => (150, 2), Table, _ => null,
-            _ => null, () => true, _ => null);
-
-        Assert.Equal("Item", Assert.Single(gate.Read()!.Units).Spoken);
     }
 
     [Fact]
@@ -124,7 +87,7 @@ public sealed class PickupNamesTests
                     }
                     var dx = pickups[i].X - pickups[j].X;
                     var dz = pickups[i].Z - pickups[j].Z;
-                    Assert.True(MathF.Sqrt((dx * dx) + (dz * dz)) > 2 * PickupNamesGate.Reach,
+                    Assert.True(MathF.Sqrt((dx * dx) + (dz * dz)) > 2 * PickupDataGate.Reach,
                         $"{field} pickups {i} and {j} sit within twice the reach");
                 }
             }
@@ -145,19 +108,18 @@ public sealed class PickupNamesTests
         ]}
         """;
 
-    private static PickupNamesGate StudyGate(FieldView view, bool on, Func<string, string?>? words = null) => new(
-        new ViewField(view), map => map == Study ? (16, 1) : null, PickupTable.From(StudyJson), ItemName, _ => null,
-        () => on, words ?? (_ => null));
+    private static PickupDataGate StudyGate(
+        FieldView view, Func<string, string?>? words = null, Func<int, bool?>? taken = null) => new(
+        new ViewField(view), map => map == Study ? (16, 1) : null, PickupTable.From(StudyJson), taken ?? (_ => null),
+        words ?? (_ => null));
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void AnAccessPointWithNoItemIsSomethingToExamineNotAPickup(bool on)
+    [Fact]
+    public void AnAccessPointWithNoItemIsSomethingToExamineNotAPickup()
     {
         var view = new FieldView(0, 0, 0, 0,
             [Pickup(692, 223), new FieldUnit(FieldKind.Examinable, 681.7f, 15, 220), Pickup(328, 280)], MapId: Study);
 
-        var units = StudyGate(view, on).Read()!.Units;
+        var units = StudyGate(view).Read()!.Units;
 
         Assert.DoesNotContain(units, unit => unit.Kind == FieldKind.Pickup);
         Assert.Equal(2, units.Count);
@@ -174,13 +136,23 @@ public sealed class PickupNamesTests
               {"at": [10.0, 0.0, 20.0], "bit": 329, "kind": "access", "item": "0x4001", "label": "AB"}]}]}
             """);
         var view = new FieldView(0, 0, 0, 0, [Pickup(10, 20)], MapId: 26);
-        var gate = new PickupNamesGate(new ViewField(view), map => map == 26 ? (11, 7) : null, table, ItemName,
-            _ => null, () => true, _ => "Words");
+        var gate = new PickupDataGate(new ViewField(view), map => map == 26 ? (11, 7) : null, table, _ => null,
+            _ => "Words");
 
         var unit = Assert.Single(gate.Read()!.Units);
 
         Assert.Equal(FieldKind.Pickup, unit.Kind);
-        Assert.Equal("Medicinal Herb", unit.Spoken);
+        Assert.Equal("Item", unit.Spoken);
+    }
+
+    [Fact]
+    public void ATakenDataPointIsNotMatched()
+    {
+        var view = new FieldView(0, 0, 0, 0, [Pickup(328, 280)], MapId: Study);
+
+        var unit = Assert.Single(StudyGate(view, taken: bit => bit == 347).Read()!.Units);
+
+        Assert.Equal(FieldKind.Pickup, unit.Kind);
     }
 
     [Fact]
@@ -188,7 +160,7 @@ public sealed class PickupNamesTests
     {
         var view = new FieldView(0, 0, 0, 0, [Pickup(328, 280)], MapId: Study);
 
-        var unit = Assert.Single(StudyGate(view, on: false,
+        var unit = Assert.Single(StudyGate(view,
             words: hash => hash == "BA0D9E312EDF6C42FD9E61A33C00DAF1" ? "A Book" : null).Read()!.Units);
 
         Assert.Equal(FieldKind.Examinable, unit.Kind);

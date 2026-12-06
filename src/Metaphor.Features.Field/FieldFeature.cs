@@ -61,7 +61,7 @@ public enum FieldFeature
         "fixed in the stereo field for up to the 3 nearest people, objects and exits (at most 2 of a kind) within " +
         "`field.nearbyRadius`: with `soundFiles`, a mallet note for people you can talk to (never passers-by; the tip names the keys to pick and guide to them), a bell for objects and a plucked string " +
         "for exits in sound set 1, " +
-        "quieter and duller farther off, higher above you and lower below (`limits.field.sonarMode` chooses " +
+        "quieter and duller farther off, higher above you and lower below, silent on another floor (`limits.field.sonarMode` chooses " +
         "always, held chord or off; the settings menu's one Sonar row sets both).")]
     Sonar,
 
@@ -286,12 +286,6 @@ public enum FieldFeature
         "sounds things to pick up (`pickups`) with a bright two-note chime of their own, unlike people and " +
         "objects. Off, they sound as objects. The volume is in `limits`.")]
     PickupVoice,
-
-    /// <summary>A pickup called by its item's name (#1584, <see cref="PickupNamesGate"/>).</summary>
-    [SettingKey("field", "pickupNames", "Names for pickups", Testing = true, Order = 2352, Description = "A thing " +
-        "to pick up (`pickups`) is called by the item it gives, such as \"Medicinal Herb, in reach\", instead of " +
-        "\"Item\", in the fields our data knows (chapter 1 for now). Elsewhere it stays \"Item\".")]
-    PickupNames,
 
     /// <summary>The sonar's shared beat grid (#1085, <see cref="SonarGrid"/>).</summary>
     [SettingKey("field", "sonarGrid", "Sonar beat grid", Testing = true, Order = 2360, Description = "The sonar " +
