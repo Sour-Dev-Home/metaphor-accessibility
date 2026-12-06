@@ -56,6 +56,10 @@ the only one naming absence or availability), so it isn't a story flag a script 
 map (`followers list` on opening the Followers list, `follower` on each node's change; `FollowerProbes`), trying
 `F+0x70` too when `F+0x60` doesn't read as a map.
 
+Live read (#196, 2026-12-05): the map is at `F+0x60` with 22 nodes. Node `+0x18` was 7 for every named follower in
+month 10 saves and 0 in early ones; whether it means joined is unsettled ([`+0x18` note](follower-node-0x18-live.md)).
+Absence is still unread: no follower was away in those saves.
+
 ### 2. Follower location
 
 `FldFollowerGetJumpToZoneID` (`0x8de100`) gets an index from `.text1` (`0x5d5bb10`), then `0x539640(id, index)`: the
