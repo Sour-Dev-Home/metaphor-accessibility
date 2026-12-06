@@ -27,13 +27,12 @@ internal static class FieldGates
         // Free roam also ends while the settings menu is open and asks for quiet (#1446), so every sound that goes through
         // the free-roam gate stops; the menu's wiring provides the read, and without it nothing is quiet.
         var menuQuiet = context.Find<SettingsMenuQuietNow>();
-        // A pickup says its item while field.pickupNames is on (#1584): our data's pickups, shipped as
-        // data/fields/*-interactables.json, named by the item tables. A data pickup whose gather bit reads set is
-        // skipped, as the live unit's bit already drops a taken one. A bookshelf access point, which gives no item, is
-        // something to examine whatever the setting (#1664).
+        // Our data's pickups (#1584), shipped as data/fields/*-interactables.json: a bookshelf access point, which gives
+        // no item, is something to examine (#1664); a pickup stays "Item" until taken (#1710). A data pickup whose
+        // gather bit reads set is skipped, as the live unit's bit already drops a taken one.
         var pickupData = PickupTable.Load(
             Path.Combine(context.ModFolder, "data", "fields"), problem => log?.FieldRead("pickup data: " + problem));
-        return new PickupNamesGate(new ExamineNamesGate(new ExaminePointsGate(new GameNamesGate(new DoorDestinationsGate(new OptInListsGate(
+        return new PickupDataGate(new ExamineNamesGate(new ExaminePointsGate(new GameNamesGate(new DoorDestinationsGate(new OptInListsGate(
             new CheckPromptsGate(
                 new OpenedChestsGate(
                     new InputLockGate(
@@ -49,7 +48,6 @@ internal static class FieldGates
             fieldTables.FileOf, examinePoints.For, pointWords, context.StoryFlag,
             () => settings.Current.IsOn(FieldFeature.ExaminePoints)),
             fieldTables.FileOf, examinePoints.For, pointWords, () => settings.Current.IsOn(FieldFeature.ExamineNames)),
-            fieldTables.FileOf, pickupData, context.ItemName, context.PickupTaken,
-            () => settings.Current.IsOn(FieldFeature.PickupNames), pointWords);
+            fieldTables.FileOf, pickupData, context.PickupTaken, pointWords);
     }
 }

@@ -108,26 +108,23 @@ public sealed class PickupTable
             : null;
 }
 
-/// <summary>The field reads with each pickup said by the item it gives (#1584): "Medicinal Herb, in reach" rather than
-/// "Item", only while <see cref="FieldFeature.PickupNames"/> is on. The item is the nearest not-taken pickup of our data
-/// (<see cref="PickupTable"/>) in the same field within <see cref="Reach"/> across the ground, and its name the item
-/// tables' (the one source #1377's item tags use). No match, no item, or no name keeps "Item". The data's positions
-/// stood within 5 units of 58 of 58 sightings on the 2026-12-04c trail (the finding's §3); the names said in play are
-/// [NEEDS VERIFICATION] by ear. Testing. Whatever the setting, a pickup that matches an access point giving no item (the
-/// study's bookshelves, #1664) is said as something to examine, by its label's words, and dropped when a thing to
-/// examine already stands within <see cref="Reach"/>.</summary>
-/// <param name="inner">The reads to name.</param>
+/// <summary>The field reads with each live pickup matched to the nearest not-taken pickup of our data
+/// (<see cref="PickupTable"/>) in the same field within <see cref="Reach"/> across the ground (#1584). The data's
+/// positions stood within 5 units of 58 of 58 sightings on the 2026-12-04c trail (the finding's §3). A pickup that
+/// matches an access point giving no item (the study's bookshelves, #1664) is said as something to examine, by its
+/// label's words, and dropped when a thing to examine already stands within <see cref="Reach"/>. Every other pickup
+/// stays "Item": what it gives isn't said before it's taken, since a sighted player doesn't see it either (#1710, the
+/// maintainer's decision of 2026-12-05); the game's item-get notice names it on taking.</summary>
+/// <param name="inner">The reads to match.</param>
 /// <param name="fileOf">A map id's field file numbers, or null when unknown.</param>
 /// <param name="pickups">The data's pickups.</param>
-/// <param name="itemName">Item id's name, or null while the tables load or when there's none.</param>
 /// <param name="taken">Whether a taken bit is set, or null when unread: a set one's pickup is skipped. The live unit's
 /// own bit already drops it from the lists (<see cref="FieldUnit.Taken"/>); this reads a data pickup's bit by number
 /// (<see cref="Metaphor.Core.GatherPoint.Taken"/>).</param>
-/// <param name="on">Whether the setting is on, read on each read.</param>
 /// <param name="labelWords">The words for an <c>AccessPointName.msg</c> label hash, or null when unknown.</param>
-public sealed class PickupNamesGate(
-    IFieldReads inner, Func<int, (int A, int B)?> fileOf, PickupTable pickups, Func<int, string?> itemName,
-    Func<int, bool?> taken, Func<bool> on, Func<string, string?> labelWords) : IFieldReads
+public sealed class PickupDataGate(
+    IFieldReads inner, Func<int, (int A, int B)?> fileOf, PickupTable pickups, Func<int, bool?> taken,
+    Func<string, string?> labelWords) : IFieldReads
 {
     /// <summary>How far across the ground, in world units, a pickup may be from the data's point: ten times the 5
     /// units every trail sighting stood within, and under half the gap between any two of a field's pickups in the
@@ -157,7 +154,6 @@ public sealed class PickupNamesGate(
         {
             return view;
         }
-        var naming = on();
         var units = new List<FieldUnit>(view.Units.Count);
         var changed = false;
         foreach (var unit in view.Units)
@@ -166,7 +162,7 @@ public sealed class PickupNamesGate(
             if (match is { Access: true, Item: null } point)
             {
                 // A bookshelf is read, not picked up (#1664): said as something to examine, unless a thing to examine
-                // already stands on it, whatever the setting.
+                // already stands on it.
                 changed = true;
                 if (!view.Units.Any(other => other.Says == NearbyKind.Examine && Within(other, unit)))
                 {
@@ -176,12 +172,6 @@ public sealed class PickupNamesGate(
                         Name = unit.Name ?? (point.Label is { } label ? labelWords(label) : null),
                     });
                 }
-                continue;
-            }
-            if (naming && unit.Name is null && match is { Item: { } item } && itemName(item) is { Length: > 0 } name)
-            {
-                changed = true;
-                units.Add(unit with { Name = name });
                 continue;
             }
             units.Add(unit);

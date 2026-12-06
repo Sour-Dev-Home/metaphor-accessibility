@@ -43,10 +43,18 @@ public sealed partial class Sonar
         _ => 100,
     };
 
+    /// <summary>How far above or below the player, in game units, a thing still sounds (#1710): past it the thing is on
+    /// another floor and left out, save the exit that leads on. Twice <see cref="Nearby.HeightThreshold"/>, so a thing
+    /// between the two still sounds with #928's height pitch. The mod's choice: <c>f_0178_042</c>'s navmesh floors sit
+    /// 1200 apart (<c>tools/Metaphor.FieldGeometry base.cpk f_0178_042 --out</c>, game build 548ddc95…, 2026-12-05);
+    /// other fields' floors are [NEEDS VERIFICATION] by ear.</summary>
+    public const double FloorBand = 2 * Nearby.HeightThreshold;
+
     /// <summary>Picks up to <paramref name="voices"/> (at most <see cref="MaxVoices"/>) nearest sonar-eligible things
-    /// within <paramref name="maxRadius"/> of <paramref name="view"/>, with at most <paramref name="perKind"/> of any
-    /// one <see cref="SonarKind"/> (#928, #1110). <paramref name="first"/>, the exit that leads on (#1215), comes before
-    /// everything nearer while it is within range. <paramref name="voicing"/>'s voice settings say which voice each
+    /// within <paramref name="maxRadius"/> of <paramref name="view"/> and <see cref="FloorBand"/> of its height, with at
+    /// most <paramref name="perKind"/> of any one <see cref="SonarKind"/> (#928, #1110, #1710).
+    /// <paramref name="first"/>, the exit that leads on (#1215), comes before everything nearer while it is within
+    /// range, from any floor. <paramref name="voicing"/>'s voice settings say which voice each
     /// thing takes (<see cref="VoiceOf"/>), <see cref="SonarLimits.Default"/>'s when null. With
     /// <see cref="SonarLimits.Sampled"/> the last slot is kept for the nearest exit in range when no nearer exit took
     /// one (#636: 1 exit of 9 slots at PR #1665's marks); with none in range it goes to the next nearest thing.</summary>
@@ -63,7 +71,8 @@ public sealed partial class Sonar
         var limits = voicing ?? SonarLimits.Default;
         var counts = new int[Enum.GetValues<SonarKind>().Length];
         var lead = first is null ? [] : Nearby.AllWithin(view with { Units = [first] }, radius: maxRadius);
-        var things = lead.Concat(Nearby.AllWithin(view, radius: maxRadius)).ToList();
+        var things = lead.Concat(Nearby.AllWithin(view, radius: maxRadius)
+            .Where(thing => Math.Abs(thing.Unit.Y - view.Y) <= FloorBand)).ToList();
         var keepForExit = limits.Sampled && perKind > 0
             && things.Exists(t => VoiceOf(t.Unit, t.Distance, limits) == SonarKind.Exits);
         foreach (var thing in things)

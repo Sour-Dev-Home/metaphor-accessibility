@@ -41,7 +41,6 @@ field.objectiveStoryTriggers | Objective story triggers | off | testing
 field.openedChests | Opened chests as objects | off | testing
 field.peopleNames | Names for people | off | testing
 field.peopleReach | People reach callouts | on | done
-field.pickupNames | Names for pickups | off | testing
 field.pickupVoice | Pickup sonar voice | on | done
 field.pickups | Pickups | on | done
 field.reach | Reach callouts | on | done

@@ -339,8 +339,6 @@ public static class ModComposition
         context.AddControls(settings.Input(DialogueFeature.MoreTermNames, new StartOnFirstInput(itemTables.Start)));
         // The results screen's spoils are named by the same tables (#166).
         context.AddControls(settings.Input(BattleFeature.BattleResultsScreen, new StartOnFirstInput(itemTables.Start)));
-        // And a pickup's item (#1584).
-        context.AddControls(settings.Input(FieldFeature.PickupNames, new StartOnFirstInput(itemTables.Start)));
         // Each module builds its features, in the list's order: their observers hear each event, and their controls
         // take each input read, in that order (#784, ADR 0022).
         foreach (var module in modules)
