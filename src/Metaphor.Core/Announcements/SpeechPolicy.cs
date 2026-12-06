@@ -14,7 +14,9 @@ namespace Metaphor.Core.Announcements;
 /// <item>Queue waits until the speech has ended, first in first out, one line at a time. A newer line of a kind takes
 /// the place of a waiting one of that kind (never of the one speaking). The lines of a <see cref="SpeechSet"/> (#1385)
 /// are exempt: they wait in turn, and only a later set from the same source takes their place. A line older than
-/// <see cref="StaleAfter"/> at its turn is dropped, except urgent and <see cref="Announcement.Lasting"/> ones. At a
+/// <see cref="StaleAfter"/> at its turn is dropped, except urgent, target (#1699: only the latest waits, so it is never
+/// out of date) and <see cref="Announcement.Lasting"/> ones. Where <see cref="Estimates"/> says so, the speech counts as
+/// ended once <see cref="SpeakingEstimate"/> says it should have, even while the backend still says it speaks. At a
 /// <see cref="SpeechKind.Status"/> line's turn, the other status lines waiting are said with it as one line (#1091). A line
 /// dropped unsaid has its <see cref="Announcement.OnDropped"/> called, outside the lock. One exception (#1448): a
 /// <see cref="SpeechKind.Target"/> line whose call interrupts, said when the last line said was a target line, cuts it
@@ -48,6 +50,7 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
     private readonly List<Action> dropped = [];
     private ITimer? timer;
     private long? said;
+    private TimeSpan estimate; // How long the speech said by then should go on from <see cref="said"/> (#1699).
     private string? lastText;
     private SpeechKind? lastKind;
     private SpeechSet? lastSet;
@@ -72,6 +75,11 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
     /// <summary>Hears each line as it comes, with the lines waiting ahead of it, and each line dropped unsaid with why
     /// (#1462).</summary>
     public SpeechTiming Timing { get; init; } = SpeechTiming.None;
+
+    /// <summary>Whether a waiting line goes once the speech said so far should have ended by
+    /// <see cref="SpeakingEstimate"/>, plus its margin, even while the backend still says it speaks (#1699): for NVDA,
+    /// whose end comes late or only on the next press. Read at each wait; off by default.</summary>
+    public Func<bool> Estimates { get; init; } = () => false;
 
     /// <summary>How many lines wait their turn.</summary>
     public int Waiting
@@ -326,7 +334,8 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
         {
             var (line, since) = waiting[0];
             waiting.RemoveAt(0);
-            if (line.Kind != SpeechKind.Urgent && !line.Lasting && clock.GetElapsedTime(since) > StaleAfter)
+            if (line.Kind is not (SpeechKind.Urgent or SpeechKind.Target) && !line.Lasting
+                && clock.GetElapsedTime(since) > StaleAfter)
             {
                 if (line.OnDropped is { } told)
                 {
@@ -379,7 +388,12 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
     // Whether the speech may still be going, counting the settle after our own line, as the backend may report "not
     // speaking" just after it started one (PacedBackend.Settle).
     private bool Busy() =>
-        progress.IsSpeaking() is true || (said is { } at && clock.GetElapsedTime(at) < PacedBackend.Settle);
+        (progress.IsSpeaking() is true && !Overdue())
+        || (said is { } at && clock.GetElapsedTime(at) < PacedBackend.Settle);
+
+    // Whether the speech should have ended by its estimate and margin (#1699), where Estimates says so.
+    private bool Overdue() =>
+        said is { } at && clock.GetElapsedTime(at) >= estimate + SpeakingEstimate.Margin && Estimates();
 
     // A lasting battle event (an action's line, a new condition, a turn or a result) is its own event, never dropped
     // (#1449): two enemies' same attack for the same number is two actions, not a repeat.
@@ -399,6 +413,9 @@ public sealed class SpeechPolicy : IAnnouncer, IDisposable
             announcement = line with { Interrupt = cuts };
             Timing.Alias(line, announcement);
         }
+        // A queued line follows what is still to be said; an interrupting one cuts it.
+        var left = said is { } before && !announcement.Interrupt ? estimate - clock.GetElapsedTime(before) : TimeSpan.Zero;
+        estimate = (left > TimeSpan.Zero ? left : TimeSpan.Zero) + SpeakingEstimate.Of(announcement.Text);
         said = clock.GetTimestamp();
         lastText = announcement.Text.Trim();
         lastKind = announcement.Kind;
