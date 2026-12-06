@@ -335,6 +335,7 @@ public sealed class MenusModule : IFeatureModule
             MenusOpen = () => screens.MenusOpen,
             Equipment = () => equipmentTables.Tables,
             ExpToNextOn = () => settings.Current.IsOn(MenusFeature.StatusExpToNext),
+            OpenedDirectlyOn = () => settings.Current.IsOn(MenusFeature.StatusPageDirect),
             LevelExp = () => levelExp.Table,
             ConditionName = conditionNames.Name,
         };

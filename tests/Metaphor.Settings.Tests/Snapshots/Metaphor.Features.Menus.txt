@@ -70,6 +70,7 @@ speech.soundLibrary | Hear the sounds | on | done
 speech.speechMoves | Speech moves | on | done
 speech.statusExpToNext | Status page EXP to next level | on | done
 speech.statusPage | Status page | on | done
+speech.statusPageDirect | Status page from scripts | off | testing
 speech.storyList | Story list | off | testing
 speech.systemMenu | System menu | on | done
 speech.travelMap | Travel map | on | done

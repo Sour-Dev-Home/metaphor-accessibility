@@ -273,6 +273,13 @@ public enum MenusFeature
         "it, instead of their total EXP.")]
     StatusExpToNext,
 
+    /// <summary>The Status page opened by a field script with no Party list before it (#1691), while tested: which
+    /// screen the script opens is not yet heard.</summary>
+    [SettingKey("speech", "statusPageDirect", "Status page from scripts", Testing = true, Order = 1122,
+        Description = "When a chest or event opens a member's Status page without the Party list, their name and " +
+        "values, as on Y.")]
+    StatusPageDirect,
+
     /// <summary>The travel map's destinations (#545).</summary>
     [SettingKey("speech", "travelMap", "Travel map", Order = 1120, Description = "Each destination on the travel map.")]
     TravelMap,
