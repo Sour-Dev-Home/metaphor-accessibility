@@ -135,6 +135,7 @@ The guards, why each may block you, and what to do:
   [reword the pattern](how-to/set-up-a-clone.md#2-clone-and-set-up).
 - **A raw source without its header, a finding without its game build:** use the template in
   [`raw-sources/`](../raw-sources/README.md) or [`findings/`](../findings/README.md).
+- **Ticking chapter 1 by ear or from a recorded session:** [the completion checklist](reference/chapter1-completion-checklist.md).
 - **Commit message shape** (commit-msg hook, CI): [commit messages](reference/commit-messages.md).
 - **No security-review stamp** (pre-commit, CI trailer): [the stamp](reference/security-review.md#the-stamp).
 - **Build, tests or formatting** (pre-push, `full`): fix and rerun; a busy build slot:
