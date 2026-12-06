@@ -48,7 +48,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Jump the pin to the next or previous place, nearest first (testing) | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The travel map |
 | Jump the pin to the objective's place, or the next objective's when this one has no map (testing) | `O` | None | The travel map |
 | Say each party member's HP and the enemies hit so far | `B` | `L3` | In a battle |
-| Step to the next enemy and say its HP | `K` | `LB` held, then D-pad `Down` | In a battle |
+| Step to the next enemy and say its HP; with `battleEnemyList` on, say the targeted enemy's HP, place and affinities | `K` | `LB` held, then D-pad `Down` | In a battle |
 | Step to the previous enemy | `J` | `LB` held, then D-pad `Left` | In a battle |
 | Say every enemy's HP in one line | `L` | `LB` held, then D-pad `Right` | In a battle |
 | Say the party's HP and MP (testing) | `M` | none yet | In a battle |
@@ -114,7 +114,7 @@ settings are listed only while "Show advanced settings", in Start and in Help an
 tested says so after its value: "Sonar, off, testing"; it is listed last in its group. A setting that needs another one
 on says so while that one is off: "Outcomes, on, needs Hits". Keys are listed too, in Controls and keys.
 While "Change keys in F2" is on (the default), each action there also has a "your pad
-chords" row: press `A`, hold the buttons you want and let go, and the mod says them back, such as "Next enemy, LB and
+chords" row: press `A`, hold the buttons you want and let go, and the mod says them back, such as "Enemy before, LB and
 Y, saved". Each action takes up to two; `B` pressed alone cancels, and `X` clears them, leaving the action's own keys
 ([settings](settings.md#keys)). `[NEEDS VERIFICATION]` By ear in the game. With `soundLibrary` on (the default), Sounds and volume ends with Hear the sounds,
 which plays each mod sound cue with its name and what it means. `Escape` or `B` closes the menu. While it is
@@ -228,8 +228,13 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   yet its HP or its place in the line.
 - Testing, with `battleEnemyList` on: the keys know every enemy in the battle from its start, hit or not, and a step
   ends with its place, such as "First enemy, about 6 eighths left, 1 of 3". An enemy not hit yet says "not hit yet".
-- Testing, with `battleEnemyTarget` on as well: after the target cursor moves, the next step says the enemy the cursor
-  is on, and `L` starts from it. With no target yet in this battle, they start from the first enemy.
+  `K`, or its pad chord, no longer steps: it says the enemy the target cursor is on, or was last on, with its HP,
+  place and the weaknesses and resistances you know, the same each press. Before any target in this battle it says
+  "No enemy selected". With `battleAffinities` or `battleEnemyLooks` on as well, the enemy keys say an enemy by its
+  name even before the target cursor has been on it, unless another enemy in the battle has the same name.
+  `[NEEDS VERIFICATION]` By ear.
+- Testing, with `battleEnemyTarget` on as well: after the target cursor moves, `J` says the enemy the cursor is on,
+  then steps on, and `L` starts from it. With no target yet in this battle, they start from the first or last enemy.
 - Testing, with `battleHpMp` on: `M` says each party member's HP and MP.
 - Testing, with `battleEnemyLooks` on: `I` says what the enemy the keys are on looks like, from descriptions written
   for the mod. None is written yet, so for now it says the enemy's name and "no description yet".

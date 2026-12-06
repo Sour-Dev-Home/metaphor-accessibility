@@ -5,7 +5,8 @@ namespace Metaphor.Features.Battle.Tests;
 
 /// <summary>The battle's enemy list from its start (#750, #253; the maintainer's decision of 2026-11-23): hits are
 /// numbered by the list, so the first already has its ordinal, and the enemy HP keys step through every enemy, hit or
-/// not, from the first in the list, with "n of total" (<c>speech.positions</c>). Behind <c>battleEnemyList</c>.
+/// not, with "n of total" (<c>speech.positions</c>); the next key says the targeted enemy only (#1725). Behind
+/// <c>battleEnemyList</c>.
 /// Made-up records and numbers only.</summary>
 [Trait("Category", "Unit")]
 public sealed class EnemyListTests
@@ -155,21 +156,32 @@ public sealed class EnemyListTests
     }
 
     [Fact]
-    public void TheNextKeyStepsThroughEveryEnemyHitOrNotFromTheFirst()
+    public void ThePreviousKeyStepsThroughEveryEnemyHitOrNotFromTheLast()
     {
         hits.Enemies(Package, [0xA0, 0xB0, 0xC0]);
         units.Hp[0xA0] = 1320;
         hits.Observe(Enemy(0xB0, -360, 840, max: 1200));
 
-        Press(KeyK);
-        Press(KeyK);
-        Press(KeyK);
-        Press(KeyK);
+        Press(KeyJ);
+        Press(KeyJ);
+        Press(KeyJ);
+        Press(KeyJ);
 
         Assert.Equal(
-            ["First enemy, not hit yet, 1 of 3", "Second enemy, about 6 eighths left, 2 of 3", "Third enemy, not hit yet, 3 of 3",
-                "First enemy, not hit yet, 1 of 3"],
+            ["Third enemy, not hit yet, 3 of 3", "Second enemy, about 6 eighths left, 2 of 3", "First enemy, not hit yet, 1 of 3",
+                "Third enemy, not hit yet, 3 of 3"],
             keys.Said.Select(said => said.Text));
+    }
+
+    // #1725: over the list the next key says the targeted enemy only, and there is none here.
+    [Fact]
+    public void TheNextKeyWithNoTargetSaysNoEnemySelected()
+    {
+        hits.Enemies(Package, [0xA0, 0xB0, 0xC0]);
+
+        Press(KeyK);
+
+        Assert.Equal("No enemy selected", LastKey());
     }
 
     [Fact]
@@ -188,11 +200,11 @@ public sealed class EnemyListTests
     {
         positions = false;
         hits.Enemies(Package, [0xA0, 0xB0]);
-        hits.Observe(Enemy(0xA0, -360, 840, max: 1200));
+        hits.Observe(Enemy(0xB0, -360, 840, max: 1200));
 
-        Press(KeyK);
+        Press(KeyJ);
 
-        Assert.Equal("First enemy, about 6 eighths left", LastKey());
+        Assert.Equal("Second enemy, about 6 eighths left", LastKey());
     }
 
     [Fact]
