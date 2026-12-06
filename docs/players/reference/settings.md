@@ -206,6 +206,7 @@ the game.
 | `nearby` | The nearby list: N, or LB with Down and Up on the D-pad. | `true` |
 | `nearbyCategories` | The nearby list's categories: `]` and `[`, or the pad chord if you bind one. | `true` |
 | `whereAmI` | "Where am I": L, or LB with Left on the D-pad. | `true` |
+| `areaDescription` | P says a short, hand-written description of the place you are in, or its name when it has no description yet. Still being tested. | testing, off |
 | `guidance` | The guidance beep toward a nearby thing: Y, or LB with Right on the D-pad. | `true` |
 | `guidancePause` | The beep pausing, not ending, while the game has control (a cutscene or a line), and coming back once free roam has held. Needs `guidance`. | `true` |
 | `reach` | The callout when a door, chest or thing to pick up comes into reach: "Door, in reach", "Item, in reach". | `true` |
@@ -361,7 +362,7 @@ read as one list, without its group names.
 | Battle › Hits and enemies | `speech.battleHits`, `speech.battleHitSpeech`, `speech.battleActionLines`, `speech.battleOutcomes`, `speech.battleHitStyle`, `speech.battleEnemyKeys`, `speech.battleEnemyPad`, `speech.battleEnemyMaxHp`, `speech.battleAffinities`, `speech.battleAffinitiesFoundOnly`, `limits.battle.statusHold`, `speech.battleTargetSpeech`, `speech.battleHitNumbers`, `speech.battleEnemyTarget`, `speech.battleEnemyList`, `speech.battleScreenOrder`, `speech.battleNumberReset`, `speech.battleHpMp`, `speech.battleEnemyLooks`, `speech.battleConditions` |
 | Battle › Lists and orders | `speech.battleLists`, `speech.battleListViews`, `speech.battleItemTabs`, `speech.battleItemCounts`, `speech.battleAnalyse`, `speech.battleOrderMenu`, `limits.battle.commandWheelHold`, `speech.battleSkillCosts`, `speech.battleSkillWeak`, `speech.battleSynthesis`, `speech.battleConfirms`, `speech.battlePartyScreen`, `speech.battleReserveHealth`, `speech.battleCommandWheel` |
 | Battle › Turns and results | `speech.battleBanners`, `speech.battleBannerNames`, `speech.battleStart`, `speech.battleBegins`, `speech.battleStartStun`, `speech.battleTurnLine`, `speech.battleTurnGains`, `speech.battleMemberTurn`, `speech.battleMoveNames`, `speech.battleItemBanners`, `speech.battleFormation`, `speech.battleEnd`, `speech.battleRewards`, `speech.battleRewardExp`, `speech.battleResultsScreen`, `speech.battleResultsText`, `speech.battleLevelUps`, `speech.battleRankUps` |
-| Exploring › Finding things | `field.nearby`, `limits.field.nearbyRadius`, `field.nearbyCategories`, `field.whereAmI`, `field.hudDate`, `field.reach`, `field.peopleReach`, `field.examineReach`, `field.hidePassersBy`, `field.pickups`, `field.pickupNames`, `field.examineObjects`, `field.openedChests`, `field.checkPrompts`, `field.examineNames`, `field.examinePoints`, `field.peopleNames`, `field.doorNames`, `field.doorDestinations`, `field.compass`, `field.stickScan`, `field.landmarks` |
+| Exploring › Finding things | `field.nearby`, `limits.field.nearbyRadius`, `field.nearbyCategories`, `field.whereAmI`, `field.areaDescription`, `field.hudDate`, `field.reach`, `field.peopleReach`, `field.examineReach`, `field.hidePassersBy`, `field.pickups`, `field.pickupNames`, `field.examineObjects`, `field.openedChests`, `field.checkPrompts`, `field.examineNames`, `field.examinePoints`, `field.peopleNames`, `field.doorNames`, `field.doorDestinations`, `field.compass`, `field.stickScan`, `field.landmarks` |
 | Exploring › Finding things, advanced | `field.nearbyHeight` |
 | Exploring › Guidance | `field.guidance`, `field.objectiveGuidance`, `field.guidancePause`, `field.cornerAdvice`, `field.routePings`, `field.autoWalk`, `field.keyboardWalk` |
 | Exploring › Guidance, advanced | `field.objectiveExits`, `field.objectiveStoryTriggers`, `field.lockPause`, `field.turnPings`, `limits.field.turnPingDegrees` |
@@ -447,6 +448,7 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `field.categoryPreviousKey` | The category before. | `"["` |
 | `field.categoryHoldButtons` | Held for the pad's category chord. | `"none"` |
 | `field.categoryButton` | With the held button: the next nearby category. | `"none"` |
+| `field.areaKey` | Says the area's hand-written description, or its name (testing: `areaDescription`). | `"P"` |
 | `field.objectiveKey` | Starts the guidance beep toward the current objective (testing: `objectiveGuidance`). | `"O"` |
 | `field.objectiveButton` | With the held button: the same. | `"none"` |
 | `field.scanKey` | Says the nearest thing ahead, left, right and behind (testing: `stickScan`). | `"U"` |

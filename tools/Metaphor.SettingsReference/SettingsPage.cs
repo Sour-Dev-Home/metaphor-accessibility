@@ -219,6 +219,7 @@ public static class SettingsPage
         | `field.categoryPreviousKey` | The category before. | `"["` |
         | `field.categoryHoldButtons` | Held for the pad's category chord. | `"none"` |
         | `field.categoryButton` | With the held button: the next nearby category. | `"none"` |
+        | `field.areaKey` | Says the area's hand-written description, or its name (testing: `areaDescription`). | `"P"` |
         | `field.objectiveKey` | Starts the guidance beep toward the current objective (testing: `objectiveGuidance`). | `"O"` |
         | `field.objectiveButton` | With the held button: the same. | `"none"` |
         | `field.scanKey` | Says the nearest thing ahead, left, right and behind (testing: `stickScan`). | `"U"` |

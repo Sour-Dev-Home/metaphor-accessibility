@@ -1,0 +1,19 @@
+{
+  "chapters": [
+    {
+      "chapter": 1,
+      "maps": [
+        { "map": 137, "field": "f_0150_001", "place": "Sandstorm Barrens", "description": "" },
+        { "map": 151, "field": "f_0150_004", "place": "Main Road", "description": "" },
+        { "map": 389, "field": "f_0195_001", "place": "Tradia Desert Entrance", "description": "" },
+        { "map": 138, "field": "f_0150_002", "place": "Royal Army Camp", "description": "" },
+        { "map": 150, "field": "f_0150_005", "place": "Watchtower Roof", "description": "" },
+        { "map": 1, "field": "f_0001_001", "place": "Sunlumeo Street", "description": "" },
+        { "map": 2, "field": "f_0001_002", "place": "Sunshade Row", "description": "" },
+        { "map": 3, "field": "f_0001_003", "place": "Regalith Grand Cathedral", "description": "" },
+        { "map": 26, "field": "f_0011_007", "place": "one of the capital's shops and halls, name not recorded yet", "description": "" },
+        { "map": 58, "field": "f_0016_001", "place": "Novelist's Study", "description": "" }
+      ]
+    }
+  ]
+}

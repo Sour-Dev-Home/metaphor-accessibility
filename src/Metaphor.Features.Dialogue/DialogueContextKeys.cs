@@ -61,7 +61,7 @@ public sealed record DialogueKeyBindings(
     int StopKey, int SpeakerKey, int LineKey, int StopButtons, int SpeakerButtons, int LineButtons)
 {
     /// <summary><c>P</c>, <c>O</c> and <c>U</c> (<c>VK_P</c> 0x50, <c>VK_O</c> 0x4F, <c>VK_U</c> 0x55), keys no other
-    /// mod control uses; that the game binds none of them in dialogue is <c>[NEEDS VERIFICATION]</c> (no source records
+    /// mod control uses in dialogue (the field's area and objective keys are P and O, in free roam only); that the game binds none of them in dialogue is <c>[NEEDS VERIFICATION]</c> (no source records
     /// its keyboard defaults). No pad button: in dialogue the game uses the face buttons and shoulders, and the mod
     /// <c>X</c> and <c>LB</c> + <c>RB</c> (ADR 0023: never a button the game uses on that screen).</summary>
     public static DialogueKeyBindings Default { get; } = new(0x50, 0x4F, 0x55, 0, 0, 0);
