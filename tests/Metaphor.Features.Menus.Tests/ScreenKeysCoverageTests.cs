@@ -8,8 +8,8 @@ namespace Metaphor.Features.Menus.Tests;
 /// <summary>Every screen the mod recognises has keys the help can say (#1717): the known screens, the screens the
 /// cursor hook has rules for and the ones it names. A new screen can't ship without its game keys and the mod's keys
 /// being speakable on the screen keys key (#1029). The idea of a test that every screen has help comes from Unseen
-/// Desire, a Persona 5 Royal accessibility mod (heavenay.com/unseenDesire, GPL-3.0), 0.2.0 release notes; the idea
-/// only (CREDITS.md).</summary>
+/// Desire, a Persona 5 Royal accessibility mod (heavenay.com/unseenDesire, GPL-3.0), 0.2.0 release notes (saved as
+/// docs/raw-sources/unseen-desire-0.2.0-2026-12-06.md); the idea only (CREDITS.md).</summary>
 [Trait("Category", "Unit")]
 public sealed class ScreenKeysCoverageTests
 {
