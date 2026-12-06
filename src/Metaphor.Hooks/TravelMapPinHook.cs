@@ -12,8 +12,8 @@ namespace Metaphor.Hooks;
 /// <c>.ecode</c> body and not a jump stub into <c>.text1</c> (ADR 0010), which <c>fclSortieTownMap::vf2</c> calls to
 /// put the pin on a place when the map opens: it looks the place's pin position up (an unknown id gives the corner, so
 /// only a place read from the layout's lists is passed), sets the pin there, and turns the map's input on, which the
-/// list asks only while it's already on in the free-pin state. The next hit-test shows the place's panel as a hand move
-/// would. It comes through <see cref="Calls"/>, so the loader hands it over only on a game build this hook names and
+/// list asks only while it's already on in the free-pin states, 1 to 3 (<see cref="TravelMapLayout.TakesInput"/>). The
+/// next hit-test shows the place's panel as a hand move would. It comes through <see cref="Calls"/>, so the loader hands it over only on a game build this hook names and
 /// only where both signatures matched exactly once (ground rule 2); on any other build nothing is installed or called.
 /// The frame's float travels in <c>xmm1</c>, which the shape passes on untouched.</para></summary>
 [GameHook(GameBuilds.Steam18330018)]
@@ -75,9 +75,12 @@ internal sealed unsafe class TravelMapPinHook : IGameHook, IObserves2WithDouble
                 : null;
 
         public bool TakesInput =>
-            !campOpen &&
-            ModuleMemoryReader.ReadInt32(layout + TravelMapLayout.State) == TravelMapLayout.FreePin &&
-            Byte(TravelMapLayout.InputOn) == 1;
+            TravelMapLayout.TakesInput(
+                ModuleMemoryReader.ReadInt32(layout + TravelMapLayout.State), Byte(TravelMapLayout.InputOn), campOpen);
+
+        public string InputNote =>
+            TravelMapLayout.InputNote(
+                ModuleMemoryReader.ReadInt32(layout + TravelMapLayout.State), Byte(TravelMapLayout.InputOn), campOpen);
 
         public IReadOnlyList<TravelMapPlace> Places(int kind)
         {

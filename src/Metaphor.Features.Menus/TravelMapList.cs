@@ -29,6 +29,10 @@ public sealed class TravelMapList
     /// <summary>How long after its last frame the map counts as up, for the keys.</summary>
     public const long UpMilliseconds = 1000;
 
+    /// <summary>How long after the map's last frame a key the list can't take is noted for the report log (#1579):
+    /// later, the key is the field's or another screen's.</summary>
+    public const long NoteMilliseconds = 10_000;
+
     /// <summary>The id <see cref="FirstOpen"/> says the long opening line under.</summary>
     public const string TipId = "travel-map-list";
 
@@ -86,6 +90,13 @@ public sealed class TravelMapList
     /// <summary>Told each place the pin comes to rest on, for the Debug trail's map-to-place links (#1593).</summary>
     public Action<TravelPlace>? PinMoved { get; init; }
 
+    /// <summary>Called once the opening line is said, so the place line the panel says next queues behind it rather
+    /// than cutting it (#1579, by ear 2026-12-05: cut after 23 ms).</summary>
+    public Action? Opened { get; init; }
+
+    /// <summary>Told why a key the list was pressed for did nothing (#1579): no map frame, or no input taken.</summary>
+    public Action<string>? Note { get; init; }
+
     /// <summary>Said by the objective key when no objective place can be asked for.</summary>
     public const string NoObjectiveText = "No objective place known";
 
@@ -127,36 +138,43 @@ public sealed class TravelMapList
         {
             return false;
         }
+        return Ask(Math.Sign(direction));
+    }
+
+    // Sets the step the next frame takes while the map is up; otherwise notes the key soon after the map's frames stop.
+    private bool Ask(int step)
+    {
         var now = clock();
+        long gap;
         lock (gate)
         {
-            if (now - lastFrame >= UpMilliseconds)
+            gap = now - lastFrame;
+            if (gap < UpMilliseconds)
             {
-                return false;
+                pending = step;
+                return true;
             }
-            pending = Math.Sign(direction);
-            return true;
         }
+        if (gap < NoteMilliseconds)
+        {
+            Note?.Invoke(string.Create(CultureInfo.InvariantCulture,
+                $"travel map: {KeyName(step)} key with no map frame for {gap} ms"));
+        }
+        return false;
     }
+
+    private static string KeyName(int step) => step switch
+    {
+        ObjectiveStep => "objective",
+        > 0 => "next",
+        _ => "previous",
+    };
 
     /// <summary>An objective-key press (#1593): the next frame jumps the pin to the objective's place, by the look-ahead
     /// rule when the objective has no map of its own. Returns whether the map is up, so the key is the list's.</summary>
     public bool ToObjective()
     {
-        if (!on())
-        {
-            return false;
-        }
-        var now = clock();
-        lock (gate)
-        {
-            if (now - lastFrame >= UpMilliseconds)
-            {
-                return false;
-            }
-            pending = ObjectiveStep;
-            return true;
-        }
+        return on() && Ask(ObjectiveStep);
     }
 
     /// <summary>One frame of the map, on the game's thread: the opening line once the pin's place is known, and any
@@ -189,11 +207,15 @@ public sealed class TravelMapList
             Open(view, at);
         }
         Rested(pin);
-        if (step == ObjectiveStep && view.TakesInput)
+        if (step != 0 && !view.TakesInput)
+        {
+            Note?.Invoke($"travel map: {KeyName(step)} key dropped: {view.InputNote}");
+        }
+        else if (step == ObjectiveStep)
         {
             JumpToObjective(view);
         }
-        else if (step != 0 && view.TakesInput)
+        else if (step != 0)
         {
             Move(view, pin, step);
         }
@@ -268,6 +290,7 @@ public sealed class TravelMapList
         {
             announcer.Announce(new Announcement($"Travel map, {places}", Interrupt: false));
         }
+        Opened?.Invoke();
     }
 
     private void Move(ITravelMapView view, (int Kind, int Id)? pin, int step)

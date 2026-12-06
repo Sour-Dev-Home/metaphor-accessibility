@@ -43,6 +43,31 @@ public sealed class TravelMapDestinationTests
         Assert.All(announcer.Said, said => Assert.True(said.Interrupt));
     }
 
+    // By ear 2026-12-05 (#1579): the travel map's opening line was cut after 23 ms by the place under the pin.
+    [Fact]
+    public void AfterQueueNextOnlyTheNextDestinationWithinTheWindowQueues()
+    {
+        destination.QueueNext();
+        destination.Shown(new(Places, 0), new(Lines, 0));
+        destination.Shown(new(Places, 1), new(Lines, 1));
+        destination.QueueNext();
+        now += TravelMapDestination.RepeatMilliseconds;
+        destination.Shown(new(Places, 0), new(Lines, 0));
+
+        Assert.Equal([false, true, true], announcer.Said.Select(said => said.Interrupt));
+    }
+
+    [Fact]
+    public void AQuietedShowingAfterQueueNextUsesItUp()
+    {
+        destination.Shown(new(Places, 0), new(Lines, 0));
+        destination.QueueNext();
+        destination.Shown(new(Places, 0), new(Lines, 0));
+        destination.Shown(new(Places, 1), new(Lines, 1));
+
+        Assert.Equal([true, true], announcer.Said.Select(said => said.Interrupt));
+    }
+
     [Fact]
     public void AnUnknownPartIsLeftOutAndNothingIsSaidWithoutEither()
     {

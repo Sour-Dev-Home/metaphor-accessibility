@@ -45,9 +45,11 @@ public sealed class TravelMapListTests
             Jumped = jumpedNames.Add,
             Objective = () => objective,
             PinMoved = rested.Add,
+            Note = notes.Add,
         };
     }
 
+    private readonly List<string> notes = [];
     private readonly List<TravelPlace> rested = [];
     private ObjectivePlaceAnswer objective = new([], false, "No map known");
 
@@ -172,6 +174,62 @@ public sealed class TravelMapListTests
 
         Assert.Empty(view.Jumps);
         Assert.Empty(Said());
+        Assert.Equal(["travel map: next key dropped: takes no input"], notes);
+    }
+
+    // By ear 2026-12-05 (#1579): U and Y did nothing with the pin on a place, likely in state 2 or 3, which the pointer
+    // step runs in as in state 1 (docs/findings/travel-map-pin-jump-static.md).
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void UAndYStepThroughThePlacesInStatesTwoAndThree(int state)
+    {
+        view.TakesInput = TravelMapLayout.TakesInput(state, 1, campOpen: false);
+        var keys = new TravelMapKeys(list, () => TravelMapBindings.Default);
+        Open();
+
+        Assert.Empty(keys.Keys([0x55]));
+        Frame();
+        keys.Keys([]);
+        view.Pin = (0, view.Jumps[^1].Id);
+        Assert.Empty(keys.Keys([0x59]));
+        Frame();
+
+        Assert.Equal([2, 0], view.Jumps.Select(place => place.Id));
+        Assert.Equal(["Fort, 2 quests, 2 of 4", "Harbour, 1 quest, 1 of 4"], Said());
+    }
+
+    [Fact]
+    public void AStepKeySoonAfterTheMapsFramesStoppedIsNoted()
+    {
+        Open();
+        now += 5_000;
+
+        Assert.False(list.Step(-1));
+        now += TravelMapList.NoteMilliseconds;
+        Assert.False(list.Step(-1));
+
+        Assert.Equal(["travel map: previous key with no map frame for 5016 ms"], notes);
+    }
+
+    [Fact]
+    public void ThePlaceLineAfterTheOpeningQueuesBehindIt()
+    {
+        var destination = new TravelMapDestination(files, announcer, new TextCleaner(TextCleanerRules.None), () => now);
+        var opened = new TravelMapList(files, announcer, new TextCleaner(TextCleanerRules.None), () => now, () => on)
+        {
+            FirstOpen = Say,
+            Opened = destination.QueueNext,
+        };
+        view.Pin = (0, 0);
+
+        opened.Frame(view);
+        destination.Shown(new MessageReference(Names, 0), null);
+        now += 100;
+        destination.Shown(new MessageReference(Names, 2), null);
+
+        Assert.Equal([false, false, true], announcer.Said.Select(said => said.Interrupt));
+        Assert.Equal("Harbour", announcer.Said[1].Text);
     }
 
     [Fact]

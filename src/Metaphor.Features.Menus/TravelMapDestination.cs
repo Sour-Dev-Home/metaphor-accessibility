@@ -5,7 +5,8 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Menus;
 
 /// <summary>Speaks the travel map's destination panel (#545): each time the panel shows a destination, its name and its
-/// detail line, each cutting off the last. A part whose message isn't known is left out; with neither known, nothing is
+/// detail line, each cutting off the last but the one after the list's opening line (<see cref="QueueNext"/>). A part
+/// whose message isn't known is left out; with neither known, nothing is
 /// said. The same destination shown again within <see cref="RepeatMilliseconds"/> of the last showing is not said
 /// again, so a panel redrawn in place stays quiet. Safe to call from several threads.</summary>
 /// <remarks>On build 548ddc95 the panel (<c>sortie::map::Detail</c>) is handed each destination's name and detail as
@@ -29,6 +30,7 @@ public sealed class TravelMapDestination
     private long lastAt;
     private MessageReference? quiet;
     private long quietAt;
+    private long? queueAsked;
 
     public TravelMapDestination(IMessageByReference messages, IAnnouncer announcer, TextCleaner cleaner, Func<long> clock)
     {
@@ -47,10 +49,14 @@ public sealed class TravelMapDestination
     public string? Shown(MessageReference? name, MessageReference? detail)
     {
         var now = clock();
+        bool queued;
         lock (gate)
         {
             var repeat = last == (name, detail) && now - lastAt < RepeatMilliseconds;
             var expected = quiet is not null && quiet == name && now - quietAt < RepeatMilliseconds;
+            // Only the first showing after the opening line may queue, said or not, so a later hand move still cuts.
+            queued = queueAsked is { } asked && now - asked < RepeatMilliseconds;
+            queueAsked = null;
             last = (name, detail);
             lastAt = now;
             quiet = null;
@@ -65,10 +71,21 @@ public sealed class TravelMapDestination
             return null;
         }
         var said = string.Join(". ", parts);
-        announcer.Announce(new Announcement(said, Interrupt: true));
+        announcer.Announce(new Announcement(said, Interrupt: !queued));
         // The first destination read is the first open of the world map: its first-time tip queues after it (#1099).
         FirstRead?.Invoke();
         return said;
+    }
+
+    /// <summary>The travel map list (#1579) said its opening line: the next destination said within
+    /// <see cref="RepeatMilliseconds"/> queues behind it instead of cutting it.</summary>
+    public void QueueNext()
+    {
+        var now = clock();
+        lock (gate)
+        {
+            queueAsked = now;
+        }
     }
 
     /// <summary>The travel map list (#1579) jumped the pin to the place named <paramref name="name"/> and said it: its

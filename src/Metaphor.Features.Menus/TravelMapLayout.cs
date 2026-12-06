@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using Metaphor.Core.Messages;
 
 namespace Metaphor.Features.Menus;
@@ -8,11 +9,24 @@ namespace Metaphor.Features.Menus;
 /// build 18330018): docs/findings/travel-map-pin-jump-static.md.</summary>
 public static class TravelMapLayout
 {
-    /// <summary>The layout's state (<c>+0x45fef8</c>); 1 is the free pin.</summary>
+    /// <summary>The layout's state (<c>+0x45fef8</c>); 1 to 3 are the free pin.</summary>
     public const int State = 0x45fef8;
 
-    /// <summary>The state in which the pin is free and the frame moves it.</summary>
-    public const int FreePin = 1;
+    /// <summary>Whether the pin is free and the map takes input: <c>Main::vf1</c> runs the pointer step in states 1 to
+    /// 3, 2 and 3 while some of its parts are drawn (the hovered place's route is [NEEDS VERIFICATION]; #1579, by ear
+    /// 2026-12-05), and the step itself returns at once with the camp menu open or the input byte off
+    /// (docs/findings/travel-map-pin-jump-static.md, game build 548ddc95…). An unread value takes none.</summary>
+    public static bool TakesInput(int? state, byte? inputOn, bool campOpen) =>
+        !campOpen && state is >= 1 and <= 3 && inputOn == 1;
+
+    /// <summary>For the report log: whether the map takes input, and why.</summary>
+    public static string InputNote(int? state, byte? inputOn, bool campOpen)
+    {
+        var takes = TakesInput(state, inputOn, campOpen) ? "takes input" : "takes no input";
+        var stateText = state?.ToString(CultureInfo.InvariantCulture) ?? "unread";
+        var inputText = inputOn?.ToString(CultureInfo.InvariantCulture) ?? "unread";
+        return $"{takes}: state={stateText} input={inputText} camp={(campOpen ? "open" : "shut")}";
+    }
 
     /// <summary>The shown place's region, a <c>u32</c>.</summary>
     public const int ShownKind = 0x45fefc;

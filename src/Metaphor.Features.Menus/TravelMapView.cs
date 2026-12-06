@@ -29,6 +29,9 @@ public interface ITravelMapView
     /// </summary>
     bool TakesInput { get; }
 
+    /// <summary>For the report log: whether the map takes input, and why (#1579).</summary>
+    string InputNote => TakesInput ? "takes input" : "takes no input";
+
     /// <summary>The places of region <paramref name="kind"/>, in the layout's order; empty when unread.</summary>
     IReadOnlyList<TravelMapPlace> Places(int kind);
 
