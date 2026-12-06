@@ -110,5 +110,16 @@ fired.
 - **Names are the default names.** There is no save to read offline, so a speaker goes by the character table's
   default entry, as if no story flag were set (`GameNames`, `CharaID.bin`), and a typed name (`<PLAYER_NAME>`,
   `<HERO_NAME>`) stays a tag.
+- **`speakerName` isn't always what the box shows, and the table can't say what it shows (#1696).** A `CharaID.bin`
+  entry holds a default name and up to five aliases, each behind a story flag; the first alias whose flag is set wins.
+  In the opening scene entry 51's first alias was set and shown, not the default the table gives
+  ([finding](../../findings/speaker-alias-from-chara-id-table.md), build 548ddc95…); that the box reads this table at
+  all is `[NEEDS VERIFICATION]`. The scene index has the flags a scene's story nodes need and set, but not when a flag
+  changes within a scene, so the label per line is only known while playing and the table has no `speakerShown`
+  column. For an entry with no flagged alias `speakerName` is the label, so such a column would only repeat it there;
+  that the box shows the file's `<NS>` name for an `N` speaker id is `[NEEDS VERIFICATION]`. At run time the mod names
+  the speaker the same way with the live flags (`ShownSpeakers`), so logging each shown line's label with that name
+  during play would give the label per line. The code that names the box wasn't found, so that name is the mod's
+  prediction, checked on entry 51 only.
 - **A file it can't read is skipped.** A compressed or damaged EVT makes its scene untimed (`movie` or `msg-only`);
   the summary counts such files as unreadable.
