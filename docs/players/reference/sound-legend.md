@@ -22,10 +22,10 @@ come from how each sound is made. Where the code doesn't say, the page says so w
   missing, the mod plays plain tones instead.
 - The sound set is `limits.field.soundSet`: 3 (the default), 1 or 2. It changes the sonar, wall pads, route pings and
   blocked bump as described below.
-- `field.sampledSounds` (testing, off by default) adds recorded sounds to set 3; see
-  [sampled sounds](#sampled-sounds-set-3-testing).
+- `field.sampledSounds` (on by default) adds recorded sounds to set 3; see
+  [sampled sounds](#sampled-sounds-set-3).
 
-## Sampled sounds (set 3, testing)
+## Sampled sounds (set 3)
 
 With `field.sampledSounds` on and sound set 3, six sounds are recorded ones from free CC0 sets (Kenney's packs and
 VSCO 2: Community Edition) instead of generated ones. Every other sound stays as set 3 has it, and each sound still
@@ -68,7 +68,7 @@ Each kind has its own pitch, so you can tell people, objects, exits, pickups and
 | People | A soft marimba (mallet) note, in the middle of the range (E4). | A steady, voice-like murmur, in the middle. | Two short marimba notes 200 ms apart, the second a little lighter, two octaves above the exits (E5). |
 | Objects | A glockenspiel (bell) note, high and bright (B5), a little quieter than the others. | A gentle, crystalline shimmer, high. | A bell-like hum that swells in and out over one second with a slow flutter (3 Hz), an octave above the exits (E4). |
 | Exits | A low, soft wooden pluck (E3). | A soft breeze of filtered air over a low tone, low. | One long, low plucked tone that rises slowly and rings for 1.8 seconds (E3), the lowest layer. |
-| Pickups | Two quick bright notes a fifth apart, E6 then B6, on a hollow coin-like bar: the highest sonar voice. | A high glitter over a bright tone. | As set 1, played whole. |
+| Pickups | Two quick bright notes a fifth apart, E6 then B6, on a hollow coin-like bar: the highest sonar voice. | A high glitter over a bright tone. | One soft, round drop that glides up an octave, E5 to E6, like a water drop: unlike the high, sharp see-saw of "enemy noticed you". |
 | Enemies (testing) | A high hiss of filtered noise around 3 kHz with no pitch, fluttering fast (5 Hz) over 0.8 seconds: the only sonar voice with no note. | A low rumble of filtered noise over a low tone. | As set 1, played whole. |
 
 Sets 1 and 3 share everything but the sonar, so set 3 differs from set 1 only in the layered sonar sounds. Set 3
@@ -144,13 +144,18 @@ With `field.squadBattleCue` (testing), from the side the enemy is on:
 
 With `field.sightZones`, from the side the enemy is on:
 
-- **Enemy sight zone**: a sound that plays while you are near the edge of what a field enemy can see and it hasn't
-  noticed you. It grows louder as you near the edge and is loudest inside it. It doesn't play behind an enemy, so
-  silence close behind one means you can sneak up for the first strike. It stops while any enemy is noticing or
-  attacking you. It stays quiet when a wall stands between you and the enemy, or when the enemy is on another floor
-  (more than `limits.field.sightZoneHeight` above or below you). Its volume follows `sonarVolume`; with `soundFiles`
-  off it is a plain tone. `field.sightZoneSound` picks the sound:
-  - **pulse** (the default): a soft mid tone, G4, that swells in and out two and a half times a second.
+- **Enemy pulse**: every field enemy within 15 steps pulses from where it stands, so you know where enemies are
+  without looking. Up to 3 pulse at once, the nearest, as the sonar plays up to 3 things.
+  - An enemy that can't see you pulses quietly and slowly, once every 1.2 seconds, louder the nearer it is.
+  - An enemy that can see you pulses about twice as loud and three times as fast, two and a half times a second, and
+    takes one of the 3 places first. It sees you when you're inside what it can see with no wall between you, or once
+    it has noticed or is attacking you. A stunned enemy never sees you, so a slow pulse close by means you can sneak
+    up for the first strike.
+  - An enemy on another floor (more than `limits.field.sightZoneHeight` above or below you) doesn't pulse.
+
+  Its volume follows `sonarVolume`; with `soundFiles` off it is a plain tone. `field.sightZoneSound` picks the sound
+  each pulse plays (its first 0.4 seconds):
+  - **pulse** (the default): a soft mid tone, G4, that swells in and out.
   - **hum**: a smooth, steady pair of high pure tones (E7 and A7, about 2.6 and 3.5 kHz, above most of
     the music) with a slow shimmer and no noise, about 6 dB louder to the ear than the others.
   - **thump**: a muted low double thump, like a slow heartbeat, once a second.

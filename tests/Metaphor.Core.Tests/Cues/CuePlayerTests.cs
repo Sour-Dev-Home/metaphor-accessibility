@@ -121,6 +121,8 @@ public sealed class CuePlayerTests
     [InlineData(ToneChannel.SonarThird, 70)]
     [InlineData(ToneChannel.Landmark, 70)]
     [InlineData(ToneChannel.SightZone, 70)]
+    [InlineData(ToneChannel.SightZoneSecond, 70)]
+    [InlineData(ToneChannel.SightZoneThird, 70)]
     [InlineData(ToneChannel.Guidance, 40)]
     [InlineData(ToneChannel.Bump, 10)]
     [InlineData(ToneChannel.Wall, 100)]

@@ -205,6 +205,14 @@ public sealed class FeatureDefaultsTests
 
     // By-ear passes recorded on #193, #1271, #692, #1093, #262, #622, #217, #937, #1412 and #1104 (2026-11-24 to
     // 2026-12-04, game build 548ddc95), so each ships on (#1165). Saved player values still win.
+    // Passed by ear in run 3, 2026-12-05 (#1704), so it ships on (#1165). Saved player values still win.
+    [Fact]
+    public void EnemyAwarenessIsOnByDefault()
+    {
+        Assert.False(SettingKey.Of(FieldFeature.EnemyAwareness).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.EnemyAwareness));
+    }
+
     [Theory]
     [InlineData(BattleFeature.BattleHpMp)]
     [InlineData(BattleFeature.BattleRankUps)]

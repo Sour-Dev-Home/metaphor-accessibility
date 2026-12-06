@@ -8,6 +8,9 @@ namespace Metaphor.Features.Field.Tests;
 [Trait("Category", "Unit")]
 public sealed class SonarSetThreeTests
 {
+    // The sampled sounds (on by default since #1704) sound exits every loop; the exit-loop tests pin them off.
+    private static readonly SonarLimits Unsampled = SonarLimits.Default with { Sampled = false };
+
     private readonly NavField field = new();
     private readonly ChannelCues cues = new();
     private long now = 1000;
@@ -85,7 +88,7 @@ public sealed class SonarSetThreeTests
     public void ExitsSoundEverySecondLoopByDefaultAndPeopleEveryLoop()
     {
         Assert.Equal(2, SonarLimits.Default.ExitEvery);
-        var sonar = new Sonar(field, cues, () => now, () => true);
+        var sonar = new Sonar(field, cues, () => now, () => true, limits: () => Unsampled);
         field.Units =
         [
             new FieldUnit(FieldKind.Person, 200, 0, 0, Id: "p1"),
@@ -114,7 +117,7 @@ public sealed class SonarSetThreeTests
     {
         // The 1.8 s exit tone fits its 6 s pattern at 2000 ms; clamped to one 3 s loop it would start at 1200 ms.
         var samples = new NavSamples(NavSamplesTests.Shipped, () => true, () => 3);
-        var sonar = new Sonar(field, cues, () => now, () => true, samples: samples);
+        var sonar = new Sonar(field, cues, () => now, () => true, samples: samples, limits: () => Unsampled);
         field.Units =
         [
             new FieldUnit(FieldKind.Person, 100, 0, 0, Id: "p1"),

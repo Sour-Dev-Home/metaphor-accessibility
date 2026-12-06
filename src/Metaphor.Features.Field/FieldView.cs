@@ -41,8 +41,7 @@ public enum OptInLists
 /// <c>FldEnemyIsBreak</c> returns (docs/findings/enemy-stun-break-and-battle-condition-static.md); false when unread.
 /// </param>
 /// <param name="AiState">For an enemy, its controller's current AI state index (#649,
-/// docs/findings/field-enemy-awareness-static.md); null when unread, and always in a Release build, which doesn't read
-/// it.</param>
+/// docs/findings/field-enemy-awareness-static.md); null when unread. Read in every build since #1704.</param>
 /// <param name="AiRequested">For an enemy, the AI state index its controller has been asked to change to, while that
 /// request is pending; null otherwise, as <paramref name="AiState"/>.</param>
 /// <param name="Hp">For an enemy, its current HP (#696): the <c>u32</c> at <c>[enemy+0x34e0]+0xc</c>, which
@@ -51,8 +50,8 @@ public enum OptInLists
 /// <param name="Taken">Whether the game says the thing is used up (#950): a pickup's taken bit, read in memory on
 /// 2026-11-29 (docs/findings/field-gather-points-and-taken-state-static.md). A chest is never taken: an opened one keeps
 /// its hitbox, so it is <paramref name="Opened"/> instead. The nearby list and the sonar leave a taken unit out.</param>
-/// <param name="Sight">For an enemy, its sight zone 1 (#693, <see cref="SightZoneWarning"/>); null when unread, and
-/// always in a Release build, as <paramref name="AiState"/>.</param>
+/// <param name="Sight">For an enemy, its sight zone 1 (#693, <see cref="SightZoneWarning"/>); null when unread. Read
+/// in every build since #1704, as <paramref name="AiState"/>.</param>
 /// <param name="Opened">For a chest, whether the game says it is opened (#1306): its bit in the treasure bank
 /// (<see cref="Metaphor.Core.TreasureBox"/>), seen only while <see cref="FieldFeature.OpenedChests"/> is on
 /// (<see cref="OpenedChestsGate"/>). An opened chest is said as a plain <see cref="NearbyKind.Obstacle"/>.</param>

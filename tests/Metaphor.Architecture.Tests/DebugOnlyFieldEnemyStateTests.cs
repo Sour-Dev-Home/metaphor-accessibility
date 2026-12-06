@@ -54,6 +54,20 @@ public sealed class DebugOnlyFieldEnemyStateTests
         Assert.True(readsHp);
     }
 
+    // The awareness cue and the enemy pulse passed by ear (#1704), so the AI state and sight are read in every build.
+    [Fact]
+    public void TheHookLayerReadsFieldEnemyAiAndSightInEveryBuild()
+    {
+        var called = Scanned.Load(Rules.HookLayer).MainModule.GetMemberReferences()
+            .OfType<Mono.Cecil.MethodReference>()
+            .Where(method => method.DeclaringType.FullName == "Metaphor.Core.FieldEnemyReads")
+            .Select(method => method.Name)
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.Contains("Ai", called);
+        Assert.Contains("Sight", called);
+    }
+
     private static bool CallsFieldEnemyState(Mono.Cecil.AssemblyDefinition assembly) =>
         assembly.MainModule.GetMemberReferences()
             .OfType<Mono.Cecil.MethodReference>()

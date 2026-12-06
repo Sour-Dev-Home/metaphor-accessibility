@@ -40,7 +40,7 @@ public static class CueVolumes
     public static int For(ToneChannel channel, ModSettings settings) => channel switch
     {
         ToneChannel.Sonar or ToneChannel.SonarSecond or ToneChannel.SonarThird or ToneChannel.Landmark
-            or ToneChannel.SightZone => Sonar.From(settings),
+            or ToneChannel.SightZone or ToneChannel.SightZoneSecond or ToneChannel.SightZoneThird => Sonar.From(settings),
         ToneChannel.Guidance => Guidance.From(settings),
         ToneChannel.Bump => Other.From(settings),
         _ => 100,

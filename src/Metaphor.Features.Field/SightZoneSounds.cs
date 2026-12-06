@@ -40,7 +40,7 @@ public static class SightZoneSounds
         ["pulse", "thump", "swell", "sizzle", "hum"], (int)SightZoneSound.Pulse)
     {
         Spoken = "Sight zone sound",
-        Description = "What the enemy sight-zone warning (`sightZones`) plays: pulse (the default), a soft tone " +
+        Description = "What each enemy pulse (`sightZones`) plays, its first 0.4 seconds: pulse (the default), a soft tone " +
             "that swells in and out; thump, a muted low double thump like a slow heartbeat; swell, a breathy rush " +
             "over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady " +
             "chord with a slow shimmer, louder than the rest. Testing.",
