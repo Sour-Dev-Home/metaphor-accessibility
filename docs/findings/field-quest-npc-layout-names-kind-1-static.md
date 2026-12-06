@@ -12,6 +12,7 @@
   - fldQuestNpcLayout | 0x2ee73e8 | .debug | Field | read | The global holding the quest NPC layout. | finding; src/Metaphor.Hooks/FieldGlobal.cs
   - unnamed, at 0x6061ab0 | 0x6061ab0 | .text1 | Field | known only | `fldQuestNpcLayout`'s constructor: its map at `+0x20`. | finding
   - unnamed, at 0x60674e0 | 0x60674e0 | .text1 | Field | known only | Starts loading `QuestNpcLayout.bin` into it. | finding
+  - unnamed, at 0x55d5e0 | 0x55d5e0 | .ecode | Field | known only | Fills `fldQuestNpcLayout` from `QuestNpcLayout.bin`: groups and `0x1d4`-byte records into `0x660`-byte rows. | finding
   - unnamed, at 0x55b530 | 0x55b530 | .ecode | Field | known only | The map's find-or-insert, a jump into `.text1`; never called or hooked. | finding
 
 For #687. A field person of kind 1 (`npc+0x3630`; the `questNpcTalbe` the [kinds note](field-npc-kinds-objects-static.md)
@@ -21,6 +22,32 @@ names) is the kind 5 case with another table: `0x67a650` returns the `int` at `+
 `0x539640` does for followers. The map has the follower layout's shape, so the mod walks it the same way and names the
 person by that NpcID entry as for the other kinds (its `NpcName.msg` label, else its CharaID's `CharaName.msg` one).
 That the reads hold in memory, and which chapter 1 people are kind 1, are `[NEEDS VERIFICATION]`.
+
+**Update, 2026-12-05 (the rest of #687's names, offline).** The game data names every kind-1 and kind-5 row and every
+CharaID-only NpcID entry but the protagonist's two through reads the mod already makes, so those gaps need a session,
+not code; map 138's
+unnamed things to examine have no name anywhere in its data.
+
+- **Kind 1.** `QuestNpcLayout.bin`, as `0x55d5e0` fills the layout: per group a `u32` key, a `u32` type and a `u32`
+  row count, then that many `0x1d4`-byte records; the walk from `+0x10` ends exactly at the file's end. A row's
+  `+0x10` (the NpcID index) is its record's `u16` at `+0x2`. All 62 rows (135 groups) reach a name: 58 by their
+  entry's `NpcName.msg` label, 4 by its CharaID.
+- **Kind 5.** All 525 `FollowerLayout.bin` rows reach a name: 4 by label, 521 by CharaID.
+- **CharaID-only entries.** The 64 NpcID entries with a CharaID and no label use 45 characters, all within
+  `CharaID.bin`'s 101 entries; each one's default key and all 52 of its flagged slots are `CharaName.msg` labels. Two of them, NpcID 1861 and
+  1881, are CharaID 1, the protagonist, whom the mod leaves unnamed on purpose (`FieldUnitReads`); no layout row
+  above points at either.
+- **Map 138.** The three people placed there (`.npctbl` rows 0 to 5, `0x194` bytes from `+0x10`) are NpcID 2033 to 2035,
+  each with an `NpcName.msg` label, so they are named as people. The unnamed `.hittbl` rows `r_1` to `r_5` and `e_1` to
+  `e_3` are named only in the map's script `f_0150_002.cnut`, among its treasure, stairs and enemy functions; they look
+  like script triggers, not examine points `[NEEDS VERIFICATION]`. The 144 `.obj` rows are named `obj_000` to `obj_143`,
+  with no label. The map has no `.gmctbl`; the one gimmick table, `gimmick/f_0000_000.gmctbl` (`GMCTBL`, 587 rows of
+  `0xec` bytes from `+0x10`, a label MD5 at `+0x1c`), holds 73 labels: levers and other dungeons' points, none for map
+  138. The labels for treasure and most gathering spots appear as an MD5 in no `obj`, `gimmick` or `collision` table, no `COMMON/init` file and not the exe,
+  so the game likely picks them by object type at run time `[NEEDS VERIFICATION]`.
+- **The 2026-12-05 by-ear runs** (two, late game) said no person as "Person" and nothing as "Something to examine";
+  the only generic words were two "Door, in reach" lines after loading in a dungeon. So there was nothing in them
+  for this update to name.
 
 ## Evidence
 
@@ -60,6 +87,20 @@ Ghidra 12.2 on the shared project ([query the Ghidra project](../contributors/ho
    script in the git-ignored `artifacts/` folder took the MD5 of every `@label` in those message files and matched each `.hittbl`
    row's first 16 bytes, and every 16-byte window of the `.doortbl` and `.layout`, against them.
 7. The session log of 2026-12-04 (run 2) gives the map of each "Door, in reach" line and the door ids beside them.
+8. For the update, 2026-12-05: `pwsh scripts/dev/ghidra.ps1 vtable "app::fld::fldQuestNpcLayout::vftable"`, `callers
+   0x55b530` (the map's find-or-insert) and `decompile 0x55d5e0`: the group walk (`+ count × 0x75 + 3` `u32`s), the
+   `0x660`-byte row, and row `[4]` set from the record's `u16` at `+0x2`.
+9. `dotnet run --project tools/Metaphor.CpkExtract -c Release -v q -- extract base.cpk` of `COMMON/init/data/`
+   `QuestNpcLayout.bin`, `FollowerLayout.bin`, `NpcID.bin`, `CharaID.bin`, `EN/message/` `NpcName.msg`,
+   `CharaName.msg`, `AccessPointName.msg`, `MapName.msg`, map 138's files under `COMMON/field/source/layout/`, its
+   `script/collision/f_0150_002.cnut`, every `obj`, `gimmick` and `collision` file but the `.hit`s, and every
+   `COMMON/init` file under 3 MB, `--out extracted/<dir>`. Throwaway Python in the git-ignored `artifacts/` walked both
+   layouts into `NpcID.bin` and `CharaID.bin` (each used character's default key and every slot whose flag isn't
+   `0xffff`), followed map 138's `.npctbl` rows' first `int` into `NpcID.bin`, matched label MD5s in every extracted
+   file and in the exe, and listed the names in the `.cnut`.
+10. The two Debug by-ear runs of 2026-12-05 (session build, game build above): each run folder's `transcript.txt` and
+    `trail.txt` (`%USERPROFILE%\Documents\MetaphorSessions\2026-12-05\`, not committed), searched for the generic words
+    and the people ids.
 
 Session check (Debug, `field.peopleNames` on): beside a quest giver, press `I`; the record's `npcKind=1` row should
 carry a `label=` hash, and the nearby list should say the name the screen shows.
