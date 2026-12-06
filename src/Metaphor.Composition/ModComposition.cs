@@ -160,6 +160,8 @@ public static class ModComposition
             stoppable, stoppable.Progress, () => settings.Current.IsOn(SpeechPolicySetting.Policy), TimeProvider.System)
         {
             Timing = timing,
+            // #1699: NVDA's end of speech comes late or only on a press, so its waits are capped by an estimate.
+            Estimates = () => SpeakingEstimate.Applies(stoppable.Progress),
         };
         // The voice hold (#1091), testing, in front of the policy: the mod's notices wait while a voiced line plays, timed
         // from the lip-sync controller; no line up, or no read, holds nothing. While it's on, the shown line's VOICE tag

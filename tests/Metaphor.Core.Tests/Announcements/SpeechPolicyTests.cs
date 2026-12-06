@@ -366,6 +366,19 @@ public sealed class SpeechPolicyTests : IDisposable
         Assert.Equal(["Sword Foe", "Bow Foe"], Said());
     }
 
+    // #1699, by ear 2026-12-05: the next turn's target line waited behind the turn's battle lines and was dropped stale.
+    // Only the latest target line waits, so it is never out of date.
+    [Fact]
+    public void AWaitingTargetLineNeverGoesStale()
+    {
+        Speaking();
+        policy.Announce(Line("Sword Foe, 1 of 3", SpeechKind.Target, interrupt: true));
+        clock.Advance(StaleAfter());
+        SpeechEnds();
+
+        Assert.Equal(["Sword Foe, 1 of 3"], Said());
+    }
+
     // #1448, by ear 2026-12-03: target lines waited behind each other, so the mod said Sword while the cursor was on
     // Spear. A target move is the player's own, and only the current target matters.
     [Fact]
