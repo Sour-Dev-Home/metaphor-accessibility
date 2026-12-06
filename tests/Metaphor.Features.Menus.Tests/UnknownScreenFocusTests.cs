@@ -60,11 +60,11 @@ public sealed class UnknownScreenFocusTests
     [Fact]
     public void AnUnknownScreenWithNoItemsSaysNoPosition()
     {
-        // The Party list's warning box (CommonWarningChoiceWithLayout) settled with count=0 and was heard as "1" (#1417).
-        Cursor(Settle, row: 0, "CommonWarningChoiceWithLayout@ope@ui@app", count: 0);
+        // The warning box (CommonWarningChoiceWithLayout, now known: #1417) settled with count=0 and was heard as "1".
+        Cursor(Settle, row: 0, "MadeUpWarningChoice@ope@ui@app", count: 0);
 
         Assert.Empty(announcer.Said);
-        Assert.Equal(["screen class CommonWarningChoiceWithLayout@ope@ui@app"], unknown);
+        Assert.Equal(["screen class MadeUpWarningChoice@ope@ui@app"], unknown);
     }
 
     [Theory]

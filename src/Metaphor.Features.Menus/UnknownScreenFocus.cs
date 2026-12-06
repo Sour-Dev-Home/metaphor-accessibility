@@ -40,7 +40,7 @@ public sealed class UnknownScreenFocus : IScreenObserver
         }
         unknowns.Report("screen class", change.ScreenClass ?? "unreadable");
         // A count of 0 has no position to say. On build 548ddc95 the Party list's warning box
-        // (CommonWarningChoiceWithLayout) settled with count=0 and was heard as "1" (#1417's report log, 2535728 ms).
+        // (CommonWarningChoiceWithLayout, now WarningBoxFocus's) settled with count=0 and was heard as "1" (#1417).
         // That 0 always means no rows is [NEEDS VERIFICATION]: one sample.
         if (change.Index < 0 || change.Count == 0)
         {
