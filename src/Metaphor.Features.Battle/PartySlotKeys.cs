@@ -28,11 +28,13 @@ public enum PartyDetailLevel
 /// docs/raw-sources/battle-key-bindings-2026-11-22.md), so the slots can't take 1 to 4. - <c>0xBD</c>, = <c>0xBB</c>,
 /// [ <c>0xDB</c> and ] <c>0xDD</c>, the keyboard's top right, and ' <c>0xDE</c> and ; <c>0xBA</c> below them are in no
 /// game default (the 2026-12-01c table) and in no mod key live in a battle; O and P, the dialogue context keys, are
-/// left alone in case a message is up mid-battle. On the pad, the enemy keys' LB (<see cref="BattleBindings.EnemyHoldButtons"/>) with Y <c>0x1000</c>,
-/// B <c>0x2000</c>, A <c>0x4000</c> and X <c>0x8000</c>, clockwise from the top, and Menu <c>0x0008</c> and View
-/// <c>0x0001</c> (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, game build 548ddc95…); under LB the D-pad is
-/// the enemy keys', and L3 and R3 alone the status and wheel's. LB is held back from the game while it's down, as for
-/// the enemy chords (#811), so no chord takes a game button's first press.</summary>
+/// left alone in case a message is up mid-battle. On the pad, the enemy keys' LB
+/// (<see cref="BattleBindings.EnemyHoldButtons"/>) with X <c>0x8000</c>, A <c>0x4000</c>, B <c>0x2000</c> and Menu
+/// <c>0x0008</c> for the slots, and View <c>0x0001</c> for the next detail
+/// (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, game build 548ddc95…). Under LB, Y is the enemy details
+/// key's to the maintainer (#1725), the D-pad the enemy keys' and the command wheel's, and RB the dialogue reader's
+/// (<see cref="ReaderBinding"/>); L3 and R3 alone are the status and wheel's. LB is held back from the game while it's
+/// down, as for the enemy chords (#811), so no chord takes a game button's first press.</summary>
 public sealed record PartyKeyBindings(
     int Slot1Key, int Slot2Key, int Slot3Key, int Slot4Key,
     int Slot1Button, int Slot2Button, int Slot3Button, int Slot4Button,
@@ -48,8 +50,8 @@ public sealed record PartyKeyBindings(
     /// <inheritdoc cref="SlotKeys"/>
     public static IReadOnlyList<BoundKey> SlotButtons { get; } =
     [
-        new("battle", "partySlot1Button", 0x1000), new("battle", "partySlot2Button", 0x2000),
-        new("battle", "partySlot3Button", 0x4000), new("battle", "partySlot4Button", 0x8000),
+        new("battle", "partySlot1Button", 0x8000), new("battle", "partySlot2Button", 0x4000),
+        new("battle", "partySlot3Button", 0x2000), new("battle", "partySlot4Button", 0x0008),
     ];
 
     /// <inheritdoc cref="SlotKeys"/>
@@ -59,10 +61,10 @@ public sealed record PartyKeyBindings(
     public static BoundKey PreviousKey { get; } = new("battle", "partyDetailPreviousKey", 0xBA);
 
     /// <inheritdoc cref="SlotKeys"/>
-    public static BoundKey NextButton { get; } = new("battle", "partyDetailNextButton", 0x0008);
+    public static BoundKey NextButton { get; } = new("battle", "partyDetailNextButton", 0x0001);
 
-    /// <inheritdoc cref="SlotKeys"/>
-    public static BoundKey PreviousButton { get; } = new("battle", "partyDetailPreviousButton", 0x0001);
+    /// <summary>No pad default: the next detail wraps round, so View alone reaches every level.</summary>
+    public static BoundKey PreviousButton { get; } = new("battle", "partyDetailPreviousButton", 0);
 
     /// <summary>The defaults.</summary>
     public static PartyKeyBindings Default { get; } = From(ModSettings.Defaults);

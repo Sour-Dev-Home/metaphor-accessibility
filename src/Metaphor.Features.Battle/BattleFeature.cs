@@ -64,7 +64,7 @@ public enum BattleFeature
     /// <summary>A key per party slot (#1719, <see cref="PartySlotKeys"/>), with a pair that picks what it says.</summary>
     [SettingKey("speech", "battlePartyKeys", "Party member keys", Testing = true, Order = 1023, Description =
         "In a battle, `-`, `=`, `[` and `]` say party members 1 to 4 by party slot, or LB held with " +
-        "`Y`, `B`, `A` and `X` on the pad. `'` and `;`, or LB with Menu and View, pick what they say " +
+        "`X`, `A`, `B` and `Menu` on the pad. `'` and `;`, or LB with View for the next, pick what they say " +
         "(`battlePartyDetail`): everything, HP only, MP only, or ailments only, kept in the settings file. A " +
         "knocked-out member is said as knocked out, an empty slot as empty. Needs `battleHits`.")]
     BattlePartyKeys,

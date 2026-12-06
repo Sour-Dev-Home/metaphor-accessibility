@@ -4,8 +4,8 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle.Tests;
 
-/// <summary>#1719: in a battle -, =, [ and ] (or LB with Y, B, A and X) say party members 1 to 4 by slot, and ' and ;
-/// (or LB with Menu and View) step what they say, kept in the settings file. Made-up party and numbers only.</summary>
+/// <summary>#1719: in a battle -, =, [ and ] (or LB with X, A, B and Menu) say party members 1 to 4 by slot, and ' and ;
+/// (or LB with View, next only) step what they say, kept in the settings file. Made-up party and numbers only.</summary>
 [Trait("Category", "Unit")]
 public sealed class PartySlotKeysTests
 {
@@ -19,6 +19,7 @@ public sealed class PartySlotKeysTests
     private const int Y = 0x1000;
     private const int X = 0x8000;
     private const int Menu = 0x0008;
+    private const int View = 0x0001;
 
     private readonly RecordingAnnouncer announcer = new();
     private readonly Party party = new();
@@ -152,11 +153,11 @@ public sealed class PartySlotKeysTests
         var keys = Keys();
 
         Assert.Equal(Lb, keys.HeldShoulders());
-        Assert.Equal(Lb, keys.Pad(0, Lb | Y, true));
+        Assert.Equal(Lb, keys.Pad(0, Lb | X, true));
+        keys.Pad(0, Lb, true);
+        keys.Pad(0, Lb | View, true);
         keys.Pad(0, Lb, true);
         keys.Pad(0, Lb | Menu, true);
-        keys.Pad(0, Lb, true);
-        keys.Pad(0, Lb | X, true);
 
         Assert.Equal(["Will 550 max HP, 40 MP", "HP only", "Slot 4 empty"], Said());
     }
@@ -182,6 +183,22 @@ public sealed class PartySlotKeysTests
         Assert.Equal([Minus], keys.Keys([Minus]));
         Assert.Equal(0, keys.HeldShoulders());
         Assert.Empty(announcer.Said);
+    }
+
+    // LB with Y is the enemy details key's to the maintainer (#1725, by-ear run 4 of 2026-12-06), and LB with the D-pad
+    // the enemy keys' and the command wheel's, and LB with RB the dialogue reader's, so no party chord takes them.
+    [Fact]
+    public void NoChordTakesYTheDpadOrRbUnderLb()
+    {
+        const int dpad = 0x0010 | 0x0020 | 0x0040 | 0x0080;
+        const int rb = 0x0800;
+        var ours = PartyKeyBindings.SlotButtons.Append(PartyKeyBindings.NextButton)
+            .Append(PartyKeyBindings.PreviousButton).Select(button => button.Default).Where(button => button != 0)
+            .ToList();
+
+        Assert.Equal(5, ours.Count);
+        Assert.All(ours, button => Assert.Equal(0, button & (Y | dpad | rb)));
+        Assert.Equal(ours.Count, ours.Distinct().Count());
     }
 
     [Fact]
