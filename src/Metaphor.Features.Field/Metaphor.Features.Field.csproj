@@ -8,6 +8,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The hand-written area descriptions (#698), our own text, built in so the test reads the file that ships. -->
+    <EmbeddedResource Include="../../data/fields/area-descriptions.json"
+                      LogicalName="Metaphor.Features.Field.area-descriptions.json" />
     <ProjectReference Include="..\Metaphor.Core\Metaphor.Core.csproj" />
   </ItemGroup>
 

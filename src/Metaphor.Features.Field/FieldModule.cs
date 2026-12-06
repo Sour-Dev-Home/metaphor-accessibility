@@ -313,6 +313,11 @@ public sealed class FieldModule : IFeatureModule
         context.AddControls(new StickScan(
             field, context.Output(FieldFeature.StickScan).Now, feature => settings.Current.IsOn(feature),
             () => stickKeys().ScanKey, () => Nearby.RadiusFrom(settings.Current), nearbyNames));
+        // The area description key (#698), testing: our hand-written text, built in, else the place's name.
+        context.AddControls(new AreaDescriptionControl(
+            field, context.Output(FieldFeature.AreaDescription).Now, feature => settings.Current.IsOn(feature),
+            () => fieldKeys().AreaKey, AreaDescriptions.Shipped(problem => log?.FieldRead("area descriptions: " + problem)),
+            place.Name));
         var guide = controls;
         autoWalk = new AutoWalk(
             field, () => guide.GuideBearing, context.Output(FieldFeature.AutoWalk).Now,

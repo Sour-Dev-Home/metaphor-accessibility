@@ -1,3 +1,4 @@
+field.areaDescription | Area description | off | testing
 field.autoWalk | Auto-walk | off | testing
 field.behindMuffle | Behind muffle | off | testing
 field.blockedBump | Blocked bump sound | on | done

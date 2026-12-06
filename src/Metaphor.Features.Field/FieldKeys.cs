@@ -38,6 +38,8 @@ public static class FieldKeys
         new(KeyPlaces.Field, FieldFeature.WhereAmI, new(
             "Where am I", new("field", "placeKey", Defaults.PlaceKey),
             new("field", "placeButton", Defaults.PlaceButton), Hold)),
+        new(KeyPlaces.Field, FieldFeature.AreaDescription, new(
+            "Describe the area", new("field", "areaKey", Defaults.AreaKey))),
         new(KeyPlaces.Field, FieldFeature.Guidance, new(
             "Start or stop the guidance beep", new("field", "guideKey", Defaults.GuideKey),
             new("field", "guideButton", Defaults.GuideButton), Hold)),

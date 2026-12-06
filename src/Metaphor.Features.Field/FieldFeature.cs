@@ -399,4 +399,10 @@ public enum FieldFeature
         "\"Watersday, month 6, day 2, afternoon\". Said when you take control after loading, and again whenever the " +
         "day or the time of day changes. \"Where am I\" ends with it too.")]
     HudDate,
+
+    /// <summary>The area description key (#698, <see cref="AreaDescriptionControl"/>).</summary>
+    [SettingKey("field", "areaDescription", "Area description", Testing = true, Order = 2025, Description = "P " +
+        "says a short, hand-written description of the place you are in, or its name when it has no description " +
+        "yet.")]
+    AreaDescription,
 }

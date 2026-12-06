@@ -25,12 +25,17 @@ namespace Metaphor.Features.Field;
 /// </param>
 /// <param name="RecordKey">In Debug builds, the key that logs a waypoint entry for the current objective at the
 /// player's position (#652, #1097).</param>
+/// <param name="AreaKey">The key that says the map's hand-written description (#698).</param>
 public sealed record FieldBindings(
     int NearbyKey, int PlaceKey, int HoldButtons, int NextButton, int PreviousButton, int PlaceButton, int GuideKey,
     int GuideButton, int NextKey, int PreviousKey, int CategoryNextKey = 0xDD, int CategoryPreviousKey = 0xDB,
     int CategoryHoldButtons = 0, int CategoryButton = 0, int IdentifyKey = 0x49, int ObjectiveKey = 0x4F,
-    int ObjectiveButton = 0, int RecordKey = 0x78)
+    int ObjectiveButton = 0, int RecordKey = 0x78, int AreaKey = 0x50)
 {
+    // P (0x50) for the area description key (#698): no action the table in
+    // docs/raw-sources/action-default-keys-by-log-2026-12-01c.md lists (game build 548ddc95, Steam 18330018) has P;
+    // action 94 is missing from it, so that it isn't P is [NEEDS VERIFICATION]. And
+    // among the mod's defaults only the dialogue's stop key, which never works in the field.
     // F9 (0x78) for the Debug record key (#652, #1097): beside F8's mark key, free among the mod's keys, and within the
     // game's keyboard read, which lists F1 to F12 (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md). That the
     // game binds nothing to F9 is [NEEDS VERIFICATION], as for F8.
@@ -78,6 +83,7 @@ public sealed record FieldBindings(
             settings.Binding("field", "identifyKey", Default.IdentifyKey),
             settings.Binding("field", "objectiveKey", Default.ObjectiveKey),
             settings.Binding("field", "objectiveButton", Default.ObjectiveButton),
-            settings.Binding("field", "recordWaypointKey", Default.RecordKey));
+            settings.Binding("field", "recordWaypointKey", Default.RecordKey),
+            settings.Binding("field", "areaKey", Default.AreaKey));
     }
 }

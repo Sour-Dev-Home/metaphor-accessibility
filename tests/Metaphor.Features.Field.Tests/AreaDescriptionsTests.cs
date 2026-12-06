@@ -1,0 +1,148 @@
+using Metaphor.Core.Announcements;
+
+namespace Metaphor.Features.Field.Tests;
+
+/// <summary>The area description key (#698): P in free roam says the current map's hand-written description from
+/// <c>data/fields/area-descriptions.json</c>, or the place's name when the map has none. Made-up text and maps.</summary>
+[Trait("Category", "Unit")]
+public sealed class AreaDescriptionsTests
+{
+    private const int KeyP = 0x50;
+
+    private const string OneMap = """
+        { "chapters": [ { "chapter": 1, "maps": [
+          { "map": 137, "field": "f_0150_001", "place": "Somewhere", "description": "A wide plaza, an inn to the north." },
+          { "map": 151, "field": "f_0150_004", "place": "Elsewhere", "description": "" }
+        ] } ] }
+        """;
+
+    private readonly AreaField field = new();
+    private readonly RecordingAnnouncer announcer = new();
+    private readonly HashSet<FieldFeature> on = [FieldFeature.AreaDescription];
+    private readonly Dictionary<int, string> places = new() { [137] = "Plaza", [151] = "Main Road" };
+
+    private AreaDescriptionControl Control(AreaDescriptions descriptions) =>
+        new(field, announcer, on.Contains, () => KeyP, descriptions,
+            map => map is { } id && places.TryGetValue(id, out var name) ? name : null);
+
+    private string[] Said() => [.. announcer.Said.Select(said => said.Text)];
+
+    [Fact]
+    public void TheKeySaysTheMapsDescriptionAndIsHidden()
+    {
+        field.Map = 137;
+        var control = Control(AreaDescriptions.Parse(OneMap));
+
+        var handed = control.Keys([KeyP]);
+        control.Keys([KeyP]);
+
+        Assert.Equal(["A wide plaza, an inn to the north."], Said());
+        Assert.Empty(handed);
+    }
+
+    [Fact]
+    public void AMapWithAnEmptyDescriptionFallsBackToThePlaceName()
+    {
+        field.Map = 151;
+
+        Control(AreaDescriptions.Parse(OneMap)).Keys([KeyP]);
+
+        Assert.Equal(["Main Road"], Said());
+    }
+
+    [Fact]
+    public void AMapNotInTheFileFallsBackToThePlaceName()
+    {
+        field.Map = 137;
+
+        Control(AreaDescriptions.Empty).Keys([KeyP]);
+
+        Assert.Equal(["Plaza"], Said());
+    }
+
+    [Fact]
+    public void AnUnknownMapSaysThePlaceIsNotKnown()
+    {
+        field.Map = 999;
+
+        Control(AreaDescriptions.Parse(OneMap)).Keys([KeyP]);
+
+        Assert.Equal(["Place not known yet"], Said());
+    }
+
+    [Fact]
+    public void AnUnreadMapSaysThePlaceIsNotKnown()
+    {
+        field.Map = null;
+
+        Control(AreaDescriptions.Parse(OneMap)).Keys([KeyP]);
+
+        Assert.Equal(["Place not known yet"], Said());
+    }
+
+    [Fact]
+    public void TheKeyReachesTheGameWithTheSettingOffOrOutsideFreeRoam()
+    {
+        field.Map = 137;
+        var control = Control(AreaDescriptions.Parse(OneMap));
+        on.Clear();
+        Assert.Equal([KeyP], control.Keys([KeyP]));
+        control.Keys([]);
+
+        on.Add(FieldFeature.AreaDescription);
+        field.Roaming = false;
+        Assert.Equal([KeyP], control.Keys([KeyP]));
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void ADescriptionOverTheCapIsRefused()
+    {
+        var atCap = new string('a', AreaDescriptions.MaxLength);
+        var overCap = atCap + "a";
+
+        Assert.Equal(atCap, AreaDescriptions.Parse(WithDescription(atCap)).Of(137));
+        var refused = Assert.Throws<FormatException>(() => AreaDescriptions.Parse(WithDescription(overCap)));
+        Assert.Contains("137", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{ "chapters": [ { "chapter": 1, "maps": [ { "map": 1, "description": "a" }, { "map": 1, "description": "b" } ] } ] }""")]
+    [InlineData("""{ "chapters": [ { "chapter": 1, "maps": [ { "map": 1, "description": 5 } ] } ] }""")]
+    [InlineData("""{ "chapters": [ { "chapter": 1, "maps": [ { "map": -1, "description": "a" } ] } ] }""")]
+    [InlineData("""{ "chapters": [ { "chapter": 1, "maps": [ { "map": 1, "description": "a", "extra": 1 } ] } ] }""")]
+    [InlineData("""{ "chapters": [ { "maps": [] } ] }""")]
+    [InlineData("""{ "chapters": [ { "chapter": 1, "maps": [] }, { "chapter": 1, "maps": [] } ] }""")]
+    [InlineData("""{ "maps": [] }""")]
+    public void AFileBreakingTheSchemaIsRefused(string json) =>
+        Assert.Throws<FormatException>(() => AreaDescriptions.Parse(json));
+
+    [Fact]
+    public void TheShippedFileLoadsWithinTheCapAndListsChapterOnesMaps()
+    {
+        var problems = new List<string>();
+
+        var shipped = AreaDescriptions.Shipped(problems.Add);
+
+        Assert.Empty(problems);
+        Assert.Equal([1, 2, 3, 26, 58, 137, 138, 150, 151, 389], shipped.Maps.Order());
+    }
+
+    private static string WithDescription(string text) =>
+        $$"""{ "chapters": [ { "chapter": 1, "maps": [ { "map": 137, "description": "{{text}}" } ] } ] }""";
+
+    private sealed class AreaField : IFieldReads
+    {
+        public bool Roaming { get; set; } = true;
+
+        public int? Map { get; set; }
+
+        public bool InFreeRoam() => Roaming;
+
+        public FieldView? Read() => null;
+
+        public int? MapId() => Map;
+
+        public FieldPose? ReadPose() => null;
+    }
+}

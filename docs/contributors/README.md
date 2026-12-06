@@ -239,6 +239,7 @@ How-tos: [set up a clone](how-to/set-up-a-clone.md), [add a hook](how-to/add-a-h
 [build a feature without the game](how-to/build-a-feature-without-the-game.md), [handle a game update](how-to/handle-a-game-update.md),
 [write a player doc](how-to/write-a-player-doc.md), [plan a chapter](how-to/plan-a-chapter.md),
 [scrub a chapter](how-to/scrub-a-chapter.md), [name a nearby thing](how-to/name-a-nearby-thing.md),
+[write an area description](how-to/write-an-area-description.md),
 [fit the objective markers](how-to/fit-objective-markers.md),
 [read game data for findings](how-to/read-game-data-for-findings.md),
 [build the script table](how-to/build-the-script-table.md),
