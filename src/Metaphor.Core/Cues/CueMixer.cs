@@ -56,7 +56,8 @@ public sealed class CueMixer : IDisposable
     /// field sounds first, the beacon, the sonar, the route ping and the sight zone (2026-12-04 decision). The walls,
     /// the landmark chime, the bump and one-shot cues stay panned.</summary>
     public static bool Spatialised(ToneChannel channel) => channel is ToneChannel.Guidance or ToneChannel.Sonar
-        or ToneChannel.SonarSecond or ToneChannel.SonarThird or ToneChannel.Route or ToneChannel.SightZone;
+        or ToneChannel.SonarSecond or ToneChannel.SonarThird or ToneChannel.Route or ToneChannel.SightZone
+        or ToneChannel.SightZoneSecond or ToneChannel.SightZoneThird;
 
     /// <summary>Starts <paramref name="frames"/> (interleaved stereo) on an idle cue voice. Returns false, dropping
     /// it, when every cue voice is busy.</summary>

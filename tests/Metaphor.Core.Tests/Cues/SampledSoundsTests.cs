@@ -19,13 +19,21 @@ public sealed partial class SampledSoundsTests
     [InlineData(3, false, false)]
     [InlineData(1, true, false)]
     [InlineData(2, true, false)]
-    public void TheySoundOnlyInSetThreeWithTheSwitchOn(int set, bool testing, bool expected)
+    public void TheySoundOnlyInSetThreeWithTheSwitchOn(int set, bool on, bool expected)
     {
         var settings = ModSettings.Parse(
-            $$"""{ "limits": { "field": { "soundSet": {{set}} } } }""", SettingCatalogue.Of<SampledSoundSetting>(),
-            _ => { }).WithTesting(testing);
+            $$"""{ "field": { "sampledSounds": {{(on ? "true" : "false")}} }, "limits": { "field": { "soundSet": {{set}} } } }""",
+            SettingCatalogue.Of<SampledSoundSetting>(), _ => { });
 
         Assert.Equal(expected, SampledSounds.On(settings));
+    }
+
+    // Passed by ear in run 3, 2026-12-05 (#1704), so set 3's sampled sounds ship on (#1165); saved values still win.
+    [Fact]
+    public void TheyAreOnByDefault()
+    {
+        Assert.False(SettingKey.Of(SampledSoundSetting.SampledSounds).Testing);
+        Assert.True(SampledSounds.On(ModSettings.Defaults));
     }
 
     [Fact]

@@ -59,8 +59,29 @@ public static class SetThreeRecipes
             PeopleMilliseconds, [new(PeopleHertz, 0), new(PeopleHertz, 200, 0.85)], PeoplePeak,
             attackMilliseconds: 15, releaseMilliseconds: 120));
 
-    /// <summary>Pickups (#1584): set 1's two-note chime, played whole.</summary>
-    public static Recipe Pickups { get; } = Recipes.PickupsFor(Set);
+    /// <summary>How long the pickups' drop lasts.</summary>
+    public const int PickupsMilliseconds = 450;
+
+    /// <summary>How long the pickups' drop takes to rise its octave.</summary>
+    public const int PickupsGlideMilliseconds = 120;
+
+    // E5, rising an octave to the pickups' E6 (Sonar.Hertz): under the notice cue's 2.8 to 4 kHz, where it sat too near.
+    private const double PickupsHertz = 659.255;
+    private const double PickupsPeak = 0.26;
+
+    // Almost a pure sine, slowly fading, with a faint octave so small speakers carry it: round where the notice pings.
+    private static readonly IReadOnlyList<Overtone> Drop = [new(1, 1, 250), new(2, 0.08, 60)];
+
+    /// <summary>Pickups (#1584, #1704): one soft, round drop that glides up an octave, E5 to E6, over its first
+    /// <see cref="PickupsGlideMilliseconds"/>, like a water drop. Set 1's two-note coin chime sounded too like the
+    /// notice cue's high see-saw of pings (by ear 2026-12-05, run 3), so set 3 differs from it in timbre (a near-pure
+    /// sine, softly attacked, against a bright struck ping), contour (one smooth rise against four alternating steps)
+    /// and register (under 1.4 kHz against 2.8 to 4 kHz). Our own synthesis, no sample.</summary>
+    public static Recipe Pickups { get; } = new(
+        NavSamples.FileName(SonarKind.Pickups, Set), PickupsPeak,
+        () => Voices.Struck(
+            PickupsMilliseconds, [new(PickupsHertz, 0)], Drop, PickupsPeak, attackMilliseconds: 12,
+            releaseMilliseconds: 150, bend: new(0, PickupsGlideMilliseconds, 2)));
 
     /// <summary>Enemies (#1583): set 1's fluttering hiss (#1159), played whole.</summary>
     public static Recipe Enemies { get; } = Recipes.EnemiesFor(Set);

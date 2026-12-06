@@ -9,6 +9,9 @@ namespace Metaphor.Features.Field.Tests;
 [Trait("Category", "Unit")]
 public sealed class SonarGridTests
 {
+    // The sampled sounds (on by default since #1704) sound exits every loop; these pin the every-second-loop grid.
+    private static readonly SonarLimits Unsampled = SonarLimits.Default with { Sampled = false };
+
     private readonly NavField field = new();
     private readonly ChannelCues cues = new();
     private readonly long now = 1000;
@@ -18,7 +21,7 @@ public sealed class SonarGridTests
     {
         var plan = SonarGrid.Plan(
             [new(0, SonarKind.Exits, 500), new(1, SonarKind.People, 500), new(2, SonarKind.Objects, 500)],
-            SonarLimits.Default);
+            Unsampled);
 
         Assert.Equal(0, plan[1].Offset);
         Assert.Equal(1000, plan[2].Offset);
@@ -32,12 +35,12 @@ public sealed class SonarGridTests
     [Fact]
     public void ARoundIsOnlyAsLongAsTheVoicesInItSoTwoPeoplePingMoreOftenAtTheSameSpacing()
     {
-        var two = SonarGrid.Plan([new(0, SonarKind.People, 500), new(1, SonarKind.People, 500)], SonarLimits.Default);
+        var two = SonarGrid.Plan([new(0, SonarKind.People, 500), new(1, SonarKind.People, 500)], Unsampled);
         Assert.Equal([0, 1000], two.Values.Select(v => v.Offset).Order());
         Assert.All(two.Values, v => Assert.Equal(2000, v.Loop));
 
         // A lone sound still has a rest at least as long as one spacing after it.
-        var one = SonarGrid.Plan([new(2, SonarKind.Objects, 500)], SonarLimits.Default);
+        var one = SonarGrid.Plan([new(2, SonarKind.Objects, 500)], Unsampled);
         Assert.Equal(new SonarGrid.Place(0, 2000), one[2]);
     }
 
@@ -45,7 +48,7 @@ public sealed class SonarGridTests
     public void ALongSoundKeepsItsSlotUntilItEndsSoNothingSoundsAtOnce()
     {
         // Set 3's whole files: people 500 ms, objects 1000 ms, exits 1800 ms (every loop here).
-        var limits = SonarLimits.Default with { ExitEvery = 1, SpacingMilliseconds = 600 };
+        var limits = Unsampled with { ExitEvery = 1, SpacingMilliseconds = 600 };
         var plan = SonarGrid.Plan(
             [new(0, SonarKind.People, 500), new(1, SonarKind.Objects, 1000), new(2, SonarKind.Exits, 1800)], limits);
 
@@ -64,7 +67,7 @@ public sealed class SonarGridTests
             new FieldUnit(FieldKind.Person, -300, 0, 0, Id: "p2"),
         ];
         var sonar = new Sonar(
-            field, cues, () => now, () => true, limits: () => SonarLimits.Default with { Grid = true });
+            field, cues, () => now, () => true, limits: () => Unsampled with { Grid = true });
         sonar.Tick();
 
         var first = cues.Now(ToneChannel.Sonar)!.Value.Sample!;
@@ -79,7 +82,7 @@ public sealed class SonarGridTests
     public void TheGridIsATestingSettingOffByDefault()
     {
         Assert.True(SettingKey.Of(FieldFeature.SonarGrid).Testing);
-        Assert.False(SonarLimits.Default.Grid);
+        Assert.False(Unsampled.Grid);
         var on = ModSettings.Parse(
             """{ "field": { "sonarGrid": true } }""", SettingCatalogue.Of<FieldFeature>(), _ => { });
         Assert.True(SonarLimits.From(on).Grid);
@@ -99,7 +102,7 @@ public sealed class SonarGridTests
     [Fact]
     public void FarAndCloseDifferMoreQuietestFourteenOnACurveThatDropsFastestCloseBy()
     {
-        var limits = SonarLimits.Default;
+        var limits = Unsampled;
         var range = SonarLimits.RangeFrom(ModSettings.Defaults);
         Assert.Equal(14, limits.Quietest);
         Assert.Equal(70, Sonar.Volume(0, range, limits.Loudest, limits.Quietest));
@@ -115,7 +118,7 @@ public sealed class SonarGridTests
     public void ARoundIsAWholeNumberOfTensOfMillisecondsSoExitsNeverDriftAFrame()
     {
         var plan = SonarGrid.Plan(
-            [new(0, SonarKind.People, 1234), new(1, SonarKind.Exits, 1801)], SonarLimits.Default);
+            [new(0, SonarKind.People, 1234), new(1, SonarKind.Exits, 1801)], Unsampled);
         Assert.Equal(0, plan[0].Loop % 10);
         Assert.Equal(2 * plan[0].Loop, plan[1].Loop);
     }
@@ -129,7 +132,7 @@ public sealed class SonarGridTests
             new FieldUnit(FieldKind.Person, 200, 0, 0, Id: "p1"),
         ];
         var sonar = new Sonar(
-            field, cues, () => now, () => true, limits: () => SonarLimits.Default with { Grid = true });
+            field, cues, () => now, () => true, limits: () => Unsampled with { Grid = true });
         sonar.Tick();
 
         var person = cues.Now(ToneChannel.Sonar)!.Value.Sample!;

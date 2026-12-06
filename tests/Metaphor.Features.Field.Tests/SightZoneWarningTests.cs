@@ -4,15 +4,19 @@ using Metaphor.Core.Cues;
 
 namespace Metaphor.Features.Field.Tests;
 
-/// <summary>The sight-zone warning (#693): a held sound from an awake, unaware field enemy whose sight the player is
-/// near the edge of or inside, louder nearer the edge; nothing far off, behind it, once it has noticed, off or out of
-/// free roam.</summary>
+/// <summary>The enemy pulse (#693, #1704): every field enemy within range pulses from where it stands, quiet and slow
+/// until it can see the player, then louder and faster; up to three at once; nothing out of range, off or out of free
+/// roam.</summary>
 [Trait("Category", "Unit")]
 public sealed class SightZoneWarningTests
 {
-    // As logged on 2026-11-30: a small enemy sees 1700 units, 3π/8 either side of its facing.
-    private const float Radius = 1700;
+    // As logged on 2026-11-30: a small enemy sees 1700 units, 3π/8 either side of its facing. Here 1000, so an enemy
+    // in range can stand outside its own sight's reach of the player.
+    private const float Radius = 1000;
     private const float HalfAngle = 1.1781f;
+
+    private static readonly ToneChannel[] Channels =
+        [ToneChannel.SightZone, ToneChannel.SightZoneSecond, ToneChannel.SightZoneThird];
 
     private readonly NavField field = new();
     private readonly ChannelCues cues = new();
@@ -31,81 +35,70 @@ public sealed class SightZoneWarningTests
         return cues.Now(ToneChannel.SightZone);
     }
 
+    private HeldTone?[] Pulses() => [.. Channels.Select(cues.Now)];
+
     // An enemy at (x, z) facing along (fx, fz), patrolling (state 8) unless told otherwise.
     private static FieldUnit Enemy(
         float x, float z, float fx, float fz, int? state = 8, int? requested = null, float halfAngle = HalfAngle,
-        int? hp = 130, bool stunned = false) =>
-        new(FieldKind.Enemy, x, 0, z, AiState: state, AiRequested: requested, Hp: hp, Stunned: stunned,
+        int? hp = 130, bool stunned = false, string? id = null) =>
+        new(FieldKind.Enemy, x, 0, z, Id: id, AiState: state, AiRequested: requested, Hp: hp, Stunned: stunned,
             Sight: new EnemySight(x, 0, z, fx, fz, Radius, halfAngle));
 
-    // Straight ahead, facing the player, its sight's edge `gap` units short of the player.
-    private static FieldUnit Facing(double gap, int? state = 8, int? requested = null) =>
-        Enemy(0, Radius + (float)gap, 0, -1, state, requested);
+    // Straight ahead `distance` away, facing away from the player: it can't see them.
+    private static FieldUnit Unaware(float distance, string? id = null) => Enemy(0, distance, 0, 1, id: id);
+
+    // Straight ahead `distance` away, facing the player.
+    private static FieldUnit Watching(float distance) => Enemy(0, distance, 0, -1);
+
+    private static int Every(HeldTone tone) => tone.Sample!.Samples.Length * 1000 / CueWave.SampleRate;
 
     [Fact]
-    public void NearTheEdgeOfItsSightPlaysFromItsSide()
+    public void AnUnawareNearbyEnemyPulsesQuietlyAndSlowlyFromWhereItStands()
     {
-        var tone = Read(Facing(200))!.Value;
+        var tone = Read(Unaware(800))!.Value;
 
         Assert.Equal(0, tone.Pan, 6);
-        Assert.InRange(tone.Volume, SightZoneWarning.FarVolume + 1, SightZoneWarning.EdgeVolume - 1);
         Assert.True(tone.Loops);
+        Assert.Equal(SightZoneWarning.QuietEveryMilliseconds, Every(tone));
+        Assert.InRange(tone.Volume, SightZoneWarning.FarVolume, SightZoneWarning.QuietVolume);
 
-        // On the left, facing +x's way back toward the player: from the left.
-        Assert.True(Read(Enemy(Radius + 200, 0, -1, 0))!.Value.Pan < -0.9);
+        // On the left, facing further left: still unaware, heard from the left.
+        Assert.True(Read(Enemy(800, 0, 1, 0))!.Value.Pan < -0.9);
     }
 
     [Fact]
-    public void WithTheHrtfOnItTakesTheHrtfFromTheEnemysBearing()
+    public void AnEnemyThatSeesThePlayerPulsesLouderAndFaster()
     {
-        // #834: off, the tone is panned as before; on, it carries the bearing for the HRTF.
-        Assert.False(Read(Enemy(Radius + 200, 0, -1, 0))!.Value.Hrtf);
-        var hrtf = false;
-        var spatial = new SightZoneWarning(field, cues, () => now, () => on, hrtf: () => hrtf);
-        hrtf = true;
-        field.Units = [Enemy(Radius + 200, 0, -1, 0)];
-        now += SightZoneWarning.CheckIntervalMilliseconds;
-        spatial.Check();
-        var tone = cues.Now(ToneChannel.SightZone)!.Value;
+        var quiet = Read(Unaware(800))!.Value;
+        var seen = Read(Watching(800))!.Value;
 
-        Assert.True(tone.Hrtf);
-        Assert.Equal(Math.PI / 2, tone.Bearing, 3);
+        Assert.Equal(SightZoneWarning.SeenVolume, seen.Volume);
+        Assert.True(seen.Volume > quiet.Volume, $"{seen.Volume} should be louder than {quiet.Volume}");
+        Assert.Equal(SightZoneWarning.SeenEveryMilliseconds, Every(seen));
+        Assert.True(Every(seen) < Every(quiet));
     }
 
     [Fact]
-    public void NearerTheEdgeIsLouder()
+    public void NearerAnUnawareEnemyIsLouder() =>
+        Assert.True(Read(Unaware(200))!.Value.Volume > Read(Unaware(1400))!.Value.Volume);
+
+    [Fact]
+    public void OutOfRangeIsSilent()
     {
-        var far = Read(Facing(SightZoneWarning.Margin - 50))!.Value.Volume;
-        var near = Read(Facing(50))!.Value.Volume;
+        Assert.Null(Read(Unaware((float)SightZoneWarning.Range + 50)));
 
-        Assert.True(near > far, $"{near} should be louder than {far}");
+        Read(Unaware(500));
+        Assert.Null(Read(Watching((float)SightZoneWarning.Range + 50)));
     }
 
     [Fact]
-    public void InsideItsSightButUnnoticedIsLoudest() =>
-        Assert.Equal(SightZoneWarning.EdgeVolume, Read(Facing(-300))!.Value.Volume);
+    public void InRangeButOutsideItsSightReachItStaysQuiet() =>
+        // Facing the player, 1400 away: its sight reaches 1000, so the player is outside it.
+        Assert.Equal(SightZoneWarning.QuietEveryMilliseconds, Every(Read(Watching(1400))!.Value));
 
     [Fact]
-    public void FarOutsideItsSightIsSilent()
-    {
-        Assert.Null(Read(Facing(SightZoneWarning.Margin + 50)));
-
-        Read(Facing(100));
-        Assert.Null(Read(Facing(SightZoneWarning.Margin + 50)));
-    }
-
-    [Fact]
-    public void BehindItIsSilentEvenClose()
-    {
-        // 300 units ahead of the player, facing away: the player is right behind it.
-        Assert.Null(Read(Enemy(0, 300, 0, 1)));
-        // Square to its side, close: the cone's edge is 3π/8 off its facing, so the side is near it.
-        Assert.NotNull(Read(Enemy(0, 300, 1, 0)));
-    }
-
-    [Fact]
-    public void AZoneThatSeesAllRoundWarnsBehindToo() =>
-        Assert.Equal(SightZoneWarning.EdgeVolume, Read(Enemy(0, 300, 0, 1, halfAngle: MathF.PI))!.Value.Volume);
+    public void AZoneThatSeesAllRoundSeesBehindToo() =>
+        Assert.Equal(SightZoneWarning.SeenVolume, Read(Enemy(0, 300, 0, 1, halfAngle: MathF.PI))!.Value.Volume);
 
     [Theory]
     [InlineData(30, null)]
@@ -116,47 +109,92 @@ public sealed class SightZoneWarningTests
     [InlineData(5, null)]
     [InlineData(6, null)]
     [InlineData(11, 5)]
-    public void OnceItHasNoticedItIsSilent(int state, int? requested)
+    public void OnceItHasNoticedItSeesThePlayerWhereverItFaces(int state, int? requested)
     {
-        Assert.NotNull(Read(Facing(-100)));
+        Assert.NotEqual(SightZoneWarning.SeenVolume, Read(Enemy(0, 200, 0, 1))!.Value.Volume);
 
-        Assert.Null(Read(Facing(-100, state, requested)));
+        Assert.Equal(SightZoneWarning.SeenVolume, Read(Enemy(0, 200, 0, 1, state, requested))!.Value.Volume);
     }
 
     [Fact]
-    public void AnyEnemyThatHasNoticedSilencesTheWarningForTheChase() =>
-        Assert.Null(Read(Facing(100), Enemy(-3000, 0, 1, 0, state: SightZoneWarning.NoticedState)));
-
-    [Fact]
-    public void AnEnemyWithItsStateUnreadDefeatedStunnedOrWithoutASightIsSilent()
+    public void AStunnedEnemyNeverSeesAndADefeatedOneIsSilent()
     {
-        Assert.Null(Read(Facing(-100, state: null)));
-        Assert.Null(Read(Enemy(0, Radius - 100, 0, -1, hp: 0)));
-        Assert.Null(Read(Enemy(0, Radius - 100, 0, -1, stunned: true)));
-        Assert.Null(Read(new FieldUnit(FieldKind.Enemy, 0, 0, 500, AiState: 8, Hp: 130)));
+        Assert.NotEqual(SightZoneWarning.SeenVolume, Read(Enemy(0, 300, 0, -1, stunned: true))!.Value.Volume);
+        Assert.NotEqual(
+            SightZoneWarning.SeenVolume,
+            Read(Enemy(0, 300, 0, -1, state: SightZoneWarning.NoticedState, stunned: true))!.Value.Volume);
+        Assert.Null(Read(Enemy(0, 300, 0, -1, hp: 0)));
     }
 
     [Fact]
-    public void TheNearestEdgeWins()
+    public void AnEnemyWithNoStateOrSightStillPulsesQuietly()
     {
-        // One near on the left, one inside its sight on the right: the one inside is heard.
-        var tone = Read(Enemy(Radius + 400, 0, -1, 0), Enemy(-(Radius - 200), 0, 1, 0))!.Value;
+        Assert.Equal(SightZoneWarning.QuietEveryMilliseconds, Every(Read(Unaware(500) with { AiState = null })!.Value));
+        Assert.Equal(SightZoneWarning.QuietEveryMilliseconds,
+            Every(Read(new FieldUnit(FieldKind.Enemy, 0, 0, 500, Hp: 130))!.Value));
+    }
 
-        Assert.True(tone.Pan > 0.9);
-        Assert.Equal(SightZoneWarning.EdgeVolume, tone.Volume);
+    [Fact]
+    public void AtMostThreePulseTheNearestAndThoseThatSeeFirst()
+    {
+        // Four unaware enemies: the three nearest pulse, the farthest doesn't.
+        Read(Unaware(1300, "far"), Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"));
+        var pulses = Pulses();
+        Assert.All(pulses, pulse => Assert.NotNull(pulse));
+        Assert.DoesNotContain(pulses, pulse => pulse!.Value.Volume == SightZoneWarning.Volume(1300, false));
+        Assert.Equal(SightZoneWarning.Slots, Channels.Length);
+
+        // The far one turns to watch the player from inside its sight's reach: it takes a slot from the farthest.
+        Read(Enemy(0, 900, 0, -1, id: "far"), Unaware(200, "a"), Unaware(400, "b"), Unaware(600, "c"));
+        Assert.Contains(Pulses(), pulse => pulse!.Value.Volume == SightZoneWarning.SeenVolume);
+        Assert.DoesNotContain(Pulses(), pulse => pulse!.Value.Volume == SightZoneWarning.Volume(600, false));
+    }
+
+    [Fact]
+    public void AnEnemyKeepsItsSlotWhileItStaysChosen()
+    {
+        Read(Unaware(200, "a"), Unaware(400, "b"));
+        var heldBefore = cues.Calls.Count;
+
+        // Nothing changed: no new hold restarts the rhythm.
+        Read(Unaware(200, "a"), Unaware(400, "b"));
+        Assert.Equal(heldBefore, cues.Calls.Count);
+
+        // "a" leaves: only its slot goes quiet; "b" stays on its own.
+        Read(Unaware(400, "b"));
+        Assert.Null(cues.Now(ToneChannel.SightZone));
+        Assert.NotNull(cues.Now(ToneChannel.SightZoneSecond));
+    }
+
+    [Fact]
+    public void WithTheHrtfOnItTakesTheHrtfFromTheEnemysBearing()
+    {
+        // #834: off, the tone is panned as before; on, it carries the bearing for the HRTF.
+        Assert.False(Read(Enemy(800, 0, 1, 0))!.Value.Hrtf);
+        var hrtf = false;
+        var spatial = new SightZoneWarning(field, cues, () => now, () => on, hrtf: () => hrtf);
+        hrtf = true;
+        field.Units = [Enemy(800, 0, 1, 0)];
+        now += SightZoneWarning.CheckIntervalMilliseconds;
+        spatial.Check();
+        var tone = cues.Now(ToneChannel.SightZone)!.Value;
+
+        Assert.True(tone.Hrtf);
+        Assert.Equal(Math.PI / 2, tone.Bearing, 3);
     }
 
     [Fact]
     public void OffOrOutOfFreeRoamIsSilent()
     {
-        Read(Facing(100));
+        Read(Unaware(500, "a"), Unaware(700, "b"));
         on = false;
-        Assert.Null(Read(Facing(100)));
+        Read(Unaware(500, "a"), Unaware(700, "b"));
+        Assert.All(Pulses(), pulse => Assert.Null(pulse));
 
         on = true;
-        Assert.NotNull(Read(Facing(100)));
+        Assert.NotNull(Read(Unaware(500)));
         field.Roaming = false;
-        Assert.Null(Read(Facing(100)));
+        Assert.Null(Read(Unaware(500)));
     }
 
     [Theory]
@@ -183,18 +221,13 @@ public sealed class SightZoneWarningTests
     public void TheHalfAngleIsTheOneTheGamesTestGives(double logged, double expected) =>
         Assert.Equal(expected, SightZoneWarning.HalfAngle(new EnemySight(0, 0, 0, 0, 1, 1000, (float)logged)), 4);
 
-    [Fact]
-    public void AnEnemyFarAboveOrBelowIsSilent() =>
-        Assert.Null(Read(Enemy(0, Radius - 100, 0, -1) with { Y = (float)SightZoneWarning.HeightReach + 10 }));
-
     // By ear 2026-12-04: a zone on another floor sounded. The reach is field.sightZoneHeight, read on each check.
     [Fact]
     public void AnEnemyPastTheHeightLimitIsSilentAndTheLimitIsTheSetting()
     {
         var height = 300;
         var limited = new SightZoneWarning(field, cues, () => now, () => on, height: () => height);
-        var below = Enemy(0, Radius - 100, 0, -1) with { Y = -200 };
-        field.Units = [below];
+        field.Units = [Watching(500) with { Y = -200 }];
 
         now += SightZoneWarning.CheckIntervalMilliseconds;
         limited.Check();
@@ -207,36 +240,17 @@ public sealed class SightZoneWarningTests
         Assert.Equal(300, SightZoneWarning.Height.Default);
     }
 
-    // A walled enemy whose edge is nearer doesn't hide an open one farther off; one within the slack is never walled.
-    [Fact]
-    public void AWalledNearerEnemyLeavesTheOpenOneAndACloseOneIsNeverWalled()
-    {
-        // Walls only on the left (+x): the enemy there is walled, the one ahead is open.
-        var walled = new SightZoneWarning(
-            field, cues, () => now, () => on,
-            walls: _ => new NavEdges((_, heading, max) => heading.X > 0.5f ? 10 : max, _ => null));
-        field.Units = [Enemy(Radius - 300, 0, -1, 0), Facing(200)];
-
-        now += SightZoneWarning.CheckIntervalMilliseconds;
-        walled.Check();
-        Assert.Equal(0, cues.Now(ToneChannel.SightZone)!.Value.Pan, 6);
-
-        field.Units = [Enemy((float)SightZoneWarning.WallSlack - 10, 0, -1, 0)];
-        now += SightZoneWarning.CheckIntervalMilliseconds;
-        walled.Check();
-        Assert.NotNull(cues.Now(ToneChannel.SightZone));
-    }
-
     // By ear 2026-12-04: the zone sounded through walls. The wall tones' navmesh probe along the line to the enemy
-    // finds a wall well short of it: silent; a wall only past it, or no mesh loaded yet: it sounds as before.
+    // finds a wall well short of it: it can't see the player, so it pulses quietly; a wall only past it, or no mesh
+    // loaded yet: it sees them.
     [Theory]
     [InlineData(500f, false)]
     [InlineData(5000f, true)]
     [InlineData(null, true)]
-    // Within the slack of the enemy (1400 away): the strip along a wall the mesh leaves out, not a wall between.
-    [InlineData(1350f, true)]
-    [InlineData(1250f, false)]
-    public void AWallBetweenThePlayerAndTheEnemyBlocksIt(float? wall, bool heard)
+    // Within the slack of the enemy (700 away): the strip along a wall the mesh leaves out, not a wall between.
+    [InlineData(650f, true)]
+    [InlineData(550f, false)]
+    public void AWallBetweenThePlayerAndTheEnemyStopsItSeeing(float? wall, bool sees)
     {
         var probes = new List<(Vector3 From, Vector2 Heading, float Max)>();
         NavEdges Walls(float at) => new((from, heading, max) =>
@@ -246,26 +260,26 @@ public sealed class SightZoneWarningTests
         }, _ => null);
         var walled = new SightZoneWarning(
             field, cues, () => now, () => on, walls: map => wall is { } at && map == field.Map ? Walls(at) : null);
-        field.Units = [Facing(-300)];
+        field.Units = [Watching(700)];
 
         now += SightZoneWarning.CheckIntervalMilliseconds;
         walled.Check();
 
-        Assert.Equal(heard, cues.Now(ToneChannel.SightZone) is not null);
+        Assert.Equal(sees, cues.Now(ToneChannel.SightZone)!.Value.Volume == SightZoneWarning.SeenVolume);
         if (wall is not null)
         {
             // From the player, toward the enemy ahead (+z), as far as the enemy.
             var probe = Assert.Single(probes);
             Assert.Equal(Vector3.Zero, probe.From);
             Assert.True(probe.Heading.Y > 0 && Math.Abs(probe.Heading.X) < 1e-6);
-            Assert.Equal(Radius - 300, probe.Max, 1);
+            Assert.Equal(700, probe.Max, 1);
         }
     }
 
     [Fact]
     public void AReadThatThrowsSilencesIt()
     {
-        Assert.NotNull(Read(Facing(100)));
+        Assert.NotNull(Read(Unaware(500)));
         field.Units = null!;
         now += SightZoneWarning.CheckIntervalMilliseconds;
         warning.Check();

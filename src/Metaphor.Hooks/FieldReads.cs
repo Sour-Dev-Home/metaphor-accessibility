@@ -217,19 +217,17 @@ internal sealed class FieldMemory(
             EnemySight? sight = null;
             // Every build (#696): the strike callouts passed by ear on 2026-11-24 and read this HP in Release too.
             var hp = kind == FieldKind.Enemy ? EnemyHp(unit) : null;
-#if DEBUG
-            // Debug builds only (#649), as the log record below: the awareness cue is tested in by-ear sessions, which
-            // run Debug builds, until a session settles which states are which.
+            // Every build (#1704): the awareness cue (#649) and the enemy pulse (#693) passed by ear on 2026-12-05 (run
+            // 3) and ship on. Bounded reads through ModuleMemoryReader, as the HP above; the log record stays Debug-only.
             if (kind == FieldKind.Enemy)
             {
-                (aiState, aiRequested) = FieldEnemyState.Ai(unit, address => ModuleMemoryReader.ReadPointer((nint)address),
+                (aiState, aiRequested) = FieldEnemyReads.Ai(unit, address => ModuleMemoryReader.ReadPointer((nint)address),
                     address => ModuleMemoryReader.ReadInt32((nint)address));
-                // Its sight zone 1 (#693), for the sight-zone warning, which needs the AI state above to stay quiet
-                // once the enemy has noticed (docs/findings/field-enemy-sight-sector-angle-static.md).
-                sight = FieldEnemyState.Sight(unit, address => ModuleMemoryReader.ReadPointer((nint)address),
+                // Its sight zone 1 (#693): the pulse quickens while the player is inside it
+                // (docs/findings/field-enemy-sight-sector-angle-static.md).
+                sight = FieldEnemyReads.Sight(unit, address => ModuleMemoryReader.ReadPointer((nint)address),
                     (address, into) => ModuleMemoryReader.ReadBytes((nint)address, into));
             }
-#endif
             var talk = kind == FieldKind.Person && FieldUnitReads.TalkPrompt(unit);
             int? prompt = null;
             if (kind == FieldKind.Person)

@@ -49,48 +49,11 @@ public static class FieldEnemyState
             $"aiState={Text(current)} aiNext={Text(next)} aiPending={Text(pending)} hp={Text(hp)}");
     }
 
-    /// <summary>The enemy at <paramref name="enemy"/>'s current AI state index, and the requested one while its pending
-    /// byte is set (#649's awareness cue); each null when unreadable or, for the request, not pending.</summary>
-    public static (int? State, int? Requested) Ai(long enemy, Func<long, long?> readPointer, Func<long, int?> readInt32)
-    {
-        ArgumentNullException.ThrowIfNull(readPointer);
-        ArgumentNullException.ThrowIfNull(readInt32);
-        if (readPointer(enemy + ControllerOffset) is not { } controller || controller == 0)
-        {
-            return (null, null);
-        }
-        var current = readInt32(controller + CurrentStateOffset) & 0xffff;
-        var requested = readInt32(controller + RequestedStateOffset) is { } value && ((value >> 16) & 0xff) != 0
-            ? value & 0xffff
-            : (int?)null;
-        return (current, requested);
-    }
-
-    /// <summary>The enemy at <paramref name="enemy"/>'s sight zone 1 (#693), read through <paramref name="readBytes"/>
-    /// from its controller; null when the controller or the zone can't be read, or the zone has no radius yet.
-    /// </summary>
-    public static EnemySight? Sight(long enemy, Func<long, long?> readPointer, Func<long, byte[], bool> readBytes)
-    {
-        ArgumentNullException.ThrowIfNull(readPointer);
-        ArgumentNullException.ThrowIfNull(readBytes);
-        var zone = new byte[SightZoneLength];
-        if (readPointer(enemy + ControllerOffset) is not { } controller || controller == 0 ||
-            !readBytes(controller + SightZoneOffset, zone))
-        {
-            return null;
-        }
-        float At(int offset) => BitConverter.ToSingle(zone, offset);
-        var radius = At(0x30);
-        return radius > 0 && float.IsFinite(radius)
-            ? new EnemySight(At(0x00), At(0x04), At(0x08), At(0x10), At(0x18), radius, At(0x34))
-            : null;
-    }
-
     /// <summary>Zone 1 of the enemy's sight on its controller: origin, forward and axis vectors (16 bytes each), then
     /// the radius and half-angle floats (docs/findings/field-enemy-sight-zones-static.md).</summary>
     public const int SightZoneOffset = 0x1c0;
 
-    /// <summary>How many bytes of the zone <see cref="Sight"/> reads.</summary>
+    /// <summary>How many bytes of the zone <see cref="FieldEnemyReads.Sight"/> reads.</summary>
     public const int SightZoneLength = 0x38;
 
     private static string Text(int? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "?";

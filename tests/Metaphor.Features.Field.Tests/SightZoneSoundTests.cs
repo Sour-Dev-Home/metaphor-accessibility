@@ -41,8 +41,8 @@ public sealed class SightZoneSoundTests
         var warning = new SightZoneWarning(
             field, cues, () => now, () => true, samples: new NavSamples(NavSamplesTests.Shipped, () => true),
             sound: () => sound);
-        field.Units = [new FieldUnit(FieldKind.Enemy, 0, 0, 1800, AiState: 8, Hp: 130,
-            Sight: new EnemySight(0, 0, 1800, 0, -1, 1700, 1.1781f))];
+        field.Units = [new FieldUnit(FieldKind.Enemy, 0, 0, 1000, AiState: 8, Hp: 130,
+            Sight: new EnemySight(0, 0, 1000, 0, -1, 1700, 1.1781f))];
 
         warning.Check();
 
@@ -54,8 +54,8 @@ public sealed class SightZoneSoundTests
     {
         var warning = new SightZoneWarning(
             field, cues, () => now, () => true, samples: new NavSamples(NavSamplesTests.Shipped, () => true));
-        field.Units = [new FieldUnit(FieldKind.Enemy, 0, 0, 1800, AiState: 8, Hp: 130,
-            Sight: new EnemySight(0, 0, 1800, 0, -1, 1700, 1.1781f))];
+        field.Units = [new FieldUnit(FieldKind.Enemy, 0, 0, 1000, AiState: 8, Hp: 130,
+            Sight: new EnemySight(0, 0, 1000, 0, -1, 1700, 1.1781f))];
 
         warning.Check();
 
@@ -159,7 +159,12 @@ public sealed class SightZoneSoundTests
     }
 
     [Fact]
-    public void TheWarningStartsAThousandUnitsOutsideTheSight() => Assert.Equal(1000, SightZoneWarning.Margin);
+    public void EnemiesPulseWithinFifteenStepsThreeAtOnce()
+    {
+        Assert.Equal(SightZoneWarning.Range, 15 * Nearby.UnitsPerStep);
+        Assert.Equal(SightZoneWarning.Range, SonarLimits.EnemyRangeSteps.Default * Nearby.UnitsPerStep);
+        Assert.Equal(SightZoneWarning.Slots, SonarLimits.VoicesSlider.Max);
+    }
 
     private static readonly double[] SightZoneRecipesChord = [294, 370, 441, 588];
 

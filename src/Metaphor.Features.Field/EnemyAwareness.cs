@@ -9,8 +9,7 @@ namespace Metaphor.Features.Field;
 /// <summary>A sound and a line when a field enemy notices the player, and a softer sound when it gives up (#649, the
 /// maintainer's design of 2026-11-22: "a distinct alert sound from the enemy's direction plus '&lt;enemy&gt; noticed
 /// you' once; when it gives up, a softer falling sound, no speech"). It reads each nearby enemy's AI state,
-/// <see cref="FieldUnit.AiState"/>, which only Debug builds read, so it is heard only in by-ear sessions until a
-/// session settles the states.
+/// <see cref="FieldUnit.AiState"/>, read in every build since it passed by ear on 2026-12-05 (run 3, #1704).
 /// <para>An enemy notices when its state, or the state it is asked to change to, is one of <see cref="NoticedStates"/>
 /// (silently for <see cref="AttackStates"/>, which the game sounds itself),
 /// pinned from the Debug session logs on game build 548ddc95… (Steam build 18330018)

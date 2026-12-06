@@ -11,6 +11,8 @@ public sealed class SonarExitSlotTests
 {
     private static readonly SonarLimits Sampled = SonarLimits.Default with { Sampled = true };
 
+    private static readonly SonarLimits Unsampled = SonarLimits.Default with { Sampled = false };
+
     private static FieldUnit Person(float z, string id) => new(FieldKind.Person, 0, 0, z, Id: id, TalkPrompt: true);
 
     private static readonly FieldUnit[] ThreePeople =
@@ -40,7 +42,7 @@ public sealed class SonarExitSlotTests
         Assert.Equal([ThreePeople[0], chest, FarDoor], defaults);
         Assert.Equal(
             [ThreePeople[0], chest, ThreePeople[1]],
-            Sonar.Select(View([.. ThreePeople, chest, FarDoor]), Nearby.Radius, perKind: 2, voices: 3));
+            Sonar.Select(View([.. ThreePeople, chest, FarDoor]), Nearby.Radius, perKind: 2, voices: 3, voicing: Unsampled));
     }
 
     [Fact]
@@ -55,17 +57,18 @@ public sealed class SonarExitSlotTests
     [Fact]
     public void SetsOneAndTwoStillPickByDistanceAndSoundExitsEverySecondLoop()
     {
-        Assert.False(SonarLimits.Default.Sampled);
-        Assert.Equal(ThreePeople, Sonar.Select(View([.. ThreePeople, FarDoor]), Nearby.Radius, perKind: 3, voices: 3));
-        Assert.Equal(2, SonarLimits.Default.Every(SonarKind.Exits));
-        Assert.False(SonarLimits.From(Settings(set: 2, testing: true)).Sampled);
-        Assert.False(SonarLimits.From(Settings(set: 3, testing: false)).Sampled);
+        Assert.True(SonarLimits.Default.Sampled);
+        Assert.Equal(
+            ThreePeople, Sonar.Select(View([.. ThreePeople, FarDoor]), Nearby.Radius, perKind: 3, voices: 3, voicing: Unsampled));
+        Assert.Equal(2, Unsampled.Every(SonarKind.Exits));
+        Assert.False(SonarLimits.From(Settings(set: 2, on: true)).Sampled);
+        Assert.False(SonarLimits.From(Settings(set: 3, on: false)).Sampled);
     }
 
     [Fact]
     public void WithSampledSoundsExitsSoundEveryLoopWhateverTheExitLoopsSetting()
     {
-        var read = SonarLimits.From(Settings(set: 3, testing: true));
+        var read = SonarLimits.From(Settings(set: 3, on: true));
 
         Assert.True(read.Sampled);
         Assert.Equal(2, read.ExitEvery);
@@ -74,9 +77,9 @@ public sealed class SonarExitSlotTests
         Assert.Equal(1, Sampled.Every(SonarKind.People));
     }
 
-    private static ModSettings Settings(int set, bool testing) => ModSettings.Parse(
-        $$"""{ "limits": { "field": { "soundSet": {{set}} } } }""",
+    private static ModSettings Settings(int set, bool on) => ModSettings.Parse(
+        $$"""{ "field": { "sampledSounds": {{(on ? "true" : "false")}} }, "limits": { "field": { "soundSet": {{set}} } } }""",
         SettingCatalogue.From(Enum.GetValues<FieldFeature>().Cast<Enum>()
             .Concat(Enum.GetValues<SampledSoundSetting>().Cast<Enum>())),
-        _ => { }).WithTesting(testing);
+        _ => { });
 }

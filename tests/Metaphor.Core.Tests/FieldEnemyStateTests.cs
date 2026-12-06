@@ -28,7 +28,7 @@ public sealed class FieldEnemyStateTests
             address => ints.TryGetValue(address, out var i) ? i : null);
 
     private (int? State, int? Requested) Ai() =>
-        FieldEnemyState.Ai(Enemy, address => pointers.TryGetValue(address, out var p) ? p : null,
+        FieldEnemyReads.Ai(Enemy, address => pointers.TryGetValue(address, out var p) ? p : null,
             address => ints.TryGetValue(address, out var i) ? i : null);
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class FieldEnemyStateTests
     }
 
     private EnemySight? Sight(byte[]? zone) =>
-        FieldEnemyState.Sight(Enemy, address => pointers.TryGetValue(address, out var p) ? p : null,
+        FieldEnemyReads.Sight(Enemy, address => pointers.TryGetValue(address, out var p) ? p : null,
             (address, into) =>
             {
                 if (zone is null || address != Controller + FieldEnemyState.SightZoneOffset)

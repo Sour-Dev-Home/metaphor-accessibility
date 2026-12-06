@@ -40,8 +40,14 @@ public enum ToneChannel
     /// <summary>The quiet chime from an exit far off, so the player can orient by ear (#905).</summary>
     Landmark,
 
-    /// <summary>The sizzle near the edge of an unaware field enemy's sight (#693).</summary>
+    /// <summary>The first field enemy's pulse (#693, #1704), quiet and slow until it can see the player.</summary>
     SightZone,
+
+    /// <summary>The second field enemy's pulse (#1704).</summary>
+    SightZoneSecond,
+
+    /// <summary>The third field enemy's pulse (#1704).</summary>
+    SightZoneThird,
 }
 
 /// <summary>A held tone: a sine at <paramref name="Hertz"/>, placed at <paramref name="Pan"/> from -1 (left) to +1
