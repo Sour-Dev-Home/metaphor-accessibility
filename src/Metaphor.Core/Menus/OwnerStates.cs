@@ -52,4 +52,8 @@ public static class OwnerStates
     /// then its entry array (+0x990), count (+0x998) and its first 68 numbers, #1087
     /// (docs/findings/memorandum-list-entry-numbers-static.md).</summary>
     public static IReadOnlyList<OwnerStateSpan> Memorandum { get; } = [new(0x968, 0x28), new(0x990, 0x120)];
+
+    /// <summary>A Memorandum entry's book (+0x3e0, pointer +0x3e8) and shown page (+0x3f8), #1087
+    /// (docs/findings/memorandum-entry-page-and-brightness-level.md).</summary>
+    public static IReadOnlyList<OwnerStateSpan> MemorandumEntry { get; } = [new(0x3d8, 0x28)];
 }

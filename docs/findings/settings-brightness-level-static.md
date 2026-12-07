@@ -11,7 +11,9 @@
 For #1087. The Brightness screen (`ConfigBrightnessChoice@ope@ui@app`, vtable `0x21d5668`), opened from the Graphics page's first row (row 0),
 keeps the level it shows in its own choice, at `+0x3e0`, and its `vf72` applies it. Level 12 is neutral, which fits
 the values 12–14 the Graphics page's setting 21 held in the 2026-11-29 session. The page's copy changed only after the
-screen closed, so while the screen is open its level is the choice's, not the page's `[NEEDS VERIFICATION]` live.
+screen closed, so while the screen is open its level is the choice's, not the page's. The 2026-12-07 session's log
+showed `+0x3e0` stepping with each slider press
+([`memorandum-entry-page-and-brightness-level.md`](memorandum-entry-page-and-brightness-level.md)).
 
 ## Evidence
 

@@ -33,13 +33,16 @@ public sealed class SettingsPageNamesTests
 
     private readonly RecordingAnnouncer announcer = new();
     private readonly MenuScreens screens = new(SettingsFocus.Screens);
+    private readonly FakeClock clock = new();
     private bool tested = true;
 
     public SettingsPageNamesTests()
     {
         var library = new MessageLibrary();
         screens.MenusRead(open: true);
-        screens.Observe(new SettingsFocus(library, announcer, new TextCleaner(TextCleanerRules.None))
+        screens.Observe(new SettingsFocus(
+            library, announcer, new TextCleaner(TextCleanerRules.None), SettingsPageRows.Steam18330018,
+            KeyConfigTab.Steam18330018, clock)
         {
             TestedRowIds = () => tested,
         });
@@ -158,6 +161,48 @@ public sealed class SettingsPageNamesTests
         Assert.Equal("Fake System_Option_26", announcer.Said[^1].Text);
     }
 
+    // The screen's own level (+0x3e0) on opening, ahead of the page's copy, which changes only once the screen closes.
+    [Fact]
+    public void TheBrightnessScreenSaysItsOwnLevelWhenRead()
+    {
+        Cursor(GraphicsPage, 6, 0, Values((21, 13)));
+
+        Cursor(BrightnessScreen, 1, 0, shown: 15);
+
+        Assert.Equal("Fake System_Option_26, 15", announcer.Said[^1].Text);
+    }
+
+    // #1087 by-ear 2026-12-07 run 6: moving the slider said nothing. A held press steps about every 100 ms, so only the
+    // level it settles on is said, 200 ms after its last step (#735), alone.
+    [Fact]
+    public void MovingTheSliderSaysTheLevelItSettlesOn()
+    {
+        Cursor(GraphicsPage, 6, 0, Values((21, 13)));
+        Cursor(BrightnessScreen, 1, 0, shown: 13);
+        foreach (var level in new[] { 14, 15, 16 })
+        {
+            Cursor(BrightnessScreen, 1, 0, shown: level);
+            clock.Advance(TimeSpan.FromMilliseconds(100));
+        }
+
+        Assert.Equal("Fake System_Option_26, 13", announcer.Said[^1].Text);
+        clock.Advance(TimeSpan.FromMilliseconds(100));
+
+        Assert.Equal(["Fake System_Option_26, 13", "16"], announcer.Said.Skip(1).Select(said => said.Text));
+        Assert.True(announcer.Said[^1].Interrupt);
+    }
+
+    [Fact]
+    public void WithoutTheTestedSettingMovingTheSliderSaysNothing()
+    {
+        tested = false;
+        Cursor(BrightnessScreen, 1, 0, shown: 13);
+        Cursor(BrightnessScreen, 1, 0, shown: 12);
+        clock.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Equal(["1 of 1"], announcer.Said.Select(said => said.Text));
+    }
+
     [Fact]
     public void TheBrightnessScreenWithNoPageLevelSaysItsName()
     {
@@ -232,9 +277,9 @@ public sealed class SettingsPageNamesTests
         Assert.Equal(said, announcer.Said[^1].Text);
     }
 
-    private void Cursor(string screenClass, int count, int index, SettingValues? values = null) =>
+    private void Cursor(string screenClass, int count, int index, SettingValues? values = null, int? shown = null) =>
         screens.Observe(new CursorInput(0xb0, 0x100, 0x1, 1, Top: index, Row: 0, Flags: 0x47, screenClass, count,
-            Values: values));
+            Values: values, Shown: shown));
 
     // A page's values with the given settings set and every other one 0 (SettingValues' layout).
     private static SettingValues Values(params (int Id, int Value)[] values)

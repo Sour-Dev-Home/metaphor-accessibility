@@ -307,6 +307,24 @@ public sealed class MenuScreensTests
             seen.Select(change => (change.Change, change.LevelUp)));
     }
 
+    // #1087: the Brightness screen's level or a Memorandum entry's page changes with no cursor move; a value that stops
+    // being read keeps the last one read.
+    [Fact]
+    public void TheScreensShownValueChangingOnTheSameItemIsAValueChange()
+    {
+        var (screens, seen) = Watched();
+
+        foreach (var shown in new int?[] { 13, 13, 14, null, 15 })
+        {
+            screens.Observe(new CursorInput(0xa0, 0x100, Command: 0x1, Result: 1, Top: 0, Row: 0, Flags: 0x47, ItemClass,
+                Count: 1, Shown: shown));
+        }
+
+        Assert.Equal(
+            [(ScreenChange.Entered, 13), (ScreenChange.ValueChanged, 14), (ScreenChange.ValueChanged, 15)],
+            seen.Select(change => (change.Change, change.Shown)));
+    }
+
     private static SettingValues Values(int id, int value)
     {
         var bytes = new byte[SettingsPages.WorkingCopyLength];
@@ -327,6 +345,17 @@ public sealed class MenuScreensTests
     public void OnlyAChoiceKnownToServeTwoListsHasAModeField(string? screenClass, int? offset)
     {
         Assert.Equal(offset, CursorScreens.Of(screenClass, null).ModeOffset);
+    }
+
+    // #1087: the Brightness screen's level (+0x3e0) and a Memorandum entry's page (+0x3f8) are the only shown values.
+    [Theory]
+    [InlineData("ConfigBrightnessChoice@ope@ui@app", 0x3e0)]
+    [InlineData("GlossaryChoice@ope@ui@app", 0x3f8)]
+    [InlineData("GlossaryListChoice@ope@ui@app", null)]
+    [InlineData(null, null)]
+    public void OnlyTheBrightnessScreenAndAMemorandumEntryHaveAShownValue(string? screenClass, int? offset)
+    {
+        Assert.Equal(offset, CursorScreens.Of(screenClass, null).ShownOffset);
     }
 
     private static (MenuScreens Screens, List<ScreenEvent> Seen) Watched()
