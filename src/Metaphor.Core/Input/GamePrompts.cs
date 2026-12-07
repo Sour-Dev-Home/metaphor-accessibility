@@ -7,6 +7,12 @@ public sealed record GamePrompt(string Does, params GameAction[] Actions)
     /// <summary>A key said as written, not read from the bindings.</summary>
     public string? Fixed { get; init; }
 
+    /// <summary>Whether the game holds or repeats its keys (movement, cursor cycling), so a mod key never shares them
+    /// by hold or tap (#1739); false for a key the game acts on as a tap. Each mark is the action's kind (moving, a
+    /// cursor, a command), not a measurement: <c>[NEEDS VERIFICATION]</c> by ear per screen, as the prompts are.
+    /// </summary>
+    public bool Held { get; init; }
+
     /// <summary>"Move: W, A, S and D", with the keys bound now.</summary>
     public string Said(BoundKeys keys)
     {
@@ -45,7 +51,7 @@ public static class GamePrompts
     /// defaults but not a rebinding of 67, 34 or 68.</summary>
     public static ScreenPrompts Field { get; } = new("Field", "in the field",
     [
-        new("Move", GameActions.MoveW, GameActions.MoveA, GameActions.MoveS, GameActions.MoveD),
+        new("Move", GameActions.MoveW, GameActions.MoveA, GameActions.MoveS, GameActions.MoveD) { Held = true },
         new("Talk or check", GameActions.FieldAction),
         new("Map", GameActions.FieldMap), new("Menu", GameActions.FieldMenu), new("Save", GameActions.FieldSave),
         new("Log", GameActions.Log), new("Royal Virtues", GameActions.RoyalVirtues),
@@ -57,7 +63,10 @@ public static class GamePrompts
 
     /// <summary>A battle: the command wheel's commands in its keyboard line's order (#1504), matched to Key
     /// Configuration's Battle rows in the raw source above. Guide set 45, the battle bar, holds the same actions,
-    /// Formation as 89 and 90 and Target as 87 and 88 (the guide tables' finding).</summary>
+    /// Formation as 89 and 90 and Target as 87 and 88 (the guide tables' finding). Formation and Target step a cursor,
+    /// so they are <see cref="GamePrompt.Held"/> (#1739), and the commands are taken as acting on a press; that the
+    /// game repeats the cursor while held and acts on the commands at the press is <c>[NEEDS VERIFICATION]</c> by ear.
+    /// </summary>
     public static ScreenPrompts Battle { get; } = new("Battle", "in a battle",
     [
         new("Archetype", GameActions.Archetype), new("Melee", GameActions.Melee), new("Guard", GameActions.Guard),
@@ -65,8 +74,8 @@ public static class GamePrompts
         new("Retry", GameActions.Retry), new("Analyse", GameActions.Analyse), new("Assist", GameActions.Assist),
         new("Status", GameActions.Status), new("Auto Battle", GameActions.AutoBattle),
         new("Tactics", GameActions.Tactics),
-        new("Formation", GameActions.FormationUp, GameActions.FormationDown),
-        new("Target", GameActions.TargetLeft, GameActions.TargetRight),
+        new("Formation", GameActions.FormationUp, GameActions.FormationDown) { Held = true },
+        new("Target", GameActions.TargetLeft, GameActions.TargetRight) { Held = true },
     ]);
 
     /// <summary>A dialogue line: Confirm advances it, as the game-over screen's line takes it (GameOverScreen.cs); Auto

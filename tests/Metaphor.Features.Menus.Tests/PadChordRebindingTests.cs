@@ -209,6 +209,20 @@ public sealed class PadChordRebindingTests
         Assert.Equal("LB and Y is Next enemy. Nothing changed.", Last);
     }
 
+    // #1739: the D-pad steps the battle's Formation cursor, which the game repeats, and a chord with no held-back button
+    // hands its first button to the game, so it is refused rather than asked about.
+    [Fact]
+    public void AChordWithAButtonTheGameRepeatsIsRefused()
+    {
+        Focus("Next enemy");
+        Capture(DpadUp, PadY, keep: false);
+
+        Assert.Contains("the game's Formation in a battle, which the game holds or repeats", Last,
+            StringComparison.Ordinal);
+        Assert.EndsWith("Nothing changed.", Last, StringComparison.Ordinal);
+        Assert.Equal(0, NextChord1.From(settings.Current));
+    }
+
     [Fact]
     public void AChordHoldingAGamePadButtonWhereTheActionWorksAsksToKeepIt()
     {

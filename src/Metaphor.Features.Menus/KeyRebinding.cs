@@ -17,6 +17,9 @@ public sealed class KeyRebinding
     private readonly BoundKeys? game;
     private readonly PadChordRules chords;
 
+    // The keys that share a tap-only game key by hold or tap (ModKey.HoldOrTap, #1739).
+    private readonly HashSet<string> sharedPaths;
+
     /// <param name="entries">Every listed key, as registered.</param>
     /// <param name="fixedKeys">Keys F2 never changes, though they claim their key in a clash.</param>
     /// <param name="keyName">A key's name on the player's keyboard (Windows' name, #589), or null for none.</param>
@@ -31,6 +34,8 @@ public sealed class KeyRebinding
         ArgumentNullException.ThrowIfNull(keyName);
         this.game = game;
         this.entries = [.. entries];
+        sharedPaths = this.entries.Where(entry => entry.Key.HoldOrTap && entry.Key.Key is not null)
+            .Select(entry => Path(entry.Key.Key!)).ToHashSet(StringComparer.Ordinal);
         var fixedPaths = fixedKeys.Select(Path).ToHashSet(StringComparer.Ordinal);
         List<(BoundKey Binding, string Does, KeyPlaces Places)> found = [];
         foreach (var entry in this.entries.Where(entry => entry.Key.Fixed is null && !entry.Key.Hidden))
@@ -100,11 +105,24 @@ public sealed class KeyRebinding
         var gameUses = reset || game is null || row.Binding.Buttons
             ? []
             : GameKeyUses.Clashing(code, row.Places, game);
+        // #1739: a key the game holds or repeats there is never shared.
+        if (NeverShared(row, code, reset) is [_, ..] held)
+        {
+            return (null, $"{name} is {GameKeyUses.Said(held)}, which the game holds or repeats, so it can't be " +
+                "shared. Nothing changed.");
+        }
+        // A key that shares by hold or tap asks nothing: a tap stays the game's.
+        var shares = sharedPaths.Contains(Path(row.Binding)) && gameUses.Count > 0;
+        var sharedNote = shares ? $" Hold it; a tap is {GameKeyUses.Said(gameUses)}." : "";
+        if (shares)
+        {
+            gameUses = [];
+        }
         if (clashes.Count == 0)
         {
             return (Write(row, code) with
             {
-                Said = reset ? $"{row.Does}, back to {name}." : $"{row.Does}, {name}, saved.",
+                Said = (reset ? $"{row.Does}, back to {name}." : $"{row.Does}, {name}, saved.") + sharedNote,
                 Ask = gameUses.Count == 0 ? null : $"{name} is also {GameKeyUses.Said(gameUses)}. Keep it? Yes or no.",
             }, null);
         }
@@ -136,8 +154,26 @@ public sealed class KeyRebinding
             Ask = gameUses.Count == 0
                 ? $"{name} is {clash.Does}. Swap them? Yes or no."
                 : $"{name} is {clash.Does}, and also {GameKeyUses.Said(gameUses)}. Swap them anyway? Yes or no.",
-            Said = $"{row.Does}, {name}, and {clash.Does}, {oldName}, saved.",
+            Said = $"{row.Does}, {name}, and {clash.Does}, {oldName}, saved." + sharedNote,
         }, null);
+    }
+
+    // The game's uses of code where row works that it holds or repeats (#1739); none on a reset or with no game
+    // bindings. A pad chord with a held-back button (ShoulderTaps.Holdable) keeps its other button from the game, so
+    // only a binding without one is checked.
+    private IReadOnlyList<GameKeyUse> NeverShared(KeyBindingRow row, int code, bool reset)
+    {
+        if (reset || game is null || code == 0)
+        {
+            return [];
+        }
+        if (row.Binding.Buttons)
+        {
+            return (code & ShoulderTaps.Holdable) != 0
+                ? []
+                : [.. GameKeyUses.ClashingPad(code, row.Places, game).Where(use => use.Held)];
+        }
+        return [.. GameKeyUses.Clashing(code, row.Places, game).Where(use => use.Held)];
     }
 
     /// <summary>The change setting <paramref name="row"/>'s binding to <paramref name="code"/>.</summary>

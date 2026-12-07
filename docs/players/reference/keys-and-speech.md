@@ -55,7 +55,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Say every enemy's HP in one line | `L` | `LB` held, then D-pad `Right` | In a battle |
 | Say the party's HP and MP (testing) | `M` | none yet | In a battle |
 | Say what the enemy looks like (testing) | `I` | none yet | In a battle |
-| Say party member 1, 2, 3 or 4, by party slot (testing) | `-`, `=`, `[` and `]` | `LB` held, then `X`, `A`, `B` and `Menu` | In a battle |
+| Say party member 1, 2, 3 or 4, by party slot (testing) | `1`, `2`, `3` and `4` held; a tap of `1` to `3` is the game's | `LB` held, then `X`, `A`, `B` and `Menu` | In a battle |
 | Change what the party member keys say: everything, HP only, MP only, ailments only (testing) | `'` for the next, `;` for the one before | `LB` held, then `View` for the next | In a battle |
 | Say the command wheel's commands and their keys | `F6` | `LB` held, then D-pad `Up`; or hold `R3` | In a battle |
 | Flag the last scene description: too long, wrong, missing something ([flag key](#flag-key-report-a-scene-description-testing)) (testing) | `8` | none | During or up to 30 seconds after a scene description |
@@ -209,8 +209,12 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   controller's buttons. A quick `R3` press still reaches the game as Auto Battle, as you let go; the setting
   `commandWheelHold` sets how long a hold is.
 - `L`, or `LB` with D-pad `Right`, says every enemy's HP in one line.
-- Testing, with `battlePartyKeys` on: `-`, `=`, `[` and `]`, or `LB` with `X`, `A`, `B` and `Menu`, say party members
-  1 to 4 by party slot, "Strohl 89 of 120 HP, 30 MP, back row, Poison", or "Third ally, knocked out", or "Slot 4 empty".
+- Testing, with `battlePartyKeys` on: holding `1`, `2`, `3` or `4`, or `LB` with `X`, `A`, `B` and `Menu`, says party
+  members 1 to 4 by party slot, "Strohl 89 of 120 HP, 30 MP, back row, Poison", or "Third ally, knocked out", or "Slot 4
+  empty". `1`, `2` and `3` are also the game's Retry, Status and Auto-Battle, so they share: hold one for 200 ms
+  (`sharedKeys.holdTime`) to hear the member, or tap it for the game's command. `4` is no battle key of the game's, so
+  it speaks at once. Rebound in F2 to a key the game doesn't use in a battle, a slot key speaks at once too; F2 refuses
+  a key the game holds or repeats, such as the movement keys or the arrows.
   Whether the slots match the Party screen's rows is still to be checked by ear. `'` and `;`, or `LB` with `View` for
   the next, change what they say and the mod says the new choice, "HP only"; `View` goes round, so it reaches every
   choice. It stays in the settings file (`battlePartyDetail`). Under `LB`, `Y` and the D-pad stay the enemy keys' and

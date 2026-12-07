@@ -69,6 +69,28 @@ public sealed class FeatureGateTests
         Assert.Empty(gated.Keys([1, 2]));
     }
 
+    // #1739: the frame finds key senders by type, so a gated sender is one too, and sends only while its feature is on.
+    [Fact]
+    public void AGatedKeySenderSendsOnlyWhileTheFeatureIsOn()
+    {
+        var gated = Assert.IsAssignableFrom<IKeySender>(
+            settings.Input(SampleFeature.Dialogue, settings.Input(SampleFeature.Dialogue, new Sender())));
+
+        Assert.Equal([0x31], gated.Sent([]));
+        settings.Reload("""{ "speech": { "dialogue": false } }""");
+        Assert.Empty(gated.Sent([]));
+        Assert.IsNotAssignableFrom<IKeySender>(settings.Input(SampleFeature.Dialogue, new HidingControls()));
+    }
+
+    private sealed class Sender : IInputControls, IKeySender
+    {
+        public int Pad(int pad, int buttons, bool made) => buttons;
+
+        public IReadOnlyList<int> Keys(IReadOnlyList<int> keys) => keys;
+
+        public IReadOnlyList<int> Sent(IReadOnlyList<int> held) => [0x31];
+    }
+
     [Fact]
     public void ALiveValueIsWorkedOutOncePerFileAndAgainAfterAChange()
     {

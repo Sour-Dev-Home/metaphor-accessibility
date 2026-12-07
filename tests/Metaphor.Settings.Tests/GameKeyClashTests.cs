@@ -77,11 +77,14 @@ public sealed class GameKeyClashTests
 
     private static IEnumerable<KeyEntry> Entries => [.. MenuKeys.All, .. DialogueKeys.All, .. FieldKeys.All, .. BattleKeys.All];
 
+    // A key that shares by hold or tap (#1739) may share a tap-only game key; KeyClashAuditTests checks it never shares
+    // one the game holds or repeats.
     [Fact]
     public void NoModKeyDefaultSharesAGameKeyInAContextWhereBothAreLive()
     {
         var clashes = Entries
-            .Where(entry => !entry.Key.Hidden && entry.Key.Fixed is null && entry.Key.Key is not null)
+            .Where(entry => !entry.Key.Hidden && entry.Key.Fixed is null && entry.Key.Key is not null &&
+                !entry.Key.HoldOrTap)
             .Select(entry => (Binding: entry.Key.Key!, entry.Places))
             .DistinctBy(pair => (pair.Binding.Group, pair.Binding.Name))
             .Where(pair => GameLive.TryGetValue(pair.Binding.Default, out var live) && (live & Expand(pair.Places)) != 0)

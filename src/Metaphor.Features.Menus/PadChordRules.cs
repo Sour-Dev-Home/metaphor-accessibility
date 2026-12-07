@@ -34,6 +34,14 @@ internal sealed class PadChordRules(IReadOnlyList<KeyEntry> entries, BoundKeys? 
         {
             return (null, $"{name} is {string.Join(" and ", clashes)}. Nothing changed.");
         }
+        var gameUses = game is null ? [] : GameKeyUses.ClashingPad(chord, action.Places, game);
+        // #1739: a chord's first button reaches the game as it goes down (PadChordAliases) unless a held-back button
+        // (ShoulderTaps.Holdable) is in it, so one with a button the game holds or repeats there is refused.
+        if ((chord & ShoulderTaps.Holdable) == 0 && gameUses.Where(use => use.Held).ToList() is [_, ..] held)
+        {
+            return (null, $"{name} is {GameKeyUses.Said(held)}, which the game holds or repeats, so it can't be " +
+                "shared. Nothing changed.");
+        }
         var slot = Array.IndexOf(set, 0);
         var change = slot >= 0
             ? Write(action.Chords[slot], chord) with { Said = $"{action.Does}, {name}, saved." }
@@ -42,7 +50,6 @@ internal sealed class PadChordRules(IReadOnlyList<KeyEntry> entries, BoundKeys? 
                 Also = [Write(action.Chords[1], chord)],
                 Said = $"{action.Does}, {name}, saved, in place of {BindingNames.SpokenButtons(set[0])}.",
             };
-        var gameUses = game is null ? [] : GameKeyUses.ClashingPad(chord, action.Places, game);
         return (gameUses.Count == 0
             ? change
             : change with { Ask = $"{name} is also {GameKeyUses.Said(gameUses)}. Keep it? Yes or no." }, null);
