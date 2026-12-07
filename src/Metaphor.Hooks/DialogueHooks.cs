@@ -70,8 +70,9 @@ internal sealed class DialogueLineHook : IGameHook, IObserves3
 /// arguments are the window, a request block and a flag; the block holds the kind at <c>+4</c> and the MD5 of the
 /// line's label at <c>+0x98</c>. The function, the block and the name (ours) are in
 /// docs/raw-sources/msg-window-show-line-2026-11-20.md, game build 548ddc95… (Steam build 18330018). Only those 20
-/// bytes are read; in Debug builds each call is logged as a <c>request</c> record with the kind and hash, no text.
-/// </summary>
+/// bytes and the five message variables' slots (#1720, <see cref="DialogueWindowPointer.ReadMessageVariable"/>) are
+/// read; in Debug builds each call is logged as a <c>request</c> record with the kind, hash and non-empty slots, no
+/// text.</summary>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class DialogueShownLineHook : IGameHook, IObserves3
 {
@@ -81,12 +82,14 @@ internal sealed class DialogueShownLineHook : IGameHook, IObserves3
 
     private readonly MessageEvents events;
     private readonly MessageLog? log;
+    private readonly DialogueWindowPointer dialogueWindow;
 
     public DialogueShownLineHook(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
         events = services.Messages;
         log = services.Log;
+        dialogueWindow = services.DialogueWindow;
     }
 
     public string SignatureName => "MsgWindowShowLine";
@@ -98,10 +101,37 @@ internal sealed class DialogueShownLineHook : IGameHook, IObserves3
         if (ModuleMemoryReader.ReadInt32(request + KindOffset) is { } kind
             && ModuleMemoryReader.ReadBytes(request + LabelHashOffset, hash))
         {
-            var line = new LineShown(kind, Convert.ToHexString(hash));
-            log?.Requested(SignatureName, string.Create(CultureInfo.InvariantCulture, $"kind={kind} hash={line.LabelHash}"));
+            var (numbers, slots) = ReadVariables();
+            var line = new LineShown(kind, Convert.ToHexString(hash), numbers);
+            log?.Requested(SignatureName,
+                string.Create(CultureInfo.InvariantCulture, $"kind={kind} hash={line.LabelHash}{slots}"));
             events.Shown(line);
         }
+    }
+
+    // The message variables as the line is shown, for a Royal Virtue rise's amount (#1720): each slot's int under tag
+    // 1, and in a Debug build every non-empty slot for the log, which pins where a rise keeps its amount
+    // (MessageVariables, [NEEDS VERIFICATION]). A slot that can't be read is null and unlogged.
+    private (int?[]? Numbers, string Slots) ReadVariables()
+    {
+        var numbers = new int?[MessageVariables.Count];
+        var slots = "";
+        var slot = new byte[MessageVariables.Length];
+        var any = false;
+        for (var n = 0; n < MessageVariables.Count; n++)
+        {
+            if (!dialogueWindow.ReadMessageVariable(n, slot))
+            {
+                continue;
+            }
+            any = true;
+            numbers[n] = MessageVariables.Number(slot);
+            if (log is not null)
+            {
+                slots += MessageVariables.Describe(n, slot);
+            }
+        }
+        return (any ? numbers : null, slots);
     }
 }
 

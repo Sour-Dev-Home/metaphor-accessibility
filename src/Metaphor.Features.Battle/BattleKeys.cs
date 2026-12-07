@@ -45,6 +45,13 @@ public static class BattleKeys
         new(KeyPlaces.Battle, BattleFeature.BattleCommandWheel, new(
             "Hold to say the command wheel's commands and their buttons",
             Button: new("battle", "commandWheelHoldButton", Defaults.CommandWheelHoldButton))),
+        // #1719: a key and an LB chord per party slot, and the pair that picks what they say.
+        .. Enumerable.Range(0, 4).Select(slot => new KeyEntry(KeyPlaces.Battle, BattleFeature.BattlePartyKeys, new(
+            $"Say party member {slot + 1}", PartyKeyBindings.SlotKeys[slot], PartyKeyBindings.SlotButtons[slot], Hold))),
+        new(KeyPlaces.Battle, BattleFeature.BattlePartyKeys, new(
+            "Party member keys: next detail", PartyKeyBindings.NextKey, PartyKeyBindings.NextButton, Hold)),
+        new(KeyPlaces.Battle, BattleFeature.BattlePartyKeys, new(
+            "Party member keys: detail before", PartyKeyBindings.PreviousKey, PartyKeyBindings.PreviousButton, Hold)),
     ];
 
     private static BoundKey Hold => new("battle", "enemyHoldButtons", Defaults.EnemyHoldButtons);

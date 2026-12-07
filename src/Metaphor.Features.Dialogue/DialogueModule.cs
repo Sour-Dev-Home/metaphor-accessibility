@@ -78,7 +78,8 @@ public sealed class DialogueModule : IFeatureModule
         // Lines and choices name each speaker as the screen shows it (#81).
         var (lines, choices) = DialogueSpeech.Shown(
             library, names, dialogue,
-            () => settings.Current.IsOn(DialogueFeature.Dialogue) && settings.Current.IsOn(DialogueFeature.Narration));
+            () => settings.Current.IsOn(DialogueFeature.Dialogue) && settings.Current.IsOn(DialogueFeature.Narration),
+            () => settings.Current.IsOn(DialogueFeature.VirtueRise));
         events.ObserveLines(lines);
         events.ObserveShownLines(lines);
         events.ObserveShownLines(gameOver);

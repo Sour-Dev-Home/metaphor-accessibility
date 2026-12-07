@@ -19,7 +19,7 @@ public sealed class BattleModule : IFeatureModule
 
     public IEnumerable<SliderLimit> Limits => [BattleStatus.HoldLimit, CommandWheel.HoldLimit];
 
-    public IEnumerable<SettingChoice> Choices => [BattleChoices.HitSpeech];
+    public IEnumerable<SettingChoice> Choices => [BattleChoices.HitSpeech, BattleChoices.PartyDetail];
 
     public void Register(FeatureContext context)
     {
@@ -215,6 +215,20 @@ public sealed class BattleModule : IFeatureModule
             settings.Input(
                 BattleFeature.BattleHpMp,
                 new BattleHpMp(context.BattleParty, hitLines, context.BattleScene, battleSpeech, battleBindings))));
+        // The party member keys (#1719), testing: the detail keys write speech.battlePartyDetail, as F2 does; LB is
+        // held back for their chords as for the enemy keys' (#811).
+        var partyKeys = new PartySlotKeys(
+            context.BattleParty, hitLines, context.BattleScene, battleSpeech, settings.Live(PartyKeyBindings.From),
+            battleBindings, () => settings.Current, new SettingsEditor(context.SettingsStore, settings).SetAll)
+        {
+            AilmentName = new ConditionNames(context.FilePositions).Name,
+        };
+        context.AddControls(settings.Input(
+            BattleFeature.BattleHits, settings.Input(BattleFeature.BattlePartyKeys, partyKeys)));
+        context.AddShoulderHold(() =>
+            settings.Current.IsOn(BattleFeature.BattleHits) && settings.Current.IsOn(BattleFeature.BattlePartyKeys)
+                ? partyKeys.HeldShoulders()
+                : 0);
         // The enemy HP keys (#767): K, J and L, and LB with the D-pad, each its own testing feature on top of the hits,
         // so the game keeps F and R3; the menu controls take a key first while a battle list is shown. A Debug build
         // logs each all-enemies press's enemy records for the target read.

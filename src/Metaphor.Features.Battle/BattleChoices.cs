@@ -36,6 +36,18 @@ public static class BattleChoices
         GatedFrom = (int)HitSpeechLevel.Numbers,
     };
 
+    /// <summary>What the party member keys say (#1719, <see cref="PartySlotKeys"/>); <c>speech.battlePartyDetail</c>,
+    /// written by their filter keys.</summary>
+    public static SettingChoice PartyDetail { get; } = new(
+        "speech", "battlePartyDetail", ["all", "hp", "mp", "ailments"],
+        ["everything", "HP only", "MP only", "ailments only"], (int)PartyDetailLevel.Everything)
+    {
+        Spoken = "Party member key detail",
+        Description = "What the party member keys (`battlePartyKeys`) say: everything (HP, MP, row and ailments), " +
+            "HP only, MP only, or ailments only. Their filter keys change it in a battle and keep it here.",
+        Order = 1024,
+    };
+
     /// <summary>The level in force: "numbers" and "both" act as "summary" while <c>battleHitNumbers</c> is off.
     /// </summary>
     public static HitSpeechLevel Level(ModSettings settings) => (HitSpeechLevel)HitSpeech.From(settings);

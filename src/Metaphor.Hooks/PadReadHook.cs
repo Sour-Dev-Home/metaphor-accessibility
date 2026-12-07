@@ -32,6 +32,11 @@ internal sealed class PadReadHook : IGameHook, IChangesBehaviour
         frame = GameInputReads.Frame(services);
         log = services.Log;
         callback = OnCall;
+#if DEBUG
+        var folder = services.ModFolder;
+        padBits = HookOptIn.Decide(devOnly: true, PlaythroughProbeMemory.OptInFile, devBuild: true,
+            name => File.Exists(Path.Combine(folder, name))) == HookInclusion.Included;
+#endif
     }
 
     public string SignatureName => "PadRead";
@@ -153,10 +158,17 @@ internal sealed class PadReadHook : IGameHook, IChangesBehaviour
         {
             log!.Capture(pressed);
         }
+        if (padBits && CaptureLines.PadBits(pad, before, buttons) is { } bits)
+        {
+            log!.Capture(bits);
+        }
 #endif
     }
 
 #if DEBUG
+    // #1737: the named pad-bits line on each mask change, with the playthrough probes' opt-in only.
+    private readonly bool padBits;
+
     // Each pad's buttons at its last read, for the press lines. The pad number comes from the game's caller, so only
     // pads 0 to 7 are kept.
     private const int MaxCapturedPad = 7;

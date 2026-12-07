@@ -7,9 +7,12 @@ namespace Metaphor.Features.Dialogue;
 public sealed record DialogueSpeech(DialogueLines Lines, DialogueChoices Choices)
 {
     public static DialogueSpeech Shown(
-        IMessageLookup messages, GameNames names, DialogueAnnouncer dialogue, Func<bool>? narrationOn = null)
+        IMessageLookup messages, GameNames names, DialogueAnnouncer dialogue, Func<bool>? narrationOn = null,
+        Func<bool>? virtueRiseOn = null)
     {
         var shown = new ShownSpeakers(messages, names);
-        return new(new DialogueLines(shown, dialogue, narrationOn: narrationOn), new DialogueChoices(shown, dialogue));
+        return new(
+            new DialogueLines(shown, dialogue, narrationOn: narrationOn, virtueRiseOn: virtueRiseOn),
+            new DialogueChoices(shown, dialogue));
     }
 }

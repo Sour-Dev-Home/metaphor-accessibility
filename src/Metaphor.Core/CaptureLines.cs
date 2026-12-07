@@ -99,6 +99,20 @@ public static class CaptureLines
         return pressed.Count == 0 ? null : Text($"press pad{pad} {string.Join(',', pressed)}");
     }
 
+    /// <summary>#1737: a pad's whole mask when it changed between two reads, the bits newly down and up, and those held
+    /// through, each named from <see cref="BindingNames"/>, the table the bindings use; null when it didn't change.
+    /// </summary>
+    public static string? PadBits(int pad, int before, int after)
+    {
+        if (before == after)
+        {
+            return null;
+        }
+        return Text($"pad-bits pad{pad} mask=0x{after:x4} down={Named(after & ~before)} up={Named(before & ~after)} held={Named(before & after)}");
+    }
+
+    private static string Named(int bits) => Text($"0x{bits:x4}({BindingNames.ButtonsName(bits)})");
+
     /// <summary>#930: the name entry keyboard object's event bits (<c>+0xa0</c>, read by <c>vf20</c>;
     /// docs/findings/name-entry-static.md).</summary>
     public static string NameEntryEvents(long keyboard, int? bits) =>
