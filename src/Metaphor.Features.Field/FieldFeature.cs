@@ -66,7 +66,7 @@ public enum FieldFeature
     Sonar,
 
     /// <summary>The sonar's quick on/off key and pad chord (#1727, <see cref="SonarToggle"/>).</summary>
-    [SettingKey("field", "sonarToggle", "Sonar quick toggle", Testing = true, Order = 2091, Description = "In free " +
+    [SettingKey("field", "sonarToggle", "Sonar quick toggle", Order = 2091, Description = "In free " +
         "roam, End, or LB with B on the pad, turns the sonar (`sonar`) on or off and says \"Sonar on\" or \"Sonar " +
         "off\". It changes the setting itself, as the settings menu's Sonar row does, so it stays that way; turning " +
         "it on keeps a held mode, and sets always when the mode was off.")]

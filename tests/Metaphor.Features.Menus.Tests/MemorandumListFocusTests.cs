@@ -184,7 +184,7 @@ public sealed class MemorandumListFocusTests
     // The by-ear run of 2026-12-06 (run 4), late game, five tabs: opened on History row 12, back twice to Nature, then
     // forward through every tab and round to Nature again; each switch put the cursor on row 1 with a new count.
     [Fact]
-    public void LateGameTabSwitchesSayEachTabAndItsPlaceOfFiveThenTheRow()
+    public void LateGameTabSwitchesSayEachTabNameThenTheRow()
     {
         Compile();
         sayTabs = true;
@@ -200,10 +200,10 @@ public sealed class MemorandumListFocusTests
 
         Assert.Equal(
             [
-                "Memorandum, Made history, 3 of 5, Made title 93, 12 of 53", "Made magic, 2 of 5, Made title 1, 1 of 40",
-                "Made nature, 1 of 5, Made title 47, 1 of 32", "Made magic, 2 of 5, Made title 1, 1 of 40",
-                "Made history, 3 of 5, Made title 82, 1 of 53", "Made people, 4 of 5, Made title 8, 1 of 89",
-                "Made culture, 5 of 5, Made title 242, 1 of 24", "Made nature, 1 of 5, Made title 47, 1 of 32",
+                "Memorandum, Made history, Made title 93, 12 of 53", "Made magic, Made title 1, 1 of 40",
+                "Made nature, Made title 47, 1 of 32", "Made magic, Made title 1, 1 of 40",
+                "Made history, Made title 82, 1 of 53", "Made people, Made title 8, 1 of 89",
+                "Made culture, Made title 242, 1 of 24", "Made nature, Made title 47, 1 of 32",
             ],
             Said());
     }
@@ -222,8 +222,8 @@ public sealed class MemorandumListFocusTests
 
         Assert.Equal(
             [
-                "Memorandum, Made nature, 1 of 2, Made title 47, 1 of 3", "Made history, 2 of 2, Made title 82, 1 of 2",
-                "Made nature, 1 of 2, Made title 48, 1 of 3",
+                "Memorandum, Made nature, Made title 47, 1 of 3", "Made history, Made title 82, 1 of 2",
+                "Made nature, Made title 48, 1 of 3",
             ],
             Said());
     }
@@ -240,7 +240,7 @@ public sealed class MemorandumListFocusTests
         TabCursor(index: 0, entry: 46, count: 31, AllTabs);
 
         Assert.Equal(
-            ["Memorandum, Made nature, 1 of 5, Made title 47, 1 of 32", "Made title 48, 2 of 32", "Made title 47, 1 of 31"],
+            ["Memorandum, Made nature, Made title 47, 1 of 32", "Made title 48, 2 of 32", "Made title 47, 1 of 31"],
             Said());
     }
 
@@ -257,8 +257,8 @@ public sealed class MemorandumListFocusTests
 
         Assert.Equal(
             [
-                "Memorandum, Made nature, 1 of 5, Made title 47, 1 of 32", "1 of 1",
-                "Made nature, 1 of 5, Made title 47, 1 of 32",
+                "Memorandum, Made nature, Made title 47, 1 of 32", "1 of 1",
+                "Made nature, Made title 47, 1 of 32",
             ],
             Said());
     }

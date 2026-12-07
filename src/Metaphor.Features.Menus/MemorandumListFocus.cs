@@ -96,9 +96,7 @@ public sealed class MemorandumListFocus : IScreenObserver
             {
                 return "";
             }
-            return change.TabMask is { } mask && MemorandumTabs.PlaceOf(tab, mask) is var (position, count)
-                ? $"{name}, {position} of {count}, "
-                : $"{name}, ";
+            return $"{name}, ";
         }
     }
 

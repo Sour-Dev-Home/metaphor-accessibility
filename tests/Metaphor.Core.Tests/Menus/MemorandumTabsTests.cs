@@ -62,15 +62,6 @@ public sealed class MemorandumTabsTests
     public void ANumberPastTheRunsHasNoCategory(int entry) => Assert.Null(MemorandumTabs.CategoryOf(entry));
 
     [Fact]
-    public void ATabsPlaceCountsOnlyTheTabsShown()
-    {
-        Assert.Equal((1, 5), MemorandumTabs.PlaceOf(0, 0b11111));
-        Assert.Equal((5, 5), MemorandumTabs.PlaceOf(4, 0b11111));
-        Assert.Equal((2, 2), MemorandumTabs.PlaceOf(2, 0b00101));
-        Assert.Null(MemorandumTabs.PlaceOf(1, 0b00101));
-    }
-
-    [Fact]
     public void EachTabIsNamedByItsSystemMessage()
     {
         Assert.Equal("System_Memorandum_Category_01", MemorandumTabs.Label(0));
