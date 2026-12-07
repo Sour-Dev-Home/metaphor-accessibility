@@ -329,7 +329,8 @@ public sealed class FieldModule : IFeatureModule
         autoWalk = new AutoWalk(
             field, () => guide.GuideBearing, context.Output(FieldFeature.AutoWalk).Now,
             () => settings.Current.IsOn(FieldFeature.AutoWalk), WalkKeys,
-            () => settings.Current.IsOn(FieldFeature.KeyboardWalk) ? MoveKeys.From(settings.Current) : null);
+            () => settings.Current.IsOn(FieldFeature.KeyboardWalk) ? MoveKeys.From(settings.Current) : null,
+            start: guide.WalkStart, guiding: () => guide.Guiding);
         context.AddControls(autoWalk);
         // The enemy awareness cues (#649), testing: their sounds through their own keys, the far ear shaded while the
         // head shadow is on (#1035), the give-up cue from sound set 1's designed file (#1085), the line through the

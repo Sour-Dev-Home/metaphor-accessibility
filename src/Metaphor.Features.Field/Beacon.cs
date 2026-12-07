@@ -119,6 +119,9 @@ public sealed class Beacon
     /// <summary>Whether the beacon is guiding.</summary>
     public bool Active => active;
 
+    /// <summary>What it guides to, or null while idle: auto-walk's target with nothing picked (#184).</summary>
+    public BeaconTarget? Target => active ? Volatile.Read(ref target) : null;
+
     /// <summary>Where the beep points, as last read: its bearing from the screen's facing (left positive, the next
     /// corner of a route or the target itself), or null while idle, paused or before the first read. What auto-walk
     /// steers by (#184).</summary>
@@ -347,7 +350,8 @@ public sealed class Beacon
         }
     }
 
-    private static string Name(BeaconTarget guided) => guided.Unit.Name ?? Nearby.KindWord(guided.Unit.Says);
+    /// <summary>What the lines call <paramref name="guided"/>: its name, or its kind.</summary>
+    internal static string Name(BeaconTarget guided) => guided.Unit.Name ?? Nearby.KindWord(guided.Unit.Says);
 
     private bool End()
     {

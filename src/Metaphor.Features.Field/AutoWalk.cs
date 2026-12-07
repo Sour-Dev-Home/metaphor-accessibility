@@ -4,8 +4,9 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
 
-/// <summary>Auto-walk (#184): while the guidance beep guides (#183), the walk key or chord pushes the game's own left
-/// stick toward where the beep points (the next corner of the route, or the target), on the screen's frame (#686), so
+/// <summary>Auto-walk (#184): the walk key or chord starts the guidance beep (#183) toward what the player picked when
+/// it isn't already guiding there (<see cref="FieldControls.WalkStart"/>), and while the beep guides it pushes the
+/// game's own left stick toward where the beep points (the next corner of the route, or the target), on the screen's frame (#686), so
 /// the player walks there as if holding the stick. It never writes the player's position and never presses a button:
 /// all it hands the game is the left stick of a pad read the game made (<see cref="Sticks"/>). It stops, saying
 /// "Auto-walk off", on any button, key or stick the player presses, and silently when the beep ends (it says "Reached")
@@ -20,8 +21,11 @@ namespace Metaphor.Features.Field;
 [FeatureSetting<FieldFeature>(FieldFeature.AutoWalk, FieldFeature.KeyboardWalk)]
 public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
 {
-    /// <summary>What is said when the player starts it without guidance on.</summary>
-    public const string NoTargetText = "Start the guidance beep first";
+    /// <summary>What is said when the player starts it with nothing picked, nothing guided to and no objective.</summary>
+    public const string NoTargetText = "Pick something from the nearby list first";
+
+    /// <summary>What is said when the player starts it with guidance off in the settings.</summary>
+    public const string GuidanceOffText = "Guidance is off";
 
     /// <summary>What is said when the player starts it with no pad read and keyboard walk off (#1502).</summary>
     public const string NeedsControllerText = "Auto-walk needs a controller";
@@ -39,6 +43,8 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     private readonly FreeRoamGate roam;
     private readonly Func<MoveKeys?> moveKeys;
     private readonly Func<long> clock;
+    private readonly Func<WalkStart> start;
+    private readonly Func<bool> guiding;
     private bool walking;
     private int? map;
     private long? padRead;
@@ -52,13 +58,18 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     /// <paramref name="announcer"/>, on while <paramref name="on"/> says so, on <paramref name="bindings"/>. With no pad
     /// it sends the keys <paramref name="moveKeys"/> gives, or says it needs a controller while that gives null (keyboard
     /// walk off, the default); <paramref name="clock"/> is milliseconds, <see cref="Environment.TickCount64"/> unless
-    /// given.</summary>
+    /// given. Each start asks <paramref name="start"/> for guidance (<see cref="FieldControls.WalkStart"/>: it starts the
+    /// beep toward what the player picked), and it walks while <paramref name="guiding"/> holds, standing still while the
+    /// beep has no bearing yet; without them, it walks only while the beep already has a bearing.</summary>
     public AutoWalk(
         IFieldReads field, Func<double?> aim, IAnnouncer announcer, Func<bool> on, Func<WalkBindings> bindings,
-        Func<MoveKeys?>? moveKeys = null, Func<long>? clock = null)
+        Func<MoveKeys?>? moveKeys = null, Func<long>? clock = null, Func<WalkStart>? start = null,
+        Func<bool>? guiding = null)
     {
         this.moveKeys = moveKeys ?? (() => null);
         this.clock = clock ?? (() => Environment.TickCount64);
+        this.start = start ?? (() => aim() is null ? new(false, NoTargetText) : new(true, "Auto-walk on"));
+        this.guiding = guiding ?? (() => aim() is not null);
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(aim);
         ArgumentNullException.ThrowIfNull(announcer);
@@ -215,21 +226,23 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             : keys.Toward(way);
     }
 
-    // The beep's bearing while it may walk on, else null, having stopped. Called under the gate.
+    // The beep's bearing while it may walk on, else null: having stopped, or, while the beep just started has no
+    // bearing yet, standing still. Called under the gate.
     private double? Steer()
     {
-        if (!on() || !roam.Open() || field.MapId() != map || aim() is not { } bearing)
+        if (!on() || !roam.Open() || field.MapId() != map || !guiding())
         {
             walking = false;
             return null;
         }
-        return bearing;
+        return aim();
     }
 
     // Whether a pad read was made lately. Called under the gate.
     private bool PadSeen() => padRead is { } at && clock() - at <= PadGoneMilliseconds;
 
-    private string Toggle(int buttons, IReadOnlyList<int>? keys)
+    // Stops it, or starts guidance and walks; the line to say, or null when the beep said its own.
+    private string? Toggle(int buttons, IReadOnlyList<int>? keys)
     {
         lock (gate)
         {
@@ -238,19 +251,24 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
                 walking = false;
                 return "Auto-walk off";
             }
-            if (aim() is null)
-            {
-                return NoTargetText;
-            }
             if (!PadSeen() && moveKeys() is null)
             {
                 return NeedsControllerText;
             }
+        }
+        // Outside the gate: starting the beep speaks.
+        var guided = start();
+        if (!guided.Guiding)
+        {
+            return guided.Line;
+        }
+        lock (gate)
+        {
             walking = true;
             map = field.MapId();
             heldButtons = buttons;
             heldKeys = keys is null ? [] : [.. keys];
-            return "Auto-walk on";
+            return guided.Line;
         }
     }
 
@@ -262,6 +280,12 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         }
     }
 }
+
+/// <summary>What auto-walk's start found (#184): whether guidance now guides, and the line to say, or null when the
+/// beep said its own "Guiding to".</summary>
+/// <param name="Guiding">Whether the beep guides, so it may walk.</param>
+/// <param name="Line">What to say, or null.</param>
+public sealed record WalkStart(bool Guiding, string? Line);
 
 /// <summary>Auto-walk's keys (#184): the key, and the pad's chord of the field's hold button with the walk button.
 /// </summary>

@@ -38,6 +38,39 @@ internal sealed class GuideControl(Beacon beacon, IFieldReads field, NearbyListC
         return said;
     }
 
+    /// <summary>Auto-walk's start (#184, the maintainer's decision of 2026-12-07, after by ear run 6 said "Start the
+    /// guidance beep first" to a thing just picked): the beacon guides to the thing stepped to on the list, started now
+    /// unless it already guides there; with none stepped, to what it already guides to, else to the objective
+    /// <paramref name="objective"/> starts (null when objective guidance is off). One line at most: the beacon's
+    /// "Guiding to", "Walking to" when it already guided there, or why it can't. A read that throws says nothing.
+    /// </summary>
+    [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
+    public WalkStart Walk(Func<string?>? objective)
+    {
+        try
+        {
+            if (list.Stepped() is { } stepped && !Equals(beacon.Target, stepped))
+            {
+                if (Unreached(stepped, out var said) is not { } target)
+                {
+                    return new(false, said);
+                }
+                beacon.Start(target);
+                return new(true, null);
+            }
+            if (beacon.Target is { } guided)
+            {
+                return new(true, $"Walking to {Beacon.Name(guided)}");
+            }
+            objective?.Invoke();
+            return beacon.Active ? new(true, null) : new(false, AutoWalk.NoTargetText);
+        }
+        catch (Exception)
+        {
+            return new(false, null);
+        }
+    }
+
     /// <summary>The stepped thing, or null with <paramref name="said"/> that it's already reached from where the player
     /// stands now. An unreadable pose leaves the test to the beacon's first poll.</summary>
     private BeaconTarget? Unreached(BeaconTarget stepped, out string? said)

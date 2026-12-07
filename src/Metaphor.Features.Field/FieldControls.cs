@@ -32,6 +32,9 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
     /// nearest.</summary>
     public const long StepMemoryMilliseconds = 10_000;
 
+    /// <summary>How long after <see cref="GuideTo"/> auto-walk's start counts as the same press (#184).</summary>
+    public const long HandOverMilliseconds = 500;
+
     private readonly Lock gate = new();
     private readonly Func<FieldBindings> liveBindings;
     private readonly Func<FieldFeature, bool> isOn;
@@ -44,6 +47,10 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
     private readonly WhereAmIControl whereAmI;
     private readonly GuideControl guiding;
     private readonly ObjectiveControl? objective;
+    private readonly Func<long> clock;
+    // What GuideTo last started and when: the map cursor's walk (#1028) hands its target over on the walk key's press.
+    private BeaconTarget? handed;
+    private long handedAt;
     // A zero slot in the key list holds an unbound field key, as the field has always read it (#722).
     private readonly KeyPress toObjective = new() { ZeroSlotHoldsUnboundKey = true };
     private readonly KeyPress nearby = new() { ZeroSlotHoldsUnboundKey = true };
@@ -118,6 +125,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(milliseconds);
         liveBindings = bindings;
+        clock = milliseconds;
         this.isOn = isOn;
         this.announcer = announcer;
         this.log = log;
@@ -302,6 +310,24 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
     /// <summary>Where the beacon points, as <see cref="Beacon.Bearing"/>: what auto-walk steers by (#184).</summary>
     public double? GuideBearing => beacon.Bearing;
 
+    /// <summary>Auto-walk's start (#184): guidance toward the thing picked on the nearby list, what it already guides
+    /// to, or the objective (<see cref="GuideControl.Walk"/>); with guidance off, says so. Right after
+    /// <see cref="GuideTo"/> (the map cursor's walk on the same press) it walks there and says nothing more, the beep
+    /// having said "Guiding to".</summary>
+    public WalkStart WalkStart()
+    {
+        if (!isOn(FieldFeature.Guidance))
+        {
+            return new(false, AutoWalk.GuidanceOffText);
+        }
+        if (Interlocked.Exchange(ref handed, null) is { } given && clock() - handedAt <= HandOverMilliseconds &&
+            Equals(beacon.Target, given))
+        {
+            return new(true, null);
+        }
+        return guiding.Walk(ObjectiveOn() ? objective!.Guide : null);
+    }
+
     /// <summary>Starts the beacon toward <paramref name="target"/>, in place of any target before, as the guide key
     /// does: the map cursor's spot or a bookmark (#877). Does nothing, and returns false, with guidance off.</summary>
     public bool GuideTo(BeaconTarget target)
@@ -312,6 +338,8 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
             return false;
         }
         beacon.Start(target);
+        handedAt = clock();
+        Volatile.Write(ref handed, target);
         return true;
     }
 

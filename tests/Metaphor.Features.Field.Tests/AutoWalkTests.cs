@@ -168,6 +168,57 @@ public sealed class AutoWalkTests
         Assert.False(walk.Walking);
     }
 
+    // #184 (2026-12-07): the start asks for guidance, which says its own line, and walks while it guides.
+    private bool guiding;
+
+    private AutoWalk Starting(WalkStart answer) => new(
+        field, () => aim, announcer, () => enabled, () => new WalkBindings(KeyH, LB, Y),
+        start: () =>
+        {
+            guiding = answer.Guiding;
+            return answer;
+        },
+        guiding: () => guiding);
+
+    [Fact]
+    public void AStartThatGuidesWalksSayingOnlyItsLine()
+    {
+        aim = null;
+        var started = Starting(new(true, null));
+        started.Pad(0, 0, made: true);
+        started.Keys([KeyH]);
+
+        Assert.True(started.Walking);
+        Assert.Empty(Said());
+        Assert.Equal(PadSticks.Rest, started.Sticks(0, 0, PadSticks.Rest));
+        aim = 0;
+        Assert.Equal(PadSticks.Rest with { LeftX = 128, LeftY = 1 }, started.Sticks(0, 0, PadSticks.Rest));
+    }
+
+    [Fact]
+    public void AStartThatCantGuideSaysWhyAndDoesNotWalk()
+    {
+        var started = Starting(new(false, AutoWalk.NoTargetText));
+        started.Pad(0, 0, made: true);
+        started.Keys([KeyH]);
+
+        Assert.False(started.Walking);
+        Assert.Equal([AutoWalk.NoTargetText], Said());
+    }
+
+    [Fact]
+    public void GuidanceEndingStillStopsItSilently()
+    {
+        var started = Starting(new(true, "Walking to Testa"));
+        started.Pad(0, 0, made: true);
+        started.Keys([KeyH]);
+        guiding = false;
+
+        Assert.Equal(PadSticks.Rest, started.Sticks(0, 0, PadSticks.Rest));
+        Assert.False(started.Walking);
+        Assert.Equal(["Walking to Testa"], Said());
+    }
+
     private sealed class WalkField : IFieldReads
     {
         public bool Roaming { get; set; } = true;
