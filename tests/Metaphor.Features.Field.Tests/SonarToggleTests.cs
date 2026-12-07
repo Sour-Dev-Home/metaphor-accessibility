@@ -133,7 +133,7 @@ public sealed class SonarToggleTests
     [Fact]
     public void NothingHappensWhileTheToggleSettingIsOff()
     {
-        var toggle = Toggle("{}");
+        var toggle = Toggle("""{ "field": { "sonarToggle": false } }""");
 
         Assert.Equal([End], toggle.Keys([End]));
         Assert.Equal(Lb | B, toggle.Pad(0, Lb | B, made: true));
@@ -164,10 +164,10 @@ public sealed class SonarToggleTests
     }
 
     [Fact]
-    public void TheToggleIsTestingAndOffByDefault()
+    public void TheToggleIsOnByDefaultAndNotTesting()
     {
-        Assert.True(SettingKey.Of(FieldFeature.SonarToggle).Testing);
-        Assert.False(ModSettings.Defaults.IsOn(FieldFeature.SonarToggle));
+        Assert.False(SettingKey.Of(FieldFeature.SonarToggle).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.SonarToggle));
     }
 
     // Listed, so F2 rebinds both and the key-clash audit (KeyClashAuditTests, #1716) checks the chord.
