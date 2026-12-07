@@ -71,8 +71,10 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     private int? studyState;
     private readonly List<int> prerequisites = [];
 
-    // The archetype whose next focus the list says itself (#1728), by its ClassName serial.
+    // The archetype the list's step says itself (#1728), by its ClassName serial: its next focus isn't said, nor, while
+    // the step is on its way (quietOthers), any other.
     private int? quiet;
+    private bool quietOthers;
 
     /// <param name="serials">The game's messages by serial.</param>
     /// <param name="announcer">Where the lines are said: the menus' speech.</param>
@@ -106,6 +108,11 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             lock (gate)
             {
                 inTree = TreeScreens.Contains(change.ScreenClass);
+                // A step left unfinished when the tree closed, or before a new pick, quiets nothing after it.
+                if (!inTree || (change.Screen == CharacterPick && change.Change == ScreenChange.Entered))
+                {
+                    quiet = null;
+                }
             }
         }
         if (change.Screen != CharacterPick || change.Change == ScreenChange.Left || change.Index < 0)
@@ -168,8 +175,8 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
                 node = resolve.Serial;
                 studyState = null;
                 prerequisites.Clear();
-                said = quiet != resolve.Serial;
-                if (!said)
+                said = quiet is null || (!quietOthers && quiet != resolve.Serial);
+                if (quiet == resolve.Serial)
                 {
                     quiet = null;
                 }
@@ -186,14 +193,28 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     /// </summary>
     public string? Line(int id) => SerialOf(id) is { } serial ? Node(serial) : null;
 
-    /// <summary>The list's step says archetype <paramref name="id"/> itself, so its next focus isn't said (#1728); null
-    /// clears it.</summary>
-    public void Quiet(int? id)
+    /// <summary>Class id <paramref name="id"/>'s name, line and rank in its line, from its ClassName label; null when it
+    /// isn't a used archetype.</summary>
+    public ArchetypeNodeName? Name(int id)
+    {
+        if (SerialOf(id) is not { } serial || ClassNames.Place(serials, serial) is not { } place
+            || ClassNames.Text(serials, serial, cleaner) is not { } name)
+        {
+            return null;
+        }
+        return new ArchetypeNodeName(name, place.Line, LineText(place.Line), place.Rank);
+    }
+
+    /// <summary>The list's step says archetype <paramref name="id"/> itself (#1728): its next focus isn't said, and
+    /// with <paramref name="others"/> no other archetype's either until then, since the cursor's way there may cross
+    /// them; null clears it.</summary>
+    public void Quiet(int? id, bool others)
     {
         var serial = id is { } some ? SerialOf(some) : null;
         lock (gate)
         {
             quiet = serial;
+            quietOthers = serial is not null && others;
         }
     }
 
@@ -309,8 +330,13 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         {
             return null;
         }
-        var lineSerial = LinesBeforeFirst + place.Line;
-        var line = ClassNames.Line(serials, lineSerial) == place.Line ? serials.TextOf(lineSerial, cleaner) : null;
-        return string.Join(", ", new[] { name, line, $"rank {place.Rank}" }.OfType<string>());
+        return string.Join(", ", new[] { name, LineText(place.Line), $"rank {place.Rank}" }.OfType<string>());
+    }
+
+    // Line n's name, ATCategoryName_n, checked against its label.
+    private string? LineText(int line)
+    {
+        var lineSerial = LinesBeforeFirst + line;
+        return ClassNames.Line(serials, lineSerial) == line ? serials.TextOf(lineSerial, cleaner) : null;
     }
 }

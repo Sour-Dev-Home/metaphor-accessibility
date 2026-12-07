@@ -300,10 +300,56 @@ public sealed class ArchetypeTreeFocusTests
     }
 
     [Fact]
+    public void TheListGetsEachArchetypesNameLineAndRank()
+    {
+        Assert.Equal(new ArchetypeNodeName("Hacker", 1, "Seeker", 3), focus.Name(2));
+        Assert.Null(focus.Name(3));
+    }
+
+    // By ear 2026-12-07: the cursor's way to the step's archetype crossed another, whose focus line was said.
+    [Fact]
+    public void AQuietSilencesEveryFocusOnTheWayToItsArchetype()
+    {
+        OpenPick();
+        focus.Quiet(2, others: true);
+        Node(Brute);
+        Node(Hacker);
+        Node(Brute);
+
+        Assert.Equal(["Brute, Warrior, rank 2"], Said().Skip(1));
+    }
+
+    // After the step spoke, only its own archetype's late focus is kept quiet; a move by hand to another is said.
+    [Fact]
+    public void AQuietForItsArchetypeAloneLetsOthersBeSaid()
+    {
+        OpenPick();
+        focus.Quiet(2, others: false);
+        Node(Brute);
+        Node(Hacker);
+        Node(Brute);
+
+        Assert.Equal(["Brute, Warrior, rank 2", "Brute, Warrior, rank 2"], Said().Skip(1));
+    }
+
+    // Review of this change: a quiet left when the tree closed muted the next visit's first focus.
+    [Fact]
+    public void ANewPickEndsAQuietLeftBehind()
+    {
+        OpenPick();
+        focus.Quiet(2, others: true);
+        Cursor(RootClass, 0);
+        OpenPick();
+        Node(Brute);
+
+        Assert.Equal("Brute, Warrior, rank 2", Said().Last());
+    }
+
+    [Fact]
     public void AQuietedArchetypesNextFocusIsNotSaidButItsStateIsKept()
     {
         OpenPick();
-        focus.Quiet(2);
+        focus.Quiet(2, others: true);
         Node(Hacker);
         Assert.Null(focus.State(2));
         messages.Resolved(new SerialResolved(Studied, 6));

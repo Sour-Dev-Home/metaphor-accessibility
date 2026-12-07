@@ -6,22 +6,31 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Menus;
 
 /// <summary>Speaks the Archetype details skill list that opens after a battle when a member learns a skill (#219), as the
-/// camp Skill list speaks its own (<see cref="SkillFocus"/>): on opening the member and archetype, then the tab, the
+/// camp Skill list speaks its own (<see cref="SkillFocus"/>): on opening the archetype and member, then the tab, the
 /// skill and its position; each move the skill and position; each tab switch the tab's name first. The details key
 /// reads the skill's description. Names are the ones the game fetched: the tabs' (<c>MainMenu_Skill_06</c> to
 /// <c>_08</c>, in the order fetched), each row's skill name, the member's and the archetype's. Each line cuts off the
 /// last. Safe to call from several threads.</summary>
 /// <remarks>On build 548ddc95 (Steam 18330018) the view fetched each row's description (flags 7) just before its name
 /// (flags 9), the reverse of the camp list, and each tab has its own cursor manager; going back to a tab fetched nothing
-/// (docs/raw-sources/new-skill-view-message-log-2026-12-01.md). The tab names follow the managers in the order they
-/// first show, so a first switch to the left would name the wrong tab: <c>[NEEDS VERIFICATION]</c> by ear (#219). Which
-/// row is the skill just learned isn't known, so the opening doesn't say it.</remarks>
+/// (docs/raw-sources/new-skill-view-message-log-2026-12-01.md). The camp's details views (from Equipment or Status) come
+/// the same way. A view opens with a fetch of <c>System_Class_Detail</c>, which a tab switch doesn't make, though some
+/// switches fetch the tab names again (docs/findings/archetype-details-open-and-tab-switch-logged.md); the opening
+/// says "&lt;archetype&gt;, &lt;character&gt;, &lt;tab&gt;". The game's own tab index (<c>+0x1738</c> of the view's
+/// owner) isn't read: no hook sees the owner, since its tab getter is byte-identical in three classes and a hook needs
+/// one match. So a view opens on its first tab, as the setup sets it, and the tab names follow the managers in the order
+/// they first show after that: a first switch to the left would name the wrong tab, <c>[NEEDS VERIFICATION]</c> by ear
+/// (#219). Which row is the skill just learned isn't known, so the opening doesn't say it.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.NewSkillView)]
 public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
 {
     /// <summary>The view, named from its unclassed cursor by <see cref="SkillGetScreens"/>; shown outside the menus.
     /// </summary>
     public static Screen Screen { get; } = new("New skill", SkillGetScreens.ScreenClass, OutsideMenus: true);
+
+    // Fetched as a details view opens, before its tab names, and not at a tab switch: the 2026-12-01 new-skill view and
+    // the 2026-12-07 camp details (docs/findings/archetype-details-open-and-tab-switch-logged.md).
+    private const string OpenLabel = "System_Class_Detail";
 
     private const int NameFlags = SkillFocus.NameFlags;
     private const int DescriptionFlags = SkillFocus.DescriptionFlags;
@@ -54,6 +63,10 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
         this.cleaner = cleaner;
     }
 
+    /// <summary>The protagonist's name as the player typed it, or null when it can't be read: said when the view fetched
+    /// no member name.</summary>
+    public Func<string?>? ProtagonistName { get; init; }
+
     /// <summary>Whether the view speaks now, read at each details press; on by default.</summary>
     public Func<bool> On { get; init; } = () => true;
 
@@ -64,7 +77,14 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
         var label = serials.FindBySerial(resolve.Serial)?.Label;
         lock (gate)
         {
-            if (label == SkillGetScreens.FirstTabLabel)
+            if (label == OpenLabel)
+            {
+                // A view opening, not a tab switch: the switches fetch the tab names again, but not this.
+                Forget();
+                member = null;
+                archetype = null;
+            }
+            else if (label == SkillGetScreens.FirstTabLabel)
             {
                 tabNames.Clear();
                 tabNames.Add(resolve.Serial);
@@ -210,7 +230,9 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
         if (managers.Count == 0)
         {
             viewMember = member;
-            toSay = [Text(member), Text(archetype)];
+            // The protagonist's view fetches no member name, as the Archetype Tree's pick doesn't for its row 0.
+            var character = member is { } fetched ? Text(fetched) : archetype is null ? null : ProtagonistName?.Invoke();
+            toSay = [Text(archetype), character];
         }
         managers.Add(input.Manager);
         rows[input.Manager] = spare;
