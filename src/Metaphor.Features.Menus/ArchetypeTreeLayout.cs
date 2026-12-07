@@ -104,4 +104,75 @@ public interface IArchetypeTreeView
     /// <summary>Moves the cursor onto node <paramref name="id"/> through the game's own cursor move; false when its
     /// position or the cursor couldn't be read, or the move can't be called.</summary>
     bool MoveTo(int id);
+
+    /// <summary>Node <paramref name="id"/>'s spot on the tree, from the game's own position getter (the one the hit test
+    /// uses), without the view's scroll; null when it can't be read.</summary>
+    (float X, float Y)? Position(int id);
+}
+
+/// <summary>An archetype's name, its line (the <c>ClassName_&lt;line&gt;_&lt;rank&gt;</c> label's numbers) and the line's
+/// name, for the list (#1728).</summary>
+public sealed record ArchetypeNodeName(string Name, int Line, string? LineName, int Rank);
+
+/// <summary>The list's order (#1728, the maintainer's decision of 2026-12-07): line by line in the order the lines sit on
+/// the tree, and within a line from its base outwards. Each archetype's line is its ClassName label's
+/// (docs/findings/class-name-and-battle-item-tab-serials.md); where it sits is the game's own node position
+/// (docs/findings/archetype-tree-cursor-jump-static.md). A line's base is taken as its lowest rank; lines go in reading
+/// order of their bases (top to bottom, then left to right), and a line's archetypes by their distance from its base,
+/// then rank. All three are [NEEDS VERIFICATION] against the tree as shown: the labels' ranks
+/// give no tier (a line's third is an elite in some lines and a royal archetype in others), and the list logs each
+/// line's base spot on its first step so a session can pin the layout. Without every position, lines go by number and
+/// archetypes by rank.</summary>
+public static class ArchetypeTreeOrder
+{
+    // Spots this close count as one row or one distance: the positions are floats from a layout.
+    private const float Tolerance = 1f;
+
+    /// <summary>The class ids of <paramref name="nodes"/> in the list's order.</summary>
+    public static IReadOnlyList<int> Of(IEnumerable<(int Id, ArchetypeNodeName Name, (float X, float Y)? At)> nodes)
+    {
+        ArgumentNullException.ThrowIfNull(nodes);
+        var all = nodes.ToList();
+        if (all.Any(node => node.At is null))
+        {
+            return [.. all.OrderBy(node => node.Name.Line).ThenBy(node => node.Name.Rank).ThenBy(node => node.Id)
+                .Select(node => node.Id)];
+        }
+        var lines = all.GroupBy(node => node.Name.Line).Select(line =>
+        {
+            var members = line.ToList();
+            var at = members.OrderBy(node => node.Name.Rank).ThenBy(node => node.Id).First().At!.Value;
+            var away = Groups(members.Select(node => Distance(at, node.At!.Value)));
+            var ordered = members
+                .OrderBy(node => away(Distance(at, node.At!.Value)))
+                .ThenBy(node => node.Name.Rank)
+                .ThenBy(node => node.Id)
+                .Select(node => node.Id);
+            return (Base: at, Line: line.Key, Ids: ordered.ToList());
+        }).ToList();
+        var row = Groups(lines.Select(line => line.Base.Y));
+        return [.. lines.OrderBy(line => row(line.Base.Y)).ThenBy(line => line.Base.X).ThenBy(line => line.Line)
+            .SelectMany(line => line.Ids)];
+    }
+
+    private static float Distance((float X, float Y) from, (float X, float Y) to) =>
+        MathF.Sqrt(((to.X - from.X) * (to.X - from.X)) + ((to.Y - from.Y) * (to.Y - from.Y)));
+
+    // Each value's group, counted up from the smallest: sorted values within Tolerance of the one before share a group.
+    private static Func<float, int> Groups(IEnumerable<float> values)
+    {
+        var group = new Dictionary<float, int>();
+        float? last = null;
+        var at = 0;
+        foreach (var value in values.Distinct().Order())
+        {
+            if (last is { } before && value - before > Tolerance)
+            {
+                at++;
+            }
+            group[value] = at;
+            last = value;
+        }
+        return value => group[value];
+    }
 }

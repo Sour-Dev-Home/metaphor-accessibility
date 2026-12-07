@@ -16,6 +16,7 @@ public sealed class NewSkillFocusTests
     private const int Settle = 0x1;
     private const int Down = 0x15;
     private const int TabFirst = 1142;
+    private const int OpenSerial = TabFirst + 3;
     private const int MemberFirst = 0;
     private const int ClassFirst = 1082;
     private const int SkillFirst = 6749;
@@ -36,7 +37,7 @@ public sealed class NewSkillFocusTests
     {
         var serials = new MessageSerials(
         [
-            new SerialRange("message/system/System_Message.msg", TabFirst, 3),
+            new SerialRange("message/system/System_Message.msg", TabFirst, 4),
             new SerialRange(MessageSerials.CharacterNames, MemberFirst, 2),
             new SerialRange(MessageSerials.ClassNames, ClassFirst, 1),
             new SerialRange(MessageSerials.SkillNames, SkillFirst, 5),
@@ -44,7 +45,10 @@ public sealed class NewSkillFocusTests
         ]);
         cursors = new CursorEvents(() => now);
         var screens = new MenuScreens(KnownScreens.All);
-        focus = new NewSkillFocus(serials, announcer, new TextCleaner(TextCleanerRules.None));
+        focus = new NewSkillFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
+        {
+            ProtagonistName = () => "Hero",
+        };
         named = new SkillGetScreens(serials, focus, screens) { On = () => on };
         cursors.Observe(named);
         screens.Observe(focus);
@@ -53,7 +57,8 @@ public sealed class NewSkillFocusTests
         messages.ObserveSerials(named);
         messages.ObserveSerials(focus);
         Compile("EN/message/system/System_Message.msg",
-            ("MainMenu_Skill_06", "Archetype"), ("MainMenu_Skill_07", "Synthesis"), ("MainMenu_Skill_08", "Inherited"));
+            ("MainMenu_Skill_06", "Archetype"), ("MainMenu_Skill_07", "Synthesis"), ("MainMenu_Skill_08", "Inherited"),
+            ("System_Class_Detail", "Study"));
         Compile("EN/message/CharaName.msg", ("CharaName_PC01", "Will"), ("CharaName_PC06", "Eupha"));
         Compile("EN/message/ClassName.msg", ("ClassName_01_02", "Magic Seeker"));
         Compile("EN/message/system/Skill_Message_1.msg", [.. SkillTexts.Select((text, at) => ($"SkillName_{at}", text))]);
@@ -61,9 +66,16 @@ public sealed class NewSkillFocusTests
             [.. DescriptionTexts.Select((text, at) => ($"SkillText_{at}", text))]);
     }
 
-    // The opening as the session logged it: the tab names (Archetype, Inherited, Synthesis), each row's description
-    // then its name, then the member and the archetype.
+    // The opening as the sessions logged it: System_Class_Detail, then what a tab switch may fetch too.
     private void Opened(params int[] skills)
+    {
+        Resolve(OpenSerial, 8);
+        Switched(skills);
+    }
+
+    // The tab names (Archetype, Inherited, Synthesis), each row's description then its name, then the member and the
+    // archetype: an opening's fetches after System_Class_Detail, and some tab switches' (2026-12-07).
+    private void Switched(params int[] skills)
     {
         Tabs();
         Rows(skills);
@@ -93,7 +105,7 @@ public sealed class NewSkillFocusTests
         Opened(0, 1, 2);
         Cursor(2, count: 3);
 
-        Assert.Equal(["Eupha, Magic Seeker, Archetype, Zio, 3 of 3"], Said());
+        Assert.Equal(["Magic Seeker, Eupha, Archetype, Zio, 3 of 3"], Said());
     }
 
     [Fact]
@@ -112,7 +124,7 @@ public sealed class NewSkillFocusTests
     {
         Opened(0, 1, 2);
         Cursor(0, count: 3);
-        Opened(3);
+        Switched(3);
         Cursor(0, count: 1, manager: 0xb0);
         Rows(4);
         Cursor(0, count: 1, manager: 0xc0);
@@ -120,9 +132,56 @@ public sealed class NewSkillFocusTests
         Cursor(0, count: 3);
 
         Assert.Equal(
-            ["Eupha, Magic Seeker, Archetype, Agi, 1 of 3", "Inherited, Garu, 1 of 1", "Synthesis, Bufu, 1 of 1",
+            ["Magic Seeker, Eupha, Archetype, Agi, 1 of 3", "Inherited, Garu, 1 of 1", "Synthesis, Bufu, 1 of 1",
                 "Inherited, Garu, 1 of 1", "Archetype, Agi, 1 of 3"],
             Said());
+    }
+
+    // By ear 2026-12-07: a fresh opening, after a view that saw one tab, said "Inherited" for the first tab.
+    [Fact]
+    public void AFreshOpeningIsOnTheFirstTabWhateverTheLastViewSaw()
+    {
+        Opened(0, 1, 2);
+        Cursor(0, count: 3);
+        Opened(0, 1, 2);
+        Cursor(0, count: 3, manager: 0xb0);
+
+        Assert.Equal("Magic Seeker, Eupha, Archetype, Agi, 1 of 3", Said().Last());
+    }
+
+    // By ear 2026-12-07: switches that fetched the tab names again named Inherited "Synthesis" and Synthesis
+    // "Archetype".
+    [Fact]
+    public void SwitchesThatFetchTheTabNamesAgainNameEachTabInTheGamesOrder()
+    {
+        Opened(0);
+        Cursor(0, count: 1, manager: 0x90);
+        Opened(0, 1, 2);
+        Cursor(0, count: 3);
+        Switched(3);
+        Cursor(0, count: 1, manager: 0xb0);
+        Rows(4);
+        Cursor(0, count: 1, manager: 0xc0);
+        Switched();
+        Cursor(0, count: 3);
+
+        Assert.Equal(
+            ["Magic Seeker, Eupha, Archetype, Agi, 1 of 3", "Inherited, Garu, 1 of 1", "Synthesis, Bufu, 1 of 1",
+                "Archetype, Agi, 1 of 3"],
+            Said().Skip(1));
+    }
+
+    // The protagonist's view fetches no member name (2026-12-07): the typed name is said in its place.
+    [Fact]
+    public void TheProtagonistsViewSaysTheTypedName()
+    {
+        Resolve(OpenSerial, 8);
+        Tabs();
+        Rows(0);
+        Resolve(ClassFirst, 9);
+        Cursor(0, count: 1);
+
+        Assert.Equal(["Magic Seeker, Hero, Archetype, Agi, 1 of 1"], Said());
     }
 
     [Fact]
@@ -188,7 +247,7 @@ public sealed class NewSkillFocusTests
             "RootMenuChoice@ope@ui@app", 3));
         Cursor(1, count: 2);
 
-        Assert.Equal(["Eupha, Magic Seeker, Archetype, Agi, 1 of 2"], Said());
+        Assert.Equal(["Magic Seeker, Eupha, Archetype, Agi, 1 of 2"], Said());
     }
 
     [Fact]
@@ -202,7 +261,7 @@ public sealed class NewSkillFocusTests
         Resolve(ClassFirst, 9);
         Cursor(0, count: 1, manager: 0xe0);
 
-        Assert.Equal("Will, Magic Seeker, Archetype, Zio, 1 of 1", Said().Last());
+        Assert.Equal("Magic Seeker, Will, Archetype, Zio, 1 of 1", Said().Last());
     }
 
     private static ScreenEvent Focus(int index, int count) =>

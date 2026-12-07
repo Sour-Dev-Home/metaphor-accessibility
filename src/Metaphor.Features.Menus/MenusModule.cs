@@ -358,6 +358,7 @@ public sealed class MenusModule : IFeatureModule
         var newSkill = new NewSkillFocus(serials, context.Output(MenusFeature.NewSkillView).Through(reader), cleaner)
         {
             On = () => settings.Current.IsOn(MenusFeature.NewSkillView),
+            ProtagonistName = Protagonist,
         };
         screens.Observe(newSkill);
         events.ObserveSerials(newSkill);

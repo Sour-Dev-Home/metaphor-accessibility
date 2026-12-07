@@ -26,12 +26,22 @@ public sealed class ArchetypeTreeListTests
 
     private sealed class FakeSpeech : IArchetypeNodeSpeech
     {
+        // Two lines: Alpha (2 its base, 5) and Beta (9 its base, 7, 12).
+        private static readonly Dictionary<int, ArchetypeNodeName> Names = new()
+        {
+            [2] = new("Archetype 2", 1, "Alpha", 1),
+            [5] = new("Archetype 5", 1, "Alpha", 2),
+            [9] = new("Archetype 9", 2, "Beta", 1),
+            [7] = new("Archetype 7", 2, "Beta", 2),
+            [12] = new("Archetype 12", 2, "Beta", 3),
+        };
+
         public Dictionary<int, string> States { get; } = [];
-        public List<int?> Quieted { get; } = [];
+        public List<string> Quieted { get; } = [];
 
-        public string? Line(int id) => id is 2 or 5 or 7 or 9 ? $"Archetype {id}, Line, rank 1" : null;
+        public ArchetypeNodeName? Name(int id) => Names.GetValueOrDefault(id);
 
-        public void Quiet(int? id) => Quieted.Add(id);
+        public void Quiet(int? id, bool others) => Quieted.Add(id is null ? "-" : others ? $"{id}+" : $"{id}");
 
         public string? State(int id) => States.GetValueOrDefault(id);
     }
@@ -44,6 +54,9 @@ public sealed class ArchetypeTreeListTests
         public IReadOnlyList<ArchetypeTreeNode> Nodes { get; set; } = [];
         public bool Lands { get; set; } = true;
         public List<int> Moves { get; } = [];
+        public Dictionary<int, (float X, float Y)> Spots { get; } = [];
+
+        public (float X, float Y)? Position(int id) => Spots.TryGetValue(id, out var spot) ? spot : null;
 
         // The game's move puts the cursor on the node, and its own frame hit-tests it before the list's next frame.
         public bool MoveTo(int id)
@@ -61,6 +74,16 @@ public sealed class ArchetypeTreeListTests
     {
         list.Frame(view);
         now += 16;
+    }
+
+    // Frames every 16 ms until the clock reads at least at - 16, then sets it to at for the next frame.
+    private void Until(long at)
+    {
+        while (now + 16 < at)
+        {
+            Frame();
+        }
+        now = at;
     }
 
     private IEnumerable<string> Said() => announcer.Said.Select(said => said.Text);
@@ -89,10 +112,54 @@ public sealed class ArchetypeTreeListTests
 
         // One move per step: the landing is checked from the next frame.
         Assert.Equal([9, 5, 2], view.Moves);
+        // The line is said when it changes from the one the step left.
         Assert.Equal(
-            ["Archetype 9, Line, rank 1, not studied, 3 of 3", "Archetype 5, Line, rank 1, studied, 2 of 3",
-                "Archetype 2, Line, rank 1, studied, 1 of 3"],
+            ["Beta line, Archetype 9, rank 1, not studied, 3 of 3", "Alpha line, Archetype 5, rank 2, studied, 2 of 3",
+                "Archetype 2, rank 1, studied, 1 of 3"],
             Said());
+    }
+
+    // The maintainer's decision of 2026-12-07: line by line as they sit on the tree, each from its base out.
+    [Fact]
+    public void TheOrderIsLineByLineAsTheySitThenOutFromEachBase()
+    {
+        ArchetypeNodeName Named(int line, int rank) => new("A", line, "L", rank);
+
+        // Line 2's base sits above line 1's; in line 2, rank 3 sits nearer the base than rank 2.
+        var order = ArchetypeTreeOrder.Of(
+        [
+            (2, Named(1, 1), (0f, 100f)), (5, Named(1, 2), (50f, 100f)),
+            (9, Named(2, 1), (0f, 0f)), (7, Named(2, 2), (200f, 0f)), (12, Named(2, 3), (100f, 0f)),
+        ]);
+        // Bases in one column go top to bottom; in one row, left to right.
+        var row = ArchetypeTreeOrder.Of([(2, Named(1, 1), (300f, 0.4f)), (9, Named(2, 1), (0f, 0.6f))]);
+        // Without every spot: by line number, then rank.
+        var unread = ArchetypeTreeOrder.Of([(9, Named(2, 1), (0f, 0f)), (5, Named(1, 2), null), (2, Named(1, 1), (0f, 9f))]);
+
+        Assert.Equal([9, 12, 7, 2, 5], order);
+        Assert.Equal([9, 2], row);
+        Assert.Equal([2, 5, 9], unread);
+    }
+
+    [Fact]
+    public void AStepFollowsTheTreesLayout()
+    {
+        view.Nodes = [new(2, 0), new(5, 0), new(7, 0), new(9, 0), new(12, 0)];
+        view.Spots[2] = (0, 100);
+        view.Spots[5] = (50, 100);
+        view.Spots[9] = (0, 0);
+        view.Spots[7] = (200, 0);
+        view.Spots[12] = (100, 0);
+        view.Focused = 9;
+        Frame();
+        list.Step(1);
+        Frame();
+        Frame();
+        now += ArchetypeTreeList.StateMilliseconds;
+        Frame();
+
+        Assert.Equal(["Archetype 12, rank 3, 2 of 5"], Said());
+        Assert.Contains(notes, note => note == "archetype tree: line bases 1 at 0,100; 2 at 0,0");
     }
 
     [Fact]
@@ -109,12 +176,13 @@ public sealed class ArchetypeTreeListTests
         Frame();
         Frame();
 
-        Assert.Equal(["First. Archetype 2, Line, rank 1, studied, 1 of 3", "Last. Archetype 9, Line, rank 1, studied, 3 of 3"],
+        Assert.Equal(
+            ["First. Alpha line, Archetype 2, rank 1, studied, 1 of 3", "Last. Beta line, Archetype 9, rank 1, studied, 3 of 3"],
             Said());
     }
 
     [Fact]
-    public void TheStepQuietsTheFocusLineThenClearsItOnceSaid()
+    public void TheStepQuietsEveryFocusLineThenOnlyItsNodesOnceSaid()
     {
         speech.States[2] = "studied";
         Frame();
@@ -122,7 +190,7 @@ public sealed class ArchetypeTreeListTests
         Frame();
         Frame();
 
-        Assert.Equal([2, null], speech.Quieted);
+        Assert.Equal(["2+", "2"], speech.Quieted);
     }
 
     // Review of #1728: a jump left when the tree closed came back on the next visit, and its quiet stayed set.
@@ -137,7 +205,7 @@ public sealed class ArchetypeTreeListTests
         Frame();
 
         Assert.Equal([2], view.Moves);
-        Assert.Equal([2, null], speech.Quieted);
+        Assert.Equal(["2+", "-"], speech.Quieted);
         Assert.Empty(Said());
     }
 
@@ -154,7 +222,7 @@ public sealed class ArchetypeTreeListTests
         Frame();
 
         Assert.Equal([2], view.Moves);
-        Assert.Equal([2, null], speech.Quieted);
+        Assert.Equal(["2+", "-"], speech.Quieted);
     }
 
     [Fact]
@@ -162,33 +230,91 @@ public sealed class ArchetypeTreeListTests
     {
         Frame();
         list.Step(1);
-        for (var i = 0; i < ArchetypeTreeList.StateFrames; i++)
-        {
-            Frame();
-            Assert.Empty(Said());
-        }
+        Frame();
+        var landed = now;
+        Frame();
+        now = landed + ArchetypeTreeList.StateMilliseconds - 1;
         Frame();
         Assert.Empty(Said());
+        now = landed + ArchetypeTreeList.StateMilliseconds;
         Frame();
 
-        Assert.Equal(["Archetype 2, Line, rank 1, 1 of 3"], Said());
+        Assert.Equal(["Alpha line, Archetype 2, rank 1, 1 of 3"], Said());
         Assert.Contains(notes, note => note.StartsWith("archetype tree: landed on 2 (node state 0)", StringComparison.Ordinal));
     }
 
+    // By ear 2026-12-07: at 200 frames a second, a move every frame for 30 frames never let the game's snap land, so
+    // each step missed, spoke, and the tree's own focus line followed ~200 ms later.
     [Fact]
-    public void AMissedJumpMovesAgainThenSpeaksAndNotes()
+    public void AStepMovesOnceThenOnceMoreAndSpeaksAfterASecondWithoutLanding()
     {
         view.Lands = false;
         Frame();
         list.Step(1);
-        for (var i = 0; i <= ArchetypeTreeList.MoveFrames; i++)
+        var moved = now;
+        Frame();
+        for (var i = 0; i < 20; i++)
         {
             Frame();
         }
+        Assert.Single(view.Moves);
+        now = moved + ArchetypeTreeList.RetryMilliseconds;
+        Frame();
+        now = moved + ArchetypeTreeList.GiveUpMilliseconds - 1;
+        Frame();
+        Assert.Empty(Said());
+        now = moved + ArchetypeTreeList.GiveUpMilliseconds;
+        Frame();
 
-        Assert.Equal(ArchetypeTreeList.MoveFrames, view.Moves.Count);
-        Assert.Equal(["Archetype 2, Line, rank 1, 1 of 3"], Said());
+        Assert.Equal([2, 2], view.Moves);
+        Assert.Equal(["Alpha line, Archetype 2, rank 1, 1 of 3"], Said());
         Assert.Contains(notes, note => note.StartsWith("archetype tree: missed 2", StringComparison.Ordinal));
+    }
+
+    // By ear 2026-12-07: "Berserker, Berserker, rank 1, 37 of 39" then the focus line "Berserker, Berserker, rank 1"
+    // when the cursor landed after the step had spoken.
+    [Fact]
+    public void AfterAStepSpeaksItsNodesNextFocusStaysQuietForASecond()
+    {
+        view.Lands = false;
+        Frame();
+        list.Step(1);
+        var moved = now;
+        Frame();
+        Until(moved + ArchetypeTreeList.GiveUpMilliseconds);
+        var said = now;
+        Frame();
+        Assert.Single(Said());
+        // Every focus while on the way, then only the node's own.
+        Assert.Equal(["2+", "2"], speech.Quieted);
+        view.Focused = 2;
+        Until(said + ArchetypeTreeList.QuietMilliseconds - 1);
+        Assert.Equal(["2+", "2"], speech.Quieted);
+        Until(said + ArchetypeTreeList.QuietMilliseconds);
+        Frame();
+
+        Assert.Equal(["2+", "2", "-"], speech.Quieted);
+    }
+
+    // Review of this change: after a step spoke, a move by hand was muted for a second.
+    [Fact]
+    public void AMoveByHandAfterAStepEndsTheQuiet()
+    {
+        view.Lands = false;
+        view.Focused = 9;
+        Frame();
+        list.Step(1);
+        var moved = now;
+        Frame();
+        Until(moved + ArchetypeTreeList.GiveUpMilliseconds);
+        Frame();
+        view.Focused = 5;
+        Frame();
+
+        Assert.Equal(["2+", "2", "-"], speech.Quieted);
+        list.Step(1);
+        Frame();
+        Assert.Equal(9, view.Moves.Last());
     }
 
     [Fact]

@@ -14,8 +14,9 @@ namespace Metaphor.Hooks;
 /// <c>+0x4880</c> part, which the hit test itself calls for each node (an id outside 1 to 58 gives a fixed spot), and
 /// the cursor move <c>0xab4000(Main* layout, const float2* delta)</c>, which the scene's input step calls with the
 /// stick's move: it shows the cursor, moves it by the delta within the tree's bounds (scrolling the view), and holds
-/// off the snap to the nearest node for a moment. Only an id read from the layout's own node list is passed, and only
-/// in mode 1 with the ready byte set (<see cref="ArchetypeTreeLayout.TakesInput"/>). Both come through
+/// off the snap to the nearest node for a moment. Only an id read from the layout's own node list is passed, the move
+/// only in mode 1 with the ready byte set (<see cref="ArchetypeTreeLayout.TakesInput"/>); the position getter alone
+/// also gives the list each node's spot for its order (#1728), on a step's key press. Both come through
 /// <see cref="Calls"/>, so the loader hands them over only on a game build this hook names and only where every
 /// signature matched exactly once (ground rule 2); on any other build nothing is installed or called. The frame's
 /// float travels in <c>xmm1</c>, which the shape passes on untouched.</para></summary>
@@ -62,10 +63,27 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
     // Puts the cursor on node id's spot: its position from the game, plus the view's offset, less the cursor, as one move.
     private bool Move(nint layout, int id)
     {
-        if (nodePosition == null || moveCursor == null || id is < 1 or > ArchetypeTreeLayout.MaxNodes
+        if (moveCursor == null || Position(layout, id) is not { } position
             || Pair(layout + ArchetypeTreeLayout.View) is not { } view || Pair(layout + ArchetypeTreeLayout.Cursor) is not { } cursor)
         {
             return false;
+        }
+        var (x, y) = ArchetypeTreeLayout.Delta(view, position, cursor);
+        var delta = new[] { x, y, 0f, 0f };
+        fixed (float* by = delta)
+        {
+            moveCursor(layout, (nint)by);
+        }
+        return true;
+    }
+
+    // Node id's spot from the game's getter, which the hit test calls the same way; null outside 1 to 58 or when the
+    // getter isn't there or gives no finite spot.
+    private (float X, float Y)? Position(nint layout, int id)
+    {
+        if (nodePosition == null || id is < 1 or > ArchetypeTreeLayout.MaxNodes)
+        {
+            return null;
         }
         // 16 bytes for a getter that copies a vector out; only its first two floats are read. The mod's own arrays,
         // pinned for the call, so nothing is read through a raw pointer here (rule 10).
@@ -74,17 +92,7 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
         {
             nodePosition(layout + ArchetypeTreeLayout.Positions, (nint)at, id);
         }
-        if (!float.IsFinite(position[0]) || !float.IsFinite(position[1]))
-        {
-            return false;
-        }
-        var (x, y) = ArchetypeTreeLayout.Delta(view, (position[0], position[1]), cursor);
-        var delta = new[] { x, y, 0f, 0f };
-        fixed (float* by = delta)
-        {
-            moveCursor(layout, (nint)by);
-        }
-        return true;
+        return float.IsFinite(position[0]) && float.IsFinite(position[1]) ? (position[0], position[1]) : null;
     }
 
     private static (float X, float Y)? Pair(nint address)
@@ -126,6 +134,10 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
         }
 
         public bool MoveTo(int id) => TakesInput && Nodes.Any(node => node.Id == id) && hook.Move(layout, id);
+
+        // Only for an id from the layout's own node list, as the move.
+        public (float X, float Y)? Position(int id) =>
+            Nodes.Any(node => node.Id == id) ? hook.Position(layout, id) : null;
 
         private int? Mode => ModuleMemoryReader.ReadInt32(layout + ArchetypeTreeLayout.Mode);
 
