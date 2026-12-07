@@ -69,30 +69,80 @@ public sealed class MemorandumEntryFocusTests
         cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, Settle, Result: 1, Top: index, Row: 0, Flags: 0x66,
             MemorandumList.ScreenClass, Count: count, RowId: entry));
 
-    private void Open() =>
+    // The entry screen at the page its choice shows (+0x3f8, 1 the first), null when unread.
+    private void Open(int? page = 1) =>
         cursors.Handled(new CursorInput(0xb0, ClassRva: 0x100, Settle, Result: 1, Top: 0, Row: 0, Flags: 0x47,
-            "GlossaryChoice@ope@ui@app", Count: 0));
+            "GlossaryChoice@ope@ui@app", Count: 0, Shown: page));
 
     private IEnumerable<string> Said() => announcer.Said.Select(said => said.Text);
 
+    // #1087 by-ear 2026-12-07 run 6: the whole entry as one line was cut by the next press; one page at a time.
     [Fact]
-    public void OpeningAnEntrySaysItsTitleThenEachPageInOrder()
+    public void OpeningATwoPageEntrySaysItsTitleThePageCountAndTheFirstPageOnly()
     {
         Row(index: 1, entry: 1);
         Row(index: 0, entry: 0);
         Open();
 
         Assert.Equal(
-            ["Memorandum, Made title 2, 2 of 2", "Made title 1, 1 of 2", "Made title 1. Page one. Page two."], Said());
+            ["Memorandum, Made title 2, 2 of 2", "Made title 1, 1 of 2", "Made title 1, page 1 of 2. Page one."],
+            Said());
     }
 
     [Fact]
-    public void AOnePageEntrySaysItsTitleAndThatPage()
+    public void TurningThePageSaysItsNumberAndTextAndTurningBackSaysTheFirstAgain()
+    {
+        Row(index: 0, entry: 0);
+        Open();
+        Open(page: 2);
+        Open(page: 1);
+
+        Assert.Equal(
+            ["Made title 1, page 1 of 2. Page one.", "Page 2 of 2. Page two.", "Page 1 of 2. Page one."],
+            Said().Skip(1));
+        Assert.All(announcer.Said, said => Assert.True(said.Interrupt));
+    }
+
+    // An unread page is the first, as every entry opens there (GlossaryChoice's vf14 sets it to 1).
+    [Fact]
+    public void AnEntryWhosePageIsUnreadOpensAtItsFirstPage()
+    {
+        Row(index: 0, entry: 0);
+        Open(page: null);
+
+        Assert.Equal("Made title 1, page 1 of 2. Page one.", Said().Last());
+    }
+
+    // A page number past the entry's pages names no page and says nothing.
+    [Fact]
+    public void APageBeyondTheEntrysPagesSaysNothing()
+    {
+        Row(index: 0, entry: 0);
+        Open();
+        Open(page: 3);
+
+        Assert.Equal("Made title 1, page 1 of 2. Page one.", Said().Last());
+    }
+
+    [Fact]
+    public void AOnePageEntrySaysItsTitleAndThatPageWithNoPageCount()
     {
         Row(index: 0, entry: 1);
         Open();
 
         Assert.Equal("Made title 2. Only page.", Said().Last());
+    }
+
+    // An entry opened from a row with no number has no pages to turn.
+    [Fact]
+    public void APageTurnOnAnUnknownEntrySaysNothing()
+    {
+        Row(index: 1, entry: 0);
+        Row(index: 0, entry: null);
+        Open();
+        Open(page: 2);
+
+        Assert.Equal(["Memorandum, Made title 1, 2 of 2", "1 of 2"], Said());
     }
 
     [Fact]

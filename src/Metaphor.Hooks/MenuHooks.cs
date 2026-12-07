@@ -123,7 +123,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         var copy = screen.Has(CursorReads.SettingsCopy) ? ReadSettingsCopy(manager) : null;
         events.Handled(new CursorInput(
             manager, classRva, commandValue, (int)result, top, row, ModuleMemoryReader.ReadInt32(manager + FlagsOffset) ?? 0,
-            screenClass, ModuleMemoryReader.ReadInt32(manager + CountOffset), ReadMode(manager, screen.ModeOffset),
+            screenClass, ModuleMemoryReader.ReadInt32(manager + CountOffset), ReadOwnerField(manager, screen.ModeOffset),
             cells,
             screen.Has(CursorReads.KeyConfigButton) ? KeyConfigOnButton(manager) : null,
             copy is { } read ? SettingValues.Of(read.Bytes) : null,
@@ -134,7 +134,8 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             screen.Has(CursorReads.ShopRow) ? ReadShopRow(manager, top + row) : null,
             screen.Has(CursorReads.ShopQuantity) ? ReadShopQuantity(manager) : null,
             screen.Has(CursorReads.CalendarMonth) ? ReadCalendarMonth(manager) : null,
-            screen.Has(CursorReads.MemorandumTabs) ? ReadMemorandumTabs(manager) : null));
+            screen.Has(CursorReads.MemorandumTabs) ? ReadMemorandumTabs(manager) : null,
+            ReadOwnerField(manager, screen.ShownOffset)));
         LogSettingsCopy(copy);
         if (screen.Has(CursorReads.KeyConfigLog))
         {
@@ -238,9 +239,10 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         }
     }
 
-    // The owner's mode field (ScreenModes, #210) at the offset the screen's CursorScreens rule names (#1397); null when
-    // it has none, no owner was seen or the read fails.
-    private int? ReadMode(nint manager, int? offset) =>
+    // An owner's int at the offset the screen's CursorScreens rule names (#1397): its mode field (ScreenModes, #210) or
+    // the value it shows (ShownValues, #1087). One bounded read inside RowReadLimits.Fields; null when the rule has no
+    // such offset, no owner was seen or the read fails.
+    private int? ReadOwnerField(nint manager, int? offset) =>
         offset is { } at && screenClasses.Owners.OwnerOf(manager) is { } owner ? ReadOwnerInt(owner, at) : null;
 
     // The shop quantity box's count and unit price (#197), two bounded 32-bit reads at fixed offsets of the owner

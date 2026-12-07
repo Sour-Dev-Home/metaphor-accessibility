@@ -10,7 +10,7 @@ namespace Metaphor.Features.Menus;
 /// category text and the focused row, then on each move the row: its name when <see cref="SettingsPageRows"/> knows it,
 /// then its value where <see cref="SettingsPageRows"/> knows its setting, then its position (#560, #96), or "OK, button"
 /// on the button after the last row, and when the focused row's value changes, only the new value; on the Brightness
-/// screen Graphics opens, its name and the page's level while tested (#1087); on Key Configuration, its category text
+/// screen Graphics opens, its name and level while tested, then each new level once it has been still (#1087); on Key Configuration, its category text
 /// on opening, then each grid cell's action where <see cref="KeyConfigTab"/> knows it, its column and row (#563), the
 /// sub-tab's name when it changes, and "OK, button" on its OK button (#589); with <see cref="KeyBindings"/> on, each cell
 /// as its action, its binding and its position, the device tab's name when it changes, and only a new binding (#564). Each
@@ -164,10 +164,18 @@ public sealed class SettingsFocus : IScreenObserver
         }
         if (change.Screen == Brightness)
         {
-            // Its name and level while tested (#1087); else its position, as an unknown screen would (spec #211).
-            return change.Change == ScreenChange.ValueChanged ? null
-                : TestedRowIds() ? pageRows.Brightness() ?? change.Position()
-                : change.Position();
+            // Its name and level while tested (#1087), then each new level once it settles; else its position, as an
+            // unknown screen would (spec #211).
+            if (change.Change == ScreenChange.ValueChanged)
+            {
+                if (TestedRowIds() && change.Shown is { } level)
+                {
+                    pageRows.HoldBrightness(level);
+                    settle.Change(SettleWait, Timeout.InfiniteTimeSpan);
+                }
+                return null;
+            }
+            return TestedRowIds() ? pageRows.Brightness(change.Shown) ?? change.Position() : change.Position();
         }
         if (change.Screen == KeyConfig)
         {

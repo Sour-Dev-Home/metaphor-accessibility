@@ -171,11 +171,10 @@ internal sealed class SettingsRowSpeech(
         }
     }
 
-    /// <summary>The Brightness screen (#1087): Graphics row 0's name, then the level that page held at the last event,
-    /// "Screen Brightness, 13", each left out when it isn't known; null when neither is. The screen keeps its own level
-    /// while it is open (<c>ConfigBrightnessBaseChoice</c> <c>+0x3e0</c> by static reading, <c>[NEEDS VERIFICATION]</c>,
-    /// <see cref="Core.Menus.OwnerStates"/>), so a change made there isn't said.</summary>
-    public string? Brightness()
+    /// <summary>The Brightness screen (#1087): Graphics row 0's name, then the screen's own level
+    /// (<paramref name="shown"/>, <see cref="ShownValues.BrightnessLevelOffset"/>), or when unread the level that page
+    /// held at the last event, "Screen Brightness, 13", each left out when it isn't known; null when neither is.</summary>
+    public string? Brightness(int? shown)
     {
         SettingValues? values;
         lock (gate)
@@ -184,11 +183,24 @@ internal sealed class SettingsRowSpeech(
             values = brightnessSaid ? null : previousValues;
             brightnessSaid = true;
         }
-        var graphics = rows.FirstOrDefault(page => page.Page == SettingsPageRows.GraphicsPage);
-        var level = graphics?.ValueId(0) is { } id ? values?.Value(id) : null;
+        var graphics = Graphics();
+        var level = shown ?? (graphics?.ValueId(0) is { } id ? values?.Value(id) : null);
         string?[] said = [RowText(graphics, 0), ValueText(graphics, 0, level)];
         return said.Any(part => part is not null) ? string.Join(", ", said.OfType<string>()) : null;
     }
+
+    /// <summary>Holds the Brightness screen's new <paramref name="level"/> to be said alone once it has been still
+    /// (#735), as a page row's new value is.</summary>
+    public void HoldBrightness(int level)
+    {
+        var text = ValueText(Graphics(), 0, level);
+        lock (gate)
+        {
+            pendingValue = text;
+        }
+    }
+
+    private SettingsPageRows? Graphics() => rows.FirstOrDefault(page => page.Page == SettingsPageRows.GraphicsPage);
 
     // The row's name, cleaned, or null when the page's rows aren't known, the row's label isn't (or is tested and its
     // speech is off), or its message is missing or empty.

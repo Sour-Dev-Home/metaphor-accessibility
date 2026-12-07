@@ -178,7 +178,7 @@ public enum MenusFeature
     /// Separate from the menus while it is tested.</summary>
     [SettingKey("speech", "settingsValues", "Game settings values", Testing = true, Order = 1091, Description =
         "The game's settings rows saying their current value as you reach them, before you change it; the Sound, Graphics "
-        + "and Display rows their names; and the Screen Brightness screen its level. Needs `menus`.")]
+        + "and Display rows their names; and the Screen Brightness screen its level, then each new level. Needs `menus`.")]
     SettingsValues,
 
     /// <summary>The game's own settings rows' help line on the details key (#560, #907). Separate from the menus while it
@@ -389,9 +389,9 @@ public enum MenusFeature
         "the Memorandum list. Needs `menus`.")]
     MemorandumList,
 
-    /// <summary>An opened Memorandum entry's title and text (#1087), while tested.</summary>
+    /// <summary>An opened Memorandum entry's title and text, one page at a time (#1087), while tested.</summary>
     [SettingKey("speech", "memorandumEntries", "Memorandum entries", Testing = true, Order = 1177, Description =
-        "An opened Memorandum entry's title and text. Needs `memorandumList`.")]
+        "An opened Memorandum entry's title and text, one page at a time. Needs `memorandumList`.")]
     MemorandumEntries,
 
     /// <summary>The Memorandum tab's name on entering the list and on each tab switch (#1726).

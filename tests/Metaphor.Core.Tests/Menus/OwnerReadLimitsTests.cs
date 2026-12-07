@@ -18,6 +18,10 @@ public sealed class OwnerReadLimitsTests
             {
                 data.Add($"{rule.Id} mode", mode, sizeof(int));
             }
+            if (rule.ShownOffset is { } shown)
+            {
+                data.Add($"{rule.Id} shown", shown, sizeof(int));
+            }
             foreach (var span in rule.OwnerStates ?? [])
             {
                 data.Add($"{rule.Id} owner state", span.Offset, Math.Min(span.Length, OwnerStates.MaxLength));

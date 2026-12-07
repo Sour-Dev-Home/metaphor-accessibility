@@ -124,7 +124,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleTurnGains` | Says "Half turn gained" or "Turn lost" before the actions left when an action gives back or costs more than an ordinary one, as a weakness or a critical does. Needs `battleTurnLine`. Still being tested. | testing, off |
 | `battleResultsScreen` | Says the rewards line while the results screen is up, from the screen's own numbers, instead of after it closes. Needs `battleRewards`; the EXP needs `battleRewardExp`. Still being tested. | testing, off |
 | `learnedSettingValues` | The System rows whose setting the mod has not pinned saying their value on change, learned as you change them. Needs `menus`. | `true` |
-| `settingsValues` | The game's settings rows saying their current value as you reach them, before you change it; the Sound, Graphics and Display rows their names; and the Screen Brightness screen its level. Needs `menus`. Still being tested. | testing, off |
+| `settingsValues` | The game's settings rows saying their current value as you reach them, before you change it; the Sound, Graphics and Display rows their names; and the Screen Brightness screen its level, then each new level. Needs `menus`. Still being tested. | testing, off |
 | `battleMemberTurn` | Says whose turn it is in a battle, with their HP and any condition, as the commands open for each party member: "Rowan's turn, 550 max HP". Still being tested. | testing, off |
 | `battleLevelUps` | After a won battle, says each member who leveled up, with the old and new level: "Strohl leveled up, 11 to 12". Still being tested. | testing, off |
 | `battleBegins` | Says "Battle!" when a battle starts without an ambush, as when you strike a field enemy into a battle. | `true` |
@@ -165,7 +165,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `tutorialKeyHint` | After a tutorial pop-up's last page, how to hear the mod's keys for where you are, since a tutorial may ask for a button the mod changes. Needs `tutorials` and `keyHelp`. Still being tested. | testing, off |
 | `storyList` | Each entry's title on the Story lists of the System menu and the quick menu, and an opened entry's title and pages. Needs `menus` for the lists. Still being tested. | testing, off |
 | `memorandumList` | Each entry's title on the Memorandum list. Needs `menus`. | `true` |
-| `memorandumEntries` | An opened Memorandum entry's title and text. Needs `memorandumList`. Still being tested. | testing, off |
+| `memorandumEntries` | An opened Memorandum entry's title and text, one page at a time. Needs `memorandumList`. Still being tested. | testing, off |
 | `memorandumTabs` | The Memorandum tab's name, such as "Nature", on opening the list and on each tab switch. Needs `memorandumList`. | `true` |
 | `termNames` | The skill and condition names a line's tags stand for. Off says the tag's stand-in. | `true` |
 | `moreTermNames` | The Archetype, enemy, Royal Virtue and item names a line's tags stand for. Off, an Archetype or an item says its stand-in and the others are left out. Needs `termNames`. Still being tested. | testing, off |

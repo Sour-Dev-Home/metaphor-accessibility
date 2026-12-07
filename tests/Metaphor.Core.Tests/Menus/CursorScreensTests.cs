@@ -18,7 +18,7 @@ public sealed class CursorScreensTests
         ShopRows.ScreenClass, ShopRows.QuantityClass, CalendarMonth.ScreenClass, "TitleChoice@ope@ui@app",
         "EquipClassDetailChoice@ope@ui@app", "StatusMenuClassDetailChoice@ope@ui@app",
         "AcademiaClassDetailChoice@ope@ui@app", "ConfigBrightnessChoice@ope@ui@app",
-        MemorandumList.ScreenClass, "", null,
+        MemorandumList.ScreenClass, ShownValues.MemorandumEntryClass, "", null,
     ];
 
     // ScreenModes.FieldOffset before #1397, which ScreenClassLookup.ModeOf read the owner's mode at.
@@ -44,6 +44,8 @@ public sealed class CursorScreensTests
         "ConfigBrightnessChoice@ope@ui@app" => [new(0x3d8, 0x20)],
         CalendarMonth.ScreenClass => [new(0x970, 0x20)],
         MemorandumList.ScreenClass => [new(0x968, 0x28), new(0x990, 0x120)],
+        // Added after #1397: a Memorandum entry's book and page (#1087).
+        ShownValues.MemorandumEntryClass => [new(0x3d8, 0x28)],
         _ => [],
     };
 
@@ -129,6 +131,7 @@ public sealed class CursorScreensTests
     [InlineData("AcademiaClassDetailChoice@ope@ui@app", CursorScreenId.ArchetypeDetails)]
     [InlineData("ConfigBrightnessChoice@ope@ui@app", CursorScreenId.Brightness)]
     [InlineData(MemorandumList.ScreenClass, CursorScreenId.MemorandumList)]
+    [InlineData(ShownValues.MemorandumEntryClass, CursorScreenId.MemorandumEntry)]
     [InlineData("RootMenuChoice@ope@ui@app", CursorScreenId.Other)]
     [InlineData(null, CursorScreenId.Other)]
     public void AClassNamesItsScreenOnAnyCursor(string? screenClass, CursorScreenId id)
@@ -266,6 +269,7 @@ public sealed class CursorScreensTests
     [InlineData("ConfigBrightnessChoice@ope@ui@app", 0x3d8)]
     [InlineData(CalendarMonth.ScreenClass, 0x970)]
     [InlineData(MemorandumList.ScreenClass, 0x968)]
+    [InlineData(ShownValues.MemorandumEntryClass, 0x3d8)]
     public void EachOwnerStateBranchLogsItsSpansOnAnyCursor(string screenClass, int first)
     {
         foreach (var rva in FactRvas)
