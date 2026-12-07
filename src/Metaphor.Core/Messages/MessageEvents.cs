@@ -10,8 +10,10 @@ public sealed record LineRequested(int Kind, string Label);
 
 /// <summary>A line the game put in its message window by any route, scripted or not (#526): the request's kind and the
 /// MD5 of the line's label, as 32 upper-case hex digits. Some event scenes show lines this way without asking for them
-/// by label (docs/raw-sources/msg-window-show-line-2026-11-20.md).</summary>
-public sealed record LineShown(int Kind, string LabelHash);
+/// by label (docs/raw-sources/msg-window-show-line-2026-11-20.md). <paramref name="Numbers"/> are the five message
+/// variables, the <c>&lt;V n&gt;</c> tags, as the line is shown: each one's int when its tag says int, else null; null
+/// when they weren't read (#1720, <see cref="MessageVariables"/>).</summary>
+public sealed record LineShown(int Kind, string LabelHash, IReadOnlyList<int?>? Numbers = null);
 
 /// <summary>A choice the game's scripts opened (#82): the request's kind, the label of the prompt asked before it and
 /// the label of the message holding its options, each null when it couldn't be read.</summary>

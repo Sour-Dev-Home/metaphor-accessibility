@@ -44,7 +44,13 @@ internal static class PopupsAndMapsWiring
         context.AddControls(settings.Input(MenusFeature.MemorandumList, new StartOnFirstInput(memorandum.Start)));
         context.Screens.Observe(new MemorandumListFocus(
             context.FilePositions, () => memorandum.Table, menuSpeech, cleaner,
-            () => settings.Current.IsOn(MenusFeature.MemorandumList)));
+            () => settings.Current.IsOn(MenusFeature.MemorandumList))
+        {
+            // The tab's name and place on a tab switch, while tested (#1726).
+            TabNames = library,
+            SayTabs = () => settings.Current is var now && now.IsOn(MenusFeature.MemorandumList)
+                && now.IsOn(MenusFeature.MemorandumTabs),
+        });
         // An opened entry's title and pages, while tested (#1087), through the same table.
         context.Screens.Observe(new MemorandumEntryFocus(
             context.FilePositions, () => memorandum.Table, menuSpeech, cleaner,

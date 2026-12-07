@@ -19,7 +19,7 @@ public sealed class BattleModule : IFeatureModule
 
     public IEnumerable<SliderLimit> Limits => [BattleStatus.HoldLimit, CommandWheel.HoldLimit];
 
-    public IEnumerable<SettingChoice> Choices => [BattleChoices.HitSpeech];
+    public IEnumerable<SettingChoice> Choices => [BattleChoices.HitSpeech, BattleChoices.PartyDetail];
 
     public void Register(FeatureContext context)
     {
@@ -215,6 +215,20 @@ public sealed class BattleModule : IFeatureModule
             settings.Input(
                 BattleFeature.BattleHpMp,
                 new BattleHpMp(context.BattleParty, hitLines, context.BattleScene, battleSpeech, battleBindings))));
+        // The party member keys (#1719), testing: the detail keys write speech.battlePartyDetail, as F2 does; LB is
+        // held back for their chords as for the enemy keys' (#811).
+        var partyKeys = new PartySlotKeys(
+            context.BattleParty, hitLines, context.BattleScene, battleSpeech, settings.Live(PartyKeyBindings.From),
+            battleBindings, () => settings.Current, new SettingsEditor(context.SettingsStore, settings).SetAll)
+        {
+            AilmentName = new ConditionNames(context.FilePositions).Name,
+        };
+        context.AddControls(settings.Input(
+            BattleFeature.BattleHits, settings.Input(BattleFeature.BattlePartyKeys, partyKeys)));
+        context.AddShoulderHold(() =>
+            settings.Current.IsOn(BattleFeature.BattleHits) && settings.Current.IsOn(BattleFeature.BattlePartyKeys)
+                ? partyKeys.HeldShoulders()
+                : 0);
         // The enemy HP keys (#767): K, J and L, and LB with the D-pad, each its own testing feature on top of the hits,
         // so the game keeps F and R3; the menu controls take a key first while a battle list is shown. A Debug build
         // logs each all-enemies press's enemy records for the target read.
@@ -261,6 +275,12 @@ public sealed class BattleModule : IFeatureModule
         context.Provide(targetNames);
         var targeted = new TargetedEnemy(hitLines) { Then = targetLine };
         context.Provide<IBattleTargetObserver>(targeted);
+        // An enemy's table row's name (#699, #1725), or null when the tables aren't read or don't tell it apart.
+        string? RowName(ListedEnemy enemy) =>
+            affinities.TableIdOf(enemy) is { } row && enemyTables.Tables?.NameHashOf(row) is { } hash &&
+            serials.FindByLabelHash(MessageSerials.EnemyNames, hash) is { } serial
+                ? serials.TextOf(serial, context.Cleaner)
+                : null;
         var enemyHp = new BattleEnemyHp(
             battleBindings, hitLines, context.BattleScene, battleSpeech,
             log is null ? null : text => log.Requested("BattleDetails", text))
@@ -271,17 +291,11 @@ public sealed class BattleModule : IFeatureModule
             SayPositions = new PositionSpeech(() => settings.Current).Say,
             Units = units,
             Affinities = affinities.Says,
+            // #1725: named by the cursor, else by its row when no other enemy shares the row's name.
+            Name = BattleEnemyHp.Names(hitLines.NameOf, hitLines.AllEnemies, RowName),
             // What the enemy looks like (#699), testing: its table row's name, then the mod's description of it, the
             // row's own by id when it has one.
-            Looks = enemy =>
-            {
-                var id = affinities.TableIdOf(enemy);
-                var name = id is { } row && enemyTables.Tables?.NameHashOf(row) is { } hash &&
-                    serials.FindByLabelHash(MessageSerials.EnemyNames, hash) is { } serial
-                        ? serials.TextOf(serial, context.Cleaner)
-                        : null;
-                return looks.Line(enemy.Label, name, id);
-            },
+            Looks = enemy => looks.Line(enemy.Label, RowName(enemy), affinities.TableIdOf(enemy)),
         };
         context.AddControls(settings.Input(
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyLooks, enemyHp.Look)));

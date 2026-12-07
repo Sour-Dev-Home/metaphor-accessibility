@@ -43,7 +43,7 @@ public sealed class CursorScreensTests
         EquipMenuItems.ScreenClass => [new(0x2458, 0x120), new(0x3f0, 0x34)],
         "ConfigBrightnessChoice@ope@ui@app" => [new(0x3d8, 0x20)],
         CalendarMonth.ScreenClass => [new(0x970, 0x20)],
-        MemorandumList.ScreenClass => [new(0x990, 0x120)],
+        MemorandumList.ScreenClass => [new(0x968, 0x28), new(0x990, 0x120)],
         _ => [],
     };
 
@@ -79,6 +79,7 @@ public sealed class CursorScreensTests
         Add(screenClass == ShopRows.QuantityClass, CursorReads.ShopQuantity);
         Add(screenClass == CalendarMonth.ScreenClass, CursorReads.CalendarMonth);
         Add(screenClass == "BTL_ItemSelect@ope@ui@app", CursorReads.BattleItemsLog);
+        Add(screenClass == MemorandumList.ScreenClass, CursorReads.MemorandumTabs);
         RowIntRead? rowId = grid ? null
             : screenClass == TutorialList.ScreenClass ? new(TutorialList.CountOffset, TutorialList.NumberOffset)
             : screenClass == EquipSwapMembers.ScreenClass ? new(EquipSwapMembers.CountOffset, EquipSwapMembers.IdOffset)
@@ -264,7 +265,7 @@ public sealed class CursorScreensTests
     [InlineData(EquipMenuItems.ScreenClass, 0x2458)]
     [InlineData("ConfigBrightnessChoice@ope@ui@app", 0x3d8)]
     [InlineData(CalendarMonth.ScreenClass, 0x970)]
-    [InlineData(MemorandumList.ScreenClass, 0x990)]
+    [InlineData(MemorandumList.ScreenClass, 0x968)]
     public void EachOwnerStateBranchLogsItsSpansOnAnyCursor(string screenClass, int first)
     {
         foreach (var rva in FactRvas)

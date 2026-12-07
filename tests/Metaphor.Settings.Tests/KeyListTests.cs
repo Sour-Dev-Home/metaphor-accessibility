@@ -15,7 +15,12 @@ namespace Metaphor.Settings.Tests;
 public sealed class KeyListTests
 {
     [Fact]
-    public void TheBattleListsEveryKeyItReads() => AssertListed(BattleBindings.From, BattleKeys.All);
+    public void TheBattleListsEveryKeyItReads()
+    {
+        AssertListed(BattleBindings.From, BattleKeys.All);
+        // The party member keys (#1719).
+        AssertListed(PartyKeyBindings.From, BattleKeys.All);
+    }
 
     [Fact]
     public void TheDialogueListsEveryKeyItReads()

@@ -289,6 +289,10 @@ public sealed class FieldModule : IFeatureModule
             WalkKeys, () => autoWalk?.Walking == true);
         context.AddControls(mapCursor);
         context.AddControls(sonarControls);
+        // The sonar's quick toggle (#1727), testing: it writes field.sonar to the file, as F2's Sonar row does.
+        context.AddControls(new SonarToggle(
+            field, context.Output(FieldFeature.SonarToggle).Now, () => settings.Current,
+            new SettingsEditor(context.SettingsStore, settings).SetAll, sonarKeys, fieldKeys));
         context.AddControls(blockedBump);
         context.AddControls(controls);
         // A scene starting ends the beacon's guiding, said once free roam is back (#1581).
@@ -316,7 +320,7 @@ public sealed class FieldModule : IFeatureModule
         context.AddControls(new StickScan(
             field, context.Output(FieldFeature.StickScan).Now, feature => settings.Current.IsOn(feature),
             () => stickKeys().ScanKey, () => Nearby.RadiusFrom(settings.Current), nearbyNames));
-        // The area description key (#698), testing: our hand-written text, built in, else the place's name.
+        // The area description key (#698): our hand-written text, built in, else the place's name.
         context.AddControls(new AreaDescriptionControl(
             field, context.Output(FieldFeature.AreaDescription).Now, feature => settings.Current.IsOn(feature),
             () => fieldKeys().AreaKey, AreaDescriptions.Shipped(problem => log?.FieldRead("area descriptions: " + problem)),

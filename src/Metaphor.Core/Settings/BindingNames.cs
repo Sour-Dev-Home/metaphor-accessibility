@@ -96,6 +96,19 @@ public static class BindingNames
         {
             return "right bracket";
         }
+        // VK_OEM_MINUS, VK_OEM_PLUS, VK_OEM_1 and VK_OEM_7 (US layout), the battle's party keys (#1719): written by
+        // their hex, said by name.
+        switch (code)
+        {
+            case 0xBD:
+                return "minus";
+            case 0xBB:
+                return "equals";
+            case 0xBA:
+                return "semicolon";
+            case 0xDE:
+                return "apostrophe";
+        }
         return KeyNames.GetValueOrDefault(code) ?? string.Create(CultureInfo.InvariantCulture, $"key {code}");
     }
 

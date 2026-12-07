@@ -205,14 +205,17 @@ public sealed class EnemyAffinitiesTests
         Hit(Bone, -300, 1140, 1440);
         var announcer = new RecordingAnnouncer();
         var line = new TargetLine(hits, announcer, time) { Affinities = affinities.Says };
+        // #1725: the next key says the targeted enemy, so the cursor report goes through the targeted enemy.
+        var targeted = new TargetedEnemy(hits) { Then = line };
         var enemyHp = new BattleEnemyHp(
             () => BattleBindings.Default, hits, new AlwaysInBattle(), announcer)
         {
             ListOn = () => true,
+            Target = targeted,
             Affinities = affinities.Says,
         };
 
-        line.Focused(0x9000, 0);
+        targeted.Focused(0x9000, 0);
         enemyHp.Keyboard.Keys([BattleBindings.Default.EnemyNextKey]);
         enemyHp.Keyboard.Keys([]);
 

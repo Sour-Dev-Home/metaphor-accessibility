@@ -23,6 +23,16 @@ public sealed class BindingNamesTests
         Assert.Equal(code, BindingNames.Key(name));
     }
 
+    // #1719: the battle's party detail keys are said by name, though the file writes them by hex.
+    [Theory]
+    [InlineData(0xDB, "left bracket")]
+    [InlineData(0xBD, "minus")]
+    [InlineData(0xBB, "equals")]
+    [InlineData(0xBA, "semicolon")]
+    [InlineData(0xDE, "apostrophe")]
+    public void PunctuationKeysAreSaidByName(int code, string spoken) =>
+        Assert.Equal(spoken, BindingNames.SpokenKey(code));
+
     [Fact]
     public void EveryCodeTheKeyboardReadListsReadsBackToItself()
     {

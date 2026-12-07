@@ -14,8 +14,9 @@ namespace Metaphor.Features.Menus;
 /// <remarks>On build 548ddc95 (Steam build 18330018) the titles' file holds 273 messages, and no hooked call names a
 /// title while the list's cursor moves (message log of 2026-12-05). The number isn't the title's position: read so, every
 /// row heard on 2026-12-05 said another entry's title; through the table, the three heard rows name the titles the screen
-/// showed (docs/findings/memorandum-book-id-table-label-hashes.md). The tabs aren't said yet: which field holds the shown
-/// tab isn't known.</remarks>
+/// showed (docs/findings/memorandum-book-id-table-label-hashes.md). A tab is known by its entries' run of numbers and
+/// placed among the tabs the choice shows (<see cref="MemorandumTabs"/>, #1726): the by-ear log of 2026-12-06 showed a
+/// tab switch only as a new count and entry numbers at row 1.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.MemorandumList)]
 public sealed class MemorandumListFocus : IScreenObserver
 {
@@ -35,6 +36,8 @@ public sealed class MemorandumListFocus : IScreenObserver
     private readonly IAnnouncer announcer;
     private readonly TextCleaner cleaner;
     private readonly Func<bool> on;
+    private readonly Lock gate = new();
+    private int? spokenTab;
 
     /// <param name="files">The compiled messages kept by position, the titles' file among them.</param>
     /// <param name="entries">The game's entry table, which names each entry number's title; null until it loads.</param>
@@ -57,7 +60,15 @@ public sealed class MemorandumListFocus : IScreenObserver
         this.on = on;
     }
 
-    /// <summary>Speaks the focus when the list is entered or its focus moves, a tab change included.</summary>
+    /// <summary>Where the tabs' names are: the game's messages, by label; null says no tab.</summary>
+    public IMessageLookup? TabNames { get; init; }
+
+    /// <summary>Whether the tab is said on entering the list and on a tab switch (#1726); off by default.</summary>
+    public Func<bool> SayTabs { get; init; } = () => false;
+
+    /// <summary>Speaks the focus when the list is entered or its focus moves, a tab change included: with
+    /// <see cref="SayTabs"/> on, the tab first ("Nature, 1 of 5") when the list is entered or the focused entry's tab
+    /// isn't the last one said. A count change on the same tab says no tab.</summary>
     public void Observe(ScreenEvent change)
     {
         ArgumentNullException.ThrowIfNull(change);
@@ -67,7 +78,28 @@ public sealed class MemorandumListFocus : IScreenObserver
         }
         var line = change.Positioned(on() ? Title(change.RowId) : null);
         var heading = change.Change == ScreenChange.Entered ? $"{Screen.Name}, " : "";
-        announcer.Announce(new Announcement(heading + line, Interrupt: true));
+        announcer.Announce(new Announcement(heading + Tab(change) + line, Interrupt: true));
+    }
+
+    // The tab's name and place and a comma, when the entry's tab is new (the list entered, or another tab than the last
+    // said); "" when it isn't, the tab is unknown, or tabs aren't said.
+    private string Tab(ScreenEvent change)
+    {
+        var category = change.RowId is { } entry ? MemorandumTabs.CategoryOf(entry) : null;
+        lock (gate)
+        {
+            var last = change.Change == ScreenChange.Entered ? null : spokenTab;
+            // An unknown tab forgets the last, so switching back to it names it again.
+            spokenTab = category;
+            if (category is not { } tab || tab == last || !SayTabs() || TabNames?.Find(MemorandumTabs.Label(tab)) is not
+                { } message || cleaner.Clean(message.Text) is not { Length: > 0 } name)
+            {
+                return "";
+            }
+            return change.TabMask is { } mask && MemorandumTabs.PlaceOf(tab, mask) is var (position, count)
+                ? $"{name}, {position} of {count}, "
+                : $"{name}, ";
+        }
     }
 
     private string? Title(int? entry) =>

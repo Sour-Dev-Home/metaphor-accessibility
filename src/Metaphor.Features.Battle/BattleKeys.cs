@@ -9,6 +9,9 @@ public static class BattleKeys
 {
     private static readonly BattleBindings Defaults = BattleBindings.Default;
 
+    // #1725: with the enemy list on, the next key says the targeted enemy only.
+    private const string NextEnemy = "Targeted enemy's HP and affinities, or the next enemy";
+
     /// <summary>Every key the project lists, all in a battle, each behind the setting that gates its control.</summary>
     public static IReadOnlyList<KeyEntry> All { get; } =
     [
@@ -22,7 +25,7 @@ public static class BattleKeys
         new(KeyPlaces.Battle, BattleFeature.BattleHpMp, new(
             "Say each party member's HP and MP", new("battle", "hpMpKey", Defaults.HpMpKey))),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyKeys, new(
-            "Next enemy and its HP", new("battle", "enemyNextKey", Defaults.EnemyNextKey))),
+            NextEnemy, new("battle", "enemyNextKey", Defaults.EnemyNextKey))),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyKeys, new(
             "Enemy before", new("battle", "enemyPreviousKey", Defaults.EnemyPreviousKey))),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyKeys, new(
@@ -30,7 +33,7 @@ public static class BattleKeys
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyLooks, new(
             "What the enemy looks like", new("battle", "enemyLookKey", Defaults.EnemyLookKey))),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyPad, new(
-            "Next enemy and its HP", Button: new("battle", "enemyNextButton", Defaults.EnemyNextButton), Hold: Hold)),
+            NextEnemy, Button: new("battle", "enemyNextButton", Defaults.EnemyNextButton), Hold: Hold)),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyPad, new(
             "Enemy before", Button: new("battle", "enemyPreviousButton", Defaults.EnemyPreviousButton), Hold: Hold)),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyPad, new(
@@ -42,6 +45,13 @@ public static class BattleKeys
         new(KeyPlaces.Battle, BattleFeature.BattleCommandWheel, new(
             "Hold to say the command wheel's commands and their buttons",
             Button: new("battle", "commandWheelHoldButton", Defaults.CommandWheelHoldButton))),
+        // #1719: a key and an LB chord per party slot, and the pair that picks what they say.
+        .. Enumerable.Range(0, 4).Select(slot => new KeyEntry(KeyPlaces.Battle, BattleFeature.BattlePartyKeys, new(
+            $"Say party member {slot + 1}", PartyKeyBindings.SlotKeys[slot], PartyKeyBindings.SlotButtons[slot], Hold))),
+        new(KeyPlaces.Battle, BattleFeature.BattlePartyKeys, new(
+            "Party member keys: next detail", PartyKeyBindings.NextKey, PartyKeyBindings.NextButton, Hold)),
+        new(KeyPlaces.Battle, BattleFeature.BattlePartyKeys, new(
+            "Party member keys: detail before", PartyKeyBindings.PreviousKey, PartyKeyBindings.PreviousButton, Hold)),
     ];
 
     private static BoundKey Hold => new("battle", "enemyHoldButtons", Defaults.EnemyHoldButtons);

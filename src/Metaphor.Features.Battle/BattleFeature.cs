@@ -43,11 +43,14 @@ public enum BattleFeature
         "Needs `battleHits`.")]
     BattleHitNumbers,
 
-    /// <summary>The battle's enemy list from its start (#750, #253): hits numbered by the list, and the enemy HP keys
-    /// stepping through every enemy, hit or not, with "n of total".</summary>
+    /// <summary>The battle's enemy list from its start (#750, #253): hits numbered by the list, the enemy HP keys
+    /// stepping through every enemy, hit or not, with "n of total", and the next key saying the targeted enemy only
+    /// (#1725).</summary>
     [SettingKey("speech", "battleEnemyList", "Enemy list", Testing = true, Order = 1034, Description =
-        "Numbers a battle's enemies from its start, so the first hit already says \"Second enemy\", and `K`, `J` and " +
-        "`L` take in every enemy, hit or not. Needs `battleHits`.")]
+        "Numbers a battle's enemies from its start, so the first hit already says \"Second enemy\", and `J` and `L` " +
+        "take in every enemy, hit or not. `K`, or its pad chord, says only the enemy the target cursor is on, or was " +
+        "last on: its HP, place and affinities, the same each press; \"No enemy selected\" before any target this " +
+        "battle. Needs `battleHits`.")]
     BattleEnemyList,
 
     /// <summary>The enemies numbered left to right as they stand on screen (#1447), by each enemy's world X
@@ -58,10 +61,18 @@ public enum BattleFeature
         "can't be read, the enemy list's order stands. Needs `battleEnemyList`.")]
     BattleScreenOrder,
 
+    /// <summary>A key per party slot (#1719, <see cref="PartySlotKeys"/>), with a pair that picks what it says.</summary>
+    [SettingKey("speech", "battlePartyKeys", "Party member keys", Testing = true, Order = 1023, Description =
+        "In a battle, `-`, `=`, `[` and `]` say party members 1 to 4 by party slot, or LB held with " +
+        "`X`, `A`, `B` and `Menu` on the pad. `'` and `;`, or LB with View for the next, pick what they say " +
+        "(`battlePartyDetail`): everything, HP only, MP only, or ailments only, kept in the settings file. A " +
+        "knocked-out member is said as knocked out, an empty slot as empty. Needs `battleHits`.")]
+    BattlePartyKeys,
+
     /// <summary>The enemy HP keys starting from the enemy the target cursor is on (#253), read through the cursor's
     /// vtable slot.</summary>
     [SettingKey("speech", "battleEnemyTarget", "Targeted enemy first", Testing = true, Order = 1033,
-        Description = "After the target cursor moves to an enemy, `K` or `J` says that enemy first, then steps on " +
+        Description = "After the target cursor moves to an enemy, `J` says that enemy first, then steps on " +
         "from it, and `L` starts from it. Needs `battleEnemyList`.")]
     BattleEnemyTarget,
 

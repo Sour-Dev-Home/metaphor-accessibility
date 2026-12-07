@@ -30,6 +30,10 @@ public sealed class MemorandumListFocusTests
     private readonly MessageFilePositions files = new([MemorandumListFocus.Steam18330018]);
     private MemorandumBookIds? table = MemorandumBookIds.Parse(Table());
     private bool on = true;
+    private bool sayTabs;
+
+    // Every tab shown, as late in the game (bit n for category n).
+    private const int AllTabs = 0b11111;
 
     public MemorandumListFocusTests()
     {
@@ -37,7 +41,11 @@ public sealed class MemorandumListFocusTests
         screens.MenusRead(open: true);
         cursors.Observe(screens);
         screens.Observe(new MemorandumListFocus(
-            files, () => table, announcer, new TextCleaner(TextCleanerRules.None), () => on));
+            files, () => table, announcer, new TextCleaner(TextCleanerRules.None), () => on)
+        {
+            TabNames = TabNames(),
+            SayTabs = () => sayTabs,
+        });
         screens.Observe(new UnknownScreenFocus(announcer));
     }
 
@@ -77,6 +85,19 @@ public sealed class MemorandumListFocusTests
 
     private void Compile(int count = 273) =>
         files.Observe(new MessageFileCompiled("EN/message/system/Memorandum_Title.msg", 40, Titles(count)));
+
+    // The tabs' names, as the game's system messages label them; made-up text.
+    private static MessageLibrary TabNames()
+    {
+        var names = new MessageLibrary();
+        string[] made = ["Made nature", "Made magic", "Made history", "Made people", "Made culture"];
+        names.Compiled(string.Join("\n\n", made.Select((name, i) => $"@{MemorandumTabs.Label(i)}\n{{\n{name}\n}}")));
+        return names;
+    }
+
+    private void TabCursor(int index, int entry, int count, int? tabs) =>
+        cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, Settle, Result: 1, Top: index, Row: 0, Flags: 0x66,
+            MemorandumList.ScreenClass, Count: count, RowId: entry, TabMask: tabs));
 
     private void Cursor(int index, int? entry, int count = 2) =>
         cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, Settle, Result: 1, Top: index, Row: 0, Flags: 0x66,
@@ -158,6 +179,102 @@ public sealed class MemorandumListFocusTests
         Cursor(index: 0, entry: 40, count: 1);
 
         Assert.Equal(["Memorandum, Made title 3, 1 of 2", "Made title 41, 1 of 1"], Said());
+    }
+
+    // The by-ear run of 2026-12-06 (run 4), late game, five tabs: opened on History row 12, back twice to Nature, then
+    // forward through every tab and round to Nature again; each switch put the cursor on row 1 with a new count.
+    [Fact]
+    public void LateGameTabSwitchesSayEachTabAndItsPlaceOfFiveThenTheRow()
+    {
+        Compile();
+        sayTabs = true;
+
+        TabCursor(index: 11, entry: 92, count: 53, AllTabs);
+        TabCursor(index: 0, entry: 0, count: 40, AllTabs);
+        TabCursor(index: 0, entry: 46, count: 32, AllTabs);
+        TabCursor(index: 0, entry: 0, count: 40, AllTabs);
+        TabCursor(index: 0, entry: 81, count: 53, AllTabs);
+        TabCursor(index: 0, entry: 136, count: 89, AllTabs);
+        TabCursor(index: 0, entry: 241, count: 24, AllTabs);
+        TabCursor(index: 0, entry: 46, count: 32, AllTabs);
+
+        Assert.Equal(
+            [
+                "Memorandum, Made history, 3 of 5, Made title 93, 12 of 53", "Made magic, 2 of 5, Made title 1, 1 of 40",
+                "Made nature, 1 of 5, Made title 47, 1 of 32", "Made magic, 2 of 5, Made title 1, 1 of 40",
+                "Made history, 3 of 5, Made title 82, 1 of 53", "Made people, 4 of 5, Made title 8, 1 of 89",
+                "Made culture, 5 of 5, Made title 242, 1 of 24", "Made nature, 1 of 5, Made title 47, 1 of 32",
+            ],
+            Said());
+    }
+
+    // Early on the list shows fewer tabs: here Nature and History, so History is the second of two, and it wraps.
+    [Fact]
+    public void EarlyGameTabSwitchesPlaceTheTabAmongTheTabsShown()
+    {
+        Compile();
+        sayTabs = true;
+        const int natureAndHistory = 0b00101;
+
+        TabCursor(index: 0, entry: 46, count: 3, natureAndHistory);
+        TabCursor(index: 0, entry: 81, count: 2, natureAndHistory);
+        TabCursor(index: 0, entry: 47, count: 3, natureAndHistory);
+
+        Assert.Equal(
+            [
+                "Memorandum, Made nature, 1 of 2, Made title 47, 1 of 3", "Made history, 2 of 2, Made title 82, 1 of 2",
+                "Made nature, 1 of 2, Made title 48, 1 of 3",
+            ],
+            Said());
+    }
+
+    // A move along a tab, or a new count on the same tab, is no tab switch.
+    [Fact]
+    public void ARowOrCountChangeOnTheSameTabSaysNoTab()
+    {
+        Compile();
+        sayTabs = true;
+
+        TabCursor(index: 0, entry: 46, count: 32, AllTabs);
+        TabCursor(index: 1, entry: 47, count: 32, AllTabs);
+        TabCursor(index: 0, entry: 46, count: 31, AllTabs);
+
+        Assert.Equal(
+            ["Memorandum, Made nature, 1 of 5, Made title 47, 1 of 32", "Made title 48, 2 of 32", "Made title 47, 1 of 31"],
+            Said());
+    }
+
+    // A switch to a tab whose row can't be placed says no tab, and the switch back names the first tab again.
+    [Fact]
+    public void AfterAnUnplacedRowTheTabIsNamedAgain()
+    {
+        Compile();
+        sayTabs = true;
+
+        TabCursor(index: 0, entry: 46, count: 32, AllTabs);
+        TabCursor(index: 0, entry: 300, count: 1, AllTabs);
+        TabCursor(index: 0, entry: 46, count: 32, AllTabs);
+
+        Assert.Equal(
+            [
+                "Memorandum, Made nature, 1 of 5, Made title 47, 1 of 32", "1 of 1",
+                "Made nature, 1 of 5, Made title 47, 1 of 32",
+            ],
+            Said());
+    }
+
+    // The tabs unread, the tab is named without a place; tabs off, none.
+    [Fact]
+    public void UnreadTabsNameTheTabAloneAndTabsOffSayNone()
+    {
+        Compile();
+        sayTabs = true;
+
+        TabCursor(index: 0, entry: 46, count: 32, tabs: null);
+        sayTabs = false;
+        TabCursor(index: 0, entry: 0, count: 40, AllTabs);
+
+        Assert.Equal(["Memorandum, Made nature, Made title 47, 1 of 32", "Made title 1, 1 of 40"], Said());
     }
 
     [Fact]
