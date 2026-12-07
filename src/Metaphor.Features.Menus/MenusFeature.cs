@@ -386,10 +386,10 @@ public enum MenusFeature
         "An opened Memorandum entry's title and text. Needs `memorandumList`.")]
     MemorandumEntries,
 
-    /// <summary>The Memorandum tab's name and place on entering the list and on each tab switch (#1726), while tested.
+    /// <summary>The Memorandum tab's name on entering the list and on each tab switch (#1726).
     /// </summary>
-    [SettingKey("speech", "memorandumTabs", "Memorandum tabs", Testing = true, Order = 1178, Description =
-        "The Memorandum tab's name and place, such as \"Nature, 1 of 5\", on opening the list and on each tab switch. " +
+    [SettingKey("speech", "memorandumTabs", "Memorandum tabs", Order = 1178, Description =
+        "The Memorandum tab's name, such as \"Nature\", on opening the list and on each tab switch. " +
         "Needs `memorandumList`.")]
     MemorandumTabs,
 

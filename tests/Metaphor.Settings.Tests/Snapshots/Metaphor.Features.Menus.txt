@@ -35,7 +35,7 @@ speech.levelUpPoints | Level-up points | off | testing
 speech.loadMessage | Load message | on | done
 speech.memorandumEntries | Memorandum entries | off | testing
 speech.memorandumList | Memorandum list | on | done
-speech.memorandumTabs | Memorandum tabs | off | testing
+speech.memorandumTabs | Memorandum tabs | on | done
 speech.menuKeysOnOpen | Menu keys on open | off | testing
 speech.menus | Menus | on | done
 speech.nameEntry | Name entry | on | done

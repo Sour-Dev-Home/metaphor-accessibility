@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Numerics;
 
 namespace Metaphor.Core.Menus;
 
@@ -62,11 +61,4 @@ public static class MemorandumTabs
 
     /// <summary>The label of the message that names <paramref name="category"/>'s tab.</summary>
     public static string Label(int category) => $"System_Memorandum_Category_{category + 1:D2}";
-
-    /// <summary>The tab of <paramref name="category"/>'s place among the shown tabs <paramref name="mask"/>, from 1, and
-    /// how many there are; null when the mask doesn't hold it.</summary>
-    public static (int Position, int Count)? PlaceOf(int category, int mask) =>
-        category is >= 0 and < Categories && (mask & (1 << category)) != 0
-            ? (BitOperations.PopCount((uint)(mask & ((1 << category) - 1))) + 1, BitOperations.PopCount((uint)mask))
-            : null;
 }
