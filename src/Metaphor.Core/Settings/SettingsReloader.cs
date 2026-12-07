@@ -191,11 +191,14 @@ public sealed class SettingsReloader
     }
 
     /// <summary>The one gate on a feature's keys (#661): while <paramref name="feature"/> is off, read at each input
-    /// read, every read reaches the game untouched and <paramref name="inner"/> never sees it.</summary>
+    /// read, every read reaches the game untouched and <paramref name="inner"/> never sees it. Controls that send keys
+    /// (<see cref="IKeySender"/>, such as a shared key's tap, #1739) send them only while it is on.</summary>
     public IInputControls Input(Enum feature, IInputControls inner)
     {
         ArgumentNullException.ThrowIfNull(inner);
-        return new InputGate(() => current.IsOn(feature), inner);
+        return inner is IKeySender
+            ? new SendingInputGate(() => current.IsOn(feature), inner)
+            : new InputGate(() => current.IsOn(feature), inner);
     }
 
     /// <summary>As <see cref="Input(Enum, IInputControls)"/>, for controls that also take each read of the
@@ -269,6 +272,18 @@ public sealed class SettingsReloader
         public IReadOnlyList<int> Keys(IReadOnlyList<int> keys) => on() ? inner.Keys(keys) : keys;
 
         public void WindowRead(long? currentMessage) => (inner as IWindowInputControls)?.WindowRead(currentMessage);
+    }
+
+    // The gate for controls that also send keys: the frame finds senders by type, so the gate must be one too.
+    private sealed class SendingInputGate(Func<bool> on, IInputControls inner) : IInputControls, IKeySender
+    {
+        private readonly InputGate gate = new(on, inner);
+
+        public int Pad(int pad, int buttons, bool made) => gate.Pad(pad, buttons, made);
+
+        public IReadOnlyList<int> Keys(IReadOnlyList<int> keys) => gate.Keys(keys);
+
+        public IReadOnlyList<int> Sent(IReadOnlyList<int> held) => on() ? ((IKeySender)inner).Sent(held) : [];
     }
 
     private static string Describe(VoicedLinesMode mode) => mode switch

@@ -60,6 +60,11 @@ public sealed record ModKey(string Does, BoundKey? Key = null, BoundKey? Button 
     /// status); every other pad binding is a chord and stays fixed there.</summary>
     public bool ButtonRebindable { get; init; }
 
+    /// <summary>Its keyboard <see cref="Key"/> shares a game key that is live where it works by hold or tap
+    /// (<see cref="Input.SharedKey"/>, #1739): a game key the game acts on as a tap is no clash, and the key is said
+    /// as held ("hold 1").</summary>
+    public bool HoldOrTap { get; init; }
+
     /// <summary>"Repeat the last line: R, or X on the pad"; null when nothing is bound to it.</summary>
     public string? Said(ModSettings settings)
     {
@@ -77,7 +82,8 @@ public sealed record ModKey(string Does, BoundKey? Key = null, BoundKey? Button 
             return Fixed;
         }
         var key = Key is null ? 0 : Key.From(settings);
-        var keyName = key == 0 ? null : (WithCtrl ? "Control " : "") + BindingNames.SpokenKey(key);
+        var keyName = key == 0 ? null
+            : (HoldOrTap ? "hold " : "") + (WithCtrl ? "Control " : "") + BindingNames.SpokenKey(key);
         var button = Button is null ? 0 : Button.From(settings);
         var hold = Hold is null ? 0 : Hold.From(settings);
         var buttonName = button == 0 || (Hold is not null && hold == 0)

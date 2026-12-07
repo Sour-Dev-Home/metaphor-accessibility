@@ -73,8 +73,10 @@ public sealed class GameKeyClashOnLoad : IScreenObserver
                 continue;
             }
             var code = bound.From(now);
-            if (GameKeyUses.Clashing(code, entry.Places, game) is not { Count: > 0 } uses ||
-                !seen.Add($"{bound.Group}.{bound.Name}"))
+            // A key that shares by hold or tap (#1739) clashes only with a key the game holds or repeats.
+            var clashing = GameKeyUses.Clashing(code, entry.Places, game);
+            var uses = key.HoldOrTap ? [.. clashing.Where(use => use.Held)] : clashing.ToList();
+            if (uses.Count == 0 || !seen.Add($"{bound.Group}.{bound.Name}"))
             {
                 continue;
             }

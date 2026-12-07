@@ -1,18 +1,21 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
+using Metaphor.Core.Input;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle.Tests;
 
-/// <summary>#1719: in a battle -, =, [ and ] (or LB with X, A, B and Menu) say party members 1 to 4 by slot, and ' and ;
-/// (or LB with View, next only) step what they say, kept in the settings file. Made-up party and numbers only.</summary>
+/// <summary>#1719: in a battle 1 to 4 (or LB with X, A, B and Menu) say party members 1 to 4 by slot, and ' and ; (or
+/// LB with View, next only) step what they say, kept in the settings file. #1739: 1 to 3 are the game's battle keys
+/// too, so they say the member when held and reach the game when tapped; 4 acts at once. Made-up party and numbers
+/// only.</summary>
 [Trait("Category", "Unit")]
 public sealed class PartySlotKeysTests
 {
-    private const int Minus = 0xBD;
-    private const int EqualsKey = 0xBB;
-    private const int LeftBracket = 0xDB;
-    private const int RightBracket = 0xDD;
+    private const int One = 0x31;
+    private const int Two = 0x32;
+    private const int Three = 0x33;
+    private const int Four = 0x34;
     private const int Apostrophe = 0xDE;
     private const int Semicolon = 0xBA;
     private const int Lb = 0x0400;
@@ -55,13 +58,19 @@ public sealed class PartySlotKeysTests
             () => BattleBindings.Default, () => settings.Current, editor.SetAll)
         {
             AilmentName = mask => mask == 0x1 ? "Poison" : null,
+            Milliseconds = () => now,
         };
     }
 
+    private long now = 1000;
+
     private string[] Said() => [.. announcer.Said.Select(said => said.Text)];
 
-    private static void Press(PartySlotKeys keys, int key)
+    // Held past the hold time, then let go: the mod's press whether the key is shared or not.
+    private void Press(PartySlotKeys keys, int key)
     {
+        keys.Keys([key]);
+        now += SharedKey.HoldLimit.Default;
         keys.Keys([key]);
         keys.Keys([]);
     }
@@ -71,9 +80,12 @@ public sealed class PartySlotKeysTests
     {
         var keys = Keys();
 
-        Assert.Empty(keys.Keys([Minus]));
+        Assert.Empty(keys.Keys([One]));
+        now += SharedKey.HoldLimit.Default;
+        Assert.Empty(keys.Keys([One]));
         keys.Keys([]);
-        Press(keys, EqualsKey);
+        Assert.Empty(keys.Sent([]));
+        Press(keys, Two);
 
         Assert.Equal(["Will 550 max HP, 40 MP", "Strohl 89 of 120 HP, 30 MP, Poison, condition 2"], Said());
         Assert.All(announcer.Said, said => Assert.True(said.Interrupt));
@@ -84,8 +96,8 @@ public sealed class PartySlotKeysTests
     {
         var keys = Keys();
 
-        Press(keys, LeftBracket);
-        Press(keys, RightBracket);
+        Press(keys, Three);
+        Press(keys, Four);
 
         Assert.Equal(["Third ally, knocked out", "Slot 4 empty"], Said());
     }
@@ -96,7 +108,7 @@ public sealed class PartySlotKeysTests
         party.Now = [new PartyMember(0, 1, 0, 550, 40)];
         var keys = Keys();
 
-        Press(keys, Minus);
+        Press(keys, One);
 
         Assert.Equal(["Will knocked out"], Said());
     }
@@ -107,12 +119,12 @@ public sealed class PartySlotKeysTests
         var keys = Keys();
 
         Press(keys, Apostrophe);
-        Press(keys, EqualsKey);
+        Press(keys, Two);
         Press(keys, Apostrophe);
-        Press(keys, EqualsKey);
+        Press(keys, Two);
         Press(keys, Apostrophe);
-        Press(keys, EqualsKey);
-        Press(keys, Minus);
+        Press(keys, Two);
+        Press(keys, One);
         Press(keys, Apostrophe);
         Press(keys, Semicolon);
 
@@ -131,7 +143,7 @@ public sealed class PartySlotKeysTests
 
         Assert.Contains("\"battlePartyDetail\": \"hp\"", store.Text, StringComparison.Ordinal);
         // A new session, from the file as written.
-        Press(Keys(store.Text!), Minus);
+        Press(Keys(store.Text!), One);
         Assert.Equal(["HP only", "Will 550 max HP"], Said());
     }
 
@@ -142,7 +154,7 @@ public sealed class PartySlotKeysTests
         store.Fails = true;
 
         Press(keys, Apostrophe);
-        Press(keys, Minus);
+        Press(keys, One);
 
         Assert.Equal([PartySlotKeys.NotChangedText, "Will 550 max HP, 40 MP"], Said());
     }
@@ -180,7 +192,7 @@ public sealed class PartySlotKeysTests
         scene.On = false;
         var keys = Keys();
 
-        Assert.Equal([Minus], keys.Keys([Minus]));
+        Assert.Equal([One], keys.Keys([One]));
         Assert.Equal(0, keys.HeldShoulders());
         Assert.Empty(announcer.Said);
     }
@@ -202,24 +214,66 @@ public sealed class PartySlotKeysTests
     }
 
     [Fact]
-    public void NoDefaultIsANumberMinusrAGameOrModBattleKey()
+    public void TheSlotsAreOneToFourAndTheDetailKeysNoGameOrModBattleKey()
     {
         // The game's battle keys read aloud on 2026-11-22 (Q, H, F, E, Tab, N, T, 1 to 5;
         // docs/raw-sources/battle-key-bindings-2026-11-22.md), R (Item) and the other digits it binds
         // (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md), the dialogue context keys P, O and U, and the
-        // mod's battle keys.
+        // mod's battle keys. The slots share theirs by hold or tap (#1739).
         int[] game =
         [
             0x51, 0x48, 0x46, 0x45, 0x09, 0x4E, 0x54, 0x52, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x37, 0x39, 0x4F, 0x50,
             0x55,
         ];
         var mod = BattleKeys.All.Where(entry => entry.Feature is not BattleFeature.BattlePartyKeys)
-            .SelectMany(entry => entry.Key.Bindings).Where(key => !key.Buttons).Select(key => key.Default);
-        var ours = PartyKeyBindings.SlotKeys.Append(PartyKeyBindings.NextKey).Append(PartyKeyBindings.PreviousKey)
-            .Select(key => key.Default).ToList();
+            .SelectMany(entry => entry.Key.Bindings).Where(key => !key.Buttons).Select(key => key.Default).ToList();
+        var slots = PartyKeyBindings.SlotKeys.Select(key => key.Default).ToList();
+        int[] detail = [PartyKeyBindings.NextKey.Default, PartyKeyBindings.PreviousKey.Default];
 
-        Assert.Equal([Minus, EqualsKey, LeftBracket, RightBracket, Apostrophe, Semicolon], ours);
-        Assert.Empty(ours.Intersect(game.Concat(mod)));
+        Assert.Equal([One, Two, Three, Four], slots);
+        Assert.Equal([Apostrophe, Semicolon], detail);
+        Assert.Empty(detail.Intersect(game.Concat(mod)));
+        Assert.Empty(slots.Intersect(mod));
+    }
+
+    // #1739: 1 is the game's Retry in a battle, so a tap of it reaches the game after the release and says nothing.
+    [Fact]
+    public void ATapOfASharedSlotKeyReachesTheGame()
+    {
+        var keys = Keys();
+
+        Assert.Empty(keys.Keys([One]));
+        now += 50;
+        Assert.Empty(keys.Keys([]));
+
+        Assert.Equal([One], keys.Sent([]));
+        Assert.Empty(Said());
+    }
+
+    // #1739: 4 is no battle key of the game's, so it says the member at once, with no hold.
+    [Fact]
+    public void AFreeSlotKeyActsAtOnce()
+    {
+        var keys = Keys();
+
+        Assert.Empty(keys.Keys([Four]));
+
+        Assert.Equal(["Slot 4 empty"], Said());
+    }
+
+    // #1739: the sharing follows the key bound now: slot 1 rebound to - (no game key in a battle) acts at once, and
+    // rebound to W (the cursor, which the game holds) is never the mod's.
+    [Fact]
+    public void TheSharingFollowsTheCurrentBinding()
+    {
+        var keys = Keys("""{"keys": {"battle": {"partySlot1Key": "0xBD"}}}""");
+        keys.Keys([0xBD]);
+        Assert.Equal(["Will 550 max HP, 40 MP"], Said());
+        keys.Keys([]);
+
+        Assert.Equal(KeyShare.Free, keys.Share(0xBD));
+        Assert.Equal(KeyShare.HoldOrTap, keys.Share(One));
+        Assert.Equal(KeyShare.NeverShared, keys.Share(0x57));
     }
 
     private sealed class Party : IBattleParty

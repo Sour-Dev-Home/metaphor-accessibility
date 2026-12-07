@@ -34,7 +34,45 @@ public sealed class KeyClashAuditTests
     {
         ["dialogue.flagKey"] = "8 is the description flag key (#1021); the maintainer hit it reaching for F8 in run 3 " +
             "(2026-12-05). Whether 8 stays is the maintainer's call.",
+        ["battle.partySlot1Key"] = "1 to 4 say the party members when held (#1739); a tap of 1 to 3 is the game's.",
+        ["battle.partySlot2Key"] = "As partySlot1Key.",
+        ["battle.partySlot3Key"] = "As partySlot1Key.",
+        ["battle.partySlot4Key"] = "As partySlot1Key; 4 is no battle key in the game's table, so it acts at once.",
     };
+
+    // #1739: no mod key, whether it shares by hold or tap or not, takes a key the game holds or repeats (movement, cursor
+    // cycling) where both are live, on the keyboard or as a pad binding with no held-back button.
+    [Fact]
+    public void NoModBindingSharesAKeyTheGameHoldsOrRepeats()
+    {
+        var keys = Active.Where(entry => entry.Key.Key is not null && !entry.Key.WithCtrl)
+            .Select(entry => (Path: $"{entry.Key.Key!.Group}.{entry.Key.Key.Name}",
+                Uses: GameKeyUses.Clashing(entry.Key.Key.Default, entry.Places, BoundKeys.Defaults)));
+        var pads = Active.Where(entry => PadMask(entry.Key) is var mask && mask != 0 &&
+                (mask & ShoulderTaps.Holdable) == 0)
+            .Select(entry => (Path: $"{entry.Key.Button!.Group}.{entry.Key.Button.Name}",
+                Uses: GameKeyUses.ClashingPad(PadMask(entry.Key), entry.Places, BoundKeys.Defaults)));
+        var held = keys.Concat(pads)
+            .Where(pair => pair.Uses.Any(use => use.Held))
+            .Select(pair => $"{pair.Path} ({GameKeyUses.Said([.. pair.Uses.Where(use => use.Held)])})")
+            .Distinct()
+            .ToList();
+
+        Assert.True(held.Count == 0, string.Join("; ", held));
+    }
+
+    // #1739: a key that shares by hold or tap overlaps only keys the game acts on as a tap, and the party keys share
+    // 1 to 3 with the game's battle keys while 4 is free.
+    [Fact]
+    public void ThePartyKeysShareOneToThreeByHoldOrTap()
+    {
+        var shared = Active.Where(entry => entry.Key.HoldOrTap).ToList();
+        var shares = shared.Select(entry =>
+            GameKeyUses.Share(GameKeyUses.Clashing(entry.Key.Key!.Default, entry.Places, BoundKeys.Defaults))).ToList();
+
+        Assert.Equal([0x31, 0x32, 0x33, 0x34], shared.Select(entry => entry.Key.Key!.Default));
+        Assert.Equal([KeyShare.HoldOrTap, KeyShare.HoldOrTap, KeyShare.HoldOrTap, KeyShare.Free], shares);
+    }
 
     private static IEnumerable<KeyEntry> Entries =>
         [.. MenuKeys.All, .. DialogueKeys.All, .. FieldKeys.All, .. BattleKeys.All];

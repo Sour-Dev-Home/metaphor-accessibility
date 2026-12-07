@@ -17,7 +17,7 @@ public sealed class BattleModule : IFeatureModule
 {
     public IEnumerable<Enum> Settings => Enum.GetValues<BattleFeature>().Select(feature => (Enum)feature);
 
-    public IEnumerable<SliderLimit> Limits => [BattleStatus.HoldLimit, CommandWheel.HoldLimit];
+    public IEnumerable<SliderLimit> Limits => [BattleStatus.HoldLimit, CommandWheel.HoldLimit, SharedKey.HoldLimit];
 
     public IEnumerable<SettingChoice> Choices => [BattleChoices.HitSpeech, BattleChoices.PartyDetail];
 
@@ -216,12 +216,15 @@ public sealed class BattleModule : IFeatureModule
                 BattleFeature.BattleHpMp,
                 new BattleHpMp(context.BattleParty, hitLines, context.BattleScene, battleSpeech, battleBindings))));
         // The party member keys (#1719), testing: the detail keys write speech.battlePartyDetail, as F2 does; LB is
-        // held back for their chords as for the enemy keys' (#811).
+        // held back for their chords as for the enemy keys' (#811); a slot key the game also uses in a battle shares it by
+        // hold or tap (#1739).
         var partyKeys = new PartySlotKeys(
             context.BattleParty, hitLines, context.BattleScene, battleSpeech, settings.Live(PartyKeyBindings.From),
             battleBindings, () => settings.Current, new SettingsEditor(context.SettingsStore, settings).SetAll)
         {
             AilmentName = new ConditionNames(context.FilePositions).Name,
+            GameKeys = context.BoundKeys,
+            HoldTime = settings.Live(SharedKey.HoldLimit.From),
         };
         context.AddControls(settings.Input(
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattlePartyKeys, partyKeys)));

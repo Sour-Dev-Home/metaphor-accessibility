@@ -23,12 +23,13 @@ public enum PartyDetailLevel
 }
 
 /// <summary>The party member keys' bindings (#1719): a key and an LB chord button per party slot, and a next and
-/// previous key and button for the detail. The keys: the game binds 1 to 5 and 7, 9 and 0 by default (1 Retry, 2
-/// Status, 3 Auto-Battle in a battle; docs/raw-sources/action-default-keys-by-log-2026-12-01c.md and
-/// docs/raw-sources/battle-key-bindings-2026-11-22.md), so the slots can't take 1 to 4. - <c>0xBD</c>, = <c>0xBB</c>,
-/// [ <c>0xDB</c> and ] <c>0xDD</c>, the keyboard's top right, and ' <c>0xDE</c> and ; <c>0xBA</c> below them are in no
-/// game default (the 2026-12-01c table) and in no mod key live in a battle; O and P, the dialogue context keys, are
-/// left alone in case a message is up mid-battle. On the pad, the enemy keys' LB
+/// previous key and button for the detail. The slot keys are 1 to 4 (#1739, the maintainer's decision of 2026-12-06,
+/// after - = [ ] didn't work for him in by-ear run 5): the game binds 1 Retry, 2 Status and 3 Auto-Battle in a battle
+/// (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md), so those share by hold or tap
+/// (<see cref="SharedKey"/>); 4 is no battle key in that table (the 2026-11-22 reading,
+/// docs/raw-sources/battle-key-bindings-2026-11-22.md, heard Item as 4; the log has R), so it acts at once. ' <c>0xDE</c>
+/// and ; <c>0xBA</c> for the detail are in no game default (the 2026-12-01c table) and in no mod key live in a battle.
+/// On the pad, the enemy keys' LB
 /// (<see cref="BattleBindings.EnemyHoldButtons"/>) with X <c>0x8000</c>, A <c>0x4000</c>, B <c>0x2000</c> and Menu
 /// <c>0x0008</c> for the slots, and View <c>0x0001</c> for the next detail
 /// (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, game build 548ddc95…). Under LB, Y is the enemy details
@@ -43,8 +44,8 @@ public sealed record PartyKeyBindings(
     /// <summary>The settings file's names, each with its default.</summary>
     public static IReadOnlyList<BoundKey> SlotKeys { get; } =
     [
-        new("battle", "partySlot1Key", 0xBD), new("battle", "partySlot2Key", 0xBB),
-        new("battle", "partySlot3Key", 0xDB), new("battle", "partySlot4Key", 0xDD),
+        new("battle", "partySlot1Key", 0x31), new("battle", "partySlot2Key", 0x32),
+        new("battle", "partySlot3Key", 0x33), new("battle", "partySlot4Key", 0x34),
     ];
 
     /// <inheritdoc cref="SlotKeys"/>
@@ -96,9 +97,11 @@ public sealed record PartyKeyBindings(
 /// member with no HP or the knock-out bit <c>0x80000</c> (<see cref="NewConditions.SaidElsewhere"/>) is "knocked out",
 /// a slot with no unit "empty". Ailments are the unit's condition bits (<see cref="PartyMember.Conditions"/>) by the
 /// game's words; the start stun among them. Buffs and debuffs aren't read: where they live is unknown
-/// (<c>[NEEDS VERIFICATION]</c>; docs/findings/menu-values-party-unit-static.md has only a lead).</summary>
+/// (<c>[NEEDS VERIFICATION]</c>; docs/findings/menu-values-party-unit-static.md has only a lead). A slot key that is
+/// also a game key in a battle is held to say the member, and a tap of it reaches the game (<see cref="SharedKey"/>,
+/// #1739).</summary>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleHits, BattleFeature.BattlePartyKeys)]
-public sealed class PartySlotKeys : IInputControls
+public sealed class PartySlotKeys : IInputControls, IKeySender
 {
     /// <summary>Said when the settings file can't be written; the detail stays as it was.</summary>
     public const string NotChangedText = "Party detail not changed";
@@ -117,6 +120,7 @@ public sealed class PartySlotKeys : IInputControls
     private readonly Func<IReadOnlyList<SettingChange>, bool> write;
     private readonly Lock writing = new();
     private readonly IInputControls controls;
+    private readonly SharedKey[] sharedKeys = new SharedKey[Slots];
     private readonly Func<int> held;
 
     /// <summary>The keys on <paramref name="bindings"/>, the chords under <paramref name="battle"/>'s hold buttons, the
@@ -139,19 +143,28 @@ public sealed class PartySlotKeys : IInputControls
         this.announcer = announcer;
         this.settings = settings;
         this.write = write;
-        IInputControls Pair(Func<int> key, Func<int> button, Action pressed) => new ChainedControls(
-            new ScopedKey(() => 0, key, scene.InBattle, pressed),
+        IInputControls Pair(IInputControls key, Func<int> button, Action pressed) => new ChainedControls(
+            key,
             new ScopedKey(
                 () => button() is var b && b != 0 && battle().EnemyHoldButtons is var hold && hold != 0 ? hold | b : 0,
                 () => 0, scene.InBattle, pressed, hide: button));
-        var all = Pair(() => bindings().DetailNextKey, () => bindings().DetailNextButton, () => Step(1));
-        all = new ChainedControls(
-            all, Pair(() => bindings().DetailPreviousKey, () => bindings().DetailPreviousButton, () => Step(-1)));
+        IInputControls Scoped(Func<int> key, Action pressed) => new ScopedKey(() => 0, key, scene.InBattle, pressed);
+        var all = Pair(Scoped(() => bindings().DetailNextKey, () => Step(1)), () => bindings().DetailNextButton,
+            () => Step(1));
+        all = new ChainedControls(all, Pair(
+            Scoped(() => bindings().DetailPreviousKey, () => Step(-1)), () => bindings().DetailPreviousButton,
+            () => Step(-1)));
         for (var slot = 0; slot < Slots; slot++)
         {
             var at = slot;
-            all = new ChainedControls(
-                all, Pair(() => bindings().KeyOf(at), () => bindings().ButtonOf(at), () => Say(at)));
+            // #1739: the slot keys share 1 to 3 with the game by hold or tap, decided from the key bound now.
+            var shared = new SharedKey(() => bindings().KeyOf(at), scene.InBattle, Share, () => Say(at))
+            {
+                HoldTime = () => HoldTime(),
+                Milliseconds = () => Milliseconds(),
+            };
+            sharedKeys[slot] = shared;
+            all = new ChainedControls(all, Pair(shared, () => bindings().ButtonOf(at), () => Say(at)));
         }
         controls = all;
         held = () => scene.InBattle() && bindings() is var b &&
@@ -164,9 +177,24 @@ public sealed class PartySlotKeys : IInputControls
     /// <summary>The ailment a single condition bit names ("Poison"), or null to say its number.</summary>
     public Func<int, string?> AilmentName { get; init; } = _ => null;
 
+    /// <summary>The game's bindings now, whose battle keys the slot keys share (#1739).</summary>
+    public BoundKeys GameKeys { get; init; } = BoundKeys.Defaults;
+
+    /// <summary>The shared keys' hold time now, in milliseconds (<see cref="SharedKey.HoldLimit"/>).</summary>
+    public Func<int> HoldTime { get; init; } = () => SharedKey.HoldLimit.Default;
+
+    /// <summary>The clock, in milliseconds.</summary>
+    public Func<long> Milliseconds { get; init; } = () => Environment.TickCount64;
+
     public int Pad(int pad, int buttons, bool made) => controls.Pad(pad, buttons, made);
 
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys) => controls.Keys(keys);
+
+    /// <summary>The slot keys' taps for the game (<see cref="SharedKey.Sent"/>).</summary>
+    public IReadOnlyList<int> Sent(IReadOnlyList<int> held) => [.. sharedKeys.SelectMany(key => key.Sent(held))];
+
+    /// <summary>How <paramref name="code"/> shares with the game's keys in a battle now (#1739).</summary>
+    public KeyShare Share(int code) => GameKeyUses.Share(GameKeyUses.Clashing(code, KeyPlaces.Battle, GameKeys));
 
     /// <summary>The chords' hold for the shoulder taps (#811): in a battle, LB while a slot's chord is bound, so it is
     /// kept from the game (which opens Tactics on it) until it's let go; 0 outside one.</summary>
