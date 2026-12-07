@@ -253,6 +253,7 @@ public sealed class BattleModule : IFeatureModule
         {
             PassOn = () => settings.Current.IsOn(SpeechPolicySetting.Policy),
         };
+        var targeted = new TargetedEnemy(hitLines) { Then = targetLine };
         var targetNames = new TargetNames(
             serials, context.Cleaner, context.BattleScene, waitingTarget, () => Environment.TickCount64)
         {
@@ -263,6 +264,7 @@ public sealed class BattleModule : IFeatureModule
             SayPositions = new PositionSpeech(() => settings.Current).Say,
             Resolved = hitLines.NameEnemyAt, // #1449: the action lines' exceptions by name.
             Aimed = hitLines.Actions.Aimed, // #1709: the action's start line, "Move on Spear Foe".
+            Targeted = targeted.Named, // #1725: the details key says the target said last.
             // #1486: "All 3 enemies", only with the enemy list on, so an enemy not yet hit is counted.
             Standing = () => hitLines.ListOn() ? hitLines.AllEnemies().Count(enemy => enemy.Hp is not 0) : 0,
             // Same-named enemies too, by the focused skill's table record
@@ -273,7 +275,6 @@ public sealed class BattleModule : IFeatureModule
         };
         context.Events.ObserveSerials(targetNames);
         context.Provide(targetNames);
-        var targeted = new TargetedEnemy(hitLines) { Then = targetLine };
         context.Provide<IBattleTargetObserver>(targeted);
         // An enemy's table row's name (#699, #1725), or null when the tables aren't read or don't tell it apart.
         string? RowName(ListedEnemy enemy) =>

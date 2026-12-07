@@ -161,6 +161,10 @@ public sealed class TargetNames : ISerialResolveObserver
         if (place is var (at, _))
         {
             Resolved?.Invoke(at, name);
+            if (first && all is null)
+            {
+                Targeted?.Invoke(at);
+            }
         }
         // The action's start line names it (#1709): "all enemies" in place of a burst's names.
         Aimed?.Invoke(all is null ? name : "all enemies", first || all is not null);
@@ -221,6 +225,11 @@ public sealed class TargetNames : ISerialResolveObserver
     /// <summary>Told of each name said with a known place: the zero-based place and the plain name, for the action
     /// lines' exceptions (#1449, <see cref="EnemyNames"/>). None when null.</summary>
     public Action<int, string>? Resolved { get; init; }
+
+    /// <summary>Told of each move's target with a known place, the first of its burst and not a burst on every enemy:
+    /// its zero-based place, for the details key (#1725, <see cref="TargetedEnemy.Named"/>). By-ear run 5 of
+    /// 2026-12-06 heard these lines while the cursor hook reported nothing. None when null.</summary>
+    public Action<int>? Targeted { get; init; }
 
     /// <summary>Told of each target said: the plain name, or "all enemies" for a burst on every enemy, and whether it
     /// starts the targets afresh (a new move) or joins a burst's, for the action's start line (#1709,
