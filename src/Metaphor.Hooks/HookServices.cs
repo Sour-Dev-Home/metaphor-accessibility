@@ -289,6 +289,9 @@ internal sealed record HookServices
     /// </summary>
     public TravelMapList? TravelMapList { get; init; }
 
+    /// <summary>The Archetype Tree's list (#1728): the tree's frame hook hands it each frame; null for none.</summary>
+    public ArchetypeTreeList? ArchetypeTreeList { get; init; }
+
     /// <summary>The field map's name strip (#586): its composer and set hooks hand it each place's name and showing.
     /// </summary>
     public required FieldMapName FieldMapName { get; init; }

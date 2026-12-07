@@ -1,0 +1,5 @@
+[
+  { "name": "ArchetypeTreeMainStep", "pattern": "40 55 57 48 8B EC 48 83 EC 58 80 B9 60 85 03 00 00 48 8B F9 C5 F8 29 74 24 40 C5 F8 28 F1 75 05 E8 ?? ?? ?? ?? 8B 87 48 85 03 00", "source": "docs/findings/archetype-tree-cursor-jump-static.md" },
+  { "name": "ArchetypeTreeMoveCursor", "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 48 83 EC 20 48 8B 81 E8 05 00 00 48 8B F2 48 8B E9 48 8B 98 F0 00 00 00 E8 ?? ?? ?? ?? 83 F8 01", "source": "docs/findings/archetype-tree-cursor-jump-static.md" },
+  { "name": "ArchetypeTreeNodePosition", "pattern": "48 89 5C 24 10 48 89 74 24 20 57 48 83 EC 20 41 8D 40 FF 41 8B F8 48 8B F2 48 8B D9 83 F8 39 77", "source": "docs/findings/archetype-tree-cursor-jump-static.md" }
+]

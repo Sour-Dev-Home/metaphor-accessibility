@@ -288,4 +288,40 @@ public sealed class ArchetypeTreeFocusTests
 
         Assert.Null(focus.Details(PickFocus));
     }
+
+    // #1728: the list's step says the archetype itself, by class id (ClassName position from 1).
+    [Fact]
+    public void TheListGetsEachArchetypesLineByClassId()
+    {
+        Assert.Equal("Hacker, Seeker, rank 3", focus.Line(2));
+        Assert.Equal("Brute, Warrior, rank 2", focus.Line(4));
+        Assert.Null(focus.Line(3));
+        Assert.Null(focus.Line(0));
+    }
+
+    [Fact]
+    public void AQuietedArchetypesNextFocusIsNotSaidButItsStateIsKept()
+    {
+        OpenPick();
+        focus.Quiet(2);
+        Node(Hacker);
+        Assert.Null(focus.State(2));
+        messages.Resolved(new SerialResolved(Studied, 6));
+        Node(Brute);
+        messages.Resolved(new SerialResolved(Requirement, 6));
+
+        Assert.Equal(["Brute, Warrior, rank 2"], Said().Skip(1));
+        Assert.Equal("not studied", focus.State(4));
+        Assert.Null(focus.State(2));
+    }
+
+    [Fact]
+    public void AStudiedFocusedArchetypeSaysStudied()
+    {
+        OpenPick();
+        Node(Hacker);
+        messages.Resolved(new SerialResolved(Studied, 6));
+
+        Assert.Equal("studied", focus.State(2));
+    }
 }

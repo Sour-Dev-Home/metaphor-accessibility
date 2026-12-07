@@ -33,6 +33,12 @@ internal sealed class MenusOpenRead : IReadsGlobal
     /// <summary>Whether the menus are open now: false when the global is unknown or unreadable.</summary>
     public bool IsOpen() =>
         global is var at && at != 0 && ModuleMemoryReader.ReadPointer(at) is { } handle && handle != 0;
+
+    /// <summary>Whether scene <paramref name="key"/> is in the menus' scene map, as <c>CampStatusIsOpenBody</c> itself
+    /// asks (<see cref="MenuSceneMap"/>): false when the global is unknown or any read fails.</summary>
+    public bool IsSceneOpen(int key) =>
+        global is var at && at != 0 && ModuleMemoryReader.ReadPointer(at) is { } handle &&
+        MenuSceneMap.Contains(handle, key, ModuleMemoryReader.ReadPointer, ModuleMemoryReader.ReadInt32);
 }
 
 /// <summary>Reports each input the game's shared menu cursor handler takes: <c>int (CursorManagerBase* this, const

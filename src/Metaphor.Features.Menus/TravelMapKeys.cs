@@ -30,12 +30,27 @@ public sealed record TravelMapBindings(
     }
 }
 
-/// <summary>Hands the travel map list's key presses to <see cref="TravelMapList.Step"/>, and the objective key's to
-/// <see cref="TravelMapList.ToObjective"/>. While the map is up the
-/// bindings are kept from the game, so the D-pad doesn't also move the pin; elsewhere every read passes unchanged. A
-/// press is an up-to-down edge on any pad or the keyboard. Any of the game's threads may call it.</summary>
-[FeatureSetting<MenusFeature>(MenusFeature.TravelMapList)]
-public sealed class TravelMapKeys(TravelMapList list, Func<TravelMapBindings> bindings) : IInputControls
+/// <summary>A list the travel map list's keys step through: the travel map's places (<see cref="TravelMapList"/>) or
+/// the Archetype Tree's archetypes (<see cref="ArchetypeTreeList"/>, #1728), which share the keys.</summary>
+public interface ISteppedList
+{
+    /// <summary>Whether the list's screen is up, so its keys are kept from the game.</summary>
+    bool IsUp { get; }
+
+    /// <summary>A next (1) or previous (-1) press; whether the list took it.</summary>
+    bool StepBy(int direction);
+
+    /// <summary>An objective-key press; whether the list took it.</summary>
+    bool ToObjective();
+}
+
+/// <summary>Hands a list's key presses to <see cref="ISteppedList.StepBy"/>, and the objective key's to
+/// <see cref="ISteppedList.ToObjective"/>: one instance per list, each with the travel map list's bindings (the
+/// Archetype Tree's without the objective key). While the list's screen is up the
+/// bindings are kept from the game, so the D-pad doesn't also move the pin or the cursor; elsewhere every read passes
+/// unchanged. A press is an up-to-down edge on any pad or the keyboard. Any of the game's threads may call it.</summary>
+[FeatureSetting<MenusFeature>(MenusFeature.TravelMapList, MenusFeature.ArchetypeTreeList)]
+public sealed class TravelMapKeys(ISteppedList list, Func<TravelMapBindings> bindings) : IInputControls
 {
     private readonly Lock gate = new();
     private readonly KeyPress next = new();
@@ -107,11 +122,11 @@ public sealed class TravelMapKeys(TravelMapList list, Func<TravelMapBindings> bi
         }
         if (nextPressed)
         {
-            list.Step(1);
+            list.StepBy(1);
         }
         else if (previousPressed)
         {
-            list.Step(-1);
+            list.StepBy(-1);
         }
         return list.IsUp;
     }

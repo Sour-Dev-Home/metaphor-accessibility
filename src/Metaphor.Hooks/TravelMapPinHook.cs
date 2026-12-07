@@ -50,9 +50,12 @@ internal sealed unsafe class TravelMapPinHook : IGameHook, IObserves2WithDouble
         {
             return;
         }
-        // The step itself returns at once while the camp menu is open (CampStatusIsOpenBody, before the input byte), so
-        // the list takes no input then either: its menus-open global, as the loader located it.
-        list.Frame(new View(first, Jump, menus.IsOpen()));
+        // The step itself returns at once while scene 6 is in the menus' scene map (CampStatusIsOpenBody with key 6,
+        // before the input byte), so the list takes no input then either. Not the menus' handle alone, which any open
+        // field menu sets: by-ear run 4 refused the keys on it with the map opened from the camp menu (#1579); that
+        // scene 6 was absent then is [NEEDS VERIFICATION] by ear
+        // (docs/findings/travel-map-camp-check-is-scene-6-static.md).
+        list.Frame(new View(first, Jump, menus.IsSceneOpen(TravelMapLayout.CampScene)));
     }
 
     private void Jump(nint layout, TravelMapPlace place)

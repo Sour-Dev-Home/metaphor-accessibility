@@ -21,7 +21,7 @@ namespace Metaphor.Features.Menus;
 /// place isn't read either: the objective key (<see cref="ToObjective()"/>, #1593) uses our field-to-place links
 /// through <see cref="Objective"/>.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.TravelMapList)]
-public sealed class TravelMapList
+public sealed class TravelMapList : ISteppedList
 {
     /// <summary>How long without a frame starts a new opening: the map's frames stop while it's closed.</summary>
     public const long OpenGapMilliseconds = 3000;
@@ -140,6 +140,8 @@ public sealed class TravelMapList
         }
         return Ask(Math.Sign(direction));
     }
+
+    bool ISteppedList.StepBy(int direction) => Step(direction);
 
     // Sets the step the next frame takes while the map is up; otherwise notes the key soon after the map's frames stop.
     private bool Ask(int step)

@@ -100,6 +100,15 @@ public static class MenuKeys
     public static ModKey TravelMapObjective { get; } =
         new("On the travel map, jump to the objective's place", TravelMapObjectiveKey);
 
+    /// <summary>The Archetype Tree list's next-archetype key (#1728): the travel map list's bindings, shared.</summary>
+    public static ModKey ArchetypeTreeNext { get; } = new(
+        "On the Archetype Tree, jump to the next archetype", TravelMapNextKey, TravelMapNextButton, TravelMapHoldButtons);
+
+    /// <summary>The Archetype Tree list's previous-archetype key.</summary>
+    public static ModKey ArchetypeTreePrevious { get; } = new(
+        "On the Archetype Tree, jump to the archetype before", TravelMapPreviousKey, TravelMapPreviousButton,
+        TravelMapHoldButtons);
+
     /// <summary>The settings menu's own keys, fixed (#754).</summary>
     public static IReadOnlyList<ModKey> SettingsMenuKeys { get; } =
     [
@@ -144,6 +153,8 @@ public static class MenuKeys
         new(KeyPlaces.Menu, MenusFeature.TravelMapList, TravelMapNext),
         new(KeyPlaces.Menu, MenusFeature.TravelMapList, TravelMapPrevious),
         new(KeyPlaces.Menu, MenusFeature.TravelMapList, TravelMapObjective),
+        new(KeyPlaces.Menu, MenusFeature.ArchetypeTreeList, ArchetypeTreeNext),
+        new(KeyPlaces.Menu, MenusFeature.ArchetypeTreeList, ArchetypeTreePrevious),
         .. SettingsMenuKeys.Select(key => new KeyEntry(KeyPlaces.SettingsMenu, MenusFeature.SettingsMenu, key)),
     ];
 }

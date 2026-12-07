@@ -1,0 +1,141 @@
+using Metaphor.Features.Menus;
+
+namespace Metaphor.Hooks;
+
+/// <summary>The Archetype Tree's per-frame step (#1728), <c>academia::tree::Main::vf1</c> (<c>0xacd050</c>) in
+/// <c>.ecode</c>: <c>void (Main* layout, float seconds)</c>, a whole function body, which in mode 1 moves the tree's
+/// free cursor toward the nearest node, hit-tests it, and on a new node focuses it (which fetches the archetype's name
+/// and study state). Observed before the original runs, on the game's own thread, each frame hands
+/// <see cref="ArchetypeTreeList"/> a view of the layout read through <see cref="ModuleMemoryReader"/>: whether it takes
+/// input, the node under the cursor, the nodes, and the move (docs/findings/archetype-tree-cursor-jump-static.md, game
+/// build 548ddc95…, Steam 18330018).
+/// <para>The move calls two of the game's own functions, both whole <c>.ecode</c> bodies and not jump stubs into
+/// <c>.text1</c> (ADR 0010): the node position getter <c>0xaa64b0(part, float2* out, int id)</c> on the layout's
+/// <c>+0x4880</c> part, which the hit test itself calls for each node (an id outside 1 to 58 gives a fixed spot), and
+/// the cursor move <c>0xab4000(Main* layout, const float2* delta)</c>, which the scene's input step calls with the
+/// stick's move: it shows the cursor, moves it by the delta within the tree's bounds (scrolling the view), and holds
+/// off the snap to the nearest node for a moment. Only an id read from the layout's own node list is passed, and only
+/// in mode 1 with the ready byte set (<see cref="ArchetypeTreeLayout.TakesInput"/>). Both come through
+/// <see cref="Calls"/>, so the loader hands them over only on a game build this hook names and only where every
+/// signature matched exactly once (ground rule 2); on any other build nothing is installed or called. The frame's
+/// float travels in <c>xmm1</c>, which the shape passes on untouched.</para></summary>
+[GameHook(GameBuilds.Steam18330018)]
+internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2WithDouble
+{
+    private const string NodePosition = "ArchetypeTreeNodePosition";
+    private const string MoveCursor = "ArchetypeTreeMoveCursor";
+
+    private readonly ArchetypeTreeList? list;
+
+    // (part in rcx, out in rdx, id in r8d): pointer-sized, as rule 9 asks. It returns out.
+    private delegate* unmanaged<nint, nint, nint, nint> nodePosition;
+
+    // (layout in rcx, delta in rdx). It returns nothing.
+    private delegate* unmanaged<nint, nint, void> moveCursor;
+
+    public ArchetypeTreeCursorHook(HookServices services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        list = services.ArchetypeTreeList;
+    }
+
+    public string SignatureName => "ArchetypeTreeMainStep";
+
+    public IReadOnlyList<string> Calls => [NodePosition, MoveCursor];
+
+    public void UseCalls(IReadOnlyDictionary<string, nint> calls)
+    {
+        ArgumentNullException.ThrowIfNull(calls);
+        nodePosition = (delegate* unmanaged<nint, nint, nint, nint>)calls[NodePosition];
+        moveCursor = (delegate* unmanaged<nint, nint, void>)calls[MoveCursor];
+    }
+
+    public void Observe(nint first, double second)
+    {
+        if (list is null || first == 0)
+        {
+            return;
+        }
+        list.Frame(new View(first, this));
+    }
+
+    // Puts the cursor on node id's spot: its position from the game, plus the view's offset, less the cursor, as one move.
+    private bool Move(nint layout, int id)
+    {
+        if (nodePosition == null || moveCursor == null || id is < 1 or > ArchetypeTreeLayout.MaxNodes
+            || Pair(layout + ArchetypeTreeLayout.View) is not { } view || Pair(layout + ArchetypeTreeLayout.Cursor) is not { } cursor)
+        {
+            return false;
+        }
+        // 16 bytes for a getter that copies a vector out; only its first two floats are read. The mod's own arrays,
+        // pinned for the call, so nothing is read through a raw pointer here (rule 10).
+        var position = new float[4];
+        fixed (float* at = position)
+        {
+            nodePosition(layout + ArchetypeTreeLayout.Positions, (nint)at, id);
+        }
+        if (!float.IsFinite(position[0]) || !float.IsFinite(position[1]))
+        {
+            return false;
+        }
+        var (x, y) = ArchetypeTreeLayout.Delta(view, (position[0], position[1]), cursor);
+        var delta = new[] { x, y, 0f, 0f };
+        fixed (float* by = delta)
+        {
+            moveCursor(layout, (nint)by);
+        }
+        return true;
+    }
+
+    private static (float X, float Y)? Pair(nint address)
+    {
+        var bytes = new byte[8];
+        return ModuleMemoryReader.ReadBytes(address, bytes)
+            ? (BitConverter.ToSingle(bytes, 0), BitConverter.ToSingle(bytes, 4))
+            : null;
+    }
+
+    /// <summary>One frame's view of the layout at <paramref name="layout"/>; every read is guarded and a failed one
+    /// reads as nothing there.</summary>
+    private sealed class View(nint layout, ArchetypeTreeCursorHook hook) : IArchetypeTreeView
+    {
+        public bool TakesInput => ArchetypeTreeLayout.TakesInput(Mode, Ready);
+
+        public string InputNote => ArchetypeTreeLayout.InputNote(Mode, Ready);
+
+        public int? Focused =>
+            ModuleMemoryReader.ReadInt32(layout + ArchetypeTreeLayout.Focused) is { } id
+            && id is >= 1 and <= ArchetypeTreeLayout.MaxNodes
+                ? id
+                : null;
+
+        public IReadOnlyList<ArchetypeTreeNode> Nodes
+        {
+            get
+            {
+                if (ModuleMemoryReader.ReadInt32(layout + ArchetypeTreeLayout.NodeCount) is not { } count
+                    || count is <= 0 or > ArchetypeTreeLayout.MaxNodes)
+                {
+                    return [];
+                }
+                var items = new byte[count * ArchetypeTreeLayout.NodeSize];
+                return ModuleMemoryReader.ReadBytes(layout + ArchetypeTreeLayout.Nodes, items)
+                    ? ArchetypeTreeLayout.Read(count, items)
+                    : [];
+            }
+        }
+
+        public bool MoveTo(int id) => TakesInput && Nodes.Any(node => node.Id == id) && hook.Move(layout, id);
+
+        private int? Mode => ModuleMemoryReader.ReadInt32(layout + ArchetypeTreeLayout.Mode);
+
+        private byte? Ready
+        {
+            get
+            {
+                var one = new byte[1];
+                return ModuleMemoryReader.ReadBytes(layout + ArchetypeTreeLayout.Ready, one) ? one[0] : null;
+            }
+        }
+    }
+}

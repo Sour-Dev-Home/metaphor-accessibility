@@ -21,7 +21,8 @@ namespace Metaphor.Features.Menus;
 /// from <see cref="MessageSerials.ClassNames"/> with flags 10, then a studied node <c>System_Academy_24</c> ("Studied")
 /// and one not studied <c>System_Academy_02</c> and a prerequisite archetype with flags 9.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.ArchetypeTree)]
-public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
+public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails,
+    IArchetypeNodeSpeech
 {
     // The study state a node fetches after its name (docs/findings/class-name-and-battle-item-tab-serials.md).
     private const string StudiedLabel = "System_Academy_24";
@@ -69,6 +70,9 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     private int? node;
     private int? studyState;
     private readonly List<int> prerequisites = [];
+
+    // The archetype whose next focus the list says itself (#1728), by its ClassName serial.
+    private int? quiet;
 
     /// <param name="serials">The game's messages by serial.</param>
     /// <param name="announcer">Where the lines are said: the menus' speech.</param>
@@ -158,15 +162,66 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         }
         if (Node(resolve.Serial) is { } line)
         {
+            bool said;
             lock (gate)
             {
                 node = resolve.Serial;
                 studyState = null;
                 prerequisites.Clear();
+                said = quiet != resolve.Serial;
+                if (!said)
+                {
+                    quiet = null;
+                }
             }
-            announcer.Announce(new Announcement(line, Interrupt: true));
+            if (said)
+            {
+                announcer.Announce(new Announcement(line, Interrupt: true));
+            }
         }
     }
+
+    /// <summary>"&lt;archetype&gt;, &lt;line&gt;, rank &lt;n&gt;" for class id <paramref name="id"/> (its ClassName
+    /// position from 1: docs/findings/class-id-is-class-name-position.md), or null when it isn't a used archetype.
+    /// </summary>
+    public string? Line(int id) => SerialOf(id) is { } serial ? Node(serial) : null;
+
+    /// <summary>The list's step says archetype <paramref name="id"/> itself, so its next focus isn't said (#1728); null
+    /// clears it.</summary>
+    public void Quiet(int? id)
+    {
+        var serial = id is { } some ? SerialOf(some) : null;
+        lock (gate)
+        {
+            quiet = serial;
+        }
+    }
+
+    /// <summary>"studied" or "not studied" once the focused archetype <paramref name="id"/> fetched its study state
+    /// (System_Academy_24 or _02); null before, or when another archetype is focused.</summary>
+    public string? State(int id)
+    {
+        if (SerialOf(id) is not { } serial)
+        {
+            return null;
+        }
+        int? state;
+        lock (gate)
+        {
+            if (node != serial)
+            {
+                return null;
+            }
+            state = studyState;
+        }
+        return state is { } fetched
+            ? serials.FindBySerial(fetched)?.Label == StudiedLabel ? "studied" : "not studied"
+            : null;
+    }
+
+    private int? SerialOf(int id) => id is >= 1 and <= ArchetypeTreeLayout.MaxNodes
+        ? serials.SerialAt(MessageSerials.ClassNames, id - 1)
+        : null;
 
     /// <summary>The focused node's details for the details key on the tree (#933): its description when
     /// <see cref="Describe"/> is on, then its study state; null off the tree, before a node is focused, when nothing is

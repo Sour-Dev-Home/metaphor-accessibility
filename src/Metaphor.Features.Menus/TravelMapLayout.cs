@@ -12,10 +12,16 @@ public static class TravelMapLayout
     /// <summary>The layout's state (<c>+0x45fef8</c>); 1 to 3 are the free pin.</summary>
     public const int State = 0x45fef8;
 
+    /// <summary>The scene key the pointer step asks <c>CampStatusIsOpenBody</c> about: it returns at once while scene 6
+    /// is in the menus' scene map (docs/findings/travel-map-camp-check-is-scene-6-static.md, game build 548ddc95…).
+    /// </summary>
+    public const int CampScene = 6;
+
     /// <summary>Whether the pin is free and the map takes input: <c>Main::vf1</c> runs the pointer step in states 1 to
     /// 3, 2 and 3 while some of its parts are drawn (the hovered place's route is [NEEDS VERIFICATION]; #1579, by ear
-    /// 2026-12-05), and the step itself returns at once with the camp menu open or the input byte off
-    /// (docs/findings/travel-map-pin-jump-static.md, game build 548ddc95…). An unread value takes none.</summary>
+    /// 2026-12-05), and the step itself returns at once with scene <see cref="CampScene"/> open (<paramref
+    /// name="campOpen"/>) or the input byte off (docs/findings/travel-map-pin-jump-static.md, game build 548ddc95…). An
+    /// unread value takes none.</summary>
     public static bool TakesInput(int? state, byte? inputOn, bool campOpen) =>
         !campOpen && state is >= 1 and <= 3 && inputOn == 1;
 

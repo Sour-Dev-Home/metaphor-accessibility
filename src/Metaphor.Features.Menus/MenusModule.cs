@@ -241,6 +241,7 @@ public sealed class MenusModule : IFeatureModule
         screens.Observe(archetypeTree);
         events.ObserveSerials(archetypeTree);
         context.Cursors.Observe(archetypeTree);
+        ArchetypeTreeListWiring.Register(context, reader, archetypeTree);
         // The level-up point screen's member, stats and points, while tested (#624).
         var levelUp = new LevelUpFocus(serials, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.LevelUpPoints))
         {

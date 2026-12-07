@@ -182,6 +182,7 @@ internal static class HookServicesBuilder
             FieldPlace = context.Find<FieldPlace>(),
             FieldPause = context.Find<SettingsFieldPause>(),
             TravelMapList = context.Find<TravelMapList>(),
+            ArchetypeTreeList = context.Find<ArchetypeTreeList>(),
             MissionTable = missionTable,
             CalendarTable = calendarTable,
             CalendarGate = calendarGate,
