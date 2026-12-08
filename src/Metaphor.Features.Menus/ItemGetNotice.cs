@@ -42,6 +42,8 @@ public sealed class ItemGetNotice : ILayoutAnimationObserver, ISerialResolveObse
     private readonly HashSet<int> said = [];
     private long? watchFrom;
     private bool windowWatch;
+    private string? description;
+    private long descriptionAt;
 
     /// <summary>Names from <paramref name="serials"/> cleaned by <paramref name="cleaner"/>, said through
     /// <paramref name="announcer"/>, timed by <paramref name="millisecondsNow"/>.</summary>
@@ -130,7 +132,35 @@ public sealed class ItemGetNotice : ILayoutAnimationObserver, ISerialResolveObse
         }
         if (on)
         {
+            if (isDescription)
+            {
+                lock (gate)
+                {
+                    description = text;
+                    descriptionAt = millisecondsNow();
+                }
+            }
             announcer.Announce(new Announcement(isName ? "Got " + text : text, Interrupt: false));
+        }
+    }
+
+    /// <summary>How long after it is said the loot window's description can still be repeated (#1305). Nothing the mod
+    /// reads says when the window closes <c>[NEEDS VERIFICATION]</c>, so this bounds it.</summary>
+    public const long RepeatMilliseconds = 30_000;
+
+    /// <summary>The item description the loot window last said (the last item's, with several), for the repeat binding
+    /// to say again, while within <see cref="RepeatMilliseconds"/>; null otherwise, and after the item window opens
+    /// again until its description is said.</summary>
+    public string? OnScreen
+    {
+        get
+        {
+            lock (gate)
+            {
+                return description is not null && millisecondsNow() - descriptionAt <= RepeatMilliseconds
+                    ? description
+                    : null;
+            }
         }
     }
 
@@ -152,6 +182,11 @@ public sealed class ItemGetNotice : ILayoutAnimationObserver, ISerialResolveObse
                 said.Clear();
             }
             watchFrom = now;
+            if (window && !windowWatch)
+            {
+                // A new window's items replace the last window's description.
+                description = null;
+            }
             windowWatch |= window;
         }
     }

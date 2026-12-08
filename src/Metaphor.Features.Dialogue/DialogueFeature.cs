@@ -121,4 +121,18 @@ public enum DialogueFeature
         "description to note it in the report log for fixing. Once is too long, twice wrong, three times missing " +
         "something, four times clears the flag. Needs `sceneDescriptions`.")]
     DescriptionFlags,
+
+    /// <summary>The repeat binding says the loot screen's item description again (#1305). Its own setting while it is
+    /// tested.</summary>
+    [SettingKey("speech", "repeatLoot", "Repeat loot description", Testing = true, Order = 1248,
+        Description = "The repeat key (R, or X on the pad) says a chest's item description again, for up to 30 " +
+        "seconds after the loot screen said it. The game still gets the key. Needs `dialogue`.")]
+    RepeatLoot,
+
+    /// <summary>The repeat binding says a menu's focused row again (#1305). Its own setting while it is tested.</summary>
+    [SettingKey("speech", "repeatRow", "Repeat focused row", Testing = true, Order = 1249,
+        Description = "The repeat key (R, or X on the pad) says the focused row of a menu again, Key Configuration " +
+        "included, but not while Key Configuration waits for a key to bind. The game still gets the key, so where " +
+        "it acts on the same button, it acts too. Needs `dialogue`.")]
+    RepeatRow,
 }

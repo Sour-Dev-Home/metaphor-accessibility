@@ -165,6 +165,39 @@ public sealed class ItemGetNoticeTests
         Assert.All(announcer.Said, said => Assert.False(said.Interrupt));
     }
 
+    // #1305: the description said by the loot window can be repeated, for a while.
+    [Fact]
+    public void TheLootWindowsDescriptionIsOnScreenForRepeatUntilItGoesStale()
+    {
+        Assert.Null(notice.OnScreen);
+        notice.ItemWindowOpened();
+        Fetched("ItemName_Consumable_01", Name);
+        Assert.Null(notice.OnScreen);
+        Fetched("ItemText_Consumable_01", Description);
+
+        Assert.Equal("A leaf.", notice.OnScreen);
+        now += ItemGetNotice.RepeatMilliseconds;
+        Assert.Equal("A leaf.", notice.OnScreen);
+        now += 1;
+        Assert.Null(notice.OnScreen);
+    }
+
+    [Fact]
+    public void ANewLootWindowForgetsTheLastDescriptionAndAFieldPickupHasNone()
+    {
+        notice.ItemWindowOpened();
+        Fetched("ItemText_Consumable_01", Description);
+        now += 1_000;
+
+        notice.ItemWindowOpened();
+
+        Assert.Null(notice.OnScreen);
+        now += 1_000;
+        Guide();
+        Fetched("ItemText_Consumable_01", Description);
+        Assert.Null(notice.OnScreen);
+    }
+
     [Fact]
     public void AFieldPickupDoesNotSayTheDescription()
     {

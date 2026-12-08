@@ -49,6 +49,20 @@ public sealed class KeyConfigPrompt : IScreenObserver, ISerialResolveObserver
         }
     }
 
+    /// <summary>Whether Key Configuration is waiting for a key to bind (#1305): its prompt was fetched and no cursor input
+    /// has run since, which the game doesn't while it waits (docs/findings/key-config-bindings-and-capture-static.md,
+    /// "No cursor input while waiting"). The press that binds is then not the repeat binding's to take.</summary>
+    public bool Waiting
+    {
+        get
+        {
+            lock (gate)
+            {
+                return onPage && said;
+            }
+        }
+    }
+
     /// <summary>Notes whether Key Configuration has the focus, and that its cursor ran.</summary>
     public void Observe(ScreenEvent change)
     {
