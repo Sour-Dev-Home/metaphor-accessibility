@@ -137,6 +137,30 @@ public sealed class DialogueControls : IWindowInputControls, IKeyConfigPadContro
             return null;
         };
 
+    /// <summary><paramref name="lingering"/> only while a menu or window is open (#1760): in free roam the repeat binding
+    /// is the melee attack, so it says nothing and <paramref name="forget"/> ends what the closed screens kept. With no
+    /// free-roam read (<paramref name="inFreeRoam"/> null), <paramref name="lingering"/> unchanged. That the loot window
+    /// and every menu read as not free roam (<c>IFieldReads.InFreeRoam</c>: no menu open, no message window, idle scene)
+    /// is <c>[NEEDS VERIFICATION]</c> by ear on build 548ddc95.</summary>
+    public static Func<string?> LingeringOffFreeRoam(Func<bool>? inFreeRoam, Action forget, Func<string?> lingering)
+    {
+        ArgumentNullException.ThrowIfNull(forget);
+        ArgumentNullException.ThrowIfNull(lingering);
+        if (inFreeRoam is null)
+        {
+            return lingering;
+        }
+        return () =>
+        {
+            if (!inFreeRoam())
+            {
+                return lingering();
+            }
+            forget();
+            return null;
+        };
+    }
+
     /// <summary>What the repeat binding says over the dialogue: the pop-up on screen, else the battle results line
     /// (#1092); null when neither is provided.</summary>
     public static Func<string?>? OnScreen(PopupOnScreen? popup, BattleResultsOnScreen? results) =>

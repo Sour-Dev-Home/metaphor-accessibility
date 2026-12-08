@@ -182,6 +182,19 @@ public sealed class ItemGetNoticeTests
         Assert.Null(notice.OnScreen);
     }
 
+    // #1760: the loot repeat ends when the window closes, not 30 s later.
+    [Fact]
+    public void ForgetEndsTheLootDescriptionAtOnce()
+    {
+        notice.ItemWindowOpened();
+        Fetched("ItemText_Consumable_01", Description);
+        Assert.Equal("A leaf.", notice.OnScreen);
+
+        notice.Forget();
+
+        Assert.Null(notice.OnScreen);
+    }
+
     [Fact]
     public void ANewLootWindowForgetsTheLastDescriptionAndAFieldPickupHasNone()
     {

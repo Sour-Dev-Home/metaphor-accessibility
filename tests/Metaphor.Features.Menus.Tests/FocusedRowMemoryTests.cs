@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Features;
 using Metaphor.Core.Menus;
 
 namespace Metaphor.Features.Menus.Tests;
@@ -46,6 +47,18 @@ public sealed class FocusedRowMemoryTests
         tap.Announce(new Announcement("A name", Interrupt: true, Private: true));
 
         Assert.Equal("Row", memory.Said);
+    }
+
+    // #1760: a screen closed to the field raises no Left, so the dialogue forgets the row when free roam is read.
+    [Fact]
+    public void ForgetEndsTheRowAndTheOnScreenHandleForwardsIt()
+    {
+        tap.Announce(new Announcement("Row", Interrupt: true));
+        var onScreen = new FocusedRowOnScreen(() => memory.Said, memory.Forget);
+
+        onScreen.Forget();
+
+        Assert.Null(onScreen.Said);
     }
 
     [Fact]

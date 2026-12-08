@@ -48,10 +48,17 @@ public sealed class FocusedRowMemory : IScreenObserver
         ArgumentNullException.ThrowIfNull(change);
         if (change.Change == ScreenChange.Left)
         {
-            lock (gate)
-            {
-                row = null;
-            }
+            Forget();
+        }
+    }
+
+    /// <summary>Forgets the row: its screen closed (#1760). A screen closed to the field raises no
+    /// <see cref="ScreenChange.Left"/>, so the dialogue calls this at the first free-roam read.</summary>
+    public void Forget()
+    {
+        lock (gate)
+        {
+            row = null;
         }
     }
 

@@ -164,6 +164,15 @@ public sealed class ItemGetNotice : ILayoutAnimationObserver, ISerialResolveObse
         }
     }
 
+    /// <summary>Forgets the description: the window closed (#1760).</summary>
+    public void Forget()
+    {
+        lock (gate)
+        {
+            description = null;
+        }
+    }
+
     private bool IsItemDescription(int serial) =>
         serials.InFile(serial, MessageSerials.ItemDescriptions)
         || serials.InFile(serial, MessageSerials.EquipmentDescriptions);

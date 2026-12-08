@@ -91,7 +91,7 @@ public sealed class MenusModule : IFeatureModule
         var focusedRow = new FocusedRowMemory();
         var menuSpeech = focusedRow.Tap(context.Output(MenusFeature.Menus).Through(reader));
         screens.Observe(focusedRow);
-        context.Provide(new FocusedRowOnScreen(() => focusedRow.Said));
+        context.Provide(new FocusedRowOnScreen(() => focusedRow.Said, focusedRow.Forget));
         screens.Observe(new TitleMenuFocus(library, menuSpeech, cleaner));
         screens.Observe(new MainMenuFocus(menuSpeech));
         // A yes/no dialog hears each scripted choice and each select window too, to say the text of one opened outside
@@ -136,7 +136,7 @@ public sealed class MenusModule : IFeatureModule
                 ? null
                 : (name, window) => happenings.Raise(new("pickup", name, [new("from", window ? "window" : "field")])),
         };
-        context.Provide(new LootOnScreen(() => itemGet.OnScreen));
+        context.Provide(new LootOnScreen(() => itemGet.OnScreen, itemGet.Forget));
         context.Layouts.Observe(itemGet);
         context.ItemGetWindows.Observe(itemGet);
         events.ObserveSerials(itemGet);

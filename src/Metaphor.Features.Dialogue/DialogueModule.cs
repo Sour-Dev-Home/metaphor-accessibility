@@ -81,9 +81,17 @@ public sealed class DialogueModule : IFeatureModule
             // Then the loot screen's description and a menu's focused row, which never hide the binding (#1305); each
             // behind its own setting while tested.
             // The row first: it is forgotten when the menus close, so a menu open after a chest says its row.
-            Lingering = DialogueControls.LingeringOf(
-                () => settings.Current.IsOn(DialogueFeature.RepeatRow) ? row?.Said : null,
-                () => settings.Current.IsOn(DialogueFeature.RepeatLoot) ? loot?.Said : null),
+            // Free roam ends both (#1760): X is the melee attack there, and the screens that kept them have closed.
+            Lingering = DialogueControls.LingeringOffFreeRoam(
+                context.Find<FreeRoamNow>() is { } roam ? roam.Read : null,
+                () =>
+                {
+                    row?.Forget();
+                    loot?.Forget();
+                },
+                DialogueControls.LingeringOf(
+                    () => settings.Current.IsOn(DialogueFeature.RepeatRow) ? row?.Said : null,
+                    () => settings.Current.IsOn(DialogueFeature.RepeatLoot) ? loot?.Said : null)),
         };
         // Lines and choices name each speaker as the screen shows it (#81).
         var (lines, choices) = DialogueSpeech.Shown(
