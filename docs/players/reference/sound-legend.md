@@ -181,7 +181,7 @@ The rule of thumb: low and falling is bad news for you, high and rising is good 
 
 ## Mark
 
-The mark key (`F8`, or View and Menu held for a second) writes a marker to the report log and plays two short, high
+The mark key (`F8`, or LT and RT held, then Menu, for a second) writes a marker to the report log and plays two short, high
 clicks on one note. Setting: `sounds.mark`.
 
 ## Not described

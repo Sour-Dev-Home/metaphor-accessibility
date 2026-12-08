@@ -78,7 +78,11 @@ public sealed class MarkKeyTests
         Assert.Empty(cues.Played);
     }
 
-    private const int Chord = 0x0009;
+    // #1721: LT and RT held, then Menu, like the settings chord (LT and RT, then View).
+    private const int Chord = 0x0308;
+
+    [Fact]
+    public void TheDefaultChordIsLtRtAndMenu() => Assert.Equal(Chord, MarkKey.DefaultButtons);
 
     [Fact]
     public void OtherPadButtonsPassThrough() => Assert.Equal(0x0400, Key().Pad(0, 0x0400, made: true));

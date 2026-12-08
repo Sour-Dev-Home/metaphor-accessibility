@@ -36,7 +36,7 @@ built, or built but testing (off in a release), or failed by ear; **missing**, n
   Sections, sub-groups (PgUp and PgDn, LT and RT) and first-focus positions passed by ear 2026-11-29 (#1123, #1138).
   Keys are listed but change only in the file (no issue yet). The sound library (#906) is on by default; its previews play at
   the sonar's volume (#1136), and every default is to rise by 10 (#1151).
-- **Help keys.** F1 says the keys for the current place (#868, testing); F8, or View and Menu held for a second on the pad (#1167), marks a moment for a report.
+- **Help keys.** F1 says the keys for the current place (#868, testing); F8, or LT and RT held then Menu for a second on the pad (#1167), marks a moment for a report.
   Tutorial pop-ups can end with "From the mod:" (#1030, testing).
 - **Settings a new player needs, in order** (a proposal for the maintainer): the reader toggle (`T`, or LB and RB);
   how voiced lines are read (`voicedLines`, `speakerNames`, #1153); full or brief positions (`positions`, set by #876);

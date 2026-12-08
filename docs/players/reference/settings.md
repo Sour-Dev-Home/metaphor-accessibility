@@ -284,7 +284,7 @@ Inside a `report` object, `true` or `false`: `{ "report": { "silentScreens": fal
 
 | Setting | What it does | Default |
 |---|---|---|
-| `markKey` | The mark key, F8: writes a numbered marker with the time to the report log and plays the mark sound; on the controller, hold View and Menu for a second. Off leaves F8 and the pad chord to the game. | `true` |
+| `markKey` | The mark key, F8: writes a numbered marker with the time to the report log and plays the mark sound; on the controller, hold LT and RT, then Menu, for a second. Off leaves F8 and the pad chord to the game. | `true` |
 | `silentScreens` | Lists in the report log each screen and each move in a menu that the mod said nothing for. | `true` |
 
 ## Sounds
@@ -466,7 +466,7 @@ DpadUp, DpadDown, DpadLeft and DpadRight.
 | `field.identifyKey` | Debug builds only: logs the nearest thing for the names table. | `"I"` |
 | `field.recordWaypointKey` | Debug builds only: logs a `waypoints.json` entry for the current objective where you stand. | `"F9"` |
 | `report.markKey` | Writes a marker to the report log. | `"F8"` |
-| `report.markButtons` | Held for 1 second on the pad to write the same marker. | `"Back+Start"` |
+| `report.markButtons` | Held for 1 second on the pad to write the same marker. | `"LT+RT+Start"` |
 | `menus.settingsMenuKey` | Opens or closes the mod's settings menu (testing: `settingsMenu`). | `"F2"` |
 | `menus.chordButtons` | Held on the pad for the settings menu's and the help's buttons. | `"LT+RT"` |
 | `menus.settingsMenuButton` | With the held buttons: opens the settings menu. | `"Back"` |

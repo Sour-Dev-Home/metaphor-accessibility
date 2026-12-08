@@ -61,6 +61,10 @@ public sealed class MenusModule : IFeatureModule
                     Speech = context.Output(MenusFeature.MarkKey).Now,
                 },
                 () => settingsMenu?.TakesEveryKey == true));
+            // The chord's held buttons stay from the game while it forms (#1721), so its last button never reaches it.
+            context.AddShoulderHold(() => settings.Current.IsOn(MenusFeature.MarkKey)
+                ? settings.Current.Binding("report", "markButtons", MarkKey.DefaultButtons) & ShoulderTaps.Holdable
+                : 0);
         }
         var (help, tips, menu) = SettingsMenuWiring.Register(context);
         settingsMenu = menu;
