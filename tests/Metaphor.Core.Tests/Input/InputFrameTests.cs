@@ -114,6 +114,31 @@ public sealed class InputFrameTests
         Assert.Equal(expected == 0 ? 1 : 0, hiding.Seen.Count);
     }
 
+    // #1756: a control that only listens hears the read on Key Configuration and the game still gets every button;
+    // off that screen the read goes to Pad as usual, not to the listener.
+    [Theory]
+    [InlineData(SettingsPages.KeyConfigClass, 1, 0x8000)]
+    [InlineData("TitleMenu@ope@ui@app", 0, 0)]
+    public void KeyConfigurationReadsReachListeningControls(string screenClass, int heard, int expected)
+    {
+        var known = new MenuScreens([new Screen("Screen", screenClass)]);
+        game.Open = true;
+        known.MenusRead(true);
+        known.Observe(new CursorInput(0xa0, 0x100, 1, 1, 0, 0, 0x46, screenClass));
+        var listener = new Listener { OnPad = _ => 0 };
+        var frame = new InputFrame(game, known, [listener], null, null, null);
+
+        Assert.Equal(expected, frame.Pad(0, 0x8000, made: true).Buttons);
+        Assert.Equal(heard, listener.Heard.Count);
+    }
+
+    private sealed class Listener : Controls, IKeyConfigPadControls
+    {
+        public List<int> Heard { get; } = [];
+
+        public void KeyConfigPad(int pad, int buttons) => Heard.Add(buttons);
+    }
+
     // #1086: typed text reaches the game as window messages, not through the keyboard read, so while the settings
     // menu keeps the keys a character message is kept too; other messages, and characters once it closes, pass.
     [Theory]

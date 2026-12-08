@@ -52,6 +52,24 @@ public sealed class KeyConfigPromptTests
         Assert.Equal(["Press a button"], Said());
     }
 
+    // #1753: Esc ends the rebind, and the cursor doesn't run until it moves, so the page is no longer waiting.
+    [Fact]
+    public void EscapeCancelsTheWaitAndTheNextPromptIsSaid()
+    {
+        Cursor(KeyConfigPage);
+        messages.Resolved(new SerialResolved(ControllerPrompt, 9));
+        Assert.True(prompt.Waiting);
+
+        prompt.Keys([0x41]);
+        Assert.True(prompt.Waiting);
+        prompt.Keys([0x1B]);
+        Assert.False(prompt.Waiting);
+
+        messages.Resolved(new SerialResolved(ControllerPrompt, 9));
+        Assert.True(prompt.Waiting);
+        Assert.Equal(["Press a button", "Press a button"], Said());
+    }
+
     [Fact]
     public void ThePromptIsSaidAgainAfterTheCursorRuns()
     {

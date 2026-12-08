@@ -48,7 +48,7 @@ public sealed record DialogueBindings(int RepeatButtons, int ReaderButtons, int 
 /// the settings file applies at once (#661).</summary>
 [FeatureSetting<DialogueFeature>(
     DialogueFeature.Dialogue, DialogueFeature.WindowCloseStop, DialogueFeature.RepeatLoot, DialogueFeature.RepeatRow)]
-public sealed class DialogueControls : IWindowInputControls
+public sealed class DialogueControls : IWindowInputControls, IKeyConfigPadControls
 {
     private readonly Lock gate = new();
     private readonly Func<DialogueBindings> liveBindings;
@@ -125,7 +125,17 @@ public sealed class DialogueControls : IWindowInputControls
 
     /// <summary>The lingering lines in order of priority: the first one that has something to say.</summary>
     public static Func<string?> LingeringOf(params Func<string?>[] sources) =>
-        () => sources.Select(source => source()).FirstOrDefault(line => line is not null);
+        () =>
+        {
+            foreach (var source in sources)
+            {
+                if (source() is { } line)
+                {
+                    return line;
+                }
+            }
+            return null;
+        };
 
     /// <summary>What the repeat binding says over the dialogue: the pop-up on screen, else the battle results line
     /// (#1092); null when neither is provided.</summary>
@@ -186,6 +196,12 @@ public sealed class DialogueControls : IWindowInputControls
         var (repeatHidden, toggleHidden) = Read(pad, repeatHeld, toggleHeld);
         return buttons & ~((repeatHidden ? bindings.RepeatButtons : 0) | (toggleHidden ? bindings.ReaderButtons : 0));
     }
+
+    /// <summary>Hears one read of <paramref name="pad"/>'s buttons on Key Configuration (#1756), where the game gets every
+    /// button as read: only the repeat binding acts, with a lingering line (the focused row; silent while the page
+    /// waits for a key, which the press is the binding of). Nothing is held back.</summary>
+    public void KeyConfigPad(int pad, int buttons) =>
+        Read(pad, repeat.Holds(buttons, liveBindings().RepeatButtons), toggleHeld: false);
 
     /// <summary>Takes one read of the keys held down, acts on a press, and returns the keys to hand the game: without the
     /// bound ones while the window is open.</summary>

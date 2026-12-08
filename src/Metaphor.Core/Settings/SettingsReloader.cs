@@ -265,8 +265,16 @@ public sealed class SettingsReloader
         }
     }
 
-    private sealed class InputGate(Func<bool> on, IInputControls inner) : IWindowInputControls
+    private sealed class InputGate(Func<bool> on, IInputControls inner) : IWindowInputControls, IKeyConfigPadControls
     {
+        public void KeyConfigPad(int pad, int buttons)
+        {
+            if (on() && inner is IKeyConfigPadControls listener)
+            {
+                listener.KeyConfigPad(pad, buttons);
+            }
+        }
+
         public int Pad(int pad, int buttons, bool made) => on() ? inner.Pad(pad, buttons, made) : buttons;
 
         public IReadOnlyList<int> Keys(IReadOnlyList<int> keys) => on() ? inner.Keys(keys) : keys;
