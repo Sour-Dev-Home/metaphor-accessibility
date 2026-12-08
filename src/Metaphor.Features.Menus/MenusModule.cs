@@ -164,6 +164,7 @@ public sealed class MenusModule : IFeatureModule
             serials, context.Output(MenusFeature.Menus, MenusFeature.KeyConfigBindings).Through(reader), cleaner);
         screens.Observe(keyPrompt);
         events.ObserveSerials(keyPrompt);
+        context.AddControls(new WatchedKeys(keyPrompt));
         // The press that binds a key is not the repeat binding's to take (#1305).
         focusedRow.Blocked = () => keyPrompt.Waiting;
         screens.Observe(new QuickMenuFocus(library, menuSpeech, cleaner));

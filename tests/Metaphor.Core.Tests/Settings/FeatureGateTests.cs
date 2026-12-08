@@ -60,6 +60,35 @@ public sealed class FeatureGateTests
         Assert.Equal([5L], controls.Windows);
     }
 
+    // #1756: the gate passes Key Configuration's pad reads on to a listening control only while its feature is on.
+    [Fact]
+    public void KeyConfigurationReadsReachAListeningControlOnlyWhileTheFeatureIsOn()
+    {
+        var controls = new ListeningControls();
+        var gated = Assert.IsAssignableFrom<IKeyConfigPadControls>(settings.Input(SampleFeature.Dialogue, controls));
+
+        gated.KeyConfigPad(0, 0x8000);
+        settings.Reload("""{ "speech": { "dialogue": false } }""");
+        gated.KeyConfigPad(0, 0x8000);
+
+        Assert.Equal([0x8000], controls.Heard);
+    }
+
+    private sealed class ListeningControls : IWindowInputControls, IKeyConfigPadControls
+    {
+        public List<int> Heard { get; } = [];
+
+        public int Pad(int pad, int buttons, bool made) => buttons;
+
+        public IReadOnlyList<int> Keys(IReadOnlyList<int> keys) => keys;
+
+        public void WindowRead(long? currentMessage)
+        {
+        }
+
+        public void KeyConfigPad(int pad, int buttons) => Heard.Add(buttons);
+    }
+
     [Fact]
     public void InputGoesToTheControlsWhileTheFeatureIsOn()
     {

@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
@@ -17,8 +18,11 @@ namespace Metaphor.Features.Menus;
 /// controller's prompt was fetched after each A press that started a rebind and after each clash dialog closed, and at
 /// no other time (docs/raw-sources/key-config-capture-session-2026-11-21.md).</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.Menus, MenusFeature.KeyConfigBindings)]
-public sealed class KeyConfigPrompt : IScreenObserver, ISerialResolveObserver
+public sealed class KeyConfigPrompt : IScreenObserver, ISerialResolveObserver, IKeyWatcher
 {
+    /// <summary>Esc's virtual-key code, which ends a rebind (docs/findings/key-config-bindings-and-capture-static.md).</summary>
+    private const int EscapeKey = 0x1B;
+
     private readonly IMessageBySerial serials;
     private readonly IAnnouncer announcer;
     private readonly TextCleaner cleaner;
@@ -77,6 +81,20 @@ public sealed class KeyConfigPrompt : IScreenObserver, ISerialResolveObserver
                     || (onPage && change.ScreenClass == CursorScreens.YesNoDialogClass);
             }
             said = false;
+        }
+    }
+
+    /// <summary>Esc cancels the rebind (#1753): the page isn't waiting any more, though its cursor hasn't run, and the next
+    /// rebind's prompt is said again. [NEEDS VERIFICATION: whether the pad has a cancel button.]</summary>
+    public void Keys(IReadOnlyList<int> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        if (keys.Contains(EscapeKey))
+        {
+            lock (gate)
+            {
+                said = false;
+            }
         }
     }
 

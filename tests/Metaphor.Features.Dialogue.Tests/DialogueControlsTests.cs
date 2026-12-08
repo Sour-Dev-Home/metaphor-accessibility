@@ -462,6 +462,46 @@ public sealed class DialogueControlsTests
         Assert.Equal([Said("Pop-up page."), Said("Ada: One.")], announcer.Said);
     }
 
+    // #1753: the pop-up's page wins over a lingering line and, being the repeat's own, hides the pad button from the
+    // game; the lingering line alone never does.
+    [Fact]
+    public void APopUpHidesThePadButtonEvenWithALingeringLine()
+    {
+        var popUp = (string?)"Pop-up page.";
+        var over = new DialogueControls(DialogueBindings.Default, history, reader, announcer, onScreen: () => popUp)
+        {
+            Lingering = () => "Focused row.",
+        };
+
+        Assert.Equal(0, over.Pad(0, X));
+        over.Pad(0, 0);
+        popUp = null;
+        Assert.Equal(X, over.Pad(0, X));
+
+        Assert.Equal([Said("Pop-up page."), Said("Focused row.")], announcer.Said);
+    }
+
+    // #1756: Key Configuration hands every pad read to the game; the repeat binding still hears it.
+    [Fact]
+    public void AKeyConfigurationPadReadRepeatsTheLingeringLineAndOnlyThat()
+    {
+        var lingering = (string?)"Focused row.";
+        var onPage = new DialogueControls(DialogueBindings.Default, history, reader, announcer)
+        {
+            Lingering = () => lingering,
+        };
+        history.Add("Ada: One.");
+
+        onPage.KeyConfigPad(0, X);
+        onPage.KeyConfigPad(0, 0);
+        lingering = null;
+        onPage.KeyConfigPad(0, X);
+        onPage.KeyConfigPad(0, 0);
+        onPage.KeyConfigPad(0, DialogueBindings.Default.ReaderButtons);
+
+        Assert.Equal([Said("Focused row.")], announcer.Said);
+    }
+
     [Fact]
     public void LingeringSourcesAreAskedInOrderAndSilentOnesSkipped()
     {

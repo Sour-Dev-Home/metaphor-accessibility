@@ -125,6 +125,7 @@ public sealed class InputFrame
     private readonly MenuScreens screens;
     private readonly IInputControls[] controls;
     private readonly IWindowInputControls[] windowControls;
+    private readonly IKeyConfigPadControls[] keyConfigControls;
     private readonly IStickControls[] stickControls;
     private readonly IMouseControls[] mouseControls;
     private readonly IKeySender[] senders;
@@ -182,6 +183,7 @@ public sealed class InputFrame
         this.screens = screens;
         this.controls = [.. controls];
         windowControls = [.. this.controls.OfType<IWindowInputControls>()];
+        keyConfigControls = [.. this.controls.OfType<IKeyConfigPadControls>()];
         stickControls = [.. this.controls.OfType<IStickControls>()];
         mouseControls = [.. this.controls.OfType<IMouseControls>()];
         senders = [.. this.controls.OfType<IKeySender>()];
@@ -202,6 +204,11 @@ public sealed class InputFrame
             // Key Configuration (#1324, evidence: the 2026-12-01d log on the issue, R3 read 0x0004, handed 0x0000): the game waits for a button to assign, so no control takes the read and the
             // game gets every button as read (R3, the settings and help chords, the mark key, the shoulders). The
             // "waiting" state isn't reliably readable (SettingsPages.KeyConfigStateOffset), so it is the whole screen.
+            // Those that only listen (the repeat binding, #1756) still hear it, and cannot change what the game gets.
+            foreach (var listener in keyConfigControls)
+            {
+                listener.KeyConfigPad(pad, buttons);
+            }
             return new(buttons, window);
         }
         var shoulders = taps?.Read(pad, buttons, made) ?? ShoulderRead.None;
