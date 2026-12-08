@@ -343,8 +343,13 @@ public static class ModComposition
         context.AddControls(new PressCounter(timing.Pressed));
         // The player's own pad chords (#1188), handed on as their actions' bindings ahead of every feature's controls;
         // paused while the settings menu (or the first-launch setup) keeps the pad, so a chord can be captured there.
+        // A chord works only where its action does (#1754): a battle action's chord must not take the field's.
+        var chordMenuOpen = ShoulderTaps.MenuOpen(screens, cursors);
         context.AddControls(settings.Input(SettingsMenuFeature.KeyRebinding, new PadChordAliases(
-            () => context.Keys, () => settings.Current, () => context.Find<IInputBlock>()?.BlocksPad == true)));
+            () => context.Keys, () => settings.Current, () => context.Find<IInputBlock>()?.BlocksPad == true,
+            () => (reads.BattleScene.InBattle() ? KeyPlaces.Battle : KeyPlaces.None) |
+                (chordMenuOpen() ? KeyPlaces.Menu : KeyPlaces.None) |
+                (field.InFreeRoam() ? KeyPlaces.Field : KeyPlaces.None))));
         // The voice clock samples the controller on each keys read while the voice hold is on, so it sees a voice start.
         context.AddControls(settings.Input(SpeechPolicySetting.VoiceHold, new EveryKeysRead(() => voiceClock.Playing())));
         context.AddControls(settings.Input(DialogueFeature.MoreTermNames, new StartOnFirstInput(itemTables.Start)));

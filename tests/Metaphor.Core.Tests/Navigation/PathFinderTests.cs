@@ -42,6 +42,25 @@ public sealed class PathFinderTests
         }
     }
 
+    // #1755: a spot the player is stuck at is left out, so the path and its corners go around it.
+    [Fact]
+    public void AvoidingASpotLeavesItsCellsOutAndTheWayGoesAround()
+    {
+        var graph = Graph(Open());
+        var centre = graph.Centre(Cell(4, 4));
+        var around = graph.Avoiding(centre, 15);
+
+        Assert.True(graph.IsWalkable(Cell(4, 4)));
+        Assert.False(around.IsWalkable(Cell(4, 4)));
+        Assert.False(around.IsWalkable(Cell(5, 4)));
+        Assert.True(around.IsWalkable(Cell(6, 4)));
+        var path = PathFinder.Path(around, Cell(0, 4), Cell(7, 4));
+        Assert.NotNull(path);
+        Assert.DoesNotContain(Cell(4, 4), path);
+        Assert.All(PathFinder.Corners(around, path).Select(cell => around.Centre(cell)), corner => Assert.True(
+            Vector2.Distance(new(corner.X, corner.Z), new(centre.X, centre.Z)) > 15));
+    }
+
     [Fact]
     public void AnOpenFloorIsCrossedDiagonally()
     {

@@ -1,5 +1,6 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
+using Metaphor.Core.Navigation;
 
 namespace Metaphor.Features.Field.Tests;
 
@@ -61,6 +62,98 @@ public sealed class AutoWalkTests
 
         Assert.Equal([AutoWalk.NoTargetText], Said());
         Assert.Equal(PadSticks.Rest, Read());
+    }
+
+    // #1755, by ear 2026-12-08: it kept pushing into an object. The follower's stuck test is 3 s with under 20 units
+    // moved (RouteFollower.StuckMilliseconds, ProgressDistance); the first stall plans around the spot ahead, the
+    // second stops and says so.
+    private (AutoWalk Walk, List<System.Numerics.Vector3> Avoided) Stalled(Func<long> clock)
+    {
+        List<System.Numerics.Vector3> avoided = [];
+        var stalled = new AutoWalk(
+            field, () => aim, announcer, () => enabled, () => new WalkBindings(KeyH, LB, Y), clock: clock,
+            guiding: () => true, avoid: avoided.Add);
+        field.Pose = new FieldPose(100, 0, 200, 0, 0);
+        aim = 0;
+        stalled.Pad(0, 0, made: true);
+        stalled.Keys([KeyH]);
+        stalled.Keys([]);
+        return (stalled, avoided);
+    }
+
+    [Fact]
+    public void StandingStillForThreeSecondsPlansTheRouteAgainAroundTheSpotAheadAndWalksOn()
+    {
+        long now = 1000;
+        var (stalled, avoided) = Stalled(() => now);
+        stalled.Sticks(0, 0, PadSticks.Rest);
+
+        now += RouteFollower.StuckMilliseconds - 1;
+        stalled.Sticks(0, 0, PadSticks.Rest);
+        Assert.Empty(avoided);
+
+        now += 1;
+        var sticks = stalled.Sticks(0, 0, PadSticks.Rest);
+
+        // Ahead of the camera facing 0 is +Z: the spot is AvoidAheadUnits up it.
+        Assert.Equal(new System.Numerics.Vector3(100, 0, 200 + (float)AutoWalk.AvoidAheadUnits), Assert.Single(avoided));
+        Assert.True(stalled.Walking);
+        Assert.NotEqual(PadSticks.Rest, sticks);
+        Assert.Equal(["Auto-walk on"], Said());
+    }
+
+    [Fact]
+    public void StillStuckAfterThatItStopsAndSaysSo()
+    {
+        long now = 1000;
+        var (stalled, avoided) = Stalled(() => now);
+        stalled.Sticks(0, 0, PadSticks.Rest);
+        now += RouteFollower.StuckMilliseconds;
+        stalled.Sticks(0, 0, PadSticks.Rest);
+
+        now += RouteFollower.StuckMilliseconds;
+        var sticks = stalled.Sticks(0, 0, PadSticks.Rest);
+
+        Assert.False(stalled.Walking);
+        Assert.Single(avoided);
+        Assert.Equal(PadSticks.Rest, sticks);
+        Assert.Equal(["Auto-walk on", AutoWalk.StuckText], Said());
+        Assert.Equal("Auto-walk stuck", AutoWalk.StuckText);
+    }
+
+    [Fact]
+    public void StandingStillWhileTheBeepHasNoBearingIsNoStall()
+    {
+        long now = 1000;
+        var (stalled, avoided) = Stalled(() => now);
+        aim = null;
+        stalled.Sticks(0, 0, PadSticks.Rest);
+        now += 10 * RouteFollower.StuckMilliseconds;
+        stalled.Sticks(0, 0, PadSticks.Rest);
+
+        aim = 0;
+        stalled.Sticks(0, 0, PadSticks.Rest);
+
+        Assert.Empty(avoided);
+        Assert.True(stalled.Walking);
+    }
+
+    [Fact]
+    public void MovingOnAfterThePlanKeepsAnotherStallAFreshFirstOne()
+    {
+        long now = 1000;
+        var (stalled, avoided) = Stalled(() => now);
+        stalled.Sticks(0, 0, PadSticks.Rest);
+        now += RouteFollower.StuckMilliseconds;
+        stalled.Sticks(0, 0, PadSticks.Rest);
+
+        field.Pose = new FieldPose(100, 0, 200 + (float)RouteFollower.ProgressDistance, 0, 0);
+        stalled.Sticks(0, 0, PadSticks.Rest);
+        now += RouteFollower.StuckMilliseconds;
+        stalled.Sticks(0, 0, PadSticks.Rest);
+
+        Assert.Equal(2, avoided.Count);
+        Assert.True(stalled.Walking);
     }
 
     [Fact]
@@ -231,6 +324,8 @@ public sealed class AutoWalkTests
 
         public int? MapId() => Map;
 
-        public FieldPose? ReadPose() => null;
+        public FieldPose? Pose { get; set; }
+
+        public FieldPose? ReadPose() => Pose;
     }
 }

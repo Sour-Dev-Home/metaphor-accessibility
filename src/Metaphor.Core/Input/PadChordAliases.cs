@@ -9,9 +9,13 @@ namespace Metaphor.Core.Input;
 /// the last one let go is no press of the game's; the first one pressed still reaches the game as it goes down, which
 /// the clash question in F2 says. The action's own binding, never taken, keeps working. An action with no pad binding gets its key on the next keyboard
 /// read instead, as if pressed. The widest chord held wins. Nothing changes while <paramref name="paused"/> says so (the
-/// settings menu is open, so a chord can be captured there) or for a read the game reports as not made.</summary>
+/// settings menu is open, so a chord can be captured there) or for a read the game reports as not made. A chord works
+/// only where its action does (#1754): with <paramref name="where"/> given, an action's chord is handed on only while
+/// <paramref name="where"/> overlaps its places, so a battle action's chord of LB+Y no longer takes the field's walk
+/// chord; given none, or <see cref="KeyPlaces.None"/>, every chord works everywhere.</summary>
 public sealed class PadChordAliases(
-    Func<IReadOnlyList<KeyEntry>> entries, Func<ModSettings> settings, Func<bool> paused) : IInputControls
+    Func<IReadOnlyList<KeyEntry>> entries, Func<ModSettings> settings, Func<bool> paused,
+    Func<KeyPlaces>? where = null) : IInputControls
 {
     private readonly Lock gate = new();
     private readonly Dictionary<int, int> keysHeld = [];
@@ -74,9 +78,10 @@ public sealed class PadChordAliases(
     {
         PadChordAction? best = null;
         var bestChord = 0;
+        var here = where?.Invoke() ?? KeyPlaces.None;
         foreach (var action in Actions())
         {
-            if (!action.IsOn(now))
+            if (!action.IsOn(now) || (here != KeyPlaces.None && !KeyClashes.Overlap(action.Places, here)))
             {
                 continue;
             }

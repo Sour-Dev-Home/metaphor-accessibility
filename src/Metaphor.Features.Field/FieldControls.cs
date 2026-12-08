@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Input;
@@ -295,6 +296,10 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
 
     /// <summary>Whether the beacon is guiding.</summary>
     public bool Guiding => beacon.Active;
+
+    /// <summary>Plans the guidance route again around <paramref name="spot"/>: auto-walk's re-plan when it stands still
+    /// (#1755).</summary>
+    public void Replan(Vector3 spot) => beacon.Replan(spot);
 
     /// <summary>A message file compiled: an event scene's ends the beacon's guiding (<see cref="Beacon.SceneStarted"/>,
     /// #1581), as the trail marks it (PR #1587).</summary>
