@@ -25,14 +25,11 @@ namespace Metaphor.Features.Field;
 /// <param name="EnemyRange">How far, on the ground, an enemy still sounds, in game units.</param>
 /// <param name="Sampled">The sampled sounds play (<see cref="SampledSounds.On"/>, sound set 3): exits sound every loop,
 /// whatever <see cref="ExitEvery"/> says, and the nearest exit in range keeps a slot (#636).</param>
-/// <param name="EnemyPulseRange">How far, on the ground, the enemy pulse (<see cref="SightZoneWarning"/>) covers an
-/// enemy, in game units; an enemy inside it gets the pulse only, no enemy voice (#1762). 0 with the pulse off.</param>
-/// <param name="EnemyPulseHeight">How far above or below the player the pulse still covers an enemy.</param>
 public readonly record struct SonarLimits(
     int PerKind, int Voices, int LoopMilliseconds, int SpacingMilliseconds, int SoundMilliseconds, int Loudest,
     int Quietest, int ExitEvery = 2, int PitchSemitones = 0, bool Grid = false, bool PickupVoice = true,
     bool EnemyVoice = false, int PickupVolume = 100, int EnemyVolume = 100, double EnemyRange = 1500,
-    bool Sampled = false, double EnemyPulseRange = 0, double EnemyPulseHeight = 0)
+    bool Sampled = false)
 {
     /// <summary>The settings file's <c>limits.field.pickupVoiceVolume</c> (#1584): the pickup voice's share of the
     /// sonar's volume.</summary>
@@ -52,10 +49,9 @@ public readonly record struct SonarLimits(
         Order = 101,
     };
 
-    /// <summary>The settings file's <c>limits.field.enemyVoiceRange</c> (#1583), in steps: 15 by default, within the
-    /// 2000-unit sight zones the 2026-12-01c log reads (<c>capture zone ... radius=2000.00</c>), so only enemies close
-    /// enough to matter sound. The mod's own choice.</summary>
-    public static SliderLimit EnemyRangeSteps { get; } = new("field", "enemyVoiceRange", 15, 3, 40, 1)
+    /// <summary>The settings file's <c>limits.field.enemyVoiceRange</c> (#1583), in steps: 30 by default (#1769): the pulse covers to 20 and
+    /// the hiss reaches on to 30. The mod's own choice.</summary>
+    public static SliderLimit EnemyRangeSteps { get; } = new("field", "enemyVoiceRange", 30, 3, 40, 1)
     {
         Spoken = "Enemy voice range",
         Description = "How far away, in steps, an enemy still sounds in the sonar (`enemyVoice`). Never past the " +
@@ -177,8 +173,6 @@ public readonly record struct SonarLimits(
             ExitEverySlider.From(settings), PitchSlider.From(settings), settings.IsOn(FieldFeature.SonarGrid),
             settings.IsOn(FieldFeature.PickupVoice), settings.IsOn(FieldFeature.EnemyVoice),
             PickupVolumeSlider.From(settings), EnemyVolumeSlider.From(settings),
-            EnemyRangeSteps.From(settings) * Nearby.UnitsPerStep, SampledSounds.On(settings),
-            settings.IsOn(FieldFeature.SightZones) ? SightZoneWarning.Range : 0,
-            SightZoneWarning.Height.From(settings));
+            EnemyRangeSteps.From(settings) * Nearby.UnitsPerStep, SampledSounds.On(settings));
     }
 }

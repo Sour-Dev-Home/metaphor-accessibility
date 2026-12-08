@@ -153,8 +153,8 @@ public enum FieldFeature
     [SettingKey("field", "enemyVoice", "Enemy sonar voice", Testing = true, Order = 2157, Description = "The sonar " +
         "(`sonar`) sounds field enemies near you with a high, fluttering hiss of their own, so you know where they " +
         "are. Awareness only: nothing locks on. Only enemies within the range in `limits` sound, so a crowded dungeon " +
-        "isn't constant noise; the volume is in `limits` too. An enemy within the enemy pulse's 20 steps " +
-        "(`sightZones`) gets only the pulse, so the hiss is for enemies farther off.")]
+        "isn't constant noise; the volume is in `limits` too. An enemy the enemy pulse " +
+        "(`sightZones`, 20 steps, 3 at most) is sounding gets only the pulse; the hiss is for the rest.")]
     EnemyVoice,
 
     /// <summary>The top-left corner advice from Gallica and the party (#587).</summary>

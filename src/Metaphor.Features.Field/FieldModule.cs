@@ -155,6 +155,7 @@ public sealed class FieldModule : IFeatureModule
         // The continuous sonar (#827, #928), testing: its mode and radius are read on each tick, and the hold chord
         // comes from its controls, made below.
         SonarControls? sonarControls = null;
+        SightZoneWarning? enemyPulse = null;
         Func<SonarMode> sonarMode = () => (SonarMode)Sonar.ModeLimit.From(settings.Current);
         var sonarSpeech = context.Output(FieldFeature.Sonar).Now;
         var sonar = new Sonar(
@@ -166,7 +167,9 @@ public sealed class FieldModule : IFeatureModule
             // A first-time tip for each kind, the first time it sounds (#1099).
             SonarTips.OnSounded(context.Tips, () => settings.Current, sonarSpeech),
             // The exit that leads on takes the exit voice ahead of the nearest door (#1215), with its testing setting.
-            view => objective.ExitLeadingOn(view.MapId, view.Pose));
+            view => objective.ExitLeadingOn(view.MapId, view.Pose),
+            // An enemy the pulse is sounding gets no hiss on top (#1762, #1769).
+            unit => enemyPulse?.Pulsing(unit) == true);
         NoteMarks(report, samples, sonar, log is null ? null : log.FieldRead);
         var fieldKeys = settings.Live(FieldBindings.From);
         var sonarKeys = settings.Live(SonarBindings.From);
@@ -353,12 +356,13 @@ public sealed class FieldModule : IFeatureModule
             samples));
         // The sight-zone warning (#693), testing: a held sound near an unaware enemy's sight, quiet once one notices,
         // behind a wall (the wall tones' navmesh) or on another floor.
-        context.AddControls(new SightZoneWarning(
+        enemyPulse = new SightZoneWarning(
             field, context.Output(FieldFeature.SightZones).Cues, () => Environment.TickCount64,
             () => settings.Current.IsOn(FieldFeature.SightZones), () => settings.Current.IsOn(FieldFeature.HeadShadow),
             samples, () => SightZoneSounds.From(settings.Current), () => settings.Current.IsOn(FieldFeature.Hrtf),
             map => edges.For(map) is { IsCompletedSuccessfully: true } loaded ? loaded.Result : null,
-            () => SightZoneWarning.Height.From(settings.Current)));
+            () => SightZoneWarning.Height.From(settings.Current));
+        context.AddControls(enemyPulse);
         context.AddKeys(FieldKeys.All);
         // LB and RB held back in free roam until let go, so the reader's and the list's chords open no screen (#811),
         // testing.
