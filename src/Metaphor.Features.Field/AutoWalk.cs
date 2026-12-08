@@ -1,5 +1,7 @@
+using System.Numerics;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
+using Metaphor.Core.Navigation;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
@@ -34,6 +36,17 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     /// rate the game runs at.</summary>
     public const long PadGoneMilliseconds = 500;
 
+    /// <summary>What is said when it stops because the player has not moved, even after planning the route again
+    /// (#1755, the maintainer's decision of 2026-12-08), so the player takes over.</summary>
+    public const string StuckText = "Auto-walk stuck";
+
+    /// <summary>How far ahead of the player, toward where it walks, the spot is that the route is planned around
+    /// (#1755): a little short of the 129 units the wall probe read ahead in the by-ear log, so the object it pushed
+    /// against is inside <see cref="NavRoutePlanner.AvoidRadius"/> of it; the mod's own choice, [NEEDS VERIFICATION] by
+    /// ear (the 129 is from the maintainer's by-ear log of 2026-12-08, game build 548ddc95, not a saved source).
+    /// </summary>
+    public const double AvoidAheadUnits = 120;
+
     private readonly Lock gate = new();
     private readonly IFieldReads field;
     private readonly Func<double?> aim;
@@ -45,6 +58,12 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     private readonly Func<long> clock;
     private readonly Func<WalkStart> start;
     private readonly Func<bool> guiding;
+    private readonly Action<Vector3>? avoid;
+    private Vector2? anchor;
+    private long anchorAt;
+    private bool replanned;
+    private Vector3? avoidSpot;
+    private string? stuckLine;
     private bool walking;
     private int? map;
     private long? padRead;
@@ -64,8 +83,9 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     public AutoWalk(
         IFieldReads field, Func<double?> aim, IAnnouncer announcer, Func<bool> on, Func<WalkBindings> bindings,
         Func<MoveKeys?>? moveKeys = null, Func<long>? clock = null, Func<WalkStart>? start = null,
-        Func<bool>? guiding = null)
+        Func<bool>? guiding = null, Action<Vector3>? avoid = null)
     {
+        this.avoid = avoid;
         this.moveKeys = moveKeys ?? (() => null);
         this.clock = clock ?? (() => Environment.TickCount64);
         this.start = start ?? (() => aim() is null ? new(false, NoTargetText) : new(true, "Auto-walk on"));
@@ -185,6 +205,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
                 toward = Steer();
             }
         }
+        say ??= TakeStuck();
         Say(say);
         // Bearings are left positive and up on the stick is ahead (docs/findings/pad-sticks-in-pad-state-static.md).
         return toward is { } way ? sticks.WithLeft(-Math.Sin(way), Math.Cos(way)) : sticks;
@@ -215,6 +236,11 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
                 toward = Steer();
             }
         }
+        if (TakeStuck() is { } stuck)
+        {
+            Say(stuck);
+            return [];
+        }
         if (keys is null)
         {
             Say("Auto-walk off");
@@ -235,7 +261,68 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
             walking = false;
             return null;
         }
-        return aim();
+        var bearing = aim();
+        if (bearing is { } way)
+        {
+            CheckProgress(way);
+        }
+        else
+        {
+            // Standing still with no bearing yet is no stall; the count starts again once there is one.
+            anchor = null;
+        }
+        return walking ? bearing : null;
+    }
+
+    // The player standing still while it walks (#1755, by ear 2026-12-08: it pushed into an object, the beacon's route
+    // asked again and found the same way): after StuckMilliseconds with less than ProgressDistance moved, the first
+    // time it plans the route again around the spot ahead, and the second time, still stuck, it stops and says so.
+    // Both are the route follower's own stuck test (RouteFollower.StuckMilliseconds, ProgressDistance). Called under
+    // the gate; what it wants done outside it is left in stuckLine and avoidSpot.
+    private void CheckProgress(double bearing)
+    {
+        if (field.ReadPose() is not { } pose)
+        {
+            return;
+        }
+        var here = new Vector2(pose.X, pose.Z);
+        var now = clock();
+        if (anchor is not { } at || Vector2.Distance(at, here) >= RouteFollower.ProgressDistance)
+        {
+            (anchor, anchorAt, replanned) = (here, now, false);
+            return;
+        }
+        if (now - anchorAt < RouteFollower.StuckMilliseconds)
+        {
+            return;
+        }
+        anchorAt = now;
+        if (replanned)
+        {
+            walking = false;
+            stuckLine = StuckText;
+            return;
+        }
+        replanned = true;
+        var heading = CameraFrame.Ahead(pose) + bearing;
+        avoidSpot = new Vector3(
+            pose.X + (float)(Math.Sin(heading) * AvoidAheadUnits), pose.Y, pose.Z + (float)(Math.Cos(heading) * AvoidAheadUnits));
+    }
+
+    // Does what CheckProgress left for outside the gate: asks the route again, or the line to say.
+    private string? TakeStuck()
+    {
+        Vector3? spot;
+        string? line;
+        lock (gate)
+        {
+            (spot, avoidSpot, line, stuckLine) = (avoidSpot, null, stuckLine, null);
+        }
+        if (spot is { } around)
+        {
+            avoid?.Invoke(around);
+        }
+        return line;
     }
 
     // Whether a pad read was made lately. Called under the gate.
@@ -265,6 +352,7 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
         lock (gate)
         {
             walking = true;
+            (anchor, replanned) = (null, false);
             map = field.MapId();
             heldButtons = buttons;
             heldKeys = keys is null ? [] : [.. keys];

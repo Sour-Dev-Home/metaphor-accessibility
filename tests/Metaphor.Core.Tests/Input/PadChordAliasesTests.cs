@@ -49,6 +49,30 @@ public sealed class PadChordAliasesTests
         Assert.Equal(LT | Up, aliases.Pad(0, LT | Up, made: true));
     }
 
+    // #1754, by ear 2026-12-08: a chord set for a battle action took LB+Y in the field, so the walk chord never came.
+    [Fact]
+    public void AChordWorksOnlyWhereItsActionDoes()
+    {
+        settings.Load("""{ "keys": { "battle": { "nextButtonChord1Buttons": "LB+Y" } } }""");
+        var places = KeyPlaces.Field;
+        var aliases = new PadChordAliases(() => Entries, () => settings.Current, () => paused, () => places);
+
+        Assert.Equal(LB | Y, aliases.Pad(0, LB | Y, made: true));
+        aliases.Pad(0, 0, made: true);
+
+        places = KeyPlaces.Battle;
+        Assert.Equal(LT | Up, aliases.Pad(0, LB | Y, made: true));
+    }
+
+    [Fact]
+    public void AnAnywhereActionsChordWorksInEveryPlace()
+    {
+        settings.Load("""{ "keys": { "menus": { "screenKeysKeyChord1Buttons": "LB+RB" } } }""");
+        var aliases = new PadChordAliases(() => Entries, () => settings.Current, () => paused, () => KeyPlaces.Field);
+
+        Assert.Equal(0, aliases.Pad(0, LB | RB, made: true));
+    }
+
     [Fact]
     public void TheSecondChordWorksTooAndTheWidestHeldWins()
     {

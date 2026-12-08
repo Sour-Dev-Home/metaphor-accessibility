@@ -188,6 +188,27 @@ public sealed class Beacon
         announcer.Announce(new Announcement($"Guiding to {Name(next)}", Interrupt: true));
     }
 
+    /// <summary>Plans the route to the target again, going around <paramref name="spot"/> (#1755: auto-walk stands
+    /// against something), and follows it from the next poll. Does nothing when idle.</summary>
+    [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it plans nothing.")]
+    public void Replan(Vector3 spot)
+    {
+        try
+        {
+            lock (gate)
+            {
+                if (active && target is { } guided && field.ReadPose() is { } pose)
+                {
+                    route.Avoid(guided.Unit, pose, spot);
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // A failed read must never reach the game; it plans nothing.
+        }
+    }
+
     /// <summary>The player's cancel: stops guiding and says so. Does nothing when idle.</summary>
     public void Stop()
     {

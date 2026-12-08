@@ -1171,6 +1171,22 @@ public sealed class FieldControlsTests
         field, () => guide.GuideBearing, announcer, () => true, () => new WalkBindings(KeyH, Lb, 0x1000),
         start: guide.WalkStart, guiding: () => guide.Guiding);
 
+    // #1754, by ear 2026-12-08: LB then LB+Y moved the nearby list instead of starting auto-walk.
+    [Fact]
+    public void TheWalkChordOnThePadStartsAutoWalkAndDoesNotMoveTheList()
+    {
+        var walk = Walker(controls);
+        StepTo(2);
+        const int y = 0x1000;
+        foreach (var buttons in new[] { 0, Lb, Lb | y })
+        {
+            walk.Pad(0, controls.Pad(0, buttons, made: true), made: true);
+        }
+
+        Assert.True(walk.Walking);
+        Assert.Equal(["1 of 3. Chest, 2 steps ahead, in reach", "2 of 3. Testa, 5 steps left", "Guiding to Testa"], Said());
+    }
+
     private void StepTo(int times)
     {
         for (var i = 0; i < times; i++)

@@ -49,6 +49,7 @@ public sealed class WalkGraph
     private readonly (int Column, int Row)[] tileOrigins;
     private readonly Dictionary<(int, int), List<int>> tilesAt = [];
     private readonly float climb;
+    private readonly Func<NavCell, bool>? blocked;
 
     /// <summary>The graph of <paramref name="file"/>'s tiles. A tile whose bounds don't fit the file's grid is left out.
     /// </summary>
@@ -79,8 +80,34 @@ public sealed class WalkGraph
         }
     }
 
+    // The same graph with the cells blocked says are not walkable (Avoiding).
+    private WalkGraph(WalkGraph from, Func<NavCell, bool> blocked)
+    {
+        file = from.file;
+        tileOrigins = from.tileOrigins;
+        tilesAt = from.tilesAt;
+        climb = from.climb;
+        this.blocked = blocked;
+    }
+
     /// <summary>The file this graph reads.</summary>
     public NavMeshFile File => file;
+
+    /// <summary>This graph with every cell whose centre lies within <paramref name="radius"/> (across the ground) of
+    /// <paramref name="spot"/> not walkable, so a path or a corner cut goes around the spot (#1755: a blocked object the
+    /// file misses). A new graph, so the area labels are made again for it; this one is unchanged.</summary>
+    public WalkGraph Avoiding(Vector3 spot, float radius)
+    {
+        var limit = radius * radius;
+        return new WalkGraph(this, cell =>
+        {
+            // Across the ground only, so asking never reads a floor (which asks what is walkable).
+            var (column, row) = tileOrigins[cell.Tile];
+            var dx = file.Origin.X + ((column + cell.X + 0.5f) * file.CellSize) - spot.X;
+            var dz = file.Origin.Z + ((row + cell.Y + 0.5f) * file.CellSize) - spot.Z;
+            return (dx * dx) + (dz * dz) <= limit;
+        });
+    }
 
     /// <summary>The highest step between linked cells, in world units: the file's agent climb, or one cell height when
     /// the file gives none smaller than that.</summary>
@@ -163,7 +190,8 @@ public sealed class WalkGraph
     /// <summary>True when <paramref name="cell"/> names a cell of this graph that can be walked on.</summary>
     public bool IsWalkable(NavCell cell) =>
         cell.Tile >= 0 && cell.Tile < file.Tiles.Count && tileOrigins[cell.Tile].Column != int.MinValue &&
-        file.Tiles[cell.Tile].Contains(cell.X, cell.Y) && file.Tiles[cell.Tile].Area(cell.X, cell.Y) != NullArea;
+        file.Tiles[cell.Tile].Contains(cell.X, cell.Y) && file.Tiles[cell.Tile].Area(cell.X, cell.Y) != NullArea &&
+        blocked?.Invoke(cell) != true;
 
     /// <summary>The cell linked to <paramref name="cell"/> in <paramref name="direction"/> (0 to 3), or null when that
     /// side is an edge.</summary>

@@ -40,6 +40,10 @@ public interface IRoutePlanner
     /// game's units (<c>X</c> and <c>Z</c> across the ground, <c>Y</c> up). The target is the caller's choice (the
     /// objective, a door, or later the story order's next step, #1619); a planner only finds the way to it.</summary>
     RoutePlan Plan(int? mapId, Vector3 start, Vector3 target);
+
+    /// <summary>As <see cref="Plan(int?, Vector3, Vector3)"/>, going around <paramref name="avoid"/> (#1755: a spot the
+    /// player is stuck at, an object the map's files miss). A planner that can't avoid a spot plans as before.</summary>
+    RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid) => Plan(mapId, start, target);
 }
 
 /// <summary>Routes over the map's <c>.NAV</c> cells (#690): the player's and the target's nearest walkable cells,
@@ -56,6 +60,11 @@ public sealed class NavRoutePlanner : IRoutePlanner
     /// <summary>As <see cref="StartRadiusCells"/>, for the target: a chest or door may stand off the walkable cells.
     /// </summary>
     public const int GoalRadiusCells = 12;
+
+    /// <summary>How far, in game units across the ground, from the spot to avoid its cells are left out of a plan that
+    /// avoids it (#1755): the mod's own choice, a little under one step of the nearby list (100 units); to tune by
+    /// ear.</summary>
+    public const float AvoidRadius = 90;
 
     /// <summary>How far from the target, in cells, other cells are tried as the goal when the nearest one has no path
     /// from the player (a door in a wall snapped to its far side, #918) [NEEDS VERIFICATION by ear].</summary>
@@ -89,7 +98,10 @@ public sealed class NavRoutePlanner : IRoutePlanner
     }
 
     /// <inheritdoc/>
-    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target)
+    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target) => Plan(mapId, start, target, null);
+
+    /// <inheritdoc/>
+    public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target, Vector3? avoid)
     {
         if (mapId is not { } id)
         {
@@ -109,6 +121,11 @@ public sealed class NavRoutePlanner : IRoutePlanner
         if (read is not { IsCompletedSuccessfully: true, Result: { } graph })
         {
             return RoutePlan.Failed(RouteOutcome.NoNavMesh, file + " unreadable");
+        }
+        if (avoid is { } blockedSpot)
+        {
+            graph = graph.Avoiding(blockedSpot, AvoidRadius);
+            file += " avoiding";
         }
         var vertical = Vertical(graph.File);
         var player = Text($"{file} player=({start.X:0.#},{start.Y:0.#},{start.Z:0.#})");
