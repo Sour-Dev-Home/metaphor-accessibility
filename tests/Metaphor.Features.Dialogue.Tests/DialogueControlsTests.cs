@@ -502,6 +502,38 @@ public sealed class DialogueControlsTests
         Assert.Equal([Said("Focused row.")], announcer.Said);
     }
 
+    // #1760: with no menu or window open, X (and R) is the game's own and repeats nothing, and what the closed screens
+    // kept is forgotten, so it is not said when a screen opens before it speaks.
+    [Fact]
+    public void NoLingeringLineAnswersInFreeRoamOnPadOrKeyboardAndTheKeptLineIsForgotten()
+    {
+        var kept = (string?)"Kept row.";
+        var roaming = false;
+        var withRoam = new DialogueControls(DialogueBindings.Default, history, reader, announcer)
+        {
+            Lingering = DialogueControls.LingeringOffFreeRoam(() => roaming, () => kept = null, () => kept),
+        };
+
+        withRoam.Pad(0, X);
+        withRoam.Pad(0, 0);
+        roaming = true;
+        Assert.Equal(X, withRoam.Pad(0, X));
+        withRoam.Pad(0, 0);
+        Assert.Equal([R], withRoam.Keys([R]));
+        withRoam.Keys([]);
+        roaming = false;
+        withRoam.Pad(0, X);
+
+        Assert.Equal([Said("Kept row.")], announcer.Said);
+        Assert.Null(kept);
+    }
+
+    [Fact]
+    public void WithNoFreeRoamReadTheLingeringLineIsUnchanged()
+    {
+        Assert.Equal("row", DialogueControls.LingeringOffFreeRoam(null, () => { }, () => "row")());
+    }
+
     [Fact]
     public void LingeringSourcesAreAskedInOrderAndSilentOnesSkipped()
     {
