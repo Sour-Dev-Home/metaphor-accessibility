@@ -21,6 +21,7 @@ internal static class BattleResultsWiring
         var resultsSpeech = context.Output(BattleFeature.BattleResultsText).Reader;
         var rankUpSpeech = context.Output(BattleFeature.BattleRankUps).Reader;
         var levelUpSpeech = context.Output(BattleFeature.BattleLevelUps).Reader;
+        List<IBattleResultsObserver> resultsObservers = [];
         if (context.Find<IBattlePurse>() is { } purse)
         {
             // The spoils' names, from the item tables, else the item names the results screen's fill fetches (#166).
@@ -41,8 +42,11 @@ internal static class BattleResultsWiring
             // Observed before the results text, so a line it holds for "Victory" finds the results line waiting.
             context.Layouts.Observe(rewards);
             // The results screen's own numbers, as its setup hands them to the layout (#1092).
-            context.Provide<IBattleResultsObserver>(
-                encounter is null ? rewards : new BattleResultsFanOut(rewards, encounter));
+            resultsObservers.Add(rewards);
+            if (encounter is not null)
+            {
+                resultsObservers.Add(encounter);
+            }
             context.AddControls(settings.Input(BattleFeature.BattleRewards, rewards));
             resultsSpeech = rewards.Behind(resultsSpeech);
             // Rank-ups come after the results line, whichever reaches the announcer first (#1092).
@@ -87,6 +91,15 @@ internal static class BattleResultsWiring
             context.AddControls(settings.Input(BattleFeature.BattleRankUps, rankUps));
             // ...or, when the watch heard no one master, whoever has since the battle started (#107).
             context.Names.ContextMemberNow = rankUps.MasteredSinceStart;
+            // A results screen starts both watches when no "Victory" did (#1765: a boss fight played none).
+            resultsObservers.Add(levelUps);
+            resultsObservers.Add(rankUps);
+        }
+        if (resultsObservers.Count > 0)
+        {
+            context.Provide<IBattleResultsObserver>(resultsObservers.Count == 1
+                ? resultsObservers[0]
+                : new BattleResultsFanOut([.. resultsObservers]));
         }
         // The results screen's text (#921), testing, after the results line.
         var resultsText = new BattleResultsText(

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using Metaphor.Core;
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
 
 namespace Metaphor.Features.Battle.Tests;
@@ -310,6 +311,47 @@ public sealed class ArchetypeRankUpsTests
 
         Assert.Single(Said());
         Assert.Equal("Hulkenberg", rankUps.MasteredSinceStart());
+    }
+
+    [Fact]
+    public void AResultsScreenWithNoVictoryOrStartWipeStartsTheWatch()
+    {
+        // #1765: a boss fight played no start wipe and no "Victory"; its results opened, and Will's rank rose 1 to 2
+        // 87 s later, as the point screen opened (2026-12-08 by-ear logs, outside the repo; the game data block's word,
+        // read as the rank, is [NEEDS VERIFICATION]).
+        units.Set(1, archetype: 1, rank: 1);
+        rankUps.Opened(new BattleResultNumbers(100, 200, 800, 600));
+        Wait(80_000);
+        units.Set(1, archetype: 1, rank: 2);
+        Wait(ArchetypeRankUps.SettleMilliseconds + 500);
+
+        Assert.Equal(["Will's archetype ranked up, 1 to 2"], Said());
+    }
+
+    [Fact]
+    public void ALaterResultsScreenReplacesAnEarlierBattlesWatchBeforeItRunsOut()
+    {
+        units.Set(1, archetype: 1, rank: 1);
+        rankUps.Opened(new BattleResultNumbers(0, 0, 0, 0));
+        Wait(ArchetypeRankUps.WaitMilliseconds - 50_000);
+        rankUps.Opened(new BattleResultNumbers(0, 0, 0, 0));
+        Wait(87_000);
+        units.Set(1, archetype: 1, rank: 2);
+        Wait(ArchetypeRankUps.SettleMilliseconds + 500);
+
+        Assert.Equal(["Will's archetype ranked up, 1 to 2"], Said());
+    }
+
+    [Fact]
+    public void AResultsScreenAfterVictoryKeepsTheStartWipesRanks()
+    {
+        Start();
+        Ended(BattleEndLine.VictoryAnimation);
+        units.Set(Hulkenberg, archetype: 20, rank: 10);
+        rankUps.Opened(new BattleResultNumbers(0, 0, 0, 0));
+        Wait(ArchetypeRankUps.SettleMilliseconds + 500);
+
+        Assert.Equal(["Hulkenberg's archetype ranked up, 9 to 10"], Said());
     }
 
     private sealed class FakeUnits : IUnitArchetypes
