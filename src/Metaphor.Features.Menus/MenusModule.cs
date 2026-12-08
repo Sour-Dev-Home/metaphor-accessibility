@@ -83,7 +83,11 @@ public sealed class MenusModule : IFeatureModule
         // A mouse click opens it with no press, but the movie's pause comes with the cue either way (#1540).
         context.MoviePauseCalls.Observe(skipQuestion, SkipOn);
         // Menus speak through the reader (#214), and their controls toggle it with the dialogue's binding.
-        var menuSpeech = context.Output(MenusFeature.Menus).Through(reader);
+        // Its focus lines are kept for the repeat binding to say again (#1305).
+        var focusedRow = new FocusedRowMemory();
+        var menuSpeech = focusedRow.Tap(context.Output(MenusFeature.Menus).Through(reader));
+        screens.Observe(focusedRow);
+        context.Provide(new FocusedRowOnScreen(() => focusedRow.Said));
         screens.Observe(new TitleMenuFocus(library, menuSpeech, cleaner));
         screens.Observe(new MainMenuFocus(menuSpeech));
         // A yes/no dialog hears each scripted choice and each select window too, to say the text of one opened outside
@@ -128,6 +132,7 @@ public sealed class MenusModule : IFeatureModule
                 ? null
                 : (name, window) => happenings.Raise(new("pickup", name, [new("from", window ? "window" : "field")])),
         };
+        context.Provide(new LootOnScreen(() => itemGet.OnScreen));
         context.Layouts.Observe(itemGet);
         context.ItemGetWindows.Observe(itemGet);
         events.ObserveSerials(itemGet);
@@ -155,6 +160,8 @@ public sealed class MenusModule : IFeatureModule
             serials, context.Output(MenusFeature.Menus, MenusFeature.KeyConfigBindings).Through(reader), cleaner);
         screens.Observe(keyPrompt);
         events.ObserveSerials(keyPrompt);
+        // The press that binds a key is not the repeat binding's to take (#1305).
+        focusedRow.Blocked = () => keyPrompt.Waiting;
         screens.Observe(new QuickMenuFocus(library, menuSpeech, cleaner));
         screens.Observe(new SystemMenuFocus(serials, context.Output(MenusFeature.SystemMenu).Through(reader), cleaner));
         screens.Observe(

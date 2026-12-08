@@ -420,6 +420,57 @@ public sealed class DialogueControlsTests
         Assert.Null(DialogueControls.OnScreen(null, null));
     }
 
+    // #1305: the loot screen's description and a menu's focused row, said again with the key left to the game.
+    [Fact]
+    public void ALingeringLineIsRepeatedWithTheKeyStillHandedToTheGame()
+    {
+        var lingering = (string?)"A restorative herb.";
+        var withLingering = new DialogueControls(DialogueBindings.Default, history, reader, announcer)
+        {
+            Lingering = () => lingering,
+        };
+
+        Assert.Equal(X, withLingering.Pad(0, X));
+        withLingering.Pad(0, 0);
+        Assert.Equal([R], withLingering.Keys([R]));
+        withLingering.Keys([]);
+        lingering = null;
+        withLingering.Pad(0, X);
+
+        Assert.Equal([Said("A restorative herb."), Said("A restorative herb.")], announcer.Said);
+    }
+
+    [Fact]
+    public void ALingeringLineComesAfterAPopUpAndTheOpenDialogue()
+    {
+        var withBoth = new DialogueControls(
+            DialogueBindings.Default, history, reader, announcer, onScreen: () => "Pop-up page.")
+        {
+            Lingering = () => "Focused row.",
+        };
+        history.Add("Ada: One.");
+
+        withBoth.Pad(0, X);
+        withBoth.Pad(0, 0);
+        var dialogueOnly = new DialogueControls(DialogueBindings.Default, history, reader, announcer)
+        {
+            Lingering = () => "Focused row.",
+        };
+        dialogueOnly.WindowRead(Message);
+        dialogueOnly.Pad(0, X);
+
+        Assert.Equal([Said("Pop-up page."), Said("Ada: One.")], announcer.Said);
+    }
+
+    [Fact]
+    public void LingeringSourcesAreAskedInOrderAndSilentOnesSkipped()
+    {
+        var order = DialogueControls.LingeringOf(() => null, () => "row", () => "later");
+
+        Assert.Equal("row", order());
+        Assert.Null(DialogueControls.LingeringOf(() => null)());
+    }
+
     [Fact]
     public void WhileAPopUpIsOverDialogueRRepeatsThePopUp()
     {

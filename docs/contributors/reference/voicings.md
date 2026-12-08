@@ -4,7 +4,9 @@ Every place the mod speaks, one row each, for the speech policy in [#1326](https
 and the choice of where the repeat key extends in [#1305](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1305).
 Kind and class are those of #1326's decisions (interrupt: Navigation, Key, Dialogue; queue: Notice, Callout, Help,
 Target, BattleEvent, Popup, Status; urgent: Urgent; Status from #1485). "Interrupts today" is the call's `Interrupt` flag in the code; "repeat" is
-whether the repeat binding says it again today (the last dialogue line, `PopupOnScreen`, `BattleResultsOnScreen`).
+whether the repeat binding says it again today (the last dialogue line, `PopupOnScreen`, `BattleResultsOnScreen`, and, from
+#1305's first round and behind the testing settings `repeatLoot` and `repeatRow`, `LootOnScreen` and `FocusedRowOnScreen`;
+see [Repeat's reach](#repeats-reach)).
 Wording is the mod's own or its shape; game text is never quoted. Source paths are under `src/`; lines are as of
 `aec36067` (game build: not applicable, no engine claim is made here).
 
@@ -94,21 +96,22 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 
 | Feature | Screen or scene | Says | When | Kind | Class | Interrupts today | Repeat | Source |
 |---|---|---|---|---|---|---|---|---|
-| Menus | Title | "Main menu", item, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/TitleMenuFocus.cs:99 |
-| Menus | Title | Title menu prompt | The title screen opens | Navigation (?) | interrupt | yes | no | Metaphor.Features.Menus/TitleMenuFocus.cs:84 |
+| Menus | Title | "Main menu", item, "n of total" | Entering and each focus move | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/TitleMenuFocus.cs:99 |
+| Menus | Title | Title menu prompt | The title screen opens | Navigation (?) | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/TitleMenuFocus.cs:84 |
 | Menus | Title | Version and the three field keys | First launch, title opens | Notice | queue | no | no | Metaphor.Features.Menus/WelcomeMessage.cs:60 |
 | Menus | Title | Speech question (full or brief) | First launch, after the welcome | Help | queue | no | no | Metaphor.Features.Menus/FirstLaunchSetup.cs:245 |
 | Menus | Title | The chosen answer | First-launch answer | Key | interrupt | yes | no | Metaphor.Features.Menus/FirstLaunchSetup.cs:274 |
 | Updates | Title | "A newer version of the mod is available: <version>." | Title screen, once per launch | Notice | queue | no | no | Metaphor.Features.Updates/UpdateNotice.cs:141 |
-| Menus | Main menu | "Menu", entry, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/MainMenuFocus.cs:39 |
-| Menus | Quick menu | "name, n of 8" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/QuickMenuFocus.cs:75 |
+| Menus | Main menu | "Menu", entry, "n of total" | Entering and each focus move | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/MainMenuFocus.cs:39 |
+| Menus | Quick menu | "name, n of 8" | Entering and each focus move | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/QuickMenuFocus.cs:75 |
 | Menus | Quick menu | The row's help line | Details key, or on focus when set | Help | queue | no | no | Metaphor.Features.Menus/QuickMenuHelp.cs:65 |
 | Menus | System menu | "System", row, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SystemMenuFocus.cs:58 |
-| Menus | Tutorials list | "Tutorials", title, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/TutorialListFocus.cs:56 |
+| Menus | Tutorials list | "Tutorials", title, "n of total" | Entering and each focus move | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/TutorialListFocus.cs:56 |
 | Menus | Tutorial pop-up | "title, n pages", then "Page n of m. text" | A tutorial pop-up opens or turns a page | Popup | queue | yes | yes | Metaphor.Features.Menus/TutorialPopups.cs:128 |
 | Menus | Field | The place name | The map name strip shows a new area (once per change) | Status | queue | no | no | Metaphor.Features.Menus/FieldMapName.cs (#1485) |
 | Menus | Field | "Autosaving" | The autosave notice shows | Status | queue | no | no | Metaphor.Features.Menus/AutosaveNotice.cs (#1485) |
-| Menus | Field | "Got <item>" | The item-get banner shows | Notice | queue | no | no | Metaphor.Features.Menus/ItemGetNotice.cs:117 |
+| Menus | Field | "Got <item>" | The item-get banner shows | Notice | queue | no | no | Metaphor.Features.Menus/ItemGetNotice.cs:143 |
+| Menus | Item window (loot, a chest's contents) | The item's description, after "Got <item>" (the last item's, with several) | The item window opens (not a field pickup) | none yet | queue | no | yes (`repeatLoot`), for 30 seconds | Metaphor.Features.Menus/ItemGetNotice.cs:143 |
 | Menus | Post-battle | "New archetype for <member>: <name>" | A member gains an archetype | Notice | queue | no | no | Metaphor.Features.Menus/NewArchetypeNotice.cs:37 |
 | Menus | Camp > Item | Tab, row, count (`itemMenuCounts`), position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ItemFocus.cs:105, :129, :209 |
 | Menus | Camp > Skill | Member, tab, skill, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SkillFocus.cs:100, :104, :175 |
@@ -116,26 +119,27 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Camp > Equipment | "Equipment", position; a gear row "equipped" on the worn item, "Sorted by Hit" after a sort | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/EquipmentFocus.cs:169 |
 | Menus | Camp > Party, Tactics | Member, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/PartyFocus.cs:160 |
 | Menus | Camp > Status | "Status", name, level, HP, MP, St, Ma, En, Ag, Lk with equipment, EXP, conditions; then the same without "Status" | Y on Party; each LB or RB switch of character | Navigation | interrupt | yes | no | Metaphor.Features.Menus/StatusPage.cs:189 |
-| Menus | Camp > Archetype Tree | Character, archetype, line, rank | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ArchetypeTreeFocus.cs:115, :159 |
-| Menus | Camp > Followers | "Name, Archetype, n of total" | Each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/FollowerFocus.cs:74 |
-| Menus | Camp > Quests | "Name, n of total"; an opened quest's name and description | Each focus move; opening a quest | Navigation | interrupt | yes | no | Metaphor.Features.Menus/QuestFocus.cs:75, :93 |
+| Menus | Camp > Archetype Tree | Character, archetype, line, rank | Entering and each focus move | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/ArchetypeTreeFocus.cs:115, :159 |
+| Menus | Camp > Followers | "Name, Archetype, n of total" | Each focus move | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/FollowerFocus.cs:74 |
+| Menus | Camp > Quests | "Name, n of total"; an opened quest's name and description | Each focus move; opening a quest | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/QuestFocus.cs:75, :93 |
 | Menus | Calendar | "Calendar, <weekday>, day n of total", "<Weekday>, day n of total"; with `calendarMonth` (testing) "Calendar, month m, …" and "Month m, …" on a change of month | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/CalendarFocus.cs:80 |
-| Menus | Level-up points | Heading, member, points, stat, value, "n left" | Entering and each point spent | Navigation | interrupt | yes (opening no) | no | Metaphor.Features.Menus/LevelUpFocus.cs:70, :101 |
+| Menus | Level-up points | Heading, member, points, stat, value, "n left" | Entering and each point spent | Navigation | interrupt | yes (opening no) | yes (`repeatRow`) | Metaphor.Features.Menus/LevelUpFocus.cs:70, :101 |
 | Menus | New skill (archetype details) | Member, archetype, tab, skill, position | Opening and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/NewSkillFocus.cs:153 |
 | Menus | Save and load | "Slot n" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SaveSlotFocus.cs:66, :76 |
 | Menus | Shop | Top menu, rows, "name, n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ShopFocus.cs:142, :236 |
 | Menus | Shop quantity | "n, total n money" | The box opens; each up or down | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ShopQuantitySpeech.cs:102 |
 | Menus | Travel map | Destination name and detail | The panel shows a destination | Navigation | interrupt | yes | no | Metaphor.Features.Menus/TravelMapDestination.cs:64 |
 | Menus | Travel map | How to use the map | First time the map opens | Help | queue | no | no | Metaphor.Features.Menus/MenusModule.cs:348 |
-| Menus | Settings (game) | "Settings", category, "n of 5"; page names | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SettingsFocus.cs:148, :207 |
-| Menus | Difficulty | "Difficulty, name, n of 5" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/DifficultyFocus.cs:69 |
+| Menus | Settings (game) | "Settings", category, "n of 5"; page names | Entering and each focus move | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/SettingsFocus.cs:148, :207 |
+| Menus | Key Configuration | The focused cell: the action and its key or button | Entering and each focus move | none yet | interrupt | yes | yes (`repeatRow`), but not while it waits for a key | Metaphor.Features.Menus/SettingsFocus.cs:148 (said by KeyConfigSpeech.cs:20) |
+| Menus | Difficulty | "Difficulty, name, n of 5" | Entering and each focus move | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/DifficultyFocus.cs:69 |
 | Menus | Difficulty | The row's description | After the name, on entering or a move | Help | queue | no | no | Metaphor.Features.Menus/DifficultyFocus.cs:73 |
 | Menus | Battle skill and item list | "Skills, name, n of total", a skill's cost and "Weak" (#165) before the position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/BattleListFocus.cs:380 |
 | Menus | Battle Order and Tactics | Heading, row, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/BattleOrderFocus.cs:66 |
 | Menus | Battle confirm (Retry) | Question, then "Yes, 1 of 2" | Opening and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/BattleConfirmFocus.cs:63 |
 | Menus | Battle Analyse | "Analyse, enemy, skill, n of total", moves | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/BattleAnalyzeFocus.cs:145 |
 | Menus | Battle Analyse | The focused skill's details | Details key | Key | interrupt | yes | no | Metaphor.Features.Menus/BattleAnalyzeFocus.cs:204 |
-| Menus | Yes/no dialog | The question and answer, "n of 2" | A yes/no dialog opens or moves | Navigation | interrupt | yes (waits its turn behind another) | no | Metaphor.Features.Menus/YesNoDialogFocus.cs:140 |
+| Menus | Yes/no dialog | The question and answer, "n of 2" | A yes/no dialog opens or moves | Navigation | interrupt | yes (waits its turn behind another) | yes (`repeatRow`) | Metaphor.Features.Menus/YesNoDialogFocus.cs:140 |
 | Menus | Skip scene | "Skip scene? <key> to skip, <key> to keep watching." | The skip menu opens in a cutscene | Navigation (?) | interrupt | yes | no | Metaphor.Features.Menus/SkipSceneQuestion.cs:144 |
 | Menus | Name entry | Title, each character typed or deleted | Reaching the screen; each key | Navigation | interrupt | yes (typed text no) | no | Metaphor.Features.Menus/NameEntrySpeech.cs:106 |
 | Menus | Name entry | How to confirm | Enter pressed | Key | interrupt | yes | no | Metaphor.Features.Menus/NameEntrySpeech.cs:162 |
@@ -144,8 +148,8 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Key Configuration | The "press a key" prompt | A rebind starts | Notice | queue | yes | no | Metaphor.Features.Menus/KeyConfigPrompt.cs:89 |
 | Menus | Any menu | The mod's keys for the menu | First time a menu opens | Help | queue | no | no | Metaphor.Features.Menus/MenuKeysOnOpen.cs:66 |
 | Menus | Any menu | Details text, or "No more details" | Details key (F3, R3) | Key | interrupt | yes | no | Metaphor.Features.Menus/MenuControls.cs:204 |
-| Menus | Any | Position, "n of total" | Entering and each move on an unknown screen | Navigation | interrupt | yes | no | Metaphor.Features.Menus/UnknownScreenFocus.cs:46 |
-| Menus | Tested screens, while off | Position, "n of total" | As above, feature off | Navigation | interrupt | yes | no | Metaphor.Features.Menus/TestedScreensFallback.cs:39 |
+| Menus | Any | Position, "n of total" | Entering and each move on an unknown screen | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/UnknownScreenFocus.cs:46 |
+| Menus | Tested screens, while off | Position, "n of total" | As above, feature off | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/TestedScreensFallback.cs:39 |
 | Menus | Any | The mod's keys that work here | Help key (F1 or chord) | Key | interrupt | yes | no | Metaphor.Features.Menus/KeyHelp.cs:148 |
 | Menus | Any | The game's keys for the screen, then the mod's | Screen keys key (F11) | Key | interrupt | yes | no | Metaphor.Features.Menus/ScreenKeys.cs:76 |
 | Menus | Any menu | The screen keys line | Each menu screen's first entry per opening | Help | queue | no | no | Metaphor.Features.Menus/ScreenKeysOnOpen.cs:61 |
@@ -165,6 +169,21 @@ Tip rows (every `TipStore.Say` caller) and the shared focus helpers (`ListFocus.
 rows above; they are not separate rows.
 
 Row count: 114 (64 interrupt, 47 queue, 1 queue for a second line, 2 urgent).
+
+## Repeat's reach
+
+The two sites of #1305's first round, each behind its own testing setting (off until heard by ear). Neither hides the
+binding from the game (`DialogueControls.Lingering`), unlike the pop-up and results sites, so neither can swallow a press
+the game wants; what that costs is below.
+
+| Site | Says | Collision case | Guard |
+|---|---|---|---|
+| Loot screen (`repeatLoot`) | The item description the window said, the last item's with several | Nothing the mod reads says when the window closes `[NEEDS VERIFICATION]`: the line is offered for 30 seconds, so an X press in the field soon after still says it (and attacks, the game's own X). Whether the window itself uses X is `[NEEDS VERIFICATION]` | `ItemGetNotice.OnScreen` (the 30-second bound); a new window clears it; a field pickup never sets it |
+| A menu's focused row (`repeatRow`) | The last focus line of the screens that speak through the menus' shared speech (see the "yes (`repeatRow`)" rows) | A screen where the game's own action is X: it acts as well as the row being said, since the key is not hidden; which screens those are is `[NEEDS VERIFICATION]` (no per-screen X table is saved). Key Configuration while it waits for a key: the press is the binding, so repeat says nothing | `KeyConfigPrompt.Waiting` through `FocusedRowMemory.Blocked`; a screen left forgets the row |
+
+Left out: every screen that speaks through its own output rather than the shared menu speech (the System menu, Battle
+Order and confirm, Shop, Item, Equipment, Skill and Party lists, Calendar, Save and load, Status, the travel map), as their
+lines are not kept; they are the later rounds' to pick. Key Configuration while waiting is left out by design.
 
 ## Kinds in code
 

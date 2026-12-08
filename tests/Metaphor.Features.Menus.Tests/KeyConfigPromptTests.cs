@@ -17,6 +17,7 @@ public sealed class KeyConfigPromptTests
     private readonly RecordingAnnouncer announcer = new();
     private readonly MessageEvents messages = new();
     private readonly CursorEvents cursors = new();
+    private readonly KeyConfigPrompt prompt;
 
     public KeyConfigPromptTests()
     {
@@ -25,7 +26,7 @@ public sealed class KeyConfigPromptTests
         var screens = new MenuScreens([new Screen("Key Configuration", KeyConfigPage), new Screen("Dialog", DialogClass)]);
         screens.MenusRead(open: true);
         cursors.Observe(screens);
-        var prompt = new KeyConfigPrompt(serials, announcer, new TextCleaner(TextCleanerRules.None));
+        prompt = new KeyConfigPrompt(serials, announcer, new TextCleaner(TextCleanerRules.None));
         screens.Observe(prompt);
         messages.ObserveSerials(prompt);
         messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message_PC.msg", 49, string.Join("\n\n",
@@ -73,6 +74,30 @@ public sealed class KeyConfigPromptTests
         messages.Resolved(new SerialResolved(ControllerPrompt, 9));
 
         Assert.Equal(["Press a button"], Said());
+    }
+
+    // #1305: repeat must stay silent while the page waits for the key to bind.
+    [Fact]
+    public void ThePageIsWaitingFromThePromptUntilTheCursorRunsAgain()
+    {
+        Cursor(KeyConfigPage);
+        Assert.False(prompt.Waiting);
+
+        messages.Resolved(new SerialResolved(ControllerPrompt, 9));
+        Assert.True(prompt.Waiting);
+
+        Cursor(KeyConfigPage, index: 1);
+        Assert.False(prompt.Waiting);
+    }
+
+    [Fact]
+    public void APromptFetchedOffThePageIsNotWaiting()
+    {
+        Cursor("Other@test");
+
+        messages.Resolved(new SerialResolved(ControllerPrompt, 9));
+
+        Assert.False(prompt.Waiting);
     }
 
     [Fact]

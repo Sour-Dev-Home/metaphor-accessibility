@@ -66,6 +66,8 @@ public sealed class DialogueModule : IFeatureModule
         var popup = context.Find<PopupOnScreen>();
         // Then the battle results line while its screen is up (#1092); the battle module registers first too.
         var onScreen = DialogueControls.OnScreen(popup, context.Find<BattleResultsOnScreen>());
+        var loot = context.Find<LootOnScreen>();
+        var row = context.Find<FocusedRowOnScreen>();
         var controls = new DialogueControls(
             dialogueBindings, history, reader, windowSpeech.Through(dialogueOutput.Now),
             () =>
@@ -74,7 +76,15 @@ public sealed class DialogueModule : IFeatureModule
                 gameOver.WindowClosed();
             },
             windowSpeech, onScreen,
-            () => settings.Current.IsOn(DialogueFeature.WindowCloseStop));
+            () => settings.Current.IsOn(DialogueFeature.WindowCloseStop))
+        {
+            // Then the loot screen's description and a menu's focused row, which never hide the binding (#1305); each
+            // behind its own setting while tested.
+            // The row first: it is forgotten when the menus close, so a menu open after a chest says its row.
+            Lingering = DialogueControls.LingeringOf(
+                () => settings.Current.IsOn(DialogueFeature.RepeatRow) ? row?.Said : null,
+                () => settings.Current.IsOn(DialogueFeature.RepeatLoot) ? loot?.Said : null),
+        };
         // Lines and choices name each speaker as the screen shows it (#81).
         var (lines, choices) = DialogueSpeech.Shown(
             library, names, dialogue,

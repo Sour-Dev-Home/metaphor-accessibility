@@ -46,7 +46,8 @@ public sealed record DialogueBindings(int RepeatButtons, int ReaderButtons, int 
 /// page, #118) the repeat binding re-speaks the pop-up instead, and acts and is hidden even with the dialogue window
 /// closed. The reader binding also acts in the field (the window reads closed) and over a pop-up, handed to the game there (#769); menus take it before it gets here (InputFrame). The bindings are read on each input read, so a rebinding in
 /// the settings file applies at once (#661).</summary>
-[FeatureSetting<DialogueFeature>(DialogueFeature.Dialogue, DialogueFeature.WindowCloseStop)]
+[FeatureSetting<DialogueFeature>(
+    DialogueFeature.Dialogue, DialogueFeature.WindowCloseStop, DialogueFeature.RepeatLoot, DialogueFeature.RepeatRow)]
 public sealed class DialogueControls : IWindowInputControls
 {
     private readonly Lock gate = new();
@@ -116,6 +117,15 @@ public sealed class DialogueControls : IWindowInputControls
         this.reader = reader;
         this.announcer = announcer;
     }
+
+    /// <summary>What the repeat binding says when no dialogue or pop-up is up and the game keeps the binding (#1305): the
+    /// loot screen's description, else a menu's focused row. Asked on each read, so it must be cheap. It never hides the
+    /// binding from the game: nothing here says the game has no use for it on that screen.</summary>
+    public Func<string?>? Lingering { get; init; }
+
+    /// <summary>The lingering lines in order of priority: the first one that has something to say.</summary>
+    public static Func<string?> LingeringOf(params Func<string?>[] sources) =>
+        () => sources.Select(source => source()).FirstOrDefault(line => line is not null);
 
     /// <summary>What the repeat binding says over the dialogue: the pop-up on screen, else the battle results line
     /// (#1092); null when neither is provided.</summary>
@@ -196,6 +206,7 @@ public sealed class DialogueControls : IWindowInputControls
     {
         // Asked outside the lock: it takes the pop-ups' own.
         var popUp = onScreen?.Invoke();
+        var lingering = popUp is null ? Lingering?.Invoke() : null;
         bool repeatPressed;
         bool togglePressed;
         bool repeating;
@@ -206,14 +217,16 @@ public sealed class DialogueControls : IWindowInputControls
             inDialogue = open;
             repeating = open || popUp is not null;
             since = closedAt;
-            repeatPressed = repeat.Update(source, repeatHeld) && repeating;
+            // A lingering line is said only when nothing hides the binding; the dialogue's own line wins while it's open.
+            repeatPressed = repeat.Update(source, repeatHeld) && (repeating || lingering is not null);
+            lingering = open ? null : lingering;
             togglePressed = toggle.Update(source, toggleHeld) && (open || readable || popUp is not null);
         }
         // Spoken outside the lock: the announcer may take its time.
         if (repeatPressed)
         {
             announcer.Announce(new Announcement(
-                popUp ?? history.LatestSince(since) ?? "No dialogue to repeat", Interrupt: true)
+                popUp ?? lingering ?? history.LatestSince(since) ?? "No dialogue to repeat", Interrupt: true)
             {
                 Kind = SpeechKind.Key,
             });
