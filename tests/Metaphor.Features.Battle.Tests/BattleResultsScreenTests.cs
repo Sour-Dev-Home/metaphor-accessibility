@@ -287,6 +287,56 @@ public sealed class BattleResultsScreenTests
         Assert.Equal(["Gained 1559 MAG and 444 money"], Said());
     }
 
+    // #1764, the 2026-12-08 by-ear log (Debug, main b8daf254, game build 548ddc95…): a fight with no start wipe filled
+    // its screen 675 s after the last fight's was said alone, and the once-a-battle guard, never reset, kept it unsaid.
+    [Fact]
+    public void ANextFightWithNoStartWipeIsSaidAlone()
+    {
+        Start();
+        rewards.Opened(Shown);
+        Wait(BattleRewards.ScreenAloneMilliseconds + 100);
+        Close();
+        Wait(BattleRewards.SameScreenMilliseconds);
+        rewards.Opened(new BattleResultNumbers(100, 200, 800, 600));
+        Wait(BattleRewards.ScreenAloneMilliseconds + 100);
+
+        Assert.Equal(
+            [Line, "Gained 100 experience, 200 archetype experience, 600 MAG, and 800 money"], Said());
+    }
+
+    // The same, with the same numbers as the last fight's, and with a "Victory" (#1450's mimic chest fight played one).
+    [Fact]
+    public void ANextFightWithNoStartWipeIsSaidEvenWithTheSameNumbers()
+    {
+        Start();
+        rewards.Opened(Shown);
+        Wait(BattleRewards.ScreenAloneMilliseconds + 100);
+        Close();
+        Wait(BattleRewards.SameScreenMilliseconds);
+        rewards.Opened(Shown);
+        Wait(BattleRewards.ScreenAloneMilliseconds + 100);
+        Wait(BattleRewards.SameScreenMilliseconds);
+        Won();
+        rewards.Opened(Shown);
+        Wait(BattleRewards.ResultsDelayMilliseconds + 100);
+
+        Assert.Equal([Line, Line, Line], Said());
+    }
+
+    // A fill with other numbers is another screen, however soon it comes.
+    [Fact]
+    public void AFillWithOtherNumbersIsSaidEvenSoonAfter()
+    {
+        Start();
+        rewards.Opened(Shown);
+        Wait(BattleRewards.ScreenAloneMilliseconds + 100);
+        rewards.Opened(new BattleResultNumbers(100, 200, 800, 600));
+        Wait(BattleRewards.ScreenAloneMilliseconds + 100);
+
+        Assert.Equal(
+            [Line, "Gained 100 experience, 200 archetype experience, 600 MAG, and 800 money"], Said());
+    }
+
     [Fact]
     public void ARankUpSentBehindIsSaidAfterTheScreenLine()
     {
