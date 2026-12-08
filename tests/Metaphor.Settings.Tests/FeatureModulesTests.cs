@@ -335,6 +335,20 @@ public sealed class FeatureModulesTests
         }
     }
 
+    // #1765: a boss fight played no "Victory", so the results screen starts the rank-up watch, which reads the units.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheResultsScreenStartsTheRankUpWatch(bool withPurse)
+    {
+        var units = new CountingUnits();
+        var context = Register(withReport: true, purse: withPurse ? new NoPurse() : null, units: units);
+
+        context.Find<IBattleResultsObserver>()!.Opened(new BattleResultNumbers(0, 0, 0, 0));
+
+        Assert.Equal(1, units.Reads);
+    }
+
     // #809, by ear 2026-11-23 evening: the skip menu's animation 4768 is its close, so the question was said as the
     // player left. Nothing asks for that layout's animations.
     [Fact]
@@ -537,8 +551,9 @@ public sealed class FeatureModulesTests
         Assert.Equal(SettingsReference.AllFeatures.Modules().Select(module => module.GetType()), listed);
     }
 
-    private static FeatureContext Register(bool withReport, IBattlePurse? purse = null) =>
-        Registered(withReport, purse).Context;
+    private static FeatureContext Register(
+        bool withReport, IBattlePurse? purse = null, IUnitArchetypes? units = null) =>
+        Registered(withReport, purse, units: units).Context;
 
     /// <summary>The context after every module registered, and the controls each module added to it.</summary>
     private sealed record Registration(FeatureContext Context, Dictionary<Type, List<IInputControls>> Added);
@@ -546,7 +561,7 @@ public sealed class FeatureModulesTests
     private static Registration Registered(
         bool withReport, IBattlePurse? purse = null, StringWriter? reportText = null, FreeRoamNow? freeRoam = null,
         MessageLog? log = null, bool fieldRoaming = false, BoundKeys? boundKeys = null,
-        Core.Logging.IPlaythroughProbeReads? probes = null)
+        Core.Logging.IPlaythroughProbeReads? probes = null, IUnitArchetypes? units = null)
     {
         var announcer = new RecordingAnnouncer();
         var library = new MessageLibrary();
@@ -594,6 +609,10 @@ public sealed class FeatureModulesTests
         {
             context.Provide(probes);
         }
+        if (units is not null)
+        {
+            context.Provide(units);
+        }
         var added = new Dictionary<Type, List<IInputControls>>();
         foreach (var module in InHookOrder())
         {
@@ -623,6 +642,19 @@ public sealed class FeatureModulesTests
     private sealed class NoParty : IBattleParty
     {
         public IReadOnlyList<PartyMember> Members() => [];
+    }
+
+    private sealed class CountingUnits : IUnitArchetypes
+    {
+        public int Reads { get; private set; }
+
+        public int LastUnit => 1;
+
+        public byte[]? Read(int unit)
+        {
+            Reads++;
+            return null;
+        }
     }
 
     private sealed class NoPurse : IBattlePurse

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Metaphor.Core;
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
@@ -10,16 +11,17 @@ namespace Metaphor.Features.Battle;
 /// <summary>Says the archetype rank-up screen after a won battle (#1093): "Hulkenberg's archetype ranked up, 9 to 10".
 /// The screen logged no message fetch and no layout animation (docs/findings/archetype-rank-up-screen-logged.md), so
 /// its text isn't read; the ranks are. Each unit's current archetype and rank (<see cref="ArchetypeRank.Current"/>) is
-/// taken as the battle's start wipe plays, and after "Victory" read again on input reads, at most once every
-/// <see cref="ReadEveryMilliseconds"/>, for <see cref="WaitMilliseconds"/>; a rise in the same archetype is said,
-/// queued, once it has held for <see cref="SettleMilliseconds"/>, and the watch goes on for a later one. The archetype
-/// isn't named: which name its number goes by is <c>[NEEDS VERIFICATION]</c>, so a Debug build logs it. Every read
-/// reaches the game unchanged. Safe to call from several threads.</summary>
+/// taken as the battle's start wipe plays (or, with no "Victory", as the results open: <see cref="Opened"/>), and
+/// after "Victory" read again on input reads, at most once every <see cref="ReadEveryMilliseconds"/>, for
+/// <see cref="WaitMilliseconds"/>; a rise in the same archetype is said, queued, once it has held for
+/// <see cref="SettleMilliseconds"/>, and the watch goes on for a later one. The archetype isn't named: which name its
+/// number goes by is <c>[NEEDS VERIFICATION]</c>, so a Debug build logs it. Every read reaches the game unchanged.
+/// Safe to call from several threads.</summary>
 /// <remarks>Build 548ddc95… (Steam build 18330018): the unit's slots and rank are
 /// docs/findings/archetype-rank-slot-and-max-static.md's, matched to the screen by a 2026-11-29 Debug capture. When the
 /// ranks rise, as the results close or later, is <c>[NEEDS VERIFICATION]</c> by ear.</remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleRankUps)]
-public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
+public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IBattleResultsObserver, IInputControls
 {
     /// <summary>The least time between two reads of the units after a win.</summary>
     public const long ReadEveryMilliseconds = 250;
@@ -39,6 +41,8 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
     private Dictionary<int, ArchetypeSlot>? battleStart;
     private long? battleEndedAt;
     private long? wonAt;
+    // "Victory" started the watch and no results screen has opened since (#1765).
+    private bool fromVictory;
     private SpeechSet rankUps = new("rank-ups");
     private long lastRead = long.MinValue / 2;
     private string? risen;
@@ -86,6 +90,7 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
                 battleStart = new Dictionary<int, ArchetypeSlot>(start);
                 battleEndedAt = null;
                 wonAt = null;
+                fromVictory = false;
                 risen = null;
             }
             Interlocked.Exchange(ref masteredSinceStart, 0);
@@ -99,6 +104,7 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
             {
                 var won = played.Animation == BattleEndLine.VictoryAnimation && atStart is not null;
                 wonAt = won ? Now() : null;
+                fromVictory = won;
                 // #1385: a win's rank-ups are one set, so none replaces another while they wait.
                 rankUps = won ? new SpeechSet("rank-ups") : rankUps;
                 // A battle's start is compared with its own end only.
@@ -108,6 +114,28 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IInputControls
                 battleStart = played.Animation == BattleEndLine.VictoryAnimation ? battleStart : null;
                 battleEndedAt = Now();
             }
+        }
+    }
+
+    /// <summary>A results screen starts a fresh watch from the ranks read now (#1765), unless "Victory" started one
+    /// since the last results screen: that watch keeps its start wipe's ranks. A watch left from an earlier battle is
+    /// replaced, so it can't run out before this battle's rise. #1765's session (2026-12-08 by ear, logs outside the
+    /// repo) logged no "Victory" and no start wipe for a boss fight; that its ranks rise after its results open, as
+    /// the game data block's words did there, is <c>[NEEDS VERIFICATION]</c> as a rule.</summary>
+    public void Opened(BattleResultNumbers numbers, IReadOnlyList<BattleSpoil>? spoils = null)
+    {
+        var now = Read();
+        lock (gate)
+        {
+            if (fromVictory)
+            {
+                fromVictory = false;
+                return;
+            }
+            atStart = now;
+            wonAt = Now();
+            rankUps = new SpeechSet("rank-ups");
+            risen = null;
         }
     }
 

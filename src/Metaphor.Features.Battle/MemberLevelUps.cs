@@ -1,5 +1,6 @@
 using System.Globalization;
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
@@ -8,16 +9,17 @@ namespace Metaphor.Features.Battle;
 
 /// <summary>Says each member's level-up after a won battle (#166): "Strohl leveled up, 11 to 12". The level-up screen's
 /// text isn't read; the units' levels are, as <see cref="ArchetypeRankUps"/> reads ranks: taken as the battle's start
-/// wipe plays, and after "Victory" read again on input reads, at most once every <see cref="ReadEveryMilliseconds"/>,
-/// for <see cref="WaitMilliseconds"/>; a rise is said, queued, once it has held for <see cref="SettleMilliseconds"/>, and
-/// the watch goes on for a later one. Every read reaches the game unchanged. Safe to call from several threads.</summary>
+/// wipe plays (or, with no "Victory", as the results open: <see cref="Opened"/>), and after "Victory" read again on
+/// input reads, at most once every <see cref="ReadEveryMilliseconds"/>, for <see cref="WaitMilliseconds"/>; a rise is
+/// said, queued, once it has held for <see cref="SettleMilliseconds"/>, and the watch goes on for a later one. Every
+/// read reaches the game unchanged. Safe to call from several threads.</summary>
 /// <remarks>Build 548ddc95… (Steam build 18330018): the level is the unit's <c>short</c> at
 /// <see cref="Core.Battle.PartyMember.LevelOffset"/> (docs/findings/party-unit-level-and-max-hp-logged.md). The results
 /// record's member array is left empty by the setup (docs/findings/battle-results-screen-spoils-static.md), so the
 /// levels are the only source. That they rise as the results close, with the EXP, and that the level-up screen
 /// shows the same members in unit order, is <c>[NEEDS VERIFICATION]</c> by ear.</remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleLevelUps)]
-public sealed class MemberLevelUps : ILayoutAnimationObserver, IInputControls
+public sealed class MemberLevelUps : ILayoutAnimationObserver, IBattleResultsObserver, IInputControls
 {
     /// <summary>The least time between two reads of the units after a win: <see cref="ArchetypeRankUps"/>' own, so
     /// both read on the same input reads.</summary>
@@ -38,6 +40,8 @@ public sealed class MemberLevelUps : ILayoutAnimationObserver, IInputControls
     private readonly Lock gate = new();
     private Dictionary<int, int>? atStart;
     private long? wonAt;
+    // "Victory" started the watch and no results screen has opened since (#1765).
+    private bool fromVictory;
     private SpeechSet levelUps = new("level-ups");
     private long lastRead = long.MinValue / 2;
     private string? risen;
@@ -77,6 +81,7 @@ public sealed class MemberLevelUps : ILayoutAnimationObserver, IInputControls
             {
                 atStart = start;
                 wonAt = null;
+                fromVictory = false;
                 risen = null;
             }
         }
@@ -88,12 +93,34 @@ public sealed class MemberLevelUps : ILayoutAnimationObserver, IInputControls
             {
                 var won = played.Animation == BattleEndLine.VictoryAnimation && atStart is not null;
                 wonAt = won ? Now() : null;
+                fromVictory = won;
                 // #1385: a win's level-ups are one set, so none replaces another while they wait.
                 levelUps = won ? new SpeechSet("level-ups") : levelUps;
                 // A battle's start is compared with its own end only.
                 atStart = won ? atStart : null;
                 risen = null;
             }
+        }
+    }
+
+    /// <summary>A results screen starts a fresh watch from the levels read now (#1765), as
+    /// <see cref="ArchetypeRankUps.Opened"/> does for ranks, unless "Victory" started one since the last results
+    /// screen: that watch keeps its start wipe's levels. A watch left from an earlier battle is replaced, so it can't
+    /// run out before this battle's rise.</summary>
+    public void Opened(BattleResultNumbers numbers, IReadOnlyList<BattleSpoil>? spoils = null)
+    {
+        var now = Read();
+        lock (gate)
+        {
+            if (fromVictory)
+            {
+                fromVictory = false;
+                return;
+            }
+            atStart = now;
+            wonAt = Now();
+            levelUps = new SpeechSet("level-ups");
+            risen = null;
         }
     }
 

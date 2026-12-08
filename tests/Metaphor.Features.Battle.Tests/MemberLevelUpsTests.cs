@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
 
 namespace Metaphor.Features.Battle.Tests;
@@ -52,6 +53,47 @@ public sealed class MemberLevelUpsTests
         Assert.All(announcer.Said, said => Assert.Equal(SpeechKind.BattleEvent, said.Kind)); // #1385
         Assert.NotNull(announcer.Said[0].Set);
         Assert.All(announcer.Said, said => Assert.Same(announcer.Said[0].Set, said.Set));
+    }
+
+    [Fact]
+    public void AResultsScreenWithNoVictoryOrStartWipeStartsTheWatch()
+    {
+        // #1765: a boss fight played no start wipe and no "Victory"; its results opened, and Will's level rose 2 to 4
+        // 87 s later, as the point screen opened (2026-12-08 by-ear logs, outside the repo; the game data block's word,
+        // read as the level, is [NEEDS VERIFICATION]).
+        levels[1] = 2;
+        levelUps.Opened(new BattleResultNumbers(100, 200, 800, 600));
+        Wait(80_000);
+        levels[1] = 4;
+        Wait(MemberLevelUps.SettleMilliseconds * 3);
+
+        Assert.Equal(["Will leveled up, 2 to 4"], Said());
+    }
+
+    [Fact]
+    public void ALaterResultsScreenReplacesAnEarlierBattlesWatchBeforeItRunsOut()
+    {
+        levels[1] = 2;
+        levelUps.Opened(new BattleResultNumbers(0, 0, 0, 0));
+        Wait(MemberLevelUps.WaitMilliseconds - 50_000);
+        levelUps.Opened(new BattleResultNumbers(0, 0, 0, 0));
+        Wait(87_000);
+        levels[1] = 4;
+        Wait(MemberLevelUps.SettleMilliseconds * 3);
+
+        Assert.Equal(["Will leveled up, 2 to 4"], Said());
+    }
+
+    [Fact]
+    public void AResultsScreenAfterVictoryKeepsTheStartWipesLevels()
+    {
+        Start();
+        End(BattleEndLine.VictoryAnimation);
+        levels[2] = 11;
+        levelUps.Opened(new BattleResultNumbers(0, 0, 0, 0));
+        Wait(MemberLevelUps.SettleMilliseconds * 3);
+
+        Assert.Equal(["Strohl leveled up, 10 to 11"], Said());
     }
 
     [Fact]
