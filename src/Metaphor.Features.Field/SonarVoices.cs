@@ -34,10 +34,6 @@ public sealed partial class Sonar
         };
     }
 
-    // An enemy the pulse covers (within its range and height) gets the pulse only, no enemy voice (#1762).
-    private static bool Pulsed(NearbyThing thing, FieldView view, SonarLimits limits) =>
-        thing.Distance <= limits.EnemyPulseRange && Math.Abs(thing.Unit.Y - view.Y) < limits.EnemyPulseHeight;
-
     /// <summary>The share of the sonar's volume <paramref name="kind"/> plays at, in percent: the pickup and enemy
     /// voices' own volume settings (#1584, #1583), 100 for the rest.</summary>
     public static int VolumePercent(SonarKind kind, SonarLimits limits) => kind switch
@@ -61,9 +57,12 @@ public sealed partial class Sonar
     /// range, from any floor. <paramref name="voicing"/>'s voice settings say which voice each
     /// thing takes (<see cref="VoiceOf"/>), <see cref="SonarLimits.Default"/>'s when null. With
     /// <see cref="SonarLimits.Sampled"/> the last slot is kept for the nearest exit in range when no nearer exit took
-    /// one (#636: 1 exit of 9 slots at PR #1665's marks); with none in range it goes to the next nearest thing.</summary>
+    /// one (#636: 1 exit of 9 slots at PR #1665's marks); with none in range it goes to the next nearest thing.
+    /// An enemy <paramref name="pulsing"/> says is pulsing right now gets the pulse only, no hiss (#1762, #1769); with
+    /// no <paramref name="pulsing"/>, or while the pulse is silent, every enemy in range hisses.</summary>
     public static IReadOnlyList<FieldUnit> Select(
-        FieldView view, double maxRadius, int perKind, int voices, FieldUnit? first = null, SonarLimits? voicing = null)
+        FieldView view, double maxRadius, int perKind, int voices, FieldUnit? first = null, SonarLimits? voicing = null,
+        Func<FieldUnit, bool>? pulsing = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         voices = Math.Clamp(voices, 0, MaxVoices);
@@ -82,7 +81,7 @@ public sealed partial class Sonar
         foreach (var thing in things)
         {
             if (VoiceOf(thing.Unit, thing.Distance, limits) is not { } kind || counts[(int)kind] >= perKind
-                || (kind == SonarKind.Enemies && Pulsed(thing, view, limits)))
+                || (kind == SonarKind.Enemies && pulsing?.Invoke(thing.Unit) == true))
             {
                 continue;
             }

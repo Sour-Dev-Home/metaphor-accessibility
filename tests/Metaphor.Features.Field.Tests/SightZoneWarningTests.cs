@@ -303,4 +303,33 @@ public sealed class SightZoneWarningTests
 
         Assert.Null(cues.Now(ToneChannel.SightZone));
     }
+
+    // The sonar's hiss skips only the enemies holding a pulse slot (#1769).
+    private IReadOnlyList<FieldUnit> Hissing(FieldView view) => Sonar.Select(
+        view, 4000, perKind: 4, voices: 3, voicing: SonarLimits.Default with { EnemyVoice = true },
+        pulsing: warning.Pulsing);
+
+    [Fact]
+    public void AFourthEnemyInsidePulseRangeHasNoPulseSlotSoItKeepsItsHiss()
+    {
+        var enemies = new[] { Unaware(500, "a"), Unaware(600, "b"), Unaware(700, "c"), Unaware(800, "d") };
+        Read(enemies);
+
+        Assert.True(warning.Pulsing(enemies[0]));
+        Assert.False(warning.Pulsing(enemies[3]));
+        Assert.Equal("d", Assert.Single(Hissing(new FieldView(0, 0, 0, 0, enemies))).Id);
+    }
+
+    [Fact]
+    public void WhileThePulseIsGatedOffNearbyEnemiesStillHiss()
+    {
+        var enemies = new[] { Unaware(500, "a"), Unaware(600, "b") };
+        Read(enemies);
+        Assert.Empty(Hissing(new FieldView(0, 0, 0, 0, enemies)));
+
+        on = false;
+        Read(enemies);
+
+        Assert.Equal(2, Hissing(new FieldView(0, 0, 0, 0, enemies)).Count);
+    }
 }

@@ -86,6 +86,7 @@ public sealed partial class Sonar
     private readonly HashSet<string> heard = new(StringComparer.Ordinal);
     private readonly Action<SonarKind>? sounded;
     private readonly Func<FieldView, FieldUnit?>? leadsOn;
+    private readonly Func<FieldUnit, bool>? pulsing;
     private readonly List<SonarKind> soundedNow = [];
     private List<FieldUnit> active = [];
     private int? heardMap;
@@ -97,14 +98,17 @@ public sealed partial class Sonar
     /// <paramref name="chordHeld"/> for <see cref="SonarMode.Held"/>), looking out to <paramref name="radius"/> game
     /// units (#931). <paramref name="listener"/>, when it gives a pose, is where it is heard from instead of the player:
     /// the map cursor's (#1028, <see cref="MapCursor.Listener"/>). <paramref name="leadsOn"/>, asked on each scan, gives
-    /// the exit that leads on to sound ahead of nearer exits (#1215, <see cref="ObjectiveGuide.ExitLeadingOn"/>).</summary>
+    /// the exit that leads on to sound ahead of nearer exits (#1215, <see cref="ObjectiveGuide.ExitLeadingOn"/>).
+    /// <paramref name="pulsing"/> says which enemies the enemy pulse is sounding now; those skip the hiss (#1769).</summary>
     public Sonar(
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, Action<string>? log = null,
         NamesTable? names = null, NavFloor? floor = null, NavSamples? samples = null, CuePlacement? placement = null,
         Func<SonarMode>? mode = null, Func<bool>? chordHeld = null, Func<double>? radius = null,
         Func<FieldPose?>? listener = null, Func<SonarLimits>? limits = null,
-        Action<SonarKind>? sounded = null, Func<FieldView, FieldUnit?>? leadsOn = null)
+        Action<SonarKind>? sounded = null, Func<FieldView, FieldUnit?>? leadsOn = null,
+        Func<FieldUnit, bool>? pulsing = null)
     {
+        this.pulsing = pulsing;
         this.leadsOn = leadsOn;
         this.sounded = sounded;
         this.limits = limits ?? (() => SonarLimits.Default);
@@ -197,7 +201,8 @@ public sealed partial class Sonar
                         CameraPitch = pose.Value.CameraPitch,
                     };
                     active = [.. Select(
-                        viewAtListener, maxRadius, limits.PerKind, limits.Voices, leadsOn?.Invoke(viewAtListener), limits)];
+                        viewAtListener, maxRadius, limits.PerKind, limits.Voices, leadsOn?.Invoke(viewAtListener), limits,
+                        pulsing)];
                 }
                 Voice(pose.Value, maxRadius, limits, now);
             }

@@ -41,8 +41,8 @@ public sealed class SightZoneWarning : IInputControls
 
     /// <summary>How near, across the ground in the field's units, an enemy pulses: 20 steps
     /// (<see cref="Nearby.UnitsPerStep"/>), a fixed value, not tied to the sonar's range or the strikes' reach
-    /// (<see cref="StrikeReach.ReachDistance"/>); an enemy inside it gets no sonar enemy voice (#1762,
-    /// <see cref="SonarLimits.EnemyPulseRange"/>), only the pulse. 20 was the maintainer's accepted proposal of
+    /// (<see cref="StrikeReach.ReachDistance"/>); an enemy that pulses gets no sonar enemy voice (#1762,
+    /// #1769, <see cref="Pulsing"/>), only the pulse; one inside it without a slot keeps its hiss. 20 was the maintainer's accepted proposal of
     /// 2026-12-08, [NEEDS VERIFICATION by ear] and the value to tune.</summary>
     public const double Range = 2000;
 
@@ -339,6 +339,18 @@ public sealed class SightZoneWarning : IInputControls
                 slots[index].Tone = tone;
                 cues.Hold(Channels[index], tone);
             }
+        }
+    }
+
+    /// <summary>Whether <paramref name="unit"/> holds a pulse slot right now (#1769): false for an enemy past the
+    /// three nearest, and for all while the pulse is off, gated or silent. The sonar's hiss skips only these.</summary>
+    public bool Pulsing(FieldUnit unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        var key = Key(unit);
+        lock (gate)
+        {
+            return Array.Exists(slots, s => s.Key == key);
         }
     }
 

@@ -57,8 +57,8 @@ Its volume is `limits.cues.sonarVolume`; `limits.field.sonarPitch` shifts every 
 semitones if it clashes with the music. People are only those you can talk to, never passers-by; the ringing is for awareness, and you go to someone with N, then G. Objects include chests and things to examine. Things to pick up (`field.pickups`)
 have their own voice (`field.pickupVoice`, on; `limits.field.pickupVoiceVolume`), so one beside people isn't lost
 under them; with it off they sound as objects. Field enemies have a low voice of their own while the testing
-`field.enemyVoice` is on, only within `limits.field.enemyVoiceRange` (15 steps by default) and while alive, and not
-for an enemy the enemy pulse (`field.sightZones`, 20 steps) already covers; it is for awareness only and locks on to nothing (`limits.field.enemyVoiceVolume`).
+`field.enemyVoice` is on, only within `limits.field.enemyVoiceRange` (30 steps by default) and while alive, and not
+for an enemy the enemy pulse (`field.sightZones`, 20 steps, the 3 nearest) is sounding right then; it is for awareness only and locks on to nothing (`limits.field.enemyVoiceVolume`).
 
 Each kind has its own pitch, so you can tell people, objects, exits, pickups and enemies apart without looking:
 
