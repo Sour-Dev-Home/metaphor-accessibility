@@ -9,8 +9,8 @@ namespace Metaphor.Features.Menus;
 /// <summary>The mark key (#597): the player presses it when something was wrong or missing, anywhere in the game, and
 /// it writes a numbered marker with the time to the report log and plays the mark cue, so whoever reads the log finds
 /// the moment without the player describing it. Nothing is sent anywhere. While the feature is on, the key is dropped
-/// from every keyboard read, so the game never sees it. The pad has a chord (#1167): View and Menu held together for a
-/// second write the same marker, and the game sees neither button while they are both down. Safe to use from several threads.</summary>
+/// from every keyboard read, so the game never sees it. The pad has a chord (#1167): holding LT and RT, then Menu, for a
+/// second writes the same marker, and the game sees none of the three while they are all down. Safe to use from several threads.</summary>
 [FeatureSetting<MenusFeature>(MenusFeature.MarkKey)]
 public sealed class MarkKey : IInputControls
 {
@@ -47,11 +47,13 @@ public sealed class MarkKey : IInputControls
         this.report = report;
     }
 
-    /// <summary>The pad chord (#1167): the buttons held together, View and Menu (XInput's Back <c>0x0001</c> and Start
-    /// <c>0x0008</c> in the game's pad mask on build 548ddc95…, docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).
-    /// Nothing else in the mod binds View alone or with Menu (the settings chord is LT and RT, then View); that the game
-    /// binds nothing to the pair is <c>[NEEDS VERIFICATION]</c>.</summary>
-    public const int DefaultButtons = 0x0001 | 0x0008;
+    /// <summary>The pad chord (#1167, moved by #1721): LT and RT held, then Menu (<c>0x0100</c>, <c>0x0200</c> and
+    /// <c>0x0008</c> in the game's pad mask on build 548ddc95, docs/raw-sources/pad-and-keyboard-state-2026-11-16.md),
+    /// beside the settings chord (<see cref="MenuKeys.ChordButtons"/>, then View). The triggers are held back from the
+    /// game while it forms (the module's shoulder hold), so Menu, which completes it, never reaches the game; no other
+    /// mod chord is LT and RT with Menu (docs/raw-sources/action-default-pad-masks-by-log-2026-12-01c.md for the
+    /// game's buttons). Until #1721 it was View and Menu, whose first button reached the game.</summary>
+    public const int DefaultButtons = 0x0100 | 0x0200 | 0x0008;
 
     /// <summary>How long the chord is held before it marks, so it can't fire by accident.</summary>
     public const long HoldMilliseconds = 1000;

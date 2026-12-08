@@ -229,7 +229,7 @@ public static class SettingsPage
         | `field.identifyKey` | Debug builds only: logs the nearest thing for the names table. | `"I"` |
         | `field.recordWaypointKey` | Debug builds only: logs a `waypoints.json` entry for the current objective where you stand. | `"F9"` |
         | `report.markKey` | Writes a marker to the report log. | `"F8"` |
-        | `report.markButtons` | Held for 1 second on the pad to write the same marker. | `"Back+Start"` |
+        | `report.markButtons` | Held for 1 second on the pad to write the same marker. | `"LT+RT+Start"` |
         | `menus.settingsMenuKey` | Opens or closes the mod's settings menu (testing: `settingsMenu`). | `"F2"` |
         | `menus.chordButtons` | Held on the pad for the settings menu's and the help's buttons. | `"LT+RT"` |
         | `menus.settingsMenuButton` | With the held buttons: opens the settings menu. | `"Back"` |

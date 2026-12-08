@@ -26,7 +26,6 @@ public sealed class KeyClashAuditTests
         ["battle.statusButtons"] = "L3 is the game's Retry in a battle; kept on purpose, changeable in F2 (#925, #1166).",
         ["battle.commandWheelHoldButton"] =
             "R3 is the game's Auto Battle; the wheel is held, not tapped, so a tap stays the game's (#1094).",
-        ["report.markButtons"] = "View+Menu is a two-button chord with no held button, so its first button reaches the game's View or Menu: filed as #1721.",
     };
 
     // The number keys the mod binds by default (0x30 to 0x39): the setting path and a note for the maintainer.
@@ -88,11 +87,25 @@ public sealed class KeyClashAuditTests
             : hold | key.Button.Default;
     }
 
+    // #1721: a chord of more than one button with a held-back button in it (a trigger, as the mark chord's LT and RT) is
+    // built by holding that button first, so only its last button completes it and nothing reaches the game early.
+    private static bool HeldBack(ModKey key) =>
+        key.Button is { Default: var mask } && (mask & (mask - 1)) != 0 && (mask & ShoulderTaps.Holdable) != 0;
+
+    [Fact]
+    public void TheMarkChordIsAHeldBackChordNotAnAllowedOverlap()
+    {
+        var mark = Active.Single(entry => entry.Key.Button?.Name == "markButtons").Key;
+
+        Assert.True(HeldBack(mark));
+        Assert.DoesNotContain("report.markButtons", AllowedPadOverlaps.Keys);
+    }
+
     [Fact]
     public void NoModPadChordSharesAGameDefaultButtonInAContextWhereBothAreLive()
     {
         var clashes = Active
-            .Where(entry => PadMask(entry.Key) != 0 && entry.Key.Hold is null)
+            .Where(entry => PadMask(entry.Key) != 0 && entry.Key.Hold is null && !HeldBack(entry.Key))
             .DistinctBy(entry => (entry.Key.Button!.Group, entry.Key.Button.Name))
             .Select(entry => (Path: $"{entry.Key.Button!.Group}.{entry.Key.Button.Name}",
                 Uses: GameKeyUses.ClashingPad(entry.Key.Button.Default, entry.Places, BoundKeys.Defaults)))

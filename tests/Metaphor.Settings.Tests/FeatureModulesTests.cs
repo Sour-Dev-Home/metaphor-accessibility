@@ -179,6 +179,20 @@ public sealed class FeatureModulesTests
         Assert.Equal(ShoulderTaps.Triggers, holds() & ShoulderTaps.Triggers);
     }
 
+    // #1721: the mark chord's triggers are held back for it alone, so its last button (Menu) is the only one that
+    // completes it and never reaches the game; with the key off nothing is held.
+    [Theory]
+    [InlineData(true, ShoulderTaps.Triggers)]
+    [InlineData(false, 0)]
+    public void TheMarkChordHoldsItsTriggersOnlyWhileTheMarkKeyIsOn(bool on, int held)
+    {
+        var context = Register(withReport: true);
+        context.Settings.Load(
+            $$"""{ "speech": { "settingsMenu": false, "keyHelp": false }, "report": { "markKey": {{(on ? "true" : "false")}} } }""");
+
+        Assert.Equal(held, context.ShoulderHolds.Aggregate(0, (mask, hold) => mask | hold()) & ShoulderTaps.Triggers);
+    }
+
     // #1166, decision 8: F2 lists the key rows only while "Change keys in F2" is on.
     [Theory]
     [InlineData(false)]
