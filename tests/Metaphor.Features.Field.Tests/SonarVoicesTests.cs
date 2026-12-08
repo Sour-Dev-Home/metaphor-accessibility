@@ -70,7 +70,7 @@ public sealed class SonarVoicesTests
     [Fact]
     public void WithTheEnemyVoiceOnALiveEnemyInRangeSoundsLowAndItsOwn()
     {
-        limits = SonarLimits.Default with { EnemyVoice = true };
+        limits = SonarLimits.Default with { EnemyVoice = true, EnemyPulseRange = 0 };
         field.Units = [Enemy(300)];
         sonar.Tick();
 
@@ -82,12 +82,27 @@ public sealed class SonarVoicesTests
     [Fact]
     public void AnEnemyPastTheEnemyRangeOrDefeatedIsSilent()
     {
-        var on = SonarLimits.Default with { EnemyVoice = true, EnemyRange = 1000 };
+        var on = SonarLimits.Default with { EnemyVoice = true, EnemyRange = 1000, EnemyPulseRange = 0 };
         var view = new FieldView(0, 0, 0, 0, [Enemy(1200), Enemy(900, hp: 0)]);
 
         Assert.Empty(Sonar.Select(view, 4000, perKind: 2, voices: 3, voicing: on));
         Assert.Single(Sonar.Select(view, 4000, perKind: 2, voices: 3, voicing: on with { EnemyRange = 1300 }));
         Assert.Equal(1500, SonarLimits.Default.EnemyRange);
+    }
+
+    [Fact]
+    public void AnEnemyInsideThePulseRangeGetsNoHissAndOneOutsideDoes()
+    {
+        var on = SonarLimits.From(ModSettings.Defaults) with { EnemyVoice = true, EnemyRange = 4000 };
+        var view = new FieldView(0, 0, 0, 0, [Enemy(1900), Enemy(2100)]);
+
+        var picked = Sonar.Select(view, 4000, perKind: 2, voices: 3, voicing: on);
+
+        Assert.Equal(2100, Assert.Single(picked).Z);
+        // The pulse off (or on another floor): the hiss stays for the near enemy too.
+        Assert.Equal(2, Sonar.Select(view, 4000, perKind: 2, voices: 3, voicing: on with { EnemyPulseRange = 0 }).Count);
+        Assert.Equal(2, Sonar.Select(
+            new FieldView(0, 0, 0, 0, [Enemy(1900) with { Y = 400 }, Enemy(2100)]), 4000, 2, 3, voicing: on).Count);
     }
 
     [Fact]
@@ -121,7 +136,7 @@ public sealed class SonarVoicesTests
     [Fact]
     public void TurningTheEnemyVoiceOffSilencesItBeforeTheNextScan()
     {
-        limits = SonarLimits.Default with { EnemyVoice = true };
+        limits = SonarLimits.Default with { EnemyVoice = true, EnemyPulseRange = 0 };
         field.Units = [Enemy(300)];
         sonar.Tick();
         Assert.Equal(["sonar-Enemies"], Voiced());

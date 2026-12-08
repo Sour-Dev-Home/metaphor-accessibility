@@ -57,8 +57,8 @@ Its volume is `limits.cues.sonarVolume`; `limits.field.sonarPitch` shifts every 
 semitones if it clashes with the music. People are only those you can talk to, never passers-by; the ringing is for awareness, and you go to someone with N, then G. Objects include chests and things to examine. Things to pick up (`field.pickups`)
 have their own voice (`field.pickupVoice`, on; `limits.field.pickupVoiceVolume`), so one beside people isn't lost
 under them; with it off they sound as objects. Field enemies have a low voice of their own while the testing
-`field.enemyVoice` is on, only within `limits.field.enemyVoiceRange` (15 steps by default) and while alive; it is
-for awareness only and locks on to nothing (`limits.field.enemyVoiceVolume`).
+`field.enemyVoice` is on, only within `limits.field.enemyVoiceRange` (15 steps by default) and while alive, and not
+for an enemy the enemy pulse (`field.sightZones`, 20 steps) already covers; it is for awareness only and locks on to nothing (`limits.field.enemyVoiceVolume`).
 
 Each kind has its own pitch, so you can tell people, objects, exits, pickups and enemies apart without looking:
 
@@ -143,7 +143,7 @@ With `field.squadBattleCue` (testing), from the side the enemy is on:
 
 With `field.sightZones`, from the side the enemy is on:
 
-- **Enemy pulse**: every field enemy within 15 steps pulses from where it stands, so you know where enemies are
+- **Enemy pulse**: every field enemy within 20 steps pulses from where it stands, so you know where enemies are
   without looking. Up to 3 pulse at once, the nearest, as the sonar plays up to 3 things.
   - An enemy that can't see you pulses quietly and slowly, once every 1.2 seconds, louder the nearer it is.
   - An enemy that can see you pulses about twice as loud and three times as fast, two and a half times a second, and
