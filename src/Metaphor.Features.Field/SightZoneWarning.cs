@@ -39,11 +39,15 @@ public sealed class SightZoneWarning : IInputControls
     /// <summary>The least time between two reads of the field: ten a second, as the strike-in-reach cue.</summary>
     public const long CheckIntervalMilliseconds = 100;
 
-    /// <summary>How near, across the ground in the field's units, an enemy pulses: 15 steps
-    /// (<see cref="Nearby.UnitsPerStep"/>), the sonar's enemy voice range by default
-    /// (<see cref="SonarLimits.EnemyRangeSteps"/>), and almost four strikes' reach (<see cref="StrikeReach.ReachDistance"/>).
-    /// </summary>
-    public const double Range = 1500;
+    /// <summary>How near, across the ground in the field's units, an enemy pulses: 20 steps
+    /// (<see cref="Nearby.UnitsPerStep"/>), a fixed value, not tied to the sonar's range or the strikes' reach
+    /// (<see cref="StrikeReach.ReachDistance"/>); an enemy inside it gets no sonar enemy voice (#1762,
+    /// <see cref="SonarLimits.EnemyPulseRange"/>), only the pulse. 20 was the maintainer's accepted proposal of
+    /// 2026-12-08, [NEEDS VERIFICATION by ear] and the value to tune.</summary>
+    public const double Range = 2000;
+
+    // The three volumes below are the first mix (70, 35, 18) raised 2 dB (#1762). The held tone's gain is the volume's
+    // square (CueWave.Peak, CuePlayer.Scaled), so 2 dB of gain is a factor of 10^(2/40) = 1.122 in volume.
 
     /// <summary>How many enemies pulse at once: the sonar's three voices (<see cref="Sonar"/>'s slots).</summary>
     public const int Slots = 3;
@@ -57,16 +61,17 @@ public sealed class SightZoneWarning : IInputControls
     /// <summary>How often an enemy that sees the player pulses: back to back, the old warning's 2.5 a second.</summary>
     public const int SeenEveryMilliseconds = PulseMilliseconds;
 
-    /// <summary>The volume of an enemy that can't see the player, at its nearest: half <see cref="SeenVolume"/>.</summary>
-    public const int QuietVolume = 35;
+    /// <summary>The volume of an enemy that can't see the player, at its nearest: half <see cref="SeenVolume"/>, 2 dB up
+    /// on the 35 it was (#1762).</summary>
+    public const int QuietVolume = 39;
 
-    /// <summary>The volume of an enemy that sees the player, wherever it is: the sonar's loudest by default
-    /// (<see cref="SonarLimits.LoudestSlider"/>, 70), the old warning's inside a sight.</summary>
-    public const int SeenVolume = 70;
+    /// <summary>The volume of an enemy that sees the player, wherever it is: 2 dB up (#1762) on the 70 it was, which was
+    /// the sonar's loudest by default (<see cref="SonarLimits.LoudestSlider"/>) and the old warning's inside a sight.</summary>
+    public const int SeenVolume = 79;
 
-    /// <summary>The volume of an enemy that can't see the player at <see cref="Range"/>: the sonar's at its edge
-    /// (<see cref="Sonar.FarVolume"/>).</summary>
-    public const int FarVolume = Sonar.FarVolume;
+    /// <summary>The volume of an enemy that can't see the player at <see cref="Range"/>: 2 dB up (#1762) on the sonar's
+    /// at its edge (<see cref="Sonar.FarVolume"/>, 18).</summary>
+    public const int FarVolume = 20;
 
     /// <summary>How far above or below an enemy pulses by default: <see cref="Nearby.HeightThreshold"/>. The game picks
     /// a zone by the height difference (docs/findings/field-enemy-sight-zones-static.md), so zone 1 alone past this is

@@ -153,7 +153,8 @@ public enum FieldFeature
     [SettingKey("field", "enemyVoice", "Enemy sonar voice", Testing = true, Order = 2157, Description = "The sonar " +
         "(`sonar`) sounds field enemies near you with a high, fluttering hiss of their own, so you know where they " +
         "are. Awareness only: nothing locks on. Only enemies within the range in `limits` sound, so a crowded dungeon " +
-        "isn't constant noise; the volume is in `limits` too.")]
+        "isn't constant noise; the volume is in `limits` too. An enemy within the enemy pulse's 20 steps " +
+        "(`sightZones`) gets only the pulse, so the hiss is for enemies farther off.")]
     EnemyVoice,
 
     /// <summary>The top-left corner advice from Gallica and the party (#587).</summary>
@@ -325,7 +326,7 @@ public enum FieldFeature
     /// <summary>The pulse from every nearby field enemy, faster once it can see you (#693, #1704,
     /// <see cref="SightZoneWarning"/>).</summary>
     [SettingKey("field", "sightZones", "Enemy pulse", Order = 2400, Description = "Every field " +
-        "enemy within 15 steps gives a quiet, slow pulse (`sightZoneSound`) from where it stands, the 3 nearest at " +
+        "enemy within 20 steps gives a quiet, slow pulse (`sightZoneSound`) from where it stands, the 3 nearest at " +
         "once, so you know where enemies are without looking. One that can see you (you're inside what it can see " +
         "with no wall between, or it has noticed you) pulses louder and three times as fast, and takes a place " +
         "first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`.")]

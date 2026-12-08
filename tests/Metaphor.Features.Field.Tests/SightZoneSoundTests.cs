@@ -159,10 +159,10 @@ public sealed class SightZoneSoundTests
     }
 
     [Fact]
-    public void EnemiesPulseWithinFifteenStepsThreeAtOnce()
+    public void EnemiesPulseWithinTwentyStepsThreeAtOnce()
     {
-        Assert.Equal(SightZoneWarning.Range, 15 * Nearby.UnitsPerStep);
-        Assert.Equal(SightZoneWarning.Range, SonarLimits.EnemyRangeSteps.Default * Nearby.UnitsPerStep);
+        Assert.Equal(SightZoneWarning.Range, 20 * Nearby.UnitsPerStep);
+        Assert.Equal(SightZoneWarning.Range, SonarLimits.From(ModSettings.Defaults).EnemyPulseRange);
         Assert.Equal(SightZoneWarning.Slots, SonarLimits.VoicesSlider.Max);
     }
 

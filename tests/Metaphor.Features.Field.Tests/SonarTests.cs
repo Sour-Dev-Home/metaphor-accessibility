@@ -169,7 +169,7 @@ public sealed class SonarTests
             """,
             SettingCatalogue.Of<FieldFeature>(), _ => { });
         // Sampled is the sampled sounds' switch (on by default since #1704), not a sonar limit.
-        Assert.Equal(new SonarLimits(2, 2, 5000, 400, 600, 85, 30), SonarLimits.From(settings) with { Sampled = false });
+        Assert.Equal(new SonarLimits(2, 2, 5000, 400, 600, 85, 30), SonarLimits.From(settings) with { Sampled = false, EnemyPulseRange = 0, EnemyPulseHeight = 0 });
     }
 
     [Fact]

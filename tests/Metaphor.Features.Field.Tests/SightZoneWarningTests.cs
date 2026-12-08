@@ -83,6 +83,23 @@ public sealed class SightZoneWarningTests
         Assert.True(Read(Unaware(200))!.Value.Volume > Read(Unaware(1400))!.Value.Volume);
 
     [Fact]
+    public void AnEnemyNineteenStepsAwayPulses()
+    {
+        Assert.NotNull(Read(Unaware(19 * (float)Nearby.UnitsPerStep)));
+        Assert.Null(Read(Unaware(21 * (float)Nearby.UnitsPerStep)));
+    }
+
+    [Fact]
+    public void ThePulseIsTwoDecibelsLouderThanThe2026Mix()
+    {
+        // Was 70 (sonar loudest), 35 and 18; the held tone's gain is the volume's square, so 2 dB is x1.122 in volume.
+        Assert.Equal(79, SightZoneWarning.SeenVolume);
+        Assert.Equal(39, SightZoneWarning.QuietVolume);
+        Assert.Equal(20, SightZoneWarning.FarVolume);
+        Assert.Equal(20, Math.Round(18 * Math.Pow(10, 2 / 40.0)));
+    }
+
+    [Fact]
     public void OutOfRangeIsSilent()
     {
         Assert.Null(Read(Unaware((float)SightZoneWarning.Range + 50)));

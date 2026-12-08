@@ -34,6 +34,10 @@ public sealed partial class Sonar
         };
     }
 
+    // An enemy the pulse covers (within its range and height) gets the pulse only, no enemy voice (#1762).
+    private static bool Pulsed(NearbyThing thing, FieldView view, SonarLimits limits) =>
+        thing.Distance <= limits.EnemyPulseRange && Math.Abs(thing.Unit.Y - view.Y) < limits.EnemyPulseHeight;
+
     /// <summary>The share of the sonar's volume <paramref name="kind"/> plays at, in percent: the pickup and enemy
     /// voices' own volume settings (#1584, #1583), 100 for the rest.</summary>
     public static int VolumePercent(SonarKind kind, SonarLimits limits) => kind switch
@@ -77,7 +81,8 @@ public sealed partial class Sonar
             && things.Exists(t => VoiceOf(t.Unit, t.Distance, limits) == SonarKind.Exits);
         foreach (var thing in things)
         {
-            if (VoiceOf(thing.Unit, thing.Distance, limits) is not { } kind || counts[(int)kind] >= perKind)
+            if (VoiceOf(thing.Unit, thing.Distance, limits) is not { } kind || counts[(int)kind] >= perKind
+                || (kind == SonarKind.Enemies && Pulsed(thing, view, limits)))
             {
                 continue;
             }
