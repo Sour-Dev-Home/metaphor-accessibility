@@ -40,7 +40,7 @@ public sealed record ActionHit(
 /// later (Raging Edge, 1615483); "Your turn" came about 0.1 s after the last hit line was started (1619901). An action
 /// with no banner joins the one before it while that one hasn't settled, as hit sets did (#1437); after the settle it
 /// is its own line, with no name.</para>
-/// <para>A hit with no number comes as a note from <see cref="HitLines.ResultWord"/> (#1679): "missed", "nulled".</para>
+/// <para>A hit with no number comes as a note from <see cref="HitWords.ResultWord"/> (#1679): "missed", "nulled".</para>
 /// </remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleActionLines)]
 public sealed class ActionLines : ILayoutAnimationObserver
@@ -541,7 +541,7 @@ public sealed class ActionLines : ILayoutAnimationObserver
         var lastNumber = sorted.FindLastIndex(bar => bar.Steps < BarSteps);
         var parts = sorted.Select((bar, at) =>
         {
-            var position = HitLines.OrdinalWord(bar.Last.Order + 1);
+            var position = HitWords.OrdinalWord(bar.Last.Order + 1);
             position = at == 0 ? position : position.ToLowerInvariant();
             var level = bar.Steps >= BarSteps
                 ? "nearly full"
