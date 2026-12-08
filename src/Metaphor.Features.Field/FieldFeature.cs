@@ -198,10 +198,10 @@ public enum FieldFeature
     StickScan,
 
     /// <summary>Auto-walk toward the guidance beep (#184).</summary>
-    [SettingKey("field", "autoWalk", "Auto-walk", Testing = true, Order = 2230, Description = "While the " +
-        "guidance beep guides, H, or LB with Y on the pad, walks you toward it by pushing the left stick for you. " +
-        "Any button, key or stick you press stops it, and so does arriving, a line, a menu, a battle or a new area. " +
-        "With no controller connected it needs `keyboardWalk`.")]
+    [SettingKey("field", "autoWalk", "Auto-walk", Testing = true, Order = 2230, Description = "H, or LB " +
+        "with Y on the pad, walks you to the thing picked on the nearby list (else what the beep guides to, else the " +
+        "objective), starting the guidance beep and pushing the left stick for you. Any button, key or stick you " +
+        "press stops it, as do arriving, a line, a menu, a battle or a new area. No controller: needs `keyboardWalk`.")]
     AutoWalk,
 
     /// <summary>Auto-walk with no controller sending the game's movement keys (#1502).</summary>

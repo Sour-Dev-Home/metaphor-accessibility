@@ -1,5 +1,6 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Cues;
+using Metaphor.Core.Input;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
@@ -1161,5 +1162,139 @@ public sealed class FieldControlsTests
 
         Assert.Empty(Said());
         Assert.DoesNotContain(log, line => line.StartsWith("waypoint ", StringComparison.Ordinal));
+    }
+
+    private const int KeyH = 0x48;
+
+    // #184, by ear run 6 (2026-12-07): the walk key after a step on the list said "Start the guidance beep first".
+    private AutoWalk Walker(FieldControls guide) => new(
+        field, () => guide.GuideBearing, announcer, () => true, () => new WalkBindings(KeyH, Lb, 0x1000),
+        start: guide.WalkStart, guiding: () => guide.Guiding);
+
+    private void StepTo(int times)
+    {
+        for (var i = 0; i < times; i++)
+        {
+            controls.Keys([KeyK]);
+            controls.Keys([]);
+        }
+    }
+
+    [Fact]
+    public void TheWalkKeyAfterAStepStartsGuidanceThereAndWalksSayingOnlyTheBeepsLine()
+    {
+        var walk = Walker(controls);
+        StepTo(2);
+        walk.Pad(0, 0, made: true);
+
+        walk.Keys([KeyH]);
+
+        Assert.True(controls.Guiding);
+        Assert.True(walk.Walking);
+        Assert.Equal(["1 of 3. Chest, 2 steps ahead, in reach", "2 of 3. Testa, 5 steps left", "Guiding to Testa"],
+            Said());
+        // The beep has no bearing before its first read: it stands still, still walking.
+        Assert.Equal(PadSticks.Rest, walk.Sticks(0, 0, PadSticks.Rest));
+        Assert.True(walk.Walking);
+    }
+
+    [Fact]
+    public void AStepToAnotherThingWhileGuidingGuidesThereInstead()
+    {
+        controls.Keys([KeyG]);
+        controls.Keys([]);
+        StepTo(3);
+
+        Assert.Equal(new WalkStart(true, null), controls.WalkStart());
+        Assert.Equal("Guiding to Door", Said().Last());
+    }
+
+    [Fact]
+    public void WhileGuidingWithNothingNewSteppedItWalksThereSayingSo()
+    {
+        controls.Keys([KeyG]);
+        controls.Keys([]);
+
+        Assert.Equal(new WalkStart(true, "Walking to Testa"), controls.WalkStart());
+        Assert.Equal(["Guiding to Testa"], Said());
+    }
+
+    [Fact]
+    public void AStepToWhatItAlreadyGuidesToWalksThereSayingSo()
+    {
+        StepTo(2);
+        controls.Keys([KeyG]);
+        controls.Keys([]);
+
+        Assert.Equal(new WalkStart(true, "Walking to Testa"), controls.WalkStart());
+    }
+
+    [Fact]
+    public void WithNothingSteppedNoGuidanceAndNoObjectiveItSaysWhatToDo()
+    {
+        Assert.Equal(new WalkStart(false, AutoWalk.NoTargetText), controls.WalkStart());
+        Assert.False(controls.Guiding);
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void WithNothingSteppedAndNoGuidanceItGuidesToTheObjective()
+    {
+        var guided = WithObjective(Objective([new("f_0001_001", 1, 0, 2000)]));
+
+        Assert.Equal(new WalkStart(true, null), guided.WalkStart());
+        Assert.Equal(["Guiding to the objective"], Said());
+    }
+
+    [Fact]
+    public void WithNoObjectiveFoundItSaysWhatToDoNotTheObjectivesLine()
+    {
+        var guided = WithObjective(Objective([]));
+
+        Assert.Equal(new WalkStart(false, AutoWalk.NoTargetText), guided.WalkStart());
+        Assert.Empty(Said());
+    }
+
+    [Fact]
+    public void AStepToAThingAlreadyInReachSaysSoAndDoesNotWalk()
+    {
+        StepTo(1);
+
+        Assert.Equal(new WalkStart(false, "Already next to Chest"), controls.WalkStart());
+        Assert.False(controls.Guiding);
+    }
+
+    // The map cursor's walk (#1028) starts the beep on the same press: auto-walk walks there, after a step too, and
+    // says nothing over "Guiding to".
+    [Fact]
+    public void RightAfterTheCursorsGuideToItWalksThereSilentlyOverAStep()
+    {
+        StepTo(2);
+        controls.GuideTo(new BeaconTarget(new FieldUnit(FieldKind.Person, 0, 0, 900, "the map cursor"), null));
+
+        Assert.Equal(new WalkStart(true, null), controls.WalkStart());
+        Assert.Equal("Guiding to the map cursor", Said().Last());
+        Assert.Equal(1, Said().Count(line => line.StartsWith("Guiding to", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void LongAfterTheCursorsGuideToTheStepWins()
+    {
+        controls.GuideTo(new BeaconTarget(new FieldUnit(FieldKind.Person, 0, 0, 900, "the map cursor"), null));
+        now += FieldControls.HandOverMilliseconds + 1;
+        StepTo(2);
+
+        Assert.Equal(new WalkStart(true, null), controls.WalkStart());
+        Assert.Equal("Guiding to Testa", Said().Last());
+    }
+
+    [Fact]
+    public void WithGuidanceOffItSaysSo()
+    {
+        var off = new FieldControls(
+            () => FieldBindings.Default, feature => feature != FieldFeature.Guidance, field, place, announcer, cues,
+            () => now, log.Add);
+
+        Assert.Equal(new WalkStart(false, AutoWalk.GuidanceOffText), off.WalkStart());
     }
 }

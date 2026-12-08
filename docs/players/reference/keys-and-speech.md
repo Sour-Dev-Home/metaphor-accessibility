@@ -37,6 +37,7 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Say where you are | `L` | `LB` held, then D-pad `Left` | Walking in the field |
 | Describe the area | `P` | none | Walking in the field |
 | Guide you to a nearby thing with a beep | `Y` | `LB` held, then D-pad `Right` | Walking in the field |
+| Walk you to the thing you picked on the nearby list (testing) | `H` | `Y`, with `LB` held | Walking in the field |
 | Next or previous nearby category | `]` and `[` | none yet | Walking in the field |
 | Hold to hear the sonar in held mode (testing) | `Z` held | `LB` held, then `X` | Walking in the field |
 | Turn the sonar on or off, saying "Sonar on" or "Sonar off" (testing) | `End` | `LB` held, then `B` | Walking in the field |
@@ -179,6 +180,10 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   you get there. Press again to stop: "Guidance off". A menu or a dialogue stops it too. The beep points at the next
   turn of a walking route around walls, and plans again if you stray or get stuck; with no route it points straight
   and says "No path found, pointing straight" once (#690). It plays only while sound cues are on.
+- `H`, or `Y` with `LB` held (testing, `autoWalk`): walks you to the thing you last stepped to on the nearby list,
+  starting the beep there: "Guiding to", then the name. With nothing stepped to in the last 10 seconds it walks to
+  what the beep already guides to ("Walking to", then the name), else to the current objective; with none of those,
+  "Pick something from the nearby list first". Any button, key or stick you press stops it: "Auto-walk off" (#184).
 - With no key: walking up to a door, chest or thing to pick up says "Door, in reach", "Chest, in reach" or "Item, in
   reach" once, after anything being said. Move away or turn, then come back, and it says it again. A new callout cuts off the one being said instead of
   waiting behind it. People are said this way too (`peopleReach`): "Testa, in
