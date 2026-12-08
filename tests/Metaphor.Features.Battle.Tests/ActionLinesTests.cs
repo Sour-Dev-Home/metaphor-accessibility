@@ -188,7 +188,7 @@ public sealed class ActionLinesTests
     [InlineData(800, 800, 8)]
     [InlineData(0, 800, 0)]
     public void ABarRoundsUpSoAUnitStandingShowsAnEighth(int hp, int max, int steps) =>
-        Assert.Equal(steps, ActionLines.Steps(hp, max));
+        Assert.Equal(steps, EnemyBar.Steps(hp, max));
 
     [Fact]
     public void AMoveThatHitsNothingSaysItsName()

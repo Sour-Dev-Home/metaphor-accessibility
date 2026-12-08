@@ -294,7 +294,7 @@ public sealed class BattleEnemyHp
 
     /// <summary>An enemy's HP line as its bar shows it, never the number, which the game doesn't show sighted players
     /// (the maintainer's decision of 2026-12-04): "Feral Hundo, about 4 eighths left" in the action lines' wording
-    /// (<see cref="ActionLines.BarSays"/>), "full", "defeated", "not hit yet" before a hit has shown the maximum, or
+    /// (<see cref="EnemyBar.BarSays"/>), "full", "defeated", "not hit yet" before a hit has shown the maximum, or
     /// "HP not known" when a hit didn't. An enemy not yet hit has no maximum read, so its record's HP alone would be a
     /// number; it isn't said.</summary>
     internal static string Line(ListedEnemy enemy) => (enemy.Hp, enemy.HpMax) switch
@@ -304,12 +304,12 @@ public sealed class BattleEnemyHp
         _ => $"{enemy.Label}, HP not known",
     };
 
-    /// <summary>A bar's level: "defeated" at 0, "full" at the maximum, else <see cref="ActionLines.BarSays"/>.</summary>
+    /// <summary>A bar's level: "defeated" at 0, "full" at the maximum, else <see cref="EnemyBar.BarSays"/>.</summary>
     internal static string Bar(int hp, int max) => hp <= 0
         ? "defeated"
         : hp >= max
             ? "full"
-            : ActionLines.BarSays(ActionLines.Steps(hp, max));
+            : EnemyBar.BarSays(EnemyBar.Steps(hp, max));
 
     private void Say(string text) => announcer.Announce(new Announcement(text, Interrupt: true));
 }
