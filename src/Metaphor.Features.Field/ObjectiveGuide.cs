@@ -82,10 +82,8 @@ public sealed class ObjectiveGuide
     private readonly IMapToWorld toWorld;
     private readonly IReadOnlyList<ObjectiveWaypoint> waypoints;
     private readonly Func<int, int, WalkGraph?>? mesh;
-    private readonly ExitFallback? exits;
     private readonly ObjectiveMarkers markerPoints;
-    private readonly ObjectiveFieldIndex? ahead;
-    private readonly StoryTriggerGuess? story;
+    private readonly ObjectiveFallback fallback;
     private readonly Lock gate = new();
     private readonly WaypointRoute progress = new();
     private long? polledAt;
@@ -106,9 +104,6 @@ public sealed class ObjectiveGuide
         ObjectiveFieldIndex? ahead = null, StoryTriggerGuess? story = null)
     {
         this.mesh = mesh;
-        this.ahead = ahead;
-        this.story = story;
-        this.exits = exits;
         markerPoints = new(storyFlag, markerGates ?? []);
         ArgumentNullException.ThrowIfNull(storyFlag);
         ArgumentNullException.ThrowIfNull(objectives);
@@ -122,6 +117,8 @@ public sealed class ObjectiveGuide
         this.points = points;
         this.toWorld = toWorld;
         this.waypoints = waypoints;
+        fallback = new(exits, story, ahead, storyFlag, objectives, fieldOf,
+            (a, b, row) => markerPoints.For(points.For(a, b), row).Any());
     }
 
     /// <summary>Starts reading the markers of the map <paramref name="map"/> reads ahead of a press, at most once every
@@ -142,11 +139,7 @@ public sealed class ObjectiveGuide
         if (map() is { } id && fieldOf(id) is { } file)
         {
             _ = points.For(file.A, file.B);
-            story?.Poll(file.A, file.B);
-            if (exits is { } fallback && (fallback.IsOn() || story?.IsOn() == true))
-            {
-                _ = fallback.Exits.For(file.A, file.B);
-            }
+            fallback.Poll(file);
         }
     }
 
@@ -192,7 +185,7 @@ public sealed class ObjectiveGuide
             }
         }
         if (places.Count == 0 && loaded is not null && markers.Count == 0 &&
-            (StoryAnswer(id, file, pose, route) ?? ExitAnswer(id, file, pose, row)) is { } exit)
+            fallback.Answer(id, file, pose, row, route) is { } exit)
         {
             return exit;
         }
@@ -213,66 +206,11 @@ public sealed class ObjectiveGuide
         return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null, y, then), null);
     }
 
-    // With the fallback on (#1215): the exit that leads on, "loading" while the field's exits are read, or null to say
-    // what is said without it.
-    private ObjectiveAnswer? ExitAnswer(int map, (int A, int B) file, FieldPose pose, int row)
-    {
-        if (exits is not { } fallback || !fallback.IsOn())
-        {
-            return null;
-        }
-        if (fallback.Exits.For(file.A, file.B) is not { } found)
-        {
-            return fallback.Exits.Loading(file.A, file.B) ? new(null, LoadingText) : null;
-        }
-        if (LeadingOn(found, map, pose, row) is not { } exit)
-        {
-            return null;
-        }
-        return Beacon.Arrived(Math.Sqrt(Ground(pose, exit.X, exit.Z)), inReach: false)
-            ? new(null, ArrivedText)
-            : new(new BeaconTarget(new FieldUnit(FieldKind.Person, exit.X, exit.Y, exit.Z, FieldExits.TargetName), null), null);
-    }
-
-    // With the story guess on (#652): its trigger here (a door into another map named as the exit), else the open exit
-    // into a field holding the next triggers; null to fall back to the current behaviour.
-    private ObjectiveAnswer? StoryAnswer(int map, (int A, int B) file, FieldPose pose, bool route)
-    {
-        if (story?.Pick(map, file, new(pose.X, pose.Y, pose.Z), storyFlag, route) is not { } pick)
-        {
-            return null;
-        }
-        if (pick.Trigger is not null)
-        {
-            var name = pick.Exit ? FieldExits.TargetName : TargetName;
-            return Beacon.Arrived(Math.Sqrt(Ground(pose, pick.Place.X, pick.Place.Z)), inReach: false) ? new(null, ArrivedText)
-                : new(new BeaconTarget(new FieldUnit(FieldKind.Person, pick.Place.X, pick.Place.Y, pick.Place.Z, name), null), null);
-        }
-        bool Toward(int to) => fieldOf(to) is { } next && pick.Toward.Contains(MapIconPoints.FieldName(next.A, next.B));
-        if (exits?.Exits.For(file.A, file.B) is not { } found || !found.Any(exit => FieldExits.IsOpen(exit, storyFlag) && Toward(exit.To.Map)) ||
-            FieldExits.LeadingOn(found, map, pose.X, pose.Z, storyFlag, Toward) is not { } leads)
-        {
-            return null;
-        }
-        return Beacon.Arrived(Math.Sqrt(Ground(pose, leads.X, leads.Z)), inReach: false) ? new(null, ArrivedText)
-            : new(new BeaconTarget(new FieldUnit(FieldKind.Person, leads.X, leads.Y, leads.Z, FieldExits.TargetName), null), null);
-    }
-
-    // The open exit that leads on (FieldExits.LeadingOn), preferring one into a field with a marker for the row, else by
-    // the look-ahead rule (#1593) a later row's target; markers are read on the first ask, so it holds from the next.
-    private FieldExit? LeadingOn(IReadOnlyList<FieldExit> found, int map, FieldPose pose, int row)
-    {
-        bool Marked(int to) => fieldOf(to) is { } next && markerPoints.For(points.For(next.A, next.B), row).Any();
-        var later = ahead is null || found.Any(exit => Marked(exit.To.Map)) ? null : ahead.Later(row, objectives());
-        return FieldExits.LeadingOn(found, map, pose.X, pose.Z, storyFlag, later is null ? Marked
-            : to => fieldOf(to) is { } next && later.Contains(MapIconPoints.FieldName(next.A, next.B)));
-    }
-
     /// <summary>The exit that leads on, as a nearby exit for the sonar's exit voice to prefer over the nearest door
     /// (#1215): only with the fallback's setting on and while the objective key would guide to it, else null.</summary>
     public FieldUnit? ExitLeadingOn(int? map, FieldPose pose)
     {
-        if (exits is not { } fallback || !fallback.IsOn() || Find(map, pose, route: false).Target?.Unit is not { Name: FieldExits.TargetName } exit)
+        if (!fallback.ExitsOn || Find(map, pose, route: false).Target?.Unit is not { Name: FieldExits.TargetName } exit)
         {
             return null;
         }
@@ -301,7 +239,7 @@ public sealed class ObjectiveGuide
             ? World(converted, walked, markerPoints.For(loaded, current), pose?.Y ?? 0)
             : "none";
         return string.Create(CultureInfo.InvariantCulture,
-            $"objective {why} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field} player={player} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={DungeonMissionFlags.Top(storyFlag)} kind5={DungeonMissionFlags.Points(loaded?.Points, storyFlag)} conversion={conversion} waypoints={written} variant1={loaded?.HasVariant == true} points={state} world={world}{Exits(file, map, pose, row)}{(story is null ? "" : " story=" + story.Describe(map, file, pose is { } p ? new(p.X, p.Y, p.Z) : null, storyFlag))}");
+            $"objective {why} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field} player={player} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={DungeonMissionFlags.Top(storyFlag)} kind5={DungeonMissionFlags.Points(loaded?.Points, storyFlag)} conversion={conversion} waypoints={written} variant1={loaded?.HasVariant == true} points={state} world={world}{fallback.Describe(map, file, pose, row)}");
     }
 
     /// <summary>The Debug record key's line (#652, #1097): the map, its field, the objective's row and flag and the
@@ -349,24 +287,6 @@ public sealed class ObjectiveGuide
     private static string Player(FieldPose? pose) => pose is { } p
         ? string.Create(CultureInfo.InvariantCulture, $"({p.X:0.#},{p.Y:0.#},{p.Z:0.#})")
         : "?";
-
-    // " exits=collision_002->151/0@(9409,2300,-19199)[done 0x292e=0 open]" with the fallback (#1215): "off" with its
-    // setting off, "loading" or "unreadable"; then " leadsOn=<volume>" or "none" with a pose and a row; nothing without it.
-    private string Exits((int A, int B)? file, int? map, FieldPose? pose, int? row)
-    {
-        if (exits is not { } fallback)
-        {
-            return "";
-        }
-        var found = fallback.IsOn() && file is { } asked ? fallback.Exits.For(asked.A, asked.B) : null;
-        var state = !fallback.IsOn() ? "off" : file is not { } at ? "no field"
-            : found is not null ? FieldExits.Describe(found, storyFlag)
-            : fallback.Exits.Loading(at.A, at.B) ? "loading" : "unreadable";
-        var leads = found is not null && map is { } id && pose is { } where && row is { } current
-            ? " leadsOn=" + (LeadingOn(found, id, where, current)?.Volume ?? "none")
-            : "";
-        return " exits=" + state + leads;
-    }
 
     // Each marker's world point and its distance to the nearest walkable cell's middle: (1045,295)->(-3,16589)r=12,
     // r=? while the walk graph loads, r=far past ResidualCells; "none" with no marker.
@@ -416,7 +336,8 @@ public sealed class ObjectiveGuide
         return marks;
     }
 
-    private static double Ground(FieldPose pose, float x, float z)
+    // The squared ground distance from the player to (x, z).
+    internal static double Ground(FieldPose pose, float x, float z)
     {
         var dx = x - pose.X;
         var dz = z - pose.Z;
