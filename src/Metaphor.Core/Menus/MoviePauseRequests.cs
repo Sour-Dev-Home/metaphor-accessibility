@@ -1,5 +1,19 @@
 namespace Metaphor.Core.Menus;
 
+/// <summary>What the hooks call on <see cref="MoviePauseRequests"/>: a port the recording decorates (#1872). The dev
+/// event hold probe joins as an observer through it.</summary>
+public interface IMoviePauseRequests
+{
+    /// <inheritdoc cref="MoviePauseRequests.Any"/>
+    bool Any { get; }
+
+    /// <inheritdoc cref="MoviePauseRequests.Observe"/>
+    void Observe(IMoviePauseObserver observer, Func<bool>? wanted = null);
+
+    /// <inheritdoc cref="MoviePauseRequests.Requested"/>
+    void Requested(int? value);
+}
+
 /// <summary>A feature that hears the cutscene skip menu open (#809).</summary>
 public interface IMoviePauseObserver
 {
@@ -14,7 +28,7 @@ public interface IMoviePauseObserver
 /// <see cref="Show"/> for the open, but by ear on 2026-11-24 (Steam 18330018) every one landed after the A press that
 /// closes the menu, so no feature observes it until the open is pinned. Observers join on the start-up thread before any hook goes in; after that it is only read, from any game
 /// thread.</summary>
-public sealed class MoviePauseRequests
+public sealed class MoviePauseRequests : IMoviePauseRequests
 {
     /// <summary>The request's value that shows the menu.</summary>
     public const int Show = 1;

@@ -1,5 +1,15 @@
 namespace Metaphor.Core.Cues;
 
+/// <summary>What the sound hook calls on <see cref="GameCues"/>: a port the recording decorates (#1872).</summary>
+public interface IGameCues
+{
+    /// <inheritdoc cref="GameCues.Any"/>
+    bool Any { get; }
+
+    /// <inheritdoc cref="GameCues.Played"/>
+    void Played(int cue);
+}
+
 /// <summary>A feature that hears the game's own sound cues (#809).</summary>
 public interface IGameCueObserver
 {
@@ -11,7 +21,7 @@ public interface IGameCueObserver
 /// them (#809). That hook is in <c>.ecode</c> and ships always (docs/findings/skip-menu-open-ui-sound.md); sounds
 /// the game plays by other paths don't reach here. Observers join on the start-up thread before any hook goes in; after
 /// that it is only read, from any game thread.</summary>
-public sealed class GameCues
+public sealed class GameCues : IGameCues
 {
     private readonly List<(IGameCueObserver Observer, Func<bool> Wanted)> observers = [];
 

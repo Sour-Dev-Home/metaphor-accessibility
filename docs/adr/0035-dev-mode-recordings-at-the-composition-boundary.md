@@ -22,11 +22,18 @@ so no feature changes:
   entry comes before the reads its handling makes.
 - **Input:** each pad, stick, keyboard and window-message read the input frame takes, before any control does.
 - **Outputs:** each announcement that reaches the speech backend, and each cue played (a held tone when it changes).
-- **Header and settings:** the mod's commit, the game build's SHA-256, whether testing features are on, and the
-  settings file's text at each load and reload.
+- **Header and settings:** the mod's commit, the game build's SHA-256, whether testing features are on, the mod's
+  clock (`GameReads.Clock`) as the recording starts, and the settings file's text at each load and reload. The clock
+  is a header, not a read: it changes on every read.
+- **Port calls:** each call the hook layer makes straight into a module (the battle observers, name entry, the
+  layouts, the menus' and field's hooks) goes through `ModPorts`, which the composition hands over decorated by
+  `RecordedPorts`: an event `Port.<port>.<method>` with its arguments, before the module hears it. The hooks' questions
+  about the mod's own state (`Any`, `Wants`) aren't recorded. A name entry frame's text is recorded as a stand-in of
+  its length. The travel map's and the Archetype tree's lists are handed live views of game memory, and a save slot
+  row is the save's bytes: those calls are written as unrecordable, so a replay stops on them. `RecordedPortsTests`
+  fails a port member that is none of these, and `HookPortsRuleTests` a port the hooks take past `ModPorts`.
 
-No screen and no audio. Calls the hook layer makes straight into a module's port (the battle observers, name entry,
-the layouts) aren't recorded yet; the replay's determinism check finds what that misses.
+No screen and no audio.
 
 ## The buffer
 
@@ -48,8 +55,9 @@ thread pool; the report log notes the file, its entry count, size and time.
 ## Replay and the determinism check
 
 `tools/Metaphor.Replay` composes every feature module over reads answered from the recording (`ReplayBoundary`), with
-the optional reads the recorded run had (the `reads` header), applies the settings entries, and raises each event and
-input in order. The reads an entry's handling made were written after it, so they are taken before it is raised. A
+the optional reads the recorded run had (the `reads` header), applies the settings entries, and raises each event, port
+call and input in order; a delegate a port call hands in is the mod's output to the game, and the replay's does
+nothing. The mod's clock reads the clock header's value plus the raised entry's time since. The reads an entry's handling made were written after it, so they are taken before it is raised. A
 read with no recorded value throws and is kept, since a feature may catch the throw: the replay stops there and names
 it. It never invents a value.
 
@@ -70,7 +78,22 @@ cursor) unknown, so a full-scene recording is the one to expect a pass from.
    all, and a window message by its code only. A text the game shows with the name in it (a backlog row, a unit's
    name) before the mod has read the name is saved as the game shows it, which is why raw recordings never leave
    the maintainer's machine. The checks refuse `*.mrec` and any `recording-mark-*` name, and the size cap applies.
-3. **Fixtures (committed):** cut from a raw recording to numbers, ids and positions, with no game text.
+3. **Fixtures (committed):** cut from a raw recording to numbers, ids and positions, with no game text
+   (`Metaphor.Replay cut <file> <fixture.jsonl>`, into `tests/fixtures/recordings`). A string survives only as an id:
+   a label with an underscore (`MES_npc_000`), a hex hash, or a path with a folder and an extension, and never under
+   a text key such as `Speaker` or `Name`, where a typed name could look like an id. An
+   object key survives as an id or the name of a mod type's member, a spoken line as its word count, the settings
+   not at all. Entry names are the mod's own constants and stay. A fixture is plain JSON lines, and a test fails any
+   fixture that cutting again would change.
+
+## The budget
+
+`Metaphor.Replay bench` runs the recorder over three minutes of a synthetic load (60 reads a frame, 6 of them
+changing, 4 inputs; the load is an assumption until a dev run's report line gives real counts) at 60 frames a second.
+On the maintainer's PC (2026-12-09, Release): about 30 µs a frame on average and 50 µs at the 99th percentile, with
+five frames in three minutes over 1 ms (12 to 16 ms, three during a garbage collection). The window held 108,054
+entries, 7.4 M characters (about 15 MB), and saved to 398 KB in about 300 ms on the thread pool. The spikes and the
+real frame cost need the game.
 
 ## Considered options
 

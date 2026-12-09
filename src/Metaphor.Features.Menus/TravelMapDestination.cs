@@ -4,6 +4,14 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
+/// <summary>What the map name hook calls on <see cref="TravelMapDestination"/>: a port the recording decorates
+/// (#1872).</summary>
+public interface ITravelMapDestination
+{
+    /// <inheritdoc cref="TravelMapDestination.Shown"/>
+    string? Shown(MessageReference? name, MessageReference? detail);
+}
+
 /// <summary>Speaks the travel map's destination panel (#545): each time the panel shows a destination, its name and its
 /// detail line, each cutting off the last but the one after the list's opening line (<see cref="QueueNext"/>). A part
 /// whose message isn't known is left out; with neither known, nothing is
@@ -12,7 +20,7 @@ namespace Metaphor.Features.Menus;
 /// <remarks>On build 548ddc95 the panel (<c>sortie::map::Detail</c>) is handed each destination's name and detail as
 /// message references (docs/findings/travel-map-destination-text-static.md).</remarks>
 [FeatureSetting<CampMenusFeature>(CampMenusFeature.TravelMap)]
-public sealed class TravelMapDestination
+public sealed class TravelMapDestination : ITravelMapDestination
 {
     /// <summary>How long the same destination stays unsaid after it was last shown.</summary>
     public const long RepeatMilliseconds = 2000;

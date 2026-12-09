@@ -197,6 +197,7 @@ With the probes' opt-in (`-OptIn playthrough-probes`, #1598, dev mode only), the
 | `area` | entering a map, once settled: 2 s on, in free roam, the unit count steady on two reads (#1619) | the map; `units`: the count read; per kind (`person`, `door`, `chest`, `enemy`, `pickup`, `examinable`) each unit as `id@x,y,z`, `;` between, the id the mod keys it by or its first raw id; `<kind>More`: past 32 |
 | `screen` | a menu cursor enters on another screen class (#1619) | the screen class; `name`: the screen's name, if the mod knows it |
 | `evt` | a scene's message file compiles (#1619) | the EVT id; `map`; `cameraHeading`, `cameraPitch`: the field camera, in radians, when read |
+| `storyflag` | a flag `data/objectives/row-setters.json` names changed, read 4 times a second (#1870) | the flag; `on` (`1`, `0`); `last`: the last `talk`, `evt`, `pickup`, `chest` or `battle` raised, as `kind:name`; for a set that ends a row, `row`, `predicted` (the setters' `field:trigger`) and `verdict`: `field` (on a setter's field), `mismatch` (on none of them), `unplaced` (the setters name no field) |
 
 The playback status itself is read only by calling the game's `.text1` code, which the probe doesn't do, so `playback`
 (the player's `+0x10`, read as the CRI playback id `[NEEDS VERIFICATION]`) stands in: a new one marks a new start

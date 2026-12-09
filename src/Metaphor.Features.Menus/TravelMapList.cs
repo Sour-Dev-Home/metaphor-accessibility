@@ -6,6 +6,14 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
+/// <summary>What the travel map hook calls on <see cref="TravelMapList"/>: a port the recording decorates (#1872).
+/// </summary>
+public interface ITravelMapList
+{
+    /// <inheritdoc cref="TravelMapList.Frame"/>
+    void Frame(ITravelMapView view);
+}
+
 /// <summary>The travel map's destination list (#1579, the maintainer's design of 2026-12-04): the next- and
 /// previous-place keys (<see cref="Step"/>) jump the pin to the places it can rest on, nearest first from where the
 /// map opened, wrapping with "First" or "Last"; each step says the place's name, its quests and its position in the
@@ -21,7 +29,7 @@ namespace Metaphor.Features.Menus;
 /// place isn't read either: the objective key (<see cref="ToObjective()"/>, #1593) uses our field-to-place links
 /// through <see cref="Objective"/>.</remarks>
 [FeatureSetting<CampMenusFeature>(CampMenusFeature.TravelMapList)]
-public sealed class TravelMapList : ISteppedList
+public sealed class TravelMapList : ISteppedList, ITravelMapList
 {
     /// <summary>How long without a frame starts a new opening: the map's frames stop while it's closed.</summary>
     public const long OpenGapMilliseconds = 3000;

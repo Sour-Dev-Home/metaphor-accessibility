@@ -181,7 +181,7 @@
         {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_pos_000", "at": [-1269.0, 1100.0, -734.6], "area": 0, "raw": null, "script": null, "function": null},
         {"kind": "gather", "source": ".gps", "id": 1, "name": "gather_pos_001", "at": [203.7, 2200.0, 723.1], "area": 0, "raw": null, "script": null, "function": null},
         {"kind": "gather", "source": ".gps", "id": 2, "name": "gather_pos_002", "at": [-309.3, 9400.0, -3865.1], "area": 0, "raw": null, "script": null, "function": null},
-        {"kind": "unknown", "source": ".gmk", "id": 0, "name": "COL", "at": [237.9, 9787.0, -2611.1], "area": 0, "raw": "0x01b126ad", "script": null, "function": null},
+        {"kind": "prop", "source": ".gmk", "id": 0, "name": "COL", "at": [237.9, 9787.0, -2611.1], "area": 0, "raw": "0x01b126ad", "script": null, "function": null},
         {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_000", "at": [289.0, 9435.0, -2700.0], "area": 0, "raw": null, "script": "collision/f_0177_002", "function": "c000"},
         {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001", "at": [3009.6, 5800.0, -2600.6], "area": 0, "raw": null, "script": "collision/f_0177_002", "function": "c001"},
         {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_002", "at": [1710.0, 8200.0, 568.7], "area": 0, "raw": null, "script": "collision/f_0177_002", "function": "c002"},

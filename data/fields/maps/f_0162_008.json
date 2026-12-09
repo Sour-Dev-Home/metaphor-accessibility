@@ -22,7 +22,7 @@
       "objects": [
         {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [6.9, 200.0, 3823.5], "area": 0, "raw": null, "script": null, "function": null},
         {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_pos_000", "at": [0.0, 200.0, 3823.0], "area": 0, "raw": null, "script": null, "function": null},
-        {"kind": "unknown", "source": ".gmk", "id": 0, "name": "e_1", "at": [0.0, 0.0, -515.0], "area": 0, "raw": "0x0065000c", "script": null, "function": null},
+        {"kind": "prop", "source": ".gmk", "id": 0, "name": "e_1", "at": [0.0, 0.0, -515.0], "area": 0, "raw": "0x0065000c", "script": null, "function": null},
         {"kind": "trigger", "source": ".hit", "id": null, "name": "w_1", "at": [32.0, 21.3, -1928.6], "area": 0, "raw": null, "script": "collision/f_0162_008", "function": "w_1"},
         {"kind": "trigger", "source": ".hit", "id": null, "name": "e_1", "at": [-4.9, 1.4, 1259.3], "area": 0, "raw": null, "script": "collision/f_0162_008", "function": "e_1"}
       ]

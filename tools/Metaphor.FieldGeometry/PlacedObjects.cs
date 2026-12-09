@@ -6,17 +6,18 @@ namespace Metaphor.FieldGeometry;
 
 /// <summary>A placed object of a field: its kind (one of <see cref="PlacedObjects.Kinds"/>), the layout file it came
 /// from, its record id (null for a volume, which the file names only) and name, where it stands, the walkable area
-/// there (null off the navmesh), the raw type a chest or <see cref="PlacedObjects.Unknown"/> object carries, and its
-/// script link (file and function), when known.</summary>
+/// there (null off the navmesh), the raw type a chest or a <c>.obj</c> or <c>.gmk</c> record carries, and its script
+/// link (file and function), when known.</summary>
 public readonly record struct PlacedObject(string Kind, string Source, int? Id, string Name, Vector3 At, int? Area,
     string? Raw, string? Script, string? Function);
 
 /// <summary>Every placed object of a field (#1869 item 2), from its layout files, read with
 /// <see cref="LayoutRecords"/>: people (<c>.npc</c>, with the <c>.npctbl</c> talk script), enemy spawns (<c>.enm</c>),
 /// chests (<c>.tbx</c>), gather points (<c>.gps</c>), and the <c>.hit</c> volumes that aren't exits (examine points and
-/// triggers, with their collision script function). <c>.obj</c> and <c>.gmk</c> records are
-/// <see cref="Unknown"/> with their raw type. On game build 548ddc95… (Steam build 18330018;
-/// docs/findings/world-model-objects-static.md).</summary>
+/// triggers, with their collision script function). <c>.obj</c> and <c>.gmk</c> records keep their raw type and are
+/// examine points, <see cref="Gimmick"/>s or <see cref="Prop"/>s by what names them. On game build 548ddc95… (Steam
+/// build 18330018; docs/findings/world-model-objects-static.md,
+/// docs/findings/world-model-objects-classified-static.md).</summary>
 public static class PlacedObjects
 {
     /// <summary>A person, from the field's <c>.npc</c>.</summary>
@@ -37,12 +38,21 @@ public static class PlacedObjects
     /// <summary>A <c>.hit</c> volume with a script function that loads no map and isn't an examine point.</summary>
     public const string Trigger = "trigger";
 
-    /// <summary>A record not classified yet: every <c>.obj</c> and <c>.gmk</c> one, and a volume with no function.
-    /// </summary>
+    /// <summary>A <c>.obj</c> or <c>.gmk</c> record the game's data names: a <see cref="GimmickTable"/> row of its
+    /// field and name (<c>.gmk</c> only), or a function of its name in the field's gimmick or object script, which is
+    /// then its script link. What the game does with it is [NEEDS VERIFICATION]
+    /// (docs/findings/world-model-objects-classified-static.md).</summary>
+    public const string Gimmick = "gimmick";
+
+    /// <summary>A <c>.obj</c> or <c>.gmk</c> record nothing names: no gimmick table row, no prompt, no script function
+    /// of its name. A placed model, by its raw type; that the player can't act on it is [NEEDS VERIFICATION].</summary>
+    public const string Prop = "prop";
+
+    /// <summary>A volume with no <c>.hittbl</c> row, so no function.</summary>
     public const string Unknown = "unknown";
 
     /// <summary>Every kind, in the order the files list them.</summary>
-    public static IReadOnlyList<string> Kinds { get; } = [Npc, Enemy, Chest, Gather, Examine, Trigger, Unknown];
+    public static IReadOnlyList<string> Kinds { get; } = [Npc, Enemy, Chest, Gather, Examine, Trigger, Gimmick, Prop, Unknown];
 
     private const string Layout = "COMMON/field/source/layout/";
 
@@ -61,13 +71,35 @@ public static class PlacedObjects
         (".enm", "ENM", EnemyPath, Enemy, false),
         (".tbx", "TBX", InteractablesBuilder.ChestPath, Chest, true),
         (".gps", "GPS", InteractablesBuilder.GatherPath, Gather, false),
-        (".obj", "OBJ", InteractablesBuilder.ObjectPath, Unknown, true),
-        (".gmk", "GMK", InteractablesBuilder.GimmickPath, Unknown, true),
+        (".obj", "OBJ", InteractablesBuilder.ObjectPath, Prop, true),
+        (".gmk", "GMK", InteractablesBuilder.GimmickPath, Prop, true),
     ];
+
+    /// <summary>The field's gimmick script, whose functions take the names of the <c>.gmk</c> records they serve.
+    /// </summary>
+    public static string GimmickScriptPath(int a, int b) => Script("gimmick", a, b);
+
+    /// <summary>The field's object script, whose functions take the names of the <c>.obj</c> records they serve.
+    /// </summary>
+    public static string ObjectScriptPath(int a, int b) => Script("obj", a, b);
 
     /// <summary>Every archive path <see cref="Build"/> reads for field <c>f_&lt;a&gt;_&lt;b&gt;</c> besides the
     /// geometry's own.</summary>
-    public static IReadOnlyList<string> PathsOf(int a, int b) => [.. Files.Select(f => f.Path(a, b)), NpcTable.Path(a, b)];
+    public static IReadOnlyList<string> PathsOf(int a, int b) =>
+        [.. Files.Select(f => f.Path(a, b)), NpcTable.Path(a, b), GimmickTable.Path, GimmickScriptPath(a, b),
+            ObjectScriptPath(a, b)];
+
+    private static string Script(string folder, int a, int b) => $"COMMON/field/source/script/{ScriptName(folder, a, b)}.cnut";
+
+    // A script as the objects' links name it: folder and file name, as "collision/f_0150_002" names a volume's.
+    private static string ScriptName(string folder, int a, int b) => string.Create(CultureInfo.InvariantCulture,
+        $"{folder}/{folder}_{a:0000}_{b:000}");
+
+    // The names a script defines functions of, or none when it is missing or unreadable.
+    private static HashSet<string> FunctionNames(byte[]? script) =>
+        script is not null && SquirrelScript.Read(script) is { } functions
+            ? functions.Where(f => f.Name is not null).Select(f => f.Name!).ToHashSet(StringComparer.Ordinal)
+            : [];
 
     /// <summary>Field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s objects from <paramref name="read"/> (null for a file the archive
     /// hasn't), with its built <paramref name="volumes"/>, the examine prompts' label hashes
@@ -84,6 +116,11 @@ public static class PlacedObjects
         foreach (var (label, magic, path, kind, raw) in Files)
         {
             var records = read(path(a, b)) is { } bytes ? LayoutRecords.Parse(bytes, magic) ?? [] : [];
+            if (kind == Prop && records.Count > 0)
+            {
+                objects.AddRange(Classified(a, b, label, records, read, pointLabels, areaAt));
+                continue;
+            }
             objects.AddRange(records.Select(r =>
             {
                 // A link is a function to run: a row whose function is "-" links nothing, whatever its file.
@@ -107,6 +144,27 @@ public static class PlacedObjects
                 v.Function is null ? null : "collision/" + collision, v.Function));
         }
         return objects;
+    }
+
+    // A .obj or .gmk file's records: an examine point when its gimmick table row has a prompt label, a gimmick when
+    // that table or the field's script names it, a prop otherwise.
+    private static IEnumerable<PlacedObject> Classified(int a, int b, string label, IReadOnlyList<LayoutRecord> records,
+        Func<string, byte[]?> read, IReadOnlySet<string>? pointLabels, Func<Vector3, int?> areaAt)
+    {
+        var folder = label == ".gmk" ? "gimmick" : "obj";
+        var rows = folder == "gimmick" && read(GimmickTable.Path) is { } table ? GimmickTable.Parse(table) : null;
+        var functions = FunctionNames(read(Script(folder, a, b)));
+        var script = ScriptName(folder, a, b);
+        foreach (var r in records)
+        {
+            string? hash = null;
+            var inTable = rows is not null && rows.TryGetValue((a, b, r.Name), out hash);
+            var prompt = hash is not null && pointLabels is not null && pointLabels.Contains(hash);
+            var named = functions.Contains(r.Name);
+            var kind = prompt ? Examine : inTable || named ? Gimmick : Prop;
+            yield return new(kind, label, r.Id, r.Name, r.Position, areaAt(r.Position), RawType(r.Raw),
+                named ? script : null, named ? r.Name : null);
+        }
     }
 
     /// <summary>A raw type as the files write it: eight hex digits.</summary>

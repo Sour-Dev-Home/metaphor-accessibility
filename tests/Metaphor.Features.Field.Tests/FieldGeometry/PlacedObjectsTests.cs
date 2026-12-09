@@ -8,7 +8,8 @@ using Metaphor.FieldGeometry;
 namespace Metaphor.Features.Field.Tests.FieldGeometry;
 
 /// <summary>The world model's placed objects (#1869 item 2, docs/findings/world-model-objects-static.md): each layout
-/// file gives its kind, a <c>.obj</c> or <c>.gmk</c> record is unknown with its raw type, people take their talk script
+/// file gives its kind, a <c>.obj</c> or <c>.gmk</c> record is an examine point, gimmick or prop with its raw type
+/// (docs/findings/world-model-objects-classified-static.md), people take their talk script
 /// from the <c>.npctbl</c>, and volumes that aren't exits are examine points or triggers. Made-up bytes only.</summary>
 [Trait("Category", "Unit")]
 public sealed class PlacedObjectsTests
@@ -39,6 +40,99 @@ public sealed class PlacedObjectsTests
 
     private const int NpcTableRow = 0x194;
 
+    // The gimmick table: GMCTBL, the count at +0x8, then 0xec-byte rows with the field at +0xc, a label hash at +0x1c
+    // (the empty label's when null) and the record name at +0x2c.
+    internal static byte[] GimmickRows(params (int A, int B, string Name, string? Label)[] rows)
+    {
+        var bytes = new byte[0x10 + (rows.Length * 0xec)];
+        "GMCTBL"u8.ToArray().CopyTo(bytes, 0);
+        BitConverter.GetBytes(rows.Length).CopyTo(bytes, 8);
+        for (var i = 0; i < rows.Length; i++)
+        {
+            var at = 0x10 + (i * 0xec);
+            BitConverter.GetBytes((ushort)rows[i].A).CopyTo(bytes, at + 0xc);
+            BitConverter.GetBytes((ushort)rows[i].B).CopyTo(bytes, at + 0xe);
+            Convert.FromHexString(rows[i].Label ?? "D41D8CD98F00B204E9800998ECF8427E").CopyTo(bytes, at + 0x1c);
+            Encoding.ASCII.GetBytes(rows[i].Name).CopyTo(bytes, at + 0x2c);
+        }
+        return bytes;
+    }
+
+    // A script defining functions of these names, nested in main.
+    private static byte[] Functions(params string[] names) => SquirrelMapCallsTests.Script(
+        new("main", [], [], [.. names.Select(n => new SquirrelMapCallsTests.Function(n, [], []))]));
+
+    [Fact]
+    public void GimmickTableGivesEachFieldsRecordItsLabelAndTheEmptyLabelIsNone()
+    {
+        var rows = GimmickTable.Parse(GimmickRows((150, 2, "s_1", Hash), (150, 2, "e_1", null), (151, 3, "s_1", null),
+            (150, 2, "s_1", null)));
+
+        Assert.NotNull(rows);
+        Assert.Equal(Hash, rows[(150, 2, "s_1")]);
+        Assert.Null(rows[(150, 2, "e_1")]);
+        Assert.Null(rows[(151, 3, "s_1")]);
+        Assert.Equal(3, rows.Count);
+    }
+
+    [Fact]
+    public void GimmickTableRefusesAnotherMagicOrACountPastTheEnd()
+    {
+        var bytes = GimmickRows((150, 2, "s_1", null));
+        Assert.Null(GimmickTable.Parse(NpcTable(("npc_000", "s", "f"))));
+        Assert.Null(GimmickTable.Parse(bytes.AsSpan(0, 0xc)));
+        BitConverter.GetBytes(2).CopyTo(bytes, 8);
+        Assert.Null(GimmickTable.Parse(bytes));
+    }
+
+    [Fact]
+    public void AGimmickWithAPromptIsAnExaminePointAndOneTheTableOrScriptNamesIsAGimmick()
+    {
+        var files = new Dictionary<string, byte[]>
+        {
+            [InteractablesBuilder.GimmickPath(150, 2)] = Layout("GMK", ("lever", new(1, 0, 0), 1), ("torch", new(2, 0, 0), 2),
+                ("s_1", new(3, 0, 0), 3), ("rock", new(4, 0, 0), 4), ("sign", new(7, 0, 0), 7)),
+            [InteractablesBuilder.ObjectPath(150, 2)] = Layout("OBJ", ("obj_000", new(5, 0, 0), 5), ("obj_001", new(6, 0, 0), 6)),
+            // "sign" has a label that isn't a prompt's.
+            [GimmickTable.Path] = GimmickRows((150, 2, "lever", Hash), (150, 2, "torch", null), (151, 2, "rock", null),
+                (150, 2, "obj_001", null), (150, 2, "sign", "FFEEDDCCBBAA99887766554433221100")),
+            // Each script's names serve its own file's records only: "rock" and "obj_001" are in the other one.
+            [PlacedObjects.GimmickScriptPath(150, 2)] = Functions("s_1", "setup", "obj_001"),
+            [PlacedObjects.ObjectScriptPath(150, 2)] = Functions("obj_000", "rock"),
+        };
+
+        var objects = PlacedObjects.Build(150, 2, path => files.GetValueOrDefault(path), [],
+            new HashSet<string> { Hash }, _ => null);
+
+        Assert.Equal(
+        [
+            ("gimmick", "obj_000", "obj/obj_0150_002", "obj_000"),
+            // The table names .gmk records only.
+            ("prop", "obj_001", (string?)null, (string?)null),
+            ("examine", "lever", null, null),
+            ("gimmick", "torch", null, null),
+            ("gimmick", "s_1", "gimmick/gimmick_0150_002", "s_1"),
+            ("prop", "rock", null, null),
+            ("gimmick", "sign", null, null),
+        ], objects.Select(o => (o.Kind, o.Name, o.Script, o.Function)));
+        Assert.Equal(["0x00000005", "0x00000006", "0x00000001", "0x00000002", "0x00000003", "0x00000004", "0x00000007"],
+            objects.Select(o => o.Raw));
+    }
+
+    [Fact]
+    public void WithoutThePromptLabelsAGimmickWithAPromptIsAGimmick()
+    {
+        var files = new Dictionary<string, byte[]>
+        {
+            [InteractablesBuilder.GimmickPath(150, 2)] = Layout("GMK", ("lever", new(1, 0, 0), 1)),
+            [GimmickTable.Path] = GimmickRows((150, 2, "lever", Hash)),
+        };
+
+        var objects = PlacedObjects.Build(150, 2, path => files.GetValueOrDefault(path), [], null, _ => null);
+
+        Assert.Equal("gimmick", Assert.Single(objects).Kind);
+    }
+
     private static Volume Hit(string name, string? function, Destination? to = null) =>
         new(name, function, null, null, null, new(1, 2, 3), Vector3.One, 0, 7, to);
 
@@ -64,7 +158,7 @@ public sealed class PlacedObjectsTests
     }
 
     [Fact]
-    public void EachLayoutFileGivesItsKindAndObjectsAndGimmicksAreUnknownWithTheirRawType()
+    public void EachLayoutFileGivesItsKindAndObjectsAndGimmicksNothingNamesArePropsWithTheirRawType()
     {
         var files = new Dictionary<string, byte[]>
         {
@@ -87,8 +181,8 @@ public sealed class PlacedObjectsTests
             new("enemy", ".enm", 0, "enemy_000", new(3, 0, 0), 3, null, null, null),
             new("chest", ".tbx", 0, "tbox_000", new(4, 0, 0), 4, "0x00010006", null, null),
             new("gather", ".gps", 0, "gps_000", new(5, 0, 0), null, null, null, null),
-            new("unknown", ".obj", 0, "obj_000", new(6, 0, 0), null, "0x018726ad", null, null),
-            new PlacedObject("unknown", ".gmk", 0, "gate_00", new(7, 0, 0), null, "0x00cf26ad", null, null),
+            new("prop", ".obj", 0, "obj_000", new(6, 0, 0), null, "0x018726ad", null, null),
+            new PlacedObject("prop", ".gmk", 0, "gate_00", new(7, 0, 0), null, "0x00cf26ad", null, null),
         ], objects);
     }
 

@@ -21,7 +21,7 @@ internal sealed unsafe class FieldIdleFrameHook : IGameHook, IObserves2WithDoubl
 {
     private const string Setter = "FldSceneSpeedRateSet";
 
-    private readonly SettingsFieldPause? pause;
+    private readonly ISettingsFieldPause? pause;
     private readonly Action<double, bool> setRate;
 
     // (slot in ecx, rate in xmm1's low half, force in r8b): pointer-sized and double values, as rule 9 asks; the setter

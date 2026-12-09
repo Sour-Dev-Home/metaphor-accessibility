@@ -70,13 +70,14 @@ public sealed class SessionProbes : IMessageFileObserver, IScreenObserver
         this.milliseconds = milliseconds;
     }
 
-    /// <summary>Adds the playthrough probes (#1598), these and the follower probes (#196) to <paramref name="context"/>,
-    /// only with the reads dev mode provides with their opt-in file: the playthrough probes on
-    /// <paramref name="gameField"/>, these on <paramref name="gated"/>, the reads the nearby list and the sonar use.
-    /// </summary>
-    public static void AddTo(FeatureContext context, IFieldReads gameField, IFieldReads gated)
+    /// <summary>Adds the playthrough probes (#1598), these, the follower probes (#196) and the story flag log (#1870)
+    /// to <paramref name="context"/>, only with the reads dev mode provides with their opt-in file: the playthrough
+    /// probes on <paramref name="gameField"/>, these on <paramref name="gated"/>, the reads the nearby list and the
+    /// sonar use, and the flag log on the field <paramref name="fieldName"/> names (<c>f_0150_004</c>).</summary>
+    public static void AddTo(FeatureContext context, IFieldReads gameField, IFieldReads gated, Func<string?> fieldName)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(fieldName);
         if (context.Find<IPlaythroughProbeReads>() is not { } reads || PlaythroughEvents.In(context) is not { } raised)
         {
             return;
@@ -91,6 +92,10 @@ public sealed class SessionProbes : IMessageFileObserver, IScreenObserver
         var followers = new FollowerProbes(reads, raised, context.Clock);
         context.AddControls(new EveryKeysRead(followers.Poll));
         context.Screens.Observe(followers);
+        var predicted = PredictedSetters.Load(Path.Combine(context.ModFolder, "data", "objectives"),
+            problem => context.Log?.FieldRead("objectives: " + problem));
+        var flagLog = new StoryFlagLog(reads, predicted, fieldName, raised, () => Environment.TickCount64);
+        context.AddControls(new EveryKeysRead(flagLog.Poll));
     }
 
     /// <summary>A message file compiled: an event scene's id is raised on the next read.</summary>

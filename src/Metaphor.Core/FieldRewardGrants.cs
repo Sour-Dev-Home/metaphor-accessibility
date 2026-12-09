@@ -1,11 +1,19 @@
 namespace Metaphor.Core;
 
+/// <summary>What the reward hook calls on <see cref="FieldRewardGrants"/>: a port the recording decorates (#1872).
+/// </summary>
+public interface IFieldRewardGrants
+{
+    /// <inheritdoc cref="FieldRewardGrants.Granted"/>
+    void Granted(FieldRewardGrant grant);
+}
+
 /// <summary>Where the field reward grant hook hands each grant's items (#696), kept with when they came until the field
 /// Result line takes them. The hook runs on the game's thread inside the strike that defeats an enemy
 /// (<c>fldEnemy::vf58</c>, docs/findings/field-reward-grant-request-static.md); the line is said from the field's reads,
 /// so both sides lock. Grants also come from a field pickup and a strike's chance drop, so the taker says only those
 /// that came near its defeat.</summary>
-public sealed class FieldRewardGrants(Func<long> clock)
+public sealed class FieldRewardGrants(Func<long> clock) : IFieldRewardGrants
 {
     /// <summary>The most grants kept; the oldest goes first, so grants nobody takes can't pile up.</summary>
     public const int Kept = 16;

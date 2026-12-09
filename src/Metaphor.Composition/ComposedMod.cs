@@ -39,6 +39,9 @@ public sealed record ComposedMod
     /// <summary>The context the modules registered into: its controls, holds, layouts and ports.</summary>
     public required FeatureContext Context { get; init; }
 
+    /// <summary>The ports the hooks call into the modules through, recorded in dev mode (#1872).</summary>
+    public required ModPorts Ports { get; init; }
+
     /// <summary>The speech timing log (#1462); it lives as long as the game.</summary>
     public SpeechTiming SpeechTiming { get; init; } = SpeechTiming.None;
 }

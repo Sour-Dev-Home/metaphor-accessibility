@@ -269,7 +269,7 @@
         {"kind": "npc", "source": ".npc", "id": 75, "name": "npc_StoryTeller_Junus_04", "at": [-80.3, 400.0, 181.7], "area": 8, "raw": null, "script": null, "function": null},
         {"kind": "npc", "source": ".npc", "id": 76, "name": "npc_Junus_07", "at": [-316.9, 370.0, -388.7], "area": 0, "raw": null, "script": null, "function": null},
         {"kind": "npc", "source": ".npc", "id": 77, "name": "npc_Neueirus_06", "at": [-421.9, 400.0, -4342.9], "area": 1, "raw": null, "script": null, "function": null},
-        {"kind": "unknown", "source": ".obj", "id": 0, "name": "obj_000", "at": [307.0, 470.0, -1855.0], "area": null, "raw": "0x0001022a", "script": null, "function": null},
+        {"kind": "prop", "source": ".obj", "id": 0, "name": "obj_000", "at": [307.0, 470.0, -1855.0], "area": null, "raw": "0x0001022a", "script": null, "function": null},
         {"kind": "examine", "source": ".hit", "id": null, "name": "collision_001", "at": [282.1, 445.4, 267.5], "area": 0, "raw": null, "script": "collision/f_0030_001", "function": "Col_CabinToUpDeck"},
         {"kind": "examine", "source": ".hit", "id": null, "name": "collision_004", "at": [-0.2, 400.0, 238.0], "area": 8, "raw": null, "script": "collision/f_0030_001", "function": "Col_Map"},
         {"kind": "examine", "source": ".hit", "id": null, "name": "collision_009", "at": [379.1, 429.9, -78.2], "area": 0, "raw": null, "script": "collision/f_0030_001", "function": "Col_ViewWindow"},

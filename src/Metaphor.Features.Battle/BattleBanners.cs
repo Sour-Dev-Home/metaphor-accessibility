@@ -7,6 +7,13 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle;
 
+/// <summary>What the banner hook calls on <see cref="BattleBanners"/>: a port the recording decorates (#1872).</summary>
+public interface IBattleBanners
+{
+    /// <inheritdoc cref="BattleBanners.Shown"/>
+    string? Shown(int kind, int id, BannerName? subject = null);
+}
+
 /// <summary>Says the battle's in-turn situation banner (#692): boss warnings, stat changes, waiting and fleeing, "Not
 /// enough MP!", turn icons gained or lost. A banner of <see cref="SituationKind"/> is the message at its id's position
 /// in <see cref="SituationFile"/>; it is said queued, after the hit lines already waiting, and the same banner shown
@@ -23,7 +30,7 @@ namespace Metaphor.Features.Battle;
 /// <c>CHANGELOG.md</c> "0.5.0 / Battle", <c>src/screens/battle.cpp</c>). No code is copied.</para>
 /// </remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleBanners)]
-public sealed partial class BattleBanners
+public sealed partial class BattleBanners : IBattleBanners
 {
     /// <summary>The banner kind that names a situation message by its position.</summary>
     public const int SituationKind = 2;
