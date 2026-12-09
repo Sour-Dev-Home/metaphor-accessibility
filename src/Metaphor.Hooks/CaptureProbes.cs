@@ -1,4 +1,3 @@
-#if DEBUG
 using System.Diagnostics.CodeAnalysis;
 using Metaphor.Core;
 using Metaphor.Core.Menus;
@@ -6,10 +5,10 @@ using Metaphor.Features.Field;
 
 namespace Metaphor.Hooks;
 
-/// <summary>The capture build's poll (Debug builds only): every 250 ms it reads what a by-ear session needs to pin
-/// blocked issues' reads, and writes a <see cref="CaptureLines"/> line to the message log when one changes. It reads
-/// through <see cref="ModuleMemoryReader"/> only; it hooks, calls and writes nothing, so it needs no build check, like
-/// <see cref="LiveInspector"/>, and it starts after the hooks are in. Every offset is a static lead on game build
+/// <summary>The capture probes' poll (dev mode only, ADR 0034): every 250 ms it reads what a by-ear session needs to
+/// pin blocked issues' reads, and writes a <see cref="CaptureLines"/> line to the message log when one changes. It
+/// reads through <see cref="ModuleMemoryReader"/> only; it hooks, calls and writes nothing, so it needs no build check,
+/// like <c>LiveInspector</c>, and it starts after the hooks are in. Every offset is a static lead on game build
 /// 548ddc95… (Steam build 18330018), <c>[NEEDS VERIFICATION]</c> until the session reads it:
 /// <list type="bullet">
 /// <item>#693: the nearest field enemy's sight zone 1, <c>C+0x1c0</c> to <c>C+0x1f8</c> with <c>C = [enemy+0x3110]</c>
@@ -68,17 +67,26 @@ internal sealed class CaptureProbes
         keyConfig = services.KeyConfigChoice;
     }
 
-    /// <summary>Starts the poll on a background thread, or returns null when there's no message log or field read.</summary>
+    /// <summary>Starts the poll on a background thread, or returns null out of dev mode, or when there's no message log
+    /// or field read.</summary>
     public static CaptureProbes? Start(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        if (services.Log is not { } log || services.Field is not { } field)
+        if (!services.DevMode.IsOn || services.Log is not { } log || services.Field is not { } field)
         {
             return null;
         }
         var probes = new CaptureProbes(log, field, services);
         new Thread(probes.Run) { IsBackground = true, Name = "metaphor capture probes" }.Start();
         return probes;
+    }
+
+    /// <summary>The R3 rank's unit reads (#935, #1061): <paramref name="units"/>, which in dev mode with a message log
+    /// also log what each read (<see cref="ArchetypeCapture"/>).</summary>
+    public static IUnitArchetypes Archetypes(IUnitArchetypes units, DevMode devMode, MessageLog? log)
+    {
+        ArgumentNullException.ThrowIfNull(devMode);
+        return devMode.IsOn && log is not null ? new ArchetypeCapture(units, log.Capture) : units;
     }
 
     private void Run()
@@ -277,4 +285,3 @@ internal sealed class CaptureProbes
         return Math.Sqrt(dx * dx + dz * dz);
     }
 }
-#endif

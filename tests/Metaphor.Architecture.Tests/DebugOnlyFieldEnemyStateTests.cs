@@ -1,8 +1,7 @@
 namespace Metaphor.Architecture.Tests;
 
-/// <summary>The field enemies' AI state and HP (#649) are logged in Debug builds only: no Release assembly calls
-/// <c>FieldEnemyState</c>, and the hook layer calls it exactly when it is a Debug build. CI and the package are Release
-/// builds, where these assert its absence.</summary>
+/// <summary>The field enemies' AI state and HP (#649) are logged in dev mode only (ADR 0034): in a Release build only
+/// the capture probes call <c>FieldEnemyState</c>, and they run only in dev mode.</summary>
 [Trait("Category", "Unit")]
 public sealed class DebugOnlyFieldEnemyStateTests
 {
@@ -33,12 +32,19 @@ public sealed class DebugOnlyFieldEnemyStateTests
     public void RealAssembliesMakeNoDebugOnlyCallsInRelease(string name) =>
         Assert.Empty(Rules.NoDebugOnlyCallsInRelease(Scanned.Load(name)));
 
+    // Only the capture probes, which run in dev mode only (DebugOnlyCaptureProbesTests), log it in a Release build; the
+    // identify key's block stays behind #if DEBUG until #1794's dev keys step.
     [Fact]
-    public void TheHookLayerLogsEnemyStateOnlyInADebugBuild()
+    public void InAReleaseBuildOnlyTheCaptureProbesLogEnemyState()
     {
         var hookLayer = Scanned.Load(Rules.HookLayer);
+        var callers = Rules.CallersOf(hookLayer, "Metaphor.Core.FieldEnemyState");
 
-        Assert.Equal(Rules.IsDebugBuild(hookLayer), CallsFieldEnemyState(hookLayer));
+        Assert.Contains(
+            callers, caller => caller.StartsWith("Metaphor.Hooks.CaptureProbes::", StringComparison.Ordinal));
+        Assert.Equal(
+            Rules.IsDebugBuild(hookLayer),
+            callers.Any(caller => caller.StartsWith("Metaphor.Hooks.FieldUnitReads::", StringComparison.Ordinal)));
     }
 
     // The strike callouts (#696) passed by ear, so the field enemy's HP is read in every build, Release included.
@@ -67,9 +73,4 @@ public sealed class DebugOnlyFieldEnemyStateTests
         Assert.Contains("Ai", called);
         Assert.Contains("Sight", called);
     }
-
-    private static bool CallsFieldEnemyState(Mono.Cecil.AssemblyDefinition assembly) =>
-        assembly.MainModule.GetMemberReferences()
-            .OfType<Mono.Cecil.MethodReference>()
-            .Any(called => called.DeclaringType.FullName == "Metaphor.Core.FieldEnemyState");
 }

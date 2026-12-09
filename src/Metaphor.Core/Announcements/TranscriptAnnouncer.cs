@@ -4,8 +4,8 @@ using System.Globalization;
 namespace Metaphor.Core.Announcements;
 
 /// <summary>Writes each announcement to the transcript (ADR 0004), one line each in order, then passes it on to the
-/// announcer that speaks it. Dev builds only: the hook layer wraps the speech backend in this in Debug builds. Writing
-/// is best effort and never stops the speech.</summary>
+/// announcer that speaks it. Dev mode only: the hook layer wraps the speech backend in this through
+/// <see cref="DevModeLogs.Transcript"/> (ADR 0034). Writing is best effort and never stops the speech.</summary>
 public sealed class TranscriptAnnouncer : IAnnouncer
 {
     /// <summary>The transcript's file name in the mod's folder; the smoke test collects it by this name.</summary>

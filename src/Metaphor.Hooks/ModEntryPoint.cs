@@ -21,9 +21,10 @@ namespace Metaphor.Hooks;
 public sealed class ModEntryPoint : IMod
 {
     /// <summary>Starts the announcer every feature speaks through (ADR 0004): Prism when it starts, silence otherwise,
-    /// and in Debug builds the transcript in front of either. In front of all of them, a source's speech can be stopped
+    /// and in dev mode the transcript in front of either. In front of all of them, a source's speech can be stopped
     /// (#676).</summary>
-    private static (StoppableAnnouncer Announcer, SwitchingAnnouncer? Switching) StartSpeech(string folder, ModLog log)
+    private static (StoppableAnnouncer Announcer, SwitchingAnnouncer? Switching) StartSpeech(
+        string folder, DevMode devMode, Func<long> clock, ModLog log)
     {
         var (speech, whyNot) = PrismSpeech.TryStart(folder, log.For(LogArea.Speech));
         // Its startup result (#824): the backend, or why there is none.
@@ -31,15 +32,14 @@ public sealed class ModEntryPoint : IMod
             : speech.BackendName is { } name ? $"speech: {name}"
             : "speech: unavailable, no speech backend is available", failed: speech?.BackendName is null);
         IAnnouncer announcer = speech is null ? new SilentAnnouncer() : speech;
-#if DEBUG
-        var started = Process.GetCurrentProcess().StartTime; // the report log's clock (#763)
-        var transcript = new TranscriptAnnouncer(announcer, folder, () => (long)(DateTime.Now - started).TotalMilliseconds);
-        if (speech is not null)
+        if (DevModeLogs.Transcript(devMode, announcer, folder, clock) is { } transcript)
         {
-            speech.Noticed = transcript.Write; // A move's notice is said past it (#1331).
+            if (speech is not null)
+            {
+                speech.Noticed = transcript.Write; // A move's notice is said past it (#1331).
+            }
+            announcer = transcript;
         }
-        announcer = transcript;
-#endif
         return (new StoppableAnnouncer(announcer, speech is null ? () => { } : speech.StopSpeaking, speech), speech);
     }
 
@@ -82,26 +82,6 @@ public sealed class ModEntryPoint : IMod
         }
     }
 
-#if DEBUG
-    /// <summary>#55's message log, fresh each run, readable while the game writes it. Null when it can't be opened.</summary>
-    [SuppressMessage("Design", "CA1031", Justification = "A spike log must never stop the mod.")]
-    [SuppressMessage("Reliability", "CA2000", Justification = "Lives as long as the game process.")]
-    private static MessageLog? OpenMessageLog(string folder)
-    {
-        try
-        {
-            var stream = new FileStream(
-                Path.Combine(folder, MessageLog.FileName), FileMode.Create, FileAccess.Write, FileShare.Read);
-            var started = System.Diagnostics.Process.GetCurrentProcess().StartTime;
-            return new MessageLog(new StreamWriter(stream), () => (long)(DateTime.Now - started).TotalMilliseconds);
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-#endif
-
     // Kept so the watcher lives as long as the game process.
     private SettingsFile? settingsFile;
     // The sound cue player and its background thread, for the same reason; never disposed, like the watcher.
@@ -111,9 +91,9 @@ public sealed class ModEntryPoint : IMod
 #if DEBUG
     // The live inspector (#291), Debug and opt-in only; kept for the same reason.
     private LiveInspector? liveInspector;
-    // The capture build's probes (CaptureProbes), Debug only; kept for the same reason.
-    private CaptureProbes? captureProbes;
 #endif
+    // The capture probes (CaptureProbes), dev mode only; kept for the same reason.
+    private CaptureProbes? captureProbes;
 
     public Action Disposing => () => { };
 
@@ -142,19 +122,15 @@ public sealed class ModEntryPoint : IMod
             // (#204, #824).
             var log = new ModLog(line => logger.WriteLine($"[{config.ModId}] {line}"), report, scrubber);
             // Speech and the logs first: hooks are created with them, and one may fire at once.
-            var (announcer, switching) = StartSpeech(folder, log);
-#if DEBUG
-            var messageLog = OpenMessageLog(folder);
-#else
-            MessageLog? messageLog = null;
-#endif
+            // The dev logs hold game text, so they open in dev mode only (ADR 0034); the report log's clock (#763).
+            var started = Process.GetCurrentProcess().StartTime;
+            Func<long> clock = () => (long)(DateTime.Now - started).TotalMilliseconds;
+            var (announcer, switching) = StartSpeech(folder, devMode, clock, log);
+            var messageLog = DevModeLogs.OpenMessageLog(devMode, folder, clock);
             // The settings report only a file they can't use, so each of their lines is an error.
-            // A by-ear session turns every testing feature on (#783). Debug builds only: a release never reads the file.
-#if DEBUG
-            var testingOn = File.Exists(Path.Combine(folder, ModSettings.TestingFile));
-#else
-            const bool testingOn = false;
-#endif
+            // A by-ear session turns every testing feature on (#783); dev mode only, so a player's install never reads
+            // it.
+            var testingOn = DevModeLogs.TestingOn(devMode, name => File.Exists(Path.Combine(folder, name)));
             // Every feature module, whose settings the file is read for (#784).
             var modules = FeatureModules.Create();
             var settingsErrors = log.ErrorsFor(LogArea.Settings);
@@ -183,12 +159,8 @@ public sealed class ModEntryPoint : IMod
             var services = HookServices.Speaking(
                 modules, announcer, cues, settings, report, messageLog, folder, log, store: file, gameVolume: gameVolume,
                 configFolder: configFolder, devMode: devMode);
-            // Before the hooks, so the title screen's first events reach it; its outcome is logged in Debug builds only.
-#if DEBUG
-            var updateLog = log.For(LogArea.Updates);
-#else
-            Action<string> updateLog = _ => { };
-#endif
+            // Before the hooks, so the title screen's first events reach it; its outcome is logged in dev mode only.
+            var updateLog = DevModeLogs.UpdateOutcome(devMode, log.For(LogArea.Updates));
             // The first-launch welcome (#617), queued after the load message and the title screen's own speech, before
             // any update notice; the file's flag keeps later launches quiet.
             services.MenuScreens.Observe(new WelcomeMessage(
@@ -246,10 +218,10 @@ public sealed class ModEntryPoint : IMod
             // After the hooks, so its reads never race their installation; read-only, so the build check isn't needed.
             liveInspector = LiveInspector.StartIfOptedIn(
                 folder, devMode, log.For(LogArea.Inspector), log.ErrorsFor(LogArea.Inspector));
-            // The capture build's poll, read-only like the inspector and started after the hooks for the same reason; only
-            // on a known build, whose globals the loader located.
-            captureProbes = status.HooksLoaded > 0 ? CaptureProbes.Start(services) : null;
 #endif
+            // The capture probes' poll, dev mode only, read-only and started after the hooks so its reads never race
+            // their installation; only on a known build, whose globals the loader located.
+            captureProbes = status.HooksLoaded > 0 ? CaptureProbes.Start(services) : null;
         }
         catch (Exception)
         {

@@ -1,10 +1,9 @@
-#if DEBUG
 using Metaphor.Core;
 using Metaphor.Core.Logging;
 
 namespace Metaphor.Hooks;
 
-/// <summary>The playthrough probes' reads (#1598), Debug builds with <see cref="OptInFile"/> in the mod's folder only:
+/// <summary>The playthrough probes' reads (#1598), dev mode with <see cref="OptInFile"/> in the mod's folder only:
 /// copies of the story flag table and the quest records from the game-data block <c>G</c>, at
 /// <see cref="PlaythroughProbeLayout"/>'s offsets (game build 548ddc95…, Steam build 18330018, static:
 /// docs/findings/story-flags-and-quests-for-the-trail-static.md). Only read, through <see cref="GameDataRead"/>, which
@@ -57,4 +56,3 @@ internal sealed class PlaythroughProbeMemory(GameDataRead data, BgmObjectRead bg
         return ModuleMemoryReader.ReadBytesAvoidingGuardPages((nint)at, buffer) ? buffer : null;
     }
 }
-#endif

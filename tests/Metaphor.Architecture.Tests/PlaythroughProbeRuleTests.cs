@@ -1,28 +1,24 @@
 namespace Metaphor.Architecture.Tests;
 
-/// <summary>The playthrough probes (#1598) are Debug only: the hook layer has their reads, and the game-data block
-/// copy they use, exactly when it is a Debug build, so a Release build registers none of them. CI and the package are
-/// Release builds, where these assert their absence.</summary>
+/// <summary>The playthrough probes (#1598) run in dev mode only (ADR 0034): their reads are made only where the opt-in
+/// decision, which takes dev mode (HookOptInTests), lets them, and only they copy game-data blocks.</summary>
 [Trait("Category", "Unit")]
 public sealed class PlaythroughProbeRuleTests
 {
+    private const string Probes = "Metaphor.Hooks.PlaythroughProbeMemory";
+
     [Fact]
-    public void TheHookLayerHasTheProbeReadsOnlyInADebugBuild()
+    public void TheProbeReadsAreMadeOnlyThroughTheDevModeOptIn()
     {
         var hookLayer = Scanned.Load(Rules.HookLayer);
 
-        Assert.Equal(
-            Rules.IsDebugBuild(hookLayer),
-            hookLayer.MainModule.GetType("Metaphor.Hooks.PlaythroughProbeMemory") is not null);
+        Assert.Equal([$"{Probes}::OptedIn"], Rules.CallersOf(hookLayer, Probes, ".ctor"));
+        Assert.Contains($"{Probes}::OptedIn", Rules.CallersOf(hookLayer, "Metaphor.Core.HookOptIn", "Decide"));
     }
 
     [Fact]
-    public void TheHookLayerCopiesGameDataBlocksOnlyInADebugBuild()
-    {
-        var gameData = Scanned.Load(Rules.HookLayer).MainModule.GetType("Metaphor.Hooks.GameDataRead");
-
-        Assert.Equal(
-            Rules.IsDebugBuild(Scanned.Load(Rules.HookLayer)),
-            gameData.Methods.Any(method => method.Name == "Block"));
-    }
+    public void OnlyTheProbesCopyGameDataBlocks() =>
+        Assert.All(
+            Rules.CallersOf(Scanned.Load(Rules.HookLayer), "Metaphor.Hooks.GameDataRead", "Block"),
+            caller => Assert.StartsWith(Probes + "::", caller, StringComparison.Ordinal));
 }

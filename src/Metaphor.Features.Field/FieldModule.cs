@@ -214,7 +214,7 @@ public sealed class FieldModule : IFeatureModule
         {
             context.Provide(fieldResult);
         }
-        // Debug builds only, which alone have the message log (#652): the trail of where the player goes, beside it, and
+        // Dev mode only, which alone has the message log (#652): the trail of where the player goes, beside it, and
         // a waypoint candidate before each scene; its lines and F9's go to the report log and the message log.
         var trail = log is null ? null : new FieldTrail(
             gameField, objective, FieldTrail.Open(context.ModFolder, log.FieldRead),

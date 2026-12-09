@@ -1,4 +1,3 @@
-#if DEBUG
 using System.Diagnostics.CodeAnalysis;
 using Metaphor.Core;
 using Metaphor.Core.Announcements;
@@ -7,11 +6,12 @@ using Metaphor.Core.Messages;
 
 namespace Metaphor.Hooks;
 
-/// <summary>The dialogue hold probe (#1512): in a Debug build with <see cref="File"/> in the mod's folder, the input
+/// <summary>The dialogue hold probe (#1512): in dev mode with <see cref="File"/> in the mod's folder, the input
 /// controls end with a <see cref="DialogueAdvanceHold"/>, so it gets only what every other control (F2's settings menu
 /// among them) hands on. The file's content is the hold in seconds. No game hook: it rides the pad and keyboard read
 /// hooks and the existing dialogue window, line and choice reads, and times the test line after the box's voice with
-/// the capture build's lip-sync controller read (<see cref="DialogueVoiceClock"/>). A Release build doesn't compile it.</summary>
+/// the capture probes' lip-sync controller read (<see cref="DialogueVoiceClock"/>). Out of dev mode it adds nothing.
+/// </summary>
 internal static class DialogueHoldProbe
 {
     public const string File = "opt-in-dialogue-hold.txt";
@@ -69,4 +69,3 @@ internal static class DialogueHoldProbe
             : null;
     }
 }
-#endif

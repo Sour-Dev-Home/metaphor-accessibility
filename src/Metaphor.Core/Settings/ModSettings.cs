@@ -99,8 +99,9 @@ public sealed record ModSettings
             .Replace("{default}", choice.SaidAs[choice.Default], StringComparison.Ordinal));
     }
 
-    /// <summary>The file inside the mod's folder that turns every testing feature on (#783). Only a Debug build reads
-    /// it, and the session script adds it for the length of a session; a release package never carries it.</summary>
+    /// <summary>The file inside the mod's folder that turns every testing feature on (#783). Read only in dev mode
+    /// (<see cref="DevModeLogs.TestingOn"/>), and the session script adds it for the length of a session; a release
+    /// package never carries it.</summary>
     public const string TestingFile = "opt-in-testing.txt";
 
     // Set by the session, never read from the file: a testing feature is then on unless the file turns it off.

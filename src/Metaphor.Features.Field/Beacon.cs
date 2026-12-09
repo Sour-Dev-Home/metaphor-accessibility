@@ -96,8 +96,8 @@ public sealed class Beacon
 
     /// <summary>A beacon that reads <paramref name="field"/>, plays on <paramref name="cues"/>' guidance channel, speaks
     /// through <paramref name="announcer"/>, keeps time by <paramref name="milliseconds"/> and writes the target's and the
-    /// player's positions, as numbers, to <paramref name="log"/> on a start and an arrival when there is one (Debug
-    /// builds), with each route's outcome and what it read. With <paramref name="routes"/> it guides along routes that
+    /// player's positions, as numbers, to <paramref name="log"/> on a start and an arrival when there is one (dev
+    /// mode), with each route's outcome and what it read. With <paramref name="routes"/> it guides along routes that
     /// <paramref name="run"/> plans (on the thread pool unless given). <paramref name="pauseOn"/> says whether leaving
     /// free roam pauses the beep (<see cref="FieldFeature.GuidancePause"/>, on when null) rather than ending it. Each beep
     /// is placed by <paramref name="placement"/> (#903, #650), the plain frame when null. <paramref name="nextStep"/> is
@@ -421,7 +421,7 @@ public sealed class Beacon
         }
     }
 
-    // The player's lock values for a pause or resume log line (#702's probe); empty in a Release build.
+    // The player's lock values for a pause or resume log line (#702's probe); empty without the message log, so out of dev mode.
     private string Locks() => log is not null && field.PlayerLocks() is { } locks ? " " + locks : "";
 
     private void EndLocked()
