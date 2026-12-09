@@ -55,6 +55,38 @@ public sealed class YesNoQuestionWiringTests
         Assert.Equal("Jump in? Nay, 2 of 2", announcer.Said[^1].Text);
     }
 
+    // The 2026-12-09 release replay: two battle event lines, then the yes/no, whose question is the event's confirm
+    // label (docs/findings/battle-event-confirm-question-static.md), not the last line.
+    [Fact]
+    public void ABattleEventYesNoSaysItsConfirmQuestionAndXSaysItAgain()
+    {
+        var composed = ModCompositionTests.Compose(
+            announcer, settingsFile: "{ \"tipsHeard\": [\"menu-keys\"], \"speech\": { \"repeatRow\": true } }");
+        var frame = new InputFrame(game, composed.Screens, [.. composed.Context.Controls], null, null, null);
+        composed.Events.Compiled(new MessageFileCompiled(
+            "EN/message/system/System_Message.msg", 6, "@System_Choice_YESNO SEL 0\n{\nAye\nNay\n<WAIT>\n}"));
+        composed.Events.Compiled(new MessageFileCompiled(
+            "EN/message/system/CommandBattle_Message.msg", 7, "@CommandBattle_GALICAText_02\n{\nSend help?\n<WAIT>\n}"));
+        composed.Events.Compiled(new MessageFileCompiled(
+            "EN/message/battle/event/BE_0602.msg", 8,
+            "@MES_BE_0602_004_000\n{\nWatch out.\n<WAIT>\n}\n\n@MES_BE_0602_005_000\n{\nCan I go?\n<WAIT>\n}"));
+        game.Window = 0x3e214d0;
+        composed.Events.Shown(new LineShown(0, MessageLibrary.LabelHash("MES_BE_0602_004_000")));
+        composed.Events.Shown(new LineShown(0, MessageLibrary.LabelHash("MES_BE_0602_005_000")));
+        frame.Pad(0, 0, made: true);
+
+        composed.Cursors.Handled(new CursorInput(
+            0xa0, ClassRva: 0x100, 0x1, Result: 1, Top: 0, Row: 0, Flags: 0x46, YesNoClass, Count: 2));
+        Assert.Equal("Send help? Aye, 1 of 2", announcer.Said[^1].Text);
+
+        game.Window = 0;
+        frame.Pad(0, 0, made: true);
+        frame.Pad(0, X, made: true);
+        frame.Pad(0, 0, made: true);
+
+        Assert.Equal("Send help? Aye, 1 of 2", announcer.Said[^1].Text);
+    }
+
     private sealed class Game : IGameInputState
     {
         public long? Window { get; set; }
