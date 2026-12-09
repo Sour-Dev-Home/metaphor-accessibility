@@ -17,6 +17,7 @@ public sealed class SettingsConfirmQuestionTests
         "@System_Option_63\n{\nKeep these?\n<WAIT>\n}\n\n" +
         "@System_Option_64\n{\nBack to the start?\n<WAIT>\n}\n\n" +
         "@System_Option_111\n{\nBright enough?\n<WAIT>\n}";
+    private const string SystemPcSource = "@System_tips_message_PC_47\n{\nKeep it? Back in <V 0> seconds.\n<WAIT>\n}";
     private const string YesNoClass = "YesNoChoiceSample@ope@ui@app";
     private const string ListClass = "?$ConfigTopChoicePc@VConfigTopChoicePcLayoutInit@ui@app@@@ope@ui@app";
     private const string SubScreenClass = "ConfigBrightnessChoice@ope@ui@app";
@@ -41,6 +42,7 @@ public sealed class SettingsConfirmQuestionTests
         var messages = new MessageEvents();
         messages.ObserveFiles(library);
         messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message.msg", 6, SystemSource));
+        messages.Compiled(new MessageFileCompiled("EN/message/system/System_Message_PC.msg", 7, SystemPcSource));
         screens.MenusRead(open: true);
         cursors.Observe(screens);
         screens.Observe(new YesNoDialogFocus(library, announcer, new TextCleaner(TextCleanerRules.None), question));
@@ -340,6 +342,163 @@ public sealed class SettingsConfirmQuestionTests
         OnPage(row: 3);
         Type(remapped, 0x4D);
         DialogOpens();
+        Assert.Equal("Back to the start? Aye, 1 of 2", LastSaid());
+    }
+
+    // The graphics revert countdown (docs/findings/settings-revert-and-language-dialogs-static.md): the page opens it
+    // after its save question when a Graphics or Display setting changed. Said only while tested.
+    private SettingsConfirmQuestion RevertTested()
+    {
+        var tested = new SettingsConfirmQuestion { RevertOn = () => true };
+        screens.Observe(new YesNoDialogFocus(library, announcer, new TextCleaner(TextCleanerRules.None), tested));
+        screens.Observe(tested);
+        return tested;
+    }
+
+    private static void PressOn(SettingsConfirmQuestion watched, int buttons)
+    {
+        watched.Pad(0, buttons, made: true);
+        watched.Pad(0, 0, made: true);
+    }
+
+    [Fact]
+    public void TheDialogAfterTheSaveQuestionAsksTheRevertQuestionWhileTested()
+    {
+        var tested = RevertTested();
+        OnPage(row: 0, flags: OnOkButton);
+        PressOn(tested, A);
+        DialogOpens();
+
+        PressOn(tested, A);
+        DialogOpens();
+
+        Assert.Equal("Keep it? Back in seconds. Aye, 1 of 2", LastSaid());
+    }
+
+    // The page may take the focus back before it opens the countdown (its deferred path, vf48).
+    [Fact]
+    public void TheRevertQuestionOutlastsThePageTakingTheFocusBack()
+    {
+        var tested = RevertTested();
+        OnPage(row: 16);
+        PressOn(tested, B);
+        DialogOpens();
+        PressOn(tested, A);
+        manager++;
+        OnPage(row: 16);
+
+        DialogOpens();
+
+        Assert.Equal("Keep it? Back in seconds. Aye, 1 of 2", LastSaid());
+    }
+
+    // Moving between Yes and No on the save question before answering keeps the countdown's question.
+    [Fact]
+    public void TheRevertQuestionOutlastsMovesInTheSaveDialog()
+    {
+        var tested = RevertTested();
+        OnPage(row: 16);
+        PressOn(tested, B);
+        DialogOpens();
+        cursors.Handled(new CursorInput(manager, 0x100, Settle, Result: 1, Top: 1, Row: 0, 0x46, YesNoClass, 2));
+        cursors.Handled(new CursorInput(manager, 0x100, Settle, Result: 1, Top: 0, Row: 0, 0x46, YesNoClass, 2));
+        PressOn(tested, A);
+
+        DialogOpens();
+
+        Assert.Equal("Keep it? Back in seconds. Aye, 1 of 2", LastSaid());
+    }
+
+    [Fact]
+    public void TheRevertQuestionIsKeptBackWhileItsSettingIsOff()
+    {
+        OnPage(row: 16);
+        Press(B);
+        DialogOpens();
+        Press(A);
+
+        DialogOpens();
+
+        Assert.Equal("Aye, 1 of 2", LastSaid());
+    }
+
+    // Nothing to revert: the save question goes on to the category list, so a later dialog isn't the countdown.
+    [Fact]
+    public void TheRevertQuestionIsForgottenWhenTheCategoryListOpens()
+    {
+        var tested = RevertTested();
+        OnPage(row: 16);
+        PressOn(tested, B);
+        DialogOpens();
+        PressOn(tested, A);
+        manager++;
+        Cursor(ListClass, count: 5);
+
+        DialogOpens();
+
+        Assert.Equal("Aye, 1 of 2", LastSaid());
+    }
+
+    [Fact]
+    public void TheRevertQuestionIsForgottenWhenThePageFocusMoves()
+    {
+        var tested = RevertTested();
+        OnPage(row: 16);
+        PressOn(tested, B);
+        DialogOpens();
+        manager++;
+        OnPage(row: 16);
+        OnPage(row: 15);
+
+        DialogOpens();
+
+        Assert.Equal("Aye, 1 of 2", LastSaid());
+    }
+
+    [Fact]
+    public void OnlyTheSaveQuestionIsFollowedByTheRevertQuestion()
+    {
+        var tested = RevertTested();
+        OnPage(row: 3);
+        PressOn(tested, Start);
+        DialogOpens();
+        PressOn(tested, A);
+        manager++;
+        OnPage(row: 3);
+
+        DialogOpens();
+
+        Assert.Equal("Aye, 1 of 2", LastSaid());
+    }
+
+    [Fact]
+    public void TheRevertQuestionIsAskedOnce()
+    {
+        var tested = RevertTested();
+        OnPage(row: 16);
+        PressOn(tested, B);
+        DialogOpens();
+        DialogOpens();
+
+        DialogOpens();
+
+        Assert.Equal("Aye, 1 of 2", LastSaid());
+    }
+
+    // A press on the page after the save question asks its own question, not the countdown.
+    [Fact]
+    public void APressOnThePageWinsOverTheRevertQuestion()
+    {
+        var tested = RevertTested();
+        OnPage(row: 16);
+        PressOn(tested, B);
+        DialogOpens();
+        manager++;
+        OnPage(row: 16);
+        PressOn(tested, Start);
+
+        DialogOpens();
+
         Assert.Equal("Back to the start? Aye, 1 of 2", LastSaid());
     }
 
