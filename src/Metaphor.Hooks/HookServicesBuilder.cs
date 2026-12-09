@@ -90,6 +90,8 @@ internal static class HookServicesBuilder
             CalendarEventLabels = calendarEvents.Shown,
             OpenArchive = OpenArchive,
             KeyName = WindowsKeyNames.Of,
+            // The mod's own rumble (#915), in every build: XInput called directly, no game code patched.
+            PadMotors = new XInputMotors(),
 #if DEBUG
             // The playthrough probes (#1598), Debug and opt-in only: read-only copies for the trail.
             PlaythroughProbes = PlaythroughProbeMemory.OptedIn(modFolder, gameData, bgmObject, fieldFollowers),

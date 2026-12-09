@@ -1,0 +1,114 @@
+using Metaphor.Core.Input;
+using Metaphor.Core.Tests.Announcements;
+
+namespace Metaphor.Core.Tests.Input;
+
+/// <summary>The rumble pulse (#915): motors start and stop on the timer, never on the caller's thread, and a failed
+/// motor call is logged, never thrown.</summary>
+[Trait("Category", "Unit")]
+public sealed class RumblePulseTests : IDisposable
+{
+    private readonly ManualClock clock = new();
+    private readonly RecordingMotors motors = new();
+    private readonly List<string> logged = [];
+    private readonly RumblePulse pulse;
+
+    public RumblePulseTests() => pulse = new RumblePulse(motors, clock, logged.Add);
+
+    public void Dispose() => pulse.Dispose();
+
+    [Fact]
+    public void APulseStartsOnTheTimerAndStopsAfterItsLength()
+    {
+        pulse.Pulse(0x6000, 0, TimeSpan.FromMilliseconds(120));
+
+        Assert.Empty(motors.Calls); // Not on the caller's thread.
+        clock.Tick();
+        Assert.Equal([(0x6000, 0)], motors.Calls);
+        Assert.True(clock.AnyRunning); // The stop is set.
+        clock.Advance(TimeSpan.FromMilliseconds(120));
+        clock.Tick();
+        Assert.Equal([(0x6000, 0), (0, 0)], motors.Calls);
+        clock.Tick(); // A stray fire after the stop does nothing.
+        Assert.Equal([(0x6000, 0), (0, 0)], motors.Calls);
+    }
+
+    [Fact]
+    public void APulseDuringAnotherReplacesIt()
+    {
+        pulse.Pulse(0x6000, 0, TimeSpan.FromMilliseconds(120));
+        clock.Tick();
+        clock.Advance(TimeSpan.FromMilliseconds(50));
+        pulse.Pulse(0, 0x4000, TimeSpan.FromMilliseconds(80));
+        clock.Tick();
+        clock.Advance(TimeSpan.FromMilliseconds(80));
+        clock.Tick();
+
+        Assert.Equal([(0x6000, 0), (0, 0x4000), (0, 0)], motors.Calls);
+    }
+
+    [Fact]
+    public void AStaleCallbackBeforeTheStopTimeLeavesThePulseRunning()
+    {
+        // Each timer change can queue its own callback: one that lands early must not cut the pulse short.
+        pulse.Pulse(0x6000, 0, TimeSpan.FromMilliseconds(120));
+        clock.Tick();
+        clock.Advance(TimeSpan.FromMilliseconds(10));
+        clock.Tick();
+
+        Assert.Equal([(0x6000, 0)], motors.Calls);
+        Assert.True(clock.AnyRunning);
+        clock.Advance(TimeSpan.FromMilliseconds(110));
+        clock.Tick();
+        Assert.Equal([(0x6000, 0), (0, 0)], motors.Calls);
+    }
+
+    [Fact]
+    public void AnEmptyPulseDoesNothing()
+    {
+        pulse.Pulse(0x6000, 0, TimeSpan.Zero);
+
+        Assert.False(clock.AnyRunning);
+        Assert.Empty(motors.Calls);
+    }
+
+    [Fact]
+    public void DisposeStopsARunningPulse()
+    {
+        pulse.Pulse(0x6000, 0, TimeSpan.FromMilliseconds(120));
+        clock.Tick();
+
+        pulse.Dispose();
+        pulse.Pulse(0x6000, 0, TimeSpan.FromMilliseconds(120));
+
+        Assert.Equal([(0x6000, 0), (0, 0)], motors.Calls);
+        Assert.False(clock.AnyRunning);
+    }
+
+    [Fact]
+    public void AFailedMotorCallIsLoggedNotThrown()
+    {
+        motors.Fail = true;
+        pulse.Pulse(0x6000, 0, TimeSpan.FromMilliseconds(120));
+
+        clock.Tick();
+
+        Assert.Equal(["rumble failed: DllNotFoundException"], logged);
+    }
+
+    private sealed class RecordingMotors : IPadMotors
+    {
+        public List<(int Low, int High)> Calls { get; } = [];
+
+        public bool Fail { get; set; }
+
+        public void Drive(ushort low, ushort high)
+        {
+            if (Fail)
+            {
+                throw new DllNotFoundException("no xinput in a test");
+            }
+            Calls.Add((low, high));
+        }
+    }
+}

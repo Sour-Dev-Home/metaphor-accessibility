@@ -43,6 +43,9 @@ public sealed class FeatureContext
     /// <summary>Where features play the mod's sound cues (#636, ADR 0019).</summary>
     public required ICuePlayer Cues { get; init; }
 
+    /// <summary>The controller's vibration (#915); features take it gated, from <see cref="Output"/>.</summary>
+    public IPadRumble Rumble { get; init; } = NoPadRumble.Instance;
+
     /// <summary>The report log (#188), or null when it couldn't be opened.</summary>
     public required ReportLog? Report { get; init; }
 
@@ -200,7 +203,7 @@ public sealed class FeatureContext
     /// (<see cref="FeatureOutputs.For"/>). A module takes every announcer and cue player it hands a feature from here.
     /// </summary>
     public FeatureOutput Output(params Enum[] features) =>
-        (outputs ??= new FeatureOutputs(Settings, Announcer, Reader, Cues)).For(features);
+        (outputs ??= new FeatureOutputs(Settings, Announcer, Reader, Cues, Rumble)).For(features);
 
     /// <summary>Leaves <paramref name="port"/> for whoever asks for a <typeparamref name="T"/>. A second one of the
     /// same type is a wiring mistake and throws.</summary>
