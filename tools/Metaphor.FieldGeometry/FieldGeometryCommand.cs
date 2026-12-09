@@ -24,7 +24,9 @@ public static partial class FieldGeometryCommand
         "       field-geometry --check-world [--released]\n" +
         "  --check-world lists where the world model's files disagree, then its objects by kind (#1869), from the repo root\n" +
         "       field-geometry --chapter-score <chapter>\n" +
-        "  --chapter-score scores the world model against every waypoint and the chapter's area descriptions (#1869), from the repo root";
+        "  --chapter-score scores the world model against every waypoint and the chapter's area descriptions (#1869), from the repo root\n" +
+        "       field-geometry <cpk> --check-icons [--released]\n" +
+        "  --check-icons puts each field's minimap icons in the world and names the nearest model feature (#1869), from the repo root";
 
     /// <summary>The largest file read from the archive (the desert's navmesh is about 31 MB).</summary>
     public const int MaxFileSize = 64 * 1024 * 1024;
@@ -52,6 +54,8 @@ public static partial class FieldGeometryCommand
         (int First, int Last)? routeRows = null;
         var withWaypoints = true;
         var all = false;
+        var icons = false;
+        var released = false;
         string? outDir = null;
         var fields = new List<(int A, int B)>();
         for (var i = 0; i < args.Count; i++)
@@ -80,6 +84,14 @@ public static partial class FieldGeometryCommand
             {
                 all = true;
             }
+            else if (args[i] == "--check-icons")
+            {
+                icons = true;
+            }
+            else if (args[i] == "--released")
+            {
+                released = true;
+            }
             else if (args[i] == "--out-dir" && i + 1 < args.Count)
             {
                 outDir = args[++i];
@@ -98,7 +110,10 @@ public static partial class FieldGeometryCommand
                 return 2;
             }
         }
-        if (archiveName is null || (fields.Count == 0 && routeRows is null && !all) ||
+        if (archiveName is null || (fields.Count == 0 && routeRows is null && !all && !icons) ||
+            (icons && (all || fields.Count > 0 || routeRows is not null ||
+                (outPath ?? interactablesPath ?? trailPath ?? outDir) is not null)) ||
+            (released && !icons) ||
             (!withWaypoints && routeRows is null) ||
             (all && (fields.Count > 0 || routeRows is not null || (outPath ?? interactablesPath ?? trailPath) is not null)) ||
             (outDir is not null && !all) || ArchivePath(archiveName, environment) is not { } archive)
@@ -114,6 +129,10 @@ public static partial class FieldGeometryCommand
                 return WorldModelRun.Run(ArchiveCache.Of(stream, MaxFileSize), outDir ?? WorldModel.Folder, output, error);
             }
             byte[]? Read(string path) => CpkArchive.ReadFile(stream, path, MaxFileSize);
+            if (icons)
+            {
+                return IconCheck.Run(Read, Directory.GetCurrentDirectory(), released, output, error);
+            }
             if (routeRows is { } range)
             {
                 // The route check (#652) reads the shipped objective data from the repository root it runs in.

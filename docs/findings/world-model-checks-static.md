@@ -25,7 +25,7 @@ and lists each disagreement as a line, `<field> <check>: <detail>`.
   and two arrivals at one place.
 - `no-file`: a field the caller named (such as a line of `released-fields.txt`) has no file.
 
-**(b) Cross-source** (door layout, script exit and arrival; the minimap icon is not checked yet, see below):
+**(b) Cross-source** (door layout, script exit and arrival; the minimap icons can't check them, see below):
 
 - `door-half`: a door the scene layout places but whose script loads no map, or one whose script loads a map but that
   no scene entry places.
@@ -68,9 +68,11 @@ The 11 `exit-no-arrival` lines: `f_0154_011` `e_2` to map 195; `f_0155_002` `doo
 - `f_0150_002` `door_0004` and `door_0012`, and `f_0011_001` `INN01_Goto_Bedroom`, are placed doors whose script
   loads no map. They are likely doors into a room of the same field, or locked ones `[NEEDS VERIFICATION]`.
 
-**Not checked yet:** whether the minimap's icon points agree with the doors and exits. The icons are 2D map points of an
-unmapped kind (`objective-map-icon-points-static.md`), so matching them needs the map-to-world fit per field. That is
-left on #1869.
+**Not a static check:** whether the minimap's icon points agree with the doors and exits. The game's minimap tables
+convert the icons to world coordinates, so no fit is needed, but only 63 of 345 icons stand within 300 units of a
+model feature: they mark mission targets and building entrances, not layout objects
+([`world-model-minimap-icons-static.md`](world-model-minimap-icons-static.md)). `--check-icons` prints the comparison
+on demand, and the per-icon check is left for the dev-mode live compare on #1869.
 
 ## Steps
 

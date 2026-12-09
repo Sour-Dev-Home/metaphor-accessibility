@@ -188,7 +188,7 @@ public static partial class ChapterScore
     private static string Int(int value) => value.ToString(CultureInfo.InvariantCulture);
 
     // A field file's features with a place, and its pickup, door and exit counts.
-    private sealed record Model(IReadOnlyList<(string Label, float X, float Z)> Features, int Pickups, int Doors,
+    internal sealed record Model(IReadOnlyList<(string Label, float X, float Z)> Features, int Pickups, int Doors,
         int Exits)
     {
         public static Model Parse(string json)
