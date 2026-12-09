@@ -307,6 +307,10 @@ scan_files() {
       # Gameplay captures and their captions (the chapter scrub, scripts/dev/scrub.ps1) hold game footage and text.
       *.mp4 | *.mkv | *.webm | *.mov | *.avi | *.m4v | *.flv | *.vtt | *.srt)
         report_game_content "$path" "video or caption extension" ;;
+      # Raw recordings (#1872, ADR 0035) hold game text and stay in the local sessions folder; fixtures are cut from
+      # them (tools/Metaphor.RecordingCut) under other names.
+      *.mrec) report_game_content "$path" "raw recording extension" ;;
+      */recording-mark-*) report_game_content "$path" "raw recording name" ;;
       *.gpr | *.gzf | *.gbf | *.idb | *.i64 | *.til | *.nam | *.id0 | *.id1 | *.id2 | *.bndb | *.dd64)
         report_game_content "$path" "disassembler database extension" ;;
     esac

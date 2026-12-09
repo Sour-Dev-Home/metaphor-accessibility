@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0011_005",
+      "maps": [24],
+      "nav": {"tiles": 9, "cells": 656, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 420, "sourceTail": [0, 0], "smallAreas": 2, "smallCells": 39},
+      "areas": [
+        {"id": 0, "cells": 329, "min": [-420.5, 0.8, -359.3], "max": [339.5, 0.8, 480.7]},
+        {"id": 1, "cells": 288, "min": [-200.5, 0.8, -179.3], "max": [219.5, 0.8, 320.7]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-220.5, 0.8, 20.7], "end": [-100.5, 0.8, 120.7], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_001", "function": "Col_Action01", "kind": 2, "requires": null, "done": null, "at": [317.8, 46.4, 163.0], "size": [155.0, 182.0, 243.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_002", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [8.6, 0.0, -96.4], "size": [250.0, 200.0, 100.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_003", "function": "Col_Spice", "kind": 2, "requires": null, "done": "0x2147", "at": [-158.3, 30.4, 9.2], "size": [100.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_004", "function": "Col_Vial", "kind": 2, "requires": null, "done": "0x2133", "at": [219.4, 20.0, 340.2], "size": [100.0, 100.0, 150.0], "turn": 0.0, "area": 1, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.0, 47.3], "area": 1},
+        {"index": 1, "at": [-125.4, 0.0, 210.9], "area": 1}
+      ],
+      "doors": [
+        {"id": 1, "name": "GENERAL01_KING02", "label": "AE6780BA3C6344EF75B807C9740F134A", "at": [-306.0, 0.0, 194.6], "to": {"map": 2, "position": 10, "field": "f_0001_002", "at": [-12724.8, -1750.0, 11507.0]}}
+      ]
+    }
+  ]
+}

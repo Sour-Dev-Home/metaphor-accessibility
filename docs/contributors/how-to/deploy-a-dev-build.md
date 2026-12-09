@@ -134,6 +134,8 @@ repository, so none is ever committed. `run -OptIn <name>` adds the `opt-in-<nam
   [finding](../../findings/battle-synthesis-hold-static.md)). N is the file's content, 1 to 60; anything else is 5.
 - `opt-in-inspector.txt`: opens the live inspector's pipe in dev mode
   ([inspect the running game](inspect-the-running-game.md)).
+- `opt-in-recording.txt`: the recording F8 saves (`recording-mark-<n>.mrec`, beside the report log) holds the whole run,
+  not the last three minutes ([ADR 0035](../../adr/0035-dev-mode-recordings-at-the-composition-boundary.md)).
 - `spike-player-name.txt`: the hero name you typed in the game, on its first line (trimmed, UTF-8). The listener compares
   each string with it and logs only `match=exact`, `contains` or `no`, never the name. Without the file it falls back to
   the `METAPHOR_SPIKE_PLAYER_NAME` environment variable, which Reloaded-II may not pass to the game.

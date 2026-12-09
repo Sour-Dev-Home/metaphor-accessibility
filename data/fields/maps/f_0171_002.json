@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0171_002",
+      "maps": [255],
+      "nav": {"tiles": 2512, "cells": 436421, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 84754, "sourceTail": [0, 0], "smallAreas": 319, "smallCells": 1607},
+      "areas": [
+        {"id": 0, "cells": 434714, "min": [-26399.1, -21.4, -5376.0], "max": [2440.9, 17.6, 23964.0]},
+        {"id": 1, "cells": 100, "min": [-1379.1, -6.4, 4224.0], "max": [-1159.1, 2.6, 4624.0]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-1739.1, 2.6, 4444.0], "end": [-1379.1, 2.6, 4484.0], "across": 362.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [226.9, -2.7, -1918.3], "size": [1000.0, 200.0, 100.0], "turn": -60.0, "area": 0, "to": {"map": 254, "position": 1, "field": "f_0171_001", "at": [0.0, -19.4, 1667.9]}},
+        {"name": "collision_001", "function": "c001_event", "kind": 1, "requires": null, "done": null, "at": [-7373.1, 0.0, 5522.9], "size": [1000.0, 100.0, 100.0], "turn": 90.0, "area": 0, "to": null},
+        {"name": "collision_002", "function": "c002_talk", "kind": 1, "requires": "0x3332", "done": null, "at": [-9206.6, -3.1, 11591.6], "size": [1500.0, 100.0, 100.0], "turn": 90.0, "area": 0, "to": null},
+        {"name": "collision_003", "function": "c003_talk", "kind": 1, "requires": "0x3333", "done": null, "at": [-22218.1, -21.5, 7569.3], "size": [1100.0, 100.0, 100.0], "turn": -90.0, "area": 0, "to": null},
+        {"name": "collision_004", "function": "c004_talk", "kind": 1, "requires": "0x3334", "done": null, "at": [-13893.6, -10.7, 19990.2], "size": [1330.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, -17.5, -1200.0], "area": 0}
+      ],
+      "doors": []
+    }
+  ]
+}

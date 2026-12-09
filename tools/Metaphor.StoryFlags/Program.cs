@@ -4,6 +4,9 @@
 // Usage: dotnet run --project tools/Metaphor.StoryFlags -c Release -v q -- <scripts folder> [--from 0x1166]
 //        [--to 0x1193] [--out out/story-flags] [--check <evidence.txt>]
 //        [--objectives data/objectives/story-triggers.json] (the objective key's story triggers, #652)
+//        dotnet run --project tools/Metaphor.StoryFlags -c Release -v q -- --inventory <extracted folder>
+//        [--out out/script-inventory] (every format, its reader and failures, and the scripts' calls, #1870;
+//        docs/findings/script-inventory-for-the-flag-graph-static.md)
 // Exit 0 on success, 2 on a usage error or a missing folder or file.
 
 using Metaphor.StoryFlags;

@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0013_004",
+      "maps": [37],
+      "nav": {"tiles": 12, "cells": 790, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 622, "sourceTail": [0, 0], "smallAreas": 1, "smallCells": 26},
+      "areas": [
+        {"id": 0, "cells": 545, "min": [-501.6, 0.4, -319.4], "max": [-81.6, 42.4, 400.6]},
+        {"id": 1, "cells": 147, "min": [158.4, 0.4, -319.4], "max": [518.4, 0.4, 400.6]},
+        {"id": 2, "cells": 72, "min": [58.4, 0.4, -139.4], "max": [358.4, 0.4, 220.6]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-161.6, 0.4, 400.6], "end": [158.4, 0.4, 400.6], "across": 320.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-101.6, 0.4, -99.4], "end": [58.4, 0.4, -99.4], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 2, "start": [418.4, 0.4, -239.4], "end": [318.4, 0.4, -119.4], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_001", "function": null, "kind": null, "requires": null, "done": null, "at": [-146.2, 24.8, 196.9], "size": [243.0, 182.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_002", "function": "Col_Action01", "kind": 2, "requires": null, "done": null, "at": [172.0, 0.0, 76.0], "size": [220.0, 384.0, 100.0], "turn": 0.0, "area": null, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [8.0, 0.0, 342.7], "area": null}
+      ],
+      "doors": [
+        {"id": 1203, "name": "ARMOR01_OCEAN02", "label": "8E569CDA8E958EA1253034D07B2DE08D", "at": [3.0, 0.0, 407.0], "to": {"map": 9, "position": 3, "field": "f_0003_002", "at": [-1238.9, -1651.3, 26331.1]}}
+      ]
+    }
+  ]
+}

@@ -45,14 +45,16 @@ public sealed class FieldData
             ? [.. things[map].Where(thing => thing.Kind == kind)]
             : null;
 
-    /// <summary>The data of every <c>*.json</c> in <paramref name="folder"/>; none when it doesn't exist.</summary>
+    /// <summary>The data of every <c>*.json</c> in <paramref name="folder"/> and its subfolders (the world model's
+    /// <c>maps/</c>, #1869); none when it doesn't exist.</summary>
     public static FieldData Load(string folder)
     {
         ArgumentNullException.ThrowIfNull(folder);
         var data = new FieldData();
         if (Directory.Exists(folder))
         {
-            foreach (var file in Directory.EnumerateFiles(folder, "*.json").Order(StringComparer.Ordinal))
+            foreach (var file in Directory.EnumerateFiles(folder, "*.json", SearchOption.AllDirectories)
+                .Order(StringComparer.Ordinal))
             {
                 data.Add(File.ReadAllText(file));
             }

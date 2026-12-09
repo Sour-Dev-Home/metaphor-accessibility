@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_2000_001",
+      "maps": [478],
+      "nav": {"tiles": 100, "cells": 19642, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 304, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 19642, "min": [-1410.0, 3.0, -1410.0], "max": [1410.0, 3.0, 1410.0]}
+      ],
+      "gaps": [],
+      "volumes": [
+        {"name": "collision_000", "function": "collision_000", "kind": 1, "requires": null, "done": null, "at": [-400.0, 50.0, 900.0], "size": [300.0, 300.0, 200.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_path", "function": "collision_path", "kind": 2, "requires": null, "done": null, "at": [-1100.0, 50.0, -376.5], "size": [300.0, 300.0, 200.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_default", "function": "collision_default", "kind": 2, "requires": null, "done": null, "at": [-1066.7, 50.0, -1017.9], "size": [300.0, 300.0, 200.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_003", "function": "collision_003", "kind": 1, "requires": null, "done": null, "at": [2053.9, 0.0, 531.1], "size": [1000.0, 1000.0, 100.0], "turn": 0.0, "area": null, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.0, 0.0], "area": 0},
+        {"index": 1, "at": [0.0, 250.0, 500.0], "area": 0}
+      ],
+      "doors": []
+    }
+  ]
+}

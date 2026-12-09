@@ -82,7 +82,7 @@ public sealed class FieldGeometryTests
 
     // The fort's case in small: a lower floor tile at y 0 (x 0 to 80), an upper one at y 10 (x 160 to 240), no cells
     // between, and a source mesh of the two floors and the ramp between them, plus a wall across it if asked.
-    private static byte[] Stairs(bool ramp = true, bool wall = false)
+    internal static byte[] Stairs(bool ramp = true, bool wall = false)
     {
         var parts = new List<(Vector3[] Vertices, int[] Indices)>
         {

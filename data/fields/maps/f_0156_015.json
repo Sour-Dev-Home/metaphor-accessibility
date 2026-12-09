@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0156_015",
+      "maps": [225],
+      "nav": {"tiles": 146, "cells": 20035, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 1779, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 13233, "min": [-2135.0, 3.0, -1120.0], "max": [945.0, 3.0, 6580.0]},
+        {"id": 1, "cells": 4193, "min": [725.0, 3.0, 2120.0], "max": [2225.0, 3.0, 4880.0]},
+        {"id": 2, "cells": 2609, "min": [-2215.0, 3.0, 2120.0], "max": [-1015.0, 3.0, 3720.0]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [785.0, 3.0, 3400.0], "end": [905.0, 3.0, 3600.0], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-875.0, 3.0, 3460.0], "end": [-1035.0, 3.0, 3280.0], "across": 240.8, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "e_1", "function": "e_1", "kind": 1, "requires": null, "done": "0x2e01", "at": [-2.3, 0.0, 5244.2], "size": [1768.0, 1000.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 34, "position": 0, "field": "f_0013_001", "at": [-403.7, 0.0, -18.4]}}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.0, 121.0], "area": 0},
+        {"index": 1, "at": [-1420.4, 0.0, 5747.7], "area": 0},
+        {"index": 2, "at": [-244.8, 0.0, 5908.0], "area": 0},
+        {"index": 3, "at": [266.6, 0.0, 5930.4], "area": 0}
+      ],
+      "doors": [
+        {"id": 1, "name": "door1", "label": "892F23F4FBF444257DD3A0E53825945D", "at": [0.0, 0.0, -417.1], "to": {"map": 211, "position": 1, "field": "f_0156_001", "at": [5264.5, -293.8, 24814.0]}},
+        {"id": 2, "name": "ele_2", "label": "C417F766B84212628F69CE6B88D7531B", "at": [250.0, 0.0, 6147.5], "to": {"map": 219, "position": 4, "field": "f_0156_009", "at": [10999.2, 0.2, -388.5]}},
+        {"id": 3, "name": "ele_1", "label": "1BB6F36BE4ED79F73DE5B3A246193D1F", "at": [-254.4, 0.0, 6147.5], "to": {"map": 214, "position": 3, "field": "f_0156_004", "at": [2487.9, 379.5, 108.6]}},
+        {"id": 4, "name": "door2", "label": "1F528C5CE1225DB6A2F91D5C671D10AA", "at": [-1655.8, 0.0, 5731.7], "to": {"map": 212, "position": 0, "field": "f_0156_002", "at": [126.5, 0.0, -246.1]}}
+      ]
+    }
+  ]
+}

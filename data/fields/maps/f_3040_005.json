@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_3040_005",
+      "maps": [492],
+      "nav": {"tiles": 24, "cells": 4408, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 5964, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 3097, "min": [-559.8, 0.7, 80.4], "max": [560.2, 0.7, 1200.4]},
+        {"id": 1, "cells": 1311, "min": [-559.8, 0.7, -559.6], "max": [560.2, 0.7, -119.6]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-199.8, 0.7, 80.4], "end": [-199.8, 0.7, -119.6], "across": 200.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [400.2, 0.7, 100.4], "end": [400.2, 0.7, -119.6], "across": 220.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [],
+      "arrivals": [
+        {"index": 0, "at": [555.0, 0.0, 0.0], "area": 0}
+      ],
+      "doors": []
+    }
+  ]
+}

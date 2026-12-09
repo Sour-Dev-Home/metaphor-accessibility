@@ -1,0 +1,75 @@
+---
+status: accepted
+---
+
+# Dev-mode recordings, taken at the composition boundary, in three privacy tiers
+
+Decided by the maintainer on 2026-12-09 ([#1872](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1872),
+Oracle 4); this records the format and tiers the decisions there need. With dev mode on
+([ADR 0034](0034-one-build-with-a-hidden-dev-mode.md)), the mod keeps what crossed into and out of it over the last
+three minutes, and F8 saves it beside the report log, so an agent can replay a bug without the game.
+
+## What is recorded, and where
+
+At the boundary between the hook layer and the composed mod ([ADR 0026](0026-a-plain-composition-project-wires-the-features.md)),
+so no feature changes:
+
+- **Reads:** every game read the composition is handed (`GameReads`), each through a decorator in
+  `RecordedReads` that asks an `IReadBoundary` for the value: recording, it reads the game and writes the value down;
+  replaying, it answers from the recording. Each interface member, defaults included, is forwarded, which a test
+  checks. A read is written only when its value changes. The input frame's game state reads go the same way.
+- **Hook events:** the message events and the cursor's inputs, heard by an observer joined first, so an event's
+  entry comes before the reads its handling makes.
+- **Input:** each pad, stick, keyboard and window-message read the input frame takes, before any control does.
+- **Outputs:** each announcement that reaches the speech backend, and each cue played (a held tone when it changes).
+- **Header and settings:** the mod's commit, the game build's SHA-256, whether testing features are on, and the
+  settings file's text at each load and reload.
+
+No screen and no audio. Calls the hook layer makes straight into a module's port (the battle observers, name entry,
+the layouts) aren't recorded yet; the replay's determinism check finds what that misses.
+
+## The buffer
+
+`RollingRecorder` keeps the last three minutes, the window capped at about 64 MB in memory and the kept state below
+at about 32 MB, oldest first. Entries leaving the
+window drop, except that the header, settings, message files and reads fold into a kept state by key, so a replay of
+the window starts from what the mod knew. A key that doesn't fit is dropped, never left stale. `opt-in-recording.txt`
+in the mod's folder keeps the whole run instead, with four times the cap. Only `DevModeLogs.Recorder` makes one
+(`DevModeLogsRuleTests`); with dev mode off it hands back a recorder that keeps nothing and no seam goes in.
+
+## The file
+
+`recording-mark-<n>.mrec` beside the report log: gzip-compressed JSON lines. The first line is
+`{"format":"metaphor-recording","version":1}`; each after it is one entry,
+`{"ms":<since start>,"k":<kind>,"n":<name>,"a":<arguments, a JSON array>,"v":<value>}`. Values are
+System.Text.Json by their declared type, fields included. The copy is taken on the mark's thread and written on the
+thread pool; the report log notes the file, its entry count, size and time.
+
+## Privacy tiers
+
+1. **Players (dev mode off):** nothing is recorded or written, and no file is asked about. Tests pin it, as for the
+   message log.
+2. **Raw recordings (dev mode):** game text included, so they stay in the maintainer's local sessions folder and are
+   never committed. Every string, keys of objects included, is passed through the report log's `LogScrubber` on save,
+   which learns the player's typed names as the mod reads them. A typed-name read is recorded as `LogScrubber.Name`
+   in the field's encoding, a private announcement by its length, the keys and pad read while a name is typed not at
+   all, and a window message by its code only. A text the game shows with the name in it (a backlog row, a unit's
+   name) before the mod has read the name is saved as the game shows it, which is why raw recordings never leave
+   the maintainer's machine. The checks refuse `*.mrec` and any `recording-mark-*` name, and the size cap applies.
+3. **Fixtures (committed):** cut from a raw recording to numbers, ids and positions, with no game text.
+
+## Considered options
+
+- **Recording raw memory reads in `ModuleMemoryReader`.** Complete, but a replay would need the hook layer and
+  pointers that only mean anything in the game's process.
+- **A generic proxy (`DispatchProxy`) for the read interfaces.** Less code, but reflection on every read, and a new
+  member would be recorded by accident, not by a decorator that fails to compile without it.
+- **Serialising on save, holding live objects.** Cheaper per read, but the buffer would keep the game's objects alive
+  and see them change after the fact.
+
+## Consequences
+
+Each new read interface or member needs its decorator line, or the coverage test fails. A raw recording is as
+sensitive as the message log. A replay can only be as deterministic as the features' own clocks allow: features read
+wall-clock time, which a replay can't move, so the determinism check reports what diverges rather than assuming none
+does.

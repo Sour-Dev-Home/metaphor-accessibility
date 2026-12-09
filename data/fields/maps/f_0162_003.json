@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0162_003",
+      "maps": [579],
+      "nav": {"tiles": 2535, "cells": 518403, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 49932, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 518403, "min": [-7362.0, -2461.0, -4412.7], "max": [20178.0, 68.0, 23907.3]}
+      ],
+      "gaps": [],
+      "volumes": [
+        {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [-162.8, -8.8, -1482.3], "size": [300.0, 100.0, 100.0], "turn": 26.0, "area": 0, "to": null},
+        {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [5450.3, -2033.6, 20572.0], "size": [300.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 580, "position": 0, "field": "f_0162_004", "at": [283.2, 22.0, -5290.3]}},
+        {"name": "w_3", "function": "w_3", "kind": 1, "requires": null, "done": null, "at": [17305.0, -1816.3, -725.2], "size": [300.0, 100.0, 100.0], "turn": 63.0, "area": 0, "to": null},
+        {"name": "w_4", "function": "w_4", "kind": 1, "requires": null, "done": null, "at": [16265.1, -1750.2, 20711.9], "size": [300.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "w_5", "function": "w_5", "kind": 1, "requires": null, "done": null, "at": [-5727.6, -1743.5, 2765.8], "size": [300.0, 100.0, 100.0], "turn": 26.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [278.5, -8.3, -56.2], "area": 0},
+        {"index": 1, "at": [5454.7, -2051.2, 19239.3], "area": 0},
+        {"index": 2, "at": [16082.2, -1817.0, -1390.3], "area": 0},
+        {"index": 3, "at": [16377.5, -1759.0, 19373.9], "area": 0},
+        {"index": 4, "at": [-5177.3, -1759.0, 3897.6], "area": 0},
+        {"index": 5, "at": [5453.1, -2047.3, 19213.7], "area": 0}
+      ],
+      "doors": []
+    }
+  ]
+}

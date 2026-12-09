@@ -1,0 +1,70 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0031_001",
+      "maps": [118],
+      "nav": {"tiles": 458, "cells": 88549, "cellSize": 5.0, "climb": 50.0, "radius": 5.0, "slope": 40.0, "sourceTriangles": 2048, "sourceTail": [0, 0], "smallAreas": 2, "smallCells": 2},
+      "areas": [
+        {"id": 0, "cells": 50607, "min": [-559.5, 598.0, 1025.5], "max": [555.5, 598.0, 3200.5]},
+        {"id": 1, "cells": 25303, "min": [-429.5, 1399.0, 920.5], "max": [425.5, 1426.0, 1910.5]},
+        {"id": 2, "cells": 4993, "min": [-459.5, 598.0, -1129.5], "max": [40.5, 598.0, -409.5]},
+        {"id": 3, "cells": 4495, "min": [35.5, 598.0, -1119.5], "max": [460.5, 598.0, -409.5]},
+        {"id": 4, "cells": 857, "min": [140.5, 1399.0, 1450.5], "max": [300.5, 1399.0, 1610.5]},
+        {"id": 5, "cells": 605, "min": [-489.5, 598.0, 945.5], "max": [-179.5, 598.0, 1005.5]},
+        {"id": 6, "cells": 604, "min": [180.5, 598.0, 945.5], "max": [490.5, 598.0, 1005.5]},
+        {"id": 7, "cells": 462, "min": [-309.5, 598.0, 1025.5], "max": [-224.5, 598.0, 1310.5]},
+        {"id": 8, "cells": 417, "min": [225.5, 598.0, 1025.5], "max": [305.5, 598.0, 1285.5]},
+        {"id": 9, "cells": 204, "min": [-284.5, 1399.0, 1685.5], "max": [-174.5, 1399.0, 1810.5]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 5, "start": [-489.5, 598.0, 1025.5], "end": [-489.5, 598.0, 1005.5], "across": 20.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 6, "start": [325.5, 598.0, 1025.5], "end": [325.5, 598.0, 1005.5], "across": 20.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 7, "start": [-329.5, 598.0, 1025.5], "end": [-309.5, 598.0, 1025.5], "across": 20.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 8, "start": [325.5, 598.0, 1025.5], "end": [305.5, 598.0, 1025.5], "across": 20.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 4, "start": [180.5, 1399.0, 1440.5], "end": [190.5, 1399.0, 1455.5], "across": 18.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 9, "start": [-254.5, 1399.0, 1670.5], "end": [-264.5, 1399.0, 1685.5], "across": 18.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 2, "to": 3, "start": [20.5, 598.0, -1094.5], "end": [35.5, 598.0, -1104.5], "across": 18.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 5, "to": 7, "start": [-309.5, 598.0, 1005.5], "end": [-309.5, 598.0, 1025.5], "across": 20.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 6, "to": 8, "start": [225.5, 598.0, 1005.5], "end": [225.5, 598.0, 1025.5], "across": 20.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_001", "function": "Col_UpDeckToCabin", "kind": 2, "requires": null, "done": null, "at": [221.5, 1397.1, 1535.3], "size": [250.0, 250.0, 100.0], "turn": 0.0, "area": 4, "to": {"map": 114, "position": 17, "field": "f_0030_001", "at": [247.6, 412.4, 306.8]}},
+        {"name": "collision_004", "function": "Col_BackDeckBath", "kind": 2, "requires": null, "done": "0x1adf", "at": [-44.1, 595.0, -1051.8], "size": [350.0, 300.0, 100.0], "turn": 10.0, "area": 2, "to": null},
+        {"name": "Col_Fish", "function": "Col_Fishing", "kind": 2, "requires": "0x1c11", "done": null, "at": [433.3, 594.0, 2587.8], "size": [225.0, 225.0, 150.0], "turn": -30.0, "area": 0, "to": null},
+        {"name": "collision_006", "function": null, "kind": null, "requires": null, "done": null, "at": [433.3, 595.0, 2587.0], "size": [225.0, 225.0, 150.0], "turn": -30.0, "area": 0, "to": null},
+        {"name": "collision_007", "function": "Col_BackDeckBath", "kind": 2, "requires": "0x1adf", "done": null, "at": [-44.0, 594.0, -1051.0], "size": [350.0, 300.0, 100.0], "turn": 10.0, "area": 2, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [461.0, 595.0, 1630.0], "area": 0},
+        {"index": 1, "at": [-429.1, 595.6, 1169.7], "area": 0},
+        {"index": 2, "at": [10.0, 1397.1, 1433.8], "area": 1},
+        {"index": 3, "at": [342.7, 594.8, -690.0], "area": 3},
+        {"index": 4, "at": [212.3, 1397.1, 1312.5], "area": 1},
+        {"index": 5, "at": [329.4, 595.3, 2526.1], "area": 0},
+        {"index": 6, "at": [-69.7, 595.3, 2982.0], "area": 0},
+        {"index": 7, "at": [384.4, 595.0, 2262.6], "area": 0},
+        {"index": 8, "at": [447.8, 595.0, 2491.2], "area": 0},
+        {"index": 9, "at": [1.9, 595.0, 2815.6], "area": 0},
+        {"index": 10, "at": [-437.7, 595.0, 1491.6], "area": 0},
+        {"index": 11, "at": [-101.2, 321.2, 1407.2], "area": null},
+        {"index": 12, "at": [-101.7, 1401.8, 1563.4], "area": 1},
+        {"index": 13, "at": [40.0, 1397.0, 1500.0], "area": 1},
+        {"index": 14, "at": [461.0, 595.0, 1710.0], "area": 0},
+        {"index": 15, "at": [342.7, 595.0, -610.0], "area": 3},
+        {"index": 16, "at": [125.2, 595.0, 2730.2], "area": 0},
+        {"index": 17, "at": [-195.0, 597.0, 2965.0], "area": 0},
+        {"index": 18, "at": [-98.2, 595.0, 2753.8], "area": 0},
+        {"index": 19, "at": [135.0, 595.0, 2573.3], "area": 0},
+        {"index": 20, "at": [40.4, 1398.5, 1580.0], "area": 1},
+        {"index": 21, "at": [-47.2, 1355.0, 1456.1], "area": 1}
+      ],
+      "doors": [
+        {"id": 17, "name": "BackToCarFromBackDeck", "label": "4CD5A4692A196A247AE389DC20619C33", "at": [221.3, 597.0, -667.9], "to": null},
+        {"id": 16, "name": "FrontDeckToCabinLadder", "label": "B1BB7F55FBDD708AFAB7FE013BFCBCEA", "at": [259.1, 593.9, 1139.9], "to": null}
+      ]
+    }
+  ]
+}

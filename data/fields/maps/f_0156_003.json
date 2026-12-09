@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0156_003",
+      "maps": [213],
+      "nav": {"tiles": 18, "cells": 1506, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 140, "sourceTail": [0, 0], "smallAreas": 1, "smallCells": 28},
+      "areas": [
+        {"id": 0, "cells": 1324, "min": [-630.4, 1.8, -858.3], "max": [629.6, 1.8, 61.7]},
+        {"id": 1, "cells": 154, "min": [669.6, 1.8, -878.3], "max": [869.6, 1.8, -618.3]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [589.6, 1.8, -398.3], "end": [669.6, 1.8, -618.3], "across": 234.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [],
+      "arrivals": [
+        {"index": 0, "at": [13.3, 0.0, -245.3], "area": 0},
+        {"index": 1, "at": [400.0, 0.0, -230.0], "area": 0}
+      ],
+      "doors": [
+        {"id": 1, "name": "door1", "label": "1F528C5CE1225DB6A2F91D5C671D10AA", "at": [-155.8, 0.0, -250.8], "to": {"map": 212, "position": 2, "field": "f_0156_002", "at": [47.9, 0.0, 4756.5]}}
+      ]
+    }
+  ]
+}
