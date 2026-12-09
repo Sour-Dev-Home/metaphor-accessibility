@@ -14,7 +14,12 @@ namespace Metaphor.Features.Field;
 /// <param name="Height">The floor the target is on, when known (#1777): arriving then needs the player within
 /// <see cref="WaypointRoute.ReachHeight"/> of it; null, the unit's own height isn't trusted and the ground distance
 /// alone decides.</param>
-public sealed record BeaconTarget(FieldUnit Unit, int? DoorReachValue, float? Height = null);
+/// <param name="Then">For an intermediate point of a waypoint route (#1796): given the player's pose on arrival, the
+/// next target, or null when there is none. Arriving at such a target is a silent step (<see cref="Cue.Mark"/>, no
+/// "Reached") and the beacon carries on to what <paramref name="Then"/> returns; null on a target that ends the
+/// guidance.</param>
+public sealed record BeaconTarget(
+    FieldUnit Unit, int? DoorReachValue, float? Height = null, Func<FieldPose, BeaconTarget?>? Then = null);
 
 /// <summary>A repeating tone toward a target picked from the nearby list (#183): panned by its bearing from the camera's
 /// heading (what is ahead on screen; the player's facing when the camera isn't read), higher ahead than behind (stereo
@@ -316,6 +321,18 @@ public sealed class Beacon
                     var (far, _, inReach) = Nearby.Measure(pose, guided.Unit, guided.DoorReachValue);
                     if (Arrived(far, inReach) && WaypointRoute.SameFloor(pose, guided.Height))
                     {
+                        if (guided.Then?.Invoke(pose) is { } following)
+                        {
+                            // An intermediate route point (#1796): a soft cue, and on to the next point, saying nothing.
+                            target = following;
+                            route.Reset();
+                            sounding = false;
+                            nextPulseAt = now;
+                            cues.Silence(ToneChannel.Guidance);
+                            cues.Play(Cue.Mark);
+                            log?.Invoke("beacon step: route point reached, next point");
+                            return;
+                        }
                         EndLocked();
                         reached = Name(guided);
                         var unit = guided.Unit;

@@ -25,7 +25,7 @@ voices, which aren't heard yet.
 | Enemy pulse (`sightZones`) | Each field enemy within 20 steps, up to the 3 nearest, those that can see you first. | A pulse from where the enemy stands (`sightZoneSound`): quiet and slow, once every 1.2 seconds, while it can't see you; about twice as loud and three times as fast once you're inside what it can see with no wall between, or it has noticed you. Not from another floor (`limits.field.sightZoneHeight`). |
 | Strike in reach (testing: `strikeReach`) | A field enemy came within reach of your strike, in front of you: attack now and the first strike lands. Once per approach. | Three quick high notes climbing an octave, from the enemy's side; with `soundFiles` on and sound set `1` or `3`, bright bell strokes. |
 | Squad Battle in reach (testing: `squadBattleCue`) | A field enemy came close enough to start a Squad Battle with the engage button (Y on the pad), on any side, stunned or not. Once per approach. | A low note twice, then a fifth up, like a short horn call, from the enemy's side; far lower than the strike bell. With `soundFiles` on and sound set `1` or `3`, a brassy call. |
-| Mark | You pressed the mark key, F8, or held LT and RT, then Menu, on the controller for a second, and the mod wrote a marker to its report log. | Two short high clicks on the same note. |
+| Mark | You pressed the mark key, F8, or held LT and RT, then Menu, on the controller for a second, and the mod wrote a marker to its report log. | Two short high clicks on the same note. The beacon plays it too, when you pass a point on the way along a route that goes on to another. |
 
 A simple way to remember them: low and falling is bad news for you, high and rising is good news.
 
