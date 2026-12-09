@@ -18,7 +18,7 @@ and lists each disagreement as a line, `<field> <check>: <detail>`.
 - `off-ground`: people, chests, gather points or examine points have no walkable area near: their `area` is null, which
   the builder gives when no cell lies within 8 cells across and 300 units up or down (`FieldGeometryBuilder`'s
   `AreaRadiusCells` and `AreaVertical`). This is counted per field and kind, only for fields with a navmesh. Enemies,
-  triggers and unknowns aren't counted, since they may stand off the ground on purpose.
+  triggers, gimmicks, props and unknowns aren't counted, since they may stand off the ground on purpose.
 - `duplicate`: the same object (kind, source, name and position) twice, or a map id two of the checked field files
   claim (with `--released`, only the released ones). Exits and arrivals aren't checked for duplicates.
 - `no-file`: a field the caller named (such as a line of `released-fields.txt`) has no file.

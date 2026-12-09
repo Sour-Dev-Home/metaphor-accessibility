@@ -51,7 +51,7 @@
         {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_005", "at": [-545.2, 0.0, 345.4], "area": 0, "raw": null, "script": null, "function": null},
         {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_006", "at": [-497.9, 0.0, 1011.2], "area": 0, "raw": null, "script": "fld_MOR", "function": "talk01"},
         {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_007", "at": [174.1, 10.0, 1357.6], "area": 0, "raw": null, "script": null, "function": null},
-        {"kind": "unknown", "source": ".gmk", "id": 19, "name": "COL", "at": [0.0, 0.0, -716.5], "area": 0, "raw": "0x01b126ad", "script": null, "function": null}
+        {"kind": "prop", "source": ".gmk", "id": 19, "name": "COL", "at": [0.0, 0.0, -716.5], "area": 0, "raw": "0x01b126ad", "script": null, "function": null}
       ]
     }
   ]

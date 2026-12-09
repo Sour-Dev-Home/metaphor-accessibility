@@ -21,7 +21,7 @@
         {"id": 2, "name": "door2", "label": "1303EADE8652CC4C5AFBD3B8E499827F", "at": [-475.0, 0.0, 0.0], "to": null}
       ],
       "objects": [
-        {"kind": "unknown", "source": ".gmk", "id": 0, "name": "ele", "at": [-2000.0, 0.0, 0.0], "area": 0, "raw": "0x01eb26ad", "script": null, "function": null}
+        {"kind": "prop", "source": ".gmk", "id": 0, "name": "ele", "at": [-2000.0, 0.0, 0.0], "area": 0, "raw": "0x01eb26ad", "script": null, "function": null}
       ]
     }
   ]

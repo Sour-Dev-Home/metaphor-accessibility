@@ -36,7 +36,7 @@
       ],
       "objects": [
         {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [0.0, 0.2, -1562.7], "area": 0, "raw": null, "script": null, "function": null},
-        {"kind": "unknown", "source": ".gmk", "id": 0, "name": "add_col", "at": [0.0, 22.0, -22.0], "area": 0, "raw": "0x020026ad", "script": null, "function": null},
+        {"kind": "prop", "source": ".gmk", "id": 0, "name": "add_col", "at": [0.0, 22.0, -22.0], "area": 0, "raw": "0x020026ad", "script": null, "function": null},
         {"kind": "trigger", "source": ".hit", "id": null, "name": "e_2", "at": [-58.9, 0.0, 7031.3], "area": 0, "raw": null, "script": "collision/f_0158_003", "function": "e_2"}
       ]
     }
