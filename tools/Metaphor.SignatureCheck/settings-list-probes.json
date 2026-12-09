@@ -1,0 +1,4 @@
+[
+  { "name": "CampLanguageSelectUpdate", "pattern": "48 89 5C 24 18 48 89 74 24 20 57 48 83 EC 70 48 8B F1 8B 49 18 83 E9 01 0F 84 17 02 00 00 83 E9 01 74 33 83 F9 02 0F 85 2E 02 00 00 48 8B 06 48 8B CE FF 50 48 84 C0 0F 84 1D 02 00 00", "source": "docs/findings/settings-language-and-audio-lists-static.md" },
+  { "name": "CampAudioSelectUpdate", "pattern": "48 89 5C 24 18 48 89 74 24 20 57 48 83 EC 70 48 8B F1 8B 49 18 83 E9 01 0F 84 27 02 00 00 83 E9 01 74 33 83 F9 02 0F 85 3E 02 00 00 48 8B 06 48 8B CE FF 50 48 84 C0 0F 84 2D 02 00 00", "source": "docs/findings/settings-language-and-audio-lists-static.md" }
+]

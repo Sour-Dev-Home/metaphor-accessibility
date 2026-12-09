@@ -163,6 +163,7 @@ public sealed class MenusModule : IFeatureModule
         {
             LearnRowIds = () => settings.Current.IsOn(MenusFeature.LearnedSettingValues),
             TestedRowIds = () => settings.Current.IsOn(MenusFeature.SettingsValues),
+            SubLists = () => settings.Current.IsOn(MenusFeature.SettingsSubLists),
             KeyBindings = () => settings.Current.IsOn(MenusFeature.KeyConfigBindings),
             KeyName = context.KeyName,
         });
@@ -186,6 +187,8 @@ public sealed class MenusModule : IFeatureModule
             new BattleConfirmFocus(library, context.Output(MenusFeature.BattleConfirms).Through(reader), cleaner));
         // The shop, Item, quest, follower, Archetype Tree, level-up, Calendar, Equipment, Skill, Party and Status screens.
         var camp = CampScreensWiring.Register(context, reader, menuSpeech, focusedRow);
+        screens.Observe(new TestedScreensFallback(
+            SettingsFocus.SubListScreens, () => settings.Current.IsOn(MenusFeature.SettingsSubLists), menuSpeech));
         // The mod's keys for menus as they open, queued after the first screen's line, while tested (#1029).
         screens.Observe(new MenuKeysOnOpen(
             () => help.KeysIn(KeyPlaces.Menu), context.Output(MenusFeature.MenuKeysOnOpen).Through(reader),
