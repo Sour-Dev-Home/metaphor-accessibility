@@ -11,6 +11,489 @@ New entries wait as files in [changelog.d](changelog.d/README.md) until a releas
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-09
+
+### Added
+
+- **Every mod action works from the controller.** Objective guidance is `LB` held with `Menu` in the field and on the
+  travel map; the nearby list is `LB` with `L3`, the area description `LB` with `View`, the four-way scan `RB` with
+  `R3`, and the nearby categories `RB` with D-pad `Down` and `Up`. In dialogue, `LT` and `RT` held with D-pad `Down`,
+  `Left` and `Up` stop the speech, say who is speaking and say the line; in a battle, `LT` and `RT` with D-pad `Right`
+  say the party's HP and MP, and `LB` with `Y` what the enemy looks like. Anywhere, `LT` and `RT` with `A` flag a scene
+  description and with `B` say the screen's keys. Each chord can be moved in the settings file. #1787
+  [NEEDS VERIFICATION by ear]
+- **A new quest's start screen is said.** As it opens, the screen says the quest's kind, name, description and
+  deadline; the repeat key says it again (with `speech.repeatRow` on). Testing, `speech.questStart`. The rank (the diamonds) is not said yet. #1766
+  [NEEDS VERIFICATION by ear]
+- **Archetype Tree list, testing.** With `speech.archetypeTreeList` on, the travel map list's keys (U and Y, or LB with
+  D-pad Down and Up) move the Archetype Tree's cursor from archetype to archetype in tree order, saying each one's
+  name, line and rank, whether it's studied, and its position in the list. #1728 [NEEDS VERIFICATION by ear]
+- **A quick toggle for the sonar.** In free roam, End, or LB with B on the pad, turns the sonar on or off and says
+  "Sonar on" or "Sonar off"; the setting is saved, as the Sonar row in F2 saves it. Passed by ear 2026-12-06; on for
+  everyone. `field.sonarToggle` (#1727)
+- **Memorandum tabs say their name.** Opening the Memorandum list or switching its tab says the tab, such as "Nature",
+  before the first entry. Passed by ear 2026-12-06; on for everyone. `speech.memorandumTabs` (#1726)
+- **A Royal Virtue rise says the virtue and how much it rose, testing.** With `speech.virtueRise` on, the rise line is
+  said as "Your Royal Virtue of Courage increased by 2!", rather than without the amount. An idea from Unseen Desire.
+  #1720 [NEEDS VERIFICATION by ear]
+- **Keys to hear each party member in a battle.** `1` to `4` held (#1739), or LB with X, A, B and Menu on the pad, say
+  party members 1 to 4; `'` and `;`, or LB with View for the next, pick what they say: everything, HP only, MP only or
+  ailments only, kept in the settings file. Testing: `speech.battlePartyKeys` (#1719). The idea comes from Unseen Desire.
+- **O guides to a late-game side mission's first door.** A waypoint for map 371 (mission row 89) leads there. It
+  comes from a by-ear capture on 2026-12-05 (game build 548ddc95). #1708 [NEEDS VERIFICATION by ear]
+- **Quick menu story and tutorial lists, testing.** The quick menu's story-so-far and Tutorials lists say each row's
+  title before its position, as the System menu's do, with `speech.storyList` and `speech.tutorialList` on. #1702
+  [NEEDS VERIFICATION by ear]
+- **Status page from scripts (testing).** With "Status page from scripts" on, a member's Status page opened by a chest
+  or event without the Party list says their name and values, as Y on Party does. #1691 [NEEDS VERIFICATION by ear]
+- **Row toggles on the battle Party screen are said.** With `battlePartyScreen` on, LB or RB moving the focused party
+  member or reserve ally between rows says "Front row" or "Back row". #1669 [NEEDS VERIFICATION by ear]
+- **Door destinations from map data, testing.** With `field.doorDestinations` on, a chapter 1 door the game gives no
+  name is called by where our map data says it leads, in the reach callout and the nearby list: "Door to the
+  barracks, in reach". A door the data doesn't know is still "Door". #1619 [NEEDS VERIFICATION by ear]
+- **Pickups have their own sonar voice and an "Item, in reach" callout.** Things to pick up sound as two quick bright
+  coin-like notes, unlike people and objects, so one beside people isn't missed (`field.pickupVoice`, on; its volume
+  is `limits.field.pickupVoiceVolume`). Walking up to one says "Item, in reach". #1584 [NEEDS VERIFICATION by ear]
+- **Field enemies in the sonar, and a Squad Battle cue, testing.** With `field.enemyVoice` on, field enemies within
+  `limits.field.enemyVoiceRange` (15 steps) sound as a low, uneasy throb, for awareness only. With
+  `field.squadBattleCue` on, a low horn-like call plays from the enemy's side when one comes close enough to start a
+  Squad Battle with the engage button (`limits.field.squadBattleReach`, 400 by default). #1583 [NEEDS VERIFICATION by
+  ear]
+- **Travel map destination list, testing.** With `speech.travelMapList` on, U and Y (or LB with D-pad Down and Up)
+  jump the travel map's pin to the next or previous place you can travel to, nearest first, saying its name, quests
+  and position in the list; the map's opening says where you are and how many places there are. #1579
+  [NEEDS VERIFICATION by ear]
+- **Action lines explain themselves, testing.** With `battleActionLines` on, the first three damage lines of a session
+  say "damage" after the number ("Opening Volley: Enemy, 25 damage"), then the short form, and a tip says once ever
+  that a line is the skill, the target, then the damage, and that eighths are the enemy's health left (#1577).
+  [NEEDS VERIFICATION by ear]
+- **Scene descriptions, testing.** With `speech.sceneDescriptions` on, a cutscene the mod has a description for gets a
+  short summary after its first unvoiced line, a description of what is on screen when you press F (R3 on the pad) in a
+  dialogue box, and a movie's description before it plays with its recap on F after. The hero is said by the name you
+  typed, or "the protagonist" before you name him. No descriptions ship yet. #1563 [NEEDS VERIFICATION by ear]
+- **A speech timing log.** The mod now writes `speech-timing.txt` beside its other logs: when each spoken line was
+  queued, started, ended, cut or dropped, and how many buttons or keys you pressed (never which). Long lines are cut
+  short in it, as they now are in the report log's line for a press's cut, a name you typed is written as `<name>`,
+  and the last run's log is kept as `speech-timing.previous.txt`. It is for measuring how far speech falls behind
+  play, so the team can decide what is worth saying. #1462
+- **The Story list says each entry's title.** The System menu's Story list now says "Story" as it opens. Testing, with
+  `storyList` on: each entry's title and position, such as "Death of a King, 1 of 42", and an opened entry's pop-up:
+  its title, page count and first page, then each page as you turn to it. #1454
+- **One line per battle action, testing.** With `speech.battleActionLines` on, an attack on several targets is said as
+  one line once its hits are in, so none is lost: "Myriad Shots: 98, 170, 148, 125. Hulkenberg weak. Basilio
+  Anxiety." A party member left under a quarter of max HP gets their HP at the end, an enemy's bar is said in eighths
+  when it drops, and "Your turn" waits for these lines. Hit lines now name party members instead of "Fourth ally".
+  #1449 #855 [NEEDS VERIFICATION by ear]
+- **Enemies numbered left to right, testing.** With `battleScreenOrder` and `battleEnemyList` on, the leftmost enemy
+  on screen is "First enemy" and "1 of 3" on the target cursor, the hit and action lines, the eighths summary and the
+  enemy keys, from the first hit on. When the enemies' places can't be read, the enemy list's order stands. #1447 #750
+  [NEEDS VERIFICATION by ear]
+- **The settings menu quiets the field sounds.** While you roam the field, opening the mod's settings menu (F2) stops the
+  mod's own field sounds (enemy sight zones, sonar, walls, route pings, the beacon) until it closes. On by default;
+  `field.quietInSettings` turns it off. The field pause now writes `field pause: on slot=4` and `field pause: off` to the
+  message log. #1446
+- **Status page EXP to next level, testing.** With `speech.statusExpToNext` on, a member's Status page says the EXP
+  they still need for their next level, as the page shows it, such as "15985 EXP to next level", instead of their total
+  EXP. Nothing is said at level 99, or when it can't be worked out. ATK and DEF aren't said yet. #1412
+  [NEEDS VERIFICATION by ear]
+- **Sort label on the Equipment item list, testing.** With `equipmentMenu` on, LB or RB on the weapon or armour list
+  says "Sorted by Hit" and the like (weapons Atk, Hit, Newest, Rarity; armour Def, EVA, Newest, Rarity) before the row.
+  Accessories and gear say nothing new yet. #1368 [NEEDS VERIFICATION by ear]
+- **A mod key warns when the game uses it too.** Rebinding a key in the settings menu onto a key the game's own action
+  holds, where both work, says "F is also the game's Melee in a battle. Keep it? Yes or no." A saved key the game has
+  since taken is said once at start. #1207 [NEEDS VERIFICATION by ear]
+- **Pad chords of your own (testing).** With "Change keys in F2" on, each mod action has a "your pad chords" row: press
+  A, hold the buttons and let go, and the mod says them back. Up to two per action; B alone cancels, X clears them,
+  and the action's own keys keep working. A chord another mod key uses is refused; one the game's buttons share is
+  said and asks to keep it. #1188 [NEEDS VERIFICATION by ear]
+- **Battle reserve allies say their health, testing.** With `speech.battleReserveHealth` on, each reserve ally on the
+  battle Order menu's Party screen says their HP, MP and front or back row after their name, as the active members do.
+  #1102 [NEEDS VERIFICATION by ear]
+- **Notices can wait for a voiced line (testing).** With "Hold notices for voices" on, the area, date, mission,
+  "Autosaving", tips and settings notices wait while a voiced dialogue line plays, for at most 6 seconds; danger alerts,
+  dialogue and your own moves are never held. #1091 [NEEDS VERIFICATION by ear]
+- **Memorandum entries say their titles.** Each entry on the Memorandum list says its title before its position, and
+  the list says "Memorandum" as it opens; passed by ear 2026-12-05, `speech.memorandumList`. With
+  `speech.memorandumEntries` on (testing), opening an entry says its title and text. #1087 [NEEDS VERIFICATION by ear
+  for the entry text]
+- **Screen keys, testing.** With `speech.screenKeys` on, F11 says the game's keys for the screen you are on (field,
+  battle, dialogue, menus, the main menu, the settings, the travel map, the name entry), with your bindings from Key
+  Configuration, then the mod's keys there. With `speech.screenKeysOnOpen` on, menu screens say the same as they
+  open. An idea from Unseen Desire. #1029 [NEEDS VERIFICATION by ear]
+- **Flag a scene description, testing.** With `descriptionFlags` on, pressing `8` during or up to 30 seconds after a
+  scene description writes a flag to the report log: once for too long, twice for wrong, three times for missing
+  something, four times to clear it. A one-time tip names the key. For contributors, the script table tool's
+  `coverage` command counts each chapter's scenes against the scenes described, and Debug builds log each description
+  anchor as it fires. #1021 #1019 [NEEDS VERIFICATION by ear]
+- **The settings menu pauses the field, testing.** With `field.pauseInSettings` on, opening the mod's settings menu (F2)
+  while you roam the field stops it, so enemies stand still while you change settings, and it moves again when the menu
+  closes; not in battle or in the game's own menus. An idea from Arcana. #955 [NEEDS VERIFICATION by ear]
+- **Archetype Tree descriptions, testing.** With `speech.archetypeTreeDescription` on, the details key (F3, or R3 on
+  the pad) on the Archetype Tree says the archetype's description, from the game's text, before whether it is studied
+  or what it needs. #933 [NEEDS VERIFICATION by ear]
+- **Type your name with only a controller (testing).** On the name entry screen, press any pad button to open a
+  spoken on-screen keyboard. It offers a ready name, Alex, first: press A to use it. Otherwise the D-pad moves on a
+  QWERTY keyboard, A types, B deletes, Y turns capitals on or off, X or R3 reads the name so far, and Start finishes.
+  If you type on a keyboard there, nothing changes. Setting `nameEntryKeyboard`, off until tested by ear. #870
+- **3D audio for headphones, testing.** With `field.hrtf` on, the beacon, the sonar, the route ping and the sight zone
+  sound from around your head, in front, behind and above, through a measured head (MIT's KEMAR) instead of panning
+  left and right; switch it off and on to compare. Off by default. #834 [NEEDS VERIFICATION by ear]
+- **Describe the area, testing.** With `field.areaDescription` on, P in the field says a short, hand-written
+  description of the place you are in, or its name when it has none yet. Chapter 1's descriptions are still to be
+  written, so for now it says the place's name. #698 [NEEDS VERIFICATION by ear]
+- **Message log lines read aloud.** With the testing `messageLog` setting on, each line of the game's message log
+  says its speaker, its words and its position as you move through it, such as "Gallica: Let's go. 24 of 29".
+  ([#685](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/685)) [NEEDS VERIFICATION by ear]
+- **A developer key logs waypoints for the objective guide, Debug builds only.** F9 writes a `waypoints.json` entry for
+  where you stand to the dev logs, so chapter 1's objective gaps can be filled in; a Release build leaves F9 to the
+  game. #652, #1097
+- **Recorded sounds in sound set 3, testing.** With `field.sampledSounds` on and sound set 3, the battle hit sounds,
+  the blocked bump and the sonar's people, objects and exits play short recorded sounds from Kenney's CC0 packs
+  (credited in `CREDITS.md`). Every other sound stays generated, and the meanings don't change (ADR 0033). #636
+  [NEEDS VERIFICATION by ear]
+- **Save slot level, testing.** With `speech.saveSlotDetails` on, a save or load slot says its level before its
+  playtime and date: "Slot 1, level 1, 7 minutes, month 6, day 2". The place before the level is in development builds
+  until it is checked by ear. #622 [NEEDS VERIFICATION by ear]
+- **Equipment effects.** On the Equipment screen's slots, the details key (F, or R3 on the pad) now says a worn item's
+  effect after its description, and the slot line says it too when it is short, such as "Prevents Frostbite". An
+  accessory's effect is left to its description, which already says it. #217 [NEEDS VERIFICATION by ear]
+- **The Followers list says each follower's rank.** A row says "Gallica, Mage, rank 8, 1 of 14" instead of "Gallica,
+  Mage, 1 of 14"; a follower at rank 0, or one whose rank can't be read, is said as before. Game build 548ddc95. #199
+  [NEEDS VERIFICATION by ear]
+- **Calendar events, testing.** With `speech.calendarEvents` on, a Calendar day says the events the game lists for it
+  after its date: "Waters Day, day 27 of 30, Day of the Hero". Discounts are not said yet. #193
+  [NEEDS VERIFICATION by ear]
+- **The date panel is said, testing.** With `field.hudDate` on, the date panel on the right of the screen is said as
+  "Watersday, month 6, day 2, afternoon": when you take control after loading, and again whenever the day or the time
+  of day changes. "Where am I" ends with it too. The temperature and weather aren't said yet. #192
+  [NEEDS VERIFICATION by ear]
+- **The objective key can guess from the story (testing, off).** With `field.objectiveStoryTriggers` on, where an
+  area has no marker or waypoint for the objective, O guides to the next story trigger the game's own scripts say is
+  open now, or to the exit into the next area when it holds it; otherwise O works as before. #652
+  [NEEDS VERIFICATION by ear]
+
+### Changed
+
+- **Sound set 3's sonar always has room for an exit.** With `field.sampledSounds` on, exits sound every loop, and one
+  of the sonar's 3 sounds is kept for the nearest exit in range, so nearer people and objects no longer crowd it out.
+  With no exit in range the sounds go to the nearest things as before. Sets 1 and 2 are unchanged. #636
+  [NEEDS VERIFICATION by ear]
+- **The enemy pulse is about 4 dB louder.** The pulse that sounds from enemies near you is easier to hear over the
+  dungeon music; the music is unchanged. #1795 [NEEDS VERIFICATION by ear]
+- **The on-screen keyboard's ready name fits the prompt.** At the protagonist's name prompt it offers Will, the game's
+  stock name; at your own name prompt it still offers Alex. Refs #1789 [NEEDS VERIFICATION by ear]
+- **92 testing features are now on by default** for the first stable release (chapter 1 from a new game through the
+  tutorial and the first boss). Speech: policy, all the battle lines (action lines, hit style, enemy list and numbering,
+  skill weakness, turns, results, level-ups, conditions), the dialogue extras (narration, movie subtitles, message log,
+  repeat keys, scene descriptions) and the menu extras (quest start, level-up points, key config, name entry, shops,
+  tutorials, story list, screen keys, travel map list). Field: object and people lists, auto-walk, the map cursor,
+  landmarks, objective exits and story triggers, strike reach, enemy voice, the date panel and the audio refinements
+  (HRTF, head shadow, panning, muffle). Still testing: battle results text, the squad battle cue, the voice hold and
+  the F2 pause, plus seven map-cursor and height features not reached in chapter 1. A value in your `settings.json` still
+  wins. The release run, deployed without the testing opt-in, decides: anything that fails goes back to testing.
+  [#1783](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1783) [NEEDS VERIFICATION by ear]
+- **The objective beacon no longer says "reached" a floor below.** Where a waypoint gives its floor, as on the burning
+  fort's spiral, the beacon ends only when you stand on that floor. #1777 [NEEDS VERIFICATION by ear]
+- **The enemy hiss reaches 30 steps and fills the pulse's gaps.** With the testing `enemyVoice` on, the hiss now defaults to 30 steps, so the pulse covers to 20 and the hiss runs from 20 to 30. An enemy only loses its hiss while the pulse is sounding it: a 4th enemy inside 20 steps, or any enemy while the pulse is off or held back (outside free roam), still hisses. #1769 [NEEDS VERIFICATION by ear]
+- **The enemy pulse reaches 20 steps and is a little louder.** Enemies pulse from 20 steps away instead of 15, about 2 dB
+  louder. An enemy inside the pulse's range no longer also gets the sonar's enemy hiss (`enemyVoice`); the hiss plays
+  only for enemies outside it. #1762 [NEEDS VERIFICATION by ear]
+- **Party member keys on 1 to 4, shared with the game by hold or tap.** In a battle, hold `1`, `2`, `3` or `4` to hear
+  that party member; a tap of `1`, `2` or `3` still does the game's Retry, Status or Auto-Battle. `4`, and any key you
+  rebind a slot to that the game doesn't use there, speaks at once. The hold time is `sharedKeys.holdTime`, 200 ms by
+  default. F2 refuses a key the game holds or repeats, such as the movement keys. Testing: `speech.battlePartyKeys`
+  (#1739).
+- **The next-enemy key says the targeted enemy, testing.** With `battleEnemyList` on, `K` (or its pad chord) no longer
+  steps through the enemies: it says the HP, place and affinities of the enemy the target cursor is on, or was last on,
+  the same each press, or "No enemy selected" before any target this battle. The enemy keys also name an enemy by its
+  own name, not "First enemy", before the target cursor has been on it. #1725 [NEEDS VERIFICATION by ear]
+- **The pad mark chord is now LT and RT held, then Menu.** It was View and Menu together, whose first button also
+  opened the game's menu or Travellers' Voices. If you set `report.markButtons` yourself, your chord stays. (#1721)
+  [NEEDS VERIFICATION by ear]
+- **Battle moves are named as they start.** With `battleActionLines` on, the move and the target you chose are said
+  as the move starts, "Skill on Spear Foe" or "on all enemies", instead of after a silent animation; the line after the
+  hits gives only the result, "533 damage, weak" or "Missed". An enemy's move says its name as it starts and its target
+  with the result. A move the game's own banner describes keeps its name too, so the speech timing log no longer lists
+  it as dropped. #1709 [NEEDS VERIFICATION by ear]
+- **Every nearby enemy pulses.** Each field enemy within 15 steps, up to the 3 nearest, gives a quiet, slow pulse from
+  where it stands; one that can see you pulses louder and three times as fast. Replaces the sight-zone sound.
+  `field.sightZones` #1704 [NEEDS VERIFICATION by ear]
+- **Set 3's pickup sound is a soft rising drop**, so it no longer sounds like "enemy noticed you". #1704
+- **Objective guidance climbs the burning fort.** In the chapter 1 fort, `O` now leads up the stairs point by point to
+  the door, then on to the objective, instead of to a door on another floor. The campfire and the next map's exit
+  have targets too. #1582 [NEEDS VERIFICATION by ear]
+- **Enemy HP in eighths, by name.** The enemy HP keys, the status key and the target line say an enemy's bar in eighths,
+  as the game shows it, never the number: "Feral Hundo, about 4 eighths left". An enemy the target cursor has named is
+  said by that name there and in its hit and action lines, "Mage Fire: Feral Hundo, 69, defeated"; `battleEnemyMaxHp`
+  has no effect now. #1577 [NEEDS VERIFICATION by ear]
+- **Details and name read-back keys no longer clash with the game.** The details key (menus and dialogue scene
+  descriptions) is now `F3` instead of `F`, which the game uses for fast-forward and Change Name, and the name entry
+  read-back is `F4` instead of `Ctrl` and `R`, which your screen reader's `Ctrl` silenced. A key you saved keeps its
+  value. Part of [#1575](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1575).
+  `[NEEDS VERIFICATION by ear]`
+- **Speaker names default to on change.** A fresh install says the speaker when the speaker changes, voiced or not; `unvoiced` (unvoiced lines only) is still a choice, and a saved value is kept. #1568
+- **Shorter battle action lines, testing.** With `battleActionLines` on, a status every enemy hit shares is said once,
+  "All weak", several enemies' bars are one summary by place, "First 2, second 3, third 2 eighths", and a party member
+  healed during an attack on enemies gets their own line, "Basilio healed 26", instead of a number among the damage.
+  #1555 [NEEDS VERIFICATION by ear]
+- **The people sonar sounds only people you can talk to, testing.** Passers-by no longer ring, whatever
+  `hidePassersBy` says, and the first-time tip says the ringing shows where people are and that N then G takes you to
+  one. #1541 [NEEDS VERIFICATION by ear]
+- **The sight-zone hum and the enemy voice move above the music.** The game's music is busiest from 100 Hz to 1 kHz,
+  so the `field.sightZoneSound` hum is now two high pure tones (E7 and A7, about 2.6 and 3.5 kHz) at the same
+  loudness, and the sonar's enemy voice (`enemyVoice`, testing) is a high fluttering hiss around 3 kHz with no pitch
+  in place of the low throb, keeping its 5 Hz flutter. #1159 [NEEDS VERIFICATION by ear]
+- **Scene-start notices come as one line.** When the area, date, mission and "Autosaving" wait behind other speech,
+  they are said together as one line at their turn, instead of one by one over the next scene's voiced lines. #1091
+  [NEEDS VERIFICATION by ear]
+- **Screen keys from the game's prompt lists.** In the field, F11 now says E to talk or check, not Space, and then the
+  field's prompts (Map, Menu, Save, Log and the rest); in dialogue it adds Auto, Log and Skip the scene. #1029
+  [NEEDS VERIFICATION by ear]
+- **The enemy noticed and gave-up sounds move above the music.** With `field.enemyAwareness` (testing) and sound set 1
+  or 3, an enemy noticing you plays a high siren of clear pings (B7 and F7, about 4 and 2.8 kHz), and one giving up
+  plays three softer falling mallet notes from about 3.1 kHz down to 2.1 kHz, all sliding down a minor third across
+  the cue (the last to about 1.8 kHz) so it sounds like falling away, both from the enemy's side. Set 2 keeps the
+  plain notes. An enemy that goes straight into an attack plays and says nothing, since the game sounds its own
+  attack; it still plays the gave-up sound when that chase ends. #649 [NEEDS VERIFICATION by ear]
+- **Sound set 3's recorded sounds, tuned by ear.** With `field.sampledSounds` on, the person sonar is a soft, ringing
+  marimba note (VSCO 2: Community Edition, CC0) in place of the sharp, short pluck, the exit knock is about 8 dB
+  louder, level with people and objects, and the blocked bump is 3 dB louder. #636 [NEEDS VERIFICATION by ear]
+- **Sound set 3 levels, second pass.** With `field.sampledSounds` on, the object sonar is about 3 dB louder and the
+  blocked bump another 3 dB louder; the enemy gave-up sound is about 3 dB quieter in every set. #636
+  [NEEDS VERIFICATION by ear]
+- **Auto-walk starts the beep itself:** pick a thing on the nearby list, then H, or LB with Y on the pad, walks you
+  there, saying "Guiding to" and its name; with nothing picked it walks to what the beep guides to or the objective,
+  and otherwise says "Pick something from the nearby list first". #184 [NEEDS VERIFICATION by ear]
+- **Held notices wait only as long as the voice (testing).** With "Hold notices for voices" on, a field remark's short
+  voice clip holds notices for the clip's own length, not for as long as its text would take, and a line with no voice
+  holds nothing. #1091 [NEEDS VERIFICATION by ear]
+- **The story guess knows chapter 1's doors (testing, off).** With `field.objectiveStoryTriggers` on, O can now guide
+  to a story trigger that is a door, at the door's place, and calls it the exit when the door leads to another area. A
+  door with no known place is skipped as before. #652
+  [NEEDS VERIFICATION by ear]
+- **The Skip prompt names the bound back key.** It says the key Cancel is bound to instead of always Escape, and the sound library no longer names F8 for the mark key. (#1506)
+- **Settings questions say how to answer.** A yes or no question in the settings menu ends with "Y or N" on the keyboard or "A or B" on a pad, and asks again with it. (#1662)
+- **EXP to next level is on.** A member's Status page says the EXP still needed for the next level; passed by ear
+  2026-12-04. `speech.statusExpToNext` (#1412, #1165)
+- **Camp Skill costs are on.** The camp Skill list says each skill's cost, such as "Dia, 3 MP, 2 of 8"; passed by ear
+  2026-12-01. `speech.skillMenuCosts` (#1104, #1165)
+- **Enemy sight zones sound before an enemy sees you.** The pulse passed by ear 2026-12-05.
+  `field.sightZones` (#693, #1165)
+- **Save slot details are on.** Each save and load slot says its date, playtime and details; passed by ear 2026-12-04.
+  `speech.saveSlotDetails` (#622, #1165)
+- **Sampled sounds are on.** Sound set 3 plays its recorded sounds by default; passed by ear 2026-12-05.
+  `field.sampledSounds` (#636, #1165, #1704)
+- **You can change the mod's keys and pad chords in F2.** Capture, clash warnings and yes/no keys passed by ear 2026-12-05.
+  `speech.keyRebinding` (#1166, #1165)
+- **The Equipment menu is on.** Its slots, gear, effects and sort are spoken; passed by ear 2026-12-04.
+  `speech.equipmentMenu` (#217, #1368, #1165)
+- **Enemy awareness is on.** The noticed and gave-up sounds and "Enemy noticed you" play for everyone; passed by ear
+  2026-12-05. `field.enemyAwareness` (#649, #1165, #1704)
+- **A door the game doesn't name says where it leads, such as "Door to the barracks".** Passed by ear 2026-12-05.
+  `field.doorDestinations` (#1619, #1165)
+- **Difficulty descriptions are on.** New Game's difficulty list says what each option does; passed by ear 2026-12-01.
+  `speech.difficultyDescriptions` (#1271, #1165)
+- **Calendar month is on.** The Calendar says its month on opening and when it changes; passed by ear 2026-12-03.
+  `speech.calendarMonth` (#193, #1165)
+- **Calendar events are on.** The Calendar says a day's events, such as Day of the Hero; passed by ear 2026-12-04.
+  `speech.calendarEvents` (#193, #1165)
+- **Skill costs are on.** The battle skill and Synthesis lists say what a skill costs, such as "4 MP"; the same reader
+  passed by ear in the camp Skill list 2026-12-01. `speech.battleSkillCosts` (#165, #1104, #1165)
+- **Battle enemies are numbered left to right.** Passed by ear 2026-12-05; it needs the enemy list, which is still off.
+  `speech.battleScreenOrder` (#1447, #1165)
+- **Reserve members on the battle Party screen say HP, MP and row.** Passed by ear 2026-12-05.
+  `speech.battleReserveHealth` (#1102, #1165)
+- **Archetype rank-ups are on.** After a won battle, each member whose archetype ranked up is said, old and new rank;
+  passed by ear 2026-12-01. `speech.battleRankUps` (#1093, #1165)
+- **The battle Party screen says each member's name, HP, MP and row.** Passed by ear 2026-12-05.
+  `speech.battlePartyScreen` (#258, #1165)
+- **Battle item counts are on.** The battle item list says how many of each item you hold; passed by ear 2026-12-03.
+  `speech.battleItemCounts` (#937, #1165)
+- **The battle HP and MP key is on.** `M` says each party member's HP and MP; passed by ear 2026-11-24.
+  `speech.battleHpMp` (#692, #1165)
+- **Battle confirm prompts are on.** Retry and the other confirm prompts say their question before Yes or No; passed by
+  ear 2026-12-03. `speech.battleConfirms` (#262, #1165)
+- **P describes the area by default.** It says the place's description, or its name when it has none yet. Passed by
+  ear 2026-12-06. `field.areaDescription` (#698, #1165)
+- **The Archetype Tree says an archetype's description on F3 or R3.** Passed by ear 2026-12-05.
+  `speech.archetypeTreeDescription` (#933, #1165)
+- **A new default is told once, never forced.** If your saved sight zone sound differs from the new recommended one, the settings menu says so once and keeps your choice. (#1662)
+- **The report log names each sound cue.** Each one-shot cue is noted when played, and an F8 mark lists the last few from the previous 5 s; contributor-facing. (#1671)
+
+### Fixed
+
+- **Archetype Tree jumps leave the game's memory alone.** The buffers the mod hands the game when it moves the
+  Archetype Tree's cursor onto a node are now 64 bytes, well past the 8 the game writes or reads through them. #1798
+- **A stop on the way along a guided route no longer says "Reached".** Passing a point of a multi-point route, such as the
+  bottom of the fort stairs, plays the soft mark sound and the beep carries on to the next point; only the last point
+  says "Reached". #1796 [NEEDS VERIFICATION by ear]
+- **A later name prompt no longer borrows an earlier name.** The name confirmation's question says only the name read
+  from the prompt just used, never one typed at an earlier prompt minutes before. #1789 [NEEDS VERIFICATION by ear]
+- **Release builds speak what test builds did.** Items handed out in scenes, the save lists' places, the shop's
+  quantity and a newly learned archetype are now said in release builds too; their hooks had been left out. (#1788)
+- **Battle results after a fight with no opening wipe:** a fight that starts without the usual battle wipe now says
+  its results line, rather than staying silent after an earlier fight's results.
+  [#1764](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1764) [NEEDS VERIFICATION by ear]
+- **Repeat on the pad in Key Configuration:** X now says the focused row again there, as R does, and R works again
+  right after cancelling a rebind with Esc; both stay silent while the page waits for a key to bind. Part of
+  [#1305](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1305), fixing
+  [#1756](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1756) and
+  [#1753](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1753). [NEEDS VERIFICATION by ear]
+- **The Archetype Tree's list goes line by line, and archetype details name their tabs better.** U and Y now step
+  through each line as it sits on the tree, from its base out, saying the line's name when it changes ("Mage line"),
+  with the study state once the cursor lands and no repeat of the same archetype after. Archetype details open with the
+  archetype and the character, on the first tab after a reopen, and name the tabs a switch to the right reaches; a
+  first switch to the left may still name the wrong tab. #1728 #219 [NEEDS VERIFICATION by ear]
+- **The enemy keys hear the target you choose.** With `battleEnemyList` and `battleTargetSpeech` on, `K` (or its pad
+  chord) says the enemy whose name was just said as the target, where it said "No enemy selected" before; with
+  `battleEnemyTarget` on too, `J` and `L` start from it. #1725 [NEEDS VERIFICATION by ear]
+- **Objects to examine leave out scenery.** The nearby list and the sonar keep only field objects a pickup is tied
+  to, so a floor with nothing to interact with stays quiet. `field.examineObjects` #1713 [NEEDS VERIFICATION by ear]
+- **Set 3's objects no longer sound like a pickup.** With `field.sampledSounds` on they keep the bell-like hum instead
+  of a bright glass chime. #1713
+- **The sonar no longer sounds things on another floor.** Something more than 600 units above or below you is left
+  out, except the exit the guide leads to; nearer heights still sound higher or lower. A pickup stays "Item" until
+  you take it, as a sighted player sees it; the testing `field.pickupNames` setting is gone. #1710
+  [NEEDS VERIFICATION by ear]
+- **Status lines wait for the event to end.** With "Hold notices for voices" on (testing), the area, date, mission
+  and "Autosaving" no longer start in the middle of a scene or field event when you advance its line; they are said
+  once you can walk again. #1705 [NEEDS VERIFICATION by ear]
+- **Battle lines no longer wait for a key press with NVDA.** With the speech policy on, a battle line queued behind
+  another, such as a heal after a hit, is said once the line before should have ended, instead of waiting up to 9
+  seconds or until the next key press; and the target name on the target screen is no longer dropped after a long
+  turn. #1699 [NEEDS VERIFICATION by ear]
+- **The mission line follows the fort's own objective.** In a story dungeon, such as the Northern Border Fort, the
+  mission line and L now say the dungeon's current objective, as the game's mission box does, and speak each new
+  step. On the fort, O no longer stops at the fire-scene spot after the camp scene; it guides on to the stairs door.
+  #1698 [NEEDS VERIFICATION by ear]
+- **Battle action lines come right after their hits.** With `battleActionLines` on, each line is said 0.4 seconds
+  after the action's last hit, not when the next turn starts, so it no longer waits behind the next turn's lines; a
+  heal just after an attack is said at once too. A hit that misses or is nulled now says so, "First ally missed",
+  instead of leaving the skill's name alone. #1679 [NEEDS VERIFICATION by ear]
+- **The battle-winning hit is said at once.** With `battleActionLines` and `battleEnemyList` on, the action that
+  defeats the last enemy says its damage, weakness and "defeated" right after the hit, not about 3 seconds later just
+  before "Victory". #1668 [NEEDS VERIFICATION by ear]
+- **Bookshelves are no longer items.** In the Novelist's Study, the bookshelves to read were sounded and said as
+  items; they are now things to examine, by their book's title, and one beside a thing to examine is no longer
+  sounded twice. #1664 [NEEDS VERIFICATION by ear]
+- **Guidance stops after a story scene.** When a scene starts, the beacon stops instead of resuming toward the old
+  target, and says "Guidance off" once you can move again (the first time, with the key for the next step). Coming back
+  on another map says it too. #1581
+- **Guidance finds more routes.** Routes now go up stairs the map data leaves out, start from the main area when you
+  stand on a stray patch beside it, and head for the edge of the map when the objective lies past it, as on the Main
+  Road. #1580
+- **Travel map list keys work with the pin on a place (testing).** With the travel map list on, U and Y (LB with the
+  D-pad on the pad) now step through the places with the pin resting on one, where they did nothing; the opening
+  line with the keys is no longer cut by the place under the pin, which now follows it. #1579 [NEEDS VERIFICATION by ear]
+- **Travel map list keys work when the map is opened from the camp (testing).** Later in the game, opening the travel
+  map from the Gauntlet Runner's camp menu left U, Y and O doing nothing; the list now checks the same menu the game's
+  own pin does. #1579 [NEEDS VERIFICATION by ear]
+- **Yes/no questions.** The level-up confirm ("End point allocation?"), and a yes/no that opens under a message line,
+  such as a battle event's prompt, say their question before Yes or No, even when a press cut the line; the repeat key
+  on an open yes/no says the question, then the focused answer. #1578 [NEEDS VERIFICATION by ear]
+- **Battle results after a story fight.** A fight that ends with no "Victory", such as chapter 1's first story fights,
+  now says its results line 3 seconds after the results screen comes up, once, and the last action's line, such as the
+  killing blow, is said before it instead of after the level-up screens. #1576 [NEEDS VERIFICATION by ear]
+- **The command wheel and the guidance beep no longer take the game's keys.** On the keyboard the command wheel is now
+  `F6` instead of `C` (Back in a battle), and the guidance beep `Y` instead of `G` (Fae Sight). A key you saved keeps
+  its value. `J`, `K` and `L` still belong to the mod in the field, so they no longer turn the camera; the right stick
+  does. Part of [#1575](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1575).
+  `[NEEDS VERIFICATION by ear]`
+- **A first-time tip is no longer said twice.** A tip cut off after it had been speaking for a second and a half now counts as heard; only one cut in its first moments is said once more. #1567
+- **Name entry's confirm step says both buttons.** After typing a name you hear how to change it and how to confirm it,
+  with your bound keys on the keyboard ("F to change the name, Tab to confirm.") or "Y to change the name, Menu to
+  confirm." on a pad. #1566 [NEEDS VERIFICATION by ear]
+- **Settings questions by keyboard.** A settings page's Return to default settings and save-changes dialogs say their
+  question when a key opens them (Tab, C or Escape, as bound), not only a pad button. #1565 [NEEDS VERIFICATION by ear]
+- **Name entry: the pad's on-screen keyboard opens after keyboard typing.** With the testing setting
+  `nameEntryKeyboard` on, a pad press opens it even after you typed on the keyboard, so you can switch between them.
+  #1542
+- **A mouse click's Skip screen is said too, testing.** With `speech.skipSceneQuestion` on, the Skip screen a click
+  opens during a movie says "Skip scene?" like the one Start or Escape opens. #1540 [NEEDS VERIFICATION by ear]
+- **The field keys no longer leak their first press, testing.** With `field.lockPause` on, the first press of a field
+  key that is also a game key, such as L, just after a map loaded turned the camera for a moment; the key is now kept
+  from the game in the field while the game still locks the controls, and acts once the lock ends. #1539
+  [NEEDS VERIFICATION by ear]
+- **Key Configuration says the arrow keys.** Move Cursor Up, Down, Left and Right were said as "Num 8", "Num 2", "Num 4"
+  and "Num 6"; they are now said as the arrow keys, and Home, End, Page Up, Page Down, Insert, Delete and Num Lock by
+  their own names. #1538 [NEEDS VERIFICATION by ear]
+- **The sonar's first-time tip for people names your keys.** It said "press N to pick them, then G"; it now says the
+  keys you have bound to step to a thing and to guide you to it. The Game Over and Skip scene lines already name your
+  bound Confirm key. #1506 [NEEDS VERIFICATION by ear]
+- **Walls stay audible while the guidance beep guides.** The beep no longer ducks the wall sounds: the duck took them
+  12 dB down, and by ear they all but vanished. A route ping still softens them briefly. #1484 [NEEDS VERIFICATION by ear]
+- **The character no longer walks while the mod's settings menu is open.** With F2 open, the left stick no longer
+  reaches the game, so moving the stick doesn't walk the character. #1483
+- **People you can listen to are named, testing.** With `field.checkPrompts` on, someone the game prompts you to listen
+  to (overhearing) is listed with people by their name and called out as "Igniter Shopper, listen, in reach", not as
+  "Something to examine". #1455 [NEEDS VERIFICATION by ear]
+- **Equipment says what it asks and what it wears.** The strongest-equipment prompt says "Change equipment? Yes, 1 of 2"
+  instead of "1 of 2" alone (#1452), and a slot row says its worn item's stats before its position, "Weapon, Wind God's
+  Gale, Attack 350, Hit 96, 2 of 5", with the equipment tables on (testing). The item's effect text is not said yet:
+  its source is unknown [NEEDS VERIFICATION]. Game build 548ddc95. #217 [NEEDS VERIFICATION by ear]
+- **Opening the Party page with the pad should be spoken.** A press no longer cuts a line said just before the mod saw
+  it, the likely cause of the silence (not confirmed from a log); each press stop is logged with what it cut. #1451
+- **Battle results say the right amounts once.** After a win the mod no longer says gains from before the fight (a
+  fight with no opening wipe, such as a mimic chest) ahead of the results screen's line, and the repeat key no longer
+  says that line again after the screen has closed. #1450 [NEEDS VERIFICATION by ear]
+- **Moving no longer cuts the battle results line.** With the speech policy on, a menu move or key made while the
+  results line is said now waits for it to end, the latest move only. #1450 [NEEDS VERIFICATION by ear]
+- **Battle action lines name enemies and keep their order, testing.** An enemy's exception now uses the name the target
+  cursor said for it: "Slam Shatter: 516, 522, 495. Spear weak." Two enemies of the same name keep their place
+  ("Third enemy"). With the speech policy on, situation banners, new conditions and each member's turn line now wait
+  behind the action lines instead of going ahead of them. An ambush's "Enemy turn" waits about 2 seconds for
+  "Ambushed", so a battle whose ambush wipe the mod misses still says its first turn. #1449 #855 [NEEDS VERIFICATION
+  by ear]
+- **Two same battle lines in a row are both said.** With `speech.policy` on, an action's line, a new condition, a turn
+  or a result that repeats the line just said is no longer dropped as a repeat. #1449 [NEEDS VERIFICATION by ear]
+- **Battle targets keep up with the cursor.** With the speech policy on (testing), moving the target cursor cuts the
+  target line still being said instead of queuing behind it, and a skill that covers several enemies says each one's
+  own place, not the first one's three times. #1448 [NEEDS VERIFICATION by ear]
+- **`O` stops objective guidance when pressed again.** Pressing `O` while the beacon runs stops it and says "Guidance
+  off", as `G` does, instead of restarting it. #1445
+- **The Party list's warning box says "Warning".** Pressing A on some Party rows opens a warning
+  box that was silent (and before that said "1"); it now says "Warning". Its own text isn't read yet. #1417
+  [NEEDS VERIFICATION by ear]
+- **More people are named, testing.** With `field.peopleNames` on, people the game places through its follower table,
+  such as the Paripus Woman on Sunlumeo Street, are called by the name the screen shows instead of "Person", also when
+  the people table names them only through their character. #1404 [NEEDS VERIFICATION by ear]
+- **"Equipped" stays on the worn item after a sort, testing.** With `equipmentMenu` on, sorting the Equipment item
+  list with LB or RB no longer leaves "equipped" on the row the list opened on: it follows the worn item. #1368
+  [NEEDS VERIFICATION by ear]
+- **Memorandum entries page by page, and the brightness slider's level.** With `speech.memorandumEntries` on
+  (testing), an opened entry says its title, "page 1 of 2" and that page only, and each page turn says the page's
+  number and text, so the next press no longer cuts a whole entry. With `speech.settingsValues` on (testing), moving
+  the Screen Brightness slider says the new level once it stops. #1087 [NEEDS VERIFICATION by ear]
+- **Synthesis rows say the HP cost and "Weak".** The Synthesis list says an HP percent cost as the HP the screen shows, such as "136 HP" for 25 percent of 546, and adds "Weak" when the target is weak to the skill, as the skill list does. #924 #1453
+- **Enemy sight zones stop at walls and floors (testing).** The `field.sightZones` warning no longer sounds when a wall
+  stands between you and the enemy, found the way the wall tones find walls, or when the enemy is more than
+  `limits.field.sightZoneHeight` (300 by default) above or below you, on another floor. Its new default sound is the
+  pulse, a soft tone that swells in and out; hum, a smooth, steady chord 6 dB louder, joins thump, swell and sizzle as
+  choices in `field.sightZoneSound`. #693 [NEEDS VERIFICATION by ear]
+- **Quest people are named, testing.** With `field.peopleNames` on, people the game places through its quest table
+  are called by the name the screen shows instead of "Person", as follower-table people already are. #687
+  [NEEDS VERIFICATION by ear]
+- **The guidance beacon finds the fort's stairs.** In chapter 1's fields the beacon's route crosses between floors only where the map has stairs or a ramp, so at the Northern Border Fort it leads from the lower yard up the stairs to the objective instead of saying "no path found", and a door is reached from the side you can walk to. In the chapter's biggest field the route comes in a fraction of a second, where it could take several. #652 [NEEDS VERIFICATION by ear]
+- **Battle action lines play the hit sound again.** With `battleActionLines` on, each line with damage plays the ally or enemy hit
+  sound just before it's said, placed left to right by who was hit: one per target, 0.15 seconds apart, at most three
+  (the first, middle and last). In sound set 3 with `sampledSounds` on, it's the recorded hit. #636
+  [NEEDS VERIFICATION by ear]
+- **The Followers list names every row.** After the list scrolls past its first page, each row says its own follower,
+  archetype and rank, not another row's, also when the game fetches the whole list again on the scroll.
+  #199 [NEEDS VERIFICATION by ear]
+- **Mastery notices name the member more often.** After a battle in which a member masters an archetype, "name's
+  mastery has resulted in continued growth!" and "name's Max HP increased!" now say that member's name even when the
+  rank-up wasn't said. #107 [NEEDS VERIFICATION by ear]
+
+### Removed
+
+- **The `battleHitSlotSounds` setting (testing) is gone.** A sound of its own for each enemy slot was declined on
+  2026-12-03; grouped action lines say which enemy took a hit instead. An old settings file that still has the key is
+  read as before, the key ignored. #855
+- **Field "Hit" is no longer said.** A field enemy losing HP says nothing, since the game already plays a sound for it,
+  which also ends the false "Hit" during scripted scenes and the doubled "Hit, Hit" before "Ambushed". "Defeated" and
+  "Chain hit, defeated" stay; a chain hit that leaves HP is not said either. #696 #1154 #1449
+
 ## 0.0.1-unstable.7 - 2026-12-03
 
 ### Added
@@ -698,49 +1181,3 @@ New entries wait as files in [changelog.d](changelog.d/README.md) until a releas
   distance curve everywhere, and wall noise plays whenever Wall sound is noise. A settings file that still has
   `distanceTiers` loads fine and the key is ignored (#1211).
 
-## 0.1.0 - not released yet
-
-The first early-access release. It is for the Steam version of Metaphor: ReFantazio on PC, single-player only.
-
-### What works
-
-- **Dialogue is read aloud.** The mod sends the text of the dialogue window to your screen reader, or to Windows'
-  own voice when no screen reader is running. `[NEEDS VERIFICATION by ear]`
-- **Reply choices are read aloud**, and the focused choice is read as you move through them. `[NEEDS VERIFICATION by ear]`
-- **Voiced lines.** You choose whether a line the actors speak is also read: the speaker's name only, the full line, or
-  nothing. The default reads the name for English voice and the full line for Japanese voice. See
-  [Change how voiced lines are read](docs/players/how-to/change-how-voiced-lines-are-read.md).
-- **Repeat and switch off.** While the dialogue window is open, X (or `R` on the keyboard) repeats the last line, and
-  LB plus RB together (or `T`) turns spoken dialogue on or off. `[NEEDS VERIFICATION by ear]`
-- **The title menu and the main menu are read**, and list screens say "item, n of total" as you move. This is early;
-  see the limits below. `[NEEDS VERIFICATION by ear]`
-- **A spoken installer** (`install.ps1`) does the whole setup and says each step:
-  - it finds the game and installs Reloaded-II 1.31.0, the .NET 9 Desktop Runtime and the Visual C++ Redistributable
-    if they are missing;
-  - every download is the pinned version and is checked against a recorded hash before it is used;
-  - it asks in plain words before it starts and before each download, and says what to type;
-  - it refuses to run as administrator, and if User Account Control is turned off it says so and asks before going on;
-  - when Windows' Controlled folder access blocks a write, it names that as the cause;
-  - it puts a shortcut called "Metaphor ReFantazio with accessibility" on your desktop, and ends with a check of the
-    install. Run it again to update the mod;
-  - `uninstall.cmd` removes the mod, its settings, its shortcut and its entry for the game, and asks before
-    removing a Reloaded-II it installed. It keeps the runtimes.
-
-  `[NEEDS VERIFICATION by ear]` The installer's spoken wording. See
-  [Install the mod](docs/players/how-to/install-the-mod.md).
-- **A signed download.** CI builds the zip, rebuilds it to compare, and signs it with an attestation. See
-  [Check a download](docs/players/how-to/check-a-download.md) to verify yours before you install it.
-
-### What does not work yet
-
-- Most menus are not read: the title menu, the main menu and reply choices are the only screens so far.
-- Battle is not read.
-- There is no help finding your way around the field (walking, interactions, the map).
-- Only the Steam version is supported, on the game build the notes name. A game update can stop the mod from
-  loading; it then does nothing rather than guess.
-- Only NVDA has been planned for; other screen readers are untested.
-
-### Credits
-
-All changes so far come from the maintainer. The ideas and code this project borrows from other projects are credited
-in [CREDITS.md](CREDITS.md).
