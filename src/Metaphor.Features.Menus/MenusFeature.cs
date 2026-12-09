@@ -123,6 +123,13 @@ public enum MenusFeature
         "on the quest list, and an opened quest's name and description. Needs `menus`.")]
     QuestList,
 
+    /// <summary>The quest start screen (#1766): its kind, name, description and deadline as it opens. Tested until
+    /// heard by ear.</summary>
+    [SettingKey("speech", "questStart", "Quest start screen", Testing = true, Order = 1179, Description =
+        "When a new quest's start screen opens, its kind, name, description and deadline. Not yet checked by ear. " +
+        "Needs `menus`.")]
+    QuestStart,
+
     /// <summary>The Followers list's names (#199). Separate from the menus while it is tested; off, the list says
     /// positions only.</summary>
     [SettingKey("speech", "followerList", "Follower list", Order = 1067, Description = "Each " +
