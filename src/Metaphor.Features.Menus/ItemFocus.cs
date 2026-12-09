@@ -34,7 +34,7 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
     public Func<bool> DescriptionsOn { get; init; } = () => true;
 
     /// <summary>The equipment tables (#932): an equipment row's details say its stats before its description, as the
-    /// Equipment item list's do (<see cref="EquipmentFocus.Stats"/>), found by the row's name label's hash
+    /// Equipment item list's do (<see cref="EquipmentStatWords.Stats"/>), found by the row's name label's hash
     /// (docs/findings/equipment-tables-names-and-stats.md). Null says none.</summary>
     public IEquipmentItems? Equipment { get; init; }
 
@@ -180,7 +180,7 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
         {
             return null;
         }
-        var stats = StatsOn() && Equipment is { } items ? EquipmentFocus.Stats(EquipmentFocus.Named(serials, items, name)) : null;
+        var stats = StatsOn() && Equipment is { } items ? EquipmentStatWords.Stats(EquipmentStatWords.Named(serials, items, name)) : null;
         var text = descriptions!.Of(name) is { } description ? serials.TextOf(description, cleaner!) : null;
         return stats is null ? text : text is null ? stats : $"{stats} {text}";
     }

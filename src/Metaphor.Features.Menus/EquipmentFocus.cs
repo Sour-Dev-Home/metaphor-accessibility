@@ -20,14 +20,7 @@ namespace Metaphor.Features.Menus;
 /// line; an accessory's isn't said, its description says it (#217). A sort says "Sorted by Hit" and the like first
 /// (<see cref="EquipmentSortLabels"/>, #1368). Safe to call from several threads.</summary>
 /// <remarks>Classes on build 548ddc95 (docs/raw-sources/screen-class-session-2026-11-17.md): the characters, slots,
-/// items and swap, in that order. The block (docs/raw-sources/item-equipment-menus-message-log-2026-11-22.md): the
-/// member's <c>CharaName.msg</c> serial (flags 9), the archetype's <c>ATCategoryName.msg</c> serial (flags 8), then each
-/// slot's label followed by its worn item's <c>Equip_Message_1.msg</c> name (flags 8)
-/// (docs/findings/equipment-character-archetype-serials-static.md). The protagonist's block has no member, and
-/// Gallica's no archetype and no slot labels: only her name and worn items (2026-11-23 session, build 0c122d3, Steam
-/// 18330018: <c>CharaName_PC11_Gallica</c> then four equipment names, where the archetype-led block kept Basilio's, #216).
-/// So any member or archetype fetched after a cursor record starts the next block, and a worn item fills the slot of its
-/// kind (<see cref="EquipmentKinds"/>), the slots' order.</remarks>
+/// items and swap, in that order. The block is <see cref="EquipmentBlock"/>'s to read.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.EquipmentMenu)]
 public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
 {
@@ -49,11 +42,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     // The slot rows 1 to 4 are System_General_30 to _33, serials 1511 to 1514 in System_Message.msg, which the game fetches
     // after each character's archetype name (docs/findings/item-equipment-menu-names-from-resolves.md).
     private const int FirstSlotSerial = 1511;
-    private const int SlotRows = 4;
-
-    // The flags the block fetches the member's name, and the archetype's and worn items' names, with.
-    private const int MemberFlags = 9;
-    private const int NameFlags = 8;
+    private const int SlotRows = EquipmentBlock.SlotRows;
 
     /// <summary>The flags a worn item's description is fetched with, after its name (#907,
     /// docs/findings/item-equipment-menu-names-from-resolves.md).</summary>
@@ -81,23 +70,12 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     private readonly MessageSerials? serials;
     private readonly TextCleaner? cleaner;
     private readonly Lock gate = new();
-    private readonly int?[] worn = new int?[SlotRows];
+
+    // The focused character's block, null without serials.
+    private readonly EquipmentBlock? block;
 
     /// <summary>What the item list's worn row adds before its position (#217).</summary>
     public const string Equipped = "equipped";
-
-    // The description fetched after each worn item's name (flags 7), and the slot whose name came last (#907).
-    private readonly int?[] wornDescriptions = new int?[SlotRows];
-    private int? lastWorn;
-
-    // Each worn item's effect, and the effect fetched for the next worn item's name (#217).
-    private readonly int?[] wornEffects = new int?[SlotRows];
-    private int? pendingEffect;
-    private int? member;
-    private int? archetype;
-
-    // Whether a block is being fetched: from its first member or archetype until the next cursor record.
-    private bool blockOpen;
 
     /// <summary>The item list's rows on view, an inference <c>[NEEDS VERIFICATION]</c> (see
     /// <see cref="EquipmentItemRows.ViewRows"/>).</summary>
@@ -114,11 +92,6 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
 
     // The slot row last focused, whose items the item list shows.
     private int slot;
-
-    // Each row's current archetype, as the character list fetches them all in row order before a cursor record, each
-    // from ClassName.msg with the member flags (#857, docs/findings/class-name-and-battle-item-tab-serials.md).
-    private readonly List<int> classes = [];
-    private bool classRunOpen;
 
     // The character row last focused, whose slots the slot list shows.
     private int character;
@@ -137,6 +110,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         ArgumentNullException.ThrowIfNull(cleaner);
         this.serials = serials;
         this.cleaner = cleaner;
+        block = new EquipmentBlock(serials);
     }
 
     /// <summary>The protagonist's name as the player typed it, or null when it can't be read; row 0 of the character
@@ -178,71 +152,24 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     /// <summary>Takes the focused character's block: the member, the archetype and each slot's worn item.</summary>
     public void Observe(SerialResolved resolve)
     {
-        if (serials is null)
+        if (serials is null || block is null)
         {
             return;
         }
         var serial = resolve.Serial;
-        var kind = resolve.Flags == NameFlags ? EquipmentKinds.Of(serials, serial) : null;
-        var header = resolve.Flags == NameFlags && serials.FindBySerial(serial)?.Label is { } label
+        var named = resolve.Flags == EquipmentBlock.NameFlags;
+        var kind = named ? EquipmentKinds.Of(serials, serial) : null;
+        var header = named && serials.FindBySerial(serial)?.Label is { } label
             && ListHeaders.Contains(label, StringComparer.Ordinal);
         lock (gate)
         {
             if (header)
             {
                 // The item list's rows come after its header, also when it fetched the member's block again first.
-                blockOpen = false;
+                block.Close();
                 itemRows.DropBatch();
             }
-            else if (resolve.Flags == MemberFlags && serials.InFile(serial, MessageSerials.ClassNames))
-            {
-                if (!classRunOpen)
-                {
-                    classes.Clear();
-                    classRunOpen = true;
-                }
-                classes.Add(serial);
-            }
-            else if (resolve.Flags == MemberFlags && serials.InFile(serial, MessageSerials.CharacterNames))
-            {
-                StartBlock(serial);
-            }
-            else if (resolve.Flags == NameFlags && serials.InFile(serial, MessageSerials.ArchetypeNames))
-            {
-                // The member's block goes on with their archetype; one that has its archetype, or none open, is the
-                // protagonist's, which fetches no member.
-                if (!blockOpen || archetype is not null)
-                {
-                    StartBlock(null);
-                }
-                archetype = serial;
-            }
-            else if (blockOpen && kind is { } slot && worn[slot] is null)
-            {
-                worn[slot] = serial;
-                lastWorn = slot;
-                wornEffects[slot] = pendingEffect;
-                pendingEffect = null;
-            }
-            else if (blockOpen && resolve.Flags == EffectFlags && serials.InFile(serial, MessageSerials.EquipmentEffects))
-            {
-                // An item's effect comes just before its name: the same Dragon Katana had none in two blocks, while
-                // the effect after it went with the armour that followed (docs/findings/equipment-effect-serials.md).
-                pendingEffect = serial;
-            }
-            else if (blockOpen && kind is not null)
-            {
-                // A worn name fetched again takes the effect before it, so it can't go to the next slot's item.
-                pendingEffect = null;
-            }
-            else if (blockOpen && resolve.Flags == DescriptionFlags && lastWorn is { } described
-                && serials.InFile(serial, MessageSerials.EquipmentDescriptions))
-            {
-                // A worn item's description comes right after its name (#907).
-                wornDescriptions[described] = serial;
-                lastWorn = null;
-            }
-            else if (!blockOpen && kind is not null)
+            else if (!block.Take(resolve, kind) && !block.Open && kind is not null)
             {
                 // Outside a character's block, an equipment name is an item list row's (#923).
                 itemRows.Fetched(serial);
@@ -269,7 +196,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         if (focus.Screen == Items)
         {
             var name = NameOf(focus.RowId);
-            return Described(name, name is { } known ? DescriptionOf(known) : null);
+            return Described(name, name is { } known ? EquipmentStatWords.DescriptionOf(serials, known) : null);
         }
         if (focus.Screen != Slots || focus.Index < 1 || focus.Index > SlotRows)
         {
@@ -280,8 +207,8 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         int? effect;
         lock (gate)
         {
-            item = worn[focus.Index - 1];
-            description = wornDescriptions[focus.Index - 1];
+            item = block!.Worn(focus.Index - 1);
+            description = block.Description(focus.Index - 1);
             effect = SaidEffect(focus.Index);
         }
         var described = Described(item, description);
@@ -290,7 +217,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     }
 
     // The effect fetched for slot row's worn item, but not an accessory's, whose description says it. Call under gate.
-    private int? SaidEffect(int row) => row is >= 1 and <= SlotRows and not AccessoryRow ? wornEffects[row - 1] : null;
+    private int? SaidEffect(int row) => row is >= 1 and <= SlotRows and not AccessoryRow ? block!.Effect(row - 1) : null;
 
     // The slot line's effect: one of at most SlotLineEffectWords words, its closing full stop dropped (#217).
     private string? ShortEffect(int? effect)
@@ -309,11 +236,6 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     /// they follow the screens' testing setting.</summary>
     public Func<bool> EquipmentOn { get; init; } = () => true;
 
-    // The stats spoken in full, by EquipmentStat kind: NVDA reads the game's ATK, HIT, DEF and EVA (System_General_01
-    // to _04) badly (#217).
-    // "Hit" as the screen shows HIT, written so NVDA says the word (maintainer, by ear 2026-12-01e, #217).
-    private static readonly string[] StatWords = ["Attack", "Hit", "Defence", "Evasion"];
-
     // The name serial of the item with ID id, from its record's name label hash, when the ID's category is the focused
     // slot's (weapons 0 for slot row 1, accessories 3 for row 4), so a misread ID says the row's position instead.
     private int? NameOf(int? id) =>
@@ -321,36 +243,13 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
             ? serials!.FindByLabelHash(MessageSerials.EquipmentNames, item.NameHash)
             : null;
 
-    // The description of the item named by serial name: WeaponName_X's is WeaponText_X, as the slot block fetches them
-    // (ArmorName_Clothes_23 and ArmorText_Clothes_23 in the 2026-11-30 session log).
-    private int? DescriptionOf(int name) =>
-        serials!.FindBySerial(name)?.Label is { } label && label.IndexOf("Name_", StringComparison.Ordinal) is var at and >= 0
-            ? serials.FindByLabelHash(MessageSerials.EquipmentDescriptions,
-                MessageLibrary.LabelHash(string.Concat(label.AsSpan(0, at), "Text_", label.AsSpan(at + 5))))
-            : null;
-
-    /// <summary>"Attack 299, Hit 99." for an item, in words (the shop's details use it too, #197); null when it has
-    /// no stats.</summary>
-    internal static string? Stats(EquipmentItem? item) => StatList(item) is { } list ? list + "." : null;
-
-    // "Attack 299, Hit 99" with no full stop, for the slot line (#217).
-    private static string? StatList(EquipmentItem? item) =>
-        item is { Stats.Count: > 0 }
-            ? string.Join(", ", item.Stats.Select(stat => string.Create(CultureInfo.InvariantCulture,
-                $"{StatWords[stat.Kind]} {stat.Value}")))
-            : null;
-
-    /// <summary>The equipment record whose name label is serial <paramref name="name"/>'s: a record holds its name
-    /// label's MD5 (docs/findings/equipment-tables-names-and-stats.md). Null for a name that isn't gear (the Item
-    /// screen's uses it too, #932).</summary>
-    internal static EquipmentItem? Named(MessageSerials serials, IEquipmentItems items, int name) =>
-        serials.FindBySerial(name)?.Label is { } label ? items.ByName(MessageLibrary.LabelHash(label)) : null;
-
     // "Attack 299, Hit 99. <description>" for the item named by serial name (#932), either part left out when it isn't known.
     private string? Described(int? name, int? description)
     {
-        var item = name is { } serial && Equipment is { } items && EquipmentOn() ? Named(serials!, items, serial) : null;
-        var stats = Stats(item);
+        var item = name is { } serial && Equipment is { } items && EquipmentOn()
+            ? EquipmentStatWords.Named(serials!, items, serial)
+            : null;
+        var stats = EquipmentStatWords.Stats(item);
         var text = description is { } known ? serials!.TextOf(known, cleaner!) : null;
         return stats is null ? text : text is null ? stats : $"{stats} {text}";
     }
@@ -365,7 +264,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         int? named;
         lock (gate)
         {
-            named = member;
+            named = block!.Member;
         }
         var name = row == 0 || named is not { } serial ? null : serials.TextOf(serial, cleaner!);
         var found = row == 0 ? Ranks.OfProtagonist() : string.IsNullOrWhiteSpace(name) ? null : Ranks.Of(name);
@@ -380,40 +279,27 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         ArgumentNullException.ThrowIfNull(input);
         lock (gate)
         {
-            blockOpen = false;
-            classRunOpen = false;
+            block?.EndInput();
             if (!string.Equals(input.ScreenClass, Items.ScreenClass, StringComparison.Ordinal))
             {
                 // The swap opens over the item list and goes back to it, so only the slots and characters end a visit.
                 itemRows.Elsewhere(keepVisit: string.Equals(input.ScreenClass, Swap.ScreenClass, StringComparison.Ordinal));
                 return;
             }
-            itemRows.Settle(input, slot is >= 1 and <= SlotRows ? worn[slot - 1] : null);
+            itemRows.Settle(input, slot is >= 1 and <= SlotRows ? block?.Worn(slot - 1) : null);
         }
-    }
-
-    private void StartBlock(int? memberSerial)
-    {
-        member = memberSerial;
-        archetype = null;
-        Array.Clear(worn);
-        Array.Clear(wornDescriptions);
-        Array.Clear(wornEffects);
-        pendingEffect = null;
-        lastWorn = null;
-        blockOpen = true;
     }
 
     // "<names>, n of total", each name left out when it isn't known.
     private string Line(ScreenEvent change)
     {
         // Without serials no worn item is taken, so no row is the worn one.
-        if (serials is null)
+        if (serials is null || block is null)
         {
             return change.Positioned();
         }
         int?[] names;
-        string? current = null;
+        string? current;
         string? equipped;
         string? sortLine;
         int? effect;
@@ -423,36 +309,47 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
             // The row the screen marks "E": the one the list opens on (#217), or the worn item's after a sort (#1368).
             equipped = change.Screen == Items && itemRows.IsWorn(change.Index, NameOf(change.RowId)) ? Equipped : null;
             sortLine = change.Screen == Items && itemRows.SortedTo is { } mode ? EquipmentSortLabels.Say(slot, mode) : null;
-            if (change.Screen == Characters)
-            {
-                character = change.Index;
-            }
-            else if (change.Screen == Slots)
-            {
-                slot = change.Index;
-            }
-            var archetypeRow = change.Screen == Characters || (change.Screen == Slots && change.Index == 0);
-            if (archetypeRow)
-            {
-                // The row's own archetype when its line is the one fetched for it, else the line (#857).
-                current = ClassNames.Current(
-                    serials, character < classes.Count ? classes[character] : null, archetype, cleaner!);
-            }
-            names = change.Screen == Characters ? [change.Index == 0 ? null : member]
-                : change.Screen == Items ? [NameOf(change.RowId) ?? itemRows.NameAt(change.Index)]
-                : change.Screen != Slots || change.Index == 0 ? []
-                : change.Index <= SlotRows ? [FirstSlotSerial + change.Index - 1, worn[change.Index - 1]]
-                : [];
+            current = Focus(change);
+            names = NamesOf(change);
         }
-        var protagonist = change.Screen == Characters && change.Index == 0 ? ProtagonistName?.Invoke()
+        string?[] said = [sortLine, Person(change), .. names.Select(serial => serial is { } known ? serials.TextOf(known, cleaner!) : null)];
+        return change.Positioned([.. said, current, equipped, WornStats(change, names), ShortEffect(effect)]);
+    }
+
+    // Keeps the focused character or slot row, and says the row's archetype on the character list and slot row 0: its
+    // own when its line is the one fetched for it, else the line (#857). Call under gate.
+    private string? Focus(ScreenEvent change)
+    {
+        if (change.Screen == Characters)
+        {
+            character = change.Index;
+        }
+        else if (change.Screen == Slots)
+        {
+            slot = change.Index;
+        }
+        var archetypeRow = change.Screen == Characters || (change.Screen == Slots && change.Index == 0);
+        return archetypeRow ? ClassNames.Current(serials!, block!.ClassOf(character), block.Archetype, cleaner!) : null;
+    }
+
+    // The row's name serials: the member, the item, or a slot's label and worn item. Call under gate.
+    private int?[] NamesOf(ScreenEvent change) =>
+        change.Screen == Characters ? [change.Index == 0 ? null : block!.Member]
+            : change.Screen == Items ? [NameOf(change.RowId) ?? itemRows.NameAt(change.Index)]
+            : change.Screen != Slots || change.Index == 0 ? []
+            : change.Index <= SlotRows ? [FirstSlotSerial + change.Index - 1, block!.Worn(change.Index - 1)]
+            : [];
+
+    // The protagonist's typed name on character row 0, or a swap row's member.
+    private string? Person(ScreenEvent change) =>
+        change.Screen == Characters && change.Index == 0 ? ProtagonistName?.Invoke()
             : change.Screen == Swap && change.RowId is { } id ? SwapMember(id)
             : null;
-        string?[] said = [sortLine, protagonist, .. names.Select(serial => serial is { } known ? serials.TextOf(known, cleaner!) : null)];
-        // A slot row says its worn item's stats after the name, as the details key does (#217), while Equipment is on.
-        var wornStats = change.Screen == Slots && change.Index is >= 1 and <= SlotRows && names.Length == 2
+
+    // A slot row says its worn item's stats after the name, as the details key does (#217), while Equipment is on.
+    private string? WornStats(ScreenEvent change, int?[] names) =>
+        change.Screen == Slots && change.Index is >= 1 and <= SlotRows && names.Length == 2
             && names[1] is { } wornName && Equipment is { } tables && EquipmentOn()
-                ? StatList(Named(serials, tables, wornName))
+                ? EquipmentStatWords.List(EquipmentStatWords.Named(serials!, tables, wornName))
                 : null;
-        return change.Positioned([.. said, current, equipped, wornStats, ShortEffect(effect)]);
-    }
 }
