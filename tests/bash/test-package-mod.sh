@@ -43,6 +43,25 @@ for switch in sub/opt-in-testing.txt sub/opt-in-inspector.txt dev-mode.txt sub/d
   check "a refused package gets no list" [ ! -e "$WORK/bad/package-files.txt" ]
 done
 
+# Windows drops a name's trailing dots and spaces, so a zip entry named dev-mode.txt. unzips as the flag (#1836's
+# review). A name that only starts like one, dev-mode.txt.bak, is a different file and is listed.
+for switch in 'dev-mode.txt.' 'Dev-Mode.txt. .' 'dev-mode.txt ' 'sub/opt-in-testing.txt..'; do
+  rm -rf "$WORK/bad"
+  mkdir -p "$WORK/bad/sub"
+  echo x > "$WORK/bad/Metaphor.Hooks.dll"
+  : > "$WORK/bad/$switch"
+  bash "$ROOT/scripts/release/package-mod.sh" --list "$WORK/bad" > /dev/null 2>&1
+  status=$?
+  check "a package holding '$switch' is refused" [ "$status" -eq 1 ]
+done
+rm -rf "$WORK/near"
+mkdir -p "$WORK/near"
+echo x > "$WORK/near/Metaphor.Hooks.dll"
+: > "$WORK/near/dev-mode.txt.bak"
+bash "$ROOT/scripts/release/package-mod.sh" --list "$WORK/near" > /dev/null 2>&1
+status=$?
+check "a package holding dev-mode.txt.bak is listed" [ "$status" -eq 0 ]
+
 # The mod's File.Exists follows a link, so a link named dev-mode.txt turns dev mode on as a file does.
 rm -rf "$WORK/bad"
 mkdir -p "$WORK/bad"

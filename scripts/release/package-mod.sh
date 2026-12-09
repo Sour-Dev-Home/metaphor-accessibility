@@ -22,10 +22,11 @@ write_list() { # write_list FOLDER
 # A package never carries a session switch (#783): opt-in-*.txt files turn on testing features and development hooks,
 # and dev-mode.txt every debug feature (ADR 0034), so a release that held one would hand players what a by-ear session
 # is for. Any entry of those names counts, in any case, as Windows matches them: not only a file, so a folder or a link
-# named so can't slip through.
+# named so can't slip through. Nor can trailing dots and spaces, which Windows drops from a name, so dev-mode.txt. unzips
+# as the flag (GNU find's -iregex, whose default syntax is Emacs').
 refuse_session_switches() { # refuse_session_switches FOLDER
   local found
-  found="$(cd "$1" && find . \( -iname 'opt-in-*.txt' -o -iname 'dev-mode.txt' \) -print)"
+  found="$(cd "$1" && find . -iregex '.*/\(opt-in-[^/]*\.txt\|dev-mode\.txt\)[. ]*' -print)"
   if [ -n "$found" ]; then
     echo "package-mod: the package holds a session switch, which a release never ships: $found" >&2
     exit 1
