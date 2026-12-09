@@ -24,7 +24,7 @@ internal static class ListFocus
         var position = change.SayPositions ? $"{change.Index + 1} of {count}" : $"{change.Index + 1}";
         var item = label(change.Index) is { } text ? change.SayPositions ? $"{text}, {position}" : text : position;
         return new Announcement(
-            change.Change == ScreenChange.Entered && !string.IsNullOrEmpty(heading) ? $"{heading}{Joiner(heading)}{item}" : item,
+            change.Change == ScreenChange.Entered ? Headed(heading, item) : item,
             Interrupt: true)
         {
             Kind = SpeechKind.Navigation,
@@ -38,6 +38,11 @@ internal static class ListFocus
         ArgumentNullException.ThrowIfNull(change);
         return change.Position();
     }
+
+    /// <summary><paramref name="item"/> after <paramref name="heading"/>, as an entered screen says them, or the item
+    /// alone when there is no heading.</summary>
+    public static string Headed(string? heading, string item) =>
+        string.IsNullOrEmpty(heading) ? item : $"{heading}{Joiner(heading)}{item}";
 
     // A heading that ends a sentence, such as a dialog's question (#569), is followed by a space, not a comma.
     private static string Joiner(string heading) => heading[^1] is '.' or '?' or '!' ? " " : ", ";
