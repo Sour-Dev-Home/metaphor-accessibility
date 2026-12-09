@@ -191,6 +191,7 @@ internal static class HookServicesBuilder
             Field = field,
             FieldPlace = context.Find<FieldPlace>(),
             FieldPause = context.Find<SettingsFieldPause>(),
+            MovieCuePause = context.Find<MovieCuePause>(),
             TravelMapList = context.Find<TravelMapList>(),
             ArchetypeTreeList = context.Find<ArchetypeTreeList>(),
             MissionTable = missionTable,

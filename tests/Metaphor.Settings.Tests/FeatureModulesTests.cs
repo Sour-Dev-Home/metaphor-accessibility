@@ -268,6 +268,58 @@ public sealed class FeatureModulesTests
         Assert.Equal(expected, rates);
     }
 
+    // #1018: the dialogue wiring provides the cue pause the movie playing step's hook finds; with movieCuePauses on, a
+    // movie card's cue arms it as the movie's file compiles, the cue reached pauses the movie and is said, and the
+    // details key, with no dialogue window open, lets the movie go on. Off, nothing pauses and nothing is said.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AMovieCuePausesTheMovieAndTheDetailsKeyLetsItGoOn(bool settingOn)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"metaphor-movie-cue-{Guid.NewGuid():N}");
+        var scene = Path.Combine(folder, "data", "scene-cards", "e90_002_001");
+        Directory.CreateDirectory(scene);
+        try
+        {
+            File.WriteAllText(
+                Path.Combine(scene, SceneCards.FileName),
+                """{"kind": "movie", "entries": [{"type": "cue", "at": 5, "brief": "Lightning over the sea."}]}""");
+            var registered = Registered(withReport: false, modFolder: folder);
+            var context = registered.Context;
+            var said = (RecordingAnnouncer)context.Announcer;
+            context.Settings.Load(
+                $$"""{ "speech": { "sceneDescriptions": true, "movieCuePauses": {{(settingOn ? "true" : "false")}} } }""");
+            var pause = context.Find<MovieCuePause>();
+            Assert.NotNull(pause);
+
+            context.Events.Compiled(new MessageFileCompiled("event/e90_002_001.msg", 1, ""));
+            var atCue = pause.Frame(3, 5.0);
+            // The mod's own pause comes back through the movie manager's pause hook.
+            context.MoviePauseCalls.Paused(3, paused: atCue == MovieCueAction.Pause);
+            const int F3 = 0x72;
+            var dialogueControls = registered.Added[typeof(DialogueModule)];
+            foreach (var control in dialogueControls)
+            {
+                control.Keys([F3]);
+            }
+            foreach (var control in dialogueControls)
+            {
+                control.Keys([]);
+            }
+
+            Assert.Equal(settingOn ? MovieCueAction.Pause : MovieCueAction.None, atCue);
+            Assert.Equal(settingOn, said.Said.Any(line => line.Text == "Lightning over the sea."));
+            Assert.Equal(settingOn ? MovieCueAction.Resume : MovieCueAction.None, pause.Frame(3, 5.0));
+            Assert.False(pause.Holding);
+            // Nothing held and no window open: the key is the game's again.
+            Assert.All(dialogueControls, control => Assert.Equal([F3], control.Keys([F3])));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     // #1446: the menu's wiring provides the field's quiet read: true only while F2 is open and field.quietInSettings is on
     // (the default), false again on close.
     [Theory]
@@ -597,7 +649,7 @@ public sealed class FeatureModulesTests
     private static Registration Registered(
         bool withReport, IBattlePurse? purse = null, StringWriter? reportText = null, FreeRoamNow? freeRoam = null,
         MessageLog? log = null, bool fieldRoaming = false, BoundKeys? boundKeys = null,
-        Core.Logging.IPlaythroughProbeReads? probes = null, IUnitArchetypes? units = null)
+        Core.Logging.IPlaythroughProbeReads? probes = null, IUnitArchetypes? units = null, string? modFolder = null)
     {
         var announcer = new RecordingAnnouncer();
         var library = new MessageLibrary();
@@ -611,7 +663,7 @@ public sealed class FeatureModulesTests
             Cues = new SilentCuePlayer(),
             Report = withReport ? new ReportLog(reportText ?? new StringWriter(), () => 0, []) : null,
             Log = log,
-            ModFolder = Path.Combine(Path.GetTempPath(), "metaphor-settings-tests-no-such-folder"),
+            ModFolder = modFolder ?? Path.Combine(Path.GetTempPath(), "metaphor-settings-tests-no-such-folder"),
             Events = new MessageEvents(),
             Cursors = new CursorEvents(),
             Screens = new MenuScreens(KnownScreens.All),
