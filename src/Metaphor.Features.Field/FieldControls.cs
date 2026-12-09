@@ -108,8 +108,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
     /// without one the key reaches the game. "Where am I" ends with <paramref name="date"/>'s line while
     /// <see cref="FieldFeature.HudDate"/> is on (#192). While <paramref name="fieldIdle"/> reads true (the game's own
     /// free roam, before the gates) a held key of a feature that is on is kept from the game even with the gate shut, so
-    /// the first press after a map loads doesn't turn the camera (#1539); it acts once the gate opens. The beacon plans
-    /// its routes through <paramref name="routeRun"/>, the thread pool when null (#1871).</summary>
+    /// the first press after a map loads doesn't turn the camera (#1539); it acts once the gate opens.</summary>
     public FieldControls(
         Func<FieldBindings> bindings, Func<FieldFeature, bool> isOn, IFieldReads field, FieldPlace place,
         IAnnouncer announcer, ICuePlayer cues, Func<long> milliseconds, Action<string>? log = null,

@@ -254,6 +254,7 @@ public sealed class FieldModule : IFeatureModule
             // The game's own free roam, before the input-lock and settings-menu gates (#1539): a held field key stays
             // from the game while the lock shuts the gate after a map loads.
             gameField.InFreeRoam,
+            // The beacon's route plans run on the context's scheduler: the thread pool in the game (#1871).
             BackgroundRun.On<RoutePlan>(context.Background));
         if (hudDate is not null)
         {

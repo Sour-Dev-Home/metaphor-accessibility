@@ -11,8 +11,8 @@ namespace Metaphor.Composition;
 
 /// <summary>The hook layer's game reads with each value passing through a read boundary (#1872, ADR 0035): recording
 /// in dev mode, answering from a recording in a replay. Every member of every read interface is forwarded here, its
-/// defaults included, so a read can't slip past; <c>RecordedReadsTests</c> checks each is. The archive and the pad's
-/// motors aren't reads of game state and pass as they are.</summary>
+/// defaults included, so a read can't slip past; <c>RecordedReadsTests</c> checks each is. The archive, the pad's
+/// motors, the clock and the background scheduler (#1871) aren't reads of game state and pass as they are.</summary>
 public static class RecordedReads
 {
     /// <summary><paramref name="reads"/> with every read through <paramref name="boundary"/>. Each typed name read is
