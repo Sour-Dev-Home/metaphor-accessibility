@@ -1,0 +1,110 @@
+namespace Metaphor.Features.Field;
+
+/// <summary>Where the objective key guides when the field has no waypoint or marker for the objective
+/// (<see cref="ObjectiveGuide"/>): with the story guess on, its trigger here or the exit toward the field holding the next
+/// triggers (#652); else, with the exit fallback on, the exit that leads on (#1215), preferring one into a field with a
+/// marker for the row (<paramref name="marked"/>: field <c>a, b</c>, row) or, with <paramref name="ahead"/>, a later
+/// row's field by the look-ahead rule (#1593).</summary>
+internal sealed class ObjectiveFallback(
+    ExitFallback? exits, StoryTriggerGuess? story, ObjectiveFieldIndex? ahead, Func<int, bool?> storyFlag,
+    Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf, Func<int, int, int, bool> marked)
+{
+    /// <summary>Whether the exit fallback is there and its setting on.</summary>
+    public bool ExitsOn => exits is { } fallback && fallback.IsOn();
+
+    /// <summary>Starts reading field <paramref name="file"/>'s story triggers, and its exits while either part is on.</summary>
+    public void Poll((int A, int B) file)
+    {
+        story?.Poll(file.A, file.B);
+        if (exits is { } fallback && (fallback.IsOn() || story?.IsOn() == true))
+        {
+            _ = fallback.Exits.For(file.A, file.B);
+        }
+    }
+
+    /// <summary>The story guess's answer, else the exit fallback's, or null to say what is said without them. The story
+    /// guess plans routes only with <paramref name="route"/>.</summary>
+    public ObjectiveAnswer? Answer(int map, (int A, int B) file, FieldPose pose, int row, bool route) =>
+        StoryAnswer(map, file, pose, route) ?? ExitAnswer(map, file, pose, row);
+
+    /// <summary>The Debug log's part: " exits=collision_002->151/0@(9409,2300,-19199)[done 0x292e=0 open]" with the
+    /// fallback: "off" with its setting off, "loading" or "unreadable"; then " leadsOn=&lt;volume&gt;" or "none" with a
+    /// pose and a row; then " story=" and the guess's record with the story guess.</summary>
+    public string Describe(int? map, (int A, int B)? file, FieldPose? pose, int? row) =>
+        Exits(file, map, pose, row) +
+        (story is null ? "" : " story=" + story.Describe(map, file, pose is { } p ? new(p.X, p.Y, p.Z) : null, storyFlag));
+
+    // With the fallback on (#1215): the exit that leads on, "loading" while the field's exits are read, or null to say
+    // what is said without it.
+    private ObjectiveAnswer? ExitAnswer(int map, (int A, int B) file, FieldPose pose, int row)
+    {
+        if (exits is not { } fallback || !fallback.IsOn())
+        {
+            return null;
+        }
+        if (fallback.Exits.For(file.A, file.B) is not { } found)
+        {
+            return fallback.Exits.Loading(file.A, file.B) ? new(null, ObjectiveGuide.LoadingText) : null;
+        }
+        if (LeadingOn(found, map, pose, row) is not { } exit)
+        {
+            return null;
+        }
+        return Beacon.Arrived(Math.Sqrt(ObjectiveGuide.Ground(pose, exit.X, exit.Z)), inReach: false)
+            ? new(null, ObjectiveGuide.ArrivedText)
+            : new(new BeaconTarget(new FieldUnit(FieldKind.Person, exit.X, exit.Y, exit.Z, FieldExits.TargetName), null), null);
+    }
+
+    // With the story guess on (#652): its trigger here (a door into another map named as the exit), else the open exit
+    // into a field holding the next triggers; null to fall back to the current behaviour.
+    private ObjectiveAnswer? StoryAnswer(int map, (int A, int B) file, FieldPose pose, bool route)
+    {
+        if (story?.Pick(map, file, new(pose.X, pose.Y, pose.Z), storyFlag, route) is not { } pick)
+        {
+            return null;
+        }
+        if (pick.Trigger is not null)
+        {
+            var name = pick.Exit ? FieldExits.TargetName : ObjectiveGuide.TargetName;
+            return Beacon.Arrived(Math.Sqrt(ObjectiveGuide.Ground(pose, pick.Place.X, pick.Place.Z)), inReach: false)
+                ? new(null, ObjectiveGuide.ArrivedText)
+                : new(new BeaconTarget(new FieldUnit(FieldKind.Person, pick.Place.X, pick.Place.Y, pick.Place.Z, name), null), null);
+        }
+        bool Toward(int to) => fieldOf(to) is { } next && pick.Toward.Contains(MapIconPoints.FieldName(next.A, next.B));
+        if (exits?.Exits.For(file.A, file.B) is not { } found || !found.Any(exit => FieldExits.IsOpen(exit, storyFlag) && Toward(exit.To.Map)) ||
+            FieldExits.LeadingOn(found, map, pose.X, pose.Z, storyFlag, Toward) is not { } leads)
+        {
+            return null;
+        }
+        return Beacon.Arrived(Math.Sqrt(ObjectiveGuide.Ground(pose, leads.X, leads.Z)), inReach: false)
+            ? new(null, ObjectiveGuide.ArrivedText)
+            : new(new BeaconTarget(new FieldUnit(FieldKind.Person, leads.X, leads.Y, leads.Z, FieldExits.TargetName), null), null);
+    }
+
+    // The open exit that leads on (FieldExits.LeadingOn), preferring one into a field with a marker for the row, else by
+    // the look-ahead rule (#1593) a later row's target; markers are read on the first ask, so it holds from the next.
+    private FieldExit? LeadingOn(IReadOnlyList<FieldExit> found, int map, FieldPose pose, int row)
+    {
+        bool Marked(int to) => fieldOf(to) is { } next && marked(next.A, next.B, row);
+        var later = ahead is null || found.Any(exit => Marked(exit.To.Map)) ? null : ahead.Later(row, objectives());
+        return FieldExits.LeadingOn(found, map, pose.X, pose.Z, storyFlag, later is null ? Marked
+            : to => fieldOf(to) is { } next && later.Contains(MapIconPoints.FieldName(next.A, next.B)));
+    }
+
+    // " exits=..." with the fallback (#1215), as Describe says; nothing without it.
+    private string Exits((int A, int B)? file, int? map, FieldPose? pose, int? row)
+    {
+        if (exits is not { } fallback)
+        {
+            return "";
+        }
+        var found = fallback.IsOn() && file is { } asked ? fallback.Exits.For(asked.A, asked.B) : null;
+        var state = !fallback.IsOn() ? "off" : file is not { } at ? "no field"
+            : found is not null ? FieldExits.Describe(found, storyFlag)
+            : fallback.Exits.Loading(at.A, at.B) ? "loading" : "unreadable";
+        var leads = found is not null && map is { } id && pose is { } where && row is { } current
+            ? " leadsOn=" + (LeadingOn(found, id, where, current)?.Volume ?? "none")
+            : "";
+        return " exits=" + state + leads;
+    }
+}
