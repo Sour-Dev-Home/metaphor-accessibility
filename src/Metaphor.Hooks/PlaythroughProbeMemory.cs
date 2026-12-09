@@ -16,15 +16,16 @@ internal sealed class PlaythroughProbeMemory(GameDataRead data, BgmObjectRead bg
     /// <summary>The opt-in file; <c>session.ps1 run -OptIn playthrough-probes</c> adds it.</summary>
     public const string OptInFile = "opt-in-playthrough-probes.txt";
 
-    /// <summary>The reads when <see cref="OptInFile"/> is in <paramref name="modFolder"/>, else null.</summary>
+    /// <summary>The reads in <paramref name="devMode"/> when <see cref="OptInFile"/> is in <paramref name="modFolder"/>,
+    /// else null.</summary>
     public static IPlaythroughProbeReads? OptedIn(
-        string modFolder, GameDataRead data, BgmObjectRead bgm, FieldGlobal followers)
+        string modFolder, DevMode devMode, GameDataRead data, BgmObjectRead bgm, FieldGlobal followers)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(bgm);
         ArgumentNullException.ThrowIfNull(followers);
         return HookOptIn.Decide(
-                devOnly: true, OptInFile, devBuild: true, name => File.Exists(Path.Combine(modFolder, name))) ==
+                devOnly: true, OptInFile, devMode, name => File.Exists(Path.Combine(modFolder, name))) ==
             HookInclusion.Included
             ? new PlaythroughProbeMemory(data, bgm, followers)
             : null;

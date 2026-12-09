@@ -9,8 +9,8 @@ public sealed class GameHookAttribute(params string[] gameBuilds) : Attribute
     /// <summary>The supported game builds' SHA-256 identifiers.</summary>
     public IReadOnlyList<string> GameBuilds { get; } = gameBuilds;
 
-    /// <summary>A hook for development only, such as a spike's listening hook: the loader installs it in Debug builds
-    /// and never in Release, which players get. It's still compiled and checked like any other hook.</summary>
+    /// <summary>A hook for development only, such as a spike's listening hook: the loader installs it only in dev mode
+    /// (ADR 0034), never in a player's run. It's still compiled and checked like any other hook.</summary>
     public bool DevOnly { get; init; }
 
     /// <summary>For a risky hook, the bare name of a file that must be in the mod's folder for it to install; null for

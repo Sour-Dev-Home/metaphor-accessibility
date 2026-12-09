@@ -44,7 +44,8 @@ comments. Unknown widths are `[NEEDS VERIFICATION]` until the disassembly or a r
 
 A class in `src/Metaphor.Hooks` ([example](../../../src/Metaphor.Hooks/MessageListeningHooks.cs)):
 
-- `[GameHook(GameBuilds.<build>)]`, and `DevOnly = true` for a spike: the loader installs it only in Debug builds.
+- `[GameHook(GameBuilds.<build>)]`, and `DevOnly = true` for a spike: the loader installs it only in dev mode
+  ([ADR 0034](../../adr/0034-one-build-with-a-hidden-dev-mode.md)), which a session deploy turns on.
   A risky spike hook also takes `OptInFile = "<bare-name>.txt"`: it installs only when that file is in the mod's
   folder ([files a run can leave](deploy-a-dev-build.md#files-a-run-can-leave-in-the-mods-folder)). A hook on a
   function in `.text1` keeps one of the two in every build (architecture rule 15, ADR 0010).

@@ -93,7 +93,7 @@ public enum CampMenusFeature
     ArchetypeTreeDescription,
 
     /// <summary>The Archetype Tree's needed ranks and affinities on the details key (#160, #933), while tested.</summary>
-    [SettingKey("speech", "archetypeTreeValues", "Archetype Tree ranks and affinities", Testing = true, Order = 1099,
+    [SettingKey("speech", "archetypeTreeValues", "Archetype Tree ranks and affinities", Testing = true, Order = 1101,
         Description = "On the Archetype Tree, the details key (F3, or R3 on the pad) says the rank each needed " +
         "archetype must reach, then the archetype's affinities (\"weak to Fire, resists Wind\"). Needs `archetypeTree`.")]
     ArchetypeTreeValues,
