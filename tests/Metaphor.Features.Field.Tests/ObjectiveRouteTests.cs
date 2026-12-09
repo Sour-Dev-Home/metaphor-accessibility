@@ -158,6 +158,16 @@ public sealed class ObjectiveRouteTests
         Assert.Equal((500f, 42f, 500f), Target(guide, 7, (0, 42, 0)));
     }
 
+    [Theory]
+    [InlineData(500f)]
+    [InlineData(null)]
+    public void AWaypointsHeightRidesOnTheBeaconsTargetAndNoneStaysNone(float? y)
+    {
+        var guide = Made(new ObjectiveWaypoint("f_0001_002", 1, 5000, 0, Y: y));
+
+        Assert.Equal(y, guide.Find(7, new FieldPose(0, 0, 0, 0)).Target?.Height);
+    }
+
     private static ObjectiveGuide Made(params ObjectiveWaypoint[] route) => new(
         flag => flag is 0x1165 or 0x1166, () => [new(0x1165, "A0"), new(0x1166, "A1")],
         map => map == 7 ? (1, 2) : null,

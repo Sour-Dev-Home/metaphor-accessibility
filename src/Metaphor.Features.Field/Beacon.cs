@@ -11,7 +11,10 @@ namespace Metaphor.Features.Field;
 /// <summary>What the beacon guides to: a unit as the nearby list read it, and the door reach value read with it.</summary>
 /// <param name="Unit">The target, at the position it had when picked.</param>
 /// <param name="DoorReachValue">As <see cref="FieldView.DoorReachValue"/>, for the target's reach test.</param>
-public sealed record BeaconTarget(FieldUnit Unit, int? DoorReachValue);
+/// <param name="Height">The floor the target is on, when known (#1777): arriving then needs the player within
+/// <see cref="WaypointRoute.ReachHeight"/> of it; null, the unit's own height isn't trusted and the ground distance
+/// alone decides.</param>
+public sealed record BeaconTarget(FieldUnit Unit, int? DoorReachValue, float? Height = null);
 
 /// <summary>A repeating tone toward a target picked from the nearby list (#183): panned by its bearing from the camera's
 /// heading (what is ahead on screen; the player's facing when the camera isn't read), higher ahead than behind (stereo
@@ -311,7 +314,7 @@ public sealed class Beacon
                         return;
                     }
                     var (far, _, inReach) = Nearby.Measure(pose, guided.Unit, guided.DoorReachValue);
-                    if (Arrived(far, inReach))
+                    if (Arrived(far, inReach) && WaypointRoute.SameFloor(pose, guided.Height))
                     {
                         EndLocked();
                         reached = Name(guided);

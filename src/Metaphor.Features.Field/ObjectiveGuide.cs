@@ -205,7 +205,7 @@ public sealed class ObjectiveGuide
         {
             return new(null, ArrivedText);
         }
-        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null), null);
+        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null, y), null);
     }
 
     // With the fallback on (#1215): the exit that leads on, "loading" while the field's exits are read, or null to say
