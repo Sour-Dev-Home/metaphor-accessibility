@@ -1,4 +1,4 @@
-namespace Metaphor.Settings.Tests.FieldWalk;
+namespace Metaphor.FieldWalk;
 
 /// <summary>Where a virtual walk's mod runs its background reads (<see cref="Composition.GameReads.Background"/>,
 /// #1871): each waits in a queue until the walk runs them all between two frames, so a read the mod starts always ends
@@ -32,14 +32,6 @@ public sealed class FrameScheduler : TaskScheduler
     // A task the walk's thread waits on runs there and then; left queued, the wait would never end.
     protected override bool TryExecuteTaskInline(Task task, bool taskWasPreviouslyQueued) => Run(task);
 
-    protected override IEnumerable<Task> GetScheduledTasks()
-    {
-        lock (gate)
-        {
-            return [.. queue];
-        }
-    }
-
     private bool Run(Task task)
     {
         var done = TryExecuteTask(task);
@@ -48,6 +40,14 @@ public sealed class FrameScheduler : TaskScheduler
             Interlocked.Increment(ref ran);
         }
         return done;
+    }
+
+    protected override IEnumerable<Task> GetScheduledTasks()
+    {
+        lock (gate)
+        {
+            return [.. queue];
+        }
     }
 
     private Task? Next()

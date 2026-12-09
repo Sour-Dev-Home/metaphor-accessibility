@@ -1,0 +1,192 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using Metaphor.Core.Cues;
+using Metaphor.Features.Field;
+
+namespace Metaphor.FieldWalk;
+
+/// <summary>A player of a virtual walk (#1871).</summary>
+public interface IWalkPlayer
+{
+    /// <summary>Its name in summaries: <c>follow-the-mod</c> or <c>route</c>.</summary>
+    string Name { get; }
+
+    /// <summary>Plays the walk until it is finished or the player gives up.</summary>
+    void Play(WalkSession session);
+}
+
+/// <summary>The player who can't see the map (#1871): it knows nothing of the ground or the target and acts only on what
+/// the mod says and plays, as a blind player would. It presses the objective key, walks toward each guidance beep (left
+/// or right by its pan, ahead or behind by its pitch), so it turns where the beep turns at a route point; on a bump it
+/// sidesteps across the beep's way, one side then the other; on "Reached" it steps on and confirms. When the beep has
+/// been silent for <see cref="LostMilliseconds"/>, or the mod says guidance ended, it presses the key again. It gives
+/// up when the mod says twice there is no guidance, or after <see cref="MaxObjectivePresses"/> presses; the walk's
+/// budget stops it otherwise.</summary>
+public sealed class FollowTheModPlayer : IWalkPlayer
+{
+    /// <summary>How long it holds the keys between listens.</summary>
+    public const int TickMilliseconds = 100;
+
+    /// <summary>How long a silent beacon means it is lost: over two of the beep's slowest intervals
+    /// (<see cref="Beacon.FarIntervalMilliseconds"/>).</summary>
+    public const int LostMilliseconds = 3000;
+
+    /// <summary>How long a sidestep after a bump lasts.</summary>
+    public const int SidestepMilliseconds = 500;
+
+    /// <summary>How long it walks on after "Reached", to step onto the spot.</summary>
+    public const int StepOnMilliseconds = 600;
+
+    /// <summary>How long it waits after "still loading" before asking again.</summary>
+    public const int RetryMilliseconds = 1000;
+
+    /// <summary>How many times it presses the objective key before it gives up.</summary>
+    public const int MaxObjectivePresses = 8;
+
+    /// <summary>How many "no guidance" answers it takes before it gives up.</summary>
+    public const int MaxNoGuidance = 2;
+
+    // The mod's answers that mean it has nothing to guide to here.
+    private static readonly string[] NoGuidance =
+        [ObjectiveGuide.NoPointsText, ObjectiveGuide.NoMarkerText, ObjectiveGuide.NoObjectiveText, ObjectiveGuide.NotReadyText];
+
+    private readonly int objectiveKey;
+
+    /// <summary>A player that presses <paramref name="objectiveKey"/> for guidance, the default O unless given.</summary>
+    public FollowTheModPlayer(int? objectiveKey = null) =>
+        this.objectiveKey = objectiveKey ?? FieldBindings.Default.ObjectiveKey;
+
+    public string Name => "follow-the-mod";
+
+    public void Play(WalkSession session) => Follow(session);
+
+    [SuppressMessage("Performance", "CA1859", Justification = "The seat is all a player who can't see may use: no map, no goal.")]
+    private void Follow(IWalkSeat seat)
+    {
+        var state = new State(seat, objectiveKey);
+        state.Ask("presses O for the objective");
+        while (!seat.Finished)
+        {
+            var (lines, cues) = seat.Hear();
+            if (state.Answer(lines))
+            {
+                continue;
+            }
+            state.Listen(cues);
+            if (seat.Finished)
+            {
+                break;
+            }
+            if (seat.Elapsed - state.LastHeard > LostMilliseconds)
+            {
+                state.Ask("lost: no beep for 3 s, presses O");
+                continue;
+            }
+            seat.Hold(TickMilliseconds, state.Keys());
+        }
+    }
+
+    // One walk's memory: the way the last beep pointed, when it was heard, and the sidestep under way.
+    private sealed class State(IWalkSeat seat, int objectiveKey)
+    {
+        private double? bearing;
+        private int presses;
+        private int noGuidance;
+        private int bumps;
+        private long sidestepUntil = -1;
+        private int[] sidestep = [];
+
+        public long LastHeard { get; private set; }
+
+        // Presses the objective key, unless it has pressed it too often.
+        public void Ask(string why)
+        {
+            if (++presses > MaxObjectivePresses)
+            {
+                seat.GiveUp(string.Create(CultureInfo.InvariantCulture,
+                    $"pressed O {MaxObjectivePresses} times without arriving"));
+                return;
+            }
+            seat.Act(why);
+            bearing = null;
+            seat.Press(objectiveKey);
+            LastHeard = seat.Elapsed;
+        }
+
+        // Acts on what the mod said; true when that took the turn.
+        public bool Answer(IReadOnlyList<string> lines)
+        {
+            foreach (var line in lines)
+            {
+                if (line.StartsWith("Reached ", StringComparison.Ordinal))
+                {
+                    StepOn(line);
+                    return true;
+                }
+                if (NoGuidance.Any(text => line.StartsWith(text, StringComparison.Ordinal)))
+                {
+                    if (++noGuidance >= MaxNoGuidance)
+                    {
+                        seat.GiveUp($"the mod gave no guidance: \"{line}\"");
+                        return true;
+                    }
+                    seat.Hold(RetryMilliseconds);
+                    Ask("no guidance yet, presses O again");
+                    return true;
+                }
+                if (line.StartsWith(ObjectiveGuide.LoadingText, StringComparison.Ordinal))
+                {
+                    seat.Hold(RetryMilliseconds);
+                    Ask("still loading, presses O again");
+                    return true;
+                }
+                if (line.StartsWith(Beacon.OffText, StringComparison.Ordinal))
+                {
+                    Ask("guidance ended, presses O");
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Takes the latest beep's way, and sidesteps on a bump.
+        public void Listen(IReadOnlyList<CueCall> cues)
+        {
+            foreach (var call in cues)
+            {
+                if (call is { Channel: ToneChannel.Guidance, Tone: { } tone })
+                {
+                    bearing = WalkKeys.Heard(tone);
+                    LastHeard = seat.Elapsed;
+                }
+                else if (call is { Channel: ToneChannel.Bump, Tone: not null })
+                {
+                    // One side twice, then the other: along a wall, then back the other way.
+                    var left = (bumps++ / 2) % 2 == 0;
+                    sidestep = WalkKeys.For((bearing ?? 0) + (left ? Math.PI / 2 : -Math.PI / 2));
+                    sidestepUntil = seat.Elapsed + SidestepMilliseconds;
+                    seat.Act(left ? "bumped: sidesteps left" : "bumped: sidesteps right");
+                }
+            }
+        }
+
+        // The keys for the next tick: the sidestep, the beep's way, or none.
+        public int[] Keys() =>
+            seat.Elapsed < sidestepUntil ? sidestep : bearing is { } way ? WalkKeys.For(way) : [];
+
+        // "Reached": confirms, steps on toward where the beep was, confirms again, then asks for the next step.
+        private void StepOn(string line)
+        {
+            seat.Act($"heard \"{line}\": confirms and steps on");
+            var onward = bearing is { } way ? WalkKeys.For(way) : [WalkKeys.W];
+            bearing = null;
+            seat.Press(WalkKeys.Confirm);
+            seat.Hold(StepOnMilliseconds, onward);
+            seat.Press(WalkKeys.Confirm);
+            if (!seat.Finished)
+            {
+                Ask("presses O for the next step");
+            }
+        }
+    }
+}

@@ -1,4 +1,4 @@
-namespace Metaphor.Settings.Tests.FieldWalk;
+namespace Metaphor.FieldWalk;
 
 /// <summary>How the player sets off a thing's story effects.</summary>
 public enum TriggerKind
