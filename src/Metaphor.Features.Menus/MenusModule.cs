@@ -309,7 +309,8 @@ public sealed class MenusModule : IFeatureModule
         events.ObserveSerials(equipmentFocus);
         context.Cursors.Observe(equipmentFocus);
         // The Skill (#215) and Party, Status and Tactics (#218) screens, each behind its own setting while tested.
-        var skillFocus = new SkillFocus(serials, context.Output(MenusFeature.SkillMenu).Through(reader), cleaner)
+        // Its focus lines are kept for the repeat binding too (#1761); #1429: wiring only, the file is left unsplit.
+        var skillFocus = new SkillFocus(serials, focusedRow.Tap(context.Output(MenusFeature.SkillMenu).Through(reader)), cleaner)
         {
             ProtagonistName = Protagonist,
             SayPositions = SayPositions,

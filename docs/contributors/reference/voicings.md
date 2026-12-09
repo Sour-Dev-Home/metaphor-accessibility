@@ -114,7 +114,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Item window (loot, a chest's contents) | The item's description, after "Got <item>" (the last item's, with several) | The item window opens (not a field pickup) | none yet | queue | no | yes (`repeatLoot`), for 30 seconds | Metaphor.Features.Menus/ItemGetNotice.cs:143 |
 | Menus | Post-battle | "New archetype for <member>: <name>" | A member gains an archetype | Notice | queue | no | no | Metaphor.Features.Menus/NewArchetypeNotice.cs:37 |
 | Menus | Camp > Item | Tab, row, count (`itemMenuCounts`), position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/ItemFocus.cs:105, :129, :209 |
-| Menus | Camp > Skill | Member, tab, skill, position | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/SkillFocus.cs:100, :104, :175 |
+| Menus | Camp > Skill | Member, tab, skill, position | Entering and each focus move | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/SkillFocus.cs:100, :104, :184 |
 | Menus | Camp > Skill | The skill's description, then a Synthesis's partner lines (#1104) | Details key (F3, R3) | Key | interrupt | yes | no | Metaphor.Features.Menus/SkillFocus.cs:113 |
 | Menus | Camp > Equipment | "Equipment", position; a gear row "equipped" on the worn item, "Sorted by Hit" after a sort | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/EquipmentFocus.cs:169 |
 | Menus | Camp > Party, Tactics | Member, "n of total" | Entering and each focus move | Navigation | interrupt | yes | no | Metaphor.Features.Menus/PartyFocus.cs:160 |
@@ -181,10 +181,12 @@ the game wants; what that costs is below.
 |---|---|---|---|
 | Loot screen (`repeatLoot`) | The item description the window said, the last item's with several | Nothing the mod reads says when the window closes `[NEEDS VERIFICATION]`: the line is offered for 30 seconds, so an X press in the field soon after still says it (and attacks, the game's own X). Whether the window itself uses X is `[NEEDS VERIFICATION]` | `ItemGetNotice.OnScreen` (the 30-second bound); a new window clears it; a field pickup never sets it |
 | A menu's focused row (`repeatRow`) | The last focus line of the screens that speak through the menus' shared speech (see the "yes (`repeatRow`)" rows) | A screen where the game's own action is X: it acts as well as the row being said, since the key is not hidden; which screens those are is `[NEEDS VERIFICATION]` (no per-screen X table is saved). Key Configuration while it waits for a key: the press is the binding, so repeat says nothing. The pad's X there is the game's own press: `InputFrame.Pad` hands Key Configuration every button as read (#1324), so no control takes it, and the repeat hears it only through `IKeyConfigPadControls` (#1756; found by ear on game build 548ddc95 with the Debug mod: X on a Key Configuration row said nothing while R did, and the session's message log showed each X read handed to the game on that screen; read `InputFrame.Pad`); Esc ends the wait (#1753), a pad cancel button is `[NEEDS VERIFICATION]` | `KeyConfigPrompt.Waiting` (cleared by Esc through `KeyConfigPrompt.Keys`) through `FocusedRowMemory.Blocked`; a screen left forgets the row |
+| Camp Skill screen (#1761, round 2) | The last line the Skill screen said: member, tab or skill row (its output is tapped like the shared speech) | X on this screen as a game action is `[NEEDS VERIFICATION]`: no per-screen X table is saved, and the only X facts are Wield Arms in battle and the melee in the field (`action-default-keys-by-log-2026-12-01c.md`, action 78). The key is not hidden from the game, so if X does something here it acts as well as the row being said | `FocusedRowMemory` forgets at a screen left and at the first free-roam read (#1760) |
 
-Left out: every screen that speaks through its own output rather than the shared menu speech (the System menu, Battle
-Order and confirm, Shop, Item, Equipment, Skill and Party lists, Calendar, Save and load, Status, the travel map), as their
-lines are not kept; they are the later rounds' to pick. Key Configuration while waiting is left out by design.
+Left out: every other screen that speaks through its own output rather than the shared menu speech (the System menu, Battle
+Order and confirm, Shop, Item, Equipment, Party, Calendar, Save and load, Status, the travel map, the New skill view), as
+their lines are not kept and their X case is `[NEEDS VERIFICATION]` (the game can't be run in this lane); they are the later
+rounds' to pick, each after its X is checked by ear. Key Configuration while waiting is left out by design.
 
 ## Kinds in code
 
