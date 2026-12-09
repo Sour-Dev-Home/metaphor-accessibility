@@ -70,7 +70,22 @@ cursor) unknown, so a full-scene recording is the one to expect a pass from.
    all, and a window message by its code only. A text the game shows with the name in it (a backlog row, a unit's
    name) before the mod has read the name is saved as the game shows it, which is why raw recordings never leave
    the maintainer's machine. The checks refuse `*.mrec` and any `recording-mark-*` name, and the size cap applies.
-3. **Fixtures (committed):** cut from a raw recording to numbers, ids and positions, with no game text.
+3. **Fixtures (committed):** cut from a raw recording to numbers, ids and positions, with no game text
+   (`Metaphor.Replay cut <file> <fixture.jsonl>`, into `tests/fixtures/recordings`). A string survives only as an id:
+   a label with an underscore (`MES_npc_000`), a hex hash, or a path with a folder and an extension, and never under
+   a text key such as `Speaker` or `Name`, where a typed name could look like an id. An
+   object key survives as an id or the name of a mod type's member, a spoken line as its word count, the settings
+   not at all. Entry names are the mod's own constants and stay. A fixture is plain JSON lines, and a test fails any
+   fixture that cutting again would change.
+
+## The budget
+
+`Metaphor.Replay bench` runs the recorder over three minutes of a synthetic load (60 reads a frame, 6 of them
+changing, 4 inputs; the load is an assumption until a dev run's report line gives real counts) at 60 frames a second.
+On the maintainer's PC (2026-12-09, Release): about 30 µs a frame on average and 50 µs at the 99th percentile, with
+five frames in three minutes over 1 ms (12 to 16 ms, three during a garbage collection). The window held 108,054
+entries, 7.4 M characters (about 15 MB), and saved to 398 KB in about 300 ms on the thread pool. The spikes and the
+real frame cost need the game.
 
 ## Considered options
 
