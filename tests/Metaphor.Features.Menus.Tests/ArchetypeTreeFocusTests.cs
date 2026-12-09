@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 
@@ -34,6 +35,7 @@ public sealed class ArchetypeTreeFocusTests
     private readonly ArchetypeTreeFocus focus;
     private bool on = true;
     private bool describe;
+    private bool values;
 
     public ArchetypeTreeFocusTests()
     {
@@ -62,6 +64,8 @@ public sealed class ArchetypeTreeFocusTests
         {
             ProtagonistName = () => "Will",
             Describe = () => describe,
+            Tables = new FakeTables(),
+            ValuesOn = () => values,
         };
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -181,6 +185,57 @@ public sealed class ArchetypeTreeFocusTests
         Node(Brute);
         messages.Resolved(new SerialResolved(Requirement, 6));
         messages.Resolved(new SerialResolved(Hacker, ArchetypeTreeFocus.MemberFlags));
+
+        Assert.Equal("Requires, Hacker", focus.Details(PickFocus));
+    }
+
+    // Class IDs are ClassName positions from 1: Hacker 2, Brute 4. Brute needs Hacker at rank 20 and is weak to Fire.
+    private sealed class FakeTables : IArchetypeTables
+    {
+        public IReadOnlyList<AffinityEntry>? Affinities(int classId) => classId switch
+        {
+            4 => [.. Enumerable.Range(0, 19).Select(at => at == (int)AffinityElement.Fire
+                ? new AffinityEntry(30, AffinityFlags.Weak)
+                : at == (int)AffinityElement.Dark ? new AffinityEntry(10, AffinityFlags.Resist) : new AffinityEntry(20, AffinityFlags.None))],
+            _ => null,
+        };
+
+        public int? NeededRank(int classId, int prerequisite) => (classId, prerequisite) is (4, 2) ? 20 : null;
+    }
+
+    private void FocusBruteNeedingHacker()
+    {
+        OpenPick();
+        Node(Brute);
+        messages.Resolved(new SerialResolved(Requirement, 6));
+        messages.Resolved(new SerialResolved(Hacker, ArchetypeTreeFocus.MemberFlags));
+    }
+
+    // #933 and #160: the tree named the archetypes a node needs but not their ranks, and showed affinities as icons.
+    [Fact]
+    public void WithValuesOnTheDetailsSayEachNeededRankThenTheAffinities()
+    {
+        values = true;
+        FocusBruteNeedingHacker();
+
+        Assert.Equal("Requires, Hacker rank 20, weak to Fire, resists Dark", focus.Details(PickFocus));
+    }
+
+    [Fact]
+    public void AStudiedNodeSaysItsAffinitiesAfterStudied()
+    {
+        values = true;
+        OpenPick();
+        Node(Brute);
+        messages.Resolved(new SerialResolved(Studied, 6));
+
+        Assert.Equal("Studied, weak to Fire, resists Dark", focus.Details(PickFocus));
+    }
+
+    [Fact]
+    public void WithValuesOffTheDetailsSayNeitherRankNorAffinities()
+    {
+        FocusBruteNeedingHacker();
 
         Assert.Equal("Requires, Hacker", focus.Details(PickFocus));
     }

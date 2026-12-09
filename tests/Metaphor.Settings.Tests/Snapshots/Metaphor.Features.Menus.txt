@@ -5,6 +5,7 @@ report.silentScreens | Silent screen list | on | done
 speech.archetypeTree | Archetype Tree | on | done
 speech.archetypeTreeDescription | Archetype Tree descriptions | on | done
 speech.archetypeTreeList | Archetype Tree list | on | done
+speech.archetypeTreeValues | Archetype Tree ranks and affinities | off | testing
 speech.autosaveNotice | Autosave notice | on | done
 speech.battleAnalyse | Analyse screen | on | done
 speech.battleConfirms | Confirm prompts | on | done
@@ -18,6 +19,7 @@ speech.calendar | Calendar | on | done
 speech.calendarEvents | Calendar events | on | done
 speech.calendarMonth | Calendar month | on | done
 speech.difficultyDescriptions | Difficulty descriptions | on | done
+speech.equipmentChanges | Equipment changes | off | testing
 speech.equipmentMenu | Equipment menu | on | done
 speech.equipmentRank | Equipment rank | on | done
 speech.fieldMapPlace | Field map place | on | done
