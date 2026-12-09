@@ -77,6 +77,7 @@ public sealed class NavRoutePlanner : IRoutePlanner
     private readonly Func<int, (int A, int B)?> fileFor;
     private readonly Func<int, int, Task<WalkGraph?>?> load;
     private readonly Func<int, int, FieldLinks?> links;
+    private readonly Func<bool> gapBridges;
     // The last goal found for a target past the mesh's edge: every replan toward it would walk back again (a second on
     // f_0150_004, #1580). Swapped whole, so a plan on another thread reads one or the other.
     private volatile EdgeMemo? edgeMemo;
@@ -85,16 +86,19 @@ public sealed class NavRoutePlanner : IRoutePlanner
     /// <paramref name="load"/> (as <see cref="NavMeshSource.Load"/>), never waiting on a read that hasn't finished.
     /// <paramref name="links"/> gives a file's decoded crossable gaps (as <see cref="FieldLinks.For"/>; none when
     /// omitted): a field with them routes between areas over those gaps first (#652); <see cref="NavGaps.Bridge"/>
-    /// stays the last resort, and the only one for a field without them.</summary>
+    /// stays the last resort, and the only one for a field without them. While <paramref name="gapBridges"/> says so
+    /// (off when omitted), a route the bridge can't make from the player's area tries one over the gaps to a bridge into
+    /// the goal's area (#1580).</summary>
     public NavRoutePlanner(
         Func<int, (int A, int B)?> fileFor, Func<int, int, Task<WalkGraph?>?> load,
-        Func<int, int, FieldLinks?>? links = null)
+        Func<int, int, FieldLinks?>? links = null, Func<bool>? gapBridges = null)
     {
         ArgumentNullException.ThrowIfNull(fileFor);
         ArgumentNullException.ThrowIfNull(load);
         this.fileFor = fileFor;
         this.load = load;
         this.links = links ?? ((_, _) => null);
+        this.gapBridges = gapBridges ?? (() => false);
     }
 
     /// <inheritdoc/>
@@ -187,6 +191,27 @@ public sealed class NavRoutePlanner : IRoutePlanner
             cut = [.. PathFinder.Corners(graph, bridge.Lead), bridge.Onward[0], .. PathFinder.Corners(graph, bridge.Onward)];
             path = [.. bridge.Lead, .. bridge.Onward];
             bridged = Text($" bridge={Cell(graph, bridge.Lead[^1])}->{Cell(graph, bridge.Onward[0])}");
+        }
+        if (path is null && decoded is { Count: > 0 } && gapBridges())
+        {
+            // A bridge into the goal's area from an area only the decoded gaps reach (#1580: f_0151_003's kind-5 ledge,
+            // which the bridge above crossed only from an arrival beside it; docs/findings/objective-route-check-chapter-1-static.md).
+            foreach (var (outside, onward) in NavGaps.Into(graph, goals[0], start, graph.Climb))
+            {
+                if (NavAreas.Route(graph, first, outside, decoded, vertical, ref searched) is { } legs)
+                {
+                    (from, goal) = (first, goals[0]);
+                    var across = Join(graph, legs);
+                    across.Add(onward[0]);
+                    across.AddRange(PathFinder.Corners(graph, onward));
+                    cut = across;
+                    var walked = legs.SelectMany(leg => leg).ToList();
+                    walked.AddRange(onward);
+                    path = walked;
+                    bridged = Text($" gaps={string.Join(";", legs.Skip(1).Select(leg => Cell(graph, leg[0])))} bridge={Cell(graph, outside)}->{Cell(graph, onward[0])}");
+                    break;
+                }
+            }
         }
         if (path is null)
         {
