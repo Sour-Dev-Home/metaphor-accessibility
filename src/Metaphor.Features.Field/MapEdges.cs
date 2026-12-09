@@ -69,6 +69,8 @@ public sealed class MapEdges
         {
             return null;
         }
-        return await read.ConfigureAwait(false) is { } graph ? NavEdges.Of(graph) : null;
+        // Back on the scheduler that ran the load: the thread pool in the game, the frame scheduler in a virtual walk
+        // (#1871), where the rest must wait for the next frame rather than race it on the pool.
+        return await read.ConfigureAwait(true) is { } graph ? NavEdges.Of(graph) : null;
     }
 }

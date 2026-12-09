@@ -32,7 +32,8 @@ public sealed record FieldFixture(
 /// <param name="X">Its position.</param>
 /// <param name="Z">Its other ground axis.</param>
 /// <param name="Confirm">Whether the target is a door the player confirms on, rather than a spot to walk into.</param>
-public sealed record WalkGoal(int Flag, int Map, float X, float Z, bool Confirm = false);
+/// <param name="Y">Its height, when known: the floor the route must end on.</param>
+public sealed record WalkGoal(int Flag, int Map, float X, float Z, bool Confirm = false, float? Y = null);
 
 /// <summary>The whole mod composed over a <see cref="FakeFieldGame"/> (#1871): the composition the hook layer makes
 /// (ADR 0026), fed the fake's reads, its archive and its message text, with a clock that moves only as the walk does.
