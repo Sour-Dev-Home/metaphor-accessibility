@@ -8,6 +8,9 @@ public enum TriggerKind
 
     /// <summary>By pressing the game's confirm on it.</summary>
     Interact,
+
+    /// <summary>By arriving on its map (the thing id is <see cref="FakeFieldGame.EntryThing"/>).</summary>
+    Entry,
 }
 
 /// <summary>One story flag set or cleared.</summary>

@@ -91,6 +91,18 @@ public sealed class FieldWalkExportTests
         Assert.Equal((2, true), (code, output.Contains("cannot write", StringComparison.Ordinal)));
     }
 
+    [Fact]
+    public void EveryTestMapIsHandMadeAndAMapOnAWalkSurfaceIsNot()
+    {
+        Assert.All(TestMaps.All.Keys, name => Assert.True(WalkExport.IsHandMade(name), name));
+        var real = TestMaps.Tower with
+        {
+            World = new InMemoryWorldModel(TestMaps.Tower.World.Maps[0] with { Surface = new NoGround() }),
+        };
+
+        Assert.False(WalkExport.IsHandMade(real));
+    }
+
     [Theory]
     [InlineData("f_101_1")]
     [InlineData("extracted/field/f_101_1.bin")]
@@ -105,5 +117,10 @@ public sealed class FieldWalkExportTests
         Assert.Contains("refused", output, StringComparison.Ordinal);
         Assert.False(File.Exists(file));
         Assert.Throws<ArgumentException>(() => WalkExport.Of(map, new FollowTheModPlayer()));
+    }
+
+    private sealed class NoGround : IWalkSurface
+    {
+        public float? GroundAt(float x, float z, float fromY, float climb) => null;
     }
 }

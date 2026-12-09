@@ -19,9 +19,14 @@ namespace Metaphor.FieldWalk;
 /// the spot, a row's spots in route order.</param>
 /// <param name="Goal">The target a walk of the starting row must reach, for the players; none on a map that is only
 /// walked by hand.</param>
+/// <param name="Archive">The game's archive, for a walk over real maps: the mod reads its tables from it in place of
+/// the made-up ones.</param>
+/// <param name="ModData">The repository's <c>data</c> folder, for a walk over real maps: the mod gets its objectives'
+/// and fields' files from it in place of <paramref name="Waypoints"/>.</param>
 public sealed record FieldFixture(
     IWorldModel World, IFlagGraph Flags, Arrival Start, IReadOnlyList<ObjectiveRow>? Objectives = null,
-    IReadOnlyList<(int Map, int Row, float X, float Z)>? Waypoints = null, WalkGoal? Goal = null);
+    IReadOnlyList<(int Map, int Row, float X, float Z)>? Waypoints = null, WalkGoal? Goal = null,
+    Func<Stream>? Archive = null, string? ModData = null);
 
 /// <summary>What reaching a row's target means on a test map (#1871): story flag <paramref name="Flag"/> set, by walking
 /// into a trigger or confirming on a door at (<paramref name="X"/>, <paramref name="Z"/>) on map
@@ -53,7 +58,7 @@ public sealed class VirtualField : IDisposable
 
     private VirtualField(FieldFixture fixture, string settingsFile)
     {
-        Game = new FakeFieldGame(fixture.World, fixture.Flags, fixture.Start, fixture.Objectives);
+        Game = new FakeFieldGame(fixture.World, fixture.Flags, fixture.Start, fixture.Objectives, fixture.Archive);
         modFolder = Directory.CreateTempSubdirectory("metaphor-field-walk-").FullName;
         WriteModData(fixture);
         var modules = FeatureModules.Create();
@@ -162,12 +167,29 @@ public sealed class VirtualField : IDisposable
             }
         }
         var objectives = Directory.CreateDirectory(Path.Combine(modFolder, "data", "objectives")).FullName;
+        if (fixture.ModData is { } data)
+        {
+            // The files the mod ships for the field: its objectives' (waypoints, story triggers and the rest) and the
+            // fields' own, not the per-map world model.
+            Copy(Path.Combine(data, "objectives"), objectives);
+            Copy(Path.Combine(data, "fields"), Directory.CreateDirectory(Path.Combine(modFolder, "data", "fields")).FullName);
+            return;
+        }
         var waypoints = (fixture.Waypoints ?? []).Select(point =>
         {
             var map = fixture.World.Map(point.Map) ?? throw new InvalidOperationException($"no map {point.Map}");
             return new { field = MapIconPoints.FieldName(map.FileA, map.FileB), row = point.Row, x = point.X, z = point.Z };
         });
         File.WriteAllText(Path.Combine(objectives, "waypoints.json"), JsonSerializer.Serialize(new { waypoints }));
+    }
+
+    // Copies the JSON files directly in folder `from` to folder `to`.
+    private static void Copy(string from, string to)
+    {
+        foreach (var file in Directory.Exists(from) ? Directory.GetFiles(from, "*.json") : [])
+        {
+            File.Copy(file, Path.Combine(to, Path.GetFileName(file)), overwrite: true);
+        }
     }
 
     // No dialogue window and no menu: the field's idle scene.

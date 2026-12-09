@@ -51,9 +51,13 @@ public sealed record WalkExport(int Format, string Fixture, WalkLayout Layout, W
     };
 
     /// <summary>Whether <paramref name="name"/> is one of the hand-made test maps: the only maps an export takes, so
-    /// no game map, text or data ever leaves in one.</summary>
-    public static bool IsHandMade(string name) =>
-        TestMaps.All.TryGetValue(name, out var fixture) && fixture.World is InMemoryWorldModel;
+    /// no game map, text or data ever leaves in one. A real map (<see cref="FieldFilesWorld"/>, or ground read from a
+    /// walk surface) is never one.</summary>
+    public static bool IsHandMade(string name) => TestMaps.All.TryGetValue(name, out var fixture) && IsHandMade(fixture);
+
+    /// <summary>Whether <paramref name="fixture"/> is held in memory with only hand-placed ground.</summary>
+    public static bool IsHandMade(FieldFixture fixture) =>
+        fixture is { World: InMemoryWorldModel world } && world.Maps.All(map => map.Surface is null);
 
     /// <summary>Walks hand-made test map <paramref name="name"/> with <paramref name="player"/> and exports it; any
     /// other map is refused.</summary>

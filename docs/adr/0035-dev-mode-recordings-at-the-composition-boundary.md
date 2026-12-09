@@ -80,13 +80,15 @@ cursor) unknown, so a full-scene recording is the one to expect a pass from.
    the maintainer's machine. The checks refuse `*.mrec` and any `recording-mark-*` name, and the size cap applies.
 3. **Fixtures (committed):** cut from a raw recording to numbers, ids and positions, with no game text
    (`Metaphor.Replay cut <file> <fixture.jsonl>`, into `tests/fixtures/recordings`). A string survives only as an id:
-   a label with an underscore (`MES_npc_000`), a hex hash (after `0x`, or 8 or more hex digits with at least three
-   numbers, so a name such as `Ace1` is not one), or a path with a folder and an extension, and never under a text
-   key such as `Speaker` or `Name`, where a typed name could look like an id. An object key survives as an id or the
-   name of a mod type's member, but never under a text key, where a map can be keyed by names; a spoken line survives
+   a label with an underscore (`MES_npc_000`), a hex hash (after `0x`, or exactly 16, 32, 40 or 64 hex digits, so a
+   name such as `Ace1` or `Cafe2024` is not one), or a path with a folder and an extension, and never under a text
+   key such as `Speaker` or `Name`, where a typed name could look like an id. An object key survives as a label with
+   an upper-case prefix (`MES_d`, not `Will_1`), a hash, a path or the name of a mod type's member, but never under a
+   text key, where a map can be keyed by names; a spoken line survives
    as its word count, the settings not at all. Entry names are the mod's own constants and stay. A fixture is plain
    JSON lines, and a test fails any fixture that cutting again would change. The replay tool's `--said` lines and its
-   summary pass the report log's scrubber before they are printed.
+   summary pass the report log's scrubber before they are printed; a test runs the tool on a recording that carries
+   the user name and checks the console.
 
 ## The budget
 

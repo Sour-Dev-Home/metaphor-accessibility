@@ -1,0 +1,182 @@
+using System.Globalization;
+using System.Numerics;
+using System.Text.Json;
+using Metaphor.Core.Navigation;
+
+namespace Metaphor.FieldWalk;
+
+/// <summary>A map's ground read from its navmesh, loaded on first use: a point is ground where a walkable cell lies
+/// under it within the climb (<see cref="WalkGraph.CellAt"/>), at that cell's floor. The climb is the larger of the
+/// walk's and the mesh's own (<see cref="WalkGraph.Climb"/>), since the mesh's floors step by its cell height.</summary>
+public sealed class NavSurface(Func<WalkGraph?> load) : IWalkSurface
+{
+    private readonly Lazy<WalkGraph?> graph = new(load);
+
+    /// <summary>The map's walk graph, or null when it has no navmesh or it didn't read.</summary>
+    public WalkGraph? Graph => graph.Value;
+
+    public float? GroundAt(float x, float z, float fromY, float climb) =>
+        Graph is { } walk && walk.CellAt(new Vector3(x, fromY, z), Math.Max(climb, walk.Climb)) is { } cell
+            ? walk.Centre(cell).Y
+            : null;
+}
+
+/// <summary>One map's entry in the world model's index (#1869): its field and whether it parsed, and why not.</summary>
+public sealed record FieldIndexEntry(int Map, string? Field, string Status, IReadOnlyList<string> Reasons);
+
+/// <summary>The world model of #1869 as a virtual walk's <see cref="IWorldModel"/> (#1871): <c>data/fields/maps/</c>'s
+/// index and per-field files (format 2, docs/findings/world-model-static.md, game build 548ddc95…). Each map of a parsed
+/// or partial field walks on that field's navmesh, read through <c>nav</c> when first walked, and holds the field's
+/// doors (<see cref="ThingKind.Door"/>, by name), its collision volumes (<see cref="ThingKind.Trigger"/>, by name, in
+/// their box; those with a destination lead there) and, when the file has placed objects, its NPCs
+/// (<see cref="ThingKind.Person"/>, by name). A volume's <c>size</c> is taken as its full extent each way and its
+/// <c>turn</c> as degrees about the vertical: [NEEDS VERIFICATION] against the game.</summary>
+public sealed class FieldFilesWorld : IWorldModel
+{
+    /// <summary>The format of the per-field files this reads.</summary>
+    public const int Format = 2;
+
+    private readonly Dictionary<int, WorldMap> maps = [];
+    private readonly Dictionary<int, IReadOnlyList<Arrival>> arrivals = [];
+    private readonly Dictionary<(string Field, string Volume), string> functions = [];
+
+    private FieldFilesWorld(IReadOnlyList<FieldIndexEntry> index) => Index = index;
+
+    /// <summary>Every map of the index, with its status.</summary>
+    public IReadOnlyList<FieldIndexEntry> Index { get; }
+
+    public IReadOnlyList<WorldMap> Maps => [.. maps.Values.OrderBy(map => map.Id)];
+
+    public WorldMap? Map(int id) => maps.GetValueOrDefault(id);
+
+    /// <summary>Map <paramref name="id"/>'s arrival points (the field's <c>arrivals</c>, in index order), each
+    /// arriving on that map.</summary>
+    public IReadOnlyList<Arrival> Arrivals(int id) => arrivals.GetValueOrDefault(id) ?? [];
+
+    /// <summary>The field of map <paramref name="id"/>, such as <c>f_0001_001</c>, or null.</summary>
+    public string? FieldOf(int id) => Index.FirstOrDefault(entry => entry.Map == id)?.Field;
+
+    /// <summary>The script function of volume <paramref name="thing"/> on map <paramref name="map"/>, or null.</summary>
+    public string? FunctionOf(int map, string thing) =>
+        FieldOf(map) is { } field ? functions.GetValueOrDefault((field, thing)) : null;
+
+    /// <summary>The maps of field <paramref name="field"/>.</summary>
+    public IEnumerable<int> MapsOf(string field) =>
+        Index.Where(entry => entry.Field == field && maps.ContainsKey(entry.Map)).Select(entry => entry.Map);
+
+    /// <summary>Reads the index and per-field files under <paramref name="mapsFolder"/>
+    /// (<c>data/fields/maps</c>); <paramref name="nav"/> reads field <c>f_a_b</c>'s navmesh, or null when it has none.
+    /// </summary>
+    public static FieldFilesWorld Load(string mapsFolder, Func<int, int, WalkGraph?> nav)
+    {
+        ArgumentNullException.ThrowIfNull(mapsFolder);
+        ArgumentNullException.ThrowIfNull(nav);
+        using var indexFile = JsonDocument.Parse(File.ReadAllText(Path.Combine(mapsFolder, "index.json")));
+        var index = indexFile.RootElement.GetProperty("maps").EnumerateArray().Select(entry => new FieldIndexEntry(
+            entry.GetProperty("map").GetInt32(),
+            entry.GetProperty("field").ValueKind == JsonValueKind.String ? entry.GetProperty("field").GetString() : null,
+            entry.GetProperty("status").GetString() ?? "failed",
+            [.. entry.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString() ?? "")])).ToList();
+        var world = new FieldFilesWorld(index);
+        foreach (var field in index.Where(entry => entry is { Field: not null, Status: not "failed" }).Select(entry => entry.Field!).Distinct())
+        {
+            var path = Path.Combine(mapsFolder, field + ".json");
+            if (File.Exists(path) && FileNumbers(field) is { } numbers)
+            {
+                world.Read(path, numbers, nav);
+            }
+        }
+        return world;
+    }
+
+    /// <summary>The file numbers of field <paramref name="field"/> (<c>f_0001_002</c> is 1, 2), or null.</summary>
+    public static (int A, int B)? FileNumbers(string field)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        var parts = field.Split('_');
+        return parts is ["f", var a, var b] &&
+            int.TryParse(a, NumberStyles.None, CultureInfo.InvariantCulture, out var first) &&
+            int.TryParse(b, NumberStyles.None, CultureInfo.InvariantCulture, out var second)
+            ? (first, second)
+            : null;
+    }
+
+    private void Read(string path, (int A, int B) numbers, Func<int, int, WalkGraph?> nav)
+    {
+        using var file = JsonDocument.Parse(File.ReadAllText(path));
+        if (file.RootElement.GetProperty("format").GetInt32() != Format)
+        {
+            return;
+        }
+        var surface = new NavSurface(() => nav(numbers.A, numbers.B));
+        foreach (var field in file.RootElement.GetProperty("fields").EnumerateArray())
+        {
+            var name = field.GetProperty("field").GetString() ?? "";
+            var things = new List<PlacedThing>();
+            things.AddRange(Array(field, "doors").Select(Door).OfType<PlacedThing>());
+            things.AddRange(Array(field, "volumes").Select(Volume).OfType<PlacedThing>());
+            things.AddRange(Array(field, "objects").Select(Person).OfType<PlacedThing>());
+            foreach (var volume in Array(field, "volumes"))
+            {
+                if (Text(volume, "name") is { } volumeName && Text(volume, "function") is { } function)
+                {
+                    functions[(name, volumeName)] = function;
+                }
+            }
+            foreach (var id in Array(field, "maps").Select(map => map.GetInt32()))
+            {
+                maps[id] = new WorldMap(id, name, numbers.A, numbers.B, [], things, Surface: surface);
+                arrivals[id] = [.. Array(field, "arrivals").Select(arrival => At(arrival, "at") is { } at
+                    ? new Arrival(id, at.X, at.Y, at.Z) : null).OfType<Arrival>()];
+            }
+        }
+    }
+
+    private static PlacedThing? Door(JsonElement door) =>
+        Text(door, "name") is { } name && At(door, "at") is { } at
+            ? new PlacedThing(name, ThingKind.Door, at.X, at.Y, at.Z, Leads: Leads(door))
+            : null;
+
+    private static PlacedThing? Volume(JsonElement volume)
+    {
+        if (Text(volume, "name") is not { } name || At(volume, "at") is not { } at || At(volume, "size") is not { } size)
+        {
+            return null;
+        }
+        var turn = volume.TryGetProperty("turn", out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : 0;
+        return new PlacedThing(
+            name, ThingKind.Trigger, at.X, at.Y, at.Z, Leads: Leads(volume), Box: new Box(size.X / 2, size.Z / 2, turn),
+            Requires: Flag(volume, "requires"), Done: Flag(volume, "done"));
+    }
+
+    // A story flag written "0x118b", or null.
+    private static int? Flag(JsonElement owner, string name) =>
+        Text(owner, name) is ['0', 'x', .. var hex] &&
+        int.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var flag)
+            ? flag
+            : null;
+
+    private static PlacedThing? Person(JsonElement placed) =>
+        Text(placed, "kind") == "npc" && Text(placed, "name") is { } name && At(placed, "at") is { } at
+            ? new PlacedThing(name, ThingKind.Person, at.X, at.Y, at.Z)
+            : null;
+
+    // Where a door or volume leads: its destination map and spot, or null.
+    private static Arrival? Leads(JsonElement thing) =>
+        thing.TryGetProperty("to", out var to) && to.ValueKind == JsonValueKind.Object &&
+        to.TryGetProperty("map", out var map) && map.ValueKind == JsonValueKind.Number && At(to, "at") is { } at
+            ? new Arrival(map.GetInt32(), at.X, at.Y, at.Z)
+            : null;
+
+    private static JsonElement[] Array(JsonElement owner, string name) =>
+        owner.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array ? [.. value.EnumerateArray()] : [];
+
+    private static string? Text(JsonElement owner, string name) =>
+        owner.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static Vector3? At(JsonElement owner, string name) =>
+        owner.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array && value.GetArrayLength() == 3 &&
+        value.EnumerateArray().All(part => part.ValueKind == JsonValueKind.Number)
+            ? new Vector3(value[0].GetSingle(), value[1].GetSingle(), value[2].GetSingle())
+            : null;
+}

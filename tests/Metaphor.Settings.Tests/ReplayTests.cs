@@ -115,6 +115,51 @@ public sealed class ReplayTests
         Assert.StartsWith("determinism: recorder bug", printed.Split('\n')[^1], StringComparison.Ordinal);
     }
 
+    // The tool's own Program.cs builds the scrubber from the user's name and folders: run it as the player's machine
+    // would, on a recording whose line carries the user name, and read what reaches the console.
+    [Fact]
+    public async Task TheReplayToolPrintsATypedNameScrubbedWithSaid()
+    {
+        var name = Environment.UserName;
+        var recording = Record(composed =>
+        {
+            composed.Events.Compiled(new MessageFileCompiled(
+                "event/e200.msg", 8, $"@MES_n\n{{\n<NS>Ada<NE>\nWelcome, {name}.\n<WAIT>\n}}"));
+            composed.Events.Requested(new LineRequested(0, "MES_n"));
+        });
+        Assert.Contains(recording, entry => entry.Value?.Contains(name, StringComparison.Ordinal) == true);
+        var folder = Directory.CreateTempSubdirectory("replay-tool-");
+        try
+        {
+            var file = Path.Combine(folder.FullName, "recording-mark-1.mrec");
+            using (var stream = File.Create(file))
+            {
+                RecordingFile.Write(stream, recording, text => text);
+            }
+
+            var tool = typeof(Replayer).Assembly.Location;
+            var start = new System.Diagnostics.ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true };
+            start.ArgumentList.Add(tool);
+            start.ArgumentList.Add(file);
+            start.ArgumentList.Add("--said");
+            using var process = System.Diagnostics.Process.Start(start)!;
+            var output = process.StandardOutput.ReadToEndAsync();
+            var error = process.StandardError.ReadToEndAsync();
+            using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+            await process.WaitForExitAsync(limit.Token);
+            var printed = await output;
+
+            Assert.Contains("Welcome", printed, StringComparison.Ordinal);
+            Assert.DoesNotContain(name, printed, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("determinism:", printed, StringComparison.Ordinal);
+            Assert.Equal(string.Empty, await error);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public void WithoutSaidOnlyTheSummaryIsPrinted()
     {
