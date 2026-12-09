@@ -33,4 +33,48 @@ public sealed class SharedScreenClassesTests
     [MemberData(nameof(CatalogueScreens))]
     public void ASpokenScreenWithARuleIsOnThatRule(string screenClass, CursorScreenId id) =>
         Assert.Equal(id, CursorScreens.Of(screenClass, null).Id);
+
+    // Every known screen the catalogue has a rule for, by class: the mapping the focuses' CursorScreenId checks rely on
+    // (#1397). A rule added or dropped for a known screen fails here first.
+    private static readonly Dictionary<string, CursorScreenId> KnownWithRules = new(StringComparer.Ordinal)
+    {
+        [TitleMenuFocus.Screen.ScreenClass] = CursorScreenId.Title,
+        [TutorialListFocus.Screen.ScreenClass] = CursorScreenId.TutorialList,
+        [TutorialListFocus.QuickScreen.ScreenClass] = CursorScreenId.TutorialList,
+        [MemorandumListFocus.Screen.ScreenClass] = CursorScreenId.MemorandumList,
+        [MemorandumEntryFocus.Screen.ScreenClass] = CursorScreenId.MemorandumEntry,
+        [LevelUpFocus.Screen.ScreenClass] = CursorScreenId.LevelUp,
+        [ShopFocus.List.ScreenClass] = CursorScreenId.Shop,
+        [SettingsPages.SystemPage.Screen.ScreenClass] = CursorScreenId.SettingsPage,
+        [SettingsPages.SoundPage.Screen.ScreenClass] = CursorScreenId.SettingsPage,
+        [SettingsPages.GraphicsPage.Screen.ScreenClass] = CursorScreenId.SettingsPage,
+        [SettingsPages.DisplayPage.Screen.ScreenClass] = CursorScreenId.SettingsPage,
+        [SettingsPages.KeyConfigClass] = CursorScreenId.KeyConfig,
+        [CursorScreens.BrightnessClass] = CursorScreenId.Brightness,
+        [ItemFocus.List.ScreenClass] = CursorScreenId.CampItems,
+        [CalendarFocus.Screen.ScreenClass] = CursorScreenId.Calendar,
+        [EquipmentFocus.Items.ScreenClass] = CursorScreenId.EquipItems,
+        [EquipmentFocus.Swap.ScreenClass] = CursorScreenId.EquipSwapMembers,
+        [BattleListFocus.ItemList.ScreenClass] = CursorScreenId.BattleItems,
+    };
+
+    [Fact]
+    public void EachKnownScreenIsOnItsRuleOrOnNone()
+    {
+        var onRules = KnownScreens.All
+            .Select(screen => (screen.ScreenClass, Id: CursorScreens.IdOf(screen.ScreenClass)))
+            .Where(known => known.Id != CursorScreenId.Other)
+            .Distinct()
+            .ToDictionary(known => known.ScreenClass, known => known.Id, StringComparer.Ordinal);
+
+        Assert.Equal(KnownWithRules.OrderBy(pair => pair.Key, StringComparer.Ordinal),
+            onRules.OrderBy(pair => pair.Key, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void TheShopQuantityBoxAndTheArchetypeDetailsAreOnTheirRules()
+    {
+        Assert.Equal(CursorScreenId.ShopQuantity, CursorScreens.IdOf(ShopRows.QuantityClass));
+        Assert.Equal(CursorScreenId.ArchetypeDetails, CursorScreens.IdOf(CursorScreens.AcademiaDetailsClass));
+    }
 }
