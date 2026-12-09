@@ -95,6 +95,10 @@ public sealed record GameReads
     /// <see cref="Environment.TickCount64"/>; a virtual walk of the field steps its own.</summary>
     public Func<long> Clock { get; init; } = () => Environment.TickCount64;
 
+    /// <summary>Where the field's background reads run (#1871): the hook layer keeps the default, the thread pool; a
+    /// virtual walk of the field runs them between its frames.</summary>
+    public TaskScheduler Background { get; init; } = TaskScheduler.Default;
+
     /// <summary>A key's name for the player's keyboard layout by its virtual-key code, or null (#589).</summary>
     public Func<int, string?> KeyName { get; init; } = _ => null;
 

@@ -75,7 +75,7 @@ public sealed class FieldModule : IFeatureModule
         // read-only for each file (NavMeshSource). The map's file is named by the archive's map table (NavMapFiles,
         // #741), read once on the first route. Chapter 1's areas join by their decoded stairs (FieldLinks, #652).
         var navLog = log is null ? (Action<string>)(_ => { }) : log.FieldRead;
-        var navMeshes = new NavMeshSource(context.OpenArchive, navLog);
+        var navMeshes = new NavMeshSource(context.OpenArchive, navLog, background: context.Background);
         var navFiles = NavMapFiles.FromArchive(context.OpenArchive, navLog);
         // Gap bridges (#1580), testing: a bridge into the target's area from one only the decoded gaps reach.
         var routes = new NavRoutePlanner(navFiles, navMeshes.Load, FieldLinks.For,
@@ -115,7 +115,7 @@ public sealed class FieldModule : IFeatureModule
         Func<int?> turnDegrees = () =>
             settings.Current.IsOn(FieldFeature.TurnPings) ? TurnPings.Degrees.From(settings.Current) : null;
         // The wall tones (#830) and route pings (#831), testing; their limits are read on each probe and ping.
-        var edges = new MapEdges(navFiles, navMeshes.Load);
+        var edges = new MapEdges(navFiles, navMeshes.Load, BackgroundRun.OnAsync<NavEdges?>(context.Background));
         // While the map cursor is out, the sonar and the wall tones can be heard from it (#1028), made below.
         MapCursor? mapCursor = null;
         Func<FieldPose?> listener = () => mapCursor?.Listener();
@@ -129,7 +129,7 @@ public sealed class FieldModule : IFeatureModule
         var routePings = new RoutePings(
             field, context.Output(FieldFeature.RoutePings).Cues, clock,
             () => settings.Current.IsOn(FieldFeature.RoutePings),
-            () => RoutePingLimits.From(settings.Current), routes, floor: floor,
+            () => RoutePingLimits.From(settings.Current), routes, BackgroundRun.On<RoutePlan>(context.Background), floor: floor,
             log: log is null ? null : log.FieldRead, samples: samples, placement: placement, turnDegrees: turnDegrees);
         // "Guide me to the objective" (#652), testing, and the objective places the travel map reads (#1593).
         var objective = ObjectiveWiring.Register(context, fieldTables, field, navLog, navMeshes, routes);
@@ -165,7 +165,8 @@ public sealed class FieldModule : IFeatureModule
                 report?.Note($"sounds reloaded set={setName} files={count}");
                 log?.FieldRead($"sounds reloaded set={setName} files={count}");
                 return setName;
-            });
+            },
+            BackgroundRun.On<string>(context.Background));
         // The thud and its rumble (#915, testing) each behind its own setting; the bump is watched while either is on.
         var blockedBump = new BlockedBump(
             field, context.Output(FieldFeature.BlockedBump).Cues, clock,
@@ -252,7 +253,9 @@ public sealed class FieldModule : IFeatureModule
             hudDate,
             // The game's own free roam, before the input-lock and settings-menu gates (#1539): a held field key stays
             // from the game while the lock shuts the gate after a map loads.
-            gameField.InFreeRoam);
+            gameField.InFreeRoam,
+            // The beacon's route plans run on the context's scheduler: the thread pool in the game (#1871).
+            BackgroundRun.On<RoutePlan>(context.Background));
         if (hudDate is not null)
         {
             context.AddControls(settings.Input(FieldFeature.HudDate, hudDate));

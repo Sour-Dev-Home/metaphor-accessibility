@@ -191,8 +191,9 @@ public sealed class MiniMapFrameSource : IMapToWorld
         this.run = run ?? Task.Run;
     }
 
-    /// <summary>A source over the archive <paramref name="open"/> opens read-only, once.</summary>
-    public static MiniMapFrameSource FromArchive(Func<Stream> open, Action<string> log)
+    /// <summary>A source over the archive <paramref name="open"/> opens read-only, once, the read on
+    /// <paramref name="background"/> (the thread pool unless given, #1871).</summary>
+    public static MiniMapFrameSource FromArchive(Func<Stream> open, Action<string> log, TaskScheduler? background = null)
     {
         ArgumentNullException.ThrowIfNull(open);
         return new(() =>
@@ -200,7 +201,7 @@ public sealed class MiniMapFrameSource : IMapToWorld
             using var archive = open();
             return (CpkArchive.ReadFile(archive, MiniMapFrames.SetDataPath, MiniMapFrames.MaxSize),
                 CpkArchive.ReadFile(archive, MiniMapFrames.DataPath, MiniMapFrames.MaxSize));
-        }, log);
+        }, log, BackgroundRun.Actions(background ?? TaskScheduler.Default));
     }
 
     /// <summary>The frames once read, or null.</summary>

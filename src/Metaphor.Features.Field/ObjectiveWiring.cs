@@ -21,7 +21,7 @@ internal static class ObjectiveWiring
         // waypoints.json (a bad file is left out, said in the dev log).
         var objectiveData = ObjectiveData.Load(
             Path.Combine(context.ModFolder, "data", "objectives"), problem => log?.FieldRead("objectives: " + problem));
-        var iconPoints = MapIconPointSource.FromArchive(context.OpenArchive, navLog);
+        var iconPoints = MapIconPointSource.FromArchive(context.OpenArchive, navLog, context.Background);
         // The look-ahead rule (#1593): the fields holding each row's targets, and data/objectives/places.json's links
         // from a field to its travel map place, for the travel map's objective key.
         var targetFields = new ObjectiveFieldIndex(iconPoints, objectiveData.Waypoints, objectiveData.MarkerGates);
@@ -32,10 +32,10 @@ internal static class ObjectiveWiring
             () => field.MapId() is { } map && fieldTables.FileOf(map) is { } file ? MapIconPoints.FieldName(file.A, file.B) : null));
         return new ObjectiveGuide(
             context.StoryFlag, () => fieldTables.Objectives, fieldTables.FileOf, iconPoints,
-            new OverriddenMapToWorld(objectiveData.Conversions, MiniMapFrameSource.FromArchive(context.OpenArchive, navLog)),
+            new OverriddenMapToWorld(objectiveData.Conversions, MiniMapFrameSource.FromArchive(context.OpenArchive, navLog, context.Background)),
             objectiveData.Waypoints, navMeshes.Get,
             // With no marker for the objective, the exit that leads on (#1215), testing.
-            new ExitFallback(FieldExitSource.FromArchive(context.OpenArchive, navLog),
+            new ExitFallback(FieldExitSource.FromArchive(context.OpenArchive, navLog, context.Background),
                 () => settings.Current.IsOn(FieldFeature.ObjectiveExits)),
             objectiveData.MarkerGates, targetFields,
             // With no waypoint or marker, the next story trigger by the live flags (#652), testing: the triggers are
@@ -43,7 +43,7 @@ internal static class ObjectiveWiring
             new StoryTriggerGuess(
                 StoryTriggers.Load(Path.Combine(context.ModFolder, "data", "objectives"),
                     problem => log?.FieldRead("objectives: " + problem)),
-                TriggerVolumeSource.FromArchive(context.OpenArchive, navLog).For,
+                TriggerVolumeSource.FromArchive(context.OpenArchive, navLog, context.Background).For,
                 () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers), routes),
             new ObjectiveMenuRows(objectiveData.MenuRows, () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers)));
     }

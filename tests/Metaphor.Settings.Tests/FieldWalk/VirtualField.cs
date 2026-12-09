@@ -24,13 +24,15 @@ public sealed record FieldFixture(
 /// <summary>The whole mod composed over a <see cref="FakeFieldGame"/> (#1871): the composition the hook layer makes
 /// (ADR 0026), fed the fake's reads, its archive and its message text, with a clock that moves only as the walk does.
 /// Each <see cref="Hold"/> runs input frames through the mod's own <see cref="InputFrame"/> and hands the game what the
-/// mod hands on. What the mod says is in <see cref="Said"/>, its sounds in <see cref="Cues"/>.</summary>
+/// mod hands on. What the mod says is in <see cref="Said"/>, its sounds in <see cref="Cues"/>. The mod's background
+/// reads run on a <see cref="FrameScheduler"/> before each frame, so none races a key press.</summary>
 public sealed class VirtualField : IDisposable
 {
     /// <summary>One input frame's length: the walk's own choice, not a measure of the game's input rate.</summary>
     public const int FrameMilliseconds = 20;
 
     private readonly RecordingAnnouncer announcer = new();
+    private readonly FrameScheduler background = new();
     private readonly InputFrame frame;
     private readonly string modFolder;
     private long now = 100_000;
@@ -50,6 +52,7 @@ public sealed class VirtualField : IDisposable
                 StoryFlag = Game.StoryFlag,
                 OpenArchive = Game.OpenArchive,
                 Clock = () => now,
+                Background = background,
             },
             new StoppableAnnouncer(announcer, () => { }), Cues, settings, report: null, log: null, modFolder);
         // As the hook layer does once its hooks are in: the field tables load from the archive (ModEntryPoint), and the
@@ -60,10 +63,14 @@ public sealed class VirtualField : IDisposable
         {
             Composed.Events.Compiled(file);
         }
+        background.RunPending();
         frame = new InputFrame(
             new NoWindow(), Composed.Screens, Composed.Context.Controls, watcher: null, padWatcher: null,
             Composed.LastDevice, block: Composed.Context.Find<IInputBlock>());
     }
+
+    /// <summary>Where the mod's background reads run, between frames.</summary>
+    public FrameScheduler Background => background;
 
     /// <summary>The fake game.</summary>
     public FakeFieldGame Game { get; }
@@ -91,6 +98,7 @@ public sealed class VirtualField : IDisposable
         for (var left = milliseconds; left > 0; left -= FrameMilliseconds)
         {
             now += FrameMilliseconds;
+            background.RunPending();
             var handed = frame.Keys(keys).Keys;
             Game.Frame(handed, FrameMilliseconds);
         }
