@@ -244,6 +244,9 @@ public sealed class MenusModule : IFeatureModule
         // A new quest's start screen, by the fetches it opens with, while tested (#1766).
         events.ObserveSerials(new QuestStartScreen(serials, menuSpeech, cleaner, () => Environment.TickCount64,
             () => settings.Current.IsOn(MenusFeature.QuestStart)));
+        // A follower's rank-up splash, by the ability names and descriptions it fetches as it opens (#199).
+        events.ObserveSerials(new FollowerRankUpNotice(serials, menuSpeech, cleaner, () => Environment.TickCount64,
+            () => settings.Current.IsOn(MenusFeature.FollowerRankUp)));
         // The Followers list's rows by the follower and archetype names it fetched, and each follower's rank (#199).
         var followerFocus = new FollowerFocus(
             serials, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.FollowerList))
