@@ -141,6 +141,15 @@ public sealed class NameEntrySpeech : INameEntryObserver, ILineShownObserver, IK
         }
     }
 
+    /// <summary>Whether the prompt up, the last one seen, is the player's own name (the frame's flag).</summary>
+    public bool PlayerName()
+    {
+        lock (gate)
+        {
+            return playerName;
+        }
+    }
+
     /// <summary>Whether the typing step is up: the screen updated within the last <see cref="TypingMilliseconds"/>.
     /// </summary>
     public bool Typing()
