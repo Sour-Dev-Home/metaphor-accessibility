@@ -115,13 +115,13 @@ public enum DialogueFeature
     SceneDescriptions,
 
     /// <summary>Movie pauses at described moments (#1018, #822's design, <see cref="MovieCueDescriptions"/>): a movie's
-    /// <c>cue</c> entries pause it at their time, say the description, and the details key resumes it (by our reading
-    /// the game's own confirm does too on a skippable movie, [NEEDS VERIFICATION]). Testing until heard in the game.
+    /// <c>cue</c> entries pause it at their time, say the description, and Confirm resumes it through the game (the taught
+    /// way, decided on #1018; [NEEDS VERIFICATION] by ear), as does the details key. Testing until heard in the game.
     /// </summary>
     [SettingKey("speech", "movieCuePauses", "Movie description pauses", Testing = true, Order = 1250,
         Description = "In an animated cutscene with descriptions, the movie pauses at each described moment while " +
-        "its description is read, then goes on when you press the details key (F3, or R3 on the pad), or after a " +
-        "minute. Needs `sceneDescriptions`.")]
+        "its description is read, then goes on when you press Confirm (Enter, or A on the pad); the details key (F3, or R3 on the pad) " +
+        "works too, and it goes on by itself after a minute. Needs `sceneDescriptions`.")]
     MovieCuePauses,
 
     /// <summary>The flag key for scene descriptions (#1021, <see cref="DescriptionFlags"/>): a press during or right

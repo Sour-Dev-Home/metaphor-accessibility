@@ -90,10 +90,12 @@ testing settings on), and a scene card for a movie (for example `data/scene-card
 `"kind": "movie"`, with a `cue` entry `"at": 20` and a short `brief`), play to that movie:
 
 1. At about 20 s the picture and the sound stop, and the description is said. Listen for any voice or music going on.
-2. Press F3 (or R3): the movie goes on from where it stopped, in step with its subtitles (with `speech.movieSubtitles`
-   on, the next line is said when its voice plays, not before).
-3. Again at another cue, press Confirm instead: on a movie Start can skip, the movie should go on too. Press Start at a
-   cue once: note whether the movie skips at once or the Skip? question opens.
+2. Press Confirm (A or Enter), the taught way on (maintainer decision on #1018): the movie goes on from where it
+   stopped, in step with its subtitles (with `speech.movieSubtitles` on, the next line is said when its voice plays,
+   not before). Note whether a held A skips the next stretch by accident; if so, #1018 asks for a lockout of about
+   0.5 s after the pause.
+3. Again at another cue, press F3 (or R3) instead: the details key goes on too. Press Start at a cue once: note
+   whether the movie skips at once or the Skip? question opens.
 4. Leave one cue alone for a minute: the movie goes on by itself.
 5. By eye, if someone can watch: whether the subtitle line stays on screen while paused.
 6. The scene after the movie starts normally, and the Debug log shows one `movie pause id=… on=1` and one `on=0` per
