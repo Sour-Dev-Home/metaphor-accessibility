@@ -96,9 +96,10 @@ logged (`field=` and `file=`), plus the fort's roof and the desert entrance.
   to map 138 position 1 (590.6, 150, 3305.4). Where a door stands isn't in these files (no layout record names one,
   and the runtime door `door-182` matches no `.doortbl` id); the scene layouts hold it, as
   [`field-door-positions-static.md`](field-door-positions-static.md) found.
-- **What a gap is.** Two listed areas whose cells come within 15 cells across, with a rise the agent could climb at the
-  file's slope. `surface` samples the mesh each cell along the line for a walkable triangle within the climb of it;
-  `wall` tests the line raised by the climb against triangles steeper than the slope. Of the 484 gaps, 397 have a
+- **What a gap is.** Two listed areas whose cells come within 15 cells across (24 since #1580, which adds 5 crossable
+  gaps, the camp's gate among them: [camp gate note](camp-gate-route-gap-static.md); the counts here are the 15's),
+  with a rise the agent could climb at the file's slope. `surface` samples the mesh each cell along the line for a
+  walkable triangle within the climb of it; `wall` tests the line raised by the climb against triangles steeper than the slope. Of the 484 gaps, 397 have a
   wall and 35 are crossable; of the 184 that are 150 to 260 across with under 20 of rise (a wall's width after
   erosion), 172 have a wall. A crossable gap across something the mesh lacks, such as a prop or a run-time obstacle,
   would be a false positive: the fort's six at x -7424 to -8444, y about -1450, 180 to 200 across, are unchecked

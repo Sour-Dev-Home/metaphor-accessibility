@@ -6,16 +6,19 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle;
 
-/// <summary>Says a condition newly set on a hit unit (#164): as a hit lands, the unit's condition word against the one
-/// last seen for it, from its last hit or the battle's enemy list. A bit <see cref="Name"/> names is said by the game's
-/// own word ("Second enemy, Poison", <see cref="ConditionNames"/>), any other by its number ("Enemy, new condition 3").
-/// The first sight of a unit only sets what was seen; a cleared bit and <see cref="SaidElsewhere"/> say nothing. Safe to
-/// call from several threads.</summary>
+/// <summary>Says a condition a hit gives or ends (#164, #1273): the conditions the hit's row gives
+/// (<see cref="BattleHit.Inflicted"/>) and takes off (<see cref="BattleHit.Removed"/>), and the unit's condition word
+/// against the one last seen for it, from its last hit or the battle's enemy list. A bit <see cref="Name"/> names is
+/// said by the game's own word ("Second enemy, Poison", "Poison ends, on Second enemy", <see cref="ConditionNames"/>),
+/// any other by its number ("Enemy, new condition 3"). The first sight of a unit's word only sets what was seen;
+/// <see cref="SaidElsewhere"/> says nothing. Safe to call from several threads.</summary>
 /// <remarks>Build 548ddc95… (Steam build 18330018): the unit record's <c>+0x1c</c> is a condition mask
-/// (docs/findings/enemy-stun-break-and-battle-condition-static.md), and a hit's new bit is already in it when the hit's
-/// popup is made (docs/findings/battle-condition-bits-on-hits-logged.md). A party member's record outlives a battle, so
-/// it is remembered across them; the first hit on a member this game session only sets what was seen. A condition set
-/// after the popup is heard on the unit's next hit.</remarks>
+/// (docs/findings/enemy-stun-break-and-battle-condition-static.md), and the hit's row holds the conditions it gives at
+/// <c>+0x8</c> and takes off at <c>+0xC</c> before its popup is made
+/// (docs/findings/battle-hit-row-inflicted-and-removed-conditions-static.md). When the game writes a given condition
+/// into the unit's word, and where one wears off on its own, weren't found: a condition that wears off is heard on the
+/// unit's next hit, <c>[NEEDS VERIFICATION]</c> by ear. Every unit is forgotten when a new battle's list comes.
+/// </remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleConditions)]
 public sealed class NewConditions : IBattleHitObserver, IBattleEnemyObserver
 {
@@ -27,8 +30,9 @@ public sealed class NewConditions : IBattleHitObserver, IBattleEnemyObserver
     private readonly IAnnouncer announcer;
     private readonly Func<BattleHit, string> label;
     private readonly Lock gate = new();
-    // Each unit's conditions when last seen, and whether it is a party member, kept across battles.
-    private readonly Dictionary<long, (int Bits, bool Member)> seen = [];
+    // Each unit's conditions as expected after its last hit (the word read then, with that hit's row applied), and the
+    // bits where that expectation isn't yet borne out by a read word; this battle's units only.
+    private readonly Dictionary<long, (int Bits, int Unconfirmed)> seen = [];
     private long package;
     private long lines;
 
@@ -60,17 +64,16 @@ public sealed class NewConditions : IBattleHitObserver, IBattleEnemyObserver
         {
             if (package != this.package)
             {
-                foreach (var enemy in seen.Where(entry => !entry.Value.Member).Select(entry => entry.Key).ToList())
-                {
-                    seen.Remove(enemy);
-                }
+                // Party members too (#1273's reviewer): a member's conditions may change between battles unseen, and
+                // one gone by the next battle isn't an ending to say then. What a first hit gives is its row's.
+                seen.Clear();
                 this.package = package;
             }
             foreach (var record in records.Where(record => !seen.ContainsKey(record)))
             {
                 if (units.Conditions(record) is { } bits)
                 {
-                    seen[record] = (bits, false);
+                    seen[record] = (bits, 0);
                 }
             }
         }
@@ -84,23 +87,31 @@ public sealed class NewConditions : IBattleHitObserver, IBattleEnemyObserver
             return;
         }
         int fresh;
+        int ended;
         lock (gate)
         {
             // Read under the gate, so two hits on one unit can't store an older word after a newer one.
-            if (units.Conditions(hit.Target) is not { } now)
-            {
-                return;
-            }
+            var now = units.Conditions(hit.Target);
             var known = seen.TryGetValue(hit.Target, out var last);
             var was = last.Bits;
-            seen[hit.Target] = (now, hit.Side == BattleSide.Ally);
-            if (!known || now == was)
+            // The unit's word against what was expected of it: a bit set since is new, a bit gone has ended (worn off,
+            // or taken off by a hit not heard). A bit an earlier row gave or took off that no read word has borne out
+            // yet is left alone: whether the game writes it before or after the popup is unknown, and it may never.
+            var set = known && now is { } setNow ? setNow & ~was & ~last.Unconfirmed : 0;
+            var gone = known && now is { } goneNow ? was & ~goneNow & ~last.Unconfirmed : 0;
+            // A row's bit the unit was already expected to have (another hit of the same poisoning) isn't new again,
+            // nor one it wasn't expected to have ending.
+            fresh = ((hit.Inflicted & ~(known ? was : 0)) | set) & ~SaidElsewhere;
+            ended = ((hit.Removed & (known ? was : ~0)) | gone) & ~SaidElsewhere & ~fresh;
+            var expected = ((now ?? was) | hit.Inflicted) & ~hit.Removed;
+            var unconfirmed = last.Unconfirmed | hit.Inflicted | hit.Removed;
+            seen[hit.Target] = (expected, now is { } read ? unconfirmed & (expected ^ read) : unconfirmed);
+            if (fresh == 0 && ended == 0 && (now is null || now == was))
             {
                 return;
             }
             Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
-                $"target=0x{hit.Target:x} side={hit.Side} was=0x{was:x} now=0x{now:x} new=0x{now & ~was:x}"));
-            fresh = now & ~was & ~SaidElsewhere;
+                $"target=0x{hit.Target:x} side={hit.Side} was=0x{was:x} now=0x{now ?? 0:x} inflicted=0x{hit.Inflicted:x} removed=0x{hit.Removed:x} new=0x{fresh:x} ended=0x{ended:x}"));
         }
         string? name = null;
         for (var bits = (uint)fresh; bits != 0; bits &= bits - 1)
@@ -112,17 +123,34 @@ public sealed class NewConditions : IBattleHitObserver, IBattleEnemyObserver
                 continue;
             }
             name ??= label(hit);
-            // A battle event (#1459's reviewer: with no kind the policy passed it on ahead of the action lines), never
-            // dropped (#1449: a new condition is a danger line), in a set of its own so no later line takes its place.
-            announcer.Announce(new Announcement($"{name}, {condition}", Interrupt: false)
+            Say($"{name}, {condition}");
+        }
+        for (var bits = (uint)ended; bits != 0; bits &= bits - 1)
+        {
+            var bit = BitOperations.TrailingZeroCount(bits);
+            var condition = Name(1 << bit) ?? string.Create(CultureInfo.InvariantCulture, $"condition {bit}");
+            // With action lines on it goes into the action's line after the target ("Second enemy Poison ends"), so
+            // it isn't heard before the hit that ended it.
+            if (InAction(hit, $"{condition} ends"))
             {
-                Kind = SpeechKind.BattleEvent,
-                Lasting = true,
-                Set = new SpeechSet(
-                    string.Create(CultureInfo.InvariantCulture, $"condition {Interlocked.Increment(ref lines)}")),
-            });
+                continue;
+            }
+            name ??= label(hit);
+            // #1273 (after Arcana 0.9.0's idea, credit only): which condition ended, and on whom.
+            Say($"{condition} ends, on {name}");
         }
     }
+
+    // A battle event (#1459's reviewer: with no kind the policy passed it on ahead of the action lines), never dropped
+    // (#1449: a condition is a danger line), in a set of its own so no later line takes its place.
+    private void Say(string text) =>
+        announcer.Announce(new Announcement(text, Interrupt: false)
+        {
+            Kind = SpeechKind.BattleEvent,
+            Lasting = true,
+            Set = new SpeechSet(
+                string.Create(CultureInfo.InvariantCulture, $"condition {Interlocked.Increment(ref lines)}")),
+        });
 
     /// <summary>Takes a new condition into its action's line (#1449, <see cref="ActionLines.Note"/>: "Basilio
     /// Anxiety", never dropped) and returns true, or returns false for a line of its own. By default false.</summary>

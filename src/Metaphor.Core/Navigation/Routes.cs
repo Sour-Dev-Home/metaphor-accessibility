@@ -188,7 +188,14 @@ public sealed class NavRoutePlanner : IRoutePlanner
             path = [.. bridge.Lead, .. bridge.Onward];
             bridged = Text($" bridge={Cell(graph, bridge.Lead[^1])}->{Cell(graph, bridge.Onward[0])}");
         }
-        var cells = Text($"{player} cell={Cell(graph, from)} goal={Cell(graph, goal)} goalY={graph.Centre(goal).Y:0.#} tried={goals.IndexOf(goal) + 1} searched={searched}");
+        if (path is null)
+        {
+            // The best goal and the number of candidates (#1580: naming the last of twelve read as a goal snapped to
+            // another floor).
+            goal = goals[0];
+        }
+        var tries = path is null ? goals.Count : goals.IndexOf(goal) + 1;
+        var cells = Text($"{player} cell={Cell(graph, from)} goal={Cell(graph, goal)} goalY={graph.Centre(goal).Y:0.#} tried={tries} searched={searched}");
         if (path is null)
         {
             // A kept edge goal that no longer has a path (the player moved to another area) is looked for again.

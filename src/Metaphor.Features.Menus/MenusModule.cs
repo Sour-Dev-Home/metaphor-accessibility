@@ -173,6 +173,10 @@ public sealed class MenusModule : IFeatureModule
         context.AddControls(new WatchedKeys(keyPrompt));
         // The press that binds a key is not the repeat binding's to take (#1305).
         focusedRow.Blocked = () => keyPrompt.Waiting;
+        // A battle screen's row is forgotten once its cursor goes quiet: back on the command wheel, X is Wield Arms (#1761).
+        focusedRow.Shown = screenClass =>
+            !screenClass.StartsWith(ShoulderTaps.BattleMenuPrefix, StringComparison.Ordinal)
+            || context.Cursors.CalledRecently(screenClass);
         screens.Observe(new QuickMenuFocus(library, menuSpeech, cleaner));
         screens.Observe(new SystemMenuFocus(serials, context.Output(MenusFeature.SystemMenu).Through(reader), cleaner));
         screens.Observe(
@@ -244,6 +248,9 @@ public sealed class MenusModule : IFeatureModule
         // A new quest's start screen, by the fetches it opens with, while tested (#1766).
         events.ObserveSerials(new QuestStartScreen(serials, menuSpeech, cleaner, () => Environment.TickCount64,
             () => settings.Current.IsOn(MenusFeature.QuestStart)));
+        // A follower's rank-up splash, by the ability names and descriptions it fetches as it opens (#199).
+        events.ObserveSerials(new FollowerRankUpNotice(serials, menuSpeech, cleaner, () => Environment.TickCount64,
+            () => settings.Current.IsOn(MenusFeature.FollowerRankUp)));
         // The Followers list's rows by the follower and archetype names it fetched, and each follower's rank (#199).
         var followerFocus = new FollowerFocus(
             serials, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.FollowerList))
@@ -397,7 +404,7 @@ public sealed class MenusModule : IFeatureModule
             () => settings.Current.IsOn(MenusFeature.SaveSlots) && settings.Current.IsOn(MenusFeature.SaveSlotDetails),
             log is null ? null : log.MenuNote, saveSlotRows.Place);
         screens.Observe(saveSlots);
-        var battleDetails = BattleListsWiring.Register(context, reader);
+        var battleDetails = BattleListsWiring.Register(context, reader, focusedRow);
         screens.Observe(new WarningBoxFocus(menuSpeech));
         screens.Observe(new UnknownScreenFocus(menuSpeech, context.Unknowns));
         var menuBindings = settings.Live(now =>

@@ -17,7 +17,9 @@ One command runs every check, locally (Git Bash on Windows) and in CI:
 | `scripts/check.sh commits BASE..HEAD` | each commit's shape in a pull request, and a matching `Security-Review` or `Security-Review-Skipped` trailer on each one touching the scope | CI on Ubuntu |
 
 `full` prints each step's time (`restore`, `build`, `tests`, `quarantine`, `repeat`, `format`, `pester`,
-`check-scripts`) and keeps them in the run log, followed by `failed=<steps>` (for example `failed=pester,check-scripts`) when a step failed. The log has one
+`check-scripts`) and keeps them in the run log, followed by `failed=<steps>` (for example `failed=pester,check-scripts`) when a step failed. Its
+last line is the verdict, `full: passed` or `full: FAILED (exit 1), failing steps: tests` (the same for `pre-push`,
+`slow` and `signatures`), so a run's tail always says how it ended (#1786). The log has one
 line per run in the worktree's git folder (the last 50). Each line is also copied to `check-run-history` in the common
 git folder (the last 500, kept after a worktree is removed). Both hold step names, branch and times only. Locally the
 pre-push build covers only the test projects the change selects (and any changed project or
@@ -109,7 +111,8 @@ the cap.
 
 Every required run and Stryker leave it out (`Category!=Flaky`); the nightly `quarantined` job in `ci.yml` still runs
 it, and warns when it fails or its issue is closed. `full` fails when a `Flaky` trait has no `Quarantined` issue in the
-same attribute block (`scripts/check/quarantine.sh check`); `quarantine.sh list` lists them.
+same attribute block (`scripts/check/quarantine.sh check`), and on a `"Flaky"` string anywhere else in the tests, such
+as a constant a trait names, which would hide the quarantine from that check; `quarantine.sh list` lists them.
 
 The Architecture, Updates and Installer tests guard the security-review scope, so none of them can be quarantined:
 `full` fails on any `"Flaky"` string in those projects. Fix the test instead.

@@ -35,6 +35,15 @@ public sealed record BattleHit(
     /// docs/findings/battle-hit-style-critical-weak-logged.md).</summary>
     public const int PlainStyle = 1;
 
+    /// <summary>The conditions the hit gives its target, the row's <c>+0x8</c> mask; 0 when none or not read. Static
+    /// only (docs/findings/battle-hit-row-inflicted-and-removed-conditions-static.md, build 548ddc95…): which bit a
+    /// poisoning hit sets is <c>[NEEDS VERIFICATION]</c> by ear.</summary>
+    public int Inflicted { get; init; }
+
+    /// <summary>The conditions the hit takes off its target, the row's <c>+0xC</c> mask (the same finding: bits
+    /// <c>0x8000</c>, <c>0x20000</c> and <c>0x40000</c> on a target hit for damage); 0 when none or not read.</summary>
+    public int Removed { get; init; }
+
     /// <summary>The style of the one critical hit the maintainer heard in that session (1022335 ms, Power Thrust,
     /// #695); one sample, <c>[NEEDS VERIFICATION]</c> on more.</summary>
     public const int CriticalStyle = 2;

@@ -9,7 +9,8 @@
 #
 #   quarantine.sh check   every Flaky trait in a tracked tests/**.cs sits in an attribute block (the lines of
 #                         attributes and comments above a class or a test) that also cites its issue; prints each one
-#                         that doesn't as FILE:LINE and exits 1. Run from the repository root; `check.sh full` runs it.
+#                         that doesn't as FILE:LINE and exits 1, as it does for a "Flaky" string anywhere else in
+#                         them (a constant would hide the trait). Run from the repository root; `check.sh full` runs it.
 #                         A test in a protected project (below) can't be quarantined at all, issue or not.
 #   quarantine.sh list    print "FILE:LINE #ISSUE" per quarantined class or test
 #   quarantine.sh run     the nightly run: dotnet test Metaphor.slnx on Category=Flaky. A failing quarantined test is a
@@ -40,6 +41,9 @@ protected_hits() {
 }
 
 # scan FILES...: "FILE:LINE OK #N" or "FILE:LINE MISSING" per Flaky trait. Case-insensitive, as the test filter is.
+# A "Flaky" string literal anywhere else outside a comment, such as a string constant a trait could name, is
+# "FILE:LINE HIDDEN": the scan couldn't tie it to an issue, so the test it marks would leave the required runs unseen
+# (#1786's review). The match is textual, so nameof(Flaky) or "Fl" + "aky" still gets past, as for the protected list.
 scan() {
   awk '
     function flush() {
@@ -49,9 +53,11 @@ scan() {
     FNR == 1 { flush() }
     {
       t = $0; sub(/^[[:space:]]+/, "", t)
-      if (t !~ /^\[/ && t !~ /^\/\//) { flush(); next }
       low = tolower(t)
-      if (low ~ /trait\([[:space:]]*"category"[[:space:]]*,[[:space:]]*"flaky"[[:space:]]*\)/ && !flaky) {
+      trait = low ~ /trait\([[:space:]]*"category"[[:space:]]*,[[:space:]]*"flaky"[[:space:]]*\)/
+      if (index(low, "\"flaky\"") && !(trait && t ~ /^\[/) && t !~ /^\/\//) print FILENAME ":" FNR " HIDDEN"
+      if (t !~ /^\[/ && t !~ /^\/\//) { flush(); next }
+      if (trait && !flaky) {
         flaky = 1; flakyat = FILENAME ":" FNR
       }
       if (match(low, /trait\([[:space:]]*"quarantined"[[:space:]]*,[[:space:]]*"#[0-9]+"[[:space:]]*\)/)) {
@@ -67,7 +73,8 @@ scan_tracked() {
   local listing
   local -a names
   listing="$(mktemp)" || return 2
-  if ! git ls-files -z -- 'tests/*.cs' > "$listing"; then
+  # In any case of the name: the SDK compiles X.CS on Windows.
+  if ! git ls-files -z -- ':(icase)tests/*.cs' > "$listing"; then
     rm -f "$listing"
     echo "quarantine: could not list the test files" >&2
     return 2
@@ -78,7 +85,7 @@ scan_tracked() {
 }
 
 check() {
-  local bad refused status=0
+  local bad found hidden refused status=0
   refused="$(protected_hits)" || return 2
   if [ -n "$refused" ]; then
     echo "quarantine: a test that guards the security-review scope can't be quarantined (Architecture, Updates and" \
@@ -86,8 +93,15 @@ check() {
     sed 's/^/  /' <<< "$refused"
     status=1
   fi
-  bad="$(scan_tracked)" || return 2
-  bad="$(awk '$2 == "MISSING" { print "  " $1 }' <<< "$bad")"
+  found="$(scan_tracked)" || return 2
+  hidden="$(awk '$2 == "HIDDEN" { print "  " $1 }' <<< "$found")"
+  if [ -n "$hidden" ]; then
+    echo "quarantine: a \"Flaky\" string outside a [Trait(\"Category\", \"Flaky\")] attribute hides a quarantine from" \
+      "this check; spell the trait out beside its issue:"
+    echo "$hidden"
+    status=1
+  fi
+  bad="$(awk '$2 == "MISSING" { print "  " $1 }' <<< "$found")"
   [ -n "$bad" ] || return "$status"
   echo "quarantine: a test marked Category=Flaky must cite its open issue in the same attribute block," \
     '[Trait("Quarantined", "#<issue>")] (docs/contributors/reference/checks.md#flaky-tests):'

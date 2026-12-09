@@ -14,6 +14,11 @@ own bits (`+0xC`, `cond=`) are not simply the conditions inflicted: an enemy's `
 row on the hit after which the unit's word lost it. Which bit is poison or any other ailment was not seen: no logged run
 with these fields used an ailment `[NEEDS VERIFICATION]`. Confidence: medium (one party-member hit; three row hits).
 
+Later read (2026-12-09): the row's `+0xC` is the conditions a hit takes off, and `+0x8` the ones it gives
+([`battle-hit-row-inflicted-and-removed-conditions-static.md`](battle-hit-row-inflicted-and-removed-conditions-static.md)).
+So the party member's `cond=0x20000` was most likely that bit being cleared, and "already holds a bit the hit gave" is
+unproven.
+
 ## Evidence
 
 From the maintainer's Debug sessions of 2026-11-24, 2026-11-29 and 2026-11-30, whose `BattleHitResult` lines log `cond=`

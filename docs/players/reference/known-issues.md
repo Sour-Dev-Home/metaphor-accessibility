@@ -16,8 +16,8 @@ Most important first.
   attack, since the game sounds its own. The pulse from every nearby enemy (`field.sightZones`) is new and not yet
   heard in the game. [#649](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/649),
   [#1704](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/1704)
-- **Poison is not announced properly.** A hit that poisons an enemy can say nothing, and the names the testing
-  `battleConditions` gives each condition are not checked by ear yet.
+- **Poison is not confirmed by ear.** The testing `battleConditions` now reads what a hit gives, but no poisoning
+  hit has been heard with it yet, and the names it gives each condition are not checked by ear yet.
   [#164](https://github.com/Sour-Dev-Home/metaphor-accessibility/issues/164)
 - **Level-ups and new archetypes are not confirmed by ear yet.** The results screen says the experience and money, but not who
   levelled up or what changed.

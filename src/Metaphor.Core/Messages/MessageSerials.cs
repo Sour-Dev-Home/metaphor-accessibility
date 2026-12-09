@@ -35,7 +35,9 @@ public sealed class MessageSerials : IMessageBySerial, IMessageFileObserver
     /// (docs/findings/quest-message-serials-static.md), and the archetype descriptions'
     /// (docs/findings/archetype-description-serials-static.md). The class names' and battle commands' ranges are from their
     /// compiled counts and their neighbours' ranges (docs/findings/class-name-and-battle-item-tab-serials.md); the
-    /// enemy names' range the same way (docs/findings/battle-banner-enemy-name-serials-static.md).</summary>
+    /// enemy names' range the same way (docs/findings/battle-banner-enemy-name-serials-static.md). The follower
+    /// ability files' ranges are from the same table and match their compiled counts in a Debug log
+    /// (docs/findings/follower-rank-up-splash-fetches-logged.md).</summary>
     public static IReadOnlyList<SerialRange> Steam18330018 { get; } =
     [
         new(CharacterNames, 0, 122),
@@ -50,6 +52,8 @@ public sealed class MessageSerials : IMessageBySerial, IMessageFileObserver
         new(ItemDescriptions, 5916, 833),
         new(SkillNames, 6749, 1086),
         new(SkillDescriptions, 7835, 1052),
+        new(AbilityNames, 8887, 180),
+        new(AbilityDescriptions, 9067, 175),
         new(ArchetypeNames, 9441, 18),
         new(QuestNames, 9508, 136),
         new(QuestTexts, 9644, 457),
@@ -112,6 +116,14 @@ public sealed class MessageSerials : IMessageBySerial, IMessageFileObserver
 
     /// <summary>The skill descriptions file.</summary>
     public const string SkillDescriptions = "message/system/Skill_Message_2.msg";
+
+    /// <summary>The follower ability names, <c>Abilityname_&lt;follower&gt;_&lt;rank&gt;_&lt;n&gt;</c>: the rank-up
+    /// splash fetches the abilities a rank brings from it (#199, docs/findings/follower-rank-up-splash-fetches-logged.md).
+    /// </summary>
+    public const string AbilityNames = "message/system/Ability_Message_1.msg";
+
+    /// <summary>The follower ability descriptions, <c>Abilitytext_&lt;follower&gt;_&lt;rank&gt;_&lt;n&gt;</c> (#199).</summary>
+    public const string AbilityDescriptions = "message/system/Ability_Message_2.msg";
 
     /// <summary>Whether <paramref name="serial"/> is in the range of the table's file named <paramref name="file"/>,
     /// whether or not the file was kept.</summary>
