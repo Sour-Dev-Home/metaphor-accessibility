@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 
 namespace Metaphor.StoryFlags;
 
@@ -13,7 +14,8 @@ public static class StoryFlagsCommand
         "usage: story-flags <scripts folder> [--from 0x1166] [--to 0x1193] [--out <folder>] [--check <evidence.txt>]" +
         " [--objectives <story-triggers.json>]\n" +
         "       story-flags --inventory <extracted folder> [--out <folder>]\n" +
-        "       story-flags --events <extracted folder> [--out <folder>] [--rows <row-setters.json>]";
+        "       story-flags --events <extracted folder> [--out <folder>] [--rows <row-setters.json>]\n" +
+        "       story-flags --played <trail.txt> <row-setters.json>";
 
     /// <summary>The objective rows through the last released chapter: chapter 1's field objective rows 1 to 28
     /// (docs/findings/objective-guidance-gaps-chapter-1-static.md).</summary>
@@ -25,6 +27,25 @@ public static class StoryFlagsCommand
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
+        if (args is ["--played", var trail, var rowSetters])
+        {
+            if (!File.Exists(trail) || !File.Exists(rowSetters))
+            {
+                error.WriteLine($"no such file: {Path.GetFileName(File.Exists(trail) ? rowSetters : trail)}");
+                return 2;
+            }
+            try
+            {
+                output.Write(PlayedOrder.Report(PlayedOrder.Compare(
+                    PlayedOrder.Rows(File.ReadAllText(rowSetters)), PlayedOrder.Story(File.ReadLines(trail)))));
+                return 0;
+            }
+            catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+            {
+                error.WriteLine($"{Path.GetFileName(rowSetters)} or {Path.GetFileName(trail)} isn't in the expected shape: {e.Message}");
+                return 2;
+            }
+        }
         string? root = null, outDir = null, evidence = null, objectives = null;
         int from = ChapterOneFrom, to = ChapterOneTo;
         var inventory = false;

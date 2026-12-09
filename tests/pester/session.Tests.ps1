@@ -675,3 +675,46 @@ Describe 'Resolve-SaveFolder' {
         }
     }
 }
+
+# -SaveLog's copy (#1872): the logs and each F8 recording beside the report log go into the session's folder, which
+# Resolve-SaveFolder has kept outside any repository.
+Describe 'Save-SessionLogs' {
+    BeforeAll {
+        Import-Module (Join-Path $repo 'scripts/dev/GameSession.psm1') -Force
+
+        function Save-Logs([string] $ModFolder, [string] $Target) {
+            InModuleScope GameSession -Parameters @{ ModFolder = $ModFolder; Target = $Target } {
+                $script:Names = [ordered]@{}
+                Save-SessionLogs $ModFolder $Target
+            }
+        }
+    }
+
+    It 'copies the logs and every recording-mark .mrec, and nothing else' {
+        $mod = (New-Item -ItemType Directory (Join-Path $TestDrive "mod-$(New-Guid)")).FullName
+        foreach ($name in 'message-log.txt', 'transcript.txt', 'report-log.txt', 'recording-mark-12.mrec',
+            'recording-mark-2.mrec', 'settings.json', 'other.mrec') {
+            Set-Content -LiteralPath (Join-Path $mod $name) -Value $name
+        }
+        $target = Join-Path $TestDrive "session-$(New-Guid)"
+
+        $saved = @(Save-Logs $mod $target)
+
+        # The recordings in mark order, 2 before 12.
+        $saved | Should -Be @('message-log.txt', 'transcript.txt', 'report-log.txt', 'recording-mark-2.mrec',
+            'recording-mark-12.mrec')
+        @(Get-ChildItem -LiteralPath $target -Name | Sort-Object) | Should -Be @('message-log.txt', 'recording-mark-12.mrec',
+            'recording-mark-2.mrec', 'report-log.txt', 'transcript.txt')
+        Get-Content -LiteralPath (Join-Path $target 'recording-mark-12.mrec') | Should -Be 'recording-mark-12.mrec'
+    }
+
+    It 'saves the logs there are when no F8 was pressed' {
+        $mod = (New-Item -ItemType Directory (Join-Path $TestDrive "mod-$(New-Guid)")).FullName
+        Set-Content -LiteralPath (Join-Path $mod 'report-log.txt') -Value 'report'
+        $target = Join-Path $TestDrive "session-$(New-Guid)"
+
+        $saved = @(Save-Logs $mod $target 6>$null)
+
+        $saved | Should -Be @('report-log.txt')
+    }
+}

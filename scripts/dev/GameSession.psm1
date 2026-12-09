@@ -14,6 +14,7 @@ $Repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $MessageLogFileName = 'message-log.txt' # Metaphor.Core.MessageLog.FileName
 $TranscriptFileName = 'transcript.txt' # Metaphor.Core.Announcements.TranscriptAnnouncer.FileName
 $ReportLogFileName = 'report-log.txt' # Metaphor.Core.ReportLog.FileName
+$RecordingPrefix = 'recording-mark-' # Metaphor.Core.Recording.RecordingFile's names, recording-mark-<n>.mrec
 $ScanFileName ='signature-scan.json' # Metaphor.Core.SignatureScan
 $ProbesFileName = 'signature-probes.json' # Metaphor.Core.SignatureScan.ProbesFileName
 $BackupSuffix = '.session-backup'
@@ -479,6 +480,23 @@ function Copy-SharedFile([string] $Path, [string] $Target) {
     finally { $source.Dispose() }
 }
 
+# Copies a run's logs from the mod's folder into $Target, made if missing: the message log, transcript and report log,
+# and each F8 recording beside the report log (recording-mark-<n>.mrec, #1872, ADR 0035). The target is checked to be
+# outside any repository (Resolve-SaveFolder), so raw recordings never reach git. Returns the names saved.
+function Save-SessionLogs([string] $ModFolder, [string] $Target) {
+    New-Item -ItemType Directory -Force $Target | Out-Null
+    foreach ($file in $MessageLogFileName, $TranscriptFileName, $ReportLogFileName) {
+        $source = Join-Path $ModFolder $file
+        if (Test-Path -LiteralPath $source) { Copy-SharedFile $source (Join-Path $Target $file); $file }
+        else { Write-Line "no $file in $ModFolder" }
+    }
+    foreach ($recording in @(Get-ChildItem -LiteralPath $ModFolder -File -Filter "$RecordingPrefix*.mrec" |
+            Sort-Object { $_.Name.Length }, Name)) {
+        Copy-SharedFile $recording.FullName (Join-Path $Target $recording.Name)
+        $recording.Name
+    }
+}
+
 # The record counts in a message log, by the word after "<n> ms" (Metaphor.Core.MessageLog), and its requests by the
 # function named in via=. Source lines ("  | ...") are counted, not shown, and no line is printed: the log holds game text.
 function Get-MessageLogSummary([string] $Path) {
@@ -642,12 +660,7 @@ function Invoke-Run($S) {
         if ($hasLog) { Get-MessageLogSummary $log | ForEach-Object { Write-Line $_ } }
         if ($save) {
             $target = Join-Path $save (Get-Date -Format 'yyyy-MM-dd HH.mm.ss')
-            New-Item -ItemType Directory -Force $target | Out-Null
-            $saved = @(foreach ($file in $MessageLogFileName, $TranscriptFileName, $ReportLogFileName) {
-                    $source = Join-Path $mod.Folder $file
-                    if (Test-Path -LiteralPath $source) { Copy-SharedFile $source (Join-Path $target $file); $file }
-                    else { Write-Line "no $file in $($mod.Folder)" }
-                })
+            $saved = @(Save-SessionLogs $mod.Folder $target)
             if ($saved) { Write-Line "saved $($saved -join ' and ') to $target" }
         }
 

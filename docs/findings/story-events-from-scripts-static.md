@@ -23,8 +23,7 @@ call still unnamed is an "unknown setter" at its call site, never a guess.
    `[NEEDS VERIFICATION]`, see [`field-prompt-volumes-are-kind-2-rows.md`](field-prompt-volumes-are-kind-2-rows.md)),
    an `interact` door event is a door script function named as a `.doortbl` row, `talk` a talk function an `.npctbl`
    names, `entry` a field's `init`, `calendar` a scheduler slot function. Folder names (`tbox`, `gimmick`, ...) mark
-   objects no table here links: step 3's `.gmk` link is not done, as gimmick scripts' function names (`setup`,
-   `zo_1`, ...) don't appear in the field's `.gmk` strings.
+   objects no table here links; a `gimmick` event whose function a `.gmk` record names is linked (item 11).
 2. **Tables read.** 209 `.hittbl` (the 45 `COLLIS_TABLE` of the inventory stay unread), 151 `.doortbl` with
    `DoorTable`, 164 `.npctbl` with the new `NpcTable`.
 3. **`.npctbl` talk names.** Its records aren't decoded whole. In `f_0001_001.npctbl`, `grep -abo` on the names
@@ -69,6 +68,37 @@ call still unnamed is an "unknown setter" at its call site, never a guess.
     test also pins the 26 and the one unset flag, so a regenerated file that drifts fails. Against `story-triggers.json`, every trigger that sets a row's ending flag
     is one of that row's setters, and they come in row order (part of validation (b)); the calendar rows have no
     trigger there.
+11. **Gimmicks by record name.** Of the 315 `gimmick` events, 230 are shared library functions (id `*:`, no field)
+    and 85 belong to one field's script. A `.gmk` is the `0x10 + count × 0xa0` layout shape `LayoutRecords` reads,
+    the name at a record's `+0x4` ([`world-model-objects-static.md`](world-model-objects-static.md)); for 40 of the 85
+    (30 distinct field and function pairs, such as `s_1` to `s_7`, `boss`, `sekihi_1` to `sekihi_4`,
+    `gimmick_002`) the field's `.gmk` has a record of the function's name, and the tool now links them (`object`
+    `gimmick`, `key` the name). That the record runs that function is `[NEEDS VERIFICATION]` in game. The other 45
+    stay unlinked: `setup` (6, a lifecycle name, like a field's `init`), `Break1` to `Break9` (a name every script of
+    the field holds, so other scripts call it), and a few more (`endcheck`, `suimencheck`, `HAPPENING_FOLLOWER`). Of
+    the 70 gimmick scripts 50 have a field `.gmk`; the one `.gmctbl` is the test field's, and
+    `field/source/bin/gimmick_tbl.bin` holds only breakable kinds (`brk_*`), no function names.
+12. **Quest people's talks.** The 92 talk functions of #1881 in `npc_QUEST_*` scripts stay unknown. Of the 32
+    scripts, only `npc_QUEST_Arena` is a `.npctbl` script (`f_0013_010.npctbl`). The 29 numbered ones
+    (`npc_QUEST_<quest>_<n>`) are named by no `.npctbl`, `.npc`, `.hourtbl` or other layout table, no field or mission
+    `bin` table, and `event/Quest.dat` (which holds `eQUEST_<n>` labels); 6 of the names appear elsewhere only as a
+    message file's name (`gMsgFileName`, `MsgOpen`'s argument) in `npc/hourNpcSample*.cnut` and two collision
+    scripts. The exe has no `npc_QUEST` string or name format, only `icon/npc_quest_*` and a bare `npc_` (7 times), so
+    the name may be built at run time from a prefix and a quest's id: `[NEEDS VERIFICATION]` (the shared Ghidra
+    project's references to those `npc_` strings would tell).
+13. **Old layouts.** `layout_old/` holds older copies of 30 fields' `.hittbl`, all different from `layout/`'s, and
+    sorted after them they replaced the current tables. The tool now skips `layout_old`; on this build the events
+    come out the same, as do `row-setters.json` and the counts above.
+14. **Played order (validation (b), step 6).** `story-flags --played <trail.txt> <row-setters.json>` takes a dev
+    trail's `story` lines (#1598: the flags set since the last snapshot, at each scene start and map change, with
+    the field and objective row), finds the new game (from row 0 until the row falls, passes the rows, or a snapshot
+    is cut short, as a load does), and says where each row's ending flag was first seen. On the maintainer's one
+    chapter 1 new game with a trail (2026-12-05, kept locally only), rows 1 to 4 ended in the predicted order: row 1
+    (`0x1168`) at `e02_001_001m` on `f_0150_004`, a setter's field; row 2 (`0x116a`) in a map-change snapshot whose
+    field was `f_0001_001`, while its one setter is a walk-in volume on `f_0001_003`, which a snapshot that late
+    can't place; rows 3 and 4 (`0x116c`, `0x116e`) by calendar setters, which name no field. Two other new-game starts
+    on 2026-12-05 end at most row 1, and no trail goes past row 5, so the order past row 4 is untested. The trail holds
+    game text, so it isn't committed; another new-game trail re-checks these rows with step 10.
 
 ## Steps
 
@@ -91,4 +121,14 @@ call still unnamed is an "unknown setter" at its call site, never a guess.
    setter, 0 unknown; needed flags 8 set, 1 unset`.
 6. The graph: `dotnet run --project tools/Metaphor.StoryFlags -c Release -v q -- extracted/1870/COMMON --objectives
    out/sf/story-triggers.json`, then compare its triggers with the data file's.
-7. Delete `extracted/` afterwards; nothing from it is committed.
+7. Gimmicks (item 11): the events with `jq -r '.events[] | select(.trigger=="gimmick") | .object'
+   out/sf/story-events.json | sort | uniq -c` (40 `gimmick`); a record's names with `LC_ALL=C grep -aoE
+   '[A-Za-z][A-Za-z0-9_]+' extracted/1870/COMMON/field/source/layout/gimmick/f_0155_002.gmk`.
+8. Quest people (item 12): for each `npc_QUEST_*.cnut`, `LC_ALL=C grep -rlaw <name> extracted/` over step 1's files
+   and every `COMMON/field/source/bin/*`, `COMMON/mission/source/bin/*` and `COMMON/event/Quest.dat`; then
+   `LC_ALL=C grep -aoE 'npc_[A-Za-z%]{0,12}' METAPHOR.exe | sort | uniq -c`.
+9. Old layouts (item 13): `cmp` each `layout_old/*/f_*` with its `layout/` copy.
+10. Played order (item 14): `dotnet run --project tools/Metaphor.StoryFlags -c Release -v q -- --played <session
+    folder>/trail.txt data/objectives/row-setters.json` prints a line per row and `rows ended 4 of 28; in predicted
+    order: yes; at a setter's field 1, elsewhere 1, unplaced 2; snapshots cut short 1`.
+11. Delete `extracted/` afterwards; nothing from it is committed.
