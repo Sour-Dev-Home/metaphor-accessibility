@@ -92,6 +92,23 @@ public sealed class ModCompositionTests
         Assert.False(composed.Context.PickupTaken(294));
     }
 
+    // #1178: the movie subtitles compare the voice with the text language the hooks read.
+    [Fact]
+    public void TheTextLanguageReadReachesTheFeatures()
+    {
+        var modules = FeatureModules.Create();
+        var announcer = new RecordingAnnouncer();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("{}");
+
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with { TextLanguage = () => TextLanguage.Japanese },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+
+        Assert.Equal(TextLanguage.Japanese, composed.Context.TextLanguage());
+    }
+
     private sealed class NoProbeReads : Core.Logging.IPlaythroughProbeReads
     {
         public byte[]? StoryFlags() => null;

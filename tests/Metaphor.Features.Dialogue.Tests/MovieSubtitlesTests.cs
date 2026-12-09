@@ -21,10 +21,48 @@ public sealed class MovieSubtitlesTests
 
     // The subtitles are the English text; Japanese voices differ from it (#1150).
     private VoiceLanguage voice = VoiceLanguage.Japanese;
+    private TextLanguage text = TextLanguage.English;
+    private readonly List<string> notes = [];
 
     public MovieSubtitlesTests() =>
         subtitles = new MovieSubtitles(
-            new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), history), () => on, () => voice);
+            new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), history), () => on, () => voice,
+            () => text, notes.Add);
+
+    // #1178: the subtitles are in the text language, read from the game; an unknown one counts as English.
+    [Theory]
+    [InlineData(VoiceLanguage.Japanese, TextLanguage.Japanese, false)]
+    [InlineData(VoiceLanguage.Japanese, TextLanguage.Unknown, true)]
+    [InlineData(VoiceLanguage.Japanese, TextLanguage.French, true)]
+    [InlineData(VoiceLanguage.English, TextLanguage.Japanese, true)]
+    [InlineData(VoiceLanguage.English, TextLanguage.German, true)]
+    [InlineData(VoiceLanguage.English, TextLanguage.Unknown, false)]
+    [InlineData(VoiceLanguage.Unknown, TextLanguage.Japanese, false)]
+    public void TheLinesAreSaidOnlyWhenTheVoiceDiffersFromTheTextLanguage(
+        VoiceLanguage voiceLanguage, TextLanguage textLanguage, bool said)
+    {
+        voice = voiceLanguage;
+        text = textLanguage;
+        subtitles.Observe(new MessageFileCompiled(Opening, 40, File("opening", 25)));
+
+        LineFades(1);
+
+        Assert.Equal(
+            said ? [Queued("opening line 1."), Queued("opening line 2.")] : [], announcer.Said);
+    }
+
+    [Fact]
+    public void EachMoviesFirstFadeNotesBothLanguagesAndWhetherItsLinesAreSaid()
+    {
+        subtitles.Observe(new MessageFileCompiled(Opening, 40, File("opening", 25)));
+        LineFades(3);
+        voice = VoiceLanguage.English;
+        text = TextLanguage.Unknown;
+        subtitles.Observe(new MessageFileCompiled(Carriage, 41, File("carriage", 3)));
+        LineFades(1);
+
+        Assert.Equal(["voice=Japanese text=English said=1", "voice=English text=Unknown said=0"], notes);
+    }
 
     // #1150: with the voice in the text's language the subtitle only repeats the voice, over it.
     [Theory]

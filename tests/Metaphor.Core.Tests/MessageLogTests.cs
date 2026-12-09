@@ -61,6 +61,16 @@ public sealed class MessageLogTests
     }
 
     [Fact]
+    public void RecordsTheSubtitlesNote()
+    {
+        var (log, text) = NewLog(now: 42);
+
+        log.SubtitlesNote("voice=Japanese text=English said=1");
+
+        Assert.Equal($"42 ms subtitles voice=Japanese text=English said=1{Environment.NewLine}", text.ToString());
+    }
+
+    [Fact]
     public void RecordsAScriptFunctionTheGameRegistered()
     {
         var (log, text) = NewLog(now: 900);

@@ -47,6 +47,11 @@ public sealed class MessageLog(TextWriter writer, Func<long> millisecondsSinceSt
     public void MenuNote(string text) =>
         Write(() => Line($"{millisecondsSinceStart()} ms menu {text}"));
 
+    /// <summary>The movie subtitles' note on a movie's first fade (#1178): the voice and text languages read and whether
+    /// its lines are said, no game text.</summary>
+    public void SubtitlesNote(string text) =>
+        Write(() => Line($"{millisecondsSinceStart()} ms subtitles {text}"));
+
     /// <summary>A capture-build probe's line (<see cref="CaptureLines"/>), as the probe formatted it: numbers and class
     /// names only.</summary>
     public void Capture(string text) =>
