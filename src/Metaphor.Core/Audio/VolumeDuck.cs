@@ -90,15 +90,22 @@ public sealed class VolumeDuck : IVolumeDuck
             }
             // A leftover marker the start couldn't restore holds the level from before that duck, not the lowered one
             // read now, so it is kept (security review, 2026-11-24).
-            var level = File.Exists(marker) && ReadMarker() is { } before ? before : now;
-            // The marker is on disk before the level drops, so no moment is ducked without it.
-            AtomicFile.WriteAllText(marker, level.ToString("R", CultureInfo.InvariantCulture));
+            var before = File.Exists(marker) ? ReadMarker() : null;
+            var level = before ?? now;
+            // The marker is on disk before the level drops, so no moment is ducked without it. A leftover already holds
+            // its level and isn't written again: on Windows, replacing a file another process holds without delete sharing
+            // fails (#1520; that a virus scanner did so in the one failed run is [NEEDS VERIFICATION]).
+            if (before is null)
+            {
+                AtomicFile.WriteAllText(marker, level.ToString("R", CultureInfo.InvariantCulture));
+            }
             if (volume.Write(now * DuckedShare))
             {
                 saved = level;
             }
-            else
+            else if (before is null)
             {
+                // Only the marker this duck wrote: a leftover still waits for the next start.
                 File.Delete(marker);
             }
         }
