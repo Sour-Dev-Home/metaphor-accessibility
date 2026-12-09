@@ -13,8 +13,8 @@ public readonly record struct SceneEntry(int Kind, int Model, int Instance, Vect
 public readonly record struct ScenePrefab(string Name, Vector3? Offset);
 
 /// <summary>A scene layout (<c>layout/f_&lt;a&gt;_&lt;b&gt;.layout</c> and <c>layout/prefabs/*_pf.layout</c>):
-/// <c>HnXx</c>, at <c>+0x14</c> the root's offset, at <c>+0x18</c> and <c>+0x1c</c> the prefab count and offset. A prefab
-/// is 0x70 bytes: its file name (0x40), position, a quaternion at <c>+0x50</c>, scale at <c>+0x60</c>. The root holds
+/// <c>HnXx</c> or <c>00 15 86 78</c>, at <c>+0x14</c> the root's offset, at <c>+0x18</c> and <c>+0x1c</c> the prefab
+/// count and offset. A prefab is 0x70 bytes: its file name (0x40), position, a quaternion at <c>+0x50</c>, scale at <c>+0x60</c>. The root holds
 /// the same transform, then its entry count and offset at <c>+0x48</c> and <c>+0x4c</c>; an entry is 0xc0 bytes with kind,
 /// object id and instance number at <c>+0x40</c>, <c>+0x44</c>, <c>+0x4c</c> and its position at <c>+0x60</c>. On game
 /// build 548ddc95… (Steam build 18330018; docs/findings/field-door-positions-static.md).</summary>
@@ -39,6 +39,10 @@ public sealed class LayoutScene
 
     private static ReadOnlySpan<byte> Magic => "HnXx"u8;
 
+    // The other first four bytes the game's layouts start with (#1862): 360 of its 1,660 layouts, the shops' among
+    // them, have them and the rest of HnXx's layout (docs/findings/field-geometry-script-exits-static.md).
+    private static ReadOnlySpan<byte> OtherMagic => [0x00, 0x15, 0x86, 0x78];
+
     private LayoutScene(IReadOnlyList<ScenePrefab> prefabs, IReadOnlyList<SceneEntry> entries, bool placed)
     {
         Prefabs = prefabs;
@@ -58,7 +62,8 @@ public sealed class LayoutScene
     /// <summary>The scene in <paramref name="bytes"/>, or null when they aren't one or a count runs past the end.</summary>
     public static LayoutScene? Parse(ReadOnlySpan<byte> bytes)
     {
-        if (bytes.Length < 0x20 || !bytes[..Magic.Length].SequenceEqual(Magic))
+        if (bytes.Length < 0x20 ||
+            !(bytes[..Magic.Length].SequenceEqual(Magic) || bytes[..Magic.Length].SequenceEqual(OtherMagic)))
         {
             return null;
         }

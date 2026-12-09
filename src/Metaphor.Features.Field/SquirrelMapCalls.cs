@@ -18,9 +18,24 @@ public static class SquirrelMapCalls
     public const int MaxDepth = SquirrelScript.MaxDepth;
 
     private const int Lookahead = 8;
+    // Squirrel 3's opcodes (docs/raw-sources/squirrel-3-opcodes-2026-12-05.md, and for LOADFLOAT, LOADBOOL and DMOVE
+    // docs/raw-sources/squirrel-3-dmove-and-parameters-2026-12-09.md).
+    private const byte Load = 1;
     private const byte LoadInt = 2;
+    private const byte LoadFloat = 3;
+    private const byte DLoad = 4;
+    private const byte TailCall = 5;
     private const byte Call = 6;
+    private const byte PrepCall = 7;
     private const byte PrepCallK = 8;
+    private const byte Move = 10;
+    private const byte Return = 23;
+    private const byte LoadNulls = 24;
+    private const byte LoadBool = 26;
+    private const byte DMove = 27;
+    private const byte Jmp = 28;
+    private const byte Jcmp = 29;
+    private const byte Jz = 30;
 
     private static readonly HashSet<string> MapCallNames = new(StringComparer.Ordinal)
     {
@@ -35,6 +50,11 @@ public static class SquirrelMapCalls
         {
             return null;
         }
+        return Direct(functions);
+    }
+
+    private static Dictionary<string, MapCall> Direct(IReadOnlyList<SquirrelFunction> functions)
+    {
         var calls = new Dictionary<string, MapCall>(StringComparer.Ordinal);
         foreach (var function in functions)
         {
@@ -44,6 +64,172 @@ public static class SquirrelMapCalls
             }
         }
         return calls;
+    }
+
+    /// <summary><see cref="Parse"/>'s calls, plus for a function with none its first call through the script's own
+    /// wrappers of the map call (#1862): a named function that calls the map call (or a wrapper of it) with two of its
+    /// own parameters, moved in unchanged, is a wrapper, and a call of it with integer constants in those places
+    /// counts. The scripts load maps this way with <c>DNG_G_callfield(map, position)</c> and its forms, and doors with
+    /// <c>DOOR_MAP_CHANGE</c>; on game build 548ddc95… every definition of those names is found a wrapper
+    /// (docs/findings/field-geometry-script-exits-static.md). The constants are read in order as <see cref="Parse"/>
+    /// reads them, with a boolean, float, constant or register load taking an argument's place. Not used by the mod.
+    /// </summary>
+    public static IReadOnlyDictionary<string, MapCall>? ParseThroughWrappers(ReadOnlySpan<byte> bytes)
+    {
+        if (SquirrelScript.Read(bytes) is not { } functions)
+        {
+            return null;
+        }
+        var named = new Dictionary<string, SquirrelFunction>(StringComparer.Ordinal);
+        foreach (var function in functions)
+        {
+            if (function.Name is { } name)
+            {
+                named.TryAdd(name, function);
+            }
+        }
+        var forms = MapCallNames.ToDictionary(n => n, _ => (Map: 0, Position: 1), StringComparer.Ordinal);
+        // Each round adds a wrapper or ends, so it ends within the function count.
+        for (var added = true; added;)
+        {
+            added = false;
+            foreach (var (name, function) in named)
+            {
+                if (!forms.ContainsKey(name) && PassedOn(function, forms) is { } form)
+                {
+                    forms[name] = form;
+                    added = true;
+                }
+            }
+        }
+        var calls = Direct(functions);
+        foreach (var function in functions)
+        {
+            if (function.Name is { } name && !calls.ContainsKey(name) && FirstConstantCall(function, forms) is { } call)
+            {
+                calls[name] = call;
+            }
+        }
+        return calls;
+    }
+
+    // The places of a function's own parameters in its first call of a known form that takes both of them as the map
+    // and the position: each argument register's last write before the call is a MOVE or DMOVE from a parameter.
+    private static (int Map, int Position)? PassedOn(SquirrelFunction function,
+        Dictionary<string, (int Map, int Position)> forms)
+    {
+        var code = function.Code;
+        for (var i = 0; i < code.Count; i++)
+        {
+            if (Called(function, i) is not { } called || !forms.TryGetValue(called, out var form))
+            {
+                continue;
+            }
+            var closure = code[i].Arg0;
+            var at = i + 1;
+            while (at < code.Count && !(code[at].Op is Call or TailCall && code[at].Arg1 == closure))
+            {
+                at++;
+            }
+            if (at == code.Count)
+            {
+                return null;
+            }
+            var (first, count) = (code[at].Arg2 + 1, code[at].Arg3 - 1);
+            if (form.Map < count && form.Position < count &&
+                Parameter(function, i, at, first + form.Map) is { } map &&
+                Parameter(function, i, at, first + form.Position) is { } position)
+            {
+                return (map, position);
+            }
+        }
+        return null;
+    }
+
+    // The parameter (0 for the first after this) register holds at instruction end, from its last write after start.
+    private static int? Parameter(SquirrelFunction function, int start, int end, int register)
+    {
+        for (var k = end - 1; k > start; k--)
+        {
+            var ins = function.Code[k];
+            // DMOVE writes its second pair last, so that one wins when both name the register.
+            int? from = ins.Op == DMove && ins.Arg2 == register ? ins.Arg3
+                : ins.Op is Move or DMove && ins.Arg0 == register ? ins.Arg1
+                : null;
+            if (from is { } source)
+            {
+                return source >= 1 && source < function.Parameters ? source - 1 : null;
+            }
+            if (Writes(ins, register))
+            {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    // Whether an instruction may write the register: its target for most opcodes (a call's result too, unless it
+    // drops it to 255), DLOAD's and PREPCALL's second register, LOADNULLS's run. Jumps and RETURN write none.
+    private static bool Writes(SquirrelInstruction ins, int register) => ins.Op switch
+    {
+        Return or Jmp or Jcmp or Jz => false,
+        DLoad => ins.Arg0 == register || ins.Arg2 == register,
+        PrepCall or PrepCallK => ins.Arg0 == register || ins.Arg3 == register,
+        LoadNulls => register >= ins.Arg0 && register < ins.Arg0 + (long)ins.Arg1,
+        _ => ins.Arg0 == register,
+    };
+
+    // A function's first call of a wrapper with integer constants in its map's and position's places, its arguments
+    // read in order up to the call. The map call itself is left to FirstMapCall.
+    private static MapCall? FirstConstantCall(SquirrelFunction function,
+        Dictionary<string, (int Map, int Position)> forms)
+    {
+        var code = function.Code;
+        for (var i = 0; i < code.Count; i++)
+        {
+            if (Called(function, i) is not { } called || MapCallNames.Contains(called) ||
+                !forms.TryGetValue(called, out var form))
+            {
+                continue;
+            }
+            var arguments = new List<int?>();
+            for (var j = i + 1; j < Math.Min(code.Count, i + 1 + Lookahead); j++)
+            {
+                var op = code[j].Op;
+                if (op == Call)
+                {
+                    if (form.Map < arguments.Count && form.Position < arguments.Count &&
+                        arguments[form.Map] is { } map && arguments[form.Position] is { } position)
+                    {
+                        return new(map, position);
+                    }
+                    break;
+                }
+                if (op == LoadInt)
+                {
+                    arguments.Add(code[j].Arg1);
+                }
+                else if (op is Load or LoadFloat or LoadBool or Move)
+                {
+                    arguments.Add(null);
+                }
+                else if (op == DMove)
+                {
+                    arguments.AddRange([null, null]);
+                }
+                else
+                {
+                    break;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static string? Called(SquirrelFunction function, int i)
+    {
+        var (arg, op) = (function.Code[i].Arg1, function.Code[i].Op);
+        return op == PrepCallK && arg >= 0 && arg < function.Constants.Count ? function.Constants[arg] as string : null;
     }
 
     // A constant lookup of a map call's name (opcode 8), then only integer loads (opcode 2) up to the call (opcode 6):

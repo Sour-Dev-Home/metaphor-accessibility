@@ -87,6 +87,24 @@ public sealed class DoorPlacesTests
     }
 
     [Fact]
+    public void SceneStartingWithTheShopsHeaderParsesAsHnXx()
+    {
+        // The shops' layouts start 00 15 86 78 and hold the rest as HnXx does (#1862).
+        var bytes = Scene([("a_pf.layout", new(1, 2, 3), false)], (5, 4, new(293.3f, 0, 74)));
+        var shop = (byte[])bytes.Clone();
+        new byte[] { 0x00, 0x15, 0x86, 0x78 }.CopyTo(shop, 0);
+        var near = (byte[])shop.Clone();
+        near[3] = 0x79;
+
+        var scene = LayoutScene.Parse(shop);
+
+        Assert.NotNull(scene);
+        Assert.Equal(LayoutScene.Parse(bytes)!.Prefabs, scene.Prefabs);
+        Assert.Equal([new SceneEntry(5, 222, 4, new(293.3f, 0, 74))], scene.Entries);
+        Assert.Null(LayoutScene.Parse(near));
+    }
+
+    [Fact]
     public void ADoorStandsAtTheEntryWhoseInstanceIsItsIdInAPlacedPrefab()
     {
         var files = new Dictionary<string, byte[]>
