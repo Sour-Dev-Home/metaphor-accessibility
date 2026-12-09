@@ -46,15 +46,6 @@ public sealed class SettingsFocus : IScreenObserver
     private static readonly Screen List = new("Settings", "?$ConfigTopChoicePc@VConfigTopChoicePcLayoutInit@ui@app@@@ope@ui@app");
     private static readonly Screen ListInPlay = new("Settings", "?$ConfigTopChoicePc@VConfigTopChoicePcLayout@ui@app@@@ope@ui@app");
 
-    // The pages the list's first four rows open, in row order.
-    private static readonly Screen[] Pages =
-    [
-        new("System settings", SettingsPages.Classes[0]),
-        new("Sound settings", SettingsPages.Classes[1]),
-        new("Graphics settings", SettingsPages.Classes[2]),
-        new("Display settings", SettingsPages.Classes[3]),
-    ];
-
     // The list's rows in cursor order, and the message labels that name them; a page is named by its row's label.
     private const int CategoryCount = 5;
     private const string CategoryLabel = "System_category_name_PC_0";
@@ -90,7 +81,7 @@ public sealed class SettingsFocus : IScreenObserver
     /// <summary>The category list (both its classes), the four pages, Key Configuration, the Brightness screen and the
     /// text-language and audio-device lists, for the menu-screens module.</summary>
     public static IReadOnlyList<Screen> Screens { get; } =
-        [List, ListInPlay, .. Pages, KeyConfig, Brightness, LanguageList, AudioList];
+        [List, ListInPlay, .. SettingsPages.All.Select(page => page.Screen), KeyConfig, Brightness, LanguageList, AudioList];
 
     /// <summary>The text-language and audio-device lists, said by position alone while
     /// <see cref="SubLists"/> is off (spec #211's fallback).</summary>
@@ -222,8 +213,7 @@ public sealed class SettingsFocus : IScreenObserver
                 ? SettingsText.Join(CategoryText(KeyConfigCategory), said)
                 : said;
         }
-        var page = Array.IndexOf(Pages, change.Screen);
-        if (page < 0)
+        if (SettingsPages.Of(change.Screen)?.Row is not { } page)
         {
             return null;
         }

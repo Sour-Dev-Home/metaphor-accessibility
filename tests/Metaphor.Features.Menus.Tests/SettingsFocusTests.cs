@@ -309,4 +309,13 @@ public sealed class SettingsFocusTests
     {
         Assert.Subset(KnownScreens.All.ToHashSet(), SettingsFocus.Screens.ToHashSet());
     }
+
+    // #1397, finding 8: the focus and the rows table take their pages from the one named table, not by position.
+    [Fact]
+    public void TheFocusAndTheRowsTableUseTheNamedPages()
+    {
+        Assert.Subset(SettingsFocus.Screens.ToHashSet(), SettingsPages.All.Select(page => page.Screen).ToHashSet());
+        var rowPages = SettingsPageRows.Steam18330018.Select(rows => rows.Page).ToHashSet();
+        Assert.Equal(SettingsPages.All.Select(page => page.Row).ToHashSet(), rowPages);
+    }
 }

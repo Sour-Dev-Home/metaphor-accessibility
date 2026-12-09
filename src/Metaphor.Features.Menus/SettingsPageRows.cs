@@ -1,8 +1,10 @@
+using Metaphor.Core.Menus;
+
 namespace Metaphor.Features.Menus;
 
-/// <summary>The rows of one settings page in cursor order (#560): <paramref name="Page"/> is the page's place on the
-/// category list (0 System, 1 Sound, 2 Graphics, 3 Display), <paramref name="Total"/> the row count these rows are for,
-/// and <paramref name="NameLabels"/> each row's name as a message label, or null for a row whose name isn't known. A
+/// <summary>The rows of one settings page in cursor order (#560): <paramref name="Page"/> is the page's
+/// <see cref="SettingsPage.Row"/> on the category list (<see cref="SettingsPages.All"/>), <paramref name="Total"/> the
+/// row count these rows are for, and <paramref name="NameLabels"/> each row's name as a message label, or null for a row whose name isn't known. A
 /// page showing another count isn't in this order: System has 20 rows from the title and 24 in play
 /// (docs/findings/settings-screens-inventory-static.md).</summary>
 public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?> NameLabels)
@@ -38,7 +40,7 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
     public static IReadOnlyList<SettingsPageRows> Steam18330018 { get; } =
     [
         // System from the title: rows 0–6 by the up walk, 7–19 by both walks.
-        new(Page: 0, Total: 20, NameLabels:
+        new(Page: SettingsPages.SystemPage.Row, Total: 20, NameLabels:
             ["System_Option_14", "System_Option_16", "System_Option_17", "System_Option_103", .. SharedSystemRows])
         {
             ValueIds = [3, 5, 6, 10, .. SharedSystemValues],
@@ -52,7 +54,7 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
         // the order the page fetches them as it opens (session 2026-12-01b, 2231293 and 2235080 ms, #1087), which
         // keeps the title page's walked order (O_14, O_16, O_17, O_103) with the three battle rows before O_103. Said
         // only while tested.
-        new(Page: 0, Total: 24, NameLabels:
+        new(Page: SettingsPages.SystemPage.Row, Total: 24, NameLabels:
         [
             "System_Option_14", "System_Option_16", "System_Option_17", "System_Option_18", "System_Option_19",
             "System_Option_20", "System_Option_103", .. SharedSystemRows[..11], "System_Option_28",
@@ -78,7 +80,7 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
         // not a value to say, so it isn't pinned. Voice Selection's two languages are System_Other_01 (Japanese) and _02
         // (English); value 0 is English and 1 Japanese, the reverse of the game's language list (System_Option_98), by
         // ear in session 2026-12-01b (Debug, game build 548ddc95…, Steam 18330018; #1087).
-        new(Page: 1, Total: 6, NameLabels:
+        new(Page: SettingsPages.SoundPage.Row, Total: 6, NameLabels:
         [
             "System_subject_name_PC_29", "System_subject_name_PC_30", "System_subject_name_PC_31", "System_Option_93",
             "System_subject_name_PC_28", "System_subject_name_PC_32",
@@ -96,7 +98,7 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
         // 2026-12-01b row 1 moved 38 (its presets also 40, 41 and 49) and rows 2-5 each moved only their own, and
         // changing row 2 set 38 to 0, Custom (docs/raw-sources/graphics-rows-presses-by-ear-2026-12-01.md). Their value
         // names are the game's own lists (GraphicsChoices).
-        new(Page: 2, Total: 6, NameLabels: [.. GraphicsRows[..5], GraphicsRows[6]])
+        new(Page: SettingsPages.GraphicsPage.Row, Total: 6, NameLabels: [.. GraphicsRows[..5], GraphicsRows[6]])
         {
             ValueIds = [21, .. GraphicsValues],
             TestedIds = Pinned1087,
@@ -108,7 +110,7 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
         // Graphics at 7 rows (V-Sync off) adds Frame Rate Limit before Anti-Aliasing: fetch order from PR #648's comment
         // only, and the 6-row page's settings carried over, both [NEEDS VERIFICATION], so all are said only while
         // tested. Frame Rate Limit's ID isn't pinned.
-        new(Page: 2, Total: 7, NameLabels: GraphicsRows)
+        new(Page: SettingsPages.GraphicsPage.Row, Total: 7, NameLabels: GraphicsRows)
         {
             ValueIds = [21, .. GraphicsValues[..4], null, GraphicsValues[4]],
             TestedIds = Pinned1087.Union(GraphicsValues.OfType<int>()).ToHashSet(),
@@ -119,7 +121,7 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
 
         // Display: Resolution, Screen Mode, Monitor, V-Sync. Row 3 is a 0-or-1 row (47); that 0 is Off is
         // [NEEDS VERIFICATION] by ear. Row 1 moves 44 and 45 together, so it isn't pinned.
-        new(Page: 3, Total: 4, NameLabels:
+        new(Page: SettingsPages.DisplayPage.Row, Total: 4, NameLabels:
         [
             "System_subject_name_PC_42", "System_subject_name_PC_43", "System_subject_name_PC_44",
             "System_subject_name_PC_45",
@@ -132,10 +134,6 @@ public sealed record SettingsPageRows(int Page, int Total, IReadOnlyList<string?
             NamesTested = true,
         },
     ];
-
-    /// <summary>The Graphics page (<see cref="SettingsPageRows.Page"/> 2) whose row 0, Screen Brightness, opens the
-    /// Brightness screen.</summary>
-    public const int GraphicsPage = 2;
 
     // Graphics at 7 rows: Screen Brightness, Graphics Quality, Rendering Scale, Ambient Occlusion, Texture Quality,
     // Frame Rate Limit, Anti-Aliasing.

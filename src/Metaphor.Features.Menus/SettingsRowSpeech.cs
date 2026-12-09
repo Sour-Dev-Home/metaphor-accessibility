@@ -200,7 +200,7 @@ internal sealed class SettingsRowSpeech(
         }
     }
 
-    private SettingsPageRows? Graphics() => rows.FirstOrDefault(page => page.Page == SettingsPageRows.GraphicsPage);
+    private SettingsPageRows? Graphics() => rows.FirstOrDefault(page => page.Page == SettingsPages.GraphicsPage.Row);
 
     // The row's name, cleaned, or null when the page's rows aren't known, the row's label isn't (or is tested and its
     // speech is off), or its message is missing or empty.
