@@ -289,10 +289,11 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         lock (gate)
         {
             block?.EndInput();
-            if (!string.Equals(input.ScreenClass, Items.ScreenClass, StringComparison.Ordinal))
+            var screen = CursorScreens.IdOf(input.ScreenClass);
+            if (screen != CursorScreenId.EquipItems)
             {
                 // The swap opens over the item list and goes back to it, so only the slots and characters end a visit.
-                itemRows.Elsewhere(keepVisit: string.Equals(input.ScreenClass, Swap.ScreenClass, StringComparison.Ordinal));
+                itemRows.Elsewhere(keepVisit: screen == CursorScreenId.EquipSwapMembers);
                 return;
             }
             itemRows.Settle(input, slot is >= 1 and <= SlotRows ? block?.Worn(slot - 1) : null);

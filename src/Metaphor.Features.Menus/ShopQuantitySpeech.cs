@@ -54,7 +54,7 @@ public sealed class ShopQuantitySpeech : IShopQuantityObserver, ICursorObserver
         {
             Reset();
         }
-        if (input.ScreenClass != ShopRows.QuantityClass || input.Quantity is not { } quantity || !On())
+        if (CursorScreens.IdOf(input.ScreenClass) != CursorScreenId.ShopQuantity || input.Quantity is not { } quantity || !On())
         {
             return;
         }
