@@ -82,8 +82,10 @@ public sealed class TiltWarning
 
     /// <summary>As the other constructor, and a crossing line adds "press right stick to recenter" while
     /// <paramref name="lastDevice"/> says the last input was the controller (#828: R3 recenters the field camera,
-    /// confirmed by ear 2026-11-23, build 4d936b2). The keyboard's equivalent isn't known, so nothing is added there.
-    /// </summary>
+    /// confirmed by ear 2026-11-23, build 4d936b2) or "press 0 to recenter" for the keyboard (the game's default Reset
+    /// Camera key, <c>docs/raw-sources/default-keyboard-bindings-by-ear-2026-12-04.md</c>, game build 548ddc95; a
+    /// rebound key isn't read, #1507).
+    ///</summary>
     public TiltWarning(
         IFieldReads field, IAnnouncer announcer, Func<long> milliseconds, Func<TiltLimits> limits,
         Func<InputDevice>? lastDevice)
@@ -176,7 +178,12 @@ public sealed class TiltWarning
             return null;
         }
         state = next;
-        var recenter = lastDevice?.Invoke() == InputDevice.Controller ? ", press right stick to recenter" : "";
+        var recenter = lastDevice?.Invoke() switch
+        {
+            InputDevice.Controller => ", press right stick to recenter",
+            InputDevice.Keyboard => ", press 0 to recenter",
+            _ => "",
+        };
         return next switch
         {
             Tilt.Down => "Camera looking down" + recenter,
