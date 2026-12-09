@@ -5,7 +5,7 @@ using Metaphor.Core.Messages;
 using Metaphor.Core.Navigation;
 using Metaphor.Features.Field;
 
-namespace Metaphor.Settings.Tests.FieldWalk;
+namespace Metaphor.FieldWalk;
 
 /// <summary>A field objective row of the fake game's mission table: the story flag that makes it current, and its
 /// text.</summary>

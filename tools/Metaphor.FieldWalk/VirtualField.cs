@@ -7,7 +7,7 @@ using Metaphor.Core.Input;
 using Metaphor.Core.Settings;
 using Metaphor.Features.Field;
 
-namespace Metaphor.Settings.Tests.FieldWalk;
+namespace Metaphor.FieldWalk;
 
 /// <summary>A hand-built test map (#1871): the world, its story effects, where the walk starts, the objective rows
 /// and the mod's waypoints for them.</summary>
@@ -16,10 +16,23 @@ namespace Metaphor.Settings.Tests.FieldWalk;
 /// <param name="Start">Where the walk starts.</param>
 /// <param name="Objectives">The mission table's field objective rows.</param>
 /// <param name="Waypoints">The <c>waypoints.json</c> rows the mod ships for these maps: the map, the objective row and
-/// the spot.</param>
+/// the spot, a row's spots in route order.</param>
+/// <param name="Goal">The target a walk of the starting row must reach, for the players; none on a map that is only
+/// walked by hand.</param>
 public sealed record FieldFixture(
     IWorldModel World, IFlagGraph Flags, Arrival Start, IReadOnlyList<ObjectiveRow>? Objectives = null,
-    IReadOnlyList<(int Map, int Row, float X, float Z)>? Waypoints = null);
+    IReadOnlyList<(int Map, int Row, float X, float Z)>? Waypoints = null, WalkGoal? Goal = null);
+
+/// <summary>What reaching a row's target means on a test map (#1871): story flag <paramref name="Flag"/> set, by walking
+/// into a trigger or confirming on a door at (<paramref name="X"/>, <paramref name="Z"/>) on map
+/// <paramref name="Map"/>. The walk's judge reads it; the follow-the-mod player never does, and the scripted route
+/// player only to plan its route.</summary>
+/// <param name="Flag">The flag the target sets.</param>
+/// <param name="Map">The map the target is on.</param>
+/// <param name="X">Its position.</param>
+/// <param name="Z">Its other ground axis.</param>
+/// <param name="Confirm">Whether the target is a door the player confirms on, rather than a spot to walk into.</param>
+public sealed record WalkGoal(int Flag, int Map, float X, float Z, bool Confirm = false);
 
 /// <summary>The whole mod composed over a <see cref="FakeFieldGame"/> (#1871): the composition the hook layer makes
 /// (ADR 0026), fed the fake's reads, its archive and its message text, with a clock that moves only as the walk does.
@@ -64,6 +77,7 @@ public sealed class VirtualField : IDisposable
             Composed.Events.Compiled(file);
         }
         background.RunPending();
+        Fixture = fixture;
         frame = new InputFrame(
             new NoWindow(), Composed.Screens, Composed.Context.Controls, watcher: null, padWatcher: null,
             Composed.LastDevice, block: Composed.Context.Find<IInputBlock>());
@@ -71,6 +85,9 @@ public sealed class VirtualField : IDisposable
 
     /// <summary>Where the mod's background reads run, between frames.</summary>
     public FrameScheduler Background => background;
+
+    /// <summary>The test map walked.</summary>
+    public FieldFixture Fixture { get; }
 
     /// <summary>The fake game.</summary>
     public FakeFieldGame Game { get; }
@@ -161,11 +178,16 @@ public sealed class VirtualField : IDisposable
     }
 }
 
+/// <summary>One call the mod made on its sound player: a tone held on <paramref name="Channel"/>
+/// (<paramref name="Tone"/>), a channel silenced (no tone), or a cue played (<paramref name="Played"/>, at
+/// <paramref name="Pan"/>).</summary>
+public sealed record CueCall(ToneChannel? Channel, HeldTone? Tone, Cue? Played, double Pan = 0);
+
 /// <summary>The sounds the mod played and held, in order.</summary>
 public sealed class RecordedCues : ICuePlayer
 {
     private readonly Lock gate = new();
-    private readonly List<(ToneChannel? Channel, HeldTone? Tone, Cue? Played)> calls = [];
+    private readonly List<CueCall> calls = [];
 
     /// <summary>Each tone held on <paramref name="channel"/>, in order.</summary>
     public IReadOnlyList<HeldTone> Held(ToneChannel channel)
@@ -173,6 +195,15 @@ public sealed class RecordedCues : ICuePlayer
         lock (gate)
         {
             return [.. calls.Where(call => call.Channel == channel && call.Tone is not null).Select(call => call.Tone!.Value)];
+        }
+    }
+
+    /// <summary>Every call from call <paramref name="from"/> on.</summary>
+    public IReadOnlyList<CueCall> Since(int from)
+    {
+        lock (gate)
+        {
+            return [.. calls.Skip(from)];
         }
     }
 
@@ -198,19 +229,19 @@ public sealed class RecordedCues : ICuePlayer
         }
     }
 
-    public void Play(Cue cue) => Add(null, null, cue);
+    public void Play(Cue cue) => Add(new(null, null, cue));
 
-    public void Play(Cue cue, double pan) => Add(null, null, cue);
+    public void Play(Cue cue, double pan) => Add(new(null, null, cue, pan));
 
-    public void Hold(ToneChannel channel, HeldTone tone) => Add(channel, tone, null);
+    public void Hold(ToneChannel channel, HeldTone tone) => Add(new(channel, tone, null));
 
-    public void Silence(ToneChannel channel) => Add(channel, null, null);
+    public void Silence(ToneChannel channel) => Add(new(channel, null, null));
 
-    private void Add(ToneChannel? channel, HeldTone? tone, Cue? played)
+    private void Add(CueCall call)
     {
         lock (gate)
         {
-            calls.Add((channel, tone, played));
+            calls.Add(call);
         }
     }
 }

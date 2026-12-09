@@ -1,4 +1,4 @@
-namespace Metaphor.Settings.Tests.FieldWalk;
+namespace Metaphor.FieldWalk;
 
 /// <summary>The maps a virtual walk of the field moves over (#1871): ground, and the things placed on it. In memory
 /// for now; the world model of #1869 fills one from its per-map files once their format is final.</summary>

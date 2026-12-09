@@ -145,6 +145,12 @@
           "Metaphor.Core": "[1.0.0, )"
         }
       },
+      "metaphor.fieldwalk": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Composition": "[1.0.0, )"
+        }
+      },
       "metaphor.replay": {
         "type": "Project",
         "dependencies": {
