@@ -50,6 +50,7 @@ speech.partyLevel | Party levels | off | testing
 speech.partyMenu | Party menu | on | done
 speech.placeNames | Place names | on | done
 speech.questList | Quest list | on | done
+speech.questStart | Quest start screen | off | testing
 speech.quickMenuHelp | Quick menu help | off | testing
 speech.quickMenuHelpOnFocus | Quick menu help on focus | off | testing
 speech.returnToTitleQuestion | Return to title question | on | done

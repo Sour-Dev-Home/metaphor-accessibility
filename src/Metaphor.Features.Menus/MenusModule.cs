@@ -235,6 +235,9 @@ public sealed class MenusModule : IFeatureModule
         var questFocus = new QuestFocus(serials, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.QuestList));
         screens.Observe(questFocus);
         events.ObserveSerials(questFocus);
+        // A new quest's start screen, by the fetches it opens with, while tested (#1766).
+        events.ObserveSerials(new QuestStartScreen(serials, menuSpeech, cleaner, () => Environment.TickCount64,
+            () => settings.Current.IsOn(MenusFeature.QuestStart)));
         // The Followers list's rows by the follower and archetype names it fetched, and each follower's rank (#199).
         var followerFocus = new FollowerFocus(
             serials, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.FollowerList))
