@@ -585,6 +585,75 @@ public sealed class FeatureModulesTests
         Assert.Equal(polls, registered.Added[typeof(FieldModule)].OfType<EveryKeysRead>().Count());
     }
 
+    // #1863: the rest area's objective line goes through the composed Field module. With Objective story triggers on, O
+    // on a row that waypoints.json's menus names says to use the rest menu; with it off, O says what it did before.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheObjectiveKeySaysToUseTheRestMenuOnlyWithTheStoryTriggersSettingOn(bool on)
+    {
+        var folder = Directory.CreateTempSubdirectory("metaphor-menu-line-");
+        try
+        {
+            var data = Path.Combine(folder.FullName, "data", "objectives");
+            Directory.CreateDirectory(data);
+            File.WriteAllText(
+                Path.Combine(data, "waypoints.json"),
+                """{ "waypoints": [], "menus": [ { "field": "f_3020_001", "row": 1, "menu": "rest" } ] }""");
+            // Map 1 is field f_3020_001; the objective table's rows 0 and 1 hold flags 0x1165 and 0x1166, both set, so
+            // row 1 is current.
+            var maps = new byte[0x10 + (2 * 0x2c)];
+            "MAPD"u8.CopyTo(maps);
+            BitConverter.GetBytes(2).CopyTo(maps, 8);
+            BitConverter.GetBytes((ushort)3020).CopyTo(maps, 0x10 + 0x2c + 8);
+            BitConverter.GetBytes((ushort)1).CopyTo(maps, 0x10 + 0x2c + 10);
+            var objectives = new byte[0x10 + (2 * 0x24)];
+            "MSN_F"u8.CopyTo(objectives);
+            BitConverter.GetBytes(2).CopyTo(objectives, 8);
+            BitConverter.GetBytes((ushort)0x1165).CopyTo(objectives, 0x10 + 0x20);
+            BitConverter.GetBytes((ushort)0x1166).CopyTo(objectives, 0x10 + 0x24 + 0x20);
+            var registered = Registered(
+                withReport: false, fieldRoaming: true, modFolder: folder.FullName,
+                openArchive: () => TestCpk.Archive(
+                    ("COMMON/init/data", "MapData.bin", maps),
+                    ("COMMON/mission/source/bin", "Mission_Field_Data.bin", objectives)),
+                storyFlag: flag => flag is 0x1165 or 0x1166, fieldReads: new RestAreaField());
+            registered.Context.Settings.Load(
+                $$"""{ "field": { "objectiveGuidance": true, "objectiveStoryTriggers": {{(on ? "true" : "false")}} } }""");
+            await registered.Context.Find<FieldTablesSource>()!.LoadInBackground(
+                registered.Context.OpenArchive, _ => { }, line => Assert.Fail(line));
+            var controls = registered.Added[typeof(FieldModule)].OfType<FieldControls>().Single();
+            var said = ((RecordingAnnouncer)registered.Context.Announcer).Said;
+
+            // The icon points read in the background; press O again until the guide has an answer.
+            for (var tries = 0; tries < 200 && !said.Any(line => line.Text is ObjectiveGuide.NoPointsText or "Use the rest menu"); tries++)
+            {
+                controls.Keys([]);
+                controls.Keys([0x4F]);
+                await Task.Delay(10);
+            }
+
+            Assert.Equal(on, said.Any(line => line.Text == "Use the rest menu"));
+            Assert.Equal(!on, said.Any(line => line.Text == ObjectiveGuide.NoPointsText));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    // The rest area, f_3020_001, in free roam at the origin.
+    private sealed class RestAreaField : IFieldReads
+    {
+        public bool InFreeRoam() => true;
+
+        public FieldView? Read() => null;
+
+        public int? MapId() => 1;
+
+        public FieldPose? ReadPose() => new(0, 10, 0, 0);
+    }
+
     private sealed class NoProbeReads : Core.Logging.IPlaythroughProbeReads
     {
         public byte[]? StoryFlags() => null;
@@ -651,7 +720,8 @@ public sealed class FeatureModulesTests
     private static Registration Registered(
         bool withReport, IBattlePurse? purse = null, StringWriter? reportText = null, FreeRoamNow? freeRoam = null,
         MessageLog? log = null, bool fieldRoaming = false, BoundKeys? boundKeys = null,
-        Core.Logging.IPlaythroughProbeReads? probes = null, IUnitArchetypes? units = null, string? modFolder = null)
+        Core.Logging.IPlaythroughProbeReads? probes = null, IUnitArchetypes? units = null, string? modFolder = null,
+        Func<Stream>? openArchive = null, Func<int, bool?>? storyFlag = null, IFieldReads? fieldReads = null)
     {
         var announcer = new RecordingAnnouncer();
         var library = new MessageLibrary();
@@ -682,10 +752,10 @@ public sealed class FeatureModulesTests
             BattleParty = new NoParty(),
             BattleScene = new NoBattle(),
             VoiceLanguage = () => VoiceLanguage.Unknown,
-            StoryFlag = _ => null,
-            OpenArchive = () => throw new FileNotFoundException("no archive in a test"),
+            StoryFlag = storyFlag ?? (_ => null),
+            OpenArchive = openArchive ?? (() => throw new FileNotFoundException("no archive in a test")),
         };
-        context.Provide<IFieldReads>(new NoField(fieldRoaming));
+        context.Provide(fieldReads ?? new NoField(fieldRoaming));
         context.Provide(new MissionRows(() => null));
         if (purse is not null)
         {

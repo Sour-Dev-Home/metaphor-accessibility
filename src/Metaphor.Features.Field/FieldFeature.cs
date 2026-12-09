@@ -120,7 +120,8 @@ public enum FieldFeature
     [SettingKey("field", "objectiveStoryTriggers", "Objective story triggers", Order = 2146,
         Description = "When the current objective has no marker or waypoint in this area, O guides to the next " +
         "story trigger the game's own scripts say is open at this point in the story: the nearest one in this area, " +
-        "or, when it's in an area next to this one, the exit into that area. Otherwise O works as before.")]
+        "or, when it's in an area next to this one, the exit into that area. On a step the mod's data lists as advanced by a menu (a guess from the game's scripts), " +
+        "such as the rest area's, O says \"Use the rest menu\". Otherwise O works as before.")]
     ObjectiveStoryTriggers,
 
     /// <summary>Routes over the gaps between areas to stairs or a drop into the target's area (#1580).</summary>

@@ -91,7 +91,7 @@ That the calendar call is what moves the row on is `[NEEDS VERIFICATION]`: a `Se
 - `f_0011_003` weapon shop: its door `WEAPON01_KING02` is at (291, 0, 81) (source 3), but the field has no walkable
   area, so nothing routes. A draft would guide without a route; left out.
 - `f_0151_010` (the mine): one arrival at (0, 0, 0), no volume, door or icon point; its scripts call no map.
-- `f_3020_001` Rest Area: a menu, as above. A spoken hint ("use the rest menu") is a follow-up, not a waypoint.
+- `f_3020_001` Rest Area: a menu, as above. Not a waypoint; the spoken hint ("use the rest menu") is done in #1863, below.
 
 ## Verify by walking
 
