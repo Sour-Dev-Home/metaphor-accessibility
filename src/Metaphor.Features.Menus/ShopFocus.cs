@@ -159,14 +159,14 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
         }
         var name = rows.SerialAt(focus.Index);
         var stats = ValuesOn() && focus.ShopRow is { } row && Equipment?.ById(row.ItemId) is { } item
-            ? EquipmentFocus.Stats(item)
+            ? EquipmentStatWords.Stats(item)
             : null;
         var text = name is { } known && descriptions.Of(known) is { } description ? serials.TextOf(description, cleaner) : null;
         return stats is null ? text : text is null ? stats : $"{stats} {text}";
     }
 
     /// <summary>The equipment tables, by item ID (#197): a Buy or Sell row's details say the item's stats as the
-    /// Equipment item list's do (<see cref="EquipmentFocus.Stats"/>), while <see cref="ValuesOn"/>. Null says none.
+    /// Equipment item list's do (<see cref="EquipmentStatWords.Stats"/>), while <see cref="ValuesOn"/>. Null says none.
     /// That a shop record's item ID is the Equipment tables' ID space is <c>[NEEDS VERIFICATION]</c> by ear.
     /// The item's effect is not said: it is likely the unlabelled serial (4865 to 5092) fetched with a row, but which
     /// serial belongs to which row is <c>[NEEDS VERIFICATION]</c> (docs/raw-sources/shop-buy-sell-resolves-session-c-2026-11-22.md,
