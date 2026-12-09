@@ -61,6 +61,17 @@ public sealed class RecordedReadsTests
     }
 
     [Fact]
+    public void TheClockIsRecordedOnceAsAHeaderAtTheStart()
+    {
+        var recorder = new RollingRecorder(() => 40, window: null);
+
+        Compose(FakeReads.Make() with { Clock = () => 5000 }, recorder);
+
+        var clock = Assert.Single(recorder.Snapshot(), entry => entry.Name == RecordedReads.ClockHeader);
+        Assert.Equal(new RecordEntry(40, RecordKind.Header, RecordedReads.ClockHeader, null, "5000"), clock);
+    }
+
+    [Fact]
     public void WithARecorderEachEventComesBeforeTheReadsItsHandlingMakes()
     {
         var recorder = new RollingRecorder(() => 0, window: null);

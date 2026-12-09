@@ -3,6 +3,14 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
+/// <summary>What the map name hook calls on <see cref="FieldMapName"/>: a port the recording decorates (#1872).
+/// </summary>
+public interface IFieldMapName
+{
+    /// <inheritdoc cref="FieldMapName.Shown"/>
+    string? Shown(int id, string? placeName = null);
+}
+
 /// <summary>Speaks the field map's name strip (#586): when the strip is set to a place, the name the game composed for
 /// that place, such as "region, area". The name is remembered by the place's id, so a strip set again without being
 /// composed again says it too; a place whose name was never read says nothing. The name is said once per real area
@@ -16,7 +24,7 @@ namespace Metaphor.Features.Menus;
 /// (docs/findings/field-map-strip-set-place-release-static.md).
 /// </remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.PlaceNames, MenusFeature.FieldMapPlace)]
-public sealed class FieldMapName
+public sealed class FieldMapName : IFieldMapName
 {
     /// <summary>The most places remembered; past it the names are forgotten and read again.</summary>
     public const int MaxPlaces = 512;

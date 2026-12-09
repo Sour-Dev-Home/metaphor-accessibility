@@ -26,7 +26,7 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
     private const string NodePosition = "ArchetypeTreeNodePosition";
     private const string MoveCursor = "ArchetypeTreeMoveCursor";
 
-    private readonly ArchetypeTreeList? list;
+    private readonly IArchetypeTreeList? list;
 
     // (part in rcx, out in rdx, id in r8d): pointer-sized, as rule 9 asks. It returns out.
     private delegate* unmanaged<nint, nint, nint, nint> nodePosition;

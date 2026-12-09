@@ -1,0 +1,8 @@
+{"format":"metaphor-recording-cut","version":1}
+{"ms":0,"k":"Settings","n":"Load"}
+{"ms":0,"k":"Header","n":"reads","v":["Names","BattleParty","BattleScene"]}
+{"ms":0,"k":"File","n":"Compiled","a":["event/e100.msg"],"v":{"Path":"event/e100.msg","Id":7,"Source":"?"}}
+{"ms":0,"k":"Event","n":"Requested","v":{"Kind":0,"Label":"MES_a"}}
+{"ms":0,"k":"Spoken","n":"interrupting","v":{"words":5}}
+{"ms":0,"k":"Event","n":"Requested","v":{"Kind":0,"Label":"MES_b"}}
+{"ms":0,"k":"Spoken","n":"interrupting","v":{"words":3}}

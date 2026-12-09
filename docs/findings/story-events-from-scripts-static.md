@@ -83,9 +83,9 @@ call still unnamed is an "unknown setter" at its call site, never a guess.
     (`npc_QUEST_<quest>_<n>`) are named by no `.npctbl`, `.npc`, `.hourtbl` or other layout table, no field or mission
     `bin` table, and `event/Quest.dat` (which holds `eQUEST_<n>` labels); 6 of the names appear elsewhere only as a
     message file's name (`gMsgFileName`, `MsgOpen`'s argument) in `npc/hourNpcSample*.cnut` and two collision
-    scripts. The exe has no `npc_QUEST` string or name format, only `icon/npc_quest_*` and a bare `npc_` (7 times), so
-    the name may be built at run time from a prefix and a quest's id: `[NEEDS VERIFICATION]` (the shared Ghidra
-    project's references to those `npc_` strings would tell).
+    scripts. **Settled, 2026-12-09:** `COMMON/init/data/QuestNpcLayout.bin` (not in this item's search) names every
+    quest script with its talks and map id, and the "bare `npc_`" was a pattern that stopped before digits; all 92
+    talks are now linked ([`quest-npcs-from-quest-npc-layout-static.md`](quest-npcs-from-quest-npc-layout-static.md)).
 13. **Old layouts.** `layout_old/` holds older copies of 30 fields' `.hittbl`, all different from `layout/`'s, and
     sorted after them they replaced the current tables. The tool now skips `layout_old`; on this build the events
     come out the same, as do `row-setters.json` and the counts above.

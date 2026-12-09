@@ -132,7 +132,7 @@ internal sealed class TutorialWindowShowOtherHook : IGameHook, IObserves4WithRes
     private const int NumberAt = 0x1c;
     private const int ModelAt = 0x30;
 
-    private readonly TutorialPopups popups;
+    private readonly ITutorialPopups popups;
     private readonly MessageLog? log;
     private readonly CallerAddress module = new();
 
@@ -181,7 +181,7 @@ internal sealed class TutorialWindowUpdateHook : IGameHook, IObserves4WithResult
     private const int ModelAt = TutorialWindowState.ModelAt;
     private const int Ended = 3;
 
-    private readonly TutorialPopups popups;
+    private readonly ITutorialPopups popups;
     private readonly MessageLog? log;
     private readonly CallerAddress module = new();
     private readonly ChangeGate gate = new();

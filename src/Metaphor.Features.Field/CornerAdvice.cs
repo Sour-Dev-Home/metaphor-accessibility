@@ -5,6 +5,17 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
 
+/// <summary>What the report message hook calls on <see cref="CornerAdvice"/>: a port the recording decorates (#1872).
+/// </summary>
+public interface ICornerAdvice
+{
+    /// <inheritdoc cref="CornerAdvice.Wanted"/>
+    Func<bool> Wanted { get; }
+
+    /// <inheritdoc cref="CornerAdvice.Opened"/>
+    void Opened(string? label, string? labelHash);
+}
+
 /// <summary>Says the top-left corner advice (#587): Gallica's, and the party's corner lines, as the game opens each
 /// one, with the speaker's name, queued so it never cuts a line; a voiced line follows the "Voiced lines" setting
 /// (#1245). The hook layer hands it each open's key, a label or the
@@ -16,7 +27,7 @@ namespace Metaphor.Features.Field;
 /// shows it later, so a line opened outside free roam waits for free roam (rule 19), up to
 /// <see cref="HoldMilliseconds"/>, checked on each input read.</remarks>
 [FeatureSetting<FieldFeature>(FieldFeature.CornerAdvice)]
-public sealed class CornerAdvice : IInputControls
+public sealed class CornerAdvice : IInputControls, ICornerAdvice
 {
     /// <summary>How long a line opened outside free roam waits for it before it is dropped.</summary>
     public const long HoldMilliseconds = 10_000;

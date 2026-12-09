@@ -1,14 +1,44 @@
-// Replays a dev-mode recording (#1872, ADR 0035) into the composed mod and runs the determinism check: the replay must
-// say what the recording says was said, word for word. Prints the check's line; with --said, each line the replay said.
-// Usage: Metaphor.Replay <recording-mark-N.mrec> [--mod-folder <folder>] [--said]
-// Exit 0 when the check passes, 1 when it doesn't (a recorder bug, or a read the recording lacks), 2 on a usage error.
+// Dev-mode recordings (#1872, ADR 0035), offline.
+//   Metaphor.Replay <recording-mark-N.mrec> [--mod-folder <folder>] [--said]
+//     Replays a recording into the composed mod and runs the determinism check: the replay must say what the recording
+//     says was said, word for word. Prints the check's line; with --said, each line the replay said.
+//   Metaphor.Replay cut <recording-mark-N.mrec> <fixture.jsonl>
+//     Cuts a recording to a committable fixture: numbers, ids and positions, no game text.
+//   Metaphor.Replay bench [seconds]
+//     Measures the recorder's cost a frame and its buffer over a synthetic load.
+// Exit 0 on success or a passing check, 1 when the check fails, 2 on a usage error.
 
+using System.Globalization;
 using Metaphor.Core.Recording;
 using Metaphor.Replay;
 
+const string Usage = "usage: Metaphor.Replay <recording.mrec> [--mod-folder <folder>] [--said]"
+    + " | cut <recording.mrec> <fixture.jsonl> | bench [seconds]";
+
+if (args is ["bench", ..])
+{
+    var seconds = args.Length > 1 && int.TryParse(args[1], CultureInfo.InvariantCulture, out var given) ? given : 180;
+    Console.Out.WriteLine(RecordingBenchmark.Run(new RecordingLoad(), Math.Max(seconds, 2)));
+    return 0;
+}
+if (args is ["cut", var from, var to] && File.Exists(from))
+{
+    if (string.Equals(Path.GetFullPath(from), Path.GetFullPath(to), StringComparison.OrdinalIgnoreCase))
+    {
+        Console.Error.WriteLine("cut: the fixture would overwrite the recording");
+        return 2;
+    }
+    if (Load(from) is not { } raw)
+    {
+        return 2;
+    }
+    File.WriteAllText(to, RecordingCutter.Cut(raw));
+    Console.Out.WriteLine($"cut {raw.Count} entries to {to}");
+    return 0;
+}
 if (args.Length < 1 || !File.Exists(args[0]))
 {
-    Console.Error.WriteLine("usage: Metaphor.Replay <recording-mark-N.mrec> [--mod-folder <folder>] [--said]");
+    Console.Error.WriteLine(Usage);
     return 2;
 }
 var options = new ReplayOptions();
@@ -19,15 +49,8 @@ for (var i = 1; i < args.Length; i++)
         options = options with { ModFolder = args[++i] };
     }
 }
-IReadOnlyList<RecordEntry> entries;
-try
+if (Load(args[0]) is not { } entries)
 {
-    using var stream = File.OpenRead(args[0]);
-    entries = RecordingFile.Read(stream);
-}
-catch (InvalidDataException refused)
-{
-    Console.Error.WriteLine(refused.Message);
     return 2;
 }
 var result = Replayer.Run(entries, options);
@@ -41,3 +64,17 @@ if (args.Contains("--said"))
 var report = DeterminismReport.Of(result);
 Console.Out.WriteLine(report.Summary);
 return report.Passed ? 0 : 1;
+
+static IReadOnlyList<RecordEntry>? Load(string path)
+{
+    try
+    {
+        using var stream = File.OpenRead(path);
+        return RecordingFile.Read(stream);
+    }
+    catch (InvalidDataException refused)
+    {
+        Console.Error.WriteLine(refused.Message);
+        return null;
+    }
+}

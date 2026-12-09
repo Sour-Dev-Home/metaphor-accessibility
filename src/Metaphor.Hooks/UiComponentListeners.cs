@@ -28,7 +28,7 @@ internal sealed class LayoutAnimationListener : IGameHook, IObserves5
     private const long QuietMilliseconds = 1000;
 
     private readonly MessageLog? log;
-    private readonly LayoutAnimations layouts;
+    private readonly ILayoutAnimations layouts;
     private readonly ClassNames names = new();
     private readonly RepeatGate repeats = new(QuietMilliseconds, () => Environment.TickCount64);
     private readonly RewardStackProbe? rewardStack;
@@ -92,7 +92,7 @@ internal sealed class MoviePauseRequestListener : IGameHook, IObserves3
     private const int HasValueOffset = 0x40;
 
     private readonly MessageLog? log;
-    private readonly MoviePauseRequests requests;
+    private readonly IMoviePauseRequests requests;
 
     public MoviePauseRequestListener(HookServices services)
     {
@@ -141,7 +141,7 @@ internal sealed class MoviePauseRequestListener : IGameHook, IObserves3
 internal sealed class EventItemGetOpenListener : IGameHook, IObserves3
 {
     private readonly MessageLog? log;
-    private readonly ItemGetWindows windows;
+    private readonly IItemGetWindows windows;
     private readonly ClassNames names = new();
 
     public EventItemGetOpenListener(HookServices services)
@@ -226,7 +226,7 @@ internal sealed class FieldRewardRequestListener : IGameHook, IObserves3
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class FieldRewardGrantListener : IGameHook, IObserves3
 {
-    private readonly FieldRewardGrants grants;
+    private readonly IFieldRewardGrants grants;
     private readonly MessageLog? log;
 
     public FieldRewardGrantListener(HookServices services)

@@ -1,0 +1,67 @@
+using System.Linq.Expressions;
+using System.Reflection;
+using System.Text.Json;
+using Metaphor.Composition;
+using Metaphor.Core.Recording;
+
+namespace Metaphor.Replay;
+
+/// <summary>Raises a recorded port call (#1872, <see cref="RecordedPorts"/>) on the replay's own port: the entry's
+/// name gives the port and method, <c>Port.&lt;port&gt;.&lt;method&gt;</c>, and its arguments are read by the method's
+/// parameter types. A delegate the hooks hand in is the mod's output to the game, so the replay hands in one that does
+/// nothing; one that would answer the mod is never made up.</summary>
+public static class PortCalls
+{
+    /// <summary>Whether <paramref name="entry"/> is a port call.</summary>
+    public static bool Is(RecordEntry entry) => entry.Name.StartsWith(RecordedPorts.Prefix, StringComparison.Ordinal);
+
+    /// <summary>Calls the port <paramref name="entry"/> names on <paramref name="ports"/>.</summary>
+    public static void Raise(ModPorts ports, RecordEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(ports);
+        var name = entry.Name[RecordedPorts.Prefix.Length..];
+        var dot = name.IndexOf('.', StringComparison.Ordinal);
+        var property = dot > 0 ? typeof(ModPorts).GetProperty(name[..dot]) : null;
+        if (property is null)
+        {
+            throw new InvalidDataException($"a port call to {entry.Name}, which names no port");
+        }
+        var port = property.GetValue(ports)
+            ?? throw new InvalidDataException($"a call to {entry.Name}, a port no module provided in this replay");
+        using var document = JsonDocument.Parse(entry.Args ?? "[]");
+        var args = document.RootElement.EnumerateArray().ToList();
+        var method = Methods(property.PropertyType).FirstOrDefault(method =>
+            method.Name == name[(dot + 1)..] && method.GetParameters().Count(p => !IsDelegate(p)) == args.Count)
+            ?? throw new InvalidDataException($"a call to {entry.Name} with {args.Count} arguments, which it doesn't take");
+        var next = 0;
+        var values = method.GetParameters().Select(parameter => IsDelegate(parameter)
+            ? DoNothing(parameter.ParameterType)
+            : args[next++].Deserialize(parameter.ParameterType, RecordJson.Options)).ToArray();
+        try
+        {
+            method.Invoke(port, values);
+        }
+        catch (TargetInvocationException thrown) when (thrown.InnerException is { } inner)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(inner).Throw();
+        }
+    }
+
+    // An interface's methods, those of the interfaces it extends included.
+    private static IEnumerable<MethodInfo> Methods(Type face) =>
+        face.GetMethods().Concat(face.GetInterfaces().SelectMany(inner => inner.GetMethods()));
+
+    private static bool IsDelegate(ParameterInfo parameter) => typeof(Delegate).IsAssignableFrom(parameter.ParameterType);
+
+    // A delegate of the given type that returns nothing and does nothing; one that returns a value would invent it.
+    private static Delegate DoNothing(Type type)
+    {
+        var invoke = type.GetMethod("Invoke")!;
+        if (invoke.ReturnType != typeof(void))
+        {
+            throw new InvalidDataException($"a port call hands in a {type.Name}, whose answers weren't recorded");
+        }
+        var parameters = invoke.GetParameters().Select(p => Expression.Parameter(p.ParameterType)).ToArray();
+        return Expression.Lambda(type, Expression.Empty(), parameters).Compile();
+    }
+}

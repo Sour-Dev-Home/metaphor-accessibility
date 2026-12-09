@@ -1,5 +1,13 @@
 namespace Metaphor.Core.Menus;
 
+/// <summary>What the item window hook calls on <see cref="ItemGetWindows"/>: a port the recording decorates (#1872).
+/// </summary>
+public interface IItemGetWindows
+{
+    /// <inheritdoc cref="ItemGetWindows.Opened"/>
+    void Opened();
+}
+
 /// <summary>A feature that hears the item-get window open (#542).</summary>
 public interface IItemGetWindowObserver
 {
@@ -11,7 +19,7 @@ public interface IItemGetWindowObserver
 /// won battle's items, opened through <c>EventItemGetOpen</c>, which fetches each item's name in the same millisecond
 /// (docs/findings/item-get-banner-two-routes.md). Observers join on the start-up thread before any hook goes in; after
 /// that it is only read, from any game thread.</summary>
-public sealed class ItemGetWindows
+public sealed class ItemGetWindows : IItemGetWindows
 {
     private readonly List<IItemGetWindowObserver> observers = [];
 

@@ -43,6 +43,7 @@ public static class ModComposition
         if (recorder.IsOn)
         {
             recorder.Note(RecordKind.Header, RecordedReads.PresentHeader, RecordedReads.Present(reads));
+            recorder.Note(RecordKind.Header, RecordedReads.ClockHeader, reads.Clock());
             reads = RecordedReads.Over(
                 reads, new RecordingBoundary(recorder), modLog is null ? null : modLog.Scrubber.AddName);
         }
@@ -302,6 +303,8 @@ public static class ModComposition
             Tutorials = tutorials,
             Field = field,
             Context = context,
+            // The hooks' calls into the modules, each recorded where it enters in dev mode (#1872).
+            Ports = recorder.IsOn ? RecordedPorts.Over(ModPorts.Of(context), recorder) : ModPorts.Of(context),
             SpeechTiming = timing,
         };
     }
