@@ -394,6 +394,25 @@ public sealed class FeatureModulesTests
         Assert.Equal(on, said.Said.Skip(before).Any(line => line.Text.StartsWith("Skip scene?", StringComparison.Ordinal)));
     }
 
+    // #561: the Settings text-language list says its position once, by the settings focus while settingsSubLists is on
+    // and by the tested-screens fallback while it's off.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheLanguageListSaysItsPositionOnceWhateverItsSetting(bool on)
+    {
+        var context = Register(withReport: false);
+        var said = (RecordingAnnouncer)context.Announcer;
+        context.Settings.Load($$"""{ "speech": { "settingsSubLists": {{(on ? "true" : "false")}} } }""");
+        context.Screens.MenusRead(open: true);
+        var before = said.Said.Count;
+
+        context.Screens.Observe(new CursorInput(
+            0xb0, 0x100, 0x1, 1, Top: 2, Row: 0, Flags: 0x46, "UUIC_Common_CampLanguageSelect@ui@app", 12));
+
+        Assert.Single(said.Said.Skip(before), line => line.Text.EndsWith("3 of 12", StringComparison.Ordinal));
+    }
+
     // #1454: a Story entry's pop-up is spoken, and repeated, only while storyList is on, whatever tutorials says.
     [Theory]
     [InlineData(false)]

@@ -142,13 +142,16 @@ public sealed class DevOnlyHookTests
 
     /// <summary>The hooks behind player features ship in Release, as they run in Debug (#1788): the item window's open
     /// (scripted hand-outs, #542), the save lists' rows (#622), the shop's quantity (#197) and the archetype learn
-    /// (#625). Each is a whole <c>.ecode</c> function.</summary>
+    /// (#625), and the Settings language and audio-device lists' owners (#561). Each is a whole <c>.ecode</c> function.
+    /// </summary>
     [Theory]
     [InlineData("Metaphor.Hooks.EventItemGetOpenListener", "EventItemGetOpen")]
     [InlineData("Metaphor.Hooks.SaveSlotRowHook", "SaveSlotRowBuild")]
     [InlineData("Metaphor.Hooks.ShopQuantityListener", "PurchaseCountStep")]
     [InlineData("Metaphor.Hooks.LearnClassListener", "LearnClass")]
     [InlineData("Metaphor.Hooks.FieldRewardGrantListener", "FieldRewardGrant")]
+    [InlineData("Metaphor.Hooks.CampLanguageSelectOwnerHook", "CampLanguageSelectUpdate")]
+    [InlineData("Metaphor.Hooks.CampAudioSelectOwnerHook", "CampAudioSelectUpdate")]
     public void ThePlayerFeatureHooksShipInRelease(string hook, string signature)
     {
         var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType(hook)

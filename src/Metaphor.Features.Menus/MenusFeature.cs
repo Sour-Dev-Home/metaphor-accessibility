@@ -195,6 +195,13 @@ public enum MenusFeature
         + "and Display rows their names; and the Screen Brightness screen its level, then each new level. Needs `menus`.")]
     SettingsValues,
 
+    /// <summary>The text-language and audio-device lists of the game's Settings (#561). Off while it is tested.</summary>
+    [SettingKey("speech", "settingsSubLists", "Language and audio device lists", Testing = true, Order = 1099,
+        Description = "The game's text-language list (System page) and audio-device list (Sound page) saying their " +
+        "heading as they open, then your position as you move (off, the position alone); and the Screen Brightness " +
+        "screen its instruction as it opens. The items' names aren't read yet. Needs `menus`.")]
+    SettingsSubLists,
+
     /// <summary>The game's own settings rows' help line on the details key (#560, #907). Separate from the menus while it
     /// is tested.</summary>
     [SettingKey("speech", "settingsHelp", "Settings help", Order = 1095, Description =

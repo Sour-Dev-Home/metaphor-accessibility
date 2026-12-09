@@ -162,6 +162,7 @@ public sealed class MenusModule : IFeatureModule
         {
             LearnRowIds = () => settings.Current.IsOn(MenusFeature.LearnedSettingValues),
             TestedRowIds = () => settings.Current.IsOn(MenusFeature.SettingsValues),
+            SubLists = () => settings.Current.IsOn(MenusFeature.SettingsSubLists),
             KeyBindings = () => settings.Current.IsOn(MenusFeature.KeyConfigBindings),
             KeyName = context.KeyName,
         });
@@ -376,6 +377,8 @@ public sealed class MenusModule : IFeatureModule
             SkillFocus.Screens, () => settings.Current.IsOn(MenusFeature.SkillMenu), menuSpeech));
         screens.Observe(new TestedScreensFallback(
             PartyFocus.Screens, () => settings.Current.IsOn(MenusFeature.PartyMenu), menuSpeech));
+        screens.Observe(new TestedScreensFallback(
+            SettingsFocus.SubListScreens, () => settings.Current.IsOn(MenusFeature.SettingsSubLists), menuSpeech));
         // The mod's keys for menus as they open, queued after the first screen's line, while tested (#1029).
         screens.Observe(new MenuKeysOnOpen(
             () => help.KeysIn(KeyPlaces.Menu), context.Output(MenusFeature.MenuKeysOnOpen).Through(reader),
