@@ -161,6 +161,15 @@ public sealed class MessageSerialsTests
         Assert.Contains(new SerialRange(MessageSerials.SkillDescriptions, 7835, 1052), MessageSerials.Steam18330018);
     }
 
+    // The follower ability files (#199), as the range tests at 0x9f4ae0 and 0x9f4af0 hold them on build 548ddc95
+    // (docs/findings/follower-rank-up-splash-fetches-logged.md).
+    [Fact]
+    public void TheBuildsTableHoldsTheFollowerAbilityFiles()
+    {
+        Assert.Contains(new SerialRange(MessageSerials.AbilityNames, 8887, 180), MessageSerials.Steam18330018);
+        Assert.Contains(new SerialRange(MessageSerials.AbilityDescriptions, 9067, 175), MessageSerials.Steam18330018);
+    }
+
     // The equipment, character and archetype names (#216, #217, #736), as the range tests at 0x9f4d00, 0x9f4d10,
     // 0x9f4a70 and 0x9f4b50 hold them on build 548ddc95 (docs/findings/equipment-character-archetype-serials-static.md).
     [Fact]

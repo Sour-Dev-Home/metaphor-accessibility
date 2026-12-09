@@ -130,6 +130,13 @@ public enum MenusFeature
         "Needs `menus`.")]
     QuestStart,
 
+    /// <summary>A follower's rank-up splash (#199): the bond, the follower and rank, and each new ability as it opens.
+    /// </summary>
+    [SettingKey("speech", "followerRankUp", "Follower rank-up", Order = 1184, Description =
+        "When a follower's bond starts or ranks up, \"New bond\" or \"Rank up\", the follower and rank, then each new " +
+        "ability and its description. Needs `menus`.")]
+    FollowerRankUp,
+
     /// <summary>The Followers list's names (#199). Separate from the menus while it is tested; off, the list says
     /// positions only.</summary>
     [SettingKey("speech", "followerList", "Follower list", Order = 1067, Description = "Each " +
