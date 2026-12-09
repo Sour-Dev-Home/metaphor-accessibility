@@ -77,7 +77,7 @@ public sealed class HudDate : IInputControls, IScreenObserver
     public void Observe(ScreenEvent change)
     {
         ArgumentNullException.ThrowIfNull(change);
-        if (change.ScreenClass != SlotScreens.LoadClass)
+        if (CursorScreens.IdOf(change.ScreenClass) != CursorScreenId.LoadSlots)
         {
             return;
         }

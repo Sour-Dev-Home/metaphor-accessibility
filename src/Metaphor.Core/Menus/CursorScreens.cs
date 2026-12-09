@@ -26,6 +26,15 @@ public enum CursorScreenId
     Brightness,
     MemorandumList,
     MemorandumEntry,
+
+    /// <summary>The load screen's slot list, a mod-made name (<see cref="SlotScreens.LoadClass"/>): no reads.</summary>
+    LoadSlots,
+
+    /// <summary>The save screen's slot list (<see cref="SlotScreens.SaveClass"/>): no reads.</summary>
+    SaveSlots,
+
+    /// <summary>The new-skill view's skill list (<see cref="SkillGetScreens.ScreenClass"/>): no reads.</summary>
+    SkillGet,
 }
 
 /// <summary>The fixed-shape reads and dev-mode logs the cursor hook runs on an input, beside the row reads
@@ -101,6 +110,10 @@ public readonly record struct CursorScreen(
 /// <summary>The cursor hook's screen catalogue (#725): each screen's rule, and the screen a cursor input is on from its
 /// screen class and its manager's class (<see cref="CursorInput.ScreenClass"/>, <see cref="CursorInput.ClassRva"/>).
 /// Classes and offsets are each screen's own type's, on game build 548ddc95… (Steam 18330018).</summary>
+/// <remarks>This is one of two screen catalogues, by decision (#1397, option A, 2026-12-09): this one says what the hook
+/// reads, and the Menus feature's <c>KnownScreens</c> says which screens features speak, each a value-equal
+/// <c>Screen</c> the focus owns. A test (<c>SharedScreenClassesTests.EachKnownScreenIsOnItsRuleOrOnNone</c>) fails when
+/// they disagree. A feature compares a screen from here with <see cref="IdOf"/>, never a class string.</remarks>
 public static class CursorScreens
 {
     /// <summary>The brightness screen opened from the Graphics page, on build 548ddc95
@@ -159,6 +172,11 @@ public static class CursorScreens
             RowId: new(MemorandumList.CountOffset, MemorandumList.EntryOffset), OwnerStates: Menus.OwnerStates.Memorandum),
         new(CursorScreenId.MemorandumEntry, [ShownValues.MemorandumEntryClass],
             OwnerStates: Menus.OwnerStates.MemorandumEntry, ShownOffset: ShownValues.MemorandumPageOffset),
+        // The mod's own names (#1397): the decorators SlotScreens and SkillGetScreens stamp them on inputs after the
+        // hook's reads, so the rules read nothing and the hook never looks up these classes.
+        new(CursorScreenId.LoadSlots, [SlotScreens.LoadClass]),
+        new(CursorScreenId.SaveSlots, [SlotScreens.SaveClass]),
+        new(CursorScreenId.SkillGet, [SkillGetScreens.ScreenClass]),
     ];
 
     // Throws at first use if a class is in two rules, which the catalogue test also checks.

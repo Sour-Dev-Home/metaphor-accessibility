@@ -56,6 +56,10 @@ public sealed class SharedScreenClassesTests
         [EquipmentFocus.Items.ScreenClass] = CursorScreenId.EquipItems,
         [EquipmentFocus.Swap.ScreenClass] = CursorScreenId.EquipSwapMembers,
         [BattleListFocus.ItemList.ScreenClass] = CursorScreenId.BattleItems,
+        // The mod's own names (#1397, decision 1), rules with no reads.
+        [SaveSlotFocus.Load.ScreenClass] = CursorScreenId.LoadSlots,
+        [SaveSlotFocus.Save.ScreenClass] = CursorScreenId.SaveSlots,
+        [NewSkillFocus.Screen.ScreenClass] = CursorScreenId.SkillGet,
     };
 
     [Fact]
