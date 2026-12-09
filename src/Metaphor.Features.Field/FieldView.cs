@@ -22,7 +22,7 @@ public enum OptInLists
     None = 0,
     /// <summary>The gather points (<see cref="FieldKind.Pickup"/>, <see cref="FieldFeature.Pickups"/>).</summary>
     Pickups = 1,
-    /// <summary>The objects (<see cref="FieldKind.Examinable"/>, <see cref="FieldFeature.ExamineObjects"/>).</summary>
+    /// <summary>The objects (<see cref="FieldKind.Examinable"/>, <see cref="ExamineFeature.ExamineObjects"/>).</summary>
     Objects = 2,
 }
 
@@ -53,7 +53,7 @@ public enum OptInLists
 /// <param name="Sight">For an enemy, its sight zone 1 (#693, <see cref="SightZoneWarning"/>); null when unread. Read
 /// in every build since #1704, as <paramref name="AiState"/>.</param>
 /// <param name="Opened">For a chest, whether the game says it is opened (#1306): its bit in the treasure bank
-/// (<see cref="Metaphor.Core.TreasureBox"/>), seen only while <see cref="FieldFeature.OpenedChests"/> is on
+/// (<see cref="Metaphor.Core.TreasureBox"/>), seen only while <see cref="ExamineFeature.OpenedChests"/> is on
 /// (<see cref="OpenedChestsGate"/>). An opened chest is said as a plain <see cref="NearbyKind.Obstacle"/>.</param>
 /// <param name="TalkPrompt">For a person, whether the game's talk prompt is on them (#1168): their byte at
 /// <c>+0x3748</c>, which the person's update sets once the prompt is theirs, so only someone the game lets the player
@@ -61,14 +61,14 @@ public enum OptInLists
 /// memory). False when unread.</param>
 /// <param name="CheckPrompt">For a person, whether the game prompts the player to check them rather than talk (#949),
 /// such as a shop's igniter: their prompt type isn't the talk prompt's (<see cref="Metaphor.Core.NpcPrompt"/>), seen
-/// only while <see cref="FieldFeature.CheckPrompts"/> is on (<see cref="CheckPromptsGate"/>). Said as something to
+/// only while <see cref="ExamineFeature.CheckPrompts"/> is on (<see cref="CheckPromptsGate"/>). Said as something to
 /// examine. False when unread.</param>
 /// <param name="NameKey">For a person or a door, the MD5 of the label the game's own tables name it by (#687,
 /// <see cref="Metaphor.Core.FieldNameKeys"/>), 32 upper-case hex digits; said only while its setting is on
 /// (<see cref="GameNamesGate"/>). Null when it has none or is unread.</param>
 /// <param name="ListenPrompt">For a person, whether the game prompts the player to listen to them, overhearing, rather
 /// than talk (#1455, <see cref="Metaphor.Core.NpcPrompt.Listen"/>), seen only while
-/// <see cref="FieldFeature.CheckPrompts"/> is on (<see cref="CheckPromptsGate"/>). Still a person, said with "listen".
+/// <see cref="ExamineFeature.CheckPrompts"/> is on (<see cref="CheckPromptsGate"/>). Still a person, said with "listen".
 /// False when unread.</param>
 public sealed record FieldUnit(
     FieldKind Kind, float X, float Y, float Z, string? Name = null, string Raw = "", string? Id = null,

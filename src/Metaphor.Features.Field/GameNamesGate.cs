@@ -5,8 +5,8 @@ namespace Metaphor.Features.Field;
 
 /// <summary>The field reads with each nameless person and door called by the label the game's own tables name it by
 /// (#687, <see cref="FieldUnit.NameKey"/>): a person by their <c>NpcName.msg</c> name, only while
-/// <see cref="FieldFeature.PeopleNames"/> is on, and a door as "Door to" its <c>AccessPointName.msg</c> or
-/// <c>MapName.msg</c> place, only while <see cref="FieldFeature.DoorNames"/> is on, on game build 548ddc95… (Steam build
+/// <see cref="ExamineFeature.PeopleNames"/> is on, and a door as "Door to" its <c>AccessPointName.msg</c> or
+/// <c>MapName.msg</c> place, only while <see cref="ExamineFeature.DoorNames"/> is on, on game build 548ddc95… (Steam build
 /// 18330018; docs/findings/field-people-and-door-labels-static.md). A person or door with no label stays "Person" or
 /// "Door", and the names table, applied later by each feature, still wins. Testing until a by-ear session confirms the
 /// reads in memory.</summary>

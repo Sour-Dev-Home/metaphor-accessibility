@@ -40,14 +40,14 @@ internal static class FieldGates
                             gameField,
                             () => menuQuiet is not null && menuQuiet.Read()),
                         () => settings.Current.IsOn(FieldFeature.LockPause)),
-                    () => settings.Current.IsOn(FieldFeature.OpenedChests)),
-                () => settings.Current.IsOn(FieldFeature.CheckPrompts)),
+                    () => settings.Current.IsOn(ExamineFeature.OpenedChests)),
+                () => settings.Current.IsOn(ExamineFeature.CheckPrompts)),
             () => OptInListsGate.From(settings.Current)), FieldLinks.ForMap, fieldTables.MapNameHash,
-            () => settings.Current.IsOn(FieldFeature.DoorDestinations)), context.Library.FindByLabelHash, cleaner.Clean,
-            () => settings.Current.IsOn(FieldFeature.PeopleNames), () => settings.Current.IsOn(FieldFeature.DoorNames)),
+            () => settings.Current.IsOn(ExamineFeature.DoorDestinations)), context.Library.FindByLabelHash, cleaner.Clean,
+            () => settings.Current.IsOn(ExamineFeature.PeopleNames), () => settings.Current.IsOn(ExamineFeature.DoorNames)),
             fieldTables.FileOf, examinePoints.For, pointWords, context.StoryFlag,
-            () => settings.Current.IsOn(FieldFeature.ExaminePoints)),
-            fieldTables.FileOf, examinePoints.For, pointWords, () => settings.Current.IsOn(FieldFeature.ExamineNames)),
+            () => settings.Current.IsOn(ExamineFeature.ExaminePoints)),
+            fieldTables.FileOf, examinePoints.For, pointWords, () => settings.Current.IsOn(ExamineFeature.ExamineNames)),
             fieldTables.FileOf, pickupData, context.PickupTaken, pointWords);
     }
 }

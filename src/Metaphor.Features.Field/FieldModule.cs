@@ -5,7 +5,6 @@ using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
-using Metaphor.Core.Menus;
 using Metaphor.Core.Music;
 using Metaphor.Core.Navigation;
 using Metaphor.Core.Settings;
@@ -19,9 +18,14 @@ namespace Metaphor.Features.Field;
 /// controls take each input read last.</summary>
 public sealed class FieldModule : IFeatureModule
 {
+    // Every field feature, the ones split into ExamineFeature too (#1858).
+    private static IEnumerable<Enum> AllFeatures =>
+        Enum.GetValues<FieldFeature>().Select(feature => (Enum)feature)
+            .Concat(Enum.GetValues<ExamineFeature>().Select(feature => (Enum)feature));
+
     // Core's sampled-sounds switch (#636) is listed here, beside the sound set it refines; the battle reads it too.
     public IEnumerable<Enum> Settings =>
-        Enum.GetValues<FieldFeature>().Select(feature => (Enum)feature)
+        AllFeatures
             .Concat(Enum.GetValues<SampledSoundSetting>().Select(setting => (Enum)setting));
 
     // The field's sliders, and the volumes of the two kinds of sound only the field plays.
@@ -125,36 +129,8 @@ public sealed class FieldModule : IFeatureModule
             () => settings.Current.IsOn(FieldFeature.RoutePings),
             () => RoutePingLimits.From(settings.Current), routes, floor: floor,
             log: log is null ? null : log.FieldRead, samples: samples, placement: placement, turnDegrees: turnDegrees);
-        // "Guide me to the objective" (#652), testing: the field's icon points read from the archive per field, and the
-        // minimap frames that convert them to world once, both off the game's thread. A field in
-        // data/objectives/map-to-world.json overrides its frame; the hand-written waypoints and the marker gates are
-        // waypoints.json (a bad file is left out, said in the dev log).
-        var objectiveData = ObjectiveData.Load(
-            Path.Combine(context.ModFolder, "data", "objectives"), problem => log?.FieldRead("objectives: " + problem));
-        var iconPoints = MapIconPointSource.FromArchive(context.OpenArchive, navLog);
-        // The look-ahead rule (#1593): the fields holding each row's targets, and data/objectives/places.json's links
-        // from a field to its travel map place, for the travel map's objective key.
-        var targetFields = new ObjectiveFieldIndex(iconPoints, objectiveData.Waypoints, objectiveData.MarkerGates);
-        context.Provide<IObjectivePlaces>(new ObjectivePlaces(
-            context.StoryFlag, () => fieldTables.Objectives, targetFields,
-            TravelPlaceLinks.Load(Path.Combine(context.ModFolder, "data", "objectives"),
-                problem => log?.FieldRead("objectives: " + problem)),
-            () => field.MapId() is { } map && fieldTables.FileOf(map) is { } file ? MapIconPoints.FieldName(file.A, file.B) : null));
-        var objective = new ObjectiveGuide(
-            context.StoryFlag, () => fieldTables.Objectives, fieldTables.FileOf, iconPoints,
-            new OverriddenMapToWorld(objectiveData.Conversions, MiniMapFrameSource.FromArchive(context.OpenArchive, navLog)),
-            objectiveData.Waypoints, navMeshes.Get,
-            // With no marker for the objective, the exit that leads on (#1215), testing.
-            new ExitFallback(FieldExitSource.FromArchive(context.OpenArchive, navLog),
-                () => settings.Current.IsOn(FieldFeature.ObjectiveExits)),
-            objectiveData.MarkerGates, targetFields,
-            // With no waypoint or marker, the next story trigger by the live flags (#652), testing: the triggers are
-            // data/objectives/story-triggers.json, from tools/Metaphor.StoryFlags.
-            new StoryTriggerGuess(
-                StoryTriggers.Load(Path.Combine(context.ModFolder, "data", "objectives"),
-                    problem => log?.FieldRead("objectives: " + problem)),
-                TriggerVolumeSource.FromArchive(context.OpenArchive, navLog).For,
-                () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers), routes));
+        // "Guide me to the objective" (#652), testing, and the objective places the travel map reads (#1593).
+        var objective = ObjectiveWiring.Register(context, fieldTables, field, navLog, navMeshes, routes);
         // The continuous sonar (#827, #928), testing: its mode and radius are read on each tick, and the hold chord
         // comes from its controls, made below.
         SonarControls? sonarControls = null;
@@ -196,7 +172,7 @@ public sealed class FieldModule : IFeatureModule
         // Its settings, the nearby list, its categories, "where am I" and guidance, are read on each read (#661); its
         // outputs are on while any field feature is (#723), as it checks each of its own.
         // Dev mode only, which alone has the message log: the "where am I" record lists the main-mission flags (#658).
-        var controlsOutput = context.Output([.. Enum.GetValues<FieldFeature>().Select(feature => (Enum)feature)]);
+        var controlsOutput = context.Output([.. AllFeatures]);
         // The HUD's date panel (#192), testing: said on the first free roam after a load and on each new day or time
         // of day, and at the end of "where am I"; only when the hook layer reads the game's date.
         var hudDate = context.Find<IGameCalendar>() is { } calendar
@@ -362,33 +338,8 @@ public sealed class FieldModule : IFeatureModule
             () => settings.Current.IsOn(FieldFeature.KeyboardWalk) ? MoveKeys.From(settings.Current) : null,
             start: guide.WalkStart, guiding: () => guide.Guiding, avoid: guide.Replan);
         context.AddControls(autoWalk);
-        // The enemy awareness cues (#649), testing: their sounds through their own keys, the far ear shaded while the
-        // head shadow is on (#1035), the give-up cue from sound set 1's designed file (#1085), the line through the
-        // setting's gate; each enemy's AI state changes go to the message log (dev mode only).
-        context.AddControls(new EnemyAwareness(
-            field, context.Output(FieldFeature.EnemyAwareness).Cues, context.Output(FieldFeature.EnemyAwareness).Now,
-            () => Environment.TickCount64, () => settings.Current.IsOn(FieldFeature.EnemyAwareness),
-            log is null ? null : log.FieldRead, () => settings.Current.IsOn(FieldFeature.HeadShadow), samples));
-        // The strike-in-reach cue (#186), testing: its sound through its own key, sound set 1's designed file.
-        context.AddControls(new StrikeReach(
-            field, context.Output(FieldFeature.StrikeReach).Cues, () => Environment.TickCount64,
-            () => settings.Current.IsOn(FieldFeature.StrikeReach), () => settings.Current.IsOn(FieldFeature.HeadShadow),
-            samples));
-        // The Squad Battle cue (#1583), testing: as the strike cue, at the reach in limits.
-        context.AddControls(new SquadBattleCue(
-            field, context.Output(FieldFeature.SquadBattleCue).Cues, () => Environment.TickCount64,
-            () => settings.Current.IsOn(FieldFeature.SquadBattleCue),
-            () => SquadBattleCue.ReachSlider.From(settings.Current), () => settings.Current.IsOn(FieldFeature.HeadShadow),
-            samples));
-        // The sight-zone warning (#693), testing: a held sound near an unaware enemy's sight, quiet once one notices,
-        // behind a wall (the wall tones' navmesh) or on another floor.
-        enemyPulse = new SightZoneWarning(
-            field, context.Output(FieldFeature.SightZones).Cues, () => Environment.TickCount64,
-            () => settings.Current.IsOn(FieldFeature.SightZones), () => settings.Current.IsOn(FieldFeature.HeadShadow),
-            samples, () => SightZoneSounds.From(settings.Current), () => settings.Current.IsOn(FieldFeature.Hrtf),
-            map => edges.For(map) is { IsCompletedSuccessfully: true } loaded ? loaded.Result : null,
-            () => SightZoneWarning.Height.From(settings.Current));
-        context.AddControls(enemyPulse);
+        // The enemy awareness, strike-in-reach and Squad Battle cues and the sight-zone pulse the sonar asks about.
+        enemyPulse = EnemyCuesWiring.Register(context, field, samples, edges).Pulse;
         context.AddKeys(FieldKeys.All);
         // LB and RB held back in free roam until let go, so the reader's and the list's chords open no screen (#811),
         // testing.

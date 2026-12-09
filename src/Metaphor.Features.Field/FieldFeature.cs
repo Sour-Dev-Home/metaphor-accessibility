@@ -359,64 +359,8 @@ public enum FieldFeature
         "first. Not heard from another floor (`sightZoneHeight`). Follows `sonarVolume`.")]
     SightZones,
 
-    /// <summary>The game's objects (<c>fldGmcObject</c>) in the nearby list and the sonar as things to examine (#949,
-    /// <see cref="OptInListsGate"/>).</summary>
-    [SettingKey("field", "examineObjects", "Objects to examine", Order = 2410, Description = "The " +
-        "nearby list also lists the game's field objects you can act on, those a pickup is tied to, as \"Something to " +
-        "examine\" under Examine, and the sonar sounds them as objects. Scenery is left out.")]
-    ExamineObjects,
-
-    /// <summary>An opened chest said as a plain object (#1306, <see cref="OpenedChestsGate"/>).</summary>
-    [SettingKey("field", "openedChests", "Opened chests as objects", Order = 2420, Description = "A " +
-        "chest you have already opened is no longer said as a chest: the nearby list says \"Object\" under Examine, " +
-        "it isn't called out in reach, and the sonar still sounds it as an object, since you can still walk into it.")]
-    OpenedChests,
-
-    /// <summary>A person the game prompts to check, not talk to, said as something to examine (#949,
-    /// <see cref="CheckPromptsGate"/>).</summary>
-    [SettingKey("field", "checkPrompts", "Things to check as examine points", Order = 2430,
-        Description = "Something the game stores as a person but prompts you to check rather than talk to, such as a " +
-        "shop's igniter, is said as \"Something to examine\" under Examine in the nearby list, not as a person. Someone " +
-        "the game prompts you to listen to stays with people, said with \"listen\", such as \"Igniter Shopper, listen\".")]
-    CheckPrompts,
-
-    /// <summary>A thing to examine named by the game's own examine point beside it (#687, <see cref="ExamineNamesGate"/>).
-    /// </summary>
-    [SettingKey("field", "examineNames", "Names for things to examine", Order = 2440,
-        Description = "A thing to examine in the nearby list is called by the name the game gives the examine point " +
-        "beside it, such as \"Shop Igniter\", instead of \"Something to examine\". Names you add to the names table " +
-        "still come first.")]
-    ExamineNames,
-
-    /// <summary>The map's examine points listed as things to examine (#949, <see cref="ExaminePointsGate"/>).</summary>
-    [SettingKey("field", "examinePoints", "Examine points", Order = 2450,
-        Description = "The places the game lets you examine, such as a shop window, a flower bed or a building you " +
-        "can't enter, are listed under Examine in the nearby list by the game's name for them, even with nothing " +
-        "else there, and the sonar plays them as objects.")]
-    ExaminePoints,
-
-    /// <summary>A person named by the game's own name for them (#687, <see cref="GameNamesGate"/>).</summary>
-    [SettingKey("field", "peopleNames", "Names for people", Order = 2460,
-        Description = "A person in the nearby list is called by the name the game gives them, such as their " +
-        "trade, instead of \"Person\". Someone the game gives no name is still \"Person\", and names you add to " +
-        "the names table still come first.")]
-    PeopleNames,
-
-    /// <summary>A door named by where the game says it leads (#687, <see cref="GameNamesGate"/>).</summary>
-    [SettingKey("field", "doorNames", "Names for doors", Order = 2470,
-        Description = "A door in the nearby list is called by the place the game says it leads to, as \"Door to\" a shop, " +
-        "street or room, instead of \"Door\". A door the game gives no name is still \"Door\", and names you add " +
-        "to the names table still come first.")]
-    DoorNames,
-
-    /// <summary>A door the game gives no name named from our chapter 1 data (#1619, <see cref="DoorDestinationsGate"/>).
-    /// </summary>
-    [SettingKey("field", "doorDestinations", "Door destinations from map data", Order = 2475,
-        Description = "With names for doors on, a door the game gives no name is named by where our chapter 1 map " +
-        "data says it leads, such as \"Door to the barracks\". A door the data doesn't know is still \"Door\".")]
-    DoorDestinations,
-
-    /// <summary>Things to examine in the reach callout (#1406, <see cref="ReachCallouts"/>).</summary>
+    /// <summary>Things to examine in the reach callout (#1406, <see cref="ReachCallouts"/>). Stays here, not in
+    /// <see cref="ExamineFeature"/>, since <see cref="ReachCallouts"/> names its settings from one enum.</summary>
     [SettingKey("field", "examineReach", "Examine reach callouts", Order = 2480, Description = "The " +
         "reach callout (`reach`) also says a thing to examine by its name as you come up to it, such as \"Shop " +
         "Igniter, in reach\": when the game's prompt comes onto it, or for an examine point when you are near it and " +

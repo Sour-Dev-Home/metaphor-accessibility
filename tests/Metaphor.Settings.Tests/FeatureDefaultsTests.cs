@@ -51,6 +51,7 @@ public sealed class FeatureDefaultsTests
             .. Enum.GetValues<BattleFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<DialogueFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<FieldFeature>().Select(feature => (Enum)feature),
+            .. Enum.GetValues<ExamineFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<CampMenusFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<SettingsMenuFeature>().Select(feature => (Enum)feature),
@@ -162,10 +163,10 @@ public sealed class FeatureDefaultsTests
     [Fact]
     public void ExamineObjectsAndOpenedChestsAreOnByDefault()
     {
-        Assert.False(SettingKey.Of(FieldFeature.ExamineObjects).Testing);
-        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.ExamineObjects));
-        Assert.False(SettingKey.Of(FieldFeature.OpenedChests).Testing);
-        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.OpenedChests));
+        Assert.False(SettingKey.Of(ExamineFeature.ExamineObjects).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(ExamineFeature.ExamineObjects));
+        Assert.False(SettingKey.Of(ExamineFeature.OpenedChests).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(ExamineFeature.OpenedChests));
     }
 
     // Passed by ear on 2026-11-29 (#1085, #1165), so the navigation sound files ship on.
@@ -268,12 +269,18 @@ public sealed class FeatureDefaultsTests
     }
 
     [Theory]
-    [InlineData(FieldFeature.DoorDestinations)]
     [InlineData(FieldFeature.SightZones)]
     public void FieldFeaturesThatPassedByEarOn20261205AreOnByDefault(FieldFeature feature)
     {
         Assert.False(SettingKey.Of(feature).Testing);
         Assert.True(ModSettings.Defaults.IsOn(feature));
+    }
+
+    [Fact]
+    public void DoorDestinationsPassedByEarOn20261205AndIsOnByDefault()
+    {
+        Assert.False(SettingKey.Of(ExamineFeature.DoorDestinations).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(ExamineFeature.DoorDestinations));
     }
 
     // By-ear run 4 of 2026-12-06: P said the place's name where the map has no description (#698, #1165).

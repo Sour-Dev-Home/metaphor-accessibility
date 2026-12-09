@@ -5,7 +5,7 @@ namespace Metaphor.Features.Field;
 
 /// <summary>The field reads with each door that has no name and no label from memory given the label our chapter 1 data
 /// holds for the door standing there (#1619, <see cref="FieldLinks.Doors"/>), only while
-/// <see cref="FieldFeature.DoorDestinations"/> is on: the door's own <c>.doortbl</c> label, else the
+/// <see cref="ExamineFeature.DoorDestinations"/> is on: the door's own <c>.doortbl</c> label, else the
 /// <c>MapName.msg</c> label of the map its script loads, when that is another map. <see cref="GameNamesGate"/>, outside
 /// this one, then says it as "Door to" that place; a door the data doesn't place, or places with neither, stays "Door".
 /// The data's doors are on game build 548ddc95… (Steam build 18330018; docs/findings/field-door-positions-static.md).
