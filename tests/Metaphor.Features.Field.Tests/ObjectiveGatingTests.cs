@@ -38,11 +38,11 @@ public sealed class ObjectiveGatingTests
 
     // #1698: the fort's shipped waypoints after the camp scene (0x3c0f), replayed from the 2026-12-05 run 3: the O press
     // after the scene and the one after the first fight. The fire-scene spot was skippable and is gone, so O leads to
-    // the stairs door from both.
+    // the stairs from both: the first point of the route up to the door (#1582, 2026-12-08).
     [Theory]
     [InlineData(568f, 4036f)]
     [InlineData(73.6f, 6602.9f)]
-    public void AfterTheFortsCampSceneOLeadsToTheStairsDoor(float x, float z)
+    public void AfterTheFortsCampSceneOLeadsToTheStairs(float x, float z)
     {
         var json = File.ReadAllText(Path.Combine(ObjectiveDataTests.RepositoryRoot(), "data", "objectives",
             ObjectiveData.WaypointsFile));
@@ -58,7 +58,7 @@ public sealed class ObjectiveGatingTests
         var target = guide.Find(138, At(x, z)).Target;
 
         Assert.NotNull(target);
-        Assert.Equal((-4207.9f, 9000.9f), (target.Unit.X, target.Unit.Z));
+        Assert.Equal((1198.1f, 9910.4f), (target.Unit.X, target.Unit.Z));
     }
 
     // #1708: a late-game side mission's first door, from the by-ear capture of 2026-12-05 (game build 548ddc95, report

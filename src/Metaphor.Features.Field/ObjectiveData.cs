@@ -73,7 +73,10 @@ public sealed class FittedMapToWorld(IReadOnlyDictionary<string, MapConversion> 
 /// <param name="X">World <c>x</c>, as the "where am I" log line gives the player's.</param>
 /// <param name="Z">World <c>z</c>.</param>
 /// <param name="Gate">The dungeon flags it waits for, or null to guide to it whenever its row is current (#1582).</param>
-public sealed record ObjectiveWaypoint(string Field, int Row, float X, float Z, FlagGate? Gate = null);
+/// <param name="Y">World height, or null to take the player's (#1582): which floor the point is on.</param>
+/// <param name="Build">The game build it was logged on, such as <c>548ddc95</c>, or null; a note, not checked.</param>
+public sealed record ObjectiveWaypoint(
+    string Field, int Row, float X, float Z, FlagGate? Gate = null, float? Y = null, string? Build = null);
 
 /// <summary>A story-step condition on a target (#1582): open once dungeon mission flag <paramref name="After"/> is set,
 /// when given, and until <paramref name="Before"/> is set, when given (<see cref="DungeonMissionFlags"/>). One objective
@@ -175,12 +178,13 @@ public sealed partial class ObjectiveData
         var waypoints = new List<ObjectiveWaypoint>();
         foreach (var row in lists["waypoints"])
         {
-            Only(row, WaypointsFile, "field", "row", "x", "z", "after", "before");
+            Only(row, WaypointsFile, "field", "row", "x", "y", "z", "after", "before", "build");
             var field = Field(row, WaypointsFile);
             var index = Row(row, field, "a waypoint");
             var x = (float)Number(row, WaypointsFile, "x", field);
             var z = (float)Number(row, WaypointsFile, "z", field);
-            waypoints.Add(new(field, index, x, z, Gate(row, field)));
+            float? y = row.TryGetProperty("y", out _) ? (float)Number(row, WaypointsFile, "y", field) : null;
+            waypoints.Add(new(field, index, x, z, Gate(row, field), y, Build(row, field)));
         }
         var markers = new List<MarkerGate>();
         foreach (var row in lists.GetValueOrDefault("markers") ?? [])
@@ -199,6 +203,19 @@ public sealed partial class ObjectiveData
         value.TryGetInt32(out var index) && index >= 0
             ? index
             : throw Refused(WaypointsFile, $"{what} on {field} needs row, the objective's row as a whole number");
+
+    // The row's build, the start of a game build's hash ("548ddc95"), or null without one.
+    private static string? Build(JsonElement row, string field)
+    {
+        if (!row.TryGetProperty("build", out var value))
+        {
+            return null;
+        }
+        var text = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        return text is { Length: >= 8 and <= 64 } && text.All(char.IsAsciiHexDigitLower)
+            ? text
+            : throw Refused(WaypointsFile, $"{field}: build must be a game build's hash in lower-case hex, \"548ddc95\"");
+    }
 
     // The row's after and before, each a dungeon mission flag such as "0x3c0f", or null with neither.
     private static FlagGate? Gate(JsonElement row, string field)
