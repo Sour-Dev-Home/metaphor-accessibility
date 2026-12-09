@@ -1,4 +1,5 @@
 using Metaphor.Core.Menus;
+using Metaphor.Core.Recording;
 
 namespace Metaphor.Core.Input;
 
@@ -192,10 +193,32 @@ public sealed class InputFrame
         this.lastDevice = lastDevice;
     }
 
+    /// <summary>Where each read is recorded as it arrives, before any control takes it (#1872): dev mode's recorder,
+    /// or none.</summary>
+    public IRecorder Recorder { get; init; } = NoRecorder.Instance;
+
+    // While a name is typed, the keys and the pad that type it are the player's name (#585): never recorded, so a replay
+    // stops there.
+    private void Record(string name, params object?[] args)
+    {
+        if (typing?.Invoke() == true && name != "WindowMessage")
+        {
+            Recorder.Add(RecordKind.Unrecordable, name, null, null);
+        }
+        else
+        {
+            Recorder.Add(RecordKind.Input, name, RecordJson.Args(args), null);
+        }
+    }
+
     /// <summary>Takes one read of <paramref name="pad"/>'s 16-bit <paramref name="buttons"/>, made or not, and returns
     /// the buttons to hand the game: a subset of them, but for a shoulder tap being replayed (#811).</summary>
     public PadAnswer Pad(int pad, int buttons, bool made)
     {
+        if (Recorder.IsOn)
+        {
+            Record("Pad", pad, buttons, made);
+        }
         var window = ReadState();
         padWatcher?.Pad(pad, buttons, made);
         lastDevice?.Pad(buttons);
@@ -240,6 +263,10 @@ public sealed class InputFrame
     /// must not hear a push the game never gets.</summary>
     public PadSticks Sticks(int pad, int buttons, PadSticks sticks, bool made)
     {
+        if (Recorder.IsOn)
+        {
+            Record("Sticks", pad, buttons, sticks, made);
+        }
         if (!made)
         {
             return sticks;
@@ -269,6 +296,10 @@ public sealed class InputFrame
     public KeysAnswer Keys(IReadOnlyList<int> keys, bool made = true)
     {
         ArgumentNullException.ThrowIfNull(keys);
+        if (Recorder.IsOn)
+        {
+            Record("Keys", keys, made);
+        }
         var window = ReadState();
         // A watcher speaks for the game's screen (the name entry's Enter hint), so while the block already keeps the
         // keys from the game it hears none of them either (#1086).
@@ -331,6 +362,11 @@ public sealed class InputFrame
     public bool PassesWindowMessage(long message)
     {
         var code = (uint)(message & 0xFFFF_FFFF);
+        // The code only: the message's upper bits may carry a typed character (#1872's privacy, ADR 0035).
+        if (Recorder.IsOn)
+        {
+            Record("WindowMessage", (long)code);
+        }
         if (MouseButtons.Down(code) is { } button)
         {
             foreach (var control in mouseControls)

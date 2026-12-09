@@ -43,6 +43,10 @@ public sealed class SettingsReloader
     /// <summary>The settings in force now.</summary>
     public ModSettings Current => current;
 
+    /// <summary>Told each file's text before it's applied, with <c>Load</c> or <c>Reload</c>: dev mode's recording
+    /// keeps it (#1872). Nothing by default.</summary>
+    public Action<string, string?> Applied { get; set; } = (_, _) => { };
+
     /// <summary>The features' settings and sliders the file is read for, for the settings menu (#754).</summary>
     public SettingCatalogue Catalogue => features;
 
@@ -85,6 +89,7 @@ public sealed class SettingsReloader
     /// binding (#755).</summary>
     public void Load(string? json)
     {
+        Applied(nameof(Load), json);
         IReadOnlyList<KeyClash> fresh = [];
         lock (gate)
         {
@@ -122,6 +127,7 @@ public sealed class SettingsReloader
     /// one in force, in the file's documented order, each after the one before, plus any new key clash (#755).</summary>
     public void Reload(string? json)
     {
+        Applied(nameof(Reload), json);
         lock (gate)
         {
             var next = ModSettings.Parse(json, features, log).WithTesting(testingOn);

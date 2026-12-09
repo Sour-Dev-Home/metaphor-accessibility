@@ -13,6 +13,8 @@ public sealed class DevModeLogsRuleTests
     [Theory]
     [InlineData("Metaphor.Core.MessageLog")]
     [InlineData("Metaphor.Core.Announcements.TranscriptAnnouncer")]
+    // The recording (#1872, ADR 0035) holds game text too: only the gate makes a recorder that keeps anything.
+    [InlineData("Metaphor.Core.Recording.RollingRecorder")]
     public void OnlyTheDevModeGateMakesAGameTextLog(string log)
     {
         foreach (var name in Scanned.AssemblyNames)

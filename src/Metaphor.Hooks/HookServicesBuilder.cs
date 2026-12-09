@@ -7,6 +7,7 @@ using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
+using Metaphor.Core.Recording;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 using Metaphor.Features.Battle;
@@ -28,9 +29,11 @@ internal static class HookServicesBuilder
     public static HookServices Speaking(
         IReadOnlyList<IFeatureModule> modules, StoppableAnnouncer stoppable, ICuePlayer cues, SettingsReloader settings,
         ReportLog? report, MessageLog? log, string modFolder, ModLog? modLog = null, ISettingsStore? store = null,
-        IVolumeDuck? gameVolume = null, string? configFolder = null, DevMode? devMode = null)
+        IVolumeDuck? gameVolume = null, string? configFolder = null, DevMode? devMode = null,
+        IRecorder? recorder = null)
     {
         devMode ??= DevMode.Off;
+        recorder ??= NoRecorder.Instance;
         // The game reads the features use; the loader locates what each reads (#300).
         var gameData = new GameDataRead();
         var party = new BattlePartyMemory(gameData);
@@ -65,6 +68,7 @@ internal static class HookServicesBuilder
             calendarTable, calendarGate, gameData.StoryFlag, log is null ? null : log.MenuNote);
         // The cursors' owners, shared with the message log's rows, which find the log from its cursor (#685).
         var screenClasses = new ScreenClassLookup();
+        FieldMemory? fieldMemory = null;
         var reads = new GameReads
         {
             Names = new GameNameMemory(gameData, characterTable, followerTable),
@@ -78,7 +82,8 @@ internal static class HookServicesBuilder
             Calendar = gameData,
             UnitArchetypes = CaptureProbes.Archetypes(new UnitArchetypesMemory(gameData), devMode, log),
             BattleScene = battleScene,
-            Field = names => new FieldMemory(
+            // Kept as built: the composition's may be the recorded one (#1872), and the hooks need this one.
+            Field = names => fieldMemory = new FieldMemory(
                 fieldWorld, fieldScene, fieldDatabase, fieldFollowers, fieldQuestPeople, personTable, names, menusOpen, window,
                 gameData, devMode),
             MissionRows = new MissionRows(missionTable.Rows),
@@ -101,12 +106,13 @@ internal static class HookServicesBuilder
             PlaythroughProbes = PlaythroughProbeMemory.OptedIn(modFolder, devMode, gameData, bgmObject, fieldFollowers),
         };
         var composed = ModComposition.Compose(
-            modules, reads, stoppable, cues, settings, report, log, modFolder, modLog, store, gameVolume, configFolder);
+            modules, reads, stoppable, cues, settings, report, log, modFolder, modLog, store, gameVolume, configFolder,
+            recorder);
         var context = composed.Context;
         var events = composed.Events;
         var cursors = composed.Cursors;
         var screens = composed.Screens;
-        var field = (FieldMemory)composed.Field;
+        var field = fieldMemory ?? throw new InvalidOperationException("the composition made no field reads");
         var controls = context.Controls;
         // The dialogue hold probe (#1512), dev mode and opt-in only: last, so it gets what F2 and the menus hand on.
         controls = DialogueHoldProbe.With(
@@ -126,6 +132,7 @@ internal static class HookServicesBuilder
             Log = log,
             ModFolder = modFolder,
             DevMode = devMode,
+            Recorder = recorder,
             Serials = composed.Serials,
             BattleHits = context.Find<IBattleHitObserver>() ?? new NoBattleHits(),
             BattleEnemies = enemyRecords,
