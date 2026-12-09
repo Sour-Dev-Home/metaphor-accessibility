@@ -24,6 +24,7 @@ speech.battleMemberTurn | Member turn | on | done
 speech.battleMoveNames | Move names | on | done
 speech.battleNumberReset | Number reset | on | done
 speech.battleOutcomes | Outcomes | on | done
+speech.battlePartyBuffs | Party buffs and debuffs | off | testing
 speech.battlePartyKeys | Party member keys | on | done
 speech.battlePartyScreen | Party screen | on | done
 speech.battleRankUps | Rank ups | on | done

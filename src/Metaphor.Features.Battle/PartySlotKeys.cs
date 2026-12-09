@@ -96,8 +96,8 @@ public sealed record PartyKeyBindings(
 /// slot is <c>[NEEDS VERIFICATION]</c> there). HP is said as the HP key says it (<see cref="HpWording"/>, "550 max"); a
 /// member with no HP or the knock-out bit <c>0x80000</c> (<see cref="NewConditions.SaidElsewhere"/>) is "knocked out",
 /// a slot with no unit "empty". Ailments are the unit's condition bits (<see cref="PartyMember.Conditions"/>) by the
-/// game's words; the start stun among them. Buffs and debuffs aren't read: where they live is unknown
-/// (<c>[NEEDS VERIFICATION]</c>; docs/findings/menu-values-party-unit-static.md has only a lead). A slot key that is
+/// game's words; the start stun among them. With <see cref="SayBuffs"/> (#1734, testing) the unit's buffs and debuffs
+/// come first, with their turns (<see cref="UnitBuffs"/>). A slot key that is
 /// also a game key in a battle is held to say the member, and a tap of it reaches the game (<see cref="SharedKey"/>,
 /// #1739).</summary>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleHits, BattleFeature.BattlePartyKeys)]
@@ -177,6 +177,9 @@ public sealed class PartySlotKeys : IInputControls, IKeySender
     /// <summary>The ailment a single condition bit names ("Poison"), or null to say its number.</summary>
     public Func<int, string?> AilmentName { get; init; } = _ => null;
 
+    /// <summary>Whether the ailments also say the buffs and debuffs (#1734, <c>speech.battlePartyBuffs</c>).</summary>
+    public Func<bool> SayBuffs { get; init; } = () => false;
+
     /// <summary>The game's bindings now, whose battle keys the slot keys share (#1739).</summary>
     public BoundKeys GameKeys { get; init; } = BoundKeys.Defaults;
 
@@ -227,17 +230,20 @@ public sealed class PartySlotKeys : IInputControls, IKeySender
         return hits.MemberSays(slot, member.Unit, string.Join(", ", parts.OfType<string>()));
     }
 
-    // The set condition bits but the knock-out's, by name or number, low bit first; null for none or unread.
+    // The buffs and debuffs when said (#1734), then the set condition bits but the knock-out's, by name or number, low
+    // bit first; null for none or unread.
     private string? Ailments(PartyMember member)
     {
-        if (member.Conditions is not { } bits || (bits & ~KnockedOutBit) == 0)
+        IEnumerable<string> said = SayBuffs() && member.Buffs is { } buffs ? buffs.Says() : [];
+        if (member.Conditions is { } bits && (bits & ~KnockedOutBit) != 0)
         {
-            return null;
+            said = said.Concat(Enumerable.Range(0, 32)
+                .Where(bit => (bits & ~KnockedOutBit & (1 << bit)) != 0)
+                .Select(bit =>
+                    AilmentName(1 << bit) ?? string.Create(CultureInfo.InvariantCulture, $"condition {bit}")));
         }
-        var names = Enumerable.Range(0, 32)
-            .Where(bit => (bits & ~KnockedOutBit & (1 << bit)) != 0)
-            .Select(bit => AilmentName(1 << bit) ?? string.Create(CultureInfo.InvariantCulture, $"condition {bit}"));
-        return string.Join(", ", names);
+        var line = string.Join(", ", said);
+        return line.Length == 0 ? null : line;
     }
 
     private void Say(int slot) => announcer.Announce(new Announcement(Says(slot), Interrupt: true));

@@ -71,6 +71,15 @@ public enum BattleFeature
         "knocked-out member is said as knocked out, an empty slot as empty. Needs `battleHits`.")]
     BattlePartyKeys,
 
+    /// <summary>Buffs and debuffs with their turns on the party member keys' lines (#1734), from the unit's stage and
+    /// turn bytes. Testing: which chapter 1 skills set them, and that the turns count down as read, are checked by ear.
+    /// </summary>
+    [SettingKey("speech", "battlePartyBuffs", "Party buffs and debuffs", Testing = true, Order = 1025, Description =
+        "The party member keys also say each member's buffs and debuffs with the turns left, before the " +
+        "ailments: \"Strohl Attack up, 2 turns, Poison\". Attack, defence, and hit and evasion; \"2 levels\" when " +
+        "one is stacked. Needs `battlePartyKeys`.")]
+    BattlePartyBuffs,
+
     /// <summary>The enemy HP keys starting from the enemy the target cursor is on (#253), read through the cursor's
     /// vtable slot.</summary>
     [SettingKey("speech", "battleEnemyTarget", "Targeted enemy first", Order = 1033,
