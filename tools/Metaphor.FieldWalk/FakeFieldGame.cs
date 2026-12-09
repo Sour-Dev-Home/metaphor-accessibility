@@ -49,6 +49,11 @@ public sealed class FakeFieldGame
     // The game's confirm key on the keyboard (Enter).
     private const int Confirm = 0x0D;
 
+    /// <summary>How far the player's body reaches round its centre, for a trigger's box: the navmeshes' agent radius
+    /// (<c>radius</c> 50 in #1869's per-field files' <c>nav</c>). That the game's volumes test the body, not the centre,
+    /// is [NEEDS VERIFICATION].</summary>
+    public const float BodyRadius = 50;
+
     /// <summary>The thing id a map's entry effects are read under (<see cref="TriggerKind.Entry"/>).</summary>
     public const string EntryThing = "entry";
 
@@ -210,7 +215,7 @@ public sealed class FakeFieldGame
         foreach (var thing in Map.Things.Where(thing => thing.Kind is ThingKind.Trigger or ThingKind.Exit))
         {
             var key = (Map.Id, thing.Id);
-            var near = thing.Holds(X, Z);
+            var near = thing.Holds(X, Z, BodyRadius);
             if (near && inside.Add(key) && thing.Active(flags.Contains))
             {
                 Apply(graph.Effects(Map.Id, thing.Id, TriggerKind.WalkIn, flags.Contains));

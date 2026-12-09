@@ -138,7 +138,8 @@ public sealed class StoryFlagGraph : IFlagGraph
         foreach (var row in rows)
         {
             changes.AddRange(row.Setters
-                .Where(setter => setter.Field == field && setter.Walk == trigger && setter.Is(thing, function) &&
+                .Where(setter => setter.Field == field && setter.Walk == trigger &&
+                    (trigger == TriggerKind.Entry || setter.Is(thing, function)) &&
                     Allowed(setter.Needs, setter.NeedsOff, flags))
                 .Select(_ => new FlagChange(row.Target, true)));
         }
@@ -150,13 +151,13 @@ public sealed class StoryFlagGraph : IFlagGraph
         return changes;
     }
 
-    // An entry script's own init runs on arrival; another function an entry script names is a volume's, which its
-    // collision record already covers.
+    // An entry script's init functions (init, post_fadein_init) run on arrival; another function an entry script names
+    // is a volume's, which its collision record already covers.
     private static TriggerKind? Kind(StoryTriggerRecord record) => record.Kind switch
     {
         "collision" => TriggerKind.WalkIn,
         "door" => TriggerKind.Interact,
-        "entry" when record.Function is null or "init" => TriggerKind.Entry,
+        "entry" when record.Function is null || record.Function.EndsWith("init", StringComparison.Ordinal) => TriggerKind.Entry,
         _ => null,
     };
 

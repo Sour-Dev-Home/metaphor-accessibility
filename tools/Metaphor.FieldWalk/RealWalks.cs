@@ -63,6 +63,10 @@ public sealed record RowPlan(StoryRow Row, RowSetter? Setter, WalkGoal? Goal, Ar
 /// <summary>Plans and runs walks of chapter 1's rows over the real world model (#1871).</summary>
 public sealed class RealWalks
 {
+    /// <summary>The most navmesh cells a reachability check visits: a whole large field (f_0001_001 has 536,365).
+    /// </summary>
+    public const int MaxReachCells = 3_000_000;
+
     private readonly FieldFilesWorld world;
     private readonly IReadOnlyList<StoryRow> rows;
     private readonly IReadOnlyList<StoryTriggerRecord> triggers;
@@ -202,7 +206,7 @@ public sealed class RealWalks
         }
         // The target may stand in a wall or on a ledge: any of the cells near it will do.
         return graph.CellsNear(new System.Numerics.Vector3(toX, toY, toZ), 200, 10).Take(8)
-            .Any(to => graph.IsReachable(from, to) == Reachability.Reachable);
+            .Any(to => graph.IsReachable(from, to, MaxReachCells) == Reachability.Reachable);
     }
 
     /// <summary>Map <paramref name="map"/>'s first arrival point on ground, or null.</summary>

@@ -3,7 +3,9 @@
   <!-- The virtual walk of the field (#1871): the whole mod composed over a fake field game on hand-built maps, walked
        by a player that follows only what the mod says, or by a shortest route, with a transcript and a summary of
        each walk. Metaphor.Settings.Tests runs its known answers and golden walks; `dotnet run` walks a map on demand.
-       A local tool, never shipped in the mod. -->
+       Over real maps (`row`, `sweep`, `similarity`) it reads data/fields/maps, data/objectives and the game's
+       base.cpk beside METAPHOR_GAME_EXE in place; the sweep writes
+       docs/contributors/reference/field-walk-coverage.md. A local tool, never shipped in the mod. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net9.0</TargetFramework>

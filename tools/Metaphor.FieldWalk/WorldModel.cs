@@ -36,14 +36,15 @@ public enum ThingKind
 /// middle, turned <paramref name="TurnDegrees"/> about the vertical.</summary>
 public sealed record Box(float HalfX, float HalfZ, double TurnDegrees = 0)
 {
-    /// <summary>Whether a point (<paramref name="dx"/>, <paramref name="dz"/>) from the box's middle is in it.</summary>
-    public bool Contains(float dx, float dz)
+    /// <summary>Whether a point (<paramref name="dx"/>, <paramref name="dz"/>) from the box's middle is in it, or within
+    /// <paramref name="reach"/> of it each way.</summary>
+    public bool Contains(float dx, float dz, float reach = 0)
     {
         var turn = -TurnDegrees * Math.PI / 180;
         var (sin, cos) = Math.SinCos(turn);
         var x = (dx * cos) - (dz * sin);
         var z = (dx * sin) + (dz * cos);
-        return Math.Abs(x) <= HalfX && Math.Abs(z) <= HalfZ;
+        return Math.Abs(x) <= HalfX + reach && Math.Abs(z) <= HalfZ + reach;
     }
 }
 
@@ -88,10 +89,10 @@ public sealed record PlacedThing(
         return (Requires is not { } needed || flags(needed)) && (Done is not { } done || !flags(done));
     }
 
-    /// <summary>Whether a player at (<paramref name="x"/>, <paramref name="z"/>) is in it: in its box, or within its
-    /// radius.</summary>
-    public bool Holds(float x, float z) => Box is { } box
-        ? box.Contains(x - X, z - Z)
+    /// <summary>Whether a point (<paramref name="x"/>, <paramref name="z"/>) is in it: in its box, or within its
+    /// radius; a box reaches <paramref name="body"/> further, for a player's body rather than a point.</summary>
+    public bool Holds(float x, float z, float body = 0) => Box is { } box
+        ? box.Contains(x - X, z - Z, body)
         : MathF.Sqrt(((x - X) * (x - X)) + ((z - Z) * (z - Z))) <= Radius;
 }
 

@@ -60,6 +60,11 @@ public sealed class ScriptedRoutePlayer : IWalkPlayer
             {
                 return;
             }
+            if (!session.Finished && game.Map.Id != goal.Map)
+            {
+                session.GiveUp(string.Create(CultureInfo.InvariantCulture, $"walked into a way to map {game.Map.Id} on the route"));
+                return;
+            }
         }
         if (goal.Confirm)
         {
@@ -78,7 +83,8 @@ public sealed class ScriptedRoutePlayer : IWalkPlayer
     {
         var game = session.Game;
         var from = game.Map.Id;
-        var onward = MapLinks.Onward(game.Map, hops, game.X, game.Z);
+        // A gated exit (its flag not yet set, or retired) leads nowhere now.
+        var onward = MapLinks.Onward(game.Map, hops, game.X, game.Z).Where(link => link.Active(game.Has)).ToList();
         if (onward.Count == 0)
         {
             session.GiveUp(string.Create(CultureInfo.InvariantCulture, $"no door or exit leads on from map {from} toward map {session.Goal!.Map}"));
@@ -124,7 +130,8 @@ public sealed class ScriptedRoutePlayer : IWalkPlayer
             .Where(thing => thing is { Kind: ThingKind.Trigger or ThingKind.Exit, Leads: not null } &&
                 thing.Active(game.Has) && !thing.Holds(x, z))
             .ToList();
-        return ways.Count == 0 ? null : (px, pz) => ways.Any(way => way.Holds(px, pz));
+        // Wide of the body's reach, and of the corners the eight-way keys cut between route points.
+        return ways.Count == 0 ? null : (px, pz) => ways.Any(way => way.Holds(px, pz, FakeFieldGame.BodyRadius + GroundRoute.Cell));
     }
 
     // At the route's end by a door: steps toward it and confirms. By an exit or trigger: walks on into it.

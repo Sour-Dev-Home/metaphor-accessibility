@@ -75,7 +75,8 @@ public static partial class Sweep
             }
             if (walks.StartOn(map) is not { } start)
             {
-                results.Add(new(entry.Map, entry.Field, entry.Status, true, ways.Count, 0, "no arrival on the ground"));
+                results.Add(new(entry.Map, entry.Field, entry.Status, true, ways.Count, 0,
+                    walks.World.Arrivals(entry.Map).Count == 0 ? "no arrival points in its file" : "no arrival on the ground"));
                 continue;
             }
             var reached = ways.Count(way => RealWalks.Reaches(map, start.X, start.Y, start.Z, way.X, way.Y, way.Z));

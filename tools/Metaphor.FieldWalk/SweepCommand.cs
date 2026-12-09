@@ -11,7 +11,8 @@ public static class SweepCommand
     /// <summary>The commands' usage.</summary>
     public const string Usage =
         "       Metaphor.FieldWalk row <n> [--player follow|route] [--transcript]\n" +
-        "       Metaphor.FieldWalk sweep [--player follow|route] [--rows-only] [--out <file.md>]";
+        "       Metaphor.FieldWalk sweep [--player follow|route] [--rows-only] [--out <file.md>]\n" +
+        "       Metaphor.FieldWalk similarity <sessions folder>";
 
     /// <summary>Runs <paramref name="args"/>, reading the environment through <paramref name="environment"/>.</summary>
     public static int Run(string[] args, TextWriter output, TextWriter error, Func<string, string?> environment)
@@ -28,6 +29,17 @@ public static class SweepCommand
         {
             error.WriteLine($"no {GameArchive.FileName} beside METAPHOR_GAME_EXE: a walk over real maps needs the game's archive");
             return 2;
+        }
+        if (args[0] == "similarity")
+        {
+            if (args.Length != 2 || !Directory.Exists(args[1]))
+            {
+                return Fail(error);
+            }
+            var real = RealWalks.Load(data, game);
+            var stretches = Similarity.Stretches(args[1], real.Rows.Where(row => real.Plan(row).Goal is not null).Select(row => row.Row).ToHashSet());
+            output.Write(Similarity.Table(Similarity.Score(real, stretches, error.WriteLine)));
+            return 0;
         }
         Func<IWalkPlayer> player = () => new FollowTheModPlayer();
         var (playerName, transcript, rowsOnly, outFile, row) = ("follow-the-mod", false, false, (string?)null, (int?)null);
