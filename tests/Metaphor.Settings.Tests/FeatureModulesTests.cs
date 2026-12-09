@@ -123,6 +123,23 @@ public sealed class FeatureModulesTests
         Assert.Same(bound, registered.Context.Find<NameEntrySpeech>()?.KeyNames);
     }
 
+    // #562: the graphics revert countdown's question follows its testing setting, off by default.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheSettingsQuestionGivesTheRevertQuestionOnlyWhileItsSettingIsOn(bool on)
+    {
+        var context = Register(withReport: false);
+        var watched = Assert.Single(
+            context.Controls.OfType<WatchedKeys>(), keys => keys.Watcher is SettingsConfirmQuestion);
+        var question = (SettingsConfirmQuestion)watched.Watcher;
+        Assert.False(question.RevertOn());
+
+        context.Settings.Load($$"""{ "speech": { "revertQuestion": {{(on ? "true" : "false")}} } }""");
+
+        Assert.Equal(on, question.RevertOn());
+    }
+
     // The first-time tips are polled on each input read, so a tip is heard only once spoken in full (#1109), and the
     // speech's progress reaches them through the stoppable announcer.
     [Fact]
