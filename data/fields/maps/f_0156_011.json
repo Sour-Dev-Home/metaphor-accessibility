@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -29,6 +29,16 @@
       "doors": [
         {"id": 2, "name": "door2", "label": null, "at": [-400.0, 0.0, 0.0], "to": {"map": 232, "position": 1, "field": "f_0156_022", "at": [-716.6, 0.0, 0.2]}},
         {"id": 1, "name": "door1", "label": null, "at": [400.0, 0.0, -750.0], "to": null}
+      ],
+      "objects": [
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_pos_000", "at": [1180.2, -5.8, -3.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 1, "name": "gather_pos_001", "at": [3734.9, 50.0, -2.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 2, "name": "gather_pos_002", "at": [3002.4, -11.7, -3.1], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 3, "name": "gather_pos_003", "at": [1726.0, 35.0, 917.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 4, "name": "gather_pos_004", "at": [1666.8, 35.2, -906.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 5, "name": "gather_pos_005", "at": [705.0, 129.0, 1014.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 6, "name": "gather_pos_006", "at": [1954.0, 35.0, -907.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "e_1", "at": [873.0, 0.0, -1166.9], "area": 0, "raw": null, "script": "collision/f_0156_011", "function": "e_1"}
       ]
     }
   ]

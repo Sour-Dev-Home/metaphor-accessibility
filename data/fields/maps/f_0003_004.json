@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -106,7 +106,48 @@
         {"index": 6, "at": [10895.0, -2086.0, 56607.0], "area": 1},
         {"index": 7, "at": [12945.0, -1500.0, 53842.0], "area": null}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0003_004_OCEAN_01", "at": [12594.3, -2451.2, 53223.2], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0003_004_OCEAN_02_01", "at": [13174.0, -2085.0, 55940.7], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_0003_004_OCEAN_03", "at": [12268.9, -2085.3, 56750.6], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_0003_004_OCEAN_04_01", "at": [11657.0, -2083.0, 56906.7], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_0003_004_OCEAN_05_01", "at": [11143.5, -2409.4, 54816.3], "area": 13, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_0003_004_OCEAN_06_01", "at": [15180.0, -2085.0, 55310.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_0003_004_OCEAN_02_02", "at": [13245.5, -2083.1, 55853.9], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_0003_004_OCEAN_02_03", "at": [13296.1, -2085.0, 55874.4], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_0003_004_OCEAN_10", "at": [9356.0, -2386.5, 54066.3], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_0003_004_OCEAN_05_02", "at": [11294.2, -2409.4, 54763.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_0003_004_OCEAN_06_02", "at": [15082.8, -2085.0, 55422.6], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_0003_004_OCEAN_08", "at": [15159.9, -2085.3, 54718.6], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_0003_004_OCEAN_07", "at": [10684.2, -2085.3, 56782.5], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "npc_0003_004_OCEAN_QUEST_01_01", "at": [12853.5, -2085.3, 57924.1], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "npc_0003_004_OCEAN_09", "at": [13733.1, -2085.3, 57478.5], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 15, "name": "npc_0003_004_OCEAN_04_02", "at": [11776.7, -2085.3, 56803.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 16, "name": "npc_0003_004_OCEAN_11", "at": [11785.1, -2409.4, 54956.4], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 17, "name": "npc_0003_004_OCEAN_12_01", "at": [11812.3, -2085.3, 58085.8], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 18, "name": "npc_0003_004_OCEAN_12_02", "at": [11679.6, -2085.3, 58274.4], "area": 10, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 20, "name": "npc_OCEAN_WORM_OLDMAN", "at": [12018.9, -2409.4, 53684.7], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 21, "name": "mob_0003_004_OCEAN_01_01", "at": [10990.2, -2409.4, 53888.5], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 22, "name": "mob_0003_004_OCEAN_01_02", "at": [11130.8, -2085.3, 57742.6], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 23, "name": "mob_0003_004_OCEAN_01_03", "at": [12335.2, -2085.3, 55809.7], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 24, "name": "mob_0003_004_OCEAN_01_04", "at": [14156.8, -2085.3, 56706.6], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 25, "name": "mob_0003_004_OCEAN_01_05", "at": [16798.5, -1211.9, 58666.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 26, "name": "mob_0003_004_OCEAN_01_06", "at": [15450.0, -1544.1, 58239.4], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 27, "name": "mob_0003_004_OCEAN_01_07", "at": [13418.2, -2085.3, 57657.6], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 28, "name": "npc_0003_004_OCEAN_13", "at": [14127.1, -2409.4, 54095.2], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 29, "name": "npc_0003_004_OCEAN_08_02", "at": [15159.8, -2085.3, 54718.6], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 30, "name": "npc_0003_004_OCEAN_14", "at": [11532.9, -2409.4, 54828.9], "area": 13, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 31, "name": "mob_0003_004_OCEAN_02_01", "at": [-41796.0, -11932.0, 47692.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 32, "name": "npc_0003_004_OCEAN_02_04", "at": [13172.3, -2085.3, 56044.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 33, "name": "npc_0003_004_OCEAN_02_05", "at": [13047.1, -2085.3, 55942.1], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_GoldBug_000", "at": [11338.2, -2029.5, 58097.1], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_000", "at": [12594.0, -2451.0, 53223.0], "area": null, "raw": null, "script": "collision/f_0003_004", "function": "Col_Watashi"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_003", "at": [14239.4, -2149.2, 54605.6], "area": 1, "raw": null, "script": "collision/f_0003_004", "function": "npcCol_Bonus"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_poster1", "at": [14874.6, -2409.4, 54096.3], "area": 1, "raw": null, "script": "collision/f_0003_004", "function": "Col_Poster1"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_007", "at": [9232.0, -2380.3, 54076.2], "area": 1, "raw": null, "script": "collision/f_0003_004", "function": "Col_Gondola"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_corpse_01", "at": [14127.1, -2409.4, 54095.2], "area": 1, "raw": null, "script": "collision/f_0003_004", "function": "Col_CorpseSpecial"}
+      ]
     }
   ]
 }

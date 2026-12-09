@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -42,7 +42,15 @@
         {"index": 5, "at": [153.4, -23.6, 1031.8], "area": 1},
         {"index": 6, "at": [558.2, -13.0, 651.4], "area": 1}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0006_001_FOREST_01", "at": [-2143.5, -31.7, -1699.1], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001", "at": [-1160.5, -9.0, 1446.3], "area": 1, "raw": null, "script": "collision/f_0006_001", "function": "Col_Stop"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_002", "at": [543.3, -50.0, 2446.0], "area": 1, "raw": null, "script": "collision/f_0006_001", "function": "cambox_01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001_01", "at": [-559.0, -9.0, 941.6], "area": 1, "raw": null, "script": "collision/f_0006_001", "function": "Col_Stop_01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001_02", "at": [44.9, -8.0, 435.4], "area": 1, "raw": null, "script": "collision/f_0006_001", "function": "Col_Stop_02"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001_03", "at": [628.5, -7.7, -54.1], "area": 1, "raw": null, "script": "collision/f_0006_001", "function": "Col_Stop_03"}
+      ]
     }
   ]
 }

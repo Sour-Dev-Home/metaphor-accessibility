@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -25,7 +25,13 @@
         {"index": 1, "at": [-1069.6, 52.0, 1656.2], "area": 1},
         {"index": 2, "at": [-1603.1, 4.1, 1558.8], "area": 1}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-596.4, 7.2, 1882.0], "area": 1, "raw": null, "script": "dng_npc_D05_entrance_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [-1338.4, -31.6, 2404.5], "area": 1, "raw": null, "script": "dng_npc_D05_entrance_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [-1601.3, 12.9, 1694.7], "area": 1, "raw": null, "script": "fld_MOR", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_003", "at": [-491.3, 0.4, 895.2], "area": 1, "raw": null, "script": "dng_npc_D05_entrance_Merchant", "function": "talk01"}
+      ]
     }
   ]
 }

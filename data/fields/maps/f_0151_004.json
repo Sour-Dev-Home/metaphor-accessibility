@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -80,7 +80,19 @@
         {"index": 3, "at": [-8090.9, -327.2, 654.0], "area": 0},
         {"index": 4, "at": [-5739.9, -319.4, 410.8], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-8345.9, -332.2, 395.3], "area": 0, "raw": null, "script": "dng_npc_D02_04_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [-9941.2, -541.9, -139.8], "area": 0, "raw": null, "script": "dng_npc_D02_04_02", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [-5357.3, -300.5, -143.8], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_003", "at": [-5706.5, -318.2, 597.9], "area": 0, "raw": null, "script": "fld_MOR", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_004", "at": [-6693.8, -348.4, 336.8], "area": 0, "raw": null, "script": "dng_npc_D02_04_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_005", "at": [-7063.0, -333.1, -256.9], "area": 0, "raw": null, "script": "dng_npc_D02_Merchant", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_006", "at": [-6105.6, -320.8, -231.5], "area": 0, "raw": null, "script": "dng_npc_D02_04_Mooselk", "function": "talk01"},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_pos_000", "at": [-8772.3, -538.0, -2880.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_1", "at": [-8011.9, -330.0, 687.0], "area": 0, "raw": null, "script": "collision/f_0151_004", "function": "e_1"},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "collision_003", "at": [-8011.9, -330.0, 687.0], "area": 0, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

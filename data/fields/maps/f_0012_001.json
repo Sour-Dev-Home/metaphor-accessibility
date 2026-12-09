@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -29,6 +29,18 @@
       ],
       "doors": [
         {"id": 1, "name": "door_GUESTROOMdtoBAR", "label": "1BF8FCB35078630532A8D4A836CF3088", "at": [89.9, 0.0, 358.8], "to": {"map": 29, "position": 3, "field": "f_0012_002", "at": [-321.6, 0.0, 649.8]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_stroll", "at": [-64.9, 0.0, 163.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_hulkenberg", "at": [16.1, 0.0, -171.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_bed", "at": [-155.6, 22.8, -184.6], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Bed"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_fireplace", "at": [295.9, 0.0, 4.9], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Fireplace"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_chest", "at": [300.0, 0.0, -178.0], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Chest"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_table", "at": [-394.8, 0.0, -119.4], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Table"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_flower", "at": [-540.3, 0.0, 5.7], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Flower"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_007", "at": [-155.0, 22.0, 200.7], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Bed"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_008", "at": [-410.3, 22.0, 200.7], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Bed"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_009", "at": [99.1, 22.0, -184.6], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Bed"}
       ]
     }
   ]

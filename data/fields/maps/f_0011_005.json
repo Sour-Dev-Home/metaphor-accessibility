@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -26,6 +26,15 @@
       ],
       "doors": [
         {"id": 1, "name": "GENERAL01_KING02", "label": "AE6780BA3C6344EF75B807C9740F134A", "at": [-306.0, 0.0, 194.6], "to": {"map": 2, "position": 10, "field": "f_0001_002", "at": [-12724.8, -1750.0, 11507.0]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0011_005_GENERAL_01_01", "at": [-2.0, 5.0, -201.8], "area": null, "raw": null, "script": "npc_0011_005_GENERAL_01_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0011_005_GENERAL_02_01", "at": [20.7, 0.0, 347.1], "area": 1, "raw": null, "script": "npc_0011_005_GENERAL_02", "function": "talk01"},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_GoldBug_000", "at": [192.0, 70.0, -316.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_001", "at": [317.8, 46.4, 163.0], "area": 1, "raw": null, "script": "collision/f_0011_005", "function": "Col_Action01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_002", "at": [8.6, 0.0, -96.4], "area": null, "raw": null, "script": "collision/f_0011_005", "function": "Col_talk"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_003", "at": [-158.3, 30.4, 9.2], "area": 0, "raw": null, "script": "collision/f_0011_005", "function": "Col_Spice"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_004", "at": [219.4, 20.0, 340.2], "area": 1, "raw": null, "script": "collision/f_0011_005", "function": "Col_Vial"}
       ]
     }
   ]

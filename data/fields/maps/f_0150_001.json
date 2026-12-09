@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -235,7 +235,42 @@
         {"index": 0, "at": [25539.9, 499.3, -12677.7], "area": 0},
         {"index": 1, "at": [8604.0, 2280.2, -18988.1], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [21755.3, 423.4, -13659.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 1, "name": "enemy_001", "at": [21655.1, 504.2, -9143.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 2, "name": "enemy_002", "at": [18767.6, 391.8, -12450.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 3, "name": "enemy_003", "at": [25366.1, 552.5, -7685.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 4, "name": "enemy_004", "at": [19150.5, 446.3, -9052.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 5, "name": "enemy_005", "at": [17702.1, 322.8, -20624.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 6, "name": "enemy_006", "at": [17119.9, 396.6, -10420.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 7, "name": "enemy_007", "at": [17791.0, 419.1, -10276.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 8, "name": "enemy_008", "at": [23328.8, 369.2, -16999.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 9, "name": "enemy_009", "at": [15799.0, 328.8, -19901.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 10, "name": "enemy_010", "at": [21524.0, 320.6, -18766.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 11, "name": "enemy_011", "at": [18174.4, 321.0, -20531.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 12, "name": "enemy_012", "at": [16711.0, 393.0, -9909.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 13, "name": "enemy_013", "at": [17366.2, 406.3, -9893.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 14, "name": "enemy_014", "at": [18055.3, 417.7, -9789.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 15, "name": "enemy_015", "at": [17750.9, 408.9, -9205.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 16, "name": "enemy_016", "at": [17033.3, 397.9, -9269.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 17, "name": "enemy_017", "at": [22828.0, 377.5, -16257.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 18, "name": "enemy_018", "at": [18230.2, 300.4, -19312.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 19, "name": "enemy_019", "at": [20074.6, 324.9, -18569.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 20, "name": "enemy_020", "at": [19787.0, 419.4, -12133.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 21, "name": "enemy_021", "at": [20706.6, 413.0, -12773.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 22, "name": "enemy_022", "at": [21411.6, 470.3, -9002.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 23, "name": "enemy_023", "at": [21048.2, 314.0, -19481.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 24, "name": "enemy_024", "at": [-6383.1, 1341.9, -20455.3], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 25, "name": "enemy_025", "at": [-5187.9, 1292.0, -19508.1], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 26, "name": "enemy_026", "at": [-6233.5, 2564.1, -25801.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 27, "name": "enemy_027", "at": [-6998.3, 2594.5, -26374.8], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 28, "name": "enemy_028", "at": [-7596.2, 2396.7, -25661.6], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 29, "name": "enemy_029", "at": [-12106.5, 1945.2, -23519.1], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 30, "name": "enemy_030", "at": [-11557.5, 2055.6, -24417.2], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 31, "name": "enemy_031", "at": [-10946.9, 1839.7, -23120.3], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_000", "at": [26797.2, 499.9, -13103.9], "area": 0, "raw": null, "script": "collision/f_0150_001", "function": "c000"}
+      ]
     }
   ]
 }

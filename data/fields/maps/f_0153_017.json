@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -57,6 +57,17 @@
       "doors": [
         {"id": 1, "name": "door_0001", "label": "B2A94929BF6CDA0E7FEE2AD4DA8A2CA5", "at": null, "to": {"map": 171, "position": 1, "field": "f_0153_016", "at": [14752.5, 0.0, 2771.6]}},
         {"id": 2, "name": "door_0002", "label": "F8CEA222A33959B3A72F5262706A870B", "at": null, "to": {"map": 176, "position": 0, "field": "f_0153_021", "at": [5.6, 0.0, -1758.4]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-316.4, 9194.3, 6115.3], "area": 0, "raw": null, "script": "Save_Cat", "function": "Talk01"},
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [9409.5, 0.0, -5542.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 1, "name": "enemy_001", "at": [11660.9, 0.0, -6461.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 2, "name": "enemy_002", "at": [12305.7, 3639.7, 6398.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 3, "name": "enemy_003", "at": [11722.0, 3639.7, 7363.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 4, "name": "enemy_004", "at": [-398.7, 7236.6, 13767.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 5, "name": "enemy_005", "at": [965.5, 7236.6, 13556.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "t_1", "at": [13071.4, 1038.7, -2408.6], "area": 0, "raw": null, "script": "collision/f_0153_017", "function": "r_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "t_2", "at": [7978.7, 4896.1, 10485.8], "area": 0, "raw": null, "script": "collision/f_0153_017", "function": "r_2"}
       ]
     }
   ]

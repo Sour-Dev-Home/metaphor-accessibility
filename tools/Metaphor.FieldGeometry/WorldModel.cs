@@ -29,7 +29,7 @@ public sealed record MapEntry(int Map, string? Field, MapStatus Status, IReadOnl
 public static class WorldModel
 {
     /// <summary>The format of the field files and the index; a change a reader must know about bumps it.</summary>
-    public const int Format = 1;
+    public const int Format = 2;
 
     /// <summary>Where the files go, from the repository root.</summary>
     public const string Folder = "data/fields/maps";
@@ -135,17 +135,21 @@ public static class WorldModel
         {
             return null;
         }
+        // The examine prompts' labels tell an examine point from a trigger; without them no volume is one.
+        var points = archive.Read(InteractablesBuilder.PointNamesPath) is { } names
+            ? InteractablesBuilder.PointLabels(new UTF8Encoding(false).GetString(names))
+            : null;
         var statuses = new Dictionary<(int A, int B), (MapStatus Status, IReadOnlyList<string> Reasons)>();
         foreach (var (a, b) in FieldsOf(maps))
         {
             var name = MapIconPoints.FieldName(a, b);
-            archive.Prefetch(FieldGeometryBuilder.PathsOf(a, b));
+            archive.Prefetch([.. FieldGeometryBuilder.PathsOf(a, b), .. PlacedObjects.PathsOf(a, b)]);
             var (status, reasons) = Check(a, b, archive.Lookup);
             if (status != MapStatus.Failed)
             {
                 try
                 {
-                    write(FileName(name), WriteField(FieldGeometryBuilder.Build(a, b, archive.Read, maps)));
+                    write(FileName(name), WriteField(FieldGeometryBuilder.Build(a, b, archive.Read, maps, points)));
                 }
                 // Any fault of one field's bytes fails that field, not the pass; running out of memory still stops it.
                 catch (Exception e) when (e is not (OutOfMemoryException or IOException))
@@ -204,6 +208,10 @@ public static class WorldModel
         ("door script", FieldGeometryBuilder.DoorScriptPath(a, b), x => SquirrelMapCalls.ParseThroughWrappers(x) is not null),
         // Where the doors stand (DoorPlaces); its prefabs are read only for the doors it names.
         ("scene .layout", DoorPlaces.ScenePath(a, b), x => LayoutScene.Parse(x) is not null),
+        // The placed objects' files (PlacedObjects).
+        .. PlacedObjects.Files.Select(f =>
+            (f.Label, f.Path(a, b), (Func<byte[], bool>)(x => LayoutRecords.Parse(x, f.Magic) is not null))),
+        (".npctbl", NpcTable.Path(a, b), x => NpcTable.Parse(x) is not null),
     ];
 
     private static string Word(CpkFileStatus status) => status switch

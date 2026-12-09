@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -106,7 +106,38 @@
         {"index": 8, "at": [-2703.4, 24.0, 8092.2], "area": 1},
         {"index": 9, "at": [-2202.2, 0.0, -3440.4], "area": 1}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_stroll", "at": [1300.0, 0.0, 365.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0001_001_KING_01_01", "at": [-2234.0, 24.0, 10656.9], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_0001_001_KING_02_01", "at": [2252.4, 24.0, 9000.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_0001_001_KING_03_01", "at": [969.3, 2.0, 2342.7], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_0001_001_KING_04_01", "at": [-3187.4, 2.0, -1080.9], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_0001_001_KING_05_01", "at": [1159.9, 0.0, 14691.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_0001_001_KING_06_01", "at": [2897.1, 3.2, -3545.7], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_0001_001_KING_07_01", "at": [-5770.0, 26.0, 8640.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_0001_001_KING_08_01", "at": [783.6, 0.0, 5859.6], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_0001_001_KING_09_01", "at": [2979.9, 28.0, 440.9], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_0001_001_KING_10_01", "at": [-1075.1, 6.6, 13466.1], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_0001_001_KING_11_01", "at": [2055.3, 1.0, -1090.4], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_0001_001_KING_12_01", "at": [-2389.1, 26.8, 3443.8], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "npc_0001_001_KING_13_01", "at": [-5880.0, 25.0, 8640.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "npc_0001_001_KING_01_02", "at": [-2342.0, 24.0, 10775.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 15, "name": "npc_0001_001_KING_02_02", "at": [2078.7, 24.0, 9000.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 16, "name": "npc_0001_001_KING_03_02", "at": [854.7, 0.0, 2204.3], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 17, "name": "npc_0001_001_KING_04_02", "at": [-3087.2, 0.0, -969.5], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 18, "name": "npc_0001_001_KING_08_02", "at": [595.8, 0.0, 5981.1], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 19, "name": "npc_0001_001_KING_07_02", "at": [-5770.0, 25.0, 8740.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 21, "name": "npc_0001_001_KING_12_02", "at": [-2233.1, 24.0, 3350.7], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 22, "name": "npc_bottas", "at": [-3015.0, 25.0, 9206.4], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 23, "name": "npc_gasly", "at": [-5588.0, 25.0, 416.4], "area": 6, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 24, "name": "npc_0001_001_KING_05_02", "at": [984.1, 0.0, 14535.7], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 25, "name": "npc_0001_001_KING_001_01", "at": [-2802.8, 3.2, -4816.6], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 26, "name": "npc_0001_001_KING_002_01", "at": [1095.1, 0.0, 11186.3], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 27, "name": "npc_0001_001_KING_003_01", "at": [-2528.4, 0.0, 196.1], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 28, "name": "npc_0001_001_KING_QUEST_01_01", "at": [-3561.3, 26.0, 8242.8], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 29, "name": "npc_0001_001_KING_QUEST_02_01", "at": [-2055.7, 0.0, -2269.7], "area": 1, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

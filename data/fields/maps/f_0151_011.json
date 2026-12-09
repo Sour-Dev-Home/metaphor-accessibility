@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -76,7 +76,32 @@
         {"index": 1, "at": [-14061.3, -702.4, -1054.3], "area": 0},
         {"index": 2, "at": [-5921.2, -315.8, 212.7], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-9168.5, -447.4, 26.8], "area": 0, "raw": null, "script": "dng_npc_D02_04_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [-8823.3, -369.1, 942.5], "area": 0, "raw": null, "script": "dng_npc_D02_04_02", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [-5357.3, -300.5, -143.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_003", "at": [-6795.2, -318.0, -100.7], "area": 0, "raw": null, "script": "dng_npc_D02_04_mor", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_004", "at": [-11690.7, -532.2, -93.3], "area": 0, "raw": null, "script": "dng_npc_D02_04_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_005", "at": [-7225.2, -324.5, 894.8], "area": 0, "raw": null, "script": "dng_npc_D02_Merchant", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_006", "at": [-11634.7, -537.4, -650.9], "area": 0, "raw": null, "script": "dng_npc_D02_04_Mooselk", "function": "talk01"},
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [-4962.0, -200.0, -686.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 1, "name": "enemy_001", "at": [-6461.5, -200.0, -157.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 2, "name": "enemy_002", "at": [-7412.9, -200.0, -1292.7], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 3, "name": "enemy_003", "at": [-9142.4, -200.0, 344.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 4, "name": "enemy_004", "at": [-12476.1, -200.0, 2848.3], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 5, "name": "enemy_005", "at": [-13007.8, -200.0, -1050.5], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 6, "name": "enemy_006", "at": [-25540.4, -400.0, -3223.9], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 7, "name": "enemy_007", "at": [-25900.7, -400.0, -3198.8], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 8, "name": "enemy_008", "at": [-25213.4, -400.0, -3427.3], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 9, "name": "enemy_009", "at": [-24785.8, -400.0, -3261.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 10, "name": "enemy_010", "at": [-4953.4, -200.0, -47.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 11, "name": "enemy_011", "at": [-7111.8, -200.0, -1802.7], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 12, "name": "enemy_012", "at": [-7667.1, -200.0, 571.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 13, "name": "enemy_013", "at": [-8221.2, -200.0, 617.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_1", "at": [-334.1, 388.7, -9.8], "area": 0, "raw": null, "script": "collision/f_0151_011", "function": "w_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_2", "at": [-14597.2, -816.6, -1165.6], "area": 0, "raw": null, "script": "collision/f_0151_011", "function": "w_2"}
+      ]
     }
   ]
 }

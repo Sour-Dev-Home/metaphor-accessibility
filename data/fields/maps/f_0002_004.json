@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -34,7 +34,24 @@
         {"index": 2, "at": [7667.3, -9.3, -515.6], "area": 0},
         {"index": 3, "at": [5454.4, -7.2, -4493.8], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_bardon_01", "at": [7205.8, -3.2, -491.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_bardon_02", "at": [8215.2, -10.0, 463.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_0002_004_CLIFF_01", "at": [8569.6, -9.3, 682.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_0002_004_CLIFF_02", "at": [6333.9, -9.3, -3374.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_stroll", "at": [7327.7, -9.3, -753.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_hulkenberg", "at": [7514.8, -9.3, -972.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_bardon_02_01", "at": [8110.7, -8.7, 366.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_0002_004_CLIFF_03", "at": [5947.8, -5.5, -273.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_0002_004_CLIFF_04", "at": [8443.5, -10.7, -1994.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_0002_004_CLIFF_05", "at": [7312.4, -34.7, -3002.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_0002_004_CLIFF_06", "at": [4172.0, -3.1, -455.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_001", "at": [3892.7, 22.2, -453.1], "area": 1, "raw": null, "script": "collision/f_0002_004", "function": "Col_CastleStop"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [6666.0, -10.4, -2962.0], "area": 0, "raw": null, "script": "collision/f_0002_004", "function": "Col_CastleLandscape"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_003", "at": [6446.8, -9.3, -3674.0], "area": 0, "raw": null, "script": "collision/f_0002_004", "function": "cambox_SelectToCathedral1"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_004", "at": [8557.1, -10.3, 1075.1], "area": 2, "raw": null, "script": "collision/f_0002_004", "function": "Col_Mansion"}
+      ]
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -34,6 +34,18 @@
         {"id": 4, "name": "door4", "label": null, "at": [9129.6, 759.7, -1252.5], "to": null},
         {"id": 5, "name": "door5", "label": "4595472E5934F9CBCCA969EEAAF2FC03", "at": [13906.7, 1138.6, -0.8], "to": {"map": 215, "position": 0, "field": "f_0156_005", "at": [-229.3, 0.0, 0.0]}},
         {"id": 6, "name": "door6", "label": "E78B58E3B06A9E98E38D4C7EDC58F467", "at": [13906.7, 1138.6, -2500.8], "to": {"map": 217, "position": 0, "field": "f_0156_007", "at": [-229.3, 0.0, 0.0]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [2874.8, 379.5, 166.1], "area": 0, "raw": null, "script": "dng_npc_D07_04_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [2886.9, 379.5, -1653.5], "area": 0, "raw": null, "script": "dng_npc_D07_04_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [4018.8, 379.5, -1551.8], "area": 0, "raw": null, "script": "dng_npc_D07_04_Haizame", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_003", "at": [11163.9, 759.0, -1243.2], "area": 0, "raw": null, "script": "dng_npc_D07_04_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_004", "at": [11443.2, 759.0, -2133.6], "area": 0, "raw": null, "script": "dng_npc_D07_04_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_005", "at": [11525.1, 759.0, -375.7], "area": 0, "raw": null, "script": "dng_npc_D07_04_Haizame", "function": "talk01"},
+        {"kind": "unknown", "source": ".gmk", "id": 1, "name": "ele1", "at": [-306.0, 0.0, -150.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 2, "name": "ele2", "at": [2347.0, 379.0, 303.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 3, "name": "ele3", "at": [9029.0, 759.0, -1102.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 4, "name": "ele4", "at": [9229.0, 759.0, -1402.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null}
       ]
     }
   ]

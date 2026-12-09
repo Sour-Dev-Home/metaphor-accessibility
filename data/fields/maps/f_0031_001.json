@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -64,6 +64,47 @@
       "doors": [
         {"id": 17, "name": "BackToCarFromBackDeck", "label": "4CD5A4692A196A247AE389DC20619C33", "at": [221.3, 597.0, -667.9], "to": null},
         {"id": 16, "name": "FrontDeckToCabinLadder", "label": "B1BB7F55FBDD708AFAB7FE013BFCBCEA", "at": [259.1, 593.9, 1139.9], "to": null}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_Gallica_01", "at": [0.3, 683.8, 3283.2], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_Gallica_02", "at": [599.0, 681.9, 2357.9], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_Stroll_01", "at": [-349.0, 598.8, 2694.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_Stroll_02", "at": [-89.1, 595.3, 2608.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_Stroll_03", "at": [348.2, 597.5, 2700.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_Hulkenberg_01", "at": [-195.9, 597.0, 2965.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_Hulkenberg_02", "at": [219.4, 595.3, 2731.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_Haizame_01", "at": [227.6, 595.3, 2926.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_Haizame_02", "at": [-211.7, 595.0, 2759.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_Haizame_03", "at": [525.6, 595.0, 2138.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_Junus_01", "at": [133.3, 595.3, 2416.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_Junus_02", "at": [-1.0, 595.0, 2939.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_Eupha_01", "at": [90.2, 595.0, 2949.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "npc_Eupha_02", "at": [-70.8, 595.3, 3077.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "npc_Neueirus_01", "at": [153.1, 595.3, 2566.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 15, "name": "npc_Neueirus_02", "at": [-438.7, 595.0, 2427.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 16, "name": "npc_Neueirus_03", "at": [-0.7, 915.0, 2262.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 17, "name": "npc_Basilio_01", "at": [-523.2, 595.0, 2117.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 18, "name": "npc_Basilio_02", "at": [-297.4, 595.0, 2043.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 19, "name": "npc_Fidelio_01", "at": [-507.1, 595.0, 2211.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 21, "name": "npc_Junus_03", "at": [-7.3, 595.0, 2719.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 22, "name": "npc_Eupha_03", "at": [-96.1, 591.9, 2636.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 23, "name": "npc_Hulkenberg_03", "at": [179.5, 595.0, 2613.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 24, "name": "npc_Stroll_04", "at": [-0.8, 595.0, 2470.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 25, "name": "npc_Haizame_04", "at": [-90.9, 1401.8, 1413.6], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 26, "name": "npc_Junus_04", "at": [-47.6, 595.2, 2767.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 27, "name": "npc_Neueirus_04", "at": [-275.0, 595.0, 2828.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 28, "name": "npc_028", "at": [-72.1, 1398.5, 1516.2], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 29, "name": "npc_029", "at": [-0.8, 595.0, 2532.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 30, "name": "npc_Stroll_05", "at": [0.1, 596.6, 2489.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 31, "name": "npc_Junus_05", "at": [8.3, 595.0, 3105.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 32, "name": "npc_Basilio_03", "at": [280.5, 595.0, 2743.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 33, "name": "npc_Fidelio_02", "at": [325.4, 595.0, 2648.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 1, "name": "gather_CatchBug_000", "at": [3.0, 700.0, 2624.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 2, "name": "gather_CatchBug_001", "at": [3.0, 700.0, 2624.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_004", "at": [-44.1, 595.0, -1051.8], "area": 2, "raw": null, "script": "collision/f_0031_001", "function": "Col_BackDeckBath"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "Col_Fish", "at": [433.3, 594.0, 2587.8], "area": 0, "raw": null, "script": "collision/f_0031_001", "function": "Col_Fishing"},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "collision_006", "at": [433.3, 595.0, 2587.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_007", "at": [-44.0, 594.0, -1051.0], "area": 2, "raw": null, "script": "collision/f_0031_001", "function": "Col_BackDeckBath"}
       ]
     }
   ]

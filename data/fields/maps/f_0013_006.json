@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -24,6 +24,12 @@
       ],
       "doors": [
         {"id": 1106, "name": "MAGIC01_OCEAN01", "label": "25862984F3F215608A55B996836C63FF", "at": [-355.0, 0.0, 111.0], "to": {"map": 8, "position": 2, "field": "f_0003_001", "at": [680.3, -778.5, 14633.4]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0013_006_MAGIC_01", "at": [-605.5, 0.0, -83.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0013_006_MAGIC_02", "at": [157.0, -2.6, -272.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [-180.6, -2.6, -172.0], "area": 0, "raw": null, "script": "collision/f_0013_006", "function": "Col_Action01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001", "at": [-534.6, 15.0, -60.3], "area": 0, "raw": null, "script": "collision/f_0013_006", "function": "Col_talk"}
       ]
     }
   ]
