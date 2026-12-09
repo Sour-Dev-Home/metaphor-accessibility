@@ -27,9 +27,6 @@ public static class IconCheck
     /// <summary>How near across the ground a feature must stand to explain an icon: the chapter score's reach.</summary>
     public const float Reach = ChapterScore.Reach;
 
-    /// <summary>The usage line.</summary>
-    public const string Usage = "usage: field-geometry <cpk> --check-icons [--released], from the repository root";
-
     /// <summary>A line per icon of field <paramref name="field"/>, whose model file is <paramref name="json"/>.</summary>
     public static IReadOnlyList<IconLine> Compare(string field, string json,
         IEnumerable<(int Kind, int Index, float X, float Z)> icons)
@@ -53,7 +50,7 @@ public static class IconCheck
 
     /// <summary>The <c>--check-icons</c> run: every field with icon points, a minimap frame and a model file under
     /// <paramref name="root"/> (only the released ones with <paramref name="released"/>), read from the archive with
-    /// <paramref name="read"/>; a line per icon, then <see cref="Counts"/>. 0 done, 1 when the tables can't be read.
+    /// <paramref name="read"/>; a line per icon, then <see cref="Counts"/> and how many fields were compared and skipped. 0 done, 1 when the tables can't be read.
     /// A map with several floors uses its first floor's frame: the icon points carry no height.</summary>
     public static int Run(Func<string, byte[]?> read, string root, bool released, TextWriter output, TextWriter error)
     {
@@ -69,23 +66,31 @@ public static class IconCheck
         }
         var only = released ? WorldCheckRun.Released(root).ToHashSet(StringComparer.Ordinal) : null;
         var lines = new List<IconLine>();
+        var (compared, skipped) = (0, 0);
         foreach (var ((a, b), list) in variants.OrderBy(v => v.Key))
         {
             var field = MapIconPoints.FieldName(a, b);
-            var file = Path.Combine(root, WorldModel.Folder, WorldModel.FileName(field));
-            if ((only is not null && !only.Contains(field)) || !File.Exists(file))
+            if (only is not null && !only.Contains(field))
             {
                 continue;
             }
-            var json = File.ReadAllText(file);
-            if (MapsOf(json).Select(m => frames.FrameFor(m, null)).FirstOrDefault(f => f is not null) is not { } frame)
+            var file = Path.Combine(root, WorldModel.Folder, WorldModel.FileName(field));
+            var json = File.Exists(file) ? File.ReadAllText(file) : null;
+            if (json is null ||
+                MapsOf(json).Select(m => frames.FrameFor(m, null)).FirstOrDefault(f => f is not null) is not { } frame)
             {
+                skipped++;
                 continue;
             }
             var icons = list.SelectMany(v => read(MapIconPoints.ArchivePath(a, b, v)) is { } bytes &&
                     MapIconPoints.Parse(bytes) is { } points ? points : [])
-                .Select(p => frame.ToWorld(p.X, p.Y) is var (x, z) ? (p.Kind, p.Index, x, z) : default);
+                .Select(p =>
+                {
+                    var (x, z) = frame.ToWorld(p.X, p.Y);
+                    return (p.Kind, p.Index, x, z);
+                });
             lines.AddRange(Compare(field, json, icons));
+            compared++;
         }
         foreach (var line in lines)
         {
@@ -95,6 +100,8 @@ public static class IconCheck
         {
             output.WriteLine(count);
         }
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
+            $"icons: {compared} fields compared, {skipped} with icons skipped (no model file or no minimap frame)"));
         return 0;
     }
 

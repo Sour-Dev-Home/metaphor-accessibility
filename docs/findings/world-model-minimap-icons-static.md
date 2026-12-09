@@ -12,9 +12,10 @@
 
 For #1869, check (b): do the minimap's icon points agree with the world model's objects, doors and exits?
 
-**Result:** no fit is needed, because the game's minimap tables already give the conversion. But the icons mark
-mission targets and what look like building entrances, not the layout's objects, so only 63 of 345 icons stand
-within 300 units of a model feature. That's too few for a static check to find errors in the model. The check is kept
+**Result:** no fit is needed, because the game's minimap tables already give the conversion. But only 63 of 345 icons
+stand within 300 units of a model feature. The icons seem to mark mission targets and building entrances rather than
+the layout's objects `[NEEDS VERIFICATION]`. Too few icons agree with the model for a static check to tell an error in
+the model from an icon that marks something else. The check is kept
 as an on-demand report, and the per-icon comparison is left for the dev-mode live compare.
 
 ## Evidence
@@ -25,7 +26,8 @@ confidence for maps 1 to 3, where 27 of 35 objective markers land on the navmesh
 (`tools/Metaphor.FieldGeometry/IconCheck.cs`) applies the first frame of each field's first map. Icon points carry no
 height, so on maps with several floors the frame may be the wrong one `[NEEDS VERIFICATION]`.
 
-**The comparison.** For each field with a `mip` file, a minimap frame and a model file (107 fields), every icon is
+**The comparison.** For each field with a `mip` file, a minimap frame and a model file (107 fields; 5 more fields with
+icons have no model file or no frame and are skipped), every icon is
 compared with the nearest model feature across the ground: an object other than a prop or enemy spawn, a door, a
 volume or an arrival. "Near" uses the chapter score's reach, 300 units.
 
@@ -48,22 +50,23 @@ Distances of all 345 icons to the nearest feature: 63 within 300, 149 from 300 t
   (`f_0001_001`), 7 of its kind-4 rows share one point, `(-3, 16589)`, about 1,600 units from the nearest volume. The
   model has no feature there, so the target is likely a person or place that a script places, not the layout
   `[NEEDS VERIFICATION]`.
-- **Kind 2**: for 29 of the 38 icons, the nearest feature is an arrival, mostly 200 to 800 units away (in `f_0001_002`,
+- **Kind 2**: for 29 of the 38 icons, the nearest feature is an arrival, 250 to 860 units away (median 445) (in `f_0001_002`,
   five sit 460 to 545 units from arrivals 18 to 22). That fits an icon on a building's entrance, with the arrival where
   the player steps out in front of it `[NEEDS VERIFICATION]`. With a wider reach this kind could check arrivals, but
   the offset isn't fixed, so a static check would only guess.
 - **Kind 5** marks dungeon-mission points, the place the mod guides to ([note](objective-map-icon-points-static.md)).
-  These are spots on the navmesh, not objects.
+  Only 28 of the 132 stand near a feature, so they likely mark places rather than objects `[NEEDS VERIFICATION]`.
 
 Of the 63 near icons, the nearest feature is an arrival for 23, a trigger for 17, an NPC for 11, an examine point or
-a pickup for 4 each, a volume for 2, and a door or a gimmick for 1 each.
+a gather point for 4 each, a volume for 2, and a door or a gimmick for 1 each.
 
 ## Steps
 
 From the repository root, with `METAPHOR_GAME_EXE` set:
 
 1. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -- base.cpk --check-icons` prints a line per icon
-   (`near|far <field> kind <k> #<index> (<x>, <z>): nearest <feature> at <distance>`), then the counts per kind.
+   (`near|far <field> kind <k> #<index> (<x>, <z>): nearest <feature> at <distance>`), then the counts per kind and
+   the fields compared and skipped.
 2. Add `--released` to check only the fields in `data/fields/released-fields.txt`.
 
 Unit tests on made-up tables: `tests/Metaphor.Features.Field.Tests/FieldGeometry/IconCheckTests.cs`.
