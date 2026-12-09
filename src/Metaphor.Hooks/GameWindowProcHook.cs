@@ -1,8 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
-#if DEBUG
-using Metaphor.Core;
-#endif
 using Metaphor.Core.Input;
 using Reloaded.Hooks.Definitions;
 using IReloadedHooks = Reloaded.Hooks.ReloadedII.Interfaces.IReloadedHooks;
@@ -30,6 +27,8 @@ internal sealed class GameWindowProcHook : IGameHook, IChangesBehaviour
     private readonly Function callback;
     private readonly NameEntryCharacters? characters;
     private readonly IInputBlock? block;
+    // Dev mode only (WindowKeyCapture.For, #1106): name entry's keys, logged; null in a player's run.
+    private readonly WindowKeyCapture? capture;
     private IHook<Function>? hook;
     // Written by the window procedure's thread, read by the pad read's.
     private volatile nint gameWindow;
@@ -41,29 +40,8 @@ internal sealed class GameWindowProcHook : IGameHook, IChangesBehaviour
         callback = OnCall;
         characters = services.NameEntryCharacters;
         block = services.InputBlock;
-#if DEBUG
-        log = services.Log;
-        nameEntryUp = services.NameEntryUp;
-#endif
+        capture = WindowKeyCapture.For(services);
     }
-
-#if DEBUG
-    // The capture build (#1106, #930): while name entry is up, Enter, Backspace, Tab and Esc as key or character
-    // messages, and IME compositions without their text, so a session can line a real Enter up with the screen's state
-    // line (NameEntryInputHook). The game's text input handler takes WM_CHAR 0x0D as the end of typing
-    // (docs/findings/name-entry-enter-is-a-window-character.md). Logged only; the message goes on unchanged.
-    private readonly MessageLog? log;
-    private readonly Func<bool> nameEntryUp = () => false;
-
-    private void Capture(nint message, nint wParam)
-    {
-        if (log is not null && nameEntryUp() &&
-            CaptureLines.NameEntryWindowKey((uint)(message & 0xFFFF_FFFF), wParam) is { } line)
-        {
-            log.Capture(line);
-        }
-    }
-#endif
 
     public string SignatureName => "GameWindowProc";
 
@@ -103,16 +81,14 @@ internal sealed class GameWindowProcHook : IGameHook, IChangesBehaviour
     private nint OnCall(nint window, nint message, nint wParam, nint lParam)
     {
         gameWindow = window;
-#if DEBUG
         try
         {
-            Capture(message, wParam);
+            capture?.Read(message, wParam);
         }
         catch (Exception)
         {
             // A failed log line changes nothing the game gets.
         }
-#endif
         bool passes;
         try
         {

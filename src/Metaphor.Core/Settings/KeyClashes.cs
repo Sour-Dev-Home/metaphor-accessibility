@@ -21,7 +21,7 @@ public static class KeyClashes
         KeyPlaces.Anywhere | KeyPlaces.Dialogue | KeyPlaces.Menu | KeyPlaces.Field | KeyPlaces.Battle;
 
     /// <summary>Every clash in <paramref name="settings"/> across <paramref name="entries"/>, in registration order.
-    /// Hidden Debug-only keys, fixed keys and actions whose feature is off do not claim bindings.</summary>
+    /// Hidden dev-mode keys, fixed keys and actions whose feature is off do not claim bindings.</summary>
     public static IReadOnlyList<KeyClash> Find(ModSettings settings, IEnumerable<KeyEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(settings);

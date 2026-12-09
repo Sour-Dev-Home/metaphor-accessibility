@@ -32,7 +32,7 @@ public enum LogArea
     /// <summary>Values the mod has no mapping for yet (<see cref="UnknownValues"/>).</summary>
     Unknown,
 
-    /// <summary>The Debug-only live inspector (#291).</summary>
+    /// <summary>The live inspector (#291), dev mode only.</summary>
     Inspector,
 }
 

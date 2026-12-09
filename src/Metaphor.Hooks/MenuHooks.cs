@@ -84,10 +84,8 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     // Whether a read outside RowReadLimits has been logged (#1399, #1397): only the first is, so a bad rule can't flood
     // the log on every input.
     private bool refusalLogged;
-#if DEBUG
-    // Battle's item list's rows, as last logged (#937's probe).
-    private readonly InputStateChanges battleItems = new();
-#endif
+    // Battle's item list's rows (#937's probe), dev mode only (BattleItemsCapture.For); null in a player's run.
+    private readonly BattleItemsCapture? battleItems;
 
     public MenuCursorHook(HookServices services)
     {
@@ -96,6 +94,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         screenClasses = services.ScreenClasses;
         log = services.Log;
         keyConfigChoice = services.KeyConfigChoice;
+        battleItems = BattleItemsCapture.For(services);
         using var process = Process.GetCurrentProcess();
         // Without the main module the class is logged as unreadable; the loader isn't stopped.
         moduleBase = process.MainModule?.BaseAddress;
@@ -142,34 +141,16 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
             LogKeyConfigState(manager, cells);
         }
         LogOwnerStates(manager, screenClass, screen.OwnerStates);
-#if DEBUG
-        if (screen.Has(CursorReads.BattleItemsLog))
+        // #937's session probe, dev mode only: a 16-byte header read and one row read bounded by the array's 511 rows,
+        // both through the owner reader, inside RowReadLimits.Fields whatever address Core asks for (#1397).
+        if (battleItems is not null && screen.Has(CursorReads.BattleItemsLog) &&
+            screenClasses.Owners.OwnerOf(manager) is { } owner)
         {
-            LogBattleItems(manager, top + row);
-        }
-#endif
-    }
-
-#if DEBUG
-    // #937's session probe, Debug builds only: on each input of battle's item list, the rows of the choice's +0x23e8
-    // array and the focused one, logged when that changed, so a session matches each row's second int with the count on
-    // screen (CaptureReads.BattleItems). A 16-byte header read and one row read bounded by the array's 511 rows, both
-    // through the owner reader, inside RowReadLimits.Fields whatever address Core asks for (#1397).
-    private void LogBattleItems(nint manager, int focus)
-    {
-        if (log is null || screenClasses.Owners.OwnerOf(manager) is not { } owner ||
-            CaptureReads.BattleItems(owner, focus, (at, into) => ReadOwnerBytes(owner, at - owner, into)) is not { } line)
-        {
-            return;
-        }
-        if (battleItems.Changed("battle-items", line))
-        {
-            log.Capture(line);
+            battleItems.Read(owner, top + row, (at, into) => ReadOwnerBytes(owner, at - owner, into));
         }
     }
-#endif
 
-    // Debug builds only (the log is null in Release): the fields the screen's CursorScreens rule names for its choice
+    // Dev mode only (the log is null otherwise): the fields the screen's CursorScreens rule names for its choice
     // (#1397), each span when it changed since the choice's last input, so a session checks a static reading before a
     // feature reads it (#806, #624, #219, #851). One bounded read per span through the owner reader, capped at
     // OwnerStates.MaxLength; nothing when the owner is unknown or a read fails.
@@ -228,7 +209,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         return refusal is not null;
     }
 
-    // Debug builds only (the log is null in Release): the first read RowReadLimits refused (#1399, #1397), once, so a
+    // Dev mode only (the log is null otherwise): the first read RowReadLimits refused (#1399, #1397), once, so a
     // bad Core rule or offset can't flood the log on every input.
     private void LogRefusal(string? refusal)
     {
@@ -372,7 +353,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
     private nint? KeyConfigOwner(nint manager) =>
         screenClasses.Owners.OwnerOf(manager) is { } owner ? (nint)owner : null;
 
-    // Debug builds only (the log is null in Release): Key Configuration's choice fields when they changed since its
+    // Dev mode only (the log is null otherwise): Key Configuration's choice fields when they changed since its
     // last input, so a session shows which marks "waiting for a key" (#564, #558's check 7); and its cell count, device
     // tab and sub-tab, and the focused cell's action and three bindings (#589), so a session ties each to what is on
     // screen. Three bounded reads through the owner reader; nothing when the owner is unknown or a read fails. The
@@ -403,7 +384,7 @@ internal sealed class MenuCursorHook : IGameHook, IObserves4WithResult
         }
     }
 
-    // Debug builds only (the log is null in Release): a settings page's working copy, when it changed since the page's
+    // Dev mode only (the log is null otherwise): a settings page's working copy, when it changed since the page's
     // last input, so a session shows which bytes a value change moves (#560, #558's check 2); nothing when it wasn't read.
     private void LogSettingsCopy((long Owner, byte[] Bytes)? copy)
     {

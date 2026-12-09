@@ -540,19 +540,20 @@ public sealed class FeatureModulesTests
         Assert.Null(context.Find<StringWriter>());
     }
 
-    // #652, #1097: only a Debug build, which alone has the message log, gets the waypoint record's sink on F9; a
-    // Release build passes none, so F9 reaches the game.
+    // The dev keys (ADR 0034): only dev mode, which alone has the message log (DevModeLogsTests), binds I, the identify
+    // key (#181), and F9, the waypoint record (#652, #1097); with dev mode off neither is bound, so both reach the game.
     [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void FNineIsTheWaypointRecordOnlyWhereThereIsAMessageLog(bool debugBuild, bool reachesTheGame)
+    [InlineData(0x49, true, false)]
+    [InlineData(0x49, false, true)]
+    [InlineData(0x78, true, false)]
+    [InlineData(0x78, false, true)]
+    public void TheDevKeysAreBoundOnlyInDevMode(int key, bool devMode, bool reachesTheGame)
     {
-        const int F9 = 0x78;
-        var log = debugBuild ? new MessageLog(new StringWriter(), () => 0) : null;
+        var log = devMode ? new MessageLog(new StringWriter(), () => 0) : null;
         var registered = Registered(withReport: false, log: log, fieldRoaming: true);
         var controls = registered.Added[typeof(FieldModule)].OfType<FieldControls>().Single();
 
-        Assert.Equal(reachesTheGame, controls.Keys([F9]).Contains(F9));
+        Assert.Equal(reachesTheGame, controls.Keys([key]).Contains(key));
     }
 
     // #652: only dev mode, which alone has the message log (DevModeLogsTests), keeps the trail and logs scene-start

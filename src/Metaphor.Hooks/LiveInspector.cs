@@ -1,4 +1,3 @@
-#if DEBUG
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
@@ -9,15 +8,16 @@ using Metaphor.Core.Inspector;
 
 namespace Metaphor.Hooks;
 
-/// <summary>The live inspector (#291): in a Debug build with <see cref="OptInFile"/> in the mod's folder, a named pipe on
-/// which an agent asks the running game read-only questions (<see cref="InspectorCommands"/>), one client at a time.
-/// Every read goes through <see cref="ModuleMemoryReader"/>; nothing is written, called or hooked. The pipe admits only
-/// the user running the game, and never over the network. The whole type is compiled out of Release builds, which an
-/// architecture test checks. Usage: docs/contributors/how-to/inspect-the-running-game.md.</summary>
+/// <summary>The live inspector (#291): in dev mode with <see cref="OptInFile"/> in the mod's folder
+/// (<see cref="InspectorSwitch"/>), a named pipe on which an agent asks the running game read-only questions
+/// (<see cref="InspectorCommands"/>), one client at a time. Every read goes through <see cref="ModuleMemoryReader"/>;
+/// nothing is written, called or hooked. The pipe admits only the user running the game, and never over the network.
+/// It is the only pipe, and is made only after that switch, which architecture tests check (rule 17). Usage:
+/// docs/contributors/how-to/inspect-the-running-game.md.</summary>
 internal sealed class LiveInspector
 {
     /// <summary>The opt-in file, named bare so it is looked for only in the mod's folder.</summary>
-    public const string OptInFile = "opt-in-inspector.txt";
+    public const string OptInFile = InspectorSwitch.OptInFile;
 
     /// <summary>The pipe's name, <c>\\.\pipe\metaphor-accessibility-inspector</c>; scripts/dev/session.ps1 inspect connects to it.</summary>
     public const string PipeName = "metaphor-accessibility-inspector";
@@ -48,8 +48,7 @@ internal sealed class LiveInspector
     public static LiveInspector? StartIfOptedIn(
         string folder, DevMode devMode, Action<string> log, Action<string> logError)
     {
-        if (HookOptIn.Decide(devOnly: true, OptInFile, devMode, name => File.Exists(Path.Combine(folder, name))) !=
-            HookInclusion.Included)
+        if (!InspectorSwitch.Opens(devMode, name => File.Exists(Path.Combine(folder, name))))
         {
             return null;
         }
@@ -135,4 +134,3 @@ internal sealed class LiveInspector
         }
     }
 }
-#endif

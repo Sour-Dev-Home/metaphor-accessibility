@@ -88,10 +88,8 @@ public sealed class ModEntryPoint : IMod
     private ICuePlayer? cues;
     // The game volume's thread (#927), for the same reason.
     private VolumeThread? gameVolume;
-#if DEBUG
-    // The live inspector (#291), Debug and opt-in only; kept for the same reason.
+    // The live inspector (#291), dev mode and opt-in only; kept for the same reason.
     private LiveInspector? liveInspector;
-#endif
     // The capture probes (CaptureProbes), dev mode only; kept for the same reason.
     private CaptureProbes? captureProbes;
 
@@ -214,11 +212,10 @@ public sealed class ModEntryPoint : IMod
                     () => File.OpenRead(Path.Combine(gameFolder, "base.cpk")), line => log.Result(line),
                     line => log.Result(line, failed: true));
             }
-#if DEBUG
-            // After the hooks, so its reads never race their installation; read-only, so the build check isn't needed.
+            // Dev mode and opt-in only (InspectorSwitch). After the hooks, so its reads never race their installation;
+            // read-only, so the build check isn't needed.
             liveInspector = LiveInspector.StartIfOptedIn(
                 folder, devMode, log.For(LogArea.Inspector), log.ErrorsFor(LogArea.Inspector));
-#endif
             // The capture probes' poll, dev mode only, read-only and started after the hooks so its reads never race
             // their installation; only on a known build, whose globals the loader located.
             captureProbes = status.HooksLoaded > 0 ? CaptureProbes.Start(services) : null;

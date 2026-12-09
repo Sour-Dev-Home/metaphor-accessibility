@@ -53,7 +53,7 @@ public sealed record ModKey(string Does, BoundKey? Key = null, BoundKey? Button 
     /// <summary>The key works with Ctrl held.</summary>
     public bool WithCtrl { get; init; }
 
-    /// <summary>A key only Debug builds act on: listed so the bindings are all known, never said.</summary>
+    /// <summary>A key only dev mode acts on: listed so the bindings are all known, never said.</summary>
     public bool Hidden { get; init; }
 
     /// <summary>Its single pad <see cref="Button"/> can be changed in F2 (#1166: R3 for details, L3 for the battle

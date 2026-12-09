@@ -30,6 +30,8 @@ internal sealed class NameEntryInputHook : IGameHook, IObserves1WithResult
 
     private readonly INameEntryObserver observer;
     private readonly MessageLog? log;
+    // Dev mode only (NameEntryCapture.For); null in a player's run.
+    private readonly NameEntryCapture? capture;
     private long loggedEntry;
     private int loggedLength = -1;
 
@@ -38,15 +40,15 @@ internal sealed class NameEntryInputHook : IGameHook, IObserves1WithResult
         ArgumentNullException.ThrowIfNull(services);
         observer = services.NameEntry;
         log = services.Log;
+        capture = NameEntryCapture.For(services);
     }
 
     public string SignatureName => "NameEntryInputUpdate";
 
     public void Observe(nint entry, nint result)
     {
-#if DEBUG
-        CaptureEvents(entry);
-#endif
+        // Dev mode (#930, #1106): the screen's state and the keyboard's event bits.
+        capture?.Read(entry, KeyboardOffset);
         if (ModuleMemoryReader.ReadPointer(entry + KeyboardOffset) is not { } keyboard || keyboard == 0 ||
             ModuleMemoryReader.ReadPointer(entry + OwnNameArrayOffset) is not { } nameArrayType || nameArrayType == 0 ||
             ModuleMemoryReader.ReadPointer(keyboard + TextArrayOffset) != nameArrayType ||
@@ -71,37 +73,4 @@ internal sealed class NameEntryInputHook : IGameHook, IObserves1WithResult
         }
         observer.Observe(frame);
     }
-
-#if DEBUG
-    // The capture build (#930): the keyboard object's event bits at +0xa0, which the typing state reads through vf20
-    // (0xe8c7e0; docs/findings/name-entry-static.md), logged when they change, so a session can line a real Enter
-    // press up with the bit it sets. Debug builds only. With it (#1106), the screen's own state at +0x18, which
-    // fclNameEntry::vf2 (0x4ff900) switches on: 2 while typing, 3 once typing ended
-    // (docs/findings/name-entry-enter-is-a-window-character.md), so a session sees which message ends typing.
-    private const int EventBitsOffset = 0xa0;
-    private const int StateOffset = 0x18;
-    private readonly InputStateChanges events = new();
-
-    private void CaptureEvents(nint entry)
-    {
-        if (log is null)
-        {
-            return;
-        }
-        var state = CaptureLines.NameEntryState(ModuleMemoryReader.ReadInt32(entry + StateOffset));
-        if (events.Changed("name-entry-state", state))
-        {
-            log.Capture(state);
-        }
-        if (ModuleMemoryReader.ReadPointer(entry + KeyboardOffset) is not { } keyboard || keyboard == 0)
-        {
-            return;
-        }
-        var line = CaptureLines.NameEntryEvents(keyboard, ModuleMemoryReader.ReadInt32(keyboard + EventBitsOffset));
-        if (events.Changed("name-entry", line))
-        {
-            log.Capture(line);
-        }
-    }
-#endif
 }

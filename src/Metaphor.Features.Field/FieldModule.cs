@@ -192,7 +192,7 @@ public sealed class FieldModule : IFeatureModule
             samples, log is null ? null : log.FieldRead, context.Output(FieldFeature.BumpRumble).Rumble);
         // Its settings, the nearby list, its categories, "where am I" and guidance, are read on each read (#661); its
         // outputs are on while any field feature is (#723), as it checks each of its own.
-        // Debug builds only: the "where am I" record lists the main-mission flags (#658).
+        // Dev mode only, which alone has the message log: the "where am I" record lists the main-mission flags (#658).
         var controlsOutput = context.Output([.. Enum.GetValues<FieldFeature>().Select(feature => (Enum)feature)]);
         // The HUD's date panel (#192), testing: said on the first free roam after a load and on each new day or time
         // of day, and at the end of "where am I"; only when the hook layer reads the game's date.
@@ -260,7 +260,7 @@ public sealed class FieldModule : IFeatureModule
             new Landmarks(
                 field, context.Output(FieldFeature.Landmarks).Cues, () => Environment.TickCount64,
                 () => settings.Current.IsOn(FieldFeature.Landmarks), nearbyNames, samples, placement, listener),
-            // Debug builds only, which alone have the message log: F9 logs a waypoints.json entry for the objective
+            // Dev mode only, which alone has the message log: F9 logs a waypoints.json entry for the objective
             // at the player's spot (#652, #1097), to the report log beside the F8 marks and to the message log, and marks
             // the trail.
             trail is null ? null : trail.Waypoint,
@@ -357,8 +357,7 @@ public sealed class FieldModule : IFeatureModule
         context.AddControls(autoWalk);
         // The enemy awareness cues (#649), testing: their sounds through their own keys, the far ear shaded while the
         // head shadow is on (#1035), the give-up cue from sound set 1's designed file (#1085), the line through the
-        // setting's gate; each enemy's AI state changes go to the Debug
-        // log.
+        // setting's gate; each enemy's AI state changes go to the message log (dev mode only).
         context.AddControls(new EnemyAwareness(
             field, context.Output(FieldFeature.EnemyAwareness).Cues, context.Output(FieldFeature.EnemyAwareness).Now,
             () => Environment.TickCount64, () => settings.Current.IsOn(FieldFeature.EnemyAwareness),
