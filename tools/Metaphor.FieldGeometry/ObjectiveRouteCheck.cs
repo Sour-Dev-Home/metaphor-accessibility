@@ -161,6 +161,45 @@ public static class ObjectiveRouteCheck
         return text.ToString();
     }
 
+    /// <summary>The lines field by field (#1097), each run of rows with the same dungeon row, target and routes as one
+    /// line ("8-14"), as a Markdown table, then the count of lines with no target.</summary>
+    public static string RenderByField(IReadOnlyList<RouteCheckLine> lines)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        var text = new StringBuilder();
+        text.AppendLine("| Rows | Field (map) | Dungeon row | Target from | Target | Routes from arrivals |");
+        text.AppendLine("|---|---|---|---|---|---|");
+        var merged = 0;
+        var none = 0;
+        foreach (var group in lines.Where(line => line.Field.Length > 0)
+            .GroupBy(line => (line.Field, line.Dungeon)))
+        {
+            var ordered = group.OrderBy(line => line.Row).ToList();
+            for (var i = 0; i < ordered.Count;)
+            {
+                var start = ordered[i];
+                var end = i;
+                while (end + 1 < ordered.Count && ordered[end + 1].Row == ordered[end].Row + 1 && Same(ordered[end + 1], start))
+                {
+                    end++;
+                }
+                var rows = end == i ? start.Row.ToString(CultureInfo.InvariantCulture)
+                    : string.Create(CultureInfo.InvariantCulture, $"{start.Row}-{ordered[end].Row}");
+                text.AppendLine(string.Create(CultureInfo.InvariantCulture,
+                    $"| {rows} | `{start.Field}` ({start.Map}) | {(start.Dungeon is { } d ? d.ToString(CultureInfo.InvariantCulture) : "none")} | {Name(start.Source)} | {start.Target} | {Routes(start)} |"));
+                merged++;
+                none += start.Source == TargetSource.None ? 1 : 0;
+                i = end + 1;
+            }
+        }
+        text.AppendLine();
+        text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"{merged} lines; {none} with no target."));
+        return text.ToString();
+
+        static bool Same(RouteCheckLine a, RouteCheckLine b) =>
+            a.Source == b.Source && a.Target == b.Target && a.Arrivals == b.Arrivals && a.Routed == b.Routed;
+    }
+
     /// <summary>Runs the check over rows <paramref name="first"/> to <paramref name="last"/> with the archive's files
     /// through <paramref name="read"/> (path to bytes, or null), <paramref name="open"/> for the sources that open the
     /// archive themselves, and the objective data in <paramref name="objectives"/>. Without
@@ -168,7 +207,14 @@ public static class ObjectiveRouteCheck
     /// checked: what each waypoint's field would get without it.</summary>
     public static IReadOnlyList<RouteCheckLine> Run(
         Func<string, byte[]?> read, Func<Stream> open, string objectives, int first, int last, Action<string> log,
-        bool withWaypoints = true)
+        bool withWaypoints = true) => Run(read, open, objectives, first, last, log, withWaypoints, null);
+
+    /// <summary>As the other overload; with <paramref name="only"/>, every row checks those fields (file names such as
+    /// <c>f_0150_005</c>) instead of the fields it leads through (#1097: the gap list's fields, which no row's trigger,
+    /// marker or waypoint names).</summary>
+    public static IReadOnlyList<RouteCheckLine> Run(
+        Func<string, byte[]?> read, Func<Stream> open, string objectives, int first, int last, Action<string> log,
+        bool withWaypoints, IReadOnlyList<string>? only)
     {
         ArgumentNullException.ThrowIfNull(read);
         ArgumentNullException.ThrowIfNull(open);
@@ -216,7 +262,7 @@ public static class ObjectiveRouteCheck
         var lines = new List<RouteCheckLine>();
         for (var row = first; row <= last && row < rows.Count; row++)
         {
-            var fields = FieldsFor(rows, row, triggers, markers, data.Waypoints);
+            var fields = only ?? FieldsFor(rows, row, triggers, markers, data.Waypoints);
             if (fields.Count == 0)
             {
                 // A row no field leads through, such as the travel map's "Choose a destination".
@@ -226,6 +272,11 @@ public static class ObjectiveRouteCheck
             {
                 if (FieldGeometryCommand.ParseField(field) is not { } file || !maps.TryGetValue(field, out var map))
                 {
+                    if (only is not null && row == first)
+                    {
+                        // A field named by hand that no map loads: said once, not left out unsaid.
+                        log($"route check: no map loads {field}");
+                    }
                     continue;
                 }
                 var (a, b) = file;

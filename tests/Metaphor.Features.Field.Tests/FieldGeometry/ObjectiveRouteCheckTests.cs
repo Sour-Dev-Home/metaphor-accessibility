@@ -135,6 +135,31 @@ public sealed class ObjectiveRouteCheckTests
             report.ReplaceLineEndings("\n"), StringComparison.Ordinal);
     }
 
+    // #1097: a field checked at every row reads as one line per run of rows with the same answer.
+    [Fact]
+    public void TheFieldReportMergesRowsWithTheSameAnswer()
+    {
+        var report = ObjectiveRouteCheck.RenderByField([
+            new(1, 0x1166, "f_0150_005", 150, null, TargetSource.Exit, "(1,2)", 2, 2),
+            new(2, 0x1168, "f_0150_005", 150, null, TargetSource.Exit, "(1,2)", 2, 2),
+            new(3, 0x116a, "f_0150_005", 150, null, TargetSource.Exit, "(1,2)", 2, 2),
+            new(4, 0x116c, "f_0150_005", 150, null, TargetSource.None, "\"No marker here; explore to continue\"", 2, 0),
+            new(5, 0x116e, "f_0150_005", 150, null, TargetSource.Exit, "(1,2)", 2, 2),
+            new(7, 0x1170, "f_0150_005", 150, null, TargetSource.Exit, "(1,2)", 2, 2),
+            new(1, 0x1166, "f_0150_005", 150, 2, TargetSource.Marker, "(3,4)", 2, 1),
+            new(6, 0x116f, "", -1, null, TargetSource.None, "no field leads through this row", 0, 0)]);
+
+        var lines = report.ReplaceLineEndings("\n").Split('\n');
+        Assert.Contains("| 1-3 | `f_0150_005` (150) | none | exit fallback | (1,2) | yes (2/2) |", lines);
+        Assert.Contains("| 4 | `f_0150_005` (150) | none | **none** | \"No marker here; explore to continue\" | **no** (0/2) |", lines);
+        Assert.Contains("| 5 | `f_0150_005` (150) | none | exit fallback | (1,2) | yes (2/2) |", lines);
+        // Row 6 wasn't checked: 5 and 7 stay apart though their answers match.
+        Assert.Contains("| 7 | `f_0150_005` (150) | none | exit fallback | (1,2) | yes (2/2) |", lines);
+        Assert.Contains("| 1 | `f_0150_005` (150) | 2 | marker | (3,4) | some (1/2) |", lines);
+        Assert.DoesNotContain(lines, line => line.Contains("no field leads", StringComparison.Ordinal));
+        Assert.Contains("5 lines; 1 with no target.", lines);
+    }
+
     [Theory]
     [InlineData("1-7", 1, 7)]
     [InlineData("3-3", 3, 3)]
@@ -149,15 +174,52 @@ public sealed class ObjectiveRouteCheckTests
     [InlineData("-1-3")]
     public void OtherRangesAreRefused(string text) => Assert.Null(FieldGeometryCommand.ParseRows(text));
 
+    // #1097: fields named with the route check are the fields it checks, not a usage error. An empty archive beside a
+    // made-up exe gets past the usage check, to fail on reading.
     [Fact]
-    public void FieldsAndTheRouteCheckDontMix()
+    public void FieldsWithTheRouteCheckAreNotAUsageError()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllBytes(Path.Combine(folder.FullName, "base.cpk"), []);
+            var exe = Path.Combine(folder.FullName, "METAPHOR.exe");
+            var error = new StringWriter();
+
+            var code = Run(["base.cpk", "f_0150_005", "--objective-routes", "1-7"]);
+            var without = Run(["base.cpk", "--no-waypoints", "f_0150_005"]);
+
+            Assert.NotEqual(2, code);
+            Assert.DoesNotContain("usage:", error.ToString(), StringComparison.Ordinal);
+            Assert.Equal(2, without);
+
+            int Run(string[] args)
+            {
+                try
+                {
+                    return FieldGeometryCommand.Run(args, name => name == "METAPHOR_GAME_EXE" ? exe : null,
+                        TextWriter.Null, args.Contains("--no-waypoints") ? TextWriter.Null : error);
+                }
+                catch (InvalidDataException)
+                {
+                    return 1;
+                }
+            }
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    // A bad range, or waypoints without the route check, is refused.
+    [Fact]
+    public void TheRouteCheckRefusesABadRangeAndWaypointsWithoutIt()
     {
         var error = new StringWriter();
 
-        Assert.Equal(2, FieldGeometryCommand.Run(["base.cpk", "f_0150_002", "--objective-routes", "1-7"],
-            _ => null, TextWriter.Null, error));
         Assert.Equal(2, FieldGeometryCommand.Run(["base.cpk", "--objective-routes", "7-1"], _ => null, TextWriter.Null,
-            TextWriter.Null));
+            error));
         Assert.Equal(2, FieldGeometryCommand.Run(["base.cpk", "f_0150_002", "--no-waypoints"], _ => null, TextWriter.Null,
             TextWriter.Null));
         Assert.Contains("--objective-routes", error.ToString(), StringComparison.Ordinal);
