@@ -1,0 +1,66 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0006_004",
+      "maps": [227],
+      "nav": {"tiles": 322, "cells": 44167, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 11649, "sourceTail": [0, 0], "smallAreas": 8, "smallCells": 138},
+      "areas": [
+        {"id": 0, "cells": 43493, "min": [-1319.5, -9401.5, -3875.5], "max": [1260.5, 1617.5, 23864.5]},
+        {"id": 1, "cells": 134, "min": [-1299.5, -3872.5, 8364.5], "max": [-1099.5, -3872.5, 8624.5]},
+        {"id": 2, "cells": 134, "min": [1100.5, -3872.5, 8364.5], "max": [1300.5, -3872.5, 8624.5]},
+        {"id": 3, "cells": 134, "min": [-1299.5, -6632.5, 15364.5], "max": [-1099.5, -6632.5, 15624.5]},
+        {"id": 4, "cells": 134, "min": [1100.5, -6632.5, 15364.5], "max": [1300.5, -6632.5, 15624.5]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-859.5, -3872.5, 8444.5], "end": [-1099.5, -3872.5, 8444.5], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [860.5, -3872.5, 8444.5], "end": [1100.5, -3872.5, 8444.5], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 3, "start": [-859.5, -6632.5, 15444.5], "end": [-1099.5, -6632.5, 15444.5], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 4, "start": [860.5, -6632.5, 15444.5], "end": [1100.5, -6632.5, 15444.5], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_000", "function": "Col_Goto_entrance", "kind": 1, "requires": null, "done": null, "at": [-3.4, 935.5, -2411.3], "size": [940.0, 200.0, 600.0], "turn": 0.0, "area": 0, "to": {"map": 226, "position": 1, "field": "f_0006_003", "at": [5660.6, -1273.8, 12757.4]}},
+        {"name": "collision_002", "function": "Col_Stop_Moving", "kind": 1, "requires": null, "done": "0x1e78", "at": [0.0, -197.2, 48.0], "size": [1463.0, 100.0, 487.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_003", "function": "cambox_01", "kind": 1, "requires": null, "done": null, "at": [-11.9, 126.7, -604.2], "size": [1000.0, 100.0, 300.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_004", "function": "Col_Gaya_01", "kind": 1, "requires": null, "done": "0x1c65", "at": [0.0, -23.3, -329.6], "size": [1402.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_005", "function": "Col_Gaya_02", "kind": 1, "requires": null, "done": "0x1c66", "at": [0.0, -1930.8, 3812.0], "size": [1402.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_006", "function": "Col_Gaya_03", "kind": 1, "requires": null, "done": "0x1c67", "at": [0.0, -4604.7, 10630.7], "size": [1524.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_007", "function": "Col_Gaya_04", "kind": 1, "requires": null, "done": "0x1c68", "at": [0.0, -6079.6, 13833.1], "size": [2011.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_008", "function": "Col_Gaya_05", "kind": 1, "requires": null, "done": "0x1c69", "at": [-9.0, -7110.8, 17075.1], "size": [1707.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_009", "function": "Col_Gaya_06", "kind": 1, "requires": null, "done": "0x1c6a", "at": [32.1, -8739.7, 20607.1], "size": [1463.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [16.1, 746.1, -2000.1], "area": 0},
+        {"index": 1, "at": [16.6, -9403.1, 23142.7], "area": 0}
+      ],
+      "doors": [
+        {"id": 401, "name": "FOREST05_Goto_worship", "label": "6EDD56D424E6B7173A6A217A1F081E3C", "at": [0.0, -9403.2, 24000.0], "to": {"map": 228, "position": 0, "field": "f_0006_005", "at": [43.0, 2.5, -382.1]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0006_004_FOREST_01", "at": [546.7, -3883.2, 8790.1], "area": 0, "raw": null, "script": "npc_0006_004_FOREST_001_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "mob_0006_004_FOREST_01_01", "at": [297.3, -3869.6, 8222.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "mob_0006_004_FOREST_01_02", "at": [-307.4, -3872.0, 8696.8], "area": 0, "raw": null, "script": "npc_0006_004_FOREST_002_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "mob_0006_004_FOREST_01_03", "at": [707.7, -3883.2, 8482.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "mob_0006_004_FOREST_01_04", "at": [-665.0, -3883.2, 8489.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "mob_0006_004_FOREST_01_05", "at": [318.8, -6643.2, 15178.8], "area": 0, "raw": null, "script": "npc_0006_004_FOREST_004_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "mob_0006_004_FOREST_01_06", "at": [700.8, -6644.2, 15503.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "mob_0006_004_FOREST_01_07", "at": [-253.4, -6640.4, 15849.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "mob_0006_004_FOREST_01_08", "at": [-420.0, -6643.2, 15338.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_0006_004_FOREST_02", "at": [-917.0, -6635.2, 15507.7], "area": 0, "raw": null, "script": "npc_0006_004_FOREST_003_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_0006_004_FOREST_03", "at": [-238.5, -9403.2, 23484.2], "area": 0, "raw": null, "script": "npc_0006_004_FOREST_005_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_0006_004_FOREST_04_01", "at": [518.9, -9270.0, 22842.1], "area": 0, "raw": null, "script": "npc_0006_006_FOREST_002_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_0006_004_FOREST_04_02", "at": [446.6, -9270.0, 22779.9], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_002", "at": [0.0, -197.2, 48.0], "area": 0, "raw": null, "script": "collision/f_0006_004", "function": "Col_Stop_Moving"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_003", "at": [-11.9, 126.7, -604.2], "area": 0, "raw": null, "script": "collision/f_0006_004", "function": "cambox_01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_004", "at": [0.0, -23.3, -329.6], "area": 0, "raw": null, "script": "collision/f_0006_004", "function": "Col_Gaya_01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_005", "at": [0.0, -1930.8, 3812.0], "area": 0, "raw": null, "script": "collision/f_0006_004", "function": "Col_Gaya_02"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_006", "at": [0.0, -4604.7, 10630.7], "area": 0, "raw": null, "script": "collision/f_0006_004", "function": "Col_Gaya_03"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_007", "at": [0.0, -6079.6, 13833.1], "area": 0, "raw": null, "script": "collision/f_0006_004", "function": "Col_Gaya_04"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_008", "at": [-9.0, -7110.8, 17075.1], "area": 0, "raw": null, "script": "collision/f_0006_004", "function": "Col_Gaya_05"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_009", "at": [32.1, -8739.7, 20607.1], "area": 0, "raw": null, "script": "collision/f_0006_004", "function": "Col_Gaya_06"}
+      ]
+    }
+  ]
+}

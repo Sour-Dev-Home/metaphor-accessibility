@@ -17,7 +17,8 @@ For #1619 item 1 (#652). The block between a version-3 `.NAV` header and its fir
 [tile-cache note](field-navmesh-files-tile-cache-static.md) left undescribed, is a triangle mesh in world coordinates.
 At the fort (`f_0150_002`, map 138, where last night's session played the Northern Border Fort) it holds a 30° ramp exactly where the cells have a 240-unit gap
 and where the player walked up. `tools/Metaphor.FieldGeometry` turns ten chapter 1 fields into our own data,
-[`data/fields/chapter1-geometry.json`](../../data/fields/chapter1-geometry.json): walkable areas, the gaps between them
+`data/fields/chapter1-geometry.json` (a file per field in `data/fields/maps/`, [index](../../data/fields/maps/index.json), since
+#1869): walkable areas, the gaps between them
 (marked crossable when the mesh has floor the whole way and no wall), script volumes with where they lead, arrival
 points and doors. **Guidance should route through crossable gaps, not through any two cells close enough.**
 

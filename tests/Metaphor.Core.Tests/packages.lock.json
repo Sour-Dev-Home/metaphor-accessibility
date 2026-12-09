@@ -162,7 +162,8 @@
       "metaphor.storyflags": {
         "type": "Project",
         "dependencies": {
-          "Metaphor.Features.Field": "[1.0.0, )"
+          "Metaphor.Features.Field": "[1.0.0, )",
+          "Metaphor.ScriptTable": "[1.0.0, )"
         }
       },
       "metaphor.trailmap": {

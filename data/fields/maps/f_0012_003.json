@@ -1,0 +1,40 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0012_003",
+      "maps": [30],
+      "nav": {"tiles": 10, "cells": 614, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 502, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 240, "min": [-264.6, 0.9, -619.2], "max": [275.4, 0.9, -79.2]},
+        {"id": 1, "cells": 225, "min": [-204.6, 0.9, 60.8], "max": [235.4, 0.9, 400.8]},
+        {"id": 2, "cells": 96, "min": [-264.6, 0.9, 560.8], "max": [275.4, 0.9, 620.8]},
+        {"id": 3, "cells": 53, "min": [-104.6, 0.9, -299.2], "max": [95.4, 0.9, -99.2]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-264.6, 0.9, -79.2], "end": [-184.6, 0.9, 100.8], "across": 197.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 3, "start": [-184.6, 0.9, -279.2], "end": [-84.6, 0.9, -159.2], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 2, "start": [-104.6, 0.9, 400.8], "end": [-104.6, 0.9, 560.8], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 3, "start": [-124.6, 0.9, 60.8], "end": [-104.6, 0.9, -99.2], "across": 161.2, "rise": 0.0, "surface": true, "wall": false, "crossable": true}
+      ],
+      "volumes": [
+        {"name": "collision_001", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [56.4, 0.0, -391.6], "size": [243.0, 182.0, 243.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_002", "function": "Col_Action01", "kind": 2, "requires": null, "done": null, "at": [-0.8, -12.8, 23.8], "size": [206.0, 390.0, 100.0], "turn": 0.0, "area": 1, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [138.9, 0.0, 221.6], "area": 1}
+      ],
+      "doors": [
+        {"id": 1, "name": "WEAPON01_CLIFF02", "label": "92A70A27DF3836527FD1CFC1CA7008D0", "at": [334.0, 0.0, 236.0], "to": {"map": 6, "position": 3, "field": "f_0002_002", "at": [-1223.2, 2179.2, 15774.2]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0012_003_WEAPON_01_01", "at": [102.6, 0.0, -489.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0012_003_WEAPON_02_01", "at": [-86.1, 0.0, -24.5], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001", "at": [56.4, 0.0, -391.6], "area": 0, "raw": null, "script": "collision/f_0012_003", "function": "Col_talk"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [-0.8, -12.8, 23.8], "area": 1, "raw": null, "script": "collision/f_0012_003", "function": "Col_Action01"}
+      ]
+    }
+  ]
+}

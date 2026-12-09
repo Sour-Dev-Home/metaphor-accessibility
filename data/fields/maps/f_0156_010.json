@@ -1,0 +1,74 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0156_010",
+      "maps": [220],
+      "nav": {"tiles": 77, "cells": 5518, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 4074, "sourceTail": [0, 0], "smallAreas": 9, "smallCells": 83},
+      "areas": [
+        {"id": 0, "cells": 1851, "min": [1394.8, -286.6, -601.1], "max": [3894.8, -226.6, 1098.9]},
+        {"id": 1, "cells": 1782, "min": [-745.2, -112.6, -661.1], "max": [1134.8, 1.4, 658.9]},
+        {"id": 2, "cells": 1111, "min": [1414.8, -229.6, -1201.1], "max": [3074.8, -169.6, -241.1]},
+        {"id": 3, "cells": 320, "min": [1354.8, -736.6, -481.1], "max": [1694.8, -736.6, 458.9]},
+        {"id": 4, "cells": 125, "min": [2234.8, -169.6, -121.1], "max": [3134.8, -55.6, 138.9]},
+        {"id": 5, "cells": 98, "min": [2514.8, -169.6, 238.9], "max": [3074.8, -169.6, 538.9]},
+        {"id": 6, "cells": 75, "min": [2494.8, 151.4, 1298.9], "max": [2894.8, 151.4, 1378.9]},
+        {"id": 7, "cells": 73, "min": [2514.8, 151.4, -1381.1], "max": [2894.8, 151.4, -1301.1]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [1414.8, -229.6, 838.9], "end": [1114.8, -112.6, 598.9], "across": 384.2, "rise": 117.0, "surface": true, "wall": false, "crossable": true},
+        {"from": 0, "to": 2, "start": [3154.8, -229.6, -601.1], "end": [3014.8, -229.6, -741.1], "across": 198.0, "rise": 0.0, "surface": true, "wall": false, "crossable": true},
+        {"from": 0, "to": 2, "start": [3454.8, -286.6, 58.9], "end": [3074.8, -169.6, -241.1], "across": 484.1, "rise": 117.0, "surface": false, "wall": true, "crossable": false},
+        {"from": 0, "to": 3, "start": [1674.8, -229.6, 758.9], "end": [1414.8, -736.6, 278.9], "across": 545.9, "rise": -507.0, "surface": false, "wall": true, "crossable": false},
+        {"from": 0, "to": 4, "start": [3454.8, -286.6, -81.1], "end": [3134.8, -169.6, -81.1], "across": 320.0, "rise": 117.0, "surface": false, "wall": true, "crossable": false},
+        {"from": 0, "to": 5, "start": [3154.8, -229.6, 518.9], "end": [3054.8, -169.6, 278.9], "across": 260.0, "rise": 60.0, "surface": false, "wall": true, "crossable": false},
+        {"from": 0, "to": 5, "start": [2594.8, -229.6, 798.9], "end": [2534.8, -169.6, 538.9], "across": 266.8, "rise": 60.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 6, "start": [2354.8, -229.6, 1038.9], "end": [2634.8, 151.4, 1318.9], "across": 396.0, "rise": 381.0, "surface": false, "wall": true, "crossable": false},
+        {"from": 1, "to": 2, "start": [1114.8, -112.6, -601.1], "end": [1414.8, -226.6, -841.1], "across": 384.2, "rise": -114.0, "surface": true, "wall": false, "crossable": true},
+        {"from": 2, "to": 3, "start": [1674.8, -229.6, -761.1], "end": [1414.8, -736.6, -281.1], "across": 545.9, "rise": -507.0, "surface": false, "wall": true, "crossable": false},
+        {"from": 2, "to": 4, "start": [3074.8, -169.6, -241.1], "end": [3114.8, -169.6, -101.1], "across": 145.6, "rise": 0.0, "surface": true, "wall": false, "crossable": true},
+        {"from": 2, "to": 5, "start": [3074.8, -169.6, -241.1], "end": [3074.8, -169.6, 238.9], "across": 480.0, "rise": 0.0, "surface": true, "wall": false, "crossable": true},
+        {"from": 2, "to": 7, "start": [2374.8, -229.6, -1061.1], "end": [2654.8, 151.4, -1341.1], "across": 396.0, "rise": 381.0, "surface": false, "wall": true, "crossable": false},
+        {"from": 4, "to": 5, "start": [3114.8, -169.6, 98.9], "end": [3074.8, -169.6, 238.9], "across": 145.6, "rise": 0.0, "surface": true, "wall": false, "crossable": true}
+      ],
+      "volumes": [
+        {"name": "e_1", "function": "e_1", "kind": 2, "requires": "0x2e25", "done": null, "at": [1966.2, 208.7, 1424.7], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": null, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [-99.5, 0.0, 14.4], "area": 1},
+        {"index": 1, "at": [3368.1, -229.6, -540.5], "area": 0},
+        {"index": 2, "at": [2732.0, -114.8, 0.0], "area": 4}
+      ],
+      "doors": [
+        {"id": 1, "name": "door1", "label": "C417F766B84212628F69CE6B88D7531B", "at": [-322.5, 0.0, 0.0], "to": {"map": 219, "position": 2, "field": "f_0156_009", "at": [19755.5, -0.2, -4.4]}},
+        {"id": 2, "name": "door2", "label": "C5AC70E33A0B7EECD79073445FC156F3", "at": [2208.7, -229.6, -973.9], "to": null},
+        {"id": 3, "name": "door3", "label": "C5AC70E33A0B7EECD79073445FC156F3", "at": [2208.7, -229.6, 973.9], "to": null}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [2732.0, -114.0, 0.0], "area": 4, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [2732.1, -114.8, 0.0], "area": 4, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [2851.0, -172.2, -325.7], "area": 2, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_003", "at": [2503.0, -229.6, -975.4], "area": 2, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_004", "at": [3936.1, -287.0, 0.0], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_005", "at": [3514.2, -287.0, 20.9], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_006", "at": [3611.3, -287.0, 108.4], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_007", "at": [3408.0, -287.0, 120.2], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_008", "at": [3213.0, -229.6, 777.8], "area": null, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_009", "at": [3051.3, -229.6, 861.6], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_010", "at": [2566.2, -229.6, 1014.5], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_011", "at": [2566.2, -229.6, 886.8], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_012", "at": [3346.9, -229.6, 470.7], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "npc_013", "at": [3075.5, -172.2, 241.9], "area": 5, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "npc_014", "at": [3212.5, -229.6, -775.3], "area": null, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 15, "name": "npc_015", "at": [3091.6, -229.6, -858.6], "area": 2, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 16, "name": "npc_016", "at": [3377.3, -229.6, -519.7], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 17, "name": "npc_017", "at": [3228.8, -229.6, -567.7], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 18, "name": "npc_018", "at": [2631.1, -229.6, -871.3], "area": 2, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 19, "name": "npc_019", "at": [2707.4, -229.6, -1003.5], "area": 2, "raw": null, "script": null, "function": "#"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "e_1", "at": [1966.2, 208.7, 1424.7], "area": null, "raw": null, "script": "collision/f_0156_010", "function": "e_1"}
+      ]
+    }
+  ]
+}

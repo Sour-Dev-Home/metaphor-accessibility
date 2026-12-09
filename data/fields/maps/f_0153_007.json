@@ -1,0 +1,29 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0153_007",
+      "maps": [162],
+      "nav": {"tiles": 119, "cells": 19126, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 17104, "sourceTail": [0, 0], "smallAreas": 1, "smallCells": 1},
+      "areas": [
+        {"id": 0, "cells": 19125, "min": [-4013.8, -1515.8, -3814.3], "max": [846.2, 23.2, 1505.7]}
+      ],
+      "gaps": [],
+      "volumes": [
+        {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [0.0, 47.5, -250.7], "size": [600.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [-2233.9, -85.6, 588.2], "size": [800.0, 100.0, 100.0], "turn": 60.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [-0.5, 0.6, 10.4], "area": 0},
+        {"index": 1, "at": [-644.9, 0.7, 649.7], "area": 0}
+      ],
+      "doors": [],
+      "objects": [
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_1", "at": [0.0, 47.5, -250.7], "area": 0, "raw": null, "script": "collision/f_0153_007", "function": "w_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_2", "at": [-2233.9, -85.6, 588.2], "area": 0, "raw": null, "script": "collision/f_0153_007", "function": "w_2"}
+      ]
+    }
+  ]
+}

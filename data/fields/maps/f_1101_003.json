@@ -1,0 +1,42 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_1101_003",
+      "maps": [470],
+      "nav": {"tiles": 190, "cells": 41606, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 464, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 41606, "min": [-1418.4, 3.0, -7410.0], "max": [4421.6, 3.0, -4590.0]}
+      ],
+      "gaps": [],
+      "volumes": [
+        {"name": "hitsugi_link", "function": null, "kind": null, "requires": null, "done": null, "at": [-1500.0, 0.0, 1500.0], "size": [1000.0, 1000.0, 100.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "script_skip_sample", "function": "script_skip_sample", "kind": 2, "requires": null, "done": null, "at": [0.0, 0.0, 0.0], "size": [1000.0, 1000.0, 100.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "script_bug_check", "function": "script_bug_check", "kind": 2, "requires": null, "done": null, "at": [3000.0, 0.0, 0.0], "size": [1000.0, 1000.0, 100.0], "turn": 0.0, "area": null, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [1500.0, 0.0, 0.0], "area": null}
+      ],
+      "doors": [],
+      "objects": [
+        {"kind": "chest", "source": ".tbx", "id": 0, "name": "tbox_000", "at": [2300.0, 0.0, 1200.1], "area": null, "raw": "0x00050001", "script": null, "function": null},
+        {"kind": "chest", "source": ".tbx", "id": 1, "name": "tbox_001", "at": [1900.0, 0.0, 1200.0], "area": null, "raw": "0x00050001", "script": null, "function": null},
+        {"kind": "chest", "source": ".tbx", "id": 2, "name": "tbox_002", "at": [1500.0, 0.0, 1200.0], "area": null, "raw": "0x00050001", "script": null, "function": null},
+        {"kind": "chest", "source": ".tbx", "id": 3, "name": "tbox_003", "at": [1100.0, 0.0, 1200.0], "area": null, "raw": "0x00050001", "script": null, "function": null},
+        {"kind": "chest", "source": ".tbx", "id": 4, "name": "tbox_004", "at": [700.0, 0.0, 1200.0], "area": null, "raw": "0x00050001", "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_pos_000", "at": [2500.0, 50.0, -500.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 1, "name": "gather_pos_001", "at": [2500.0, 110.0, 500.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 1, "name": "obj_001", "at": [1750.0, 0.0, -1000.0], "area": null, "raw": "0x00b026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 2, "name": "obj_002", "at": [1750.0, 0.0, -1500.0], "area": null, "raw": "0x00b026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 0, "name": "hitsugi", "at": [1000.0, 0.0, 4300.0], "area": null, "raw": "0x006726ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 1, "name": "stone", "at": [-1500.0, 0.0, 4000.0], "area": null, "raw": "0x01fd0005", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 2, "name": "gimmick_002", "at": [0.0, 0.0, 0.0], "area": null, "raw": "0x01f90005", "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "hitsugi_link", "at": [-1500.0, 0.0, 1500.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "script_skip_sample", "at": [0.0, 0.0, 0.0], "area": null, "raw": null, "script": "collision/f_1101_003", "function": "script_skip_sample"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "script_bug_check", "at": [3000.0, 0.0, 0.0], "area": null, "raw": null, "script": "collision/f_1101_003", "function": "script_bug_check"}
+      ]
+    }
+  ]
+}

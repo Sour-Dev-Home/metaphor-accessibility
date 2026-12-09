@@ -22,7 +22,8 @@ public readonly record struct Arrival(int Index, Vector3 At, int? Area);
 /// holds its id), and where the door script's function of the same name leads, if it loads a map.</summary>
 public readonly record struct Door(int Id, string Name, string? Label, Vector3? At, Destination? To);
 
-/// <summary>One field's geometry: its map ids, navmesh numbers, areas, gaps, volumes, arrival points and doors.</summary>
+/// <summary>One field's geometry: its map ids, navmesh numbers, areas, gaps, volumes, arrival points and doors, and its
+/// placed objects (#1869; null where a caller built none).</summary>
 public sealed record FieldGeometryData(
     string Field,
     IReadOnlyList<int> Maps,
@@ -40,7 +41,8 @@ public sealed record FieldGeometryData(
     IReadOnlyList<AreaGap> Gaps,
     IReadOnlyList<Volume> Volumes,
     IReadOnlyList<Arrival> Arrivals,
-    IReadOnlyList<Door> Doors);
+    IReadOnlyList<Door> Doors,
+    IReadOnlyList<PlacedObject>? Objects = null);
 
 /// <summary>Builds <see cref="FieldGeometryData"/> from a field's files, read through a lookup by archive path (#1619
 /// item 1). Pure: the archive is the caller's (docs/findings/field-geometry-chapter1-static.md).</summary>
@@ -75,8 +77,10 @@ public static class FieldGeometryBuilder
         $"COMMON/field/source/script/door/door_{a:0000}_{b:000}.cnut");
 
     /// <summary>Field <c>f_&lt;a&gt;_&lt;b&gt;</c> from <paramref name="read"/> (null for a file the archive hasn't),
-    /// with <paramref name="maps"/> naming each map id's field.</summary>
-    public static FieldGeometryData Build(int a, int b, Func<string, byte[]?> read, NavMapFiles? maps)
+    /// with <paramref name="maps"/> naming each map id's field and <paramref name="pointLabels"/> the examine prompts'
+    /// label hashes (<see cref="PlacedObjects.Build"/>).</summary>
+    public static FieldGeometryData Build(int a, int b, Func<string, byte[]?> read, NavMapFiles? maps,
+        IReadOnlySet<string>? pointLabels = null)
     {
         ArgumentNullException.ThrowIfNull(read);
         var field = MapIconPoints.FieldName(a, b);
@@ -129,6 +133,7 @@ public static class FieldGeometryBuilder
         return new(field, mapIds, nav.File?.Tiles.Count ?? 0, areas is null ? 0 : areas.Areas.Sum(x => x.Cells) + areas.SmallCells,
             nav.File?.CellSize ?? 0, graph?.Climb ?? 0, nav.File?.WalkableRadius ?? 0, nav.Source?.MaxSlope,
             nav.Source?.TriangleCount ?? 0, nav.Source is { } s ? (s.TailA, s.TailB) : null, areas?.Areas ?? [],
-            areas?.SmallAreas ?? 0, areas?.SmallCells ?? 0, areas?.Gaps(nav.Source) ?? [], volumes, arrivals, doors);
+            areas?.SmallAreas ?? 0, areas?.SmallCells ?? 0, areas?.Gaps(nav.Source) ?? [], volumes, arrivals, doors,
+            PlacedObjects.Build(a, b, read, volumes, pointLabels, AreaAt));
     }
 }

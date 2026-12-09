@@ -13,6 +13,8 @@ public static partial class FieldGeometryCommand
     public const string Usage =
         "usage: field-geometry <cpk> <f_aaaa_bbb>... [--out <file.json>] [--interactables <file.json>]\n" +
         "         [--trail <message-log.txt>]\n" +
+        "       field-geometry <cpk> --all [--out-dir <folder>]\n" +
+        "  --all writes every field MapData.bin names and an index of every map (#1869), to data/fields/maps by default;\n" +
         "       field-geometry <cpk> --objective-routes <first>-<last> [<f_aaaa_bbb>...] [--no-waypoints] [--out <file.md>]\n" +
         "  --objective-routes checks the objective key's target and its route for those rows (#652), from the repo root;\n" +
         "  with fields named, it checks those fields at every row, a line per run of rows with the same answer (#1097);\n" +
@@ -37,6 +39,8 @@ public static partial class FieldGeometryCommand
         string? trailPath = null;
         (int First, int Last)? routeRows = null;
         var withWaypoints = true;
+        var all = false;
+        string? outDir = null;
         var fields = new List<(int A, int B)>();
         for (var i = 0; i < args.Count; i++)
         {
@@ -60,6 +64,14 @@ public static partial class FieldGeometryCommand
             {
                 withWaypoints = false;
             }
+            else if (args[i] == "--all")
+            {
+                all = true;
+            }
+            else if (args[i] == "--out-dir" && i + 1 < args.Count)
+            {
+                outDir = args[++i];
+            }
             else if (archiveName is null && !args[i].StartsWith("--", StringComparison.Ordinal))
             {
                 archiveName = args[i];
@@ -74,8 +86,10 @@ public static partial class FieldGeometryCommand
                 return 2;
             }
         }
-        if (archiveName is null || (fields.Count == 0 && routeRows is null) || (!withWaypoints && routeRows is null) ||
-            ArchivePath(archiveName, environment) is not { } archive)
+        if (archiveName is null || (fields.Count == 0 && routeRows is null && !all) ||
+            (!withWaypoints && routeRows is null) ||
+            (all && (fields.Count > 0 || routeRows is not null || (outPath ?? interactablesPath ?? trailPath) is not null)) ||
+            (outDir is not null && !all) || ArchivePath(archiveName, environment) is not { } archive)
         {
             error.WriteLine(Usage);
             return 2;
@@ -83,6 +97,10 @@ public static partial class FieldGeometryCommand
         try
         {
             using var stream = new FileStream(archive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            if (all)
+            {
+                return WorldModelRun.Run(ArchiveCache.Of(stream, MaxFileSize), outDir ?? WorldModel.Folder, output, error);
+            }
             byte[]? Read(string path) => CpkArchive.ReadFile(stream, path, MaxFileSize);
             if (routeRows is { } range)
             {

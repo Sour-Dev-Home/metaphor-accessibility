@@ -5,7 +5,8 @@ with three ticks per row. Part of #627; for #951.
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018). A row is
   only as true as that build.
-- **Written from:** `data/fields/chapter1-geometry.json`, `data/fields/chapter1-interactables.json`,
+- **Written from:** `data/fields/chapter1-geometry.json` (now the chapter's files in `data/fields/maps/`),
+  `data/fields/chapter1-interactables.json`,
   `data/objectives/story-triggers.json` and `data/scenes/chapter1-scenes.json`; the evidence for each is in
   [`field-geometry-chapter1-static.md`](../../findings/field-geometry-chapter1-static.md),
   [`field-items-chapter1-static.md`](../../findings/field-items-chapter1-static.md),
