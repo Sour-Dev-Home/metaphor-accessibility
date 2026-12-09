@@ -107,7 +107,7 @@ public sealed class PartySlotKeys : IInputControls, IKeySender
     public const string NotChangedText = "Party detail not changed";
 
     /// <summary>The knock-out bit of the condition word.</summary>
-    public const int KnockedOutBit = 0x80000;
+    public const int KnockedOutBit = UnitStatusWords.KnockedOutBit;
 
     private const int Slots = 4;
 
@@ -230,21 +230,9 @@ public sealed class PartySlotKeys : IInputControls, IKeySender
         return hits.MemberSays(slot, member.Unit, string.Join(", ", parts.OfType<string>()));
     }
 
-    // The buffs and debuffs when said (#1734), then the set condition bits but the knock-out's, by name or number, low
-    // bit first; null for none or unread.
-    private string? Ailments(PartyMember member)
-    {
-        IEnumerable<string> said = SayBuffs() && member.Buffs is { } buffs ? buffs.Says() : [];
-        if (member.Conditions is { } bits && (bits & ~KnockedOutBit) != 0)
-        {
-            said = said.Concat(Enumerable.Range(0, 32)
-                .Where(bit => (bits & ~KnockedOutBit & (1 << bit)) != 0)
-                .Select(bit =>
-                    AilmentName(1 << bit) ?? string.Create(CultureInfo.InvariantCulture, $"condition {bit}")));
-        }
-        var line = string.Join(", ", said);
-        return line.Length == 0 ? null : line;
-    }
+    // The buffs and debuffs when said (#1734), then the set condition bits but the knock-out's; null for none or unread.
+    private string? Ailments(PartyMember member) =>
+        UnitStatusWords.Of(member.Conditions, SayBuffs() ? member.Buffs : null, AilmentName);
 
     private void Say(int slot) => announcer.Announce(new Announcement(Says(slot), Interrupt: true));
 

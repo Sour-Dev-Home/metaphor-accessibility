@@ -313,6 +313,13 @@ public sealed class BattleModule : IFeatureModule
             // What the enemy looks like (#699), testing: its table row's name, then the mod's description of it, the
             // row's own by id when it has one.
             Looks = enemy => looks.Line(enemy.Label, RowName(enemy), affinities.TableIdOf(enemy)),
+            // #164, testing: the enemy's buffs and ailments now, read from its record as each key is pressed.
+            Conditions = units is null
+                ? null
+                : new EnemyStatus(units, new ConditionNames(context.FilePositions).Name)
+                {
+                    On = () => settings.Current.IsOn(BattleFeature.BattleEnemyConditions),
+                }.Says,
         };
         context.AddControls(settings.Input(
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyLooks, enemyHp.Look)));

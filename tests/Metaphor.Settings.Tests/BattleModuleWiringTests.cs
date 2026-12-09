@@ -221,6 +221,49 @@ public sealed class BattleModuleWiringTests
         Assert.DoesNotContain(announcer.Said, said => said.Kind == SpeechKind.BattleEvent);
     }
 
+    // #164: the module hands battleEnemyConditions and the unit reads to the enemy keys, so K says a hit enemy's buffs
+    // and ailments after its HP only with the testing setting on.
+    [Theory]
+    [InlineData(true, "Enemy, about 7 eighths left, Defence down, 2 turns, condition 0")]
+    [InlineData(false, "Enemy, about 7 eighths left")]
+    public void TheEnemyKeysSayConditionsWithTheSettingOn(bool on, string expected)
+    {
+        var announcer = new RecordingAnnouncer();
+        var modules = FeatureModules.Create();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("{\"speech\":{\"battleActionLines\":false,\"battleEnemyKeys\":true,\"battleEnemyList\":false," +
+            "\"battleEnemyConditions\":" + (on ? "true" : "false") + "}}");
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make(scene: new BattleOn()) with { BattleUnits = new PoisonedEnemy() },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+        composed.Context.Find<IBattleHitObserver>()!.Observe(
+            new BattleHit(PoisonedEnemy.Record, -10, 50, 1, BattleSide.Enemy, HpMax: 60));
+
+        foreach (var controls in composed.Context.Controls)
+        {
+            controls.Keys([0x4B]);
+            controls.Keys([]);
+        }
+
+        Assert.Contains(expected, announcer.Said.Select(said => said.Text));
+    }
+
+    // One enemy record with condition bit 0 and its defence down a stage for 2 turns.
+    private sealed class PoisonedEnemy : IBattleUnits
+    {
+        public const long Record = 0xa0;
+
+        public int? Hp(long record) => null;
+
+        public int? Mp(long record) => null;
+
+        public int? Conditions(long record) => record == Record ? 0x1 : null;
+
+        public UnitBuffs? Buffs(long record) =>
+            record == Record ? UnitBuffs.From([0, unchecked((byte)-1), 0, 0, 0, 2, 0, 0]) : null;
+    }
+
     private sealed class NoUnits : IBattleUnits
     {
         public int? Hp(long record) => null;

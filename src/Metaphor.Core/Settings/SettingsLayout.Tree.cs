@@ -48,6 +48,7 @@ public static partial class SettingsLayout
                 "speech.battleHitNumbers", "speech.battleEnemyTarget", "speech.battleEnemyList",
                 "speech.battleScreenOrder", "speech.battleNumberReset", "speech.battleHpMp", "speech.battleEnemyLooks", "speech.battleConditions",
                 "speech.battlePartyKeys", "speech.battlePartyDetail", "speech.battlePartyBuffs",
+                "speech.battleEnemyConditions",
                 "limits.sharedKeys.holdTime"],
             []),
         new(Battle, "Lists and orders",

@@ -38,6 +38,11 @@ public interface IBattleUnits
     /// <c>+0x1c</c> on build 548ddc95… (docs/findings/enemy-stun-break-and-battle-condition-static.md).</summary>
     int? Conditions(long record) => null;
 
+    /// <summary>A unit record's buff stages and turns (#164, #1734), or null when unreadable or not read: the eight
+    /// bytes at <see cref="UnitBuffs.StagesOffset"/>, which party members and enemies share on build 548ddc95…
+    /// (docs/findings/battle-enemy-unit-record-shares-the-party-layout-static.md).</summary>
+    UnitBuffs? Buffs(long record) => null;
+
     /// <summary>The elements the game's own record says the player knows for <c>Enemy.TBL</c> row
     /// <paramref name="tableId"/> (#255), bit n for <see cref="AffinityElement"/> n, or null when unreadable or not
     /// read (<see cref="Battle.KnownAffinities"/>).</summary>

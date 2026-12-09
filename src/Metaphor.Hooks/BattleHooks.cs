@@ -139,6 +139,10 @@ internal sealed class BattlePartyMemory(GameDataRead data) : IBattleParty, IBatt
     public int? Conditions(long record) =>
         record == 0 ? null : ModuleMemoryReader.ReadInt32((nint)record + ConditionsAt);
 
+    // An enemy's buffs (#164) at the party's offsets: the damage code reads a target's stages and, for a kind-2 unit,
+    // its Enemy.TBL row from the same record (docs/findings/battle-enemy-unit-record-shares-the-party-layout-static.md).
+    public UnitBuffs? Buffs(long record) => record == 0 ? null : Buffs((nint)record);
+
     public int? KnownAffinities(int tableId) => data.KnownAffinityMask(tableId);
 
     /// <summary>The party slot and unit number whose unit is at <paramref name="record"/>, or null for none.</summary>
