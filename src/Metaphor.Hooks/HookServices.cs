@@ -76,6 +76,9 @@ internal sealed record HookServices
     /// <summary>Where the item-get window's open hook hands its opens (#542).</summary>
     public ItemGetWindows ItemGetWindows { get; init; } = new();
 
+    /// <summary>Where the field reward grant hook hands each grant's items (#696).</summary>
+    public FieldRewardGrants FieldRewardGrants { get; init; } = new();
+
     /// <summary>Reads whether the game has its menus open (#268); the loader locates what it reads (#300).</summary>
     public MenusOpenRead MenusOpen { get; init; } = new();
 

@@ -132,8 +132,14 @@ public enum FieldFeature
     /// <summary>The field Result box's numbers after a field defeat (#696).</summary>
     [SettingKey("field", "fieldResult", "Field Result box", Order = 2152, Description = "After " +
         "you defeat a field enemy, says what the Result box gave: \"Result: 47 experience, 23 archetype experience, " +
-        "92 MAG and 63 money\". Items aren't said yet.")]
+        "92 MAG and 63 money\". Its items are their own setting, fieldResultItems.")]
     FieldResult,
+
+    /// <summary>The field Result box's items after a field defeat (#696), from the reward grant hook.</summary>
+    [SettingKey("field", "fieldResultItems", "Field Result items", Testing = true, Order = 2153, Description = "With " +
+        "the Field Result box on, adds the items a field defeat gave to its line: \"Items: Healing Herb, 2 Copper " +
+        "Ore\".")]
+    FieldResultItems,
 
     /// <summary>The cue when a field enemy comes within the strike's reach in front of you (#186).</summary>
     [SettingKey("field", "strikeReach", "Strike in reach", Order = 2155, Description = "A short " +

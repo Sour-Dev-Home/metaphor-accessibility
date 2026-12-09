@@ -154,6 +154,7 @@ internal static class HookServicesBuilder
             MoviePauseCalls = context.MoviePauseCalls,
             GameCues = context.GameCues,
             ItemGetWindows = context.ItemGetWindows,
+            FieldRewardGrants = context.FieldRewardGrants,
             NameEntry = (INameEntryObserver?)nameEntry ?? new NoNameEntry(),
             KeyWatcher = nameEntry,
             PadWatcher = context.Find<IPadWatcher>(),
