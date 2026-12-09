@@ -37,6 +37,56 @@ public sealed class ObjectiveDataTests
         Assert.Equal([new ObjectiveWaypoint("f_0001_001", 1, 1, 3, Y: 2194.9f, Build: "548ddc95")], waypoints);
     }
 
+    // #1097: a draft, mined from the game's data for a walk to verify, may cover a run of rows (a shop's way out is the
+    // same at every row).
+    [Fact]
+    public void ADraftWaypointIsMarkedAndMayCoverARunOfRows()
+    {
+        var waypoints = ObjectiveData.ParseWaypoints("""
+            { "waypoints": [ { "field": "f_0011_004", "row": 2, "lastRow": 4, "x": 1, "z": 2, "draft": true } ] }
+            """);
+
+        Assert.Equal([2, 3, 4], waypoints.Select(waypoint => waypoint.Row));
+        Assert.All(waypoints, waypoint => Assert.True(waypoint.Draft));
+        Assert.All(waypoints, waypoint => Assert.Equal((1f, 2f), (waypoint.X, waypoint.Z)));
+        Assert.False(ObjectiveData.ParseWaypoints("""
+            { "waypoints": [ { "field": "f_0011_004", "row": 2, "x": 1, "z": 2, "draft": false } ] }
+            """).Single().Draft);
+    }
+
+    // #1097: a hand-placed waypoint always wins; the drafts on its field and row are left out, wherever they are in the
+    // file, and the drafts on the other rows stay.
+    [Fact]
+    public void AHandPlacedWaypointReplacesTheDraftsOnItsFieldAndRow()
+    {
+        var waypoints = ObjectiveData.ParseWaypoints("""
+            { "waypoints": [
+              { "field": "f_0150_006", "row": 4, "lastRow": 6, "x": 1, "z": 1, "draft": true },
+              { "field": "f_0150_006", "row": 5, "x": 2, "z": 2 },
+              { "field": "f_0150_007", "row": 5, "x": 3, "z": 3, "draft": true } ] }
+            """);
+
+        Assert.Equal(
+            [("f_0150_006", 4, 1f, true), ("f_0150_006", 6, 1f, true), ("f_0150_006", 5, 2f, false), ("f_0150_007", 5, 3f, true)],
+            waypoints.Select(w => (w.Field, w.Row, w.X, w.Draft)));
+    }
+
+    [Theory]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "draft": "yes" } ] }""",
+        "waypoints.json: f_0001_001: draft must be true or false")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 3, "lastRow": 2, "x": 0, "z": 0 } ] }""",
+        "waypoints.json: f_0001_001: lastRow must be a whole number from row to row + 1000")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 3, "lastRow": 1004, "x": 0, "z": 0 } ] }""",
+        "waypoints.json: f_0001_001: lastRow must be a whole number from row to row + 1000")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 3, "lastRow": 4.5, "x": 0, "z": 0 } ] }""",
+        "waypoints.json: f_0001_001: lastRow must be a whole number from row to row + 1000")]
+    public void ADraftOrRowRunOutsideTheSchemaIsRefused(string json, string problem)
+    {
+        var refused = Assert.Throws<FormatException>(() => ObjectiveData.ParseWaypoints(json));
+
+        Assert.StartsWith(problem, refused.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("not json", "map-to-world.json: isn't JSON")]
     [InlineData("""{ "fields": [] }""", "map-to-world.json: must hold one object with maps, a list")]

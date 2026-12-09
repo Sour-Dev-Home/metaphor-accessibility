@@ -176,6 +176,11 @@ public sealed class ObjectiveGuide
             return new(null, LoadingText);
         }
         var markers = markerPoints.Open(field, row) ? markerPoints.For(loaded, row).ToList() : [];
+        if (markers.Count > 0 && next is { Draft: true })
+        {
+            // A draft (#1097) is our guess from the game's data; the game's own marker for the row wins.
+            places.Clear();
+        }
         var spot = new MapSpot(id, field, pose.Y);
         foreach (var marker in markers)
         {

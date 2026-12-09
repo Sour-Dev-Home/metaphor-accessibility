@@ -144,6 +144,18 @@ public sealed class ObjectiveLookAheadTests
         Assert.True(answer.Ahead);
     }
 
+    // #1097: a draft is a field's way out at every row, not where a row's objective is, so the travel map and the
+    // look-ahead never head for it.
+    [Fact]
+    public void ADraftWaypointDoesNotMakeAFieldARowsTarget()
+    {
+        var index = new ObjectiveFieldIndex(Points(),
+            [new("f_0011_004", 2, 0, 0, Draft: true), new("f_0011_004", 3, 0, 0, Draft: true), new("f_0001_003", 3, 0, 0)], []);
+
+        Assert.Empty(index.Fields(2));
+        Assert.Equal(["f_0001_003"], index.Fields(3));
+    }
+
     [Fact]
     public void WithoutAMapOrAPlaceItSaysWhy()
     {

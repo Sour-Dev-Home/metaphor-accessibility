@@ -24,6 +24,9 @@ public enum TargetSource
 
     /// <summary>The exit fallback (testing).</summary>
     Exit,
+
+    /// <summary>A draft waypoint of <c>waypoints.json</c> (#1097), mined from the game's data and not yet walked.</summary>
+    Draft,
 }
 
 /// <summary>One line of the route check (#652): an objective row on a field, in one dungeon state, what the key
@@ -90,7 +93,7 @@ public static class ObjectiveRouteCheck
 
     /// <summary>The fields row <paramref name="row"/> leads through, in first-seen order: those holding a trigger whose
     /// step is after the row's flag and at most the next row's, those with a kind-4 marker for the row in
-    /// <paramref name="markers"/> (field to its points), and those with a waypoint for it.</summary>
+    /// <paramref name="markers"/> (field to its points), and those with a hand-placed waypoint for it.</summary>
     public static IReadOnlyList<string> FieldsFor(
         IReadOnlyList<MainMissionRow> rows, int row, StoryTriggers triggers,
         IReadOnlyDictionary<string, IReadOnlyList<MapIconPoint>> markers, IReadOnlyList<ObjectiveWaypoint> waypoints)
@@ -120,7 +123,8 @@ public static class ObjectiveRouteCheck
                 Add(field);
             }
         }
-        foreach (var waypoint in waypoints.Where(w => w.Row == row))
+        // A draft (#1097) covers a field's way out at every row, so it says nothing of where the row leads.
+        foreach (var waypoint in waypoints.Where(w => w.Row == row && !w.Draft))
         {
             Add(waypoint.Field);
         }
@@ -306,9 +310,11 @@ public static class ObjectiveRouteCheck
                     var plain = Guide().Find(map, pose);
                     if (Target(plain) is { } found)
                     {
-                        var waypoint = guiding.Any(w => w.Field == field && w.Row == row &&
+                        var waypoint = guiding.FirstOrDefault(w => w.Field == field && w.Row == row &&
                             Math.Abs(w.X - found.X) < 0.5 && Math.Abs(w.Z - found.Z) < 0.5);
-                        return (waypoint ? TargetSource.Waypoint : TargetSource.Marker, Place(found), found);
+                        var source = waypoint is null ? TargetSource.Marker
+                            : waypoint.Draft ? TargetSource.Draft : TargetSource.Waypoint;
+                        return (source, Place(found), found);
                     }
                     (storyOn, exitsOn) = (true, false);
                     if (Target(Guide().Find(map, pose)) is { } story)
@@ -339,6 +345,7 @@ public static class ObjectiveRouteCheck
     private static string Name(TargetSource source) => source switch
     {
         TargetSource.Waypoint => "waypoint",
+        TargetSource.Draft => "draft waypoint",
         TargetSource.Marker => "marker",
         TargetSource.Story => "story guess",
         TargetSource.Exit => "exit fallback",

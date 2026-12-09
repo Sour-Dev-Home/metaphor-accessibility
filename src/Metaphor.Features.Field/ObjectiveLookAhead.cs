@@ -30,7 +30,8 @@ public static class ObjectiveLookAhead
     }
 }
 
-/// <summary>Which fields hold a target for a row (#1593), from what the mod already has: the hand-written waypoints and
+/// <summary>Which fields hold a target for a row (#1593), from what the mod already has: the hand-placed waypoints (not
+/// the drafts, #1097) and
 /// marker gates (<c>waypoints.json</c>) and the game's markers of every field read so far
 /// (<see cref="MapIconPointSource"/>). A later row's gates aren't checked, as its flags aren't set yet. Thread-safe.
 /// </summary>
@@ -53,7 +54,9 @@ public sealed class ObjectiveFieldIndex(
             markerGates.Any(marker => marker.Field == field && marker.Row == row && Shut(marker.Gate));
         return
         [
-            .. waypoints.Where(waypoint => waypoint.Row == row && !Shut(waypoint.Gate)).Select(waypoint => waypoint.Field)
+            // A draft (#1097) is a field's way out at every row, not where the row's objective is.
+            .. waypoints.Where(waypoint => waypoint.Row == row && !waypoint.Draft && !Shut(waypoint.Gate))
+                .Select(waypoint => waypoint.Field)
                 .Concat(markerGates.Where(marker => marker.Row == row && !Shut(marker.Gate)).Select(marker => marker.Field))
                 .Concat(points.Loaded()
                     .Where(field => field.Points.Points.Any(point => point.Kind == MapIconPoints.MissionKind && point.Index == row))

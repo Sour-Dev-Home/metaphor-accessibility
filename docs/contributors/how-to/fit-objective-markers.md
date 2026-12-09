@@ -93,6 +93,13 @@ is on, and `build`, the game build it was logged on (`"548ddc95"`, lower-case he
 build. `O` guides to the nearest marker, or to a route's next waypoint (below), for the row. The field tests check
 both files' schema (`ObjectiveDataTests`), and the dev log names a file the mod left out.
 
+A waypoint mined from the game's data rather than walked is marked `"draft": true` (#1097), and may cover a run of
+rows with `lastRow` (a shop's way out is the same at every row). A draft guides like any waypoint, but a hand-placed
+waypoint on the same field and row replaces it, the game's marker for the row wins over it, and the travel map's
+look-ahead ignores it. To confirm one, walk it as its finding says
+([draft waypoints](../../findings/objective-draft-waypoints-chapter-1-static.md)), then drop `"draft"`, or record the
+right spot with `F9` for that row.
+
 ### Lead along a route
 
 The open waypoints of one row on one field are a route, in the file's order: `O` leads to the point after the last
