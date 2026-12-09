@@ -368,6 +368,16 @@ public sealed class NameEntrySpeechTests
     }
 
     [Fact]
+    public void ThePromptUpIsThePlayersOrTheProtagonistsByTheFramesFlag()
+    {
+        Frame("", player: true);
+        Assert.True(speech.PlayerName());
+
+        Frame("", player: false, entry: Entry + 1);
+        Assert.False(speech.PlayerName());
+    }
+
+    [Fact]
     public void AFramesTextNeverShowsInItsDescription() =>
         Assert.Equal("player=1 chars=3", new NameEntryFrame(Entry, playerName: true, "Ada").ToString());
 
@@ -384,7 +394,7 @@ public sealed class NameEntrySpeechTests
         var before = announcer.Said.Count;
 
         Assert.Equal(0, keyboard.Pad(0, 0x4000, made: true));
-        Assert.Equal([new Announcement(NameEntryKeyboard.Opening, Interrupt: true)], announcer.Said.Skip(before));
+        Assert.Equal([new Announcement(NameEntryKeyboard.OpeningFor(playerName: false), Interrupt: true)], announcer.Said.Skip(before));
     }
 
     [Fact]

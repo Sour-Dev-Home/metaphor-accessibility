@@ -14,6 +14,10 @@ public interface INameEntryScreen
     /// <summary>Whether the typing step is up right now.</summary>
     bool Typing();
 
+    /// <summary>Whether the prompt up asks for the player's own name rather than the protagonist's: the frame's
+    /// <c>isPlayerNameEntry</c> flag, logged as <c>player=1</c> or <c>player=0</c> (#1789).</summary>
+    bool PlayerName();
+
     /// <summary>The box's text, or null when it is empty.</summary>
     string? LastName();
 
@@ -39,10 +43,19 @@ public interface INameEntryScreen
 public sealed class NameEntryKeyboard : IInputControls
 {
     /// <summary>The ready-made name: short, common in English and given to people of any gender.</summary>
-    public const string ReadyName = "Alex";
+    public const string PlayerReadyName = "Alex";
+
+    /// <summary>The ready name at the protagonist's prompt: the game's stock protagonist name (#1789, maintainer's
+    /// decision).</summary>
+    public const string ProtagonistReadyName = "Will";
+
+    /// <summary>The ready name for the prompt up: the player's own name or the protagonist's
+    /// (<see cref="INameEntryScreen.PlayerName"/>).</summary>
+    public static string ReadyNameFor(bool playerName) => playerName ? PlayerReadyName : ProtagonistReadyName;
 
     /// <summary>Said when the keyboard opens, on the ready name.</summary>
-    public const string Opening = "On-screen keyboard. Ready name, " + ReadyName + ". Press A to use it. " +
+    public static string OpeningFor(bool playerName) =>
+        "On-screen keyboard. Ready name, " + ReadyNameFor(playerName) + ". Press A to use it. " +
         "D-pad moves, A types, B deletes, Y capitals, X reads, Start finishes.";
 
     /// <summary>Said for B, or Start, while nothing is typed: nothing is sent.</summary>
@@ -114,7 +127,7 @@ public sealed class NameEntryKeyboard : IInputControls
                 open = true;
                 grid.Reset();
                 hidden |= pressed;
-                said.Add(new Announcement(Opening, Interrupt: true));
+                said.Add(new Announcement(OpeningFor(screen.PlayerName()), Interrupt: true));
             }
             else if (open)
             {
@@ -285,7 +298,8 @@ public sealed class NameEntryKeyboard : IInputControls
                 return;
             }
         }
-        foreach (var character in ReadyName)
+        var ready = ReadyNameFor(screen.PlayerName());
+        foreach (var character in ready)
         {
             if (!post(character))
             {
@@ -294,7 +308,7 @@ public sealed class NameEntryKeyboard : IInputControls
         }
         if (post(NameEntryCharacters.Enter))
         {
-            Close(said, $"{ReadyName}. {NameEntrySpeech.PadConfirmHint}");
+            Close(said, $"{ready}. {NameEntrySpeech.PadConfirmHint}");
         }
     }
 
@@ -314,7 +328,7 @@ public sealed class NameEntryKeyboard : IInputControls
 
     private string Spoken(KeyboardKey key) => key.Kind switch
     {
-        KeyboardKeyKind.ReadyName => $"Ready name, {ReadyName}",
+        KeyboardKeyKind.ReadyName => $"Ready name, {ReadyNameFor(screen.PlayerName())}",
         KeyboardKeyKind.Character => key.Character switch
         {
             '-' => "dash",

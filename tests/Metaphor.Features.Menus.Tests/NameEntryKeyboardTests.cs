@@ -79,9 +79,46 @@ public sealed class NameEntryKeyboardTests
         var handed = Press(Down);
 
         Assert.Equal(0, handed);
-        Assert.Equal([new Announcement(NameEntryKeyboard.Opening, Interrupt: true)], announcer.Said);
-        Assert.Contains("Ready name, Alex", NameEntryKeyboard.Opening, StringComparison.Ordinal);
+        Assert.Equal([new Announcement(NameEntryKeyboard.OpeningFor(playerName: true), Interrupt: true)], announcer.Said);
+        Assert.Contains("Ready name, Alex", NameEntryKeyboard.OpeningFor(playerName: true), StringComparison.Ordinal);
         Assert.Empty(posted);
+    }
+
+    [Fact]
+    public void AtTheProtagonistsPromptTheOpeningNamesWill()
+    {
+        screen.Player = false;
+
+        Press(Down);
+
+        Assert.Contains("Ready name, Will", Last, StringComparison.Ordinal);
+        Assert.DoesNotContain("Alex", Last, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AtTheProtagonistsPromptTheReadyNameKeySaysWill()
+    {
+        screen.Player = false;
+        Open();
+
+        Moves(Left);
+        Moves(Up, Up, Up);
+
+        Assert.Equal("Ready name, Will", Last);
+    }
+
+    [Fact]
+    public void AtTheProtagonistsPromptAOnTheReadyNameSendsWill()
+    {
+        screen.Player = false;
+        Open();
+        screen.Text = "Zz";
+
+        Press(A);
+
+        Assert.Equal(['\b', '\b', 'W', 'i', 'l', 'l', '\r'], posted);
+        Assert.Equal(new Announcement("Will. " + NameEntrySpeech.PadConfirmHint, Interrupt: true, Private: true),
+            announcer.Said[^1]);
     }
 
     [Fact]
@@ -295,7 +332,7 @@ public sealed class NameEntryKeyboardTests
         screen.Typing = true;
         Press(A);
 
-        Assert.Equal(NameEntryKeyboard.Opening, Last);
+        Assert.Equal(NameEntryKeyboard.OpeningFor(playerName: true), Last);
     }
 
     [Fact]
@@ -373,6 +410,10 @@ public sealed class NameEntryKeyboardTests
         public bool Typing { get; set; } = true;
 
         public string Text { get; set; } = "";
+
+        public bool Player { get; set; } = true;
+
+        bool INameEntryScreen.PlayerName() => Player;
 
         public bool OnScreen() => OnScreenNow;
 
