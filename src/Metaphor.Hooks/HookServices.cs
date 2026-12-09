@@ -8,6 +8,7 @@ using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
+using Metaphor.Core.Recording;
 using Metaphor.Core.Settings;
 using Metaphor.Features.Battle;
 using Metaphor.Features.Field;
@@ -322,13 +323,19 @@ internal sealed record HookServices
     /// <summary>Dev mode as the entry point read it (ADR 0034); off unless handed on.</summary>
     public DevMode DevMode { get; init; } = DevMode.Off;
 
+    /// <summary>Dev mode's recorder (#1872), which the input frame records each read to; none unless handed on.
+    /// </summary>
+    public IRecorder Recorder { get; init; } = NoRecorder.Instance;
+
     /// <summary>Services for the mod in <paramref name="modFolder"/>; see <see cref="HookServicesBuilder.Speaking"/>.
     /// </summary>
     public static HookServices Speaking(
         IReadOnlyList<IFeatureModule> modules, StoppableAnnouncer stoppable, ICuePlayer cues, SettingsReloader settings,
         ReportLog? report, MessageLog? log, string modFolder, ModLog? modLog = null, ISettingsStore? store = null,
-        IVolumeDuck? gameVolume = null, string? configFolder = null, DevMode? devMode = null) => HookServicesBuilder.Speaking(
-        modules, stoppable, cues, settings, report, log, modFolder, modLog, store, gameVolume, configFolder, devMode);
+        IVolumeDuck? gameVolume = null, string? configFolder = null, DevMode? devMode = null,
+        IRecorder? recorder = null) => HookServicesBuilder.Speaking(
+        modules, stoppable, cues, settings, report, log, modFolder, modLog, store, gameVolume, configFolder, devMode,
+        recorder);
 }
 
 /// <summary>A name entry observer that ignores every update: what the hook reports to when no feature listens.</summary>

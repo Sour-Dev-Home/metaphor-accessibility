@@ -7,7 +7,7 @@ namespace Metaphor.Core.Tests.Navigation;
 /// <summary>A made-up flat mesh of 20-unit cells, a climb of 50 and tiles of 16 × 16 cells: a main area of
 /// <c>MainColumns</c> × <c>Rows</c> tiles and, one missing tile column to its east, a second area of
 /// <c>OtherColumns</c> × <c>OtherRows</c>, joined only by one crossable gap. <see cref="Build"/>'s defaults are
-/// f_0150_001's size (data/fields/chapter1-geometry.json: 723,210 walkable cells, the biggest area 522,035): 522,240
+/// f_0150_001's size (data/fields/maps/f_0150_001.json: 723,210 walkable cells, the biggest area 522,035): 522,240
 /// cells and 198,400. No game data.</summary>
 internal sealed record BigField(
     WalkGraph Graph, int Tiles, int Cells, int MainCells, FieldLinks Links, Vector3 OtherGoalAt)

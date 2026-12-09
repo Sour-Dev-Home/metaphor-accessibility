@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0162_002",
+      "maps": [578],
+      "nav": {"tiles": 2331, "cells": 466746, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 23101, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 466746, "min": [-15579.8, -2108.5, -5715.8], "max": [14300.2, 1920.5, 27644.2]}
+      ],
+      "gaps": [],
+      "volumes": [
+        {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [-297.9, 56.8, -856.7], "size": [1500.0, 100.0, 500.0], "turn": 15.0, "area": 0, "to": {"map": 577, "position": 1, "field": "f_0162_001", "at": [1466.0, -247.0, 5358.0]}},
+        {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [-12225.6, -1795.2, 24626.4], "size": [300.0, 100.0, 100.0], "turn": 21.0, "area": 0, "to": null},
+        {"name": "w_3", "function": "w_3", "kind": 1, "requires": null, "done": null, "at": [11832.0, -974.8, 19196.8], "size": [300.0, 100.0, 100.0], "turn": 52.0, "area": 0, "to": null},
+        {"name": "w_4", "function": "w_4", "kind": 1, "requires": null, "done": null, "at": [283.9, -1045.8, 24008.9], "size": [300.0, 100.0, 100.0], "turn": 43.0, "area": 0, "to": null},
+        {"name": "w_5", "function": "w_5", "kind": 1, "requires": null, "done": null, "at": [-10296.1, -871.1, 4583.7], "size": [300.0, 100.0, 100.0], "turn": 43.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [22.9, -6.9, 69.0], "area": 0},
+        {"index": 1, "at": [-12598.4, -1804.3, 23353.2], "area": 0},
+        {"index": 2, "at": [10959.0, -982.9, 18337.1], "area": 0},
+        {"index": 3, "at": [-583.5, -1062.9, 22994.7], "area": 0},
+        {"index": 4, "at": [-9497.6, -884.5, 5867.9], "area": 0}
+      ],
+      "doors": []
+    }
+  ]
+}

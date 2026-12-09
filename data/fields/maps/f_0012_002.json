@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0012_002",
+      "maps": [29],
+      "nav": {"tiles": 17, "cells": 535, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 777, "sourceTail": [0, 0], "smallAreas": 8, "smallCells": 59},
+      "areas": [
+        {"id": 0, "cells": 303, "min": [-626.0, -15.7, -133.6], "max": [54.0, 2.3, 226.4]},
+        {"id": 1, "cells": 173, "min": [-1166.0, 2.3, 626.4], "max": [-606.0, 2.3, 726.4]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-206.0, 2.3, 226.4], "end": [-606.0, 2.3, 626.4], "across": 565.7, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_000", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [-67.1, 34.3, 216.9], "size": [182.0, 245.0, 100.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_001", "function": "Col_Fireplace", "kind": 2, "requires": null, "done": null, "at": [-848.4, -16.6, 428.8], "size": [180.0, 100.0, 100.0], "turn": 0.0, "area": null, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [-115.7, 0.0, 0.0], "area": 0},
+        {"index": 1, "at": [-161.2, 0.0, 0.0], "area": 0},
+        {"index": 2, "at": [-424.0, 1.0, 14.1], "area": 0},
+        {"index": 3, "at": [-321.6, 0.0, 649.8], "area": null}
+      ],
+      "doors": [
+        {"id": 9, "name": "INN01_CLIFF01", "label": "1EC94E3293E212DA1C00FE55E141AE4C", "at": [165.0, 0.0, 0.0], "to": {"map": 5, "position": 4, "field": "f_0002_001", "at": [-4466.4, 180.0, 4083.9]}},
+        {"id": 8, "name": "INN01_INN02", "label": "58B41A2C3D08A28D644BAF9F7A04217D", "at": [-520.0, 0.0, 670.0], "to": {"map": 452, "position": 0, "field": "f_0012_001", "at": [85.9, 0.9, 206.4]}}
+      ]
+    }
+  ]
+}

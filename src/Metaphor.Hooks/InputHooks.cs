@@ -1,4 +1,5 @@
 using Metaphor.Core.Input;
+using Metaphor.Core.Recording;
 
 namespace Metaphor.Hooks;
 
@@ -36,8 +37,19 @@ internal sealed class GameInputReads(DialogueWindowPointer window, MenusOpenRead
     /// the dialogue, the field (#181); and its key and pad watchers. While a name entry screen is up, the keys that
     /// type a name reach no control (#807). The shoulder taps take each pad read after the controls (#811). While the
     /// settings menu is open the game gets nothing (#754). The pad's A on name entry becomes one Enter press (#1106).</summary>
-    public static InputFrame Frame(HookServices services) =>
-        new(new GameInputReads(services.DialogueWindow, services.MenusOpen), services.MenuScreens, services.Controls,
-            services.KeyWatcher, services.PadWatcher, services.LastDevice, services.NameEntryUp, services.ShoulderTaps,
-            services.InputBlock, services.NameEntryEnter);
+    public static InputFrame Frame(HookServices services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        // In dev mode each read and the game state it asks about are recorded (#1872).
+        IGameInputState game = new GameInputReads(services.DialogueWindow, services.MenusOpen);
+        if (services.Recorder.IsOn)
+        {
+            game = new RecordedGameInputState(game, new RecordingBoundary(services.Recorder));
+        }
+        return new(game, services.MenuScreens, services.Controls, services.KeyWatcher, services.PadWatcher,
+            services.LastDevice, services.NameEntryUp, services.ShoulderTaps, services.InputBlock, services.NameEntryEnter)
+        {
+            Recorder = services.Recorder,
+        };
+    }
 }

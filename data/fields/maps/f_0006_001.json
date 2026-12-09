@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0006_001",
+      "maps": [18],
+      "nav": {"tiles": 4411, "cells": 1060302, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 5414, "sourceTail": [0, 0], "smallAreas": 53, "smallCells": 205},
+      "areas": [
+        {"id": 0, "cells": 1003044, "min": [-12610.0, -1034.4, -10710.0], "max": [11210.0, 1437.6, 12970.0]},
+        {"id": 1, "cells": 56400, "min": [-3170.0, -38.4, -4210.0], "max": [1570.0, 63.6, 6510.0]},
+        {"id": 2, "cells": 343, "min": [-3190.0, -953.4, -10570.0], "max": [-2170.0, -641.4, -10250.0]},
+        {"id": 3, "cells": 159, "min": [-5050.0, -953.4, -10130.0], "max": [-4150.0, -773.4, -9870.0]},
+        {"id": 4, "cells": 151, "min": [-470.0, -8.4, 2170.0], "max": [-130.0, 78.6, 2630.0]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [1150.0, 0.6, 470.0], "end": [1050.0, 0.6, 590.0], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [770.0, -5.4, 1370.0], "end": [670.0, -5.4, 1490.0], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [1350.0, 0.6, 1670.0], "end": [1450.0, 0.6, 1790.0], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [1330.0, -2.4, 3770.0], "end": [1210.0, -2.4, 3870.0], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-1730.0, -689.4, -10430.0], "end": [-2170.0, -737.4, -10450.0], "across": 440.5, "rise": -48.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 3, "start": [-3910.0, -500.4, -9950.0], "end": [-4150.0, -773.4, -10090.0], "across": 277.8, "rise": -273.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 4, "start": [-490.0, 30.6, 2370.0], "end": [-470.0, 39.6, 2410.0], "across": 44.7, "rise": 9.0, "surface": true, "wall": false, "crossable": true},
+        {"from": 1, "to": 4, "start": [-90.0, -8.4, 2090.0], "end": [-210.0, -8.4, 2190.0], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 4, "start": [130.0, -5.4, 2830.0], "end": [-190.0, 21.6, 2630.0], "across": 377.4, "rise": 27.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_000", "function": "Col_Goto_wood", "kind": 1, "requires": null, "done": null, "at": [895.9, -14.0, 4249.0], "size": [1200.0, 200.0, 150.0], "turn": -10.0, "area": 1, "to": {"map": 19, "position": 0, "field": "f_0006_002", "at": [572.1, 148.8, 1540.9]}},
+        {"name": "collision_001", "function": "Col_Stop", "kind": 1, "requires": null, "done": null, "at": [-1160.5, -9.0, 1446.3], "size": [800.0, 100.0, 100.0], "turn": 40.0, "area": 1, "to": null},
+        {"name": "collision_002", "function": "cambox_01", "kind": 1, "requires": null, "done": null, "at": [543.3, -50.0, 2446.0], "size": [100.0, 2000.0, 400.0], "turn": 90.0, "area": 1, "to": null},
+        {"name": "collision_001_01", "function": "Col_Stop_01", "kind": 1, "requires": null, "done": null, "at": [-559.0, -9.0, 941.6], "size": [800.0, 100.0, 100.0], "turn": 40.0, "area": 1, "to": null},
+        {"name": "collision_001_02", "function": "Col_Stop_02", "kind": 1, "requires": null, "done": null, "at": [44.9, -8.0, 435.4], "size": [800.0, 100.0, 100.0], "turn": 40.0, "area": 1, "to": null},
+        {"name": "collision_001_03", "function": "Col_Stop_03", "kind": 1, "requires": null, "done": null, "at": [628.5, -7.7, -54.1], "size": [800.0, 100.0, 100.0], "turn": 40.0, "area": 1, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [239.0, -22.1, 1446.4], "area": 1},
+        {"index": 1, "at": [905.5, -17.5, 3466.7], "area": 1},
+        {"index": 2, "at": [-444.9, -20.8, 1592.5], "area": 1},
+        {"index": 3, "at": [672.4, -16.5, 2975.1], "area": 1},
+        {"index": 4, "at": [-96.4, -12.6, 1279.1], "area": 1},
+        {"index": 5, "at": [153.4, -23.6, 1031.8], "area": 1},
+        {"index": 6, "at": [558.2, -13.0, 651.4], "area": 1}
+      ],
+      "doors": []
+    }
+  ]
+}

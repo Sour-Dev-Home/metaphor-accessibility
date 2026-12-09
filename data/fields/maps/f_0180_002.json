@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0180_002",
+      "maps": [285],
+      "nav": {"tiles": 2709, "cells": 404656, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 104353, "sourceTail": [0, 0], "smallAreas": 30, "smallCells": 451},
+      "areas": [
+        {"id": 0, "cells": 356847, "min": [-7320.0, -7874.0, -949.0], "max": [9320.0, 19.0, 16331.0]},
+        {"id": 1, "cells": 22010, "min": [-2320.0, -4217.0, 7671.0], "max": [6320.0, -3836.0, 12331.0]},
+        {"id": 2, "cells": 9702, "min": [-2320.0, -5342.0, 9611.0], "max": [3320.0, -5297.0, 11331.0]},
+        {"id": 3, "cells": 4091, "min": [4680.0, -6749.0, 4671.0], "max": [5320.0, -6467.0, 7511.0]},
+        {"id": 4, "cells": 3609, "min": [-1380.0, -6749.0, 5611.0], "max": [2380.0, -6749.0, 9371.0]},
+        {"id": 5, "cells": 3609, "min": [-1380.0, -4217.0, 5611.0], "max": [2380.0, -4217.0, 9371.0]},
+        {"id": 6, "cells": 3609, "min": [-1380.0, -1685.0, 5611.0], "max": [2380.0, -1685.0, 9371.0]},
+        {"id": 7, "cells": 56, "min": [-3560.0, -2417.0, 3431.0], "max": [-3440.0, -2417.0, 3571.0]},
+        {"id": 8, "cells": 56, "min": [-560.0, -7199.0, 6431.0], "max": [-440.0, -7199.0, 6571.0]},
+        {"id": 9, "cells": 56, "min": [440.0, -7199.0, 6431.0], "max": [560.0, -7199.0, 6571.0]},
+        {"id": 10, "cells": 56, "min": [-5560.0, -2417.0, 7431.0], "max": [-5440.0, -2417.0, 7571.0]},
+        {"id": 11, "cells": 56, "min": [-560.0, -7199.0, 7431.0], "max": [-440.0, -7199.0, 7571.0]},
+        {"id": 12, "cells": 56, "min": [440.0, -7199.0, 7431.0], "max": [560.0, -7199.0, 7571.0]},
+        {"id": 13, "cells": 56, "min": [4440.0, -2135.0, 7431.0], "max": [4560.0, -2135.0, 7571.0]},
+        {"id": 14, "cells": 56, "min": [-5560.0, -2417.0, 8431.0], "max": [-5440.0, -2417.0, 8571.0]},
+        {"id": 15, "cells": 56, "min": [-560.0, -7199.0, 8431.0], "max": [-440.0, -7199.0, 8571.0]},
+        {"id": 16, "cells": 56, "min": [440.0, -7199.0, 8431.0], "max": [560.0, -7199.0, 8571.0]},
+        {"id": 17, "cells": 56, "min": [-6560.0, -167.0, 11431.0], "max": [-6440.0, -167.0, 11571.0]},
+        {"id": 18, "cells": 56, "min": [-6560.0, -167.0, 12431.0], "max": [-6440.0, -167.0, 12571.0]},
+        {"id": 19, "cells": 56, "min": [5440.0, -1010.0, 13431.0], "max": [5560.0, -1010.0, 13571.0]}
+      ],
+      "gaps": [
+        {"from": 4, "to": 8, "start": [-520.0, -6749.0, 5951.0], "end": [-520.0, -7199.0, 6431.0], "across": 480.0, "rise": -450.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 4, "to": 8, "start": [-520.0, -6749.0, 7031.0], "end": [-520.0, -7199.0, 6551.0], "across": 480.0, "rise": -450.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 4, "to": 9, "start": [480.0, -6749.0, 5951.0], "end": [480.0, -7199.0, 6431.0], "across": 480.0, "rise": -450.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 4, "to": 9, "start": [480.0, -6749.0, 7031.0], "end": [480.0, -7199.0, 6551.0], "across": 480.0, "rise": -450.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 4, "to": 11, "start": [-520.0, -6749.0, 6951.0], "end": [-520.0, -7199.0, 7431.0], "across": 480.0, "rise": -450.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 4, "to": 11, "start": [-520.0, -6749.0, 8031.0], "end": [-520.0, -7199.0, 7551.0], "across": 480.0, "rise": -450.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 4, "to": 12, "start": [480.0, -6749.0, 6951.0], "end": [480.0, -7199.0, 7431.0], "across": 480.0, "rise": -450.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 4, "to": 12, "start": [480.0, -6749.0, 8031.0], "end": [480.0, -7199.0, 7551.0], "across": 480.0, "rise": -450.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 4, "to": 15, "start": [-520.0, -6749.0, 7951.0], "end": [-520.0, -7199.0, 8431.0], "across": 480.0, "rise": -450.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 4, "to": 15, "start": [-520.0, -6749.0, 9031.0], "end": [-520.0, -7199.0, 8551.0], "across": 480.0, "rise": -450.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 4, "to": 16, "start": [480.0, -6749.0, 7951.0], "end": [480.0, -7199.0, 8431.0], "across": 480.0, "rise": -450.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 4, "to": 16, "start": [480.0, -6749.0, 9031.0], "end": [480.0, -7199.0, 8551.0], "across": 480.0, "rise": -450.0, "surface": false, "wall": false, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_000", "function": "c000_body", "kind": 2, "requires": null, "done": null, "at": [-2225.5, -843.8, 13842.2], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_001", "function": "c001_body", "kind": 2, "requires": null, "done": null, "at": [6612.6, -2531.2, 8857.4], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_002", "function": "c002_body", "kind": 2, "requires": null, "done": null, "at": [-6223.1, -3084.9, 5300.3], "size": [500.0, 500.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_003", "function": "c003_body", "kind": 2, "requires": null, "done": null, "at": [2439.0, -5341.7, 4772.3], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_004", "function": "c004_QUEST_046_talk_01", "kind": 1, "requires": "0x335e", "done": null, "at": [5.0, 0.0, 150.0], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_005", "function": "c005_QUEST_046_talk_02", "kind": 1, "requires": "0x335f", "done": null, "at": [5500.0, -2812.5, 8000.0], "size": [1000.0, 100.0, 100.0], "turn": -90.0, "area": 0, "to": null},
+        {"name": "collision_006", "function": "c006_QUEST_046_talk_03", "kind": 1, "requires": "0x3360", "done": null, "at": [3500.0, -5343.8, 8000.0], "size": [100.0, 1000.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.0, 0.0], "area": 0},
+        {"index": 1, "at": [0.0, -7875.0, 14000.0], "area": 0},
+        {"index": 2, "at": [185.4, -7875.0, 11389.1], "area": 0}
+      ],
+      "doors": [
+        {"id": 1, "name": "door_0001", "label": null, "at": [0.0, 0.0, -500.0], "to": {"map": 284, "position": 1, "field": "f_0180_001", "at": [0.0, 0.0, 2150.0]}},
+        {"id": 2, "name": "door_0002", "label": null, "at": [0.0, -7875.0, 12500.0], "to": null}
+      ]
+    }
+  ]
+}

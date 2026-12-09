@@ -12,13 +12,22 @@ public static class GeometryJson
     /// <summary>The game build the data was read from.</summary>
     public const string Build = "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504";
 
-    /// <summary>The JSON for <paramref name="fields"/>.</summary>
-    public static string Write(IEnumerable<FieldGeometryData> fields)
+    /// <summary>The source line of a file written for chosen fields.</summary>
+    public const string DefaultSource = "tools/Metaphor.FieldGeometry, docs/findings/field-geometry-chapter1-static.md";
+
+    /// <summary>The JSON for <paramref name="fields"/>, led by <paramref name="format"/> when given (the world model's
+    /// files, #1869) and <paramref name="source"/>.</summary>
+    public static string Write(IEnumerable<FieldGeometryData> fields, int? format = null, string source = DefaultSource)
     {
         ArgumentNullException.ThrowIfNull(fields);
-        var text = new StringBuilder();
-        text.Append("{\n  \"build\": ").Append(Str(Build)).Append(",\n");
-        text.Append("  \"source\": \"tools/Metaphor.FieldGeometry, docs/findings/field-geometry-chapter1-static.md\",\n");
+        ArgumentNullException.ThrowIfNull(source);
+        var text = new StringBuilder("{\n");
+        if (format is { } version)
+        {
+            text.Append("  \"format\": ").Append(Int(version)).Append(",\n");
+        }
+        text.Append("  \"build\": ").Append(Str(Build)).Append(",\n");
+        text.Append("  \"source\": ").Append(Str(source)).Append(",\n");
         text.Append("  \"fields\": [\n");
         var first = true;
         foreach (var field in fields)

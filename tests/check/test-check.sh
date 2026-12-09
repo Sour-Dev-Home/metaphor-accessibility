@@ -213,12 +213,25 @@ test_blocks_staged_cpk() {
 
 test_blocks_every_game_extension_even_uppercase() {
   local ext
-  for ext in pak exe DLL asi dmp mdmp gpr gzf gbf idb i64 til nam id0 id1 id2 bndb dd64 mp4 MKV webm mov avi m4v flv vtt srt; do
+  for ext in pak exe DLL asi dmp mdmp gpr gzf gbf idb i64 til nam id0 id1 id2 bndb dd64 mp4 MKV webm mov avi m4v flv vtt srt mrec; do
     new_repo
     printf 'x' > "file.$ext"
     git add -f "file.$ext"
     run_check fast
     expect 1 "game content" "file.$ext"
+  done
+}
+
+# #1872: a raw recording renamed to another extension is still caught by its name, in any folder.
+test_blocks_a_raw_recording_by_name() {
+  local name
+  for name in recording-mark-3.gz tests/fixtures/Recording-Mark-12.jsonl; do
+    new_repo
+    mkdir -p "$(dirname "$name")"
+    printf 'x' > "$name"
+    git add -f "$name"
+    run_check fast
+    expect 1 "game content" "$name" "raw recording name"
   done
 }
 

@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0153_005",
+      "maps": [160],
+      "nav": {"tiles": 265, "cells": 53047, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 4052, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 26556, "min": [-1014.0, -1236.2, -5716.4], "max": [1026.0, 2.8, 3023.6]},
+        {"id": 1, "cells": 15881, "min": [-3774.0, 2.8, -536.4], "max": [-374.0, 2.8, 2163.6]},
+        {"id": 2, "cells": 10610, "min": [-534.0, 2.8, -536.4], "max": [1826.0, 2.8, 3783.6]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-1014.0, 2.8, -536.4], "end": [-1254.0, 2.8, -536.4], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-1014.0, 2.8, 63.6], "end": [-1254.0, 2.8, 63.6], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-1014.0, 2.8, 663.6], "end": [-1254.0, 2.8, 663.6], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-854.0, 2.8, 1163.6], "end": [-1034.0, 2.8, 1323.6], "across": 240.8, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [546.0, 2.8, 2563.6], "end": [426.0, 2.8, 2763.6], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [1026.0, 2.8, 63.6], "end": [1266.0, 2.8, 63.6], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [1026.0, 2.8, 663.6], "end": [1266.0, 2.8, 663.6], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [1026.0, 2.8, 1263.6], "end": [1266.0, 2.8, 1263.6], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 2, "start": [-534.0, 2.8, 2163.6], "end": [-534.0, 2.8, 2323.6], "across": 160.0, "rise": 0.0, "surface": true, "wall": false, "crossable": true}
+      ],
+      "volumes": [
+        {"name": "w_1", "function": null, "kind": null, "requires": null, "done": null, "at": [3.8, -617.8, -3200.6], "size": [1341.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [-0.9, -454.7, -2554.8], "area": 0},
+        {"index": 1, "at": [217.3, 0.0, 1939.0], "area": 0},
+        {"index": 2, "at": [1.7, 0.0, -103.1], "area": 0}
+      ],
+      "doors": []
+    }
+  ]
+}

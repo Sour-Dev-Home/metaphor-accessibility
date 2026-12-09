@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0015_005",
+      "maps": [53],
+      "nav": {"tiles": 22, "cells": 1908, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 2586, "sourceTail": [0, 0], "smallAreas": 3, "smallCells": 57},
+      "areas": [
+        {"id": 0, "cells": 1395, "min": [-890.3, 2.0, -642.3], "max": [189.7, 2.0, 377.7]},
+        {"id": 1, "cells": 367, "min": [-550.3, 2.0, -262.3], "max": [509.7, 2.0, 297.7]},
+        {"id": 2, "cells": 89, "min": [-350.3, 2.0, 277.7], "max": [-30.3, 2.0, 377.7]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [69.7, 2.0, -342.3], "end": [189.7, 2.0, -242.3], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-550.3, 2.0, -62.3], "end": [-450.3, 2.0, 57.7], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [29.7, 2.0, -422.3], "end": [209.7, 2.0, -262.3], "across": 240.8, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-610.3, 2.0, 357.7], "end": [-350.3, 2.0, 297.7], "across": 266.8, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 2, "start": [69.7, 2.0, 157.7], "end": [-30.3, 2.0, 277.7], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_001", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [108.0, 0.0, -237.9], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_002", "function": "Col_General01", "kind": 2, "requires": null, "done": null, "at": [354.7, 0.0, -311.6], "size": [288.0, 304.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_003", "function": "Col_General02", "kind": 2, "requires": null, "done": null, "at": [-246.8, 0.0, 337.9], "size": [548.0, 424.0, 100.0], "turn": 0.0, "area": 2, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [339.4, 0.0, 219.4], "area": 1}
+      ],
+      "doors": [
+        {"id": 1203, "name": "GENERAL01_MOUNT02", "label": "9ED7281FA8CCDD728D25B9F6BA39E16A", "at": [338.0, 0.0, 388.0], "to": {"map": 15, "position": 4, "field": "f_0005_002", "at": [6449.8, -130.0, 33158.6]}}
+      ]
+    }
+  ]
+}
