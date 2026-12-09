@@ -130,3 +130,9 @@ _Avoid_: track, worker, thread
 A small program that plays the game and the mod loader's launcher in the scripts' own tests, so they run with no game
 installed. It is never game content.
 _Avoid_: mock game, fake game, dummy game
+
+**Dev mode**:
+The hidden flag that turns on every debug feature (development-only hooks, the message log, the inspector, dev keys)
+in the one build players and testers share: on when `dev-mode.txt` is in the mod's folder at the game's start, off by
+default (ADR 0034).
+_Avoid_: Debug build, dev build (for the flag), debug flag
