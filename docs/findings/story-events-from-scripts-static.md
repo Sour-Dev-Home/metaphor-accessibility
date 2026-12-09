@@ -8,7 +8,7 @@
   [`script-inventory-for-the-flag-graph-static.md`](script-inventory-for-the-flag-graph-static.md)
 - **Functions:** none
 
-Steps 1 to 3 of #1870. `story-flags --events` reads all 2,191 `.cnut` scripts into one record per event: a guarded
+Steps 1 to 5 of #1870. `story-flags --events` reads all 2,191 `.cnut` scripts into one record per event: a guarded
 block of a function, with the flags it needs on and off, the flags it sets and clears, its scenes, whether it moves the
 calendar (`SeqCallCalendar()`) or follows a choice (`MsgRequestSelect_Ex`, `MsgGetSelectedID`), and what sets it off
 and where. Flags held in a register are followed through the function, and one hop into the script's helpers; a flag
@@ -54,6 +54,21 @@ call still unnamed is an "unknown setter" at its call site, never a guess.
 8. **The graph.** The chapter 1 story triggers the tool would now write differ from `data/objectives/story-triggers.json`
    in one set (`door_0153_009:door_0003` also sets `0x2b2a`, which play hasn't confirmed: `[NEEDS VERIFICATION]`)
    and one trigger's order; the data file is left as it is.
+9. **Objective rows (step 4).** The objective shown is the row of the highest set flag in the field objective table
+   (`MissionLine`, `MainMissionFlags.CurrentIndex`,
+   [`field-map-and-objective-tables-static.md`](field-map-and-objective-tables-static.md)), so a row ends when any
+   later row's flag is set. `--rows` writes `data/objectives/row-setters.json`: for rows 1 to 28 (chapter 1, the
+   released one), the next row's flag (`endedBy`) and every event that sets it, with trigger and place. All 28 rows
+   have a setter. For row 24 (`0x118a`) no event sets the next flag, `0x118b`, so its setters are those of the first
+   later row flag some event sets (`later`: `0x118c`); whether play skips row 25 or something unread sets `0x118b` is
+   `[NEEDS VERIFICATION]`. Rows 16 to 18 have 7 to 9 setters each, most of them shared library functions no table
+   links. The setters need 9 flags: 8 that some event sets, and `0x118b`, which none does.
+10. **Validation (a).** Across all events, 26 flags are tested (needed on or off) and set by none; the file lists
+    them (`testedUnset`), and `RowSettersDataTests` checks every row has a setter or an explicit unknown and every
+    flag a setter needs is set or listed. The tool builds those lists to agree, so that check guards hand edits; the
+    test also pins the 26 and the one unset flag, so a regenerated file that drifts fails. Against `story-triggers.json`, every trigger that sets a row's ending flag
+    is one of that row's setters, and they come in row order (part of validation (b)); the calendar rows have no
+    trigger there.
 
 ## Steps
 
@@ -71,6 +86,9 @@ call still unnamed is an "unknown setter" at its call site, never a guess.
    out/sf/story-events.json`.
 4. Talk names: `LC_ALL=C grep -abo -E 'npc_[A-Za-z0-9_]+|talk[0-9]+'
    extracted/1870/COMMON/field/source/layout/npc/f_0001_001.npctbl`.
-5. The graph: `dotnet run --project tools/Metaphor.StoryFlags -c Release -v q -- extracted/1870/COMMON --objectives
+5. Rows: add `COMMON/mission/source/bin/Mission_Field_Data.bin` to step 1's paths, then `... --events extracted/1870
+   --rows data/objectives/row-setters.json` also prints `tested flags no event sets: 26` and `rows 28: 28 with a
+   setter, 0 unknown; needed flags 8 set, 1 unset`.
+6. The graph: `dotnet run --project tools/Metaphor.StoryFlags -c Release -v q -- extracted/1870/COMMON --objectives
    out/sf/story-triggers.json`, then compare its triggers with the data file's.
-6. Delete `extracted/` afterwards; nothing from it is committed.
+7. Delete `extracted/` afterwards; nothing from it is committed.
