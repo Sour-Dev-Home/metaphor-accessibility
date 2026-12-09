@@ -15,8 +15,19 @@ public enum EntryKind
     Act,
 }
 
-/// <summary>One transcript line: when (milliseconds since the walk began), where the player stood, and what.</summary>
-public sealed record TranscriptEntry(long Ms, EntryKind Kind, string Text, int Map, float X, float Y, float Z)
+/// <summary>A sound as the transcript keeps it: <paramref name="Action"/> <c>play</c> for a cue played or <c>hold</c>
+/// for a tone held, <paramref name="Name"/> the cue or the channel, <paramref name="Hertz"/> a held tone's pitch (none
+/// for a cue played), and <paramref name="Pan"/> from -1 (left) to 1 (right).</summary>
+public sealed record CueSound(string Action, string Name, double? Hertz, double Pan);
+
+/// <summary>Where the player stood and faced at <paramref name="Ms"/>; <paramref name="Heading"/> as
+/// <see cref="Features.Field.FieldPose.Heading"/>, in radians: 0 faces +Z, π/2 faces +X.</summary>
+public sealed record WalkPose(long Ms, int Map, float X, float Y, float Z, double Heading);
+
+/// <summary>One transcript line: when (milliseconds since the walk began), where the player stood and faced, and what;
+/// a cue line also keeps its <see cref="CueSound"/>.</summary>
+public sealed record TranscriptEntry(
+    long Ms, EntryKind Kind, string Text, int Map, float X, float Y, float Z, double Heading = 0, CueSound? Sound = null)
 {
     /// <summary>The line as one row of text.</summary>
     public override string ToString() => string.Create(
@@ -58,6 +69,7 @@ public sealed class WalkSession : IWalkSeat
     private readonly VirtualField field;
     private readonly List<TranscriptEntry> transcript = [];
     private readonly List<(long Ms, int Map, int I, int J)> squares = [];
+    private readonly List<WalkPose> path = [];
     private readonly Dictionary<int, int> presses = [];
     private readonly long started;
     private int heardLines;
@@ -104,6 +116,9 @@ public sealed class WalkSession : IWalkSeat
 
     /// <summary>Each square of <see cref="WalkSummary.Square"/> units the player entered, when, in order.</summary>
     public IReadOnlyList<(long Ms, int Map, int I, int J)> Squares => squares;
+
+    /// <summary>The player's pose at the start and at each frame it moved or turned, for replaying the walk.</summary>
+    public IReadOnlyList<WalkPose> Path => path;
 
     /// <summary>How many times each key was pressed.</summary>
     public IReadOnlyDictionary<int, int> Presses => presses;
@@ -165,15 +180,20 @@ public sealed class WalkSession : IWalkSeat
         {
             if (Describe(call) is { } text)
             {
-                Add(EntryKind.Cue, text);
+                Add(EntryKind.Cue, text, Sound(call));
             }
         }
     }
 
-    // Notes the square the player stands in when it differs from the last.
+    // Notes the player's pose when it changed, and the square it stands in when that differs from the last.
     private void Track()
     {
         var game = field.Game;
+        if (path.Count == 0 || (path[^1].Map, path[^1].X, path[^1].Y, path[^1].Z, path[^1].Heading) !=
+            (game.Map.Id, game.X, game.Y, game.Z, game.Heading))
+        {
+            path.Add(new(Elapsed, game.Map.Id, game.X, game.Y, game.Z, game.Heading));
+        }
         var (map, i, j) = (game.Map.Id, (int)MathF.Floor(game.X / WalkSummary.Square), (int)MathF.Floor(game.Z / WalkSummary.Square));
         if (squares.Count == 0 || (squares[^1].Map, squares[^1].I, squares[^1].J) != (map, i, j))
         {
@@ -181,11 +201,19 @@ public sealed class WalkSession : IWalkSeat
         }
     }
 
-    private void Add(EntryKind kind, string text)
+    private void Add(EntryKind kind, string text, CueSound? sound = null)
     {
         var game = field.Game;
-        transcript.Add(new(Elapsed, kind, text, game.Map.Id, game.X, game.Y, game.Z));
+        transcript.Add(new(Elapsed, kind, text, game.Map.Id, game.X, game.Y, game.Z, game.Heading, sound));
     }
+
+    // A sound's kind, pitch and pan, for a call Describe writes a line for.
+    private static CueSound? Sound(CueCall call) => call switch
+    {
+        { Played: { } cue } => new("play", cue.ToString(), null, call.Pan),
+        { Channel: { } channel, Tone: { } tone } => new("hold", channel.ToString(), tone.Hertz, tone.Pan),
+        _ => null,
+    };
 
     // A sound as a transcript line; a channel silenced is no sound and no line.
     internal static string? Describe(CueCall call) => call switch
