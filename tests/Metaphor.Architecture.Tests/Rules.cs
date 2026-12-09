@@ -352,6 +352,7 @@ internal static class Rules
         ("Metaphor.Core.Settings.SettingsReloader", "Speech"),
         ("Metaphor.Core.Features.FeatureContext", "get_Announcer"),
         ("Metaphor.Core.Features.FeatureContext", "get_Cues"),
+        ("Metaphor.Core.Features.FeatureContext", "get_Rumble"),
     ];
 
     /// <summary>
@@ -758,6 +759,8 @@ internal static class Rules
         ["winmm.dll!waveOutUnprepareHeader"] = "WaveOutHandle: the mod's own pinned header (ADR 0019)",
         ["winmm.dll!waveOutReset"] = "WaveOutHandle: takes only the mod's own handle (ADR 0019)",
         ["winmm.dll!waveOutClose"] = "WaveOutHandle: takes only the mod's own handle (ADR 0019)",
+        ["xinput1_4.dll!XInputSetState"] =
+            "XInputMotors: takes a user index and the mod's own struct on its stack, which the marshaller pins (#915)",
         ["user32.dll!PostMessageW"] =
             "GameWindowProcHook: takes a window handle and three numbers, reads no address (#870, ADR 0028)",
         ["user32.dll!MapVirtualKeyW"] = "WindowsKeyNames: takes two numbers, reads no address (#589)",
@@ -793,6 +796,11 @@ internal static class Rules
             "handed and a region and place id read from that layout's own lists, on the game's thread inside that " +
             "frame, only in the free-pin state with input on; pinned to one game build, both signatures matched " +
             "exactly once, and only while its testing setting is on",
+        ["Metaphor.Hooks.MoviePlayingStepHook"] =
+            "#1018: calls the game's movie manager time by id 0x148c630 and pause by id 0x148d2d0 with the id the " +
+            "playing step it observes holds, and 0 or 1, on the game's thread inside that step; both look the id up " +
+            "and do nothing for an unknown one. Pinned to one game build, all three signatures matched exactly once, " +
+            "and only while its testing setting is on with a movie's cues armed",
         ["Metaphor.Hooks.ArchetypeTreeCursorHook"] =
             "#1728: calls the game's Archetype Tree node position getter 0xaa64b0 and cursor move 0xab4000 with the " +
             "layout the frame it observes was handed, a class id read from that layout's own node list, and the mod's " +

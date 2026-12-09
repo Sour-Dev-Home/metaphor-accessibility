@@ -52,7 +52,7 @@ public sealed class SettingsConfirmQuestionTests
     private void Cursor(string screenClass, int row = 0, int flags = OnRow, int count = 20) =>
         cursors.Handled(new CursorInput(manager, 0x100, Settle, Result: 1, Top: row, Row: 0, flags, screenClass, count));
 
-    private void OnPage(int row = 0, int flags = OnRow) => Cursor(SettingsPages.Classes[0], row, flags);
+    private void OnPage(int row = 0, int flags = OnRow) => Cursor(SettingsPages.SystemPage.Screen.ScreenClass, row, flags);
 
     private void Press(int buttons)
     {

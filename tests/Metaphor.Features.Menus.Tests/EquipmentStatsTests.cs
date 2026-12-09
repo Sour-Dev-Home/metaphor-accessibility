@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 
@@ -34,6 +35,16 @@ public sealed class EquipmentStatsTests
     private readonly EquipmentFocus equipment;
     private bool on = true;
     private bool tablesOn = true;
+    private bool changesOn;
+    private string? protagonist;
+    private readonly List<PartyMember> party = [];
+
+    private sealed class FakeParty(List<PartyMember> members) : IBattleParty
+    {
+        public IReadOnlyList<PartyMember> Members() => members;
+
+        public PartyMember? Member(int unit) => members.FirstOrDefault(member => member.Unit == unit);
+    }
 
     public EquipmentStatsTests()
     {
@@ -64,7 +75,8 @@ public sealed class EquipmentStatsTests
             new EquipmentItem(MailId, MessageLibrary.LabelHash("ArmorName_Heavy_07"),
                 [new(EquipmentStat.Defence, 270), new(EquipmentStat.Evasion, 6)]),
             new EquipmentItem(RingId, MessageLibrary.LabelHash("AccessoryName_Ring_02"), []),
-            new EquipmentItem(SpearId, MessageLibrary.LabelHash("WeaponName_SPEAR_01"), []));
+            new EquipmentItem(SpearId, MessageLibrary.LabelHash("WeaponName_SPEAR_01"),
+                [new(EquipmentStat.Attack, 320), new(EquipmentStat.Hit, 90)]));
         var screens = new MenuScreens(KnownScreens.All);
         screens.MenusRead(open: true);
         equipment = new EquipmentFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
@@ -72,6 +84,10 @@ public sealed class EquipmentStatsTests
             DescriptionsOn = () => on,
             Equipment = items,
             EquipmentOn = () => tablesOn,
+            ChangesOn = () => changesOn,
+            Party = new FakeParty(party),
+            ProtagonistName = () => protagonist,
+            MemberName = unit => unit == 2 ? "Strohl" : null,
         };
         // As MenusModule wires it: the focus hears each cursor record before the menu screens do.
         cursors.Observe(equipment);
@@ -306,5 +322,59 @@ public sealed class EquipmentStatsTests
         SortedRow(3, SwordId, sort: 1);
 
         Assert.Equal(["Sword, equipped, 1 of 18", "Sorted by Hit, Spear, 1 of 18", "Sword, equipped, 4 of 18"], Said().TakeLast(3));
+    }
+
+    // #157: the item list showed a row's change against the worn item only as arrows, and its wearer only as a face.
+    [Fact]
+    public void ARowSaysItsChangeAgainstTheWornItemAndWhoElseWearsIt()
+    {
+        changesOn = true;
+        protagonist = "Will";
+        party.Add(new PartyMember(-1, 2, 100, null, Flags: 1, Equipment: [SpearId]));
+        FetchBlock();
+        Slot(1);
+        ItemRow(0, SwordId);
+        ItemRow(1, SpearId);
+
+        Assert.Equal(["Sword, equipped, 1 of 18", "Spear, Attack up 21, Hit down 9, worn by Strohl, 2 of 18"], Said().TakeLast(2));
+    }
+
+    [Fact]
+    public void TheFocusedCharacterIsNotNamedAsAWearer()
+    {
+        changesOn = true;
+        protagonist = "Will";
+        party.Add(new PartyMember(-1, 1, 100, null, Flags: 1, Equipment: [SwordId]));
+        FetchBlock();
+        Slot(1);
+        ItemRow(0, SwordId);
+
+        Assert.Equal("Sword, equipped, 1 of 18", Said().Last());
+    }
+
+    // Review of #157: with the focused character's name unknown they'd be named on their own item, so no one is.
+    [Fact]
+    public void WithoutTheFocusedCharactersNameNoWearerIsSaid()
+    {
+        changesOn = true;
+        party.Add(new PartyMember(-1, 2, 100, null, Flags: 1, Equipment: [SpearId]));
+        FetchBlock();
+        Slot(1);
+        ItemRow(0, SwordId);
+        ItemRow(1, SpearId);
+
+        Assert.Equal("Spear, Attack up 21, Hit down 9, 2 of 18", Said().Last());
+    }
+
+    [Fact]
+    public void WhileTheChangesAreOffARowSaysNeither()
+    {
+        party.Add(new PartyMember(-1, 2, 100, null, Flags: 1, Equipment: [SpearId]));
+        FetchBlock();
+        Slot(1);
+        ItemRow(0, SwordId);
+        ItemRow(1, SpearId);
+
+        Assert.Equal("Spear, 2 of 18", Said().Last());
     }
 }

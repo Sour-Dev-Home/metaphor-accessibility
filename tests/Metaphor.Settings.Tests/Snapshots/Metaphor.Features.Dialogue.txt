@@ -6,6 +6,7 @@ speech.dialogue | Dialogue | on | done
 speech.dialogueKeys | Dialogue keys | on | done
 speech.messageLog | Message log | on | done
 speech.moreTermNames | More term names | on | done
+speech.movieCuePauses | Movie description pauses | off | testing
 speech.movieSubtitles | Movie subtitles | on | done
 speech.nameStandIn | Name stand-in | on | done
 speech.narration | Narration | on | done

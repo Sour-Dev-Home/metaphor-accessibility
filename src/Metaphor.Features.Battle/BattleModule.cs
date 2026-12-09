@@ -234,6 +234,8 @@ public sealed class BattleModule : IFeatureModule
             battleBindings, () => settings.Current, new SettingsEditor(context.SettingsStore, settings).SetAll)
         {
             AilmentName = new ConditionNames(context.FilePositions).Name,
+            // #1734, testing: the buff stages and turns before the ailments.
+            SayBuffs = () => settings.Current.IsOn(BattleFeature.BattlePartyBuffs),
             GameKeys = context.BoundKeys,
             HoldTime = settings.Live(SharedKey.HoldLimit.From),
         };

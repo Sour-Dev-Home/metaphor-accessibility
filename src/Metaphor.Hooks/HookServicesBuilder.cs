@@ -40,6 +40,7 @@ internal static class HookServicesBuilder
         var inputDevice = new InputDeviceRead();
         var actionBindings = new ActionBindingsRead();
         var voiceLanguage = new VoiceLanguageRead();
+        var textLanguage = new TextLanguageRead();
         var menusOpen = new MenusOpenRead();
         var window = new DialogueWindowPointer();
         var fieldWorld = FieldGlobal.World();
@@ -85,12 +86,15 @@ internal static class HookServicesBuilder
             ActionBindings = actionBindings.Read,
             MessageNumber = window.ReadMessageNumber,
             VoiceLanguage = voiceLanguage.Read,
+            TextLanguage = textLanguage.Read,
             Voice = () => window.Read() is > 0 ? voiceController.Read() : null,
             StoryFlag = gameData.StoryFlag,
             PickupTaken = gameData.PickupTaken,
             CalendarEventLabels = calendarEvents.Shown,
             OpenArchive = OpenArchive,
             KeyName = WindowsKeyNames.Of,
+            // The mod's own rumble (#915), in every build: XInput called directly, no game code patched.
+            PadMotors = new XInputMotors(),
             // The playthrough probes (#1598), dev mode and opt-in only: read-only copies for the trail.
             PlaythroughProbes = PlaythroughProbeMemory.OptedIn(modFolder, devMode, gameData, bgmObject, fieldFollowers),
         };
@@ -164,6 +168,7 @@ internal static class HookServicesBuilder
             CharacterTable = characterTable,
             FollowerTable = followerTable,
             Voice = voiceLanguage,
+            TextLanguage = textLanguage,
             Tutorials = composed.Tutorials,
             FieldTables = context.Find<FieldTablesSource>() ?? new(),
             CornerAdvice = context.Find<CornerAdvice>(),
@@ -180,6 +185,7 @@ internal static class HookServicesBuilder
             Field = field,
             FieldPlace = context.Find<FieldPlace>(),
             FieldPause = context.Find<SettingsFieldPause>(),
+            MovieCuePause = context.Find<MovieCuePause>(),
             TravelMapList = context.Find<TravelMapList>(),
             ArchetypeTreeList = context.Find<ArchetypeTreeList>(),
             MissionTable = missionTable,

@@ -164,6 +164,10 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
         Say(onKey, sceneName ?? "", parts, interrupt: true);
     }
 
+    /// <summary>A movie cue reached (#1018, <see cref="MovieCueDescriptions"/>): says it at once, as the movie pauses
+    /// for it, through the cleaner and the history like every description.</summary>
+    public void Cue(string sceneName, SceneEntry cue) => Say(automatic, sceneName, [cue], interrupt: true);
+
     private void Line(GameMessage message, bool shown)
     {
         var label = SceneCards.Plain(message.Label);

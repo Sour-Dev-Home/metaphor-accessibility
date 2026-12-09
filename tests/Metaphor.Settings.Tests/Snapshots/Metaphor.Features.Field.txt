@@ -2,6 +2,7 @@ field.areaDescription | Area description | on | done
 field.autoWalk | Auto-walk | on | done
 field.behindMuffle | Behind muffle | on | done
 field.blockedBump | Blocked bump sound | on | done
+field.bumpRumble | Blocked bump rumble | off | testing
 field.cameraTilt | Camera tilt | on | done
 field.checkPrompts | Things to check as examine points | on | done
 field.compass | Compass directions | on | done

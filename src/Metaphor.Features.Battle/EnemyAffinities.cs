@@ -315,31 +315,7 @@ public sealed class EnemyAffinities : IBattleHitObserver
     public static string? Describe(EnemyRow row, int mask)
     {
         ArgumentNullException.ThrowIfNull(row);
-        var groups = new List<(string Verb, List<string> Elements)>
-        {
-            ("weak to", []), ("resists", []), ("nulls", []), ("repels", []), ("drains", []),
-        };
-        foreach (var element in Enum.GetValues<AffinityElement>())
-        {
-            if ((mask & (1 << (int)element)) == 0)
-            {
-                continue;
-            }
-            var flags = row.Affinity(element).Flags;
-            // One verb per element, the strongest first.
-            int? group = (flags & AffinityFlags.Drain) != 0 ? 4
-                : (flags & AffinityFlags.Repel) != 0 ? 3
-                : (flags & AffinityFlags.Null) != 0 ? 2
-                : (flags & AffinityFlags.Weak) != 0 ? 0
-                : (flags & AffinityFlags.Resist) != 0 ? 1
-                : null;
-            if (group is { } at)
-            {
-                groups[at].Elements.Add(element.ToString());
-            }
-        }
-        var parts = groups.Where(g => g.Elements.Count > 0).Select(g => $"{g.Verb} {Join(g.Elements)}").ToList();
-        return parts.Count == 0 ? null : string.Join(", ", parts);
+        return AffinityWords.Describe(element => row.Affinity(element).Flags, mask);
     }
 
     private static string Join(List<string> items) =>

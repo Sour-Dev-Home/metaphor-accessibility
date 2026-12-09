@@ -142,7 +142,7 @@ public sealed class SettingsHelp : ISerialResolveObserver, ICursorObserver, IScr
     private int? AfterFocusedName(CursorInput input, string screenClass)
     {
         var rows = SettingsPageRows.Steam18330018.FirstOrDefault(known =>
-            known.Page == PageIndex(screenClass) && known.Total == input.Count);
+            known.Page == SettingsPages.Of(screenClass)?.Row && known.Total == input.Count);
         if (rows?.NameLabel(input.Index) is not { } name)
         {
             return null;
@@ -156,18 +156,6 @@ public sealed class SettingsHelp : ISerialResolveObserver, ICursorObserver, IScr
             }
         }
         return null;
-    }
-
-    private static int PageIndex(string screenClass)
-    {
-        for (var at = 0; at < SettingsPages.Classes.Count; at++)
-        {
-            if (SettingsPages.Classes[at] == screenClass)
-            {
-                return at;
-            }
-        }
-        return -1;
     }
 
     private static bool IsRowName(string label) =>

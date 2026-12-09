@@ -73,9 +73,16 @@ Ghidra project finds no caller in analysed code. So the game's vibration state i
 | The mod calls `0x7b5b00`/`0x7b5b40`/`0x7b5b80` | None (calls, not hooks) | Uses the game's own path and its vibration setting, but runs `.text1` code behind the stubs; argument meanings unpinned |
 | Read hook on `0x7b5b00` and `0x7b5b40` | Detour on `.ecode` bodies | Tells the mod when the game rumbles, for example to hold its own cue back. `0x7b5b00` is a 0x3b-byte body ending in a `jmp`; long enough for a detour `[NEEDS VERIFICATION]` with the loader |
 
+**The route taken (#915).** The first row: the mod calls `XInputSetState` itself (`XInputMotors`), on user indices 0
+to 3, with the signature, the 0 to 65,535 motor range and "the left motor is the low-frequency rumble motor" from
+[`xinput-set-state-2026-12-09.md`](../raw-sources/xinput-set-state-2026-12-09.md). The first cue is the blocked bump,
+behind the testing setting `bumpRumble`. That the game sets the motors only when it rumbles, not on every frame (which
+would cut the mod's pulse short), can't be read: its one call is in `.text1` `[NEEDS VERIFICATION]`.
+
 ## In-game checks
 
-1. With a controller and vibration on, call `XInputSetState` from a dev build: is it felt with Steam Input on and off?
+1. With a controller and vibration on, turn on `bumpRumble` and walk into a wall: is it felt with Steam Input on and
+   off, and does a battle start's own rumble still come through?
 2. Log the read hook's arguments on `0x7b5b00`/`0x7b5b40` through a battle start (an `AdvantageousTransition`) to pin
    the argument meanings and the motor split.
 3. Does the game's Controller Vibration setting gate the wrappers or only the `.text1` side? Turn it off and repeat 2.

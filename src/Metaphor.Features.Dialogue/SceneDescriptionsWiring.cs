@@ -1,5 +1,6 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Features;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 
 namespace Metaphor.Features.Dialogue;
@@ -53,9 +54,20 @@ internal static class SceneDescriptionsWiring
         context.Events.ObserveFiles(descriptions);
         context.Events.ObserveLines(descriptions);
         context.Events.ObserveShownLines(descriptions);
+        var cuePause = RegisterMovieCues(context, cards, descriptions, () => output.IsOn);
         context.AddControls(context.Settings.Input(
             DialogueFeature.SceneDescriptions,
-            new SceneDescriptionKey(context.Settings.Live(SceneDescriptionBindings.From), descriptions.Details)));
+            new SceneDescriptionKey(context.Settings.Live(SceneDescriptionBindings.From), () =>
+            {
+                // While a movie waits at a cue the details key lets it go on; otherwise it reads the description.
+                if (!cuePause.Continue())
+                {
+                    descriptions.Details();
+                }
+            })
+            {
+                AlsoActive = () => cuePause.Holding,
+            }));
         context.AddControls(context.Settings.Input(
             DialogueFeature.DescriptionFlags,
             new DescriptionFlagKey(() => DescriptionFlagKey.Binding.From(settings.Current), flags.Press)
@@ -63,5 +75,24 @@ internal static class SceneDescriptionsWiring
                 On = FlagsOn,
                 Buttons = () => DescriptionFlagKey.ButtonsBinding.From(settings.Current),
             }));
+    }
+
+    /// <summary>How long a movie waits at a cue for the player before it goes on by itself (#1018): longer than the
+    /// longest description (200 characters, #1018's caps) takes to read.</summary>
+    public const long CueHoldLimitMilliseconds = 60_000;
+
+    // The movie cue pauses (#1018): the pause the movie playing step's hook finds (HookServicesBuilder), hearing every
+    // pause call, armed by each movie's card. On only with the descriptions on too, so a movie never waits in silence.
+    private static MovieCuePause RegisterMovieCues(
+        FeatureContext context, IReadOnlyDictionary<string, SceneCard> cards, SceneDescriptions descriptions,
+        Func<bool> descriptionsOn)
+    {
+        var cueOutput = context.Output(DialogueFeature.MovieCuePauses);
+        var cuePause = new MovieCuePause(
+            () => cueOutput.IsOn && descriptionsOn(), () => Environment.TickCount64, CueHoldLimitMilliseconds);
+        context.Provide(cuePause);
+        context.MoviePauseCalls.Observe(cuePause, () => cuePause.Wanted);
+        context.Events.ObserveFiles(new MovieCueDescriptions(cards, cuePause, descriptions.Cue));
+        return cuePause;
     }
 }

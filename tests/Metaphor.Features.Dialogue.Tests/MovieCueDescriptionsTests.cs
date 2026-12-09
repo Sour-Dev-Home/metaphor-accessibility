@@ -1,0 +1,96 @@
+using Metaphor.Core.Menus;
+using Metaphor.Core.Messages;
+
+namespace Metaphor.Features.Dialogue.Tests;
+
+/// <summary>Movie cue pauses (#1018): a movie card's <c>cue</c> entries, with their times, arm the cue pause as the
+/// movie's file compiles, and each cue reached is said. Scenes and text are made up.</summary>
+[Trait("Category", "Unit")]
+public sealed class MovieCueDescriptionsTests
+{
+    private const string Movie = "e90_002_001";
+    private const string MovieCard = """
+        {"scene": "e90_002_001", "kind": "movie", "entries": [
+          {"type": "card", "brief": "A cliff over a grey sea."},
+          {"type": "cue", "at": 42.5, "brief": "Lightning."},
+          {"type": "cue", "at": 12, "brief": "A ship turns."},
+          {"type": "cue", "brief": "No time, never played."},
+          {"type": "cue", "at": -1, "brief": "A bad time, never played."}]}
+        """;
+
+    private readonly MovieCuePause pause = new(() => true, () => 0, holdLimitMilliseconds: 60_000);
+    private readonly List<(string Scene, string Text)> said = [];
+    private readonly MovieCueDescriptions cues;
+
+    public MovieCueDescriptionsTests()
+    {
+        var cards = new Dictionary<string, SceneCard>(StringComparer.OrdinalIgnoreCase)
+        {
+            [Movie] = SceneCards.Parse(MovieCard, "folder")!,
+            ["e90_001_001"] = SceneCards.Parse("""{"kind": "evt", "entries": [{"type": "cue", "at": 1, "brief": "x"}]}""", "e90_001_001")!,
+        };
+        cues = new MovieCueDescriptions(cards, pause, (scene, entry) => said.Add((scene, entry.Text)));
+    }
+
+    private void Compile(string path) => cues.Observe(new MessageFileCompiled(path, 7, ""));
+
+    [Fact]
+    public void AMovieCardsCuesAreItsTimedCueEntriesEarliestFirst()
+    {
+        var card = SceneCards.Parse(MovieCard, "folder")!;
+
+        Assert.Equal([12.0, 42.5], card.Cues.Select(cue => cue.At!.Value));
+        Assert.Equal(["A ship turns.", "Lightning."], card.Cues.Select(cue => cue.Text));
+        Assert.Null(card.Card!.At);
+    }
+
+    [Fact]
+    public void AnInEngineCardHasNoCues() =>
+        Assert.Empty(SceneCards.Parse("""{"kind": "evt", "entries": [{"type": "cue", "at": 1, "brief": "x"}]}""", "x")!.Cues);
+
+    [Fact]
+    public void TheMoviesFileArmsItsCuesAndEachIsSaidAsItIsReached()
+    {
+        Compile($"event/{Movie}.msg");
+
+        Assert.Equal(MovieCueAction.None, pause.Frame(3, 11.9));
+        Assert.Equal(MovieCueAction.Pause, pause.Frame(3, 12.0));
+        Assert.Equal([(Movie, "A ship turns.")], said);
+        pause.Continue();
+        Assert.Equal(MovieCueAction.Resume, pause.Frame(3, 12.0));
+        Assert.Equal(MovieCueAction.Pause, pause.Frame(3, 42.5));
+        Assert.Equal((Movie, "Lightning."), said[^1]);
+        pause.Continue();
+        pause.Frame(3, 42.5);
+        Assert.Equal(MovieCueAction.None, pause.Frame(3, 500));
+    }
+
+    [Fact]
+    public void AnotherEventFileDropsTheCues()
+    {
+        Compile($"event/{Movie}.msg");
+        Compile("event/e90_009_001.msg");
+
+        Assert.False(pause.Wanted);
+        Assert.Equal(MovieCueAction.None, pause.Frame(3, 50));
+        Assert.Empty(said);
+    }
+
+    [Fact]
+    public void AnInEngineScenesFileDropsTheCuesToo()
+    {
+        Compile($"event/{Movie}.msg");
+        Compile("event/e90_001_001.msg");
+
+        Assert.False(pause.Wanted);
+    }
+
+    [Fact]
+    public void AFileOutsideEventsChangesNothing()
+    {
+        Compile($"event/{Movie}.msg");
+        Compile("ui/menu.msg");
+
+        Assert.True(pause.Wanted);
+    }
+}

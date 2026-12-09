@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # reads: scripts/release/package-mod.sh scripts/check/tree-hash.sh
 # Checks that a release package never carries a session switch (#783): scripts/release/package-mod.sh --list refuses a
-# folder holding an opt-in-*.txt file, which turns on testing features and development hooks. No build, no network.
+# folder holding an opt-in-*.txt file, which turns on testing features and development hooks, or the dev-mode flag
+# (ADR 0034). No build, no network.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -28,16 +29,37 @@ status=$?
 check "a package without a switch is listed" [ "$status" -eq 0 ]
 check "the list holds the dll" grep -qx 'Metaphor.Hooks.dll' "$WORK/clean/package-files.txt"
 
-for name in opt-in-testing.txt opt-in-inspector.txt; do
+# dev-mode.txt turns on every debug feature (ADR 0034); the mod looks for it in its own folder, the package's root.
+for switch in sub/opt-in-testing.txt sub/opt-in-inspector.txt dev-mode.txt sub/dev-mode.txt Dev-Mode.TXT; do
+  name="$(basename "$switch")"
   rm -rf "$WORK/bad"
   mkdir -p "$WORK/bad/sub"
   echo x > "$WORK/bad/Metaphor.Hooks.dll"
-  : > "$WORK/bad/sub/$name"
+  : > "$WORK/bad/$switch"
   out="$(bash "$ROOT/scripts/release/package-mod.sh" --list "$WORK/bad" 2>&1)"
   status=$?
-  check "a package holding $name is refused" [ "$status" -eq 1 ]
+  check "a package holding $switch is refused" [ "$status" -eq 1 ]
   check "the refusal names $name" grep -q "$name" <<<"$out"
   check "a refused package gets no list" [ ! -e "$WORK/bad/package-files.txt" ]
+done
+
+# The mod's File.Exists follows a link, so a link named dev-mode.txt turns dev mode on as a file does.
+rm -rf "$WORK/bad"
+mkdir -p "$WORK/bad"
+echo x > "$WORK/bad/Metaphor.Hooks.dll"
+ln -s Metaphor.Hooks.dll "$WORK/bad/dev-mode.txt"
+bash "$ROOT/scripts/release/package-mod.sh" --list "$WORK/bad" > /dev/null 2>&1
+status=$?
+check "a package holding a link named dev-mode.txt is refused" [ "$status" -eq 1 ]
+
+# A folder of a switch's name is refused too, whatever the name's case.
+for switch in opt-in-testing.txt DEV-MODE.txt; do
+  rm -rf "$WORK/bad"
+  mkdir -p "$WORK/bad/$switch"
+  echo x > "$WORK/bad/Metaphor.Hooks.dll"
+  bash "$ROOT/scripts/release/package-mod.sh" --list "$WORK/bad" > /dev/null 2>&1
+  status=$?
+  check "a package holding a folder named $switch is refused" [ "$status" -eq 1 ]
 done
 
 printf 'package-mod tests: %d passed, %d failed\n' "$passed" "$failed"

@@ -28,20 +28,29 @@ public sealed partial class MovieSubtitles : ILayoutAnimationObserver, IMessageF
     private readonly DialogueAnnouncer dialogue;
     private readonly Func<bool> on;
     private readonly Func<VoiceLanguage> voiceLanguage;
+    private readonly Func<TextLanguage> textLanguage;
+    private readonly Action<string>? note;
     private readonly Lock gate = new();
     private List<GameMessage>? lines;
     private int next;
 
     /// <param name="dialogue">Where the lines are said and recorded.</param>
     /// <param name="on">Whether the lines are said now; off, they still count, so the place in the movie is kept.</param>
-    /// <param name="voiceLanguage">The voice language now. The subtitles are the game's English text, so they are said only
-    /// when the voice is another language (#1150); with an English or unknown voice they are not. The text language
-    /// itself is not read yet ([NEEDS VERIFICATION], ADR 0025).</param>
-    public MovieSubtitles(DialogueAnnouncer dialogue, Func<bool> on, Func<VoiceLanguage> voiceLanguage)
+    /// <param name="voiceLanguage">The voice language now.</param>
+    /// <param name="textLanguage">The text language now, which the subtitles are in (#1178); unknown counts as English.
+    /// The lines are said only when the voice speaks another language (#1150); with the voice in the text's language, or
+    /// an unknown voice, they are not.</param>
+    /// <param name="note">Where each movie's first fade notes the two languages and whether its lines are said, for a
+    /// session's log; null writes nothing.</param>
+    public MovieSubtitles(
+        DialogueAnnouncer dialogue, Func<bool> on, Func<VoiceLanguage> voiceLanguage, Func<TextLanguage> textLanguage,
+        Action<string>? note = null)
     {
         this.dialogue = dialogue ?? throw new ArgumentNullException(nameof(dialogue));
         this.on = on ?? throw new ArgumentNullException(nameof(on));
         this.voiceLanguage = voiceLanguage ?? throw new ArgumentNullException(nameof(voiceLanguage));
+        this.textLanguage = textLanguage ?? throw new ArgumentNullException(nameof(textLanguage));
+        this.note = note;
     }
 
     /// <inheritdoc/>
@@ -80,20 +89,29 @@ public sealed partial class MovieSubtitles : ILayoutAnimationObserver, IMessageF
             return;
         }
         var due = new List<GameMessage>(2);
+        bool first;
         lock (gate)
         {
             if (lines is null)
             {
                 return;
             }
-            var end = Math.Min(lines.Count, next == 0 ? 2 : next + 1);
+            first = next == 0;
+            var end = Math.Min(lines.Count, first ? 2 : next + 1);
             for (; next < end; next++)
             {
                 due.Add(lines[next]);
             }
         }
+        var voice = voiceLanguage();
+        var text = textLanguage();
+        var differ = voice != VoiceLanguage.Unknown && !voice.Speaks(text);
+        if (first)
+        {
+            note?.Invoke($"voice={voice} text={text} said={(differ ? 1 : 0)}");
+        }
         // Off, or the voice in the text's language (or unknown): they still count, so the place in the movie is kept.
-        if (!on() || voiceLanguage() is not VoiceLanguage.Japanese)
+        if (!on() || !differ)
         {
             return;
         }

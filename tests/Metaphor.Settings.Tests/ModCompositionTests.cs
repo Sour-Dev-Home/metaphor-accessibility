@@ -92,6 +92,23 @@ public sealed class ModCompositionTests
         Assert.False(composed.Context.PickupTaken(294));
     }
 
+    // #1178: the movie subtitles compare the voice with the text language the hooks read.
+    [Fact]
+    public void TheTextLanguageReadReachesTheFeatures()
+    {
+        var modules = FeatureModules.Create();
+        var announcer = new RecordingAnnouncer();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("{}");
+
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with { TextLanguage = () => TextLanguage.Japanese },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+
+        Assert.Equal(TextLanguage.Japanese, composed.Context.TextLanguage());
+    }
+
     private sealed class NoProbeReads : Core.Logging.IPlaythroughProbeReads
     {
         public byte[]? StoryFlags() => null;
@@ -474,14 +491,15 @@ public sealed class ModCompositionTests
 
     internal static ComposedMod Compose(
         IAnnouncer announcer, ICuePlayer? cues = null, string? settingsFile = null, IBattleUnits? units = null,
-        IGameNameMemory? names = null, IFollowerRanks? ranks = null, IMessageLogRows? logRows = null)
+        IGameNameMemory? names = null, IFollowerRanks? ranks = null, IMessageLogRows? logRows = null,
+        IBattleParty? party = null)
     {
         var modules = FeatureModules.Create();
         var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
         settings.Load(settingsFile ?? "{}");
         return ModComposition.Compose(
             modules,
-            FakeReads.Make(names: names) with { BattleUnits = units, FollowerRanks = ranks, MessageLogRows = logRows },
+            FakeReads.Make(names: names, party: party) with { BattleUnits = units, FollowerRanks = ranks, MessageLogRows = logRows },
             new StoppableAnnouncer(announcer, () => { }),
             cues ?? new SilentCuePlayer(),
             settings, report: null, log: null,

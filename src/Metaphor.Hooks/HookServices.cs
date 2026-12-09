@@ -144,6 +144,7 @@ internal sealed record HookServices
         MenusOpen,
         MissionTable,
         PersonTable,
+        TextLanguage,
         Voice,
         VoiceController,
     ];
@@ -201,6 +202,10 @@ internal sealed record HookServices
     /// <summary>Reads the game's voice language for the auto voiced-lines mode (#538); the loader locates what it reads
     /// (#300).</summary>
     public VoiceLanguageRead Voice { get; init; } = new();
+
+    /// <summary>Reads the game's text language for the movie subtitles (#1178); the loader locates what it reads (#300).
+    /// </summary>
+    public TextLanguageRead TextLanguage { get; init; } = new();
 
     /// <summary>Names each cursor manager's screen class (#208): the choice cursor getter hook feeds it, and the menu
     /// cursor hook asks it for each input.</summary>
@@ -261,6 +266,10 @@ internal sealed record HookServices
     /// <summary>Pauses the field while the settings menu is open (#955): the field frame hook runs it each frame; null
     /// for none.</summary>
     public SettingsFieldPause? FieldPause { get; init; }
+
+    /// <summary>Pauses a movie at its described moments (#1018): the movie playing step hook runs it each frame; null
+    /// for none.</summary>
+    public MovieCuePause? MovieCuePause { get; init; }
 
     /// <summary>The party as the game data holds it (#247), for the battle hit hook's sides and the status key.</summary>
     public required BattlePartyMemory BattleParty { get; init; }
