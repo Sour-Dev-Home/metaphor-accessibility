@@ -75,6 +75,9 @@ public sealed record GameReads
     /// <summary>The game's voice language (#538).</summary>
     public required Func<VoiceLanguage> VoiceLanguage { get; init; }
 
+    /// <summary>The game's text language (#1178); unknown when it can't be read.</summary>
+    public Func<TextLanguage> TextLanguage { get; init; } = () => Core.Settings.TextLanguage.Unknown;
+
     /// <summary>The lip-sync controller (#1091), read only while the dialogue window holds a line; null when no line
     /// is up or it can't be read.</summary>
     public Func<VoiceSample?> Voice { get; init; } = () => null;
@@ -297,6 +300,7 @@ public static class ModComposition
             BattleParty = reads.BattleParty,
             BattleScene = reads.BattleScene,
             VoiceLanguage = reads.VoiceLanguage,
+            TextLanguage = reads.TextLanguage,
             StoryFlag = reads.StoryFlag,
             PickupTaken = reads.PickupTaken,
             CalendarEventLabels = reads.CalendarEventLabels,

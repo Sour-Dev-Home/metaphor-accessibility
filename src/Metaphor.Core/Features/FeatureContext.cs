@@ -137,6 +137,9 @@ public sealed class FeatureContext
     /// <summary>The game's voice language, read on each line (#538).</summary>
     public required Func<VoiceLanguage> VoiceLanguage { get; init; }
 
+    /// <summary>The game's text language (#1178), read when asked; unknown when it can't be read.</summary>
+    public Func<TextLanguage> TextLanguage { get; init; } = () => Core.Settings.TextLanguage.Unknown;
+
     /// <summary>Reads one story flag (#658); null when it can't be read.</summary>
     public required Func<int, bool?> StoryFlag { get; init; }
 
