@@ -21,6 +21,11 @@ cat > "$WORK/bin/dotnet" <<'FAKE'
 case "$1" in
   run) echo run >> "$WORK/ran" ;;
   test)
+    if [ -f "$FIX/buildfail" ]; then # a failed build: errors and a non-zero exit, with no "Failed <test>" line
+      echo "src/Foo.cs(1,1): error CS0246: The type or namespace name 'Bar' could not be found"
+      echo "Build FAILED."
+      exit 1
+    fi
     status=0
     for exp in "$FIX"/expected/*.txt; do
       project="$(basename "$exp" .txt)"
@@ -99,6 +104,26 @@ check "a wiring failure is listed with its test name" grep -q 'KeyListTests.Keys
 check "a wiring failure carries a fix hint" grep -q 'EveryFeatureOffTests.Off -> .*gate it' "$WORK/out"
 check "a wiring failure exits non-zero" test "$code" -ne 0
 check "a wiring failure edits no snapshot" diff -q "$WORK/fix/expected/Alpha.txt" "$WORK/tree/$SNAP/Alpha.txt"
+
+fresh # a failed build is not "no failing tests" (#1827)
+touch "$WORK/fix/buildfail"
+bash "$SCRIPT" > "$WORK/out" 2>&1
+code=$?
+check "a failed build exits non-zero" test "$code" -ne 0
+check "a failed build says FAILED" grep -q 'FAILED' "$WORK/out"
+check "a failed build never says no failing tests" bash -c '! grep -q "no failing tests" "$1"' _ "$WORK/out"
+check "a failed build shows its error" grep -q 'error CS0246' "$WORK/out"
+
+fresh # the settings page generator failing fails the run too
+printf '#!/usr/bin/env bash\n[ "$1" = run ] && exit 1\nexec "%s/bin/dotnet.real" "$@"\n' "$WORK" > "$WORK/bin/wrap"
+mv "$WORK/bin/dotnet" "$WORK/bin/dotnet.real"
+mv "$WORK/bin/wrap" "$WORK/bin/dotnet"
+chmod +x "$WORK/bin/dotnet"
+bash "$SCRIPT" > "$WORK/out" 2>&1
+code=$?
+mv "$WORK/bin/dotnet.real" "$WORK/bin/dotnet"
+check "a failed settings page run exits non-zero" test "$code" -ne 0
+check "a failed settings page run says FAILED" grep -q 'FAILED.*settings page' "$WORK/out"
 
 echo "settings-sync: $passed passed, $failed failed"
 [ "$failed" -eq 0 ]

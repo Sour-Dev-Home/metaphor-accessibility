@@ -61,18 +61,29 @@ if printf '%s\n' "$out" | grep -q "needs one <assembly>.txt per project"; then
   printf '%s\n' "$out" | grep -m1 "needs one <assembly>.txt"
 fi
 
-"$DOTNET" run --project tools/Metaphor.SettingsReference -c Release -v q || echo "settings page regeneration failed"
+page_ok=1
+"$DOTNET" run --project tools/Metaphor.SettingsReference -c Release -v q || page_ok=0
 
 out="$(run_tests)"
+test_status=$?
 echo "--- settings-sync ---"
 echo "snapshots rewritten: ${rewritten[*]:-none}"
 [ "${#skipped[@]}" -eq 0 ] || echo "snapshots differing but left alone (not named): ${skipped[*]}"
+[ "$page_ok" -eq 1 ] || echo "FAILED: the settings page was not regenerated (dotnet run of tools/Metaphor.SettingsReference failed)"
 
 mapfile -t failed < <(printf '%s\n' "$out" | sed -n 's/^[[:space:]]*Failed \([^ ]*\).*/\1/p')
 if [ "${#failed[@]}" -eq 0 ]; then
+  if [ "$test_status" -ne 0 ]; then
+    # dotnet test failed without naming a failing test: a build error, or the run never started.
+    echo "FAILED: dotnet test of Metaphor.Settings.Tests exited $test_status with no failing test named (build error?):"
+    printf '%s\n' "$out" | grep -E "error |FAILED" | sort -u | head -20
+    exit 1
+  fi
+  [ "$page_ok" -eq 1 ] || exit 1
   echo "Metaphor.Settings.Tests: no failing tests"
   exit 0
 fi
+[ "$page_ok" -eq 1 ] || echo "(the settings page failure above is separate from these tests)"
 
 hint() { # hint TEST: the fix that test's failure needs
   case "$1" in
@@ -85,7 +96,7 @@ hint() { # hint TEST: the fix that test's failure needs
   esac
 }
 
-echo "Metaphor.Settings.Tests still failing (not auto-fixed):"
+echo "FAILED: Metaphor.Settings.Tests still failing (not auto-fixed):"
 for test in "${failed[@]}"; do
   echo "  $test -> $(hint "$test")"
 done

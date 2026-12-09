@@ -219,6 +219,10 @@ internal sealed record HookServices
     /// <summary>Where the battle package hook reports the enemy list (#750).</summary>
     public IBattleEnemyObserver BattleEnemies { get; init; } = new NoBattleEnemies();
 
+    /// <summary>Where the battle package hook reports each change of the battle's round (#257, #262): Auto Battle, the
+    /// retry flag and the player-turn count. None when no feature asked.</summary>
+    public IBattleRoundObserver? BattleRounds { get; init; }
+
     /// <summary>The package hook's latest enemy records, which the name fetch hook looks for on its stack (#253).
     /// </summary>
     public LatestEnemyRecords EnemyRecords { get; init; } = new(new NoBattleEnemies());
@@ -305,13 +309,16 @@ internal sealed record HookServices
     /// <summary>The mod's folder, outside the repository, where a development run leaves files for its hooks.</summary>
     public required string ModFolder { get; init; }
 
+    /// <summary>Dev mode as the entry point read it (ADR 0034); off unless handed on.</summary>
+    public DevMode DevMode { get; init; } = DevMode.Off;
+
     /// <summary>Services for the mod in <paramref name="modFolder"/>; see <see cref="HookServicesBuilder.Speaking"/>.
     /// </summary>
     public static HookServices Speaking(
         IReadOnlyList<IFeatureModule> modules, StoppableAnnouncer stoppable, ICuePlayer cues, SettingsReloader settings,
         ReportLog? report, MessageLog? log, string modFolder, ModLog? modLog = null, ISettingsStore? store = null,
-        IVolumeDuck? gameVolume = null, string? configFolder = null) => HookServicesBuilder.Speaking(
-        modules, stoppable, cues, settings, report, log, modFolder, modLog, store, gameVolume, configFolder);
+        IVolumeDuck? gameVolume = null, string? configFolder = null, DevMode? devMode = null) => HookServicesBuilder.Speaking(
+        modules, stoppable, cues, settings, report, log, modFolder, modLog, store, gameVolume, configFolder, devMode);
 }
 
 /// <summary>A name entry observer that ignores every update: what the hook reports to when no feature listens.</summary>

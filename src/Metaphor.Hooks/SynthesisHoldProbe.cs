@@ -28,14 +28,14 @@ internal static class SynthesisHoldOptIn
 /// </summary>
 internal static class SynthesisHoldProbe
 {
-    /// <summary><paramref name="controls"/>, plus the hold when the opt-in file is there, and the hold or null.
-    /// </summary>
+    /// <summary><paramref name="controls"/>, plus the hold in <paramref name="devMode"/> when the opt-in file is there,
+    /// and the hold or null.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A probe's opt-in file must never stop the mod.")]
     public static (IReadOnlyList<IInputControls> Controls, SynthesisHold? Hold) With(
-        IReadOnlyList<IInputControls> controls, string modFolder, MessageLog? log)
+        IReadOnlyList<IInputControls> controls, string modFolder, DevMode devMode, MessageLog? log)
     {
         var path = Path.Combine(modFolder, SynthesisHoldOptIn.File);
-        if (HookOptIn.Decide(devOnly: true, SynthesisHoldOptIn.File, devBuild: true, _ => File.Exists(path)) !=
+        if (HookOptIn.Decide(devOnly: true, SynthesisHoldOptIn.File, devMode, _ => File.Exists(path)) !=
             HookInclusion.Included)
         {
             return (controls, null);

@@ -16,14 +16,15 @@ internal static class DialogueHoldProbe
 {
     public const string File = "opt-in-dialogue-hold.txt";
 
-    /// <summary><paramref name="controls"/>, plus the hold when the opt-in file is there.</summary>
+    /// <summary><paramref name="controls"/>, plus the hold in <paramref name="devMode"/> when the opt-in file is there.
+    /// </summary>
     [SuppressMessage("Design", "CA1031", Justification = "A probe's opt-in file must never stop the mod.")]
     public static IReadOnlyList<IInputControls> With(
-        IReadOnlyList<IInputControls> controls, string modFolder, MessageEvents events, IAnnouncer announcer,
-        MenusOpenRead menus, DialogueWindowPointer window, IInputBlock? block, MessageLog? log)
+        IReadOnlyList<IInputControls> controls, string modFolder, DevMode devMode, MessageEvents events,
+        IAnnouncer announcer, MenusOpenRead menus, DialogueWindowPointer window, IInputBlock? block, MessageLog? log)
     {
         var path = Path.Combine(modFolder, File);
-        if (HookOptIn.Decide(devOnly: true, File, devBuild: true, _ => System.IO.File.Exists(path)) !=
+        if (HookOptIn.Decide(devOnly: true, File, devMode, _ => System.IO.File.Exists(path)) !=
             HookInclusion.Included)
         {
             return controls;
