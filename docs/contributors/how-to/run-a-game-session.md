@@ -56,10 +56,11 @@ ask the running game questions. You need the game registered as an application i
    answer is printed and appended to `inspector-log.txt` in that folder, as the time, the label (`-Label`, default the
    file's name, then `/` and the section), the request and the response, separated by tabs. Without `-WaitKey` it runs
    every section at once. It holds the inspector's one connection until it ends.
-6. **Quit the game** when you are done. With `-SaveLog`, the session then copies `message-log.txt` and `transcript.txt`
-   into a new timestamped folder there, prints the record counts and removes the opt-in files. It refuses a folder
-   inside a git repository, also one reached through a link or subst drive, and needs git to check. Without
-   `-SaveLog`, copy those two files out of the mod's folder yourself before the next deploy, which replaces it.
+6. **Quit the game** when you are done. With `-SaveLog`, the session then copies `message-log.txt`, `transcript.txt`,
+   `report-log.txt` and each F8 recording (`recording-mark-<n>.mrec`) into a new timestamped folder there, prints the
+   record counts and removes the opt-in files. It refuses a folder inside a git repository, also one reached through a
+   link or subst drive, and needs git to check. Without `-SaveLog`, copy those files out of the mod's folder yourself
+   before the next deploy, which replaces it.
 7. **Summarise the log** without printing game text, with
    [`tools/Metaphor.SessionLog`](deploy-a-dev-build.md#summarise-a-log). Pass `--offset` when you have a recording.
 
