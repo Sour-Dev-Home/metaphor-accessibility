@@ -185,7 +185,7 @@ public sealed class ReplayTests
         Modules = () => [new FlagReader(), .. FeatureModules.Create()],
     };
 
-    private static IReadOnlyList<RecordEntry> Record(Action<ComposedMod> play, bool withFlagReader = false) =>
+    internal static IReadOnlyList<RecordEntry> Record(Action<ComposedMod> play, bool withFlagReader = false) =>
         Record((composed, _) => play(composed), withFlagReader);
 
     private static IReadOnlyList<RecordEntry> Record(Action<ComposedMod, IRecorder> play, bool withFlagReader = false)
