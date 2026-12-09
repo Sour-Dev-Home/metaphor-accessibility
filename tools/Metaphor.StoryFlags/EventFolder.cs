@@ -120,6 +120,8 @@ public static class EventFolder
             tables.Gimmicks[field] = records.Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
             read[".gmk"]++;
         }
+        // The quest people's talks, which no .npctbl names (QuestNpcTable): the rows linked to a field.
+        read[QuestNpcTable.FileName] = QuestNpcTable.LinkFrom(root, tables);
         counts = read;
         return tables;
     }
