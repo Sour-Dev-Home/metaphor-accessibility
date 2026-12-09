@@ -26,6 +26,17 @@ public sealed class ObjectiveDataTests
         Assert.Equal([new ObjectiveWaypoint("f_0001_001", 1, -2269.4f, 8609.8f)], waypoints);
     }
 
+    // #1582: a height, so a route over several floors knows which one a point is on, and the game build it was logged on.
+    [Fact]
+    public void AWaypointMayGiveItsHeightAndTheBuildItWasLoggedOn()
+    {
+        var waypoints = ObjectiveData.ParseWaypoints("""
+            { "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 1, "y": 2194.9, "z": 3, "build": "548ddc95" } ] }
+            """);
+
+        Assert.Equal([new ObjectiveWaypoint("f_0001_001", 1, 1, 3, Y: 2194.9f, Build: "548ddc95")], waypoints);
+    }
+
     [Theory]
     [InlineData("not json", "map-to-world.json: isn't JSON")]
     [InlineData("""{ "fields": [] }""", "map-to-world.json: must hold one object with maps, a list")]
@@ -67,8 +78,14 @@ public sealed class ObjectiveDataTests
         "waypoints.json: a waypoint on f_0001_001 needs row")]
     [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0 } ] }""",
         "waypoints.json: f_0001_001: z must be a number")]
-    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "y": 0 } ] }""",
-        "waypoints.json: holds y")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "height": 0 } ] }""",
+        "waypoints.json: holds height")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "y": "0" } ] }""",
+        "waypoints.json: f_0001_001: y must be a number")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "build": 548 } ] }""",
+        "waypoints.json: f_0001_001: build must be")]
+    [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "build": "v1.0" } ] }""",
+        "waypoints.json: f_0001_001: build must be")]
     [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "after": 15375 } ] }""",
         "waypoints.json: f_0001_001: after must be a dungeon mission flag")]
     [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": 1, "x": 0, "z": 0, "before": "0x1166" } ] }""",
@@ -154,17 +171,27 @@ public sealed class ObjectiveDataTests
     }
 
     /// <summary>The burning fort (<c>f_0150_002</c>, row 5, #1582): the game's door marker until dungeon flag
-    /// <c>0x3c0f</c>, then the stairs door logged after it on 2026-12-04 (game build 548ddc95). The fire-scene spot
-    /// logged with it is skippable, so it was dropped (#1698).</summary>
+    /// <c>0x3c0f</c>, then the route up the stairs to the door until <c>0x3c10</c>, then the route on to the
+    /// objective, all logged with <c>F9</c> on 2026-12-08 (game build 548ddc95).</summary>
     [Fact]
     public void TheFortsRowFiveTargetsAreGatedInStoryOrder()
     {
         var json = File.ReadAllText(Path.Combine(RepositoryRoot(), "data", "objectives", ObjectiveData.WaypointsFile));
 
         Assert.Contains(new MarkerGate("f_0150_002", 5, new(null, 0x3c0f)), ObjectiveData.ParseMarkerGates(json));
-        var fort = Assert.Single(ObjectiveData.ParseWaypoints(json), waypoint => waypoint is { Field: "f_0150_002", Row: 5 });
-        Assert.Equal(0x3c0f, fort.Gate?.After);
-        Assert.Equal((-4207.9f, 9000.9f), (fort.X, fort.Z));
+        var fort = ObjectiveData.ParseWaypoints(json).Where(waypoint => waypoint is { Field: "f_0150_002", Row: 5 })
+            .Select(waypoint => waypoint.Gate).ToList();
+        Assert.Equal([.. Enumerable.Repeat(new FlagGate(0x3c0f, 0x3c10), 4), .. Enumerable.Repeat(new FlagGate(0x3c10, null), 3)],
+            fort);
+    }
+
+    /// <summary>Every shipped waypoint names the game build it was logged on (AGENTS.md rule 2).</summary>
+    [Fact]
+    public void EveryShippedWaypointNamesItsBuild()
+    {
+        var json = File.ReadAllText(Path.Combine(RepositoryRoot(), "data", "objectives", ObjectiveData.WaypointsFile));
+
+        Assert.All(ObjectiveData.ParseWaypoints(json), waypoint => Assert.NotNull(waypoint.Build));
     }
 
     internal static string RepositoryRoot()

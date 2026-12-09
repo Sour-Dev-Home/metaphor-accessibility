@@ -87,6 +87,7 @@ public sealed class ObjectiveGuide
     private readonly ObjectiveFieldIndex? ahead;
     private readonly StoryTriggerGuess? story;
     private readonly Lock gate = new();
+    private readonly WaypointRoute progress = new();
     private long? polledAt;
 
     /// <summary>A guide that reads the story flags through <paramref name="storyFlag"/>, the field objective table
@@ -149,7 +150,7 @@ public sealed class ObjectiveGuide
         }
     }
 
-    /// <summary>The nearest marker or waypoint for the current objective on map <paramref name="map"/>, from the player
+    /// <summary>The nearest marker or route waypoint for the current objective on map <paramref name="map"/>, from the player
     /// at <paramref name="pose"/>, or what to say when there is none.</summary>
     public ObjectiveAnswer Find(int? map, FieldPose pose) => Find(map, pose, route: true);
 
@@ -166,11 +167,15 @@ public sealed class ObjectiveGuide
         }
         var (a, b) = file;
         var field = MapIconPoints.FieldName(a, b);
-        // Only the targets valid for the story's step (#1582): a gated waypoint, or the row's markers on this field
-        // while no gate on them is shut.
-        var places = waypoints.Where(waypoint => waypoint.Field == field && waypoint.Row == row &&
-                (waypoint.Gate is not { } waits || waits.IsOpen(storyFlag)))
-            .Select(waypoint => (waypoint.X, waypoint.Z)).ToList();
+        // The targets valid for the story's step (#1582): the open waypoints' route's next point (WaypointRoute; a height
+        // is the floor routes aim for), and the row's markers here while no gate on them is shut.
+        var open = waypoints.Where(waypoint => waypoint.Field == field && waypoint.Row == row &&
+                (waypoint.Gate is not { } waits || waits.IsOpen(storyFlag))).ToList();
+        var places = new List<(float X, float? Y, float Z)>();
+        if (progress.Next(open, pose) is { } next)
+        {
+            places.Add((next.X, next.Y, next.Z));
+        }
         var loaded = points.For(a, b);
         if (loaded is null && points.Loading(a, b) && places.Count == 0)
         {
@@ -182,7 +187,7 @@ public sealed class ObjectiveGuide
         {
             if (toWorld.ToWorld(spot, marker.X, marker.Y) is { } world)
             {
-                places.Add(world);
+                places.Add((world.X, null, world.Z));
             }
         }
         if (places.Count == 0 && loaded is not null && markers.Count == 0 &&
@@ -195,12 +200,12 @@ public sealed class ObjectiveGuide
             return new(null, markers.Count > 0 ? toWorld.Loading ? LoadingText : NotReadyText
                 : loaded is { Points.Count: 0 } ? NoPointsText : NoMarkerText);
         }
-        var (x, z) = places.MinBy(place => Ground(pose, place.X, place.Z));
-        if (Beacon.Arrived(Math.Sqrt(Ground(pose, x, z)), inReach: false))
+        var (x, y, z) = places.MinBy(place => Ground(pose, place.X, place.Z));
+        if (WaypointRoute.SameFloor(pose, y) && Beacon.Arrived(Math.Sqrt(Ground(pose, x, z)), inReach: false))
         {
             return new(null, ArrivedText);
         }
-        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, pose.Y, z, TargetName), null), null);
+        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null), null);
     }
 
     // With the fallback on (#1215): the exit that leads on, "loading" while the field's exits are read, or null to say

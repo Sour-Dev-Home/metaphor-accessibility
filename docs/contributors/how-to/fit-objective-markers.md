@@ -77,7 +77,7 @@ weren't in free roam just before, so check the spot before pasting its entry. Th
 ([the event-start finding](../../findings/event-start-and-voice-end-signals.md)): a save load or a skipped movie
 compiles one too, and a scene with no `.msg` of its own gives none, so press `F9` where you can.
 
-Without `F9`, take the `field`, `row` and `player` `x` and `z` (not `y`)
+Without `F9`, take the `field`, `row` and `player` `x` and `z` (and `y` for a route over floors)
 of an `L` record:
 
 ```json
@@ -88,20 +88,32 @@ of an `L` record:
 }
 ```
 
-`O` guides to the nearest marker or waypoint for the row. The field tests check both files' schema
-(`ObjectiveDataTests`), and the dev log names a file the mod left out.
+A waypoint may also give `y`, the `player` height, so `O` aims for that floor and a route knows which floor a point
+is on, and `build`, the game build it was logged on (`"548ddc95"`, lower-case hex); every shipped waypoint names its
+build. `O` guides to the nearest marker, or to a route's next waypoint (below), for the row. The field tests check
+both files' schema (`ObjectiveDataTests`), and the dev log names a file the mod left out.
+
+### Lead along a route
+
+The open waypoints of one row on one field are a route, in the file's order: `O` leads to the point after the last
+one the player reached (within 300 units across the ground and, with a `y`, 200 up or down), not to the nearest, so a
+climb leads stair by stair (#1582). Reaching a later point skips the ones before; walking back onto an earlier one
+leads on from there. Log the route with `F9` at each turn, in walking order, and leave out side trips. The fort
+(`f_0150_002`, row 5) has two routes split by the door's scene: up the stairs to the door while `0x3c0f` is the top
+flag, then from past the door to the objective once `0x3c10` is set.
 
 ### Gate a target by the story's step
 
 One row can need several targets on one map, one per step: on the burning fort (`f_0150_002`, row 5) the game's door
-marker, then the stairs door after dungeon flag `0x3c0f` (#1582). Nearest-wins can't tell them apart, so a waypoint may carry
+marker, then the route up the stairs after dungeon flag `0x3c0f`, then the route past the door after `0x3c10`
+(#1582). So a waypoint may carry
 `after` (guide to it once that flag is set) and `before` (until that flag is set), and an optional `markers` list gates
 the game's own markers for a field and row the same way:
 
 ```json
 {
   "waypoints": [
-    { "field": "f_0150_002", "row": 5, "x": -4207.9, "z": 9000.9, "after": "0x3c0f" }
+    { "field": "f_0150_002", "row": 5, "x": 1198.1, "y": 0, "z": 9910.4, "after": "0x3c0f", "before": "0x3c10", "build": "548ddc95" }
   ],
   "markers": [
     { "field": "f_0150_002", "row": 5, "before": "0x3c0f" }
@@ -111,12 +123,15 @@ the game's own markers for a field and row the same way:
 
 Each flag is a dungeon mission flag as a hex string, `"0x3c0c"` to `"0x3c98"`: copy it from the `dungeonFlags` of the
 `F9` or `L` line at that step, where the new top flag is the step's. `after` and `before` must differ, and a marker
-gate needs one of them. A flag that can't be read leaves its target open. Among the open targets `O` still picks the
-nearest, so two waypoints of one step need a further flag to order them. Leave out a spot the player can skip: the
+gate needs one of them. A flag that can't be read leaves its target open. The open waypoints form the route above,
+and the nearest of its next point and the open markers leads. Leave out a spot the player can skip: the
 fort's fire-scene spot (`457.8, 5418`, also `after 0x3c0f`) was nearer than the stairs door, so `O` kept guiding to it
 after the fight there, which can be skipped; it was dropped (#1698, by-ear run of 2026-12-05). The shipped
 points were logged with `F9` in a by-ear session on game build `548ddc955c176867…` (Steam 18330018, 2026-12-04, #1582):
-`f_0011_007` row 3 on the "Join the queue" spot, and the fort's stairs door. The `f_0150_004` row 1 point is the last route
+`f_0011_007` row 3 on the "Join the queue" spot, and the fort's stairs door, since replaced by the fort's two routes
+logged on the same build on 2026-12-08 (with the campfire on `f_0150_006` row 5: that run's Debug log reads row 5 from arriving on the field until the
+campfire's scene, then row 6; one run only, so `[NEEDS VERIFICATION]` by ear,
+and the spot before `f_0151_001`'s exit, row 7). The `f_0150_004` row 1 point is the last route
 position before that road's scene, not yet checked to be on the trigger's side `[NEEDS VERIFICATION]`.
 
 ## 4. Read the trail of where you went
