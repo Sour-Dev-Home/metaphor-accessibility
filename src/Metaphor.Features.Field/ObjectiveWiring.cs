@@ -1,0 +1,50 @@
+using Metaphor.Core.Features;
+using Metaphor.Core.Menus;
+using Metaphor.Core.Navigation;
+
+namespace Metaphor.Features.Field;
+
+/// <summary>Builds the objective guide and the objective places the travel map reads, for <see cref="FieldModule"/>
+/// (#1858, split from it): the field's icon points and minimap frames read from the archive off the game's thread, the
+/// hand-written waypoints and marker gates, the exit and story-trigger fallbacks and the look-ahead index.</summary>
+internal static class ObjectiveWiring
+{
+    internal static ObjectiveGuide Register(
+        FeatureContext context, FieldTablesSource fieldTables, IFieldReads field, Action<string> navLog,
+        NavMeshSource navMeshes, NavRoutePlanner routes)
+    {
+        var settings = context.Settings;
+        var log = context.Log;
+        // "Guide me to the objective" (#652), testing: the field's icon points read from the archive per field, and the
+        // minimap frames that convert them to world once, both off the game's thread. A field in
+        // data/objectives/map-to-world.json overrides its frame; the hand-written waypoints and the marker gates are
+        // waypoints.json (a bad file is left out, said in the dev log).
+        var objectiveData = ObjectiveData.Load(
+            Path.Combine(context.ModFolder, "data", "objectives"), problem => log?.FieldRead("objectives: " + problem));
+        var iconPoints = MapIconPointSource.FromArchive(context.OpenArchive, navLog);
+        // The look-ahead rule (#1593): the fields holding each row's targets, and data/objectives/places.json's links
+        // from a field to its travel map place, for the travel map's objective key.
+        var targetFields = new ObjectiveFieldIndex(iconPoints, objectiveData.Waypoints, objectiveData.MarkerGates);
+        context.Provide<IObjectivePlaces>(new ObjectivePlaces(
+            context.StoryFlag, () => fieldTables.Objectives, targetFields,
+            TravelPlaceLinks.Load(Path.Combine(context.ModFolder, "data", "objectives"),
+                problem => log?.FieldRead("objectives: " + problem)),
+            () => field.MapId() is { } map && fieldTables.FileOf(map) is { } file ? MapIconPoints.FieldName(file.A, file.B) : null));
+        return new ObjectiveGuide(
+            context.StoryFlag, () => fieldTables.Objectives, fieldTables.FileOf, iconPoints,
+            new OverriddenMapToWorld(objectiveData.Conversions, MiniMapFrameSource.FromArchive(context.OpenArchive, navLog)),
+            objectiveData.Waypoints, navMeshes.Get,
+            // With no marker for the objective, the exit that leads on (#1215), testing.
+            new ExitFallback(FieldExitSource.FromArchive(context.OpenArchive, navLog),
+                () => settings.Current.IsOn(FieldFeature.ObjectiveExits)),
+            objectiveData.MarkerGates, targetFields,
+            // With no waypoint or marker, the next story trigger by the live flags (#652), testing: the triggers are
+            // data/objectives/story-triggers.json, from tools/Metaphor.StoryFlags.
+            new StoryTriggerGuess(
+                StoryTriggers.Load(Path.Combine(context.ModFolder, "data", "objectives"),
+                    problem => log?.FieldRead("objectives: " + problem)),
+                TriggerVolumeSource.FromArchive(context.OpenArchive, navLog).For,
+                () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers), routes),
+            new ObjectiveMenuRows(objectiveData.MenuRows, () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers)));
+    }
+}

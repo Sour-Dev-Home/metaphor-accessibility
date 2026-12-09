@@ -29,7 +29,7 @@ public sealed class FieldUnitScan(Func<long?> readManager, UnitListRead readList
 
     /// <summary>The objects' list (<c>fldGmcObject</c>, #949), which <see cref="Read"/> never walks. Its offset follows
     /// from <c>FldObjGetUidByLayoutName</c> (<c>0x8E4D50</c>) in docs/raw-sources/field-actors-2026-11-16.md, static only;
-    /// reading it in memory is [NEEDS VERIFICATION] by ear behind <see cref="FieldFeature.ExamineObjects"/>. Only an
+    /// reading it in memory is [NEEDS VERIFICATION] by ear behind <see cref="ExamineFeature.ExamineObjects"/>. Only an
     /// object a pickup links to is kept (#1713): no <c>fldGmcObject</c> function hands the game's action prompt, and a
     /// linked pickup is how the game acts on one (docs/findings/field-objects-take-no-action-prompt-static.md).
     /// </summary>

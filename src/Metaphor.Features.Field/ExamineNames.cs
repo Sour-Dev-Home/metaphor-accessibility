@@ -109,7 +109,7 @@ public sealed class ExaminePointSource
 }
 
 /// <summary>The field reads with each nameless thing to examine called by the game's own name for the examine point
-/// beside it (#687), only while <see cref="FieldFeature.ExamineNames"/> is on: "Shop Igniter" rather than "Something to
+/// beside it (#687), only while <see cref="ExamineFeature.ExamineNames"/> is on: "Shop Igniter" rather than "Something to
 /// examine". The names table, applied later by each feature, still wins. The point is the nearest labelled volume
 /// within <see cref="Reach"/> across the ground, as the game's layout files place it on game build 548ddc95… (Steam
 /// build 18330018; docs/findings/field-examine-points-name-things-to-examine.md). That a thing and its point sit that

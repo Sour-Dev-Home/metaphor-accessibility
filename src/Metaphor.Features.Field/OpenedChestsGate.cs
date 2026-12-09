@@ -1,7 +1,7 @@
 namespace Metaphor.Features.Field;
 
 /// <summary>The field reads with a chest's <see cref="FieldUnit.Opened"/> kept only while
-/// <see cref="FieldFeature.OpenedChests"/> is on (#1306); off, every chest reads as not opened, so it is said as a chest
+/// <see cref="ExamineFeature.OpenedChests"/> is on (#1306); off, every chest reads as not opened, so it is said as a chest
 /// as before. Testing until a by-ear session confirms the opened bit (docs/findings/field-chest-opened-bit-static.md).
 /// </summary>
 public sealed class OpenedChestsGate(IFieldReads inner, Func<bool> on) : IFieldReads
