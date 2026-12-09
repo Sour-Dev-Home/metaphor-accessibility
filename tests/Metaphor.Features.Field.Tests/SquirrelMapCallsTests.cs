@@ -296,6 +296,25 @@ public sealed class SquirrelMapCallsTests
         Assert.Empty(calls!);
     }
 
+    [Theory]
+    [InlineData(LoadInt)]
+    [InlineData(DMove)]
+    public void AParameterWrittenBeforeItsMoveIsNoParameter(byte write)
+    {
+        // The position's own register 2 gets a constant (or DMOVE's second pair) before it's moved on, so the call's
+        // position is the wrapper's own, not its caller's (#1867).
+        SquirrelInstruction rewrite = write == DMove ? new(0, DMove, 7, 2, 0) : new(99, LoadInt, 2, 0, 0);
+        var rewritten = MoveWrapper("w", 1, 2, Call) with
+        {
+            Exact = [rewrite, .. MoveWrapper("w", 1, 2, Call).Exact!],
+        };
+
+        var calls = SquirrelMapCalls.ParseThroughWrappers(Script(new("main", [], [],
+            rewritten, Exit("e_1", 4, 7, "w"))));
+
+        Assert.Empty(calls!);
+    }
+
     [Fact]
     public void ADirectMapCallWinsOverAnEarlierWrapperCall()
     {

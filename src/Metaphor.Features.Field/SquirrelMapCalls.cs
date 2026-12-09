@@ -147,6 +147,8 @@ public static class SquirrelMapCalls
     }
 
     // The parameter (0 for the first after this) register holds at instruction end, from its last write after start.
+    // The parameter's own register must not be written anywhere before that move (#1867), so it still holds the
+    // caller's argument.
     private static int? Parameter(SquirrelFunction function, int start, int end, int register)
     {
         for (var k = end - 1; k > start; k--)
@@ -158,7 +160,9 @@ public static class SquirrelMapCalls
                 : null;
             if (from is { } source)
             {
-                return source >= 1 && source < function.Parameters ? source - 1 : null;
+                return source >= 1 && source < function.Parameters && !WrittenBefore(function, k, source)
+                    ? source - 1
+                    : null;
             }
             if (Writes(ins, register))
             {
@@ -168,12 +172,26 @@ public static class SquirrelMapCalls
         return null;
     }
 
+    // Whether any instruction before the end one may write the register. Every earlier instruction counts, whatever
+    // the jumps, so a write on a branch not taken counts too.
+    private static bool WrittenBefore(SquirrelFunction function, int end, int register)
+    {
+        for (var k = 0; k < end; k++)
+        {
+            if (Writes(function.Code[k], register))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Whether an instruction may write the register: its target for most opcodes (a call's result too, unless it
-    // drops it to 255), DLOAD's and PREPCALL's second register, LOADNULLS's run. Jumps and RETURN write none.
+    // drops it to 255), DLOAD's, DMOVE's and PREPCALL's second register, LOADNULLS's run. Jumps and RETURN write none.
     private static bool Writes(SquirrelInstruction ins, int register) => ins.Op switch
     {
         Return or Jmp or Jcmp or Jz => false,
-        DLoad => ins.Arg0 == register || ins.Arg2 == register,
+        DLoad or DMove => ins.Arg0 == register || ins.Arg2 == register,
         PrepCall or PrepCallK => ins.Arg0 == register || ins.Arg3 == register,
         LoadNulls => register >= ins.Arg0 && register < ins.Arg0 + (long)ins.Arg1,
         _ => ins.Arg0 == register,

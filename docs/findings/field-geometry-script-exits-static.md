@@ -53,8 +53,10 @@ For example, `door_0011_002`'s `DOOR_MAP_CHANGE` is `DOOR_MAP_WIPEOUT(p1, p2, p3
 `Func_CallField_MapID(p4, p5)`; its `INN02_KING01` calls `DOOR_MAP_CHANGE(2, false, 1, 1, 6)`: map 1, position 6. The
 39 scripts whose `DOOR_MAP_CHANGE` takes the map second (`f_0170_031`, enemy scripts, `entry_0195_001` among them) are
 read at those places, because each script's own definition is what's followed. An argument register written
-again after the move (a call's result, a load) isn't a parameter. Whether the parameter's own register is written
-before the move isn't checked `[NEEDS VERIFICATION]`; the hand-read bodies above don't.
+again after the move (a call's result, a load) isn't a parameter, and since #1867 nor is one moved from a parameter
+whose own register any earlier instruction writes. That check changes no exit in the shipped data: the tool's output
+for the 26 fields below is byte-identical with and without it. The counts over all 1,978 scripts below were taken
+before the check and weren't re-run `[NEEDS VERIFICATION]`.
 
 The new read keeps `Parse`'s answer for any function `Parse` finds: over all 1,978 scripts, `Parse` gives 7,256 function calls and the new read 21,539, with none of the 7,256 changed. Two functions
 (`door_0157_011`'s `door_0002`, `fini_0156_009`'s `post_fadein_init`) call a wrapper before their direct call, so
@@ -81,8 +83,9 @@ The new read keeps `Parse`'s answer for any function `Parse` finds: over all 1,9
 
 The district doors' arrival points (position 1 for maps 21 to 26, 0 for 28) are the ones #1860 read by hand.
 
-**#1860's draft waypoints against the derived data** (the gap fields, built with `--out` to a scratch file; the shops
-aren't in the shipped JSON):
+**#1860's draft waypoints against the derived data** (the gap fields, built with `--out` to a scratch file; since
+#1867 the shops and the inn, the eight fields `f_0011_001` to `_006`, `_008` and `_010`, are in the shipped JSON too,
+added after the 18 fields with nothing else changed):
 
 | Draft | Derived |
 |---|---|
@@ -94,13 +97,15 @@ aren't in the shipped JSON):
 | `f_0150_006` campfire, `f_0151_009` bed | none: rest calls, not map loads |
 | `f_0151_011` `w_2` | none: the field has no collision script |
 
-The drafts stay. The weapon shop's door (291, 0, 81) to 2/11 is derived too; the shop still has no walkable area.
+The drafts stay. The weapon shop's door (291, 0, 81) to 2/11 is derived too; the shop still has no walkable area
+(`f_0011_003`: 0 areas, 2 volumes, 2 arrivals, 1 door).
 
 **Route check, unchanged.** Before and after, both runs are byte-identical, on main `cf115e0b` (before #1860's drafts)
 and again on main `dddf3d86` (with them). On `dddf3d86`, `--objective-routes 1-7` gives 32 lines, 3 with no target and
 7 with a target some arrival can't route to; `--objective-routes 1-30` on #1860's 20 gap fields gives 28 lines, 5 with
 no target (22 on `cf115e0b`). The check doesn't read volumes' `to` from the JSON, and the two doors newly placed aren't
-targets of any row.
+targets of any row. Adding the eight shop fields (#1867, on main `6afdbf88`) leaves both runs byte-identical too: the
+a-b mode reads the named fields from the archive, not the JSON.
 
 ## Steps
 
@@ -124,3 +129,7 @@ targets of any row.
    shop doors, the draft comparison and the weapon shop's door are read from that JSON's `doors` and `volumes`.
 5. **Route check:** `--objective-routes 1-7`, and `--objective-routes 1-30` with the 20 fields of #1860's Steps, on
    main and on this branch after regenerating the JSON (the tool embeds it through `Metaphor.Core`).
+6. **#1867:** step 1's command with `f_0011_001 f_0011_002 f_0011_003 f_0011_004 f_0011_005 f_0011_006 f_0011_008
+   f_0011_010` appended and `--out data/fields/chapter1-geometry.json`; `git diff` shows only added lines. The 18
+   fields alone reproduce the old file, and main `6afdbf88`'s tool (no register check) writes the same 26-field file
+   byte for byte. Step 5 on main and on the branch: both outputs identical.

@@ -26,6 +26,14 @@ public sealed class FieldDoorsTests
     public void APlacedDoorCarriesItsScriptName() =>
         Assert.Contains(FieldLinks.For(150, 2)!.Doors, door => door is { Name: "door_0013", At.X: -10887.6f, ToMap: 374 });
 
+    [Theory]
+    // The shops' doors back out to the district are shipped (#1867): the weapon shop's and the general store's.
+    [InlineData(3, "WEAPON01_KING02", 291f, 81f)]
+    [InlineData(5, "GENERAL01_KING02", -306f, 194.6f)]
+    public void AShopsDoorOutIsShipped(int shop, string name, float x, float z) =>
+        Assert.Contains(FieldLinks.For(11, shop)!.Doors, door => door is { At.Y: 0f, ToMap: 2 } &&
+            door.Name == name && door.At.X == x && door.At.Z == z);
+
     [Fact]
     public void NoDoorFarFromAnyIsFound() =>
         Assert.Null(FieldLinks.ForMap(138)!.DoorAt(new Vector3(0, 0, 0), 50));
