@@ -36,10 +36,11 @@ idea credit to Arcana).
      "brief": "A lamp flickers."}]}
   ```
 
-- **Movie cues** (proposed with #1018, testing, for the maintainer to confirm): a movie card's `cue` entries also carry
-  `at`, seconds of movie time, which the export takes from the movie's subtitle timings (code owns timestamps, above).
-  The mod pauses the movie there through the game's own pause and says the cue
-  ([movie cue pause](../findings/movie-cue-pause-static.md)); a cue without `at` is never played.
+- **Movie cues** (decided on #1018, 2026-12-09; the pause itself is testing): a movie card's `cue` entries also carry
+  `at`, in seconds of movie time, not tied to subtitle lines. The mod pauses the movie there through the game's own
+  pause and says the cue ([movie cue pause](../findings/movie-cue-pause-static.md)); a cue without `at` is never
+  played. Confirm (A or Enter) is the taught way to resume a held movie; the details key also does, and a minute's
+  timeout is the safety net.
 - **Never ships:** footage, frames, transcripts, drafts or game content (rule 4); capture never changes the game (rule 5).
 
 ## Considered options
