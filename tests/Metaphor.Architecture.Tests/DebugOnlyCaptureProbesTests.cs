@@ -1,77 +1,99 @@
 namespace Metaphor.Architecture.Tests;
 
-/// <summary>The capture build's probes are compiled into Debug builds only: no Release assembly writes a
-/// <c>CaptureLines</c> line, and the hook layer has its poll (<c>CaptureProbes</c>) and writes those lines exactly when
-/// it is a Debug build. CI and the package are Release builds, where these assert their absence.</summary>
+/// <summary>The capture probes are reached only in dev mode (ADR 0034): every build has their poll
+/// (<c>CaptureProbes</c>), the only hook-layer code that writes a <c>CaptureLines</c> line or uses the session probes'
+/// reads, and it starts, and wraps the R3 rank's reads, only when dev mode is on.</summary>
 [Trait("Category", "Unit")]
 public sealed class DebugOnlyCaptureProbesTests
 {
-    private const string Caller =
+    private const string CaptureProbes = "Metaphor.Hooks.CaptureProbes";
+    private const string DevModeIsOn = "get_IsOn";
+
+    private const string Lines =
         """
         namespace Metaphor.Core
         {
             public static class CaptureLines { public static string Locks(string locks) => locks; }
         }
-        public static class C
-        {
-            public static string M() => Metaphor.Core.CaptureLines.Locks("x");
-        }
         """;
 
     [Fact]
-    public void ACaptureLineInAReleaseBuildIsAViolation() =>
+    public void ACaptureLineOutsideTheProbesInAReleaseBuildIsAViolation() =>
         Assert.Contains(
-            Rules.NoDebugOnlyCallsInRelease(Plant.CompileRelease(Rules.HookLayer, Caller)),
+            Rules.NoDebugOnlyCallsInRelease(Plant.CompileRelease(Rules.HookLayer, Lines +
+                "public static class C { public static string M() => Metaphor.Core.CaptureLines.Locks(\"x\"); }")),
             v => v.Contains("Metaphor.Core.CaptureLines::Locks", StringComparison.Ordinal));
 
     [Fact]
-    public void ACaptureLineInADebugBuildPasses() =>
-        Assert.Empty(Rules.NoDebugOnlyCallsInRelease(Plant.Compile(Rules.HookLayer, Caller)));
+    public void ACaptureLineInTheProbesPassesInAReleaseBuild() =>
+        Assert.Empty(Rules.NoDebugOnlyCallsInRelease(Plant.CompileRelease(Rules.HookLayer, Lines +
+            """
+            namespace Metaphor.Hooks
+            {
+                public sealed class CaptureProbes
+                {
+                    public static string M() => Metaphor.Core.CaptureLines.Locks("x");
+                }
+            }
+            """)));
 
     [Fact]
-    public void TheHookLayerHasTheCapturePollOnlyInADebugBuild()
+    public void ACaptureLineInADebugBuildPasses() =>
+        Assert.Empty(Rules.NoDebugOnlyCallsInRelease(Plant.Compile(Rules.HookLayer, Lines +
+            "public static class C { public static string M() => Metaphor.Core.CaptureLines.Locks(\"x\"); }")));
+
+    [Fact]
+    public void ThePollStartsOnlyInDevMode()
     {
         var hookLayer = Scanned.Load(Rules.HookLayer);
 
-        Assert.Equal(Rules.IsDebugBuild(hookLayer), hookLayer.MainModule.GetType("Metaphor.Hooks.CaptureProbes") is not null);
+        Assert.Contains($"{CaptureProbes}::Start", Rules.CallersOf(hookLayer, "Metaphor.Core.DevMode", DevModeIsOn));
+        // Start is the poll's one way in, so its dev-mode check can't be gone around.
+        Assert.Equal([$"{CaptureProbes}::Start"], Rules.CallersOf(hookLayer, CaptureProbes, ".ctor"));
+        Assert.Equal(
+            ["Metaphor.Hooks.ModEntryPoint::StartEx"], Rules.CallersOf(hookLayer, CaptureProbes, "Start"));
     }
 
-    // The session probes' reads (#1061): the R3 rank's wrapper and the battle item rows are made only in a Debug build.
+    // The R3 rank's capture wrapper (#1061) is made in dev mode only, by the probes' one gate.
+    [Fact]
+    public void TheArchetypeCaptureIsMadeOnlyInDevMode()
+    {
+        var hookLayer = Scanned.Load(Rules.HookLayer);
+
+        Assert.Contains(
+            $"{CaptureProbes}::Archetypes", Rules.CallersOf(hookLayer, "Metaphor.Core.DevMode", DevModeIsOn));
+        Assert.Equal(
+            [$"{CaptureProbes}::Archetypes"], Rules.CallersOf(hookLayer, "Metaphor.Core.ArchetypeCapture", ".ctor"));
+    }
+
+    // The session probes' reads (#1061) and the capture lines, the purse line (#1092) among them: only the probes use
+    // them in a Release build.
     [Theory]
     [InlineData("Metaphor.Core.ArchetypeCapture")]
     [InlineData("Metaphor.Core.CaptureReads")]
-    // The name entry keyboard reads (#1106).
-    [InlineData("Metaphor.Core.Input.KeyboardReadCapture")]
-    public void TheHookLayerUsesTheSessionProbeReadsOnlyInADebugBuild(string type)
+    [InlineData("Metaphor.Core.CaptureLines")]
+    [InlineData("Metaphor.Core.DataBlockChanges")]
+    public void InAReleaseBuildOnlyTheProbesUseTheSessionProbeReads(string type)
+    {
+        var hookLayer = Scanned.Load(Rules.HookLayer);
+        if (Rules.IsDebugBuild(hookLayer))
+        {
+            return; // the blocks still behind #if DEBUG may call them there
+        }
+
+        Assert.All(
+            Rules.CallersOf(hookLayer, type),
+            caller => Assert.StartsWith(CaptureProbes + "::", caller, StringComparison.Ordinal));
+    }
+
+    // The name entry keyboard reads (#1106) stay behind #if DEBUG until #1794's dev keys step.
+    [Fact]
+    public void TheHookLayerUsesTheKeyboardReadCaptureOnlyInADebugBuild()
     {
         var hookLayer = Scanned.Load(Rules.HookLayer);
 
-        var uses = hookLayer.MainModule.GetMemberReferences().OfType<Mono.Cecil.MethodReference>()
-            .Any(called => called.DeclaringType.FullName == type);
+        var uses = Rules.CallersOf(hookLayer, "Metaphor.Core.Input.KeyboardReadCapture").Count > 0;
 
         Assert.Equal(Rules.IsDebugBuild(hookLayer), uses);
-    }
-
-    [Fact]
-    public void TheHookLayerWritesCaptureLinesOnlyInADebugBuild()
-    {
-        var hookLayer = Scanned.Load(Rules.HookLayer);
-
-        var calls = hookLayer.MainModule.GetMemberReferences().OfType<Mono.Cecil.MethodReference>()
-            .Any(called => called.DeclaringType.FullName == "Metaphor.Core.CaptureLines");
-
-        Assert.Equal(Rules.IsDebugBuild(hookLayer), calls);
-    }
-
-    // The purse line (#1092): the poll writes it in a Debug build, and no Release build reaches it.
-    [Fact]
-    public void TheHookLayerWritesThePurseLineOnlyInADebugBuild()
-    {
-        var hookLayer = Scanned.Load(Rules.HookLayer);
-
-        var calls = hookLayer.MainModule.GetMemberReferences().OfType<Mono.Cecil.MethodReference>()
-            .Any(called => called.DeclaringType.FullName == "Metaphor.Core.CaptureLines" && called.Name == "Purse");
-
-        Assert.Equal(Rules.IsDebugBuild(hookLayer), calls);
     }
 }

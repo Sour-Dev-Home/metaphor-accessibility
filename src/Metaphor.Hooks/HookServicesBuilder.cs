@@ -76,7 +76,7 @@ internal static class HookServicesBuilder
             MessageLogRows = new MessageLogRowsMemory(screenClasses.Owners),
             PartyExp = new PartyExpMemory(gameData),
             Calendar = gameData,
-            UnitArchetypes = ArchetypeReads(gameData, log),
+            UnitArchetypes = CaptureProbes.Archetypes(new UnitArchetypesMemory(gameData), devMode, log),
             BattleScene = battleScene,
             Field = names => new FieldMemory(
                 fieldWorld, fieldScene, fieldDatabase, fieldFollowers, fieldQuestPeople, personTable, names, menusOpen, window,
@@ -95,10 +95,8 @@ internal static class HookServicesBuilder
             KeyName = WindowsKeyNames.Of,
             // The mod's own rumble (#915), in every build: XInput called directly, no game code patched.
             PadMotors = new XInputMotors(),
-#if DEBUG
-            // The playthrough probes (#1598), Debug and opt-in only: read-only copies for the trail.
+            // The playthrough probes (#1598), dev mode and opt-in only: read-only copies for the trail.
             PlaythroughProbes = PlaythroughProbeMemory.OptedIn(modFolder, devMode, gameData, bgmObject, fieldFollowers),
-#endif
         };
         var composed = ModComposition.Compose(
             modules, reads, stoppable, cues, settings, report, log, modFolder, modLog, store, gameVolume, configFolder);
@@ -108,16 +106,12 @@ internal static class HookServicesBuilder
         var screens = composed.Screens;
         var field = (FieldMemory)composed.Field;
         var controls = context.Controls;
-#if DEBUG
-        // The dialogue hold probe (#1512), Debug and opt-in only: last, so it gets what F2 and the menus hand on.
+        // The dialogue hold probe (#1512), dev mode and opt-in only: last, so it gets what F2 and the menus hand on.
         controls = DialogueHoldProbe.With(
             controls, modFolder, devMode, events, stoppable, menusOpen, window, context.Find<IInputBlock>(), log);
-#endif
-        SynthesisHold? synthesisHold = null;
-#if DEBUG
-        // The Synthesis hold probe (#1547), Debug and opt-in only: its release press comes last, as the dialogue hold's.
-        (controls, synthesisHold) = SynthesisHoldProbe.With(controls, modFolder, devMode, log);
-#endif
+        // The Synthesis hold probe (#1547), dev mode and opt-in only: its release press comes last, as the dialogue
+        // hold's.
+        (controls, var synthesisHold) = SynthesisHoldProbe.With(controls, modFolder, devMode, log);
         // What the hooks call on, as the modules provided it.
         var nameEntry = context.Find<NameEntrySpeech>();
         // The enemy list, kept for the name fetch hook's stack search (#253) on its way to the battle module.
@@ -206,19 +200,6 @@ internal static class HookServicesBuilder
     }
 
     private static InvalidOperationException Missing(string port) => new($"no feature module provided a {port}");
-
-    // The R3 rank's unit reads (#935); a Debug build with a message log also logs what each read (ArchetypeCapture).
-    private static IUnitArchetypes ArchetypeReads(GameDataRead data, MessageLog? log)
-    {
-        IUnitArchetypes units = new UnitArchetypesMemory(data);
-#if DEBUG
-        if (log is not null)
-        {
-            units = new ArchetypeCapture(units, log.Capture);
-        }
-#endif
-        return units;
-    }
 
     // The game's archive, base.cpk beside the exe, opened read-only; a throw is logged by the navmesh source.
     private static FileStream OpenArchive() => File.OpenRead(Path.Combine(

@@ -152,12 +152,32 @@ internal static class Rules
             "Metaphor.Core.Input.KeyboardReadCapture", "Metaphor.Core.Input.KeyboardReadSample", // name entry reads (#1106)
             "Metaphor.Core.DataBlockChanges"]; // the game data block's diff (#255, #1092)
 
-    /// <summary>No Release assembly calls a <see cref="DebugOnlyTypes"/> member from outside that type, so that logging
-    /// is compiled into Debug builds only.</summary>
+    /// <summary>The dev-mode types (ADR 0034): compiled into every build, and the only callers of
+    /// <see cref="DebugOnlyTypes"/> there, each made only in dev mode (DebugOnlyCaptureProbesTests).</summary>
+    public static readonly IReadOnlyList<string> DevModeTypes = ["Metaphor.Hooks.CaptureProbes"];
+
+    /// <summary>Each method in <paramref name="assembly"/> that calls a member of <paramref name="type"/> (named
+    /// <paramref name="member"/>, if given), as <c>outermost type::method</c>, so a lambda counts as its enclosing
+    /// type's.</summary>
+    public static IReadOnlySet<string> CallersOf(AssemblyDefinition assembly, string type, string? member = null) =>
+        assembly.MainModule.Types
+            .SelectMany(outer => WithNested(outer).SelectMany(nested => nested.Methods)
+                .Where(method => method.HasBody && method.Body.Instructions
+                    .Select(instruction => instruction.Operand)
+                    .OfType<MethodReference>()
+                    .Any(called => called.DeclaringType.FullName == type && (member is null || called.Name == member)))
+                .Select(method => $"{outer.FullName}::{method.Name}"))
+            .ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>No Release assembly calls a <see cref="DebugOnlyTypes"/> member from outside those types and
+    /// <see cref="DevModeTypes"/>, so that logging is reached only in dev mode. The blocks still behind
+    /// <c>#if DEBUG</c> (#1794's later steps) call them in a Debug build, which this passes.</summary>
     public static IReadOnlyList<string> NoDebugOnlyCallsInRelease(AssemblyDefinition assembly) =>
         IsDebugBuild(assembly)
             ? []
-            : [.. assembly.MainModule.Types.Where(type => !DebugOnlyTypes.Contains(type.FullName)).SelectMany(WithNested)
+            : [.. assembly.MainModule.Types
+                .Where(type => !DebugOnlyTypes.Contains(type.FullName) && !DevModeTypes.Contains(type.FullName))
+                .SelectMany(WithNested)
                 .SelectMany(type => type.Methods)
                 .Where(method => method.HasBody)
                 .SelectMany(method => method.Body.Instructions

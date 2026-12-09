@@ -42,7 +42,7 @@ public sealed record GameReads
     /// <summary>The party units' archetypes (#935), when they can be read.</summary>
     public IUnitArchetypes? UnitArchetypes { get; init; }
 
-    /// <summary>The playthrough probes' reads (#1598): only a Debug build with their opt-in file has them.</summary>
+    /// <summary>The playthrough probes' reads (#1598): only dev mode with their opt-in file has them.</summary>
     public Core.Logging.IPlaythroughProbeReads? PlaythroughProbes { get; init; }
 
     /// <summary>Whether a battle is on (#631).</summary>

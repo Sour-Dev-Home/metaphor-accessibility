@@ -1,9 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
-#if DEBUG
 using Metaphor.Core;
-using Metaphor.Core.Input;
-#endif
 using Metaphor.Core.Battle;
+using Metaphor.Core.Input;
 using Reloaded.Hooks.Definitions;
 using IReloadedHooks = Reloaded.Hooks.ReloadedII.Interfaces.IReloadedHooks;
 
@@ -22,9 +20,8 @@ internal static class SynthesisHoldOptIn
     public const string Name = "synthesis hold";
 }
 
-#if DEBUG
-/// <summary>Builds the probe's <see cref="SynthesisHold"/> in a Debug build with the opt-in file: last in the input
-/// controls, so its release press is taken from what every other control hands on. A Release build doesn't compile it.
+/// <summary>Builds the probe's <see cref="SynthesisHold"/> in dev mode with the opt-in file: last in the input
+/// controls, so its release press is taken from what every other control hands on. Out of dev mode it adds nothing.
 /// </summary>
 internal static class SynthesisHoldProbe
 {
@@ -55,7 +52,6 @@ internal static class SynthesisHoldProbe
         return ([.. controls, hold], hold);
     }
 }
-#endif
 
 /// <summary>The <c>[SyntheseSequence] Main Task</c>'s per-frame update, <c>0x365ea0</c>: <c>s64 (task*)</c>, which reads
 /// the sequence at the task's <c>+0x48</c>, runs its update <c>0x360a20</c> (a state machine on the sequence's

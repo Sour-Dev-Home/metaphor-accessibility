@@ -10,7 +10,7 @@ using Pairs = System.Collections.Generic.IReadOnlyList<System.Collections.Generi
 
 namespace Metaphor.Features.Field;
 
-/// <summary>Debug builds only (#652): where the maintainer goes while fitting objective markers, to map other areas,
+/// <summary>Dev mode only (#652): where the maintainer goes while fitting objective markers, to map other areas,
 /// secrets and items later. Writes one JSON line to <see cref="FileName"/> on each spot the player reaches in free roam
 /// more than <see cref="Steps"/> from the last one or on a new map, and on each interaction the mod sees (a reach
 /// callout, the item-get window, F9, a scene start). A scene starting, which a walked-on trigger does before F9 can be

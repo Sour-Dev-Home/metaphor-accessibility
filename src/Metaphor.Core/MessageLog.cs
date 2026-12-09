@@ -8,8 +8,8 @@ namespace Metaphor.Core;
 
 /// <summary>The #55 spike's log of what the game's message functions saw: each message file compiled, with its source
 /// text, and each message looked up, with when. Read after a play session to find which call carries the line on
-/// screen. Debug builds only; it holds game text, so it stays in the local mod folder and is never committed. Safe to
-/// call from any game thread, and never throws.</summary>
+/// screen. Dev mode only (<see cref="DevModeLogs.OpenMessageLog"/>); it holds game text, so it stays in the local mod
+/// folder and is never committed. Safe to call from any game thread, and never throws.</summary>
 public sealed class MessageLog(TextWriter writer, Func<long> millisecondsSinceStart)
     : IMessageFileObserver, ILineRequestObserver, IChoiceRequestObserver, ISelectRequestObserver, ICursorObserver
 {

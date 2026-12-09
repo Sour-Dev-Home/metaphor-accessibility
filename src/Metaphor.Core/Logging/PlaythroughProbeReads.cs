@@ -1,7 +1,7 @@
 namespace Metaphor.Core.Logging;
 
-/// <summary>The game-data reads behind the Debug playthrough probes (#1598): the whole story flag table and the quest
-/// records, each as one copy of its bytes, or null when unread. Provided only by a Debug build with the probes' opt-in
+/// <summary>The game-data reads behind the dev-mode playthrough probes (#1598): the whole story flag table and the
+/// quest records, each as one copy of its bytes, or null when unread. Provided only in dev mode with the probes' opt-in
 /// file; the layout is <see cref="PlaythroughProbeLayout"/>'s.</summary>
 public interface IPlaythroughProbeReads
 {

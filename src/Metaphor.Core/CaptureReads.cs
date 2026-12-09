@@ -3,8 +3,8 @@ using System.Buffers.Binary;
 namespace Metaphor.Core;
 
 /// <summary>The session probes' reads behind <see cref="CaptureLines"/> (#1061), taking the hook layer's memory reads
-/// as functions so they are tested here. Debug builds only: no Release assembly calls this type
-/// (<c>Rules.DebugOnlyTypes</c> in the architecture tests).</summary>
+/// as functions so they are tested here. Dev mode only: in a Release build only the hook
+/// layer's capture probes call this type (<c>Rules.DebugOnlyTypes</c> in the architecture tests).</summary>
 public static class CaptureReads
 {
     /// <summary>#937: the battle item list's line for the choice at <paramref name="owner"/> with row

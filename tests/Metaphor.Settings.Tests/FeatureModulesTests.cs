@@ -555,28 +555,29 @@ public sealed class FeatureModulesTests
         Assert.Equal(reachesTheGame, controls.Keys([F9]).Contains(F9));
     }
 
-    // #652: only a Debug build keeps the trail and logs scene-start waypoint candidates; a Release build does neither.
+    // #652: only dev mode, which alone has the message log (DevModeLogsTests), keeps the trail and logs scene-start
+    // waypoint candidates; a player's run does neither.
     [Theory]
     [InlineData(true, 1)]
     [InlineData(false, 0)]
-    public void TheTrailIsOnlyWhereThereIsAMessageLog(bool debugBuild, int trails)
+    public void TheTrailIsOnlyWhereThereIsAMessageLog(bool devMode, int trails)
     {
-        var log = debugBuild ? new MessageLog(new StringWriter(), () => 0) : null;
+        var log = devMode ? new MessageLog(new StringWriter(), () => 0) : null;
         var registered = Registered(withReport: false, log: log, fieldRoaming: true);
 
         Assert.Equal(trails, registered.Added[typeof(FieldModule)].OfType<EveryKeysRead>().Count());
     }
 
-    // #1598: the playthrough probes poll only in a Debug build, and only when the hook layer provided their reads (its
-    // opt-in file); Release, with no trail, never polls them. With their reads, the session probes (#1619) and the
-    // follower probes (#196) poll too.
+    // #1598: the playthrough probes poll only in dev mode, and only when the hook layer provided their reads (its
+    // opt-in file); a player's run, with no trail, never polls them. With their reads, the session probes (#1619) and
+    // the follower probes (#196) poll too.
     [Theory]
     [InlineData(true, true, 4)]
     [InlineData(true, false, 1)]
     [InlineData(false, true, 0)]
-    public void ThePlaythroughProbesPollOnlyInADebugBuildWithTheirReads(bool debugBuild, bool provided, int polls)
+    public void ThePlaythroughProbesPollOnlyInDevModeWithTheirReads(bool devMode, bool provided, int polls)
     {
-        var log = debugBuild ? new MessageLog(new StringWriter(), () => 0) : null;
+        var log = devMode ? new MessageLog(new StringWriter(), () => 0) : null;
         var registered = Registered(
             withReport: false, log: log, fieldRoaming: true, probes: provided ? new NoProbeReads() : null);
 
