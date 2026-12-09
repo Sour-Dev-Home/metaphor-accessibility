@@ -4,6 +4,14 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
+/// <summary>What the archetype tree hook calls on <see cref="ArchetypeTreeList"/>: a port the recording decorates
+/// (#1872).</summary>
+public interface IArchetypeTreeList
+{
+    /// <inheritdoc cref="ArchetypeTreeList.Frame"/>
+    void Frame(IArchetypeTreeView view);
+}
+
 /// <summary>What the list needs from the tree's focus speech (<see cref="ArchetypeTreeFocus"/>).</summary>
 public interface IArchetypeNodeSpeech
 {
@@ -37,7 +45,7 @@ public interface IArchetypeNodeSpeech
 /// studied can be studied now or is still locked is [NEEDS VERIFICATION]: the node's state word is written to the
 /// report log on landing to pin it (docs/findings/archetype-tree-cursor-jump-static.md).</remarks>
 [FeatureSetting<CampMenusFeature>(CampMenusFeature.ArchetypeTreeList)]
-public sealed class ArchetypeTreeList : ISteppedList
+public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
 {
     /// <summary>How long after its last frame the tree counts as up, for the keys.</summary>
     public const long UpMilliseconds = 1000;

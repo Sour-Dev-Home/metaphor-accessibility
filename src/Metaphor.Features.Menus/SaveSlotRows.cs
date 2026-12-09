@@ -3,6 +3,17 @@ using System.Text;
 
 namespace Metaphor.Features.Menus;
 
+/// <summary>What the save slot hook calls on <see cref="SaveSlotRows"/>: a port the recording decorates (#1872).
+/// </summary>
+public interface ISaveSlotRows
+{
+    /// <inheritdoc cref="SaveSlotRows.Built"/>
+    void Built(ReadOnlySpan<byte> row);
+
+    /// <inheritdoc cref="SaveSlotRows.Place"/>
+    string? Place(int file);
+}
+
 /// <summary>The place each save file's row shows on the save and load lists (#622): the two names the game wrote into
 /// the row's record when it built the list, kept by save file. Safe to call from several threads.</summary>
 /// <remarks>On game build 548ddc95 (Steam build 18330018) <c>0x4c2590</c> builds one <c>ListInfo</c> row record of
@@ -10,7 +21,7 @@ namespace Metaphor.Features.Menus;
 /// place's two names, each up to 47 UTF-32 characters and zero-filled, and the byte at <c>+0x1E1</c> set for an empty
 /// slot (docs/findings/save-slot-row-level-and-place-static.md). That the names are UTF-32 code points, and that the first
 /// is the region the screen shows before its colon, are <c>[NEEDS VERIFICATION by ear]</c>.</remarks>
-public sealed class SaveSlotRows
+public sealed class SaveSlotRows : ISaveSlotRows
 {
     /// <summary>The size of one row record.</summary>
     public const int RowSize = 0x1e8;

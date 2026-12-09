@@ -58,6 +58,11 @@ public static class RecordedReads
     /// feature may read only when one is there.</summary>
     public const string PresentHeader = "reads";
 
+    /// <summary>The header entry holding <see cref="GameReads.Clock"/>'s value as the recording starts (#1872): the
+    /// clock less the entry's own time is the offset a replay adds to each entry's time, so the mod's clock follows the
+    /// recording's. The clock isn't recorded read by read: it changes on every read.</summary>
+    public const string ClockHeader = "clock";
+
     /// <summary>The names of <paramref name="reads"/>' optional reads that are there.</summary>
     public static IReadOnlyList<string> Present(GameReads reads)
     {

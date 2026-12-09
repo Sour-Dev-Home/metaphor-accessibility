@@ -22,11 +22,18 @@ so no feature changes:
   entry comes before the reads its handling makes.
 - **Input:** each pad, stick, keyboard and window-message read the input frame takes, before any control does.
 - **Outputs:** each announcement that reaches the speech backend, and each cue played (a held tone when it changes).
-- **Header and settings:** the mod's commit, the game build's SHA-256, whether testing features are on, and the
-  settings file's text at each load and reload.
+- **Header and settings:** the mod's commit, the game build's SHA-256, whether testing features are on, the mod's
+  clock (`GameReads.Clock`) as the recording starts, and the settings file's text at each load and reload. The clock
+  is a header, not a read: it changes on every read.
+- **Port calls:** each call the hook layer makes straight into a module (the battle observers, name entry, the
+  layouts, the menus' and field's hooks) goes through `ModPorts`, which the composition hands over decorated by
+  `RecordedPorts`: an event `Port.<port>.<method>` with its arguments, before the module hears it. The hooks' questions
+  about the mod's own state (`Any`, `Wants`) aren't recorded. A name entry frame's text is recorded as a stand-in of
+  its length. The travel map's and the Archetype tree's lists are handed live views of game memory, and a save slot
+  row is the save's bytes: those calls are written as unrecordable, so a replay stops on them. `RecordedPortsTests`
+  fails a port member that is none of these, and `HookPortsRuleTests` a port the hooks take past `ModPorts`.
 
-No screen and no audio. Calls the hook layer makes straight into a module's port (the battle observers, name entry,
-the layouts) aren't recorded yet; the replay's determinism check finds what that misses.
+No screen and no audio.
 
 ## The buffer
 
@@ -48,8 +55,9 @@ thread pool; the report log notes the file, its entry count, size and time.
 ## Replay and the determinism check
 
 `tools/Metaphor.Replay` composes every feature module over reads answered from the recording (`ReplayBoundary`), with
-the optional reads the recorded run had (the `reads` header), applies the settings entries, and raises each event and
-input in order. The reads an entry's handling made were written after it, so they are taken before it is raised. A
+the optional reads the recorded run had (the `reads` header), applies the settings entries, and raises each event, port
+call and input in order; a delegate a port call hands in is the mod's output to the game, and the replay's does
+nothing. The mod's clock reads the clock header's value plus the raised entry's time since. The reads an entry's handling made were written after it, so they are taken before it is raised. A
 read with no recorded value throws and is kept, since a feature may catch the throw: the replay stops there and names
 it. It never invents a value.
 

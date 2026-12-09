@@ -1,5 +1,16 @@
 namespace Metaphor.Core.Menus;
 
+/// <summary>What the movie pause hook calls on <see cref="MoviePauseCalls"/>: a port the recording decorates (#1872).
+/// </summary>
+public interface IMoviePauseCalls
+{
+    /// <inheritdoc cref="MoviePauseCalls.Any"/>
+    bool Any { get; }
+
+    /// <inheritdoc cref="MoviePauseCalls.Paused"/>
+    void Paused(int id, bool paused);
+}
+
 /// <summary>A feature that hears the movie manager pause or resume a movie (#1540).</summary>
 public interface IMoviePauseCallObserver
 {
@@ -13,7 +24,7 @@ public interface IMoviePauseCallObserver
 /// open. Other pauses come too: in that log ids 3, 4 and 5 paused together with no menu, as the game window lost focus
 /// [NEEDS VERIFICATION]. Observers join on the start-up thread before any hook goes in; after that it is only read,
 /// from any game thread.</summary>
-public sealed class MoviePauseCalls
+public sealed class MoviePauseCalls : IMoviePauseCalls
 {
     private readonly List<(IMoviePauseCallObserver Observer, Func<bool> Wanted)> observers = [];
 

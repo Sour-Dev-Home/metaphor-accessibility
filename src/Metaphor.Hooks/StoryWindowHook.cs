@@ -30,7 +30,7 @@ internal sealed class StoryWindowUpdateHook : IGameHook, IObserves4WithResult
     private const byte LayoutReady = 0x4;
     private const int Showing = 0;
 
-    private readonly StoryPopups popups;
+    private readonly IStoryPopups popups;
     private readonly MessageLog? log;
     private readonly Lock gate = new();
     private (long Window, int State, int Page, int Count, int Id, bool Ready) last;

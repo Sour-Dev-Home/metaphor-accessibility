@@ -17,7 +17,7 @@ namespace Metaphor.Hooks;
 internal sealed class GetMessageByLabelIndexListener : IGameHook, IObserves4
 {
     private readonly MessageLog? log;
-    private readonly FieldPlace? place;
+    private readonly IFieldPlace? place;
     private readonly FieldMemory? field;
 
     public GetMessageByLabelIndexListener(HookServices services)

@@ -1,5 +1,16 @@
 namespace Metaphor.Core.Menus;
 
+/// <summary>What the movie step hook calls on <see cref="MovieCuePause"/>: a port the recording decorates (#1872).
+/// </summary>
+public interface IMovieCuePause
+{
+    /// <inheritdoc cref="MovieCuePause.Wanted"/>
+    bool Wanted { get; }
+
+    /// <inheritdoc cref="MovieCuePause.Frame"/>
+    MovieCueAction Frame(int id, double seconds);
+}
+
 /// <summary>What the hook does to the movie after one frame of <see cref="MovieCuePause.Frame"/>.</summary>
 public enum MovieCueAction
 {
@@ -24,7 +35,7 @@ public enum MovieCueAction
 /// it never blocks later cues or the details key for longer. No cue fires while the game holds the movie paused itself
 /// (the Skip? menu). That the time is seconds of movie time is our reading, [NEEDS VERIFICATION]. Thread-safe: frames
 /// come from the game's thread, the player's key from the input thread.</summary>
-public sealed class MovieCuePause : IMoviePauseCallObserver
+public sealed class MovieCuePause : IMoviePauseCallObserver, IMovieCuePause
 {
     private readonly Func<bool> on;
     private readonly Func<long> now;

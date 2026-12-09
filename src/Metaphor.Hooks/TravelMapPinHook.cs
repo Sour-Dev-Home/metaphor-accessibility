@@ -21,7 +21,7 @@ internal sealed unsafe class TravelMapPinHook : IGameHook, IObserves2WithDouble
 {
     private const string PlacePin = "TravelMapPinPlace";
 
-    private readonly TravelMapList? list;
+    private readonly ITravelMapList? list;
     private readonly MenusOpenRead menus;
 
     // (layout in rcx, kind in edx, id in r8b): pointer-sized, as rule 9 asks. It returns nothing.

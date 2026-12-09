@@ -19,7 +19,7 @@ namespace Metaphor.Hooks;
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class TravelMapPanelHook : IGameHook, IObserves6
 {
-    private readonly TravelMapDestination destination;
+    private readonly ITravelMapDestination destination;
     private readonly MessageLog? log;
 
     public TravelMapPanelHook(HookServices services)
@@ -96,8 +96,8 @@ internal sealed class FieldMapNameSetHook : IGameHook, IObserves4WithResult
 {
     private const int IdOffset = 0x7e8;
 
-    private readonly FieldMapName strip;
-    private readonly FieldPlace? place;
+    private readonly IFieldMapName strip;
+    private readonly IFieldPlace? place;
     private readonly MessageLog? log;
 
     public FieldMapNameSetHook(HookServices services)

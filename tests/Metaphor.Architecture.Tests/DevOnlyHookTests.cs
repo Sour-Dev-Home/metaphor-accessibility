@@ -178,7 +178,8 @@ public sealed class DevOnlyHookTests
     }
 
     /// <summary>The field reward grant hook (#696) hands its grants to the ones the features hear: it reads
-    /// <c>HookServices.FieldRewardGrants</c>, which the services builder sets from the feature context's.</summary>
+    /// <c>HookServices.FieldRewardGrants</c>, which the services builder sets from the composed mod's ports, made from
+    /// the feature context's grants (<c>ModPorts.Of</c>).</summary>
     [Fact]
     public void TheRewardGrantHookFeedsTheFeatureContextsGrants()
     {
@@ -189,9 +190,10 @@ public sealed class DevOnlyHookTests
         var listener = CallsIn(module.GetType("Metaphor.Hooks.FieldRewardGrantListener")).ToList();
         Assert.Contains(listener, called => called.DeclaringType.FullName == "Metaphor.Hooks.HookServices"
             && called.Name == "get_FieldRewardGrants");
-        Assert.Contains(listener, called => called.DeclaringType.FullName == "Metaphor.Core.FieldRewardGrants"
+        Assert.Contains(listener, called => called.DeclaringType.FullName == "Metaphor.Core.IFieldRewardGrants"
             && called.Name == "Granted");
-        Assert.Contains("Metaphor.Core.Features.FeatureContext::get_FieldRewardGrants", built);
+        // The grants reach the hooks as a port (#1872), recorded in dev mode, made from the feature context's grants.
+        Assert.Contains("Metaphor.Composition.ModPorts::get_FieldRewardGrants", built);
         Assert.Contains("Metaphor.Hooks.HookServices::set_FieldRewardGrants", built);
     }
 

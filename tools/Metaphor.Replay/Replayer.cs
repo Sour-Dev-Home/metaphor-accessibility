@@ -67,6 +67,14 @@ public static class Replayer
         Mod? mod = null;
         var last = entries.Count > 0 ? entries[0].Milliseconds : 0;
         var hasReads = entries.Any(entry => entry is { Kind: RecordKind.Header, Name: RecordedReads.PresentHeader });
+        // The mod's clock follows the recording's: its value at the clock header, plus the time since, taken from the
+        // entry being raised. Without the header a clock read is a read the recording lacks (the boundary has no value
+        // for it), so the replay stops on it even if a feature catches the throw, rather than make up a time.
+        var clockAt = entries.LastOrDefault(entry => entry is { Kind: RecordKind.Header, Name: RecordedReads.ClockHeader });
+        long? clockOffset = clockAt.Value is { } started ? RecordJson.Read<long>(started) - clockAt.Milliseconds : null;
+        long Clock() => clockOffset is { } offset
+            ? offset + last
+            : boundary.Read<long>($"{RecordedReads.ClockHeader} header (not recorded)", null, () => 0);
         for (var i = 0; i < entries.Count; i++)
         {
             var entry = entries[i];
@@ -109,7 +117,7 @@ public static class Replayer
                         break;
                     default:
                         mod ??= Mod.Compose(
-                            modules, Unreachable(options, present), boundary, stoppable, settings, options, () => last);
+                            modules, Unreachable(options, present, Clock), boundary, stoppable, settings, options, () => last);
                         mod.Dispatch(entry);
                         break;
                 }
@@ -138,7 +146,7 @@ public static class Replayer
     private static bool IsRead(RecordEntry entry) =>
         entry.Kind == RecordKind.Read
         || (entry.Kind == RecordKind.Unrecordable && !Inputs.Contains(entry.Name) && !Events.Contains(entry.Name)
-            && entry.Name is not ("Hold" or "Play" or "Silence"));
+            && !PortCalls.Is(entry) && entry.Name is not ("Hold" or "Play" or "Silence"));
 
     // Entries the replay raises into the mod, which the reads after them belong to.
     private static bool Raised(RecordEntry entry) =>
@@ -175,6 +183,12 @@ public static class Replayer
             var composed = ModComposition.Compose(
                 modules, reads, stoppable, new SilentCuePlayer(), settings, report: null, log: null, options.ModFolder);
             var context = composed.Context;
+            // The hook layer attaches the game window's sender at start (GameWindowProcHook). What it posts is the
+            // typed name, never recorded, so a post stops the replay rather than make up whether it went out.
+            context.Find<NameEntryCharacters>()?.Attach(_ => throw new UnrecordedReadException("not recorded")
+            {
+                Read = "NameEntryCharacters.Post (not recorded)",
+            });
             var nameEntry = context.Find<NameEntrySpeech>();
             var taps = context.ShoulderHolds.Count == 0
                 ? null
@@ -192,6 +206,11 @@ public static class Replayer
 
         public void Dispatch(RecordEntry entry)
         {
+            if (PortCalls.Is(entry))
+            {
+                PortCalls.Raise(composed.Ports, entry);
+                return;
+            }
             var value = entry.Value ?? "null";
             switch (entry.Name)
             {
@@ -254,10 +273,11 @@ public static class Replayer
 
     // Game reads a replay never calls, every optional one present as the game's are: the boundary answers each read
     // from the recording. The dev probes' reads stay absent, as they are without their opt-in file.
-    private static GameReads Unreachable(ReplayOptions options, IReadOnlyCollection<string> present)
+    private static GameReads Unreachable(ReplayOptions options, IReadOnlyCollection<string> present, Func<long> clock)
     {
         return new()
         {
+            Clock = clock,
             Names = Unreached<IGameNameMemory>(),
             BattleParty = Unreached<IBattleParty>(),
             BattleUnits = If<IBattleUnits>(nameof(GameReads.BattleUnits)),

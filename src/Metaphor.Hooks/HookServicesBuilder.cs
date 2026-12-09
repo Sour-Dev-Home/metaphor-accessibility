@@ -8,9 +8,7 @@ using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
 using Metaphor.Core.Recording;
-using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
-using Metaphor.Features.Battle;
 using Metaphor.Features.Field;
 using Metaphor.Features.Menus;
 
@@ -120,10 +118,11 @@ internal static class HookServicesBuilder
         // The Synthesis hold probe (#1547), dev mode and opt-in only: its release press comes last, as the dialogue
         // hold's.
         (controls, var synthesisHold) = SynthesisHoldProbe.With(controls, modFolder, devMode, log);
-        // What the hooks call on, as the modules provided it.
+        // What the hooks call on, as the modules provided it; in dev mode each port records its calls (#1872).
+        var ports = composed.Ports;
         var nameEntry = context.Find<NameEntrySpeech>();
         // The enemy list, kept for the name fetch hook's stack search (#253) on its way to the battle module.
-        var enemyRecords = new LatestEnemyRecords(context.Find<IBattleEnemyObserver>() ?? new NoBattleEnemies());
+        var enemyRecords = new LatestEnemyRecords(ports.BattleEnemies ?? new NoBattleEnemies());
         return new()
         {
             Messages = events,
@@ -134,18 +133,18 @@ internal static class HookServicesBuilder
             DevMode = devMode,
             Recorder = recorder,
             Serials = composed.Serials,
-            BattleHits = context.Find<IBattleHitObserver>() ?? new NoBattleHits(),
+            BattleHits = ports.BattleHits ?? new NoBattleHits(),
             BattleEnemies = enemyRecords,
             EnemyRecords = enemyRecords,
-            BattleRounds = context.Find<IBattleRoundObserver>(),
-            BattleTarget = context.Find<IBattleTargetObserver>() ?? new NoBattleTarget(),
+            BattleRounds = ports.BattleRounds,
+            BattleTarget = ports.BattleTarget ?? new NoBattleTarget(),
             TargetMoveProbe = log is null ? null : new TargetMoveProbe(log, battleScene),
             BattleParty = party,
-            BattleBanners = context.Find<BattleBanners>(),
-            BattleCommandPanel = context.Find<IBattleCommandPanelObserver>(),
-            BattleResults = context.Find<IBattleResultsObserver>(),
-            ArchetypeLearns = context.Find<IArchetypeLearnObserver>(),
-            ShopQuantity = context.Find<IShopQuantityObserver>(),
+            BattleBanners = ports.BattleBanners,
+            BattleCommandPanel = ports.BattleCommandPanel,
+            BattleResults = ports.BattleResults,
+            ArchetypeLearns = ports.ArchetypeLearns,
+            ShopQuantity = ports.ShopQuantity,
             BattleScene = battleScene,
             SynthesisHold = synthesisHold,
             Controls = controls,
@@ -155,18 +154,18 @@ internal static class HookServicesBuilder
                 : new ShoulderTaps(
                     context.ShoulderHolds, () => Environment.TickCount64,
                     () => ShoulderTapLimits.From(context.Settings.Current), ShoulderTaps.MenuOpen(screens, cursors)),
-            TravelMap = context.Find<TravelMapDestination>() ?? throw Missing(nameof(TravelMapDestination)),
-            FieldMapName = context.Find<FieldMapName>() ?? throw Missing(nameof(FieldMapName)),
-            SaveSlotRows = context.Find<SaveSlotRows>() ?? throw Missing(nameof(SaveSlotRows)),
+            TravelMap = ports.TravelMap ?? throw Missing(nameof(TravelMapDestination)),
+            FieldMapName = ports.FieldMapName ?? throw Missing(nameof(FieldMapName)),
+            SaveSlotRows = ports.SaveSlotRows ?? throw Missing(nameof(SaveSlotRows)),
             DialogueHistory = composed.History,
             MenuScreens = screens,
-            Layouts = context.Layouts,
-            MoviePause = context.MoviePause,
-            MoviePauseCalls = context.MoviePauseCalls,
-            GameCues = context.GameCues,
-            ItemGetWindows = context.ItemGetWindows,
-            FieldRewardGrants = context.FieldRewardGrants,
-            NameEntry = (INameEntryObserver?)nameEntry ?? new NoNameEntry(),
+            Layouts = ports.Layouts,
+            MoviePause = ports.MoviePause,
+            MoviePauseCalls = ports.MoviePauseCalls,
+            GameCues = ports.GameCues,
+            ItemGetWindows = ports.ItemGetWindows,
+            FieldRewardGrants = ports.FieldRewardGrants,
+            NameEntry = ports.NameEntry ?? new NoNameEntry(),
             KeyWatcher = nameEntry,
             PadWatcher = context.Find<IPadWatcher>(),
             LastDevice = composed.LastDevice,
@@ -180,9 +179,9 @@ internal static class HookServicesBuilder
             TextLanguage = textLanguage,
             Tutorials = composed.Tutorials,
             FieldTables = context.Find<FieldTablesSource>() ?? new(),
-            CornerAdvice = context.Find<CornerAdvice>(),
-            TutorialPopups = context.Find<TutorialPopups>() ?? throw Missing(nameof(TutorialPopups)),
-            StoryPopups = context.Find<StoryPopups>() ?? throw Missing(nameof(StoryPopups)),
+            CornerAdvice = ports.CornerAdvice,
+            TutorialPopups = ports.TutorialPopups ?? throw Missing(nameof(TutorialPopups)),
+            StoryPopups = ports.StoryPopups ?? throw Missing(nameof(StoryPopups)),
             MenusOpen = menusOpen,
             DialogueWindow = window,
             FieldWorld = fieldWorld,
@@ -192,11 +191,11 @@ internal static class HookServicesBuilder
             FieldQuestPeople = fieldQuestPeople,
             PersonTable = personTable,
             Field = field,
-            FieldPlace = context.Find<FieldPlace>(),
-            FieldPause = context.Find<SettingsFieldPause>(),
-            MovieCuePause = context.Find<MovieCuePause>(),
-            TravelMapList = context.Find<TravelMapList>(),
-            ArchetypeTreeList = context.Find<ArchetypeTreeList>(),
+            FieldPlace = ports.FieldPlace,
+            FieldPause = ports.FieldPause,
+            MovieCuePause = ports.MovieCuePause,
+            TravelMapList = ports.TravelMapList,
+            ArchetypeTreeList = ports.ArchetypeTreeList,
             MissionTable = missionTable,
             CalendarTable = calendarTable,
             CalendarGate = calendarGate,

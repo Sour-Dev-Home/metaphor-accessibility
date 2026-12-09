@@ -1,5 +1,13 @@
 namespace Metaphor.Core.Menus;
 
+/// <summary>What the field frame hook calls on <see cref="SettingsFieldPause"/>: a port the recording decorates
+/// (#1872).</summary>
+public interface ISettingsFieldPause
+{
+    /// <inheritdoc cref="SettingsFieldPause.FieldFrame"/>
+    void FieldFrame(Action<double, bool> setRate);
+}
+
 /// <summary>Pauses the field while the mod's settings menu is open in free roam (#955), so enemies can't reach a player
 /// who is busy in the menu. The idea is Arcana's, the Persona 3 Reload accessibility mod, whose 0.5.0 settings menu
 /// pauses the game while exploring, as its players reported it on the audiogames.net forum (2026-11-14 to 2026-11-24):
@@ -14,7 +22,7 @@ namespace Metaphor.Core.Menus;
 /// <param name="log">Where the pause says what it did (#1446): <c>field pause: on slot=4</c> as it first stops the field,
 /// <c>field pause: off</c> as it puts the rate back; once each, not per frame. The setter is unforced while paused, so a
 /// re-assert is the game's own check and has no line of its own.</param>
-public sealed class SettingsFieldPause(Func<bool> wanted, Action<string>? log = null)
+public sealed class SettingsFieldPause(Func<bool> wanted, Action<string>? log = null) : ISettingsFieldPause
 {
     /// <summary>The scene-speed slot the mod uses: the one no readable game code writes.</summary>
     public const int Slot = 4;

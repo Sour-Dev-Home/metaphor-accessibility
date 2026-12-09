@@ -217,6 +217,52 @@ public sealed class ReplayTests
 
     // On each line shown: says "Looking", reads story flag 5, and says what it read. A failed read is caught and
     // thrown on as another exception, as a feature might.
+    // The mod's clock in a replay is the recording's: its value at the clock header plus the entry's time since.
+    [Fact]
+    public void TheModsClockFollowsTheRecordingsTime()
+    {
+        var recording = Record(composed => composed.Events.Shown(new LineShown(0, "0123")))
+            .Select(entry => entry switch
+            {
+                { Kind: RecordKind.Header, Name: RecordedReads.ClockHeader } => entry with { Milliseconds = 0, Value = "5000" },
+                { Name: RecordedEvents.Shown } => entry with { Milliseconds = 250 },
+                _ => entry,
+            }).ToList();
+
+        var said = Replayer.Run(recording, new() { Modules = () => [new ClockReader(), .. FeatureModules.Create()] }).Said;
+
+        Assert.Contains("Clock 5250", said);
+    }
+
+    [Fact]
+    public void WithoutTheClockHeaderAClockReadStopsTheReplay()
+    {
+        var recording = Record(composed => composed.Events.Shown(new LineShown(0, "0123")))
+            .Where(entry => entry.Name != RecordedReads.ClockHeader).ToList();
+
+        var result = Replayer.Run(recording, new() { Modules = () => [new ClockReader(), .. FeatureModules.Create()] });
+
+        Assert.Equal("clock header (not recorded)", result.StoppedOn);
+    }
+
+    // Says the mod's clock as it hears a line shown.
+    private sealed class ClockReader : Core.Features.IFeatureModule, ILineShownObserver
+    {
+        private Func<long> clock = () => 0;
+        private IAnnouncer say = new SilentAnnouncer();
+
+        public IEnumerable<Enum> Settings => [];
+
+        public void Register(Core.Features.FeatureContext context)
+        {
+            clock = context.Clock;
+            say = context.Announcer;
+            context.Events.ObserveShownLines(this);
+        }
+
+        public void Observe(LineShown line) => say.Announce(new Announcement($"Clock {clock()}", false));
+    }
+
     private sealed class FlagReader : Core.Features.IFeatureModule, ILineShownObserver
     {
         private Func<int, bool?> flag = _ => null;

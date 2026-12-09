@@ -19,7 +19,7 @@ internal sealed class SaveSlotRowHook : IGameHook, IObserves4WithResult
 {
     private const int LevelOffset = 0x20;
 
-    private readonly SaveSlotRows rows;
+    private readonly ISaveSlotRows rows;
     private readonly MessageLog? log;
 
     public SaveSlotRowHook(HookServices services)

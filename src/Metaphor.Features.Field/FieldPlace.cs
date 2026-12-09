@@ -4,6 +4,17 @@ using Metaphor.Core.Messages;
 
 namespace Metaphor.Features.Field;
 
+/// <summary>What the message and map name hooks call on <see cref="FieldPlace"/>: a port the recording decorates
+/// (#1872).</summary>
+public interface IFieldPlace
+{
+    /// <inheritdoc cref="FieldPlace.LookedUp"/>
+    void LookedUp(int entry, int label, int? mapId);
+
+    /// <inheritdoc cref="FieldPlace.Name"/>
+    string? Name(int? mapId);
+}
+
 /// <summary>The place name "where am I" says (#181): the names the game looked up in <c>MapName.msg</c> since the map
 /// changed. On game build 548ddc95… (Steam build 18330018) a <c>GetMessageByLabelIndex</c> call with message id 3 is a
 /// <c>MapName.msg</c> lookup (entry 3 of the message-file table) whose label index is the message's position in the
@@ -14,7 +25,7 @@ namespace Metaphor.Features.Field;
 /// the region (#742), so the map's own name from the map table (<see cref="FieldTables"/>) follows the lookups when it
 /// isn't among them (docs/findings/field-map-and-objective-tables-static.md). Safe to call from several threads.
 /// </summary>
-public sealed class FieldPlace : IMessageFileObserver
+public sealed class FieldPlace : IMessageFileObserver, IFieldPlace
 {
     /// <summary>The message-file table's entry for <c>MapName.msg</c>, as a lookup's message id names it.</summary>
     public const int MapNameEntry = 3;
