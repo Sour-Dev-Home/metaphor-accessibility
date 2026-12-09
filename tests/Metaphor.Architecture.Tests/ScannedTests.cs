@@ -50,7 +50,7 @@ public sealed class ScannedTests
         Assert.Equal(name, Scanned.Load(name).Name.Name);
     }
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(folder.FullName, "Metaphor.slnx")))
