@@ -84,7 +84,9 @@ only height and distance and so could equally cross to a ledge behind a wall.
 Field names follow the [coverage note](chapter1-navmesh-coverage-static.md)'s `MapName.msg` table. The session shows
 "Northern Border Fort", "Royal Army Camp" and "Border Fort Grounds" around map 138; which names the field in game is
 `[NEEDS VERIFICATION]`. The fields are those last night's session
-logged (`field=` and `file=`), plus the fort's roof and the desert entrance.
+logged (`field=` and `file=`), plus the fort's roof and the desert entrance. Since #1821 the data also holds the
+Mountain Forest Camp, the mine's `f_0151_001`, `_003`, `_004`, `_006`, `_007` and `_008`, and the Rest Area, the
+fields the [route check](objective-route-check-chapter-1-static.md) lists; the table above is the first ten's.
 
 - **Layout files share one record.** `.hit` (`COL`), `.obj` (`OBJ`), `.npc` (`NPC`), `.pos` (`POS`) and `.gmk`
   (`GMK`) all hold a count at `+0xc` and 0xa0-byte records from `+0x10`: id, name (0x40 bytes), position, rotation in

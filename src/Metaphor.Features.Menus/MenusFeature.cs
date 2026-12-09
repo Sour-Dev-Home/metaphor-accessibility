@@ -499,6 +499,12 @@ public enum MenusFeature
         Description = "The question B on the Screen Brightness setting asks before Yes and No. Needs `menus`.")]
     BrightnessQuestion,
 
+    /// <summary>The graphics revert countdown's question, before its Yes and No (#562). Off while it is tested.</summary>
+    [SettingKey("speech", "revertQuestion", "Revert countdown question", Testing = true, Order = 1016,
+        Description = "The question the game is expected to ask after you save a Graphics or Display change: keep it, " +
+        "or it goes back after a countdown. Said before Yes and No. Needs `menus`.")]
+    RevertQuestion,
+
     /// <summary>Each New Game difficulty's description (#1271). Passed by ear, so on by default.</summary>
     [SettingKey("speech", "difficultyDescriptions", "Difficulty descriptions", Order = 1019,
         Description = "What each difficulty on New Game's list says about itself, said after its name and again on the " +

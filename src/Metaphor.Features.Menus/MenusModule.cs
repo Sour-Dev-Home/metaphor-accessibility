@@ -101,6 +101,8 @@ public sealed class MenusModule : IFeatureModule
         var settingsQuestion = new SettingsConfirmQuestion(() => settings.Current.IsOn(MenusFeature.BrightnessQuestion))
         {
             BoundKeys = context.BoundKeys,
+            // The graphics revert countdown's question follows the save one, while tested.
+            RevertOn = () => settings.Current.IsOn(MenusFeature.RevertQuestion),
         };
         context.AddControls(new WatchedKeys(settingsQuestion));
         // The quick menu's Return to title dialog says its question too, while tested (#810).

@@ -37,8 +37,11 @@ public enum TargetSource
 /// <param name="Target">The target's <c>x, z</c>, or the key's text when there is none.</param>
 /// <param name="Arrivals">How many arrival points the check started from.</param>
 /// <param name="Routed">From how many of them a route reaches the target.</param>
+/// <param name="Steps">The step flags past <paramref name="Flag"/> also on (<see cref="ObjectiveRouteCheck.StepsBefore"/>).
+/// </param>
 public sealed record RouteCheckLine(
-    int Row, int Flag, string Field, int Map, int? Dungeon, TargetSource Source, string Target, int Arrivals, int Routed);
+    int Row, int Flag, string Field, int Map, int? Dungeon, TargetSource Source, string Target, int Arrivals, int Routed,
+    IReadOnlyList<int>? Steps = null);
 
 /// <summary>The route check (#652): for each field objective row from <c>first</c> to <c>last</c>, the fields the row
 /// leads through, statically: those with a story trigger toward the next row, a marker or a waypoint for it. On each,
@@ -51,11 +54,13 @@ public static class ObjectiveRouteCheck
     public static readonly TimeSpan Wait = TimeSpan.FromSeconds(120);
 
     /// <summary>The story flags set at row <paramref name="row"/>: every flag from row 1's up to the row's own, so the
-    /// row is the current one, plus the dungeon flags up to <paramref name="dungeon"/>'s.</summary>
-    public static IReadOnlySet<int> FlagsAt(IReadOnlyList<MainMissionRow> rows, int row, int? dungeon = null)
+    /// row is the current one, plus the dungeon flags up to <paramref name="dungeon"/>'s and the step flags
+    /// <paramref name="steps"/> (<see cref="StepsBefore"/>).</summary>
+    public static IReadOnlySet<int> FlagsAt(
+        IReadOnlyList<MainMissionRow> rows, int row, int? dungeon = null, IEnumerable<int>? steps = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        var set = new HashSet<int>();
+        var set = new HashSet<int>(steps ?? []);
         for (var flag = rows[1].Flag; flag <= rows[row].Flag; flag++)
         {
             set.Add(flag);
@@ -65,6 +70,22 @@ public static class ObjectiveRouteCheck
             set.Add(DungeonMissionFlags.FirstFlag + d);
         }
         return set;
+    }
+
+    /// <summary>The step flags past row <paramref name="row"/>'s own that are on when the player is on
+    /// <paramref name="field"/> (#1821): those before the first step its triggers for the row wait on that some trigger
+    /// sets, as f_0151_003's w_2 sets 0x1171 before the mine's triggers wait on 0x1172. A step no trigger sets stays off,
+    /// as does every one for a field with no trigger for the row.</summary>
+    public static IReadOnlyList<int> StepsBefore(
+        IReadOnlyList<MainMissionRow> rows, int row, StoryTriggers triggers, string field)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(triggers);
+        var from = rows[row].Flag;
+        var to = row + 1 < rows.Count ? rows[row + 1].Flag : int.MaxValue;
+        var first = triggers.All.Where(t => t.Field == field && t.Step is { } step && step > from && step <= to)
+            .Select(t => t.Step!.Value).DefaultIfEmpty(from + 1).Min();
+        return [.. Enumerable.Range(from + 1, first - from - 1).Where(step => triggers.All.Any(t => t.Sets.Contains(step)))];
     }
 
     /// <summary>The fields row <paramref name="row"/> leads through, in first-seen order: those holding a trigger whose
@@ -129,7 +150,7 @@ public static class ObjectiveRouteCheck
         foreach (var line in lines)
         {
             text.AppendLine(string.Create(CultureInfo.InvariantCulture,
-                $"| {line.Row} | `0x{line.Flag:x}` | {(line.Field.Length == 0 ? "none" : $"`{line.Field}` ({line.Map})")} | {(line.Dungeon is { } d ? d.ToString(CultureInfo.InvariantCulture) : "none")} | {Name(line.Source)} | {line.Target} | {Routes(line)} |"));
+                $"| {line.Row} | {Flags(line)} | {(line.Field.Length == 0 ? "none" : $"`{line.Field}` ({line.Map})")} | {(line.Dungeon is { } d ? d.ToString(CultureInfo.InvariantCulture) : "none")} | {Name(line.Source)} | {line.Target} | {Routes(line)} |"));
         }
         var gaps = lines.Where(line => line.Source == TargetSource.None || line.Routed < line.Arrivals || line.Arrivals == 0)
             .ToList();
@@ -213,15 +234,17 @@ public static class ObjectiveRouteCheck
                     log($"route check: {field}'s navmesh didn't load in time");
                 }
                 var arrivals = read(FieldGeometryBuilder.PosPath(a, b)) is { } pos ? LayoutRecords.Parse(pos, "POS") ?? [] : [];
+                var steps = StepsBefore(rows, row, triggers, field);
                 foreach (var dungeon in DungeonStates(a, markers.GetValueOrDefault(field) ?? []))
                 {
-                    set = [.. FlagsAt(rows, row, dungeon)];
+                    set = [.. FlagsAt(rows, row, dungeon, steps)];
                     var answers = arrivals.Select(arrival => Ask(arrival.Position)).ToList();
                     var lead = answers.FirstOrDefault(answer => answer.Source != TargetSource.None);
                     var shown = answers.Count == 0 ? (TargetSource.None, "no arrival point", (Vector3?)null) : lead.Source == TargetSource.None ? answers[0] : lead;
                     var routed = arrivals.Zip(answers).Count(pair => pair.Second.At is { } at &&
                         (float.IsNaN(at.X) || Plan(planner, map, pair.First.Position, at, log) == RouteOutcome.Found));
-                    lines.Add(new(row, rows[row].Flag, field, map, dungeon, shown.Item1, shown.Item2, arrivals.Count, routed));
+                    lines.Add(new(row, rows[row].Flag, field, map, dungeon, shown.Item1, shown.Item2, arrivals.Count, routed,
+                        steps));
                 }
 
                 (TargetSource Source, string Text, Vector3? At) Ask(Vector3 at)
@@ -255,6 +278,11 @@ public static class ObjectiveRouteCheck
 
     private static string Place(Vector3 at) => float.IsNaN(at.X) ? "already there"
         : string.Create(CultureInfo.InvariantCulture, $"({at.X:0},{at.Z:0})");
+
+    // "`0x1170`", then " +`0x1171`" for each step also on.
+    private static string Flags(RouteCheckLine line) =>
+        string.Join(" +", new[] { line.Flag }.Concat(line.Steps ?? []).Select(flag =>
+            "`0x" + flag.ToString("x", CultureInfo.InvariantCulture) + "`"));
 
     private static string Name(TargetSource source) => source switch
     {
