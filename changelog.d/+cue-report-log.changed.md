@@ -1,1 +1,0 @@
-- **The report log names each sound cue.** Each one-shot cue is noted when played, and an F8 mark lists the last few from the previous 5 s; contributor-facing. (#1671)

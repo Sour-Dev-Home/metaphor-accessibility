@@ -1,1 +1,0 @@
-- **The Skip prompt names the bound back key.** It says the key Cancel is bound to instead of always Escape, and the sound library no longer names F8 for the mark key. (#1506)
