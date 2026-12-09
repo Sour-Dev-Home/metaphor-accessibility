@@ -63,6 +63,23 @@ public sealed class RecordingCutterTests
         Assert.Contains("\"MES_c\"", cut, StringComparison.Ordinal);
     }
 
+    // A map keyed by a typed name, under a text key: the key is dropped, id-shaped or not, and the keys after it are
+    // judged as before.
+    [Fact]
+    public void AnObjectKeyUnderATextKeyIsDropped()
+    {
+        RecordEntry[] raw =
+        [
+            new(1, RecordKind.Read, "Names.Map", null, "{\"Names\":{\"Will_1\":3,\"Hp\":4},\"MES_d\":{\"Hp\":5}}"),
+        ];
+
+        var cut = RecordingCutter.Cut(raw);
+
+        Assert.DoesNotContain("Will_1", cut, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"Hp\":4", cut, StringComparison.Ordinal);
+        Assert.Contains("\"MES_d\":{\"Hp\":5}", cut, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void NoGameTextSurvivesCuttingARecordingOfTheComposedMod()
     {
@@ -117,6 +134,9 @@ public sealed class RecordingCutterTests
     [InlineData("MES_npc_NEWS_000", true)]
     [InlineData("event/e100.msg", true)]
     [InlineData("0x1a2b3c", true)]
+    [InlineData("9F3A7C21", true)]
+    [InlineData("Ace1", false)]
+    [InlineData("Bead2Face", false)]
     [InlineData("Avelyn", false)]
     [InlineData("Leo2", false)]
     [InlineData("TGVvMgAB", false)]

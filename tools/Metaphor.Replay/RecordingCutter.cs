@@ -152,11 +152,13 @@ public static partial class RecordingCutter
                         {
                             textUnder = null;
                         }
+                        // A key under a text key is dropped too: a map keyed by names ({"Names":{"Will_1":3}}).
+                        var keyKept = textUnder is null && (IsId(key) || MemberNames.Value.Contains(key));
                         if (textUnder is null && TextKeys.Contains(key))
                         {
                             textUnder = reader.CurrentDepth;
                         }
-                        writer.WritePropertyName(IsId(key) || MemberNames.Value.Contains(key) ? key : Dropped);
+                        writer.WritePropertyName(keyKept ? key : Dropped);
                         break;
                     case JsonTokenType.String:
                         var text = reader.GetString() ?? "";
@@ -209,8 +211,9 @@ public static partial class RecordingCutter
     [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9]*(_[A-Za-z0-9]+)+$")]
     private static partial Regex Label();
 
-    // A hash or address: hex digits, at least one a digit, so a word such as "faded" is not one.
-    [GeneratedRegex(@"^(0x)?(?=[a-fA-F]*[0-9])[0-9a-fA-F]{4,}$")]
+    // A hash or address: hex digits after 0x, or 8 or more with at least three of them numbers, so neither a word such as
+    // "faded" nor a name with a digit or two such as "Ace1" or "Bead2Face" is one.
+    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|(?=(?:[a-fA-F]*[0-9]){3})[0-9a-fA-F]{8,})$")]
     private static partial Regex Hex();
 
     // event/e100.msg, EN/BTL_X.bmd: a path with a folder and an extension, no spaces.

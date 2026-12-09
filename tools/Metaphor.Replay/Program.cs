@@ -1,7 +1,7 @@
 // Dev-mode recordings (#1872, ADR 0035), offline.
 //   Metaphor.Replay <recording-mark-N.mrec> [--mod-folder <folder>] [--said]
 //     Replays a recording into the composed mod and runs the determinism check: the replay must say what the recording
-//     says was said, word for word. Prints the check's line; with --said, each line the replay said.
+//     says was said, word for word. Prints the check's line; with --said, each line the replay said. Both scrubbed.
 //   Metaphor.Replay cut <recording-mark-N.mrec> <fixture.jsonl>
 //     Cuts a recording to a committable fixture: numbers, ids and positions, no game text.
 //   Metaphor.Replay bench [seconds]
@@ -9,6 +9,7 @@
 // Exit 0 on success or a passing check, 1 when the check fails, 2 on a usage error.
 
 using System.Globalization;
+using Metaphor.Core.Logging;
 using Metaphor.Core.Recording;
 using Metaphor.Replay;
 
@@ -53,16 +54,16 @@ if (Load(args[0]) is not { } entries)
 {
     return 2;
 }
+// What is printed passes the report log's scrubber: the folders, the user name and memory dumps. A typed name was
+// recorded as its stand-in, so the replay never reads one.
+var scrubber = new LogScrubber(LogScrubber.PathsToRedact(
+    options.ModFolder, "", null, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName));
 var result = Replayer.Run(entries, options);
-if (args.Contains("--said"))
-{
-    foreach (var line in result.Said)
-    {
-        Console.Out.WriteLine(line);
-    }
-}
 var report = DeterminismReport.Of(result);
-Console.Out.WriteLine(report.Summary);
+foreach (var line in ReplayPrinting.Lines(result, report, scrubber, said: args.Contains("--said")))
+{
+    Console.Out.WriteLine(line);
+}
 return report.Passed ? 0 : 1;
 
 static IReadOnlyList<RecordEntry>? Load(string path)
