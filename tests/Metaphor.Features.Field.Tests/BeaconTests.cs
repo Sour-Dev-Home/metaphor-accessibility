@@ -212,6 +212,27 @@ public sealed class BeaconTests
         ], log);
     }
 
+    // #1777: a target with a height arrives only on its floor, as WaypointRoute reaches a point; one without keeps the
+    // ground distance alone.
+    [Theory]
+    [InlineData(-1000, 0f, false)]
+    [InlineData(-(WaypointRoute.ReachHeight + 1), 0f, false)]
+    [InlineData(-WaypointRoute.ReachHeight, 0f, true)]
+    [InlineData(0, 0f, true)]
+    [InlineData(-1000, null, true)]
+    public void ATargetWithAHeightArrivesOnlyOnItsFloor(float playerY, float? height, bool arrived)
+    {
+        var target = new BeaconTarget(new FieldUnit(FieldKind.Person, 0, 0, 1000, "Testa"), null, height);
+        beacon.Start(target);
+        beacon.Tick();
+        field.Pose = new FieldPose(0, playerY, 1000, 0);
+        now += Beacon.PollMilliseconds;
+        beacon.Tick();
+
+        Assert.Equal(!arrived, beacon.Active);
+        Assert.Equal(arrived, Said().Contains("Reached Testa"));
+    }
+
     [Fact]
     public void TheGamesReachTestAlsoCountsAsArrival()
     {
