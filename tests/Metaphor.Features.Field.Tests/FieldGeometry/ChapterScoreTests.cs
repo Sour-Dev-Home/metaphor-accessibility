@@ -29,7 +29,7 @@ public sealed class ChapterScoreTests
         {"fields": [{"field": "f_0001_001",
           "volumes": [], "arrivals": [{"index": 0, "at": [4000, 0, 0]}],
           "doors": [{"name": "door_0001", "at": [0, 0, 0], "to": null}],
-          "objects": [{"kind": "gather", "name": "gps_000", "at": [100, 5, 100]}, {"kind": "npc", "name": "npc_000", "at": [9, 9, 9]}]}]}
+          "objects": [{"kind": "gather", "name": "gps_000", "at": [100, 5, 100]}, {"kind": "npc", "name": "npc_000", "at": [9, 500, 9]}]}]}
         """;
 
     private const string Roof = """{"fields": [{"field": "f_0002_001", "volumes": [], "arrivals": [], "doors": [], "objects": []}]}""";
@@ -61,8 +61,49 @@ public sealed class ChapterScoreTests
     [InlineData("No exits, doors or pickups here.", "doors=0 pickups=0")]
     [InlineData("One door leads back out; one pickup on the west side.", "doors=1 pickups=1")]
     [InlineData("Two more doors are further north.", "")]
+    [InlineData("Twenty-two pickups line the walls.", "")]
     public void CountsReadTheNumbersADescriptionStates(string text, string expected) =>
         Assert.Equal(expected, string.Join(" ", ChapterScore.Counts(text).Select(c => $"{c.Thing}={c.Count}")));
+
+    [Theory]
+    [InlineData(299, "agree")]
+    [InlineData(301, "differ")]
+    public void AWaypointAgreesOnlyWithinReach(float x, string verdict)
+    {
+        var waypoints = $$"""{"waypoints": [{"field": "f_0002_001", "row": 1, "x": {{x}}, "z": 0, "build": "548ddc95"}]}""";
+        const string flat = """{"fields": [{"field": "f_0002_001", "doors": [{"name": "d", "at": [0, 0, 0], "to": null}]}]}""";
+
+        var line = Assert.Single(ChapterScore.Run(9, Descriptions, waypoints, _ => flat));
+
+        Assert.StartsWith(verdict + " f9", line.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheRunPrintsEachLineThenTheScores()
+    {
+        var root = Directory.CreateTempSubdirectory("chapter-score").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "data", "fields", "maps"));
+            Directory.CreateDirectory(Path.Combine(root, "data", "objectives"));
+            File.WriteAllText(Path.Combine(root, "data", "fields", "area-descriptions.json"), Descriptions);
+            File.WriteAllText(Path.Combine(root, "data", "objectives", "waypoints.json"), Waypoints);
+            File.WriteAllText(Path.Combine(root, "data", "fields", "maps", "f_0001_001.json"), Yard);
+            File.WriteAllText(Path.Combine(root, "data", "fields", "maps", "f_0002_001.json"), Roof);
+            var output = new StringWriter();
+
+            Assert.Equal(0, ChapterScore.RunFiles(["1"], root, output, TextWriter.Null));
+
+            var lines = output.ToString().Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Length > 0).ToList();
+            Assert.Equal(Score(), lines.Take(7));
+            Assert.Equal(["score doors: 2 of 2", "score draft: 0 of 1", "score f9: 1 of 2", "score pickups: 1 of 2"],
+                lines.Skip(7));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
 
     [Fact]
     public void AChapterScoreWithoutANumberIsAUsageError()

@@ -1,4 +1,4 @@
-# The world model explains 6 of the 12 F9 waypoints, all 15 drafts and all 12 counts in chapter 1's area descriptions
+# The world model explains 6 of the 12 F9 waypoints, all 15 drafts and the 12 pickup and door counts chapter 1's area descriptions state
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Comparing our own generated files (`data/fields/maps/`) with our hand-made data
@@ -12,8 +12,11 @@ For #1869 item 4. `ChapterScore` (`tools/Metaphor.FieldGeometry/ChapterScore.cs`
 scores two things:
 
 - **Waypoints.** A waypoint agrees when a model feature (an object, door, volume or arrival) stands within 300 units of
-  it across the ground. The F9 points were logged in game by ear on 2026-12-08; the drafts were written from the
-  game's scripts and layouts.
+  it across the ground ("across the ground" is x and z). Any feature counts, including enemy spawns and unknown
+  objects, so in a dense field a waypoint can agree by chance; nothing checks that the feature is the objective's
+  target. The F9 points (the rows without `"draft"`) were logged in game in by-ear sessions from 2026-12-04 on; the
+  drafts were written from the game's scripts and layouts. `waypoints.json` names no chapter, so every waypoint is
+  scored.
 - **Area descriptions.** Each count a chapter 1 area description states ("Eight pickups and four doors", "No doors or
   pickups", "Nothing to pick up") agrees when the model has the same number. Pickups are the model's `gather` and
   `chest` objects, and doors are its `doors` list.
@@ -34,21 +37,31 @@ scores two things:
 - `f_0150_006`: an examine volume at 97.
 - `f_0178_041`: arrival 1 at 241.
 
-**The six that differ** are route points, not destinations:
+Two F9 points are whole numbers and one equals arrival 6 exactly (`-10052, 2774, 7223`), so they were likely copied
+from data rather than logged `[NEEDS VERIFICATION]`; without that one, 5 of 11 agree.
 
-- Four lie on `f_0150_002` row 5's path through the fort. Their nearest features are a trigger at 1,240, an object at
+**The six that differ:**
+
+- Four lie on `f_0150_002` row 5's path through the fort (their rows carry the `after`/`before` flags of that path). Their nearest features are a trigger at 1,240, an object at
   459, a person at 312 and an arrival at 502.
 - `f_0150_004` row 1 is 1,330 from the nearest volume.
 - `f_0151_001` row 7 is 1,180 from the nearest enemy spawn.
 
-An F9 point marks where the player should walk, often between features, so a miss is not a model error. That these
-six are open ground is `[NEEDS VERIFICATION]`, since the score has no navmesh lookup.
+A route F9 point marks where the player should walk, often between features, so a miss there is not a model error.
+Whether the `f_0150_004` and `f_0151_001` points are route points or destinations, and whether all six are open
+ground, is `[NEEDS VERIFICATION]`: the score has no navmesh lookup.
 
 **Not independent.** The drafts were made from the same layouts and scripts the model reads
 (`objective-draft-waypoints-chapter-1-static.md`), and the ten area descriptions are drafts "from the map data
-(exits, doors, pickups, floors, size)" (#1820's commit; `docs/contributors/how-to/write-an-area-description.md`). Their full agreement shows the model keeps what that data had; it doesn't check the
-model against the game. Only the F9 points were logged in game. Counts a description gives in other words ("two more
-doors", "a few things to examine") aren't read.
+(exits, doors, pickups, floors, size)" (#1820's commit; `docs/contributors/how-to/write-an-area-description.md`).
+Their full agreement shows the model keeps what that data had; it doesn't check the model against the game. Only the
+F9 points were logged in game.
+
+**Not read.** Exits aren't scored: `f_0150_004` says "Eight crossing points" (the model has eight exit volumes with
+a `to`, which fits), `f_0150_001` "The only exit" and `f_0150_005` "No exits". Door
+counts given in other words aren't read either: "Its door" (`f_0011_007`), "The inn's door" and "two more doors"
+(`f_0001_001`), the shop doors and the inn's (`f_0001_002`), "The barracks door" and "a gate" (`f_0001_003`). By hand
+the model has 1, 3, 5 and 2 doors there, which fits.
 
 ## Steps
 

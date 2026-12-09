@@ -24,7 +24,7 @@ public static partial class FieldGeometryCommand
         "       field-geometry --check-world [--released]\n" +
         "  --check-world lists where the world model's files disagree, then its objects by kind (#1869), from the repo root\n" +
         "       field-geometry --chapter-score <chapter>\n" +
-        "  --chapter-score scores the world model against the waypoints and area descriptions (#1869), from the repo root";
+        "  --chapter-score scores the world model against every waypoint and the chapter's area descriptions (#1869), from the repo root";
 
     /// <summary>The largest file read from the archive (the desert's navmesh is about 31 MB).</summary>
     public const int MaxFileSize = 64 * 1024 * 1024;

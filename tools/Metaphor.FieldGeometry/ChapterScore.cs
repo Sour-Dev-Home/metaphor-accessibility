@@ -96,7 +96,8 @@ public static partial class ChapterScore
         if (args is not [var number] ||
             !int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var chapter))
         {
-            error.WriteLine("usage: field-geometry --chapter-score <chapter>, from the repository root");
+            error.WriteLine("usage: field-geometry --chapter-score <chapter>, from the repository root " +
+                "(every waypoint is scored, as waypoints.json names no chapter)");
             return 2;
         }
         var folder = Path.Combine(root, WorldModel.Folder);
@@ -155,7 +156,8 @@ public static partial class ChapterScore
         : int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n
         : null;
 
-    [GeneratedRegex(@"\b(?<n>one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(?<t>pickups?|doors?)\b",
+    // Not after a hyphen or a letter, so "Twenty-two pickups" isn't read as two.
+    [GeneratedRegex(@"(?<![-\w])(?<n>one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(?<t>pickups?|doors?)\b",
         RegexOptions.IgnoreCase)]
     private static partial Regex CountWords();
 
