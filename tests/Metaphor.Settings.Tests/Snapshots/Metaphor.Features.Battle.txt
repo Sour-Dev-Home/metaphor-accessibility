@@ -1,43 +1,43 @@
-speech.battleActionLines | One line per action | off | testing
+speech.battleActionLines | One line per action | on | done
 speech.battleAffinities | Affinities | on | done
 speech.battleAffinitiesFoundOnly | Affinities found only | on | done
 speech.battleBannerNames | Banner names | on | done
 speech.battleBanners | Banners | on | done
 speech.battleBegins | Battle! | on | done
 speech.battleCommandWheel | Command wheel | on | done
-speech.battleConditions | New conditions | off | testing
-speech.battleEnd | End | off | testing
+speech.battleConditions | New conditions | on | done
+speech.battleEnd | End | on | done
 speech.battleEnemyKeys | Enemy keys | on | done
-speech.battleEnemyList | Enemy list | off | testing
-speech.battleEnemyLooks | Enemy looks | off | testing
+speech.battleEnemyList | Enemy list | on | done
+speech.battleEnemyLooks | Enemy looks | on | done
 speech.battleEnemyMaxHp | Enemy max HP | on | done
 speech.battleEnemyPad | Enemy pad chords | on | done
-speech.battleEnemyTarget | Targeted enemy first | off | testing
-speech.battleFormation | Formation | off | testing
-speech.battleHitNumbers | Hit numbers only | off | testing
-speech.battleHitStyle | Critical, weak and resist | off | testing
+speech.battleEnemyTarget | Targeted enemy first | on | done
+speech.battleFormation | Formation | on | done
+speech.battleHitNumbers | Hit numbers only | on | done
+speech.battleHitStyle | Critical, weak and resist | on | done
 speech.battleHits | Hits | on | done
 speech.battleHpMp | HP and MP key | on | done
-speech.battleItemBanners | Item banners | off | testing
-speech.battleLevelUps | Level ups | off | testing
-speech.battleMemberTurn | Member turn | off | testing
-speech.battleMoveNames | Move names | off | testing
-speech.battleNumberReset | Number reset | off | testing
+speech.battleItemBanners | Item banners | on | done
+speech.battleLevelUps | Level ups | on | done
+speech.battleMemberTurn | Member turn | on | done
+speech.battleMoveNames | Move names | on | done
+speech.battleNumberReset | Number reset | on | done
 speech.battleOutcomes | Outcomes | on | done
-speech.battlePartyKeys | Party member keys | off | testing
+speech.battlePartyKeys | Party member keys | on | done
 speech.battlePartyScreen | Party screen | on | done
 speech.battleRankUps | Rank ups | on | done
 speech.battleReserveHealth | Reserve health | on | done
-speech.battleResultsScreen | Results while shown | off | testing
+speech.battleResultsScreen | Results while shown | on | done
 speech.battleResultsText | Results text | off | testing
-speech.battleRewardExp | Reward EXP | off | testing
-speech.battleRewards | Rewards | off | testing
+speech.battleRewardExp | Reward EXP | on | done
+speech.battleRewards | Rewards | on | done
 speech.battleScreenOrder | Enemies left to right | on | done
 speech.battleSkillCosts | Skill costs | on | done
-speech.battleSkillWeak | Skill Weak tag | off | testing
+speech.battleSkillWeak | Skill Weak tag | on | done
 speech.battleStart | Start | on | done
 speech.battleStartStun | Start stun | on | done
 speech.battleSynthesis | Synthesis list | on | done
 speech.battleTargetSpeech | Target cursor | on | done
-speech.battleTurnGains | Turn gains | off | testing
+speech.battleTurnGains | Turn gains | on | done
 speech.battleTurnLine | Turn line | on | done

@@ -18,7 +18,7 @@ public enum BattleFeature
 
     /// <summary>One line per battle action instead of one per hit (#1449, #855): the move's name as it starts (#1709),
     /// then the numbers and the exceptions by name, said once the action's hits are in. Testing.</summary>
-    [SettingKey("speech", "battleActionLines", "One line per action", Testing = true, Order = 1021, Description =
+    [SettingKey("speech", "battleActionLines", "One line per action", Order = 1021, Description =
         "Says each battle action's result as one line once its hits are in, instead of a line per hit: \"98, " +
         "170, 148, 125. Hulkenberg weak. Basilio Anxiety.\" A party member left under a quarter of max HP gets their " +
         "HP at the end, and an enemy's bar is said in eighths when it drops. A single hit on one target keeps its " +
@@ -31,13 +31,13 @@ public enum BattleFeature
 
     /// <summary>", critical", ", weak" or ", resist" after a hit's number, from the popup's style (#695) and kind
     /// (#1763). Testing.</summary>
-    [SettingKey("speech", "battleHitStyle", "Critical, weak and resist", Testing = true, Order = 1029, Description =
+    [SettingKey("speech", "battleHitStyle", "Critical, weak and resist", Order = 1029, Description =
         "\"Critical\", \"weak\" or \"resist\" after a battle hit's number when the hit was one. Needs `battleHits`.")]
     BattleHitStyle,
 
     /// <summary>The switch for the "numbers" and "both" levels of <see cref="BattleChoices.HitSpeech"/> (#855, #664),
     /// Testing: off, those levels act as "summary" and the settings menu doesn't offer them.</summary>
-    [SettingKey("speech", "battleHitNumbers", "Hit numbers only", Testing = true, Order = 1032, Description =
+    [SettingKey("speech", "battleHitNumbers", "Hit numbers only", Order = 1032, Description =
         "Unlocks the \"numbers\" and \"both\" levels of `battleHitSpeech`: the number alone, or the summary too, with " +
         "the hit sound placed from the left for the first enemy or party member through to the right for the last. " +
         "Off, those levels act as \"summary\". With `battleActionLines` on, every line plays the placed sound anyway. " +
@@ -47,7 +47,7 @@ public enum BattleFeature
     /// <summary>The battle's enemy list from its start (#750, #253): hits numbered by the list, the enemy HP keys
     /// stepping through every enemy, hit or not, with "n of total", and the next key saying the targeted enemy only
     /// (#1725).</summary>
-    [SettingKey("speech", "battleEnemyList", "Enemy list", Testing = true, Order = 1034, Description =
+    [SettingKey("speech", "battleEnemyList", "Enemy list", Order = 1034, Description =
         "Numbers a battle's enemies from its start, so the first hit already says \"Second enemy\", and `J` and `L` " +
         "take in every enemy, hit or not. `K`, or its pad chord, says only the enemy the target cursor is on, or was " +
         "last on: its HP, place and affinities, the same each press; \"No enemy selected\" before any target this " +
@@ -63,7 +63,7 @@ public enum BattleFeature
     BattleScreenOrder,
 
     /// <summary>A key per party slot (#1719, <see cref="PartySlotKeys"/>), with a pair that picks what it says.</summary>
-    [SettingKey("speech", "battlePartyKeys", "Party member keys", Testing = true, Order = 1023, Description =
+    [SettingKey("speech", "battlePartyKeys", "Party member keys", Order = 1023, Description =
         "In a battle, holding `1`, `2`, `3` and `4` says party members 1 to 4 by party slot, or LB held with " +
         "`X`, `A`, `B` and `Menu` on the pad; a tap of `1` to `3` is still the game's Retry, Status or Auto-Battle " +
         "(`sharedKeys.holdTime`), and `4` speaks at once. `'` and `;`, or LB with View for the next, pick what they say " +
@@ -73,7 +73,7 @@ public enum BattleFeature
 
     /// <summary>The enemy HP keys starting from the enemy the target cursor is on (#253), read through the cursor's
     /// vtable slot.</summary>
-    [SettingKey("speech", "battleEnemyTarget", "Targeted enemy first", Testing = true, Order = 1033,
+    [SettingKey("speech", "battleEnemyTarget", "Targeted enemy first", Order = 1033,
         Description = "After the target cursor moves to an enemy, `J` says that enemy first, then steps on " +
         "from it, and `L` starts from it. Needs `battleEnemyList`.")]
     BattleEnemyTarget,
@@ -89,7 +89,7 @@ public enum BattleFeature
 
     /// <summary>Enemy numbering started afresh when a battle ends (#750). Separate from the hits while it is tested.
     /// </summary>
-    [SettingKey("speech", "battleNumberReset", "Number reset", Testing = true, Order = 1035, Description =
+    [SettingKey("speech", "battleNumberReset", "Number reset", Order = 1035, Description =
         "Numbers each battle's enemies from \"First enemy\", not on from the battle before. Needs `battleHits`.")]
     BattleNumberReset,
 
@@ -132,7 +132,7 @@ public enum BattleFeature
     BattleHpMp,
 
     /// <summary>A key that says what an enemy looks like (#699), from the mod's own hand-written descriptions.</summary>
-    [SettingKey("speech", "battleEnemyLooks", "Enemy looks", Testing = true, Order = 1082, Description = "In a " +
+    [SettingKey("speech", "battleEnemyLooks", "Enemy looks", Order = 1082, Description = "In a " +
         "battle, `I` says what the enemy the enemy keys are on looks like, from descriptions written for the mod. An " +
         "enemy with none yet says so. Needs `battleHits`.")]
     BattleEnemyLooks,
@@ -147,7 +147,7 @@ public enum BattleFeature
 
     /// <summary>"Weak" after a battle skill whose element is a found weakness of the current target (#165), from the
     /// game's tables and its record of found affinities.</summary>
-    [SettingKey("speech", "battleSkillWeak", "Skill Weak tag", Testing = true, Order = 1055, Description =
+    [SettingKey("speech", "battleSkillWeak", "Skill Weak tag", Order = 1055, Description =
         "Says \"Weak\" after a skill in the battle skill list when its element is a weakness you have found on the " +
         "enemy you are targeting, as the Weak tag on screen shows; with `battleAffinitiesFoundOnly` off, any " +
         "weakness. Needs `battleLists`.")]
@@ -189,18 +189,18 @@ public enum BattleFeature
 
     /// <summary>"Row changed" when a party member's Formation row changes in battle (#259), and who came in for whom on a
     /// swap with the reserve (#258).</summary>
-    [SettingKey("speech", "battleFormation", "Formation", Testing = true, Order = 1078, Description =
+    [SettingKey("speech", "battleFormation", "Formation", Order = 1078, Description =
         "In a battle, says \"row changed\" with the member when a party member moves between the front and back " +
         "row, and \"Strohl, in for Hulkenberg\" when a reserve ally is swapped in.")]
     BattleFormation,
 
     /// <summary>The skill a move banner shows, by name (#954), from the game's skill tables.</summary>
-    [SettingKey("speech", "battleMoveNames", "Move names", Testing = true, Order = 1073, Description = "Says " +
+    [SettingKey("speech", "battleMoveNames", "Move names", Order = 1073, Description = "Says " +
         "the skill a battle's move banner shows as it is used, an enemy's or the party's own, before its hits.")]
     BattleMoveNames,
 
     /// <summary>The item a battle's item banner shows, by name (#1272).</summary>
-    [SettingKey("speech", "battleItemBanners", "Item banners", Testing = true, Order = 1087, Description = "Says " +
+    [SettingKey("speech", "battleItemBanners", "Item banners", Order = 1087, Description = "Says " +
         "the item a battle's item banner shows as it is used, such as \"Poison Stinger\", before its hits.")]
     BattleItemBanners,
 
@@ -223,14 +223,14 @@ public enum BattleFeature
 
     /// <summary>"Half turn gained" or "Turn lost" before a mid-turn icon count (#695). Testing: measured against an
     /// ordinary action's cost, a lead from docs/findings/turn-icon-count-changes-static.md.</summary>
-    [SettingKey("speech", "battleTurnGains", "Turn gains", Testing = true, Order = 1088, Description = "Says " +
+    [SettingKey("speech", "battleTurnGains", "Turn gains", Order = 1088, Description = "Says " +
         "\"Half turn gained\" or \"Turn lost\" before the actions left when an action gives back or costs more " +
         "than an ordinary one, as a weakness or a critical does. Needs `battleTurnLine`.")]
     BattleTurnGains,
 
     /// <summary>"Rowan's turn, 550 max HP" as the command panel opens for each member (#252). Testing: the panel's
     /// member and the state it opens in are leads from docs/findings/battle-command-panel-static.md.</summary>
-    [SettingKey("speech", "battleMemberTurn", "Member turn", Testing = true, Order = 1092, Description = "Says " +
+    [SettingKey("speech", "battleMemberTurn", "Member turn", Order = 1092, Description = "Says " +
         "whose turn it is in a battle, with their HP and any condition, as the commands open for each party member: " +
         "\"Rowan's turn, 550 max HP\".")]
     BattleMemberTurn,
@@ -241,26 +241,26 @@ public enum BattleFeature
     BattleStart,
 
     /// <summary>"Victory", "Escaped" or "Defeated" as a battle ends (#166).</summary>
-    [SettingKey("speech", "battleEnd", "End", Testing = true, Order = 1076, Description = "Says " +
+    [SettingKey("speech", "battleEnd", "End", Order = 1076, Description = "Says " +
         "\"Victory\", \"Escaped\" or \"Defeated\" as a battle ends.")]
     BattleEnd,
 
     /// <summary>"Gained 30 MAG and 240 money" after a won battle (#166), from the purse at its start and end.</summary>
-    [SettingKey("speech", "battleRewards", "Rewards", Testing = true, Order = 1077, Description = "After a " +
+    [SettingKey("speech", "battleRewards", "Rewards", Order = 1077, Description = "After a " +
         "won battle, says the money and MAG it gained: \"Gained 30 MAG " +
         "and 240 money\".")]
     BattleRewards,
 
     /// <summary>The EXP and archetype EXP a won battle awards (#166, #921, #1092), the party units' rise across it, said
     /// in the money line as the results close, when the units' EXP rises (2026-12-01 capture).</summary>
-    [SettingKey("speech", "battleRewardExp", "Reward EXP", Testing = true, Order = 1079, Description = "As the " +
+    [SettingKey("speech", "battleRewardExp", "Reward EXP", Order = 1079, Description = "As the " +
         "results close, adds the EXP and archetype EXP a won battle gave to the money line: \"Gained 1067 " +
         "experience, 467 archetype experience, 1559 MAG, and 444 money\". Needs `battleRewards`.")]
     BattleRewardExp,
 
     /// <summary>The rewards line from the results screen's own numbers, said while the screen is up (#1092), instead of
     /// from the purse's rise after it closes.</summary>
-    [SettingKey("speech", "battleResultsScreen", "Results while shown", Testing = true, Order = 1089, Description =
+    [SettingKey("speech", "battleResultsScreen", "Results while shown", Order = 1089, Description =
         "Says the rewards line while the results screen is up, from the screen's own numbers, instead of after " +
         "it closes. Needs `battleRewards`; the EXP needs `battleRewardExp`.")]
     BattleResultsScreen,
@@ -280,7 +280,7 @@ public enum BattleFeature
 
     /// <summary>"Strohl leveled up, 11 to 12" after a won battle (#166), from the units' levels at its start and end.
     /// </summary>
-    [SettingKey("speech", "battleLevelUps", "Level ups", Testing = true, Order = 1093, Description = "After a " +
+    [SettingKey("speech", "battleLevelUps", "Level ups", Order = 1093, Description = "After a " +
         "won battle, says each member who leveled up, with the old and new level: \"Strohl leveled up, 11 to 12\".")]
     BattleLevelUps,
 
@@ -293,7 +293,7 @@ public enum BattleFeature
 
     /// <summary>A condition newly set on a hit unit (#164), by the game's own name for it ("Second enemy, Poison"),
     /// else its bit's number, while a by-ear run checks each name.</summary>
-    [SettingKey("speech", "battleConditions", "New conditions", Testing = true, Order = 1086, Description = "When " +
+    [SettingKey("speech", "battleConditions", "New conditions", Order = 1086, Description = "When " +
         "a hit gives an enemy or party member a new condition, says the game's name for it: \"Second enemy, Poison\". " +
         "Which name goes with which condition is still being checked. A condition the game has no name for is said " +
         "by number, \"Enemy, new condition 3\".")]

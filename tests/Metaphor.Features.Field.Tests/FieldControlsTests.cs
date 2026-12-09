@@ -483,7 +483,7 @@ public sealed class FieldControlsTests
     {
         field.View = new FieldView(0, 0, 0, 0, [new(FieldKind.Door, 0, 500, 500)]);
 
-        Gated($$"""{ "field": { "nearbyHeight": {{(on ? "true" : "false")}} } }""").Keys([KeyN]);
+        Gated($$"""{ "field": { "nearbyHeight": {{(on ? "true" : "false")}}, "compass": false } }""").Keys([KeyN]);
 
         Assert.Equal([said], Said());
     }
@@ -516,7 +516,7 @@ public sealed class FieldControlsTests
     public void LbWithDownSaysHeightWhileItsSettingIsOn()
     {
         field.View = new FieldView(0, 0, 0, 0, [new(FieldKind.Door, 0, -500, 500)]);
-        var gated = Gated("""{ "field": { "nearbyHeight": true } }""");
+        var gated = Gated("""{ "field": { "nearbyHeight": true, "compass": false } }""");
 
         gated.Pad(0, Lb | Down, made: true);
 

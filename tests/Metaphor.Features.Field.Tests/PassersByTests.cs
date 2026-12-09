@@ -9,7 +9,7 @@ namespace Metaphor.Features.Field.Tests;
 public sealed class PassersByTests
 {
     private const int KeyN = 0x4E;
-    private const string Hide = """{ "field": { "hidePassersBy": true } }""";
+    private const string Hide = """{ "field": { "hidePassersBy": true, "compass": false } }""";
 
     private readonly RecordingAnnouncer announcer = new();
     private readonly NavField field = new();
@@ -40,7 +40,7 @@ public sealed class PassersByTests
     [Fact]
     public void OffPassersByAreListedAgain() =>
         Assert.Equal("2 nearby. Testa, 1 step ahead. Walker, 3 steps ahead",
-            List("{}", PasserBy, Talker));
+            List("""{ "field": { "hidePassersBy": false, "compass": false } }""", PasserBy, Talker));
 
     [Theory]
     [InlineData("npc-3-1")]

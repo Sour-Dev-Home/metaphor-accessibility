@@ -10,7 +10,7 @@ namespace Metaphor.Features.Field.Tests;
 public sealed class SonarGridTests
 {
     // The sampled sounds (on by default since #1704) sound exits every loop; these pin the every-second-loop grid.
-    private static readonly SonarLimits Unsampled = SonarLimits.Default with { Sampled = false };
+    private static readonly SonarLimits Unsampled = TestLimits.Baseline with { Sampled = false };
 
     private readonly NavField field = new();
     private readonly ChannelCues cues = new();
@@ -79,13 +79,13 @@ public sealed class SonarGridTests
     }
 
     [Fact]
-    public void TheGridIsATestingSettingOffByDefault()
+    public void TheGridIsOnByDefaultSinceTheFirstStableRelease()
     {
-        Assert.True(SettingKey.Of(FieldFeature.SonarGrid).Testing);
-        Assert.False(Unsampled.Grid);
-        var on = ModSettings.Parse(
-            """{ "field": { "sonarGrid": true } }""", SettingCatalogue.Of<FieldFeature>(), _ => { });
-        Assert.True(SonarLimits.From(on).Grid);
+        Assert.False(SettingKey.Of(FieldFeature.SonarGrid).Testing);
+        Assert.True(SonarLimits.Default.Grid);
+        var off = ModSettings.Parse(
+            """{ "field": { "sonarGrid": false } }""", SettingCatalogue.Of<FieldFeature>(), _ => { });
+        Assert.False(SonarLimits.From(off).Grid);
     }
 
     [Fact]

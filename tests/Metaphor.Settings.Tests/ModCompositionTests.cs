@@ -196,7 +196,7 @@ public sealed class ModCompositionTests
     {
         var announcer = new RecordingAnnouncer();
         var units = new OneEnemy();
-        var composed = Compose(announcer, settingsFile: """{"speech":{"battleConditions":true}}""", units: units);
+        var composed = Compose(announcer, settingsFile: """{"speech":{"battleConditions":true,"battleActionLines":false}}""", units: units);
         var file = string.Concat(Enumerable.Range(0, 14).Select(n => $"@BadStatus_{n}\n{{\nTest Condition {n}\n}}\n\n"));
         composed.Events.Compiled(new MessageFileCompiled($"EN/{GameTerms.ConditionFile}", 9, file));
 

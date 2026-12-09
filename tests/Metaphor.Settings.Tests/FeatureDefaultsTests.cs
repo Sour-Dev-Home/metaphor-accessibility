@@ -156,20 +156,14 @@ public sealed class FeatureDefaultsTests
         Assert.True(ModSettings.Defaults.IsOn(FieldFeature.Pickups));
     }
 
-    // #949: the game's object list isn't heard yet, so objects to examine ship as testing, off.
+    // #1783: graduated for the first stable release (chapter 1 to the first boss); the release run decides (#949, #1306).
     [Fact]
-    public void ExamineObjectsAreTestingAndOffByDefault()
+    public void ExamineObjectsAndOpenedChestsAreOnByDefault()
     {
-        Assert.True(SettingKey.Of(FieldFeature.ExamineObjects).Testing);
-        Assert.False(ModSettings.Defaults.IsOn(FieldFeature.ExamineObjects));
-    }
-
-    // #1306: the opened bit is static and needs a by-ear check, so opened chests as objects ship testing.
-    [Fact]
-    public void OpenedChestsAreTestingAndOffByDefault()
-    {
-        Assert.True(SettingKey.Of(FieldFeature.OpenedChests).Testing);
-        Assert.False(ModSettings.Defaults.IsOn(FieldFeature.OpenedChests));
+        Assert.False(SettingKey.Of(FieldFeature.ExamineObjects).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.ExamineObjects));
+        Assert.False(SettingKey.Of(FieldFeature.OpenedChests).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.OpenedChests));
     }
 
     // Passed by ear on 2026-11-29 (#1085, #1165), so the navigation sound files ship on.
@@ -246,18 +240,18 @@ public sealed class FeatureDefaultsTests
     {
         Assert.False(SettingKey.Of(MenusFeature.MemorandumList).Testing);
         Assert.True(ModSettings.Defaults.IsOn(MenusFeature.MemorandumList));
-        Assert.True(SettingKey.Of(MenusFeature.MemorandumEntries).Testing);
-        Assert.False(ModSettings.Defaults.IsOn(MenusFeature.MemorandumEntries));
+        Assert.False(SettingKey.Of(MenusFeature.MemorandumEntries).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(MenusFeature.MemorandumEntries));
     }
 
-    // The ones left testing: no by-ear pass yet, or an open problem (#1578 for the level-up confirm).
+    // #1783: graduated for the first stable release; the level-up confirm's missing question is #1578.
     [Theory]
     [InlineData(MenusFeature.LevelUpPoints)]
     [InlineData(MenusFeature.EquipmentRank)]
-    public void FeaturesWithoutAPassStayOffWhileTesting(MenusFeature feature)
+    public void FeaturesGraduatedForTheFirstStableReleaseAreOnByDefault(MenusFeature feature)
     {
-        Assert.True(SettingKey.Of(feature).Testing);
-        Assert.False(ModSettings.Defaults.IsOn(feature));
+        Assert.False(SettingKey.Of(feature).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(feature));
     }
 
     // By-ear passes of 2026-12-05 (Debug, build 548ddc95, Steam 18330018, two runs), so each ships on (#1165).
@@ -297,14 +291,32 @@ public sealed class FeatureDefaultsTests
         Assert.True(ModSettings.Defaults.IsOn(SettingsMenuFeature.KeyRebinding));
     }
 
-    // Still testing: an open problem (#750 for the enemy list) or no pass of its own yet.
+    // #1783: graduated for the first stable release (the enemy list's numbering order is #750, #1447).
     [Theory]
     [InlineData(BattleFeature.BattleEnemyList)]
     [InlineData(BattleFeature.BattleActionLines)]
-    public void BattleFeaturesWithoutAPassStayOffWhileTesting(BattleFeature feature)
+    public void BattleFeaturesGraduatedForTheFirstStableReleaseAreOnByDefault(BattleFeature feature)
     {
-        Assert.True(SettingKey.Of(feature).Testing);
-        Assert.False(ModSettings.Defaults.IsOn(feature));
+        Assert.False(SettingKey.Of(feature).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(feature));
+    }
+
+    // #1783: kept testing for the first stable release: a no-op (battleResultsText), a guessed distance
+    // (squadBattleCue), or an open bug (voiceHold #1091, pauseInSettings #1483).
+    [Fact]
+    public void FeaturesKeptTestingForTheFirstStableReleaseStayOff()
+    {
+        Enum[] kept = [BattleFeature.BattleResultsText, FieldFeature.SquadBattleCue, SpeechPolicySetting.VoiceHold,
+            SettingsMenuFeature.FieldPauseInSettings,
+            // Not reached in chapter 1: left as they were.
+            FieldFeature.HeightPan, FieldFeature.NearbyHeight, MenusFeature.QuickMenuHelpOnFocus,
+            FieldFeature.CursorNorthUp, FieldFeature.CursorListener, FieldFeature.CursorWalls, FieldFeature.CursorWalk];
+
+        Assert.All(kept, feature =>
+        {
+            Assert.True(SettingKey.Of(feature).Testing);
+            Assert.False(ModSettings.Defaults.IsOn(feature));
+        });
     }
 
     // LB with the D-pad passed by ear on 2026-11-24 (build 2fdf9f63, #811), so the enemy pad chords ship on.

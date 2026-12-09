@@ -1,10 +1,10 @@
 field.areaDescription | Area description | on | done
-field.autoWalk | Auto-walk | off | testing
-field.behindMuffle | Behind muffle | off | testing
+field.autoWalk | Auto-walk | on | done
+field.behindMuffle | Behind muffle | on | done
 field.blockedBump | Blocked bump sound | on | done
 field.cameraTilt | Camera tilt | on | done
-field.checkPrompts | Things to check as examine points | off | testing
-field.compass | Compass directions | off | testing
+field.checkPrompts | Things to check as examine points | on | done
+field.compass | Compass directions | on | done
 field.cornerAdvice | Corner advice | on | done
 field.cursorListener | Hear from the map cursor | off | testing
 field.cursorNorthUp | Map cursor north up | off | testing
@@ -13,49 +13,49 @@ field.cursorWalls | Walls stop the map cursor | off | testing
 field.doorDestinations | Door destinations from map data | on | done
 field.doorNames | Names for doors | on | done
 field.enemyAwareness | Enemy awareness | on | done
-field.enemyVoice | Enemy sonar voice | off | testing
+field.enemyVoice | Enemy sonar voice | on | done
 field.examineNames | Names for things to examine | on | done
-field.examineObjects | Objects to examine | off | testing
-field.examinePoints | Examine points | off | testing
-field.examineReach | Examine reach callouts | off | testing
+field.examineObjects | Objects to examine | on | done
+field.examinePoints | Examine points | on | done
+field.examineReach | Examine reach callouts | on | done
 field.fieldResult | Field Result box | on | done
 field.fieldStrikes | Field strike callouts | on | done
 field.guidance | Guidance beep | on | done
 field.guidancePause | Guidance pause | on | done
-field.headShadow | Head-shadow far ear | off | testing
+field.headShadow | Head-shadow far ear | on | done
 field.heightPan | Height pan | off | testing
-field.hidePassersBy | Leave out passers-by | off | testing
-field.hrtf | 3D audio for headphones | off | testing
-field.hudDate | Date and time of day | off | testing
-field.keyboardWalk | Auto-walk by keyboard | off | testing
-field.landmarks | Landmarks | off | testing
-field.lockPause | Quiet while locked | off | testing
-field.mapCursor | Map cursor | off | testing
-field.nearFieldPan | Near-field pan glide | off | testing
+field.hidePassersBy | Leave out passers-by | on | done
+field.hrtf | 3D audio for headphones | on | done
+field.hudDate | Date and time of day | on | done
+field.keyboardWalk | Auto-walk by keyboard | on | done
+field.landmarks | Landmarks | on | done
+field.lockPause | Quiet while locked | on | done
+field.mapCursor | Map cursor | on | done
+field.nearFieldPan | Near-field pan glide | on | done
 field.nearby | Nearby list | on | done
 field.nearbyCategories | Nearby categories | on | done
 field.nearbyHeight | Nearby height | off | testing
-field.objectiveExits | Objective exits | off | testing
+field.objectiveExits | Objective exits | on | done
 field.objectiveGuidance | Objective guidance | on | done
-field.objectiveStoryTriggers | Objective story triggers | off | testing
-field.openedChests | Opened chests as objects | off | testing
-field.peopleNames | Names for people | off | testing
+field.objectiveStoryTriggers | Objective story triggers | on | done
+field.openedChests | Opened chests as objects | on | done
+field.peopleNames | Names for people | on | done
 field.peopleReach | People reach callouts | on | done
 field.pickupVoice | Pickup sonar voice | on | done
 field.pickups | Pickups | on | done
 field.reach | Reach callouts | on | done
-field.routePings | Route pings | off | testing
-field.sharpCentrePan | Sharper centre pan | off | testing
+field.routePings | Route pings | on | done
+field.sharpCentrePan | Sharper centre pan | on | done
 field.shoulderHold | Shoulder hold or tap | on | done
 field.sightZones | Enemy pulse | on | done
 field.sonar | Sonar | on | done
-field.sonarGrid | Sonar beat grid | off | testing
+field.sonarGrid | Sonar beat grid | on | done
 field.sonarToggle | Sonar quick toggle | on | done
 field.soundFiles | Navigation sound files | on | done
 field.squadBattleCue | Squad Battle cue | off | testing
-field.stickScan | Scan by direction | off | testing
-field.strikeReach | Strike in reach | off | testing
+field.stickScan | Scan by direction | on | done
+field.strikeReach | Strike in reach | on | done
 field.stunCallouts | Stun callouts | on | done
-field.turnPings | Turn pings | off | testing
+field.turnPings | Turn pings | on | done
 field.wallTones | Wall tones | on | done
 field.whereAmI | Where am I | on | done
