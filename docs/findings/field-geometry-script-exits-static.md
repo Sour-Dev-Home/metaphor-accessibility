@@ -52,8 +52,9 @@ scripts defining the name):
 For example, `door_0011_002`'s `DOOR_MAP_CHANGE` is `DOOR_MAP_WIPEOUT(p1, p2, p3)`, then
 `Func_CallField_MapID(p4, p5)`; its `INN02_KING01` calls `DOOR_MAP_CHANGE(2, false, 1, 1, 6)`: map 1, position 6. The
 39 scripts whose `DOOR_MAP_CHANGE` takes the map second (`f_0170_031`, enemy scripts, `entry_0195_001` among them) are
-read at those places, because each script's own definition is what's followed. Whether a parameter is written again
-before it's passed on isn't checked `[NEEDS VERIFICATION]`; the hand-read bodies above don't.
+read at those places, because each script's own definition is what's followed. An argument register written
+again after the move (a call's result, a load) isn't a parameter. Whether the parameter's own register is written
+before the move isn't checked `[NEEDS VERIFICATION]`; the hand-read bodies above don't.
 
 The new read keeps `Parse`'s answer for any function `Parse` finds: over all 1,978 scripts, `Parse` gives 7,256 function calls and the new read 21,539, with none of the 7,256 changed. Two functions
 (`door_0157_011`'s `door_0002`, `fini_0156_009`'s `post_fadein_init`) call a wrapper before their direct call, so
@@ -95,10 +96,11 @@ aren't in the shipped JSON):
 
 The drafts stay. The weapon shop's door (291, 0, 81) to 2/11 is derived too; the shop still has no walkable area.
 
-**Route check, unchanged.** Before (main `cf115e0b`) and after, both runs are byte-identical: `--objective-routes 1-7`
-gives 32 lines, 4 with no target and 7 with a target some arrival can't route to; `--objective-routes 1-30` on #1860's
-20 gap fields gives 28 lines, 22 with no target. The check doesn't read volumes' `to` from the JSON, and the two doors
-newly placed aren't targets of any row.
+**Route check, unchanged.** Before and after, both runs are byte-identical, on main `cf115e0b` (before #1860's drafts)
+and again on main `dddf3d86` (with them). On `dddf3d86`, `--objective-routes 1-7` gives 32 lines, 3 with no target and
+7 with a target some arrival can't route to; `--objective-routes 1-30` on #1860's 20 gap fields gives 28 lines, 5 with
+no target (22 on `cf115e0b`). The check doesn't read volumes' `to` from the JSON, and the two doors newly placed aren't
+targets of any row.
 
 ## Steps
 
@@ -116,5 +118,9 @@ newly placed aren't targets of any row.
    instructions (`SquirrelScript.Read`), every distinct body once. Then, per script, the wrapper places as
    `ParseThroughWrappers` finds them (its private `PassedOn`, called by reflection in the same loop), tallied by name
    for the table; and `SquirrelMapCalls.Parse` against `ParseThroughWrappers` on all 1,978 scripts, for the counts.
-4. **Route check:** `--objective-routes 1-7`, and `--objective-routes 1-30` with the 20 fields of #1860's Steps, on
+4. **Gap fields:** the tool as in step 1 with #1860's 20 gap fields (`f_0150_001 f_0150_005 f_0150_006 f_0195_001
+   f_0001_004 f_0011_001 f_0011_002 f_0011_003 f_0011_004 f_0011_005 f_0011_006 f_0011_007 f_0011_008 f_0011_010
+   f_0016_001 f_0151_001 f_0151_009 f_0151_010 f_0151_011 f_3020_001`) and `--out <scratch>`, before and after; the
+   shop doors, the draft comparison and the weapon shop's door are read from that JSON's `doors` and `volumes`.
+5. **Route check:** `--objective-routes 1-7`, and `--objective-routes 1-30` with the 20 fields of #1860's Steps, on
    main and on this branch after regenerating the JSON (the tool embeds it through `Metaphor.Core`).
