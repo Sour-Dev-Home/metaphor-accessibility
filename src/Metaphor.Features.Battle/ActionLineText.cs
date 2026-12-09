@@ -8,7 +8,7 @@ namespace Metaphor.Features.Battle;
 /// <param name="Order">The party slot, or the enemy's place in the hit lines' order (first hit, the enemy list, or
 /// left to right on screen with <c>battleScreenOrder</c>, #1447).</param>
 /// <param name="Number">The number as said: "34", "34 healed".</param>
-/// <param name="Style">"critical" or "weak", or null.</param>
+/// <param name="Style">"critical", "weak" or "resist", or null.</param>
 /// <param name="Outcome">"knocked out", "defeated" or "revived", or null.</param>
 /// <param name="Line">The line the hit says on its own.</param>
 /// <param name="Cues">The sounds that line plays first, or null.</param>
@@ -129,7 +129,7 @@ internal sealed class ActionLineText(
         .ToList() is [{ Side: BattleSide.Enemy } only] && names.EnemyName(only) == named;
 
     // The exceptions, as the maintainer's example orders them ("Hulkenberg weak. Basilio Anxiety. Strohl 3 HP."): what
-    // the hits were (critical, weak, knocked out, defeated), an enemy's bar, new conditions, then the party's low HP
+    // the hits were (critical, weak, resist, knocked out, defeated), an enemy's bar, new conditions, then the party's low HP
     // last; each a sentence per target, in the numbers' order. A lone hit's own line already says what it was.
     private List<string> Exceptions(bool styled)
     {

@@ -4,7 +4,7 @@ using Metaphor.Core.Battle;
 namespace Metaphor.Features.Battle;
 
 /// <summary>The words a battle hit is said with (#1749: moved out of <see cref="HitLines"/>): its number, what it was
-/// (critical, weak), its outcome (knocked out, defeated, revived), the result of a hit with no number, and the
+/// (critical, weak, resist), its outcome (knocked out, defeated, revived), the result of a hit with no number, and the
 /// ordinals that name a target by its place.</summary>
 public static class HitWords
 {
@@ -28,8 +28,8 @@ public static class HitWords
         };
     }
 
-    /// <summary>The popup's style (#695), where the game's own popup marks a critical or a weakness: "critical",
-    /// "weak", or null.</summary>
+    /// <summary>What the game's own popup marks the hit as: its style (#695) a critical or a weakness, or its kind
+    /// a resisted hit (#1763, <see cref="BattleHit.ResistKind"/>): "critical", "weak", "resist", or null.</summary>
     public static string? Style(BattleHit hit)
     {
         ArgumentNullException.ThrowIfNull(hit);
@@ -37,7 +37,7 @@ public static class HitWords
         {
             BattleHit.CriticalStyle => "critical",
             BattleHit.WeakStyle => "weak",
-            _ => null,
+            _ => hit.Kind == BattleHit.ResistKind ? "resist" : null,
         };
     }
 

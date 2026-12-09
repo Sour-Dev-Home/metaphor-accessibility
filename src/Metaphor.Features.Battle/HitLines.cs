@@ -92,7 +92,7 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
     /// unset.</summary>
     public Func<bool> ListOn { get; init; } = () => false;
 
-    /// <summary>Whether a critical or weak hit says so after its number (<see cref="BattleFeature.BattleHitStyle"/>,
+    /// <summary>Whether a critical, weak or resisted hit says so after its number (<see cref="BattleFeature.BattleHitStyle"/>,
     /// #695); off when unset.</summary>
     public Func<bool> StyleOn { get; init; } = () => false;
 

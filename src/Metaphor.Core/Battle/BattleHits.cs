@@ -18,7 +18,8 @@ public enum BattleSide
 /// <param name="HpChange">The HP change: negative is damage (heard by the maintainer on 2026-11-21, #631).</param>
 /// <param name="HpLeft">The HP the target has left, which the game clamps to 0..max HP.</param>
 /// <param name="Kind">The popup's kind (<c>result+0x304</c>): <see cref="MissKind"/> and <see cref="NullKind"/> as
-/// logged, <see cref="UnseenKind"/> unknown; a weakness is a <paramref name="Style"/>.</param>
+/// logged, <see cref="UnseenKind"/> unknown, <see cref="ResistKind"/> with a number; a weakness is a
+/// <paramref name="Style"/>.</param>
 /// <param name="Side">Whether the target is a party member, by its record's place among the party's units.</param>
 /// <param name="Slot">The party slot of a party member, from 0, or null.</param>
 /// <param name="HpMax">The target's max HP, as the request's clamp holds it, or null when unreadable.</param>
@@ -46,7 +47,14 @@ public sealed record BattleHit(
     /// <summary>The kinds the game sends a popup with a number for (docs/findings/battle-hit-result-hp-left-static.md):
     /// 1, <c>0x400</c> and <c>0x1000</c>. The others (4, <c>0x100</c>, <c>0x200</c>) send one without a number.
     /// </summary>
-    public bool HasNumber => Kind is 1 or 0x400 or 0x1000;
+    public bool HasNumber => Kind is 1 or 0x400 or ResistKind;
+
+    /// <summary>The kind of a resisted hit (#1763): in 2026-12-08's run2 (build 548ddc95…) each of the protagonist's
+    /// five hits of this kind came right after the game's affinity read of 50 for that unit and the attack's element,
+    /// and each of the plain ones after a read of 100; they took about half (3 to 4 against 7 or 8, 8 against 14,
+    /// docs/findings/battle-hit-kind-resist-logged.md). On an enemy, <c>[NEEDS VERIFICATION]</c>: four logged with no
+    /// affinity read beside them.</summary>
+    public const int ResistKind = 0x1000;
 
     /// <summary>The kind of a miss: one of four party members hit by an area attack got it, with no HP change, while
     /// the rest took damage (docs/findings/battle-hit-kind-miss-null-logged.md); inferred from three samples,
