@@ -1,5 +1,6 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Cues;
+using Metaphor.Core.Input;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Core.Features;
@@ -16,10 +17,13 @@ public sealed class FeatureOutputs
     private readonly IAnnouncer now;
     private readonly IAnnouncer reader;
     private readonly ICuePlayer cues;
+    private readonly IPadRumble rumble;
 
     /// <summary>Outputs over <paramref name="now"/> (straight to speech), <paramref name="reader"/> (the reader
-    /// switch, #58) and <paramref name="cues"/>, gated by <paramref name="settings"/>.</summary>
-    public FeatureOutputs(SettingsReloader settings, IAnnouncer now, IAnnouncer reader, ICuePlayer cues)
+    /// switch, #58), <paramref name="cues"/> and <paramref name="rumble"/> (#915, none when null), gated by
+    /// <paramref name="settings"/>.</summary>
+    public FeatureOutputs(
+        SettingsReloader settings, IAnnouncer now, IAnnouncer reader, ICuePlayer cues, IPadRumble? rumble = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(now);
@@ -29,6 +33,7 @@ public sealed class FeatureOutputs
         this.now = now;
         this.reader = reader;
         this.cues = cues;
+        this.rumble = rumble ?? NoPadRumble.Instance;
     }
 
     /// <summary>The outputs of a feature class that serves <paramref name="features"/>: on while any of them is on.
@@ -41,7 +46,7 @@ public sealed class FeatureOutputs
             throw new ArgumentException("a feature's outputs need at least one feature", nameof(features));
         }
         Enum[] served = [.. features];
-        return new FeatureOutput(() => Array.Exists(served, settings.Current.IsOn), now, reader, cues);
+        return new FeatureOutput(() => Array.Exists(served, settings.Current.IsOn), now, reader, cues, rumble);
     }
 }
 
@@ -51,13 +56,17 @@ public sealed class FeatureOutput
 {
     private readonly Func<bool> on;
 
-    internal FeatureOutput(Func<bool> on, IAnnouncer now, IAnnouncer reader, ICuePlayer cues)
+    internal FeatureOutput(Func<bool> on, IAnnouncer now, IAnnouncer reader, ICuePlayer cues, IPadRumble rumble)
     {
         this.on = on;
         Now = new GatedSpeech(on, now);
         Reader = new GatedSpeech(on, reader);
         Cues = new GatedCues(on, cues);
+        Rumble = new GatedRumble(on, rumble);
     }
+
+    /// <summary>The controller's vibration (#915).</summary>
+    public IPadRumble Rumble { get; }
 
     /// <summary>Whether the feature is on now.</summary>
     public bool IsOn => on();
@@ -88,6 +97,17 @@ public sealed class FeatureOutput
             if (on())
             {
                 inner.Announce(announcement);
+            }
+        }
+    }
+
+    private sealed class GatedRumble(Func<bool> on, IPadRumble inner) : IPadRumble
+    {
+        public void Pulse(ushort low, ushort high, TimeSpan length)
+        {
+            if (on())
+            {
+                inner.Pulse(low, high, length);
             }
         }
     }
