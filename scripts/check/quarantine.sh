@@ -23,8 +23,8 @@ set -uo pipefail
 # tests of the update check and the installer exe. Quarantining one of their tests would drop a guard from every
 # required run without a stamp, so `check` refuses any "Flaky" string in them, a trait or a constant alike: fix the
 # test instead. This list sits in the scope itself, so changing it needs a stamp. The match is textual, so a spelling
-# the compiler joins ("Fl" + "aky", a \u escape) gets past it; for the architecture rules build.sh's Debug run, which
-# filters out no category, is the guarantee.
+# the compiler joins ("Fl" + "aky", a \u escape) gets past it; for the architecture rules build.sh's tests:architecture
+# run, which filters out no category, is the guarantee.
 protected=(tests/Metaphor.Architecture.Tests/ tests/Metaphor.Features.Updates.Tests/ tests/Metaphor.Installer.Tests/)
 
 # protected_hits: "FILE:LINE" per "Flaky" string (any case) in any tracked file of a protected project: a .cs file in

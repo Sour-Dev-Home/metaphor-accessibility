@@ -82,7 +82,7 @@ Describe 'session.ps1 inspect' {
         $result = Invoke-Inspect "metaphor-inspector-none-$(New-Guid)" @('base') -Timeout 200
 
         $result.ExitCode | Should -Be 2
-        $result.Output[-1] | Should -Match '^failed: no live inspector on .* - start a Debug build with: session.ps1 run -OptIn inspector'
+        $result.Output[-1] | Should -Match '^failed: no live inspector on .* - start the game with: session.ps1 run -OptIn inspector'
     }
 
     It 'exits 2 with no request' {

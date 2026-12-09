@@ -28,11 +28,14 @@ $GameGoneMilliseconds = 1000
 $InspectorPipeName = 'metaphor-accessibility-inspector' # LiveInspector.PipeName
 $InspectorMaxLineBytes = 512 # Metaphor.Core.Inspector.InspectorSession.MaxLineBytes
 $InspectorLogFileName = 'inspector-log.txt'
+# The one build (ADR 0034): every session builds the configuration scripts/release/package-mod.sh packages, and dev mode
+# (dev-mode.txt), not the build, turns the debug features on.
+$ModConfiguration = 'Release'
 
 # The options each verb takes, as session.ps1 names them. Any other is refused, so a misplaced one never goes unnoticed.
 $Launching = 'GameExe', 'LauncherExe', 'ReloadedConfig', 'KnownBuilds', 'TimeoutSeconds'
 $VerbOptions = @{
-    deploy  = $Launching + 'Project', 'Configuration', 'KeepGame'
+    deploy  = $Launching + 'Project', 'KeepGame'
     run     = $Launching + 'Project', 'Seconds', 'OptIn', 'SaveLog', 'KeepGame'
     smoke   = $Launching + 'ModFolders'
     spike   = $Launching + 'Project', 'OutFile', 'Probes'
@@ -302,9 +305,9 @@ function Initialize-Launch($S) {
     $paths.GameExe = $S.Application.GameExe
 }
 
-# Builds PROJECT into OUT.
-function Publish-Mod([string] $Project, [string] $Configuration, [string] $Out) {
-    dotnet publish $Project -c $Configuration -o $Out -v q --nologo 2>&1 | ForEach-Object { Write-Line "$_" }
+# Builds PROJECT into OUT, in the release package's configuration ($ModConfiguration).
+function Publish-Mod([string] $Project, [string] $Out) {
+    dotnet publish $Project -c $ModConfiguration -o $Out -v q --nologo 2>&1 | ForEach-Object { Write-Line "$_" }
     if ($LASTEXITCODE -ne 0) { Stop-Session "the build of $Project failed" 'fix the errors above' }
 }
 
@@ -319,9 +322,9 @@ function Assert-ModId([string] $ModId, [string] $Where) {
 }
 
 # The session's switch for testing features (#783; ModSettings.TestingFile): an empty file in the mod's folder that a
-# Debug build reads, removed when the session ends like the opt-ins. The player's settings.json is never touched.
-function Add-TestingSwitch($S, $Mod, [string] $Configuration) {
-    if ($Configuration -ne 'Debug') { return }
+# mod reads only in dev mode (DevModeLogs), removed when the session ends like the opt-ins. The player's settings.json
+# is never touched.
+function Add-TestingSwitch($S, $Mod) {
     $file = Join-Path $Mod.Folder 'opt-in-testing.txt'
     [IO.File]::WriteAllBytes($file, [byte[]] @())
     $S.OptInFiles.Add($file)
@@ -331,11 +334,11 @@ function Add-TestingSwitch($S, $Mod, [string] $Configuration) {
 # Builds the mod and installs it: replaces its folder in Reloaded-II's mods folder and enables it for the game, keeping
 # the mods already enabled. The install is what deploy is for, so it stays; the old app config is kept beside it as
 # AppConfig.json.deploy-backup. Returns { Id; Folder }.
-function Install-DevMod($S, [string] $Configuration) {
+function Install-DevMod($S) {
     $project = $S.Paths.Project
     $staging = Join-Path ([IO.Path]::GetTempPath()) "metaphor-deploy-$([guid]::NewGuid())"
     $S.TempFolders.Add($staging)
-    Publish-Mod $project $Configuration $staging
+    Publish-Mod $project $staging
     $modConfig = Join-Path $staging 'ModConfig.json'
     if (-not (Test-Path -LiteralPath $modConfig)) { Stop-Session "the build of $project has no ModConfig.json" 'copy it to the build output' }
     $modId = [string] (Read-Json $modConfig).ModId
@@ -586,9 +589,8 @@ function Invoke-Deploy($S) {
     $S.KeepGame = [bool] (Get-Option 'KeepGame' $false)
     Initialize-Launch $S
     Invoke-InSession $S {
-        $configuration = Get-Option 'Configuration' 'Debug'
-        $mod = Install-DevMod $S $configuration
-        Add-TestingSwitch $S $mod $configuration
+        $mod = Install-DevMod $S
+        Add-TestingSwitch $S $mod
         if (-not (Start-Game $S @($mod))) {
             Stop-Session "$($mod.Id) isn't ready with all its hooks" "read the lines above and Reloaded-II's log in $(Split-Path $S.Paths.Config)\Logs"
         }
@@ -606,9 +608,9 @@ function Invoke-Run($S) {
 
     Initialize-Launch $S
     Invoke-InSession $S {
-        # Only Debug builds write message-log.txt (Metaphor.Core.MessageLog).
-        $mod = Install-DevMod $S 'Debug'
-        Add-TestingSwitch $S $mod 'Debug'
+        # Only dev mode writes message-log.txt (Metaphor.Core.MessageLog); the install turns it on.
+        $mod = Install-DevMod $S
+        Add-TestingSwitch $S $mod
         foreach ($name in $optIns) {
             $file = Join-Path $mod.Folder "opt-in-$name.txt"
             [IO.File]::WriteAllBytes($file, [byte[]] @())
@@ -649,7 +651,7 @@ function Invoke-Run($S) {
             if ($saved) { Write-Line "saved $($saved -join ' and ') to $target" }
         }
 
-        if (-not $hasLog) { Stop-Session "no $MessageLogFileName from $($mod.Id)" 'check the Debug build writes it (Metaphor.Core.MessageLog)' }
+        if (-not $hasLog) { Stop-Session "no $MessageLogFileName from $($mod.Id)" 'check dev mode writes it (Metaphor.Core.MessageLog)' }
         if (-not $survived -and -not $save) {
             Stop-Session "the game exited after $ran s" "read Reloaded-II's log in $(Split-Path $S.Paths.Config)\Logs"
         }
@@ -679,7 +681,7 @@ function Invoke-Spike($S) {
         $work = Join-Path ([IO.Path]::GetTempPath()) "metaphor-spike-$([guid]::NewGuid())"
         $S.TempFolders.Add($work)
         $mod = Join-Path $work 'mod'
-        Publish-Mod $S.Paths.Project 'Release' $mod
+        Publish-Mod $S.Paths.Project $mod
         Copy-Item -LiteralPath $probes (Join-Path $mod $ProbesFileName)
 
         # 2. On disk. 0: every probe matched once; 1: one didn't. Anything else (a build error, a crash) is output not
@@ -874,8 +876,8 @@ function Invoke-InspectBatch($Inspector, $Sections, [string] $Label, [string] $L
     "$sent requests answered; $done"
 }
 
-# Asks the live inspector in a running Debug build (#291) each request, on one connection, and prints each response:
-# "ok ..." or "err ...". The client checks the pipe belongs to the current user (PipeOptions.CurrentUserOnly), and only
+# Asks the live inspector of a running dev install (#291, ADR 0034) each request, on one connection, and prints each
+# response: "ok ..." or "err ...". The client checks the pipe belongs to the current user (PipeOptions.CurrentUserOnly), and only
 # identifies itself: the server can't act as this user (#393).
 # https://learn.microsoft.com/dotnet/api/system.security.principal.tokenimpersonationlevel
 # With -Batch, the requests come from a file instead (Read-InspectorBatch) and each answer is also logged
@@ -904,7 +906,7 @@ function Invoke-Inspect {
     try {
         try { $pipe.Connect([int] (Get-Option 'TimeoutMilliseconds' 2000)) }
         catch {
-            Stop-Session "no live inspector on \\.\pipe\$pipeName ($($_.Exception.Message.Trim()))" 'start a Debug build with: session.ps1 run -OptIn inspector' 2
+            Stop-Session "no live inspector on \\.\pipe\$pipeName ($($_.Exception.Message.Trim()))" 'start the game with: session.ps1 run -OptIn inspector' 2
         }
         $ascii = [System.Text.Encoding]::ASCII
         $writer = [System.IO.StreamWriter]::new($pipe, $ascii, 1024, $true)

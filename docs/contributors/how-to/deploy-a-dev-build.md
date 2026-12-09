@@ -38,11 +38,14 @@ game closed unless `-KeepGame`, and any opt-in file the session added removed. A
 `ReloadedII.json.session-backup`, which the next launching verb restores first.
 
 By default it builds the mod (`src/Metaphor.Hooks`, mod ID `metaphor.accessibility`). `-Project` builds another mod
-project, whose build output must hold a `ModConfig.json`, and `-Configuration Release` a Release build.
+project, whose build output must hold a `ModConfig.json`. Every deploy builds Release, the configuration the release
+package builds: there is one build.
 
 Every deploy also writes `dev-mode.txt` into the mod's folder and leaves it there with the install: it turns on dev
-mode ([ADR 0034](../../adr/0034-one-build-with-a-hidden-dev-mode.md)), which installs the development-only hooks and
-lets their opt-in files below work. The mod reads it once as the game starts. Delete it, or install a release, for a
+mode ([ADR 0034](../../adr/0034-one-build-with-a-hidden-dev-mode.md)), which installs the development-only hooks, lets
+their opt-in files below work, and turns on the logs, probes, live inspector and dev keys. A session also adds
+`opt-in-testing.txt`, which turns on the features still being tested, and removes it when it ends. The mod reads both
+once as the game starts. Delete it, or install a release, for a
 player's run. It's hidden on purpose: never put it in the players' docs or the settings.
 
 A working deploy prints `ready on <game build>, hooks n/m`. The mod also writes a line naming its commit and the game
@@ -50,14 +53,14 @@ build to Reloaded-II's log for that run, the newest file in `%APPDATA%\Reloaded-
 
 ## Run
 
-`run` deploys the Debug build the same way, with any opt-ins, lets the game run, and reports what the mod's development
+`run` deploys the same way, with any opt-ins, lets the game run, and reports what the mod's development
 log saw, without printing any game text:
 
 ```powershell
 pwsh scripts/dev/session.ps1 run -Seconds 300 -OptIn ui-text-panes,dialogue-window
 ```
 
-1. It deploys the Debug build and creates `opt-in-<name>.txt` in the mod's folder for each `-OptIn` name, before the one
+1. It deploys the mod and creates `opt-in-<name>.txt` in the mod's folder for each `-OptIn` name, before the one
    launch. It accepts only the names the mod reads ([listed below](#files-a-run-can-leave-in-the-mods-folder));
    `status` lists them, and any other name is refused with that list.
 2. It prints `hooks n/m` from `mod-status.json` and the mod's `skipped`, `failed` and ready lines from Reloaded-II's log
@@ -98,9 +101,9 @@ start and the recording's start; times then also show as video times (log time m
 
 ### Files a run can leave in the mod's folder
 
-These files in the deployed mod's folder (`<mods>\metaphor.accessibility`) change what a Debug run does; the opt-ins for
-development-only hooks also need dev mode (`dev-mode.txt`, above). The folder is outside the repository, so none is ever
-committed. `run -OptIn <name>` adds the `opt-in-<name>.txt` ones for one session.
+These files in the deployed mod's folder (`<mods>\metaphor.accessibility`) change what a dev run does; the opt-ins for
+development-only hooks and the inspector's also need dev mode (`dev-mode.txt`, above). The folder is outside the
+repository, so none is ever committed. `run -OptIn <name>` adds the `opt-in-<name>.txt` ones for one session.
 
 - `opt-in-create-msg-from-string.txt`: turns on the listener on `CreateMsgFromString` (#106), the first hook inside the
   exe's `.text1` section. It's off by default; only the file's presence counts, not its contents. Without it, Reloaded-II's
@@ -129,7 +132,7 @@ committed. `run -OptIn <name>` adds the `opt-in-<name>.txt` ones for one session
   until a fresh A or Enter press (kept from the game) or N seconds. It logs `synthesis arm` per move banner,
   `synthesis seq` per new sequence, held or not, and `synthesis hold-start` and `synthesis hold-release` lines (#1547,
   [finding](../../findings/battle-synthesis-hold-static.md)). N is the file's content, 1 to 60; anything else is 5.
-- `opt-in-inspector.txt`: opens the live inspector's pipe in a Debug build
+- `opt-in-inspector.txt`: opens the live inspector's pipe in dev mode
   ([inspect the running game](inspect-the-running-game.md)).
 - `spike-player-name.txt`: the hero name you typed in the game, on its first line (trimmed, UTF-8). The listener compares
   each string with it and logs only `match=exact`, `contains` or `no`, never the name. Without the file it falls back to
