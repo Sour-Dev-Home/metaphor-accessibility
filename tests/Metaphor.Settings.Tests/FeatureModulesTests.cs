@@ -557,9 +557,10 @@ public sealed class FeatureModulesTests
     }
 
     // #652: only dev mode, which alone has the message log (DevModeLogsTests), keeps the trail and logs scene-start
-    // waypoint candidates; a player's run does neither.
+    // waypoint candidates; a player's run does neither. #1869's world-model check polls on its own read beside it, also
+    // only in dev mode.
     [Theory]
-    [InlineData(true, 1)]
+    [InlineData(true, 2)]
     [InlineData(false, 0)]
     public void TheTrailIsOnlyWhereThereIsAMessageLog(bool devMode, int trails)
     {
@@ -573,8 +574,8 @@ public sealed class FeatureModulesTests
     // opt-in file); a player's run, with no trail, never polls them. With their reads, the session probes (#1619) and
     // the follower probes (#196) poll too.
     [Theory]
-    [InlineData(true, true, 4)]
-    [InlineData(true, false, 1)]
+    [InlineData(true, true, 5)]
+    [InlineData(true, false, 2)]
     [InlineData(false, true, 0)]
     public void ThePlaythroughProbesPollOnlyInDevModeWithTheirReads(bool devMode, bool provided, int polls)
     {
@@ -710,7 +711,10 @@ public sealed class FeatureModulesTests
         var registered = Registered(withReport: false, log: new MessageLog(text, () => 0), fieldRoaming: true);
 
         registered.Context.Events.Compiled(new MessageFileCompiled("EN/message/event/e01_004_001.msg", 1, ""));
-        registered.Added[typeof(FieldModule)].OfType<EveryKeysRead>().Single().Keys([]);
+        foreach (var read in registered.Added[typeof(FieldModule)].OfType<EveryKeysRead>())
+        {
+            read.Keys([]);
+        }
 
         Assert.Contains("waypoint-candidate why=scene scene=e01_004_001 ", text.ToString(), StringComparison.Ordinal);
     }

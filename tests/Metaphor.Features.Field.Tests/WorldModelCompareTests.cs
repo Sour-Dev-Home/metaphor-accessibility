@@ -33,7 +33,12 @@ public sealed class WorldModelCompareTests
             return new(0, 0, 0, 0, [.. Units], MapId: Map);
         }
 
-        public IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists) => [];
+        public List<FieldUnit> OptIn { get; } = [];
+
+        public bool Throws { get; set; }
+
+        public IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists) =>
+            Throws ? throw new InvalidOperationException() : lists == (OptInLists.Pickups | OptInLists.Objects) ? OptIn : [];
 
         public int? MapId()
         {
@@ -102,6 +107,45 @@ public sealed class WorldModelCompareTests
         }
 
         Assert.Equal("world model: map 7 has no released field in the model", Assert.Single(lines.Skip(2)));
+    }
+
+    private static List<string> Run(Field field, params long[] times)
+    {
+        var lines = new List<string>();
+        var now = 0L;
+        var compare = WorldModelCompare.For(lines.Add, field, map => map == 138 ? Yard : null, () => now)!;
+        foreach (var at in times)
+        {
+            now = at;
+            compare.Poll();
+        }
+        return lines;
+    }
+
+    [Fact]
+    public void ThePickupsAndObjectsListsAreComparedToo()
+    {
+        var field = new Field();
+        field.OptIn.Add(new(FieldKind.Pickup, -510, 0, 5, Id: "p"));
+        field.OptIn.Add(new(FieldKind.Examinable, 100, 0, 100, Id: "x"));
+
+        var lines = Run(field, 0, 2000, 3000);
+
+        Assert.Equal(
+        [
+            "world model: map 138 f_0150_002: live Examinable x at (100, 0, 100) not in the model",
+            "world model: map 138 f_0150_002: 2 live units, 1 in the model, 1 not; the model has 3 objects",
+        ], lines);
+    }
+
+    [Fact]
+    public void AReadThatThrowsIsLoggedOnceAndTheMapLeftAlone()
+    {
+        var field = new Field { Throws = true };
+
+        var lines = Run(field, 0, 2000, 3000, 4000);
+
+        Assert.Equal(["world model: map 138 not checked: InvalidOperationException"], lines);
     }
 
     [Fact]

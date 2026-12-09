@@ -6,11 +6,12 @@ using Metaphor.Core.Navigation;
 namespace Metaphor.Features.Field;
 
 /// <summary>Dev mode only (#1869 item 5): on entering a map, once it has settled, reads the units around the player
-/// and logs each one the world model has no object for, plus a count line, so new maps validate as they're played.
-/// Made only with the message log, which dev mode alone has (<see cref="For"/>); it reads only what the nearby list
-/// reads, through the same field reads, and speaks nothing. A unit agrees with a model object of a matching kind
-/// standing within <see cref="Reach"/> across the ground; people who stroll may stand farther from their layout spot
-/// [NEEDS VERIFICATION].</summary>
+/// and logs each one the world model has no object for, plus a count line, so new maps validate as they're played. It
+/// sees only the units the game has loaded around the player, not the whole map. Made only with the message log, which
+/// dev mode alone has (<see cref="For"/>); it reads what the nearby list reads, through the game's field reads, with
+/// both opt-in lists whatever their settings, and speaks nothing. A unit agrees with a model object of a matching kind
+/// standing within <see cref="Reach"/> across the ground; people who stroll and enemies that patrol may stand farther
+/// from their layout spot [NEEDS VERIFICATION].</summary>
 public sealed class WorldModelCompare
 {
     /// <summary>The least time between two reads.</summary>
@@ -100,9 +101,15 @@ public sealed class WorldModelCompare
                     log(line);
                 }
             }
-            catch (Exception)
+            catch (Exception e)
             {
-                // Nothing logged for this read.
+                // Said once, and this map isn't tried again, so a broken check shows in the log instead of going quiet.
+                if (enteredAt is not null)
+                {
+                    enteredAt = null;
+                    log(string.Create(CultureInfo.InvariantCulture,
+                        $"world model: map {seenMap} not checked: {e.GetType().Name}"));
+                }
             }
         }
     }
@@ -133,8 +140,9 @@ public sealed class WorldModelCompare
         FieldKind.Person => ["npc"],
         FieldKind.Enemy => ["enemy"],
         FieldKind.Chest => ["chest"],
-        FieldKind.Pickup => ["gather", "chest"],
-        FieldKind.Examinable => ["examine", "trigger", "unknown"],
+        FieldKind.Pickup => ["gather"],
+        // Not unknown: a field can hold a hundred unclassified objects, and one would stand near almost anything.
+        FieldKind.Examinable => ["examine", "trigger"],
         _ => [],
     };
 
