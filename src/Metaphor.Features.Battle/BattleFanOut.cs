@@ -42,3 +42,18 @@ internal sealed class BattleResultsFanOut(params IBattleResultsObserver[] observ
         }
     }
 }
+
+/// <summary>Each battle round to the Auto Battle line (#257), then the retry line (#262), in order.</summary>
+internal sealed class BattleRoundFanOut(params IBattleRoundObserver[] observers) : IBattleRoundObserver
+{
+    // Asked on every battle frame, so no enumerator is made.
+    public bool Wanted => Array.Exists(observers, observer => observer.Wanted);
+
+    public void Round(long package, BattleRound round)
+    {
+        foreach (var observer in observers)
+        {
+            observer.Round(package, round);
+        }
+    }
+}

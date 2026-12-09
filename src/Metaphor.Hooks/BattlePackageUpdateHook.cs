@@ -17,11 +17,19 @@ internal sealed class BattlePackageUpdateHook : IGameHook, IObserves2WithDouble
 {
     private readonly BattleEnemyWatch watch;
     private readonly BattleHeartbeat package;
+    private readonly BattleRoundWatch? rounds;
 
     public BattlePackageUpdateHook(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
         package = services.BattleScene.Package;
+        // The round (#257, #262): the package's flags, player turns and its Gui's Auto Battle byte, read only and only
+        // while a feature wants it, as its setting is on (docs/findings/battle-auto-battle-and-retry-state-static.md).
+        rounds = services.BattleRounds is { } observer
+            ? new BattleRoundWatch(
+                observer, address => ModuleMemoryReader.ReadPointer((nint)address),
+                address => ModuleMemoryReader.ReadInt32((nint)address))
+            : null;
         var enemies = services.Log is { } log
             ? new LoggedEnemies(services.BattleEnemies, services.BattleParty, log, SignatureName, services.TargetMoveProbe)
             : services.BattleEnemies;
@@ -42,6 +50,7 @@ internal sealed class BattlePackageUpdateHook : IGameHook, IObserves2WithDouble
         // Each frame also beats the battle scene's fallback (#1254) for a battle with no field scene.
         package.Beat();
         watch.Frame(first);
+        rounds?.Frame(first);
     }
 
     // Debug builds: each enemy's list index, record and HP, then the list goes on to the target-move probe (#253) and

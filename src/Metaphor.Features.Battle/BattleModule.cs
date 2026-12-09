@@ -130,6 +130,17 @@ public sealed class BattleModule : IFeatureModule
         {
             InAction = name => settings.Current.IsOn(BattleFeature.BattleMoveNames) && hitLines.Actions.Named(name),
         };
+        // Auto Battle's start and stop (#257) and a retry's turn (#262), each testing, from the package's round.
+        context.Provide<IBattleRoundObserver>(new BattleRoundFanOut(
+            new AutoBattleLine(context.Output(BattleFeature.BattleAutoBattle).Reader)
+            {
+                On = () => settings.Current.IsOn(BattleFeature.BattleAutoBattle),
+            },
+            new RetryLine(context.Output(BattleFeature.BattleRetry).Reader, () => Environment.TickCount64)
+            {
+                On = () => settings.Current.IsOn(BattleFeature.BattleRetry),
+                Log = log is null ? null : text => log.Requested("RetryLine", text),
+            }));
         // The in-turn situation banner, queued behind the hit lines (#692), behind `speech.battleBanners` (#661).
         // The banner's subject (#739), testing: a party member's or enemy's name serial, or a name's text.
         context.Provide(new BattleBanners(

@@ -305,4 +305,17 @@ public enum BattleFeature
     [SettingKey("speech", "battleBegins", "Battle!", Order = 1094, Description = "Says " +
         "\"Battle!\" when a battle starts without an ambush, as when you strike a field enemy into a battle.")]
     BattleBegins,
+
+    /// <summary>"Auto battle on" and "Auto battle off" as Auto Battle starts and stops (#257), from the battle Gui's
+    /// Auto Battle byte, read statically.</summary>
+    [SettingKey("speech", "battleAutoBattle", "Auto battle", Testing = true, Order = 1063, Description = "Says " +
+        "\"Auto battle on\" when Auto Battle starts and \"Auto battle off\" when it stops, also when a battle ends " +
+        "with it on.")]
+    BattleAutoBattle,
+
+    /// <summary>"Retried to turn 2" after a retry (#262), from the battle package's retry flag and player-turn count.
+    /// </summary>
+    [SettingKey("speech", "battleRetry", "Retry", Testing = true, Order = 1064, Description = "After a retry, " +
+        "says the turn the battle went back to: \"Retried to turn 2\".")]
+    BattleRetry,
 }
