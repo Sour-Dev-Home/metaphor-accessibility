@@ -702,13 +702,11 @@ internal sealed class RecordingCues : ICuePlayer
 
     public int Silenced { get; private set; }
 
-    public void Play(Cue cue)
-    {
-    }
+    public List<Cue> Played { get; } = [];
 
-    public void Play(Cue cue, double pan)
-    {
-    }
+    public void Play(Cue cue) => Played.Add(cue);
+
+    public void Play(Cue cue, double pan) => Played.Add(cue);
 
     public void Hold(ToneChannel channel, HeldTone tone)
     {

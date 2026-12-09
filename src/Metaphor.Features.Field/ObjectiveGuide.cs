@@ -172,7 +172,8 @@ public sealed class ObjectiveGuide
         var open = waypoints.Where(waypoint => waypoint.Field == field && waypoint.Row == row &&
                 (waypoint.Gate is not { } waits || waits.IsOpen(storyFlag))).ToList();
         var places = new List<(float X, float? Y, float Z)>();
-        if (progress.Next(open, pose) is { } next)
+        var next = progress.Next(open, pose);
+        if (next is not null)
         {
             places.Add((next.X, next.Y, next.Z));
         }
@@ -205,7 +206,11 @@ public sealed class ObjectiveGuide
         {
             return new(null, ArrivedText);
         }
-        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null, y), null);
+        // A route point that isn't the route's last is a step on the way (#1796): reaching it says nothing and leads on
+        // to the point after, asked again from where the player stands.
+        Func<FieldPose, BeaconTarget?>? then = next is not null && (x, y, z) == (next.X, next.Y, next.Z) &&
+            !ReferenceEquals(next, open[^1]) ? at => Find(map, at, route: false).Target : null;
+        return new(new BeaconTarget(new FieldUnit(FieldKind.Person, x, y ?? pose.Y, z, TargetName), null, y, then), null);
     }
 
     // With the fallback on (#1215): the exit that leads on, "loading" while the field's exits are read, or null to say
