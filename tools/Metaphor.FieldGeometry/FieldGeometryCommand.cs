@@ -13,6 +13,9 @@ public static partial class FieldGeometryCommand
     public const string Usage =
         "usage: field-geometry <cpk> <f_aaaa_bbb>... [--out <file.json>] [--interactables <file.json>]\n" +
         "         [--trail <message-log.txt>]\n" +
+        "       field-geometry <cpk> --objective-routes <first>-<last> [--no-waypoints] [--out <file.md>]\n" +
+        "  --objective-routes checks the objective key's target and its route for those rows (#652), from the repo root;\n" +
+        "  --no-waypoints checks the same fields as if waypoints.json had none;\n" +
         "  the archive is named by file name only, such as base.cpk, and found beside METAPHOR_GAME_EXE;\n" +
         "  --trail prints how a Debug session's pickup, sonar and mark lines match the interactables";
 
@@ -31,6 +34,8 @@ public static partial class FieldGeometryCommand
         string? outPath = null;
         string? interactablesPath = null;
         string? trailPath = null;
+        (int First, int Last)? routeRows = null;
+        var withWaypoints = true;
         var fields = new List<(int A, int B)>();
         for (var i = 0; i < args.Count; i++)
         {
@@ -46,6 +51,14 @@ public static partial class FieldGeometryCommand
             {
                 trailPath = args[++i];
             }
+            else if (args[i] == "--objective-routes" && i + 1 < args.Count && ParseRows(args[++i]) is { } rows)
+            {
+                routeRows = rows;
+            }
+            else if (args[i] == "--no-waypoints")
+            {
+                withWaypoints = false;
+            }
             else if (archiveName is null && !args[i].StartsWith("--", StringComparison.Ordinal))
             {
                 archiveName = args[i];
@@ -60,7 +73,8 @@ public static partial class FieldGeometryCommand
                 return 2;
             }
         }
-        if (archiveName is null || fields.Count == 0 || ArchivePath(archiveName, environment) is not { } archive)
+        if (archiveName is null || (fields.Count == 0) == (routeRows is null) || (!withWaypoints && routeRows is null) ||
+            ArchivePath(archiveName, environment) is not { } archive)
         {
             error.WriteLine(Usage);
             return 2;
@@ -69,6 +83,24 @@ public static partial class FieldGeometryCommand
         {
             using var stream = new FileStream(archive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             byte[]? Read(string path) => CpkArchive.ReadFile(stream, path, MaxFileSize);
+            if (routeRows is { } range)
+            {
+                // The route check (#652) reads the shipped objective data from the repository root it runs in.
+                var lines = ObjectiveRouteCheck.Run(Read,
+                    () => new FileStream(archive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite),
+                    Path.Combine("data", "objectives"), range.First, range.Last, error.WriteLine, withWaypoints);
+                var report = ObjectiveRouteCheck.Render(lines);
+                if (outPath is null)
+                {
+                    output.Write(report);
+                }
+                else
+                {
+                    File.WriteAllText(outPath, report, new System.Text.UTF8Encoding(false));
+                    output.WriteLine($"wrote {Path.GetFileName(outPath)}");
+                }
+                return 0;
+            }
             var maps = Read(NavMapFiles.ArchivePath) is { } table ? NavMapFiles.Parse(table) : null;
             var built = fields.Select(f => FieldGeometryBuilder.Build(f.A, f.B, Read, maps)).ToList();
             var json = GeometryJson.Write(built);
@@ -135,6 +167,17 @@ public static partial class FieldGeometryCommand
             : null;
         return [.. fields.Select(f => InteractablesBuilder.Build(f.A, f.B, read, gathers,
             items is null ? null : items.LabelHashOf, points))];
+    }
+
+    /// <summary>A row range such as <c>1-7</c>, or null when it isn't one (first above last, or not two numbers).</summary>
+    public static (int First, int Last)? ParseRows(string text)
+    {
+        var parts = (text ?? "").Split('-');
+        return parts.Length == 2 &&
+            int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var first) &&
+            int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var last) && first >= 1 && first <= last
+            ? (first, last)
+            : null;
     }
 
     /// <summary>The numbers in a field name such as <c>f_0150_002</c>, or null when it isn't one.</summary>

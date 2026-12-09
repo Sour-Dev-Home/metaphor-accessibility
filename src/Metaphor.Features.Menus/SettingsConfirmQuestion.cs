@@ -20,7 +20,11 @@ namespace Metaphor.Features.Menus;
 /// brightness?" over <c>_110</c>, which adds "You can adjust this setting later."; which the dialog draws is <c>[NEEDS VERIFICATION]</c> (by ear). On the Key Configuration page Start opens its Restore Defaults dialog too, given
 /// the same label; whether that dialog draws <c>System_Option_64</c> or the key configuration's own
 /// <c>System_message_PC_19</c> is <c>[NEEDS VERIFICATION]</c>
-/// (docs/raw-sources/key-config-restore-defaults-session-2026-11-21.md).</remarks>
+/// (docs/raw-sources/key-config-restore-defaults-session-2026-11-21.md). The graphics revert countdown
+/// (<c>System_tips_message_PC_47</c>) is opened by each page after its save question when a Graphics or Display
+/// setting changed (docs/findings/settings-revert-and-language-dialogs-static.md), so the next dialog after the save
+/// one, before any screen but a page takes the focus, is taken as it, while tested; that it opens a
+/// <c>YesNoChoiceSample</c> and in that order is <c>[NEEDS VERIFICATION]</c> (by ear).</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.Menus)]
 public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IKeyWatcher, IYesNoQuestion
 {
@@ -32,6 +36,10 @@ public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IKey
     private const string SaveLabel = "System_Option_63";
     private const string DefaultsLabel = "System_Option_64";
     private const string BrightnessLabel = "System_Option_111";
+
+    // The graphics revert countdown's question, which the four pages' 0x80a2e0 and its copies name
+    // (docs/findings/settings-revert-and-language-dialogs-static.md).
+    private const string RevertLabel = "System_tips_message_PC_47";
 
     // Escape is no action's key in the live map (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md), so it is
     // taken as a fixed back key, as SkipSceneQuestion takes it; that it goes back on a settings page and opens the save
@@ -49,6 +57,9 @@ public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IKey
     // The label of the question the next yes/no dialog asks.
     private string? question;
 
+    // Whether the save question was the last one given, so a dialog that follows it is the revert countdown.
+    private bool afterSave;
+
     /// <summary>A question source that never gives the brightness screen's question.</summary>
     public SettingsConfirmQuestion()
         : this(brightnessOn: () => false)
@@ -58,6 +69,10 @@ public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IKey
     /// <summary>The keys the game's actions are bound to now (#1506), which a keyboard press is read by; the defaults when
     /// unset.</summary>
     public BoundKeys BoundKeys { get; init; } = BoundKeys.Defaults;
+
+    /// <summary>Whether the graphics revert countdown's question is given (#562), read when its dialog opens; off
+    /// unless set.</summary>
+    public Func<bool> RevertOn { get; init; } = () => false;
 
     /// <param name="brightnessOn">Whether the brightness screen's question is given, read when its dialog opens.</param>
     public SettingsConfirmQuestion(Func<bool> brightnessOn)
@@ -78,14 +93,19 @@ public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IKey
                 page = null;
                 return;
             }
-            if (change.Change == ScreenChange.Entered && change.Screen == YesNoDialogFocus.Screen)
+            if (change.Screen == YesNoDialogFocus.Screen)
             {
+                // A move inside the dialog forgets a press's question but not the wait for the countdown.
                 page = null;
+                question = change.Change == ScreenChange.Entered ? question : null;
                 return;
             }
             question = null;
             page = CursorScreens.IdOf(change.ScreenClass)
                 is CursorScreenId.SettingsPage or CursorScreenId.KeyConfig or CursorScreenId.Brightness ? change : null;
+            // The page taking the focus back may come before the countdown; anything else ends the wait for it.
+            afterSave &= change.Change == ScreenChange.Entered
+                && CursorScreens.IdOf(change.ScreenClass) == CursorScreenId.SettingsPage;
         }
     }
 
@@ -144,9 +164,12 @@ public sealed class SettingsConfirmQuestion : IScreenObserver, IPadWatcher, IKey
         string? label;
         lock (gate)
         {
-            label = question;
+            label = question ?? (afterSave ? RevertLabel : null);
             question = null;
+            afterSave = label == SaveLabel;
         }
-        return label == BrightnessLabel && !brightnessOn() ? null : label;
+        return label == BrightnessLabel && !brightnessOn() ? null
+            : label == RevertLabel && !RevertOn() ? null
+            : label;
     }
 }

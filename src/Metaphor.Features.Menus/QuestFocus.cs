@@ -14,7 +14,7 @@ namespace Metaphor.Features.Menus;
 /// <see cref="MessageSerials.QuestNames"/> with flags 9, top first, before each settled cursor input; the opened quest,
 /// <c>CampQuestDetailChoice</c>, fetches its name with flags 10 and one of its texts from
 /// <see cref="MessageSerials.QuestTexts"/> with flags 7 (docs/findings/quest-message-serials-static.md).</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.QuestList)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.QuestList)]
 public sealed class QuestFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver
 {
     /// <summary>The flags the list fetches its row names with.</summary>

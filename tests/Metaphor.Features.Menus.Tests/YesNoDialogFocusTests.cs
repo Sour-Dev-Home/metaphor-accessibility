@@ -15,7 +15,8 @@ public sealed class YesNoDialogFocusTests
     private const string SystemSource =
         "@System_Choice_OK\n{\nFine\n<WAIT>\n}\n\n@System_Choice_YESNO SEL 0\n{\nAye<COLOR -1>\nNay\n<WAIT>\n}\n\n" +
         "@System_NameEntry_08\n{\nIs the name <V 0>?\n<COLOR 0> *Settled *later.\n<WAIT>\n}\n\n" +
-        "@System_mode_13\n{\nBegin on this one?\n<WAIT>\n}\n\n@MainMenu_Equip_24\n{\nSwap the gear?\n<WAIT>\n}";
+        "@System_mode_13\n{\nBegin on this one?\n<WAIT>\n}\n\n@MainMenu_Equip_24\n{\nSwap the gear?\n<WAIT>\n}\n\n" +
+        "@System_Option_107\n{\nNew tongue, new name. Go on?\n<WAIT>\n}";
     private const string YesNo = "System_Choice_YESNO";
     private const string YesNoClass = "YesNoChoiceSample@ope@ui@app";
     private const long Dialog = 0xa0;
@@ -142,6 +143,19 @@ public sealed class YesNoDialogFocusTests
                 new Announcement("Aye, 1 of 2", Interrupt: true) { Kind = SpeechKind.Navigation },
             ],
             announcer.Said);
+    }
+
+    // #562: the text-language warning opens through the same select window call, with System_Option_99 or _107 as its
+    // prompt (docs/findings/settings-revert-and-language-dialogs-static.md), so it says its question as it opens.
+    [Fact]
+    public void TheTextLanguageWarningSaysItsQuestionAsItOpens()
+    {
+        SystemFileCompiled();
+
+        SelectOpened("System_Option_107");
+        Cursor(Settle, row: 0);
+
+        Assert.Equal(["New tongue, new name. Go on? Aye, 1 of 2"], Said());
     }
 
     // #850: the confirmation's <V 0> is the name just typed, said in its place and recorded by its length only.

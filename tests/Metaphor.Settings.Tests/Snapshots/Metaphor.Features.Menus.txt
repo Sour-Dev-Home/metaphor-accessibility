@@ -57,6 +57,7 @@ speech.questStart | Quest start screen | on | done
 speech.quickMenuHelp | Quick menu help | on | done
 speech.quickMenuHelpOnFocus | Quick menu help on focus | off | testing
 speech.returnToTitleQuestion | Return to title question | on | done
+speech.revertQuestion | Revert countdown question | off | testing
 speech.saveSlotDetails | Save slot details | on | done
 speech.saveSlots | Save slots | on | done
 speech.screenKeys | Screen keys | on | done
