@@ -81,14 +81,14 @@ public sealed class SessionProbes : IMessageFileObserver, IScreenObserver
         {
             return;
         }
-        var probes = new PlaythroughProbes(reads, gameField, raised, () => Environment.TickCount64);
+        var probes = new PlaythroughProbes(reads, gameField, raised, context.Clock);
         context.AddControls(new EveryKeysRead(probes.Poll));
         context.Events.ObserveFiles(probes);
-        var session = new SessionProbes(gated, raised, () => Environment.TickCount64);
+        var session = new SessionProbes(gated, raised, context.Clock);
         context.AddControls(new EveryKeysRead(session.Poll));
         context.Events.ObserveFiles(session);
         context.Screens.Observe(session);
-        var followers = new FollowerProbes(reads, raised, () => Environment.TickCount64);
+        var followers = new FollowerProbes(reads, raised, context.Clock);
         context.AddControls(new EveryKeysRead(followers.Poll));
         context.Screens.Observe(followers);
     }

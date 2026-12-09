@@ -14,8 +14,10 @@ namespace Metaphor.Settings.Tests;
 [Trait("Category", "Unit")]
 public sealed class RecordedReadsTests
 {
-    // Not reads of game state: the archive is a file, the motors an output.
-    private static readonly string[] NotReads = [nameof(GameReads.OpenArchive), nameof(GameReads.PadMotors)];
+    // Not reads of game state: the archive is a file, the motors an output, the clock and the background scheduler the
+    // mod's own timing (#1871).
+    private static readonly string[] NotReads =
+        [nameof(GameReads.OpenArchive), nameof(GameReads.PadMotors), nameof(GameReads.Clock), nameof(GameReads.Background)];
 
     [Fact]
     public void EveryMemberOfEveryReadInterfaceIsForwardedNotLeftToItsDefault()
