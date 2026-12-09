@@ -57,6 +57,11 @@ public sealed class OwnerReadLimitsTests
             CaptureLines.BattleItemRowsOffset - CaptureLines.BattleItemArrayOffset);
         data.Add("battle items rows", CaptureLines.BattleItemRowsOffset,
             CaptureLines.BattleItemCapacity * CaptureLines.BattleItemRowSize);
+        // The capture probes' Key Configuration wait (CaptureProbes.KeyConfigWait), beside the mode, device and sub-tab
+        // above: its prompt, the cell being rebound and the staged binding (#1397).
+        data.Add("key config prompt", KeyConfigTable.PromptOffset, sizeof(int));
+        data.Add("key config binding cell", KeyConfigTable.BindingCellOffset, sizeof(int));
+        data.Add("key config staged", KeyConfigTable.StagedOffset, 3 * sizeof(int));
         return data;
     }
 
