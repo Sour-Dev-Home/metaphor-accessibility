@@ -83,7 +83,7 @@ public sealed class ObjectiveGuide
     private readonly IReadOnlyList<ObjectiveWaypoint> waypoints;
     private readonly Func<int, int, WalkGraph?>? mesh;
     private readonly ExitFallback? exits;
-    private readonly IReadOnlyList<MarkerGate> markerGates;
+    private readonly ObjectiveMarkers markerPoints;
     private readonly ObjectiveFieldIndex? ahead;
     private readonly StoryTriggerGuess? story;
     private readonly Lock gate = new();
@@ -109,7 +109,7 @@ public sealed class ObjectiveGuide
         this.ahead = ahead;
         this.story = story;
         this.exits = exits;
-        this.markerGates = markerGates ?? [];
+        markerPoints = new(storyFlag, markerGates ?? []);
         ArgumentNullException.ThrowIfNull(storyFlag);
         ArgumentNullException.ThrowIfNull(objectives);
         ArgumentNullException.ThrowIfNull(fieldOf);
@@ -181,7 +181,7 @@ public sealed class ObjectiveGuide
         {
             return new(null, LoadingText);
         }
-        var markers = MarkersOpen(field, row) ? Markers(loaded, row).ToList() : [];
+        var markers = markerPoints.Open(field, row) ? markerPoints.For(loaded, row).ToList() : [];
         var spot = new MapSpot(id, field, pose.Y);
         foreach (var marker in markers)
         {
@@ -257,7 +257,7 @@ public sealed class ObjectiveGuide
     // the look-ahead rule (#1593) a later row's target; markers are read on the first ask, so it holds from the next.
     private FieldExit? LeadingOn(IReadOnlyList<FieldExit> found, int map, FieldPose pose, int row)
     {
-        bool Marked(int to) => fieldOf(to) is { } next && Markers(points.For(next.A, next.B), row).Any();
+        bool Marked(int to) => fieldOf(to) is { } next && markerPoints.For(points.For(next.A, next.B), row).Any();
         var later = ahead is null || found.Any(exit => Marked(exit.To.Map)) ? null : ahead.Later(row, objectives());
         return FieldExits.LeadingOn(found, map, pose.X, pose.Z, storyFlag, later is null ? Marked
             : to => fieldOf(to) is { } next && later.Contains(MapIconPoints.FieldName(next.A, next.B)));
@@ -293,7 +293,7 @@ public sealed class ObjectiveGuide
         var written = waypoints.Count(waypoint => waypoint.Field == field && waypoint.Row == row);
         var player = Player(pose);
         var world = spot is { } converted && file is { } walked && row is { } current
-            ? World(converted, walked, Markers(loaded, current), pose?.Y ?? 0)
+            ? World(converted, walked, markerPoints.For(loaded, current), pose?.Y ?? 0)
             : "none";
         return string.Create(CultureInfo.InvariantCulture,
             $"objective {why} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field} player={player} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={DungeonMissionFlags.Top(storyFlag)} kind5={DungeonMissionFlags.Points(loaded?.Points, storyFlag)} conversion={conversion} waypoints={written} variant1={loaded?.HasVariant == true} points={state} world={world}{Exits(file, map, pose, row)}{(story is null ? "" : " story=" + story.Describe(map, file, pose is { } p ? new(p.X, p.Y, p.Z) : null, storyFlag))}");
@@ -399,36 +399,17 @@ public sealed class ObjectiveGuide
         var row = objectives() is { } table ? MainMissionFlags.CurrentIndex(storyFlag, table) : null;
         var dungeon = DungeonMissionFlags.CurrentRow(storyFlag);
         var spot = new MapSpot(id, MapIconPoints.FieldName(file.A, file.B), height);
-        var open = row is not { } current || MarkersOpen(spot.Field, current);
+        var open = row is not { } current || markerPoints.Open(spot.Field, current);
         var marks = new List<(float X, float Z, bool Objective)>();
         foreach (var point in loaded.Points)
         {
             if (toWorld.ToWorld(spot, point.X, point.Y) is { } world)
             {
-                marks.Add((world.X, world.Z, open && Marks(point, row, dungeon)));
+                marks.Add((world.X, world.Z, open && ObjectiveMarkers.Marks(point, row, dungeon)));
             }
         }
         return marks;
     }
-
-    // Whether no marker gate on field's markers for row is shut (#1582).
-    private bool MarkersOpen(string field, int row) => markerGates.All(
-        marker => marker.Field != field || marker.Row != row || marker.Gate.IsOpen(storyFlag));
-
-    private IEnumerable<MapIconPoint> Markers(FieldIconPoints? loaded, int row)
-    {
-        if (loaded is null)
-        {
-            return [];
-        }
-        var dungeon = DungeonMissionFlags.CurrentRow(storyFlag);
-        return loaded.Points.Where(point => Marks(point, row, dungeon));
-    }
-
-    // A kind-4 point of the field mission row, or a kind-5 point of the dungeon mission row (#1097).
-    private static bool Marks(MapIconPoint point, int? row, int? dungeon) =>
-        (point.Kind == MapIconPoints.MissionKind && point.Index == row) ||
-        (point.Kind == DungeonMissionFlags.Kind && point.Index == dungeon);
 
     private static double Ground(FieldPose pose, float x, float z)
     {
