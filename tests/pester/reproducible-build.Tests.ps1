@@ -26,7 +26,7 @@ Describe 'ContinuousIntegrationBuild outside CI' {
         Get-CiBuild 'Release' | Should -Be 'true'
     }
 
-    It 'stays off for a Debug build, so dev deploys keep local source paths' {
+    It 'stays off for a Debug build, so a local debugging build keeps its source paths' {
         Get-CiBuild 'Debug' | Should -Not -Be 'true'
     }
 }

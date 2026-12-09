@@ -10,7 +10,8 @@ function Write-Json([string] $Path, $Value) {
 # - reloaded/ReloadedII.json, the user's own Reloaded-II setup: the game registered as metaphor.exe with user.mod
 #   enabled, and Reloaded-II's own reloaded.sharedlib.hooks, which every install has and the loader needs to start;
 # - src/Metaphor.DevMod, a stand-in for the mod's source, whose build output holds a ModConfig.json naming metaphor.dev
-#   and whose code names the opt-ins ui-text-panes and dialogue-window;
+#   and whose code names the opt-ins ui-text-panes and dialogue-window; its publish also writes built-configuration.txt,
+#   the configuration it was built in;
 # - known-game-builds.json listing the stand-in's build.
 # Sets METAPHOR_STANDIN_RELOADED_CONFIG, which the stand-in reads in place of the fixed AppData path.
 function New-SessionFixture([Parameter(Mandatory)] [string] $Root, [Parameter(Mandatory)] [string] $StandIn) {
@@ -43,6 +44,9 @@ function New-SessionFixture([Parameter(Mandatory)] [string] $Root, [Parameter(Ma
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup>
   <ItemGroup><None Include="ModConfig.json" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <Target Name="WriteBuiltConfiguration" AfterTargets="Publish">
+    <WriteLinesToFile File="$(PublishDir)built-configuration.txt" Lines="$(Configuration)" Overwrite="true" />
+  </Target>
 </Project>
 '@
     Set-Content -LiteralPath (Join-Path $project 'Mod.cs') -Value @'

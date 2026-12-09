@@ -441,12 +441,12 @@ full_dotnet_checks() {
   # dotnet-test.sh also fails a run whose summary shows a failed test, or that ran none, whatever dotnet's exit code (#858).
   timed_step tests bash "$check_dir/check/dotnet-test.sh" --expect-tests "$solution" -c Release --no-build -v q \
     --filter "$(category_filter)" || report "tests: Unit or RoundTrip tests failed"
-  # The hook layer has Debug-only code (#if DEBUG) that a Release build drops, so its rules run on a Debug build too (#1257):
-  # just the architecture project and what it references, not the solution. No filter: its tests can't be quarantined
-  # (quarantine.sh's protected projects), so every one runs.
-  timed_step tests:architecture-debug bash "$check_dir/check/dotnet-test.sh" --expect-tests \
-    "$(dirname "$solution")/tests/Metaphor.Architecture.Tests" -c Debug -v q ||
-    report "tests: the architecture rules fail on a Debug build"
+  # The architecture rules again, on the same Release build with no filter: their tests can't be quarantined
+  # (quarantine.sh's protected projects), and this run is the guarantee for a "Flaky" spelling its text match misses.
+  # One configuration since ADR 0034, so no Debug build (it was one until #1794).
+  timed_step tests:architecture bash "$check_dir/check/dotnet-test.sh" --expect-tests \
+    "$(dirname "$solution")/tests/Metaphor.Architecture.Tests" -c Release --no-build -v q ||
+    report "tests: the architecture rules failed"
   # A quarantined test must cite its issue; then the new or changed tests run many times over (#1516).
   timed_step quarantine bash "$check_dir/check/quarantine.sh" check ||
     report "tests: a quarantined test cites no issue (see above)"

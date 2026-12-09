@@ -3,10 +3,11 @@
 One command for every game session (#437): deploy, run, smoke, spike, inspect, status.
 
 .DESCRIPTION
-- deploy: builds the mod, installs it into Reloaded-II's mods folder, enables it for the game (keeping the mods already
-  enabled), launches the game through Reloaded-II and waits for the mod's mod-status.json. It writes dev-mode.txt into
-  the mod's folder (ADR 0034), which stays with the install.
-- run: deploy in Debug, with the -OptIn files in the mod's folder, then watches the game for -Seconds, prints the mod's
+- deploy: builds the mod in the configuration the release package builds (Release), installs it into Reloaded-II's
+  mods folder, enables it for the game (keeping the mods already enabled), launches the game through Reloaded-II and
+  waits for the mod's mod-status.json. It writes dev-mode.txt into the mod's folder (ADR 0034), which stays with the
+  install and turns the debug features on.
+- run: deploy, with the -OptIn files in the mod's folder, then watches the game for -Seconds, prints the mod's
   skipped, failed and ready lines from Reloaded-II's log, says whether the game survived and counts the records in
   message-log.txt without printing game text. With -SaveLog, the game exiting ends the run (quit it when you are done)
   and message-log.txt, transcript.txt and report-log.txt are copied into a new timestamped folder there, which must be outside any git
@@ -15,7 +16,7 @@ One command for every game session (#437): deploy, run, smoke, spike, inspect, s
   status file.
 - spike: scans the exe on disk and the running game for the same signatures (issue #21) and writes a raw-source draft
   to -OutFile. Review it, then save it under docs/raw-sources/.
-- inspect: sends each request to the live inspector of a running Debug build (run -OptIn inspector) and prints each
+- inspect: sends each request to the live inspector of the running game (run -OptIn inspector) and prints each
   response. Commands: docs/contributors/how-to/inspect-the-running-game.md. With -Batch, the requests come from a file
   and each answer is also appended, with the time and -Label, to inspector-log.txt in -SaveLog; with -WaitKey, each
   [section] of the file waits for Enter, so one file covers several game states.
@@ -25,7 +26,7 @@ One command for every game session (#437): deploy, run, smoke, spike, inspect, s
 The game and Reloaded-II are found by the game locator (scripts/player/MetaphorInstall.psm1); METAPHOR_GAME_EXE and
 METAPHOR_RELOADED_EXE override it, and -GameExe and -LauncherExe override those.
 
-deploy and run in Debug also add opt-in-testing.txt, which turns on every feature marked Testing (#783) for the session;
+deploy and run also add opt-in-testing.txt, which turns on every feature marked Testing (#783) for the session;
 it is removed with the other opt-ins, and settings.json is never edited.
 
 Every verb leaves the machine as it found it, also after a failure or Ctrl+C: Reloaded-II's root config is restored,
@@ -68,8 +69,6 @@ param(
     # deploy, run: leave the game running at the end. Without it the game is closed by killing it (closing its window
     # only asks "Exit game?"), so a save in progress is lost: use a test save.
     [switch] $KeepGame,
-    # deploy: the build configuration (default Debug).
-    [string] $Configuration,
     # smoke: the folders of the built mods to test, each holding a ModConfig.json.
     [string[]] $ModFolders,
     # spike: where to write the draft (default artifacts/signature-spike/), and the probes to scan for.

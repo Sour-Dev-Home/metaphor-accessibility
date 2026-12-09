@@ -126,8 +126,9 @@ for project in Metaphor.Architecture.Tests Metaphor.Features.Updates.Tests Metap
 done
 quarantine check
 check "with them gone the check passes again" [ "$code" -eq 0 ]
-check "the architecture rules' Debug run filters out no category" \
-  eval 'grep -A1 "tests:architecture-debug" "$ROOT/scripts/check/build.sh" | grep -q "Metaphor.Architecture.Tests\" -c Debug -v q ||$"'
+check "the architecture rules' own run filters out no category" \
+  eval 'grep -A1 "tests:architecture" "$ROOT/scripts/check/build.sh" | grep -q "Metaphor.Architecture.Tests\" -c Release --no-build -v q ||$"'
+check "full builds no Debug configuration (ADR 0034)" eval '! grep -q -- "-c Debug" "$ROOT/scripts/check/build.sh"'
 check "Stryker's test filter leaves quarantined tests out" \
   grep -qF '"test-case-filter": "Category=Unit&Category!=Flaky"' "$ROOT/tests/Metaphor.Core.Tests/stryker-config.json"
 

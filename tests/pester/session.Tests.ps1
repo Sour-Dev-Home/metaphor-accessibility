@@ -108,6 +108,24 @@ Describe 'session.ps1' {
             Get-Game | Should -Not -BeNullOrEmpty
         }
 
+        It 'builds the configuration the release package builds, and takes no other (ADR 0034)' {
+            $package = Get-Content -Raw (Join-Path $repo 'scripts/release/package-mod.sh')
+            $packaged = @([regex]::Matches($package, 'dotnet publish \S+ -c (\S+)') | ForEach-Object { $_.Groups[1].Value })
+            $packaged | Should -HaveCount 1
+
+            $result = Invoke-Session deploy
+
+            $result.ExitCode | Should -Be 0 -Because $result.Output
+            (Get-Content -LiteralPath (Join-Path $f.ModFolder 'built-configuration.txt')).Trim() | Should -Be $packaged[0]
+            # Debug features come from dev mode and the testing switch, not the build.
+            $result.Output | Should -Match 'testing features on: opt-in-testing.txt'
+
+            $refused = Invoke-Session deploy -Extra '-Configuration', 'Debug'
+            # No -Configuration parameter: the name and its value land among the requests, which deploy refuses.
+            $refused.ExitCode | Should -Be 2
+            $refused.Last | Should -Match "^failed: deploy doesn't take -Request"
+        }
+
         It 'deploys the real mod: its ModConfig.json names a DLL that is there, and the loader-supplied one is not' {
             $result = Invoke-Session deploy -Extra '-Project', (Join-Path $repo 'src/Metaphor.Hooks')
 

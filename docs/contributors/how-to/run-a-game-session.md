@@ -1,6 +1,6 @@
 # Run a game session
 
-A game session runs a Debug build of the mod in the real game, to listen to what a hook sees, record a play-through or
+A game session runs the mod in dev mode in the real game, to listen to what a hook sees, record a play-through or
 ask the running game questions. You need the game registered as an application in Reloaded-II and its
 [build in the known-builds list](add-a-game-build.md); the deploy refuses any other build.
 
@@ -16,15 +16,15 @@ ask the running game questions. You need the game registered as an application i
    pwsh scripts/dev/session.ps1 run -Seconds 3600 -OptIn ui-text-panes,inspector -SaveLog <a folder outside the repo>
    ```
 
-   It deploys the Debug build, creates the opt-in files, launches through Reloaded-II and prints `hooks n/m`. Check
-   that `n` is what you expect and that no line says `skipped: opt-in` or `failed` for a listener you asked for; if
-   one does, quit and fix it before playing. Pick `-Seconds` longer than you mean to play: at the end the game is
-   killed, and unsaved progress is lost. Details and exit codes: [run](deploy-a-dev-build.md#run).
+   It deploys the mod with dev mode on, creates the opt-in files, launches through Reloaded-II and prints
+   `hooks n/m`. Check that `n` is what you expect and that no line says `skipped: opt-in` or `failed` for a listener
+   you asked for; if one does, quit and fix it before playing. Pick `-Seconds` longer than you mean to play: at the
+   end the game is killed, and unsaved progress is lost. Details and exit codes: [run](deploy-a-dev-build.md#run).
    For a check with no play-through, `pwsh scripts/dev/session.ps1 run -Seconds 300` deploys, watches for that long,
    closes the game and fails if it exited.
 4. **Play.** Do what the issue's steps say, and narrate what you do and hear. To keep a recording, start OBS first
-   and save it outside the repository; it is optional, and the log alone answers many questions. The Debug mod writes
-   its development log, `message-log.txt`, in the mod's folder; it holds game text.
+   and save it outside the repository; it is optional, and the log alone answers many questions. In dev mode the mod
+   writes its development log, `message-log.txt`, in the mod's folder; it holds game text.
 5. **Ask the running game** (only if you used the `inspector` opt-in), in a second terminal while the game runs:
 
    ```powershell
@@ -65,8 +65,8 @@ ask the running game questions. You need the game registered as an application i
 
 ## Read the session probes
 
-A Debug build logs five reads to `message-log.txt` on its own, each line with its session time and only when the read
-changed (#1061). Release builds have none of them.
+In dev mode the mod logs five reads to `message-log.txt` on its own, each line with its session time and only when the
+read changed (#1061). A player's install, without dev mode, has none of them.
 
 | Read | What to do in the session | Line |
 | --- | --- | --- |
