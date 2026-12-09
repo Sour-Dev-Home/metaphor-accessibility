@@ -22,7 +22,9 @@ public static partial class FieldGeometryCommand
         "  the archive is named by file name only, such as base.cpk, and found beside METAPHOR_GAME_EXE;\n" +
         "  --trail prints how a dev session's pickup, sonar and mark lines match the interactables\n" +
         "       field-geometry --check-world [--released]\n" +
-        "  --check-world lists where the world model's files disagree, then its objects by kind (#1869), from the repo root";
+        "  --check-world lists where the world model's files disagree, then its objects by kind (#1869), from the repo root\n" +
+        "       field-geometry --chapter-score <chapter>\n" +
+        "  --chapter-score scores the world model against the waypoints and area descriptions (#1869), from the repo root";
 
     /// <summary>The largest file read from the archive (the desert's navmesh is about 31 MB).</summary>
     public const int MaxFileSize = 64 * 1024 * 1024;
@@ -38,6 +40,10 @@ public static partial class FieldGeometryCommand
         if (args.Count > 0 && args[0] == "--check-world")
         {
             return WorldCheckRun.Run([.. args.Skip(1)], Directory.GetCurrentDirectory(), output, error);
+        }
+        if (args.Count > 0 && args[0] == "--chapter-score")
+        {
+            return ChapterScore.RunFiles([.. args.Skip(1)], Directory.GetCurrentDirectory(), output, error);
         }
         string? archiveName = null;
         string? outPath = null;
