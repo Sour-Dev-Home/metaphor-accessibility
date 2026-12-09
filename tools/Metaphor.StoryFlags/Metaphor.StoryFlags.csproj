@@ -12,6 +12,8 @@
     <ProjectReference Include="..\..\src\Metaphor.Features.Field\Metaphor.Features.Field.csproj" />
     <!-- EvtTimeline, for the script inventory's EVT count (#1870). -->
     <ProjectReference Include="..\Metaphor.ScriptTable\Metaphor.ScriptTable.csproj" />
+    <!-- DoorTable, to link door scripts to their doors (#1870, the reader #1869's world model uses). -->
+    <ProjectReference Include="..\Metaphor.FieldGeometry\Metaphor.FieldGeometry.csproj" />
   </ItemGroup>
 
 </Project>

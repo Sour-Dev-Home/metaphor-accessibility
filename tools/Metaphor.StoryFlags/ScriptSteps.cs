@@ -29,7 +29,20 @@ public enum StepKind
 
     /// <summary>An <c>||</c> (<c>OR</c>): the condition it is part of is "any of", not "all of".</summary>
     Or,
+
+    /// <summary><c>SeqCallCalendar()</c>: the calendar moves to its next slot, whose scheduler function runs (#1870).
+    /// </summary>
+    Calendar,
+
+    /// <summary>A call that asks the player to choose (<see cref="ScriptSteps.ChoiceCalls"/>); not an effect.</summary>
+    Choice,
 }
+
+/// <summary>A flag call whose flag a static read can't name: the call (<c>BitOn</c>, <c>BitOff</c>, <c>BitGet</c>),
+/// its instruction, and <see cref="Parameter"/> when the flag is the function's own parameter of that number (1 is the
+/// first after <c>this</c>), else 0 (#1870). <see cref="Via"/> names the helper whose parameter it passes, for a call
+/// to one.</summary>
+public readonly record struct UnknownFlag(string Call, int At, int Parameter = 0, string? Via = null);
 
 /// <summary>One step of a function, at instruction <see cref="At"/>. A test's <see cref="On"/> is true when the flag
 /// must be on, false when off, null when the script uses the value some other way; <see cref="Target"/> is a jump's
@@ -48,17 +61,39 @@ public static partial class ScriptSteps
 
     private const int ArgumentWindow = 8;
 
+    /// <summary>How far <see cref="Paired"/> looks for a call: far enough for a call with nested calls in its
+    /// arguments.</summary>
+    public const int PairWindow = 64;
+
     /// <summary>A scene id: a letter, two digits, then two groups of three digits, an optional <c>m</c> (a movie).
     /// </summary>
     [GeneratedRegex("^[a-z][0-9]{2}_[0-9]{3}_[0-9]{3}m?$", RegexOptions.CultureInvariant)]
     public static partial Regex SceneId();
 
+    /// <summary>The calls that ask the player to choose, from the script inventory
+    /// (docs/findings/script-inventory-for-the-flag-graph-static.md).</summary>
+    public static readonly IReadOnlySet<string> ChoiceCalls = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "MsgRequestSelect_Ex", "MsgGetSelectedID",
+    };
+
     /// <summary>The function's steps in instruction order. Flag calls whose flag isn't an integer constant (a
     /// variable) are counted in <paramref name="unresolved"/> and left out.</summary>
-    public static IReadOnlyList<ScriptStep> Read(SquirrelFunction function, ref int unresolved)
+    public static IReadOnlyList<ScriptStep> Read(SquirrelFunction function, ref int unresolved) =>
+        Read(function, null, null, ref unresolved);
+
+    /// <summary>As <see cref="Read(SquirrelFunction, ref int)"/>, and a flag held in a register is followed through
+    /// the function (<see cref="RegisterValues"/>); a call to one of <paramref name="helpers"/> (functions of the same
+    /// script) takes the flags it sets with constants or with the arguments it is given (#1870). Flag calls still
+    /// unnamed go to <paramref name="unknowns"/> as well as the count.</summary>
+    public static IReadOnlyList<ScriptStep> Read(SquirrelFunction function, IReadOnlyDictionary<string, FlagHelper>? helpers,
+        List<UnknownFlag>? unknowns, ref int unresolved)
     {
+        ArgumentNullException.ThrowIfNull(function);
         var code = function.Code;
         var steps = new List<ScriptStep>();
+        RegisterValues? values = null;
+        RegisterValues Values() => values ??= RegisterValues.Of(function);
         for (var i = 0; i < code.Count; i++)
         {
             var ins = code[i];
@@ -82,39 +117,116 @@ public static partial class ScriptSteps
                 default:
                     continue;
             }
-            if (Constant(function, ins.Arg1) is not string called || FindCall(code, i) is not { } call)
+            // The first call a few instructions on, as the story order has always read it; else the call that uses the
+            // closure this loads (a call with another call in its arguments).
+            if (Constant(function, ins.Arg1) is not string called || (FindCall(code, i) ?? Paired(code, i)) is not { } call)
             {
                 continue;
             }
             switch (called)
             {
                 case "BitGet" or "BitOn" or "BitOff":
-                    if (call - i != 2 || code[i + 1].Op != LoadInt)
+                    if (call - i == 2 && code[i + 1].Op == LoadInt)
                     {
-                        unresolved++;
+                        steps.Add(FlagStep(code, i, call, called, code[i + 1].Arg1, polarity: true));
                         continue;
                     }
-                    var flag = code[i + 1].Arg1;
-                    var (on, register) = Polarity(code, call);
-                    steps.Add(called switch
+                    var paired = Paired(code, i);
+                    var value = paired is { } c && code[c].Arg3 == 2
+                        ? Values().At(c, code[c].Arg2 + 1)
+                        : RegisterValue.Unknown;
+                    if (!value.IsConstant)
                     {
-                        "BitOn" => new(i, StepKind.Set, flag),
-                        "BitOff" => new(i, StepKind.Clear, flag),
-                        _ => new(i, StepKind.Test, flag, on, Register: register),
-                    });
+                        unresolved++;
+                        unknowns?.Add(new(called, i, value.Parameter));
+                        continue;
+                    }
+                    // A test of one of several flags is no guard on any one of them.
+                    steps.AddRange(value.Constants.Select(f =>
+                        FlagStep(code, i, paired!.Value, called, f, polarity: value.Constants.Length == 1)));
                     break;
-                default:
-                    for (var j = i + 1; j < call; j++)
+                case "SeqCallCalendar":
+                    steps.Add(new(i, StepKind.Calendar));
+                    break;
+                case var choice when ChoiceCalls.Contains(choice):
+                    steps.Add(new(i, StepKind.Choice));
+                    break;
+                case var helper when helpers is not null && helpers.TryGetValue(helper, out var effects):
+                    steps.AddRange(effects.Fixed.Select(s => s with { At = i }));
+                    if (effects.ByParameter.Count > 0)
                     {
-                        if (code[j].Op == Load && Constant(function, code[j].Arg1) is string text && SceneId().IsMatch(text))
+                        var site = Paired(code, i);
+                        foreach (var (flagCall, parameter, returned) in effects.ByParameter)
                         {
-                            steps.Add(new(i, StepKind.Scene, Scene: text));
+                            var passed = site is { } s && parameter < code[s].Arg3
+                                ? Values().At(s, code[s].Arg2 + parameter)
+                                : RegisterValue.Unknown;
+                            if (!passed.IsConstant)
+                            {
+                                unresolved++;
+                                unknowns?.Add(new(flagCall, i, passed.Parameter, helper));
+                                continue;
+                            }
+                            steps.AddRange(passed.Constants.Select(f =>
+                                FlagStep(code, i, site!.Value, flagCall, f, returned && passed.Constants.Length == 1)));
                         }
                     }
+                    steps.AddRange(Scenes(function, i, call));
+                    break;
+                default:
+                    steps.AddRange(Scenes(function, i, call));
                     break;
             }
         }
         return steps;
+    }
+
+    // The scene ids loaded as arguments between the PREPCALLK at `at` and its call.
+    private static IEnumerable<ScriptStep> Scenes(SquirrelFunction function, int at, int call)
+    {
+        var code = function.Code;
+        for (var j = at + 1; j < call; j++)
+        {
+            if (code[j].Op == Load && Constant(function, code[j].Arg1) is string text && SceneId().IsMatch(text))
+            {
+                yield return new(at, StepKind.Scene, Scene: text);
+            }
+        }
+    }
+
+    // A set, clear or test of `flag` by the PREPCALLK at `at` and its call; a test's polarity is read from how the call's
+    // result is used when `polarity`, else unknown.
+    private static ScriptStep FlagStep(IReadOnlyList<SquirrelInstruction> code, int at, int call, string called, int flag,
+        bool polarity)
+    {
+        var (on, register) = polarity ? Polarity(code, call) : (null, code[call].Arg0);
+        return called switch
+        {
+            "BitOn" => new(at, StepKind.Set, flag),
+            "BitOff" => new(at, StepKind.Clear, flag),
+            _ => new(at, StepKind.Test, flag, on, Register: register),
+        };
+    }
+
+    /// <summary>The CALL or TAILCALL that calls the closure the PREPCALLK at <paramref name="at"/> loads: the first
+    /// whose <c>arg1</c> is that register, before another instruction loads a closure into it; null within
+    /// <see cref="PairWindow"/> instructions.</summary>
+    public static int? Paired(IReadOnlyList<SquirrelInstruction> code, int at)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        var closure = code[at].Arg0;
+        for (var j = at + 1; j < Math.Min(code.Count, at + 1 + PairWindow); j++)
+        {
+            if (code[j].Op is Call or TailCall && code[j].Arg1 == closure)
+            {
+                return j;
+            }
+            if (code[j].Op == PrepCallK && code[j].Arg0 == closure)
+            {
+                return null;
+            }
+        }
+        return null;
     }
 
     // The call that closes the PREPCALLK at `at`: the first CALL or TAILCALL within a few instructions.
