@@ -141,6 +141,18 @@ campfire's scene, then row 6; one run only, so `[NEEDS VERIFICATION]` by ear,
 and the spot before `f_0151_001`'s exit, row 7). The `f_0150_004` row 1 point is the last route
 position before that road's scene, not yet checked to be on the trigger's side `[NEEDS VERIFICATION]`.
 
+### Say which menu advances a row
+
+A row that advances through a menu action, not a place, such as row 7 on the rest area (`f_3020_001`, whose safe-room
+menu opens on arrival), has no target for `O` to lead to. List it in `waypoints.json`'s optional `menus` and `O` says
+"Use the rest menu" there, with the Objective story triggers setting on (#1863):
+
+```json
+{ "menus": [ { "field": "f_3020_001", "row": 7, "menu": "rest", "build": "548ddc95" } ] }
+```
+
+`menu` is the menu's name in lower-case letters and spaces, at most 32 characters. A marker or waypoint for the row wins.
+
 ## 4. Read the trail of where you went
 
 Dev mode also keeps `trail.txt` beside `message-log.txt` in the mod's folder, to map other areas, secrets and items

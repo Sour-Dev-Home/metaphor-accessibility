@@ -44,6 +44,7 @@ internal static class ObjectiveWiring
                 StoryTriggers.Load(Path.Combine(context.ModFolder, "data", "objectives"),
                     problem => log?.FieldRead("objectives: " + problem)),
                 TriggerVolumeSource.FromArchive(context.OpenArchive, navLog).For,
-                () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers), routes));
+                () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers), routes),
+            new ObjectiveMenuRows(objectiveData.MenuRows, () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers)));
     }
 }

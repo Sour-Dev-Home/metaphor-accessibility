@@ -84,6 +84,7 @@ public sealed class ObjectiveGuide
     private readonly Func<int, int, WalkGraph?>? mesh;
     private readonly ObjectiveMarkers markerPoints;
     private readonly ObjectiveFallback fallback;
+    private readonly ObjectiveMenuRows menus;
     private readonly Lock gate = new();
     private readonly WaypointRoute progress = new();
     private long? polledAt;
@@ -96,12 +97,13 @@ public sealed class ObjectiveGuide
     /// <paramref name="exits"/>, a field with no marker for the objective guides to its exit that leads on (#1215), and
     /// with <paramref name="ahead"/> prefers the exit into a later row's field by the look-ahead rule (#1593). With
     /// <paramref name="story"/> on, a field with no waypoint or marker for the objective first guides by the story
-    /// guess: the next story trigger here, or the exit toward the field holding it (#652).</summary>
+    /// guess: the next story trigger here, or the exit toward the field holding it (#652). A row in <paramref name="menus"/>
+    /// with no marker or waypoint says to use its menu (#1863).</summary>
     public ObjectiveGuide(
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> objectives, Func<int, (int A, int B)?> fieldOf,
         MapIconPointSource points, IMapToWorld toWorld, IReadOnlyList<ObjectiveWaypoint> waypoints,
         Func<int, int, WalkGraph?>? mesh = null, ExitFallback? exits = null, IReadOnlyList<MarkerGate>? markerGates = null,
-        ObjectiveFieldIndex? ahead = null, StoryTriggerGuess? story = null)
+        ObjectiveFieldIndex? ahead = null, StoryTriggerGuess? story = null, ObjectiveMenuRows? menus = null)
     {
         this.mesh = mesh;
         markerPoints = new(storyFlag, markerGates ?? []);
@@ -117,6 +119,7 @@ public sealed class ObjectiveGuide
         this.points = points;
         this.toWorld = toWorld;
         this.waypoints = waypoints;
+        this.menus = menus ?? ObjectiveMenuRows.None;
         fallback = new(exits, story, ahead, storyFlag, objectives, fieldOf,
             (a, b, row) => markerPoints.For(points.For(a, b), row).Any());
     }
@@ -188,6 +191,11 @@ public sealed class ObjectiveGuide
             {
                 places.Add((world.X, null, world.Z));
             }
+        }
+        if (places.Count == 0 && markers.Count == 0 && menus.Says(field, row) is { } menuText)
+        {
+            // The row advances through a menu action, not a place (#1863): say which.
+            return new(null, menuText);
         }
         if (places.Count == 0 && loaded is not null && markers.Count == 0 &&
             fallback.Answer(id, file, pose, row, route) is { } exit)
