@@ -1,0 +1,44 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0174_011",
+      "maps": [302],
+      "nav": {"tiles": 105, "cells": 16704, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 6233, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 16466, "min": [-1324.5, -4.0, -2370.0], "max": [1315.5, 20.0, 3070.0]},
+        {"id": 1, "cells": 238, "min": [-324.5, -1.0, 2950.0], "max": [315.5, 5.0, 3370.0]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-44.5, 20.0, 2950.0], "end": [-284.5, 5.0, 2950.0], "across": 240.0, "rise": -15.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [0.8, -3.5, -531.1], "size": [1200.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.1, 0.0], "area": 0},
+        {"index": 1, "at": [0.6, 0.0, 2500.0], "area": 0},
+        {"index": 2, "at": [-891.8, -0.2, 1963.5], "area": 0}
+      ],
+      "doors": [
+        {"id": 1, "name": "door_0001", "label": null, "at": null, "to": {"map": 303, "position": 0, "field": "f_0174_012", "at": [0.0, 0.1, -0.1]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_002", "at": [-318.4, 0.0, 1715.5], "area": 0, "raw": null, "script": "dng_npc_T03_N5_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_003", "at": [-498.8, 0.0, 1487.3], "area": 0, "raw": null, "script": "dng_npc_T03_N5_Haizame", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_006", "at": [-500.5, 0.0, 2021.1], "area": 0, "raw": null, "script": "dng_npc_T03_N5_Basilio", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_001", "at": [458.2, 0.0, 1444.0], "area": 0, "raw": null, "script": "dng_npc_T03_N5_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_004", "at": [636.2, 0.0, 1720.2], "area": 0, "raw": null, "script": "dng_npc_T03_N5_Junus", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_005", "at": [436.5, 0.0, 2012.3], "area": 0, "raw": null, "script": "dng_npc_T03_N5_Eupha", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_007", "at": [-886.4, 0.0, 2162.6], "area": 0, "raw": null, "script": "fld_MOR", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_008", "at": [280.0, 0.0, 760.0], "area": 0, "raw": null, "script": "h_dng_Follower_Support", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_009", "at": [280.0, 0.0, 760.0], "area": 0, "raw": null, "script": "h_dng_Follower_Support", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_010", "at": [280.0, 0.0, 760.0], "area": 0, "raw": null, "script": "h_dng_Follower_Support", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_011", "at": [280.0, 0.0, 760.0], "area": 0, "raw": null, "script": "h_dng_Follower_Support", "function": "talk01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_1", "at": [0.8, -3.5, -531.1], "area": 0, "raw": null, "script": "collision/f_0174_011", "function": "w_1"}
+      ]
+    }
+  ]
+}

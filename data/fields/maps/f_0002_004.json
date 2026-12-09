@@ -1,0 +1,57 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0002_004",
+      "maps": [152],
+      "nav": {"tiles": 214, "cells": 34709, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 1204, "sourceTail": [0, 0], "smallAreas": 1, "smallCells": 5},
+      "areas": [
+        {"id": 0, "cells": 32530, "min": [-1235.2, -1758.4, -5555.4], "max": [9244.8, 56.6, 1104.6]},
+        {"id": 1, "cells": 1926, "min": [3604.8, -9.4, -1775.4], "max": [3964.8, -6.4, 864.6]},
+        {"id": 2, "cells": 248, "min": [8244.8, -9.4, 1064.6], "max": [9384.8, -9.4, 1184.6]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [3864.8, -9.4, -1775.4], "end": [3744.8, -9.4, -1675.4], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [4044.8, -9.4, 284.6], "end": [3924.8, -9.4, 384.6], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [4044.8, -6.4, -1135.4], "end": [3884.8, -6.4, -1135.4], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [4044.8, -3.4, -135.4], "end": [3884.8, -9.4, 264.6], "across": 430.8, "rise": -6.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [8244.8, -9.4, 964.6], "end": [8244.8, -9.4, 1124.6], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [8844.8, -9.4, 944.6], "end": [8844.8, -9.4, 1104.6], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [8144.8, -9.4, 964.6], "end": [8244.8, -9.4, 1124.6], "across": 188.7, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_000", "function": "Col_CastleToShopArea", "kind": 1, "requires": null, "done": null, "at": [4994.0, -99.8, -4648.0], "size": [100.0, 1000.0, 500.0], "turn": -15.0, "area": 0, "to": {"map": 6, "position": 1, "field": "f_0002_002", "at": [6491.4, 3262.6, 18745.7]}},
+        {"name": "collision_001", "function": "Col_CastleStop", "kind": 2, "requires": null, "done": null, "at": [3892.7, 22.2, -453.1], "size": [500.0, 700.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_002", "function": "Col_CastleLandscape", "kind": 2, "requires": null, "done": null, "at": [6666.0, -10.4, -2962.0], "size": [1000.0, 130.0, 100.0], "turn": -44.0, "area": 0, "to": null},
+        {"name": "collision_003", "function": "cambox_SelectToCathedral1", "kind": 1, "requires": null, "done": null, "at": [6446.8, -9.3, -3674.0], "size": [1280.0, 100.0, 100.0], "turn": 48.0, "area": 0, "to": null},
+        {"name": "collision_004", "function": "Col_Mansion", "kind": 2, "requires": null, "done": null, "at": [8557.1, -10.3, 1075.1], "size": [398.0, 487.0, 548.0], "turn": 2.0, "area": 2, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [5164.6, -76.8, -4587.3], "area": 0},
+        {"index": 1, "at": [8388.8, -9.3, 296.4], "area": 0},
+        {"index": 2, "at": [7667.3, -9.3, -515.6], "area": 0},
+        {"index": 3, "at": [5454.4, -7.2, -4493.8], "area": 0}
+      ],
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_bardon_01", "at": [7205.8, -3.2, -491.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_bardon_02", "at": [8215.2, -10.0, 463.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_0002_004_CLIFF_01", "at": [8569.6, -9.3, 682.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_0002_004_CLIFF_02", "at": [6333.9, -9.3, -3374.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_stroll", "at": [7327.7, -9.3, -753.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_hulkenberg", "at": [7514.8, -9.3, -972.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_bardon_02_01", "at": [8110.7, -8.7, 366.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_0002_004_CLIFF_03", "at": [5947.8, -5.5, -273.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_0002_004_CLIFF_04", "at": [8443.5, -10.7, -1994.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_0002_004_CLIFF_05", "at": [7312.4, -34.7, -3002.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_0002_004_CLIFF_06", "at": [4172.0, -3.1, -455.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_001", "at": [3892.7, 22.2, -453.1], "area": 1, "raw": null, "script": "collision/f_0002_004", "function": "Col_CastleStop"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [6666.0, -10.4, -2962.0], "area": 0, "raw": null, "script": "collision/f_0002_004", "function": "Col_CastleLandscape"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_003", "at": [6446.8, -9.3, -3674.0], "area": 0, "raw": null, "script": "collision/f_0002_004", "function": "cambox_SelectToCathedral1"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_004", "at": [8557.1, -10.3, 1075.1], "area": 2, "raw": null, "script": "collision/f_0002_004", "function": "Col_Mansion"}
+      ]
+    }
+  ]
+}

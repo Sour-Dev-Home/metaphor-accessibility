@@ -1,0 +1,38 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0157_011",
+      "maps": [194],
+      "nav": {"tiles": 494, "cells": 97640, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 3278, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 92710, "min": [-2281.6, -1641.0, -3277.0], "max": [2278.4, 1062.0, 17183.0]},
+        {"id": 1, "cells": 4930, "min": [-681.6, -546.0, 4423.0], "max": [678.4, -546.0, 6003.0]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-1.6, -546.0, 6223.0], "end": [-1.6, -546.0, 6003.0], "across": 220.0, "rise": 0.0, "surface": true, "wall": false, "crossable": true}
+      ],
+      "volumes": [
+        {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [-26.8, 294.8, -1209.9], "size": [914.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 197, "position": 1, "field": "f_0157_010", "at": [10.1, -186.8, -5343.3]}},
+        {"name": "e_1", "function": "e_1", "kind": 2, "requires": null, "done": null, "at": [0.0, 0.0, 3202.5], "size": [800.0, 800.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "e_2", "function": "e_2", "kind": 1, "requires": null, "done": "0x2f9e", "at": [-11.4, -1641.7, 13527.3], "size": [1768.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [-20.4, 0.0, -171.6], "area": 0},
+        {"index": 1, "at": [0.5, 0.0, 2269.5], "area": 0},
+        {"index": 2, "at": [-3.2, -547.2, 6450.3], "area": 0},
+        {"index": 3, "at": [0.0, -1641.7, 15311.3], "area": 0}
+      ],
+      "doors": [
+        {"id": 1, "name": "door_0001", "label": "E9B46B84169174B08535240B173A0FDA", "at": [0.6, -547.2, 6091.6], "to": {"map": 601, "position": 0, "field": "f_3080_002", "at": null}},
+        {"id": 2, "name": "door_0002", "label": "4341C6274C5DCF4C5476CC28A11692F6", "at": [-0.6, -1641.8, 15900.0], "to": {"map": 203, "position": 1, "field": "f_0157_001", "at": [35.0, 2550.0, 23848.0]}}
+      ],
+      "objects": [
+        {"kind": "examine", "source": ".hit", "id": null, "name": "e_1", "at": [0.0, 0.0, 3202.5], "area": 0, "raw": null, "script": "collision/f_0157_011", "function": "e_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_2", "at": [-11.4, -1641.7, 13527.3], "area": 0, "raw": null, "script": "collision/f_0157_011", "function": "e_2"}
+      ]
+    }
+  ]
+}

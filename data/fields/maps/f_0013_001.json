@@ -1,0 +1,37 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0013_001",
+      "maps": [34],
+      "nav": {"tiles": 24, "cells": 2986, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 50, "sourceTail": [0, 0], "smallAreas": 3, "smallCells": 10},
+      "areas": [
+        {"id": 0, "cells": 2623, "min": [-1046.9, 2.0, -546.6], "max": [653.1, 2.0, 553.4]},
+        {"id": 1, "cells": 353, "min": [-506.9, 2.0, -186.6], "max": [393.1, 2.0, 93.4]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-666.9, 2.0, -186.6], "end": [-506.9, 2.0, -186.6], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [613.1, 2.0, -186.6], "end": [393.1, 2.0, -186.6], "across": 220.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-46.9, 2.0, 253.4], "end": [-46.9, 2.0, -86.6], "across": 340.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_001", "function": "Col_Bed", "kind": 2, "requires": null, "done": null, "at": [-152.8, 0.0, 2.9], "size": [250.0, 150.0, 100.0], "turn": 0.0, "area": 1, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [-403.7, 0.0, -18.4], "area": 1},
+        {"index": 1, "at": [-122.7, 90.0, 38.3], "area": null}
+      ],
+      "doors": [
+        {"id": 1, "name": "INN01_OCEAN03", "label": "6312F266B9DB4E823C5BD942EE3BD8D2", "at": [-427.5, 0.0, 180.6], "to": {"map": 10, "position": 3, "field": "f_0003_003", "at": [12766.1, -1401.6, 25327.2]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_stroll", "at": [-377.2, 0.0, -219.5], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_hulkenberg", "at": [267.0, 0.0, -237.3], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_haizame", "at": [453.8, 1.5, -70.1], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_001", "at": [-152.8, 0.0, 2.9], "area": 1, "raw": null, "script": "collision/f_0013_001", "function": "Col_Bed"}
+      ]
+    }
+  ]
+}

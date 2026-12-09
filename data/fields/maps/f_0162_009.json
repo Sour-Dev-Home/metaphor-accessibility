@@ -1,0 +1,31 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0162_009",
+      "maps": [585],
+      "nav": {"tiles": 139, "cells": 24909, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 12936, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 24909, "min": [-1473.1, -15.5, -4145.0], "max": [1226.9, 209.5, 4555.0]}
+      ],
+      "gaps": [],
+      "volumes": [
+        {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [32.0, 21.3, -1928.6], "size": [1341.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "e_1", "function": "e_1", "kind": 1, "requires": null, "done": "0x3206", "at": [-4.9, 1.4, 1259.3], "size": [3109.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 24.0, -1467.0], "area": 0}
+      ],
+      "doors": [],
+      "objects": [
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [6.9, 200.0, 3823.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_pos_000", "at": [0.0, 200.0, 3823.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 0, "name": "e_1", "at": [0.0, 0.0, -515.0], "area": 0, "raw": "0x0065000c", "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_1", "at": [32.0, 21.3, -1928.6], "area": 0, "raw": null, "script": "collision/f_0162_009", "function": "w_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_1", "at": [-4.9, 1.4, 1259.3], "area": 0, "raw": null, "script": "collision/f_0162_009", "function": "e_1"}
+      ]
+    }
+  ]
+}

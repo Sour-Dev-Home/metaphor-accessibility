@@ -12,8 +12,6 @@
     <EmbeddedResource Include="../../scripts/player/settings-presets.json" LogicalName="Metaphor.Core.settings-presets.json" />
     <!-- The MIT KEMAR HRTF filters (#834, ADR 0032), made by tools/Metaphor.HrtfData; their notice ships with the mod. -->
     <EmbeddedResource Include="../../data/hrtf/mit-kemar-diffuse.hrtf" LogicalName="mit-kemar-diffuse.hrtf" />
-    <!-- Chapter 1's crossable gaps (#1624), read by the route planner's area search (#652, FieldLinks). -->
-    <EmbeddedResource Include="../../data/fields/chapter1-geometry.json" LogicalName="Metaphor.Core.chapter1-geometry.json" />
     <!-- The BGM cues' beat grids (#1615), read by the music-synced cues (MusicTracks). -->
     <EmbeddedResource Include="../../data/music/bgm-tempo.json" LogicalName="Metaphor.Core.bgm-tempo.json" />
     <None Include="licenses/mit-kemar/NOTICE.md" CopyToOutputDirectory="PreserveNewest"
@@ -25,5 +23,20 @@
     <None Include="licenses/sampled-sounds/**/*" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!-- The released chapters' fields of the world model (#1869): their crossable gaps and doors, read by the route
+       planner's area search (#652, FieldLinks). Only the fields data/fields/released-fields.txt names ship; the rest of
+       data/fields/maps/ stays a reference for the tools and tests. -->
+  <Target Name="EmbedReleasedFields" BeforeTargets="PrepareForBuild">
+    <ReadLinesFromFile File="../../data/fields/released-fields.txt">
+      <Output TaskParameter="Lines" ItemName="ReleasedField" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <!-- An edited list rebuilds the assembly even when no listed file is newer than it. -->
+      <CustomAdditionalCompileInputs Include="../../data/fields/released-fields.txt" />
+      <EmbeddedResource Include="../../data/fields/maps/%(ReleasedField.Identity).json"
+                        LogicalName="Metaphor.Core.fields.%(ReleasedField.Identity).json" />
+    </ItemGroup>
+  </Target>
 
 </Project>

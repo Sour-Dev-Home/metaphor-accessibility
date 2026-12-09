@@ -1,0 +1,20 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0265_005",
+      "maps": [559],
+      "nav": {"tiles": 96, "cells": 21668, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 10, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 21668, "min": [-1160.0, 3.0, -1160.0], "max": [1180.0, 3.0, 2500.0]}
+      ],
+      "gaps": [],
+      "volumes": [],
+      "arrivals": [],
+      "doors": [],
+      "objects": []
+    }
+  ]
+}

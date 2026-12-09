@@ -1,0 +1,47 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0012_001",
+      "maps": [452],
+      "nav": {"tiles": 6, "cells": 246, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 122, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 246, "min": [-385.0, 3.0, -109.6], "max": [235.0, 3.0, 270.4]}
+      ],
+      "gaps": [],
+      "volumes": [
+        {"name": "collision_bed", "function": "Col_Bed", "kind": 2, "requires": null, "done": null, "at": [-155.6, 22.8, -184.6], "size": [250.0, 300.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_fireplace", "function": "Col_Fireplace", "kind": 2, "requires": null, "done": null, "at": [295.9, 0.0, 4.9], "size": [150.0, 150.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_chest", "function": "Col_Chest", "kind": 2, "requires": null, "done": null, "at": [300.0, 0.0, -178.0], "size": [150.0, 120.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_table", "function": "Col_Table", "kind": 2, "requires": null, "done": null, "at": [-394.8, 0.0, -119.4], "size": [180.0, 200.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_flower", "function": "Col_Flower", "kind": 2, "requires": null, "done": null, "at": [-540.3, 0.0, 5.7], "size": [100.0, 200.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_007", "function": "Col_Bed", "kind": 2, "requires": null, "done": "0x1acd", "at": [-155.0, 22.0, 200.7], "size": [250.0, 300.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_008", "function": "Col_Bed", "kind": 2, "requires": null, "done": null, "at": [-410.3, 22.0, 200.7], "size": [250.0, 300.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_009", "function": "Col_Bed", "kind": 2, "requires": null, "done": "0x1acc", "at": [99.1, 22.0, -184.6], "size": [250.0, 300.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [85.9, 0.9, 206.4], "area": 0},
+        {"index": 1, "at": [85.9, -25.1, 365.8], "area": 0},
+        {"index": 2, "at": [85.9, -25.1, 365.8], "area": 0},
+        {"index": 3, "at": [-182.2, 80.0, -189.7], "area": 0}
+      ],
+      "doors": [
+        {"id": 1, "name": "door_GUESTROOMdtoBAR", "label": "1BF8FCB35078630532A8D4A836CF3088", "at": [89.9, 0.0, 358.8], "to": {"map": 29, "position": 3, "field": "f_0012_002", "at": [-321.6, 0.0, 649.8]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_stroll", "at": [-64.9, 0.0, 163.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_hulkenberg", "at": [16.1, 0.0, -171.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_bed", "at": [-155.6, 22.8, -184.6], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Bed"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_fireplace", "at": [295.9, 0.0, 4.9], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Fireplace"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_chest", "at": [300.0, 0.0, -178.0], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Chest"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_table", "at": [-394.8, 0.0, -119.4], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Table"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_flower", "at": [-540.3, 0.0, 5.7], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Flower"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_007", "at": [-155.0, 22.0, 200.7], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Bed"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_008", "at": [-410.3, 22.0, 200.7], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Bed"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_009", "at": [99.1, 22.0, -184.6], "area": 0, "raw": null, "script": "collision/f_0012_001", "function": "Col_Bed"}
+      ]
+    }
+  ]
+}

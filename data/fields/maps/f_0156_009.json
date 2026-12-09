@@ -1,0 +1,55 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0156_009",
+      "maps": [219],
+      "nav": {"tiles": 326, "cells": 46039, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 5432, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 46039, "min": [-886.7, -758.2, -3886.7], "max": [20573.3, 384.8, 2833.3]}
+      ],
+      "gaps": [],
+      "volumes": [
+        {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [-2884.5, -242.8, 1235.8], "size": [100.0, 548.0, 100.0], "turn": 0.0, "area": null, "to": {"map": 215, "position": 1, "field": "f_0156_005", "at": [14332.2, 0.0, -245.5]}},
+        {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [-2884.5, -242.8, -1242.9], "size": [100.0, 548.0, 100.0], "turn": 0.0, "area": null, "to": {"map": 217, "position": 1, "field": "f_0156_007", "at": [14332.2, 0.0, 245.0]}}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [3.0, -761.2, 1267.6], "area": 0},
+        {"index": 1, "at": [-0.1, -761.2, -1235.5], "area": 0},
+        {"index": 2, "at": [19755.5, -0.2, -4.4], "area": 0},
+        {"index": 3, "at": [14754.7, 382.2, 0.6], "area": 0},
+        {"index": 4, "at": [10999.2, 0.2, -388.5], "area": 0},
+        {"index": 5, "at": [11746.3, 0.3, 1366.2], "area": 0},
+        {"index": 6, "at": [12499.0, -379.3, -3104.3], "area": 0}
+      ],
+      "doors": [
+        {"id": 1, "name": "door1", "label": "4595472E5934F9CBCCA969EEAAF2FC03", "at": [-406.7, -761.5, 1263.3], "to": {"map": 215, "position": 1, "field": "f_0156_005", "at": [14332.2, 0.0, -245.5]}},
+        {"id": 2, "name": "door2", "label": "E78B58E3B06A9E98E38D4C7EDC58F467", "at": [-406.7, -761.5, -1237.3], "to": {"map": 217, "position": 1, "field": "f_0156_007", "at": [14332.2, 0.0, 245.0]}},
+        {"id": 3, "name": "door3", "label": null, "at": [4370.4, -381.9, 0.0], "to": null},
+        {"id": 4, "name": "door4", "label": null, "at": [9628.2, 0.3, 0.0], "to": null},
+        {"id": 5, "name": "door5", "label": "B20B87BE4946B4E3151C3C24C5618468", "at": [11749.6, 0.3, 1630.8], "to": {"map": 599, "position": 0, "field": "f_3070_002", "at": null}},
+        {"id": 6, "name": "door6", "label": null, "at": [14120.4, -379.0, 0.0], "to": null},
+        {"id": 7, "name": "door7", "label": "F5D173B538D763B310F40FD60D2ECA34", "at": [20138.7, 1.1, 1.5], "to": {"map": 220, "position": 0, "field": "f_0156_010", "at": [-99.5, 0.0, 14.4]}},
+        {"id": 8, "name": "door8", "label": "07306F768F85511EDC22C6834186A9F2", "at": [11000.0, 0.0, -652.5], "to": {"map": 225, "position": 3, "field": "f_0156_015", "at": [266.6, 0.0, 5930.4]}},
+        {"id": 9, "name": "door9", "label": "F422CD255C392F8E236FB932E774CBF7", "at": [12501.6, -379.5, -3406.7], "to": {"map": 222, "position": 0, "field": "f_0156_012", "at": [172.8, 0.0, -74.2]}},
+        {"id": 10, "name": "door10", "label": "1EDF9E1C90FE47ACF9DA8885D66D698A", "at": [15215.0, 382.0, 0.0], "to": null},
+        {"id": 11, "name": "door11", "label": "877A6D1E6B4522518E676E0F49476713", "at": [10517.3, 0.3, 1231.6], "to": null}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [11291.5, 0.1, -409.3], "area": 0, "raw": null, "script": "dng_npc_D07_09_Haizame", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [12131.3, 0.4, 309.5], "area": 0, "raw": null, "script": null, "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [12064.2, 0.3, 1420.5], "area": 0, "raw": null, "script": "dng_npc_D07_09_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_003", "at": [14908.5, 382.2, -0.5], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "unknown", "source": ".gmk", "id": 0, "name": "ele_guido", "at": [15177.0, 382.0, 0.0], "area": 0, "raw": "0x01eb26ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 1, "name": "ele1", "at": [11150.0, 0.0, -552.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 2, "name": "ele2", "at": [15115.0, 382.0, 150.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 3, "name": "ele3", "at": [-316.0, -761.0, 1128.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 4, "name": "ele4", "at": [-316.0, -761.0, -1372.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 5, "name": "ele5", "at": [9538.0, 0.0, 135.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 6, "name": "ele6", "at": [9718.0, 0.0, -135.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null}
+      ]
+    }
+  ]
+}

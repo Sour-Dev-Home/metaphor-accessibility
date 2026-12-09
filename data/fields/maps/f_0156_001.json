@@ -1,0 +1,100 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0156_001",
+      "maps": [211],
+      "nav": {"tiles": 492, "cells": 87352, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 786, "sourceTail": [0, 0], "smallAreas": 2, "smallCells": 3},
+      "areas": [
+        {"id": 0, "cells": 33146, "min": [799.3, -1176.6, 5991.1], "max": [3819.3, -306.6, 22151.1]},
+        {"id": 1, "cells": 15739, "min": [1079.3, -546.6, 17611.1], "max": [5619.3, -285.6, 25911.1]},
+        {"id": 2, "cells": 14512, "min": [799.3, -1176.6, 4111.1], "max": [3819.3, -1176.6, 6691.1]},
+        {"id": 3, "cells": 13106, "min": [2559.3, -306.6, 21611.1], "max": [7079.3, -306.6, 23891.1]},
+        {"id": 4, "cells": 5131, "min": [4059.3, -1176.6, 4111.1], "max": [4779.3, -1176.6, 6871.1]},
+        {"id": 5, "cells": 4304, "min": [799.3, -306.6, 22391.1], "max": [2899.3, -306.6, 23891.1]},
+        {"id": 6, "cells": 1028, "min": [1999.3, -306.6, 21671.1], "max": [4359.3, -306.6, 22591.1]},
+        {"id": 7, "cells": 218, "min": [1819.3, -306.6, 19951.1], "max": [1859.3, -306.6, 21451.1]},
+        {"id": 8, "cells": 165, "min": [3859.3, -306.6, 23731.1], "max": [4279.3, -306.6, 23891.1]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [1819.3, -306.6, 19411.1], "end": [1579.3, -306.6, 19411.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [1819.3, -546.6, 17611.1], "end": [1579.3, -546.6, 17611.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [1819.3, -336.6, 18811.1], "end": [1579.3, -336.6, 18811.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [1819.3, -441.6, 18211.1], "end": [1579.3, -441.6, 18211.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [1519.3, -1176.6, 6271.1], "end": [1319.3, -1176.6, 6151.1], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [2399.3, -1176.6, 5991.1], "end": [2479.3, -1176.6, 5771.1], "across": 234.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [2979.3, -1176.6, 6171.1], "end": [3059.3, -1176.6, 5951.1], "across": 234.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [3559.3, -1176.6, 6351.1], "end": [3639.3, -1176.6, 6131.1], "across": 234.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 4, "start": [3819.3, -1176.6, 6631.1], "end": [4059.3, -1176.6, 6631.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 5, "start": [839.3, -306.6, 22151.1], "end": [839.3, -306.6, 22391.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 7, "start": [1819.3, -306.6, 19651.1], "end": [1819.3, -306.6, 19951.1], "across": 300.0, "rise": 0.0, "surface": true, "wall": false, "crossable": true},
+        {"from": 1, "to": 3, "start": [5379.3, -306.6, 23651.1], "end": [5619.3, -306.6, 23511.1], "across": 277.8, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 3, "start": [4839.3, -306.6, 22931.1], "end": [4959.3, -306.6, 22631.1], "across": 323.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 3, "start": [5579.3, -294.6, 24371.1], "end": [5899.3, -306.6, 23891.1], "across": 576.9, "rise": -12.0, "surface": false, "wall": true, "crossable": false},
+        {"from": 1, "to": 3, "start": [2099.3, -306.6, 22091.1], "end": [2559.3, -306.6, 21611.1], "across": 664.8, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 5, "start": [1739.3, -306.6, 22691.1], "end": [1619.3, -306.6, 22891.1], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 5, "start": [2279.3, -306.6, 23011.1], "end": [2159.3, -306.6, 23211.1], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 5, "start": [3039.3, -306.6, 23571.1], "end": [2839.3, -306.6, 23691.1], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 5, "start": [1079.3, -306.6, 22151.1], "end": [1079.3, -306.6, 22391.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 6, "start": [1979.3, -306.6, 21991.1], "end": [2099.3, -306.6, 21791.1], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 6, "start": [2559.3, -306.6, 22351.1], "end": [2639.3, -306.6, 22131.1], "across": 234.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 6, "start": [3179.3, -306.6, 22531.1], "end": [3259.3, -306.6, 22311.1], "across": 234.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 6, "start": [3799.3, -306.6, 22711.1], "end": [3879.3, -306.6, 22491.1], "across": 234.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 7, "start": [1599.3, -306.6, 21391.1], "end": [1819.3, -306.6, 21311.1], "across": 234.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 7, "start": [1579.3, -306.6, 19951.1], "end": [1819.3, -306.6, 19951.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 7, "start": [1579.3, -306.6, 20551.1], "end": [1819.3, -306.6, 20551.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 8, "start": [4499.3, -306.6, 23651.1], "end": [4279.3, -306.6, 23731.1], "across": 234.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 8, "start": [3619.3, -306.6, 23831.1], "end": [3859.3, -306.6, 23891.1], "across": 247.4, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 2, "to": 4, "start": [3819.3, -1176.6, 4111.1], "end": [4059.3, -1176.6, 4111.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 2, "to": 4, "start": [3819.3, -1176.6, 4711.1], "end": [4059.3, -1176.6, 4711.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 2, "to": 4, "start": [3819.3, -1176.6, 5311.1], "end": [4059.3, -1176.6, 5311.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 2, "to": 4, "start": [3819.3, -1176.6, 5911.1], "end": [4059.3, -1176.6, 5911.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 3, "to": 6, "start": [2599.3, -306.6, 21631.1], "end": [2479.3, -306.6, 21831.1], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 3, "to": 6, "start": [3459.3, -306.6, 21931.1], "end": [3339.3, -306.6, 22131.1], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 3, "to": 6, "start": [4099.3, -306.6, 22211.1], "end": [3979.3, -306.6, 22411.1], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 3, "to": 6, "start": [4819.3, -306.6, 22551.1], "end": [4359.3, -306.6, 22591.1], "across": 461.7, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 6, "to": 7, "start": [1999.3, -306.6, 21671.1], "end": [1859.3, -306.6, 21451.1], "across": 260.8, "rise": 0.0, "surface": true, "wall": false, "crossable": true}
+      ],
+      "volumes": [
+        {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [1323.4, -1034.2, 9832.6], "size": [1402.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [1306.8, -394.8, 18501.6], "size": [1951.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "e_2", "function": "e_2", "kind": 1, "requires": null, "done": "0x2e10", "at": [5257.6, -293.8, 24383.8], "size": [1097.0, 100.0, 365.0], "turn": 0.0, "area": 1, "to": {"map": 225, "position": 0, "field": "f_0156_015", "at": [0.0, 0.0, 121.0]}},
+        {"name": "watashi_access", "function": "watashi_access", "kind": 2, "requires": null, "done": null, "at": [2954.9, -1179.1, 7264.7], "size": [731.0, 853.0, 100.0], "turn": 0.0, "area": null, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [1853.0, -1179.1, 6146.0], "area": 0},
+        {"index": 1, "at": [5264.5, -293.8, 24814.0], "area": 1},
+        {"index": 2, "at": [1332.9, -1121.2, 9333.7], "area": 0},
+        {"index": 3, "at": [1351.1, -306.7, 19275.3], "area": 1},
+        {"index": 4, "at": [5264.5, -293.8, 26029.3], "area": 1},
+        {"index": 5, "at": [4646.3, -306.7, 23724.0], "area": 1}
+      ],
+      "doors": [
+        {"id": 1, "name": "door1", "label": "07306F768F85511EDC22C6834186A9F2", "at": [5259.7, -289.2, 25371.7], "to": {"map": 225, "position": 0, "field": "f_0156_015", "at": [0.0, 0.0, 121.0]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [2607.7, -306.7, 23399.1], "area": 1, "raw": null, "script": "dng_npc_D07_01_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [4036.5, -306.7, 23560.5], "area": 1, "raw": null, "script": "dng_npc_D07_01_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [5474.9, -293.8, 24110.3], "area": 1, "raw": null, "script": "dng_npc_D07_01_Haizame", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_003", "at": [1057.5, -1179.1, 7682.8], "area": 0, "raw": null, "script": "dng_npc_D07_01_Junus", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_004", "at": [3000.3, -1179.1, 6497.1], "area": 0, "raw": null, "script": "dng_npc_D07_01_Eupha", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_005", "at": [1866.7, -1179.1, 7123.6], "area": 0, "raw": null, "script": "dng_npc_D07_01_Basilio", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_006", "at": [4537.0, -306.7, 23925.3], "area": 1, "raw": null, "script": "fld_MOR", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_007_01", "at": [3306.9, -1179.1, 6653.1], "area": 0, "raw": null, "script": "dng_npc_D07_01_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_007_02", "at": [3395.1, -1179.1, 6621.0], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_008", "at": [3264.6, -306.7, 23914.4], "area": 1, "raw": null, "script": "dng_npc_D07_01_02", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_009", "at": [3120.7, -1215.2, 7367.8], "area": null, "raw": null, "script": "dng_npc_D07_01_03", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_011", "at": [1676.3, -1179.1, 6628.5], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_012", "at": [5163.8, -293.8, 25154.5], "area": 1, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "npc_013", "at": [1760.6, -1179.1, 6738.8], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "npc_014", "at": [5348.9, -293.8, 25154.5], "area": 1, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 15, "name": "npc_015", "at": [782.5, -1179.1, 8135.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_1", "at": [1323.4, -1034.2, 9832.6], "area": 0, "raw": null, "script": "collision/f_0156_001", "function": "w_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_2", "at": [1306.8, -394.8, 18501.6], "area": 1, "raw": null, "script": "collision/f_0156_001", "function": "w_2"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "watashi_access", "at": [2954.9, -1179.1, 7264.7], "area": null, "raw": null, "script": "collision/f_0156_001", "function": "watashi_access"}
+      ]
+    }
+  ]
+}

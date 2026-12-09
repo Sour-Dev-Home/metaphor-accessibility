@@ -1,0 +1,31 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0170_031",
+      "maps": [248],
+      "nav": {"tiles": 120, "cells": 18857, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 4004, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 18857, "min": [-2876.6, -20.0, -2442.1], "max": [2883.4, 4.0, 4457.9]}
+      ],
+      "gaps": [],
+      "volumes": [
+        {"name": "Entrance_Message", "function": null, "kind": null, "requires": null, "done": null, "at": [0.0, 0.0, -636.8], "size": [100.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "Message_Selection", "function": null, "kind": null, "requires": null, "done": null, "at": [0.0, 111.1, -1868.5], "size": [900.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "stop", "function": null, "kind": null, "requires": null, "done": null, "at": [0.0, 0.0, 2066.9], "size": [800.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.0, -668.7], "area": 0},
+        {"index": 1, "at": [6.6, 0.0, 1648.9], "area": 0}
+      ],
+      "doors": [],
+      "objects": [
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "Entrance_Message", "at": [0.0, 0.0, -636.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "Message_Selection", "at": [0.0, 111.1, -1868.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "stop", "at": [0.0, 0.0, 2066.9], "area": 0, "raw": null, "script": null, "function": null}
+      ]
+    }
+  ]
+}
