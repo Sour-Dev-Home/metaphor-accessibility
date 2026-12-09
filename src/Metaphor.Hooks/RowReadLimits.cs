@@ -35,7 +35,8 @@ internal static class RowReadLimits
 
     /// <summary>The cursor hook's reads at fixed offsets Core names in a screen's owner (#1397): modes, dev-mode owner
     /// states, the shop quantity box, the Calendar month, a settings page's working copy, the level-up screen, Key
-    /// Configuration's fields and cells, and battle's item rows. The furthest real read ends at 0x44c0, battle's item
+    /// Configuration's fields and cells, and battle's item rows; and the capture probes' reads of the Key Configuration
+    /// choice (CaptureProbes.KeyConfigWait). The furthest real read ends at 0x44c0, battle's item
     /// list's logged span (game build 548ddc95…, Steam 18330018), inside the same 32 KiB as <see cref="Lists"/>; the
     /// longest is battle's item rows, 511 of 8 bytes, rounded up to 4 KiB. No rows: <see cref="Outside"/> takes no
     /// count.</summary>

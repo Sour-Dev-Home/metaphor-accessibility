@@ -48,7 +48,7 @@ internal sealed class ShopQuantityListener : IGameHook, IObserves4WithResult
         log?.MenuNote(string.Create(CultureInfo.InvariantCulture,
             $"quantity this=0x{choice:x} class={type ?? "?"} count={Text(count)} price={Text(price)}"));
         // Only the quantity choice's own fields are spoken: another class at this slot would mean a misread.
-        if (type == ShopRows.QuantityClass)
+        if (CursorScreens.IdOf(type) == CursorScreenId.ShopQuantity)
         {
             quantity?.Stepped(count ?? -1, price ?? -1);
         }
