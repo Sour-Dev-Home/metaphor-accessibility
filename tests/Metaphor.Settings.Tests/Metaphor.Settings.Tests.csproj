@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\tools\Metaphor.SettingsReference\Metaphor.SettingsReference.csproj" />
+    <!-- The recording's replayer and determinism check (#1872). -->
+    <ProjectReference Include="..\..\tools\Metaphor.Replay\Metaphor.Replay.csproj" />
     <!-- The whole mod composed over fake game reads (ADR 0026). -->
     <ProjectReference Include="..\..\src\Metaphor.Composition\Metaphor.Composition.csproj" />
     <!-- The virtual walk of the field (#1871): its fake game, test maps, players and summaries. -->

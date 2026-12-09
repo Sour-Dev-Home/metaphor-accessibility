@@ -151,6 +151,12 @@
           "Metaphor.Composition": "[1.0.0, )"
         }
       },
+      "metaphor.replay": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Composition": "[1.0.0, )"
+        }
+      },
       "metaphor.settingsreference": {
         "type": "Project",
         "dependencies": {
