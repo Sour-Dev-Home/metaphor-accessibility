@@ -1,0 +1,74 @@
+using Metaphor.StoryFlags;
+
+namespace Metaphor.Core.Tests.StoryFlags;
+
+/// <summary>Objective rows' setters (#1870): a row ends when the next row's flag is set, every event setting that flag
+/// is a setter, a row none ends is an explicit unknown. Made-up rows, flags and events only.</summary>
+[Trait("Category", "Unit")]
+public sealed class RowSettersTests
+{
+    private static StoryEvent Event(string id, int[]? sets = null, int[]? needs = null, int[]? needsOff = null) =>
+        new(new StoryNode("s.cnut", id, needs ?? [], needsOff ?? [], sets ?? [], [], [], null), "walk-in",
+            new EventPlace("f_0001_001", "volume", id, ["collision_001"]));
+
+    private static readonly int[] Flags = [0x100, 0x101, 0x102, 0x103];
+
+    [Fact]
+    public void ARowEndsWhenTheNextRowsFlagIsSet()
+    {
+        var events = new[] { Event("a", sets: [0x102]), Event("b", sets: [0x102, 0x50]), Event("c", sets: [0x101]) };
+
+        var rows = RowSetters.For(Flags, events, 1, 3);
+
+        Assert.Equal([1, 2, 3], rows.Select(r => r.Row));
+        Assert.Equal(["a", "b"], rows[0].Setters.Select(e => e.Node.Function));
+        Assert.Empty(rows[1].Setters);
+        Assert.Null(rows[1].Later);
+        Assert.Null(rows[2].EndedBy);
+    }
+
+    [Fact]
+    public void ARowWhoseNextFlagNoEventSetsEndsWithALaterOne()
+    {
+        var events = new[] { Event("a", sets: [0x103, 0x103]) };
+
+        var row = RowSetters.For(Flags, events, 1, 1)[0];
+
+        Assert.Equal(0x102, row.EndedBy);
+        Assert.Equal(0x103, row.Later);
+        Assert.Equal(["a"], row.Setters.Select(e => e.Node.Function));
+    }
+
+    [Fact]
+    public void RowsPastTheTableAreLeftOut() =>
+        Assert.Equal([2, 3], RowSetters.For(Flags, [], 2, 40).Select(r => r.Row));
+
+    [Fact]
+    public void TheFlagsSettersNeedAreSetOrUnset()
+    {
+        var events = new[] { Event("a", sets: [0x102], needs: [0x60], needsOff: [0x61]), Event("b", sets: [0x60]) };
+        var rows = RowSetters.For(Flags, events, 1, 1);
+
+        var needed = RowSetters.Needed(rows, events);
+
+        Assert.Equal(new Dictionary<int, int> { [0x60] = 1 }, needed.Set);
+        Assert.Equal([0x61], needed.Unset);
+        Assert.Equal([0x61], RowSetters.TestedUnset(events));
+    }
+
+    [Fact]
+    public void TheJsonMarksARowNoEventEndsAsUnknown()
+    {
+        var events = new[] { Event("a", sets: [0x102]) };
+        var rows = RowSetters.For(Flags, events, 1, 3);
+
+        var json = RowWriter.Json(rows, RowSetters.Needed(rows, events),
+            [new UnknownSetter("s.cnut", "f", new UnknownFlag("BitOn", 3))], [0x61]).Replace("\r\n", "\n", StringComparison.Ordinal);
+
+        Assert.Contains("\"endedBy\": \"0x103\",", json, StringComparison.Ordinal);
+        Assert.Contains("\"reason\": \"no event sets it or any later row flag\",\n        \"allUnknownBitOnCallSites\": 1", json,
+            StringComparison.Ordinal);
+        Assert.Contains("\"key\": \"a\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"testedUnset\": [\n    \"0x61\"", json, StringComparison.Ordinal);
+    }
+}

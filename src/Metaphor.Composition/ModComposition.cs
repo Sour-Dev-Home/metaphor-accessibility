@@ -78,7 +78,7 @@ public static class ModComposition
         // the text-timed length word (docs/findings/lip-sync-length-word.md).
         var library = new MessageLibrary();
         var barks = new PartVoiceLengthSource(reads.OpenArchive, line => log?.Requested("BarkLengths", line));
-        var voiceClock = new DialogueVoiceClock(() => Environment.TickCount64, reads.Voice)
+        var voiceClock = new DialogueVoiceClock(reads.Clock, reads.Voice)
         {
             Clip = hash => settings.Current.IsOn(SpeechPolicySetting.VoiceHold) &&
                 library.FindByLabelHash(hash) is { } message ? barks.Clip(reads.VoiceLanguage(), message.Text) : null,
@@ -198,6 +198,8 @@ public static class ModComposition
             PickupTaken = reads.PickupTaken,
             CalendarEventLabels = reads.CalendarEventLabels,
             OpenArchive = reads.OpenArchive,
+            Clock = reads.Clock,
+            Background = reads.Background,
             SettingsStore = store ?? new NoSettingsStore(),
             GameVolume = gameVolume ?? NoVolumeDuck.Instance,
             Rumble = reads.PadMotors is { } motors

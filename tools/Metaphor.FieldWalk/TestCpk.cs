@@ -2,12 +2,12 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
 
-namespace Metaphor.Settings.Tests;
+namespace Metaphor.FieldWalk;
 
-/// <summary>A small CPK archive written in memory, for tests that open the archive through the composed modules. Format
-/// as Metaphor.Core.Tests' CpkArchiveTests writes it: an @UTF table of contents at 0x100 and the content from 0x400.
-/// Not a copy of any game file.</summary>
-internal static class TestCpk
+/// <summary>A small CPK archive written in memory, for tests and virtual walks that open the archive through the
+/// composed modules. Format as Metaphor.Core.Tests' CpkArchiveTests writes it: an @UTF table of contents at 0x100 and
+/// the content from 0x400. Not a copy of any game file.</summary>
+public static class TestCpk
 {
     private sealed record Column(string Name, byte Type, bool PerRow, object? Default = null);
 

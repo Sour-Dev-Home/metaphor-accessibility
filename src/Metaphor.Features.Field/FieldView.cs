@@ -153,7 +153,8 @@ public interface IFieldReads
     /// <summary>The units of <paramref name="lists"/> (pickups #949, #950; objects #949) around
     /// <paramref name="around"/>, a view <see cref="Read"/> returned, in the order of the flags. Only
     /// <see cref="OptInListsGate"/> calls it, and only for the lists whose setting is on, so with a setting off none of
-    /// its list's memory is read (#1127).</summary>
+    /// its list's memory is read (#1127). The one exception is dev mode's <see cref="WorldModelCompare"/> (#1869),
+    /// which reads both lists once a map has settled.</summary>
     IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists) => [];
 
     /// <summary>The map's id, or null when it can't be read.</summary>

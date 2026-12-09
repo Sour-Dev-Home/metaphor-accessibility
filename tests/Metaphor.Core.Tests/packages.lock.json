@@ -143,6 +143,13 @@
           "Metaphor.Core": "[1.0.0, )"
         }
       },
+      "metaphor.fieldgeometry": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Core": "[1.0.0, )",
+          "Metaphor.Features.Field": "[1.0.0, )"
+        }
+      },
       "metaphor.hrtfdata": {
         "type": "Project",
         "dependencies": {
@@ -163,6 +170,7 @@
         "type": "Project",
         "dependencies": {
           "Metaphor.Features.Field": "[1.0.0, )",
+          "Metaphor.FieldGeometry": "[1.0.0, )",
           "Metaphor.ScriptTable": "[1.0.0, )"
         }
       },

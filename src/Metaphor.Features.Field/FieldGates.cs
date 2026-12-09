@@ -21,7 +21,7 @@ internal static class FieldGates
         // of their own only while field.examinePoints is on (#949). A person takes their NpcName.msg name only while
         // field.peopleNames is on, and a door its place only while field.doorNames is on (#687; #1619 adds the data's).
         var examinePoints = ExaminePointSource.FromArchive(
-            context.OpenArchive, line => log?.FieldRead(line));
+            context.OpenArchive, line => log?.FieldRead(line), context.Background);
         Func<string, string?> pointWords =
             hash => ExamineNamesGate.Words(context.Library.FindByLabelHash(hash), cleaner.Clean);
         // Free roam also ends while the settings menu is open and asks for quiet (#1446), so every sound that goes through
