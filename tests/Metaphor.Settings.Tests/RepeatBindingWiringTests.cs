@@ -80,6 +80,58 @@ public sealed class RepeatBindingWiringTests
         Assert.Equal(before, announcer.Said.Count);
     }
 
+    // #1761: battle's skill list speaks through its own output, tapped for the row memory; X there does nothing in the
+    // game (docs/raw-sources/battle-skill-list-x-press-by-log-2026-12-08.md). Nothing leaves the list when it closes back
+    // to the command wheel, where X is Wield Arms, so the row goes once the list's cursor is no longer called.
+    [Fact]
+    public void XOnABattleSkillListRowSaysTheRowAgainAndNothingOnceTheListIsGone()
+    {
+        var (composed, frame) = Compose(RowOn);
+        // A battle: the menus read closed, the list fetches its first row's name (whose text no file here holds), and
+        // says that row by its position.
+        composed.Screens.MenusRead(open: false);
+        composed.Events.Resolved(new SerialResolved(6749, BattleListFocus.NameFlags));
+        var input = new CursorInput(0xa0, ClassRva: 0x100, 0x1, Result: 1, Top: 0, Row: 0, Flags: 0x46,
+            BattleListFocus.SkillList.ScreenClass, Count: 2);
+        composed.Cursors.Handled(input);
+        var row = announcer.Said[^1].Text;
+        Assert.Equal("Skills, 1 of 2", row);
+        var before = announcer.Said.Count;
+
+        // The game calls the shown list's cursor each frame.
+        composed.Cursors.Handled(input);
+        Press(frame, X);
+
+        Assert.Equal(before + 1, announcer.Said.Count);
+        Assert.Equal(row, announcer.Said[^1].Text);
+
+        // Back on the command wheel: the list's cursor goes quiet.
+        Thread.Sleep((int)CursorEvents.QuietMilliseconds + 100);
+        before = announcer.Said.Count;
+        Press(frame, X);
+
+        Assert.Equal(before, announcer.Said.Count);
+    }
+
+    // #1761: only battle screens are forgotten when their cursor goes quiet; another screen shown outside the menus
+    // keeps its row.
+    [Fact]
+    public void XOnTheDifficultyListSaysTheRowAgainAfterItsCursorGoesQuiet()
+    {
+        var (composed, frame) = Compose(RowOn);
+        composed.Screens.MenusRead(open: false);
+        composed.Cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, 0x1, Result: 1, Top: 1, Row: 0, Flags: 0x46,
+            DifficultyFocus.Screen.ScreenClass, Count: 5));
+        var row = announcer.Said[^1].Text;
+        Thread.Sleep((int)CursorEvents.QuietMilliseconds + 100);
+        var before = announcer.Said.Count;
+
+        Press(frame, X);
+
+        Assert.Equal(before + 1, announcer.Said.Count);
+        Assert.Equal(row, announcer.Said[^1].Text);
+    }
+
     [Fact]
     public void TheRepeatSaysNothingWhileKeyConfigurationWaitsForAKeyUntilEscapeCancels()
     {
