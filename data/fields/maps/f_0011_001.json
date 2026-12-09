@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0011_001",
+      "maps": [20],
+      "nav": {"tiles": 28, "cells": 1865, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 527, "sourceTail": [0, 0], "smallAreas": 8, "smallCells": 137},
+      "areas": [
+        {"id": 0, "cells": 1091, "min": [-226.1, 71.9, -774.2], "max": [153.9, 98.9, 585.8]},
+        {"id": 1, "cells": 356, "min": [313.9, 71.9, -1094.2], "max": [513.9, 71.9, -434.2]},
+        {"id": 2, "cells": 136, "min": [-446.1, 71.9, -1094.2], "max": [-366.1, 71.9, -194.2]},
+        {"id": 3, "cells": 77, "min": [973.9, 44.9, -174.2], "max": [1113.9, 44.9, 5.8]},
+        {"id": 4, "cells": 68, "min": [1613.9, 44.9, -494.2], "max": [1773.9, 44.9, -314.2]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [153.9, 71.9, -514.2], "end": [313.9, 71.9, -514.2], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-206.1, 71.9, -774.2], "end": [-366.1, 71.9, -774.2], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-226.1, 71.9, -114.2], "end": [-386.1, 71.9, -234.2], "across": 200.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 3, "start": [513.9, 71.9, -454.2], "end": [973.9, 44.9, -174.2], "across": 538.5, "rise": -27.0, "surface": false, "wall": false, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_003", "function": "Col_Bed", "kind": 2, "requires": null, "done": null, "at": [1604.6, 69.0, -140.0], "size": [250.0, 375.0, 100.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_001", "function": "Col_BarToCorridor", "kind": 1, "requires": null, "done": null, "at": [304.3, 150.0, 345.3], "size": [243.0, 182.0, 350.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_002", "function": "Col_CorridorToBar", "kind": 1, "requires": null, "done": null, "at": [1245.3, 92.0, -472.5], "size": [243.0, 182.0, 182.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_004", "function": "Col_action01", "kind": 2, "requires": null, "done": null, "at": [1877.5, 47.9, -401.7], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 4, "to": null},
+        {"name": "collision_013", "function": "Col_MariaRoom", "kind": 2, "requires": null, "done": null, "at": [1231.5, 43.0, -771.9], "size": [150.0, 200.0, 100.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_014", "function": "Col_HulkenbergRoom", "kind": 2, "requires": null, "done": null, "at": [1486.7, 43.0, -771.9], "size": [150.0, 200.0, 100.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_015", "function": "Col_WallPicture", "kind": 2, "requires": "0x21b", "done": null, "at": [-345.0, 0.0, 54.2], "size": [300.0, 100.0, 100.0], "turn": -90.0, "area": 0, "to": null},
+        {"name": "collision_016", "function": "Col_Foodstuff", "kind": 2, "requires": null, "done": null, "at": [179.5, 0.0, -1025.3], "size": [200.0, 326.0, 100.0], "turn": 0.0, "area": 1, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.0, 95.0], "area": 0},
+        {"index": 1, "at": [0.0, 0.0, 393.0], "area": 0},
+        {"index": 2, "at": [103.6, 5.0, 348.8], "area": 0},
+        {"index": 3, "at": [-111.2, 0.0, -434.4], "area": 0},
+        {"index": 4, "at": [45.6, 0.0, 18.0], "area": 0},
+        {"index": 5, "at": [1245.5, 43.0, -632.8], "area": null},
+        {"index": 6, "at": [1631.6, 43.0, -406.6], "area": 4},
+        {"index": 7, "at": [1631.6, 43.0, -382.3], "area": 4},
+        {"index": 8, "at": [1632.9, 43.0, -633.8], "area": null},
+        {"index": 9, "at": [1840.4, 154.5, -75.2], "area": null},
+        {"index": 10, "at": [0.0, 0.0, -410.6], "area": 0},
+        {"index": 11, "at": [1601.9, 133.0, -117.1], "area": null}
+      ],
+      "doors": [
+        {"id": 21, "name": "INN01_KING02", "label": "AE6780BA3C6344EF75B807C9740F134A", "at": [0.8, 0.0, 681.1], "to": {"map": 2, "position": 4, "field": "f_0001_002", "at": [-25744.4, -2143.0, 5934.6]}},
+        {"id": 22, "name": "INN01_Goto_Bedroom", "label": "62CAC2C97FCE0FEA581979F272588CD7", "at": [1638.4, 43.0, -566.7], "to": null}
+      ]
+    }
+  ]
+}

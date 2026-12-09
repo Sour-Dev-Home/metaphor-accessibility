@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0013_003",
+      "maps": [36],
+      "nav": {"tiles": 8, "cells": 490, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 720, "sourceTail": [0, 0], "smallAreas": 2, "smallCells": 49},
+      "areas": [
+        {"id": 0, "cells": 283, "min": [152.0, 1.1, -335.8], "max": [312.0, 1.1, 404.2]},
+        {"id": 1, "cells": 85, "min": [-508.0, 1.1, 64.2], "max": [-168.0, 1.1, 404.2]},
+        {"id": 2, "cells": 73, "min": [-108.0, 1.1, -95.8], "max": [-8.0, 1.1, 304.2]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [152.0, 1.1, 384.2], "end": [-168.0, 1.1, 384.2], "across": 320.0, "rise": 0.0, "surface": true, "wall": false, "crossable": true},
+        {"from": 0, "to": 2, "start": [152.0, 1.1, 64.2], "end": [-8.0, 1.1, 64.2], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 2, "start": [-168.0, 1.1, 384.2], "end": [-28.0, 1.1, 304.2], "across": 161.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_001", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [108.5, 0.0, 5.0], "size": [182.0, 243.0, 243.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_002", "function": "Col_Action01", "kind": 2, "requires": null, "done": null, "at": [-222.0, 0.0, 44.0], "size": [213.0, 303.0, 100.0], "turn": 0.0, "area": 2, "to": null},
+        {"name": "collision_003", "function": "Col_Action02", "kind": 2, "requires": null, "done": null, "at": [-245.0, 0.0, -244.0], "size": [176.0, 231.0, 100.0], "turn": 0.0, "area": 2, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [-9.0, 0.0, 217.4], "area": 2}
+      ],
+      "doors": [
+        {"id": 1204, "name": "WEAPON01_OCEAN02", "label": "8E569CDA8E958EA1253034D07B2DE08D", "at": [-15.0, 0.0, 410.0], "to": {"map": 9, "position": 2, "field": "f_0003_002", "at": [-1236.8, -1651.3, 27374.0]}}
+      ]
+    }
+  ]
+}

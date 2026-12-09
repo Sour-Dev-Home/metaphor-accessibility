@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0011_010",
+      "maps": [28],
+      "nav": {"tiles": 49, "cells": 9013, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 82, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 8308, "min": [-1268.8, 2.3, -1276.7], "max": [871.2, 2.3, 703.3]},
+        {"id": 1, "cells": 705, "min": [-448.8, 2.3, -276.7], "max": [431.2, 2.3, 283.3]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-568.8, 2.3, 23.3], "end": [-448.8, 2.3, 123.3], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [551.2, 2.3, 163.3], "end": [431.2, 2.3, 263.3], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [71.2, 2.3, -436.7], "end": [71.2, 2.3, -276.7], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-568.8, 2.3, -196.7], "end": [-428.8, 2.3, 103.3], "across": 331.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_000", "function": null, "kind": null, "requires": null, "done": null, "at": [445.5, 66.9, 328.2], "size": [303.0, 200.0, 200.0], "turn": 38.0, "area": 1, "to": null},
+        {"name": "collision_001", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [-547.9, 30.9, -119.1], "size": [250.0, 400.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_002", "function": "Col_ShowCase01", "kind": 2, "requires": null, "done": null, "at": [191.0, 0.0, -324.0], "size": [250.0, 250.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_003", "function": "Col_ShowCase02", "kind": 2, "requires": null, "done": null, "at": [171.1, 0.0, 22.3], "size": [300.0, 300.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_004", "function": "Col_ShowCase03", "kind": 2, "requires": null, "done": null, "at": [-193.8, 0.0, 22.3], "size": [250.0, 250.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_005", "function": "Col_Crystal", "kind": 2, "requires": null, "done": null, "at": [-106.7, 0.0, -264.7], "size": [250.0, 250.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_006", "function": null, "kind": null, "requires": null, "done": null, "at": [71.5, 0.0, 441.8], "size": [187.0, 300.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_007", "function": "Col_ShowWindowRight", "kind": 2, "requires": null, "done": null, "at": [-296.3, 0.0, 430.0], "size": [220.0, 300.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [367.0, 0.0, 226.9], "area": 1},
+        {"index": 1, "at": [0.0, 0.0, -220.8], "area": 1}
+      ],
+      "doors": [
+        {"id": 1, "name": "MADOUKI01_KING01", "label": "66A72C872CC7E005370FBD6EA6ABC03A", "at": [483.3, 0.0, 335.4], "to": {"map": 1, "position": 7, "field": "f_0001_001", "at": [-2498.2, 24.0, 9130.7]}}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0006_006",
+      "maps": [229],
+      "nav": {"tiles": 363, "cells": 69708, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 10559, "sourceTail": [0, 0], "smallAreas": 19, "smallCells": 249},
+      "areas": [
+        {"id": 0, "cells": 68379, "min": [-1496.3, -57.6, -661.7], "max": [1503.7, 80.4, 10418.3]},
+        {"id": 1, "cells": 369, "min": [943.7, -12.6, 9538.3], "max": [1643.7, 2.4, 10518.3]},
+        {"id": 2, "cells": 367, "min": [-576.3, -9.6, 10658.3], "max": [503.7, 2.4, 10798.3]},
+        {"id": 3, "cells": 344, "min": [-1636.3, -12.6, 9558.3], "max": [-996.3, 2.4, 10458.3]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [1143.7, -0.6, 9798.3], "end": [1343.7, 2.4, 9918.3], "across": 233.2, "rise": 3.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [1003.7, -0.6, 9978.3], "end": [1203.7, 2.4, 10098.3], "across": 233.2, "rise": 3.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-356.3, 2.4, 10418.3], "end": [-356.3, 2.4, 10658.3], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [243.7, -0.6, 10418.3], "end": [243.7, 2.4, 10658.3], "across": 240.0, "rise": 3.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 3, "start": [-1396.3, 2.4, 9478.3], "end": [-1596.3, 2.4, 9598.3], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 3, "start": [-1016.3, -0.6, 9958.3], "end": [-1216.3, 2.4, 10078.3], "across": 233.2, "rise": 3.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 2, "start": [963.7, -9.6, 10518.3], "end": [503.7, -9.6, 10738.3], "across": 509.9, "rise": 0.0, "surface": true, "wall": false, "crossable": true},
+        {"from": 2, "to": 3, "start": [-576.3, -3.6, 10698.3], "end": [-1056.3, -12.6, 10458.3], "across": 536.7, "rise": -9.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_001", "function": "Col_LeftMural_01", "kind": 2, "requires": null, "done": null, "at": [1430.1, -38.3, 1802.0], "size": [1400.0, 400.0, 100.0], "turn": 90.0, "area": 0, "to": null},
+        {"name": "collision_002", "function": "Col_LeftMural_02", "kind": 2, "requires": null, "done": null, "at": [1430.0, -32.1, 4100.0], "size": [1400.0, 400.0, 100.0], "turn": 90.0, "area": 0, "to": null},
+        {"name": "collision_003", "function": "Col_LeftMural_03", "kind": 2, "requires": null, "done": null, "at": [1430.0, -33.6, 6348.0], "size": [1400.0, 400.0, 100.0], "turn": 90.0, "area": 0, "to": null},
+        {"name": "collision_004", "function": "Col_CenterMural", "kind": 2, "requires": null, "done": null, "at": [1096.2, -1.0, 9912.7], "size": [1200.0, 200.0, 100.0], "turn": 52.0, "area": 0, "to": null},
+        {"name": "collision_005", "function": "Col_CenterMural", "kind": 2, "requires": null, "done": null, "at": [2.9, -1.0, 10429.3], "size": [1200.0, 200.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_006", "function": "Col_CenterMural", "kind": 2, "requires": null, "done": null, "at": [-1108.8, -1.0, 9914.2], "size": [1200.0, 200.0, 100.0], "turn": -52.0, "area": 0, "to": null},
+        {"name": "collision_007", "function": "Col_RightMural_01", "kind": 2, "requires": null, "done": null, "at": [-1430.0, -32.1, 1806.0], "size": [1400.0, 400.0, 100.0], "turn": 270.0, "area": 0, "to": null},
+        {"name": "collision_008", "function": "Col_RightMural_02", "kind": 2, "requires": null, "done": null, "at": [-1430.0, -33.6, 4073.6], "size": [1400.0, 400.0, 100.0], "turn": 270.0, "area": 0, "to": null},
+        {"name": "collision_009", "function": "Col_RightMural_03", "kind": 2, "requires": null, "done": null, "at": [-1430.0, -33.7, 6348.0], "size": [1400.0, 400.0, 100.0], "turn": 270.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [43.0, 2.8, -395.0], "area": 0},
+        {"index": 1, "at": [14.3, -0.7, 7011.3], "area": 0}
+      ],
+      "doors": [
+        {"id": 601, "name": "FOREST05_Goto_worship", "label": "6EDD56D424E6B7173A6A217A1F081E3C", "at": [0.0, 77.0, -800.0], "to": {"map": 228, "position": 1, "field": "f_0006_005", "at": [13.4, 0.5, 8691.6]}}
+      ]
+    }
+  ]
+}

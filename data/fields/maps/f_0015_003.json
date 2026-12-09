@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0015_003",
+      "maps": [51],
+      "nav": {"tiles": 19, "cells": 1265, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 2172, "sourceTail": [0, 0], "smallAreas": 1, "smallCells": 32},
+      "areas": [
+        {"id": 0, "cells": 1024, "min": [-583.8, 2.2, -592.8], "max": [596.2, 2.2, 267.2]},
+        {"id": 1, "cells": 209, "min": [-423.8, 2.2, -412.8], "max": [156.2, 2.2, 247.2]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-543.8, 2.2, -492.8], "end": [-423.8, 2.2, -392.8], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [16.2, 2.2, -72.8], "end": [-103.8, 2.2, 27.2], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_001", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [-173.1, 20.0, -246.7], "size": [200.0, 200.0, 150.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_002", "function": "Col_Swords", "kind": 2, "requires": null, "done": null, "at": [-262.9, 20.7, -471.8], "size": [304.0, 200.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_003", "function": "Col_Smith", "kind": 2, "requires": null, "done": null, "at": [-538.4, 0.0, -190.4], "size": [426.0, 304.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_004", "function": "Col_WeaponStop", "kind": 1, "requires": null, "done": null, "at": [335.4, 0.0, 101.3], "size": [100.0, 487.0, 100.0], "turn": 0.0, "area": null, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [-9.0, 0.0, 158.2], "area": 1},
+        {"index": 1, "at": [45.1, 0.0, 101.3], "area": 1}
+      ],
+      "doors": [
+        {"id": 1201, "name": "WEAPON01_MOUNT02", "label": "9ED7281FA8CCDD728D25B9F6BA39E16A", "at": [0.0, 0.0, 374.0], "to": {"map": 15, "position": 2, "field": "f_0005_002", "at": [9763.3, -131.4, 39031.6]}}
+      ]
+    }
+  ]
+}

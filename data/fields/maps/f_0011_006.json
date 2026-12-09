@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0011_006",
+      "maps": [25],
+      "nav": {"tiles": 12, "cells": 688, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 116, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 377, "min": [-167.2, 2.1, 220.5], "max": [172.8, 2.1, 1060.5]},
+        {"id": 1, "cells": 240, "min": [-167.2, 2.1, -499.5], "max": [172.8, 2.1, 160.5]},
+        {"id": 2, "cells": 71, "min": [-7.2, 2.1, -139.5], "max": [72.8, 2.1, 540.5]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-167.2, 2.1, 400.5], "end": [-167.2, 2.1, 160.5], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [172.8, 2.1, 260.5], "end": [12.8, 2.1, 260.5], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 2, "start": [172.8, 2.1, -39.5], "end": [52.8, 2.1, 60.5], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_001", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [0.1, 2.6, 644.8], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_002", "function": "Col_Books", "kind": 2, "requires": null, "done": null, "at": [0.3, -2.0, -182.6], "size": [426.0, 100.0, 100.0], "turn": 0.0, "area": 2, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, -2.0, 568.2], "area": 2},
+        {"index": 1, "at": [18.4, -2.0, 80.3], "area": 2}
+      ],
+      "doors": [
+        {"id": 1, "name": "MAGIC01_KING02", "label": "AE6780BA3C6344EF75B807C9740F134A", "at": [207.0, 0.0, 101.0], "to": {"map": 2, "position": 8, "field": "f_0001_002", "at": [-15239.3, -1550.0, 14266.2]}}
+      ]
+    }
+  ]
+}

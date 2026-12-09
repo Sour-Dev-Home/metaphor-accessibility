@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0151_009",
+      "maps": [147],
+      "nav": {"tiles": 234, "cells": 37696, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 1446, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 36998, "min": [-15751.4, -1178.9, -3309.7], "max": [1628.6, 993.1, 1550.3]},
+        {"id": 1, "cells": 698, "min": [-9251.4, -398.9, -4469.7], "max": [-8811.4, 27.1, -3529.7]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-8831.4, -482.9, -3309.7], "end": [-8911.4, -383.9, -3529.7], "across": 234.1, "rise": 99.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_000", "function": null, "kind": null, "requires": null, "done": null, "at": [-7446.0, -282.1, -297.8], "size": [500.0, 200.0, 100.0], "turn": 25.0, "area": 0, "to": null},
+        {"name": "collision_002", "function": "GoingtoBed", "kind": 2, "requires": null, "done": null, "at": [-6265.5, -293.0, 342.2], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_003", "function": "ReturnPC", "kind": 1, "requires": null, "done": null, "at": [-13265.0, -564.5, -713.8], "size": [100.0, 1036.0, 446.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_004", "function": "ReturnPC", "kind": 1, "requires": null, "done": null, "at": [-1559.3, 49.2, -45.2], "size": [100.0, 853.0, 446.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_005", "function": "ReturnPC_005", "kind": 1, "requires": null, "done": null, "at": [-5455.6, -307.8, -455.5], "size": [300.0, 650.0, 100.0], "turn": 12.0, "area": 0, "to": null},
+        {"name": "collision_006", "function": null, "kind": null, "requires": null, "done": null, "at": [-7739.1, -249.4, 913.2], "size": [300.0, 2000.0, 100.0], "turn": 26.0, "area": 0, "to": null},
+        {"name": "collision_007", "function": "ReturnPC_007", "kind": 1, "requires": null, "done": null, "at": [-5207.8, -306.7, 710.4], "size": [300.0, 650.0, 100.0], "turn": 12.0, "area": 0, "to": null},
+        {"name": "collision_008", "function": "ReturnPC_008", "kind": 1, "requires": null, "done": null, "at": [-5312.7, -306.7, 120.1], "size": [300.0, 650.0, 100.0], "turn": 12.0, "area": 0, "to": null},
+        {"name": "collision_009", "function": "ReturnPC_009", "kind": 1, "requires": null, "done": null, "at": [-7701.9, -325.8, 113.6], "size": [300.0, 650.0, 100.0], "turn": 26.0, "area": 0, "to": null},
+        {"name": "collision_010", "function": "ReturnPC_010", "kind": 1, "requires": null, "done": null, "at": [-7447.1, -325.8, 686.6], "size": [300.0, 650.0, 100.0], "turn": 26.0, "area": 0, "to": null},
+        {"name": "collision_011", "function": "ReturnPC_011", "kind": 1, "requires": null, "done": null, "at": [-7054.7, -325.8, 1219.0], "size": [300.0, 650.0, 100.0], "turn": 42.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [-5890.0, -315.4, 480.0], "area": 0},
+        {"index": 1, "at": [-5849.4, -314.1, 17.2], "area": 0},
+        {"index": 2, "at": [-5768.9, -313.9, 396.1], "area": 0},
+        {"index": 3, "at": [-5806.6, -313.9, 218.9], "area": 0},
+        {"index": 4, "at": [-7164.0, -329.4, 266.2], "area": 0},
+        {"index": 5, "at": [-6971.0, -325.0, 459.3], "area": 0},
+        {"index": 6, "at": [-6786.4, -326.1, 781.6], "area": 0}
+      ],
+      "doors": []
+    }
+  ]
+}

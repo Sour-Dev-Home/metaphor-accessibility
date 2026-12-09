@@ -127,4 +127,23 @@ public sealed class FieldVerifyTests
             folder.Delete(recursive: true);
         }
     }
+
+    [Fact]
+    // The world model keeps a file per field in data/fields/maps/ (#1869), beside an index with no fields list.
+    public void TheFieldsFolderIncludesItsSubfolders()
+    {
+        var folder = Directory.CreateTempSubdirectory("verify-");
+        try
+        {
+            var maps = folder.CreateSubdirectory("maps");
+            File.WriteAllText(Path.Combine(maps.FullName, "f_test_002.json"), Geometry);
+            File.WriteAllText(Path.Combine(maps.FullName, "index.json"), """{"format": 1, "maps": []}""");
+
+            Assert.Equal(["f_test_002"], FieldData.Load(folder.FullName).FieldsOf(8));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
 }

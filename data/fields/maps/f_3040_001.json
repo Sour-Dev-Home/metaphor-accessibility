@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_3040_001",
+      "maps": [488],
+      "nav": {"tiles": 24, "cells": 2847, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 13256, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 1764, "min": [-424.4, 3.0, 90.0], "max": [575.6, 3.0, 1210.0]},
+        {"id": 1, "cells": 570, "min": [-884.4, 3.0, 90.0], "max": [-704.4, 3.0, 1210.0]},
+        {"id": 2, "cells": 513, "min": [735.6, 3.0, 90.0], "max": [895.6, 3.0, 1210.0]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-424.4, 3.0, 250.0], "end": [-704.4, 3.0, 250.0], "across": 280.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-424.4, 3.0, 850.0], "end": [-704.4, 3.0, 850.0], "across": 280.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [575.6, 3.0, 90.0], "end": [735.6, 3.0, 90.0], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [575.6, 3.0, 970.0], "end": [735.6, 3.0, 970.0], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [],
+      "arrivals": [
+        {"index": 0, "at": [555.0, 0.0, 0.0], "area": 0}
+      ],
+      "doors": []
+    }
+  ]
+}
