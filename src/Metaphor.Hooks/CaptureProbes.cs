@@ -163,7 +163,7 @@ internal sealed class CaptureProbes
     }
 
     // #564: the last Key Configuration choice's rebind state, which no cursor input shows while the game waits for a
-    // key. Five 32-bit reads and one 12-byte read through ModuleMemoryReader.
+    // key. Five 32-bit reads and one 12-byte read at offsets Core names, each through the choice readers below.
     private void KeyConfigWait()
     {
         var choice = keyConfig.Current;
@@ -173,13 +173,25 @@ internal sealed class CaptureProbes
         }
         var staged = new byte[3 * sizeof(int)];
         Write("keyconfig", CaptureLines.KeyConfigWait(
-            choice, ModuleMemoryReader.ReadInt32(choice + SettingsPages.KeyConfigModeOffset),
-            ModuleMemoryReader.ReadInt32(choice + KeyConfigTable.PromptOffset),
-            ModuleMemoryReader.ReadInt32(choice + KeyConfigTable.BindingCellOffset),
-            ModuleMemoryReader.ReadInt32(choice + KeyConfigTable.DeviceOffset),
-            ModuleMemoryReader.ReadInt32(choice + KeyConfigTable.SubTabOffset),
-            ModuleMemoryReader.ReadBytes(choice + KeyConfigTable.StagedOffset, staged) ? staged : []));
+            choice, ReadChoiceInt(choice, SettingsPages.KeyConfigModeOffset),
+            ReadChoiceInt(choice, KeyConfigTable.PromptOffset),
+            ReadChoiceInt(choice, KeyConfigTable.BindingCellOffset),
+            ReadChoiceInt(choice, KeyConfigTable.DeviceOffset),
+            ReadChoiceInt(choice, KeyConfigTable.SubTabOffset),
+            ReadChoiceBytes(choice, KeyConfigTable.StagedOffset, staged) ? staged : []));
     }
+
+    // The Key Configuration choice's only reads (#1397): Core names the offsets, so each reads only when
+    // RowReadLimits.Outside passes it inside RowReadLimits.Fields, the limit the cursor hook reads the same owner in; a
+    // refused read is null or false, as an unreadable one is. One bounded read through ModuleMemoryReader.
+    private static int? ReadChoiceInt(nint choice, int offset) =>
+        RowReadLimits.Outside(RowReadLimits.Fields, offset, sizeof(int)) is null
+            ? ModuleMemoryReader.ReadInt32(choice + offset)
+            : null;
+
+    private static bool ReadChoiceBytes(nint choice, int offset, byte[] into) =>
+        RowReadLimits.Outside(RowReadLimits.Fields, offset, into.Length) is null
+            && ModuleMemoryReader.ReadBytes(choice + offset, into);
 
     private void Zone(nint manager, FieldPose player)
     {
