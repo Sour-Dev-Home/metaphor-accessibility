@@ -1,1 +1,0 @@
-- **A new default is told once, never forced.** If your saved sight zone sound differs from the new recommended one, the settings menu says so once and keeps your choice. (#1662)

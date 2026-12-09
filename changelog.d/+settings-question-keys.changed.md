@@ -1,1 +1,0 @@
-- **Settings questions say how to answer.** A yes or no question in the settings menu ends with "Y or N" on the keyboard or "A or B" on a pad, and asks again with it. (#1662)
