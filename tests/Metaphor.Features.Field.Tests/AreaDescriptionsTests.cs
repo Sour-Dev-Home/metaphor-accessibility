@@ -142,8 +142,38 @@ public sealed class AreaDescriptionsTests
     [InlineData("""{ "chapters": [ { "maps": [] } ] }""")]
     [InlineData("""{ "chapters": [ { "chapter": 1, "maps": [] }, { "chapter": 1, "maps": [] } ] }""")]
     [InlineData("""{ "maps": [] }""")]
+    [InlineData("""{ "chapters": [ { "chapter": 1, "maps": [ { "map": 1, "description": "a", "draft": "yes" } ] } ] }""")]
     public void AFileBreakingTheSchemaIsRefused(string json) =>
         Assert.Throws<FormatException>(() => AreaDescriptions.Parse(json));
+
+    // A row marked draft was written from the map data, not from play, and waits for a correction by ear; P says it
+    // the same way, and a row without the mark isn't a draft.
+    [Fact]
+    public void ADraftRowIsMarkedAndStillSaid()
+    {
+        var descriptions = AreaDescriptions.Parse("""
+            { "chapters": [ { "chapter": 1, "maps": [
+              { "map": 137, "description": "A wide desert.", "draft": true },
+              { "map": 151, "description": "A long road.", "draft": false },
+              { "map": 1, "description": "A street." }
+            ] } ] }
+            """);
+
+        Assert.True(descriptions.IsDraft(137));
+        Assert.False(descriptions.IsDraft(151));
+        Assert.False(descriptions.IsDraft(1));
+        Assert.False(descriptions.IsDraft(999));
+        Assert.Equal("A wide desert.", descriptions.Of(137));
+    }
+
+    // #698: every chapter 1 field up to the first boss whose map data the repository holds has a description.
+    [Fact]
+    public void EveryChapterOneMapUpToTheFirstBossHasADescription()
+    {
+        var shipped = AreaDescriptions.Shipped(_ => { });
+
+        Assert.All([1, 2, 3, 26, 58, 137, 138, 150, 151, 389], map => Assert.False(string.IsNullOrWhiteSpace(shipped.Of(map))));
+    }
 
     [Fact]
     public void TheShippedFileLoadsWithinTheCapAndListsChapterOnesMaps()

@@ -1,3 +1,4 @@
+using Metaphor.Core;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 
@@ -153,6 +154,130 @@ public sealed class FieldResultTests
 
     [Fact]
     public void ItsAnnouncerIsTheOneGiven() => Assert.Same(announcer, result.Announcer);
+
+    private const int Herb = 0x4001;
+    private const int Ore = 0x4002;
+
+    private bool itemsOn = true;
+
+    // A result told of the grants (timed by the test's clock) and naming two made-up items.
+    private (FieldResult Result, FieldRewardGrants Grants) WithItems()
+    {
+        var grants = new FieldRewardGrants(() => now);
+        var named = new FieldResult(purse, party, announcer, () => on)
+        {
+            Grants = grants,
+            ItemsOn = () => itemsOn,
+            ItemName = id => id switch
+            {
+                Herb => "Healing Herb",
+                Ore => "Copper Ore",
+                _ => null,
+            },
+        };
+        return (named, grants);
+    }
+
+    private string? Step(FieldResult target, bool defeated = false, long by = FieldStrikes.CheckIntervalMilliseconds)
+    {
+        now += by;
+        return target.Step(now, defeated);
+    }
+
+    [Fact]
+    public void TheItemsGrantedByTheDefeatFollowTheNumbers()
+    {
+        var (named, grants) = WithItems();
+        Step(named);
+        Award();
+        grants.Granted(new FieldRewardGrant([new FieldRewardItem(Herb, 1), new FieldRewardItem(Ore, 2)]));
+        Assert.Null(Step(named, defeated: true));
+
+        Assert.Equal(Expected + ". Items: Healing Herb, 2 Copper Ore", Step(named, by: FieldResult.SettleMilliseconds));
+    }
+
+    [Fact]
+    public void ItemsAreSaidAloneWhenNothingRose()
+    {
+        var (named, grants) = WithItems();
+        Step(named);
+        grants.Granted(new FieldRewardGrant([new FieldRewardItem(Herb, 1)]));
+        Step(named, defeated: true);
+
+        Assert.Equal("Result. Items: Healing Herb", Step(named, by: FieldResult.SettleMilliseconds));
+    }
+
+    [Fact]
+    public void AGrantLongBeforeTheDefeatIsNotItsItems()
+    {
+        var (named, grants) = WithItems();
+        Step(named);
+        grants.Granted(new FieldRewardGrant([new FieldRewardItem(Herb, 1)]));
+        Step(named, by: FieldResult.ItemLeadMilliseconds);
+        Award();
+        Step(named, defeated: true);
+
+        Assert.Equal(Expected, Step(named, by: FieldResult.SettleMilliseconds));
+    }
+
+    [Fact]
+    public void ADefeatsItemsAreSaidOnce()
+    {
+        var (named, grants) = WithItems();
+        Step(named);
+        grants.Granted(new FieldRewardGrant([new FieldRewardItem(Herb, 1)]));
+        Step(named, defeated: true);
+        Step(named, by: FieldResult.SettleMilliseconds);
+        Step(named, defeated: true);
+
+        Assert.Null(Step(named, by: FieldResult.SettleMilliseconds));
+    }
+
+    [Fact]
+    public void AReadAfterTheWaitStillSaysTheItems()
+    {
+        var (named, grants) = WithItems();
+        Step(named);
+        Award();
+        grants.Granted(new FieldRewardGrant([new FieldRewardItem(Herb, 1)]));
+        Step(named, defeated: true);
+        purse.Money += 1000;
+
+        Assert.Equal(Expected + ". Items: Healing Herb", Step(named, by: FieldResult.WaitMilliseconds + 1));
+    }
+
+    [Fact]
+    public void WithItemsOffOnlyTheNumbersAreSaidAndTheItemsAreDropped()
+    {
+        var (named, grants) = WithItems();
+        itemsOn = false;
+        Step(named);
+        Award();
+        grants.Granted(new FieldRewardGrant([new FieldRewardItem(Herb, 1)]));
+        Step(named, defeated: true);
+
+        Assert.Equal(Expected, Step(named, by: FieldResult.SettleMilliseconds));
+        Assert.Empty(grants.Take(0));
+    }
+
+    [Fact]
+    public void WithoutGrantsOnlyTheNumbersAreSaid()
+    {
+        Step();
+        Award();
+        Step(defeated: true);
+
+        Assert.Equal(Expected, Step(by: FieldResult.SettleMilliseconds));
+    }
+
+    [Fact]
+    public void ItemsNameEachWithItsCountAboveOne() =>
+        Assert.Equal("Items: Healing Herb, 3 unnamed item",
+            FieldResult.Says([new FieldRewardItem(Herb, 1), new FieldRewardItem(0x4999, 3)],
+                id => id == Herb ? "Healing Herb" : null));
+
+    [Fact]
+    public void NoItemsSayNothing() => Assert.Null(FieldResult.Says([], _ => "x"));
 
     [Theory]
     [InlineData(0, 0, 0, 0, null)]

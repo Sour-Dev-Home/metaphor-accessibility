@@ -69,6 +69,9 @@ public sealed record GameReads
     /// </summary>
     public Func<IReadOnlyDictionary<int, ActionBinding>?> ActionBindings { get; init; } = () => null;
 
+    /// <summary>The int message variable slot n holds now (#108), or null when it holds none or can't be read.</summary>
+    public Func<int, int?> MessageNumber { get; init; } = _ => null;
+
     /// <summary>The game's voice language (#538).</summary>
     public required Func<VoiceLanguage> VoiceLanguage { get; init; }
 
@@ -231,7 +234,8 @@ public static class ModComposition
         // follows (#1229, docs/findings/live-action-bindings-static.md).
         var bindingsProbe = log is null ? null : new ActionBindingsProbe(reads.ActionBindings, log.PadIconBindings);
         // An item tag's number is an item ID, named by the item tables' label hash (#83), read once "more term names"
-        // is on and the game reads input.
+        // is on and the game reads input. An item or attribute numbered 65535 or 65534 is message variable slot 0 or
+        // 1's int, read as the line is cleaned (#108).
         var itemTables = new ItemTableSource(reads.OpenArchive, line => log?.Requested("ItemTables", line));
         var terms = new GameTerms(
             filePositions, log is null ? null : log.PlaceholderMissing, unknowns,
@@ -239,7 +243,7 @@ public static class ModComposition
             () => settings.Current.IsOn(DialogueFeature.ButtonNames) ? lastDevice.Known : null,
             () => settings.Current.IsOn(DialogueFeature.MoreTermNames),
             bindingsProbe is null ? null : bindingsProbe.Seen, reads.ActionBindings,
-            NameOfItem);
+            NameOfItem, reads.MessageNumber);
         string? NameOfItem(int id) => itemTables.LabelHashOf(id) is { } hash ? library.FindByLabelHash(hash)?.Text : null;
         Action<string, string>? nameMissing = log is null ? null : log.PlaceholderMissing;
         var cleaner = new TextCleaner(

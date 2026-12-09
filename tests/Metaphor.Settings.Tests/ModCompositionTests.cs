@@ -448,6 +448,19 @@ public sealed class ModCompositionTests
         Assert.Contains("R3", composed.Context.Cleaner.Clean("Press <PAD_ICON 1> now."), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AnAttributeTagSaysTheAttributeInTheMessageVariableTheHooksRead()
+    {
+        // #108: <ATTRIBUTE 65534 2> is message variable slot 1's position in the attribute file.
+        var composed = ComposeOver(
+            FakeReads.Make() with { MessageNumber = slot => slot == 1 ? 3 : null },
+            """{"speech":{"termNames":true,"moreTermNames":true}}""");
+        var file = string.Concat(Enumerable.Range(0, 22).Select(n => $"@AttributeName_{n}\n{{\nTest Attribute {n}\n}}\n\n"));
+        composed.Events.Compiled(new MessageFileCompiled($"EN/{GameTerms.AttributeFile}", 9, file));
+
+        Assert.Equal("Now weak to Test Attribute 3!", composed.Context.Cleaner.Clean("Now weak to <ATTRIBUTE 65534 2>!"));
+    }
+
     private static ComposedMod ComposeOver(GameReads reads, string settingsFile)
     {
         var announcer = new RecordingAnnouncer();

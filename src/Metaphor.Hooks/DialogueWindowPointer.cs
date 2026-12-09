@@ -68,4 +68,12 @@ internal sealed class DialogueWindowPointer : IReadsGlobal
         }
         return ModuleMemoryReader.ReadBytes(manager + Variables + (slot * VariableLength), into);
     }
+
+    /// <summary>The int message variable <paramref name="slot"/> holds under tag 1, or null for another tag, a slot out
+    /// of range or a failed read. For an item or attribute tag's run-time value (#108).</summary>
+    public int? ReadMessageNumber(int slot)
+    {
+        var bytes = new byte[Core.Messages.MessageVariables.Length];
+        return ReadMessageVariable(slot, bytes) ? Core.Messages.MessageVariables.Number(bytes) : null;
+    }
 }
