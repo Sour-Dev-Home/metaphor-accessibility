@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -15,7 +15,17 @@
       "arrivals": [
         {"index": 0, "at": [0.0, 0.0, -3000.0], "area": null}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [-3000.0, 0.0, -6000.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 1, "name": "enemy_001", "at": [0.0, 0.0, -6000.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 2, "name": "enemy_002", "at": [3000.0, 0.0, -6000.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 3, "name": "enemy_003", "at": [-1500.0, 0.0, -2000.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 4, "name": "enemy_004", "at": [-1500.0, 0.0, -1000.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 5, "name": "enemy_005", "at": [1000.0, 0.0, 1000.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 6, "name": "enemy_006", "at": [2000.0, 0.0, 1500.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 7, "name": "enemy_007", "at": [1000.0, 0.0, 2000.0], "area": null, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

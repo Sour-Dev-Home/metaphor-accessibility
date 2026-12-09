@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -24,6 +24,15 @@
       ],
       "doors": [
         {"id": 1101, "name": "INN01_PAGAN01", "label": "4CA7B5ACD873C226D2349EC4F13E0B79", "at": [0.0, 0.0, 404.9], "to": {"map": 12, "position": 1, "field": "f_0004_001", "at": [2030.0, 220.2, 3071.8]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_stroll", "at": [-162.8, 0.0, -368.7], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_hulkenberg_01", "at": [260.4, 0.0, -106.8], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_hulkenberg_02", "at": [212.8, 2.0, -174.1], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_haizame", "at": [-52.6, 0.0, 70.8], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_junus", "at": [-194.1, 0.0, -59.6], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_eupha", "at": [160.4, 0.0, -376.9], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_001", "at": [215.0, 0.0, 129.5], "area": null, "raw": null, "script": "collision/f_0014_001", "function": "Col_Bed"}
       ]
     }
   ]

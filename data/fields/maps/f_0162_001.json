@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -36,7 +36,18 @@
         {"index": 1, "at": [1466.0, -247.0, 5358.0], "area": 0},
         {"index": 2, "at": [1911.2, -448.4, 3017.2], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [1956.2, -346.0, 4522.5], "area": 0, "raw": null, "script": "dng_npc_D12_01_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [1493.2, -421.7, 3523.2], "area": 0, "raw": null, "script": "dng_npc_D12_01_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [2289.3, -378.4, 4333.1], "area": 0, "raw": null, "script": "dng_npc_D12_01_Haizame", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_003", "at": [16.3, -93.1, 2009.6], "area": 0, "raw": null, "script": "dng_npc_D12_01_Junus", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_004", "at": [-467.9, -43.5, 1569.8], "area": 0, "raw": null, "script": "dng_npc_D12_01_Eupha", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_005", "at": [-244.9, -62.1, 1889.6], "area": 0, "raw": null, "script": "dng_npc_D12_01_Basilio", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_006", "at": [-1025.0, 0.0, 779.4], "area": 0, "raw": null, "script": "dng_npc_D12_01_Neueirus", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "npc_013", "at": [1935.4, -456.8, 3178.8], "area": 0, "raw": null, "script": "fld_MOR", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "npc_014", "at": [-2095.0, 0.0, -638.0], "area": 1, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

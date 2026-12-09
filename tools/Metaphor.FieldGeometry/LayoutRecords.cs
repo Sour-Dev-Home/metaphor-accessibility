@@ -7,10 +7,16 @@ namespace Metaphor.FieldGeometry;
 /// <summary>One record of a field layout file: its id, name, position, rotation in degrees and scale, plus the three
 /// floats at <c>+0x68</c>, which a <c>.hit</c> volume's size is (docs/findings/field-geometry-chapter1-static.md).</summary>
 public readonly record struct LayoutRecord(int Id, string Name, Vector3 Position, Vector3 Rotation, Vector3 Scale,
-    Vector3 Extra);
+    Vector3 Extra)
+{
+    /// <summary>The int at <c>+0x68</c>, the same four bytes as <see cref="Extra"/>'s X: in <c>.obj</c>, <c>.gmk</c>
+    /// and <c>.tbx</c> records a raw type such as <c>0x018726ad</c>, whose meaning is [NEEDS VERIFICATION]
+    /// (docs/findings/world-model-objects-static.md).</summary>
+    public int Raw => BitConverter.SingleToInt32Bits(Extra.X);
+}
 
 /// <summary>The layout files under <c>COMMON/field/source/layout/</c> that share one shape: a four-byte magic
-/// (<c>COL</c>, <c>OBJ</c>, <c>NPC</c>, <c>POS</c>, <c>GMK</c>), a version, a date, the count at <c>+0xc</c>, then
+/// (<c>COL</c>, <c>OBJ</c>, <c>NPC</c>, <c>POS</c>, <c>GMK</c>, <c>GPS</c>, <c>TBX</c>, <c>ENM</c>), a version, a date, the count at <c>+0xc</c>, then
 /// <see cref="RecordSize"/>-byte records from <c>+0x10</c>, as <c>FieldExits.ParseHits</c> reads <c>.hit</c> files. On game
 /// build 548ddc95… (Steam build 18330018).</summary>
 public static class LayoutRecords

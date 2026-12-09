@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -888,7 +888,35 @@
       ],
       "volumes": [],
       "arrivals": [],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "jem_test_01", "at": [-313.4, 81.9, 6764.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 1, "name": "jem_test_02", "at": [399.0, 81.9, 6734.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 2, "name": "jem_test_03", "at": [6016.6, -1049.7, 8591.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 3, "name": "jem_test_04", "at": [6011.3, -1049.7, 10667.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 4, "name": "enemy_S01_01f", "at": [2556.0, 0.0, 3727.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 5, "name": "enemy_S01_02f", "at": [2296.2, 0.0, 2990.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 6, "name": "enemy_S01_03f", "at": [2715.6, 0.0, 3131.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 7, "name": "enemy_route_01", "at": [5848.2, -163.7, 3837.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 8, "name": "enemy_S02_01f", "at": [6590.0, -485.9, -764.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 9, "name": "enemy_S02_02f", "at": [6478.0, -485.9, -622.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 10, "name": "enemy_s03_01f", "at": [3508.3, -485.9, -3564.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 11, "name": "enemy_s03_02f", "at": [3511.6, -485.9, -3403.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 12, "name": "enemy_s03_03f", "at": [3539.0, -485.9, -5439.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 13, "name": "enemy_s03_04f", "at": [6091.4, -485.9, -4848.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 14, "name": "enemy_route_02", "at": [5471.2, -485.9, -2632.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 15, "name": "enemy_route_03", "at": [5470.9, -485.9, -5908.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 16, "name": "enemy_s04_01f", "at": [11224.4, -647.0, -6907.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 17, "name": "enemy_s04_02f", "at": [11125.1, -647.0, -6781.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 18, "name": "enemy_s04_03n_knasi", "at": [11305.0, -647.0, -4414.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 19, "name": "enemy_route_04", "at": [8172.6, -647.0, -2978.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 20, "name": "enemy_s05_01f", "at": [9107.9, -476.4, 922.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 21, "name": "enemy_s05_02n_kansi", "at": [7931.0, -324.8, 3424.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 22, "name": "enemy_route_21", "at": [10335.6, -147.3, 6466.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 23, "name": "enemy_s05_03n_kansi", "at": [10725.1, -151.7, 3403.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 24, "name": "enemy_route_24_01", "at": [10294.3, -153.7, 3534.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 25, "name": "enemy_route_24_02", "at": [10681.2, -485.9, 897.1], "area": 0, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

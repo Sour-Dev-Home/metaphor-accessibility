@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -15,7 +15,15 @@
       "arrivals": [
         {"index": 0, "at": [15.6, 0.0, 64.3], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-307.6, 0.0, 1140.0], "area": 0, "raw": null, "script": "dng_npc_D05_02_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [259.3, 0.0, 1003.0], "area": 0, "raw": null, "script": "dng_npc_D05_02_Stroll", "function": "talk01"},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_pos_000", "at": [-433.0, 60.1, 578.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 1, "name": "gather_pos_001", "at": [331.7, 80.6, 643.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 2, "name": "gather_pos_002", "at": [-426.7, 44.9, 1625.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 3, "name": "gather_pos_003", "at": [379.6, 60.2, 1478.5], "area": 0, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

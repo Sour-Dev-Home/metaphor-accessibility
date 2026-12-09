@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -29,7 +29,20 @@
         {"index": 3, "at": [129.1, -286.7, -2605.6], "area": null},
         {"index": 4, "at": [329.1, 27.1, -229.7], "area": null}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_000", "at": [-176.0, 104.2, 168.1], "area": null, "raw": null, "script": "collision/f_1040_001", "function": "testCol_NPC1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001", "at": [17.0, 91.6, 343.4], "area": null, "raw": null, "script": "collision/f_1040_001", "function": "testCol_NPC2"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_002", "at": [-205.1, -104.1, -841.0], "area": null, "raw": null, "script": "collision/f_1040_001", "function": "testCol_NPC3"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_003", "at": [186.8, -120.9, -800.1], "area": null, "raw": null, "script": "collision/f_1040_001", "function": "testCol_goto2F"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_004", "at": [191.6, 921.9, -868.0], "area": null, "raw": null, "script": "collision/f_1040_001", "function": "testCol_goto1F"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_005", "at": [57.7, 943.7, -1152.2], "area": null, "raw": null, "script": "collision/f_1040_001", "function": "testCol_NPC4"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_006", "at": [354.9, -229.5, -1935.5], "area": null, "raw": null, "script": "collision/f_1040_001", "function": "testCol_shower"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_007", "at": [126.6, -210.3, -2785.5], "area": null, "raw": null, "script": "collision/f_1040_001", "function": "testCol_goto_huro"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_008", "at": [3.3, 36.7, -3364.2], "area": null, "raw": null, "script": "collision/f_1040_001", "function": "testCol_huro"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_009", "at": [221.7, 27.7, -3310.4], "area": null, "raw": null, "script": "collision/f_1040_001", "function": "testCol_goto1F_2"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_010", "at": [-12.4, -118.7, -756.3], "area": null, "raw": null, "script": "collision/f_1040_001", "function": "testCol_table"}
+      ]
     }
   ]
 }

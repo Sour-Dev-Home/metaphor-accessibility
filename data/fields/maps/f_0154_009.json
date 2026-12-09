@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -35,7 +35,29 @@
         {"index": 3, "at": [-53.2, 513.0, 7209.7], "area": 0},
         {"index": 4, "at": [1802.7, 513.0, 3664.4], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [-3297.2, 463.0, 16235.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 1, "name": "enemy_001", "at": [-3726.7, 463.0, 19040.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "chest", "source": ".tbx", "id": 0, "name": "tbox_000", "at": [-5615.1, 513.0, 17949.9], "area": 0, "raw": "0x00050001", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 0, "name": "t_1", "at": [0.0, 513.0, 10409.0], "area": 0, "raw": "0x00b726ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 2, "name": "s_1", "at": [1467.0, 513.0, 3854.0], "area": 0, "raw": "0x00b926ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 4, "name": "g_1", "at": [1657.5, 513.0, 6051.3], "area": 0, "raw": "0x009026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 5, "name": "g_2", "at": [1674.8, 513.0, 5405.5], "area": 0, "raw": "0x009026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 6, "name": "g_3", "at": [1355.2, 513.0, 6654.8], "area": 0, "raw": "0x009026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 7, "name": "g_4", "at": [2611.5, 513.0, 6667.7], "area": 0, "raw": "0x009026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 8, "name": "g_5", "at": [2890.6, 513.0, 6039.3], "area": 0, "raw": "0x009026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 9, "name": "g_6", "at": [3221.8, 513.0, 5356.5], "area": 0, "raw": "0x009026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 10, "name": "g_7", "at": [2084.6, 513.0, 7379.6], "area": 0, "raw": "0x009026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 11, "name": "g_8", "at": [-932.4, 513.0, 16667.6], "area": 0, "raw": "0x009026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 12, "name": "g_9", "at": [-788.7, 513.0, 17412.7], "area": 0, "raw": "0x009026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 13, "name": "g_10", "at": [-703.7, 513.0, 18064.6], "area": 0, "raw": "0x009026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "w_1", "at": [-503.2, 513.0, 23313.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "e_1", "at": [24.7, 513.0, 6717.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "e_2", "at": [9.8, 513.0, 10257.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "r_1", "at": [2382.7, 513.0, 4840.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "r_2", "at": [-484.4, 463.0, 13270.4], "area": 0, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

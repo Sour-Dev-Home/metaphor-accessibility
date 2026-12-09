@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -20,6 +20,11 @@
       ],
       "doors": [
         {"id": 1, "name": "door_0001", "label": null, "at": null, "to": null}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [3189.2, 15.0, -0.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_1", "at": [-1803.9, 29.1, 0.2], "area": 0, "raw": null, "script": "collision/f_0153_018", "function": "w_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_1", "at": [3189.2, 15.0, -0.7], "area": 0, "raw": null, "script": "collision/f_0153_018", "function": "e_1"}
       ]
     }
   ]

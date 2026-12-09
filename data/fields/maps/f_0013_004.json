@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -26,6 +26,11 @@
       ],
       "doors": [
         {"id": 1203, "name": "ARMOR01_OCEAN02", "label": "8E569CDA8E958EA1253034D07B2DE08D", "at": [3.0, 0.0, 407.0], "to": {"map": 9, "position": 3, "field": "f_0003_002", "at": [-1238.9, -1651.3, 26331.1]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0013_004_ARMOR_01", "at": [-177.2, 3.5, 182.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "collision_001", "at": [-146.2, 24.8, 196.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [172.0, 0.0, 76.0], "area": null, "raw": null, "script": "collision/f_0013_004", "function": "Col_Action01"}
       ]
     }
   ]

@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -37,6 +37,10 @@
       ],
       "doors": [
         {"id": 2, "name": "door_0002", "label": null, "at": null, "to": {"map": 159, "position": 1, "field": "f_0153_004", "at": [1650.7, 2440.9, 5759.3]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_004", "at": [2.9, 0.0, 3798.3], "area": 1, "raw": null, "script": null, "function": "#"},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_pos_000", "at": [-264.2, -360.0, 6710.4], "area": 1, "raw": null, "script": null, "function": null}
       ]
     }
   ]

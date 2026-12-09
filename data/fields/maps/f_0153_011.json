@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -87,7 +87,8 @@
         {"index": 1, "at": [-11262.7, 1872.0, 1950.2], "area": 0},
         {"index": 2, "at": [-12190.4, 2038.1, 6751.2], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": []
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -20,7 +20,12 @@
         {"index": 0, "at": [0.0, 0.0, -668.7], "area": 0},
         {"index": 1, "at": [6.6, 0.0, 1648.9], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "Entrance_Message", "at": [0.0, 0.0, -636.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "Message_Selection", "at": [0.0, 111.1, -1868.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "stop", "at": [0.0, 0.0, 2066.9], "area": 0, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

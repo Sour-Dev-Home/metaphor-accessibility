@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -41,7 +41,18 @@
         {"index": 3, "at": [0.0, -115.7, 2383.7], "area": 0},
         {"index": 4, "at": [-542.4, 10.0, 861.3], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [197.4, 5.0, 645.5], "area": 0, "raw": null, "script": "dng_npc_D04_02_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [-205.5, 5.0, 1039.6], "area": 0, "raw": null, "script": "dng_npc_D04_02_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [702.6, 0.0, 496.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_003", "at": [513.7, 0.0, 1227.8], "area": 0, "raw": null, "script": "dng_npc_D04_02_Haizame", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_004", "at": [176.5, 0.0, 402.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_005", "at": [-545.2, 0.0, 345.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_006", "at": [-497.9, 0.0, 1011.2], "area": 0, "raw": null, "script": "fld_MOR", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_007", "at": [174.1, 10.0, 1357.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 19, "name": "COL", "at": [0.0, 0.0, -716.5], "area": 0, "raw": "0x01b126ad", "script": null, "function": null}
+      ]
     }
   ]
 }

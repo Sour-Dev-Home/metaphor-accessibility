@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -27,6 +27,15 @@
       ],
       "doors": [
         {"id": 1, "name": "ARMOR01_KING02", "label": "AE6780BA3C6344EF75B807C9740F134A", "at": [293.3, 0.0, 74.0], "to": {"map": 2, "position": 9, "field": "f_0001_002", "at": [-18023.2, -1750.0, 6024.1]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0011_004_ARMOR_01_01", "at": [88.2, 1.0, -186.8], "area": 0, "raw": null, "script": "npc_0011_004_ARMOR_01_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0011_004_ARMOR_02_01", "at": [8.0, -0.7, 372.0], "area": null, "raw": null, "script": "npc_0011_004_ARMOR_02", "function": "talk01"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_001", "at": [-235.5, 65.0, 165.3], "area": 1, "raw": null, "script": "collision/f_0011_004", "function": "Col_Action01"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [22.5, 65.0, 189.2], "area": null, "raw": null, "script": "collision/f_0011_004", "function": "Col_Action02"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_003", "at": [70.0, 31.9, -109.9], "area": 0, "raw": null, "script": "collision/f_0011_004", "function": "Col_talk"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_004", "at": [-355.5, -0.7, -698.0], "area": null, "raw": null, "script": "collision/f_0011_004", "function": "Col_Storeroom"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_005", "at": [-250.0, -0.7, -764.7], "area": null, "raw": null, "script": "collision/f_0011_004", "function": "Col_Storeroom"}
       ]
     }
   ]

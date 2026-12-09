@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -99,6 +99,24 @@
       ],
       "doors": [
         {"id": 1, "name": "INN02_KING01", "label": "66A72C872CC7E005370FBD6EA6ABC03A", "at": [0.0, 0.0, -774.0], "to": {"map": 1, "position": 6, "field": "f_0001_001", "at": [3735.4, 24.0, 1763.0]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0011_002_INN_01_01", "at": [-3.9, 0.0, 1372.6], "area": 0, "raw": null, "script": "npc_0011_002_BAR_01_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0011_002_INN_QUEST_01", "at": [-409.8, 0.0, -409.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_0011_002_INN_02_01", "at": [190.0, 0.0, 773.6], "area": 20, "raw": null, "script": "npc_0011_002_BAR_02", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_0011_002_INN_03", "at": [-844.4, 65.0, 855.9], "area": 9, "raw": null, "script": "npc_0011_002_BAR_03", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_stroll", "at": [411.7, 0.0, 987.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_hulkenberg", "at": [772.0, 67.6, 1188.6], "area": 6, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_haizame", "at": [893.9, 65.3, 1229.6], "area": 6, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_basilio", "at": [652.3, 64.4, 1187.6], "area": 6, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_0011_002_INN_04", "at": [778.0, 52.0, 1337.0], "area": 6, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_0011_002_INN_05", "at": [309.0, 0.0, -697.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_0011_002_INN_02_02", "at": [262.2, 1.2, 969.3], "area": 20, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "npc_0011_002_INN_MUSICIAN", "at": [-132.8, 0.0, 844.3], "area": 17, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "collision_000", "at": [12.7, 0.0, -659.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001", "at": [347.0, 0.0, 1511.9], "area": 0, "raw": null, "script": "collision/f_0011_002", "function": "Col_KitchenStop01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_002", "at": [-363.4, 0.0, 1510.2], "area": 0, "raw": null, "script": "collision/f_0011_002", "function": "Col_KitchenStop02"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_003", "at": [3.3, 0.0, 1339.6], "area": 23, "raw": null, "script": "collision/f_0011_002", "function": "Col_talk"}
       ]
     }
   ]

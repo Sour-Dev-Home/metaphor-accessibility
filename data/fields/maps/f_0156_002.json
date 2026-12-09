@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -113,6 +113,36 @@
         {"id": 3, "name": "door3", "label": "1BB6F36BE4ED79F73DE5B3A246193D1F", "at": [1094.2, 191.3, 3500.0], "to": {"map": 214, "position": 0, "field": "f_0156_004", "at": [0.0, 0.0, 0.0]}},
         {"id": 4, "name": "door4", "label": null, "at": [-250.0, 0.0, 2378.7], "to": null},
         {"id": 5, "name": "door5", "label": null, "at": [-3500.0, -382.7, 2379.2], "to": null}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-1843.1, -380.0, 1875.0], "area": null, "raw": null, "script": "dng_npc_D07_02_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [-1627.1, -380.0, 634.7], "area": null, "raw": null, "script": "dng_npc_D07_02_02", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [-660.5, -379.1, 757.7], "area": 2, "raw": null, "script": "dng_npc_D07_02_03", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_003", "at": [-2084.4, -382.7, 1357.3], "area": 2, "raw": null, "script": "dng_npc_D07_02_04", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_004", "at": [-3401.9, -382.7, 2167.8], "area": 2, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_005", "at": [-3591.9, -378.7, 2168.2], "area": 2, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_006", "at": [-860.9, -382.7, 1173.2], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_007", "at": [-2440.1, -382.7, 537.4], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_008", "at": [-1619.8, -380.0, 873.9], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_009", "at": [-1842.4, -380.0, 1630.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_010", "at": [-1994.8, -382.7, 1283.6], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_011", "at": [181.5, 0.0, 4567.8], "area": 1, "raw": null, "script": "Save_Cat", "function": "Talk01"},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_012", "at": [160.0, 0.0, 4075.0], "area": 1, "raw": null, "script": "dng_npc_D07_02_05", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "npc_013", "at": [-1652.3, -380.0, 1630.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [-2850.8, -382.0, 3644.6], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 2, "name": "enemy_002", "at": [-1610.0, -382.0, 4280.0], "area": 4, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 3, "name": "enemy_003", "at": [-1253.9, -382.0, 3473.1], "area": 4, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_pos_000", "at": [-3264.5, -133.2, 368.7], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 1, "name": "gather_pos_001", "at": [-2745.4, -133.2, 4208.6], "area": 11, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 2, "name": "gather_pos_002", "at": [-1598.1, -380.8, 2777.0], "area": 4, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 3, "name": "gather_pos_003", "at": [-1809.1, -342.7, 3843.0], "area": 4, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 0, "name": "s_1", "at": [-400.0, 0.0, 2278.0], "area": 1, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 1, "name": "s_2", "at": [994.0, 191.0, 3650.0], "area": 1, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 2, "name": "s_3", "at": [-100.0, 0.0, 2478.0], "area": 1, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_1", "at": [-2600.5, -382.7, 1293.2], "area": 2, "raw": null, "script": "collision/f_0156_002", "function": "e_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_2", "at": [-2702.0, -382.7, 1293.2], "area": 2, "raw": null, "script": "collision/f_0156_002", "function": "e_2"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "e_3", "at": [-582.9, -382.3, 5001.8], "area": 4, "raw": null, "script": "collision/f_0156_002", "function": "e_3"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "e_4", "at": [-377.3, 0.0, 4987.4], "area": 1, "raw": null, "script": "collision/f_0156_002", "function": "e_4"}
       ]
     }
   ]

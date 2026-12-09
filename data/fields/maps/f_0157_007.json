@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -40,7 +40,13 @@
       "arrivals": [
         {"index": 0, "at": [0.0, 0.0, 1791.0], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [-9.3, 1752.7, 23168.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_1", "at": [0.0, 1295.0, 18262.8], "area": 0, "raw": null, "script": "collision/f_0157_007", "function": "e_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_2", "at": [0.0, 0.0, 6286.3], "area": 0, "raw": null, "script": "collision/f_0157_007", "function": "e_2"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_3", "at": [0.0, 0.0, 12703.4], "area": 0, "raw": null, "script": "collision/f_0157_007", "function": "e_3"}
+      ]
     }
   ]
 }

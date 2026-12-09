@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -28,6 +28,10 @@
       "doors": [
         {"id": 1, "name": "door_0001", "label": "E9B46B84169174B08535240B173A0FDA", "at": [0.6, -547.2, 6091.6], "to": {"map": 601, "position": 0, "field": "f_3080_002", "at": null}},
         {"id": 2, "name": "door_0002", "label": "4341C6274C5DCF4C5476CC28A11692F6", "at": [-0.6, -1641.8, 15900.0], "to": {"map": 203, "position": 1, "field": "f_0157_001", "at": [35.0, 2550.0, 23848.0]}}
+      ],
+      "objects": [
+        {"kind": "examine", "source": ".hit", "id": null, "name": "e_1", "at": [0.0, 0.0, 3202.5], "area": 0, "raw": null, "script": "collision/f_0157_011", "function": "e_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_2", "at": [-11.4, -1641.7, 13527.3], "area": 0, "raw": null, "script": "collision/f_0157_011", "function": "e_2"}
       ]
     }
   ]
