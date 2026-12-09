@@ -169,4 +169,44 @@ public sealed class MessageWindowQuestionTests
 
         Assert.Equal("Item, 1 of 3", Repeat());
     }
+
+    // 2026-12-09 release replay: two of the battle event's lines came up, then the yes/no. The event's script asks
+    // MsgSystemConfirm with its own question label, which no line request carries
+    // (docs/findings/battle-event-confirm-question-static.md), so the yes/no says that, not the last line.
+    [Fact]
+    public void ABattleEventYesNoSaysItsConfirmQuestionNotTheLastLine()
+    {
+        CompileBattleEvent();
+        Window(0x3e214d0);
+        LineShown("MES_BE_0602_004_000");
+        LineShown("MES_BE_0602_005_000");
+
+        Cursor(Settle, index: 0);
+
+        Assert.Equal(["Send help? Aye, 1 of 2"], Said());
+        Assert.Equal("Send help? Aye, 1 of 2", Repeat());
+    }
+
+    // Without the confirm's message file compiled, the window's line is still better than nothing.
+    [Fact]
+    public void ABattleEventYesNoWithoutItsConfirmMessageSaysTheLine()
+    {
+        messages.Compiled(new MessageFileCompiled(
+            "EN/message/battle/event/BE_0602.msg", 8, "@MES_BE_0602_005_000\n{\nCan I go?\n<WAIT>\n}"));
+        Window(0x3e214d0);
+        LineShown("MES_BE_0602_005_000");
+
+        Cursor(Settle, index: 0);
+
+        Assert.Equal(["Can I go? Aye, 1 of 2"], Said());
+    }
+
+    private void CompileBattleEvent()
+    {
+        messages.Compiled(new MessageFileCompiled(
+            "EN/message/system/CommandBattle_Message.msg", 8, "@CommandBattle_GALICAText_02\n{\nSend help?\n<WAIT>\n}"));
+        messages.Compiled(new MessageFileCompiled(
+            "EN/message/battle/event/BE_0602.msg", 9,
+            "@MES_BE_0602_004_000\n{\nWatch out.\n<WAIT>\n}\n\n@MES_BE_0602_005_000\n{\nCan I go?\n<WAIT>\n}"));
+    }
 }
