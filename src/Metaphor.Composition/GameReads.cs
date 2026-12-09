@@ -80,6 +80,10 @@ public sealed record GameReads
     /// <summary>Reads one pickup's gather bit by number (#1584); null when it can't be read.</summary>
     public Func<int, bool?> PickupTaken { get; init; } = _ => null;
 
+    /// <summary>The BGM object's cue and playback (#1615), for the cues that follow the music; null when unread.
+    /// </summary>
+    public Func<Core.Logging.BgmState?> Bgm { get; init; } = () => null;
+
     /// <summary>The labels the Calendar's day panel shows for a month and day, or null when unread (#193).</summary>
     public Func<int, int, IReadOnlyList<string>?> CalendarEventLabels { get; init; } = (_, _) => null;
 

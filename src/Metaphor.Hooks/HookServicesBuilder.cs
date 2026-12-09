@@ -57,7 +57,7 @@ internal static class HookServicesBuilder
         // A Calendar day's events (#193); dev mode logs each change in what the reads found.
         var calendarTable = new CalendarTableRead();
         var calendarGate = new CalendarGateRead();
-        // The BGM object, read only by the dev-mode playthrough probes (#1615).
+        // The BGM object (#1615), read by the dev-mode playthrough probes and the music-synced cues.
         var bgmObject = new BgmObjectRead();
         // The lip-sync controller, for the voice hold (#1091); read only while the dialogue window holds a line.
         var voiceController = new VoiceControllerRead();
@@ -90,6 +90,8 @@ internal static class HookServicesBuilder
             Voice = () => window.Read() is > 0 ? voiceController.Read() : null,
             StoryFlag = gameData.StoryFlag,
             PickupTaken = gameData.PickupTaken,
+            // Read only, never hooked; each call walks the sound object list afresh (BgmObjectRead).
+            Bgm = bgmObject.State,
             CalendarEventLabels = calendarEvents.Shown,
             OpenArchive = OpenArchive,
             KeyName = WindowsKeyNames.Of,

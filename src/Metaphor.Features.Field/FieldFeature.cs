@@ -295,6 +295,13 @@ public enum FieldFeature
         "can tell which way they are. A map with no named exit has none.")]
     Landmarks,
 
+    /// <summary>The landmark chime on the beat of the playing music, and in its key once keys are known (#1615,
+    /// <see cref="Core.Music.MusicSync"/>); danger cues never wait for a beat.</summary>
+    [SettingKey("field", "musicSync", "Cues follow the music", Testing = true, Order = 2341, Description = "The " +
+        "landmark chime lands on a beat of the music playing, for the tracks whose tempo the game's files give. " +
+        "Warnings never wait for a beat. Off, the chime keeps its own fixed timing.")]
+    MusicSync,
+
     /// <summary>Pickups (gather points) in the nearby list and the sonar as items, taken ones left out (#949, #950,
     /// <see cref="OptInListsGate"/>).</summary>
     [SettingKey("field", "pickups", "Pickups", Order = 2350, Description = "Things to pick up " +

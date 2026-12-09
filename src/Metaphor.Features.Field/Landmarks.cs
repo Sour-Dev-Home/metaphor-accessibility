@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Metaphor.Core.Cues;
+using Metaphor.Core.Music;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Field;
@@ -10,7 +11,8 @@ namespace Metaphor.Features.Field;
 /// list's (<see cref="Nearby.AllWithin"/>, merged by name), so a map whose unit lists hold no exit has no landmark;
 /// whether those lists hold a far exit the game hasn't loaded yet is <c>[NEEDS VERIFICATION]</c>. The chime is
 /// <c>landmark.wav</c> from <c>tools/Metaphor.NavSounds</c>, or a sine at <see cref="Hertz"/> with the sound files off.
-/// It plays at a fixed <see cref="Volume"/>, quiet, the same near or far: the direction is what it gives.
+/// It plays at a fixed <see cref="Volume"/>, quiet, the same near or far: the direction is what it gives. With
+/// <see cref="FieldFeature.MusicSync"/> each chime moves to the nearest beat of the playing music (#1615).
 /// <para>The idea of landmark sounds comes from Coswars (MERLIN), a blind-accessible shooter, from its public blog
 /// pages (coswars.com, read 2026-11-24); idea only, no code involved (CREDITS.md).</para></summary>
 [FeatureSetting<FieldFeature>(FieldFeature.Landmarks)]
@@ -32,6 +34,9 @@ public sealed class Landmarks
     /// <summary>The fallback tone with no sound file: C5.</summary>
     public const double Hertz = 523;
 
+    /// <summary>The chime's root as a pitch class: C, the note a key's tonic replaces (#1615).</summary>
+    public const int RootPitchClass = 0;
+
     /// <summary>The least time between two reads of the field's units.</summary>
     public const long ScanMilliseconds = 500;
 
@@ -48,6 +53,7 @@ public sealed class Landmarks
     private readonly CuePlacement placement;
     private readonly Func<FieldPose?>? listener;
     private readonly FreeRoamGate roam;
+    private readonly MusicSync? music;
     private IReadOnlyList<FieldUnit> exits = [];
     private bool scanned;
     private long scannedAt;
@@ -57,10 +63,12 @@ public sealed class Landmarks
 
     /// <summary>Chimes over <paramref name="field"/> on <paramref name="cues"/>' landmark channel, timed by
     /// <paramref name="milliseconds"/>, while <paramref name="on"/> says so in free roam. <paramref name="listener"/>,
-    /// when it gives a pose, is where they are heard from (the map cursor's, #1028).</summary>
+    /// when it gives a pose, is where they are heard from (the map cursor's, #1028). <paramref name="music"/>, when
+    /// given, moves each chime to the nearest beat of the playing music and into its key (#1615).</summary>
     public Landmarks(
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, NamesTable? names = null,
-        NavSamples? samples = null, CuePlacement? placement = null, Func<FieldPose?>? listener = null)
+        NavSamples? samples = null, CuePlacement? placement = null, Func<FieldPose?>? listener = null,
+        MusicSync? music = null)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
@@ -74,6 +82,7 @@ public sealed class Landmarks
         this.samples = samples ?? NavSamples.None;
         this.placement = placement ?? CuePlacement.Plain;
         this.listener = listener;
+        this.music = music;
         roam = new FreeRoamGate(field, FreeRoamSettleMilliseconds, milliseconds);
     }
 
@@ -101,6 +110,8 @@ public sealed class Landmarks
         {
             try
             {
+                // The music's start is caught whatever the chime does, so a track that began in a scene has its beat.
+                music?.Observe(milliseconds());
                 if (!on() || !roam.Open() || (listener?.Invoke() ?? field.ReadPose()) is not { } pose)
                 {
                     Quiet();
@@ -124,10 +135,18 @@ public sealed class Landmarks
                 {
                     return;
                 }
+                // Following the music, the first chime waits for a beat too; the rest are booked on one.
+                if (music is not null && nextChimeAt == 0 && music.Snap(now, now) is var beat && beat > now)
+                {
+                    nextChimeAt = beat;
+                    return;
+                }
                 var exit = exits[turn++ % exits.Count];
-                nextChimeAt = now + ChimeMilliseconds;
+                var due = now + ChimeMilliseconds;
+                nextChimeAt = music?.Snap(due, now + RingMilliseconds) ?? due;
                 ringEndsAt = now + RingMilliseconds;
-                var chime = new HeldTone(Hertz, 0, Volume, samples.Landmark(), Broadband: true);
+                var key = music?.PitchRatio(RootPitchClass, now) ?? 1;
+                var chime = new HeldTone(Hertz * key, 0, Volume, samples.Landmark(), Broadband: true, Pitch: key);
                 cues.Hold(ToneChannel.Landmark, placement.Toward(chime, pose, exit.X, exit.Y, exit.Z));
             }
             catch (Exception)

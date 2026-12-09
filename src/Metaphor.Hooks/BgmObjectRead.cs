@@ -3,7 +3,8 @@ using Metaphor.Core.Logging;
 
 namespace Metaphor.Hooks;
 
-/// <summary>Reads the BGM object for the playthrough probes (#1615), never hooking or calling the game: the sound
+/// <summary>Reads the BGM object for the playthrough probes and the music-synced cues (#1615), never hooking or calling
+/// the game: the sound
 /// objects' list at the global <c>SoundObjectList</c> (<c>0x2ca61b8</c>), loaded by <c>mov rax,[rip+disp32]</c>
 /// (7 bytes) at <c>+0xa</c> of <c>BgmPlay</c> (<c>0x92ddf0</c>, <c>.ecode</c>), and in it, as <c>BgmPlay</c> walks
 /// it, the first object whose <c>+0x74</c> and <c>+0x78</c> are both 0. Game build 548ddc95… (Steam build 18330018);
@@ -28,7 +29,7 @@ internal sealed class BgmObjectRead : IReadsGlobal
 
     public GlobalSpec Global { get; } = new(
         "sound object list", [GameBuilds.Steam18330018], "BgmPlay",
-        LoadOffset: 0xa, DisplacementOffset: 3, InstructionLength: 7, TurnsOff: "the Debug BGM probe");
+        LoadOffset: 0xa, DisplacementOffset: 3, InstructionLength: 7, TurnsOff: "the BGM probe and the music-synced cues");
 
     public void Locate(nint address) => global = address;
 

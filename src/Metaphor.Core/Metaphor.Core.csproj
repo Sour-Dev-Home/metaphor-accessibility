@@ -14,6 +14,8 @@
     <EmbeddedResource Include="../../data/hrtf/mit-kemar-diffuse.hrtf" LogicalName="mit-kemar-diffuse.hrtf" />
     <!-- Chapter 1's crossable gaps (#1624), read by the route planner's area search (#652, FieldLinks). -->
     <EmbeddedResource Include="../../data/fields/chapter1-geometry.json" LogicalName="Metaphor.Core.chapter1-geometry.json" />
+    <!-- The BGM cues' beat grids (#1615), read by the music-synced cues (MusicTracks). -->
+    <EmbeddedResource Include="../../data/music/bgm-tempo.json" LogicalName="Metaphor.Core.bgm-tempo.json" />
     <None Include="licenses/mit-kemar/NOTICE.md" CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
     <!-- FastLZ's MIT licence, for the decompressor ported in Navigation/FastLz.cs (#179); it ships with the mod. -->

@@ -6,6 +6,7 @@ using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
 using Metaphor.Core.Menus;
+using Metaphor.Core.Music;
 using Metaphor.Core.Navigation;
 using Metaphor.Core.Settings;
 
@@ -257,9 +258,13 @@ public sealed class FieldModule : IFeatureModule
             },
             placement, () => Nearby.RadiusFrom(settings.Current),
             // Landmarks (#905), testing: a quiet chime from the nearest named exits, however far.
+            // With the music sync (#1615), testing, on the playing music's beat.
             new Landmarks(
                 field, context.Output(FieldFeature.Landmarks).Cues, () => Environment.TickCount64,
-                () => settings.Current.IsOn(FieldFeature.Landmarks), nearbyNames, samples, placement, listener),
+                () => settings.Current.IsOn(FieldFeature.Landmarks), nearbyNames, samples, placement, listener,
+                context.Find<BgmNow>() is { } bgm
+                    ? new MusicSync(MusicTracks.Shipped, bgm.Read, () => settings.Current.IsOn(FieldFeature.MusicSync))
+                    : null),
             // Dev mode only, which alone has the message log: F9 logs a waypoints.json entry for the objective
             // at the player's spot (#652, #1097), to the report log beside the F8 marks and to the message log, and marks
             // the trail.

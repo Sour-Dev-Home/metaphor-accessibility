@@ -7,6 +7,7 @@ using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
+using Metaphor.Core.Music;
 using Metaphor.Core.Settings;
 using Metaphor.Features.Battle;
 using Metaphor.Features.Dialogue;
@@ -193,6 +194,8 @@ public static class ModComposition
         context.Provide(field);
         // The dialogue reads free roam too, to end its scene (#1408); it can't see the field's types.
         context.Provide(new FreeRoamNow(field.InFreeRoam));
+        // The playing BGM, for the cues that follow the music (#1615).
+        context.Provide(new BgmNow(reads.Bgm));
         if (reads.TurnIcons is not null)
         {
             context.Provide(reads.TurnIcons);
