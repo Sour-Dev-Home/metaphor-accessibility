@@ -82,6 +82,25 @@ git add -A
 quarantine check
 check "an issue on another class doesn't cover this one" eval '[ "$code" -eq 1 ] && has "WidgetTests.cs:5"'
 
+# A test must not leave the required runs unseen (#1786's review): a constant hides the category from the trait scan,
+# and a .CS file from a tests/*.cs listing, so any "Flaky" string outside a spelled-out trait fails, in any file case.
+printf '%s\n' 'namespace Demo.Tests;' 'static class Cat { public const string Quarantine = "FLAKY"; }' \
+  '[Trait("Category", Cat.Quarantine)]' 'public sealed class WidgetTests { }' > tests/Demo.Tests/WidgetTests.cs
+git add -A
+quarantine check
+check "a Flaky category through a constant fails, at the string" eval '[ "$code" -eq 1 ] && has "WidgetTests.cs:2"'
+printf '%s\n' 'namespace Demo.Tests;' '/// <summary>Never "Flaky".</summary>' 'public sealed class WidgetTests { }' \
+  > tests/Demo.Tests/WidgetTests.cs
+git add -A
+quarantine check
+check "a comment that quotes the word passes" [ "$code" -eq 0 ]
+rm tests/Demo.Tests/WidgetTests.cs
+printf '%s\n' '[Trait("Category", "Flaky")]' 'public sealed class LoudTests { }' > tests/Demo.Tests/Loud.CS
+git add -A
+quarantine check
+check "a quarantine in a .CS file needs its issue too" eval '[ "$code" -eq 1 ] && has "tests/Demo.Tests/Loud.CS:1"'
+rm tests/Demo.Tests/Loud.CS # not git rm, which would remove the folder plant writes to
+
 # The test projects guarding the security-review scope refuse any quarantine, issue or not (#1526's review): a Flaky
 # trait there would drop a guard from every required run with no stamp.
 rm -f tests/Demo.Tests/WidgetTests.cs
