@@ -12,13 +12,22 @@ public static class GeometryJson
     /// <summary>The game build the data was read from.</summary>
     public const string Build = "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504";
 
-    /// <summary>The JSON for <paramref name="fields"/>.</summary>
-    public static string Write(IEnumerable<FieldGeometryData> fields)
+    /// <summary>The source line of a file written for chosen fields.</summary>
+    public const string DefaultSource = "tools/Metaphor.FieldGeometry, docs/findings/field-geometry-chapter1-static.md";
+
+    /// <summary>The JSON for <paramref name="fields"/>, led by <paramref name="format"/> when given (the world model's
+    /// files, #1869) and <paramref name="source"/>.</summary>
+    public static string Write(IEnumerable<FieldGeometryData> fields, int? format = null, string source = DefaultSource)
     {
         ArgumentNullException.ThrowIfNull(fields);
-        var text = new StringBuilder();
-        text.Append("{\n  \"build\": ").Append(Str(Build)).Append(",\n");
-        text.Append("  \"source\": \"tools/Metaphor.FieldGeometry, docs/findings/field-geometry-chapter1-static.md\",\n");
+        ArgumentNullException.ThrowIfNull(source);
+        var text = new StringBuilder("{\n");
+        if (format is { } version)
+        {
+            text.Append("  \"format\": ").Append(Int(version)).Append(",\n");
+        }
+        text.Append("  \"build\": ").Append(Str(Build)).Append(",\n");
+        text.Append("  \"source\": ").Append(Str(source)).Append(",\n");
         text.Append("  \"fields\": [\n");
         var first = true;
         foreach (var field in fields)
@@ -51,7 +60,14 @@ public static class GeometryJson
             $"\"size\": {Vec(v.Size)}, \"turn\": {Num(v.Turn)}, \"area\": {Opt(v.Area)}, \"to\": {Dest(v.To)}}}");
         List(text, "arrivals", f.Arrivals, p => $"{{\"index\": {Int(p.Index)}, \"at\": {Vec(p.At)}, \"area\": {Opt(p.Area)}}}");
         List(text, "doors", f.Doors, d => $"{{\"id\": {Int(d.Id)}, \"name\": {Str(d.Name)}, \"label\": {OptStr(d.Label)}, " +
-            $"\"at\": {(d.At is { } at ? Vec(at) : "null")}, \"to\": {Dest(d.To)}}}", last: true);
+            $"\"at\": {(d.At is { } at ? Vec(at) : "null")}, \"to\": {Dest(d.To)}}}", last: f.Objects is null);
+        if (f.Objects is { } objects)
+        {
+            List(text, "objects", objects, o => $"{{\"kind\": {Str(o.Kind)}, \"source\": {Str(o.Source)}, " +
+                $"\"id\": {Opt(o.Id)}, \"name\": {Str(o.Name)}, \"at\": {Vec(o.At)}, \"area\": {Opt(o.Area)}, " +
+                $"\"raw\": {OptStr(o.Raw)}, \"script\": {OptStr(o.Script)}, \"function\": {OptStr(o.Function)}}}",
+                last: true);
+        }
         text.Append("    }");
     }
 

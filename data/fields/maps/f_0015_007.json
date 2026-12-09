@@ -1,0 +1,40 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0015_007",
+      "maps": [55],
+      "nav": {"tiles": 20, "cells": 1731, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 690, "sourceTail": [0, 0], "smallAreas": 2, "smallCells": 37},
+      "areas": [
+        {"id": 0, "cells": 906, "min": [-582.6, 3.0, -448.7], "max": [397.4, 3.0, 151.3]},
+        {"id": 1, "cells": 500, "min": [137.4, 3.0, -688.7], "max": [617.4, 3.0, 231.3]},
+        {"id": 2, "cells": 288, "min": [-702.6, 3.0, -688.7], "max": [-162.6, 3.0, -208.7]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [257.4, 3.0, -348.7], "end": [357.4, 3.0, -468.7], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [77.4, 3.0, 111.3], "end": [197.4, 3.0, 231.3], "across": 169.7, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-242.6, 3.0, -448.7], "end": [-342.6, 3.0, -568.7], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 2, "start": [137.4, 3.0, -688.7], "end": [-162.6, 3.0, -688.7], "across": 300.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_002", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [-376.8, 0.0, -408.7], "size": [200.0, 200.0, 100.0], "turn": 45.0, "area": 0, "to": null},
+        {"name": "collision_003", "function": "Col_Notice", "kind": 2, "requires": null, "done": null, "at": [-619.6, 18.8, 74.8], "size": [182.0, 304.0, 100.0], "turn": 45.0, "area": null, "to": null},
+        {"name": "collision_004", "function": "Col_ArmedPriest", "kind": 2, "requires": null, "done": null, "at": [111.1, 20.8, -586.5], "size": [243.0, 853.0, 100.0], "turn": 45.0, "area": 1, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.1, 0.0, 65.4], "area": 0}
+      ],
+      "doors": [
+        {"id": 1101, "name": "BARRACK01_MOUNT01", "label": "E5143AB1C459FE809E6AB8EAE5607B13", "at": [0.0, 0.0, 244.0], "to": {"map": 14, "position": 4, "field": "f_0005_001", "at": [1946.8, 170.0, 4667.8]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_0015_007_BARRACK_01_01", "at": [-464.3, 0.0, -526.2], "area": 2, "raw": null, "script": "npc_0015_007_BARRACK_01", "function": "talk01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_002", "at": [-376.8, 0.0, -408.7], "area": 0, "raw": null, "script": "collision/f_0015_007", "function": "Col_talk"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_003", "at": [-619.6, 18.8, 74.8], "area": null, "raw": null, "script": "collision/f_0015_007", "function": "Col_Notice"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_004", "at": [111.1, 20.8, -586.5], "area": 1, "raw": null, "script": "collision/f_0015_007", "function": "Col_ArmedPriest"}
+      ]
+    }
+  ]
+}

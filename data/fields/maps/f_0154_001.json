@@ -1,0 +1,37 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0154_001",
+      "maps": [177],
+      "nav": {"tiles": 1599, "cells": 373844, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 5269, "sourceTail": [0, 0], "smallAreas": 4, "smallCells": 33},
+      "areas": [
+        {"id": 0, "cells": 358893, "min": [-7885.4, -2.9, -12263.3], "max": [6754.6, 111.1, 1536.7]},
+        {"id": 1, "cells": 14918, "min": [-2185.4, -329.9, -663.3], "max": [454.6, 36.1, 4996.7]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-1965.4, 6.1, -683.3], "end": [-1765.4, 6.1, -563.3], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [114.6, 9.1, -503.3], "end": [-5.4, -11.9, -303.3], "across": 233.2, "rise": -21.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-2265.4, 57.1, -123.3], "end": [-2065.4, 36.1, -3.3], "across": 233.2, "rise": -21.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-2405.4, 3.1, 1376.7], "end": [-2185.4, 3.1, 1456.7], "across": 234.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [-1095.0, -211.4, 3402.1], "size": [1097.0, 100.0, 100.0], "turn": -10.0, "area": 1, "to": {"map": 181, "position": 0, "field": "f_0154_005", "at": [494.8, 59.8, 16.6]}}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [-1006.0, 0.0, 286.0], "area": 1},
+        {"index": 1, "at": [-1069.6, 52.0, 1656.2], "area": 1},
+        {"index": 2, "at": [-1603.1, 4.1, 1558.8], "area": 1}
+      ],
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-596.4, 7.2, 1882.0], "area": 1, "raw": null, "script": "dng_npc_D05_entrance_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [-1338.4, -31.6, 2404.5], "area": 1, "raw": null, "script": "dng_npc_D05_entrance_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [-1601.3, 12.9, 1694.7], "area": 1, "raw": null, "script": "fld_MOR", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_003", "at": [-491.3, 0.4, 895.2], "area": 1, "raw": null, "script": "dng_npc_D05_entrance_Merchant", "function": "talk01"}
+      ]
+    }
+  ]
+}

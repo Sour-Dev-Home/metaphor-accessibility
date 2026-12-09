@@ -1,0 +1,97 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0011_001",
+      "maps": [20],
+      "nav": {"tiles": 28, "cells": 1865, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 527, "sourceTail": [0, 0], "smallAreas": 8, "smallCells": 137},
+      "areas": [
+        {"id": 0, "cells": 1091, "min": [-226.1, 71.9, -774.2], "max": [153.9, 98.9, 585.8]},
+        {"id": 1, "cells": 356, "min": [313.9, 71.9, -1094.2], "max": [513.9, 71.9, -434.2]},
+        {"id": 2, "cells": 136, "min": [-446.1, 71.9, -1094.2], "max": [-366.1, 71.9, -194.2]},
+        {"id": 3, "cells": 77, "min": [973.9, 44.9, -174.2], "max": [1113.9, 44.9, 5.8]},
+        {"id": 4, "cells": 68, "min": [1613.9, 44.9, -494.2], "max": [1773.9, 44.9, -314.2]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [153.9, 71.9, -514.2], "end": [313.9, 71.9, -514.2], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-206.1, 71.9, -774.2], "end": [-366.1, 71.9, -774.2], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-226.1, 71.9, -114.2], "end": [-386.1, 71.9, -234.2], "across": 200.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 3, "start": [513.9, 71.9, -454.2], "end": [973.9, 44.9, -174.2], "across": 538.5, "rise": -27.0, "surface": false, "wall": false, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_003", "function": "Col_Bed", "kind": 2, "requires": null, "done": null, "at": [1604.6, 69.0, -140.0], "size": [250.0, 375.0, 100.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_001", "function": "Col_BarToCorridor", "kind": 1, "requires": null, "done": null, "at": [304.3, 150.0, 345.3], "size": [243.0, 182.0, 350.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_002", "function": "Col_CorridorToBar", "kind": 1, "requires": null, "done": null, "at": [1245.3, 92.0, -472.5], "size": [243.0, 182.0, 182.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_004", "function": "Col_action01", "kind": 2, "requires": null, "done": null, "at": [1877.5, 47.9, -401.7], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 4, "to": null},
+        {"name": "collision_013", "function": "Col_MariaRoom", "kind": 2, "requires": null, "done": null, "at": [1231.5, 43.0, -771.9], "size": [150.0, 200.0, 100.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_014", "function": "Col_HulkenbergRoom", "kind": 2, "requires": null, "done": null, "at": [1486.7, 43.0, -771.9], "size": [150.0, 200.0, 100.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_015", "function": "Col_WallPicture", "kind": 2, "requires": "0x21b", "done": null, "at": [-345.0, 0.0, 54.2], "size": [300.0, 100.0, 100.0], "turn": -90.0, "area": 0, "to": null},
+        {"name": "collision_016", "function": "Col_Foodstuff", "kind": 2, "requires": null, "done": null, "at": [179.5, 0.0, -1025.3], "size": [200.0, 326.0, 100.0], "turn": 0.0, "area": 1, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.0, 95.0], "area": 0},
+        {"index": 1, "at": [0.0, 0.0, 393.0], "area": 0},
+        {"index": 2, "at": [103.6, 5.0, 348.8], "area": 0},
+        {"index": 3, "at": [-111.2, 0.0, -434.4], "area": 0},
+        {"index": 4, "at": [45.6, 0.0, 18.0], "area": 0},
+        {"index": 5, "at": [1245.5, 43.0, -632.8], "area": null},
+        {"index": 6, "at": [1631.6, 43.0, -406.6], "area": 4},
+        {"index": 7, "at": [1631.6, 43.0, -382.3], "area": 4},
+        {"index": 8, "at": [1632.9, 43.0, -633.8], "area": null},
+        {"index": 9, "at": [1840.4, 154.5, -75.2], "area": null},
+        {"index": 10, "at": [0.0, 0.0, -410.6], "area": 0},
+        {"index": 11, "at": [1601.9, 133.0, -117.1], "area": null}
+      ],
+      "doors": [
+        {"id": 21, "name": "INN01_KING02", "label": "AE6780BA3C6344EF75B807C9740F134A", "at": [0.8, 0.0, 681.1], "to": {"map": 2, "position": 4, "field": "f_0001_002", "at": [-25744.4, -2143.0, 5934.6]}},
+        {"id": 22, "name": "INN01_Goto_Bedroom", "label": "62CAC2C97FCE0FEA581979F272588CD7", "at": [1638.4, 43.0, -566.7], "to": null}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_fabienne", "at": [0.2, 0.0, -666.0], "area": 0, "raw": null, "script": "npc_0011_001_Fabienne_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_hulkenberg_01", "at": [-239.8, 0.0, -454.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_stroll_01", "at": [172.1, 0.0, -404.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_hulkenberg_02", "at": [190.4, 0.0, -533.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_maria", "at": [170.2, 1.3, -355.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_0011_001_INN_01", "at": [-155.1, 0.0, 342.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_0011_001_INN_02", "at": [271.3, 1.3, 56.6], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_0011_001_INN_03", "at": [190.6, 0.0, -473.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_0011_001_INN_04", "at": [234.0, 0.0, -92.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_stroll_02", "at": [1826.7, 91.3, -120.7], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_stroll_03", "at": [-173.2, 0.0, -177.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_haizame", "at": [1802.8, 43.0, -516.4], "area": 4, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_junus", "at": [19.2, 0.0, -276.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "npc_eupha", "at": [205.4, 0.0, 490.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "npc_basilio", "at": [-74.5, 0.0, -2.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 15, "name": "npc_stroll_04", "at": [1748.6, 43.0, -103.1], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 16, "name": "npc_hulkenberg_03", "at": [1819.9, 43.0, -329.7], "area": 4, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 17, "name": "npc_eupha_02", "at": [1826.9, 43.0, -292.0], "area": 4, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 18, "name": "npc_basilio_02", "at": [1829.9, 43.0, -456.9], "area": 4, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 19, "name": "npc_0011_001_INN_05", "at": [136.0, 2.0, 215.0], "area": 0, "raw": null, "script": "npc_0011_001_INN_05", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 20, "name": "mob_0011_001_INN_01_00", "at": [248.5, 0.0, 218.9], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 21, "name": "mob_0011_001_INN_01_01", "at": [-136.1, 0.0, 528.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 22, "name": "mob_0011_001_INN_01_02", "at": [156.1, 0.0, 591.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 23, "name": "mob_0011_001_INN_01_03", "at": [-232.3, 0.0, 357.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 24, "name": "mob_0011_001_INN_01_04", "at": [-135.0, 0.0, 139.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 25, "name": "mob_0011_001_INN_01_05", "at": [-215.0, 0.0, 144.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 26, "name": "mob_0011_001_INN_01_06", "at": [-156.0, 0.0, -17.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 27, "name": "mob_0011_001_INN_01_07", "at": [-176.2, 0.0, 164.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 28, "name": "npc_hulkenberg_04", "at": [1399.3, 43.0, -752.7], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 29, "name": "npc_basilio_03", "at": [1819.8, 43.0, -353.7], "area": 4, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 30, "name": "npc_maria_02", "at": [136.3, 0.0, 63.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 31, "name": "npc_0011_001_INN_06", "at": [169.8, 94.5, -628.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 0, "name": "obj_000", "at": [1689.0, 113.0, -22.0], "area": null, "raw": "0x00010015", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 1, "name": "obj_001", "at": [1504.0, 43.0, -290.0], "area": 4, "raw": "0x00010016", "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_003", "at": [1604.6, 69.0, -140.0], "area": null, "raw": null, "script": "collision/f_0011_001", "function": "Col_Bed"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001", "at": [304.3, 150.0, 345.3], "area": null, "raw": null, "script": "collision/f_0011_001", "function": "Col_BarToCorridor"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_002", "at": [1245.3, 92.0, -472.5], "area": null, "raw": null, "script": "collision/f_0011_001", "function": "Col_CorridorToBar"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_004", "at": [1877.5, 47.9, -401.7], "area": 4, "raw": null, "script": "collision/f_0011_001", "function": "Col_action01"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_013", "at": [1231.5, 43.0, -771.9], "area": null, "raw": null, "script": "collision/f_0011_001", "function": "Col_MariaRoom"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_014", "at": [1486.7, 43.0, -771.9], "area": null, "raw": null, "script": "collision/f_0011_001", "function": "Col_HulkenbergRoom"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_015", "at": [-345.0, 0.0, 54.2], "area": 0, "raw": null, "script": "collision/f_0011_001", "function": "Col_WallPicture"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_016", "at": [179.5, 0.0, -1025.3], "area": 1, "raw": null, "script": "collision/f_0011_001", "function": "Col_Foodstuff"}
+      ]
+    }
+  ]
+}

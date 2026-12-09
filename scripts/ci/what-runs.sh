@@ -196,6 +196,10 @@ select_runs() {
     if [[ "$f" == data/fields/* ]]; then
       mark tests/Metaphor.Features.Field.Tests/Metaphor.Features.Field.Tests.csproj "$f changed (the field data, which these tests check)"
     fi
+    # Metaphor.Core embeds the released fields' links (#1869), which its own tests read.
+    if [[ "$f" == data/fields/maps/* || "$f" == data/fields/released-fields.txt ]]; then
+      mark tests/Metaphor.Core.Tests/Metaphor.Core.Tests.csproj "$f changed (the field links Metaphor.Core ships)"
+    fi
     # The settings reference is generated from the settings in code (#784, ADR 0022); these tests check it is current.
     if [[ "$f" == docs/players/reference/settings.md ]]; then
       mark tests/Metaphor.Settings.Tests/Metaphor.Settings.Tests.csproj "$f changed (generated, which these tests check)"

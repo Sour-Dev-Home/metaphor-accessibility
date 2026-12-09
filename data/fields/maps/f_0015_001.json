@@ -1,0 +1,45 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0015_001",
+      "maps": [49],
+      "nav": {"tiles": 64, "cells": 9746, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 390, "sourceTail": [0, 0], "smallAreas": 4, "smallCells": 48},
+      "areas": [
+        {"id": 0, "cells": 8474, "min": [-1151.1, 0.9, -1151.1], "max": [1168.9, 0.9, 1168.9]},
+        {"id": 1, "cells": 1224, "min": [-671.1, 0.9, -511.1], "max": [728.9, 0.9, 348.9]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [388.9, 0.9, 8.9], "end": [268.9, 0.9, -91.1], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-831.1, 0.9, -371.1], "end": [-671.1, 0.9, -371.1], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-831.1, 0.9, 268.9], "end": [-671.1, 0.9, 268.9], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [388.9, 0.9, 8.9], "end": [68.9, 0.9, -211.1], "across": 388.3, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_Bed", "function": "Col_Bed", "kind": 2, "requires": null, "done": null, "at": [-533.8, 0.0, 526.9], "size": [500.0, 500.0, 100.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_Spear", "function": "Col_Spear", "kind": 2, "requires": "0x11d8", "done": "0x11da", "at": [298.6, 0.0, -46.8], "size": [150.0, 150.0, 150.0], "turn": 0.0, "area": 1, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [695.0, 0.0, -253.2], "area": 1},
+        {"index": 1, "at": [-40.9, 0.0, -253.2], "area": 1},
+        {"index": 2, "at": [-537.3, 85.0, 553.5], "area": null}
+      ],
+      "doors": [
+        {"id": 1303, "name": "INN01_INN02", "label": "845467FD001BA63762EDB7547F2B3EB8", "at": [826.0, 0.0, -244.0], "to": {"map": 50, "position": 1, "field": "f_0015_002", "at": [-1022.6, 0.0, -887.2]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_hulkenberg", "at": [-85.2, 0.0, -70.3], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_stroll", "at": [86.8, 0.0, -18.2], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_haizame", "at": [-31.1, 0.7, -387.6], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_junus", "at": [-707.2, 0.0, -177.8], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_eupha", "at": [127.7, 0.0, -477.1], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_basilio", "at": [710.4, 0.0, -412.5], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_hulkenberg_02", "at": [543.1, 17.3, -48.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_Bed", "at": [-533.8, 0.0, 526.9], "area": null, "raw": null, "script": "collision/f_0015_001", "function": "Col_Bed"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_Spear", "at": [298.6, 0.0, -46.8], "area": 1, "raw": null, "script": "collision/f_0015_001", "function": "Col_Spear"}
+      ]
+    }
+  ]
+}

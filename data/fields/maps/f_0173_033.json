@@ -1,0 +1,30 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0173_033",
+      "maps": [295],
+      "nav": {"tiles": 89, "cells": 17652, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 3418, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 17652, "min": [-1330.0, 1.0, -596.8], "max": [1330.0, 31.0, 3323.2]}
+      ],
+      "gaps": [],
+      "volumes": [
+        {"name": "w_01", "function": null, "kind": null, "requires": null, "done": null, "at": [22.6, 0.0, -1241.5], "size": [1036.0, 100.0, 100.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "e_01", "function": null, "kind": null, "requires": null, "done": null, "at": [0.0, 0.0, 0.0], "size": [100.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.0, 0.0], "area": 0}
+      ],
+      "doors": [
+        {"id": 1, "name": "door_0001", "label": null, "at": null, "to": {"map": 294, "position": 1, "field": "f_0173_032", "at": [-5000.4, -5062.5, 0.0]}}
+      ],
+      "objects": [
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "w_01", "at": [22.6, 0.0, -1241.5], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "e_01", "at": [0.0, 0.0, 0.0], "area": 0, "raw": null, "script": null, "function": null}
+      ]
+    }
+  ]
+}

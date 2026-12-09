@@ -1,0 +1,33 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0156_012",
+      "maps": [222],
+      "nav": {"tiles": 502, "cells": 97933, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 868, "sourceTail": [0, 0], "smallAreas": 15, "smallCells": 108},
+      "areas": [
+        {"id": 0, "cells": 89180, "min": [-4269.3, 2.3, -728.5], "max": [3150.7, 2.3, 13531.5]},
+        {"id": 1, "cells": 8645, "min": [-5169.3, 2.3, 8971.5], "max": [-1069.3, 2.3, 10671.5]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-1489.3, 2.3, 9571.5], "end": [-1609.3, 2.3, 9371.5], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-3729.3, 2.3, 10571.5], "end": [-3849.3, 2.3, 10371.5], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-2169.3, 2.3, 9871.5], "end": [-2289.3, 2.3, 9671.5], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-2749.3, 2.3, 10131.5], "end": [-2869.3, 2.3, 9931.5], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [],
+      "arrivals": [
+        {"index": 0, "at": [172.8, 0.0, -74.2], "area": 0}
+      ],
+      "doors": [
+        {"id": 1, "name": "door1", "label": "C417F766B84212628F69CE6B88D7531B", "at": null, "to": {"map": 219, "position": 6, "field": "f_0156_009", "at": [12499.0, -379.3, -3104.3]}}
+      ],
+      "objects": [
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_pos_000", "at": [175.2, 66.1, 2659.3], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 1, "name": "gather_pos_001", "at": [2907.2, 0.9, 6918.1], "area": 0, "raw": null, "script": null, "function": null}
+      ]
+    }
+  ]
+}

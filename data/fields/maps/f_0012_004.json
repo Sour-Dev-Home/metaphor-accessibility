@@ -1,0 +1,34 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0012_004",
+      "maps": [31],
+      "nav": {"tiles": 11, "cells": 536, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 372, "sourceTail": [0, 0], "smallAreas": 5, "smallCells": 94},
+      "areas": [
+        {"id": 0, "cells": 294, "min": [-264.0, 2.7, 232.0], "max": [316.0, 2.7, 592.0]},
+        {"id": 1, "cells": 148, "min": [-124.0, 2.7, -388.0], "max": [196.0, 2.7, 172.0]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [316.0, 2.7, 232.0], "end": [196.0, 2.7, 132.0], "across": 156.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_001", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [69.2, 0.0, 274.5], "size": [259.0, 193.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_002", "function": "Col_Action01", "kind": 2, "requires": null, "done": null, "at": [55.1, -9.0, -37.4], "size": [173.0, 323.0, 100.0], "turn": 0.0, "area": 1, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [138.9, 0.0, -159.8], "area": null}
+      ],
+      "doors": [
+        {"id": 1, "name": "ARMOR01_CLIFF02", "label": "92A70A27DF3836527FD1CFC1CA7008D0", "at": [286.0, 0.0, -167.0], "to": {"map": 6, "position": 2, "field": "f_0002_002", "at": [-3463.9, 2185.0, 15895.9]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0012_004_ARMOR_01_01", "at": [79.7, 1.0, 384.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001", "at": [69.2, 0.0, 274.5], "area": 0, "raw": null, "script": "collision/f_0012_004", "function": "Col_talk"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [55.1, -9.0, -37.4], "area": 1, "raw": null, "script": "collision/f_0012_004", "function": "Col_Action01"}
+      ]
+    }
+  ]
+}

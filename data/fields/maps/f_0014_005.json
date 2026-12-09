@@ -1,0 +1,39 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0014_005",
+      "maps": [47],
+      "nav": {"tiles": 25, "cells": 3840, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 773, "sourceTail": [0, 0], "smallAreas": 5, "smallCells": 9},
+      "areas": [
+        {"id": 0, "cells": 3479, "min": [-741.6, 0.3, -1065.2], "max": [758.4, 0.3, 434.8]},
+        {"id": 1, "cells": 296, "min": [-281.6, 0.3, -425.2], "max": [278.4, 0.3, 74.8]},
+        {"id": 2, "cells": 56, "min": [-1.6, 0.3, -665.2], "max": [218.4, 0.3, -525.2]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-61.6, 0.3, 234.8], "end": [-61.6, 0.3, 74.8], "across": 160.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [438.4, 0.3, -65.2], "end": [278.4, 0.3, -225.2], "across": 226.3, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [98.4, 0.3, -845.2], "end": [98.4, 0.3, -665.2], "across": 180.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 2, "start": [258.4, 0.3, -285.2], "end": [218.4, 0.3, -525.2], "across": 243.3, "rise": 0.0, "surface": true, "wall": false, "crossable": true}
+      ],
+      "volumes": [
+        {"name": "collision_001", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [-147.0, 0.0, -638.9], "size": [182.0, 243.0, 100.0], "turn": 55.0, "area": null, "to": null},
+        {"name": "collision_002", "function": "Col_Wood", "kind": 2, "requires": null, "done": null, "at": [35.8, 0.0, -365.4], "size": [365.0, 320.0, 100.0], "turn": 54.0, "area": 1, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [-7.7, 0.0, -40.1], "area": 1}
+      ],
+      "doors": [
+        {"id": 1103, "name": "GENERAL01_PAGAN01", "label": "4CA7B5ACD873C226D2349EC4F13E0B79", "at": [0.0, 0.0, 157.0], "to": {"map": 12, "position": 4, "field": "f_0004_001", "at": [6541.1, -120.0, 15262.5]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0014_005_GENERAL_01_01", "at": [-175.8, 5.0, -645.6], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0014_005_GENERAL_02_01", "at": [211.2, 0.0, -106.7], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_001", "at": [-147.0, 0.0, -638.9], "area": null, "raw": null, "script": "collision/f_0014_005", "function": "Col_talk"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [35.8, 0.0, -365.4], "area": 1, "raw": null, "script": "collision/f_0014_005", "function": "Col_Wood"}
+      ]
+    }
+  ]
+}

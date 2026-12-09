@@ -1,0 +1,31 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0153_021",
+      "maps": [176],
+      "nav": {"tiles": 576, "cells": 132267, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 5232, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 129164, "min": [-2793.2, -321.8, -13839.0], "max": [2806.8, 2.2, -279.0]},
+        {"id": 1, "cells": 3103, "min": [-213.2, -321.8, -17879.0], "max": [206.8, -321.8, -14539.0]}
+      ],
+      "gaps": [],
+      "volumes": [
+        {"name": "e_1", "function": "e_1", "kind": 1, "requires": null, "done": null, "at": [-0.5, -117.6, -4523.1], "size": [670.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "e_2", "function": "e_2", "kind": 1, "requires": null, "done": null, "at": [-16.6, -324.8, -14128.3], "size": [300.0, 100.0, 100.0], "turn": 0.0, "area": null, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [5.6, 0.0, -1758.4], "area": 0},
+        {"index": 1, "at": [0.0, -324.4, -13171.3], "area": 0}
+      ],
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [271.7, -324.8, -13308.5], "area": 0, "raw": null, "script": "Save_Cat", "function": "Talk01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_1", "at": [-0.5, -117.6, -4523.1], "area": 0, "raw": null, "script": "collision/f_0153_021", "function": "e_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_2", "at": [-16.6, -324.8, -14128.3], "area": null, "raw": null, "script": "collision/f_0153_021", "function": "e_2"}
+      ]
+    }
+  ]
+}

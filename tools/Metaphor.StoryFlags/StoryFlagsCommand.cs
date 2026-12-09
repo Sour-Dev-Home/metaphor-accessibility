@@ -11,7 +11,8 @@ public static class StoryFlagsCommand
 
     public const string Usage =
         "usage: story-flags <scripts folder> [--from 0x1166] [--to 0x1193] [--out <folder>] [--check <evidence.txt>]" +
-        " [--objectives <story-triggers.json>]";
+        " [--objectives <story-triggers.json>]\n" +
+        "       story-flags --inventory <extracted folder> [--out <folder>]";
 
     /// <summary>Runs the tool; returns its exit code: 0, or 2 on a usage error or a missing folder.</summary>
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
@@ -21,10 +22,14 @@ public static class StoryFlagsCommand
         ArgumentNullException.ThrowIfNull(error);
         string? root = null, outDir = null, evidence = null, objectives = null;
         int from = ChapterOneFrom, to = ChapterOneTo;
+        var inventory = false;
         for (var i = 0; i < args.Count; i++)
         {
             switch (args[i])
             {
+                case "--inventory":
+                    inventory = true;
+                    break;
                 case "--from" when i + 1 < args.Count && TryHex(args[i + 1], out from):
                 case "--to" when i + 1 < args.Count && TryHex(args[i + 1], out to):
                     i++;
@@ -62,6 +67,10 @@ public static class StoryFlagsCommand
             error.WriteLine($"no file named {Path.GetFileName(evidence)} there");
             return 2;
         }
+        if (inventory)
+        {
+            return Inventory(root, outDir, output);
+        }
         var read = ScriptFolder.Read(root);
         var graph = StoryGraph.Build(read.Nodes, from, to);
         output.WriteLine($"scripts {read.Files}, unreadable {read.Unreadable}, flag calls with a variable flag " +
@@ -83,6 +92,27 @@ public static class StoryFlagsCommand
         {
             output.Write(GraphWriter.Check(EvidenceCheck.Run(graph, File.ReadLines(evidence))));
         }
+        return 0;
+    }
+
+    // The script inventory (#1870): the Markdown report to --out's script-inventory.md, or to the output.
+    private static int Inventory(string root, string? outDir, TextWriter output)
+    {
+        var report = ScriptInventory.Run(root);
+        var markdown = InventoryWriter.Markdown(report);
+        var scripts = report.Formats.FirstOrDefault(f => f.Extension == ".cnut");
+        output.WriteLine($"files {report.Formats.Sum(f => f.Files)} in {report.Formats.Count} formats; " +
+            $"scripts {scripts?.Files ?? 0}, read {scripts?.Read ?? 0}; distinct functions {report.Functions}");
+        if (outDir is null)
+        {
+            output.Write(markdown);
+            return 0;
+        }
+        Directory.CreateDirectory(outDir);
+        var utf8 = new System.Text.UTF8Encoding(false);
+        File.WriteAllText(Path.Combine(outDir, "script-inventory.md"), markdown, utf8);
+        File.WriteAllText(Path.Combine(outDir, "script-calls.tsv"), InventoryWriter.CallsTable(report), utf8);
+        output.WriteLine("wrote script-inventory.md and script-calls.tsv");
         return 0;
     }
 

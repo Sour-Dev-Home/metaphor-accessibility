@@ -68,6 +68,14 @@ check "an objective data file skips the other feature's tests" lacks "Menus.Test
 out="$(sel data/fields/chapter1-interactables.json)"
 check "a field data file runs the field tests, which check the pickups it holds" has \
   "dotnet tests/Metaphor.Features.Field.Tests/Metaphor.Features.Field.Tests.csproj data/fields/chapter1-interactables.json changed (the field data"
+check "the pickups file skips the core tests" lacks "Metaphor.Core.Tests"
+
+out="$(sel data/fields/maps/f_0150_002.json)"
+check "a world model field file runs the core tests, which read the links Metaphor.Core ships" has \
+  "dotnet tests/Metaphor.Core.Tests/Metaphor.Core.Tests.csproj data/fields/maps/f_0150_002.json changed (the field links"
+out="$(sel data/fields/released-fields.txt)"
+check "the released fields' list runs the core tests" has \
+  "dotnet tests/Metaphor.Core.Tests/Metaphor.Core.Tests.csproj data/fields/released-fields.txt changed (the field links"
 
 out="$(sel docs/players/reference/settings.md)"
 check "the generated settings reference runs the tests that check it" has \

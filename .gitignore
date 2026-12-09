@@ -26,6 +26,8 @@
 *.srt
 *.log
 Logs/
+# Raw recordings (#1872, ADR 0035) hold game text; the content-blocker refuses them by extension and name too.
+*.mrec
 
 # Disassembler and decompiler databases hold decompiled game code.
 *.gpr

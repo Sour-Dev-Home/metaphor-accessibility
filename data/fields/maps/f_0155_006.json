@@ -1,0 +1,86 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0155_006",
+      "maps": [188],
+      "nav": {"tiles": 757, "cells": 134732, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 5526, "sourceTail": [0, 0], "smallAreas": 20, "smallCells": 305},
+      "areas": [
+        {"id": 0, "cells": 132581, "min": [-1621.6, -12.4, -2470.1], "max": [25858.4, 665.6, 4149.9]},
+        {"id": 1, "cells": 570, "min": [9478.4, 437.6, -290.1], "max": [9838.4, 437.6, 289.9]},
+        {"id": 2, "cells": 337, "min": [24098.4, 1661.6, 1229.9], "max": [25018.4, 1661.6, 1929.9]},
+        {"id": 3, "cells": 269, "min": [24118.4, 662.6, 1249.9], "max": [25018.4, 662.6, 1909.9]},
+        {"id": 4, "cells": 100, "min": [998.4, 11.6, 1129.9], "max": [1378.4, 11.6, 1389.9]},
+        {"id": 5, "cells": 97, "min": [1018.4, 11.6, -1370.1], "max": [1378.4, 11.6, -1130.1]},
+        {"id": 6, "cells": 84, "min": [-961.6, 11.6, -1370.1], "max": [-541.6, 11.6, -1310.1]},
+        {"id": 7, "cells": 84, "min": [-1001.6, 11.6, 1329.9], "max": [-541.6, 11.6, 1389.9]},
+        {"id": 8, "cells": 84, "min": [38.4, 11.6, 1329.9], "max": [498.4, 11.6, 1389.9]},
+        {"id": 9, "cells": 83, "min": [38.4, 11.6, -1370.1], "max": [478.4, 11.6, -1310.1]},
+        {"id": 10, "cells": 69, "min": [5158.4, 362.6, -370.1], "max": [5598.4, 509.6, -330.1]},
+        {"id": 11, "cells": 69, "min": [5158.4, 362.6, 329.9], "max": [5598.4, 509.6, 369.9]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [9478.4, 437.6, -530.1], "end": [9478.4, 437.6, -290.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [10078.4, 437.6, -50.1], "end": [9838.4, 437.6, -50.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [9238.4, 437.6, 189.9], "end": [9478.4, 437.6, 189.9], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 3, "start": [24738.4, 656.6, 1109.9], "end": [24858.4, 662.6, 1309.9], "across": 233.2, "rise": 6.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 3, "start": [24198.4, 656.6, 1489.9], "end": [24318.4, 662.6, 1689.9], "across": 233.2, "rise": 6.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 3, "start": [23798.4, 656.6, 2369.9], "end": [24158.4, 662.6, 1909.9], "across": 584.1, "rise": 6.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 4, "start": [1058.4, 11.6, 1089.9], "end": [1058.4, 11.6, 1329.9], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 5, "start": [1058.4, 11.6, -1070.1], "end": [1058.4, 11.6, -1310.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 6, "start": [-941.6, 11.6, -1070.1], "end": [-941.6, 11.6, -1310.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 6, "start": [-141.6, 11.6, -1190.1], "end": [-541.6, 11.6, -1350.1], "across": 430.8, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 7, "start": [-941.6, 11.6, 1089.9], "end": [-941.6, 11.6, 1329.9], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 7, "start": [-141.6, 11.6, 1189.9], "end": [-541.6, 11.6, 1389.9], "across": 447.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 8, "start": [78.4, 11.6, 1089.9], "end": [78.4, 11.6, 1329.9], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 8, "start": [858.4, 11.6, 1169.9], "end": [498.4, 11.6, 1389.9], "across": 421.9, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 9, "start": [78.4, 11.6, -1070.1], "end": [78.4, 11.6, -1310.1], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 9, "start": [878.4, 11.6, -1130.1], "end": [478.4, 11.6, -1370.1], "across": 466.5, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 10, "start": [5378.4, 344.6, -90.1], "end": [5378.4, 434.6, -330.1], "across": 240.0, "rise": 90.0, "surface": true, "wall": false, "crossable": true},
+        {"from": 0, "to": 10, "start": [5838.4, 437.6, -370.1], "end": [5598.4, 509.6, -370.1], "across": 240.0, "rise": 72.0, "surface": false, "wall": true, "crossable": false},
+        {"from": 0, "to": 11, "start": [5838.4, 437.6, 329.9], "end": [5598.4, 509.6, 329.9], "across": 240.0, "rise": 72.0, "surface": false, "wall": true, "crossable": false},
+        {"from": 0, "to": 11, "start": [5758.4, 437.6, -110.1], "end": [5598.4, 509.6, 329.9], "across": 468.2, "rise": 72.0, "surface": false, "wall": false, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [-968.2, 0.0, -18.0], "size": [487.0, 975.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 187, "position": 1, "field": "f_0155_005", "at": [-8877.5, 760.0, 24904.9]}},
+        {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [11577.0, 99.4, 3907.7], "size": [100.0, 609.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 189, "position": 1, "field": "f_0155_007", "at": [16268.1, 218.4, 831.4]}},
+        {"name": "r_2", "function": "r_2", "kind": 1, "requires": null, "done": "0x2d2b", "at": [9645.9, 436.8, 773.0], "size": [914.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "r_3", "function": "r_3", "kind": 1, "requires": null, "done": "0x2d2a", "at": [13171.6, 655.1, 10.7], "size": [100.0, 853.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [-122.7, 0.1, 30.4], "area": 0},
+        {"index": 1, "at": [10880.1, 353.0, 3929.8], "area": 0},
+        {"index": 2, "at": [4967.5, -218.5, -2560.8], "area": null},
+        {"index": 3, "at": [2717.8, 0.0, 285.8], "area": 0},
+        {"index": 4, "at": [9659.5, 436.8, 11.8], "area": 1},
+        {"index": 5, "at": [16557.9, 655.1, -46.5], "area": 0}
+      ],
+      "doors": [
+        {"id": 1, "name": "door_0001", "label": null, "at": [6752.6, 436.8, 0.0], "to": {"map": 189, "position": 0, "field": "f_0155_007", "at": [11935.9, 0.0, -1645.7]}},
+        {"id": 3, "name": "door_0003", "label": "E9B46B84169174B08535240B173A0FDA", "at": [2730.5, 0.0, 533.4], "to": {"map": 498, "position": 0, "field": "f_3060_004", "at": null}},
+        {"id": 4, "name": "door_0004", "label": null, "at": [15833.1, 655.1, 0.0], "to": {"map": 188, "position": 5, "field": "f_0155_006", "at": [16557.9, 655.1, -46.5]}},
+        {"id": 6, "name": "door_0006", "label": null, "at": [19938.3, 655.1, -1000.0], "to": null}
+      ],
+      "objects": [
+        {"kind": "chest", "source": ".tbx", "id": 0, "name": "tbox_000", "at": [10920.2, 438.0, 2801.1], "area": 0, "raw": "0x00010006", "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_pos_000", "at": [16636.0, 666.5, 998.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 1, "name": "gather_pos_001", "at": [17948.7, 781.2, -1008.3], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 2, "name": "gather_pos_002", "at": [17460.5, 749.4, 112.5], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 3, "name": "gather_pos_003", "at": [17382.8, 780.0, 713.4], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 4, "name": "gather_pos_004", "at": [11361.3, 444.4, 1634.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 5, "name": "gather_pos_005", "at": [18825.8, 660.3, 914.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 0, "name": "obj_000", "at": [17880.0, 656.2, 623.3], "area": 0, "raw": "0x01b10006", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 1, "name": "obj_001", "at": [17728.8, 656.2, 470.5], "area": 0, "raw": "0x01b10006", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 2, "name": "obj_002", "at": [17343.9, 656.2, -1067.3], "area": 0, "raw": "0x01b10006", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 3, "name": "obj_003", "at": [18609.5, 655.1, -148.4], "area": 0, "raw": "0x01b10006", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 4, "name": "obj_004", "at": [18486.4, 656.2, 14.6], "area": 0, "raw": "0x01b10006", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 0, "name": "ele", "at": [-1131.0, 0.0, 0.0], "area": 0, "raw": "0x01620006", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 1, "name": "trap", "at": [9655.0, 436.0, 0.0], "area": 1, "raw": "0x0015000b", "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "r_2", "at": [9645.9, 436.8, 773.0], "area": 0, "raw": null, "script": "collision/f_0155_006", "function": "r_2"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "r_3", "at": [13171.6, 655.1, 10.7], "area": 0, "raw": null, "script": "collision/f_0155_006", "function": "r_3"}
+      ]
+    }
+  ]
+}

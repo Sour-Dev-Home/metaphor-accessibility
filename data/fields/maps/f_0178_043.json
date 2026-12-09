@@ -1,0 +1,46 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0178_043",
+      "maps": [373],
+      "nav": {"tiles": 1043, "cells": 199755, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 14741, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 137461, "min": [-3471.3, 1.0, -3471.3], "max": [3408.7, 1603.0, 3468.7]},
+        {"id": 1, "cells": 47426, "min": [-3471.3, 1201.0, -2811.3], "max": [2768.7, 1201.0, 3468.7]},
+        {"id": 2, "cells": 12947, "min": [-3451.3, 1.0, -3131.3], "max": [-1211.3, 1.0, 3128.7]},
+        {"id": 3, "cells": 818, "min": [1948.7, 1.0, 1688.7], "max": [2728.7, 1.0, 2468.7]},
+        {"id": 4, "cells": 578, "min": [2408.7, 1.0, 1148.7], "max": [3108.7, 1.0, 1748.7]},
+        {"id": 5, "cells": 525, "min": [2588.7, 1.0, 688.7], "max": [3288.7, 1.0, 1148.7]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-251.3, 1363.0, -531.3], "end": [-311.3, 1201.0, -411.3], "across": 134.2, "rise": -162.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 1, "start": [528.7, 1363.0, 248.7], "end": [408.7, 1201.0, 308.7], "across": 134.2, "rise": -162.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 1, "start": [-2511.3, 1402.0, -2391.3], "end": [-2511.3, 1201.0, -2211.3], "across": 180.0, "rise": -201.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 1, "start": [-2971.3, 1402.0, -1811.3], "end": [-2791.3, 1201.0, -1811.3], "across": 180.0, "rise": -201.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 2, "start": [-2371.3, 1.0, 268.7], "end": [-2691.3, 1.0, 348.7], "across": 329.8, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-1071.3, 1.0, -2131.3], "end": [-1211.3, 1.0, -2431.3], "across": 331.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-2211.3, 1.0, 888.7], "end": [-2511.3, 1.0, 1028.7], "across": 331.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-2111.3, 1.0, -1111.3], "end": [-2411.3, 1.0, -1251.3], "across": 331.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 3, "start": [1848.7, 160.0, 2108.7], "end": [1968.7, 1.0, 2048.7], "across": 134.2, "rise": -159.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 3, "start": [2388.7, 217.0, 2428.7], "end": [2508.7, 1.0, 2268.7], "across": 200.0, "rise": -216.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 4, "start": [2208.7, 355.0, 1708.7], "end": [2468.7, 1.0, 1448.7], "across": 367.7, "rise": -354.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 4, "start": [2828.7, 427.0, 1888.7], "end": [3048.7, 1.0, 1488.7], "across": 456.5, "rise": -426.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 5, "start": [2288.7, 1.0, 668.7], "end": [2608.7, 1.0, 768.7], "across": 335.3, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 5, "start": [3108.7, 595.0, 1388.7], "end": [2668.7, 1.0, 908.7], "across": 651.2, "rise": -594.0, "surface": false, "wall": true, "crossable": false},
+        {"from": 3, "to": 4, "start": [2228.7, 1.0, 1688.7], "end": [2428.7, 1.0, 1428.7], "across": 328.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 4, "to": 5, "start": [2588.7, 1.0, 1148.7], "end": [2708.7, 1.0, 948.7], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.0, -2000.2], "area": 0}
+      ],
+      "doors": [
+        {"id": 1, "name": "door_0001", "label": null, "at": null, "to": {"map": 372, "position": 1, "field": "f_0178_042", "at": [-1000.0, 8200.0, -1000.0]}}
+      ],
+      "objects": []
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0153_001",
+      "maps": [156],
+      "nav": {"tiles": 137, "cells": 16493, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 312, "sourceTail": [0, 0], "smallAreas": 7, "smallCells": 67},
+      "areas": [
+        {"id": 0, "cells": 8026, "min": [-1057.1, 2.3, -363.7], "max": [1062.9, 2.3, 2076.3]},
+        {"id": 1, "cells": 7666, "min": [-297.1, -357.7, 816.3], "max": [302.9, 5.3, 11136.3]},
+        {"id": 2, "cells": 490, "min": [-1057.1, 2.3, 1776.3], "max": [-497.1, 2.3, 2356.3]},
+        {"id": 3, "cells": 244, "min": [502.9, 2.3, 2016.3], "max": [1062.9, 2.3, 2356.3]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-297.1, 2.3, 676.3], "end": [-177.1, 2.3, 876.3], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [542.9, 2.3, 976.3], "end": [302.9, 2.3, 976.3], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-537.1, 2.3, 1356.3], "end": [-297.1, 2.3, 1356.3], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [542.9, 2.3, 1576.3], "end": [302.9, 2.3, 1576.3], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-857.1, 2.3, 1656.3], "end": [-1057.1, 2.3, 1776.3], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 3, "start": [682.9, 2.3, 1996.3], "end": [802.9, 2.3, 2196.3], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 2, "start": [-297.1, 2.3, 2096.3], "end": [-537.1, 2.3, 2176.3], "across": 253.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 3, "start": [302.9, 2.3, 2036.3], "end": [522.9, 2.3, 2316.3], "across": 356.1, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [0.2, 4.9, 10139.1], "size": [731.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": {"map": 159, "position": 0, "field": "f_0153_004", "at": [-1.0, 4.9, -811.0]}}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [42.1, 0.0, 911.8], "area": 1},
+        {"index": 1, "at": [0.0, 3029.0, 15011.0], "area": null},
+        {"index": 2, "at": [9399.8, 3941.9, 34614.8], "area": null},
+        {"index": 3, "at": [6802.1, 4273.5, 34608.6], "area": null},
+        {"index": 4, "at": [7968.8, 4273.5, 34609.5], "area": null},
+        {"index": 5, "at": [4.0, 4.9, 10257.8], "area": 1},
+        {"index": 6, "at": [1.5, 3028.2, 16183.4], "area": null}
+      ],
+      "doors": [
+        {"id": 2, "name": "door_0002", "label": null, "at": null, "to": {"map": 159, "position": 1, "field": "f_0153_004", "at": [1650.7, 2440.9, 5759.3]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_004", "at": [2.9, 0.0, 3798.3], "area": 1, "raw": null, "script": null, "function": "#"},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_pos_000", "at": [-264.2, -360.0, 6710.4], "area": 1, "raw": null, "script": null, "function": null}
+      ]
+    }
+  ]
+}

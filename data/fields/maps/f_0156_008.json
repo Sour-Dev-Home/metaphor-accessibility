@@ -1,0 +1,33 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0156_008",
+      "maps": [218],
+      "nav": {"tiles": 19, "cells": 1661, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 190, "sourceTail": [0, 0], "smallAreas": 1, "smallCells": 10},
+      "areas": [
+        {"id": 0, "cells": 1118, "min": [-635.8, 1.8, -471.6], "max": [884.2, 1.8, 88.4]},
+        {"id": 1, "cells": 468, "min": [104.2, 1.8, -871.6], "max": [884.2, 1.8, -631.6]},
+        {"id": 2, "cells": 65, "min": [524.2, 1.8, 328.4], "max": [864.2, 1.8, 388.4]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [124.2, 1.8, -471.6], "end": [124.2, 1.8, -711.6], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [724.2, 1.8, -391.6], "end": [724.2, 1.8, -631.6], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [404.2, 1.8, 48.4], "end": [564.2, 1.8, 328.4], "across": 322.5, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.0, -245.6], "area": 0},
+        {"index": 1, "at": [390.5, 0.0, -281.1], "area": 0}
+      ],
+      "doors": [
+        {"id": 1, "name": "door1", "label": "E78B58E3B06A9E98E38D4C7EDC58F467", "at": [-155.8, 0.0, -250.0], "to": {"map": 217, "position": 2, "field": "f_0156_007", "at": [10817.6, -382.7, 2995.0]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [740.0, 0.0, -420.8], "area": 0, "raw": null, "script": null, "function": "#"}
+      ]
+    }
+  ]
+}

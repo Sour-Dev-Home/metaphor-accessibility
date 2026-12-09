@@ -1,0 +1,69 @@
+{
+  "format": 2,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0178_011",
+      "maps": [362],
+      "nav": {"tiles": 1569, "cells": 325208, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 19215, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 233385, "min": [-3457.0, 2.0, -4982.4], "max": [3463.0, 2402.0, 3457.6]},
+        {"id": 1, "cells": 84368, "min": [-3457.0, 3602.0, -3462.4], "max": [3463.0, 3602.0, 3457.6]},
+        {"id": 2, "cells": 2250, "min": [-3397.0, 2.0, -562.4], "max": [-917.0, 2.0, -122.4]},
+        {"id": 3, "cells": 2245, "min": [923.0, 2.0, -562.4], "max": [3383.0, 2.0, -122.4]},
+        {"id": 4, "cells": 2011, "min": [-2317.0, 1202.0, -3162.4], "max": [-1017.0, 1202.0, -1982.4]},
+        {"id": 5, "cells": 949, "min": [1503.0, 200.0, 2037.6], "max": [2323.0, 200.0, 2877.6]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 2, "start": [-1677.0, 200.0, -562.4], "end": [-1837.0, 2.0, -482.4], "across": 178.9, "rise": -198.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 2, "start": [-3377.0, 200.0, -562.4], "end": [-3217.0, 2.0, -482.4], "across": 178.9, "rise": -198.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 2, "start": [-2777.0, 200.0, -562.4], "end": [-2617.0, 2.0, -482.4], "across": 178.9, "rise": -198.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 2, "start": [-2177.0, 200.0, -562.4], "end": [-2017.0, 2.0, -482.4], "across": 178.9, "rise": -198.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 3, "start": [1943.0, 200.0, -562.4], "end": [1783.0, 2.0, -482.4], "across": 178.9, "rise": -198.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 3, "start": [923.0, 200.0, -562.4], "end": [1083.0, 2.0, -482.4], "across": 178.9, "rise": -198.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 3, "start": [1523.0, 200.0, -562.4], "end": [1683.0, 2.0, -482.4], "across": 178.9, "rise": -198.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 3, "start": [2383.0, 200.0, -562.4], "end": [2543.0, 2.0, -482.4], "across": 178.9, "rise": -198.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 4, "start": [-897.0, 1358.0, -2642.4], "end": [-1017.0, 1202.0, -2602.4], "across": 126.5, "rise": -156.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 4, "start": [-1077.0, 1430.0, -2582.4], "end": [-1277.0, 1202.0, -2502.4], "across": 215.4, "rise": -228.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 4, "start": [-2277.0, 1202.0, -2062.4], "end": [-2077.0, 1202.0, -2182.4], "across": 233.2, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 4, "start": [-1497.0, 1202.0, -1982.4], "end": [-1657.0, 1202.0, -2162.4], "across": 240.8, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 5, "start": [1403.0, 362.0, 2417.6], "end": [1523.0, 200.0, 2357.6], "across": 134.2, "rise": -162.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 5, "start": [1723.0, 368.0, 2937.6], "end": [1843.0, 200.0, 2857.6], "across": 144.2, "rise": -168.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 5, "start": [1803.0, 398.0, 2877.6], "end": [1963.0, 200.0, 2777.6], "across": 188.7, "rise": -198.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 5, "start": [1363.0, 200.0, 2077.6], "end": [1563.0, 200.0, 2317.6], "across": 312.4, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "w_1", "function": null, "kind": null, "requires": null, "done": null, "at": [0.8, -3.5, -3402.1], "size": [1200.0, 234.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_000", "function": "npcCol_eQUEST_0041", "kind": 1, "requires": null, "done": null, "at": [-74.0, 235.8, 165.4], "size": [1707.0, 304.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_001", "function": "npcCol_eQUEST_0041_00", "kind": 1, "requires": null, "done": null, "at": [-69.0, 200.0, 1035.2], "size": [2865.0, 670.0, 256.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.0, -3000.0], "area": 0},
+        {"index": 1, "at": [0.0, 200.0, 1200.0], "area": 0},
+        {"index": 2, "at": [-963.1, 0.0, -1135.5], "area": 0}
+      ],
+      "doors": [
+        {"id": 1, "name": "door_0001", "label": null, "at": null, "to": null},
+        {"id": 2, "name": "door_0002", "label": null, "at": null, "to": {"map": 363, "position": 0, "field": "f_0178_012", "at": [0.0, 0.0, 0.0]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_004", "at": [675.8, 0.0, -1611.9], "area": 0, "raw": null, "script": "dng_npc_T04_N6_Junus", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_005", "at": [623.7, 0.0, -1214.8], "area": 0, "raw": null, "script": "dng_npc_T04_N6_Eupha", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_006", "at": [-632.6, 0.0, -1207.0], "area": 0, "raw": null, "script": "dng_npc_T04_N6_Basilio", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_001", "at": [511.1, 0.0, -1924.0], "area": 0, "raw": null, "script": "dng_npc_T04_N6_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_002", "at": [-766.1, 0.0, -1537.9], "area": 0, "raw": null, "script": "dng_npc_T04_N6_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_003", "at": [-723.5, 0.0, -1891.7], "area": 0, "raw": null, "script": "dng_npc_T04_N6_Haizame", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_007", "at": [-1031.4, 0.0, -964.4], "area": 0, "raw": null, "script": "fld_MOR", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_008", "at": [-564.9, 0.0, -2320.2], "area": 0, "raw": null, "script": "h_dng_Follower_Support", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_009", "at": [-564.9, 0.0, -2320.2], "area": 0, "raw": null, "script": "h_dng_Follower_Support", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_010", "at": [-564.9, 0.0, -2320.2], "area": 0, "raw": null, "script": "h_dng_Follower_Support", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_011", "at": [-564.9, 0.0, -2320.2], "area": 0, "raw": null, "script": "h_dng_Follower_Support", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_013", "at": [663.6, 200.9, 278.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "w_1", "at": [0.8, -3.5, -3402.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_000", "at": [-74.0, 235.8, 165.4], "area": 0, "raw": null, "script": "collision/f_0178_011", "function": "npcCol_eQUEST_0041"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001", "at": [-69.0, 200.0, 1035.2], "area": 0, "raw": null, "script": "collision/f_0178_011", "function": "npcCol_eQUEST_0041_00"}
+      ]
+    }
+  ]
+}

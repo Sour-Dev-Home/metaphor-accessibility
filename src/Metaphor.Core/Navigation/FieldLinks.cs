@@ -15,21 +15,35 @@ public readonly record struct NavLink(Vector3 Start, Vector3 End);
 public readonly record struct FieldDoor(Vector3 At, string? Label, int? ToMap, string? Name = null);
 
 /// <summary>The decoded links of one field's mesh (#652): its crossable gaps, plus its map ids and placed doors (#1619),
-/// from
-/// <c>data/fields/chapter1-geometry.json</c> (#1624, game build 548ddc95, Steam build 18330018;
-/// docs/findings/field-geometry-chapter1-static.md). A gap counts when the mesh has a walkable surface along it and no
-/// wall (<c>"crossable": true</c>). A gap whose ends land on no walkable cell of the loaded <c>.NAV</c> is left out;
+/// from the released fields of the world model, <c>data/fields/maps/</c> (#1624, #1869, game build 548ddc95, Steam
+/// build 18330018; docs/findings/field-geometry-chapter1-static.md, docs/findings/world-model-static.md). A gap counts
+/// when the mesh has a walkable surface along it and no wall (<c>"crossable": true</c>). A gap whose ends land on no walkable cell of the loaded <c>.NAV</c> is left out;
 /// whether another game build moves the ends onto other cells isn't checked [NEEDS VERIFICATION on a new build].
 /// </summary>
 public sealed class FieldLinks
 {
-    /// <summary>The embedded copy of the chapter 1 data.</summary>
-    public const string ResourceName = "Metaphor.Core.chapter1-geometry.json";
+    /// <summary>What the embedded fields' names start with: one resource per released field of the world model
+    /// (<c>data/fields/maps/</c>, #1869), as <c>data/fields/released-fields.txt</c> lists them.</summary>
+    public const string ResourcePrefix = "Metaphor.Core.fields.";
 
     private static readonly Lazy<IReadOnlyDictionary<string, FieldLinks>> Shipped = new(() =>
     {
-        using var stream = typeof(FieldLinks).Assembly.GetManifestResourceStream(ResourceName);
-        return stream is null ? new Dictionary<string, FieldLinks>() : Parse(stream);
+        var assembly = typeof(FieldLinks).Assembly;
+        var fields = new Dictionary<string, FieldLinks>(StringComparer.Ordinal);
+        foreach (var resource in assembly.GetManifestResourceNames()
+            .Where(n => n.StartsWith(ResourcePrefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        {
+            using var stream = assembly.GetManifestResourceStream(resource);
+            if (stream is null)
+            {
+                continue;
+            }
+            foreach (var (name, links) in Parse(stream))
+            {
+                fields[name] = links;
+            }
+        }
+        return fields;
     });
 
     private FieldLinks(IReadOnlyList<NavLink> gaps, IReadOnlyList<int> maps, IReadOnlyList<FieldDoor> doors)

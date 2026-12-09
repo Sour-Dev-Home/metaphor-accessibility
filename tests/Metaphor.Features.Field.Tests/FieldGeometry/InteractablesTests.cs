@@ -44,7 +44,7 @@ public sealed class InteractablesTests
         FieldGeometryTests.Layout(magic, [.. records.Select(r => (r.Name, r.At, 0f, Vector3.Zero))]);
 
     // A .hittbl with one row: label hash at +0x0, volume name at +0x40 (docs/findings/field-examine-points-name-things-to-examine.md).
-    private static byte[] HitTable(string volume, string label)
+    internal static byte[] HitTable(string volume, string label)
     {
         var bytes = new byte[0x10 + 0x80];
         "HITTBL"u8.ToArray().CopyTo(bytes, 0);
