@@ -84,4 +84,37 @@ public sealed class FocusedRowMemoryTests
         waiting = false;
         Assert.Equal("Move Character (Back), key S", memory.Said);
     }
+
+    // #1761: nothing leaves battle's skill list, so a row on a screen shown outside the menus is forgotten once that
+    // screen is no longer shown, and stays forgotten if it is shown again with no new line.
+    [Fact]
+    public void ARowOnAScreenOutsideTheMenusIsForgottenOnceItIsNoLongerShown()
+    {
+        var skills = new Screen("Skills", "BTL_SkillSelect@test", OutsideMenus: true);
+        var shown = true;
+        memory.Shown = screenClass => screenClass != skills.ScreenClass || shown;
+        memory.Observe(new ScreenEvent(ScreenChange.Entered, skills, skills.ScreenClass, 0));
+        tap.Announce(new Announcement("Skills, Spark, 4 MP, 1 of 2", Interrupt: true));
+
+        Assert.Equal("Skills, Spark, 4 MP, 1 of 2", memory.Said);
+        shown = false;
+        Assert.Null(memory.Said);
+        shown = true;
+        Assert.Null(memory.Said);
+
+        // A line said late, for a name fetched after the list went, is dropped once the list is still gone.
+        shown = false;
+        tap.Announce(new Announcement("Skills, Gust, 6 MP, 2 of 2", Interrupt: true));
+        Assert.Null(memory.Said);
+    }
+
+    [Fact]
+    public void ARowOnAMenuScreenIsKeptWhateverShownSays()
+    {
+        memory.Shown = _ => false;
+        memory.Observe(Event(ScreenChange.Entered));
+        tap.Announce(new Announcement("Row", Interrupt: true));
+
+        Assert.Equal("Row", memory.Said);
+    }
 }

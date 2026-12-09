@@ -10,8 +10,9 @@ internal static class BattleListsWiring
 {
     // Battle's skill and item lists say each row by the name the game fetched for it by serial (#247), through
     // their own setting, not the menus' (#661). Returns the screens that answer the details key, in the order the
-    // menus' controls take them.
-    internal static IScreenDetails[] Register(FeatureContext context, IReaderSwitch reader)
+    // menus' controls take them. The skill list's rows are kept in focusedRow for the repeat binding (#1761): X there
+    // does nothing in the game (docs/raw-sources/battle-skill-list-x-press-by-log-2026-12-08.md).
+    internal static IScreenDetails[] Register(FeatureContext context, IReaderSwitch reader, FocusedRowMemory focusedRow)
     {
         var settings = context.Settings;
         var serials = context.Serials;
@@ -30,7 +31,7 @@ internal static class BattleListsWiring
         BattleListFocus[] battleLists =
         [
             BattleListFocus.Skills(
-                serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
+                serials, focusedRow.Tap(battleListSpeech), cleaner, () => Environment.TickCount64, ListViewsOn,
                 additions.SkillRowOf),
             BattleListFocus.Synthesis(
                 serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
