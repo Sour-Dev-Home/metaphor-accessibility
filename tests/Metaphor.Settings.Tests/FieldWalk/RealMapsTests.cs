@@ -85,6 +85,62 @@ public sealed class RealMapsTests
     }
 
     [Fact]
+    public void ARowsWalkStartsWithEveryEarlierStepFlagAndTheFlagsEarlierTriggersSet()
+    {
+        var walks = Committed.Value;
+        var row = walks.Rows.Single(row => row.Row == 20);
+        var triggers = StoryData.Triggers(Path.Combine(DataFolder(), "objectives", "story-triggers.json"));
+        var graph = new StoryFlagGraph(walks.Rows, triggers, row, row.Setters[0], walks.World.FieldOf, walks.World.FunctionOf);
+
+        // 0x1179 is a step, not a row's flag: f_0001_003's Col_e04_008_001 sets it, and it closes that exit to the
+        // dungeon (requires 0x1177, done 0x1179), so row 20's walk-in on the same square isn't cut off by it.
+        Assert.Contains(0x1179, graph.Start);
+        Assert.DoesNotContain(row.EndedBy, graph.Start);
+        Assert.DoesNotContain(0x1190, graph.Start);
+        // The dungeon rows' flags earlier triggers set: f_0153_004's door_0001 sets 0x3c19 before step 0x117d.
+        Assert.Contains(0x3c19, graph.Start);
+    }
+
+    [Fact]
+    public void AWalkStartLeavesOutTheSettersOwnEventAndLaterSteps()
+    {
+        StoryRow[] rows =
+        [
+            new(1, 0x1166, 0x1168, null, [new RowSetter("c001", "walk-in", "f_0150_004", "volume", "c001", [], [], [])]),
+            new(2, 0x1168, 0x116a, null, []),
+        ];
+        StoryTriggerRecord[] triggers =
+        [
+            new("f_0150_004", "collision", "c001", [], [], [0x1167, 0x1168, 0x2928], Step: 0x1167),
+            new("f_0150_001", "entry", "init", [], [], [0x3c0c, 0x1169], Step: 0x1167),
+            new("f_0001_001", "collision", "c002", [], [], [0x2000], Step: 0x1169),
+        ];
+
+        var start = new StoryFlagGraph(rows, triggers, rows[0], rows[0].Setters[0], _ => null, (_, _) => null).Start;
+
+        Assert.Equal([0x1166, 0x1167, 0x3c0c], start.Order());
+    }
+
+    [Fact]
+    public void TheCampsCapturedWaypointLeadsOnIntoTheExitThatEndsRowOne()
+    {
+        // Row 1 ends when the player walks into one of f_0150_004's c001 volumes (#1870's row-setters.json). The
+        // captured waypoint (2026-12-04) stands short of them, so its route goes on into collision_004.
+        using var file = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(DataFolder(), "objectives", "waypoints.json")));
+        var route = file.RootElement.GetProperty("waypoints").EnumerateArray()
+            .Where(point => point.GetProperty("field").GetString() == "f_0150_004" && point.GetProperty("row").GetInt32() == 1)
+            .Select(point => (X: point.GetProperty("x").GetSingle(), Z: point.GetProperty("z").GetSingle()))
+            .ToList();
+        var world = Committed.Value.World;
+        var map = world.Map(world.MapsOf("f_0150_004").First())!;
+        var exits = map.Things.Where(thing => world.FunctionOf(map.Id, thing.Id) == "c001").ToList();
+
+        Assert.True(route.Count > 1);
+        Assert.DoesNotContain(exits, exit => exit.Holds(route[0].X, route[0].Z, FakeFieldGame.BodyRadius));
+        Assert.Contains(exits, exit => exit.Holds(route[^1].X, route[^1].Z));
+    }
+
+    [Fact]
     public void AnEntryRowSetterAndAnEntryInitTriggerFireOnArrival()
     {
         var row = new StoryRow(17, 0x1183, 0x1184, null,

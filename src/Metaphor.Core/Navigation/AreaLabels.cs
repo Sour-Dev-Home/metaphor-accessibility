@@ -95,6 +95,37 @@ public sealed class AreaLabels
             ? labels[Index(cell)]
             : -1;
 
+    /// <summary>The cell of <paramref name="area"/> nearest <paramref name="target"/> across the ground, or null when the
+    /// area has none; one pass over <paramref name="graph"/>'s cells, the graph these labels were worked out for.
+    /// </summary>
+    public NavCell? Nearest(WalkGraph graph, int area, System.Numerics.Vector3 target)
+    {
+        ArgumentNullException.ThrowIfNull(graph);
+        NavCell? best = null;
+        var bestDistance = float.PositiveInfinity;
+        for (var t = 0; t < widths.Length; t++)
+        {
+            for (var y = 0; y < heights[t]; y++)
+            {
+                for (var x = 0; x < widths[t]; x++)
+                {
+                    var cell = new NavCell(t, x, y);
+                    if (labels[Index(cell)] != area)
+                    {
+                        continue;
+                    }
+                    var centre = graph.Centre(cell);
+                    var distance = ((centre.X - target.X) * (centre.X - target.X)) + ((centre.Z - target.Z) * (centre.Z - target.Z));
+                    if (distance < bestDistance)
+                    {
+                        (best, bestDistance) = (cell, distance);
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
     private int Index(NavCell cell) => firstCell[cell.Tile] + cell.X + (cell.Y * widths[cell.Tile]);
 
     private static int Find(int[] parent, int i)

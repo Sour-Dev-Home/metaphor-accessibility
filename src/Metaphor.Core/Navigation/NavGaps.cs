@@ -56,8 +56,26 @@ internal static class NavGaps
     /// <summary>For a target past the mesh's edge: the first cell found walking back from <paramref name="target"/>
     /// toward <paramref name="player"/>, in steps of <see cref="NavRoutePlanner.GoalRadiusCells"/>, that isn't on a
     /// closed area of at most <see cref="MaxBridgeArea"/> cells without <paramref name="first"/> (f_0150_004's nearest
-    /// cells to its marker are such an island, 31348 cells). Null when there is none.</summary>
+    /// cells to its marker are such an island, 31348 cells). The cell of the player's own area nearest the target is
+    /// taken instead when it is nearer than that (#1871: on f_0001_002 the line to the inn's marker ran over roofs to a
+    /// wall beside the player, 8,000 units short, where the street round the wall comes within 1,300: the virtual walk
+    /// of row 9 on game build 548ddc95). Not from a start island (<see cref="MaxStartIsland"/> cells or fewer), which
+    /// <see cref="OtherStarts"/> leaves. Null when there is none.</summary>
     public static NavCell? EdgeGoal(WalkGraph graph, Vector3 target, Vector3 player, NavCell first)
+    {
+        var onLine = EdgeGoalOnLine(graph, target, player, first);
+        var areas = AreaLabels.For(graph);
+        if (Area(graph, first, MaxStartIsland) is null &&
+            areas.Of(first) is var own and >= 0 && areas.Nearest(graph, own, target) is { } nearest &&
+            (onLine is not { } line || Ground(graph.Centre(nearest), target) < Ground(graph.Centre(line), target)))
+        {
+            return nearest;
+        }
+        return onLine;
+    }
+
+    // The first cell walking back from the target toward the player that isn't on a small closed area without first.
+    private static NavCell? EdgeGoalOnLine(WalkGraph graph, Vector3 target, Vector3 player, NavCell first)
     {
         var length = Ground(target, player);
         var step = NavRoutePlanner.GoalRadiusCells * graph.File.CellSize;

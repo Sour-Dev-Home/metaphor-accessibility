@@ -5,11 +5,11 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 
 ## Rows
 
-2 of 28 rows reached (7%); 2 of the 10 with a field walk (20%).
+5 of 28 rows reached (18%); 5 of the 10 with a field walk (50%).
 
 | Row | Flag | Trigger | Map | Result | Time (s) | O presses | No marker | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 0x1168 | walk-in | 151 | failed | 104.5 | 8 | 0 | the mod said it was at the objective, but the row's trigger didn't fire there (pressed O 8 times without arriving) |
+| 1 | 0x1168 | walk-in | 151 | reached | 85.0 | 1 | 0 |  |
 | 2 | 0x116a | walk-in | 3 | reached | 16.0 | 2 | 0 |  |
 | 3 | 0x116c | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 4 | 0x116e | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
@@ -24,11 +24,11 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 | 13 | 0x117c | interact | 159 | failed | 2.1 | 3 | 2 | the mod gave no guidance: "…" |
 | 14 | 0x117d | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 15 | 0x117e | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
-| 16 | 0x1183 | walk-in | 169 | failed | 2.1 | 3 | 2 | the mod gave no guidance: "…" |
+| 16 | 0x1183 | walk-in | 169 | reached | 29.4 | 2 | 0 |  |
 | 17 | 0x1184 | entry | 389 | reached | 0.0 | 0 | 0 |  |
 | 18 | 0x1185 | call/entry/gather/gem/gimmick/obj/tbox/menu | - | no walk | - | 0 | 0 | no field event ends it (call, entry, gather, gem, gimmick, obj, tbox, menu) |
 | 19 | 0x1186 | menu/calendar | - | no walk | - | 0 | 0 | no field event ends it (menu, calendar) |
-| 20 | 0x1187 | walk-in | 3 | failed | 180.0 | 2 | 0 | the time budget ran out |
+| 20 | 0x1187 | walk-in | 3 | reached | 17.5 | 2 | 0 |  |
 | 21 | 0x1188 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 22 | 0x1189 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 23 | 0x118a | talk | - | no walk | - | 0 | 0 | no arrival on map 5 reaches its npc on foot |
@@ -40,15 +40,15 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 
 ## Maps
 
-354 of 606 maps load with ground; routes from each one's first arrival reach 234 of its 308 ways on (76%).
+354 of 606 maps load with ground; routes from each one's first arrival reach 236 of its 313 ways on (75%).
 
 | Reason | Maps |
 | --- | --- |
 | no files | 117 |
 | no arrival points in its file | 116 |
 | no .NAV or layout files, only a scene .layout | 113 |
-| no ways on | 57 |
-| some ways on not reached from the first arrival | 43 |
+| no ways on | 56 |
+| some ways on not reached from the first arrival | 45 |
 | no arrival on the ground | 30 |
 | no .NAV | 21 |
 | MapData.bin names no field | 1 |
@@ -58,7 +58,7 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 | 0 | - | failed | no | 0 | 0 | MapData.bin names no field |
 | 1 | f_0001_001 | parsed | yes | 9 | 9 |  |
 | 2 | f_0001_002 | parsed | yes | 8 | 8 |  |
-| 3 | f_0001_003 | parsed | yes | 6 | 6 |  |
+| 3 | f_0001_003 | parsed | yes | 7 | 7 |  |
 | 4 | f_0001_004 | partial | no | 0 | 0 | no .NAV |
 | 5 | f_0002_001 | parsed | yes | 4 | 4 |  |
 | 6 | f_0002_002 | parsed | yes | 3 | 3 |  |
@@ -201,7 +201,7 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 | 143 | f_0151_005 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
 | 144 | f_0151_006 | parsed | yes | 4 | 1 | some ways on not reached from the first arrival |
 | 145 | f_0151_007 | parsed | yes | 3 | 3 |  |
-| 146 | f_0151_008 | parsed | yes | 1 | 1 |  |
+| 146 | f_0151_008 | parsed | yes | 2 | 2 |  |
 | 147 | f_0151_009 | parsed | yes | 0 | 0 | no ways on |
 | 148 | f_0151_010 | parsed | yes | 0 | 0 | no arrival on the ground |
 | 149 | f_0151_011 | parsed | yes | 0 | 0 | no ways on |
@@ -254,7 +254,7 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 | 196 | f_0157_009 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 197 | f_0157_010 | parsed | yes | 2 | 2 |  |
 | 198 | f_0158_001 | parsed | yes | 0 | 0 | no arrival points in its file |
-| 199 | f_0158_002 | parsed | yes | 0 | 0 | no ways on |
+| 199 | f_0158_002 | parsed | yes | 2 | 0 | some ways on not reached from the first arrival |
 | 200 | f_0158_003 | parsed | yes | 1 | 1 |  |
 | 201 | f_0158_004 | parsed | yes | 0 | 0 | no arrival points in its file |
 | 202 | f_0158_005 | failed | no | 0 | 0 | no files |
@@ -275,7 +275,7 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 | 217 | f_0156_007 | parsed | yes | 3 | 1 | some ways on not reached from the first arrival |
 | 218 | f_0156_008 | parsed | yes | 1 | 1 |  |
 | 219 | f_0156_009 | parsed | yes | 7 | 5 | some ways on not reached from the first arrival |
-| 220 | f_0156_010 | parsed | yes | 1 | 1 |  |
+| 220 | f_0156_010 | parsed | yes | 2 | 1 | some ways on not reached from the first arrival |
 | 221 | f_0156_011 | parsed | yes | 1 | 1 |  |
 | 222 | f_0156_012 | parsed | yes | 0 | 0 | no ways on |
 | 223 | f_0156_013 | parsed | yes | 1 | 0 | some ways on not reached from the first arrival |
