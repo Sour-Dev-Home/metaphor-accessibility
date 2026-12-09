@@ -184,6 +184,21 @@ public sealed class FieldGeometryTests
         Assert.Equal((0, 1, 90f, 10f, true), (gap.From, gap.To, gap.Across, MathF.Abs(gap.Rise), gap.Crossable));
     }
 
+    // The f_0150_002 camp's gate (#1580): a flat floor the cells leave out 21 cells deep. Here 17 cells, past the 15 the
+    // search reached before.
+    [Fact]
+    public void AWideFlatGapOverFloorIsCrossable()
+    {
+        var floor = Quad(-10, 0, 330, 0, 0);
+        var nav = NavBytes.File(
+            [NavBytes.Layer.Open(0, 0, Size, Cell).Entry(), NavBytes.Layer.Open(3, 0, Size, Cell).Entry()],
+            cellSize: Cell, tileCells: Size, gap: Source(floor.Vertices, floor.Indices));
+
+        var gap = Assert.Single(Areas(nav).Gaps(NavSourceMesh.Parse(nav)));
+
+        Assert.Equal((0, 1, 170f, 0f, true), (gap.From, gap.To, gap.Across, gap.Rise, gap.Crossable));
+    }
+
     [Fact]
     public void AGapWithAWallAcrossOrNoSurfaceIsNotCrossable()
     {

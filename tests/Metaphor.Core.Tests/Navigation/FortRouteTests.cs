@@ -28,12 +28,12 @@ public sealed class FortRouteTests
     private static readonly Vector3 Door = new(600f, 0f, 123.4f);
 
     [Fact]
-    public void TheShippedDataHasTheFortsTwelveCrossableGaps()
+    public void TheShippedDataHasTheFortsFifteenCrossableGaps()
     {
         var links = FieldLinks.For(150, 2);
 
         Assert.NotNull(links);
-        Assert.Equal(12, links.Gaps.Count);
+        Assert.Equal(15, links.Gaps.Count);
         Assert.Contains(new NavLink(new(255.6f, -370.2f, -1413.6f), new(255.6f, -487.2f, -1653.6f)), links.Gaps);
     }
 

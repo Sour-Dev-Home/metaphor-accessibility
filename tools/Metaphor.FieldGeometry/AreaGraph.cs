@@ -25,8 +25,9 @@ public readonly record struct AreaGap(int From, int To, Vector3 Start, Vector3 E
 /// where missing stairs, a ramp or a door step may be (docs/findings/field-geometry-chapter1-static.md).</summary>
 public sealed class AreaGraph
 {
-    /// <summary>How far apart, in cells, two areas' cells may be for a gap.</summary>
-    public const int GapCells = 15;
+    /// <summary>How far apart, in cells, two areas' cells may be for a gap: the f_0150_002 camp's gate is 21 and its
+    /// door_0004 18 (#1580, docs/findings/camp-gate-route-gap-static.md); 15 missed both.</summary>
+    public const int GapCells = 24;
 
     /// <summary>The fewest cells an area needs to be listed and to have gaps.</summary>
     public const int MinCells = 50;
