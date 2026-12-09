@@ -19,7 +19,7 @@ public sealed record StoryPick(StoryTrigger? Trigger, Vector3 Place, IReadOnlySe
 
 /// <summary>The objective key's guess from the live story flags (#652, #1593), only while its setting is on: among the
 /// next triggers (<see cref="StoryTriggers.Next"/>), a collision trigger or a placed door (#1619) on the player's field,
-/// closest by route, else the fields of the next triggers when none is on this field (a field entry trigger here doesn't
+/// one that sets its own step flag first, then closest by route, else the fields of the next triggers when none is on this field (a field entry trigger here doesn't
 /// count: the player is already in it). A next trigger on this field that can't be placed (a door the data has no
 /// position for, or a volume still loading) leaves the guess to the current behaviour, as no open trigger does.</summary>
 public sealed class StoryTriggerGuess
@@ -102,7 +102,13 @@ public sealed class StoryTriggerGuess
         {
             return null;
         }
-        var best = places.Count == 1 ? places[0] : places.MinBy(pair => Distance(map, start, pair.Place, route));
+        // A place a route reaches first; then one that sets its own step flag, which advances the objective, over a
+        // nearer one that doesn't (a side event by its flags, [NEEDS VERIFICATION] in play; #652); then the nearest.
+        var best = places.Count == 1 ? places[0] : places.MinBy(pair =>
+        {
+            var (unrouted, length) = Distance(map, start, pair.Place, route);
+            return (unrouted, Advances(pair.Trigger) ? 0 : 1, length);
+        });
         return new(best.Trigger, best.Place, new HashSet<string>(StringComparer.Ordinal), best.Exit);
     }
 
@@ -122,6 +128,9 @@ public sealed class StoryTriggerGuess
             ? string.Create(CultureInfo.InvariantCulture, $"{trigger.Id}@({pick.Place.X:0},{pick.Place.Z:0})")
             : "toward " + string.Join(',', pick.Toward.Order(StringComparer.Ordinal));
     }
+
+    // Whether firing the trigger sets the step flag it leads to: the step the objective row is waiting on.
+    private static bool Advances(StoryTrigger trigger) => trigger.Step is { } step && trigger.Sets.Contains(step);
 
     // A found route first, by its length across the ground, then the rest by the straight line across the ground, so a
     // place no route reaches never beats one a route does.
