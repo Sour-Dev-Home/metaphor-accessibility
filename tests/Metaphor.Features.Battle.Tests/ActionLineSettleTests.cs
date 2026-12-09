@@ -185,5 +185,5 @@ public sealed class ActionLineSettleTests
     [InlineData(1, null)]
     [InlineData(0x1000, null)]
     public void EachKindWithNoNumberHasItsWord(int kind, string? word) =>
-        Assert.Equal(word, HitLines.ResultWord(kind));
+        Assert.Equal(word, HitWords.ResultWord(kind));
 }

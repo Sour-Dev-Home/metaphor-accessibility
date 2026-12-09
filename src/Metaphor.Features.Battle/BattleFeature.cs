@@ -29,9 +29,10 @@ public enum BattleFeature
         "`battleHits`.")]
     BattleActionLines,
 
-    /// <summary>", critical" or ", weak" after a hit's number, from the popup's style (#695). Testing.</summary>
-    [SettingKey("speech", "battleHitStyle", "Critical and weak", Testing = true, Order = 1029, Description =
-        "\"Critical\" or \"weak\" after a battle hit's number when the hit was one. Needs `battleHits`.")]
+    /// <summary>", critical", ", weak" or ", resist" after a hit's number, from the popup's style (#695) and kind
+    /// (#1763). Testing.</summary>
+    [SettingKey("speech", "battleHitStyle", "Critical, weak and resist", Testing = true, Order = 1029, Description =
+        "\"Critical\", \"weak\" or \"resist\" after a battle hit's number when the hit was one. Needs `battleHits`.")]
     BattleHitStyle,
 
     /// <summary>The switch for the "numbers" and "both" levels of <see cref="BattleChoices.HitSpeech"/> (#855, #664),

@@ -15,7 +15,7 @@ speech.battleEnemyPad | Enemy pad chords | on | done
 speech.battleEnemyTarget | Targeted enemy first | off | testing
 speech.battleFormation | Formation | off | testing
 speech.battleHitNumbers | Hit numbers only | off | testing
-speech.battleHitStyle | Critical and weak | off | testing
+speech.battleHitStyle | Critical, weak and resist | off | testing
 speech.battleHits | Hits | on | done
 speech.battleHpMp | HP and MP key | on | done
 speech.battleItemBanners | Item banners | off | testing
