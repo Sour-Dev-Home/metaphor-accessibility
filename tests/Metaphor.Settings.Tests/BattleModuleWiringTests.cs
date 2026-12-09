@@ -20,7 +20,8 @@ public sealed class BattleModuleWiringTests
     public void AMoveOrItemBannerStartsANewHitSet(int kind)
     {
         var announcer = new RecordingAnnouncer();
-        var composed = ModCompositionTests.Compose(announcer);
+        var composed = ModCompositionTests.Compose(
+            announcer, settingsFile: """{"speech":{"battleActionLines":false}}""");
         var hits = composed.Context.Find<IBattleHitObserver>()!;
         var banners = composed.Context.Find<BattleBanners>()!;
 
@@ -43,7 +44,8 @@ public sealed class BattleModuleWiringTests
     public void APartyMembersHitIsSaidByTheirName()
     {
         var announcer = new RecordingAnnouncer();
-        var composed = ModCompositionTests.Compose(announcer, names: new HeroNamed("Hero"));
+        var composed = ModCompositionTests.Compose(
+            announcer, names: new HeroNamed("Hero"), settingsFile: """{"speech":{"battleActionLines":false}}""");
         var hits = composed.Context.Find<IBattleHitObserver>()!;
 
         hits.Observe(new BattleHit(0x1000, -20, 80, 1, BattleSide.Ally, 0, 100, 1));

@@ -21,14 +21,14 @@ public enum MenusFeature
 
     /// <summary>The question and buttons of the "Skip?" menu in a 2D cutscene (#809). Separate from the menus while it
     /// is tested.</summary>
-    [SettingKey("speech", "skipSceneQuestion", "Skip scene question", Testing = true, Order = 1015,
+    [SettingKey("speech", "skipSceneQuestion", "Skip scene question", Order = 1015,
         Description = "The question and its two buttons when Start, Escape or a mouse click opens the skip menu in a " +
             "cutscene.")]
     SkipSceneQuestion,
 
     /// <summary>The quick menu row's help line on the details key (#907). Separate from the menus while it is tested.
     /// </summary>
-    [SettingKey("speech", "quickMenuHelp", "Quick menu help", Testing = true, Order = 1017, Description =
+    [SettingKey("speech", "quickMenuHelp", "Quick menu help", Order = 1017, Description =
         "The quick menu's help line for the focused row, such as \"Use an item\", on the details key (F3, or R3 on the " +
         "pad). Needs `menus`.")]
     QuickMenuHelp,
@@ -71,7 +71,7 @@ public enum MenusFeature
     BattleItemCounts,
 
     /// <summary>Battle's Analyse screen (#255). Separate from the battle lists while it is tested.</summary>
-    [SettingKey("speech", "battleAnalyse", "Analyse screen", Testing = true, Order = 1053, Description =
+    [SettingKey("speech", "battleAnalyse", "Analyse screen", Order = 1053, Description =
         "Battle's Analyse screen: the enemy's name, its level, HP and found affinities, each of its skills, and on " +
         "the details key the skill's description and the enemy's spoils. Affinities need `battleAffinities`.")]
     BattleAnalyse,
@@ -98,7 +98,7 @@ public enum MenusFeature
 
     /// <summary>The Item screen's gear stats on the details key (#932), while tested: read from the equipment tables,
     /// not yet heard against the screen.</summary>
-    [SettingKey("speech", "itemMenuStats", "Item menu gear stats", Testing = true, Order = 1057, Description =
+    [SettingKey("speech", "itemMenuStats", "Item menu gear stats", Order = 1057, Description =
         "A weapon's Attack and Hit, or armour's and gear's Defence and Evasion, said before its description on the " +
         "Item screen's details key (F3, or R3 on the pad). Needs `itemMenu` and `gearDescriptions`.")]
     ItemMenuStats,
@@ -125,7 +125,7 @@ public enum MenusFeature
 
     /// <summary>The quest start screen (#1766): its kind, name, description and deadline as it opens. Tested until
     /// heard by ear.</summary>
-    [SettingKey("speech", "questStart", "Quest start screen", Testing = true, Order = 1179, Description =
+    [SettingKey("speech", "questStart", "Quest start screen", Order = 1179, Description =
         "When a new quest's start screen opens, its kind, name, description and deadline. Not yet checked by ear. " +
         "Needs `menus`.")]
     QuestStart,
@@ -151,7 +151,7 @@ public enum MenusFeature
 
     /// <summary>The Archetype Tree's list (#1728): the travel map list's keys step the tree's cursor from archetype to
     /// archetype in tree order. Tested until heard by ear.</summary>
-    [SettingKey("speech", "archetypeTreeList", "Archetype Tree list", Testing = true, Order = 1098, Description =
+    [SettingKey("speech", "archetypeTreeList", "Archetype Tree list", Order = 1098, Description =
         "On the Archetype Tree, the travel map list's keys move the cursor from archetype to archetype in tree order, " +
         "saying each one's name, line and rank, whether it is studied, and its position in the list. Not yet checked " +
         "by ear. Needs `archetypeTree`.")]
@@ -159,7 +159,7 @@ public enum MenusFeature
 
     /// <summary>The level-up point screen's stats (#624). Separate from the menus while it is tested; off, the screen
     /// says positions only.</summary>
-    [SettingKey("speech", "levelUpPoints", "Level-up points", Testing = true, Order = 1069, Description =
+    [SettingKey("speech", "levelUpPoints", "Level-up points", Order = 1069, Description =
         "The level-up screen where you spend points: its heading and each stat's name, and the stat's description on " +
         "the details key. Needs `menus`.")]
     LevelUpPoints,
@@ -183,7 +183,7 @@ public enum MenusFeature
 
     /// <summary>The game settings rows whose setting was pinned for #1087 saying their value on focus, before any change.
     /// Separate from the menus while it is tested.</summary>
-    [SettingKey("speech", "settingsValues", "Game settings values", Testing = true, Order = 1091, Description =
+    [SettingKey("speech", "settingsValues", "Game settings values", Order = 1091, Description =
         "The game's settings rows saying their current value as you reach them, before you change it; the Sound, Graphics "
         + "and Display rows their names; and the Screen Brightness screen its level, then each new level. Needs `menus`.")]
     SettingsValues,
@@ -197,7 +197,7 @@ public enum MenusFeature
 
     /// <summary>Key Configuration's bindings and rebinding (#589, #564). Separate from the menus while it is tested.
     /// </summary>
-    [SettingKey("speech", "keyConfigBindings", "Key Configuration bindings", Testing = true, Order = 1096, Description =
+    [SettingKey("speech", "keyConfigBindings", "Key Configuration bindings", Order = 1096, Description =
         "On the game's Key Configuration page, each action's key, mouse button or controller button and its place, " +
         "the device and sub-tab names when they change, the prompt when you rebind, and only the new key once it is " +
         "set. A controller button not yet checked is said by its number. Off says the action " +
@@ -216,13 +216,13 @@ public enum MenusFeature
 
     /// <summary>The pad's A as Enter on the name entry screen (#1106, ADR 0028), the mod's one translated press.
     /// Testing until a by-ear check on a pad.</summary>
-    [SettingKey("speech", "nameEntryPadEnter", "Name entry A as Enter", Testing = true, Order = 1106,
+    [SettingKey("speech", "nameEntryPadEnter", "Name entry A as Enter", Order = 1106,
         Description = "On the name entry screen, pressing A on the pad also presses Enter once, so you can finish " +
         "typing a name with only a controller. Nothing else is pressed for you, and A on other screens is unchanged.")]
     NameEntryPadEnter,
 
     /// <summary>The on-screen keyboard for name entry on a pad (#870, ADR 0028). Testing until a by-ear check.</summary>
-    [SettingKey("speech", "nameEntryKeyboard", "Name entry on-screen keyboard", Testing = true, Order = 1107,
+    [SettingKey("speech", "nameEntryKeyboard", "Name entry on-screen keyboard", Order = 1107,
         Description = "On the name entry screen, a pad press opens a spoken keyboard: the D-pad moves, A types, B " +
         "deletes, Y capitals, X reads the name, Start finishes. It offers a ready name first. The keyboard " +
         "keeps working beside it. Needs `nameEntry`.")]
@@ -234,7 +234,7 @@ public enum MenusFeature
     EquipmentMenu,
 
     /// <summary>The Equipment character list's rank on the details key (#935), while tested.</summary>
-    [SettingKey("speech", "equipmentRank", "Equipment rank", Testing = true, Order = 1112, Description = "On the " +
+    [SettingKey("speech", "equipmentRank", "Equipment rank", Order = 1112, Description = "On the " +
         "Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`.")]
     EquipmentRank,
 
@@ -258,7 +258,7 @@ public enum MenusFeature
     SkillMenuSynthesisNeeds,
 
     /// <summary>The skill list that opens after a battle when a member learns a skill (#219), while tested.</summary>
-    [SettingKey("speech", "newSkillView", "New skill view", Testing = true, Order = 1115, Description = "After a " +
+    [SettingKey("speech", "newSkillView", "New skill view", Order = 1115, Description = "After a " +
         "battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the " +
         "Archetype, Inherited or Synthesis tab, and a skill's description on the details key (F3, or R3 on the pad).")]
     NewSkillView,
@@ -270,7 +270,7 @@ public enum MenusFeature
     PartyMenu,
 
     /// <summary>The Party screen's members' levels (#1101), read from their unit records, while tested.</summary>
-    [SettingKey("speech", "partyLevel", "Party levels", Testing = true, Order = 1117, Description = "On the Party " +
+    [SettingKey("speech", "partyLevel", "Party levels", Order = 1117, Description = "On the Party " +
         "screen, each member's level after their name.")]
     PartyLevel,
 
@@ -290,7 +290,7 @@ public enum MenusFeature
 
     /// <summary>The Status page opened by a field script with no Party list before it (#1691), while tested: which
     /// screen the script opens is not yet heard.</summary>
-    [SettingKey("speech", "statusPageDirect", "Status page from scripts", Testing = true, Order = 1122,
+    [SettingKey("speech", "statusPageDirect", "Status page from scripts", Order = 1122,
         Description = "When a chest or event opens a member's Status page without the Party list, their name and " +
         "values, as on Y.")]
     StatusPageDirect,
@@ -301,7 +301,7 @@ public enum MenusFeature
 
     /// <summary>The travel map's destination list (#1579): keys that jump the pin from place to place, nearest first,
     /// and the map's opening line. Tested until heard by ear.</summary>
-    [SettingKey("speech", "travelMapList", "Travel map list", Testing = true, Order = 1121, Description = "On the " +
+    [SettingKey("speech", "travelMapList", "Travel map list", Order = 1121, Description = "On the " +
         "travel map, keys that jump the pin from place to place, nearest first, saying each one's name, quests and " +
         "position in the list, and a line on opening. Not yet checked by ear. Needs `travelMap`.")]
     TravelMapList,
@@ -318,7 +318,7 @@ public enum MenusFeature
 
     /// <summary>A shop row's description on the details key (#197, #907). Separate from the shop menu while it is
     /// tested.</summary>
-    [SettingKey("speech", "shopDescriptions", "Shop item descriptions", Testing = true, Order = 1141, Description =
+    [SettingKey("speech", "shopDescriptions", "Shop item descriptions", Order = 1141, Description =
         "The description of the focused row in the shop's Buy and Sell lists, on the details key (F3, or R3 on the " +
         "pad). Needs `shopMenu`.")]
     ShopDescriptions,
@@ -326,7 +326,7 @@ public enum MenusFeature
     /// <summary>A shop row's price and owned count, the quantity step's count and total, and a purchase's or sale's
     /// result (#197). Separate from the shop menu while it is tested: the values are read from memory at offsets not
     /// yet checked live.</summary>
-    [SettingKey("speech", "shopValues", "Shop prices and quantities", Testing = true, Order = 1142, Description =
+    [SettingKey("speech", "shopValues", "Shop prices and quantities", Order = 1142, Description =
         "Each Buy and Sell row's price and how many you own (\"Tonic, 120 money, owned 3, 2 of 14\"), and on the " +
         "quantity step the count and the total as they change (\"3, total 360 money\"; development builds only " +
         "until heard), and after a purchase or sale the total and the money left (\"Total 360 money, 1140 money " +
@@ -341,7 +341,7 @@ public enum MenusFeature
     /// <summary>The field map's name strip in a release build (#586): the name "where am I" knows for the place the
     /// strip is set to. Separate from <see cref="PlaceNames"/> while it is tested: that the strip's id is the map id
     /// those names are kept by is not yet heard.</summary>
-    [SettingKey("speech", "fieldMapPlace", "Field map place", Testing = true, Order = 1151, Description =
+    [SettingKey("speech", "fieldMapPlace", "Field map place", Order = 1151, Description =
         "The region and area when the field map opens on a place, such as \"Tradia Desert, Sandstorm Barrens\", from the " +
         "names \"where am I\" knows.")]
     FieldMapPlace,
@@ -352,12 +352,12 @@ public enum MenusFeature
     AutosaveNotice,
 
     /// <summary>The item-get banner's item names (#542), while tested.</summary>
-    [SettingKey("speech", "itemGetNotice", "Item pickups", Testing = true, Order = 1156, Description = "\"Got\" " +
+    [SettingKey("speech", "itemGetNotice", "Item pickups", Order = 1156, Description = "\"Got\" " +
         "and the item's name when you pick up an item in the field.")]
     ItemGetNotice,
 
     /// <summary>A member gaining an archetype (#625), while tested.</summary>
-    [SettingKey("speech", "newArchetype", "New archetypes", Testing = true, Order = 1157, Description = "\"New " +
+    [SettingKey("speech", "newArchetype", "New archetypes", Order = 1157, Description = "\"New " +
         "archetype\", the member and the archetype's name when a member awakens to or learns an archetype.")]
     NewArchetype,
 
@@ -368,25 +368,25 @@ public enum MenusFeature
 
     /// <summary>The System &gt; Tutorials list's titles (#806). Separate from the menus while it is tested; off, the
     /// list says positions only.</summary>
-    [SettingKey("speech", "tutorialList", "Tutorial list", Testing = true, Order = 1172, Description = "Each " +
+    [SettingKey("speech", "tutorialList", "Tutorial list", Order = 1172, Description = "Each " +
         "tutorial's title on the Tutorials lists of the System menu and the quick menu. Needs `menus`.")]
     TutorialList,
 
     /// <summary>The mod's own guidance after a chapter 1 tutorial pop-up's last page (#1030).</summary>
-    [SettingKey("speech", "tutorialGuidance", "Tutorial guidance", Testing = true, Order = 1173, Description = "After " +
+    [SettingKey("speech", "tutorialGuidance", "Tutorial guidance", Order = 1173, Description = "After " +
         "the last page of some chapter 1 tutorial pop-ups, what the mod says on that screen or system, such as what " +
         "it says in the field or on the save screen. Needs `tutorials`.")]
     TutorialGuidance,
 
     /// <summary>The key help's binding after a tutorial pop-up's last page (#806).</summary>
-    [SettingKey("speech", "tutorialKeyHint", "Tutorial key hint", Testing = true, Order = 1174, Description = "After " +
+    [SettingKey("speech", "tutorialKeyHint", "Tutorial key hint", Order = 1174, Description = "After " +
         "a tutorial pop-up's last page, how to hear the mod's keys for where you are, since a tutorial may ask for a " +
         "button the mod changes. Needs `tutorials` and `keyHelp`.")]
     TutorialKeyHint,
 
     /// <summary>The System &gt; Story list's titles and its entries' pop-ups (#1454). Separate from the menus while it is
     /// tested; off, the list says positions only and the pop-up nothing.</summary>
-    [SettingKey("speech", "storyList", "Story list", Testing = true, Order = 1175, Description = "Each entry's title " +
+    [SettingKey("speech", "storyList", "Story list", Order = 1175, Description = "Each entry's title " +
         "on the Story lists of the System menu and the quick menu, and an opened entry's title and pages. Needs " +
         "`menus` for the lists.")]
     StoryList,
@@ -397,7 +397,7 @@ public enum MenusFeature
     MemorandumList,
 
     /// <summary>An opened Memorandum entry's title and text, one page at a time (#1087), while tested.</summary>
-    [SettingKey("speech", "memorandumEntries", "Memorandum entries", Testing = true, Order = 1177, Description =
+    [SettingKey("speech", "memorandumEntries", "Memorandum entries", Order = 1177, Description =
         "An opened Memorandum entry's title and text, one page at a time. Needs `memorandumList`.")]
     MemorandumEntries,
 
@@ -428,7 +428,7 @@ public enum MenusFeature
     SpeechMoves,
 
     /// <summary>The first-launch setup after the welcome (#876).</summary>
-    [SettingKey("speech", "firstLaunchSetup", "First-launch setup", Testing = true, Order = 1225, Description =
+    [SettingKey("speech", "firstLaunchSetup", "First-launch setup", Order = 1225, Description =
         "After the welcome, the first time the game starts with the mod: says that speech works, asks for full or " +
         "brief speech (Enter or A for full, with positions such as 3 of 37; Escape or B for brief, without), saves " +
         "it, and says where the mod's settings and key help are. Any other key skips it. The mod's settings menu " +
@@ -456,20 +456,20 @@ public enum MenusFeature
     KeyHelp,
 
     /// <summary>The screen keys key, which says the game's keys for the screen, then the mod's (#1029).</summary>
-    [SettingKey("speech", "screenKeys", "Screen keys", Testing = true, Order = 1241, Description = "The screen keys " +
+    [SettingKey("speech", "screenKeys", "Screen keys", Order = 1241, Description = "The screen keys " +
         "key, F11: says the game's keys for the screen you are on, with your bindings from Key Configuration, then the " +
         "mod's keys that work there. Off leaves F11 to the game.")]
     ScreenKeys,
 
     /// <summary>The screen keys line, said as each menu screen opens (#1029).</summary>
-    [SettingKey("speech", "screenKeysOnOpen", "Screen keys on open", Testing = true, Order = 1243, Description =
+    [SettingKey("speech", "screenKeysOnOpen", "Screen keys on open", Order = 1243, Description =
         "As a menu screen opens, after its own line, the line the screen keys key says: the game's keys for that " +
         "screen, then the mod's. Each different line once per opening of the menus, so menus with the same keys say them " +
         "once. Works with the key itself off; with it on, `menuKeysOnOpen` can go off, as this says the same keys.")]
     ScreenKeysOnOpen,
 
     /// <summary>The mod's keys for menus, said as the game's menus open (#1029).</summary>
-    [SettingKey("speech", "menuKeysOnOpen", "Menu keys on open", Testing = true, Order = 1242, Description =
+    [SettingKey("speech", "menuKeysOnOpen", "Menu keys on open", Order = 1242, Description =
         "As the game's menus open, after the first screen's own line, the mod's keys that work in menus, with your " +
         "bindings. Not on the title screen. Off leaves them to the help key.")]
     MenuKeysOnOpen,
@@ -482,7 +482,7 @@ public enum MenusFeature
 
     /// <summary>The brightness screen's confirm question, before its Yes and No (#562). Separate from the menus while it
     /// is tested.</summary>
-    [SettingKey("speech", "brightnessQuestion", "Brightness question", Testing = true, Order = 1014,
+    [SettingKey("speech", "brightnessQuestion", "Brightness question", Order = 1014,
         Description = "The question B on the Screen Brightness setting asks before Yes and No. Needs `menus`.")]
     BrightnessQuestion,
 

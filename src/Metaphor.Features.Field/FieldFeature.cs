@@ -79,7 +79,7 @@ public enum FieldFeature
     WallTones,
 
     /// <summary>The route ping toward the place the nearby list steps to (#831).</summary>
-    [SettingKey("field", "routePings", "Route pings", Testing = true, Order = 2110, Description = "A ping from the " +
+    [SettingKey("field", "routePings", "Route pings", Order = 2110, Description = "A ping from the " +
         "direction of each place the nearby list steps to: two high notes when the way is straight, two rising notes " +
         "from the next corner when the way bends, one low note when there is no path. Its volume is in `limits`.")]
     RoutePings,
@@ -107,7 +107,7 @@ public enum FieldFeature
     ObjectiveGuidance,
 
     /// <summary>The objective key guiding to the exit that leads on when the area has no marker (#1215).</summary>
-    [SettingKey("field", "objectiveExits", "Objective exits", Testing = true, Order = 2145, Description = "When " +
+    [SettingKey("field", "objectiveExits", "Objective exits", Order = 2145, Description = "When " +
         "the current objective has no marker in this area, O guides to the exit that leads on instead, from the " +
         "game's own area triggers (not doors): \"Guiding to the exit that leads on\", the nearest such trigger that " +
         "works at this point in the story. Where they go to different places, the one into an area with the " +
@@ -117,7 +117,7 @@ public enum FieldFeature
     ObjectiveExits,
 
     /// <summary>The objective key guessing from the story flags when the area has no marker (#652).</summary>
-    [SettingKey("field", "objectiveStoryTriggers", "Objective story triggers", Testing = true, Order = 2146,
+    [SettingKey("field", "objectiveStoryTriggers", "Objective story triggers", Order = 2146,
         Description = "When the current objective has no marker or waypoint in this area, O guides to the next " +
         "story trigger the game's own scripts say is open at this point in the story: the nearest one in this area, " +
         "or, when it's in an area next to this one, the exit into that area. Otherwise O works as before.")]
@@ -136,7 +136,7 @@ public enum FieldFeature
     FieldResult,
 
     /// <summary>The cue when a field enemy comes within the strike's reach in front of you (#186).</summary>
-    [SettingKey("field", "strikeReach", "Strike in reach", Testing = true, Order = 2155, Description = "A short " +
+    [SettingKey("field", "strikeReach", "Strike in reach", Order = 2155, Description = "A short " +
         "bright cue from the enemy's side when a field enemy comes within reach of your strike in front of you, so " +
         "attacking now lands the first strike. Once per approach: again only after it has left your reach. Its " +
         "sound has its own key in `sounds`.")]
@@ -150,7 +150,7 @@ public enum FieldFeature
     SquadBattleCue,
 
     /// <summary>Field enemies in the sonar, with their own voice (#1583).</summary>
-    [SettingKey("field", "enemyVoice", "Enemy sonar voice", Testing = true, Order = 2157, Description = "The sonar " +
+    [SettingKey("field", "enemyVoice", "Enemy sonar voice", Order = 2157, Description = "The sonar " +
         "(`sonar`) sounds field enemies near you with a high, fluttering hiss of their own, so you know where they " +
         "are. Awareness only: nothing locks on. Only enemies within the range in `limits` sound, so a crowded dungeon " +
         "isn't constant noise; the volume is in `limits` too. An enemy the enemy pulse " +
@@ -164,13 +164,13 @@ public enum FieldFeature
     CornerAdvice,
 
     /// <summary>The navigation sounds muffled when they come from behind the camera (#903).</summary>
-    [SettingKey("field", "behindMuffle", "Behind muffle", Testing = true, Order = 2170, Description = "The sonar, " +
+    [SettingKey("field", "behindMuffle", "Behind muffle", Order = 2170, Description = "The sonar, " +
         "route pings, wall tones and guidance beep sound duller and a little quieter when they come from behind " +
         "the screen's facing, so front and back differ. The angle is in `limits`.")]
     BehindMuffle,
 
     /// <summary>A recent route ping playing again when the camera turns (#831).</summary>
-    [SettingKey("field", "turnPings", "Turn pings", Testing = true, Order = 2180, Description = "When you turn the " +
+    [SettingKey("field", "turnPings", "Turn pings", Order = 2180, Description = "When you turn the " +
         "camera, a recent route ping plays again from its new side, so turning tells you whether a sound is ahead or " +
         "behind. The angle is in `limits`.")]
     TurnPings,
@@ -187,26 +187,26 @@ public enum FieldFeature
     NearbyHeight,
 
     /// <summary>Compass points in the nearby list instead of directions from the screen (#700).</summary>
-    [SettingKey("field", "compass", "Compass directions", Testing = true, Order = 2210, Description = "The nearby " +
+    [SettingKey("field", "compass", "Compass directions", Order = 2210, Description = "The nearby " +
         "list says compass points, such as \"north-east\", from the map's own axes instead of directions from the " +
         "screen, so they stay the same however the camera turns. North is the top of the game's map.")]
     Compass,
 
     /// <summary>Scan by direction: RB and the right stick, or the scan key (#701).</summary>
-    [SettingKey("field", "stickScan", "Scan by direction", Testing = true, Order = 2220, Description = "Hold RB " +
+    [SettingKey("field", "stickScan", "Scan by direction", Order = 2220, Description = "Hold RB " +
         "and push the right stick: the nearest thing that way is said, such as \"Left: Chest, 3 steps left\", and " +
         "the camera stays still. U says the nearest thing ahead, left, right and behind.")]
     StickScan,
 
     /// <summary>Auto-walk toward the guidance beep (#184).</summary>
-    [SettingKey("field", "autoWalk", "Auto-walk", Testing = true, Order = 2230, Description = "H, or LB " +
+    [SettingKey("field", "autoWalk", "Auto-walk", Order = 2230, Description = "H, or LB " +
         "with Y on the pad, walks you to the thing picked on the nearby list (else what the beep guides to, else the " +
         "objective), starting the guidance beep and pushing the left stick for you. Any button, key or stick you " +
         "press stops it, as do arriving, a line, a menu, a battle or a new area. No controller: needs `keyboardWalk`.")]
     AutoWalk,
 
     /// <summary>Auto-walk with no controller sending the game's movement keys (#1502).</summary>
-    [SettingKey("field", "keyboardWalk", "Auto-walk by keyboard", Testing = true, Order = 2235, Description = "With " +
+    [SettingKey("field", "keyboardWalk", "Auto-walk by keyboard", Order = 2235, Description = "With " +
         "no controller connected, auto-walk presses the game's movement keys for you (W, A, S and D unless " +
         "`field.moveUpKey`, `moveLeftKey`, `moveDownKey` and `moveRightKey` name others), one or two at a time " +
         "toward the beep; a movement key you hold wins. Off, auto-walk with no controller says \"Auto-walk needs a " +
@@ -215,7 +215,7 @@ public enum FieldFeature
 
     /// <summary>The map cursor with bookmarks (#877): a cursor the player moves over the map to hear what is where.
     /// </summary>
-    [SettingKey("field", "mapCursor", "Map cursor", Testing = true, Order = 2240, Description = "Hold V and use " +
+    [SettingKey("field", "mapCursor", "Map cursor", Order = 2240, Description = "Hold V and use " +
         "the arrow keys, or hold LB and push the right stick, to move a cursor over the map 5 steps at a time: it " +
         "says what is there, open floor or wall, and how far and which way it is from you. Let go and it is back on " +
         "you. While it is out, B (LB with R3) bookmarks the spot for this map, K and J (LB with D-pad Down and Up) " +
@@ -229,25 +229,25 @@ public enum FieldFeature
     BlockedBump,
 
     /// <summary>Near-field lateral pan glide (#1035).</summary>
-    [SettingKey("field", "nearFieldPan", "Near-field pan glide", Testing = true, Order = 2260, Description = "Softens " +
+    [SettingKey("field", "nearFieldPan", "Near-field pan glide", Order = 2260, Description = "Softens " +
         "left-right pan within close range so a nearby person, chest or door glides smoothly across the stereo " +
         "field as you walk past instead of jumping ear to ear.")]
     NearFieldPan,
 
     /// <summary>Steeper centre pan slope near straight ahead (#1035).</summary>
-    [SettingKey("field", "sharpCentrePan", "Sharper centre pan", Testing = true, Order = 2270, Description = "Steepens " +
+    [SettingKey("field", "sharpCentrePan", "Sharper centre pan", Order = 2270, Description = "Steepens " +
         "stereo pan near straight ahead so a sound slightly off-centre moves onto its side sooner, making " +
         "straight-ahead alignment easier to hear.")]
     SharpCentrePan,
 
     /// <summary>Head-shadow far ear with HRTF off (#1035).</summary>
-    [SettingKey("field", "headShadow", "Head-shadow far ear", Testing = true, Order = 2280, Description = "Keeps the " +
+    [SettingKey("field", "headShadow", "Head-shadow far ear", Order = 2280, Description = "Keeps the " +
         "far ear quieter, sub-millisecond delayed and low-passed instead of silent at full pan, like a head's " +
         "shadow when HRTF is off.")]
     HeadShadow,
 
     /// <summary>The continuous field sounds through the HRTF instead of the stereo pan (#834, ADR 0032).</summary>
-    [SettingKey("field", "hrtf", "3D audio for headphones", Testing = true, Order = 2285, Description = "For " +
+    [SettingKey("field", "hrtf", "3D audio for headphones", Order = 2285, Description = "For " +
         "headphones only. The beacon, the sonar, the route ping and the sight zone sound as if from around your " +
         "head, in front, behind and above, filtered through a measured head (MIT's KEMAR). Off, they pan left and " +
         "right as before; switch it to compare.")]
@@ -277,7 +277,7 @@ public enum FieldFeature
 
     /// <summary>A quiet chime from the map's nearest exits, far or near (#905, <see cref="Field.Landmarks"/>).
     /// </summary>
-    [SettingKey("field", "landmarks", "Landmarks", Testing = true, Order = 2340, Description = "A quiet chime " +
+    [SettingKey("field", "landmarks", "Landmarks", Order = 2340, Description = "A quiet chime " +
         "from each of the 4 nearest named exits on the map, however far, one at a time every few seconds, so you " +
         "can tell which way they are. A map with no named exit has none.")]
     Landmarks,
@@ -296,7 +296,7 @@ public enum FieldFeature
     PickupVoice,
 
     /// <summary>The sonar's shared beat grid (#1085, <see cref="SonarGrid"/>).</summary>
-    [SettingKey("field", "sonarGrid", "Sonar beat grid", Testing = true, Order = 2360, Description = "The sonar " +
+    [SettingKey("field", "sonarGrid", "Sonar beat grid", Order = 2360, Description = "The sonar " +
         "(`sonar`) gives people, objects and exits their own turns in one round, packed one spacing apart, so no " +
         "two of its sounds play at once and a round is only as long as the sounds in it. Replaces the loop length " +
         "(`sonarLoop`).")]
@@ -311,14 +311,14 @@ public enum FieldFeature
 
     /// <summary>People the game never lets the player talk to left out of the nearby list (#1405,
     /// <see cref="PassersBy"/>); off shows them again.</summary>
-    [SettingKey("field", "hidePassersBy", "Leave out passers-by", Testing = true, Order = 2375, Description = "The " +
+    [SettingKey("field", "hidePassersBy", "Leave out passers-by", Order = 2375, Description = "The " +
         "nearby list leaves out passers-by, the people the game never lets you talk to, so People holds only people " +
         "you may be able to talk to. Turn it off to list passers-by again.")]
     HidePassersBy,
 
     /// <summary>Field sounds also going quiet while the player's input-lock word is non-zero, as in a door's walk to the
     /// next map (#702, <see cref="InputLockGate"/>).</summary>
-    [SettingKey("field", "lockPause", "Quiet while locked", Testing = true, Order = 2380, Description = "Field " +
+    [SettingKey("field", "lockPause", "Quiet while locked", Order = 2380, Description = "Field " +
         "sounds and call-outs also go quiet while the game locks your controls, as it does when a door walks you to " +
         "the next map, and come back when the lock ends.")]
     LockPause,
@@ -334,20 +334,20 @@ public enum FieldFeature
 
     /// <summary>The game's objects (<c>fldGmcObject</c>) in the nearby list and the sonar as things to examine (#949,
     /// <see cref="OptInListsGate"/>).</summary>
-    [SettingKey("field", "examineObjects", "Objects to examine", Testing = true, Order = 2410, Description = "The " +
+    [SettingKey("field", "examineObjects", "Objects to examine", Order = 2410, Description = "The " +
         "nearby list also lists the game's field objects you can act on, those a pickup is tied to, as \"Something to " +
         "examine\" under Examine, and the sonar sounds them as objects. Scenery is left out.")]
     ExamineObjects,
 
     /// <summary>An opened chest said as a plain object (#1306, <see cref="OpenedChestsGate"/>).</summary>
-    [SettingKey("field", "openedChests", "Opened chests as objects", Testing = true, Order = 2420, Description = "A " +
+    [SettingKey("field", "openedChests", "Opened chests as objects", Order = 2420, Description = "A " +
         "chest you have already opened is no longer said as a chest: the nearby list says \"Object\" under Examine, " +
         "it isn't called out in reach, and the sonar still sounds it as an object, since you can still walk into it.")]
     OpenedChests,
 
     /// <summary>A person the game prompts to check, not talk to, said as something to examine (#949,
     /// <see cref="CheckPromptsGate"/>).</summary>
-    [SettingKey("field", "checkPrompts", "Things to check as examine points", Testing = true, Order = 2430,
+    [SettingKey("field", "checkPrompts", "Things to check as examine points", Order = 2430,
         Description = "Something the game stores as a person but prompts you to check rather than talk to, such as a " +
         "shop's igniter, is said as \"Something to examine\" under Examine in the nearby list, not as a person. Someone " +
         "the game prompts you to listen to stays with people, said with \"listen\", such as \"Igniter Shopper, listen\".")]
@@ -362,14 +362,14 @@ public enum FieldFeature
     ExamineNames,
 
     /// <summary>The map's examine points listed as things to examine (#949, <see cref="ExaminePointsGate"/>).</summary>
-    [SettingKey("field", "examinePoints", "Examine points", Testing = true, Order = 2450,
+    [SettingKey("field", "examinePoints", "Examine points", Order = 2450,
         Description = "The places the game lets you examine, such as a shop window, a flower bed or a building you " +
         "can't enter, are listed under Examine in the nearby list by the game's name for them, even with nothing " +
         "else there, and the sonar plays them as objects.")]
     ExaminePoints,
 
     /// <summary>A person named by the game's own name for them (#687, <see cref="GameNamesGate"/>).</summary>
-    [SettingKey("field", "peopleNames", "Names for people", Testing = true, Order = 2460,
+    [SettingKey("field", "peopleNames", "Names for people", Order = 2460,
         Description = "A person in the nearby list is called by the name the game gives them, such as their " +
         "trade, instead of \"Person\". Someone the game gives no name is still \"Person\", and names you add to " +
         "the names table still come first.")]
@@ -390,14 +390,14 @@ public enum FieldFeature
     DoorDestinations,
 
     /// <summary>Things to examine in the reach callout (#1406, <see cref="ReachCallouts"/>).</summary>
-    [SettingKey("field", "examineReach", "Examine reach callouts", Testing = true, Order = 2480, Description = "The " +
+    [SettingKey("field", "examineReach", "Examine reach callouts", Order = 2480, Description = "The " +
         "reach callout (`reach`) also says a thing to examine by its name as you come up to it, such as \"Shop " +
         "Igniter, in reach\": when the game's prompt comes onto it, or for an examine point when you are near it and " +
         "facing it.")]
     ExamineReach,
 
     /// <summary>The HUD's date panel (#192, <see cref="HudDate"/>).</summary>
-    [SettingKey("field", "hudDate", "Date and time of day", Testing = true, Order = 2485, Description = "Says the " +
+    [SettingKey("field", "hudDate", "Date and time of day", Order = 2485, Description = "Says the " +
         "date panel on the right of the screen: the weekday, the month and day, and the time of day, such as " +
         "\"Watersday, month 6, day 2, afternoon\". Said when you take control after loading, and again whenever the " +
         "day or the time of day changes. \"Where am I\" ends with it too.")]

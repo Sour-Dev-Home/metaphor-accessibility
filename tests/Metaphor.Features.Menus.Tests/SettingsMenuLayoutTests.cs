@@ -99,19 +99,15 @@ public sealed class SettingsMenuLayoutTests
         Assert.True(FocusOn("Tutorial list"));
     }
 
-    // Last in Controls, after the passed rows, and "testing" after its value (#1174).
+    // A row still testing says "testing" after its value (#1174). The name entry rows graduated (#1783); the quick
+    // field pause is among those still testing.
     [Fact]
-    public void ATestingRowIsLastInItsGroupAndSaysItsValueFirst()
+    public void ATestingRowSaysItsValueFirst()
     {
         Press(F2);
 
-        Assert.True(FocusOn("Name entry A as Enter"));
-        Assert.EndsWith("Name entry A as Enter, off, testing", Last, StringComparison.Ordinal);
-        // The on-screen keyboard's (#870), then Help; "Change keys in F2" passed by ear and sits among the passed rows.
-        Press(Down);
-        Assert.EndsWith("Name entry on-screen keyboard, off, testing", Last, StringComparison.Ordinal);
-        Press(Down);
-        Assert.StartsWith(SettingsLayout.Help, Last, StringComparison.Ordinal);
+        Assert.True(FocusOn("Settings menu pauses the field"));
+        Assert.EndsWith("Settings menu pauses the field, off, testing", Last, StringComparison.Ordinal);
     }
 
     [Fact]

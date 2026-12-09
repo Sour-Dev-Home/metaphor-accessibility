@@ -8,12 +8,12 @@ namespace Metaphor.Features.Menus;
 public enum SettingsMenuFeature
 {
     /// <summary>The settings menu's layout line as it opens (#927).</summary>
-    [SettingKey("speech", "settingsMenuIntro", "Settings menu layout", Testing = true, Order = 1235, Description =
+    [SettingKey("speech", "settingsMenuIntro", "Settings menu layout", Order = 1235, Description =
         "As the mod's settings menu opens, its sections and the keys that move between them. Needs `settingsMenu`.")]
     SettingsMenuIntro,
 
     /// <summary>The game's volume lowered while the settings menu is open (#927).</summary>
-    [SettingKey("speech", "settingsMenuQuietGame", "Settings menu quiets the game", Testing = true, Order = 1236,
+    [SettingKey("speech", "settingsMenuQuietGame", "Settings menu quiets the game", Order = 1236,
         Description = "While the mod's settings menu is open, the game's own volume drops to about a third, so the " +
         "menu is easier to hear, and comes back when it closes. The mod's sounds drop with it; your screen reader " +
         "doesn't. If the game ends while it is lower, the next start puts it back; after removing the mod, the " +

@@ -22,21 +22,21 @@ public enum DialogueFeature
 
     /// <summary>Archetype, enemy, Royal Virtue and item names said for their tags in a line (#108, #83), pinned by the
     /// lines around them but not yet heard. Separate from the term names while it is tested.</summary>
-    [SettingKey("speech", "moreTermNames", "More term names", Testing = true, Order = 1181, Description = "The " +
+    [SettingKey("speech", "moreTermNames", "More term names", Order = 1181, Description = "The " +
         "Archetype, enemy, Royal Virtue and item names a line's tags stand for. Off, an Archetype or an item says its " +
         "stand-in and the others are left out. Needs `termNames`.")]
     MoreTermNames,
 
     /// <summary>A Royal Virtue rise saying its virtue and how much it rose (#1720), the amount read from the line's
     /// message variable, not yet heard. Its own setting while it is tested.</summary>
-    [SettingKey("speech", "virtueRise", "Virtue rise", Testing = true, Order = 1182, Description = "A Royal Virtue " +
+    [SettingKey("speech", "virtueRise", "Virtue rise", Order = 1182, Description = "A Royal Virtue " +
         "rise saying which virtue rose and by how much, such as \"Your Royal Virtue of Courage increased by 2!\". " +
         "Needs `dialogue`.")]
     VirtueRise,
 
     /// <summary>A name tag whose name can't be read saying "name", reported in Debug builds, rather than being dropped
     /// (#107). Separate from the dialogue while it is tested.</summary>
-    [SettingKey("speech", "nameStandIn", "Name stand-in", Testing = true, Order = 1183, Description = "A name a " +
+    [SettingKey("speech", "nameStandIn", "Name stand-in", Order = 1183, Description = "A name a " +
         "line's tag stands for that the mod can't read said as \"name\", rather than left out.")]
     NameStandIn,
 
@@ -75,14 +75,14 @@ public enum DialogueFeature
 
     /// <summary>The game's day-count lines and arrival narration, spoken when the window shows them (#908). Its own
     /// setting while it is tested.</summary>
-    [SettingKey("speech", "narration", "Narration", Testing = true, Order = 1217, Description = "The day count " +
+    [SettingKey("speech", "narration", "Narration", Order = 1217, Description = "The day count " +
         "(\"1 day remains\") and the narration that opens a place, said without a speaker, after the line being " +
         "said rather than over it. Needs `dialogue`.")]
     Narration,
 
     /// <summary>The subtitles of animated cutscenes, said as the movie shows them (#888). Its own setting while it is
     /// tested.</summary>
-    [SettingKey("speech", "movieSubtitles", "Movie subtitles", Testing = true, Order = 1218, Description = "The " +
+    [SettingKey("speech", "movieSubtitles", "Movie subtitles", Order = 1218, Description = "The " +
         "subtitles of animated cutscenes, such as the opening movie, said without a speaker, after the line being " +
         "said rather than over it, and only when the voice language differs from the text language (Japanese " +
         "voices with English text); with the same language, or an unknown voice, nothing is said. Needs `dialogue`.")]
@@ -90,7 +90,7 @@ public enum DialogueFeature
 
     /// <summary>The game's message log read line by line as the player moves through it (#685). Its own setting while
     /// it is tested.</summary>
-    [SettingKey("speech", "messageLog", "Message log", Testing = true, Order = 1215, Description = "The game's " +
+    [SettingKey("speech", "messageLog", "Message log", Order = 1215, Description = "The game's " +
         "message log, the backlog of recent dialogue, saying each line's speaker, words and position as you move " +
         "through it.")]
     MessageLog,
@@ -98,7 +98,7 @@ public enum DialogueFeature
     /// <summary>Speaker names kept per scene (#1408): a voiced line names its speaker only the first time they talk in
     /// the scene, an unvoiced line only when the speaker changes, and the window closing between lines is no change.
     /// The scene ends when free roam comes back (<see cref="SceneEnds"/>). Its own setting while it is tested.</summary>
-    [SettingKey("speech", "speakerOncePerScene", "Speaker once per scene", Testing = true, Order = 1216,
+    [SettingKey("speech", "speakerOncePerScene", "Speaker once per scene", Order = 1216,
         Description = "In a voiced scene, each speaker named only the first time they talk; in an unvoiced one, " +
         "only when the speaker changes, not again after the dialogue box closes between lines. A scene ends when " +
         "you can walk freely again. Needs `dialogue`.")]
@@ -107,7 +107,7 @@ public enum DialogueFeature
     /// <summary>Scene descriptions from the scene cards (#1563, ADR 0027, ADR 0031): a scene's summary, its box
     /// descriptions on the details key, and a movie's card and recap (<see cref="SceneDescriptions"/>). Its own
     /// setting while it is tested.</summary>
-    [SettingKey("speech", "sceneDescriptions", "Scene descriptions", Testing = true, Order = 1214,
+    [SettingKey("speech", "sceneDescriptions", "Scene descriptions", Order = 1214,
         Description = "Described cutscenes, where the mod has a description for the scene: a short summary after " +
         "the scene's first unvoiced line, the description of what is on screen when you press the details key (F3, " +
         "or R3 on the pad) in a dialogue box, a movie's description before it plays and its recap on the details " +
@@ -116,7 +116,7 @@ public enum DialogueFeature
 
     /// <summary>The flag key for scene descriptions (#1021, <see cref="DescriptionFlags"/>): a press during or right
     /// after a description logs a flag on it to the report log. Testing, for testers' feedback.</summary>
-    [SettingKey("speech", "descriptionFlags", "Description flags", Testing = true, Order = 1247,
+    [SettingKey("speech", "descriptionFlags", "Description flags", Order = 1247,
         Description = "The flag key (8) for scene descriptions: press it during or up to 30 seconds after a " +
         "description to note it in the report log for fixing. Once is too long, twice wrong, three times missing " +
         "something, four times clears the flag. Needs `sceneDescriptions`.")]
@@ -124,13 +124,13 @@ public enum DialogueFeature
 
     /// <summary>The repeat binding says the loot screen's item description again (#1305). Its own setting while it is
     /// tested.</summary>
-    [SettingKey("speech", "repeatLoot", "Repeat loot description", Testing = true, Order = 1248,
+    [SettingKey("speech", "repeatLoot", "Repeat loot description", Order = 1248,
         Description = "The repeat key (R, or X on the pad) says a chest's item description again, for up to 30 " +
         "seconds after the loot screen said it. The game still gets the key. Needs `dialogue`.")]
     RepeatLoot,
 
     /// <summary>The repeat binding says a menu's focused row again (#1305). Its own setting while it is tested.</summary>
-    [SettingKey("speech", "repeatRow", "Repeat focused row", Testing = true, Order = 1249,
+    [SettingKey("speech", "repeatRow", "Repeat focused row", Order = 1249,
         Description = "The repeat key (R, or X on the pad) says the focused row of a menu again, Key Configuration " +
         "included, but not while Key Configuration waits for a key to bind. The game still gets the key, so where " +
         "it acts on the same button, it acts too. Needs `dialogue`.")]

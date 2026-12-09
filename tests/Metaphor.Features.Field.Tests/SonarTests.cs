@@ -28,7 +28,7 @@ public sealed class SonarTests
 
     public SonarTests() => sonar = new Sonar(
         field, cues, () => now, () => on, logged.Add, mode: () => mode, chordHeld: () => chordHeld,
-        radius: () => radius, limits: () => SonarLimits.Default with { PerKind = 1 });
+        radius: () => radius, limits: () => TestLimits.Baseline with { PerKind = 1 });
 
     [Fact]
     public void EachKindHasItsOwnTimbre()
@@ -126,7 +126,7 @@ public sealed class SonarTests
         field.Units = [new FieldUnit(FieldKind.Door, -100, 0, 0, Id: "d1")];
         var asked = 0;
         var leading = new Sonar(field, cues, () => now, () => on, logged.Add, mode: () => mode,
-            limits: () => SonarLimits.Default with { PerKind = 1 },
+            limits: () => TestLimits.Baseline with { PerKind = 1 },
             leadsOn: _ =>
             {
                 asked++;
@@ -145,7 +145,7 @@ public sealed class SonarTests
     [Fact]
     public void TheDefaultsAreQuieterSlowerAndTwoSoundsPerKind()
     {
-        var limits = SonarLimits.Default;
+        var limits = TestLimits.Baseline;
         Assert.Equal(2, limits.PerKind);
         Assert.Equal(3, limits.Voices);
         Assert.Equal(3000, limits.LoopMilliseconds);
@@ -168,10 +168,10 @@ public sealed class SonarTests
               "sonarLoudest": 85, "sonarVoices": 2, "sonarQuietest": 30 } } }
             """,
             SettingCatalogue.Of<FieldFeature>(), _ => { });
-        // Sampled is the sampled sounds' switch (on by default since #1704), not a sonar limit.
+        // Sampled, Grid and EnemyVoice are on by default (#1704, #1783); they are switches, not these limits.
         Assert.Equal(
             new SonarLimits(2, 2, 5000, 400, 600, 85, 30) { EnemyRange = 3000 },
-            SonarLimits.From(settings) with { Sampled = false });
+            SonarLimits.From(settings) with { Sampled = false, Grid = false, EnemyVoice = false });
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public sealed class SonarTests
         Assert.Null(cues.Now(ToneChannel.SonarSecond));
 
         var two = new Sonar(
-            field, cues, () => now, () => on, limits: () => SonarLimits.Default with { PerKind = 2 });
+            field, cues, () => now, () => on, limits: () => TestLimits.Baseline with { PerKind = 2 });
         two.Tick();
         Assert.NotNull(cues.Now(ToneChannel.SonarSecond));
         Assert.Null(cues.Now(ToneChannel.SonarThird));
@@ -206,7 +206,7 @@ public sealed class SonarTests
         ];
         EveryLoop().Tick();
 
-        var limits = SonarLimits.Default;
+        var limits = TestLimits.Baseline;
         var starts = new[] { ToneChannel.Sonar, ToneChannel.SonarSecond, ToneChannel.SonarThird }
             .Select(channel => cues.Now(channel)!.Value.Sample!)
             .Select(sample => (Start: StartOf(sample), Sample: sample))
@@ -255,7 +255,7 @@ public sealed class SonarTests
     [Fact]
     public void TheSlidersNeverLetVoicesCollapseOntoOneOffset()
     {
-        var tightest = SonarLimits.Default with
+        var tightest = TestLimits.Baseline with
         {
             LoopMilliseconds = SonarLimits.LoopSeconds.Min * 1000,
             SoundMilliseconds = SonarLimits.Length.Max,
@@ -267,7 +267,7 @@ public sealed class SonarTests
 
     // A sonar whose exits sound every loop, as before #1085's every-second-loop default, for the spacing tests.
     private Sonar EveryLoop() => new(
-        field, cues, () => now, () => on, limits: () => SonarLimits.Default with { ExitEvery = 1 });
+        field, cues, () => now, () => on, limits: () => TestLimits.Baseline with { ExitEvery = 1 });
 
     private static double StartOf(CueSample sample)
     {
@@ -395,7 +395,7 @@ public sealed class SonarTests
         ];
 
         var two = new Sonar(
-            field, cues, () => now, () => on, limits: () => SonarLimits.Default with { PerKind = 2 });
+            field, cues, () => now, () => on, limits: () => TestLimits.Baseline with { PerKind = 2 });
         two.Tick();
 
         var above = cues.Now(ToneChannel.Sonar)!.Value;
@@ -414,7 +414,7 @@ public sealed class SonarTests
     {
         var filesOn = true;
         var samples = new NavSamples(NavSamplesTests.Shipped, () => filesOn);
-        var withFiles = new Sonar(field, cues, () => now, () => on, samples: samples);
+        var withFiles = new Sonar(field, cues, () => now, () => on, samples: samples, limits: () => TestLimits.Baseline);
         field.Units = [new FieldUnit(FieldKind.Person, 300, 0, 0, Id: "a")];
 
         withFiles.Tick();

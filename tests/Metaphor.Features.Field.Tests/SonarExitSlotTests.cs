@@ -9,9 +9,9 @@ namespace Metaphor.Features.Field.Tests;
 [Trait("Category", "Unit")]
 public sealed class SonarExitSlotTests
 {
-    private static readonly SonarLimits Sampled = SonarLimits.Default with { Sampled = true };
+    private static readonly SonarLimits Sampled = TestLimits.Baseline with { Sampled = true };
 
-    private static readonly SonarLimits Unsampled = SonarLimits.Default with { Sampled = false };
+    private static readonly SonarLimits Unsampled = TestLimits.Baseline with { Sampled = false };
 
     private static FieldUnit Person(float z, string id) => new(FieldKind.Person, 0, 0, z, Id: id, TalkPrompt: true);
 
@@ -57,7 +57,7 @@ public sealed class SonarExitSlotTests
     [Fact]
     public void SetsOneAndTwoStillPickByDistanceAndSoundExitsEverySecondLoop()
     {
-        Assert.True(SonarLimits.Default.Sampled);
+        Assert.True(TestLimits.Baseline.Sampled);
         Assert.Equal(
             ThreePeople, Sonar.Select(View([.. ThreePeople, FarDoor]), Nearby.Radius, perKind: 3, voices: 3, voicing: Unsampled));
         Assert.Equal(2, Unsampled.Every(SonarKind.Exits));

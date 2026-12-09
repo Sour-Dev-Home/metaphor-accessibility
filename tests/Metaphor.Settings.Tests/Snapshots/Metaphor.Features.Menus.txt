@@ -4,83 +4,83 @@ report.markKey | Mark key | on | done
 report.silentScreens | Silent screen list | on | done
 speech.archetypeTree | Archetype Tree | on | done
 speech.archetypeTreeDescription | Archetype Tree descriptions | on | done
-speech.archetypeTreeList | Archetype Tree list | off | testing
+speech.archetypeTreeList | Archetype Tree list | on | done
 speech.autosaveNotice | Autosave notice | on | done
-speech.battleAnalyse | Analyse screen | off | testing
+speech.battleAnalyse | Analyse screen | on | done
 speech.battleConfirms | Confirm prompts | on | done
 speech.battleItemCounts | Item counts | on | done
 speech.battleItemTabs | Item tabs | on | done
 speech.battleListViews | List views | on | done
 speech.battleLists | Lists | on | done
 speech.battleOrderMenu | Order menu | on | done
-speech.brightnessQuestion | Brightness question | off | testing
+speech.brightnessQuestion | Brightness question | on | done
 speech.calendar | Calendar | on | done
 speech.calendarEvents | Calendar events | on | done
 speech.calendarMonth | Calendar month | on | done
 speech.difficultyDescriptions | Difficulty descriptions | on | done
 speech.equipmentMenu | Equipment menu | on | done
-speech.equipmentRank | Equipment rank | off | testing
-speech.fieldMapPlace | Field map place | off | testing
-speech.firstLaunchSetup | First-launch setup | off | testing
+speech.equipmentRank | Equipment rank | on | done
+speech.fieldMapPlace | Field map place | on | done
+speech.firstLaunchSetup | First-launch setup | on | done
 speech.followerList | Follower list | on | done
 speech.gearDescriptions | Item and gear descriptions | on | done
-speech.itemGetNotice | Item pickups | off | testing
+speech.itemGetNotice | Item pickups | on | done
 speech.itemMenu | Item menu | on | done
 speech.itemMenuCounts | Item menu counts | on | done
-speech.itemMenuStats | Item menu gear stats | off | testing
-speech.keyConfigBindings | Key Configuration bindings | off | testing
+speech.itemMenuStats | Item menu gear stats | on | done
+speech.keyConfigBindings | Key Configuration bindings | on | done
 speech.keyHelp | Key help | on | done
 speech.keyRebinding | Change keys in F2 | on | done
 speech.learnedSettingValues | Learned setting values | on | done
-speech.levelUpPoints | Level-up points | off | testing
+speech.levelUpPoints | Level-up points | on | done
 speech.loadMessage | Load message | on | done
-speech.memorandumEntries | Memorandum entries | off | testing
+speech.memorandumEntries | Memorandum entries | on | done
 speech.memorandumList | Memorandum list | on | done
 speech.memorandumTabs | Memorandum tabs | on | done
-speech.menuKeysOnOpen | Menu keys on open | off | testing
+speech.menuKeysOnOpen | Menu keys on open | on | done
 speech.menus | Menus | on | done
 speech.nameEntry | Name entry | on | done
-speech.nameEntryKeyboard | Name entry on-screen keyboard | off | testing
-speech.nameEntryPadEnter | Name entry A as Enter | off | testing
+speech.nameEntryKeyboard | Name entry on-screen keyboard | on | done
+speech.nameEntryPadEnter | Name entry A as Enter | on | done
 speech.nameReadBack | Name read-back | on | done
-speech.newArchetype | New archetypes | off | testing
-speech.newSkillView | New skill view | off | testing
+speech.newArchetype | New archetypes | on | done
+speech.newSkillView | New skill view | on | done
 speech.padSpeechStop | Controller buttons stop speech | on | done
-speech.partyLevel | Party levels | off | testing
+speech.partyLevel | Party levels | on | done
 speech.partyMenu | Party menu | on | done
 speech.placeNames | Place names | on | done
 speech.questList | Quest list | on | done
-speech.questStart | Quest start screen | off | testing
-speech.quickMenuHelp | Quick menu help | off | testing
+speech.questStart | Quest start screen | on | done
+speech.quickMenuHelp | Quick menu help | on | done
 speech.quickMenuHelpOnFocus | Quick menu help on focus | off | testing
 speech.returnToTitleQuestion | Return to title question | on | done
 speech.saveSlotDetails | Save slot details | on | done
 speech.saveSlots | Save slots | on | done
-speech.screenKeys | Screen keys | off | testing
-speech.screenKeysOnOpen | Screen keys on open | off | testing
+speech.screenKeys | Screen keys | on | done
+speech.screenKeysOnOpen | Screen keys on open | on | done
 speech.settingsHelp | Settings help | on | done
 speech.settingsMenu | Settings menu | on | done
-speech.settingsMenuIntro | Settings menu layout | off | testing
-speech.settingsMenuQuietGame | Settings menu quiets the game | off | testing
-speech.settingsValues | Game settings values | off | testing
-speech.shopDescriptions | Shop item descriptions | off | testing
+speech.settingsMenuIntro | Settings menu layout | on | done
+speech.settingsMenuQuietGame | Settings menu quiets the game | on | done
+speech.settingsValues | Game settings values | on | done
+speech.shopDescriptions | Shop item descriptions | on | done
 speech.shopMenu | Shop menu | on | done
-speech.shopValues | Shop prices and quantities | off | testing
+speech.shopValues | Shop prices and quantities | on | done
 speech.skillMenu | Skill menu | on | done
 speech.skillMenuCosts | Skill menu costs | on | done
 speech.skillMenuSynthesisNeeds | Skill menu Synthesis needs | on | done
-speech.skipSceneQuestion | Skip scene question | off | testing
+speech.skipSceneQuestion | Skip scene question | on | done
 speech.soundLibrary | Hear the sounds | on | done
 speech.speechMoves | Speech moves | on | done
 speech.statusExpToNext | Status page EXP to next level | on | done
 speech.statusPage | Status page | on | done
-speech.statusPageDirect | Status page from scripts | off | testing
-speech.storyList | Story list | off | testing
+speech.statusPageDirect | Status page from scripts | on | done
+speech.storyList | Story list | on | done
 speech.systemMenu | System menu | on | done
 speech.travelMap | Travel map | on | done
-speech.travelMapList | Travel map list | off | testing
-speech.tutorialGuidance | Tutorial guidance | off | testing
-speech.tutorialKeyHint | Tutorial key hint | off | testing
-speech.tutorialList | Tutorial list | off | testing
+speech.travelMapList | Travel map list | on | done
+speech.tutorialGuidance | Tutorial guidance | on | done
+speech.tutorialKeyHint | Tutorial key hint | on | done
+speech.tutorialList | Tutorial list | on | done
 speech.tutorials | Tutorials | on | done
 speech.welcome | Welcome | on | done

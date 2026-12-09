@@ -102,7 +102,7 @@ public sealed class RepeatBindingWiringTests
     [Fact]
     public void TheRowIsNotSaidAgainWhileItsSettingIsOff()
     {
-        var (composed, frame) = Compose("\"repeatLoot\": true");
+        var (composed, frame) = Compose("\"repeatLoot\": true, \"repeatRow\": false");
         KeyConfigRow(composed, 3);
         var before = announcer.Said.Count;
 

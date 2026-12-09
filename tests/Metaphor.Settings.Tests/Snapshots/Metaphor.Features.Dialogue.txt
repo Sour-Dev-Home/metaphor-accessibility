@@ -1,18 +1,18 @@
 speech.buttonNames | Button names | on | done
 speech.choiceCount | Choice count | on | done
 speech.choiceDelay | Choice delay | on | done
-speech.descriptionFlags | Description flags | off | testing
+speech.descriptionFlags | Description flags | on | done
 speech.dialogue | Dialogue | on | done
 speech.dialogueKeys | Dialogue keys | on | done
-speech.messageLog | Message log | off | testing
-speech.moreTermNames | More term names | off | testing
-speech.movieSubtitles | Movie subtitles | off | testing
-speech.nameStandIn | Name stand-in | off | testing
-speech.narration | Narration | off | testing
-speech.repeatLoot | Repeat loot description | off | testing
-speech.repeatRow | Repeat focused row | off | testing
-speech.sceneDescriptions | Scene descriptions | off | testing
-speech.speakerOncePerScene | Speaker once per scene | off | testing
+speech.messageLog | Message log | on | done
+speech.moreTermNames | More term names | on | done
+speech.movieSubtitles | Movie subtitles | on | done
+speech.nameStandIn | Name stand-in | on | done
+speech.narration | Narration | on | done
+speech.repeatLoot | Repeat loot description | on | done
+speech.repeatRow | Repeat focused row | on | done
+speech.sceneDescriptions | Scene descriptions | on | done
+speech.speakerOncePerScene | Speaker once per scene | on | done
 speech.termNames | Term names | on | done
-speech.virtueRise | Virtue rise | off | testing
+speech.virtueRise | Virtue rise | on | done
 speech.windowCloseStop | Window close stop | on | done

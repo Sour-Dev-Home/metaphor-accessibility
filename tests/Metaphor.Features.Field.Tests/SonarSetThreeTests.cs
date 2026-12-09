@@ -9,7 +9,7 @@ namespace Metaphor.Features.Field.Tests;
 public sealed class SonarSetThreeTests
 {
     // The sampled sounds (on by default since #1704) sound exits every loop; the exit-loop tests pin them off.
-    private static readonly SonarLimits Unsampled = SonarLimits.Default with { Sampled = false };
+    private static readonly SonarLimits Unsampled = TestLimits.Baseline with { Sampled = false };
 
     private readonly NavField field = new();
     private readonly ChannelCues cues = new();
@@ -87,7 +87,7 @@ public sealed class SonarSetThreeTests
     [Fact]
     public void ExitsSoundEverySecondLoopByDefaultAndPeopleEveryLoop()
     {
-        Assert.Equal(2, SonarLimits.Default.ExitEvery);
+        Assert.Equal(2, TestLimits.Baseline.ExitEvery);
         var sonar = new Sonar(field, cues, () => now, () => true, limits: () => Unsampled);
         field.Units =
         [
@@ -107,7 +107,7 @@ public sealed class SonarSetThreeTests
         Assert.Single(halves, half => half.Any(s => s != 0));
 
         var everyLoop = new Sonar(
-            field, cues, () => now, () => true, limits: () => SonarLimits.Default with { ExitEvery = 1 });
+            field, cues, () => now, () => true, limits: () => TestLimits.Baseline with { ExitEvery = 1 });
         everyLoop.Tick();
         Assert.Equal(Sonar.LoopMilliseconds, cues.Now(ToneChannel.SonarSecond)!.Value.Sample!.Milliseconds);
     }
@@ -139,13 +139,13 @@ public sealed class SonarSetThreeTests
     public void ThePitchSettingScalesEverySonarSoundsPlaybackBySemitones(int semitones)
     {
         field.Units = [new FieldUnit(FieldKind.Chest, 200, 0, 0, Id: "c1")];
-        var plain = new Sonar(field, cues, () => now, () => true);
+        var plain = new Sonar(field, cues, () => now, () => true, limits: () => TestLimits.Baseline);
         plain.Tick();
         var unshifted = cues.Now(ToneChannel.Sonar)!.Value;
 
         var shifted = new Sonar(
             field, cues, () => now, () => true,
-            limits: () => SonarLimits.Default with { PitchSemitones = semitones });
+            limits: () => TestLimits.Baseline with { PitchSemitones = semitones });
         shifted.Tick();
         var tone = cues.Now(ToneChannel.Sonar)!.Value;
 
@@ -161,7 +161,7 @@ public sealed class SonarSetThreeTests
     public void SetThreePlaysEachFileWholeWithItsOwnEnvelope()
     {
         var samples = new NavSamples(NavSamplesTests.Shipped, () => true, () => 3);
-        var sonar = new Sonar(field, cues, () => now, () => true, samples: samples);
+        var sonar = new Sonar(field, cues, () => now, () => true, samples: samples, limits: () => TestLimits.Baseline);
         field.Units = [new FieldUnit(FieldKind.Door, 0, 0, 300, Id: "d1")];
         // On a two-loop boundary, so the exit's loop starts at its sound.
         now = 2 * 2 * Sonar.LoopMilliseconds;

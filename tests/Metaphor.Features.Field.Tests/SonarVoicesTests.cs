@@ -10,7 +10,7 @@ public sealed class SonarVoicesTests
 {
     private readonly NavField field = new();
     private readonly ChannelCues cues = new();
-    private SonarLimits limits = SonarLimits.Default;
+    private SonarLimits limits = TestLimits.Baseline;
     private readonly Sonar sonar;
 
     public SonarVoicesTests() => sonar = new Sonar(
@@ -50,8 +50,8 @@ public sealed class SonarVoicesTests
     public void ThePickupVoiceIsOnByDefaultAndOffSoundsPickupsAsObjects()
     {
         Assert.True(ModSettings.Defaults.IsOn(FieldFeature.PickupVoice));
-        Assert.True(SonarLimits.Default.PickupVoice);
-        limits = SonarLimits.Default with { PickupVoice = false };
+        Assert.True(TestLimits.Baseline.PickupVoice);
+        limits = TestLimits.Baseline with { PickupVoice = false };
         field.Units = [Pickup(0, 120)];
         sonar.Tick();
 
@@ -59,9 +59,19 @@ public sealed class SonarVoicesTests
     }
 
     [Fact]
-    public void EnemiesAreSilentByDefaultAsATestingSetting()
+    public void EnemiesSoundByDefaultSinceTheFirstStableRelease()
     {
-        Assert.False(ModSettings.Defaults.IsOn(FieldFeature.EnemyVoice));
+        Assert.True(ModSettings.Defaults.IsOn(FieldFeature.EnemyVoice));
+        limits = SonarLimits.Default;
+        field.Units = [Enemy(300)];
+        sonar.Tick();
+
+        Assert.Equal(["sonar-Enemies"], Voiced());
+    }
+
+    [Fact]
+    public void WithTheEnemyVoiceOffEnemiesAreSilent()
+    {
         field.Units = [Enemy(300)];
         sonar.Tick();
 
@@ -71,7 +81,7 @@ public sealed class SonarVoicesTests
     [Fact]
     public void WithTheEnemyVoiceOnALiveEnemyInRangeSoundsLowAndItsOwn()
     {
-        limits = SonarLimits.Default with { EnemyVoice = true };
+        limits = TestLimits.Baseline with { EnemyVoice = true };
         field.Units = [Enemy(300)];
         sonar.Tick();
 
@@ -83,7 +93,7 @@ public sealed class SonarVoicesTests
     [Fact]
     public void AnEnemyPastTheEnemyRangeOrDefeatedIsSilent()
     {
-        var on = SonarLimits.Default with { EnemyVoice = true, EnemyRange = 1000 };
+        var on = TestLimits.Baseline with { EnemyVoice = true, EnemyRange = 1000 };
         var view = new FieldView(0, 0, 0, 0, [Enemy(1200), Enemy(900, hp: 0)]);
 
         Assert.Empty(Sonar.Select(view, 4000, perKind: 2, voices: 3, voicing: on));
@@ -93,14 +103,14 @@ public sealed class SonarVoicesTests
     [Fact]
     public void TheHissReachesThirtyStepsByDefaultAndTheSliderStaysValid()
     {
-        Assert.Equal(30 * Nearby.UnitsPerStep, SonarLimits.Default.EnemyRange);
+        Assert.Equal(30 * Nearby.UnitsPerStep, TestLimits.Baseline.EnemyRange);
         Assert.InRange(SonarLimits.EnemyRangeSteps.Default, SonarLimits.EnemyRangeSteps.Min, SonarLimits.EnemyRangeSteps.Max);
     }
 
     [Fact]
     public void OnlyAnEnemyThePulseIsSoundingLosesItsHiss()
     {
-        var on = SonarLimits.Default with { EnemyVoice = true };
+        var on = TestLimits.Baseline with { EnemyVoice = true };
         var view = new FieldView(0, 0, 0, 0, [Enemy(1900, id: "near"), Enemy(2100, id: "far")]);
 
         var picked = Sonar.Select(view, 4000, perKind: 2, voices: 3, voicing: on, pulsing: u => u.Id == "near");
@@ -112,7 +122,7 @@ public sealed class SonarVoicesTests
     [Fact]
     public void EachVoiceHasItsOwnVolumeShare()
     {
-        var quiet = SonarLimits.Default with { PickupVolume = 40, EnemyVolume = 25 };
+        var quiet = TestLimits.Baseline with { PickupVolume = 40, EnemyVolume = 25 };
 
         Assert.Equal(40, Sonar.VolumePercent(SonarKind.Pickups, quiet));
         Assert.Equal(25, Sonar.VolumePercent(SonarKind.Enemies, quiet));
@@ -140,13 +150,13 @@ public sealed class SonarVoicesTests
     [Fact]
     public void TurningTheEnemyVoiceOffSilencesItBeforeTheNextScan()
     {
-        limits = SonarLimits.Default with { EnemyVoice = true };
+        limits = TestLimits.Baseline with { EnemyVoice = true };
         field.Units = [Enemy(300)];
         sonar.Tick();
         Assert.Equal(["sonar-Enemies"], Voiced());
 
         // The sonar's clock stands still, so no new scan: the voice must still go.
-        limits = SonarLimits.Default;
+        limits = TestLimits.Baseline;
         sonar.Tick();
 
         Assert.Empty(Voiced());
@@ -155,7 +165,7 @@ public sealed class SonarVoicesTests
     [Fact]
     public void APickupAtZeroVolumeIsSilent()
     {
-        limits = SonarLimits.Default with { PickupVolume = 0 };
+        limits = TestLimits.Baseline with { PickupVolume = 0 };
         field.Units = [Pickup(0, 120)];
         sonar.Tick();
 
