@@ -6,6 +6,7 @@ using Metaphor.Core.Announcements;
 using Metaphor.Core.Audio;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Logging;
+using Metaphor.Core.Recording;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 using Metaphor.Features.Menus;
@@ -24,7 +25,7 @@ public sealed class ModEntryPoint : IMod
     /// and in dev mode the transcript in front of either. In front of all of them, a source's speech can be stopped
     /// (#676).</summary>
     private static (StoppableAnnouncer Announcer, SwitchingAnnouncer? Switching) StartSpeech(
-        string folder, DevMode devMode, Func<long> clock, ModLog log)
+        string folder, DevMode devMode, Func<long> clock, ModLog log, IRecorder recorder)
     {
         var (speech, whyNot) = PrismSpeech.TryStart(folder, log.For(LogArea.Speech));
         // Its startup result (#824): the backend, or why there is none.
@@ -32,6 +33,10 @@ public sealed class ModEntryPoint : IMod
             : speech.BackendName is { } name ? $"speech: {name}"
             : "speech: unavailable, no speech backend is available", failed: speech?.BackendName is null);
         IAnnouncer announcer = speech is null ? new SilentAnnouncer() : speech;
+        if (recorder.IsOn)
+        {
+            announcer = new RecordedAnnouncer(announcer, recorder); // What reached the backend (#1872).
+        }
         if (DevModeLogs.Transcript(devMode, announcer, folder, clock) is { } transcript)
         {
             if (speech is not null)
@@ -123,7 +128,12 @@ public sealed class ModEntryPoint : IMod
             // The dev logs hold game text, so they open in dev mode only (ADR 0034); the report log's clock (#763).
             var started = Process.GetCurrentProcess().StartTime;
             Func<long> clock = () => (long)(DateTime.Now - started).TotalMilliseconds;
-            var (announcer, switching) = StartSpeech(folder, devMode, clock, log);
+            // Dev mode's recording (#1872, ADR 0035): the last three minutes, saved beside the report log at each F8
+            // mark, scrubbed as it is; nothing is kept or attached with dev mode off.
+            var recorder = DevModeLogs.Recorder(devMode, name => File.Exists(Path.Combine(folder, name)), clock);
+            recorder.Note(RecordKind.Header, "mod", ModBuild.Revision.CommitSha);
+            RecordingSaver.Attach(report, recorder, folder, scrubber, log.For(LogArea.Recording));
+            var (announcer, switching) = StartSpeech(folder, devMode, clock, log, recorder);
             var messageLog = DevModeLogs.OpenMessageLog(devMode, folder, clock);
             // The settings report only a file they can't use, so each of their lines is an error.
             // A by-ear session turns every testing feature on (#783); dev mode only, so a player's install never reads
@@ -133,6 +143,11 @@ public sealed class ModEntryPoint : IMod
             var modules = FeatureModules.Create();
             var settingsErrors = log.ErrorsFor(LogArea.Settings);
             var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), settingsErrors, testingOn);
+            if (recorder.IsOn)
+            {
+                recorder.Note(RecordKind.Header, "testing", testingOn);
+                settings.Applied = (how, text) => recorder.Note(RecordKind.Settings, how, text);
+            }
             var file = SettingsFile.Open(configFolder, settings, settingsErrors);
             settingsFile = file;
             if (switching is not null)
@@ -149,6 +164,10 @@ public sealed class ModEntryPoint : IMod
                 ? null
                 : new CueTrail(report, () => Environment.TickCount64, () => SampledSounds.SoundSet.From(settings.Current));
             cues = new CuePlayer(new WaveOutDevice(), () => settings.Current, log.ErrorsFor(LogArea.Sounds), cueTrail);
+            if (recorder.IsOn)
+            {
+                cues = new RecordedCues(cues, recorder); // Each cue played (#1872).
+            }
             log.Result(settings.Current.SoundCues ? "sounds: on" : "sounds: off in the settings");
             // The game's own volume, which the settings menu lowers while open (#927); its thread first puts back a
             // level a run that ended while ducked left behind, whatever the settings say.
@@ -156,7 +175,7 @@ public sealed class ModEntryPoint : IMod
                 new VolumeDuck(new GameSessionVolume(), configFolder), log.ErrorsFor(LogArea.Sounds));
             var services = HookServices.Speaking(
                 modules, announcer, cues, settings, report, messageLog, folder, log, store: file, gameVolume: gameVolume,
-                configFolder: configFolder, devMode: devMode);
+                configFolder: configFolder, devMode: devMode, recorder: recorder);
             // Before the hooks, so the title screen's first events reach it; its outcome is logged in dev mode only.
             var updateLog = DevModeLogs.UpdateOutcome(devMode, log.For(LogArea.Updates));
             // The first-launch welcome (#617), queued after the load message and the title screen's own speech, before
@@ -195,6 +214,7 @@ public sealed class ModEntryPoint : IMod
             (status.Reason is null ? log.For(LogArea.Startup) : log.ErrorsFor(LogArea.Startup))(
                 $"build {ModBuild.Revision.CommitSha}{(ModBuild.Revision.HasUncommittedChanges ? "-dirty" : "")}: {status.State} on game build {status.GameBuildSha256}, hooks {status.HooksLoaded}/{status.HooksExpected}" +
                 (status.Reason is null ? "" : $" ({status.Reason})") + $"; load message: {LoadMessage.For(status).Text}");
+            recorder.Note(RecordKind.Header, "game", status.GameBuildSha256);
             log.Result(
                 $"hooks: {status.HooksLoaded} of {status.HooksExpected} installed{installTook}" +
                 (status.Reason is null ? "" : $", {status.Reason}"),
