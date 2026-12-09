@@ -3,7 +3,7 @@ namespace Metaphor.Architecture.Tests;
 /// <summary>The field enemies' AI state and HP (#649) are logged in dev mode only (ADR 0034): in any build only the
 /// capture probes and the field enemies' capture call <c>FieldEnemyState</c>, and each is made only in dev mode.</summary>
 [Trait("Category", "Unit")]
-public sealed class DebugOnlyFieldEnemyStateTests
+public sealed class DevOnlyFieldEnemyStateTests
 {
     private const string Caller =
         """
@@ -20,17 +20,17 @@ public sealed class DebugOnlyFieldEnemyStateTests
     [Fact]
     public void ACallInAReleaseBuildIsAViolation() =>
         Assert.Contains(
-            Rules.NoDebugOnlyCallsOutsideDevMode(Plant.CompileRelease(Rules.HookLayer, Caller)),
+            Rules.NoDevOnlyCallsOutsideDevMode(Plant.CompileRelease(Rules.HookLayer, Caller)),
             v => v.Contains("Metaphor.Core.FieldEnemyState::Describe", StringComparison.Ordinal));
 
     [Fact]
     public void ACallInADebugBuildIsAViolationToo() =>
-        Assert.NotEmpty(Rules.NoDebugOnlyCallsOutsideDevMode(Plant.Compile(Rules.HookLayer, Caller)));
+        Assert.NotEmpty(Rules.NoDevOnlyCallsOutsideDevMode(Plant.Compile(Rules.HookLayer, Caller)));
 
     [Theory]
     [MemberData(nameof(Scanned.Names), MemberType = typeof(Scanned))]
-    public void RealAssembliesMakeNoDebugOnlyCallsOutsideDevMode(string name) =>
-        Assert.Empty(Rules.NoDebugOnlyCallsOutsideDevMode(Scanned.Load(name)));
+    public void RealAssembliesMakeNoDevOnlyCallsOutsideDevMode(string name) =>
+        Assert.Empty(Rules.NoDevOnlyCallsOutsideDevMode(Scanned.Load(name)));
 
     // Only the capture probes and the field enemies' capture, each made in dev mode only (DevModeTypesTests), log it;
     // the field's unit reads go through that capture, which a player's run doesn't have.

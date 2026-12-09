@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Metaphor.Core;
 
-/// <summary>The capture probes' diff of the game data block (#255, #1092; dev mode only, <c>Rules.DebugOnlyTypes</c>
+/// <summary>The capture probes' diff of the game data block (#255, #1092; dev mode only, <c>Rules.DevOnlyTypes</c>
 /// in the architecture tests): each read's aligned <c>int</c>s that changed since the read before, as
 /// <c>data +0x22c58 704489>704933</c>. A word that has changed <see cref="MostChangesSaid"/> times is left out after,
 /// as clocks and battle state would fill the log; a one-off write, as a found affinity or awarded EXP may be, is said.

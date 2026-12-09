@@ -4,7 +4,7 @@ namespace Metaphor.Core;
 
 /// <summary>The session probes' reads behind <see cref="CaptureLines"/> (#1061), taking the hook layer's memory reads
 /// as functions so they are tested here. Dev mode only: without it only the hook
-/// layer's capture probes call this type (<c>Rules.DebugOnlyTypes</c> in the architecture tests).</summary>
+/// layer's capture probes call this type (<c>Rules.DevOnlyTypes</c> in the architecture tests).</summary>
 public static class CaptureReads
 {
     /// <summary>#937: the battle item list's line for the choice at <paramref name="owner"/> with row
@@ -39,7 +39,7 @@ public static class CaptureReads
 /// The Equipment character list's R3 is the only reader (<c>MemberRanks</c>), so a line follows a press. The bytes are
 /// the ones <see cref="ArchetypeRank"/> reads, from unit <c>+0x94</c> (docs/findings/menu-values-party-unit-static.md,
 /// section 6, game build 548ddc95…, Steam 18330018), <c>[NEEDS VERIFICATION]</c> until the session reads them. Dev
-/// mode only (<c>Rules.DebugOnlyTypes</c>).</summary>
+/// mode only (<c>Rules.DevOnlyTypes</c>).</summary>
 public sealed class ArchetypeCapture(IUnitArchetypes inner, Action<string> capture) : IUnitArchetypes
 {
     private readonly InputStateChanges changes = new();

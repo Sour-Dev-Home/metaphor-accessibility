@@ -48,7 +48,7 @@ public sealed class DevModeTypesTests
 
     // A static method needs no instance, so it is a way around the guard unless it reads dev mode itself.
     [Fact]
-    public void AStaticDebugOnlyCallWithoutReadingDevModeIsAViolation() =>
+    public void AStaticDevOnlyCallWithoutReadingDevModeIsAViolation() =>
         Assert.Contains(
             Rules.DevModeTypesMadeOnlyInDevMode(Plant.CompileRelease(Rules.HookLayer, Core +
                 """
@@ -82,7 +82,7 @@ public sealed class DevModeTypesTests
 
     // A lambda compiles to a method of a nested type, which needs no capture to run.
     [Fact]
-    public void ADebugOnlyCallInALambdaOfAStaticMethodIsAViolation() =>
+    public void ADevOnlyCallInALambdaOfAStaticMethodIsAViolation() =>
         Assert.NotEmpty(Rules.DevModeTypesMadeOnlyInDevMode(Plant.CompileRelease(Rules.HookLayer, Core +
             """
             namespace Metaphor.Hooks

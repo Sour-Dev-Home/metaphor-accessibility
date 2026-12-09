@@ -165,15 +165,15 @@ internal static class Rules
         IsInNamespace(type, "System.IO.Pipes") ||
         (type is GenericInstanceType generic && generic.GenericArguments.Any(IsPipeType));
 
-    /// <summary>The debug-only types: diagnostics that read more of the game than a feature needs, logged to settle a
+    /// <summary>The dev-only types: diagnostics that read more of the game than a feature needs, logged to settle a
     /// finding in a session, never shipped to players.</summary>
-    public static readonly IReadOnlyList<string> DebugOnlyTypes =
+    public static readonly IReadOnlyList<string> DevOnlyTypes =
         ["Metaphor.Core.FieldEnemyState", "Metaphor.Core.CaptureLines", // #649; the capture build's probes
             "Metaphor.Core.CaptureReads", "Metaphor.Core.ArchetypeCapture", // and their reads (#1061)
             "Metaphor.Core.Input.KeyboardReadCapture", "Metaphor.Core.Input.KeyboardReadSample", // name entry reads (#1106)
             "Metaphor.Core.DataBlockChanges"]; // the game data block's diff (#255, #1092)
 
-    /// <summary>The dev-mode types (ADR 0034): the only callers of <see cref="DebugOnlyTypes"/>, each made only in dev
+    /// <summary>The dev-mode types (ADR 0034): the only callers of <see cref="DevOnlyTypes"/>, each made only in dev
     /// mode (<see cref="DevModeTypesMadeOnlyInDevMode"/>): the capture probes' poll, the hooks' captures
     /// (DevModeCaptures.cs) and the text pane hook, a development-only hook the loader installs only in dev mode.</summary>
     public static readonly IReadOnlyList<string> DevModeTypes =
@@ -185,7 +185,7 @@ internal static class Rules
 
     /// <summary>Each <see cref="DevModeTypes"/> type in <paramref name="assembly"/> is made only where dev mode is read:
     /// every method that makes one reads <c>DevMode.IsOn</c> itself. A development-only hook is made by none: the loader
-    /// makes it by reflection, only in dev mode (HookOptIn). And a <see cref="DebugOnlyTypes"/> call anywhere but an
+    /// makes it by reflection, only in dev mode (HookOptIn). And a <see cref="DevOnlyTypes"/> call anywhere but an
     /// instance method of the type itself (a static method, or a lambda's or nested type's, which need no instance of
     /// it) reads <c>DevMode.IsOn</c> in that method. Methods are told apart by signature, so an overload is its own.
     /// </summary>
@@ -205,7 +205,7 @@ internal static class Rules
                     : $"{method.FullName} makes dev-mode type {type.FullName} without reading DevMode.IsOn"));
             violations.AddRange(WithNested(type).SelectMany(nested => nested.Methods)
                 .Where(method => method.HasBody && (method.IsStatic || method.DeclaringType != type) &&
-                    CallsDebugOnly(method) && !Calls(method, DevMode, "get_IsOn"))
+                    CallsDevOnly(method) && !Calls(method, DevMode, "get_IsOn"))
                 .Select(method => $"{method.FullName} calls a debug-only type without reading DevMode.IsOn"));
         }
         return violations;
@@ -219,9 +219,9 @@ internal static class Rules
         method.Body.Instructions.Select(instruction => instruction.Operand).OfType<MethodReference>()
             .Any(called => called.DeclaringType.FullName == type && called.Name == member);
 
-    private static bool CallsDebugOnly(MethodDefinition method) =>
+    private static bool CallsDevOnly(MethodDefinition method) =>
         method.Body.Instructions.Select(instruction => instruction.Operand).OfType<MethodReference>()
-            .Any(called => DebugOnlyTypes.Contains(called.DeclaringType.FullName));
+            .Any(called => DevOnlyTypes.Contains(called.DeclaringType.FullName));
 
     /// <summary>Each method in <paramref name="assembly"/> that calls a member of <paramref name="type"/> (named
     /// <paramref name="member"/>, if given), as <c>outermost type::method</c>, so a lambda counts as its enclosing
@@ -236,18 +236,18 @@ internal static class Rules
                 .Select(method => $"{outer.FullName}::{method.Name}"))
             .ToHashSet(StringComparer.Ordinal);
 
-    /// <summary>No assembly, in any build, calls a <see cref="DebugOnlyTypes"/> member from outside those types and
+    /// <summary>No assembly, in any build, calls a <see cref="DevOnlyTypes"/> member from outside those types and
     /// <see cref="DevModeTypes"/>, so that logging is reached only in dev mode.</summary>
-    public static IReadOnlyList<string> NoDebugOnlyCallsOutsideDevMode(AssemblyDefinition assembly) =>
+    public static IReadOnlyList<string> NoDevOnlyCallsOutsideDevMode(AssemblyDefinition assembly) =>
         [.. assembly.MainModule.Types
-            .Where(type => !DebugOnlyTypes.Contains(type.FullName) && !DevModeTypes.Contains(type.FullName))
+            .Where(type => !DevOnlyTypes.Contains(type.FullName) && !DevModeTypes.Contains(type.FullName))
             .SelectMany(WithNested)
             .SelectMany(type => type.Methods)
             .Where(method => method.HasBody)
             .SelectMany(method => method.Body.Instructions
                 .Select(instruction => instruction.Operand)
                 .OfType<MethodReference>()
-                .Where(called => DebugOnlyTypes.Contains(called.DeclaringType.FullName))
+                .Where(called => DevOnlyTypes.Contains(called.DeclaringType.FullName))
                 .Select(called => $"{method.FullName} calls debug-only {called.FullName} outside a dev-mode type"))];
 
     /// <summary>The <c>#if DEBUG</c> (or <c>#elif DEBUG</c>, or <c>!DEBUG</c>) lines in a C# source (ADR 0034): there is

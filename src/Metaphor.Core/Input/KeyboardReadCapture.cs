@@ -17,7 +17,7 @@ public readonly record struct KeyboardReadSample(
 /// when that changes; and each caller, once per place in a frame. A read more than <see cref="FrameGapMicroseconds"/>
 /// after the previous one starts a new frame, a guess at the frame boundary that the timings in the log can check. Key
 /// codes other than Enter's are never logged, as they may spell the name (#585). Dev mode only: only the hook layer's
-/// keyboard capture, made in dev mode, calls this type (<c>Rules.DebugOnlyTypes</c> in the architecture tests). Called from one thread at a time
+/// keyboard capture, made in dev mode, calls this type (<c>Rules.DevOnlyTypes</c> in the architecture tests). Called from one thread at a time
 /// for a given instance.</summary>
 public sealed class KeyboardReadCapture
 {
