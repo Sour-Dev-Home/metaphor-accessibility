@@ -4,6 +4,8 @@ status: accepted
 
 # Every feature speaks through one announcer, and dev builds keep a transcript
 
+Amended on 2026-12-09 by [ADR 0034](0034-one-build-with-a-hidden-dev-mode.md): "dev builds" now means dev mode.
+
 What the screen reader says is the main output of this mod, but no test can hear speech. So every feature hands its
 announcements to one announcer interface in `Metaphor.Core`, never to a speech library directly. Unit tests use a fake
 announcer and assert the exact text. Dev builds also append each announcement to a transcript file, so the smoke test

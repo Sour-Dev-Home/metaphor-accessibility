@@ -4,7 +4,8 @@ status: accepted
 
 # The mod's one network request: an update check per launch, which the player can turn off
 
-Decided by the maintainer on 2026-11-21 (#576, #628).
+Decided by the maintainer on 2026-11-21 (#576, #628). Amended on 2026-12-09 by
+[ADR 0034](0034-one-build-with-a-hidden-dev-mode.md): failures are logged in dev mode, not Debug builds.
 
 Once per launch the mod asks GitHub's public REST API, unauthenticated, for this repository's releases. If the newest,
 pre-releases included, is newer than the running mod by semantic-version order, the title screen says so once. Nothing

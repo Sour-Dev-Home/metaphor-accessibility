@@ -13,7 +13,7 @@ namespace Metaphor.Features.Menus;
 /// <c>[NEEDS VERIFICATION]</c>: the rank (shown as diamonds, fetched as no message) and a known deadline's days (no
 /// session has shown one). Safe to call from several threads.</summary>
 /// <remarks>Game build 548ddc95… (Steam build 18330018), docs/findings/quest-start-screen-fetches-logged.md.</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.QuestStart)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.QuestStart)]
 public sealed class QuestStartScreen : ISerialResolveObserver
 {
     /// <summary>The flags the screen fetches the quest's name with (an opened quest's too).</summary>
@@ -51,7 +51,7 @@ public sealed class QuestStartScreen : ISerialResolveObserver
     /// <param name="announcer">Where the screen is said: the menus' speech.</param>
     /// <param name="cleaner">Cleans a message's text for speech.</param>
     /// <param name="millisecondsNow">The clock the batch is timed by.</param>
-    /// <param name="on">Whether it is on (<see cref="MenusFeature.QuestStart"/>).</param>
+    /// <param name="on">Whether it is on (<see cref="CampMenusFeature.QuestStart"/>).</param>
     public QuestStartScreen(
         MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner, Func<long> millisecondsNow, Func<bool> on)
     {
