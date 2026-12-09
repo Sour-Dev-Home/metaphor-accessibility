@@ -4,6 +4,9 @@ status: accepted
 
 # Hooks in `.text1` stay opt-in in every build
 
+Amended on 2026-12-09 by [ADR 0034](0034-one-build-with-a-hidden-dev-mode.md): `DevOnly` means dev mode, not a Debug
+build. The rule is unchanged.
+
 Decided by the maintainer after spike session 1 (2026-11-16) and confirmed on 2026-11-17 (#206): a hook on a function in
 the exe's `.text1` section is opt-in (`OptInFile`) or development-only (`DevOnly`) in every build, and is
 dropped rather than worked around if the protection ever reacts to a detour there. Most of our signatures match in `.ecode`;
