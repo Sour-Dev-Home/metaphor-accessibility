@@ -16,12 +16,13 @@ internal static class TravelMapWiring
         var settings = context.Settings;
         var destination = context.Find<TravelMapDestination>()
             ?? throw new InvalidOperationException("the travel map list needs the travel map's destination speech");
-        var output = context.Output(MenusFeature.TravelMap, MenusFeature.TravelMapList);
+        var output = context.Output(CampMenusFeature.TravelMap, CampMenusFeature.TravelMapList);
         // The field module provides the objective's places after this one registers, so it is found on each press.
         var happenings = PlaythroughEvents.In(context);
         var list = new TravelMapList(
             context.FilesById, output.Through(reader), context.Cleaner, () => Environment.TickCount64,
-            () => settings.Current is var now && now.IsOn(MenusFeature.TravelMap) && now.IsOn(MenusFeature.TravelMapList))
+            () => settings.Current is var now && now.IsOn(CampMenusFeature.TravelMap)
+                && now.IsOn(CampMenusFeature.TravelMapList))
         {
             FirstOpen = text => tips.Say(TravelMapList.TipId, text, output.Now),
             KeyNames = () => (MenuKeys.TravelMapNext.Keys(settings.Current), MenuKeys.TravelMapPrevious.Keys(settings.Current)),
@@ -37,7 +38,7 @@ internal static class TravelMapWiring
         };
         context.Provide(list);
         context.AddControls(settings.Input(
-            MenusFeature.TravelMapList, new TravelMapKeys(list, () => TravelMapBindings.From(settings.Current))));
+            CampMenusFeature.TravelMapList, new TravelMapKeys(list, () => TravelMapBindings.From(settings.Current))));
         help.AddExtra(list.HelpLine);
     }
 }

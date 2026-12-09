@@ -20,7 +20,7 @@ namespace Metaphor.Features.Menus;
 /// that long is [NEEDS VERIFICATION]. Days per place and routes aren't read yet (same note). The game's own objective
 /// place isn't read either: the objective key (<see cref="ToObjective()"/>, #1593) uses our field-to-place links
 /// through <see cref="Objective"/>.</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.TravelMapList)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.TravelMapList)]
 public sealed class TravelMapList : ISteppedList
 {
     /// <summary>How long without a frame starts a new opening: the map's frames stop while it's closed.</summary>
