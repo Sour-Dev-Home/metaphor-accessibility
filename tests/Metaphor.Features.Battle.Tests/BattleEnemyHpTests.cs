@@ -395,6 +395,22 @@ public sealed class BattleEnemyHpTests
         Assert.Equal(0, enemies.HeldShoulders());
     }
 
+    // #1787: the look chord holds LB back on its own, with the enemy chords unbound; not outside a battle or unbound.
+    [Fact]
+    public void TheLookChordHoldsLbOnItsOwn()
+    {
+        var lookOnly = new BattleEnemyHp(
+            () => BattleBindings.Default with { EnemyHpButton = 0, EnemyNextButton = 0, EnemyPreviousButton = 0 },
+            hits, scene, announcer);
+        var unbound = new BattleEnemyHp(
+            () => BattleBindings.Default with { EnemyLookButton = 0 }, hits, scene, announcer);
+
+        Assert.Equal(LB, lookOnly.HeldLookShoulders());
+        Assert.Equal(0, unbound.HeldLookShoulders());
+        scene.On = false;
+        Assert.Equal(0, lookOnly.HeldLookShoulders());
+    }
+
     [Fact]
     public void ILooksAtTheEnemyTheStepsAreOnWithoutMovingThem()
     {
@@ -432,6 +448,25 @@ public sealed class BattleEnemyHpTests
 
         Assert.Equal(["No enemy hit yet"], Said());
         Assert.Equal([BattleBindings.KeyI], passed);
+    }
+
+    // #1787: LB with Y looks as I does, Y hidden while held; Y alone is the game's.
+    [Fact]
+    public void LbWithYLooksAsIDoes()
+    {
+        const int lb = 0x0400;
+        const int y = 0x1000;
+        var looking = new BattleEnemyHp(() => BattleBindings.Default, hits, scene, announcer)
+        {
+            Looks = enemy => $"look at {enemy.Label}",
+        };
+        TwoEnemiesHit();
+
+        Assert.Equal(y, looking.Look.Pad(0, y, made: true));
+        looking.Look.Pad(0, 0, made: true);
+        Assert.Equal(lb, looking.Look.Pad(0, lb | y, made: true));
+
+        Assert.Equal(["look at First enemy"], Said());
     }
 
     // The look key pressed and let go: hidden from the game in a battle.

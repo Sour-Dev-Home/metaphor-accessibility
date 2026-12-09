@@ -21,8 +21,23 @@ public sealed record BattleBindings(
     int EnemyLookKey = BattleBindings.KeyI,
     int CommandWheelKey = BattleBindings.KeyC,
     int CommandWheelButton = BattleBindings.DpadUp,
-    int CommandWheelHoldButton = BattleBindings.RightThumb)
+    int CommandWheelHoldButton = BattleBindings.RightThumb,
+    int HpMpButtons = BattleBindings.TriggersRight,
+    int EnemyLookButton = BattleBindings.ButtonY)
 {
+    /// <summary>The HP and MP key's pad chord (#1787): LT and RT held, then D-pad Right (<c>0x0100</c>, <c>0x0200</c>,
+    /// <c>0x0020</c>, docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, build 548ddc95). The battle's LB layer has
+    /// only Y free and L3 and R3 are single-button mod bindings here, so it takes the mod's trigger layer, held back from
+    /// the game while it forms (the menus' shoulder hold); no other mod chord is LT and RT with D-pad Right, and the
+    /// D-pad button is hidden while it's held.</summary>
+    public const int TriggersRight = 0x0100 | 0x0200 | DpadRight;
+
+    /// <summary>Y in the game's pad mask, <c>0x1000</c> (same source): with <see cref="EnemyHoldButtons"/> (LB), the
+    /// enemy look key's chord (#1787), the one face button left free under the battle's LB, beside the enemy chords.
+    /// LB is held back in a battle (<see cref="BattleEnemyHp.HeldShoulders"/>) and Y is hidden while the chord is held.
+    /// </summary>
+    public const int ButtonY = 0x1000;
+
     /// <summary>R3 in the game's pad mask: XInput's right thumb, <c>0x0004</c> on build 548ddc95…
     /// (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md). Held alone, the command wheel's button, the
     /// maintainer's decision of 2026-11-29 on #1094; a tap still reaches the game, whose auto-battle toggle it is.
@@ -101,6 +116,8 @@ public sealed record BattleBindings(
             settings.Binding("battle", "enemyLookKey", Default.EnemyLookKey),
             settings.Binding("battle", "commandWheelKey", Default.CommandWheelKey),
             settings.Binding("battle", "commandWheelButton", Default.CommandWheelButton),
-            settings.Binding("battle", "commandWheelHoldButton", Default.CommandWheelHoldButton));
+            settings.Binding("battle", "commandWheelHoldButton", Default.CommandWheelHoldButton),
+            settings.Binding("battle", "hpMpButtons", Default.HpMpButtons),
+            settings.Binding("battle", "enemyLookButton", Default.EnemyLookButton));
     }
 }

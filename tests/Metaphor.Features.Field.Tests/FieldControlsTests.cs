@@ -958,14 +958,51 @@ public sealed class FieldControlsTests
         Assert.Empty(announcer.Said);
     }
 
+    // #1787: RB with D-pad Down and Up step the categories as ] and [ do, each D-pad button hidden while held.
     [Fact]
-    public void TheControllerCategoryChordIsUnboundUntilTheRbLayer()
+    public void RbWithDpadDownAndUpStepTheCategoriesAsTheBracketKeysDo()
     {
-        Assert.Equal(0, FieldBindings.Default.CategoryHoldButtons);
-        Assert.Equal(0, FieldBindings.Default.CategoryButton);
-        Assert.Equal(Rb | Y, controls.Pad(0, Rb | Y, made: true));
+        field.View = Mixed();
+        var keyed = new FieldControls(FieldBindings.Default, field, place, announcer, cues, () => now);
+        keyed.Keys([KeyCloseBracket]);
+        keyed.Keys([]);
+        keyed.Keys([KeyOpenBracket]);
+        keyed.Keys([]);
+        var fromKeys = Said().ToList();
+        controls.Pad(0, Rb, made: true);
+
+        Assert.Equal(Rb, controls.Pad(0, Rb | Down, made: true));
+        controls.Pad(0, Rb, made: true);
+        Assert.Equal(Rb, controls.Pad(0, Rb | Up, made: true));
+
+        Assert.Equal([.. fromKeys, .. fromKeys], Said());
+    }
+
+    [Fact]
+    public void TheDpadAloneIsNoCategoryChord()
+    {
+        field.View = Mixed();
+
+        Assert.Equal(Down, controls.Pad(0, Down, made: true));
         Assert.Empty(announcer.Said);
     }
+
+    // #1787: LB with L3 says the whole nearby list, as N does, L3 hidden while held.
+    [Fact]
+    public void LbWithLeftThumbSaysTheWholeListAsNDoes()
+    {
+        field.View = Mixed();
+        var keyed = new FieldControls(FieldBindings.Default, field, place, announcer, cues, () => now);
+        keyed.Keys([KeyN]);
+        var fromKey = Assert.Single(Said());
+        controls.Pad(0, Lb, made: true);
+
+        Assert.Equal(Lb, controls.Pad(0, Lb | LeftThumb, made: true));
+
+        Assert.Equal([fromKey, fromKey], Said());
+    }
+
+    private const int LeftThumb = 0x0002;
 
     [Fact]
     public void ABoundCategoryChordCyclesForwardAndHidesItsButton()
@@ -1050,6 +1087,21 @@ public sealed class FieldControlsTests
         Assert.True(guided.Guiding);
         Assert.Equal(["Guiding to the objective"], Said());
     }
+
+    // #1787: the objective's pad chord is LB with Menu by default, Menu hidden while held.
+    [Fact]
+    public void LbWithMenuStartsTheBeaconTowardTheObjectiveAndHidesMenu()
+    {
+        var guided = WithObjective(Objective([new("f_0001_001", 1, 0, 2000)]));
+        guided.Pad(0, Lb, made: true);
+
+        Assert.Equal(Lb, guided.Pad(0, Lb | Menu, made: true));
+
+        Assert.True(guided.Guiding);
+        Assert.Equal(["Guiding to the objective"], Said());
+    }
+
+    private const int Menu = 0x0008;
 
     [Fact]
     public void OWhileGuidingStopsTheBeaconAndSaysGuidanceOff()

@@ -23,7 +23,8 @@ public static class FieldKeys
     public static IReadOnlyList<KeyEntry> All { get; } =
     [
         new(KeyPlaces.Field, FieldFeature.Nearby, new(
-            "Say the whole nearby list", new("field", "nearbyKey", Defaults.NearbyKey))),
+            "Say the whole nearby list", new("field", "nearbyKey", Defaults.NearbyKey),
+            new("field", "nearbyButton", Defaults.NearbyButton), Hold)),
         new(KeyPlaces.Field, FieldFeature.Nearby, new(
             "Next thing nearby", new("field", "nextKey", Defaults.NextKey),
             new("field", "nextButton", Defaults.NextButton), Hold)),
@@ -34,12 +35,14 @@ public static class FieldKeys
             "Next nearby category", new("field", "categoryNextKey", Defaults.CategoryNextKey),
             new("field", "categoryButton", Defaults.CategoryButton), CategoryHold)),
         new(KeyPlaces.Field, FieldFeature.NearbyCategories, new(
-            "Category before", new("field", "categoryPreviousKey", Defaults.CategoryPreviousKey))),
+            "Category before", new("field", "categoryPreviousKey", Defaults.CategoryPreviousKey),
+            new("field", "categoryPreviousButton", Defaults.CategoryPreviousButton), CategoryHold)),
         new(KeyPlaces.Field, FieldFeature.WhereAmI, new(
             "Where am I", new("field", "placeKey", Defaults.PlaceKey),
             new("field", "placeButton", Defaults.PlaceButton), Hold)),
         new(KeyPlaces.Field, FieldFeature.AreaDescription, new(
-            "Describe the area", new("field", "areaKey", Defaults.AreaKey))),
+            "Describe the area", new("field", "areaKey", Defaults.AreaKey),
+            new("field", "areaButton", Defaults.AreaButton), Hold)),
         new(KeyPlaces.Field, FieldFeature.Guidance, new(
             "Start or stop the guidance beep", new("field", "guideKey", Defaults.GuideKey),
             new("field", "guideButton", Defaults.GuideButton), Hold)),
@@ -55,7 +58,8 @@ public static class FieldKeys
         new(KeyPlaces.Field, FieldFeature.SoundFiles, new(
             "Reload the navigation sound files", new("field", "reloadSoundsKey", SonarKeys.ReloadSoundsKey))),
         new(KeyPlaces.Field, FieldFeature.StickScan, new(
-            "Say the nearest thing ahead, left, right and behind", new("field", "scanKey", Sticks.ScanKey))),
+            "Say the nearest thing ahead, left, right and behind", new("field", "scanKey", Sticks.ScanKey),
+            new("field", "scanButtons", Sticks.ScanButtons))),
         new(KeyPlaces.Field, FieldFeature.AutoWalk, new(
             "Start or stop auto-walk toward the guidance beep", new("field", "walkKey", Sticks.WalkKey),
             new("field", "walkButton", Sticks.WalkButton), Hold)),

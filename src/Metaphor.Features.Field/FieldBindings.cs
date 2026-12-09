@@ -26,12 +26,33 @@ namespace Metaphor.Features.Field;
 /// <param name="RecordKey">In Debug builds, the key that logs a waypoint entry for the current objective at the
 /// player's position (#652, #1097).</param>
 /// <param name="AreaKey">The key that says the map's hand-written description (#698).</param>
+/// <param name="NearbyButton">With <paramref name="HoldButtons"/>: as <paramref name="NearbyKey"/>, or 0 for none.
+/// </param>
+/// <param name="AreaButton">With <paramref name="HoldButtons"/>: as <paramref name="AreaKey"/>, or 0 for none.</param>
+/// <param name="CategoryPreviousButton">With <paramref name="CategoryHoldButtons"/>: as
+/// <paramref name="CategoryPreviousKey"/>, or 0 for none.</param>
 public sealed record FieldBindings(
     int NearbyKey, int PlaceKey, int HoldButtons, int NextButton, int PreviousButton, int PlaceButton, int GuideKey,
     int GuideButton, int NextKey, int PreviousKey, int CategoryNextKey = 0xDD, int CategoryPreviousKey = 0xDB,
-    int CategoryHoldButtons = 0, int CategoryButton = 0, int IdentifyKey = 0x49, int ObjectiveKey = 0x4F,
-    int ObjectiveButton = 0, int RecordKey = 0x78, int AreaKey = 0x50)
+    int CategoryHoldButtons = FieldBindings.RightShoulder, int CategoryButton = FieldBindings.DpadDown,
+    int IdentifyKey = 0x49, int ObjectiveKey = 0x4F, int ObjectiveButton = FieldBindings.Menu, int RecordKey = 0x78,
+    int AreaKey = 0x50, int NearbyButton = FieldBindings.LeftThumb, int AreaButton = FieldBindings.View,
+    int CategoryPreviousButton = FieldBindings.DpadUp)
 {
+    // The pad chords for the keys that had none (#1787: every action gets a pad binding), in the game's mask
+    // (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, build 548ddc95, Steam 18330018). Under LB the D-pad, X,
+    // B, Y and R3 were the mod's; Menu, View and L3 were free, and A is left alone (SonarBindings: a slipped chord
+    // should not confirm). LB with Menu guides to the objective, as on the travel map; LB with View describes the area;
+    // LB with L3 says the nearby list. The categories take RB with the D-pad, the RB layer planned on #697 below, Down
+    // for the next as LB's Down steps the list on, Up for the one before. RB is the field's scan layer (StickScan) and
+    // held back in free roam (FieldShoulderHold), so the map doesn't open; each chord's last button is hidden while held.
+    private const int View = 0x0001;
+    private const int LeftThumb = 0x0002;
+    private const int Menu = 0x0008;
+    private const int DpadUp = 0x0010;
+    private const int DpadDown = 0x0040;
+    private const int RightShoulder = 0x0800;
+
     // P (0x50) for the area description key (#698): no action the table in
     // docs/raw-sources/action-default-keys-by-log-2026-12-01c.md lists (game build 548ddc95, Steam 18330018) has P;
     // action 94 is missing from it, so that it isn't P is [NEEDS VERIFICATION]. And
@@ -41,11 +62,11 @@ public sealed record FieldBindings(
     // game binds nothing to F9 is [NEEDS VERIFICATION], as for F8.
     // O (0x4F) for the objective key (#652): free among the mod's keys, and within the game's keyboard read of 8 to
     // 0xEF (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md); whether the game's keyboard map uses O is
-    // [NEEDS VERIFICATION], as for J and K. The LB chord's four D-pad buttons are taken, so the pad has none by default.
+    // [NEEDS VERIFICATION], as for J and K. The LB chord's four D-pad buttons are taken, so the pad's is LB with Menu
+    // (#1787, above).
     // The category keys, the maintainer's decision of 2026-11-22 on #697: [ (VK_OEM_4, 0xDB) and ] (VK_OEM_6, 0xDD) on
     // a US layout, within the game's keyboard read of 8 to 0xEF (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).
-    // The pad's RB + Y (0x0800 and 0x1000 in the game's mask, same source) waits for the RB layer (#688) and the live
-    // bindings (#668), neither merged yet, so the chord is unbound by default. I (0x49) for the Debug identify key:
+    // The pad's chords are RB with D-pad Down and Up since #1787 (RB 0x0800, same source); #697 had planned RB + Y. I (0x49) for the Debug identify key:
     // whether the game's keyboard map uses I is [NEEDS VERIFICATION], as for J and K.
     /// <summary>N and L, and LB with the D-pad's Down, Up and Left: the maintainer's choices on #181 (2026-11-21). G and
     /// LB with the D-pad's Right for the beacon (#183): the maintainer's choice on PR #667 (2026-11-21). K and J step
@@ -84,6 +105,9 @@ public sealed record FieldBindings(
             settings.Binding("field", "objectiveKey", Default.ObjectiveKey),
             settings.Binding("field", "objectiveButton", Default.ObjectiveButton),
             settings.Binding("field", "recordWaypointKey", Default.RecordKey),
-            settings.Binding("field", "areaKey", Default.AreaKey));
+            settings.Binding("field", "areaKey", Default.AreaKey),
+            settings.Binding("field", "nearbyButton", Default.NearbyButton),
+            settings.Binding("field", "areaButton", Default.AreaButton),
+            settings.Binding("field", "categoryPreviousButton", Default.CategoryPreviousButton));
     }
 }

@@ -193,12 +193,15 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         var previousHeld = holding && listOn && previous.Holds(buttons, bindings.PreviousButton);
         var placeHeld = holding && isOn(FieldFeature.WhereAmI) && where.Holds(buttons, bindings.PlaceButton);
         var guideHeld = holding && isOn(FieldFeature.Guidance) && guide.Holds(buttons, bindings.GuideButton);
-        var categoryHeld = isOn(FieldFeature.NearbyCategories) && bindings.CategoryButton != 0 &&
-            KeyPress.HoldsChord(buttons, bindings.CategoryHoldButtons) &&
-            categoryNext.Holds(buttons, bindings.CategoryButton);
+        var categoryHolding = isOn(FieldFeature.NearbyCategories) &&
+            KeyPress.HoldsChord(buttons, bindings.CategoryHoldButtons);
+        var categoryHeld = categoryHolding && categoryNext.Holds(buttons, bindings.CategoryButton);
+        var categoryPreviousHeld =
+            categoryHolding && categoryPrevious.Holds(buttons, bindings.CategoryPreviousButton);
         var objectiveHeld = holding && ObjectiveOn() && toObjective.Holds(buttons, bindings.ObjectiveButton);
-        var roaming = (nextHeld || previousHeld || placeHeld || guideHeld || categoryHeld || objectiveHeld) &&
-            roam.Open();
+        var listHeld = holding && listOn && nearby.Holds(buttons, bindings.NearbyButton);
+        var roaming = (nextHeld || previousHeld || placeHeld || guideHeld || categoryHeld || categoryPreviousHeld ||
+            objectiveHeld || listHeld) && roam.Open();
         Press press;
         lock (gate)
         {
@@ -207,10 +210,13 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
             var placePressed = where.Update(pad, placeHeld && roaming);
             var guidePressed = guide.Update(pad, guideHeld && roaming);
             var categoryPressed = categoryNext.Update(pad, categoryHeld && roaming);
+            var categoryPreviousPressed = categoryPrevious.Update(pad, categoryPreviousHeld && roaming);
             var objectivePressed = toObjective.Update(pad, objectiveHeld && roaming);
+            var listPressed = nearby.Update(pad, listHeld && roaming);
             press = nextPressed ? Press.Next : previousPressed ? Press.Previous : placePressed ? Press.Place :
                 guidePressed ? Press.Guide : categoryPressed ? Press.CategoryNext :
-                objectivePressed ? Press.Objective : Press.None;
+                categoryPreviousPressed ? Press.CategoryPrevious : objectivePressed ? Press.Objective :
+                listPressed ? Press.List : Press.None;
         }
         Act(press);
         beacon.Tick();
@@ -220,7 +226,8 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         }
         return buttons & ~((nextHeld ? bindings.NextButton : 0) | (previousHeld ? bindings.PreviousButton : 0) |
             (placeHeld ? bindings.PlaceButton : 0) | (guideHeld ? bindings.GuideButton : 0) |
-            (categoryHeld ? bindings.CategoryButton : 0) | (objectiveHeld ? bindings.ObjectiveButton : 0));
+            (categoryHeld ? bindings.CategoryButton : 0) | (objectiveHeld ? bindings.ObjectiveButton : 0) |
+            (categoryPreviousHeld ? bindings.CategoryPreviousButton : 0) | (listHeld ? bindings.NearbyButton : 0));
     }
 
     /// <summary>Hands one press of a mouse <paramref name="button"/> to the strike callouts, for the player's attack

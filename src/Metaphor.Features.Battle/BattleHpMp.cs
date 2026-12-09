@@ -8,7 +8,7 @@ namespace Metaphor.Features.Battle;
 
 /// <summary>The HP and MP key (#692, the maintainer's decision of 2026-11-23): in a battle, <c>keys.battle.hpMpKey</c>
 /// (M) pressed alone says each party member, by slot, "name HP of max HP, MP" ("of max" once a hit has shown it), and is
-/// hidden from the game; elsewhere it reaches it, as a <see cref="ScopedKey"/> does. No pad button yet. MP is the unit's
+/// hidden from the game; elsewhere it reaches it, as a <see cref="ScopedKey"/> does. Its pad chord is LT and RT with D-pad Right (#1787). MP is the unit's
 /// <c>+0x10</c>, as the hit popup's MP getter reads it (docs/findings/battle-hit-result-hp-left-static.md, build
 /// 548ddc95…).</summary>
 /// <remarks>The decision asks for the current character's HP and MP. Which member is acting is a lead only, the command
@@ -33,7 +33,10 @@ public sealed class BattleHpMp : IInputControls
         this.party = party;
         this.hits = hits;
         press = new ScopedKey(
-            () => 0, () => bindings().HpMpKey, scene.InBattle, () => announcer.Announce(new Announcement(Says(), Interrupt: true)));
+            () => bindings().HpMpButtons, () => bindings().HpMpKey, scene.InBattle,
+            () => announcer.Announce(new Announcement(Says(), Interrupt: true)),
+            // Only the chord's last button: the triggers are held back, so the game never sees one let go (#1787).
+            hide: () => bindings().HpMpButtons & ~ShoulderTaps.Triggers);
     }
 
     public int Pad(int pad, int buttons, bool made) => press.Pad(pad, buttons, made);

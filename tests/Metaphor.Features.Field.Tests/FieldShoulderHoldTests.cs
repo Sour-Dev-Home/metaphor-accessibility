@@ -82,8 +82,33 @@ public sealed class FieldShoulderHoldTests
         Assert.Equal(LB | RB, hold.Held());
 
         var rebound = new FieldShoulderHold(
-            () => FieldBindings.Default with { HoldButtons = 0x0100 }, () => 0x4000 | LB, new FreeRoamGate(field));
+            () => FieldBindings.Default with { HoldButtons = 0x0100, CategoryHoldButtons = 0 }, () => 0x4000 | LB,
+            new FreeRoamGate(field));
         Assert.Equal(LB, rebound.Held());
+    }
+
+    // #1787: the category chords' RB is held by default, the reader's aside.
+    [Fact]
+    public void FreeRoamHoldsTheCategoriesShoulder()
+    {
+        var categories = new FieldShoulderHold(
+            () => FieldBindings.Default with { HoldButtons = 0 }, () => 0, new FreeRoamGate(field));
+
+        Assert.Equal(RB, categories.Held());
+    }
+
+    // #1787: the scan chord's RB is held too, with the categories and the reader unbound.
+    [Fact]
+    public void FreeRoamHoldsTheScanChordsShoulder()
+    {
+        var scan = new FieldShoulderHold(
+            () => FieldBindings.Default with { HoldButtons = 0, CategoryHoldButtons = 0 }, () => 0,
+            new FreeRoamGate(field))
+        {
+            ScanButtons = () => StickBindings.Default.ScanButtons,
+        };
+
+        Assert.Equal(RB, scan.Held());
     }
 
     // Passed by ear on 2026-11-24, so it ships on.

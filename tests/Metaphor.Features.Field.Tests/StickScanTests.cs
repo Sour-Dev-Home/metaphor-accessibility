@@ -95,6 +95,26 @@ public sealed class StickScanTests
         Assert.Empty(handed);
     }
 
+    // #1787: RB with R3, the default scan chord, says the four ways once per press, R3 hidden while held.
+    [Fact]
+    public void RbWithRightThumbSaysTheFourWaysAsTheKeyDoes()
+    {
+        var padded = new StickScan(
+            field, announcer, on.Contains, () => KeyU, () => Nearby.Radius,
+            scanButtons: () => StickBindings.Default.ScanButtons);
+        padded.Pad(0, RB, made: true);
+
+        Assert.Equal(RB, padded.Pad(0, RB | RightThumb, made: true));
+        padded.Pad(0, RB | RightThumb, made: true);
+
+        Assert.Equal(
+            ["Ahead: Door, 5 steps ahead. Left: Chest, 3 steps left. Nothing right. Behind: Person, 20 steps behind"],
+            Said());
+        Assert.Equal(RightThumb, padded.Pad(0, RightThumb, made: true));
+    }
+
+    private const int RightThumb = 0x0004;
+
     [Fact]
     public void TheScanKeyOutsideFreeRoamReachesTheGame()
     {

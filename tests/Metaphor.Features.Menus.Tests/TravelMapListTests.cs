@@ -376,6 +376,28 @@ public sealed class TravelMapListTests
         Assert.Equal([3], view.Jumps.Select(place => place.Id));
     }
 
+    // #1787: LB with Menu, the field's objective chord, jumps there too, Menu kept from the game only while the map is
+    // up; the Archetype Tree's copy has no objective chord.
+    [Fact]
+    public void LbWithMenuIsTheObjectiveChordKeptFromTheGameOnlyWhileTheMapIsUp()
+    {
+        const int lb = 0x0400;
+        const int menu = 0x0008;
+        var keys = new TravelMapKeys(list, () => TravelMapBindings.Default);
+        objective = new([new(0, 3)], Ahead: false, null);
+
+        Assert.Equal(lb | menu, keys.Pad(0, lb | menu, made: true));
+        keys.Pad(0, 0, made: true);
+        Open();
+        Assert.Equal(menu, keys.Pad(0, menu, made: true));
+        Assert.Equal(lb, keys.Pad(0, lb | menu, made: true));
+        Frame();
+
+        Assert.Equal([3], view.Jumps.Select(place => place.Id));
+        Assert.Equal(lb | menu, new TravelMapKeys(list, () => TravelMapBindings.Default with { ObjectiveButton = 0 })
+            .Pad(0, lb | menu, made: true));
+    }
+
     [Fact]
     public void TheObjectiveKeyDoesNothingWithTheListOff()
     {

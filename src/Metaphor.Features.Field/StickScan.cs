@@ -40,16 +40,20 @@ public sealed class StickScan : IInputControls, IStickControls
     private readonly NamesTable? names;
     private readonly FreeRoamGate roam;
     private readonly Dictionary<int, int?> said = [];
+    private readonly Func<int> scanButtons;
+    private readonly KeyPress padPress = new();
     private bool keyHeld;
 
     /// <summary>A scan that reads <paramref name="field"/>, names things by <paramref name="names"/>, speaks through
     /// <paramref name="announcer"/>, looks within <paramref name="radius"/> game units, and takes
-    /// <paramref name="scanKey"/> as the keyboard's scan key. <paramref name="isOn"/> says whether the scan is on and
-    /// whether the list's height and compass words are (#650, #700).</summary>
+    /// <paramref name="scanKey"/> as the keyboard's scan key and <paramref name="scanButtons"/>, when given, as its pad
+    /// chord. <paramref name="isOn"/> says whether the scan is on and whether the list's height and compass words are
+    /// (#650, #700).</summary>
     public StickScan(
         IFieldReads field, IAnnouncer announcer, Func<FieldFeature, bool> isOn, Func<int> scanKey, Func<double> radius,
-        NamesTable? names = null)
+        NamesTable? names = null, Func<int>? scanButtons = null)
     {
+        this.scanButtons = scanButtons ?? (() => 0);
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(isOn);
@@ -64,8 +68,27 @@ public sealed class StickScan : IInputControls, IStickControls
         roam = new FreeRoamGate(field);
     }
 
-    /// <summary>Hands the buttons on unchanged: RB is held back by the field's shoulder hold (#811).</summary>
-    public int Pad(int pad, int buttons, bool made) => buttons;
+    /// <summary>Takes one read of the pad: a press of the scan chord in free roam says the four ways, as the key does,
+    /// and its last button is hidden while held (#1787). RB is held back by the field's shoulder hold (#811).</summary>
+    public int Pad(int pad, int buttons, bool made)
+    {
+        var chord = scanButtons();
+        if (!made || chord == 0)
+        {
+            return buttons;
+        }
+        var held = KeyPress.HoldsChord(buttons, chord) && isOn(FieldFeature.StickScan) && roam.Open();
+        bool pressed;
+        lock (gate)
+        {
+            pressed = padPress.Update(pad, held);
+        }
+        if (pressed)
+        {
+            announcer.Announce(new Announcement(Four(), Interrupt: true));
+        }
+        return held ? buttons & ~(chord & ~LayerButton) : buttons;
+    }
 
     /// <summary>Takes one read of the keys: a press of the scan key in free roam says the four ways and is hidden.
     /// </summary>

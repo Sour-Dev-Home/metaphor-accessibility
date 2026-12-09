@@ -58,6 +58,10 @@ internal static class SceneDescriptionsWiring
             new SceneDescriptionKey(context.Settings.Live(SceneDescriptionBindings.From), descriptions.Details)));
         context.AddControls(context.Settings.Input(
             DialogueFeature.DescriptionFlags,
-            new DescriptionFlagKey(() => DescriptionFlagKey.Binding.From(settings.Current), flags.Press) { On = FlagsOn }));
+            new DescriptionFlagKey(() => DescriptionFlagKey.Binding.From(settings.Current), flags.Press)
+            {
+                On = FlagsOn,
+                Buttons = () => DescriptionFlagKey.ButtonsBinding.From(settings.Current),
+            }));
     }
 }

@@ -96,9 +96,14 @@ public static class MenuKeys
     /// <summary><c>keys.menus.travelMapObjectiveKey</c> (#1593): O, the field's objective key.</summary>
     public static BoundKey TravelMapObjectiveKey { get; } = new("menus", "travelMapObjectiveKey", 0x4F);
 
-    /// <summary>The travel map's objective key (#1593).</summary>
-    public static ModKey TravelMapObjective { get; } =
-        new("On the travel map, jump to the objective's place", TravelMapObjectiveKey);
+    /// <summary><c>keys.menus.travelMapObjectiveButton</c> (#1787): Menu, with the list's hold buttons, as the field's
+    /// objective chord (<see cref="TravelMapBindings"/>).</summary>
+    public static BoundKey TravelMapObjectiveButton { get; } = new("menus", "travelMapObjectiveButton", 0x0008);
+
+    /// <summary>The travel map's objective key (#1593) and chord (#1787).</summary>
+    public static ModKey TravelMapObjective { get; } = new(
+        "On the travel map, jump to the objective's place", TravelMapObjectiveKey, TravelMapObjectiveButton,
+        TravelMapHoldButtons);
 
     /// <summary>The Archetype Tree list's next-archetype key (#1728): the travel map list's bindings, shared.</summary>
     public static ModKey ArchetypeTreeNext { get; } = new(
@@ -127,8 +132,20 @@ public static class MenuKeys
     /// screenshot.</summary>
     public static BoundKey ScreenKeysKey { get; } = new("menus", "screenKeysKey", 0x7A);
 
+    /// <summary><c>keys.menus.screenKeysButton</c> (#1787): B, with <see cref="ChordButtons"/> (LT and RT) held, beside
+    /// the help's Y: B is <c>0x2000</c> in the game's mask (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, build
+    /// 548ddc95), the triggers are held back from the game while the chord forms (the menus' shoulder hold), and no
+    /// single-button mod binding is B, so it clashes with no mod chord anywhere; B is hidden while the chord is held.
+    /// </summary>
+    public static BoundKey ScreenKeysButton { get; } = new("menus", "screenKeysButton", 0x2000);
+
     /// <summary>The screen keys key (#1029), as the help says it.</summary>
     public static ModKey ScreenKeys { get; } = new("Say the game's keys for this screen, then the mod's", ScreenKeysKey);
+
+    /// <summary>The screen keys chord (#1787), its own entry: it works outside the mod's settings menu only, where B is
+    /// the menu's own (<c>KeyRebinding.SettingsMenuButtons</c>).</summary>
+    public static ModKey ScreenKeysPad { get; } = new(
+        "Say the game's keys for this screen, then the mod's", Button: ScreenKeysButton, Hold: ChordButtons);
 
     /// <summary>The settings menu's open key (#754), as the help says it and as the first-launch setup names it (#876).
     /// </summary>
@@ -140,6 +157,7 @@ public static class MenuKeys
         new(KeyPlaces.Anywhere, MenusFeature.SettingsMenu, Settings),
         new(KeyPlaces.Anywhere | KeyPlaces.SettingsMenu, MenusFeature.KeyHelp, Help),
         new(KeyPlaces.Anywhere | KeyPlaces.SettingsMenu, MenusFeature.ScreenKeys, ScreenKeys),
+        new(KeyPlaces.Anywhere, MenusFeature.ScreenKeys, ScreenKeysPad),
         new(KeyPlaces.Anywhere | KeyPlaces.SettingsMenu, MenusFeature.MarkKey,
             new("Write a marker to the report log (pad: hold for 1 second)", MarkKey, MarkButtons)),
         // R3 alone, so F2 can change it (#1166).

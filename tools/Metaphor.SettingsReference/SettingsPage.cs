@@ -191,7 +191,9 @@ public static class SettingsPage
         | `dialogue.stopKey` | In dialogue, stops the speech (testing: `dialogueKeys`). | `"P"` |
         | `dialogue.speakerKey` | In dialogue, says who is speaking, reader on or off (testing: `dialogueKeys`). | `"O"` |
         | `dialogue.lineKey` | In dialogue, says the line on screen without its speaker (testing: `dialogueKeys`). | `"U"` |
-        | `dialogue.stopButtons`, `dialogue.speakerButtons`, `dialogue.lineButtons` | The same three on the pad. | `"none"` |
+        | `dialogue.stopButtons`, `dialogue.speakerButtons`, `dialogue.lineButtons` | The same three on the pad. | `"LT+RT+DpadDown"`, `"LT+RT+DpadLeft"`, `"LT+RT+DpadUp"` |
+        | `dialogue.flagKey` | Flags the last scene description for fixing (testing: `descriptionFlags`). | `"8"` |
+        | `dialogue.flagButtons` | The same on the pad. | `"LT+RT+A"` |
         | `menus.detailsKey` | Reads the rest of the focused menu item's details. | `"F3"` |
         | `menus.nameReadBackKey` | Reads back the name you typed, on the name entry screen. | `"F4"` |
         | `menus.detailsButtons` | The same on the pad. | `"RS"` |
@@ -204,8 +206,12 @@ public static class SettingsPage
         | `battle.enemyNextButton` | With the held button: the next enemy. | `"DpadDown"` |
         | `battle.enemyPreviousButton` | With the held button: the enemy before. | `"DpadLeft"` |
         | `battle.enemyHpButton` | With the held button: every enemy's HP. | `"DpadRight"` |
-        | `battle.hpMpKey` | In a battle, says each party member's HP and MP (testing: `battleHpMp`). No pad button yet. | `"M"` |
+        | `battle.hpMpKey` | In a battle, says each party member's HP and MP (testing: `battleHpMp`). | `"M"` |
+        | `battle.hpMpButtons` | The same on the pad. | `"LT+RT+DpadRight"` |
+        | `battle.enemyLookKey` | In a battle, says what the enemy looks like (testing: `battleEnemyLooks`). | `"I"` |
+        | `battle.enemyLookButton` | With the battle's held button: the same. | `"Y"` |
         | `field.nearbyKey` | Speaks the whole nearby list. | `"N"` |
+        | `field.nearbyButton` | With the held button: the same. | `"LS"` |
         | `field.placeKey` | Says where you are. | `"L"` |
         | `field.holdButtons` | Held for the field's pad chords. | `"LB"` |
         | `field.nextButton` | With the held button: the next thing on the nearby list. | `"DpadDown"` |
@@ -217,12 +223,15 @@ public static class SettingsPage
         | `field.previousKey` | The thing before, from the keyboard. | `"J"` |
         | `field.categoryNextKey` | The next nearby category, from the keyboard. | `"]"` |
         | `field.categoryPreviousKey` | The category before. | `"["` |
-        | `field.categoryHoldButtons` | Held for the pad's category chord. | `"none"` |
-        | `field.categoryButton` | With the held button: the next nearby category. | `"none"` |
+        | `field.categoryHoldButtons` | Held for the pad's category chords. | `"RB"` |
+        | `field.categoryButton` | With the category's held button: the next nearby category. | `"DpadDown"` |
+        | `field.categoryPreviousButton` | With the category's held button: the category before. | `"DpadUp"` |
         | `field.areaKey` | Says the area's hand-written description, or its name (testing: `areaDescription`). | `"P"` |
+        | `field.areaButton` | With the held button: the same. | `"Back"` |
         | `field.objectiveKey` | Starts the guidance beep toward the current objective (testing: `objectiveGuidance`). | `"O"` |
-        | `field.objectiveButton` | With the held button: the same. | `"none"` |
+        | `field.objectiveButton` | With the held button: the same. | `"Start"` |
         | `field.scanKey` | Says the nearest thing ahead, left, right and behind (testing: `stickScan`). | `"U"` |
+        | `field.scanButtons` | The same on the pad. | `"RB+RS"` |
         | `field.walkKey` | Starts or stops auto-walk toward the guidance beep (testing: `autoWalk`). | `"H"` |
         | `field.walkButton` | With the held button: the same. | `"Y"` |
         | `field.moveUpKey`, `field.moveLeftKey`, `field.moveDownKey`, `field.moveRightKey` | The game's movement keys, which auto-walk presses with no controller (testing: `keyboardWalk`). Set them to the game's own if you changed those. | `"W"`, `"A"`, `"S"`, `"D"` |
@@ -236,6 +245,9 @@ public static class SettingsPage
         | `menus.helpKey` | Says the mod's keys that work where you are (testing: `keyHelp`). | `"F1"` |
         | `menus.helpButton` | With the held buttons: the same. | `"Y"` |
         | `menus.screenKeysKey` | Says the game's keys for the screen you are on, then the mod's (testing: `screenKeys`). | `"F11"` |
+        | `menus.screenKeysButton` | With the held buttons: the same. | `"B"` |
+        | `menus.travelMapObjectiveKey` | On the travel map, jumps the pin to the objective's place (testing: `travelMapList`). | `"O"` |
+        | `menus.travelMapObjectiveButton` | With the travel map's held button (`menus.travelMapHoldButtons`, `"LB"`): the same. | `"Start"` |
 
         A key the game also uses still reaches the game whenever the mod isn't using it, so choose one the game leaves free
         where you'll press it.

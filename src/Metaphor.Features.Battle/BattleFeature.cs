@@ -126,7 +126,8 @@ public enum BattleFeature
         "is said in eighths of its bar, as the game shows it, never as a number.")]
     BattleEnemyMaxHp,
 
-    /// <summary>A key that says the party's HP and MP in a battle (#692): <c>M</c>, no pad button yet.</summary>
+    /// <summary>A key that says the party's HP and MP in a battle (#692): <c>M</c>, or LT and RT with D-pad Right (#1787).
+    /// </summary>
     [SettingKey("speech", "battleHpMp", "HP and MP key", Order = 1039, Description = "In a " +
         "battle, `M` says each party member's HP and MP. Needs `battleHits`.")]
     BattleHpMp,

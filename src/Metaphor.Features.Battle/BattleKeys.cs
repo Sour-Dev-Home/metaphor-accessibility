@@ -23,7 +23,8 @@ public static class BattleKeys
             ButtonRebindable = true,
         }),
         new(KeyPlaces.Battle, BattleFeature.BattleHpMp, new(
-            "Say each party member's HP and MP", new("battle", "hpMpKey", Defaults.HpMpKey))),
+            "Say each party member's HP and MP", new("battle", "hpMpKey", Defaults.HpMpKey),
+            new("battle", "hpMpButtons", Defaults.HpMpButtons))),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyKeys, new(
             NextEnemy, new("battle", "enemyNextKey", Defaults.EnemyNextKey))),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyKeys, new(
@@ -31,7 +32,8 @@ public static class BattleKeys
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyKeys, new(
             "Every enemy's HP", new("battle", "enemyHpKey", Defaults.EnemyHpKey))),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyLooks, new(
-            "What the enemy looks like", new("battle", "enemyLookKey", Defaults.EnemyLookKey))),
+            "What the enemy looks like", new("battle", "enemyLookKey", Defaults.EnemyLookKey),
+            new("battle", "enemyLookButton", Defaults.EnemyLookButton), Hold)),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyPad, new(
             NextEnemy, Button: new("battle", "enemyNextButton", Defaults.EnemyNextButton), Hold: Hold)),
         new(KeyPlaces.Battle, BattleFeature.BattleEnemyPad, new(
