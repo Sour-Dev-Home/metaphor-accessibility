@@ -55,15 +55,15 @@ internal sealed record HookServices
 
     /// <summary>Where the layout animation hook hands the animations of the layout classes features asked for (#809):
     /// none unless a feature module asked.</summary>
-    public LayoutAnimations Layouts { get; init; } = new();
+    public ILayoutAnimations Layouts { get; init; } = new LayoutAnimations();
 
     /// <summary>Where the skip menu's request hook hands its requests (#809): none heard unless a feature module asked.
     /// </summary>
-    public MoviePauseRequests MoviePause { get; init; } = new();
+    public IMoviePauseRequests MoviePause { get; init; } = new MoviePauseRequests();
 
     /// <summary>Where the movie pause hook hands the movie manager's pause calls (#1540): none heard unless a feature
     /// asked.</summary>
-    public MoviePauseCalls MoviePauseCalls { get; init; } = new();
+    public IMoviePauseCalls MoviePauseCalls { get; init; } = new MoviePauseCalls();
 
     /// <summary>The movie start hold probe's state (#1356), shared by the ready-check and play hooks, both dev only.
     /// </summary>
@@ -72,13 +72,13 @@ internal sealed record HookServices
 
     /// <summary>Where the UI-sound play hook hands the game's UI sounds (#809): none heard unless a feature asked.
     /// </summary>
-    public GameCues GameCues { get; init; } = new();
+    public IGameCues GameCues { get; init; } = new GameCues();
 
     /// <summary>Where the item-get window's open hook hands its opens (#542).</summary>
-    public ItemGetWindows ItemGetWindows { get; init; } = new();
+    public IItemGetWindows ItemGetWindows { get; init; } = new ItemGetWindows();
 
     /// <summary>Where the field reward grant hook hands each grant's items (#696).</summary>
-    public FieldRewardGrants FieldRewardGrants { get; init; } = new();
+    public IFieldRewardGrants FieldRewardGrants { get; init; } = new FieldRewardGrants();
 
     /// <summary>Reads whether the game has its menus open (#268); the loader locates what it reads (#300).</summary>
     public MenusOpenRead MenusOpen { get; init; } = new();
@@ -186,7 +186,7 @@ internal sealed record HookServices
     public DataTableRead PersonTable { get; init; } = DataTableRead.People();
 
     /// <summary>The place names "where am I" says (#181): the message lookup hook feeds it.</summary>
-    public FieldPlace? FieldPlace { get; init; }
+    public IFieldPlace? FieldPlace { get; init; }
 
     /// <summary>Reads the main mission table (#658); the loader locates what it reads.</summary>
     public MissionTableRead MissionTable { get; init; } = new();
@@ -248,7 +248,7 @@ internal sealed record HookServices
 
     /// <summary>Says the battle's situation banners (#692): the banner hooks hand it each one shown; null for none.
     /// </summary>
-    public BattleBanners? BattleBanners { get; init; }
+    public IBattleBanners? BattleBanners { get; init; }
 
     /// <summary>Hears the command panel each frame (#252): the panel hook hands it the state and member; null for none.
     /// </summary>
@@ -267,11 +267,11 @@ internal sealed record HookServices
 
     /// <summary>Pauses the field while the settings menu is open (#955): the field frame hook runs it each frame; null
     /// for none.</summary>
-    public SettingsFieldPause? FieldPause { get; init; }
+    public ISettingsFieldPause? FieldPause { get; init; }
 
     /// <summary>Pauses a movie at its described moments (#1018): the movie playing step hook runs it each frame; null
     /// for none.</summary>
-    public MovieCuePause? MovieCuePause { get; init; }
+    public IMovieCuePause? MovieCuePause { get; init; }
 
     /// <summary>The party as the game data holds it (#247), for the battle hit hook's sides and the status key.</summary>
     public required BattlePartyMemory BattleParty { get; init; }
@@ -285,37 +285,37 @@ internal sealed record HookServices
     public FieldTablesSource FieldTables { get; init; } = new();
 
     /// <summary>Says the corner advice (#587): the report-open hook hands it each line's key; null for none.</summary>
-    public CornerAdvice? CornerAdvice { get; init; }
+    public ICornerAdvice? CornerAdvice { get; init; }
 
     /// <summary>Speaks tutorial pop-ups as they open (#118); silent unless built by <see cref="Speaking"/>.</summary>
-    public TutorialPopups TutorialPopups { get; init; } =
-        new(new MessageLibrary(), new SilentAnnouncer(), new TextCleaner(TextCleanerRules.None), () => null);
+    public ITutorialPopups TutorialPopups { get; init; } =
+        new TutorialPopups(new MessageLibrary(), new SilentAnnouncer(), new TextCleaner(TextCleanerRules.None), () => null);
 
     /// <summary>Speaks a Story entry's pop-up as it opens and turns pages (#1454); silent unless built by
     /// <see cref="Speaking"/>.</summary>
-    public StoryPopups StoryPopups { get; init; } =
-        new(new MessageLibrary(), new SilentAnnouncer(), new TextCleaner(TextCleanerRules.None), () => null);
+    public IStoryPopups StoryPopups { get; init; } =
+        new StoryPopups(new MessageLibrary(), new SilentAnnouncer(), new TextCleaner(TextCleanerRules.None), () => null);
 
     /// <summary>Where features play the mod's sound cues (#636, ADR 0019); silent unless the entry point starts one.
     /// </summary>
     public ICuePlayer Cues { get; init; } = new SilentCuePlayer();
 
     /// <summary>The travel map's destination panel (#545): the panel hook hands it each destination shown.</summary>
-    public required TravelMapDestination TravelMap { get; init; }
+    public required ITravelMapDestination TravelMap { get; init; }
 
     /// <summary>The travel map's destination list (#1579): the pointer-step hook hands it each map frame; null for none.
     /// </summary>
-    public TravelMapList? TravelMapList { get; init; }
+    public ITravelMapList? TravelMapList { get; init; }
 
     /// <summary>The Archetype Tree's list (#1728): the tree's frame hook hands it each frame; null for none.</summary>
-    public ArchetypeTreeList? ArchetypeTreeList { get; init; }
+    public IArchetypeTreeList? ArchetypeTreeList { get; init; }
 
     /// <summary>The field map's name strip (#586): its composer and set hooks hand it each place's name and showing.
     /// </summary>
-    public required FieldMapName FieldMapName { get; init; }
+    public required IFieldMapName FieldMapName { get; init; }
 
     /// <summary>The save and load lists' places (#622): the row hook hands it each row record the game builds.</summary>
-    public required SaveSlotRows SaveSlotRows { get; init; }
+    public required ISaveSlotRows SaveSlotRows { get; init; }
 
     /// <summary>The mod's folder, outside the repository, where a development run leaves files for its hooks.</summary>
     public required string ModFolder { get; init; }

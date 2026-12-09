@@ -1,5 +1,19 @@
 namespace Metaphor.Core.Menus;
 
+/// <summary>What the layout hook calls on <see cref="LayoutAnimations"/>: a port the recording decorates (#1872).
+/// </summary>
+public interface ILayoutAnimations
+{
+    /// <inheritdoc cref="LayoutAnimations.Any"/>
+    bool Any { get; }
+
+    /// <inheritdoc cref="LayoutAnimations.Wants"/>
+    bool Wants(string? layout);
+
+    /// <inheritdoc cref="LayoutAnimations.Played"/>
+    void Played(LayoutAnimation played);
+}
+
 /// <summary>One animation a UI layout started (#809): the layout's class as its run-time type information names it,
 /// such as <c>MoviePauseLayout@ui@app</c>, and the animation's number.</summary>
 public sealed record LayoutAnimation(string Layout, int Animation);
@@ -18,7 +32,7 @@ public interface ILayoutAnimationObserver
 /// runs on every animation any layout starts, so it asks <see cref="Wants"/> first and reads nothing more for a class
 /// no feature asked for. Observers join on the start-up thread before any hook goes in; after that it is only read,
 /// from any game thread.</summary>
-public sealed class LayoutAnimations
+public sealed class LayoutAnimations : ILayoutAnimations
 {
     private readonly List<ILayoutAnimationObserver> observers = [];
     private readonly HashSet<string> wanted = new(StringComparer.Ordinal);

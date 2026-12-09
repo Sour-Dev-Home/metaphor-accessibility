@@ -25,7 +25,7 @@ internal sealed class ReportMessageOpenHook : IGameHook, IObserves6
     private const int LabelMaxBytes = 128;
 
     private readonly MessageLog? log;
-    private readonly CornerAdvice? advice;
+    private readonly ICornerAdvice? advice;
 
     public ReportMessageOpenHook(HookServices services)
     {

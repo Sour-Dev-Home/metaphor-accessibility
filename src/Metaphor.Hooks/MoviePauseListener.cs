@@ -14,7 +14,7 @@ namespace Metaphor.Hooks;
 internal sealed class MoviePauseListener : IGameHook, IObserves3
 {
     private readonly MessageLog? log;
-    private readonly MoviePauseCalls pauses;
+    private readonly IMoviePauseCalls pauses;
 
     public MoviePauseListener(HookServices services)
     {

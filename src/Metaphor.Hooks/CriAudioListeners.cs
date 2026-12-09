@@ -49,7 +49,7 @@ internal sealed class CriCueSetListener : IGameHook, IObserves3
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class UiSoundPlayListener : IGameHook, IObserves3
 {
-    private readonly GameCues gameCues;
+    private readonly IGameCues gameCues;
 
     public UiSoundPlayListener(HookServices services)
     {

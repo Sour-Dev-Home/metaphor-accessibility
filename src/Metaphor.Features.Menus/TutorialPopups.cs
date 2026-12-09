@@ -6,6 +6,14 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
+/// <summary>What the tutorial window hooks call on <see cref="TutorialPopups"/>: a port the recording decorates
+/// (#1872).</summary>
+public interface ITutorialPopups
+{
+    /// <inheritdoc cref="TutorialPopups.WindowUpdated"/>
+    void WindowUpdated(long window, int number, long model, int? page, bool ended);
+}
+
 /// <summary>Speaks a tutorial pop-up as it opens (#118): "title, n pages", then its first page's text, cutting off what
 /// was being said; then each page it turns to, "Page n of m. text". The title and pages are the messages the game's tutorial table names for the pop-up's tutorial
 /// number (<see cref="TutorialTable"/>), found by label hash in the files the game compiled. A title that isn't
@@ -18,7 +26,7 @@ namespace Metaphor.Features.Menus;
 /// stepped 0, 1, 2, 1, 0 with the page turns of a by-ear run (docs/raw-sources/tutorial-page-index-by-ear-2026-11-21.md).
 /// The Story list's pop-ups (#1454) are spoken by an instance of their own, behind their own setting.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.Tutorials, MenusFeature.StoryList)]
-public sealed class TutorialPopups
+public sealed class TutorialPopups : ITutorialPopups
 {
     /// <summary>What a pop-up is said as when its title can't be found.</summary>
     public const string Untitled = "Tutorial";

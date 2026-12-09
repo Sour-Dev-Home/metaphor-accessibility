@@ -5,6 +5,14 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
 
+/// <summary>What the story window hook calls on <see cref="StoryPopups"/>: a port the recording decorates (#1872).
+/// </summary>
+public interface IStoryPopups
+{
+    /// <inheritdoc cref="StoryPopups.WindowUpdated"/>
+    void WindowUpdated(long window, int id, int page, bool shown);
+}
+
 /// <summary>Speaks a System &gt; Story entry's pop-up (#1454) as it opens, "title, n pages. first page", and each page it
 /// turns to, "Page n of m. text", the way <see cref="TutorialPopups"/> speaks a tutorial's: the pop-up looks like a
 /// tutorial's but is its own window, <c>UUIC_Common_Story</c> (docs/findings/story-popup-window-static.md). The title
@@ -12,7 +20,7 @@ namespace Metaphor.Features.Menus;
 /// <c>System_Story_1.msg</c> and <c>_2.msg</c>, which the game compiles as the list opens. A pop-up whose id the table
 /// hasn't is said as "Story". Safe to call from several threads.</summary>
 [FeatureSetting<MenusFeature>(MenusFeature.StoryList)]
-public sealed class StoryPopups
+public sealed class StoryPopups : IStoryPopups
 {
     /// <summary>What a pop-up is said as when its title can't be found.</summary>
     public const string Untitled = "Story";

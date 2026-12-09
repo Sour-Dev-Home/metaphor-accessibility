@@ -27,7 +27,7 @@ internal sealed unsafe class MoviePlayingStepHook : IGameHook, IObserves3
     private const string Pause = "MoviePause";
     private const string Time = "MovieTime";
 
-    private readonly MovieCuePause? cues;
+    private readonly IMovieCuePause? cues;
 
     // (id in ecx, on in dl): pointer-sized, as rule 9 asks; the callee reads only ecx and dl. It returns nothing.
     private delegate* unmanaged<nint, nint, void> pause;
