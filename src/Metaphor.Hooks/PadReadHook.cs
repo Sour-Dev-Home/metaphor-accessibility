@@ -34,7 +34,7 @@ internal sealed class PadReadHook : IGameHook, IChangesBehaviour
         callback = OnCall;
 #if DEBUG
         var folder = services.ModFolder;
-        padBits = HookOptIn.Decide(devOnly: true, PlaythroughProbeMemory.OptInFile, devBuild: true,
+        padBits = HookOptIn.Decide(devOnly: true, PlaythroughProbeMemory.OptInFile, services.DevMode,
             name => File.Exists(Path.Combine(folder, name))) == HookInclusion.Included;
 #endif
     }

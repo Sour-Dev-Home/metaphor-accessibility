@@ -1579,6 +1579,10 @@ function Install-ModFiles($Context) {
         Copy-Item -LiteralPath $from $destination -Force -ErrorAction Stop
         $copied++
     }
+    # A contributor's session deploy leaves the dev-mode flag in the folder (ADR 0034); what this installs is a player's
+    # install, so the flag goes, by its one fixed name and only as a plain file.
+    $devMode = Join-Path $target 'dev-mode.txt'
+    if (Test-Path -LiteralPath $devMode -PathType Leaf) { Remove-Item -LiteralPath $devMode -Force -ErrorAction Stop }
     if ($copied -eq 0) { return Unchanged "The mod's files are already up to date." "Folder: $target" }
     Done "Copied $copied of the mod's files into Reloaded-II's mods folder." "Folder: $target"
 }

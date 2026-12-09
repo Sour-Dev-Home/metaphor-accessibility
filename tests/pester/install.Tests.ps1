@@ -338,6 +338,18 @@ Describe 'install.ps1' {
         Join-Path $installed 'mod-status.json' | Should -Exist
     }
 
+    It 'turns dev mode off when installing over a dev deploy, even with nothing to copy' {
+        New-ReloadedSetup
+        (Invoke-Install @('y')).ExitCode | Should -Be 0
+        $installed = Join-Path $mods $modId
+        # A session deploy leaves the flag (ADR 0034); a release over it is a player's install.
+        Set-Content -LiteralPath (Join-Path $installed 'dev-mode.txt') -Value ''
+        $result = Invoke-Install @('y')
+        $result.ExitCode | Should -Be 0 -Because ($result.Output -join "`n")
+        Join-Path $installed 'dev-mode.txt' | Should -Not -Exist
+        Join-Path $installed 'Metaphor.Hooks.dll' | Should -Exist
+    }
+
     It 'stops at a download answered no, says how to fix it, and changes nothing after it' {
         $result = Invoke-Install @('y', '', 'n')
         $result.ExitCode | Should -Be 1

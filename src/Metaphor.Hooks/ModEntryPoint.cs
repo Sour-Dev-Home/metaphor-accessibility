@@ -126,6 +126,8 @@ public sealed class ModEntryPoint : IMod
             ArgumentNullException.ThrowIfNull(config);
             var modLoader = (IModLoader)loader;
             var folder = modLoader.GetDirectoryForModId(config.ModId);
+            // Dev mode (ADR 0034), read once here and handed on: the one place the mod looks for its file.
+            var devMode = DevMode.Read(name => File.Exists(Path.Combine(folder, name)));
             var logger = (ILogger)modLoader.GetLogger();
             // Every line for the loader's console also goes to the report log (#188).
             // The settings live in Reloaded-II's per-mod user-config folder (IModLoaderV3.GetModConfigDirectory, in
@@ -180,7 +182,7 @@ public sealed class ModEntryPoint : IMod
                 new VolumeDuck(new GameSessionVolume(), configFolder), log.ErrorsFor(LogArea.Sounds));
             var services = HookServices.Speaking(
                 modules, announcer, cues, settings, report, messageLog, folder, log, store: file, gameVolume: gameVolume,
-                configFolder: configFolder);
+                configFolder: configFolder, devMode: devMode);
             // Before the hooks, so the title screen's first events reach it; its outcome is logged in Debug builds only.
 #if DEBUG
             var updateLog = log.For(LogArea.Updates);
@@ -197,7 +199,7 @@ public sealed class ModEntryPoint : IMod
             // The mod runs inside the game, so this process's exe is the game executable whose hash identifies the
             // build (seen in docs/raw-sources/mod-entry-point-first-run-2026-11-15.md). Hooks go in only on a known
             // build, through the loader (#39). Issue #21's spike scans first, so it reads the game's own bytes (#92).
-            var candidates = HookLoader.Candidates(folder);
+            var candidates = HookLoader.Candidates(folder, devMode);
             var installTook = "";
             var status = ModStartup.CheckAndReport(
                 config.ModId, Environment.ProcessPath ?? "", folder, () => KnownGameBuilds.All, HookLoader.Expected(candidates),
@@ -243,7 +245,7 @@ public sealed class ModEntryPoint : IMod
 #if DEBUG
             // After the hooks, so its reads never race their installation; read-only, so the build check isn't needed.
             liveInspector = LiveInspector.StartIfOptedIn(
-                folder, log.For(LogArea.Inspector), log.ErrorsFor(LogArea.Inspector));
+                folder, devMode, log.For(LogArea.Inspector), log.ErrorsFor(LogArea.Inspector));
             // The capture build's poll, read-only like the inspector and started after the hooks for the same reason; only
             // on a known build, whose globals the loader located.
             captureProbes = status.HooksLoaded > 0 ? CaptureProbes.Start(services) : null;

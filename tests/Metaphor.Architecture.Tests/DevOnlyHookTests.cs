@@ -1,29 +1,45 @@
 using Mono.Cecil;
-using Mono.Cecil.Cil;
 
 namespace Metaphor.Architecture.Tests;
 
 /// <summary>Development-only hooks (<c>[GameHook(..., DevOnly = true)]</c>, such as #55's listening hooks) never install
-/// in the Release build players get: the loader's switch is true only in a Debug build of the hook layer.</summary>
+/// in a player's run: the loader includes them only in dev mode (ADR 0034), which only the mod's folder turns on.
+/// <c>HookOptInTests</c> pins that <c>HookOptIn.Decide</c> leaves them out with dev mode off.</summary>
 [Trait("Category", "Unit")]
 public sealed class DevOnlyHookTests
 {
-    private const int DisableOptimizations = 0x100; // DebuggableAttribute.DebuggingModes
+    private const string DevMode = "Metaphor.Core.DevMode";
 
+    /// <summary>Only the entry point reads dev mode, from the mod's folder, and only <c>DevMode.Read</c> makes one that is
+    /// on (its constructor is private), so no code turns it on with a constant or another file.</summary>
     [Fact]
-    public void TheLoadersDevBuildSwitchIsOnOnlyInADebugBuild()
+    public void OnlyTheEntryPointReadsDevMode()
     {
-        var hookLayer = Scanned.Load(Rules.HookLayer);
-        var isDevBuild = hookLayer.MainModule.GetType("Metaphor.Hooks.HookLoader").Properties
-            .Single(property => property.Name == "IsDevBuild").GetMethod;
-        var switchedOn = isDevBuild.Body.Instructions.First(i => i.OpCode.Code != Code.Nop).OpCode.Code == Code.Ldc_I4_1;
+        var readers = Scanned.AssemblyNames
+            .SelectMany(name => Scanned.Load(name).MainModule.GetTypes())
+            .SelectMany(type => type.Methods.Where(method => method.HasBody)
+                .Where(method => method.Body.Instructions.Any(i =>
+                    i.Operand is MethodReference called && called.DeclaringType.FullName == DevMode &&
+                    called.Name == "Read"))
+                .Select(method => $"{type.FullName}::{method.Name}"))
+            .ToList();
 
-        var debuggable = hookLayer.CustomAttributes
-            .FirstOrDefault(a => a.AttributeType.FullName == "System.Diagnostics.DebuggableAttribute");
-        var debugBuild = debuggable is not null && ((int)debuggable.ConstructorArguments[0].Value & DisableOptimizations) != 0;
+        Assert.Equal(["Metaphor.Hooks.ModEntryPoint::StartEx"], readers);
+        var devMode = Scanned.Load("Metaphor.Core").MainModule.GetType(DevMode);
+        Assert.All(devMode.Methods.Where(method => method.IsConstructor && !method.IsStatic),
+            constructor => Assert.True(constructor.IsPrivate));
+    }
 
-        // CI and the package are Release builds, where this asserts the switch is off.
-        Assert.Equal(debugBuild, switchedOn);
+    /// <summary>The loader decides by the dev mode it is handed, not by how the hook layer was built: it has no build
+    /// switch, and <c>Candidates</c> takes the flag.</summary>
+    [Fact]
+    public void TheLoaderDecidesByDevModeNotTheBuild()
+    {
+        var loader = Scanned.Load(Rules.HookLayer).MainModule.GetType("Metaphor.Hooks.HookLoader");
+
+        Assert.DoesNotContain(loader.Properties, property => property.Name == "IsDevBuild");
+        Assert.Contains(loader.Methods.Single(method => method.Name == "Candidates").Parameters,
+            parameter => parameter.ParameterType.FullName == DevMode);
     }
 
     /// <summary>An opt-in hook's file (<c>OptInFile = "…"</c>) is named bare, so it is looked for only in the mod's
