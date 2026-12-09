@@ -53,6 +53,33 @@ public sealed class RepeatBindingWiringTests
         Assert.Equal(row, announcer.Said[^1].Text);
     }
 
+    private static void SkillRow(ComposedMod composed, string screenClass, int index) =>
+        composed.Cursors.Handled(new CursorInput(0xa0, ClassRva: 0x100, 0x1, Result: 1, Top: index, Row: 0, Flags: 0x46,
+            screenClass, Count: 4));
+
+    // #1761: the camp Skill screen speaks through its own output, which the module taps for the repeat's row memory.
+    [Theory]
+    [InlineData("SkillSelectChoice@ope@ui@app")]
+    [InlineData("SkillCharaSelChoice@ope@ui@app")]
+    public void XOnASkillScreenRowSaysTheRowAgainAndNothingOnceTheMenuCloses(string screenClass)
+    {
+        var (composed, frame) = Compose(RowOn + ", \"skillMenu\": true");
+        SkillRow(composed, screenClass, 1);
+        var row = announcer.Said[^1].Text;
+        var before = announcer.Said.Count;
+
+        Press(frame, X);
+
+        Assert.Equal(before + 1, announcer.Said.Count);
+        Assert.Equal(row, announcer.Said[^1].Text);
+
+        composed.Screens.MenusRead(open: false);
+        before = announcer.Said.Count;
+        Press(frame, X);
+
+        Assert.Equal(before, announcer.Said.Count);
+    }
+
     [Fact]
     public void TheRepeatSaysNothingWhileKeyConfigurationWaitsForAKeyUntilEscapeCancels()
     {

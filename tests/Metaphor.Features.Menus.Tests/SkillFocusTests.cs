@@ -24,6 +24,7 @@ public sealed class SkillFocusTests
     private readonly RecordingAnnouncer announcer = new();
     private readonly MessageEvents messages = new();
     private readonly CursorEvents cursors = new();
+    private readonly FocusedRowMemory memory = new();
     private readonly SkillFocus focus;
     // Whether a focus says "of total", by whether it is a first focus (#664); always, unless a test says otherwise.
     private Func<bool, bool> positions = _ => true;
@@ -40,7 +41,7 @@ public sealed class SkillFocusTests
                 new SerialRange(MessageSerials.SkillDescriptions, DescriptionFirst, 4)]);
         var screens = new MenuScreens(KnownScreens.All, first => positions(first));
         screens.MenusRead(open: true);
-        focus = new SkillFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
+        focus = new SkillFocus(serials, memory.Tap(announcer), new TextCleaner(TextCleanerRules.None))
         {
             ProtagonistName = () => "Will",
             SayPositions = first => positions(first),
@@ -144,6 +145,20 @@ public sealed class SkillFocusTests
             screenClass, count));
 
     private IEnumerable<string> Said() => announcer.Said.Select(said => said.Text);
+
+    // #1761: the repeat binding says the focused skill again through the row memory the module taps the skill speech with.
+    [Fact]
+    public void RepeatSaysTheFocusedSkillAndNothingOnceTheScreenIsLeft()
+    {
+        Fetched(SkillFirst + 1);
+        Cursor(SkillsClass, 0, count: 4);
+
+        Assert.Equal(announcer.Said[^1].Text, memory.Said);
+        Assert.Contains("Dia", memory.Said);
+
+        memory.Observe(new ScreenEvent(ScreenChange.Left, SkillFocus.Skills, SkillsClass, 0));
+        Assert.Null(memory.Said);
+    }
 
     [Fact]
     public void EnteringTheCharactersSaysSkillTheProtagonistAndThePosition()
