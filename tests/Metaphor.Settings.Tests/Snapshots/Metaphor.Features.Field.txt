@@ -46,6 +46,7 @@ field.peopleReach | People reach callouts | on | done
 field.pickupVoice | Pickup sonar voice | on | done
 field.pickups | Pickups | on | done
 field.reach | Reach callouts | on | done
+field.routeGapBridges | Routes to a ledge past other areas | off | testing
 field.routePings | Route pings | on | done
 field.sharpCentrePan | Sharper centre pan | on | done
 field.shoulderHold | Shoulder hold or tap | on | done

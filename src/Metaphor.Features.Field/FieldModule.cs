@@ -70,7 +70,9 @@ public sealed class FieldModule : IFeatureModule
         var navLog = log is null ? (Action<string>)(_ => { }) : log.FieldRead;
         var navMeshes = new NavMeshSource(context.OpenArchive, navLog);
         var navFiles = NavMapFiles.FromArchive(context.OpenArchive, navLog);
-        var routes = new NavRoutePlanner(navFiles, navMeshes.Load, FieldLinks.For);
+        // Gap bridges (#1580), testing: a bridge into the target's area from one only the decoded gaps reach.
+        var routes = new NavRoutePlanner(navFiles, navMeshes.Load, FieldLinks.For,
+            () => settings.Current.IsOn(FieldFeature.RouteGapBridges));
         // The navigation sounds take turns (#823): the sonar waits for the beep and a route ping, and the wall tones
         // duck under them. The controls, made below, say whether the beep guides.
         FieldControls? controls = null;

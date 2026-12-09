@@ -123,6 +123,13 @@ public enum FieldFeature
         "or, when it's in an area next to this one, the exit into that area. Otherwise O works as before.")]
     ObjectiveStoryTriggers,
 
+    /// <summary>Routes over the gaps between areas to stairs or a drop into the target's area (#1580).</summary>
+    [SettingKey("field", "routeGapBridges", "Routes to a ledge past other areas", Testing = true, Order = 2147,
+        Description = "When the guidance beep's target is on a ledge or floor reached only by stairs or a drop the " +
+        "walking map leaves out, and you're in an area further away, the route leads on through the areas between " +
+        "and down or up to it, instead of saying there's no path and pointing straight.")]
+    RouteGapBridges,
+
     /// <summary>The callouts when a strike of yours lands on a field enemy (#696).</summary>
     [SettingKey("field", "fieldStrikes", "Field strike callouts", Order = 2150, Description = "\"Defeated\" " +
         "when a strike of yours takes the last HP of a field enemy near you, and \"Chain hit, defeated\" when an " +
