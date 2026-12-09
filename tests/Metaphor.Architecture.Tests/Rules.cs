@@ -776,6 +776,11 @@ internal static class Rules
             "handed and a region and place id read from that layout's own lists, on the game's thread inside that " +
             "frame, only in the free-pin state with input on; pinned to one game build, both signatures matched " +
             "exactly once, and only while its testing setting is on",
+        ["Metaphor.Hooks.MoviePlayingStepHook"] =
+            "#1018: calls the game's movie manager time by id 0x148c630 and pause by id 0x148d2d0 with the id the " +
+            "playing step it observes holds, and 0 or 1, on the game's thread inside that step; both look the id up " +
+            "and do nothing for an unknown one. Pinned to one game build, all three signatures matched exactly once, " +
+            "and only while its testing setting is on with a movie's cues armed",
         ["Metaphor.Hooks.ArchetypeTreeCursorHook"] =
             "#1728: calls the game's Archetype Tree node position getter 0xaa64b0 and cursor move 0xab4000 with the " +
             "layout the frame it observes was handed, a class id read from that layout's own node list, and the mod's " +

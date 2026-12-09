@@ -69,15 +69,21 @@ public sealed class SceneDescriptionKey : IWindowInputControls
         return Read(KeyPress.KeyboardSource, now) && now ? [.. keys.Where(k => k != key)] : keys;
     }
 
-    // Records what the source holds, reads on a press, and says whether the binding is hidden: while the window is open.
+    /// <summary>Where else the key works as in a dialogue window: while a movie waits at a described moment (#1018),
+    /// where it lets the movie go on. Nowhere when omitted.</summary>
+    public Func<bool> AlsoActive { get; init; } = () => false;
+
+    // Records what the source holds, reads on a press, and says whether the binding is hidden: while the window is open,
+    // or while it is active elsewhere.
     private bool Read(int source, bool now)
     {
         bool pressed;
         bool inDialogue;
+        var elsewhere = AlsoActive();
         lock (gate)
         {
-            inDialogue = open;
-            pressed = held.Update(source, now) && open;
+            inDialogue = open || elsewhere;
+            pressed = held.Update(source, now) && inDialogue;
         }
         if (pressed)
         {

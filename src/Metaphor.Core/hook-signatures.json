@@ -497,6 +497,20 @@
     "evidence": "Our reading of the exe in Ghidra 12.2: the movie manager's pause by id and on/off byte, 0x148d2d0, which the Skip? menu's open and close call (docs/findings/movie-hold-and-pause-static.md, #1356); the whole function with the call's displacement wildcarded, one match on disk (tools/Metaphor.SignatureCheck/movie-player-probes.json); not yet checked in memory"
   },
   {
+    "name": "MoviePlayingStep",
+    "section": ".ecode",
+    "pattern": "40 55 53 56 57 41 56 41 57 48 8D AC 24 08 FF FF FF 48 81 EC F8 01 00 00 48 8B F9 80 79 0E 00 0F 85 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B C8 E8 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? 0F B6 47 3D",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: the app movie manager's playing step at rva 0xa5ec90 in .ecode, a whole function body, not a jump stub (the entry in rcx, its id at +4), called each frame of a playing movie by the per-movie step 0xa61750 (docs/findings/movie-cue-pause-static.md, #1018); bytes read with Metaphor.SignatureCheck --bytes 0xa5ec90 64, the call and jump displacements wildcarded, one match on disk with --probes (tools/Metaphor.SignatureCheck/movie-player-probes.json), 2026-12-09, this build; not yet checked in memory"
+  },
+  {
+    "name": "MovieTime",
+    "section": ".ecode",
+    "pattern": "48 83 EC 28 E8 ?? ?? ?? ?? 48 85 C0 74 11 48 8B 10 48 8B C8 48 83 C4 28 48 FF A2 A8 00 00 00 0F 57 C0 48 83 C4 28 C3",
+    "gameBuilds": ["548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504"],
+    "evidence": "Our reading of the exe in Ghidra 12.2: the movie manager's time by id at rva 0x148c630 in .ecode, the whole wrapper: it looks the movie up with 0x148c7a0 and jumps to the movie's slot 21 (+0xa8), which returns its current frame's time over its time unit as a float, or returns 0.0 when no movie has the id (docs/findings/movie-cue-pause-static.md, #1018); the lookup call's displacement wildcarded, bytes read with Metaphor.SignatureCheck --bytes 0x148c630 40, one match on disk with --probes (tools/Metaphor.SignatureCheck/movie-player-probes.json), 2026-12-09, this build; not yet checked in memory"
+  },
+  {
     "name": "EvtTimelineStep",
     "section": ".ecode",
     "pattern": "48 89 5C 24 18 48 89 74 24 20 57 48 83 EC 20 49 8B F8 48 8B DA 48 8B F1 48 85 D2 0F 84 ?? ?? ?? ?? 48 8B 4A 08 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 8B 43 38 48 89 6C 24 30 8B A8 D8 00 00 00 85 ED 0F 88 ?? ?? ?? ?? C7 80 D8 00 00 00 FF FF FF FF",

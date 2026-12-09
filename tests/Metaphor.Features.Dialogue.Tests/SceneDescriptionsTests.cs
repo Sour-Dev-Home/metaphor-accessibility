@@ -282,6 +282,41 @@ public sealed class SceneDescriptionsTests
         Assert.Equal(2, presses);
     }
 
+    // #1018: while a movie waits at a cue there is no dialogue window, and the key still works and is hidden.
+    [Fact]
+    public void TheDetailsKeyAlsoWorksWhereItIsActiveElsewhere()
+    {
+        var presses = 0;
+        var holding = false;
+        var key = new SceneDescriptionKey(() => SceneDescriptionBindings.Default, () => presses++)
+        {
+            AlsoActive = () => holding,
+        };
+        const int F = 0x72;
+
+        Assert.Equal([F], key.Keys([F]));
+        key.Keys([]);
+        holding = true;
+        Assert.Empty(key.Keys([F]));
+        key.Keys([]);
+        Assert.Equal(0, key.Pad(0, SceneDescriptionBindings.Default.Buttons, made: true));
+
+        Assert.Equal(2, presses);
+    }
+
+    [Fact]
+    public void AMovieCueIsSaidAtOnceAndKeptInTheHistory()
+    {
+        var cue = new SceneEntry("cue", "<HERO_NAME> looks up.", At: 3);
+
+        descriptions.Cue(Movie, cue);
+
+        var said = Assert.Single(automatic.Said);
+        Assert.Equal("Aster looks up.", said.Text);
+        Assert.True(said.Interrupt);
+        Assert.Equal("Aster looks up.", history.Latest);
+    }
+
     private sealed class Messages : IMessageLookup
     {
         private readonly Dictionary<string, GameMessage> byLabel = new(StringComparer.Ordinal);

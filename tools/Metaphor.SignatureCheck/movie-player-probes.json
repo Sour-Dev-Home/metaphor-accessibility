@@ -1,5 +1,7 @@
 [
   { "name": "MovieIsReady", "pattern": "48 83 EC 28 E8 ?? ?? FF FF 48 85 C0 74 0E 48 8B 10 48 8B C8 48 83 C4 28 48 FF 62 20 48 83 C4 28 C3", "source": "docs/findings/movie-hold-and-pause-static.md" },
   { "name": "MoviePlay", "pattern": "40 53 48 83 EC 20 48 8B DA E8 ?? ?? ?? ?? 48 8B D3 48 8B 08 4C 8B 41 08 48 8B C8 48 83 C4 20 5B 49 FF E0", "source": "docs/findings/movie-hold-and-pause-static.md" },
-  { "name": "MoviePause", "pattern": "40 53 48 83 EC 20 0F B6 DA E8 ?? ?? ?? ?? 48 85 C0 74 12 4C 8B 00 0F B6 D3 48 8B C8 48 83 C4 20 5B 49 FF 60 50 48 83 C4 20 5B C3", "source": "docs/findings/movie-hold-and-pause-static.md" }
+  { "name": "MoviePause", "pattern": "40 53 48 83 EC 20 0F B6 DA E8 ?? ?? ?? ?? 48 85 C0 74 12 4C 8B 00 0F B6 D3 48 8B C8 48 83 C4 20 5B 49 FF 60 50 48 83 C4 20 5B C3", "source": "docs/findings/movie-hold-and-pause-static.md" },
+  { "name": "MoviePlayingStep", "pattern": "40 55 53 56 57 41 56 41 57 48 8D AC 24 08 FF FF FF 48 81 EC F8 01 00 00 48 8B F9 80 79 0E 00 0F 85 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B C8 E8 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? 0F B6 47 3D", "source": "docs/findings/movie-cue-pause-static.md" },
+  { "name": "MovieTime", "pattern": "48 83 EC 28 E8 ?? ?? ?? ?? 48 85 C0 74 11 48 8B 10 48 8B C8 48 83 C4 28 48 FF A2 A8 00 00 00 0F 57 C0 48 83 C4 28 C3", "source": "docs/findings/movie-cue-pause-static.md" }
 ]
