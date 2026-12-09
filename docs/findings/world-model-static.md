@@ -30,9 +30,14 @@ game build, plus `index.json`, a line per map id with its field, a status and th
 
 Each map names its own field here: 606 maps name 605 fields, so the index is a line per map and a file per field.
 
+The table, the sizes and the comparison with the chapter file below are format 1's. Format 2 (#1869 item 2,
+[`world-model-objects-static.md`](world-model-objects-static.md)) adds an `objects` list to each field file, and the
+object files count as usable: `f_1063_007`, which has only an `.enm`, moved from failed (no files) to partial (no
+`.NAV`), so the maps are 353 parsed, 22 partial and 231 failed (117 of them with no files), in 375 field files.
+
 - **parsed:** the `.NAV` and each of the files the geometry is built from that the field has (`.hit`, `.hittbl`,
-  field script, `.pos`, `.doortbl`, door script, scene `.layout`) were read and parse. The prefabs a scene names, and
-  the object files item 2 of #1869 adds, aren't checked yet.
+  field script, `.pos`, `.doortbl`, door script, scene `.layout`) were read and parse. The prefabs a scene names aren't
+  checked; since format 2 the object files (`.npc`, `.npctbl`, `.enm`, `.tbx`, `.gps`, `.obj`, `.gmk`) are.
 - **partial:** at least one usable file, but a `.NAV` that is missing or doesn't fully parse. None of the 374 has a
   packed or oversized file, or a layout file that doesn't parse.
 - **failed:** no usable file. `f_0017_001`, one of the 113, has only `layout/f_0017_001.layout`, its `layout_old/` copy

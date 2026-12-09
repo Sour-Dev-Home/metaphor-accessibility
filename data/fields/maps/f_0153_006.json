@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -132,7 +132,14 @@
         {"index": 4, "at": [-1959.5, -0.8, 8118.8], "area": 0},
         {"index": 5, "at": [3570.3, 497.9, 10253.5], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "w_1", "at": [0.0, 99.6, -2708.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "w_2", "at": [3569.4, 344.3, 9578.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "w_4", "at": [-2275.1, 39.3, 8127.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "t_1", "at": [-0.5, 0.0, 5933.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "m_1", "at": [0.0, 0.0, 1946.7], "area": 0, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -228,7 +228,52 @@
         {"index": 9, "at": [-21435.0, 929.6, 3767.0], "area": 0},
         {"index": 10, "at": [-21278.8, 924.2, 3692.1], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-11897.1, 518.4, -702.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [-12034.4, 518.4, -787.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 1, "name": "enemy_001", "at": [-15203.7, 503.7, 5728.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 2, "name": "enemy_002", "at": [-13469.3, 544.2, 5108.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 3, "name": "enemy_003", "at": [-16559.0, 504.1, 1750.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 4, "name": "enemy_doragon", "at": [-13246.5, 818.0, 1794.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 5, "name": "enemy_005", "at": [-14960.3, 510.3, 383.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 6, "name": "enemy_006", "at": [-5098.7, 38.3, -696.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 7, "name": "enemy_007", "at": [-5910.8, 15.1, -548.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 8, "name": "enemy_008", "at": [-7042.8, 0.7, -202.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 9, "name": "enemy_009", "at": [-6883.1, 2.1, -551.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "chest", "source": ".tbx", "id": 0, "name": "tbox_000", "at": [-14594.6, 809.2, 3445.5], "area": 0, "raw": "0x00010006", "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_pos_000", "at": [-12692.0, 371.3, 5306.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 1, "name": "gather_pos_001", "at": [-16660.9, 491.2, 534.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 2, "name": "gather_pos_002", "at": [-14124.2, 813.7, 3401.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 3, "name": "gather_pos_003", "at": [-14809.3, 759.5, 3025.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 4, "name": "gather_pos_004", "at": [-14670.9, 791.5, 2285.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 0, "name": "obj_000", "at": [-11268.9, 526.8, 2641.4], "area": 0, "raw": "0x02ea0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 1, "name": "obj_001", "at": [-11235.1, 513.4, 1714.7], "area": 0, "raw": "0x02ea0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 2, "name": "obj_002", "at": [-11227.7, 524.9, 2060.7], "area": 0, "raw": "0x02eb0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 6, "name": "obj_006", "at": [-11779.8, 516.2, 4461.2], "area": 0, "raw": "0x02ea0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 7, "name": "obj_007", "at": [-16883.9, 532.9, 3534.8], "area": 0, "raw": "0x02ea0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 8, "name": "obj_008", "at": [-16902.4, 526.9, 3291.9], "area": 0, "raw": "0x02eb0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 10, "name": "obj_010", "at": [-11258.1, 523.2, 2828.6], "area": 0, "raw": "0x02ea0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 11, "name": "obj_011", "at": [-11568.5, 539.2, 3217.6], "area": 0, "raw": "0x02eb0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 12, "name": "obj_012", "at": [-15924.3, 505.7, 5704.2], "area": 0, "raw": "0x02ea0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 13, "name": "obj_013", "at": [-15942.9, 509.5, 5461.2], "area": 0, "raw": "0x02eb0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 14, "name": "obj_014", "at": [-14364.9, 541.9, 118.9], "area": 0, "raw": "0x02eb0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 16, "name": "obj_016", "at": [-14182.2, 524.9, 129.5], "area": 0, "raw": "0x02eb0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 17, "name": "obj_017", "at": [-11821.7, 506.5, 4844.5], "area": 0, "raw": "0x02eb0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 18, "name": "obj_018", "at": [-13141.6, 505.4, 4674.8], "area": 0, "raw": "0x02eb0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 20, "name": "obj_020", "at": [-16486.6, 506.7, 4003.0], "area": 0, "raw": "0x02eb0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 21, "name": "obj_021", "at": [-16416.2, 504.6, 4271.6], "area": 0, "raw": "0x02eb0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 22, "name": "obj_022", "at": [-12528.8, 500.5, 4728.1], "area": 0, "raw": "0x02ea0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 23, "name": "obj_023", "at": [-12171.6, 525.2, -576.4], "area": 0, "raw": "0x02eb0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 24, "name": "obj_024", "at": [-12020.5, 514.8, -466.4], "area": 0, "raw": "0x02eb0004", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 0, "name": "c_1", "at": [-10958.6, 242.0, -795.6], "area": 0, "raw": "0x01b126ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 1, "name": "c_2", "at": [-11525.4, 325.1, -1268.9], "area": 0, "raw": "0x01b126ad", "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_1", "at": [-9807.6, 199.1, -1275.7], "area": 0, "raw": null, "script": "collision/f_0151_007", "function": "e_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "r_1", "at": [-13579.9, 511.3, -26.8], "area": 0, "raw": null, "script": "collision/f_0151_007", "function": "r_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "r_2", "at": [-11104.5, 522.6, 1162.5], "area": 0, "raw": null, "script": "collision/f_0151_007", "function": "r_2"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_3", "at": [-3465.9, 71.3, 144.2], "area": 0, "raw": null, "script": "collision/f_0151_007", "function": "e_3"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_4", "at": [-12556.7, 744.8, 1068.6], "area": 0, "raw": null, "script": "collision/f_0151_007", "function": "e_4"}
+      ]
     }
   ]
 }

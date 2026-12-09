@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -15,7 +15,11 @@
         {"name": "collision_000", "function": null, "kind": null, "requires": null, "done": null, "at": [-600.0, 0.0, 2100.0], "size": [500.0, 500.0, 100.0], "turn": 0.0, "area": null, "to": null}
       ],
       "arrivals": [],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-1116.5, 0.0, 2672.8], "area": null, "raw": null, "script": "npc_0001_001_KING_01", "function": "talk01"},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "collision_000", "at": [-600.0, 0.0, 2100.0], "area": null, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

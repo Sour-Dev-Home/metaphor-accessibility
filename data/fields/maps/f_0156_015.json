@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -30,6 +30,43 @@
         {"id": 2, "name": "ele_2", "label": "C417F766B84212628F69CE6B88D7531B", "at": [250.0, 0.0, 6147.5], "to": {"map": 219, "position": 4, "field": "f_0156_009", "at": [10999.2, 0.2, -388.5]}},
         {"id": 3, "name": "ele_1", "label": "1BB6F36BE4ED79F73DE5B3A246193D1F", "at": [-254.4, 0.0, 6147.5], "to": {"map": 214, "position": 3, "field": "f_0156_004", "at": [2487.9, 379.5, 108.6]}},
         {"id": 4, "name": "door2", "label": "1F528C5CE1225DB6A2F91D5C671D10AA", "at": [-1655.8, 0.0, 5731.7], "to": {"map": 212, "position": 0, "field": "f_0156_002", "at": [126.5, 0.0, -246.1]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-288.5, 0.0, 1261.0], "area": 0, "raw": null, "script": "dng_npc_D07_15_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [-307.0, 0.0, 2081.7], "area": 0, "raw": null, "script": "dng_npc_D07_15_02", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [201.6, 0.0, 2745.4], "area": 0, "raw": null, "script": "dng_npc_D07_15_03", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_004", "at": [403.8, 0.0, 3818.5], "area": 0, "raw": null, "script": "dng_npc_D07_15_05", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_005", "at": [313.4, 0.0, 4667.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_008", "at": [-295.0, 0.0, 1941.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_009", "at": [281.5, 0.0, 1722.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_010", "at": [303.9, 0.0, 1872.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_011", "at": [664.6, 0.0, 3377.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_012", "at": [887.5, 0.0, 3285.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "npc_013", "at": [880.9, 0.0, 3442.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "npc_014", "at": [-978.9, 0.0, 3509.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 15, "name": "npc_015", "at": [1043.0, 0.0, 3377.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 16, "name": "npc_016", "at": [-865.3, 0.0, 3437.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 17, "name": "npc_017", "at": [-221.6, 0.0, 4477.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 18, "name": "npc_018", "at": [-264.4, 0.0, 4559.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 19, "name": "npc_019", "at": [288.5, 0.0, 4106.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 20, "name": "npc_020", "at": [204.3, 0.0, 4160.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 21, "name": "npc_021", "at": [325.2, 0.0, 4203.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 24, "name": "npc_024", "at": [-514.0, 0.0, 3792.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 25, "name": "npc_025", "at": [-443.1, 0.0, 3728.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 26, "name": "npc_026", "at": [327.5, 0.0, 2767.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 28, "name": "npc_028", "at": [575.4, 0.0, 3452.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 29, "name": "npc_029", "at": [-755.7, 0.0, 3515.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 30, "name": "npc_030", "at": [316.8, 0.0, 745.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 31, "name": "npc_003", "at": [-847.6, 0.0, 3600.0], "area": 0, "raw": null, "script": "dng_npc_D07_15_04", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 32, "name": "npc_032", "at": [-1802.3, 0.0, 2313.5], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 33, "name": "npc_033", "at": [-307.0, 0.0, 2081.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 34, "name": "npc_034", "at": [201.6, 0.0, 2745.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 35, "name": "npc_035", "at": [-847.6, 0.0, 3600.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 36, "name": "npc_036", "at": [2183.7, 0.0, 2481.7], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 37, "name": "npc_037", "at": [0.4, 0.0, 5867.6], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 38, "name": "npc_038", "at": [-116.8, 0.0, 5735.0], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "unknown", "source": ".gmk", "id": 0, "name": "s_1", "at": [100.0, 0.0, 6047.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 1, "name": "s_2", "at": [-404.0, 0.0, 6047.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null}
       ]
     }
   ]

@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -91,7 +91,23 @@
       "arrivals": [
         {"index": 0, "at": [0.0, 0.0, 1200.0], "area": 2}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "BRO_01", "at": [-340.8, 0.0, -1564.1], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 1, "name": "BRO_02", "at": [329.2, 0.0, -1566.3], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 2, "name": "BRO_03", "at": [-932.2, 0.0, -1053.0], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 3, "name": "BRO_04", "at": [-12.4, 0.0, -1186.3], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 4, "name": "BRO_05", "at": [935.8, 0.0, -956.0], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 5, "name": "SIL_01", "at": [4.0, 0.0, -1484.3], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 6, "name": "SIL_02", "at": [-1.0, 0.0, -863.2], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 7, "name": "SIL_03", "at": [-427.4, 0.0, -698.9], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 8, "name": "SIL_04", "at": [-777.6, 0.0, -433.9], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 9, "name": "SIL_05", "at": [421.7, 0.0, -688.3], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 10, "name": "SIL_06", "at": [762.7, 0.0, -426.8], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 11, "name": "GOL_01", "at": [2.7, 0.0, -1049.3], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 12, "name": "GOL_02", "at": [-528.9, 0.0, -921.0], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 13, "name": "GOL_03", "at": [519.5, 0.0, -890.6], "area": 2, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

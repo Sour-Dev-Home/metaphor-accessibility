@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -57,6 +57,11 @@
       ],
       "doors": [
         {"id": 1, "name": "door_0001", "label": "79630824253B87BC176346A2A29ABFAE", "at": [14743.5, 0.0, 3491.9], "to": {"map": 172, "position": 0, "field": "f_0153_017", "at": [7167.5, 0.0, -1201.0]}}
+      ],
+      "objects": [
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [4168.9, 0.0, -578.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 1, "name": "enemy_001", "at": [4158.8, 0.0, 564.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_1", "at": [12786.0, 0.0, 139.9], "area": 0, "raw": null, "script": "collision/f_0153_016", "function": "e_2"}
       ]
     }
   ]

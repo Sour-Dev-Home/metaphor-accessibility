@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -36,7 +36,23 @@
         {"index": 5, "at": [-6971.0, -325.0, 459.3], "area": 0},
         {"index": 6, "at": [-6786.4, -326.1, 781.6], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-6260.0, -322.0, 691.9], "area": 0, "raw": null, "script": "dng_D02_001_Party_02", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [-6066.8, -324.5, 135.0], "area": 0, "raw": null, "script": "dng_D02_001_Party_10", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [-5844.0, -271.6, 556.0], "area": 0, "raw": null, "script": "dng_D02_001_Party_11", "function": "talk01"},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "collision_000", "at": [-7446.0, -282.1, -297.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [-6265.5, -293.0, 342.2], "area": 0, "raw": null, "script": "collision/f_0151_009", "function": "GoingtoBed"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_003", "at": [-13265.0, -564.5, -713.8], "area": 0, "raw": null, "script": "collision/f_0151_009", "function": "ReturnPC"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_004", "at": [-1559.3, 49.2, -45.2], "area": 0, "raw": null, "script": "collision/f_0151_009", "function": "ReturnPC"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_005", "at": [-5455.6, -307.8, -455.5], "area": 0, "raw": null, "script": "collision/f_0151_009", "function": "ReturnPC_005"},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "collision_006", "at": [-7739.1, -249.4, 913.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_007", "at": [-5207.8, -306.7, 710.4], "area": 0, "raw": null, "script": "collision/f_0151_009", "function": "ReturnPC_007"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_008", "at": [-5312.7, -306.7, 120.1], "area": 0, "raw": null, "script": "collision/f_0151_009", "function": "ReturnPC_008"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_009", "at": [-7701.9, -325.8, 113.6], "area": 0, "raw": null, "script": "collision/f_0151_009", "function": "ReturnPC_009"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_010", "at": [-7447.1, -325.8, 686.6], "area": 0, "raw": null, "script": "collision/f_0151_009", "function": "ReturnPC_010"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_011", "at": [-7054.7, -325.8, 1219.0], "area": 0, "raw": null, "script": "collision/f_0151_009", "function": "ReturnPC_011"}
+      ]
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -51,6 +51,30 @@
       ],
       "doors": [
         {"id": 1305, "name": "INN02_OCEAN03", "label": "6312F266B9DB4E823C5BD942EE3BD8D2", "at": [-842.5, -34.0, 676.3], "to": {"map": 10, "position": 2, "field": "f_0003_003", "at": [14537.6, -1401.6, 29100.2]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0013_002_BAR_01_01", "at": [559.6, 118.0, -721.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0013_002_BAR_02_01", "at": [2.4, -33.0, 468.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_hulkenberg_01", "at": [-257.7, -33.0, 265.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_hulkenberg_02", "at": [-213.5, 38.3, -694.1], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_stroll", "at": [-54.4, 38.3, -807.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_haizame", "at": [-105.0, 38.3, -596.9], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_basilio", "at": [300.5, 114.0, -755.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_0013_002_BAR_04_01", "at": [-773.4, -35.4, 42.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_0013_002_BAR_05_01", "at": [-773.7, -33.0, 42.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_0013_002_BAR_06_01", "at": [608.0, 38.3, -1.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_0013_002_BAR_07_01", "at": [703.3, -33.0, 510.9], "area": 6, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_0013_002_BAR_QUEST_01_01", "at": [-730.6, -33.0, 231.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "npc_0013_002_BAR_QUEST_02_01", "at": [-418.0, 38.3, -334.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "npc_0013_002_BAR_MUSICIAN", "at": [-906.8, -33.0, -362.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 15, "name": "npc_0013_002_BAR_ACTIVIST", "at": [-867.0, -33.0, -102.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 16, "name": "npc_0013_002_BAR_07_02", "at": [831.8, -33.0, 381.2], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 17, "name": "npc_0013_002_BAR_08_01", "at": [-841.3, 70.0, -568.3], "area": 5, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001", "at": [505.2, 90.0, -665.4], "area": 0, "raw": null, "script": "collision/f_0013_002", "function": "Col_talk"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [1162.4, -33.0, 13.1], "area": null, "raw": null, "script": "collision/f_0013_002", "function": "Col_doorstop"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_003", "at": [829.4, 114.0, -356.0], "area": 4, "raw": null, "script": "collision/f_0013_002", "function": "Col_doorstop"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_004", "at": [-218.8, -10.0, 46.6], "area": 2, "raw": null, "script": "collision/f_0013_002", "function": "Col_fishpond"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_005", "at": [-406.2, 38.3, -409.8], "area": 0, "raw": null, "script": "collision/f_0013_002", "function": "Col_SpearNpcInfo"}
       ]
     }
   ]

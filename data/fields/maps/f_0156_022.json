@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -19,6 +19,9 @@
       "doors": [
         {"id": 1, "name": "door1", "label": "C417F766B84212628F69CE6B88D7531B", "at": [-2040.0, 0.0, 0.0], "to": {"map": 219, "position": 3, "field": "f_0156_009", "at": [14754.7, 382.2, 0.6]}},
         {"id": 2, "name": "door2", "label": "1303EADE8652CC4C5AFBD3B8E499827F", "at": [-475.0, 0.0, 0.0], "to": null}
+      ],
+      "objects": [
+        {"kind": "unknown", "source": ".gmk", "id": 0, "name": "ele", "at": [-2000.0, 0.0, 0.0], "area": 0, "raw": "0x01eb26ad", "script": null, "function": null}
       ]
     }
   ]

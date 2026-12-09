@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -23,6 +23,10 @@
       ],
       "doors": [
         {"id": 1, "name": "door1", "label": "C417F766B84212628F69CE6B88D7531B", "at": null, "to": {"map": 219, "position": 6, "field": "f_0156_009", "at": [12499.0, -379.3, -3104.3]}}
+      ],
+      "objects": [
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_pos_000", "at": [175.2, 66.1, 2659.3], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 1, "name": "gather_pos_001", "at": [2907.2, 0.9, 6918.1], "area": 0, "raw": null, "script": null, "function": null}
       ]
     }
   ]

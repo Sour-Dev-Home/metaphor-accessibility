@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -33,6 +33,16 @@
       ],
       "doors": [
         {"id": 1104, "name": "WEAPON01_PAGAN01", "label": "4CA7B5ACD873C226D2349EC4F13E0B79", "at": [-99.7, 0.0, 504.0], "to": {"map": 12, "position": 3, "field": "f_0004_001", "at": [9893.0, -302.7, 18319.9]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0014_003_WEAPON_01_01", "at": [-99.6, 4.0, 13.3], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_0014_003_WEAPON_02_01", "at": [-103.8, 0.0, -325.7], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_0014_003_ARMOR_01_01", "at": [93.1, 0.0, -0.5], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001", "at": [-200.1, 0.0, 0.0], "area": 2, "raw": null, "script": "collision/f_0014_003", "function": "Col_talk1"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [460.3, 0.0, 255.3], "area": 0, "raw": null, "script": "collision/f_0014_003", "function": "Col_Shield"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_003", "at": [-267.7, 0.0, -342.8], "area": 0, "raw": null, "script": "collision/f_0014_003", "function": "Col_Sword1"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_004", "at": [-97.3, 0.0, -522.3], "area": 0, "raw": null, "script": "collision/f_0014_003", "function": "Col_Sword2"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_005", "at": [191.1, 0.0, 0.9], "area": 2, "raw": null, "script": "collision/f_0014_003", "function": "Col_talk2"}
       ]
     }
   ]

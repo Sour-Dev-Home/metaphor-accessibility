@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -28,6 +28,12 @@
       ],
       "doors": [
         {"id": 1101, "name": "BARRACK01_MOUNT01", "label": "E5143AB1C459FE809E6AB8EAE5607B13", "at": [0.0, 0.0, 244.0], "to": {"map": 14, "position": 4, "field": "f_0005_001", "at": [1946.8, 170.0, 4667.8]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_0015_007_BARRACK_01_01", "at": [-464.3, 0.0, -526.2], "area": 2, "raw": null, "script": "npc_0015_007_BARRACK_01", "function": "talk01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_002", "at": [-376.8, 0.0, -408.7], "area": 0, "raw": null, "script": "collision/f_0015_007", "function": "Col_talk"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_003", "at": [-619.6, 18.8, 74.8], "area": null, "raw": null, "script": "collision/f_0015_007", "function": "Col_Notice"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_004", "at": [111.1, 20.8, -586.5], "area": 1, "raw": null, "script": "collision/f_0015_007", "function": "Col_ArmedPriest"}
       ]
     }
   ]

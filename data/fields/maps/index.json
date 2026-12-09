@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "maps": [
@@ -486,7 +486,7 @@
     {"map": 480, "field": "f_1063_004", "status": "partial", "reasons": ["no .NAV"]},
     {"map": 481, "field": "f_1063_005", "status": "partial", "reasons": ["no .NAV"]},
     {"map": 482, "field": "f_1063_006", "status": "partial", "reasons": ["no .NAV"]},
-    {"map": 483, "field": "f_1063_007", "status": "failed", "reasons": ["no files"]},
+    {"map": 483, "field": "f_1063_007", "status": "partial", "reasons": ["no .NAV"]},
     {"map": 484, "field": "f_2000_002", "status": "parsed", "reasons": []},
     {"map": 485, "field": "f_2001_001", "status": "parsed", "reasons": []},
     {"map": 486, "field": "f_1063_008", "status": "partial", "reasons": [".NAV triangle mesh unparsed"]},
