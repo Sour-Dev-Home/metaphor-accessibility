@@ -195,6 +195,24 @@ public sealed class DevOnlyHookTests
         Assert.Contains("Metaphor.Hooks.HookServices::set_FieldRewardGrants", built);
     }
 
+    /// <summary>The services builder hands the composition the game's voice and text language reads (#538, #1178): it
+    /// sets <c>GameReads.VoiceLanguage</c> and <c>GameReads.TextLanguage</c> from the reads the loader locates, and gives
+    /// the hooks those same reads. It can't run without the game, so this reads its calls; the composition's side is
+    /// <c>LanguageWiringTests</c>.</summary>
+    [Fact]
+    public void TheServicesBuilderWiresTheLanguageReadsIntoTheGameReads()
+    {
+        var builder = Scanned.Load(Rules.HookLayer).MainModule.GetType("Metaphor.Hooks.HookServicesBuilder");
+        var built = CallsIn(builder).Select(called => called.DeclaringType.FullName + "::" + called.Name).ToList();
+
+        Assert.Contains("Metaphor.Hooks.VoiceLanguageRead::Read", built);
+        Assert.Contains("Metaphor.Hooks.TextLanguageRead::Read", built);
+        Assert.Contains("Metaphor.Composition.GameReads::set_VoiceLanguage", built);
+        Assert.Contains("Metaphor.Composition.GameReads::set_TextLanguage", built);
+        Assert.Contains("Metaphor.Hooks.HookServices::set_Voice", built);
+        Assert.Contains("Metaphor.Hooks.HookServices::set_TextLanguage", built);
+    }
+
     /// <summary>The movie probe (#1356) is a development probe: its ready and play hooks never reach players.</summary>
     [Theory]
     [InlineData("Metaphor.Hooks.MovieIsReadyHold")]
