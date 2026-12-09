@@ -13,8 +13,15 @@ public sealed class SquirrelMapCallsTests
     internal const byte Call = 6;
     internal const byte PrepCallK = 8;
 
+    // Code's instructions get registers 1, 0 and 2; Exact, when set, is written instead with its own registers, and
+    // Parameters is the parameter count with this.
     internal sealed record Function(
-        string Name, object?[] Constants, (int Arg, byte Op)[] Code, params Function[] Nested);
+        string Name, object?[] Constants, (int Arg, byte Op)[] Code, params Function[] Nested)
+    {
+        public SquirrelInstruction[]? Exact { get; init; }
+
+        public int Parameters { get; init; } = 1;
+    }
 
     internal static byte[] Script(Function root, bool end = true)
     {
@@ -40,7 +47,9 @@ public sealed class SquirrelMapCallsTests
         Constant(writer, "./made_up.i");
         Constant(writer, function.Name);
         writer.Write("TRAP"u8);
-        foreach (var count in new long[] { function.Constants.Length, 1, 0, 0, 1, 0, function.Code.Length, function.Nested.Length })
+        var code = function.Exact ?? [.. function.Code.Select(c => new SquirrelInstruction(c.Arg, c.Op, 1, 0, 2))];
+        long[] counts = [function.Constants.Length, function.Parameters, 0, 0, 1, 0, code.Length, function.Nested.Length];
+        foreach (var count in counts)
         {
             writer.Write(count);
         }
@@ -51,16 +60,20 @@ public sealed class SquirrelMapCallsTests
         }
         writer.Write("TRAP"u8);
         Constant(writer, "this");
+        for (var i = 1; i < function.Parameters; i++)
+        {
+            Constant(writer, "p" + i);
+        }
         writer.Write("TRAP"u8);
         writer.Write("TRAP"u8);
         writer.Write("TRAP"u8);
         writer.Write(new byte[16]);
         writer.Write("TRAP"u8);
         writer.Write("TRAP"u8);
-        foreach (var (arg, op) in function.Code)
+        foreach (var c in code)
         {
-            writer.Write(arg);
-            writer.Write(new[] { op, (byte)1, (byte)0, (byte)2 });
+            writer.Write(c.Arg1);
+            writer.Write(new[] { c.Op, c.Arg0, c.Arg2, c.Arg3 });
         }
         writer.Write("TRAP"u8);
         foreach (var nested in function.Nested)
@@ -155,6 +168,159 @@ public sealed class SquirrelMapCallsTests
             [(0, PrepCallK), (7, LoadInt), (1, LoadInt), (1, Call), (0, PrepCallK), (8, LoadInt), (2, LoadInt), (1, Call)]);
 
         Assert.Equal(new MapCall(7, 1), SquirrelMapCalls.Parse(Script(new("main", [], [], two)))!["two"]);
+    }
+
+    // A wrapper as the scripts define DNG_G_callfield(map, position) (#1862): a call, then the map call with its two
+    // parameters moved in by one DMOVE (opcode 27: register 5 from 1, register 6 from 2), three arguments from
+    // register 4.
+    internal static Function Wrapper(string name, string calls, byte map = 1, byte position = 2) =>
+        new(name, ["MsgReportClearRequested", calls], [])
+        {
+            Parameters = 3,
+            Exact =
+            [
+                new(0, PrepCallK, 3, 0, 4), new(0, Call, 255, 4, 1), new(1, PrepCallK, 3, 0, 4),
+                new(map, DMove, 5, 6, position), new(3, Call, 255, 4, 3), new(0, LoadInt, 3, 0, 0),
+                new(3, Return, 1, 4, 0),
+            ],
+        };
+
+    internal const byte DMove = 27;
+    internal const byte LoadBool = 26;
+    private const byte Move = 10;
+    private const byte Return = 23;
+
+    // DOOR_MAP_CHANGE(_, _, _, map, position) as the door scripts define it: a wipe with the first three parameters,
+    // then Func_CallField_MapID with the fourth and fifth.
+    internal static Function DoorMapChange() => new("DOOR_MAP_CHANGE", ["DOOR_MAP_WIPEOUT", "Func_CallField_MapID"], [])
+    {
+        Parameters = 6,
+        Exact =
+        [
+            new(0, PrepCallK, 6, 0, 7), new(1, DMove, 8, 9, 3), new(4, Move, 10, 0, 0), new(6, Call, 255, 7, 4),
+            new(1, PrepCallK, 6, 0, 7), new(4, DMove, 8, 9, 5), new(6, Call, 255, 7, 3), new(0, LoadInt, 6, 0, 0),
+        ],
+    };
+
+    // A door's function as the door scripts hold it: DOOR_MAP_CHANGE(2, false, 1, map, position).
+    internal static Function DoorExit(string name, int map, int position) => new(name, ["DOOR_MAP_CHANGE"],
+        [(0, PrepCallK), (2, LoadInt), (0, LoadBool), (1, LoadInt), (map, LoadInt), (position, LoadInt), (1, Call)]);
+
+    [Fact]
+    public void AScriptsOwnWrapperOfTheMapCallGivesItsCallersMapAndPosition()
+    {
+        var calls = SquirrelMapCalls.ParseThroughWrappers(Script(new("main", [], [],
+            Wrapper("DNG_G_callfield", "Func_CallField_MapID"), Exit("c007", 140, 0, "DNG_G_callfield"))));
+
+        Assert.NotNull(calls);
+        Assert.Equal(new MapCall(140, 0), Assert.Single(calls).Value);
+        Assert.Equal("c007", calls.Single().Key);
+    }
+
+    [Fact]
+    public void AWrapperOfAWrapperDefinedFirstIsFollowed()
+    {
+        var calls = SquirrelMapCalls.ParseThroughWrappers(Script(new("main", [], [],
+            Wrapper("DNG_G_callfield_eventend", "DNG_G_callfield"), Exit("w_2", 390, 0, "DNG_G_callfield_eventend"),
+            Wrapper("DNG_G_callfield", "SeqCallField_MapID"))));
+
+        Assert.Equal(new MapCall(390, 0), calls!["w_2"]);
+    }
+
+    [Fact]
+    public void AWrapperTakingTheMapLaterGivesTheArgumentsAtThosePlaces()
+    {
+        var calls = SquirrelMapCalls.ParseThroughWrappers(Script(new("main", [], [],
+            DoorMapChange(), DoorExit("INN02_KING01", 1, 6))));
+
+        Assert.Equal(new MapCall(1, 6), Assert.Single(calls!).Value);
+    }
+
+    [Fact]
+    public void AWrapperThatSwapsItsParametersGivesThemSwapped()
+    {
+        var calls = SquirrelMapCalls.ParseThroughWrappers(Script(new("main", [], [],
+            Wrapper("swapped", "Func_CallField_MapID", map: 2, position: 1), Exit("e_1", 5, 9, "swapped"))));
+
+        Assert.Equal(new MapCall(9, 5), calls!["e_1"]);
+    }
+
+    [Fact]
+    public void AFunctionThatPassesOnNoParameterIsNoWrapper()
+    {
+        // Register 3 isn't a parameter of a function with this and two, so the wrapper's map is its own, not its
+        // caller's.
+        var notParameters = Wrapper("DNG_G_callfield", "Func_CallField_MapID", map: 3);
+        var undefined = Exit("c001", 7, 0, "DNG_G_unknown");
+
+        var calls = SquirrelMapCalls.ParseThroughWrappers(Script(new("main", [], [], notParameters,
+            Exit("c007", 140, 0, "DNG_G_callfield"), undefined)));
+
+        Assert.Empty(calls!);
+    }
+
+    // A wrapper w(a, b) whose map call takes registers 5 and 6, moved in one at a time, with extra instructions before
+    // the call (opcode `call` 6, or 5 for return f(...)).
+    private static Function MoveWrapper(string name, byte map, byte position, byte call,
+        params SquirrelInstruction[] before)
+    {
+        SquirrelInstruction[] code =
+        [
+            new(0, PrepCallK, 3, 0, 4), new(map, Move, 5, 0, 0), new(position, Move, 6, 0, 0), .. before,
+            new(3, call, 255, 4, 3),
+        ];
+        return new(name, ["Func_CallField_MapID", "callback"], []) { Parameters = 3, Exact = code };
+    }
+
+    [Theory]
+    [InlineData(Call)]
+    [InlineData(5)]
+    public void AWrapperMovingEachParameterInIsFollowedForACallOrATailCall(byte call)
+    {
+        var calls = SquirrelMapCalls.ParseThroughWrappers(Script(new("main", [], [],
+            MoveWrapper("w", 1, 2, call), Exit("e_1", 4, 7, "w"))));
+
+        Assert.Equal(new MapCall(4, 7), calls!["e_1"]);
+    }
+
+    [Fact]
+    public void AnArgumentWrittenAgainOrTakenFromThisIsNoParameter()
+    {
+        // The position's register gets a callback's result after the move, so it isn't the parameter any more.
+        var overwritten = MoveWrapper("w", 1, 2, Call, new(1, PrepCallK, 7, 0, 8), new(7, Call, 6, 8, 1));
+        var fromThis = MoveWrapper("t", 0, 2, Call);
+
+        var calls = SquirrelMapCalls.ParseThroughWrappers(Script(new("main", [], [],
+            overwritten, fromThis, Exit("e_1", 4, 7, "w"), Exit("e_2", 4, 7, "t"))));
+
+        Assert.Empty(calls!);
+    }
+
+    [Fact]
+    public void ADirectMapCallWinsOverAnEarlierWrapperCall()
+    {
+        // The direct read's answer stays, so the geometry data only gains (#1862).
+        var both = new Function("both", ["DNG_G_callfield", "Func_CallField_MapID"],
+            [
+                (0, PrepCallK), (223, LoadInt), (0, LoadInt), (1, Call),
+                (1, PrepCallK), (1, LoadInt), (23, LoadInt), (1, Call),
+            ]);
+
+        var calls = SquirrelMapCalls.ParseThroughWrappers(Script(new("main", [], [],
+            Wrapper("DNG_G_callfield", "Func_CallField_MapID"), both)));
+
+        Assert.Equal(new MapCall(1, 23), calls!["both"]);
+    }
+
+    [Fact]
+    public void TheDirectReadDoesNotFollowWrappers()
+    {
+        var script = Script(new("main", [], [], Wrapper("DNG_G_callfield", "Func_CallField_MapID"),
+            Exit("c007", 140, 0, "DNG_G_callfield"), Exit("c002", 151, 0)));
+
+        Assert.Equal(["c002"], SquirrelMapCalls.Parse(script)!.Keys);
+        Assert.Equal(["c002", "c007"], SquirrelMapCalls.ParseThroughWrappers(script)!.Keys.Order());
+        Assert.Null(SquirrelMapCalls.ParseThroughWrappers(script.AsSpan(0, script.Length - 1)));
     }
 
     [Fact]

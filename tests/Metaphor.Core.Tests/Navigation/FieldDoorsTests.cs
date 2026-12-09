@@ -10,8 +10,9 @@ public sealed class FieldDoorsTests
 {
     [Theory]
     [InlineData(138, 600, 0, 123.4f, false, 138)]
-    [InlineData(1, -2916.2f, 21, 9513.4f, true, null)]
-    [InlineData(3, -20200.7f, 264, 37434.3f, true, null)]
+    // The district doors' scripts load the shops through DOOR_MAP_CHANGE (#1862): Lycaon's (28) and the barracks (26).
+    [InlineData(1, -2916.2f, 21, 9513.4f, true, 28)]
+    [InlineData(3, -20200.7f, 264, 37434.3f, true, 26)]
     public void LoggedDoorsArePlaced(int map, float x, float y, float z, bool labelled, int? to)
     {
         var door = FieldLinks.ForMap(map)?.DoorAt(new Vector3(x, y, z), 1);
@@ -21,8 +22,9 @@ public sealed class FieldDoorsTests
     }
 
     [Fact]
+    // The fort's door down to the camp loads map 374 through its script's own wrapper of the map call (#1862).
     public void APlacedDoorCarriesItsScriptName() =>
-        Assert.Contains(FieldLinks.For(150, 2)!.Doors, door => door is { Name: "door_0013", At.X: -10887.6f, ToMap: null });
+        Assert.Contains(FieldLinks.For(150, 2)!.Doors, door => door is { Name: "door_0013", At.X: -10887.6f, ToMap: 374 });
 
     [Fact]
     public void NoDoorFarFromAnyIsFound() =>

@@ -240,6 +240,28 @@ public sealed class FieldGeometryTests
     }
 
     [Fact]
+    public void BuildFollowsTheScriptsWrappersForVolumesAndDoors()
+    {
+        // #1862: a volume that loads a map with DNG_G_callfield and a door with DOOR_MAP_CHANGE.
+        var files = new Dictionary<string, byte[]>
+        {
+            [FieldExits.HitPath(151, 1)] = Layout("COL", ("e_2", new(-27386.7f, 0, -8.6f), 0, new(100, 200, 100))),
+            [FieldExits.TablePath(151, 1)] = FieldExitsTests.Table(0, ("e_2", "c007")),
+            [FieldExits.ScriptPath(151, 1)] = SquirrelMapCallsTests.Script(new("main", [], [],
+                SquirrelMapCallsTests.Wrapper("DNG_G_callfield", "Func_CallField_MapID"),
+                SquirrelMapCallsTests.Exit("c007", 140, 0, "DNG_G_callfield"))),
+            [FieldGeometryBuilder.DoorPath(151, 1)] = Doors((2, "INN02_KING01", null)),
+            [FieldGeometryBuilder.DoorScriptPath(151, 1)] = SquirrelMapCallsTests.Script(new("main", [], [],
+                SquirrelMapCallsTests.DoorMapChange(), SquirrelMapCallsTests.DoorExit("INN02_KING01", 1, 6))),
+        };
+
+        var field = FieldGeometryBuilder.Build(151, 1, path => files.GetValueOrDefault(path), maps: null);
+
+        Assert.Equal(new Destination(140, 0, null, null), Assert.Single(field.Volumes).To);
+        Assert.Equal(new Destination(1, 6, null, null), Assert.Single(field.Doors).To);
+    }
+
+    [Fact]
     public void BuildWithNoFilesGivesAnEmptyField()
     {
         var field = FieldGeometryBuilder.Build(1, 4, _ => null, maps: null);

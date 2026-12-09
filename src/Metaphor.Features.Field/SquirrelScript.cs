@@ -8,9 +8,11 @@ namespace Metaphor.Features.Field;
 public readonly record struct SquirrelInstruction(int Arg1, byte Op, byte Arg0, byte Arg2, byte Arg3);
 
 /// <summary>One compiled function: its name (null when unnamed), its constants (a string, a long, or null for any
-/// other kind) and its instructions. Nested functions come after their parent in <see cref="SquirrelScript.Read"/>'s
-/// list.</summary>
-public sealed record SquirrelFunction(string? Name, IReadOnlyList<object?> Constants, IReadOnlyList<SquirrelInstruction> Code);
+/// other kind), its instructions, and its parameter count with <c>this</c> (Squirrel's <c>nparameters</c>: register 0
+/// is <c>this</c>, registers 1 on hold the parameters). Nested functions come after their parent in
+/// <see cref="SquirrelScript.Read"/>'s list.</summary>
+public sealed record SquirrelFunction(string? Name, IReadOnlyList<object?> Constants,
+    IReadOnlyList<SquirrelInstruction> Code, int Parameters = 0);
 
 /// <summary>Reads a compiled Squirrel 3 script (<c>.cnut</c>) into its functions, in the layout
 /// docs/findings/field-script-hit-exits-name-their-destination-static.md describes, on game build 548ddc95… (Steam
@@ -109,7 +111,7 @@ public static class SquirrelScript
             var at = bytes[(i * InstructionSize)..];
             code[i] = new(BinaryPrimitives.ReadInt32LittleEndian(at), at[4], at[5], at[6], at[7]);
         }
-        functions.Add(new(name, constants, code));
+        functions.Add(new(name, constants, code, (int)Math.Min(counts[1], int.MaxValue)));
         reader.Expect(Part);
         for (var i = 0; i < counts[7]; i++)
         {

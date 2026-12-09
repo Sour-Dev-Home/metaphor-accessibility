@@ -104,7 +104,9 @@ public static class FieldGeometryBuilder
 
         var hits = read(FieldExits.HitPath(a, b)) is { } hitBytes ? LayoutRecords.Parse(hitBytes, "COL") : null;
         var rows = read(FieldExits.TablePath(a, b)) is { } tableBytes ? FieldExits.ParseTable(tableBytes) : null;
-        var calls = read(FieldExits.ScriptPath(a, b)) is { } scriptBytes ? SquirrelMapCalls.Parse(scriptBytes) : null;
+        var calls = read(FieldExits.ScriptPath(a, b)) is { } scriptBytes
+            ? SquirrelMapCalls.ParseThroughWrappers(scriptBytes)
+            : null;
         var volumes = (hits ?? []).Select(hit =>
         {
             HitRow? row = rows is not null && rows.TryGetValue(hit.Name, out var r) ? r : null;
@@ -117,7 +119,7 @@ public static class FieldGeometryBuilder
         var arrivals = (ArrivalsOf(a, b) ?? []).Select((p, i) => new Arrival(i, p.Position, AreaAt(p.Position))).ToList();
         var doorRows = read(DoorPath(a, b)) is { } doorBytes ? DoorTable.Parse(doorBytes) ?? [] : [];
         var doorCalls = doorRows.Count > 0 && read(DoorScriptPath(a, b)) is { } doorScript
-            ? SquirrelMapCalls.Parse(doorScript)
+            ? SquirrelMapCalls.ParseThroughWrappers(doorScript)
             : null;
         var places = doorRows.Count > 0 ? DoorPlaces.Find(a, b, read) : new Dictionary<int, Vector3>();
         var doors = doorRows.Select(d => new Door(d.Id, d.Name, d.Label,
