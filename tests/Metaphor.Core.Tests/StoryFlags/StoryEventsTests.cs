@@ -328,6 +328,8 @@ public sealed class StoryEventsTests
     [InlineData("COMMON/field/source/script/init/fini_0150_004.cnut", "init", "entry", null, null)]
     [InlineData("COMMON/scheduler/script/schedule_01_06.cnut", "day_02_asa", "calendar", null, null)]
     [InlineData("COMMON/field/source/script/gimmick/gimmick_0150_004.cnut", "setup", "gimmick", null, null)]
+    [InlineData("COMMON/field/source/script/gimmick/gimmick_0150_004.cnut", "s_1", "gimmick", "gimmick", "s_1")]
+    [InlineData("COMMON/field/source/script/gimmick/gimmick_0150_005.cnut", "s_1", "gimmick", null, null)]
     [InlineData("EN/ui/script/ui_la.cnut", "f", "menu", null, null)]
     public void ATablesRowGivesTheTriggerAndPlace(string script, string function, string trigger, string? kind, string? key)
     {
@@ -338,6 +340,7 @@ public sealed class StoryEventsTests
             ["collision_002"] = new("c002", null, null, 2),
         };
         tables.Doors["f_0150_004"] = new HashSet<string> { "KING01_INN02" };
+        tables.Gimmicks["f_0150_004"] = new HashSet<string> { "s_1", "gate_1" };
         tables.Talks["npc_0150_004_A_01"] = [("f_0150_004", new NpcTalk("npc_0150_004_A_01", "talk01", ["npc_0150_004_A_01_01"]))];
         var node = new StoryNode(script, function, [], [], [0x10], [], [], StoryGraph.When(script, function));
 
@@ -346,6 +349,37 @@ public sealed class StoryEventsTests
         Assert.Equal(trigger, e.Trigger);
         Assert.Equal(kind, e.Place?.Kind);
         Assert.Equal(key, e.Place?.Key);
+    }
+
+    [Fact]
+    public void TheTablesTakeEachFieldsGimmickRecordNames()
+    {
+        var folder = Directory.CreateTempSubdirectory("metaphor-gmk-");
+        try
+        {
+            var layout = Directory.CreateDirectory(Path.Combine(folder.FullName, "layout", "gimmick"));
+            var bytes = new byte[0x10 + (2 * 0xa0)];
+            Encoding.ASCII.GetBytes("GMK\0").CopyTo(bytes, 0);
+            bytes[0xc] = 2;
+            Encoding.ASCII.GetBytes("s_1").CopyTo(bytes, 0x10 + 4);
+            Encoding.ASCII.GetBytes("gate_1").CopyTo(bytes, 0xb0 + 4);
+            File.WriteAllBytes(Path.Combine(layout.FullName, "f_0150_004.gmk"), bytes);
+            File.WriteAllBytes(Path.Combine(layout.FullName, "f_0150_005.gmk"), [1, 2, 3]);
+            // An older copy, which sorts after the current one, is never read.
+            var old = Directory.CreateDirectory(Path.Combine(folder.FullName, "layout_old", "gimmick"));
+            Encoding.ASCII.GetBytes("old_1\0").CopyTo(bytes, 0x10 + 4);
+            File.WriteAllBytes(Path.Combine(old.FullName, "f_0150_004.gmk"), bytes);
+
+            var tables = EventFolder.Tables(folder.FullName, out var counts);
+
+            Assert.Equal(["gate_1", "s_1"], tables.Gimmicks["f_0150_004"].Order(StringComparer.Ordinal));
+            Assert.False(tables.Gimmicks.ContainsKey("f_0150_005"));
+            Assert.Equal(1, counts[".gmk"]);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     [Fact]

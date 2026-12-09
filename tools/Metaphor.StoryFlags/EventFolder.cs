@@ -62,13 +62,21 @@ public static class EventFolder
         return new(placed, distinct, scripts.Count, unreadable, new Dictionary<string, int>());
     }
 
-    /// <summary>The hit, door and NPC tables under <paramref name="root"/>, by field (the file name,
-    /// <c>f_0150_004</c>); <paramref name="counts"/> says how many of each read.</summary>
+    /// <summary>The files under <paramref name="root"/> matching <paramref name="pattern"/>, in path order, but none
+    /// in a <c>layout_old</c> folder: it holds older copies of some fields' tables (30 <c>.hittbl</c> differ from
+    /// <c>layout</c>'s), which would replace the current ones, as they sort after them.</summary>
+    private static IEnumerable<string> Current(string root, string pattern) =>
+        Directory.EnumerateFiles(root, pattern, SearchOption.AllDirectories)
+            .Where(f => !f.Replace('\\', '/').Contains("/layout_old/", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal);
+
+    /// <summary>The hit, door and NPC tables and the gimmick records under <paramref name="root"/>, by field (the file
+    /// name, <c>f_0150_004</c>); <paramref name="counts"/> says how many of each read.</summary>
     public static TriggerTables Tables(string root, out IReadOnlyDictionary<string, int> counts)
     {
         var tables = new TriggerTables();
         var read = new Dictionary<string, int>(StringComparer.Ordinal) { [".hittbl"] = 0, [".doortbl"] = 0, [".npctbl"] = 0 };
-        foreach (var file in Directory.EnumerateFiles(root, "f_*.*tbl", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        foreach (var file in Current(root, "f_*.*tbl"))
         {
             var field = Path.GetFileNameWithoutExtension(file);
             if (StoryEvents.FieldOf(field) != field)
@@ -98,6 +106,19 @@ public static class EventFolder
                     continue;
             }
             read[extension]++;
+        }
+        // A .gmk is the layout shape LayoutRecords reads (docs/findings/world-model-objects-static.md); a gimmick
+        // function named as a record of its field is linked to it (docs/findings/story-events-from-scripts-static.md).
+        read[".gmk"] = 0;
+        foreach (var file in Current(root, "f_*.gmk"))
+        {
+            var field = Path.GetFileNameWithoutExtension(file);
+            if (StoryEvents.FieldOf(field) != field || LayoutRecords.Parse(File.ReadAllBytes(file), "GMK") is not { } records)
+            {
+                continue;
+            }
+            tables.Gimmicks[field] = records.Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
+            read[".gmk"]++;
         }
         counts = read;
         return tables;

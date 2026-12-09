@@ -4,7 +4,7 @@ using Metaphor.Features.Field;
 namespace Metaphor.StoryFlags;
 
 /// <summary>Where an event happens: the field (<c>f_0150_004</c>) and, when a table links the function, the object:
-/// its kind (<c>volume</c>, <c>door</c>, <c>npc</c>) and the key #1869's world model files it under
+/// its kind (<c>volume</c>, <c>door</c>, <c>npc</c>, <c>gimmick</c>) and the key #1869's world model files it under
 /// (<c>volumes[].function</c>, <c>doors[].name</c>), with the placed names (a volume's collision names, a talk's NPCs).
 /// </summary>
 public sealed record EventPlace(string Field, string? Kind = null, string? Key = null, IReadOnlyList<string>? Names = null);
@@ -35,6 +35,10 @@ public sealed class TriggerTables
 
     /// <summary>Each field's door names.</summary>
     public Dictionary<string, IReadOnlySet<string>> Doors { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Each field's <c>.gmk</c> record names (#1870): a gimmick script function of the same name on the same
+    /// field is that record's.</summary>
+    public Dictionary<string, IReadOnlySet<string>> Gimmicks { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Each NPC script's talks, by script name, with the fields whose tables name them.</summary>
     public Dictionary<string, List<(string Field, NpcTalk Talk)>> Talks { get; } = new(StringComparer.Ordinal);
@@ -80,6 +84,9 @@ public static partial class StoryEvents
             case "field/door" when field is not null && tables.Doors.TryGetValue(field, out var doors) &&
                 doors.Contains(function):
                 return new(node, "interact", new(field, "door", function, [function]));
+            case "field/gimmick" when field is not null && tables.Gimmicks.TryGetValue(field, out var gimmicks) &&
+                gimmicks.Contains(function):
+                return new(node, "gimmick", new(field, "gimmick", function, [function]));
             case "field/npc" when tables.Talks.TryGetValue(Path.GetFileNameWithoutExtension(node.Script), out var talks):
                 var named = talks.Where(t => t.Talk.Function == function).ToList();
                 if (named.Count == 0)
