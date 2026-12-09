@@ -1,5 +1,6 @@
 using System.Globalization;
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
@@ -236,6 +237,14 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
     /// they follow the screens' testing setting.</summary>
     public Func<bool> EquipmentOn { get; init; } = () => true;
 
+    /// <summary>Whether an item list row says what it changes against the worn item and who else wears it (#157),
+    /// while tested; off when not given.</summary>
+    public Func<bool> ChangesOn { get; init; } = () => false;
+
+    /// <summary>The party's units, for who wears an item (<see cref="EquipmentWearers"/>, #157); null names no one.
+    /// </summary>
+    public IBattleParty? Party { get; init; }
+
     // The name serial of the item with ID id, from its record's name label hash, when the ID's category is the focused
     // slot's (weapons 0 for slot row 1, accessories 3 for row 4), so a misread ID says the row's position instead.
     private int? NameOf(int? id) =>
@@ -303,6 +312,7 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
         string? equipped;
         string? sortLine;
         int? effect;
+        (int? Worn, int Row, int? Member) wearer;
         lock (gate)
         {
             effect = change.Screen == Slots ? SaidEffect(change.Index) : null;
@@ -311,9 +321,34 @@ public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, IC
             sortLine = change.Screen == Items && itemRows.SortedTo is { } mode ? EquipmentSortLabels.Say(slot, mode) : null;
             current = Focus(change);
             names = NamesOf(change);
+            wearer = (slot is >= 1 and <= SlotRows ? block.Worn(slot - 1) : null, character, block.Member);
         }
         string?[] said = [sortLine, Person(change), .. names.Select(serial => serial is { } known ? serials.TextOf(known, cleaner!) : null)];
-        return change.Positioned([.. said, current, equipped, WornStats(change, names), ShortEffect(effect)]);
+        return change.Positioned([.. said, current, equipped, WornStats(change, names), ShortEffect(effect),
+            .. ItemValues(change, equipped is not null, wearer)]);
+    }
+
+    // An item list row's change against the slot's worn item, unless it is the worn one, then who else wears it
+    // (#157), while ChangesOn; the focused character, row 0's protagonist or the block's member, isn't named.
+    private string?[] ItemValues(ScreenEvent change, bool isWorn, (int? Worn, int Row, int? Member) focused)
+    {
+        if (change.Screen != Items || !ChangesOn() || change.RowId is not { } id || NameOf(id) is null
+            || Equipment is not { } tables)
+        {
+            return [];
+        }
+        var item = tables.ById(id);
+        var before = focused.Worn is { } wornName ? EquipmentStatWords.Named(serials!, tables, wornName) : null;
+        var changes = !isWorn && item is not null && before is not null ? EquipmentStatWords.Changes(item, before) : null;
+        var self = focused.Row == 0 ? ProtagonistName?.Invoke()
+            : focused.Member is { } member ? serials!.TextOf(member, cleaner!)
+            : null;
+        // Without the focused character's name no wearer is said, or they would be named on their own item. That the
+        // block's CharaName text matches the name MemberName gives the same unit is [NEEDS VERIFICATION] by ear.
+        var wearers = Party is { } party && !string.IsNullOrWhiteSpace(self)
+            ? new EquipmentWearers(party, SwapMember).Says(id, self)
+            : null;
+        return [changes, wearers];
     }
 
     // Keeps the focused character or slot row, and says the row's archetype on the character list and slot row 0: its

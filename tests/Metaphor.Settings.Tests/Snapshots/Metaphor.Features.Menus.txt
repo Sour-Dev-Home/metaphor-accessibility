@@ -18,6 +18,7 @@ speech.calendar | Calendar | on | done
 speech.calendarEvents | Calendar events | on | done
 speech.calendarMonth | Calendar month | on | done
 speech.difficultyDescriptions | Difficulty descriptions | on | done
+speech.equipmentChanges | Equipment changes | off | testing
 speech.equipmentMenu | Equipment menu | on | done
 speech.equipmentRank | Equipment rank | on | done
 speech.fieldMapPlace | Field map place | on | done

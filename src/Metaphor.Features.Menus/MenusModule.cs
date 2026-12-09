@@ -317,6 +317,9 @@ public sealed class MenusModule : IFeatureModule
             // The rank on R3, from unit 1 or the unit the row's name matches, while tested (#935).
             Ranks = context.Find<IUnitArchetypes>() is { } units ? new MemberRanks(units, context.Names.Character) : null,
             RanksOn = () => settings.Current.IsOn(MenusFeature.EquipmentMenu) && settings.Current.IsOn(MenusFeature.EquipmentRank),
+            // An item row's change against the worn item and its wearers, from the party's units, while tested (#157).
+            Party = context.BattleParty,
+            ChangesOn = () => settings.Current.IsOn(MenusFeature.EquipmentMenu) && settings.Current.IsOn(MenusFeature.EquipmentChanges),
         };
         screens.Observe(equipmentFocus);
         events.ObserveSerials(equipmentFocus);

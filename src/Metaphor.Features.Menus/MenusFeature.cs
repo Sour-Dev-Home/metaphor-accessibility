@@ -245,6 +245,12 @@ public enum MenusFeature
         "Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`.")]
     EquipmentRank,
 
+    /// <summary>The Equipment item list's stat changes and wearers (#157), while tested.</summary>
+    [SettingKey("speech", "equipmentChanges", "Equipment changes", Testing = true, Order = 1108, Description = "On " +
+        "the Equipment item list, each item saying what it changes against the worn one (\"Attack up 20, Hit down " +
+        "5\") and who else wears it. Needs `equipmentMenu`.")]
+    EquipmentChanges,
+
     /// <summary>The Skill screen's focus (#215).</summary>
     [SettingKey("speech", "skillMenu", "Skill menu", Order = 1114, Description = "The Skill " +
         "screen's characters, their skills and the Archetype or Synthesis tab, and a skill's description on the " +
