@@ -68,7 +68,7 @@ internal sealed class FieldUnitReads(DataTableRead people, GameNames names, Fiel
                 var enemyRow = string.Create(CultureInfo.InvariantCulture,
                     $"enemyRow={Number(ModuleMemoryReader.ReadInt32(unit + EnemyRow) & 0xffff)} break={(EnemyStunned(unit) ? 1 : 0)}");
                 // Dev mode only (#649): the AI state and HP are logged to settle #649's and #696's leads in a session,
-                // and never in a player's run (DebugOnlyFieldEnemyStateTests).
+                // and never in a player's run (DevOnlyFieldEnemyStateTests).
                 if (enemies is not null)
                 {
                     enemyRow += " " + enemies.Describe(unit);

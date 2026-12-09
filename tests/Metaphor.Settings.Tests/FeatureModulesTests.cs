@@ -597,27 +597,29 @@ public sealed class FeatureModulesTests
         {
             var data = Path.Combine(folder.FullName, "data", "objectives");
             Directory.CreateDirectory(data);
-            File.WriteAllText(
-                Path.Combine(data, "waypoints.json"),
-                """{ "waypoints": [], "menus": [ { "field": "f_3020_001", "row": 1, "menu": "rest" } ] }""");
-            // Map 1 is field f_3020_001; the objective table's rows 0 and 1 hold flags 0x1165 and 0x1166, both set, so
-            // row 1 is current.
+            // The shipped table, whose menus entry names the rest area at row 7.
+            File.Copy(Path.Combine(RepoRoot(), "data", "objectives", "waypoints.json"), Path.Combine(data, "waypoints.json"));
+            // Map 1 is field f_3020_001; the objective table's rows 0 to 7 hold flags 0x1165 to 0x116c, all set, so row 7
+            // is current.
+            const int rows = 8;
             var maps = new byte[0x10 + (2 * 0x2c)];
             "MAPD"u8.CopyTo(maps);
             BitConverter.GetBytes(2).CopyTo(maps, 8);
             BitConverter.GetBytes((ushort)3020).CopyTo(maps, 0x10 + 0x2c + 8);
             BitConverter.GetBytes((ushort)1).CopyTo(maps, 0x10 + 0x2c + 10);
-            var objectives = new byte[0x10 + (2 * 0x24)];
+            var objectives = new byte[0x10 + (rows * 0x24)];
             "MSN_F"u8.CopyTo(objectives);
-            BitConverter.GetBytes(2).CopyTo(objectives, 8);
-            BitConverter.GetBytes((ushort)0x1165).CopyTo(objectives, 0x10 + 0x20);
-            BitConverter.GetBytes((ushort)0x1166).CopyTo(objectives, 0x10 + 0x24 + 0x20);
+            BitConverter.GetBytes(rows).CopyTo(objectives, 8);
+            for (var row = 0; row < rows; row++)
+            {
+                BitConverter.GetBytes((ushort)(0x1165 + row)).CopyTo(objectives, 0x10 + (row * 0x24) + 0x20);
+            }
             var registered = Registered(
                 withReport: false, fieldRoaming: true, modFolder: folder.FullName,
                 openArchive: () => TestCpk.Archive(
                     ("COMMON/init/data", "MapData.bin", maps),
                     ("COMMON/mission/source/bin", "Mission_Field_Data.bin", objectives)),
-                storyFlag: flag => flag is 0x1165 or 0x1166, fieldReads: new RestAreaField());
+                storyFlag: flag => flag is >= 0x1165 and <= 0x116c, fieldReads: new RestAreaField());
             registered.Context.Settings.Load(
                 $$"""{ "field": { "objectiveGuidance": true, "objectiveStoryTriggers": {{(on ? "true" : "false")}} } }""");
             await registered.Context.Find<FieldTablesSource>()!.LoadInBackground(
@@ -625,7 +627,8 @@ public sealed class FeatureModulesTests
             var controls = registered.Added[typeof(FieldModule)].OfType<FieldControls>().Single();
             var said = ((RecordingAnnouncer)registered.Context.Announcer).Said;
 
-            // The icon points read in the background; press O again until the guide has an answer.
+            // The icon points read in the background on the thread pool through a source the module builds itself, so
+            // no test seam exists to await; press O again until the guide has an answer.
             for (var tries = 0; tries < 200 && !said.Any(line => line.Text is ObjectiveGuide.NoPointsText or "Use the rest menu"); tries++)
             {
                 controls.Keys([]);
@@ -640,6 +643,16 @@ public sealed class FeatureModulesTests
         {
             folder.Delete(recursive: true);
         }
+    }
+
+    private static string RepoRoot()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Metaphor.slnx")))
+        {
+            folder = folder.Parent;
+        }
+        return folder?.FullName ?? throw new InvalidOperationException("no repository root");
     }
 
     // The rest area, f_3020_001, in free roam at the origin.

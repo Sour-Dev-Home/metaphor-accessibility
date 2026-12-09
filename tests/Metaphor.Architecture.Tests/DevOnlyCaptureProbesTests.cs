@@ -4,7 +4,7 @@ namespace Metaphor.Architecture.Tests;
 /// (<c>CaptureProbes</c>) and the hooks' captures, the only hook-layer code that writes a <c>CaptureLines</c> line or
 /// uses the session probes' reads, and each is made only when dev mode is on (DevModeTypesTests).</summary>
 [Trait("Category", "Unit")]
-public sealed class DebugOnlyCaptureProbesTests
+public sealed class DevOnlyCaptureProbesTests
 {
     private const string CaptureProbes = "Metaphor.Hooks.CaptureProbes";
     private const string DevModeIsOn = "get_IsOn";
@@ -20,19 +20,19 @@ public sealed class DebugOnlyCaptureProbesTests
     [Fact]
     public void ACaptureLineOutsideTheDevModeTypesIsAViolation() =>
         Assert.Contains(
-            Rules.NoDebugOnlyCallsOutsideDevMode(Plant.CompileRelease(Rules.HookLayer, Lines +
+            Rules.NoDevOnlyCallsOutsideDevMode(Plant.CompileRelease(Rules.HookLayer, Lines +
                 "public static class C { public static string M() => Metaphor.Core.CaptureLines.Locks(\"x\"); }")),
             v => v.Contains("Metaphor.Core.CaptureLines::Locks", StringComparison.Ordinal));
 
     // One build (ADR 0034): a Debug build is held to the same rule.
     [Fact]
     public void ACaptureLineOutsideTheDevModeTypesIsAViolationInADebugBuildToo() =>
-        Assert.NotEmpty(Rules.NoDebugOnlyCallsOutsideDevMode(Plant.Compile(Rules.HookLayer, Lines +
+        Assert.NotEmpty(Rules.NoDevOnlyCallsOutsideDevMode(Plant.Compile(Rules.HookLayer, Lines +
             "public static class C { public static string M() => Metaphor.Core.CaptureLines.Locks(\"x\"); }")));
 
     [Fact]
     public void ACaptureLineInTheProbesPasses() =>
-        Assert.Empty(Rules.NoDebugOnlyCallsOutsideDevMode(Plant.CompileRelease(Rules.HookLayer, Lines +
+        Assert.Empty(Rules.NoDevOnlyCallsOutsideDevMode(Plant.CompileRelease(Rules.HookLayer, Lines +
             """
             namespace Metaphor.Hooks
             {

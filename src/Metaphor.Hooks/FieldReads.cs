@@ -277,7 +277,7 @@ internal sealed class FieldMemory(
     // The enemy's current HP, the u32 at [enemy+0x34e0]+0xc (fldChara::vf14, 0x645110, through 0x3e60f0, on game build
     // 548ddc95, Steam 18330018; docs/findings/field-enemy-strikes-and-notice-static.md), or null when unreadable. The
     // offsets are constants, compiled in, so without dev mode nothing calls a FieldEnemyState member
-    // (DebugOnlyFieldEnemyStateTests).
+    // (DevOnlyFieldEnemyStateTests).
     private static int? EnemyHp(nint unit) =>
         ModuleMemoryReader.ReadPointer(unit + FieldEnemyState.StatsOffset) is { } stats && stats != 0
             ? ModuleMemoryReader.ReadInt32(stats + FieldEnemyState.HpOffset)
