@@ -3,11 +3,12 @@ using System.Text.Json;
 
 namespace Metaphor.Features.Field;
 
-/// <summary>Hand-written descriptions of each field map (#698): our own text, written from play, in
+/// <summary>Hand-written descriptions of each field map (#698): our own text, written from play or drafted from the map
+/// data, in
 /// <c>data/fields/area-descriptions.json</c>, one section a chapter (ADR 0016). No game text is copied. A row is
 /// <c>{ "map": 137, "field": "f_0150_001", "place": "…", "description": "…" }</c>: <c>map</c> is the map id "where am
-/// I" reads, <c>field</c> and <c>place</c> are notes for the writer and never spoken, and an empty description means
-/// none yet. The format is in docs/contributors/how-to/write-an-area-description.md. The file is built into the
+/// I" reads, <c>field</c> and <c>place</c> are notes for the writer and never spoken, an empty description means
+/// none yet, and an optional <c>"draft": true</c> marks one drafted from the map data, not yet checked by ear. The format is in docs/contributors/how-to/write-an-area-description.md. The file is built into the
 /// assembly, so a test reads the one that ships.</summary>
 public sealed class AreaDescriptions
 {
@@ -22,21 +23,27 @@ public sealed class AreaDescriptions
 
     private readonly Dictionary<int, string> byMap;
     private readonly int[] maps;
+    private readonly HashSet<int> drafts;
 
-    private AreaDescriptions(Dictionary<int, string> byMap, int[] maps)
+    private AreaDescriptions(Dictionary<int, string> byMap, int[] maps, HashSet<int> drafts)
     {
         this.byMap = byMap;
         this.maps = maps;
+        this.drafts = drafts;
     }
 
     /// <summary>No descriptions.</summary>
-    public static AreaDescriptions Empty { get; } = new([], []);
+    public static AreaDescriptions Empty { get; } = new([], [], []);
 
     /// <summary>Every map the file lists, with a description or not.</summary>
     public IReadOnlyList<int> Maps => maps;
 
     /// <summary>The description of map <paramref name="mapId"/>, or null when it has none.</summary>
     public string? Of(int mapId) => byMap.TryGetValue(mapId, out var text) ? text : null;
+
+    /// <summary>Whether map <paramref name="mapId"/>'s row is marked <c>"draft": true</c>: written from the map data
+    /// rather than from play, waiting for a correction by ear. P says a draft like any other description.</summary>
+    public bool IsDraft(int mapId) => drafts.Contains(mapId);
 
     /// <summary>The file built into the assembly; empty when it breaks the schema, with its problem handed to
     /// <paramref name="problem"/>.</summary>
@@ -68,6 +75,7 @@ public sealed class AreaDescriptions
         var byMap = new Dictionary<int, string>();
         var listed = new List<int>();
         var chapters = new HashSet<int>();
+        var drafts = new HashSet<int>();
         foreach (var chapter in ObjectiveData.Lists(json, FileName, "chapters")["chapters"])
         {
             ObjectiveData.Only(chapter, FileName, "chapter", "maps");
@@ -102,9 +110,13 @@ public sealed class AreaDescriptions
                 {
                     byMap[map] = text;
                 }
+                if (row.TryGetProperty("draft", out var draft) && draft.ValueKind == JsonValueKind.True)
+                {
+                    drafts.Add(map);
+                }
             }
         }
-        return new(byMap, [.. listed]);
+        return new(byMap, [.. listed], drafts);
     }
 
     // A row's map id, after checking its keys and types.
@@ -114,7 +126,7 @@ public sealed class AreaDescriptions
         {
             throw ObjectiveData.Refused(FileName, "each map must be an object");
         }
-        ObjectiveData.Only(row, FileName, "map", "field", "place", "description");
+        ObjectiveData.Only(row, FileName, "map", "field", "place", "description", "draft");
         if (!row.TryGetProperty("map", out var id) || id.ValueKind != JsonValueKind.Number ||
             !id.TryGetInt32(out var map) || map < 0)
         {
@@ -130,6 +142,10 @@ public sealed class AreaDescriptions
             {
                 throw ObjectiveData.Refused(FileName, $"map {Number(map)}: {note} must be text");
             }
+        }
+        if (row.TryGetProperty("draft", out var draft) && draft.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+        {
+            throw ObjectiveData.Refused(FileName, $"map {Number(map)}: draft must be true or false");
         }
         return map;
     }
