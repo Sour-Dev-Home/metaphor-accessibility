@@ -14,7 +14,7 @@ namespace Metaphor.Hooks;
 /// its cursor inputs had no screen class (#685's comment of 2026-11-21: <c>screen=?</c>); its update moves the
 /// <c>CursorManager</c> whose pointer is at <c>+0x30</c>, so each call records the log as that manager's owner, as
 /// <see cref="DifficultySelectOwnerHook"/> does for the difficulty list, and so <see cref="MessageLogRowsMemory"/> finds
-/// the log from its cursor. One pointer read a call. In Debug builds it also logs the focused row's string lengths
+/// the log from its cursor. One pointer read a call. In dev mode it also logs the focused row's string lengths
 /// when the cursor moves, for the next session to check the rows' encoding (<c>[NEEDS VERIFICATION]</c>).</summary>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class MessageLogOwnerHook : IGameHook, IObserves3
@@ -25,7 +25,7 @@ internal sealed class MessageLogOwnerHook : IGameHook, IObserves3
 
     private readonly CursorOwners owners;
     private readonly MessageLog? log;
-    // The last (log, index) logged, so a Debug build logs a row once per move, not every frame.
+    // The last (log, index) logged, so dev mode logs a row once per move, not every frame.
     private long lastLogged = -1;
 
     public MessageLogOwnerHook(HookServices services)
@@ -52,7 +52,7 @@ internal sealed class MessageLogOwnerHook : IGameHook, IObserves3
         }
     }
 
-    // Debug builds only (the log is null in Release): bounded reads through ModuleMemoryReader. Lengths and counts only,
+    // Dev mode only (the log is null without it): bounded reads through ModuleMemoryReader. Lengths and counts only,
     // never the text: a row can hold the player's typed name.
     private void LogFocusedRow(MessageLog messageLogFile, nint messageLog, nint manager)
     {

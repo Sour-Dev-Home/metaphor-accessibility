@@ -64,7 +64,7 @@ public sealed class MemberLevelUps : ILayoutAnimationObserver, IBattleResultsObs
         this.time = time;
     }
 
-    /// <summary>Hears each level-up read (Debug builds); none when null. Numbers only.</summary>
+    /// <summary>Hears each level-up read (dev mode); none when null. Numbers only.</summary>
     public Action<string>? Log { get; init; }
 
     /// <inheritdoc/>

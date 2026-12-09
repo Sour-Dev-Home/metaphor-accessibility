@@ -4,7 +4,7 @@ using Metaphor.Core.Battle;
 
 namespace Metaphor.Hooks;
 
-/// <summary>Debug builds only (#253): looks for where the game keeps the battle target. In play on 2026-12-01 every
+/// <summary>Dev mode only (#253): looks for where the game keeps the battle target. In play on 2026-12-01 every
 /// target move played cursor cue 13 from code in <c>.text1</c>, and neither the target cursor's vtable slot 4 nor its
 /// layout's focus ran (docs/findings/battle-target-cursor-index-static.md). So on each cue 13 in a battle this snapshots
 /// the battle package and each enemy record the package hook last listed, and logs the 4-byte words that changed since
@@ -109,7 +109,7 @@ internal sealed class TargetMoveProbe(MessageLog log, IBattleScene scene)
     }
 }
 
-/// <summary>Debug builds only (#253): a unit's affinity to one element, <c>short (unit*, ushort archetype, int
+/// <summary>Dev mode only (#253): a unit's affinity to one element, <c>short (unit*, ushort archetype, int
 /// element, int flag)</c> at <c>0x3e45a0</c> in <c>.ecode</c> on build 548ddc95… (Steam build 18330018), a full
 /// function body (docs/findings/menu-values-party-unit-static.md; its arguments in
 /// docs/raw-sources/menu-values-session5-2026-11-17.md). Session 5 logged it 44 times while a target was
@@ -117,7 +117,7 @@ internal sealed class TargetMoveProbe(MessageLog log, IBattleScene scene)
 /// is, and the calling code: if it follows the cursor, the unit is the target and its caller leads to the target code.
 /// A unit is logged again only after <see cref="RepeatMilliseconds"/>, and no line within <see cref="GapMilliseconds"/>
 /// of the last, in case the game asks every frame. Only reads: the loader's adapter calls the original first and
-/// returns its result (rule 14). Never installs in a Release build.</summary>
+/// returns its result (rule 14). Never installs without dev mode.</summary>
 [GameHook(GameBuilds.Steam18330018, DevOnly = true)]
 internal sealed class UnitAffinityListener : IGameHook, IObserves4WithResult
 {

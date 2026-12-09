@@ -43,7 +43,7 @@ internal sealed class CriCueSetListener : IGameHook, IObserves3
 /// <summary>The UI-sound play, <c>0x92e3e0</c> in <c>.ecode</c> (a whole function, not a jump stub into
 /// <c>.text1</c>): <c>sound* (int id)</c>, which hands its id to the cue play <c>0x1493f30</c> and so to
 /// <c>criAtomExPlayer_SetCueId</c> as the cue (docs/findings/skip-menu-open-ui-sound.md). It hands the id to
-/// <see cref="GameCues"/>, so the cutscene's Skip? menu is said as it opens, in Release too (#809, the maintainer's
+/// <see cref="GameCues"/>, so the cutscene's Skip? menu is said as it opens, in every run (#809, the maintainer's
 /// decision of 2026-12-01: a signal outside <c>.text1</c>). Only reads a register: the loader's adapter guards Observe
 /// and calls the original unchanged (rule 14). With no feature hearing cues it does nothing.</summary>
 [GameHook(GameBuilds.Steam18330018)]

@@ -29,7 +29,7 @@ internal sealed class ObjectiveFallback(
     public ObjectiveAnswer? Answer(int map, (int A, int B) file, FieldPose pose, int row, bool route) =>
         StoryAnswer(map, file, pose, route) ?? ExitAnswer(map, file, pose, row);
 
-    /// <summary>The Debug log's part: " exits=collision_002->151/0@(9409,2300,-19199)[done 0x292e=0 open]" with the
+    /// <summary>The dev-mode log's part: " exits=collision_002->151/0@(9409,2300,-19199)[done 0x292e=0 open]" with the
     /// fallback: "off" with its setting off, "loading" or "unreadable"; then " leadsOn=&lt;volume&gt;" or "none" with a
     /// pose and a row; then " story=" and the guess's record with the story guess.</summary>
     public string Describe(int? map, (int A, int B)? file, FieldPose? pose, int? row) =>

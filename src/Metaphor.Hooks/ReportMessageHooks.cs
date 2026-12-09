@@ -12,10 +12,10 @@ namespace Metaphor.Hooks;
 /// hashed as a label, most likely a pointer to the label's name <c>[NEEDS VERIFICATION]</c>. Our reading of game build
 /// 548ddc95… (Steam build 18330018) in docs/findings/corner-advice-report-message-open-static.md; the name is ours.
 /// </summary>
-/// <remarks>A Release hook that only reads, so <see cref="CornerAdvice"/> can say the line (#587): the loader's adapter
-/// guards Observe and calls the original unchanged (rule 14), with all six arguments pointer-sized (rule 9). In a Release
-/// build with the setting off it reads nothing; otherwise 16 bytes at the key, then 16 bytes (kind 1) or a short string
-/// (kind 0) at its pointer. A Debug build also logs each open's kind and key.</remarks>
+/// <remarks>An always-on hook that only reads, so <see cref="CornerAdvice"/> can say the line (#587): the adapter
+/// guards Observe and calls the original unchanged (rule 14), with all six arguments pointer-sized (rule 9). Without dev
+/// mode, with the setting off it reads nothing; otherwise 16 bytes at the key, then 16 bytes (kind 1) or a short string
+/// (kind 0) at its pointer. Dev mode also logs each open's kind and key.</remarks>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class ReportMessageOpenHook : IGameHook, IObserves6
 {

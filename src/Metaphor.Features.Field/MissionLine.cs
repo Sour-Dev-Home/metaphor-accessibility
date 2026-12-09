@@ -45,7 +45,7 @@ public sealed class MissionLine
     /// through <paramref name="rows"/> (null when it can't be read), finds titles in <paramref name="messages"/> and
     /// cleans them with <paramref name="cleaner"/>, speaks through <paramref name="announcer"/>, keeps time by
     /// <paramref name="milliseconds"/>, speaks only while <paramref name="roaming"/> says the player roams the field,
-    /// writes each change's flag and label to <paramref name="log"/> when there is one (Debug builds), and reads the
+    /// writes each change's flag and label to <paramref name="log"/> when there is one (dev mode), and reads the
     /// field objectives through <paramref name="objectives"/> (null, or a null table, for none).</summary>
     public MissionLine(
         Func<int, bool?> storyFlag, Func<IReadOnlyList<MainMissionRow>?> rows, IMessageLookup messages,

@@ -8,7 +8,7 @@ namespace Metaphor.TrailMap;
 public sealed record WaypointProposal(
     long Ms, string Field, int Row, double X, double Z, string? After, string? Before, string Why, string? Led);
 
-/// <summary>Proposes waypoints from a Debug trail (#1593) for the maintainer to review; it never writes
+/// <summary>Proposes waypoints from a dev trail (#1593) for the maintainer to review; it never writes
 /// <c>waypoints.json</c>. Each stop or interaction just before a story flag change (a <c>flags</c> line) becomes a
 /// waypoint, and so does each F9 record; each is gated <c>after</c> the dungeon flag gained just before it on its row,
 /// and <c>before</c> the dungeon flag its own step set. Ordered by time; F7 and F8 marks are listed beside them.</summary>

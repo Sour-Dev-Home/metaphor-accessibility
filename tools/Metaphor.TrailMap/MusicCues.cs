@@ -10,7 +10,7 @@ public sealed record MusicCue(string Cue, IReadOnlyList<long> Plays, IReadOnlyLi
     public long Total => Plays.Sum();
 }
 
-/// <summary>The cue-to-area map from a Debug trail with the playthrough probes (#1615): each <c>bgm</c> line starts its
+/// <summary>The cue-to-area map from a dev trail with the playthrough probes (#1615): each <c>bgm</c> line starts its
 /// cue, which plays until the next <c>bgm</c> line, the trail's end, or a restart (time going back). The time between
 /// two lines goes to the earlier line's field, so each cue gets the fields where it played and for how long.</summary>
 public static class MusicCues

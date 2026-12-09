@@ -15,8 +15,8 @@ namespace Metaphor.Features.Menus;
 /// menu's own signals, its component's request and its layout's animation 4768, come only as it closes, and the
 /// Debug logs of 2026-11-29 paired every open with a Start press and cue 4 within 1 ms, and no other Start press with
 /// cue 4. So this goes by a side effect rather than the screen's identity (judgement rule 5): no game signal of the
-/// open is known. The cue comes from the UI-sound play in <c>.ecode</c>, a Release hook
-/// (docs/findings/skip-menu-open-ui-sound.md), so this speaks in Release builds too. Escape opened the menu with cue 4
+/// open is known. The cue comes from the UI-sound play in <c>.ecode</c>, a hook that ships in every build
+/// (docs/findings/skip-menu-open-ui-sound.md), so this speaks in every build too. Escape opened the menu with cue 4
 /// once in the 2026-12-01c log, and no other of 12 logged Escape presses had cue 4. The words are the mod's own;
 /// confirm is A on a pad or Space on the keyboard, as on the game-over screen (#623); B, Escape and C all go back
 /// (heard 2026-11-23). A mouse click opens the menu with no press (#1540, Debug log 2026-12-04b): there the movie

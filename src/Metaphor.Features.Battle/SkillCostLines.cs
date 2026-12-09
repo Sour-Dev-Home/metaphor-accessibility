@@ -35,7 +35,7 @@ public sealed class SkillCostLines
         this.on = on;
     }
 
-    /// <summary>A Debug build's log of each row's lookup, once a serial: its label, the skill id and the raw cost, for
+    /// <summary>Dev mode's log of each row's lookup, once a serial: its label, the skill id and the raw cost, for
     /// the by-ear check against the screen. None, when not set.</summary>
     public Action<string>? Log { get; init; }
 

@@ -83,7 +83,7 @@ public sealed class BattleModule : IFeatureModule
         context.Find<BattleListAdditions>()?.AddEnemies(serial => affinities.Analysed(serial, hitLines.AllEnemies()));
         // "Battle!" at a non-ambush start (#696), testing; observed before the start stun so it is said first.
         context.Layouts.Observe(new BattleBeginsLine(context.Output(BattleFeature.BattleBegins).Reader));
-        // Debug builds only: each battle's start, enemies and results for the field's trail (#1586).
+        // Dev mode only: each battle's start, enemies and results for the field's trail (#1586).
         var encounter = PlaythroughEvents.In(context) is { } happenings
             ? new EncounterLog(happenings, units, context.ItemName)
             : null;
@@ -176,7 +176,7 @@ public sealed class BattleModule : IFeatureModule
             turnLine = new TurnLine(turnIcons, context.BattleScene, context.Output(BattleFeature.BattleTurnLine).Reader,
                 TimeProvider.System)
             {
-                // A Debug build logs each icon change read, for #254's unsaid mid-turn gain.
+                // Dev mode logs each icon change read, for #254's unsaid mid-turn gain.
                 Log = log is null ? null : text => log.Requested("BattleTurnIcons", text),
                 GainsOn = () => settings.Current.IsOn(BattleFeature.BattleTurnGains),
                 // #1449: a turn's start ends the last action, whose line it waits behind; an ambush's first enemy
@@ -210,7 +210,7 @@ public sealed class BattleModule : IFeatureModule
         context.Layouts.Observe(new BattleEndLine(context.Output(BattleFeature.BattleEnd).Reader));
         BattleResultsWiring.Register(context, hitLines, encounter);
         var battleBindings = settings.Live(BattleBindings.From);
-        // The status key acts only in a battle (#631); a Debug build logs the scene each press read.
+        // The status key acts only in a battle (#631); dev mode logs the scene each press read.
         var status = new BattleStatus(
             context.BattleParty, hitLines, context.BattleScene, battleSpeech, battleBindings, TimeProvider.System)
         {
@@ -246,7 +246,7 @@ public sealed class BattleModule : IFeatureModule
                 ? partyKeys.HeldShoulders()
                 : 0);
         // The enemy HP keys (#767): K, J and L, and LB with the D-pad, each its own testing feature on top of the hits,
-        // so the game keeps F and R3; the menu controls take a key first while a battle list is shown. A Debug build
+        // so the game keeps F and R3; the menu controls take a key first while a battle list is shown. Dev mode
         // logs each all-enemies press's enemy records for the target read.
         // The target cursor's enemy (#253), testing, which the keys start from.
         // The enemy it moves to is said (#253), testing, from the same reports: no other write to the game.

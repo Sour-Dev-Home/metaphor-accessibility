@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Metaphor.Core;
 
-/// <summary>The 4-byte words that changed between two snapshots of one object, for Debug probes that look for the
+/// <summary>The 4-byte words that changed between two snapshots of one object, for dev-mode probes that look for the
 /// field following a game event (the target cursor, #253).</summary>
 public static class WordDiff
 {

@@ -93,7 +93,7 @@ public static class SettingsPage
 
         A feature that needs a by-ear check can ship while it is still being tested. Its default is shown as `testing, off`
         below: in a normal install it stays off until you set it to `true`, and it turns on by default in the release after
-        the check passes. Release builds never turn it on for you. For a contributor, a by-ear session
+        the check passes. A release never turns it on for you. For a contributor, a by-ear session
         (`scripts/dev/session.ps1 deploy` or `run`) turns every testing feature on for that session only and never edits your
         `settings.json`; a value you set in the file still wins. Passing the check is a one-line pull request that removes
         `Testing = true` from the feature's `[SettingKey]` in its project's feature enum, which this page is generated from.
@@ -235,8 +235,8 @@ public static class SettingsPage
         | `field.walkKey` | Starts or stops auto-walk toward the guidance beep (testing: `autoWalk`). | `"H"` |
         | `field.walkButton` | With the held button: the same. | `"Y"` |
         | `field.moveUpKey`, `field.moveLeftKey`, `field.moveDownKey`, `field.moveRightKey` | The game's movement keys, which auto-walk presses with no controller (testing: `keyboardWalk`). Set them to the game's own if you changed those. | `"W"`, `"A"`, `"S"`, `"D"` |
-        | `field.identifyKey` | Debug builds only: logs the nearest thing for the names table. | `"I"` |
-        | `field.recordWaypointKey` | Debug builds only: logs a `waypoints.json` entry for the current objective where you stand. | `"F9"` |
+        | `field.identifyKey` | For the mod's developers; does nothing in a player's install. Logs the nearest thing for the names table. | `"I"` |
+        | `field.recordWaypointKey` | For the mod's developers; does nothing in a player's install. Logs a `waypoints.json` entry for the current objective where you stand. | `"F9"` |
         | `report.markKey` | Writes a marker to the report log. | `"F8"` |
         | `report.markButtons` | Held for 1 second on the pad to write the same marker. | `"LT+RT+Start"` |
         | `menus.settingsMenuKey` | Opens or closes the mod's settings menu (testing: `settingsMenu`). | `"F2"` |

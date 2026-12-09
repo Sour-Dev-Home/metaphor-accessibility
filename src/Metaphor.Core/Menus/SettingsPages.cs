@@ -43,10 +43,10 @@ public static class SettingsPages
     /// <c>+0x4d0</c> (docs/findings/settings-screens-inventory-static.md). The container reaches its data through a
     /// virtual call; the sessions' dumps read as the dwords inline from <c>+0x10</c> here (<see cref="SettingValues"/>,
     /// <c>[NEEDS VERIFICATION]</c> in the exe). The hook reads <see cref="WorkingCopyLength"/> bytes from here on a
-    /// page, for its values (#96) and, in Debug, a log of which bytes change (#558's check 2).</summary>
+    /// page, for its values (#96) and, in dev mode, a log of which bytes change (#558's check 2).</summary>
     public const int WorkingCopyOffset = 0x4c8;
 
-    /// <summary>How many bytes the Debug log dumps: the container's header and, if its data is inline, about 60 IDs
+    /// <summary>How many bytes the dev-mode log dumps:the container's header and, if its data is inline, about 60 IDs
     /// (the PC settings go up to 49).</summary>
     public const int WorkingCopyLength = 0x100;
 
@@ -54,12 +54,12 @@ public static class SettingsPages
     /// (docs/findings/settings-screens-inventory-static.md).</summary>
     public const string KeyConfigClass = "ConfigMenuChoiceKeyConfig@ope@ui@app";
 
-    /// <summary>Where the Debug log dumps Key Configuration's choice from (#564): its <c>vf41</c> (<c>0x7fb690</c>)
+    /// <summary>Where the dev-mode log dumps Key Configuration's choice from (#564): its <c>vf41</c> (<c>0x7fb690</c>)
     /// branches on a byte at <c>+0x908</c> and a mode at <c>+0x914</c> (docs/findings/settings-screens-inventory-static.md).
     /// Which marks "waiting for a key" is <c>[NEEDS VERIFICATION]</c>; a session's dumps settle it.</summary>
     public const int KeyConfigStateOffset = 0x900;
 
-    /// <summary>How many bytes the Debug log dumps from <see cref="KeyConfigStateOffset"/>: both fields and their
+    /// <summary>How many bytes the dev-mode log dumps from <see cref="KeyConfigStateOffset"/>: both fields and their
     /// neighbours.</summary>
     public const int KeyConfigStateLength = 0x20;
 

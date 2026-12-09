@@ -7,7 +7,7 @@ namespace Metaphor.Core.Messages;
 /// is 0x28 bytes, its first <c>u32</c> a value and its byte at <c>+0x20</c> the tag, 1 for an int
 /// (docs/findings/battle-banner-name-variable-static.md, build 548ddc95…, Steam build 18330018). That a Royal Virtue
 /// rise's amount is a tag 1 int in the slot its line names is <c>[NEEDS VERIFICATION]</c>: no session has logged a
-/// rise, so a Debug build logs each slot with the shown line (<see cref="Describe"/>).</summary>
+/// rise, so dev mode logs each slot with the shown line (<see cref="Describe"/>).</summary>
 public static class MessageVariables
 {
     /// <summary>How many slots there are.</summary>

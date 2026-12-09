@@ -113,7 +113,7 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// given.</summary>
     public IBattleParty? PartySlots { get; init; }
 
-    /// <summary>Where the Debug build's <c>party-row</c> probe lines go (#1101); none when null.</summary>
+    /// <summary>Where dev mode's <c>party-row</c> probe lines go (#1101); none when null.</summary>
     public Action<string>? Log { get; init; }
 
     /// <summary>Whether the details key says the focused Tactics option's description, from its setting; on when not
@@ -336,7 +336,7 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
 
     private PartyMember? Member(int unit) => unit == GallicaUnit ? null : PartySlots?.Member(unit);
 
-    // #1101's session probe (Debug builds, whose message log is the only Log): a row's name label, the unit read from
+    // #1101's session probe (dev mode, whose message log is the only Log): a row's name label, the unit read from
     // it and what its record said, when that changed for the row since its last line.
     private void LogRow(int row, string? label, int? unit, IReadOnlyList<string?> says)
     {

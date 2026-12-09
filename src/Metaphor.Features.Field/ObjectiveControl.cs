@@ -21,7 +21,7 @@ internal sealed class ObjectiveControl(
         }
     }
 
-    /// <summary>The Debug record key (#652, #1097): writes <see cref="ObjectiveGuide.Record"/>'s line for the current map
+    /// <summary>The dev-mode record key (#652, #1097): writes <see cref="ObjectiveGuide.Record"/>'s line for the current map
     /// and the player's position to <paramref name="write"/>, and returns what to say. A read that throws is the caller's
     /// to catch.</summary>
     public string Record(Action<string> write)

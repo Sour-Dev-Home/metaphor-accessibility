@@ -12,8 +12,8 @@ namespace Metaphor.Hooks;
 /// docs/findings/save-slot-row-level-and-place-static.md; it is a whole <c>.ecode</c> function with its own prologue,
 /// not a stub into <c>.text1</c>. Every argument is observed pointer-sized (rule 9); only <c>out</c> is read.
 /// The record's layout is not yet checked in memory <c>[NEEDS VERIFICATION]</c>. It feeds the save lists' rows, so it
-/// ships in Release as it runs in Debug (the maintainer's direction on #1788); its log line stays Debug-only (the
-/// message log is null in Release).</summary>
+/// ships in every build as it runs in dev mode (the maintainer's direction on #1788); its log line stays dev-mode only
+/// (the message log is null without it).</summary>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class SaveSlotRowHook : IGameHook, IObserves4WithResult
 {

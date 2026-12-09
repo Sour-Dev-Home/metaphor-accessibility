@@ -18,7 +18,7 @@ namespace Metaphor.Hooks;
 // and its code in the list. The pad hook also hands
 // the frame the sticks the original wrote after the mask, and writes back the ones a stick control changed (#701, #184): a stick at rest, or the left stick pushed for auto-walk,
 // each axis within the original's 0 to 255. WriteProcessMemory fails instead of faulting, but it also writes through read-only pages,
-// so it is safe only on memory known to be the game's own writable data, never on an arbitrary pointer. In Debug builds
+// so it is safe only on memory known to be the game's own writable data, never on an arbitrary pointer. In dev mode
 // each change of a read is logged, as #58's input spike did (numbers only, no game text). The functions, their arguments
 // and the names (ours) are in docs/raw-sources/input-route-2026-11-16.md; the layout of what they write is in
 // docs/raw-sources/pad-and-keyboard-state-2026-11-16.md.

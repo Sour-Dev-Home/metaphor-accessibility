@@ -9,7 +9,7 @@ namespace Metaphor.Hooks;
 /// docs/raw-sources/field-state-and-map-2026-11-16.md) is loaded by the <c>mov rcx,[rip+disp32]</c> (7 bytes) at
 /// <c>+0xd</c> of <c>0x522db0</c>, an <c>.ecode</c> function the loader locates by its signature and only reads, never
 /// hooks or calls (docs/findings/battle-scene-signal-static.md). Game build 548ddc95… (Steam build 18330018). Every read
-/// goes through <see cref="ModuleMemoryReader"/>; nothing is written. A Debug build logs each answer with the class it
+/// goes through <see cref="ModuleMemoryReader"/>; nothing is written. Dev mode logs each answer with the class it
 /// read, for the by-ear check of #631.</summary>
 internal sealed class BattleSceneRead : IReadsGlobal, IBattleScene
 {
@@ -26,7 +26,7 @@ internal sealed class BattleSceneRead : IReadsGlobal, IBattleScene
     // Set once by the loader before any hook goes live; a pointer-sized field is read and written whole.
     private nint rootGlobal;
 
-    /// <summary>Where a Debug build logs each answer; null for none.</summary>
+    /// <summary>Where dev mode logs each answer; null for none.</summary>
     public MessageLog? Log { get; set; }
 
     /// <summary>The battle package's update (#1254), beaten by <see cref="BattlePackageUpdateHook"/>: a battle with no

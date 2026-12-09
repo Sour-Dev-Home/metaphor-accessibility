@@ -17,7 +17,7 @@ public interface IMapToWorld
     /// null when there is no conversion there.</summary>
     (float X, float Z)? ToWorld(MapSpot spot, int x, int y);
 
-    /// <summary>Which conversion <paramref name="spot"/> gets, for the Debug log: numbers and words, no spaces.</summary>
+    /// <summary>Which conversion <paramref name="spot"/> gets, for the dev-mode log: numbers and words, no spaces.</summary>
     string Describe(MapSpot spot);
 }
 

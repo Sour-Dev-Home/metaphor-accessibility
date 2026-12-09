@@ -213,7 +213,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     /// purse's rise settles, and the rise (<see cref="PartyExp.Awarded"/>) is said in the purse's line. The 2026-12-01
     /// capture logged the units' EXP rise 447 ms before the purse's line was said, so inside its settle
     /// (docs/raw-sources/battle-exp-capture-by-ear-2026-12-01.md); that it always lands before the settle ends is
-    /// <c>[NEEDS VERIFICATION]</c>, and the Debug log's <c>exp=</c> shows when it didn't. None when unset.</summary>
+    /// <c>[NEEDS VERIFICATION]</c>, and the dev-mode log's <c>exp=</c> shows when it didn't. None when unset.</summary>
     public IPartyExp? Party { get; init; }
 
     /// <summary>Whether the results screen's own numbers make the line (<see cref="BattleFeature.BattleResultsScreen"/>,
@@ -226,7 +226,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     /// <see cref="ScreenAloneMilliseconds"/> after the screen when no "Victory" comes; once a screen
     /// (<see cref="SameScreenMilliseconds"/>), and the purse's rise that follows says nothing. The screen's
     /// <paramref name="spoils"/> (#166) follow the line, named by <see cref="Spoils"/>, which hears the names the
-    /// screen's fill fetches, so the line waits at least <see cref="SpoilNames.WatchMilliseconds"/> for them. A Debug build logs them either way.</summary>
+    /// screen's fill fetches, so the line waits at least <see cref="SpoilNames.WatchMilliseconds"/> for them. Dev mode logs them either way.</summary>
     public void Opened(BattleResultNumbers numbers, IReadOnlyList<BattleSpoil>? spoils = null)
     {
         // The battle is over: the last action's line goes first, not after the level-up screens.
@@ -299,7 +299,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     /// </summary>
     public Func<bool> On { get; init; } = () => true;
 
-    /// <summary>Hears the table's values beside the purse's (Debug builds), to check whether the results screen scales
+    /// <summary>Hears the table's values beside the purse's (dev mode), to check whether the results screen scales
     /// them, and when the results line is said; none when null.</summary>
     public Action<string>? Log { get; init; }
 

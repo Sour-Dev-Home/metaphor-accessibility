@@ -17,7 +17,7 @@ namespace Metaphor.Features.Field;
 /// time of day, which the script getters <c>GetCalendarDay</c>, <c>GetCalendarDow</c> and <c>GetCalendarTime</c> read
 /// (docs/findings/calendar-date-time-and-quests-static.md); the weekday and time words are the game's own
 /// <c>System_General_Week_</c> and <c>_Time_</c> labels, as the save slots say them. [NEEDS VERIFICATION] by ear: that
-/// <c>G+0x311f0</c> changes as the panel's time of day does; the Debug log writes each read said, with its values. The
+/// <c>G+0x311f0</c> changes as the panel's time of day does; the log writes each read said, with its values. The
 /// temperature and weather are left out: their getters compute them from tables (<c>0x72a5c0</c>, <c>0x72a8d0</c>), with
 /// no field of their own to read.</remarks>
 [FeatureSetting<FieldFeature>(FieldFeature.HudDate)]
@@ -43,7 +43,7 @@ public sealed class HudDate : IInputControls, IScreenObserver
     /// <param name="announcer">Where the date is said, behind its setting.</param>
     /// <param name="roaming">The free-roam gate.</param>
     /// <param name="milliseconds">The clock.</param>
-    /// <param name="log">The Debug log, or null.</param>
+    /// <param name="log">The dev-mode log, or null.</param>
     public HudDate(
         IGameCalendar calendar, IMessageLookup messages, TextCleaner cleaner, IAnnouncer announcer,
         FreeRoamGate roaming, Func<long> milliseconds, Action<string>? log = null)

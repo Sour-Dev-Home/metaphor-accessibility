@@ -241,7 +241,7 @@ public sealed class GameNames
     public const string StandIn = "name";
 
     /// <summary>As <see cref="Placeholder"/>, but a name tag whose read fails says <see cref="StandIn"/> and its tag
-    /// and arguments go to <paramref name="missing"/> (Debug builds' log), rather than being dropped. Null for a key
+    /// and arguments go to <paramref name="missing"/> (dev mode's log), rather than being dropped. Null for a key
     /// that isn't a name tag's.</summary>
     public string? PlaceholderOrStandIn(string key, string arguments, Action<string, string>? missing)
     {

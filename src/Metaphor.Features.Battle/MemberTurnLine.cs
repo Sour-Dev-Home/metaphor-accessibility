@@ -83,7 +83,7 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
     /// a panel shows or while no hit has shown it. Read at call time, so a later hit's max counts.</summary>
     public int? ActingMaxHp() => Volatile.Read(ref actingUnit) is var unit and >= 0 ? party.Member(unit)?.HpMax : null;
 
-    /// <summary>Told each change of the panel's state and member, for a Debug build's log; null logs nothing.</summary>
+    /// <summary>Told each change of the panel's state and member, for dev mode's log; null logs nothing.</summary>
     public Action<string>? Log { get; init; }
 
     /// <summary>Told each time a member's command panel shows, said or not (#1449: it ends the action before it). None

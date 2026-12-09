@@ -5,8 +5,8 @@ using Metaphor.Core.Messages;
 namespace Metaphor.Hooks;
 
 // Message events (#52, #56, #82, #86): one hook per game function decodes each call once and hands the event to
-// HookServices.Messages, whose observers keep compiled messages, speak requested lines and opened choices and, in Debug
-// builds, log them.
+// HookServices.Messages, whose observers keep compiled messages, speak requested lines and opened choices and, in dev
+// mode, log them.
 // The loader's adapter passes every call through unchanged (#88).
 
 /// <summary>Reports each message file the game compiles. Signature and argument shape are MF.Toolkit's
@@ -71,7 +71,7 @@ internal sealed class DialogueLineHook : IGameHook, IObserves3
 /// line's label at <c>+0x98</c>. The function, the block and the name (ours) are in
 /// docs/raw-sources/msg-window-show-line-2026-11-20.md, game build 548ddc95… (Steam build 18330018). Only those 20
 /// bytes and the five message variables' slots (#1720, <see cref="DialogueWindowPointer.ReadMessageVariable"/>) are
-/// read; in Debug builds each call is logged as a <c>request</c> record with the kind, hash and non-empty slots, no
+/// read; in dev mode each call is logged as a <c>request</c> record with the kind, hash and non-empty slots, no
 /// text.</summary>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class DialogueShownLineHook : IGameHook, IObserves3
@@ -110,7 +110,7 @@ internal sealed class DialogueShownLineHook : IGameHook, IObserves3
     }
 
     // The message variables as the line is shown, for a Royal Virtue rise's amount (#1720): each slot's int under tag
-    // 1, and in a Debug build every non-empty slot for the log, which pins where a rise keeps its amount
+    // 1, and in dev mode every non-empty slot for the log, which pins where a rise keeps its amount
     // (MessageVariables, [NEEDS VERIFICATION]). A slot that can't be read is null and unlogged.
     private (int?[]? Numbers, string Slots) ReadVariables()
     {

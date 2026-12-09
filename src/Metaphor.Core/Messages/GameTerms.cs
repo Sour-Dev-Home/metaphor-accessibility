@@ -144,7 +144,7 @@ public sealed partial class GameTerms
     private readonly Func<int, int?> variables;
 
     /// <param name="files">The compiled files a pinned tag's number is a position in.</param>
-    /// <param name="missing">Told the tag and its arguments each time one says its stand-in (Debug builds' log).</param>
+    /// <param name="missing">Told the tag and its arguments each time one says its stand-in (dev mode's log).</param>
     /// <param name="unknowns">Told each tag and arguments said as a stand-in, as an <c>icon</c> or a <c>tag</c>, which
     /// it writes once a session (#824).</param>
     /// <param name="buttons">The device the game draws button icons for, asked at each button icon (#109): on a
@@ -153,7 +153,7 @@ public sealed partial class GameTerms
     /// <param name="moreTerms">Whether class, enemy and virtue tags say their names, asked at each such tag (#108):
     /// the dialogue's testing setting. Off, or none given, a class says "class" and the others say nothing, as before.
     /// </param>
-    /// <param name="padIcon">Told each button icon's arguments, pinned or not (Debug builds' binding probe, #1229).
+    /// <param name="padIcon">Told each button icon's arguments, pinned or not (dev mode's binding probe, #1229).
     /// </param>
     /// <param name="bindings">The game's live action bindings, asked at each pinned button icon (#1229): the icon says
     /// the button now bound to the action whose default it is. Null, or none given or unreadable, says the default.

@@ -17,7 +17,7 @@ public static class NpcPrompt
     /// main c793b913, game build 548ddc95…, Steam 18330018) every person the nearby log listed as "Something to
     /// examine" logged <c>prompt=4</c>, and two people said that way in reach showed "Listen" on screen, but no prompt
     /// was logged for those two. That 4 is "Listen", and no "Check", is [NEEDS VERIFICATION]
-    /// (docs/findings/field-npc-prompt-type-static.md); the reach callout's Debug log prints it.</summary>
+    /// (docs/findings/field-npc-prompt-type-static.md); the reach callout's dev-mode log prints it.</summary>
     public const int Listen = 4;
 
     // Per kind: where the person keeps its row, the table in the field database, and the row's type.

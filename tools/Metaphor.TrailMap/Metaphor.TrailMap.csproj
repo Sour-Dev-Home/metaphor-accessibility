@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The trail map (#1586): reads a Debug session's trail.txt and writes each map's points and events and the
+  <!-- The trail map (#1586): reads a dev session's trail.txt and writes each map's points and events and the
        map-link graph as Markdown. A local tool, never shipped in the mod. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

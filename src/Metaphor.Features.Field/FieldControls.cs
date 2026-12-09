@@ -71,7 +71,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
     /// <summary>Field controls on <paramref name="bindings"/> that read <paramref name="field"/>, name the place through
     /// <paramref name="place"/>, speak through <paramref name="announcer"/>, guide on <paramref name="cues"/>, keep time
     /// by <paramref name="milliseconds"/> and write what each press read, as numbers, to <paramref name="log"/> when
-    /// there is one (Debug builds, which alone have the identify key), name things by <paramref name="names"/>, and
+    /// there is one (dev mode, which alone has the identify key), name things by <paramref name="names"/>, and
     /// run <paramref name="reach"/>'s check on each keyboard read when there is one (#644). "Where am I" ends with
     /// <paramref name="mission"/>'s current mission when there is one (#658). With a log and
     /// <paramref name="storyFlag"/>, its record also lists the main-mission flags (<see cref="MainMissionFlags"/>).
@@ -103,8 +103,8 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
     /// record. <paramref name="strikes"/>' check runs on each keyboard read when there is one (#696), and it takes each
     /// made pad read and mouse press, for the player's attack (#1154). The beep is placed
     /// by <paramref name="placement"/> (#903, #650). <paramref name="nearbyRadius"/> gives the list's radius in game
-    /// units on each use (#931); <see cref="Nearby.Radius"/> when null. With <paramref name="recordWaypoint"/> (Debug
-    /// builds) and an objective, the record key writes <see cref="ObjectiveGuide.Record"/>'s line to it (#652, #1097);
+    /// units on each use (#931); <see cref="Nearby.Radius"/> when null. With <paramref name="recordWaypoint"/> (dev
+    /// mode) and an objective, the record key writes <see cref="ObjectiveGuide.Record"/>'s line to it (#652, #1097);
     /// without one the key reaches the game. "Where am I" ends with <paramref name="date"/>'s line while
     /// <see cref="FieldFeature.HudDate"/> is on (#192). While <paramref name="fieldIdle"/> reads true (the game's own
     /// free roam, before the gates) a held key of a feature that is on is kept from the game even with the gate shut, so

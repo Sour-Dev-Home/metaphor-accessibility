@@ -33,7 +33,7 @@ internal static class RowReadLimits
     /// holds 1536 records (ShopRows, same build); a row read is a record's first 12 bytes.</summary>
     internal static RowLimit Shop { get; } = new(0x2d4e0, 1536, 0xc);
 
-    /// <summary>The cursor hook's reads at fixed offsets Core names in a screen's owner (#1397): modes, Debug owner
+    /// <summary>The cursor hook's reads at fixed offsets Core names in a screen's owner (#1397): modes, dev-mode owner
     /// states, the shop quantity box, the Calendar month, a settings page's working copy, the level-up screen, Key
     /// Configuration's fields and cells, and battle's item rows. The furthest real read ends at 0x44c0, battle's item
     /// list's logged span (game build 548ddc95…, Steam 18330018), inside the same 32 KiB as <see cref="Lists"/>; the

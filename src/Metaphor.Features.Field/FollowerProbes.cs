@@ -6,7 +6,7 @@ using Pairs = System.Collections.Generic.List<System.Collections.Generic.KeyValu
 
 namespace Metaphor.Features.Field;
 
-/// <summary>Debug builds with the playthrough probes' opt-in only (#196): the candidate bytes for a follower's absence,
+/// <summary>Dev mode with the playthrough probes' opt-in only (#196): the candidate bytes for a follower's absence,
 /// the value of each node in the follower manager's map (<see cref="FollowerMapWalk"/>), raised as events for the
 /// field's trail so a by-ear session can match one byte to the followers the game shows as unavailable. Speaks nothing.
 /// <list type="bullet">
@@ -49,7 +49,7 @@ public sealed class FollowerProbes : IScreenObserver
     }
 
     /// <summary>The Followers list opened: every node is raised at once.</summary>
-    [SuppressMessage("Design", "CA1031", Justification = "A Debug probe must never reach the game.")]
+    [SuppressMessage("Design", "CA1031", Justification = "A dev-mode probe must never reach the game.")]
     public void Observe(ScreenEvent change)
     {
         ArgumentNullException.ThrowIfNull(change);
@@ -78,7 +78,7 @@ public sealed class FollowerProbes : IScreenObserver
     }
 
     /// <summary>Reads, when due, each node whose value changed since the last read and raises it.</summary>
-    [SuppressMessage("Design", "CA1031", Justification = "A Debug probe must never reach the game.")]
+    [SuppressMessage("Design", "CA1031", Justification = "A dev-mode probe must never reach the game.")]
     public void Poll()
     {
         lock (gate)

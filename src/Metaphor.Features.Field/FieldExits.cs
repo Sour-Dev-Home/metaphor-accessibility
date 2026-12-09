@@ -210,7 +210,7 @@ public static class FieldExits
         return leading.MinBy(exit => ((exit.X - x) * (exit.X - x)) + ((exit.Z - z) * (exit.Z - z)));
     }
 
-    /// <summary>The exits as the Debug log writes them: <c>collision_002->151/0@(9409,2300,-19199)</c>, with each flag
+    /// <summary>The exits as the log writes them: <c>collision_002->151/0@(9409,2300,-19199)</c>, with each flag
     /// and its state and whether the exit is open when <paramref name="flag"/> is given, as
     /// <c>[need 0x1168=1 done 0x1929=0 open]</c>; space-separated, or <c>none</c>.</summary>
     public static string Describe(IEnumerable<FieldExit> exits, Func<int, bool?>? flag = null)

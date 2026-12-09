@@ -7,7 +7,7 @@ namespace Metaphor.Features.Battle;
 
 /// <summary>Says the enemy the target cursor moves to (#253): "Second enemy, about 6 eighths left, 2 of 3", the enemy HP keys'
 /// line with "n of total" (<c>speech.positions</c>), cutting off the line before (ADR 0023). It hears the slot a target
-/// hook reports (<see cref="TargetedEnemy.Then"/>; none does yet, the Debug target probes look for the read) and maps it
+/// hook reports (<see cref="TargetedEnemy.Then"/>; none does yet, the dev-mode target probes look for the read) and maps it
 /// to the battle's enemy list
 /// (<see cref="BattleTargetSlot"/>), so it needs <c>battleEnemyList</c>; a slot past the list says nothing. The game
 /// may report the same slot every frame, so a report is said only when the cursor, its slot or the battle changed, or

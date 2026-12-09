@@ -12,8 +12,8 @@ namespace Metaphor.Features.Battle;
 /// screen's line fill, in the order fetched, once each. Safe to call from several threads.</summary>
 /// <remarks>Build 548ddc95… (Steam build 18330018): the fill gives each item row its ID through <c>0xb26210</c>, whose
 /// name lookup runs through code the disassembler doesn't read (docs/findings/battle-results-screen-spoils-static.md).
-/// That it fetches the names by serial as the fill runs, in the rows' order, is <c>[NEEDS VERIFICATION]</c>: a Debug
-/// build logs what was heard. When the names heard don't match the items one for one, none of them is used.</remarks>
+/// That it fetches the names by serial as the fill runs, in the rows' order, is <c>[NEEDS VERIFICATION]</c>: dev mode
+/// logs what was heard. When the names heard don't match the items one for one, none of them is used.</remarks>
 public sealed class SpoilNames : ISerialResolveObserver
 {
     /// <summary>How long after the fill starts a name is heard: the fill runs in one call.</summary>

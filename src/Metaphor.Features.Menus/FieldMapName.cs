@@ -11,7 +11,7 @@ namespace Metaphor.Features.Menus;
 /// </summary>
 /// <remarks>On build 548ddc95 the strip (<c>field::map::Name</c>) stores the place's id, then composes its name from
 /// three messages in code the mod can't read; the text comes from the composed result as far as a probe finds it, which
-/// is not yet seen in play (docs/findings/travel-map-destination-text-static.md). The Debug build's probe only logs it
+/// is not yet seen in play (docs/findings/travel-map-destination-text-static.md). Dev mode's probe only logs it
 /// (#1788), so every build says the name "where am I" knows for the id instead
 /// (docs/findings/field-map-strip-set-place-release-static.md).
 /// </remarks>

@@ -7,7 +7,7 @@ namespace Metaphor.Core;
 
 /// <summary>The capture probes' message-log lines: dev-mode-only probes that log what a by-ear session needs to pin a
 /// blocked issue's read (#693, #949, #950, #702, #930, #809, #253, #199, #937, #935, #1092, #1091). Numbers and class names only, no game text.
-/// Each line starts with its probe's name, which the session checklist names. Dev mode only: in a Release build only
+/// Each line starts with its probe's name, which the session checklist names. Dev mode only: without it only
 /// the hook layer's capture probes call this type (<c>Rules.DebugOnlyTypes</c> in the architecture tests). Every offset
 /// is a static lead on game build 548ddc95… (Steam build 18330018) and <c>[NEEDS VERIFICATION]</c> until a session
 /// reads it; each one's source is cited where the hook layer reads it (<c>CaptureProbes</c>).</summary>

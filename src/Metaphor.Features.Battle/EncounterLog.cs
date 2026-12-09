@@ -5,7 +5,7 @@ using Metaphor.Core.Menus;
 
 namespace Metaphor.Features.Battle;
 
-/// <summary>Debug builds only (#1586): each battle for the field's trail, from what the battle features already hear.
+/// <summary>Dev mode only (#1586): each battle for the field's trail, from what the battle features already hear.
 /// The start wipe is a <c>battle</c> event, <c>ambush</c> for <see cref="BattleStartLine.AmbushAnimation"/> and
 /// <c>not-ambush</c> for <see cref="BattleBeginsLine"/>'s two, with the wipe's number; what tells a first strike, a
 /// noticed start or a Squad Battle apart isn't read, so it isn't logged. A new battle package's enemy list is an

@@ -8,7 +8,7 @@ namespace Metaphor.Features.Field;
 public delegate float? EdgeDistance(Vector3 position, Vector2 heading, float maxDistance);
 
 /// <summary>One map's walls: the <paramref name="Distance"/> to them and the cell a probe at a position starts from
-/// (<paramref name="Start"/>, as <see cref="WalkGraph.WallStart"/>), for the Debug log; and whether a ground point is
+/// (<paramref name="Start"/>, as <see cref="WalkGraph.WallStart"/>), for the log; and whether a ground point is
 /// open floor (<paramref name="Open"/>, for the map cursor, #877), null when not known.</summary>
 public sealed record NavEdges(EdgeDistance Distance, Func<Vector3, NavCell?> Start, Func<Vector3, bool>? Open = null)
 {

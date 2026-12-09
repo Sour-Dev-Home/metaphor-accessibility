@@ -3,7 +3,7 @@ using System.Buffers.Binary;
 namespace Metaphor.Core;
 
 /// <summary>The session probes' reads behind <see cref="CaptureLines"/> (#1061), taking the hook layer's memory reads
-/// as functions so they are tested here. Dev mode only: in a Release build only the hook
+/// as functions so they are tested here. Dev mode only: without it only the hook
 /// layer's capture probes call this type (<c>Rules.DebugOnlyTypes</c> in the architecture tests).</summary>
 public static class CaptureReads
 {
@@ -38,8 +38,8 @@ public static class CaptureReads
 /// <paramref name="capture"/> a <see cref="CaptureLines.Archetypes"/> line when that unit's read differs from its last.
 /// The Equipment character list's R3 is the only reader (<c>MemberRanks</c>), so a line follows a press. The bytes are
 /// the ones <see cref="ArchetypeRank"/> reads, from unit <c>+0x94</c> (docs/findings/menu-values-party-unit-static.md,
-/// section 6, game build 548ddc95…, Steam 18330018), <c>[NEEDS VERIFICATION]</c> until the session reads them. Debug
-/// builds only (<c>Rules.DebugOnlyTypes</c>).</summary>
+/// section 6, game build 548ddc95…, Steam 18330018), <c>[NEEDS VERIFICATION]</c> until the session reads them. Dev
+/// mode only (<c>Rules.DebugOnlyTypes</c>).</summary>
 public sealed class ArchetypeCapture(IUnitArchetypes inner, Action<string> capture) : IUnitArchetypes
 {
     private readonly InputStateChanges changes = new();

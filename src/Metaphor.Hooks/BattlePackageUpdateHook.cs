@@ -10,7 +10,7 @@ namespace Metaphor.Hooks;
 /// runs; each call hands the package to <see cref="BattleEnemyWatch"/>, which reads the enemy count, and walks the enemy
 /// list only when it may have changed, with each enemy unit's world X for its place on screen (#1447). Reads through
 /// <see cref="ModuleMemoryReader"/> only, never writes or calls. The float travels in <c>xmm1</c>, which the shape passes on untouched. First built and reviewed on the closed
-/// <c>247-battle</c> branch (commit <c>8be3b86</c>, #251). In a Debug build each list it hands on is logged, one line per
+/// <c>247-battle</c> branch (commit <c>8be3b86</c>, #251). In dev mode each list it hands on is logged, one line per
 /// enemy, so a by-ear run can match list order against the screen.</summary>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class BattlePackageUpdateHook : IGameHook, IObserves2WithDouble
@@ -53,7 +53,7 @@ internal sealed class BattlePackageUpdateHook : IGameHook, IObserves2WithDouble
         rounds?.Frame(first);
     }
 
-    // Debug builds: each enemy's list index, record and HP, then the list goes on to the target-move probe (#253) and
+    // Dev mode: each enemy's list index, record and HP, then the list goes on to the target-move probe (#253) and
     // the feature.
     private sealed class LoggedEnemies(
         IBattleEnemyObserver next, IBattleUnits units, MessageLog log, string function, TargetMoveProbe? probe)

@@ -34,7 +34,7 @@ public enum DialogueFeature
         "Needs `dialogue`.")]
     VirtueRise,
 
-    /// <summary>A name tag whose name can't be read saying "name", reported in Debug builds, rather than being dropped
+    /// <summary>A name tag whose name can't be read saying "name", reported in dev mode, rather than being dropped
     /// (#107). Separate from the dialogue while it is tested.</summary>
     [SettingKey("speech", "nameStandIn", "Name stand-in", Order = 1183, Description = "A name a " +
         "line's tag stands for that the mod can't read said as \"name\", rather than left out.")]

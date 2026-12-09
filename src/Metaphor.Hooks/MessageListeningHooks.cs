@@ -11,7 +11,7 @@ namespace Metaphor.Hooks;
 
 /// <summary>Hands each <c>MapName.msg</c> lookup to "where am I" (#181), with the map id it was made on, and logs each
 /// message the game looks up, by message number and label index. MF.Toolkit only calls this function; hooking it is new.
-/// It runs in every build since #181: the Debug log of 2026-11-21 saw it fire with message id 3 beside each map strip
+/// It always runs since #181: the Debug log of 2026-11-21 saw it fire with message id 3 beside each map strip
 /// (docs/findings/field-nearby-unit-names-static.md).</summary>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class GetMessageByLabelIndexListener : IGameHook, IObserves4
@@ -34,7 +34,7 @@ internal sealed class GetMessageByLabelIndexListener : IGameHook, IObserves4
     /// opaque, and its int label index pointer-sized (rule 9).</summary>
     public void Observe(nint msgId, nint labelIdx, nint flags, nint configs)
     {
-        // What a caller passes is checked only by the Debug log's ids and labels: read it safely.
+        // What a caller passes is checked only by the dev-mode log's ids and labels: read it safely.
         var id = ModuleMemoryReader.ReadInt32(msgId) ?? -1;
         log?.LookedUp(id, (int)labelIdx);
         if (id == FieldPlace.MapNameEntry)

@@ -87,7 +87,7 @@ public sealed class TravelMapList : ISteppedList
     /// says <see cref="NoObjectiveText"/>.</summary>
     public Func<ObjectivePlaceAnswer>? Objective { get; init; }
 
-    /// <summary>Told each place the pin comes to rest on, for the Debug trail's map-to-place links (#1593).</summary>
+    /// <summary>Told each place the pin comes to rest on, for the trail's map-to-place links (#1593).</summary>
     public Action<TravelPlace>? PinMoved { get; init; }
 
     /// <summary>Called once the opening line is said, so the place line the panel says next queues behind it rather

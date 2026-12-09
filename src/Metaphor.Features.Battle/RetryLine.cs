@@ -14,8 +14,8 @@ namespace Metaphor.Features.Battle;
 /// <c>btl::phase::Rewind</c>, which restores the package's undo data and finalizes; a wiped party's retry sets it.
 /// That the Retry key's Yes sets it too, whether the restore lowers the player-turn count, whether a retry keeps its
 /// package or starts a new one, and whether anything clears the flag (if not, a second retry in one package is not
-/// heard) are <c>[NEEDS VERIFICATION]</c> by ear, so <see cref="Log"/> takes each round's flag and count in a Debug
-/// build.</remarks>
+/// heard) are <c>[NEEDS VERIFICATION]</c> by ear, so <see cref="Log"/> takes each round's flag and count in dev
+/// mode.</remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattleRetry)]
 public sealed class RetryLine(IAnnouncer announcer, Func<long> clock) : IBattleRoundObserver
 {
@@ -38,7 +38,7 @@ public sealed class RetryLine(IAnnouncer announcer, Func<long> clock) : IBattleR
     /// <inheritdoc/>
     public bool Wanted => On();
 
-    /// <summary>A Debug build's log of each round heard; none when null.</summary>
+    /// <summary>Dev mode's log of each round heard; none when null.</summary>
     public Action<string>? Log { get; init; }
 
     /// <summary>The line for a retry back to <paramref name="turn"/>.</summary>

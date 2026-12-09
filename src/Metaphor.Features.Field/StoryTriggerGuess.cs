@@ -112,7 +112,7 @@ public sealed class StoryTriggerGuess
         return new(best.Trigger, best.Place, new HashSet<string>(StringComparer.Ordinal), best.Exit);
     }
 
-    /// <summary>The Debug log's word for the guess: <c>off</c>, <c>none</c>, the trigger and its place, or the fields
+    /// <summary>The log's word for the guess: <c>off</c>, <c>none</c>, the trigger and its place, or the fields
     /// it heads for.</summary>
     public string Describe(int? map, (int A, int B)? file, Vector3? start, Func<int, bool?> flag)
     {

@@ -21,7 +21,7 @@ namespace Metaphor.Features.Battle;
 /// move, about 8 ms before the landing, and the landed row's own name about 77 ms after it; only the screen's opening
 /// fetches its row's name before the landing. Not yet checked: that the screen's index is the party slot, and that
 /// character 1 is the protagonist (the 010 templates' <c>CharacterID</c>,
-/// docs/raw-sources/metaphor-010-templates-tables-2026-11-17.md), all <c>[NEEDS VERIFICATION]</c>; a Debug build logs
+/// docs/raw-sources/metaphor-010-templates-tables-2026-11-17.md), all <c>[NEEDS VERIFICATION]</c>; dev mode logs
 /// each focus's read for the by-ear check.</remarks>
 [FeatureSetting<BattleFeature>(BattleFeature.BattlePartyScreen)]
 public sealed class PartyScreenFocus : IScreenObserver, ISerialResolveObserver
@@ -70,7 +70,7 @@ public sealed class PartyScreenFocus : IScreenObserver, ISerialResolveObserver
     /// <summary>The protagonist's typed name, or null when unknown. None, when not set.</summary>
     public Func<string?>? ProtagonistName { get; init; }
 
-    /// <summary>A Debug build's log of each focus's read. None, when not set.</summary>
+    /// <summary>Dev mode's log of each focus's read. None, when not set.</summary>
     public Action<string>? Log { get; init; }
 
     /// <summary>The name character <paramref name="unit"/> goes by on this screen, or null while none is known.</summary>
@@ -186,7 +186,7 @@ public sealed class PartyScreenFocus : IScreenObserver, ISerialResolveObserver
         }
     }
 
-    // #922's session probe (Debug builds, whose message log is the only Log): a member's Formation bit beside the name
+    // #922's session probe (dev mode, whose message log is the only Log): a member's Formation bit beside the name
     // and row said, when that changed for the member since its last line.
     private void LogFormation(int index, PartyMember member, string? formation, string? name)
     {

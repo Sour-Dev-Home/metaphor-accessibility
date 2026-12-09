@@ -2,7 +2,7 @@ using Metaphor.Core.Logging;
 
 namespace Metaphor.Features.Dialogue;
 
-/// <summary>Debug builds only (#1586): each person heard in the dialogue window as a <c>talk</c> event for the field's
+/// <summary>Dev mode only (#1586): each person heard in the dialogue window as a <c>talk</c> event for the field's
 /// trail, which writes where the player is; a speaker heard again within <see cref="RepeatMilliseconds"/> is not
 /// written again, since the game closes the window between lines. A name the player typed (<paramref name="typed"/>)
 /// is written as <see cref="LogScrubber.Name"/>, never as typed. Whether the speaker gives a quest isn't read, so it

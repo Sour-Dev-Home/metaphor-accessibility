@@ -64,7 +64,7 @@ public sealed class ReachCallouts
     /// <summary>Callouts that read <paramref name="field"/>, speak through <paramref name="announcer"/> and keep time by
     /// <paramref name="milliseconds"/>; people are said too while <paramref name="people"/> says so (#1168), and things
     /// to examine while <paramref name="examine"/> does (#1406). Each person the prompt comes onto goes to
-    /// <paramref name="log"/>, Debug builds only (#1455).</summary>
+    /// <paramref name="log"/>, dev mode only (#1455).</summary>
     public ReachCallouts(
         IFieldReads field, IAnnouncer announcer, Func<long> milliseconds, Func<bool>? people = null,
         Func<bool>? examine = null, Action<string>? log = null)
@@ -81,7 +81,7 @@ public sealed class ReachCallouts
         this.examine = examine ?? (() => false);
     }
 
-    /// <summary>Hears each callout's text before it is said, Debug builds only: the trail marks it (#652).</summary>
+    /// <summary>Hears each callout's text before it is said, dev mode only: the trail marks it (#652).</summary>
     public Action<string>? Reached { get; init; }
 
     /// <summary>Reads the field when a check is due and the player roams freely, and says what has come into reach since

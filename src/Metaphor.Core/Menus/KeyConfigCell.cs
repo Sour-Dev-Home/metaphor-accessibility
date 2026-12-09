@@ -14,7 +14,7 @@ public static class KeyConfigTable
     /// <summary>The sub-tab's cell count, <c>u32</c>, which the device tab and sub-tab follow.</summary>
     public const int CellCountOffset = 0x8E8;
 
-    /// <summary>The bytes from <see cref="CellCountOffset"/> a Debug session logs: the cell count, the device tab, the
+    /// <summary>The bytes from <see cref="CellCountOffset"/> dev mode logs: the cell count, the device tab, the
     /// sub-tab and the next field.</summary>
     public const int TabsLength = 0x10;
 

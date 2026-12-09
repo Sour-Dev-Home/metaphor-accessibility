@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Metaphor.Core;
 
-// Issues #649, #693 and #696: what the nearby list's Debug log record adds for each field enemy, so a session can tell which
+// Issues #649, #693 and #696: what the nearby list's dev-mode log record adds for each field enemy, so a session can tell which
 // AI state index is which behaviour and what a field strike does to HP. Read on game build 548ddc95 (Steam 18330018)
 // in the shared Ghidra project; none of it is confirmed in a running game yet
 // (docs/findings/field-enemy-strikes-and-notice-static.md, docs/findings/field-enemy-awareness-static.md).

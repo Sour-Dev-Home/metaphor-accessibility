@@ -3,7 +3,8 @@ using System.Globalization;
 namespace Metaphor.Features.Field;
 
 /// <summary>The nearby list's answers (#181, #697, #687, #724): the whole list, a step on or back, the category keys and
-/// the Debug identify key, each as the line to speak. It keeps the list's category and the thing last stepped to, which
+/// the dev-mode identify key, each as the line to speak. It keeps the list's category and the thing last stepped to,
+/// which
 /// the guide key starts the beacon toward while the step is remembered. <see cref="FieldControls"/> takes the reads and
 /// speaks the lines.</summary>
 internal sealed class NearbyListControl
@@ -98,7 +99,7 @@ internal sealed class NearbyListControl
     }
 
     /// <summary>Logs the nearest thing in the category for a names-table row (#687): the map, its object id, its list
-    /// and spoken kind, its position and the kind fields read for it, as numbers; says its id. Debug builds only.
+    /// and spoken kind, its position and the kind fields read for it, as numbers; says its id. Dev mode only.
     /// </summary>
     public string Identify()
     {

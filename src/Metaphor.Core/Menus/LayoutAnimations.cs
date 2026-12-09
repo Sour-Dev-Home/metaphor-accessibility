@@ -23,7 +23,7 @@ public sealed class LayoutAnimations
     private readonly List<ILayoutAnimationObserver> observers = [];
     private readonly HashSet<string> wanted = new(StringComparer.Ordinal);
 
-    /// <summary>Whether any feature asked for a class: none, and the hook reads nothing in a Release build.</summary>
+    /// <summary>Whether any feature asked for a class: none, and the hook reads nothing without dev mode.</summary>
     public bool Any => wanted.Count > 0;
 
     /// <summary>Adds an observer of its <see cref="ILayoutAnimationObserver.Layouts"/>.</summary>

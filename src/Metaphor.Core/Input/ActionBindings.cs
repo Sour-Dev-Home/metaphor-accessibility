@@ -58,7 +58,7 @@ public static class ActionBindings
         return bindings;
     }
 
-    /// <summary>The map as one probe line for a Debug log: each action in order as
+    /// <summary>The map as one probe line for the dev-mode log: each action in order as
     /// <c>id=pad:0x… (buttons) mouse:n key:0x…</c>, a negative pad value and an unbound key (10000) left as numbers.
     /// </summary>
     public static string ProbeLine(IReadOnlyDictionary<int, ActionBinding> bindings)

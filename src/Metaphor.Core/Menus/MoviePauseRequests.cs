@@ -22,7 +22,7 @@ public sealed class MoviePauseRequests
     private readonly List<(IMoviePauseObserver Observer, Func<bool> Wanted)> observers = [];
 
     /// <summary>Whether any feature hears the menu right now: none (or each one's setting off), and the hook reads
-    /// nothing in a Release build (#864).</summary>
+    /// nothing without dev mode (#864).</summary>
     public bool Any
     {
         get

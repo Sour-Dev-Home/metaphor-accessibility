@@ -51,8 +51,8 @@ internal sealed class TravelMapPanelHook : IGameHook, IObserves6
 /// <summary>The name strip's composer, <c>0xefe180</c>: <c>text* (const u32* id, style* style)</c>, observed after it
 /// returns. It logs the place's id and the first text a probe finds behind the composed result. Development-only until
 /// a run confirms the result's layout: the probe follows pointers nobody vouches for, so every read avoids guard pages,
-/// and its first string is a guess. Since #1788 it only logs, so a Debug build says the same place names as a Release
-/// build: <see cref="FieldMapName"/> hears only <see cref="FieldMapNameSetHook"/>.</summary>
+/// and its first string is a guess. Since #1788 it only logs, so dev mode says the same place names as without it:
+/// <see cref="FieldMapName"/> hears only <see cref="FieldMapNameSetHook"/>.</summary>
 [GameHook(GameBuilds.Steam18330018, DevOnly = true)]
 internal sealed class FieldMapNameComposeHook : IGameHook, IObserves4WithResult
 {
@@ -88,7 +88,7 @@ internal sealed class FieldMapNameComposeHook : IGameHook, IObserves4WithResult
 /// <summary>The name strip's set-the-place, <c>0xc93070</c>: <c>void (Name* layout, const u32* id)</c>, which stores the
 /// id at <c>layout+0x7e8</c> and composes the strip's name; observed after it returns, so the composer has run. It hands
 /// the stored id, and the name <see cref="FieldPlace"/> knows for it, to <see cref="FieldMapName"/>, which says that
-/// place's name. It ships in Release (#586): the function is a whole <c>.ecode</c> function with its own prologue, not a
+/// place's name. It ships in every build (#586): the function is a whole <c>.ecode</c> function with its own prologue, not a
 /// stub into <c>.text1</c> (docs/findings/field-map-strip-set-place-release-static.md); only its composer's probe is
 /// development-only.</summary>
 [GameHook(GameBuilds.Steam18330018)]

@@ -92,7 +92,7 @@ an entry has a `type` and a `brief` or `full` text, as the mod plays it. Per cha
 the ids not described yet, and last any described scene no index lists. On 2026-12-05, chapter 1 had 144 scenes and
 none described, since no card ships yet.
 
-In a Debug build the mod's message log shows each anchor firing as a play-through goes, as `capture` lines:
+In dev mode the mod's message log shows each anchor firing as a play-through goes, as `capture` lines:
 `scene-card scene=… kind=evt anchors=orientation,box:<label>:<showing>,…` when a card is chosen,
 `scene-line scene=… line=005 showing=1 anchor=box:<label>:1` (or `anchor=-`) for each line of its scene, and
 `scene-movie-over scene=… anchor=recap` when a movie ends. An anchor in the card with no `scene-line` naming it never

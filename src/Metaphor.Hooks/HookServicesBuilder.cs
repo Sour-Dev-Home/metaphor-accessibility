@@ -49,15 +49,15 @@ internal static class HookServicesBuilder
         var fieldFollowers = FieldGlobal.FollowerLayout();
         var fieldQuestPeople = FieldGlobal.QuestNpcLayout();
         var personTable = DataTableRead.People();
-        // Debug builds only: the "where am I" record lists the main-mission flags, read through the build-checked flag
+        // Dev mode only: the "where am I" record lists the main-mission flags, read through the build-checked flag
         // global (#658, docs/findings/mission-box-text-source-static.md).
         var missionTable = new MissionTableRead(log is null ? null : log.FieldRead);
-        // The status key acts only in a battle (#631); a Debug build logs the scene each press read.
+        // The status key acts only in a battle (#631); dev mode logs the scene each press read.
         var battleScene = new BattleSceneRead { Log = log };
-        // A Calendar day's events (#193); a Debug build logs each change in what the reads found.
+        // A Calendar day's events (#193); dev mode logs each change in what the reads found.
         var calendarTable = new CalendarTableRead();
         var calendarGate = new CalendarGateRead();
-        // The BGM object, read only by the Debug playthrough probes (#1615).
+        // The BGM object, read only by the dev-mode playthrough probes (#1615).
         var bgmObject = new BgmObjectRead();
         // The lip-sync controller, for the voice hold (#1091); read only while the dialogue window holds a line.
         var voiceController = new VoiceControllerRead();

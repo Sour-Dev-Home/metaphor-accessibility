@@ -20,6 +20,25 @@ public sealed class SettingsPageTests
             $"{SettingsPage.RelativePath} is stale: {SettingsPage.Regenerate}");
     }
 
+    // ADR 0034: dev mode is a tool for us, hidden from players, and there is one build. So neither the generated page
+    // nor any other players' doc names the flag or a build configuration; the dev keys say they do nothing for players.
+    [Fact]
+    public void ThePlayersDocsNeverNameDevModeOrABuildConfiguration()
+    {
+        string[] hidden = ["dev mode", "dev-mode", "debug build", "debug-only", "debug only", "release build"];
+        var players = Path.Combine(RepositoryRoot(), "docs", "players");
+        var pages = Directory.EnumerateFiles(players, "*.md", SearchOption.AllDirectories)
+            .Select(file => (Name: Path.GetRelativePath(players, file), Text: File.ReadAllText(file)))
+            .Append((Name: "the generated settings page", Text: SettingsPage.Render(AllFeatures.Catalogue())));
+
+        var named = pages.SelectMany(page => hidden
+                .Where(term => page.Text.Contains(term, StringComparison.OrdinalIgnoreCase))
+                .Select(term => $"{page.Name}: {term}"))
+            .ToList();
+
+        Assert.Empty(named);
+    }
+
     [Fact]
     public void ATestingFeatureSaysSoAndIsOffByDefault()
     {

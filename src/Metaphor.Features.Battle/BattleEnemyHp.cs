@@ -20,7 +20,7 @@ namespace Metaphor.Features.Battle;
 /// <remarks>The design is the targeted enemy's HP alone, but which enemy is targeted is <c>[NEEDS VERIFICATION]</c>:
 /// the target cursor has no cursor manager and is told its slot only through a virtual call
 /// (docs/findings/battle-target-cursor-index-static.md), and how a slot maps to a hit's unit record isn't known. Until
-/// it is, the keys step through the known enemies, and each all-enemies press is logged (Debug builds) with each
+/// it is, the keys step through the known enemies, and each all-enemies press is logged (dev mode) with each
 /// enemy's record address, to match against a target read in the next session. With <see cref="ListOn"/> (#750, the
 /// maintainer's decision of 2026-11-23 on #253) the keys take in every enemy in the battle's list, hit or not, from the
 /// first in the list. With <see cref="TargetOn"/> too (#253), a step after the target cursor moves says the enemy it is
@@ -277,7 +277,7 @@ public sealed class BattleEnemyHp
     /// the first of a run of steps; on when unset.</summary>
     public Func<bool, bool> SayPositions { get; init; } = _ => true;
 
-    /// <summary>Reads an enemy's HP before a hit has shown it (#750), for the Debug log only, as no maximum is read for
+    /// <summary>Reads an enemy's HP before a hit has shown it (#750), for dev-mode logs only, as no maximum is read for
     /// it; none when null.</summary>
     public IBattleUnits? Units { get; init; }
 

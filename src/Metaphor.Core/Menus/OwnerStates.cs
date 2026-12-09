@@ -1,13 +1,13 @@
 namespace Metaphor.Core.Menus;
 
-/// <summary>A choice's fields that a Debug build logs when they change, from <paramref name="Offset"/> on, so a session
+/// <summary>A choice's fields that dev mode logs when they change, from <paramref name="Offset"/> on, so a session
 /// can check a static reading of them before a feature reads them (#806, #624, #219, #851).</summary>
 public sealed record OwnerStateSpan(int Offset, int Length);
 
-/// <summary>The choices' fields a Debug build logs with each cursor input, as hex, only when they changed: each a lead
+/// <summary>The choices' fields dev mode logs with each cursor input, as hex, only when they changed: each a lead
 /// from static reading only, on game build 548ddc95…, that the next session's log checks. Numbers only, no game text.
 /// Which screen logs which is its <see cref="CursorScreens"/> rule's (#1397). The hook layer reads each span once per
-/// input through its memory reader; a Release build reads none.</summary>
+/// input through its memory reader; without dev mode it reads none.</summary>
 public static class OwnerStates
 {
     /// <summary>The longest span read, so no entry can make the hook read far.</summary>

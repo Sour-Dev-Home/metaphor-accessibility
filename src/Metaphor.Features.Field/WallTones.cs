@@ -62,7 +62,7 @@ public readonly record struct WallLimits(int RangeUnits, int Volume)
 /// <see cref="Core.Navigation.WalkGraph.DistanceToWall"/> (docs/findings/field-wall-probe-raycast-static.md): no hook and no game call. It starts from the nearest cell, since
 /// the player stands in the eroded border along a wall, and adds the agent radius the cells are shrunk by (#830). Its
 /// edges also mark ledges and drops, and miss doors and people. Where the map has no navmesh the tones are
-/// silent, said once per map and written to the Debug log.
+/// silent, said once per map and written to the dev-mode log.
 /// <para>The idea of wall tones comes from Arcana, the Persona 3 Reload accessibility mod
 /// (https://github.com/ChipsAhoiMcCoy/arcana, ChipsAhoiMcCoy, Zlib); idea only, no code copied (CREDITS.md).</para>
 /// <para>The field controls call <see cref="Tick"/> on every keyboard read; it probes at most once per
@@ -75,7 +75,7 @@ public sealed class WallTones
     /// <summary>The least time between two probes: ten a second.</summary>
     public const long ProbeMilliseconds = 100;
 
-    /// <summary>The least time between two probe lines in the Debug log: one a second.</summary>
+    /// <summary>The least time between two probe lines in the dev-mode log: one a second.</summary>
     public const long LogProbeMilliseconds = 1000;
 
     /// <summary>How long free roam must have held before the tones play again, as the sonar.</summary>
@@ -113,7 +113,7 @@ public sealed class WallTones
     /// speak through <paramref name="announcer"/>, keep time by <paramref name="milliseconds"/>, play only while
     /// <paramref name="on"/> says so, read <paramref name="limits"/> on each probe, take each map's navmesh from
     /// <paramref name="edges"/>, give way as <paramref name="floor"/> says when there is one, and write each map's
-    /// navmesh outcome to <paramref name="log"/> when there is one (Debug builds). Each direction loops its sound from
+    /// navmesh outcome to <paramref name="log"/> when there is one (dev mode). Each direction loops its sound from
     /// <paramref name="samples"/> in place of its tone when it gives one (#841), placed by <paramref name="placement"/>
     /// (#903). <paramref name="listener"/>, when it gives a pose, is where the walls are probed from instead of the
     /// player: the map cursor's (#1028, <see cref="MapCursor.Listener"/>). <paramref name="sound"/>, read on each

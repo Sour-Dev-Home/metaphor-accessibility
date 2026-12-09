@@ -182,7 +182,7 @@ public sealed class KeyRebinding
             row.Binding.Buttons ? BindingNames.ButtonsName(code) : BindingNames.KeyName(code)));
 
     // Every active binding, other than those in skipped, that reads the code in a place shared with places, once per
-    // binding; as KeyClashes does at load, Debug-only keys, fixed keys, Ctrl keys, keys whose feature is off and unbound
+    // binding; as KeyClashes does at load, dev-mode keys, fixed keys, Ctrl keys, keys whose feature is off and unbound
     // holds claim nothing.
     private List<(BoundKey Binding, string Does)> Clashes(
         BoundKey binding, KeyPlaces places, ModSettings now, int code, params string[] skipped)

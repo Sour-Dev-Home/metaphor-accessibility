@@ -12,9 +12,9 @@ the mod reads them from the compiled message files the game loads, by label, has
 ## How to retake it
 
 `ModStrings` in `tests/Metaphor.Architecture.Tests/` parses every `.cs` file under `src/` with Roslyn (syntax only, no
-preprocessor symbols, so `#if DEBUG` code is left out) and sorts each string literal, interpolation or concatenation
-(counted once, holes shown as `{expression}`) into one kind. Its rules and their limits are in `ModStrings.cs`;
-`ModStringsTests` pins them on planted snippets and on the real source.
+preprocessor symbols; `src/` has no `#if DEBUG` since ADR 0034, so dev-mode code counts too) and sorts each string
+literal, interpolation or concatenation (counted once, holes shown as `{expression}`) into one kind. Its rules and
+their limits are in `ModStrings.cs`; `ModStringsTests` pins them on planted snippets and on the real source.
 
 ```sh
 MOD_STRINGS_TSV=artifacts/mod-strings.tsv dotnet test tests/Metaphor.Architecture.Tests --filter ModStringsTests
