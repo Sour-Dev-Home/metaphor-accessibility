@@ -130,6 +130,7 @@ internal static class HookServicesBuilder
             BattleHits = context.Find<IBattleHitObserver>() ?? new NoBattleHits(),
             BattleEnemies = enemyRecords,
             EnemyRecords = enemyRecords,
+            BattleRounds = context.Find<IBattleRoundObserver>(),
             BattleTarget = context.Find<IBattleTargetObserver>() ?? new NoBattleTarget(),
             TargetMoveProbe = log is null ? null : new TargetMoveProbe(log, battleScene),
             BattleParty = party,

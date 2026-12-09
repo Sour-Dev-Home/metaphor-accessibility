@@ -219,6 +219,10 @@ internal sealed record HookServices
     /// <summary>Where the battle package hook reports the enemy list (#750).</summary>
     public IBattleEnemyObserver BattleEnemies { get; init; } = new NoBattleEnemies();
 
+    /// <summary>Where the battle package hook reports each change of the battle's round (#257, #262): Auto Battle, the
+    /// retry flag and the player-turn count. None when no feature asked.</summary>
+    public IBattleRoundObserver? BattleRounds { get; init; }
+
     /// <summary>The package hook's latest enemy records, which the name fetch hook looks for on its stack (#253).
     /// </summary>
     public LatestEnemyRecords EnemyRecords { get; init; } = new(new NoBattleEnemies());

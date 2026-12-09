@@ -59,7 +59,7 @@ public static partial class SettingsLayout
         new(Battle, "Turns and results",
             ["speech.battleBanners", "speech.battleBannerNames", "speech.battleStart", "speech.battleBegins",
                 "speech.battleStartStun", "speech.battleTurnLine", "speech.battleTurnGains", "speech.battleMemberTurn", "speech.battleMoveNames",
-                "speech.battleItemBanners", "speech.battleFormation",
+                "speech.battleItemBanners", "speech.battleFormation", "speech.battleAutoBattle", "speech.battleRetry",
                 "speech.battleEnd",
                 "speech.battleRewards", "speech.battleRewardExp", "speech.battleResultsScreen",
                 "speech.battleResultsText", "speech.battleLevelUps", "speech.battleRankUps"],
