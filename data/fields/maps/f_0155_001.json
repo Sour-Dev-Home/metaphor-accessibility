@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -29,7 +29,13 @@
         {"index": 2, "at": [-1096.7, 235.4, 1830.5], "area": 0},
         {"index": 3, "at": [-335.4, 256.8, 2645.0], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [127.2, 200.0, 2547.8], "area": 0, "raw": null, "script": "dng_npc_D06_entrance_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [-514.5, 179.5, 1792.3], "area": 0, "raw": null, "script": "dng_npc_D06_entrance_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [346.4, 180.8, 1779.2], "area": 0, "raw": null, "script": "dng_npc_D06_entrance_Haizame", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_006", "at": [-1351.2, 275.8, 1966.8], "area": 0, "raw": null, "script": "fld_MOR", "function": "talk01"}
+      ]
     }
   ]
 }

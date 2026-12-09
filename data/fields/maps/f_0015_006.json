@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -26,6 +26,13 @@
       ],
       "doors": [
         {"id": 1204, "name": "MAGIC01_MOUNT02", "label": "9ED7281FA8CCDD728D25B9F6BA39E16A", "at": [18.0, 0.0, 372.0], "to": {"map": 15, "position": 5, "field": "f_0005_002", "at": [4703.9, -2140.4, 38783.7]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_0015_006_MAGIC_01_01", "at": [-286.3, 0.0, -1.5], "area": 0, "raw": null, "script": "npc_0015_006_MAGIC_01_01", "function": "talk01"},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_GoldBug_000", "at": [661.6, 122.0, 22.8], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001", "at": [-136.0, 39.8, 46.8], "area": 1, "raw": null, "script": "collision/f_0015_006", "function": "Col_talk"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [364.7, 0.0, 21.2], "area": 2, "raw": null, "script": "collision/f_0015_006", "function": "Col_Books"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_003", "at": [180.0, 14.8, 21.8], "area": 1, "raw": null, "script": "collision/f_0015_006", "function": "Col_Crtstal"}
       ]
     }
   ]

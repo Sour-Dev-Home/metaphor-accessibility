@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -83,7 +83,40 @@
         {"index": 12, "at": [0.0, 11280.0, 58950.0], "area": 0},
         {"index": 13, "at": [7604.9, 9867.7, 53870.2], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0005_004_MOUNT_01", "at": [-8625.8, 11000.0, 57146.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0005_004_MOUNT_02", "at": [-682.6, 11020.0, 57369.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_0005_004_MOUNT_03", "at": [660.0, 11020.0, 57023.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_0005_004_MOUNT_04", "at": [734.7, 11020.0, 56988.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_0005_004_MOUNT_05", "at": [2417.0, 11000.0, 53784.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_0005_004_MOUNT_06", "at": [-540.5, 10700.0, 52362.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_0005_004_MOUNT_07", "at": [-6623.3, 11000.0, 55611.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_0005_004_MOUNT_08", "at": [2516.2, 11000.0, 53789.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_SNOWSCULPTURE", "at": [3489.2, 11000.0, 56425.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_GOLIARD", "at": [-1695.2, 10700.0, 51974.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_0005_004_MOUNT_09", "at": [1496.8, 11020.0, 58252.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_0005_004_MOUNT_10", "at": [-13680.1, 11000.0, 55816.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_0005_004_MOUNT_11", "at": [-8677.3, 9709.9, 54868.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "mob_0005_004_MOUNT_01_01", "at": [-30091.6, 6277.4, 54815.1], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "npc_0005_004_MOUNT_12", "at": [-21821.3, 11000.0, 56230.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 15, "name": "npc_0005_004_MOUNT_QUEST_01_01", "at": [7555.3, 9900.0, 52562.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 16, "name": "npc_0005_004_MOUNT_13_01", "at": [1279.8, 11000.0, 53972.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 17, "name": "npc_0005_004_MOUNT_13_02", "at": [1113.0, 11000.0, 54009.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 18, "name": "npc_0005_004_MOUNT_13_03", "at": [1223.7, 11000.0, 53809.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 19, "name": "npc_GOLIARD_02", "at": [-1695.8, 10700.0, 51976.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_GoldBug_000", "at": [-21590.7, 11030.0, 57494.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001", "at": [0.0, 11200.0, 60000.0], "area": null, "raw": null, "script": "collision/f_0005_004", "function": "Col_Goto_opera"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [-349.0, 10700.0, 51344.0], "area": 0, "raw": null, "script": "collision/f_0005_004", "function": "Col_KillTime_Landscape"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_004", "at": [1716.5, 11025.0, 57632.6], "area": 0, "raw": null, "script": "collision/f_0005_004", "function": "Col_Goto_opera_scenario"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_poster1", "at": [-2928.8, 10700.0, 51910.4], "area": 0, "raw": null, "script": "collision/f_0005_004", "function": "Col_Poster1"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_006", "at": [1188.7, 11020.0, 57444.7], "area": 3, "raw": null, "script": "collision/f_0005_004", "function": "Col_Statue"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_007", "at": [-1214.7, 11020.0, 57433.5], "area": 2, "raw": null, "script": "collision/f_0005_004", "function": "Col_Statue"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_008", "at": [-8647.4, 9719.0, 54809.3], "area": 0, "raw": null, "script": "collision/f_0005_004", "function": "Col_Stop_Soldier"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_009", "at": [10718.7, 9250.5, 57110.6], "area": 0, "raw": null, "script": "collision/f_0005_004", "function": "cambox_Select1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_010", "at": [2480.7, 11000.0, 55123.8], "area": 0, "raw": null, "script": "collision/f_0005_004", "function": "Col_Pigeon_Fly_12"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_011", "at": [-5392.6, 11000.0, 57719.0], "area": 0, "raw": null, "script": "collision/f_0005_004", "function": "Col_Pigeon_Fly_13"}
+      ]
     }
   ]
 }

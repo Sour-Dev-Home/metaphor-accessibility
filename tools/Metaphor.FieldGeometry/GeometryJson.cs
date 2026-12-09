@@ -60,7 +60,14 @@ public static class GeometryJson
             $"\"size\": {Vec(v.Size)}, \"turn\": {Num(v.Turn)}, \"area\": {Opt(v.Area)}, \"to\": {Dest(v.To)}}}");
         List(text, "arrivals", f.Arrivals, p => $"{{\"index\": {Int(p.Index)}, \"at\": {Vec(p.At)}, \"area\": {Opt(p.Area)}}}");
         List(text, "doors", f.Doors, d => $"{{\"id\": {Int(d.Id)}, \"name\": {Str(d.Name)}, \"label\": {OptStr(d.Label)}, " +
-            $"\"at\": {(d.At is { } at ? Vec(at) : "null")}, \"to\": {Dest(d.To)}}}", last: true);
+            $"\"at\": {(d.At is { } at ? Vec(at) : "null")}, \"to\": {Dest(d.To)}}}", last: f.Objects is null);
+        if (f.Objects is { } objects)
+        {
+            List(text, "objects", objects, o => $"{{\"kind\": {Str(o.Kind)}, \"source\": {Str(o.Source)}, " +
+                $"\"id\": {Opt(o.Id)}, \"name\": {Str(o.Name)}, \"at\": {Vec(o.At)}, \"area\": {Opt(o.Area)}, " +
+                $"\"raw\": {OptStr(o.Raw)}, \"script\": {OptStr(o.Script)}, \"function\": {OptStr(o.Function)}}}",
+                last: true);
+        }
         text.Append("    }");
     }
 

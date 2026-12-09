@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -33,7 +33,22 @@
         {"index": 1, "at": [-2488.6, 9.8, -11.9], "area": 0},
         {"index": 2, "at": [-1635.5, 46.3, 564.7], "area": 2}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-2043.0, 29.7, 192.5], "area": 0, "raw": null, "script": "dng_npc_D02_02_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [-1738.6, 39.9, -350.1], "area": 0, "raw": null, "script": "dng_npc_D02_02_Mooselk", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [-223.0, 1.5, -154.5], "area": 0, "raw": null, "script": "dng_npc_D02_02_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_003", "at": [-152.8, 0.0, 25.7], "area": 0, "raw": null, "script": "dng_npc_D02_02_Haizame", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_004", "at": [-1233.8, 34.9, -386.5], "area": 0, "raw": null, "script": "dng_npc_D02_02_Junus", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_005", "at": [-1591.3, 36.3, -326.0], "area": 0, "raw": null, "script": "dng_npc_D02_02_Eupha", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_006", "at": [-1527.8, 36.7, 244.8], "area": 0, "raw": null, "script": "dng_npc_D02_02_Basilio", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_007", "at": [-1730.5, 42.2, 469.5], "area": 0, "raw": null, "script": "fld_MOR", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_008", "at": [-1678.1, 45.5, 418.2], "area": 0, "raw": null, "script": "dng_npc_D02_02_Merchant", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_009", "at": [-2871.0, 0.0, -15.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_010", "at": [-2636.5, 0.0, 30.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_011", "at": [-2636.5, 0.0, -156.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_1", "at": [-784.5, 0.6, -9.8], "area": 0, "raw": null, "script": "collision/f_0151_002", "function": "e_1"}
+      ]
     }
   ]
 }

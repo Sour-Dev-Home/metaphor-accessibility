@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -109,7 +109,31 @@
         {"index": 6, "at": [8671.8, 1203.9, 3764.0], "area": 0},
         {"index": 7, "at": [10709.1, 1202.7, 4006.0], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0002_003_CLIFF_QUEST_01_01", "at": [8265.1, 1226.9, 5210.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_0002_003_CLIFF_02_01", "at": [7602.9, 1214.7, 6342.1], "area": 10, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_0002_003_CLIFF_04_01", "at": [7306.3, 1776.4, 8850.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_0002_003_CLIFF_03_01", "at": [10374.1, 2297.5, 7895.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_basilio", "at": [10729.3, 2292.2, 8674.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_0002_003_CLIFF_05_01", "at": [7462.6, 1210.2, 4196.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_0002_003_CLIFF_05_02", "at": [7584.9, 1207.5, 4227.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "mob_0002_003_CLIFF_01_01", "at": [8120.5, 1216.4, 5554.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_0002_003_CLIFF_MILKING", "at": [8671.8, 1203.4, 3541.7], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "mob_0002_003_CLIFF_MILKING_01", "at": [8670.9, 1205.6, 3451.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "mob_0002_003_CLIFF_MILKING_02", "at": [8363.6, 1213.0, 3416.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "mob_0002_003_CLIFF_MILKING_03", "at": [9019.2, 1213.0, 3440.9], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "npc_0002_003_CLIFF_SHOP_01", "at": [10403.4, 2280.3, 10215.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 15, "name": "npc_0002_003_CLIFF_SHOP_02", "at": [9724.2, 2277.2, 9533.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 16, "name": "npc_0002_003_CLIFF_06_01", "at": [9316.9, 1309.0, 4491.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_GoldBug_000", "at": [8100.2, 1269.7, 6179.0], "area": 15, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_004", "at": [10119.6, 2300.0, 9524.2], "area": 0, "raw": null, "script": "collision/f_0002_003", "function": "cambox_SelectToCathedral2"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_005", "at": [9478.6, 1224.3, 4211.8], "area": 0, "raw": null, "script": "collision/f_0002_003", "function": "cambox_SelectToCathedral3"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_009", "at": [6486.1, 1585.0, 7252.4], "area": 0, "raw": null, "script": "collision/f_0002_003", "function": "Col_Chiken"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_010", "at": [8120.8, 1230.0, 5554.4], "area": 0, "raw": null, "script": "collision/f_0002_003", "function": "Col_Cow"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_poster1", "at": [7183.0, 1236.7, 4539.0], "area": 0, "raw": null, "script": "collision/f_0002_003", "function": "Col_Poster1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_012", "at": [7021.4, 1240.0, 5168.3], "area": 0, "raw": null, "script": "collision/f_0002_003", "function": "cambox_SelectToCathedral1"}
+      ]
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -13,7 +13,34 @@
       "arrivals": [
         {"index": 0, "at": [300.0, 0.0, 4500.0], "area": null}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [1000.0, 0.0, 1000.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 1, "name": "enemy_001", "at": [500.0, 0.0, 1000.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 2, "name": "enemy_002", "at": [0.0, 0.0, 1000.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 3, "name": "enemy_003", "at": [-794.5, 0.0, 2146.4], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 4, "name": "enemy_004", "at": [-1000.0, 0.0, 1000.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 5, "name": "enemy_005", "at": [1000.0, 0.0, 500.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 6, "name": "enemy_006", "at": [500.0, 0.0, 500.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 7, "name": "enemy_007", "at": [0.0, 0.0, 500.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 8, "name": "enemy_008", "at": [-500.0, 0.0, 500.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 9, "name": "enemy_009", "at": [-1000.0, 0.0, 500.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 10, "name": "enemy_010", "at": [1000.0, 0.0, 0.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 11, "name": "enemy_011", "at": [500.0, 0.0, 0.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 12, "name": "enemy_012", "at": [0.0, 0.0, 0.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 13, "name": "enemy_013", "at": [-500.0, 0.0, 0.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 14, "name": "enemy_014", "at": [-1000.0, 0.0, 0.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 15, "name": "enemy_015", "at": [1219.8, 0.0, -151.8], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 16, "name": "enemy_016", "at": [500.0, 0.0, -500.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 17, "name": "enemy_017", "at": [0.0, 0.0, -500.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 18, "name": "enemy_018", "at": [-500.0, 0.0, -500.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 19, "name": "enemy_019", "at": [-1000.0, 0.0, -500.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 20, "name": "enemy_020", "at": [846.4, 0.0, 2639.6], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 21, "name": "enemy_021", "at": [500.0, 0.0, -1000.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 22, "name": "enemy_022", "at": [0.0, 0.0, -1000.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 23, "name": "enemy_023", "at": [-500.0, 0.0, -1000.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 24, "name": "enemy_024", "at": [-1000.0, 0.0, -1000.0], "area": null, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

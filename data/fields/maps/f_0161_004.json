@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -36,7 +36,8 @@
       ],
       "doors": [
         {"id": 1, "name": "door_0001", "label": "974A9CAB3D83EFA718FE427275919445", "at": [0.0, 0.0, -1112.8], "to": {"map": 567, "position": 1, "field": "f_0161_003", "at": [0.0, 382.7, 11346.0]}}
-      ]
+      ],
+      "objects": []
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -19,7 +19,11 @@
         {"index": 0, "at": [-0.5, 0.6, 10.4], "area": 0},
         {"index": 1, "at": [-644.9, 0.7, 649.7], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_1", "at": [0.0, 47.5, -250.7], "area": 0, "raw": null, "script": "collision/f_0153_007", "function": "w_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_2", "at": [-2233.9, -85.6, 588.2], "area": 0, "raw": null, "script": "collision/f_0153_007", "function": "w_2"}
+      ]
     }
   ]
 }

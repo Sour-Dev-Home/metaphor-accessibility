@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -21,7 +21,30 @@
         {"index": 0, "at": [0.0, 0.0, 0.0], "area": 0},
         {"index": 1, "at": [0.0, 250.0, 500.0], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [622.2, 0.0, 648.3], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [-674.7, 0.0, 648.3], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [0.0, 0.0, 1035.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "chest", "source": ".tbx", "id": 0, "name": "tbox_000", "at": [-900.0, 0.1, 500.0], "area": 0, "raw": "0x00050001", "script": null, "function": null},
+        {"kind": "chest", "source": ".tbx", "id": 1, "name": "tbox_001", "at": [-1200.0, 0.0, 500.0], "area": 0, "raw": "0x00050001", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 0, "name": "obj_000", "at": [153.1, 0.0, 356.6], "area": 0, "raw": "0x002726ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 1, "name": "obj_001", "at": [0.0, 0.0, 347.3], "area": 0, "raw": "0x002726ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 2, "name": "obj_002", "at": [-150.4, 0.0, 357.3], "area": 0, "raw": "0x002726ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 3, "name": "obj_003", "at": [372.3, 0.0, 620.1], "area": 0, "raw": "0x00b126ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 4, "name": "obj_004", "at": [41.1, 0.0, 635.1], "area": 0, "raw": "0x00b126ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 5, "name": "obj_005", "at": [-278.1, 0.0, 611.8], "area": 0, "raw": "0x00b026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 6, "name": "obj_006", "at": [-522.5, 0.0, 577.5], "area": 0, "raw": "0x00b026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 7, "name": "obj_007", "at": [-332.7, 0.0, 303.8], "area": 0, "raw": "0x00b026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 8, "name": "obj_008", "at": [-587.8, 0.0, 262.3], "area": 0, "raw": "0x00b026ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 1, "name": "gimmick_001", "at": [0.0, 0.0, 1185.7], "area": 0, "raw": "0x007f26ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 2, "name": "gimmick_002", "at": [976.6, 0.1, 1143.7], "area": 0, "raw": "0x007f26ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".gmk", "id": 3, "name": "gimmick_003", "at": [2045.0, -1002.5, 532.3], "area": null, "raw": "0x000226ae", "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_000", "at": [-400.0, 50.0, 900.0], "area": 0, "raw": null, "script": "collision/f_2000_001", "function": "collision_000"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_path", "at": [-1100.0, 50.0, -376.5], "area": 0, "raw": null, "script": "collision/f_2000_001", "function": "collision_path"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_default", "at": [-1066.7, 50.0, -1017.9], "area": 0, "raw": null, "script": "collision/f_2000_001", "function": "collision_default"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_003", "at": [2053.9, 0.0, 531.1], "area": null, "raw": null, "script": "collision/f_2000_001", "function": "collision_003"}
+      ]
     }
   ]
 }

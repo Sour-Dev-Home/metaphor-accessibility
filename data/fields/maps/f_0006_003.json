@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -88,7 +88,29 @@
         {"index": 2, "at": [5313.7, -1306.2, 11685.9], "area": 1},
         {"index": 3, "at": [2701.8, -228.2, 2716.1], "area": 1}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0006_003_FOREST_01", "at": [5344.0, -1315.2, 11923.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "mob_0006_003_FOREST_01_01", "at": [6006.0, -1261.0, 11633.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "mob_0006_003_FOREST_01_02", "at": [4755.0, -1301.6, 12068.2], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "mob_0006_003_FOREST_01_03", "at": [5078.9, -1260.0, 13128.9], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "mob_0006_003_FOREST_01_04", "at": [5852.9, -1270.7, 12442.8], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "mob_0006_003_FOREST_01_05", "at": [4375.9, -1286.4, 12825.3], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "mob_0006_003_FOREST_01_06", "at": [2404.0, -210.0, 2388.0], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_0006_003_FOREST_02_01", "at": [3877.7, -417.7, 6751.3], "area": 1, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_0006_003_FOREST_02_02", "at": [4558.7, -217.5, 4337.9], "area": 1, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_0006_003_FOREST_02_03", "at": [4265.2, -511.0, 7742.0], "area": 1, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_0006_003_FOREST_02_04", "at": [3587.4, -834.2, 9502.1], "area": 1, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_0006_003_FOREST_02_05", "at": [4299.2, -1016.1, 10275.9], "area": 1, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_0006_003_FOREST_02_06", "at": [4870.9, -239.1, 4202.0], "area": 1, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "npc_0006_003_FOREST_02_07", "at": [3950.7, -244.7, 4319.3], "area": 1, "raw": null, "script": null, "function": "#"},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_GoldBug_000", "at": [1219.1, -154.0, 3682.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_003", "at": [2404.0, -210.0, 2388.0], "area": 1, "raw": null, "script": "collision/f_0006_003", "function": "Col_Dead"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_004", "at": [-61.0, -85.0, 1026.0], "area": 0, "raw": null, "script": "collision/f_0006_003", "function": "Col_Door"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_005", "at": [803.5, -60.0, 668.3], "area": 1, "raw": null, "script": "collision/f_0006_003", "function": "cambox_01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_006", "at": [5178.1, -1262.3, 12606.9], "area": 1, "raw": null, "script": "collision/f_0006_003", "function": "cambox_02"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_007", "at": [4004.5, -468.0, 4277.4], "area": 1, "raw": null, "script": "collision/f_0006_003", "function": "Col_Fairy"}
+      ]
     }
   ]
 }

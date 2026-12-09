@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -107,7 +107,14 @@
       "arrivals": [
         {"index": 0, "at": [-159.9, -80.0, -1446.1], "area": 0}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [-129.0, -80.0, -1130.3], "area": 0, "raw": null, "script": "dng_0150_006_Party_02", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [108.2, -80.0, -826.3], "area": 0, "raw": null, "script": "dng_0150_006_Party_10", "function": "talk01"},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_GoldBug_000", "at": [457.1, 122.0, -2907.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_000", "at": [-7.5, -80.0, -1000.6], "area": 0, "raw": null, "script": "collision/f_0150_006", "function": "CampFire"},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "collision_001", "at": [828.3, -80.0, -1744.4], "area": 0, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -11,7 +11,14 @@
       "gaps": [],
       "volumes": [],
       "arrivals": [],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [0.0, -880.0, -2000.4], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 1, "name": "enemy_001", "at": [210.0, 0.0, 150.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 2, "name": "enemy_002", "at": [70.0, 0.0, 140.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 3, "name": "enemy_003", "at": [-70.0, 0.0, 150.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 4, "name": "enemy_004", "at": [-210.0, 0.0, 170.0], "area": null, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

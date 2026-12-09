@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -79,6 +79,42 @@
       ],
       "doors": [
         {"id": 1, "name": "BARRACK01_KING03", "label": "5F3F5D62E31272013152DFADB7FD0850", "at": [0.0, 0.0, -1608.0], "to": {"map": 3, "position": 4, "field": "f_0001_003", "at": [-20852.0, 24.0, 36772.5]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0011_007_BARRACK_01", "at": [940.7, 0.0, 21.5], "area": null, "raw": null, "script": "npc_0011_007_BARRACK_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0011_007_BARRACK_02_01", "at": [12.3, 0.0, 1503.0], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_0011_007_BARRACK_02_02", "at": [12.3, 0.0, 1729.1], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_0011_007_BARRACK_03_01", "at": [-351.1, 0.0, 1480.1], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_0011_007_BARRACK_03_02", "at": [-350.7, 0.0, 1720.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_0011_007_BARRACK_04_01", "at": [546.1, 0.0, 219.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_0011_007_BARRACK_QUEST_01", "at": [-664.3, 0.0, 157.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_0011_007_BARRACK_05_01", "at": [524.8, 0.0, -572.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_0011_007_BARRACK_06_02", "at": [-605.3, 0.0, -253.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_0011_007_BARRACK_06_01", "at": [-576.4, 0.0, -191.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_0011_007_BARRACK_STROLL", "at": [30.4, 0.0, 128.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_bardon", "at": [-268.4, 0.0, 692.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_0011_007_BARRACK_STROLL_02", "at": [-600.5, 0.0, 231.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "npc_0011_007_BARRACK_07_01", "at": [216.6, 0.0, -592.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "npc_0011_007_BARRACK_08_01", "at": [-505.7, 0.0, 117.3], "area": 0, "raw": null, "script": "npc_0011_007_BARRACK_10", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 15, "name": "npc_0011_007_BARRACK_09_01", "at": [-335.2, 0.0, -430.3], "area": 0, "raw": null, "script": "npc_0011_007_BARRACK_11", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 16, "name": "npc_0011_007_BARRACK_10_01", "at": [302.6, 0.0, 315.9], "area": 0, "raw": null, "script": "npc_0011_007_BARRACK_05", "function": "talk01"},
+        {"kind": "gather", "source": ".gps", "id": 0, "name": "gather_GoldBug_000", "at": [1007.4, 54.8, 636.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "collision_000", "at": [0.6, 0.0, -1498.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_001", "at": [-745.5, 107.9, 0.1], "area": 0, "raw": null, "script": "collision/f_0011_007", "function": "Col_Action01"},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "collision_002", "at": [-1.9, 163.0, 1483.7], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_003", "at": [781.3, 0.0, 8.5], "area": 0, "raw": null, "script": "collision/f_0011_007", "function": "Col_talk00"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_004", "at": [-121.0, 40.0, 0.0], "area": 0, "raw": null, "script": "collision/f_0011_007", "function": "Col_e02_003_001"},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "collision_005", "at": [781.3, 0.0, -53.3], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_006", "at": [-1800.0, 0.0, 1800.0], "area": 0, "raw": null, "script": "collision/f_0011_007", "function": "Col_Action006"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_007", "at": [1800.0, 0.0, 1803.0], "area": 0, "raw": null, "script": "collision/f_0011_007", "function": "Col_Action007"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_008", "at": [-1121.0, 130.0, 1535.0], "area": 0, "raw": null, "script": "collision/f_0011_007", "function": "Col_Action008"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_009", "at": [5.1, 0.0, 1311.0], "area": 0, "raw": null, "script": "collision/f_0011_007", "function": "Col_Action03"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_010", "at": [707.6, 0.0, 5.6], "area": 0, "raw": null, "script": "collision/f_0011_007", "function": "Col_Talk_Godado"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_011", "at": [781.0, 0.0, 8.0], "area": 0, "raw": null, "script": "collision/f_0011_007", "function": "Col_talk01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_012", "at": [781.0, 0.0, 8.0], "area": 0, "raw": null, "script": "collision/f_0011_007", "function": "Col_talk00"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_005_01", "at": [621.5, 0.0, 109.7], "area": 0, "raw": null, "script": "collision/f_0011_007", "function": "Col_BarrackStop"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_005_02", "at": [621.5, 0.0, -105.1], "area": 0, "raw": null, "script": "collision/f_0011_007", "function": "Col_BarrackStop_01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_013", "at": [781.0, 0.0, 8.0], "area": 0, "raw": null, "script": "collision/f_0011_007", "function": "Col_talk02"}
       ]
     }
   ]

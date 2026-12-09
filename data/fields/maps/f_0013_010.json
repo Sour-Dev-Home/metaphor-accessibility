@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -106,7 +106,40 @@
         {"index": 4, "at": [2790.6, 0.0, 4729.5], "area": 3},
         {"index": 5, "at": [2647.8, 0.0, 4802.8], "area": 3}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0013_010_ARENA_QUEST_01_01", "at": [3098.1, 0.0, 4011.4], "area": 8, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0013_010_ARENA_QUEST_02_01", "at": [3227.7, 0.0, 4937.4], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_0013_010_ARENA_01_01", "at": [2848.2, 0.0, 5671.3], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_0013_010_ARENA_01_02", "at": [2988.1, 0.0, 5655.9], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_0013_010_ARENA_02_01", "at": [2847.5, 0.0, 5671.6], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "mob_0013_010_ARENA_01_04_01", "at": [3785.9, 0.0, 5771.4], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "mob_0013_010_ARENA_01_02", "at": [2019.5, 0.0, 4163.6], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "mob_0013_010_ARENA_01_03", "at": [4571.8, 0.0, 7296.0], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "mob_0013_010_ARENA_01_01", "at": [3455.2, 0.0, 5356.5], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "mob_0013_010_ARENA_01_05", "at": [3320.3, 0.0, 6444.9], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "mob_0013_010_ARENA_01_06", "at": [3262.5, 0.0, 4607.3], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "mob_0013_010_ARENA_01_07", "at": [2705.8, 0.0, 4275.5], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "mob_0013_010_ARENA_01_08", "at": [3867.4, 0.0, 7215.5], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "mob_0013_010_ARENA_01_04_02", "at": [3757.0, 0.0, 5888.6], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "mob_0013_010_ARENA_01_09", "at": [2990.5, 0.0, 5423.4], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 15, "name": "mob_0013_010_ARENA_01_10", "at": [4081.9, 0.0, 6781.0], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 16, "name": "mob_0013_010_ARENA_01_11", "at": [2553.3, 0.0, 5120.0], "area": 3, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 17, "name": "npc_0013_010_ARENA_01_12", "at": [2996.0, 0.0, 3834.6], "area": 8, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [-340.8, 0.0, -1564.1], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 1, "name": "enemy_001", "at": [329.2, 0.0, -1566.3], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 2, "name": "enemy_002", "at": [-932.2, 0.0, -1053.0], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 3, "name": "enemy_003", "at": [-12.4, 0.0, -1186.3], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 4, "name": "enemy_004", "at": [935.8, 0.0, -956.0], "area": 2, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_001", "at": [2938.0, 0.0, 4182.0], "area": 3, "raw": null, "script": "collision/f_0013_010", "function": "Col_talk00"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [2164.3, 0.0, 3786.6], "area": 1, "raw": null, "script": "collision/f_0013_010", "function": "Col_Entrance"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_003", "at": [2938.0, 0.0, 4182.0], "area": 3, "raw": null, "script": "collision/f_0013_010", "function": "Col_talk01"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_004", "at": [2938.0, 0.0, 4182.0], "area": 3, "raw": null, "script": "collision/f_0013_010", "function": "Col_talk02"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_005", "at": [2938.2, 0.0, 4182.0], "area": 3, "raw": null, "script": "collision/f_0013_010", "function": "Col_talk03"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_006", "at": [2769.5, 0.0, 3889.9], "area": 3, "raw": null, "script": "collision/f_0013_010", "function": "Col_talk04"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_007", "at": [2938.0, 0.0, 4182.0], "area": 3, "raw": null, "script": "collision/f_0013_010", "function": "Col_talk05"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "collision_008", "at": [2769.5, 0.0, 3889.9], "area": 3, "raw": null, "script": "collision/f_0013_010", "function": "Col_talk06"}
+      ]
     }
   ]
 }

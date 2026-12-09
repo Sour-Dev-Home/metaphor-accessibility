@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -73,6 +73,27 @@
       ],
       "doors": [
         {"id": 1, "name": "door1", "label": "07306F768F85511EDC22C6834186A9F2", "at": [5259.7, -289.2, 25371.7], "to": {"map": 225, "position": 0, "field": "f_0156_015", "at": [0.0, 0.0, 121.0]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_000", "at": [2607.7, -306.7, 23399.1], "area": 1, "raw": null, "script": "dng_npc_D07_01_Stroll", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_001", "at": [4036.5, -306.7, 23560.5], "area": 1, "raw": null, "script": "dng_npc_D07_01_Hulkenberg", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_002", "at": [5474.9, -293.8, 24110.3], "area": 1, "raw": null, "script": "dng_npc_D07_01_Haizame", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_003", "at": [1057.5, -1179.1, 7682.8], "area": 0, "raw": null, "script": "dng_npc_D07_01_Junus", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_004", "at": [3000.3, -1179.1, 6497.1], "area": 0, "raw": null, "script": "dng_npc_D07_01_Eupha", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_005", "at": [1866.7, -1179.1, 7123.6], "area": 0, "raw": null, "script": "dng_npc_D07_01_Basilio", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_006", "at": [4537.0, -306.7, 23925.3], "area": 1, "raw": null, "script": "fld_MOR", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_007_01", "at": [3306.9, -1179.1, 6653.1], "area": 0, "raw": null, "script": "dng_npc_D07_01_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_007_02", "at": [3395.1, -1179.1, 6621.0], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_008", "at": [3264.6, -306.7, 23914.4], "area": 1, "raw": null, "script": "dng_npc_D07_01_02", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "npc_009", "at": [3120.7, -1215.2, 7367.8], "area": null, "raw": null, "script": "dng_npc_D07_01_03", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "npc_011", "at": [1676.3, -1179.1, 6628.5], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "npc_012", "at": [5163.8, -293.8, 25154.5], "area": 1, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "npc_013", "at": [1760.6, -1179.1, 6738.8], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "npc_014", "at": [5348.9, -293.8, 25154.5], "area": 1, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 15, "name": "npc_015", "at": [782.5, -1179.1, 8135.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_1", "at": [1323.4, -1034.2, 9832.6], "area": 0, "raw": null, "script": "collision/f_0156_001", "function": "w_1"},
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "w_2", "at": [1306.8, -394.8, 18501.6], "area": 1, "raw": null, "script": "collision/f_0156_001", "function": "w_2"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "watashi_access", "at": [2954.9, -1179.1, 7264.7], "area": null, "raw": null, "script": "collision/f_0156_001", "function": "watashi_access"}
       ]
     }
   ]

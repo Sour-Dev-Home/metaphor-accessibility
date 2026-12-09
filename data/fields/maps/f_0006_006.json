@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -40,6 +40,36 @@
       ],
       "doors": [
         {"id": 601, "name": "FOREST05_Goto_worship", "label": "6EDD56D424E6B7173A6A217A1F081E3C", "at": [0.0, 77.0, -800.0], "to": {"map": 228, "position": 1, "field": "f_0006_005", "at": [13.4, 0.5, 8691.6]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0006_006_FOREST_01", "at": [0.0, 16.1, 8559.2], "area": 0, "raw": null, "script": "npc_0006_006_FOREST_001_01", "function": "talk02"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0006_006_FOREST_02", "at": [-450.2, 77.0, -660.0], "area": 0, "raw": null, "script": "npc_0006_006_FOREST_004_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 2, "name": "npc_0006_006_FOREST_03", "at": [436.4, 77.0, -647.4], "area": 0, "raw": null, "script": "npc_0006_006_FOREST_005_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_0006_006_FOREST_04_01", "at": [-108.1, 130.0, -133.7], "area": 0, "raw": null, "script": "npc_0006_006_FOREST_003_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_0006_006_FOREST_04_02", "at": [-185.6, 130.0, -89.0], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_0006_006_FOREST_05_01", "at": [242.4, 130.0, 1016.2], "area": 0, "raw": null, "script": "fld_npc_Fairy", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 6, "name": "npc_0006_006_FOREST_05_02", "at": [283.1, 130.0, 1036.4], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 7, "name": "npc_0006_006_FOREST_06_03", "at": [591.9, -33.0, 1740.0], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 8, "name": "npc_0006_006_FOREST_06_01", "at": [498.2, -33.9, 1842.9], "area": 0, "raw": null, "script": "npc_0006_006_FOREST_001_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 9, "name": "npc_0006_006_FOREST_06_02", "at": [602.1, -33.0, 1944.8], "area": 0, "raw": null, "script": null, "function": "#"},
+        {"kind": "npc", "source": ".npc", "id": 10, "name": "mob_0006_006_FOREST_01_01", "at": [835.0, 490.4, 3786.1], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 11, "name": "mob_0006_006_FOREST_01_02", "at": [-536.4, 316.1, 5290.1], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 12, "name": "mob_0006_006_FOREST_01_03", "at": [303.6, 258.2, 7154.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 13, "name": "mob_0006_006_FOREST_01_04", "at": [762.1, 169.0, 8692.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 14, "name": "mob_0006_006_FOREST_01_05", "at": [-841.8, 125.0, 9387.0], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 15, "name": "mob_0006_006_FOREST_01_06", "at": [-242.6, 205.0, 2708.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 16, "name": "mob_0006_006_FOREST_01_07", "at": [274.2, 160.2, 4367.8], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 17, "name": "mob_0006_006_FOREST_01_08", "at": [-235.2, 457.8, 6400.7], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 18, "name": "npc_0006_006_FOREST_07_01", "at": [205.7, 110.0, 5514.4], "area": 0, "raw": null, "script": "fld_npc_Fairy", "function": "talk01"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_001", "at": [1430.1, -38.3, 1802.0], "area": 0, "raw": null, "script": "collision/f_0006_006", "function": "Col_LeftMural_01"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [1430.0, -32.1, 4100.0], "area": 0, "raw": null, "script": "collision/f_0006_006", "function": "Col_LeftMural_02"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_003", "at": [1430.0, -33.6, 6348.0], "area": 0, "raw": null, "script": "collision/f_0006_006", "function": "Col_LeftMural_03"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_004", "at": [1096.2, -1.0, 9912.7], "area": 0, "raw": null, "script": "collision/f_0006_006", "function": "Col_CenterMural"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_005", "at": [2.9, -1.0, 10429.3], "area": 0, "raw": null, "script": "collision/f_0006_006", "function": "Col_CenterMural"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_006", "at": [-1108.8, -1.0, 9914.2], "area": 0, "raw": null, "script": "collision/f_0006_006", "function": "Col_CenterMural"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_007", "at": [-1430.0, -32.1, 1806.0], "area": 0, "raw": null, "script": "collision/f_0006_006", "function": "Col_RightMural_01"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_008", "at": [-1430.0, -33.6, 4073.6], "area": 0, "raw": null, "script": "collision/f_0006_006", "function": "Col_RightMural_02"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_009", "at": [-1430.0, -33.7, 6348.0], "area": 0, "raw": null, "script": "collision/f_0006_006", "function": "Col_RightMural_03"}
       ]
     }
   ]

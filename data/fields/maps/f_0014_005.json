@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -27,6 +27,12 @@
       ],
       "doors": [
         {"id": 1103, "name": "GENERAL01_PAGAN01", "label": "4CA7B5ACD873C226D2349EC4F13E0B79", "at": [0.0, 0.0, 157.0], "to": {"map": 12, "position": 4, "field": "f_0004_001", "at": [6541.1, -120.0, 15262.5]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0014_005_GENERAL_01_01", "at": [-175.8, 5.0, -645.6], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0014_005_GENERAL_02_01", "at": [211.2, 0.0, -106.7], "area": 1, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_001", "at": [-147.0, 0.0, -638.9], "area": null, "raw": null, "script": "collision/f_0014_005", "function": "Col_talk"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [35.8, 0.0, -365.4], "area": 1, "raw": null, "script": "collision/f_0014_005", "function": "Col_Wood"}
       ]
     }
   ]

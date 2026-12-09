@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -48,6 +48,13 @@
       ],
       "doors": [
         {"id": 1, "name": "CHURCH01_KING01", "label": "66A72C872CC7E005370FBD6EA6ABC03A", "at": [0.0, 0.0, -898.0], "to": {"map": 1, "position": 5, "field": "f_0001_001", "at": [2580.0, 24.0, 10417.0]}}
+      ],
+      "objects": [
+        {"kind": "npc", "source": ".npc", "id": 0, "name": "npc_0011_008_CHURCH_01_01", "at": [0.0, 28.1, 956.3], "area": null, "raw": null, "script": "npc_0011_008_CHURCH_01_01", "function": "talk01"},
+        {"kind": "npc", "source": ".npc", "id": 1, "name": "npc_0011_008_CHURCH_01", "at": [173.7, 0.0, 79.5], "area": 4, "raw": null, "script": null, "function": null},
+        {"kind": "unknown", "source": ".hit", "id": null, "name": "collision_000", "at": [0.0, 0.0, -808.2], "area": 4, "raw": null, "script": null, "function": null},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_001", "at": [0.0, 53.0, 826.0], "area": null, "raw": null, "script": "collision/f_0011_008", "function": "Col_talk01"},
+        {"kind": "examine", "source": ".hit", "id": null, "name": "collision_002", "at": [0.0, 53.0, 826.0], "area": null, "raw": null, "script": "collision/f_0011_008", "function": "Col_talk02"}
       ]
     }
   ]

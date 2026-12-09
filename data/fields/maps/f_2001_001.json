@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -150,7 +150,10 @@
         {"index": 3, "at": [11202.4, 0.0, 23005.4], "area": 0},
         {"index": 4, "at": [10591.0, -1000.0, 22998.7], "area": 1}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [2429.8, 0.0, 23478.1], "area": 0, "raw": null, "script": null, "function": null}
+      ]
     }
   ]
 }

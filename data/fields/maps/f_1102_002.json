@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
   "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
   "fields": [
@@ -247,7 +247,25 @@
       "arrivals": [
         {"index": 0, "at": [440.5, 309.0, 509.9], "area": null}
       ],
-      "doors": []
+      "doors": [],
+      "objects": [
+        {"kind": "enemy", "source": ".enm", "id": 0, "name": "enemy_000", "at": [3492.6, 0.0, -1509.1], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 1, "name": "enemy_001", "at": [-3506.6, 0.0, -2166.2], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 2, "name": "enemy_002", "at": [-3660.6, 0.0, 730.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 3, "name": "enemy_003", "at": [1588.3, 0.0, -910.6], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 4, "name": "enemy_004", "at": [3753.2, 0.0, -3687.5], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 5, "name": "enemy_005", "at": [-814.9, 0.0, -272.4], "area": 0, "raw": null, "script": null, "function": null},
+        {"kind": "enemy", "source": ".enm", "id": 6, "name": "enemy_006", "at": [5036.0, 0.0, 493.0], "area": null, "raw": null, "script": null, "function": null},
+        {"kind": "chest", "source": ".tbx", "id": 0, "name": "tbox_000", "at": [2300.0, 0.0, 1200.1], "area": 0, "raw": "0x00050001", "script": null, "function": null},
+        {"kind": "chest", "source": ".tbx", "id": 1, "name": "tbox_001", "at": [1900.0, 0.0, 1200.0], "area": 0, "raw": "0x00050001", "script": null, "function": null},
+        {"kind": "chest", "source": ".tbx", "id": 2, "name": "tbox_002", "at": [1500.0, 0.0, 1200.0], "area": 0, "raw": "0x00050001", "script": null, "function": null},
+        {"kind": "chest", "source": ".tbx", "id": 3, "name": "tbox_003", "at": [1100.0, 0.0, 1200.0], "area": 0, "raw": "0x00050001", "script": null, "function": null},
+        {"kind": "chest", "source": ".tbx", "id": 4, "name": "tbox_004", "at": [700.0, 0.0, 1200.0], "area": 0, "raw": "0x00050001", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 1, "name": "obj_001", "at": [82.7, 0.0, 90.8], "area": 0, "raw": "0x002726ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 2, "name": "obj_002", "at": [-972.3, 0.0, 493.9], "area": 0, "raw": "0x002726ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 3, "name": "obj_003", "at": [37.7, 0.0, 805.0], "area": 0, "raw": "0x002726ad", "script": null, "function": null},
+        {"kind": "unknown", "source": ".obj", "id": 4, "name": "obj_004", "at": [762.7, 0.0, 126.2], "area": 0, "raw": "0x002726ad", "script": null, "function": null}
+      ]
     }
   ]
 }
