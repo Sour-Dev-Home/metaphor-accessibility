@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Metaphor.Features.Field;
 
 /// <summary>Where the objective key guides when the field has no waypoint or marker for the objective
@@ -50,10 +52,22 @@ internal sealed class ObjectiveFallback(
         {
             return null;
         }
-        return Beacon.Arrived(Math.Sqrt(ObjectiveGuide.Ground(pose, exit.X, exit.Z)), inReach: false)
-            ? new(null, ObjectiveGuide.ArrivedText)
-            : new(new BeaconTarget(new FieldUnit(FieldKind.Person, exit.X, exit.Y, exit.Z, FieldExits.TargetName), null), null);
+        return Guide(pose, new(exit.X, exit.Y, exit.Z), FieldExits.TargetName);
     }
+
+    // "Already at the objective" when the player is at the place on its floor (#1782), else the beacon's target there,
+    // with the place's height as its floor. Every place here has a height from the game's data: an exit's and a
+    // collision trigger's is its .hit volume's position at +0x44 (FieldExits.ParseHits, TriggerVolumeSource;
+    // docs/findings/field-script-hit-exits-name-their-destination-static.md: on its floor, not its box's middle, in both
+    // volumes there: collision_000 at y 499.9 with the player's start at 498.6, collision_002 at 2299.6 with the arrival
+    // point beside it at 2280.2, though each box is at least 800 on every side), a door trigger's its scene-layout position (FieldDoor.At;
+    // docs/findings/field-door-positions-static.md). That a volume's position is on its floor for every volume is
+    // [NEEDS VERIFICATION: by ear].
+    private static ObjectiveAnswer Guide(FieldPose pose, Vector3 place, string name) =>
+        WaypointRoute.SameFloor(pose, place.Y) &&
+            Beacon.Arrived(Math.Sqrt(ObjectiveGuide.Ground(pose, place.X, place.Z)), inReach: false)
+            ? new(null, ObjectiveGuide.ArrivedText)
+            : new(new BeaconTarget(new FieldUnit(FieldKind.Person, place.X, place.Y, place.Z, name), null, place.Y), null);
 
     // With the story guess on (#652): its trigger here (a door into another map named as the exit), else the open exit
     // into a field holding the next triggers; null to fall back to the current behaviour.
@@ -65,10 +79,7 @@ internal sealed class ObjectiveFallback(
         }
         if (pick.Trigger is not null)
         {
-            var name = pick.Exit ? FieldExits.TargetName : ObjectiveGuide.TargetName;
-            return Beacon.Arrived(Math.Sqrt(ObjectiveGuide.Ground(pose, pick.Place.X, pick.Place.Z)), inReach: false)
-                ? new(null, ObjectiveGuide.ArrivedText)
-                : new(new BeaconTarget(new FieldUnit(FieldKind.Person, pick.Place.X, pick.Place.Y, pick.Place.Z, name), null), null);
+            return Guide(pose, pick.Place, pick.Exit ? FieldExits.TargetName : ObjectiveGuide.TargetName);
         }
         bool Toward(int to) => fieldOf(to) is { } next && pick.Toward.Contains(MapIconPoints.FieldName(next.A, next.B));
         if (exits?.Exits.For(file.A, file.B) is not { } found || !found.Any(exit => FieldExits.IsOpen(exit, storyFlag) && Toward(exit.To.Map)) ||
@@ -76,9 +87,7 @@ internal sealed class ObjectiveFallback(
         {
             return null;
         }
-        return Beacon.Arrived(Math.Sqrt(ObjectiveGuide.Ground(pose, leads.X, leads.Z)), inReach: false)
-            ? new(null, ObjectiveGuide.ArrivedText)
-            : new(new BeaconTarget(new FieldUnit(FieldKind.Person, leads.X, leads.Y, leads.Z, FieldExits.TargetName), null), null);
+        return Guide(pose, new(leads.X, leads.Y, leads.Z), FieldExits.TargetName);
     }
 
     // The open exit that leads on (FieldExits.LeadingOn), preferring one into a field with a marker for the row, else by
