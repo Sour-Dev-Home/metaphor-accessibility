@@ -108,9 +108,8 @@ public static class FieldGeometryBuilder
 
         var hits = read(FieldExits.HitPath(a, b)) is { } hitBytes ? LayoutRecords.Parse(hitBytes, "COL") : null;
         var rows = read(FieldExits.TablePath(a, b)) is { } tableBytes ? FieldExits.ParseTable(tableBytes) : null;
-        var calls = read(FieldExits.ScriptPath(a, b)) is { } scriptBytes
-            ? SquirrelMapCalls.ParseThroughWrappers(scriptBytes)
-            : null;
+        // A volume's function may load the map through a helper of its script (#1869).
+        var calls = read(FieldExits.ScriptPath(a, b)) is { } scriptBytes ? HelperMapCalls.Parse(scriptBytes) : null;
         var volumes = (hits ?? []).Select(hit =>
         {
             HitRow? row = rows is not null && rows.TryGetValue(hit.Name, out var r) ? r : null;

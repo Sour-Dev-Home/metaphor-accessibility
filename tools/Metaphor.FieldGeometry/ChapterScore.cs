@@ -15,8 +15,9 @@ public sealed record ScoreLine(string What, string Field, bool Agrees, string De
 /// <summary>The chapter score (#1869 item 4, docs/findings/world-model-chapter1-score-static.md): how far the world
 /// model agrees with what people placed by hand. Each waypoint of <c>data/objectives/waypoints.json</c> (the F9 points
 /// logged in game, and the drafts) agrees when a model feature (an object, door, volume or arrival) stands within
-/// <see cref="Reach"/> of it across the ground; each pickup or door count an area description states agrees when the
-/// model's count is the same. Reads only the repository's JSON.</summary>
+/// <see cref="Reach"/> of it across the ground; each pickup, door or exit count an area description states agrees when
+/// the model's count is the same (its exits are the volumes with a destination). Reads only the repository's JSON.
+/// </summary>
 public static partial class ChapterScore
 {
     /// <summary>How near across the ground a model feature must stand to explain a waypoint, in field units.</summary>
@@ -78,7 +79,12 @@ public static partial class ChapterScore
             var model = Load(field);
             foreach (var (thing, count) in Counts(text))
             {
-                var modelCount = model is null ? (int?)null : thing == "pickups" ? model.Pickups : model.Doors;
+                var modelCount = model is null ? (int?)null : thing switch
+                {
+                    "pickups" => model.Pickups,
+                    "exits" => model.Exits,
+                    _ => model.Doors,
+                };
                 lines.Add(new(thing, field, modelCount == count,
                     $"described {Int(count)}, model {(modelCount is { } n ? Int(n) : "none")}"));
             }
@@ -118,8 +124,9 @@ public static partial class ChapterScore
         return 0;
     }
 
-    /// <summary>The pickup and door counts <paramref name="text"/> states: "Eight pickups", "one pickup", "No doors or
-    /// pickups", "Nothing to pick up", "One door". A thing it doesn't count isn't listed.</summary>
+    /// <summary>The pickup, door and exit counts <paramref name="text"/> states: "Eight pickups", "one pickup", "No doors
+    /// or pickups", "Nothing to pick up", "One door", "Eight crossing points", "The only exit". A thing it doesn't count
+    /// isn't listed.</summary>
     public static IReadOnlyList<(string Thing, int Count)> Counts(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -128,7 +135,10 @@ public static partial class ChapterScore
         {
             if (Number(m.Groups["n"].Value) is { } n)
             {
-                var thing = m.Groups["t"].Value.StartsWith("door", StringComparison.OrdinalIgnoreCase) ? "doors" : "pickups";
+                var word = m.Groups["t"].Value;
+                var thing = word.StartsWith("door", StringComparison.OrdinalIgnoreCase) ? "doors"
+                    : word.StartsWith("pickup", StringComparison.OrdinalIgnoreCase) ? "pickups"
+                    : "exits";
                 found.TryAdd(thing, n);
             }
         }
@@ -138,6 +148,10 @@ public static partial class ChapterScore
             {
                 found.TryAdd(thing, 0);
             }
+        }
+        if (OnlyExit().IsMatch(text))
+        {
+            found.TryAdd("exits", 1);
         }
         if (text.Contains("Nothing to pick up", StringComparison.OrdinalIgnoreCase))
         {
@@ -149,7 +163,7 @@ public static partial class ChapterScore
     private static readonly string[] Words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
         "nine", "ten"];
 
-    private static readonly string[] Things = ["doors", "pickups"];
+    private static readonly string[] Things = ["doors", "exits", "pickups"];
 
     private static int? Number(string word) =>
         Array.IndexOf(Words, word.ToLowerInvariant()) is var at and >= 0 ? at
@@ -157,19 +171,25 @@ public static partial class ChapterScore
         : null;
 
     // Not after a hyphen or a letter, so "Twenty-two pickups" isn't read as two.
-    [GeneratedRegex(@"(?<![-\w])(?<n>one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(?<t>pickups?|doors?)\b",
+    [GeneratedRegex(@"(?<![-\w])(?<n>one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(?<t>pickups?|doors?|exits?|crossing\s+points?)\b",
         RegexOptions.IgnoreCase)]
     private static partial Regex CountWords();
 
-    [GeneratedRegex(@"\bNo\s+(?:[a-z]+,\s+)*(?:doors|pickups)(?:\s+or\s+(?:doors|pickups))?", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\bNo\s+(?:[a-z]+,\s+)*(?:doors|pickups|exits)(?:\s+or\s+(?:doors|pickups|exits))?",
+        RegexOptions.IgnoreCase)]
     private static partial Regex NoneOf();
+
+    // "The only exit", not "not the only exit" or "the only exits".
+    [GeneratedRegex(@"(?<!\bnot\s)\bthe\s+only\s+exit\b", RegexOptions.IgnoreCase)]
+    private static partial Regex OnlyExit();
 
     private static string Num(float value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
     private static string Int(int value) => value.ToString(CultureInfo.InvariantCulture);
 
-    // A field file's features with a place, and its pickup and door counts.
-    private sealed record Model(IReadOnlyList<(string Label, float X, float Z)> Features, int Pickups, int Doors)
+    // A field file's features with a place, and its pickup, door and exit counts.
+    private sealed record Model(IReadOnlyList<(string Label, float X, float Z)> Features, int Pickups, int Doors,
+        int Exits)
     {
         public static Model Parse(string json)
         {
@@ -197,7 +217,10 @@ public static partial class ChapterScore
             var objects = f.TryGetProperty("objects", out var o) ? o.EnumerateArray().ToList() : [];
             var pickups = objects.Count(x => x.GetProperty("kind").GetString() is PlacedObjects.Gather or PlacedObjects.Chest);
             var doors = f.TryGetProperty("doors", out var d) ? d.GetArrayLength() : 0;
-            return new(features, pickups, doors);
+            var exits = f.TryGetProperty("volumes", out var v)
+                ? v.EnumerateArray().Count(x => x.TryGetProperty("to", out var to) && to.ValueKind == JsonValueKind.Object)
+                : 0;
+            return new(features, pickups, doors, exits);
         }
     }
 }

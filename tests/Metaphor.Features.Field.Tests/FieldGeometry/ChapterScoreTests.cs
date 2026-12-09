@@ -10,8 +10,8 @@ public sealed class ChapterScoreTests
     private const string Descriptions = """
         {"chapters": [
           {"chapter": 1, "maps": [
-            {"map": 1, "field": "f_0001_001", "description": "A yard. Two pickups and one door."},
-            {"map": 2, "field": "f_0002_001", "description": "A roof. No doors or pickups."}
+            {"map": 1, "field": "f_0001_001", "description": "A yard. Two pickups and one door. One exit."},
+            {"map": 2, "field": "f_0002_001", "description": "A roof. No exits, doors or pickups."}
           ]},
           {"chapter": 2, "maps": [{"map": 3, "field": "f_0003_001", "description": "Nine pickups."}]}
         ]}
@@ -27,7 +27,8 @@ public sealed class ChapterScoreTests
 
     private const string Yard = """
         {"fields": [{"field": "f_0001_001",
-          "volumes": [], "arrivals": [{"index": 0, "at": [4000, 0, 0]}],
+          "volumes": [{"name": "e_1", "at": [9000, 0, 9000], "to": {"map": 2, "position": 0}}, {"name": "r_1", "at": [9000, 0, -9000], "to": null}],
+          "arrivals": [{"index": 0, "at": [4000, 0, 0]}],
           "doors": [{"name": "door_0001", "at": [0, 0, 0], "to": null}],
           "objects": [{"kind": "gather", "name": "gps_000", "at": [100, 5, 100]}, {"kind": "npc", "name": "npc_000", "at": [9, 500, 9]}]}]}
         """;
@@ -50,15 +51,21 @@ public sealed class ChapterScoreTests
             "differ draft f_0001_001: (5000, 0) nearest arrival 0 at 1000",
             "differ f9 f_0009_001: no model file",
             "agree doors f_0001_001: described 1, model 1",
+            "agree exits f_0001_001: described 1, model 1",
             "differ pickups f_0001_001: described 2, model 1",
             "agree doors f_0002_001: described 0, model 0",
+            "agree exits f_0002_001: described 0, model 0",
             "agree pickups f_0002_001: described 0, model 0",
         ], Score());
 
     [Theory]
     [InlineData("Eight pickups and four doors.", "doors=4 pickups=8")]
     [InlineData("Nothing to pick up.", "pickups=0")]
-    [InlineData("No exits, doors or pickups here.", "doors=0 pickups=0")]
+    [InlineData("No exits, doors or pickups here.", "doors=0 exits=0 pickups=0")]
+    [InlineData("Eight crossing points spread over the road.", "exits=8")]
+    [InlineData("The only exit is at the east end.", "exits=1")]
+    [InlineData("This is not the only exit; the only exits are doors.", "")]
+    [InlineData("One exit east and two doors.", "doors=2 exits=1")]
     [InlineData("One door leads back out; one pickup on the west side.", "doors=1 pickups=1")]
     [InlineData("Two more doors are further north.", "")]
     [InlineData("Twenty-two pickups line the walls.", "")]
@@ -95,9 +102,10 @@ public sealed class ChapterScoreTests
             Assert.Equal(0, ChapterScore.RunFiles(["1"], root, output, TextWriter.Null));
 
             var lines = output.ToString().Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Length > 0).ToList();
-            Assert.Equal(Score(), lines.Take(7));
-            Assert.Equal(["score doors: 2 of 2", "score draft: 0 of 1", "score f9: 1 of 2", "score pickups: 1 of 2"],
-                lines.Skip(7));
+            Assert.Equal(Score(), lines.Take(9));
+            Assert.Equal(["score doors: 2 of 2", "score draft: 0 of 1", "score exits: 2 of 2", "score f9: 1 of 2",
+                "score pickups: 1 of 2"],
+                lines.Skip(9));
         }
         finally
         {

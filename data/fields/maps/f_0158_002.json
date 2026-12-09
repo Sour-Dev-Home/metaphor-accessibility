@@ -102,8 +102,8 @@
         {"name": "e_3", "function": "e_3", "kind": 1, "requires": null, "done": "0x301a", "at": [-1502.3, 2500.0, -30.7], "size": [300.0, 300.0, 300.0], "turn": 0.0, "area": 8, "to": null},
         {"name": "e_4", "function": "e_4", "kind": 1, "requires": null, "done": "0x301b", "at": [1493.4, 4010.0, -848.4], "size": [300.0, 300.0, 100.0], "turn": 0.0, "area": 11, "to": null},
         {"name": "e_5", "function": "e_5", "kind": 1, "requires": null, "done": "0x301c", "at": [-990.6, 4500.0, -456.2], "size": [300.0, 300.0, 100.0], "turn": 0.0, "area": 7, "to": null},
-        {"name": "e_6", "function": "e_6", "kind": 1, "requires": null, "done": "0x301d", "at": [-486.8, 5010.0, 2140.3], "size": [300.0, 300.0, 100.0], "turn": 0.0, "area": 5, "to": null},
-        {"name": "e_7", "function": "e_7", "kind": 1, "requires": null, "done": "0x301d", "at": [-206.5, 5010.0, 1799.2], "size": [100.0, 1097.0, 100.0], "turn": 0.0, "area": 5, "to": null}
+        {"name": "e_6", "function": "e_6", "kind": 1, "requires": null, "done": "0x301d", "at": [-486.8, 5010.0, 2140.3], "size": [300.0, 300.0, 100.0], "turn": 0.0, "area": 5, "to": {"map": 200, "position": 0, "field": "f_0158_003", "at": [0.0, 0.0, -1600.0]}},
+        {"name": "e_7", "function": "e_7", "kind": 1, "requires": null, "done": "0x301d", "at": [-206.5, 5010.0, 1799.2], "size": [100.0, 1097.0, 100.0], "turn": 0.0, "area": 5, "to": {"map": 200, "position": 0, "field": "f_0158_003", "at": [0.0, 0.0, -1600.0]}}
       ],
       "arrivals": [
         {"index": 0, "at": [-300.0, 0.0, 200.0], "area": 3}
@@ -237,9 +237,7 @@
         {"kind": "trigger", "source": ".hit", "id": null, "name": "e_2", "at": [-494.5, 2000.0, 3428.6], "area": 4, "raw": null, "script": "collision/f_0158_002", "function": "e_2"},
         {"kind": "trigger", "source": ".hit", "id": null, "name": "e_3", "at": [-1502.3, 2500.0, -30.7], "area": 8, "raw": null, "script": "collision/f_0158_002", "function": "e_3"},
         {"kind": "trigger", "source": ".hit", "id": null, "name": "e_4", "at": [1493.4, 4010.0, -848.4], "area": 11, "raw": null, "script": "collision/f_0158_002", "function": "e_4"},
-        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_5", "at": [-990.6, 4500.0, -456.2], "area": 7, "raw": null, "script": "collision/f_0158_002", "function": "e_5"},
-        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_6", "at": [-486.8, 5010.0, 2140.3], "area": 5, "raw": null, "script": "collision/f_0158_002", "function": "e_6"},
-        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_7", "at": [-206.5, 5010.0, 1799.2], "area": 5, "raw": null, "script": "collision/f_0158_002", "function": "e_7"}
+        {"kind": "trigger", "source": ".hit", "id": null, "name": "e_5", "at": [-990.6, 4500.0, -456.2], "area": 7, "raw": null, "script": "collision/f_0158_002", "function": "e_5"}
       ]
     }
   ]

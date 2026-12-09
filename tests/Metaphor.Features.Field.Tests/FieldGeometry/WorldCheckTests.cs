@@ -111,6 +111,35 @@ public sealed class WorldCheckTests
     }
 
     [Fact]
+    public void TheSameExitTwiceAndTwoArrivalsAtOnePlaceAreDuplicates()
+    {
+        var index = Index((1, "f_0001_001", "parsed"));
+        // e_1 twice at one place to one arrival; e_1 elsewhere and e_2 at the same place don't count, nor does the
+        // door of e_1's name; arrivals with no place aren't compared.
+        var files = new Dictionary<string, string>
+        {
+            ["f_0001_001"] = """
+                {"fields": [{"field": "f_0001_001", "maps": [1], "nav": {"cells": 0},
+                  "volumes": [
+                    {"name": "e_1", "at": [1, 0, 1], "to": {"map": 1, "position": 0}},
+                    {"name": "e_1", "at": [1, 0, 1], "to": {"map": 1, "position": 0}},
+                    {"name": "e_1", "at": [9, 0, 9], "to": {"map": 1, "position": 0}},
+                    {"name": "e_2", "at": [1, 0, 1], "to": {"map": 1, "position": 0}}],
+                  "arrivals": [{"index": 0, "at": [5, 0, 5]}, {"index": 1, "at": [6, 0, 6]}, {"index": 2, "at": [5, 0, 5]},
+                    {"index": 3}, {"index": 4, "at": null}, {"index": 5}],
+                  "doors": [{"name": "e_1", "at": [1, 0, 1], "to": {"map": 1, "position": 0}}],
+                  "objects": []}]}
+                """,
+        };
+
+        Assert.Equal(
+        [
+            "f_0001_001 duplicate: arrivals 0, 2 at [5, 0, 5]",
+            "f_0001_001 duplicate: exit volume e_1 at [1, 0, 1] to map 1 arrival 0 x2",
+        ], Check(index, files));
+    }
+
+    [Fact]
     public void OnlyTheNamedFieldsAreChecked()
     {
         var index = Index((1, "f_0001_001", "parsed"), (2, "f_0002_001", "parsed"));
