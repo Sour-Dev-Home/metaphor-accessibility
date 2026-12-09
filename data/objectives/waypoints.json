@@ -28,6 +28,9 @@
     { "field": "f_0151_009", "row": 1, "lastRow": 30, "x": -6266, "y": -293, "z": 342, "build": "548ddc95", "draft": true },
     { "field": "f_0151_011", "row": 1, "lastRow": 30, "x": -14597, "y": -817, "z": -1166, "build": "548ddc95", "draft": true }
   ],
+  "menus": [
+    { "field": "f_3020_001", "row": 7, "menu": "rest", "build": "548ddc95" }
+  ],
   "markers": [
     { "field": "f_0150_002", "row": 5, "before": "0x3c0f" }
   ]

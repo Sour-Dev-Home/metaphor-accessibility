@@ -124,7 +124,16 @@ public sealed partial class ObjectiveData
         Conversions = conversions;
         Waypoints = targets.Waypoints;
         MarkerGates = targets.Markers;
+        MenuRows = targets.Menus;
     }
+
+    /// <summary>The rows that advance through a menu, not a place, from <c>waypoints.json</c>'s optional <c>menus</c>
+    /// (#1863).</summary>
+    public IReadOnlyList<MenuRow> MenuRows { get; }
+
+    /// <summary>The menu rows in <paramref name="json"/>, a <c>waypoints.json</c>; throws a
+    /// <see cref="FormatException"/> saying what breaks the schema.</summary>
+    public static IReadOnlyList<MenuRow> ParseMenuRows(string json) => ParseWaypointFile(json).Menus;
 
     /// <summary>No conversions, no waypoints and no marker gates.</summary>
     public static ObjectiveData Empty { get; } = new(FittedMapToWorld.Empty, WaypointFile.None);
@@ -180,7 +189,7 @@ public sealed partial class ObjectiveData
 
     private static WaypointFile ParseWaypointFile(string json)
     {
-        var lists = Lists(json, WaypointsFile, "waypoints", "markers");
+        var lists = Lists(json, WaypointsFile, "waypoints", "markers", "menus");
         var waypoints = new List<ObjectiveWaypoint>();
         foreach (var row in lists["waypoints"])
         {
@@ -209,7 +218,19 @@ public sealed partial class ObjectiveData
             markers.Add(new(field, index,
                 Gate(row, field) ?? throw Refused(WaypointsFile, $"{field}: a marker gate needs after or before")));
         }
-        return new(waypoints, markers);
+        var menus = new List<MenuRow>();
+        foreach (var row in lists.GetValueOrDefault("menus") ?? [])
+        {
+            Only(row, WaypointsFile, "field", "row", "menu", "build");
+            var field = Field(row, WaypointsFile);
+            var name = row.TryGetProperty("menu", out var menu) && menu.ValueKind == JsonValueKind.String
+                ? menu.GetString() : null;
+            menus.Add(new(field, Row(row, field, "a menu row"),
+                name is { Length: > 0 and <= 32 } && name.All(c => char.IsAsciiLetterLower(c) || c == ' ')
+                    ? name
+                    : throw Refused(WaypointsFile, $"{field}: menu must be the menu's name in lower case, \"rest\"")));
+        }
+        return new(waypoints, markers, menus);
     }
 
     private static int Row(JsonElement row, string field, string what) =>
@@ -278,9 +299,10 @@ public sealed partial class ObjectiveData
     }
 
     // waypoints.json's lists: its waypoints and, when given, its marker gates.
-    private sealed record WaypointFile(IReadOnlyList<ObjectiveWaypoint> Waypoints, IReadOnlyList<MarkerGate> Markers)
+    private sealed record WaypointFile(
+        IReadOnlyList<ObjectiveWaypoint> Waypoints, IReadOnlyList<MarkerGate> Markers, IReadOnlyList<MenuRow> Menus)
     {
-        public static WaypointFile None { get; } = new([], []);
+        public static WaypointFile None { get; } = new([], [], []);
     }
 
     internal static T? Read<T>(string path, Action<string> problem, Func<string, T> parse)

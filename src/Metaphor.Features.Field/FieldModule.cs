@@ -154,7 +154,8 @@ public sealed class FieldModule : IFeatureModule
                 StoryTriggers.Load(Path.Combine(context.ModFolder, "data", "objectives"),
                     problem => log?.FieldRead("objectives: " + problem)),
                 TriggerVolumeSource.FromArchive(context.OpenArchive, navLog).For,
-                () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers), routes));
+                () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers), routes),
+            new ObjectiveMenuRows(objectiveData.MenuRows, () => settings.Current.IsOn(FieldFeature.ObjectiveStoryTriggers)));
         // The continuous sonar (#827, #928), testing: its mode and radius are read on each tick, and the hold chord
         // comes from its controls, made below.
         SonarControls? sonarControls = null;
