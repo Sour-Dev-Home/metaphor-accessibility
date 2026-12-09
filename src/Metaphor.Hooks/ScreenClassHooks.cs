@@ -70,6 +70,65 @@ internal sealed class DifficultySelectOwnerHook : IGameHook, IObserves3
     }
 }
 
+/// <summary>The update function of a Settings list that isn't a choice (#561): <c>void (List* this)</c>. Like the
+/// difficulty list's, it reads its input through the shared <c>CursorManager</c> at <c>+0x28</c> (it loads
+/// <c>[this+0x28]</c> into the input reader <c>0xe9acc0</c>'s first argument), so each call records the list as that
+/// manager's owner and its cursor inputs get a screen class. Our reading of the exe on one build
+/// (docs/findings/settings-language-and-audio-lists-static.md). One pointer read a call.</summary>
+internal static class SettingsListOwner
+{
+    private const int ManagerOffset = 0x28;
+
+    /// <summary>Records <paramref name="list"/> as the owner of the manager at its <c>+0x28</c>, when set.</summary>
+    public static void Saw(CursorOwners owners, nint list)
+    {
+        if (ModuleMemoryReader.ReadPointer(list + ManagerOffset) is { } manager && manager != 0)
+        {
+            owners.Saw(list, manager);
+        }
+    }
+}
+
+/// <summary>The System page's text-language list, <c>UUIC_Common_CampLanguageSelect</c>'s 14th virtual function
+/// (<see cref="SettingsListOwner"/>).</summary>
+[GameHook(GameBuilds.Steam18330018)]
+internal sealed class CampLanguageSelectOwnerHook : IGameHook, IObserves3
+{
+    private readonly CursorOwners owners;
+
+    public CampLanguageSelectOwnerHook(HookServices services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        owners = services.ScreenClasses.Owners;
+    }
+
+    public string SignatureName => "CampLanguageSelectUpdate";
+
+    /// <summary>Observed before the update runs; only <paramref name="list"/> is an argument, the other two are
+    /// whatever the registers held.</summary>
+    public void Observe(nint list, nint second, nint third) => SettingsListOwner.Saw(owners, list);
+}
+
+/// <summary>The Sound page's audio-device list, <c>UUIC_Common_CampAudioSelectPc</c>'s 14th virtual function
+/// (<see cref="SettingsListOwner"/>).</summary>
+[GameHook(GameBuilds.Steam18330018)]
+internal sealed class CampAudioSelectOwnerHook : IGameHook, IObserves3
+{
+    private readonly CursorOwners owners;
+
+    public CampAudioSelectOwnerHook(HookServices services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        owners = services.ScreenClasses.Owners;
+    }
+
+    public string SignatureName => "CampAudioSelectUpdate";
+
+    /// <summary>Observed before the update runs; only <paramref name="list"/> is an argument, the other two are
+    /// whatever the registers held.</summary>
+    public void Observe(nint list, nint second, nint third) => SettingsListOwner.Saw(owners, list);
+}
+
 /// <summary>Names the screen class of a cursor manager: the class of the choice that last handed it out through
 /// <see cref="ChoiceCursorGetterHook"/>, such as <c>TitleChoice@ope@ui@app</c>. Names are kept by the choice's vtable,
 /// so each class's type information is read once. Safe from any game thread.</summary>

@@ -1,6 +1,7 @@
 speech.battleActionLines | One line per action | on | done
 speech.battleAffinities | Affinities | on | done
 speech.battleAffinitiesFoundOnly | Affinities found only | on | done
+speech.battleAutoBattle | Auto battle | off | testing
 speech.battleBannerNames | Banner names | on | done
 speech.battleBanners | Banners | on | done
 speech.battleBegins | Battle! | on | done
@@ -31,6 +32,7 @@ speech.battleRankUps | Rank ups | on | done
 speech.battleReserveHealth | Reserve health | on | done
 speech.battleResultsScreen | Results while shown | on | done
 speech.battleResultsText | Results text | off | testing
+speech.battleRetry | Retry | off | testing
 speech.battleRewardExp | Reward EXP | on | done
 speech.battleRewards | Rewards | on | done
 speech.battleScreenOrder | Enemies left to right | on | done

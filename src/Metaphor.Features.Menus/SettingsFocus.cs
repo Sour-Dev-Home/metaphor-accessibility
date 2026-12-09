@@ -20,7 +20,8 @@ namespace Metaphor.Features.Menus;
 /// docs/raw-sources/settings-category-labels-session1-2026-11-20.md. The page rows and values are
 /// <see cref="SettingsRowSpeech"/>'s, Key Configuration's cells <see cref="KeyConfigSpeech"/>'s.</remarks>
 [FeatureSetting<MenusFeature>(
-    MenusFeature.Menus, MenusFeature.LearnedSettingValues, MenusFeature.SettingsValues, MenusFeature.KeyConfigBindings)]
+    MenusFeature.Menus, MenusFeature.LearnedSettingValues, MenusFeature.SettingsValues, MenusFeature.KeyConfigBindings,
+    MenusFeature.SettingsSubLists)]
 public sealed class SettingsFocus : IScreenObserver
 {
     /// <summary>Whether the rows pinned for #1087 (<see cref="SettingsPageRows.TestedIds"/>) say their value on focus
@@ -75,9 +76,29 @@ public sealed class SettingsFocus : IScreenObserver
     // docs/raw-sources/settings-values-sessions-2026-11-22-to-29.md).
     private static readonly Screen Brightness = new("Screen brightness", CursorScreens.BrightnessClass);
 
-    /// <summary>The category list (both its classes), the four pages, Key Configuration and the Brightness screen, for
-    /// the menu-screens module.</summary>
-    public static IReadOnlyList<Screen> Screens { get; } = [List, ListInPlay, .. Pages, KeyConfig, Brightness];
+    // The Brightness screen's instruction, resolved as it opens (#561,
+    // docs/raw-sources/settings-page-names-sessions-2026-11-24-to-30.md).
+    private const string BrightnessInstruction = "System_Option_85";
+
+    // The text-language and audio-device lists the System and Sound pages open (#561), named by their own update's
+    // owner hooks, and the headings each resolves as it opens (docs/findings/settings-language-and-audio-lists-static.md).
+    private static readonly Screen LanguageList = new("Text language", "UUIC_Common_CampLanguageSelect@ui@app");
+    private static readonly Screen AudioList = new("Audio device", "UUIC_Common_CampAudioSelectPc@ui@app");
+    private const string LanguageHeading = "System_Option_95";
+    private const string AudioHeading = "System_message_PC_32";
+
+    /// <summary>The category list (both its classes), the four pages, Key Configuration, the Brightness screen and the
+    /// text-language and audio-device lists, for the menu-screens module.</summary>
+    public static IReadOnlyList<Screen> Screens { get; } =
+        [List, ListInPlay, .. Pages, KeyConfig, Brightness, LanguageList, AudioList];
+
+    /// <summary>The text-language and audio-device lists, said by position alone while
+    /// <see cref="SubLists"/> is off (spec #211's fallback).</summary>
+    public static IReadOnlyList<Screen> SubListScreens { get; } = [LanguageList, AudioList];
+
+    /// <summary>Whether the text-language and audio-device lists say their heading and each position, and the Brightness
+    /// screen its instruction (<see cref="MenusFeature.SettingsSubLists"/>, #561). Off unless set.</summary>
+    public Func<bool> SubLists { get; init; } = () => false;
 
     private readonly IAnnouncer announcer;
     private readonly SettingsText text;
@@ -175,7 +196,24 @@ public sealed class SettingsFocus : IScreenObserver
                 }
                 return null;
             }
-            return TestedRowIds() ? pageRows.Brightness(change.Shown) ?? change.Position() : change.Position();
+            var focus = TestedRowIds() ? pageRows.Brightness(change.Shown) ?? change.Position() : change.Position();
+            // Its instruction after the level, on opening only, while tested (#561).
+            return change.Change == ScreenChange.Entered && SubLists()
+                && text.Of(BrightnessInstruction) is { } instruction
+                ? $"{focus.TrimEnd('.')}. {instruction}"
+                : focus;
+        }
+        if (change.Screen == LanguageList || change.Screen == AudioList)
+        {
+            // Each item's name isn't read: their order and text are [NEEDS VERIFICATION], so the position alone.
+            if (!SubLists() || change.Change == ScreenChange.ValueChanged)
+            {
+                return null;
+            }
+            var heading = text.Of(change.Screen == LanguageList ? LanguageHeading : AudioHeading);
+            return change.Change == ScreenChange.Entered
+                ? ListFocus.Headed(heading, change.Position())
+                : change.Position();
         }
         if (change.Screen == KeyConfig)
         {

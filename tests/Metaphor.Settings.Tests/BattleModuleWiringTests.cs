@@ -162,6 +162,44 @@ public sealed class BattleModuleWiringTests
         public bool InBattle() => true;
     }
 
+    // #257, #262: the module provides the round observer the package hook reports to, and it reaches both lines, each
+    // behind its own setting. Without the wiring the hook has no observer and nothing is said.
+    [Fact]
+    public void TheRoundReachesTheAutoBattleAndRetryLinesBehindTheirSettings()
+    {
+        var announcer = new RecordingAnnouncer();
+        var composed = ModCompositionTests.Compose(
+            announcer, settingsFile: """{"speech":{"battleAutoBattle":true,"battleRetry":true}}""");
+        var rounds = composed.Context.Find<IBattleRoundObserver>()!;
+        Assert.True(rounds.Wanted);
+
+        rounds.Round(0x5000, new BattleRound(0, 2, false));
+        rounds.Round(0x5000, new BattleRound(0, 2, true));
+        rounds.Round(0x5000, new BattleRound(BattleRound.RetryBit, 2, false));
+        rounds.Round(0x6000, new BattleRound(0, 1, false));
+
+        Assert.Equal(
+            [AutoBattleLine.OnText, AutoBattleLine.OffText, RetryLine.Says(1)],
+            announcer.Said.Where(said => said.Kind == SpeechKind.BattleEvent).Select(said => said.Text));
+    }
+
+    // Both lines are testing, so off in a normal install: the same rounds say nothing.
+    [Fact]
+    public void TheRoundSaysNothingWithTheTestingSettingsOff()
+    {
+        var announcer = new RecordingAnnouncer();
+        var composed = ModCompositionTests.Compose(announcer, settingsFile: "{}");
+        var rounds = composed.Context.Find<IBattleRoundObserver>()!;
+
+        // The package's frames read nothing for the round then.
+        Assert.False(rounds.Wanted);
+        rounds.Round(0x5000, new BattleRound(0, 2, false));
+        rounds.Round(0x5000, new BattleRound(BattleRound.RetryBit, 2, true));
+        rounds.Round(0x6000, new BattleRound(0, 1, false));
+
+        Assert.DoesNotContain(announcer.Said, said => said.Kind == SpeechKind.BattleEvent);
+    }
+
     private sealed class NoUnits : IBattleUnits
     {
         public int? Hp(long record) => null;
