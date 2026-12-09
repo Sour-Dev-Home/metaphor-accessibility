@@ -61,17 +61,21 @@ public sealed class SightZoneWarning : IInputControls
     /// <summary>How often an enemy that sees the player pulses: back to back, the old warning's 2.5 a second.</summary>
     public const int SeenEveryMilliseconds = PulseMilliseconds;
 
-    /// <summary>The volume of an enemy that can't see the player, at its nearest: half <see cref="SeenVolume"/>, 2 dB up
-    /// on the 35 it was (#1762).</summary>
-    public const int QuietVolume = 39;
+    // #1795 raised the three again by about 4 dB (79, 39, 20 to 99, 49, 25): gain is the volume's square
+    // (CueWave.Peak), so 4 dB is x10^(4/40) = 1.259 in volume, and the scale ends at 100 (CueWave.Peak throws above it),
+    // which the seen volume now nearly reaches (99.45 rounds to 99; 3.97 dB).
 
-    /// <summary>The volume of an enemy that sees the player, wherever it is: 2 dB up (#1762) on the 70 it was, which was
-    /// the sonar's loudest by default (<see cref="SonarLimits.LoudestSlider"/>) and the old warning's inside a sight.</summary>
-    public const int SeenVolume = 79;
+    /// <summary>The volume of an enemy that can't see the player, at its nearest: half <see cref="SeenVolume"/>, 4 dB up
+    /// on the 39 it was (#1795).</summary>
+    public const int QuietVolume = 49;
 
-    /// <summary>The volume of an enemy that can't see the player at <see cref="Range"/>: 2 dB up (#1762) on the sonar's
-    /// at its edge (<see cref="Sonar.FarVolume"/>, 18).</summary>
-    public const int FarVolume = 20;
+    /// <summary>The volume of an enemy that sees the player, wherever it is: 4 dB up (#1795) on the 79 it was, just under
+    /// the volume scale's 100.</summary>
+    public const int SeenVolume = 99;
+
+    /// <summary>The volume of an enemy that can't see the player at <see cref="Range"/>: 4 dB up (#1795) on the 20 it
+    /// was.</summary>
+    public const int FarVolume = 25;
 
     /// <summary>How far above or below an enemy pulses by default: <see cref="Nearby.HeightThreshold"/>. The game picks
     /// a zone by the height difference (docs/findings/field-enemy-sight-zones-static.md), so zone 1 alone past this is
