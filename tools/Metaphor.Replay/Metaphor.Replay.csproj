@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Replays a dev-mode recording into the composed mod and runs the determinism check (#1872, ADR 0035). A local
+       tool, never shipped in the mod: raw recordings stay on the maintainer's machine. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Metaphor.Composition\Metaphor.Composition.csproj" />
+  </ItemGroup>
+
+</Project>

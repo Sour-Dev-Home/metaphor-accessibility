@@ -54,6 +54,19 @@ public static class RecordedReads
         };
     }
 
+    /// <summary>The header entry naming the optional reads the hook layer had, so a replay has the same ones: a
+    /// feature may read only when one is there.</summary>
+    public const string PresentHeader = "reads";
+
+    /// <summary>The names of <paramref name="reads"/>' optional reads that are there.</summary>
+    public static IReadOnlyList<string> Present(GameReads reads)
+    {
+        ArgumentNullException.ThrowIfNull(reads);
+        return [.. typeof(GameReads).GetProperties()
+            .Where(property => property.PropertyType.IsInterface && property.GetValue(reads) is not null)
+            .Select(property => property.Name)];
+    }
+
     /// <summary>What a recording keeps of a typed-name field (#585): the scrubber's stand-in,
     /// <see cref="LogScrubber.Name"/>, in the field's own encoding, so a replay says the stand-in where the scrubbed
     /// speech has it.</summary>

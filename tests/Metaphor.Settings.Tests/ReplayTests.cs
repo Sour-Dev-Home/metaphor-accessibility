@@ -1,0 +1,273 @@
+using Metaphor.Composition;
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Cues;
+using Metaphor.Core.Input;
+using Metaphor.Core.Messages;
+using Metaphor.Core.Recording;
+using Metaphor.Core.Settings;
+using Metaphor.Replay;
+
+namespace Metaphor.Settings.Tests;
+
+/// <summary>The replayer and the determinism check (#1872, ADR 0035), over synthetic recordings made the way the game
+/// makes them: the composed mod with dev mode's seams in, driven by the hook events a test raises.</summary>
+[Trait("Category", "Unit")]
+public sealed class ReplayTests
+{
+    private const string GateFile = """
+        @MES_a
+        {
+        <NS>Ada<NE>
+        The gate is open.
+        <WAIT>
+        }
+        @MES_b
+        {
+        <NS>Ada<NE>
+        Mind the step.
+        <WAIT>
+        }
+        """;
+
+    [Fact]
+    public void AReplaySaysWhatTheRecordingSaysWasSaid()
+    {
+        var recording = Record(composed =>
+        {
+            composed.Events.Requested(new LineRequested(0, "MES_a"));
+            composed.Events.Requested(new LineRequested(0, "MES_b"));
+        });
+
+        var result = Replayer.Run(SavedAndRead(recording));
+
+        Assert.Null(result.StoppedOn);
+        Assert.Contains(result.Said, line => line.Contains("Mind the step.", StringComparison.Ordinal));
+        var report = DeterminismReport.Of(result);
+        Assert.True(report.Passed, report.Summary);
+        Assert.Equal($"determinism: pass, {result.Said.Count} lines", report.Summary);
+    }
+
+    [Fact]
+    public void AReadTheRecordingLacksStopsTheReplayAndIsNamedNeverInvented()
+    {
+        // A module that reads story flag 5 as each line is shown, in the recorded run and the replay alike.
+        var recording = Record(composed => composed.Events.Shown(new LineShown(0, "0123")), withFlagReader: true);
+        Assert.Contains(recording, entry => entry is { Kind: RecordKind.Read, Name: "StoryFlag", Args: "[5]" });
+
+        var withIt = Replayer.Run(recording, FlagReading);
+        var result = Replayer.Run(
+            [.. recording.Where(entry => entry is not { Kind: RecordKind.Read, Name: "StoryFlag" })], FlagReading);
+
+        Assert.Null(withIt.StoppedOn);
+        Assert.Equal("StoryFlag[5]", result.StoppedOn);
+        Assert.False(DeterminismReport.Of(result).Passed);
+        Assert.StartsWith("determinism: stopped after", DeterminismReport.Of(result).Summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnEventTheRecordingMissedIsReportedAsARecorderBug()
+    {
+        var recording = Record(composed =>
+        {
+            composed.Events.Requested(new LineRequested(0, "MES_a"));
+            composed.Events.Requested(new LineRequested(0, "MES_b"));
+        });
+        var second = recording.ToList().FindLastIndex(entry => entry.Name == RecordedEvents.Requested);
+
+        var report = DeterminismReport.Of(Replayer.Run([.. recording.Where((_, i) => i != second)]));
+
+        Assert.False(report.Passed);
+        Assert.Contains("recorder bug at line", report.Summary, StringComparison.Ordinal);
+        Assert.Contains("replay said nothing", report.Summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASpokenLineThatDiffersByAWordIsAMismatch()
+    {
+        var recording = Record(composed => composed.Events.Requested(new LineRequested(0, "MES_a")));
+        var tampered = recording.Select(entry => entry.Kind == RecordKind.Spoken && entry.Value!.Contains("gate", StringComparison.Ordinal)
+            ? entry with { Value = entry.Value.Replace("open", "shut", StringComparison.Ordinal) }
+            : entry).ToList();
+
+        var report = DeterminismReport.Of(Replayer.Run(tampered));
+
+        Assert.False(report.Passed);
+        Assert.Contains("shut", report.Summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PadKeyStickAndWindowReadsReachTheInputFrameWithTheGameStateRecorded()
+    {
+        // An input frame over the recorded composition, as InputHooks.Frame makes it in dev mode.
+        var recording = Record((composed, recorder) =>
+        {
+            var frame = new InputFrame(
+                new RecordedGameInputState(new NoWindow(), new RecordingBoundary(recorder)), composed.Screens,
+                composed.Context.Controls, null, null, composed.LastDevice)
+            {
+                Recorder = recorder,
+            };
+            frame.Pad(0, 0x1000, made: true);
+            frame.Keys([0x41, 0x42]);
+            frame.Sticks(0, 0, PadSticks.Rest, made: true);
+            frame.PassesWindowMessage(0x102);
+        }).ToList();
+
+        Assert.Equal(
+            ["Pad", "Keys", "Sticks", "WindowMessage"],
+            recording.Where(entry => entry.Kind == RecordKind.Input).Select(entry => entry.Name));
+        Assert.Null(Replayer.Run(recording).StoppedOn);
+        // Without the game state the frame read, the replay stops on it.
+        Assert.Equal(
+            "Input.DialogueWindow",
+            Replayer.Run([.. recording.Where(entry => entry.Name != "Input.DialogueWindow")]).StoppedOn);
+    }
+
+    [Fact]
+    public void KeysNotRecordedWhileANameWasTypedStopTheReplay()
+    {
+        var recording = Record(_ => { }).Append(new(1, RecordKind.Unrecordable, "Keys", null, null)).ToList();
+
+        Assert.Equal("Keys (not recorded)", Replayer.Run(recording).StoppedOn);
+    }
+
+    // Needs a raw recording, which never enters the repository (ADR 0035): set METAPHOR_RECORDING to a saved
+    // recording-mark-N.mrec to run it; it skips otherwise.
+    [RawRecordingFact]
+    public void ARealRecordingReplaysToTheEnd()
+    {
+        using var stream = File.OpenRead(RawRecordingFactAttribute.Recording!);
+
+        var report = DeterminismReport.Of(Replayer.Run(RecordingFile.Read(stream)));
+
+        Assert.True(report.Passed, report.Summary);
+    }
+
+    // A read made after the handler spoke is recorded after that line; the replay still takes it for the same event.
+    [Fact]
+    public void AReadMadeAfterAnEventsSpeechIsTheOneTheReplayGets()
+    {
+        var recording = Record(
+            composed =>
+            {
+                composed.Events.Shown(new LineShown(0, "0123"));
+                composed.Events.Shown(new LineShown(0, "0123"));
+                composed.Events.Shown(new LineShown(0, "0123"));
+            },
+            withFlagReader: true);
+
+        var result = Replayer.Run(recording, FlagReading);
+
+        Assert.Equal(["Looking", "Flag False", "Looking", "Flag True", "Looking", "Flag False"], result.Said);
+        Assert.True(DeterminismReport.Of(result).Passed, DeterminismReport.Of(result).Summary);
+    }
+
+    [Fact]
+    public void AnEventThatCouldNotBeWrittenStopsTheReplay()
+    {
+        var recording = Record(_ => { }).Append(new(1, RecordKind.Unrecordable, RecordedEvents.Shown, null, null)).ToList();
+
+        Assert.Equal("Shown (not recorded)", Replayer.Run(recording).StoppedOn);
+    }
+
+    [Fact]
+    public void ARecordingWithoutTheReadsHeaderStopsBeforeRaisingAnything()
+    {
+        var recording = Record(_ => { }).Where(entry => entry.Name != RecordedReads.PresentHeader).ToList();
+
+        Assert.Equal("reads header (not recorded)", Replayer.Run(recording).StoppedOn);
+    }
+
+    // The composed mod as the game's dev mode makes it, recording; the message file is compiled first, then the test
+    // drives it.
+    private static readonly ReplayOptions FlagReading = new()
+    {
+        Modules = () => [new FlagReader(), .. FeatureModules.Create()],
+    };
+
+    private static IReadOnlyList<RecordEntry> Record(Action<ComposedMod> play, bool withFlagReader = false) =>
+        Record((composed, _) => play(composed), withFlagReader);
+
+    private static IReadOnlyList<RecordEntry> Record(Action<ComposedMod, IRecorder> play, bool withFlagReader = false)
+    {
+        var recorder = new RollingRecorder(() => 0, window: null);
+        var stoppable = new StoppableAnnouncer(new RecordedAnnouncer(new SilentAnnouncer(), recorder), () => { });
+        var modules = withFlagReader ? FlagReading.Modules() : FeatureModules.Create();
+        var settings = new SettingsReloader(stoppable, SettingCatalogue.From(modules), _ => { })
+        {
+            Applied = (how, text) => recorder.Note(RecordKind.Settings, how, text),
+        };
+        settings.Load("{}");
+        // The flag flips on each read, so each read is recorded.
+        var reads = 0;
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with { StoryFlag = _ => ++reads % 2 == 0 }, stoppable, new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-replay-test-no-such-folder"), recorder: recorder);
+        composed.Events.Compiled(new MessageFileCompiled("event/e100.msg", 7, GateFile));
+        play(composed, recorder);
+        return recorder.Snapshot();
+    }
+
+    private sealed class NoWindow : IGameInputState
+    {
+        public long? DialogueWindow() => 0;
+
+        public bool MenusOpen() => false;
+    }
+
+    // On each line shown: says "Looking", reads story flag 5, and says what it read. A failed read is caught and
+    // thrown on as another exception, as a feature might.
+    private sealed class FlagReader : Core.Features.IFeatureModule, ILineShownObserver
+    {
+        private Func<int, bool?> flag = _ => null;
+        private IAnnouncer say = new SilentAnnouncer();
+
+        public IEnumerable<Enum> Settings => [];
+
+        public void Register(Core.Features.FeatureContext context)
+        {
+            flag = context.StoryFlag;
+            say = context.Announcer;
+            context.Events.ObserveShownLines(this);
+        }
+
+        public void Observe(LineShown line)
+        {
+            say.Announce(new Announcement("Looking", false));
+            bool? read;
+            try
+            {
+                read = flag(5);
+            }
+            catch (Exception failed)
+            {
+                throw new InvalidOperationException("the flag failed", failed);
+            }
+            say.Announce(new Announcement($"Flag {read}", false));
+        }
+    }
+
+    private static IReadOnlyList<RecordEntry> SavedAndRead(IReadOnlyList<RecordEntry> entries)
+    {
+        using var stream = new MemoryStream();
+        RecordingFile.Write(stream, entries, text => text);
+        stream.Position = 0;
+        return RecordingFile.Read(stream);
+    }
+}
+
+/// <summary>A test that needs a raw recording: skipped unless <c>METAPHOR_RECORDING</c> names one that exists.</summary>
+public sealed class RawRecordingFactAttribute : FactAttribute
+{
+    public RawRecordingFactAttribute()
+    {
+        if (Recording is null)
+        {
+            Skip = "no raw recording: set METAPHOR_RECORDING to a recording-mark-N.mrec to run it";
+        }
+    }
+
+    /// <summary>The raw recording, or null when none is set or it isn't there.</summary>
+    public static string? Recording =>
+        Environment.GetEnvironmentVariable("METAPHOR_RECORDING") is { Length: > 0 } path && File.Exists(path) ? path : null;
+}

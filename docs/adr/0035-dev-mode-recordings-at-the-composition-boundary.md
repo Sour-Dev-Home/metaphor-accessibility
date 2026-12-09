@@ -45,6 +45,20 @@ in the mod's folder keeps the whole run instead, with four times the cap. Only `
 System.Text.Json by their declared type, fields included. The copy is taken on the mark's thread and written on the
 thread pool; the report log notes the file, its entry count, size and time.
 
+## Replay and the determinism check
+
+`tools/Metaphor.Replay` composes every feature module over reads answered from the recording (`ReplayBoundary`), with
+the optional reads the recorded run had (the `reads` header), applies the settings entries, and raises each event and
+input in order. The reads an entry's handling made were written after it, so they are taken before it is raised. A
+read with no recorded value throws and is kept, since a feature may catch the throw: the replay stops there and names
+it. It never invents a value.
+
+The determinism check compares what the replay said with the recording's spoken entries, word for word and in order;
+the first difference is reported as a recorder bug, and a stopped replay is compared as far as it got. It runs on the
+saved file in the tool (`Metaphor.Replay <file>`), not inside the game: a check in the game would run a second copy of
+every feature in the game's process. A rolling window starts mid-scene, with the features' own state (an open menu, a
+cursor) unknown, so a full-scene recording is the one to expect a pass from.
+
 ## Privacy tiers
 
 1. **Players (dev mode off):** nothing is recorded or written, and no file is asked about. Tests pin it, as for the
