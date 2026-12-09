@@ -183,6 +183,16 @@ finish() {
   [ "${#timed[@]}" -eq 0 ] ||
     bash "$timing_script" report "${timed[0]}" "${timed[1]}" "$started" "$EPOCHSECONDS" \
       "${timed[@]:2}"
+  # The verdict, last, so output cut to its tail still says how the run ended (#1786: a failing full's one report line
+  # sat above the later steps' passing output, and the run was read as a pass).
+  if [ -n "$run_logged" ] && { [ "$code" -ne 0 ] || [ "${#step_times[@]}" -gt 0 ]; }; then
+    if [ "$code" -eq 0 ]; then
+      echo "$stage: passed"
+    else
+      echo "$stage: FAILED (exit $code)${failed_steps[0]:+, failing steps: $(IFS=,; echo "${failed_steps[*]}")}; the" \
+        "lines above say why"
+    fi
+  fi
   exit "$code"
 }
 

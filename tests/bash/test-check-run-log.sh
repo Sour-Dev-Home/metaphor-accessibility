@@ -62,8 +62,13 @@ DOTNET_FAIL_ON=build,format run full
 check "failing full fails" [ "$code" -eq 1 ]
 check "the line names the failing steps in order" like "$(first_line "$log")" "* fail * failed=build,format"
 check "the line still holds the step times" like "$(first_line "$log")" "*restore=*failed=*"
+# The verdict is the output's last line, so a tail of it still shows a failure (#1786: a failing full read as a pass).
+check "a failing full ends on a verdict naming its steps" like "$(tail -n 1 <<< "$out")" "full: FAILED*build,format*"
+DOTNET_FAIL_ON=test run full
+check "a failing test step ends on a verdict naming it" like "$(tail -n 1 <<< "$out")" "full: FAILED*tests*"
 DOTNET_FAIL_ON= run full
 check "passing full passes" [ "$code" -eq 0 ]
+check "a passing full ends on a pass verdict" like "$(tail -n 1 <<< "$out")" "full: passed*"
 check "a pass logs no failed=" unlike "$(first_line "$log")" "*failed=*"
 check "the log names no path" unlike "$(cat "$log")" "*/*"
 
