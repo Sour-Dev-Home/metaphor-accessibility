@@ -21,7 +21,21 @@ public sealed class GameKeyClashTests
 
     // Each game default key and where one of its actions is live. Keys the game's actions hold that way everywhere:
     // Everywhere. Camera rotation (I, J, K, L) is on Key Configuration's Common tab but not the Battle tab, so Field.
-    private static readonly Dictionary<int, KeyPlaces> GameLive = new()
+    // GameLive is the keyboard table (GameKeyTable, #1503) plus the log-only keys below, where both name a key the
+    // places are joined.
+    private static Dictionary<int, KeyPlaces> GameLive => Merge(GameKeyTable.LiveByKey(), LogRecorded);
+
+    private static Dictionary<int, KeyPlaces> Merge(Dictionary<int, KeyPlaces> table, Dictionary<int, KeyPlaces> log)
+    {
+        var merged = new Dictionary<int, KeyPlaces>(table);
+        foreach (var (key, places) in log)
+        {
+            merged[key] = merged.GetValueOrDefault(key) | places;
+        }
+        return merged;
+    }
+
+    private static readonly Dictionary<int, KeyPlaces> LogRecorded = new()
     {
         [0x57] = Everywhere,
         [0x53] = Everywhere,
@@ -93,6 +107,51 @@ public sealed class GameKeyClashTests
             .ToList();
 
         Assert.True(clashes.Count == 0, string.Join(", ", clashes));
+    }
+
+    // #1503: the table's rows are the ones read aloud, per tab.
+    [Fact]
+    public void TheKeyboardTableHoldsTheRowsReadAloudOnEachTab()
+    {
+        var perTab = GameKeyTable.All.GroupBy(row => row.Tab).ToDictionary(group => group.Key, group => group.Count());
+
+        Assert.Equal(
+            new Dictionary<string, int> { ["Common"] = 22, ["Event"] = 3, ["Field"] = 6, ["Dungeon"] = 9, ["Battle"] = 10 },
+            perTab);
+        Assert.Equal(GameKeyTable.All.Count, GameKeyTable.All.Select(row => (row.Tab, row.Row)).Distinct().Count());
+    }
+
+    // #1503: keys only the table (not the 2026-12-01c log) puts in a place the mod's keys then clash with.
+    [Fact]
+    public void TheTableAloneMarksTheFieldAndEventKeysLive()
+    {
+        var live = GameKeyTable.LiveByKey();
+
+        Assert.Equal(KeyPlaces.Field, live[0x47]);                       // G: Fae Sight
+        Assert.True(live[0xA2].HasFlag(KeyPlaces.Dialogue) && live[0xA2].HasFlag(KeyPlaces.Field)); // Ctrl
+        Assert.True(live[0x58].HasFlag(KeyPlaces.Dialogue));             // X: Auto Advance
+        Assert.True(live[0x30].HasFlag(KeyPlaces.Field));                // 0: Reset Camera
+    }
+
+    // #1503: every mod default key that shares a key with the table, listed so a new one is a decision.
+    [Fact]
+    public void TheModKeysThatShareATableKeyAreTheseOnes()
+    {
+        var live = GameKeyTable.LiveByKey();
+        var sharing = Entries
+            .Where(entry => !entry.Key.Hidden && entry.Key.Fixed is null && entry.Key.Key is not null)
+            .Where(entry => live.TryGetValue(entry.Key.Key!.Default, out var game) && (game & Expand(entry.Places)) != 0)
+            .Select(entry => $"{entry.Key.Key!.Group}.{entry.Key.Key.Name}{(entry.Key.HoldOrTap ? " (hold or tap)" : "")}")
+            .Distinct()
+            .Order()
+            .ToList();
+
+        // Each is in KnownOverlaps above, or shares by hold or tap (#1739) a tap-only key.
+        Assert.Equal(
+            "battle.partySlot1Key (hold or tap), battle.partySlot3Key (hold or tap), battle.statusKey, " +
+            "field.bookmarkKey, field.cursorKey, field.nearbyKey, field.nextKey, field.placeKey, field.previousKey, " +
+            "field.walkKey",
+            string.Join(", ", sharing));
     }
 
     // #1029: the screen keys key works anywhere, so it is checked against every game default and every mod key.
