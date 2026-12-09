@@ -3,9 +3,6 @@ using Metaphor.Core.Audio;
 namespace Metaphor.Core.Tests.Audio;
 
 [Trait("Category", "Unit")]
-// Failed once in a full run and passed in 152 repeats since: quarantined until #1520 finds the cause (#1516).
-[Trait("Category", "Flaky")]
-[Trait("Quarantined", "#1520")]
 public sealed class VolumeDuckTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("metaphor-duck-");
@@ -139,6 +136,43 @@ public sealed class VolumeDuckTests : IDisposable
         duck.Restore();
 
         Assert.Equal(0.8f, _volume.Level);
+    }
+
+    [Fact]
+    public void ADuckAfterAnUnrestoredLeftoverDucksWhileAnotherProcessReadsTheMarker()
+    {
+        // Another process reading the marker without delete sharing makes replacing it fail on Windows; a stand-in scanner
+        // failed the test above that way, the likely cause of #1520's flake ([NEEDS VERIFICATION]). The leftover stays.
+        File.WriteAllText(Marker, "0.8");
+        _volume.Level = 0.24f;
+        var duck = Duck();
+        _volume.Settable = false;
+        duck.RestoreLeftover();
+        _volume.Settable = true;
+
+        using (new FileStream(Marker, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        {
+            duck.Duck();
+        }
+
+        Assert.Equal(0.24f * VolumeDuck.DuckedShare, _volume.Level, 5);
+        duck.Restore();
+        Assert.Equal(0.8f, _volume.Level);
+        Assert.False(File.Exists(Marker));
+    }
+
+    [Fact]
+    public void AFailedDuckKeepsAnUnrestoredLeftover()
+    {
+        File.WriteAllText(Marker, "0.8");
+        _volume.Level = 0.24f;
+        _volume.Settable = false;
+        var duck = Duck();
+        duck.RestoreLeftover();
+
+        duck.Duck();
+
+        Assert.Equal("0.8", File.ReadAllText(Marker));
     }
 
     private sealed class FakeVolume : IAppVolume
