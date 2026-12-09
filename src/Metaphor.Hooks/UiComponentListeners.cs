@@ -1,3 +1,4 @@
+using System.Globalization;
 using Metaphor.Core;
 using Metaphor.Core.Menus;
 
@@ -210,5 +211,49 @@ internal sealed class FieldRewardRequestListener : IGameHook, IObserves3
         var typeName = type == 0 ? null : ModuleMemoryReader.ReadAnsiString((nint)(type + TypeNameOffset), 128);
         log.UiProbed(className, component,
             $"has={bytes[HasValueOffset]} type={typeName ?? "?"} bytes={Convert.ToHexStringLower(bytes, 0, HasValueOffset)}");
+    }
+}
+
+/// <summary>The field reward grant (#696), <c>0xfcb8b0</c> in <c>.ecode</c>, next to <c>UUIC_Field_Reward</c>'s virtual
+/// functions: <c>void (UUIC_Field_Reward* component, Arg* request)</c>, which copies the request's numbers and items into
+/// the common reward queue (<c>0xf88790</c>). A field defeat (<c>fldEnemy::vf58</c> through <c>0x65f490</c>), a strike's
+/// chance drop and a field pickup (<c>0x69df90</c>) call it with a <c>0x80</c>-byte request
+/// (docs/findings/field-reward-grant-request-static.md, game build 548ddc95…, Steam build 18330018, Ghidra 12.2). It
+/// reads the request's items (<see cref="FieldRewardGrant"/>) and hands them to <see cref="FieldRewardGrants"/> for the
+/// field Result line. Only reads: the loader's adapter guards Observe and calls the original unchanged (rule 14). Ships
+/// in Release, as a player feature listens (#1788); whether the game runs it as the code says is
+/// <c>[NEEDS VERIFICATION]</c> in a run.</summary>
+[GameHook(GameBuilds.Steam18330018)]
+internal sealed class FieldRewardGrantListener : IGameHook, IObserves3
+{
+    private readonly FieldRewardGrants grants;
+    private readonly MessageLog? log;
+
+    public FieldRewardGrantListener(HookServices services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        grants = services.FieldRewardGrants;
+        log = services.Log;
+    }
+
+    public string SignatureName => "FieldRewardGrant";
+
+    /// <summary>Observed before the grant runs; only <paramref name="component"/> and <paramref name="request"/> are
+    /// arguments, the third is whatever the register held.</summary>
+    public void Observe(nint component, nint request, nint third)
+    {
+        // An array, not stackalloc: a stack buffer's loads are raw-memory reads outside the reader (rule 10).
+        var bytes = new byte[FieldRewardGrant.Length];
+        var grant = ModuleMemoryReader.ReadBytes(request, bytes) ? FieldRewardGrant.From(bytes) : null;
+        if (grant is not null)
+        {
+            grants.Granted(grant);
+        }
+        // Debug builds only (the log is null in Release): item IDs and counts, no game text, so a run shows which
+        // moments come through the grant.
+        log?.UiProbed("FieldRewardGrant", request, grant is null
+            ? "request=(unreadable)"
+            : "items=" + string.Join(",", grant.Items.Select(item =>
+                string.Create(CultureInfo.InvariantCulture, $"0x{item.ItemId:x}*{item.Count}"))));
     }
 }
