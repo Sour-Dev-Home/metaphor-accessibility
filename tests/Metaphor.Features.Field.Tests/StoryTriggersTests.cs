@@ -133,6 +133,47 @@ public sealed class StoryTriggersTests
     }
 
     [Fact]
+    public void ATriggerThatSetsItsStepBeatsANearerOneThatDoesnt()
+    {
+        // #652: both lead to step 0x102, but only "advances" sets it; "side" is a one-off event on the way.
+        var table = Table(Trigger("side", needsOff: [0x300], sets: [0x300], step: 0x102),
+            Trigger("advances", needsOff: [0x301], sets: [0x301, 0x102], step: 0x102));
+        var volumes = new Dictionary<string, IReadOnlyList<Vector3>>
+        {
+            ["side"] = [new(100, 0, 0)],
+            ["advances"] = [new(0, 0, 3000)],
+        };
+
+        Assert.Equal("advances", Guess(table, volumes).Pick(7, (1, 2), Vector3.Zero, Flag)!.Trigger!.Function);
+        Assert.Equal("advances", Guess(table, volumes, new Planner(target => [target])).Pick(7, (1, 2), Vector3.Zero, Flag)!
+            .Trigger!.Function);
+        // One no route reaches still loses to one a route does.
+        Assert.Equal("side", Guess(table, volumes, new Planner(target => target.Z == 3000 ? [] : [target]))
+            .Pick(7, (1, 2), Vector3.Zero, Flag)!.Trigger!.Function);
+    }
+
+    // The shipped chapter 1 data (game build 548ddc95, Steam build 18330018): in the mine's f_0151_003 at step 0x1171,
+    // e_1 only sets its own done flag and w_2 sets the step; on f_0153_014 at 0x1183, e_1 sets the step and the door
+    // doesn't. Made-up positions put the one that doesn't nearer.
+    [Theory]
+    [InlineData(151, 3, 0x1171, "e_1", "w_2")]
+    [InlineData(153, 14, 0x1183, "door_0002", "e_1")]
+    public void TheShippedTriggerThatSetsTheStepWins(int a, int b, int step, string side, string advances)
+    {
+        var table = StoryTriggers.Load(Path.Combine(RepoRoot(), "data", "objectives"), _ => { });
+        var done = Enumerable.Range(0x1166, step - 0x1166).ToHashSet();
+        Vector3 near = new(100, 0, 0);
+        Vector3 far = new(0, 0, 3000);
+        var guess = new StoryTriggerGuess(table,
+            (_, _) => new Dictionary<string, IReadOnlyList<Vector3>> { [side] = [near], [advances] = [far] }, () => true,
+            doors: (_, _) => [new(near, null, null, side)]);
+
+        var pick = guess.Pick(1, (a, b), Vector3.Zero, flag => done.Contains(flag))!;
+
+        Assert.Equal((advances, far), (pick.Trigger!.Function, pick.Place));
+    }
+
+    [Fact]
     public void ANextTriggerElsewhereNamesItsField()
     {
         var table = Table(Trigger("away", field: "f_0001_003", sets: [0x102], step: 0x102),
