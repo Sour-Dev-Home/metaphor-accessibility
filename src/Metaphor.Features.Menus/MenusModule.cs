@@ -221,6 +221,9 @@ public sealed class MenusModule : IFeatureModule
             CountsOn = () => settings.Current.IsOn(MenusFeature.ItemMenuCounts),
             Equipment = equipmentTables,
             StatsOn = () => settings.Current.IsOn(MenusFeature.ItemMenuStats),
+            // A target's HP and MP from its unit, while tested (#158).
+            PartySlots = context.BattleParty,
+            VitalsOn = () => settings.Current.IsOn(MenusFeature.ItemTargetVitals),
         };
         screens.Observe(itemFocus);
         events.ObserveSerials(itemFocus);

@@ -31,6 +31,7 @@ speech.itemGetNotice | Item pickups | on | done
 speech.itemMenu | Item menu | on | done
 speech.itemMenuCounts | Item menu counts | on | done
 speech.itemMenuStats | Item menu gear stats | on | done
+speech.itemTargetVitals | Item target HP and MP | off | testing
 speech.keyConfigBindings | Key Configuration bindings | on | done
 speech.keyHelp | Key help | on | done
 speech.keyRebinding | Change keys in F2 | on | done
