@@ -20,18 +20,21 @@ public static class FieldWalks
         using var field = VirtualField.Start(fixture);
         var session = new WalkSession(field, budgetMilliseconds);
         player.Play(session);
-        return new(WalkSummary.Of(name, player.Name, session), session.Transcript);
+        return new(WalkSummary.Of(name, player.Name, session), session.Transcript, session.Path);
     }
 }
 
 /// <summary>The dev tool's command line (#1871):
 /// <c>dotnet run --project tools/Metaphor.FieldWalk -- &lt;map&gt; [--player follow|route] [--transcript] [--json]</c>
-/// walks a test map and prints its summary; <c>list</c> names the maps. Exit code 0 when the walk reached its target,
-/// 1 when it didn't, 2 for a bad command line.</summary>
+/// walks a test map and prints its summary; <c>list</c> names the maps; <c>export &lt;map&gt; &lt;file&gt;
+/// [--player follow|route]</c> writes the walk with its map's layout to one JSON file (<see cref="WalkExport"/>), for
+/// a hand-made test map only. Exit code 0 when the walk reached its target, 1 when it didn't, 2 for a bad command line
+/// or a map export refuses.</summary>
 public static class WalkCommand
 {
     private const string Usage =
         "usage: Metaphor.FieldWalk <map> [--player follow|route] [--transcript] [--json]\n" +
+        "       Metaphor.FieldWalk export <map> <file> [--player follow|route]\n" +
         "       Metaphor.FieldWalk list\n" +
         SweepCommand.Usage;
 
@@ -53,6 +56,10 @@ public static class WalkCommand
                 output.WriteLine(name);
             }
             return 0;
+        }
+        if (args is ["export", ..])
+        {
+            return Export(args, output, error);
         }
         if (args.Length == 0 || !TestMaps.All.ContainsKey(args[0]))
         {
@@ -96,6 +103,39 @@ public static class WalkCommand
             output.Write(report.Summary.ToText());
         }
         return report.Summary.Reached ? 0 : 1;
+    }
+
+    // export <map> <file> [--player follow|route]: refuses any map but a hand-made one before it writes anything.
+    private static int Export(string[] args, TextWriter output, TextWriter error)
+    {
+        IWalkPlayer player = new FollowTheModPlayer();
+        if (args is ["export", _, _, "--player", "follow" or "route"])
+        {
+            player = args[4] == "route" ? new ScriptedRoutePlayer() : new FollowTheModPlayer();
+        }
+        else if (args.Length != 3)
+        {
+            error.WriteLine(Usage);
+            return 2;
+        }
+        if (!WalkExport.IsHandMade(args[1]))
+        {
+            error.WriteLine($"refused: {args[1]} is not a hand-made test map; export takes only those (see: Metaphor.FieldWalk list)");
+            return 2;
+        }
+        var export = WalkExport.Of(args[1], player);
+        try
+        {
+            File.WriteAllText(args[2], export.ToJson());
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            error.WriteLine($"cannot write {args[2]}: {problem.Message}");
+            return 2;
+        }
+        output.Write(export.Summary.ToText());
+        output.WriteLine($"wrote {args[2]}");
+        return export.Summary.Reached ? 0 : 1;
     }
 
     /// <summary>The command's reply as text, for tests.</summary>

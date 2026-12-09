@@ -156,8 +156,10 @@ public sealed record WalkSummary(
     }
 }
 
-/// <summary>A walk's summary and its full transcript (#1871).</summary>
-public sealed record WalkReport(WalkSummary Summary, IReadOnlyList<TranscriptEntry> Transcript)
+/// <summary>A walk's summary and its full transcript (#1871); <paramref name="Path"/>, the player's poses, goes only
+/// into an export (<see cref="WalkExport"/>), not the report's JSON.</summary>
+public sealed record WalkReport(
+    WalkSummary Summary, IReadOnlyList<TranscriptEntry> Transcript, [property: JsonIgnore] IReadOnlyList<WalkPose>? Path = null)
 {
     private static readonly JsonSerializerOptions Json = new()
     {

@@ -243,7 +243,8 @@ How-tos: [set up a clone](how-to/set-up-a-clone.md), [add a hook](how-to/add-a-h
 [fit the objective markers](how-to/fit-objective-markers.md),
 [read game data for findings](how-to/read-game-data-for-findings.md),
 [build the script table](how-to/build-the-script-table.md),
-[measure speech timing](how-to/measure-speech-timing.md).
+[measure speech timing](how-to/measure-speech-timing.md),
+[export a virtual walk](how-to/export-a-virtual-walk.md).
 
 Reference: [checks](reference/checks.md), every check stage and how CI runs them;
 [security review](reference/security-review.md), the stamp, the label gate and the deny rules;
