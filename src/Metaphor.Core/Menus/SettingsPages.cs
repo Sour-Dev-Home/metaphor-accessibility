@@ -6,15 +6,38 @@ namespace Metaphor.Core.Menus;
 /// its working copy of the values, on game build 548ddc95… (Steam build 18330018).</summary>
 public static class SettingsPages
 {
-    /// <summary>The pages' screen classes as run-time type information names them
-    /// (docs/raw-sources/settings-category-labels-session1-2026-11-20.md).</summary>
-    public static IReadOnlyList<string> Classes { get; } =
-    [
-        "?$ConfigMenuChoicePcT@$0HG@@ope@ui@app",
-        "?$ConfigMenuChoicePcT@$0HH@@ope@ui@app",
-        "?$ConfigMenuChoicePcT@$0HI@@ope@ui@app",
-        "?$ConfigMenuChoicePcT@$0HJ@@ope@ui@app",
-    ];
+    // The pages' screen classes as run-time type information names them, each the page the category list's row opens
+    // (docs/raw-sources/settings-category-labels-session1-2026-11-20.md). The names are the mod's own words, not game
+    // text.
+
+    /// <summary>The System page, the category list's row 0.</summary>
+    public static SettingsPage SystemPage { get; } =
+        new(0, new("System settings", "?$ConfigMenuChoicePcT@$0HG@@ope@ui@app"));
+
+    /// <summary>The Sound page, row 1.</summary>
+    public static SettingsPage SoundPage { get; } =
+        new(1, new("Sound settings", "?$ConfigMenuChoicePcT@$0HH@@ope@ui@app"));
+
+    /// <summary>The Graphics page, row 2, whose row 0 opens the Brightness screen.</summary>
+    public static SettingsPage GraphicsPage { get; } =
+        new(2, new("Graphics settings", "?$ConfigMenuChoicePcT@$0HI@@ope@ui@app"));
+
+    /// <summary>The Display page, row 3.</summary>
+    public static SettingsPage DisplayPage { get; } =
+        new(3, new("Display settings", "?$ConfigMenuChoicePcT@$0HJ@@ope@ui@app"));
+
+    /// <summary>The four pages in the category list's order.</summary>
+    public static IReadOnlyList<SettingsPage> All { get; } = [SystemPage, SoundPage, GraphicsPage, DisplayPage];
+
+    /// <summary>The pages' screen classes, in <see cref="All"/>'s order.</summary>
+    public static IReadOnlyList<string> Classes { get; } = [.. All.Select(page => page.Screen.ScreenClass)];
+
+    /// <summary>The page <paramref name="screenClass"/> names, or null for another screen.</summary>
+    public static SettingsPage? Of(string? screenClass) =>
+        All.FirstOrDefault(page => page.Screen.ScreenClass == screenClass);
+
+    /// <summary>The page whose screen is <paramref name="screen"/>, or null for another screen.</summary>
+    public static SettingsPage? Of(Screen? screen) => All.FirstOrDefault(page => page.Screen == screen);
 
     /// <summary>A page keeps a dword per setting ID in a container at <c>+0x4c8</c> of its choice, its length at
     /// <c>+0x4d0</c> (docs/findings/settings-screens-inventory-static.md). The container reaches its data through a
@@ -53,8 +76,12 @@ public static class SettingsPages
     public static bool KeyConfigOnButton(int? mode) => mode == KeyConfigOnButtonMode;
 
     /// <summary>Whether <paramref name="screenClass"/> is one of the four pages.</summary>
-    public static bool IsPage(string? screenClass) => screenClass is not null && Classes.Contains(screenClass);
+    public static bool IsPage(string? screenClass) => Of(screenClass) is not null;
 }
+
+/// <summary>One settings page: <paramref name="Row"/> is its row in the category list, the number its rows table and
+/// its category label are keyed by, and <paramref name="Screen"/> its name and class.</summary>
+public sealed record SettingsPage(int Row, Screen Screen);
 
 /// <summary>A settings page's values (#96), decoded from its working copy (<see cref="SettingsPages.WorkingCopyOffset"/>):
 /// one signed dword per setting ID from <c>+0x10</c>, and at <c>+0x8</c> the setting count, <see cref="Count"/> in every
