@@ -151,14 +151,20 @@ public sealed class NameEntrySpeech : INameEntryObserver, ILineShownObserver, IK
         }
     }
 
+    /// <summary>How long after the screen's last update its name still answers <see cref="LastName"/>: the
+    /// confirmation opened about 1.4 s after Enter in the 2026-12-08 run, and the game's two name prompts were minutes
+    /// apart (docs/findings/name-entry-second-prompt-logged.md).</summary>
+    public const long NameKeptMilliseconds = 60_000;
+
     /// <summary>The name last typed, as typed, or null when none: what the name confirmation's <c>&lt;V 0&gt;</c> stands
-    /// for (#850). It outlasts the screen, which stops updating once the confirmation opens, until the next visit.
-    /// </summary>
+    /// for (#850). It outlasts the screen, which stops updating once the confirmation opens, for
+    /// <see cref="NameKeptMilliseconds"/>, so a later prompt the mod didn't read never gets an earlier prompt's name
+    /// (#1789).</summary>
     public string? LastName()
     {
         lock (gate)
         {
-            return text.Length == 0 ? null : text;
+            return text.Length == 0 || milliseconds() - lastSeen > NameKeptMilliseconds ? null : text;
         }
     }
 

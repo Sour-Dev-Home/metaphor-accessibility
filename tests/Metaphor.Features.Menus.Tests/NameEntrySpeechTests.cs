@@ -345,6 +345,28 @@ public sealed class NameEntrySpeechTests
         Assert.Equal("Ada", speech.LastName());
     }
 
+    // #1789: the second name prompt's confirmation said the name typed at the first prompt. Each prompt's name is the
+    // one its own box holds: a later prompt read with a different name gives that one, and a later prompt the mod
+    // never read gives none, never the earlier prompt's.
+    [Fact]
+    public void ASecondNameEntryGivesItsOwnNameNotTheFirstOnes()
+    {
+        Frame("Ada", player: true);
+        now += NameEntrySpeech.NameKeptMilliseconds * 5;
+        Frame("Bo", entry: Entry + 0x1000);
+
+        Assert.Equal("Bo", speech.LastName());
+    }
+
+    [Fact]
+    public void AnEarlierNameEntrysNameIsNotGivenForALaterOne()
+    {
+        Frame("Ada", player: true);
+        now += NameEntrySpeech.NameKeptMilliseconds + 1;
+
+        Assert.Null(speech.LastName());
+    }
+
     [Fact]
     public void AFramesTextNeverShowsInItsDescription() =>
         Assert.Equal("player=1 chars=3", new NameEntryFrame(Entry, playerName: true, "Ada").ToString());
