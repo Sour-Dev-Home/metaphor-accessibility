@@ -50,7 +50,8 @@ goal snapped to another floor. It wasn't: the person's area isn't joined to the 
   `f_0150_006` and `f_0178_041` route before and after. `f_0151_001`'s (-26133.5, -4.7, -819.8) still gives no path
   from its one arrival, (0, 0, 0): that arrival is in its second area (27,072 cells) and the waypoint in its first
   (84,110 cells). A gap 28 units across joins them at (-6599.6, 1.0, 1369.8), but the shipped data doesn't cover
-  `f_0151_001`. Whether the player arrives at (0, 0, 0) is [NEEDS VERIFICATION].
+  `f_0151_001`. Whether the player arrives at (0, 0, 0) is [NEEDS VERIFICATION]. Since #1821 the data covers it and
+  the route is found ([route check](objective-route-check-chapter-1-static.md)).
 
 ## Steps
 
