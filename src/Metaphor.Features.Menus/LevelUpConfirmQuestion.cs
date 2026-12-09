@@ -14,7 +14,7 @@ namespace Metaphor.Features.Menus;
 /// <c>System_LVUP_POINT_01</c> and <c>_03</c>, both "You still have points remaining. End allocation anyway?". That the
 /// dialog draws <c>_02</c> with no points left, and <c>_01</c> with some, is <c>[NEEDS VERIFICATION]</c> by ear.
 /// </remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.LevelUpPoints)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.LevelUpPoints)]
 public sealed class LevelUpConfirmQuestion : IScreenObserver, IYesNoQuestion
 {
     /// <summary>The question with no points left.</summary>

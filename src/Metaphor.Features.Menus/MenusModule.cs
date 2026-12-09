@@ -1,12 +1,9 @@
-using Metaphor.Core;
 using Metaphor.Core.Announcements;
-using Metaphor.Core.Battle;
 using Metaphor.Core.Cues;
 using Metaphor.Core.Features;
 using Metaphor.Core.Input;
 using Metaphor.Core.Logging;
 using Metaphor.Core.Menus;
-using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Menus;
@@ -14,13 +11,15 @@ namespace Metaphor.Features.Menus;
 /// <summary>The menus project's wiring and settings (#784, ADR 0022): the menu screens' focus (#94, #97, #211), their
 /// controls (#214), the battle lists (#247), the tutorial pop-ups (#118), the travel map (#545), the place names (#586)
 /// and the mark key (#597). It registers first, so its controls take each input read first (the mark key, then the
-/// menus) and its observers hear each event before the dialogue's.</summary>
+/// menus) and its observers hear each event before the dialogue's. The camp screens' wiring is
+/// <see cref="CampScreensWiring"/> (#1429).</summary>
 public sealed class MenusModule : IFeatureModule
 {
     // The positions setting (#664) is Core's, shared with the dialogue's choices; the menus list it, since they own the
     // settings pages it mostly acts on. So is the speech policy (#1326), which every project's speech goes through.
     public IEnumerable<Enum> Settings =>
         Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature)
+            .Concat(Enum.GetValues<CampMenusFeature>().Select(feature => (Enum)feature))
             .Concat(Enum.GetValues<SettingsMenuFeature>().Select(feature => (Enum)feature))
             .Concat(Enum.GetValues<SpeechPolicySetting>().Select(setting => (Enum)setting));
 
@@ -106,7 +105,7 @@ public sealed class MenusModule : IFeatureModule
         // The quick menu's Return to title dialog says its question too, while tested (#810).
         var titleQuestion = new ReturnToTitleQuestion(() => settings.Current.IsOn(MenusFeature.ReturnToTitleQuestion));
         // The level-up point screen's dialog says its question, known from the screen's last focus (#1578).
-        var levelUpQuestion = new LevelUpConfirmQuestion(() => settings.Current.IsOn(MenusFeature.LevelUpPoints));
+        var levelUpQuestion = new LevelUpConfirmQuestion(() => settings.Current.IsOn(CampMenusFeature.LevelUpPoints));
         // The name confirmation says the name typed where the game's text has <V 0> (#850); the name entry's module,
         // after this one, says where that name is.
         var typedName = new TypedNameSource();
@@ -183,199 +182,8 @@ public sealed class MenusModule : IFeatureModule
             new BattleOrderFocus(serials, context.Output(MenusFeature.BattleOrderMenu).Through(reader), cleaner));
         screens.Observe(
             new BattleConfirmFocus(library, context.Output(MenusFeature.BattleConfirms).Through(reader), cleaner));
-        // The shop's top menu and its Buy and Sell lists, each row by the name the game fetched for it (#736, #197).
-        var positions = new PositionSpeech(() => settings.Current);
-        // The shop's R3 says a weapon's or armour's stats by item ID from the Equipment tables (#197), so `shopValues`
-        // starts their read too (once only).
-        var equipmentTables = new EquipmentTableSource(
-            context.OpenArchive, line => log?.Requested("EquipmentTables", line));
-        context.AddControls(settings.Input(MenusFeature.ShopValues, new StartOnFirstInput(equipmentTables.Start)));
-        // The Item screen's details say gear stats from them too (#932).
-        context.AddControls(settings.Input(MenusFeature.ItemMenuStats, new StartOnFirstInput(equipmentTables.Start)));
-        // These tell a tab switch as a first focus on the tab's list (#1082).
-        bool SayPositions(bool firstFocus) => positions.Say(firstFocus);
-        var shopFocus = new ShopFocus(serials, context.Output(MenusFeature.ShopMenu).Through(reader), cleaner)
-        {
-            SayPositions = SayPositions,
-            DescriptionsOn = () => settings.Current.IsOn(MenusFeature.ShopDescriptions),
-            ValuesOn = () => settings.Current.IsOn(MenusFeature.ShopValues),
-            Equipment = equipmentTables,
-        };
-        screens.Observe(shopFocus);
-        events.ObserveSerials(shopFocus);
-        // The quantity step's count and total on each press (#197), while tested.
-        var shopQuantity = new ShopQuantitySpeech(context.Output(MenusFeature.ShopValues).Through(reader))
-        {
-            On = () => settings.Current.IsOn(MenusFeature.ShopMenu),
-        };
-        context.Provide<IShopQuantityObserver>(shopQuantity);
-        context.Cursors.Observe(shopQuantity);
-        // The protagonist's name is typed, not a message: the <HERO_NAME> field, read when said (#216).
-        var names = context.Names;
-        string? Protagonist() => names.Typed(TypedName.Hero);
-        var itemFocus = new ItemFocus(serials, context.Output(MenusFeature.ItemMenu).Through(reader), cleaner)
-        {
-            ProtagonistName = Protagonist,
-            SayPositions = SayPositions,
-            DescriptionsOn = () => settings.Current.IsOn(MenusFeature.GearDescriptions),
-            CountsOn = () => settings.Current.IsOn(MenusFeature.ItemMenuCounts),
-            Equipment = equipmentTables,
-            StatsOn = () => settings.Current.IsOn(MenusFeature.ItemMenuStats),
-        };
-        screens.Observe(itemFocus);
-        events.ObserveSerials(itemFocus);
-        // The quick menu's help lines, on the details key, or after each row with the on-focus setting (#907).
-        var quickHelp = new QuickMenuHelp(serials, context.Output(MenusFeature.QuickMenuHelp).Through(reader), cleaner)
-        {
-            On = () => settings.Current.IsOn(MenusFeature.QuickMenuHelp),
-            SayOnFocus = () => settings.Current.IsOn(MenusFeature.QuickMenuHelpOnFocus),
-        };
-        screens.Observe(quickHelp);
-        events.ObserveSerials(quickHelp);
-        // The game's own settings rows' help lines, on the details key (#560, #907).
-        var settingsHelp = new SettingsHelp(serials, cleaner)
-        {
-            On = () => settings.Current.IsOn(MenusFeature.SettingsHelp),
-        };
-        events.ObserveSerials(settingsHelp);
-        // The shop and the Item list hear each cursor input before the slot screens hand it to the menu screens, so a
-        // list's view is taken before its screen event is told.
-        // The quest list's rows and an opened quest, by the names and text fetched from the quest files, while tested
-        // (#194); off, the list says positions through the menus' speech as before.
-        var questFocus = new QuestFocus(serials, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.QuestList));
-        screens.Observe(questFocus);
-        events.ObserveSerials(questFocus);
-        // A new quest's start screen, by the fetches it opens with, while tested (#1766).
-        events.ObserveSerials(new QuestStartScreen(serials, menuSpeech, cleaner, () => Environment.TickCount64,
-            () => settings.Current.IsOn(MenusFeature.QuestStart)));
-        // A follower's rank-up splash, by the ability names and descriptions it fetches as it opens (#199).
-        events.ObserveSerials(new FollowerRankUpNotice(serials, menuSpeech, cleaner, () => Environment.TickCount64,
-            () => settings.Current.IsOn(MenusFeature.FollowerRankUp)));
-        // The Followers list's rows by the follower and archetype names it fetched, and each follower's rank (#199).
-        var followerFocus = new FollowerFocus(
-            serials, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.FollowerList))
-        {
-            Ranks = context.Find<IFollowerRanks>(),
-        };
-        screens.Observe(followerFocus);
-        events.ObserveSerials(followerFocus);
-        // The Archetype Tree's pick and each archetype it focuses, by the names fetched, while tested (#220).
-        var archetypeTree = new ArchetypeTreeFocus(
-            serials, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.ArchetypeTree))
-        {
-            ProtagonistName = Protagonist,
-            Describe = () => settings.Current.IsOn(MenusFeature.ArchetypeTreeDescription),
-        };
-        screens.Observe(archetypeTree);
-        events.ObserveSerials(archetypeTree);
-        context.Cursors.Observe(archetypeTree);
-        ArchetypeTreeListWiring.Register(context, reader, archetypeTree);
-        // The level-up point screen's member, stats and points, while tested (#624).
-        var levelUp = new LevelUpFocus(serials, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.LevelUpPoints))
-        {
-            ProtagonistName = Protagonist,
-            MemberName = context.Names.Character,
-        };
-        screens.Observe(levelUp);
-        context.Cursors.Observe(shopFocus);
-        // A purchase's or sale's total and the money left (#197), while tested, from the purse; after the shop's rows,
-        // so the queued line follows the row the list says.
-        if (context.Find<IBattlePurse>() is { } purse)
-        {
-            context.Cursors.Observe(
-                new ShopResultSpeech(context.Output(MenusFeature.ShopValues).Through(reader), purse.Money)
-                {
-                    On = () => settings.Current.IsOn(MenusFeature.ShopMenu),
-                });
-        }
-        context.Cursors.Observe(itemFocus);
-        context.Cursors.Observe(quickHelp);
-        context.Cursors.Observe(settingsHelp);
-        context.Cursors.Observe(questFocus);
-        context.Cursors.Observe(followerFocus);
-        screens.Observe(new CalendarFocus(context.Output(MenusFeature.Calendar).Through(reader))
-        {
-            SayMonth = () => settings.Current.IsOn(MenusFeature.CalendarMonth),
-            DayEvents = (month, day) =>
-                settings.Current.IsOn(MenusFeature.CalendarEvents) && context.CalendarEventLabels(month, day) is { } labels
-                    ? CalendarEvents.Names(labels, library, cleaner.Clean)
-                    : [],
-        });
-        // The Equipment screens name their rows from the block of names the game fetches for the focused character (#217).
-        // Each cursor record ends the block (#216). The equipment tables, from the player's own archive on the first
-        // input read with the screens on, name the item list's rows by item ID (#923) and give the stats (#932), both
-        // while the screens are tested.
-        context.AddControls(settings.Input(MenusFeature.EquipmentMenu, new StartOnFirstInput(equipmentTables.Start)));
-        var equipmentFocus = new EquipmentFocus(serials, context.Output(MenusFeature.EquipmentMenu).Through(reader), cleaner)
-        {
-            Equipment = equipmentTables,
-            EquipmentOn = () => settings.Current.IsOn(MenusFeature.EquipmentMenu),
-            ProtagonistName = Protagonist,
-            // The swap's rows are character IDs (#1105).
-            MemberName = context.Names.Character,
-            DescriptionsOn = () => settings.Current.IsOn(MenusFeature.GearDescriptions),
-            // The rank on R3, from unit 1 or the unit the row's name matches, while tested (#935).
-            Ranks = context.Find<IUnitArchetypes>() is { } units ? new MemberRanks(units, context.Names.Character) : null,
-            RanksOn = () => settings.Current.IsOn(MenusFeature.EquipmentMenu) && settings.Current.IsOn(MenusFeature.EquipmentRank),
-        };
-        screens.Observe(equipmentFocus);
-        events.ObserveSerials(equipmentFocus);
-        context.Cursors.Observe(equipmentFocus);
-        // The Skill (#215) and Party, Status and Tactics (#218) screens, each behind its own setting while tested.
-        // Its focus lines are kept for the repeat binding too (#1761); #1429: wiring only, the file is left unsplit.
-        var skillFocus = new SkillFocus(serials, focusedRow.Tap(context.Output(MenusFeature.SkillMenu).Through(reader)), cleaner)
-        {
-            ProtagonistName = Protagonist,
-            SayPositions = SayPositions,
-            On = () => settings.Current.IsOn(MenusFeature.SkillMenu),
-            // The battle skill list's cost lookup, behind its own testing setting (#1104).
-            CostOf = name => settings.Current.IsOn(MenusFeature.SkillMenuCosts)
-                ? context.Find<BattleListAdditions>()?.CostOf(name, turnIcons: false) : null,
-            // A Synthesis's partner needs from the same tables, behind its own testing setting (#1104).
-            NeedsOf = name => settings.Current.IsOn(MenusFeature.SkillMenuSynthesisNeeds)
-                && context.Find<BattleListAdditions>() is { } additions
-                ? SynthesisPartners.Says(additions.NeedsOf(name), serials, cleaner)
-                : null,
-        };
-        screens.Observe(skillFocus);
-        events.ObserveSerials(skillFocus);
-        context.Cursors.Observe(skillFocus);
-        StatusPage? statusPage = null;
-        var partyFocus = new PartyFocus(serials, context.Output(MenusFeature.PartyMenu).Through(reader), cleaner)
-        {
-            ProtagonistName = Protagonist,
-            PartySlots = context.BattleParty,
-            DetailsOn = () => settings.Current.IsOn(MenusFeature.PartyMenu),
-            LevelOn = () => settings.Current.IsOn(MenusFeature.PartyLevel),
-            Log = log is null ? null : text => log.Requested("CampParty", text),
-            StatusPageOpen = () => statusPage!.Open,
-        };
-        screens.Observe(partyFocus);
-        events.ObserveSerials(partyFocus);
-        context.Cursors.Observe(partyFocus);
-        // The Status page, which has no cursor record, by the pad (#218, #156), while tested.
-        // Its stats add each equipped item's bonus, so it starts the Equipment tables' read too (#156).
-        context.AddControls(settings.Input(MenusFeature.StatusPage, new StartOnFirstInput(equipmentTables.Start)));
-        // Its EXP to the next level comes from the game's level table, read once the setting is first on (#1412).
-        var levelExp = new LevelExpSource(context.OpenArchive, line => log?.Requested("LevelExp", line));
-        context.AddControls(settings.Input(MenusFeature.StatusExpToNext, new StartOnFirstInput(levelExp.Start)));
-        var conditionNames = new ConditionNames(context.FilePositions);
-        statusPage = new StatusPage(serials, context.Output(MenusFeature.StatusPage).Through(reader), cleaner, partyFocus)
-        {
-            MenusOpen = () => screens.MenusOpen,
-            Equipment = () => equipmentTables.Tables,
-            ExpToNextOn = () => settings.Current.IsOn(MenusFeature.StatusExpToNext),
-            OpenedDirectlyOn = () => settings.Current.IsOn(MenusFeature.StatusPageDirect),
-            LevelExp = () => levelExp.Table,
-            ConditionName = conditionNames.Name,
-        };
-        events.ObserveSerials(statusPage);
-        context.Cursors.Observe(statusPage);
-        // Off, as tested features are by default, they still say "n of total" as an unknown screen would (spec #211).
-        screens.Observe(new TestedScreensFallback(
-            SkillFocus.Screens, () => settings.Current.IsOn(MenusFeature.SkillMenu), menuSpeech));
-        screens.Observe(new TestedScreensFallback(
-            PartyFocus.Screens, () => settings.Current.IsOn(MenusFeature.PartyMenu), menuSpeech));
+        // The shop, Item, quest, follower, Archetype Tree, level-up, Calendar, Equipment, Skill, Party and Status screens.
+        var camp = CampScreensWiring.Register(context, reader, menuSpeech, focusedRow);
         // The mod's keys for menus as they open, queued after the first screen's line, while tested (#1029).
         screens.Observe(new MenuKeysOnOpen(
             () => help.KeysIn(KeyPlaces.Menu), context.Output(MenusFeature.MenuKeysOnOpen).Through(reader),
@@ -384,10 +192,10 @@ public sealed class MenusModule : IFeatureModule
         // from the prompts the serial hook hands MessageEvents (2026-11-22 review, finding 5).
         // The new-skill view after a battle (#219) comes unnamed too: it is named after its tab names, and its focus
         // takes each input before the screens, behind its own setting while tested.
-        var newSkill = new NewSkillFocus(serials, context.Output(MenusFeature.NewSkillView).Through(reader), cleaner)
+        var newSkill = new NewSkillFocus(serials, context.Output(CampMenusFeature.NewSkillView).Through(reader), cleaner)
         {
-            On = () => settings.Current.IsOn(MenusFeature.NewSkillView),
-            ProtagonistName = Protagonist,
+            On = () => settings.Current.IsOn(CampMenusFeature.NewSkillView),
+            ProtagonistName = camp.Protagonist,
         };
         screens.Observe(newSkill);
         events.ObserveSerials(newSkill);
@@ -420,14 +228,17 @@ public sealed class MenusModule : IFeatureModule
         // The Archetype Tree's are the focused archetype's study state (#933); the Skill list's the skill's description
         // (#1104); the Tactics list's the option's description (#1103).
         IScreenDetails[] details =
-            [.. battleDetails, levelUp, itemFocus, equipmentFocus, skillFocus, newSkill, quickHelp, settingsHelp, archetypeTree, saveSlots, partyFocus, difficulty, shopFocus];
+        [
+            .. battleDetails, camp.LevelUp, camp.Item, camp.Equipment, camp.Skill, newSkill, camp.QuickHelp,
+            camp.SettingsHelp, camp.ArchetypeTree, saveSlots, camp.Party, difficulty, camp.Shop,
+        ];
         var menuControls = new MenuControls(
             menuBindings, screens, reader, details, screenClass => skillGet.CalledRecently(context.Cursors, screenClass));
         screens.Observe(menuControls);
         context.Cursors.Observe(slots);
         context.AddControls(settings.Input(MenusFeature.Menus, menuControls));
         PopupsAndMapsWiring.RegisterTutorials(context, reader, menuSpeech);
-        context.Provide<IPadWatcher>(new PadWatchers(settingsQuestion, statusPage, partyFocus));
+        context.Provide<IPadWatcher>(new PadWatchers(settingsQuestion, camp.Status, camp.Party));
         PopupsAndMapsWiring.RegisterMaps(context, reader, tips);
         TravelMapWiring.Register(context, reader, tips, help);
     }

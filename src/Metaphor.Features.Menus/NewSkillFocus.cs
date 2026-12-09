@@ -21,7 +21,7 @@ namespace Metaphor.Features.Menus;
 /// one match. So a view opens on its first tab, as the setup sets it, and the tab names follow the managers in the order
 /// they first show after that: a first switch to the left would name the wrong tab, <c>[NEEDS VERIFICATION]</c> by ear
 /// (#219). Which row is the skill just learned isn't known, so the opening doesn't say it.</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.NewSkillView)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.NewSkillView)]
 public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
 {
     /// <summary>The view, named from its unclassed cursor by <see cref="SkillGetScreens"/>; shown outside the menus.
