@@ -10,7 +10,9 @@
 The two RE leftovers of #57, kept here from #103 and #812. Neither blocks anything: #57 works with the voice-language
 read in [`voice-language-values.md`](voice-language-values.md).
 
-1. **Text-language address.** Whether `base+0x27a8c74` is the text language is `[NEEDS VERIFICATION]`. It stayed 2
+1. **Text-language address.** Since pinned statically (#1178): `base+0x27a8c74` is the text language, see
+   [`text-language-global-static.md`](text-language-global-static.md); its values other than 2 are still
+   `[NEEDS VERIFICATION]` in game. Before that: whether it was the text language was unknown. It stayed 2
    while the voice language moved to Japanese. The `system.sav` record that holds the voice language is also
    `[NEEDS VERIFICATION]`: likely one of ids 6 to 8, see
    [`voice-language-persisted-in-system-save.md`](voice-language-persisted-in-system-save.md).

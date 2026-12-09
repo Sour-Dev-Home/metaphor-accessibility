@@ -17,7 +17,8 @@ public sealed class SettingsHelpTests
     private const int OptionFirst = 1700;
     private const int TipsFirst = 11800;
     private const int SubjectFirst = 12800;
-    private static readonly string PageClass = SettingsPages.Classes[0];
+    private static readonly string PageClass = SettingsPages.SystemPage.Screen.ScreenClass;
+    private static readonly string SoundClass = SettingsPages.SoundPage.Screen.ScreenClass;
 
     private readonly MessageEvents messages = new();
     private readonly SettingsHelp help;
@@ -100,9 +101,9 @@ public sealed class SettingsHelpTests
         Fetch(SubjectFirst + 4);
         Fetch(SubjectFirst + 3);
         Fetch(TipsFirst + 7);
-        Cursor(0, count: 6, screenClass: SettingsPages.Classes[1]);
+        Cursor(0, count: 6, screenClass: SoundClass);
 
-        Assert.Equal("Option 75", Details(0, count: 6, screenClass: SettingsPages.Classes[1]));
+        Assert.Equal("Option 75", Details(0, count: 6, screenClass: SoundClass));
     }
 
     [Fact]

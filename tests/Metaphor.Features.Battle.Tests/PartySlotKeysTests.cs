@@ -43,7 +43,7 @@ public sealed class PartySlotKeysTests
         ];
     }
 
-    private PartySlotKeys Keys(string json = "{}")
+    private PartySlotKeys Keys(string json = "{}", bool buffs = false)
     {
         store.Text = json;
         settings.Load(json);
@@ -58,8 +58,51 @@ public sealed class PartySlotKeysTests
             () => BattleBindings.Default, () => settings.Current, editor.SetAll)
         {
             AilmentName = mask => mask == 0x1 ? "Poison" : null,
+            SayBuffs = () => buffs,
             Milliseconds = () => now,
         };
+    }
+
+    // #1734: Will's defence down for a turn, Strohl's attack up for 2; stages then turns, as at unit +0x40.
+    private void Buffed() => party.Now =
+    [
+        party.Now[0] with { Buffs = UnitBuffs.From([0, 0xff, 0, 0, 0, 1, 0, 0]) },
+        party.Now[1] with { Buffs = UnitBuffs.From([1, 0, 0, 0, 2, 0, 0, 0]) },
+        party.Now[2],
+    ];
+
+    [Fact]
+    public void WithBuffsOnTheAilmentsSayThemFirst()
+    {
+        Buffed();
+        var keys = Keys("""{"speech":{"battlePartyDetail":"ailments"}}""", buffs: true);
+
+        Press(keys, One);
+        Press(keys, Two);
+
+        Assert.Equal(["Will Defence down, 1 turn", "Strohl Attack up, 2 turns, Poison, condition 2"], Said());
+    }
+
+    [Fact]
+    public void WithBuffsOnEverythingSaysThemBeforeTheAilments()
+    {
+        Buffed();
+
+        Press(Keys(buffs: true), Two);
+
+        Assert.Equal(["Strohl 89 of 120 HP, 30 MP, Attack up, 2 turns, Poison, condition 2"], Said());
+    }
+
+    [Fact]
+    public void WithBuffsOffTheyAreNotSaid()
+    {
+        Buffed();
+        var keys = Keys("""{"speech":{"battlePartyDetail":"ailments"}}""");
+
+        Press(keys, One);
+        Press(keys, Two);
+
+        Assert.Equal(["Will no ailments", "Strohl Poison, condition 2"], Said());
     }
 
     private long now = 1000;
