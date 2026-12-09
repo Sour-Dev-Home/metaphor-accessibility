@@ -10,9 +10,9 @@ namespace Metaphor.Features.Menus;
 /// <summary>Speaks the Archetype Tree (#220): its character pick, "Archetype Tree", then each row's character and
 /// position; on the tree, each archetype the cursor reaches as "&lt;archetype&gt;, &lt;line&gt;, rank &lt;n&gt;", each
 /// cutting off the last. The rank is the archetype's place in its line (<see cref="ClassNames"/>), the tree's position
-/// until #220 settles another. Off (<see cref="MenusFeature.ArchetypeTree"/>), the pick says positions only and the tree says nothing, as
+/// until #220 settles another. Off (<see cref="CampMenusFeature.ArchetypeTree"/>), the pick says positions only and the tree says nothing, as
 /// before. The details key on the tree (#933) says the focused archetype's description, while
-/// <see cref="MenusFeature.ArchetypeTreeDescription"/> is tested, from <see cref="MessageSerials.ArchetypeHelp"/> at its
+/// <see cref="CampMenusFeature.ArchetypeTreeDescription"/> is tested, from <see cref="MessageSerials.ArchetypeHelp"/> at its
 /// ClassName position; then its study state: "Studied", or the game's requirement line and the archetypes it needs, from
 /// the messages the node fetches after its name. Not said, <c>[NEEDS VERIFICATION]</c>: requirements other than
 /// archetypes (no fetch of them is pinned), and the follower each archetype is tied to. Safe to call from several
@@ -22,7 +22,7 @@ namespace Metaphor.Features.Menus;
 /// cursor, the protagonist's row 0 fetching none; the tree has no cursor, and each node it focuses fetches its archetype
 /// from <see cref="MessageSerials.ClassNames"/> with flags 10, then a studied node <c>System_Academy_24</c> ("Studied")
 /// and one not studied <c>System_Academy_02</c> and a prerequisite archetype with flags 9.</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.ArchetypeTree)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.ArchetypeTree)]
 public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails,
     IArchetypeNodeSpeech
 {

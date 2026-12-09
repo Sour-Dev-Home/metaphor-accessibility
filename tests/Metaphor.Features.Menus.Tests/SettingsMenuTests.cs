@@ -41,7 +41,7 @@ public sealed class SettingsMenuTests
             new ToggleSetting("Speech", "Menus", "The `title` menu.", ["speech", "menus"],
                 now => now.IsOn(MenusFeature.Menus)),
             new ToggleSetting("Speech", "Equipment menu", "Gear.", ["speech", "equipmentMenu"],
-                now => now.IsOn(MenusFeature.EquipmentMenu)) { Testing = true },
+                now => now.IsOn(CampMenusFeature.EquipmentMenu)) { Testing = true },
             new KeySetting(PlayerSettings.Keys, "Repeat the last line", _ => "R"),
         ],
         () => settings.Current, new SettingsEditor(store, settings).Set, said,

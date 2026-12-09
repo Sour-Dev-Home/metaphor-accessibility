@@ -168,11 +168,11 @@ public static class MenuKeys
         new(KeyPlaces.Menu, MenusFeature.Menus, new("Turn the reader on or off", ReaderKey, ReaderButtons)),
         new(KeyPlaces.Menu, MenusFeature.NameReadBack,
             new("On the name entry screen, read back the name typed", NameReadBackKey, DetailsButtons)),
-        new(KeyPlaces.Menu, MenusFeature.TravelMapList, TravelMapNext),
-        new(KeyPlaces.Menu, MenusFeature.TravelMapList, TravelMapPrevious),
-        new(KeyPlaces.Menu, MenusFeature.TravelMapList, TravelMapObjective),
-        new(KeyPlaces.Menu, MenusFeature.ArchetypeTreeList, ArchetypeTreeNext),
-        new(KeyPlaces.Menu, MenusFeature.ArchetypeTreeList, ArchetypeTreePrevious),
+        new(KeyPlaces.Menu, CampMenusFeature.TravelMapList, TravelMapNext),
+        new(KeyPlaces.Menu, CampMenusFeature.TravelMapList, TravelMapPrevious),
+        new(KeyPlaces.Menu, CampMenusFeature.TravelMapList, TravelMapObjective),
+        new(KeyPlaces.Menu, CampMenusFeature.ArchetypeTreeList, ArchetypeTreeNext),
+        new(KeyPlaces.Menu, CampMenusFeature.ArchetypeTreeList, ArchetypeTreePrevious),
         .. SettingsMenuKeys.Select(key => new KeyEntry(KeyPlaces.SettingsMenu, MenusFeature.SettingsMenu, key)),
     ];
 }

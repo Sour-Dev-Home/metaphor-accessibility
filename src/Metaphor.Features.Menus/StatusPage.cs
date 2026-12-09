@@ -27,7 +27,7 @@ namespace Metaphor.Features.Menus;
 /// said, level before the stats, is the stat names' fetch order only; where the page draws level
 /// is <c>[NEEDS VERIFICATION]</c>. The page closes on the next cursor record; that the Party list's return is told again
 /// past <see cref="CursorEvents"/>' 250 ms quiet rule is <c>[NEEDS VERIFICATION]</c> by ear.</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.StatusPage)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.StatusPage)]
 public sealed class StatusPage : IPadWatcher, ICursorObserver, ISerialResolveObserver
 {
     /// <summary>Y in the game's pad mask, <c>0x1000</c> on build 548ddc95

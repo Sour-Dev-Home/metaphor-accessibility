@@ -22,6 +22,7 @@ public sealed class SettingsMenuLayoutTests
         new SilentAnnouncer(),
         SettingCatalogue.From(
             Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature)
+                .Concat(Enum.GetValues<CampMenusFeature>().Select(feature => (Enum)feature))
                 .Concat(Enum.GetValues<SettingsMenuFeature>().Select(feature => (Enum)feature)),
             [SettingsMenuLevel.Advanced]),
         _ => { });

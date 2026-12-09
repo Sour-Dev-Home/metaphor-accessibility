@@ -52,6 +52,7 @@ public sealed class FeatureDefaultsTests
             .. Enum.GetValues<DialogueFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<FieldFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<MenusFeature>().Select(feature => (Enum)feature),
+            .. Enum.GetValues<CampMenusFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<SettingsMenuFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<UpdatesFeature>().Select(feature => (Enum)feature),
             .. Enum.GetValues<SpeechPolicySetting>().Select(setting => (Enum)setting),
@@ -68,7 +69,7 @@ public sealed class FeatureDefaultsTests
     {
         Enum[] passed =
         [
-            MenusFeature.SaveSlots, MenusFeature.Calendar, MenusFeature.SystemMenu, BattleFeature.BattleOutcomes,
+            MenusFeature.SaveSlots, CampMenusFeature.Calendar, MenusFeature.SystemMenu, BattleFeature.BattleOutcomes,
             DialogueFeature.ChoiceCount,
         ];
 
@@ -104,7 +105,8 @@ public sealed class FeatureDefaultsTests
         [
             MenusFeature.ReturnToTitleQuestion, DialogueFeature.ChoiceDelay, DialogueFeature.ButtonNames,
             MenusFeature.NameReadBack, FieldFeature.CameraTilt, MenusFeature.BattleOrderMenu,
-            MenusFeature.BattleListViews, MenusFeature.ItemMenu, MenusFeature.QuestList, MenusFeature.FollowerList,
+            MenusFeature.BattleListViews, CampMenusFeature.ItemMenu, CampMenusFeature.QuestList,
+            CampMenusFeature.FollowerList,
             BattleFeature.BattleStart, BattleFeature.BattleBanners,
         ];
 
@@ -123,7 +125,7 @@ public sealed class FeatureDefaultsTests
         [
             DialogueFeature.DialogueKeys, FieldFeature.CornerAdvice, FieldFeature.GuidancePause,
             FieldFeature.ShoulderHold, FieldFeature.ObjectiveGuidance, FieldFeature.WallTones,
-            FieldFeature.FieldStrikes, MenusFeature.AutosaveNotice, MenusFeature.ArchetypeTree,
+            FieldFeature.FieldStrikes, MenusFeature.AutosaveNotice, CampMenusFeature.ArchetypeTree,
             MenusFeature.SettingsMenu, MenusFeature.KeyHelp, MenusFeature.SettingsHelp, MenusFeature.BattleItemTabs,
             BattleFeature.BattleAffinities, BattleFeature.BattleBannerNames,
         ];
@@ -139,7 +141,7 @@ public sealed class FeatureDefaultsTests
     [Fact]
     public void TheSkillPartyAndPadStopFeaturesPassedByEarAndAreOnByDefault()
     {
-        Enum[] passed = [MenusFeature.PadSpeechStop, MenusFeature.SkillMenu, MenusFeature.PartyMenu];
+        Enum[] passed = [MenusFeature.PadSpeechStop, CampMenusFeature.SkillMenu, CampMenusFeature.PartyMenu];
 
         Assert.All(passed, feature =>
         {
@@ -218,16 +220,16 @@ public sealed class FeatureDefaultsTests
     }
 
     [Theory]
-    [InlineData(MenusFeature.CalendarMonth)]
-    [InlineData(MenusFeature.CalendarEvents)]
+    [InlineData(CampMenusFeature.CalendarMonth)]
+    [InlineData(CampMenusFeature.CalendarEvents)]
     [InlineData(MenusFeature.DifficultyDescriptions)]
     [InlineData(MenusFeature.BattleConfirms)]
     [InlineData(MenusFeature.SaveSlotDetails)]
-    [InlineData(MenusFeature.EquipmentMenu)]
+    [InlineData(CampMenusFeature.EquipmentMenu)]
     [InlineData(MenusFeature.BattleItemCounts)]
-    [InlineData(MenusFeature.StatusExpToNext)]
-    [InlineData(MenusFeature.SkillMenuCosts)]
-    public void MenusFeaturesThatPassedByEarAreOnByDefault(MenusFeature feature)
+    [InlineData(CampMenusFeature.StatusExpToNext)]
+    [InlineData(CampMenusFeature.SkillMenuCosts)]
+    public void MenusFeaturesThatPassedByEarAreOnByDefault(Enum feature)
     {
         Assert.False(SettingKey.Of(feature).Testing);
         Assert.True(ModSettings.Defaults.IsOn(feature));
@@ -246,9 +248,9 @@ public sealed class FeatureDefaultsTests
 
     // #1783: graduated for the first stable release; the level-up confirm's missing question is #1578.
     [Theory]
-    [InlineData(MenusFeature.LevelUpPoints)]
-    [InlineData(MenusFeature.EquipmentRank)]
-    public void FeaturesGraduatedForTheFirstStableReleaseAreOnByDefault(MenusFeature feature)
+    [InlineData(CampMenusFeature.LevelUpPoints)]
+    [InlineData(CampMenusFeature.EquipmentRank)]
+    public void FeaturesGraduatedForTheFirstStableReleaseAreOnByDefault(Enum feature)
     {
         Assert.False(SettingKey.Of(feature).Testing);
         Assert.True(ModSettings.Defaults.IsOn(feature));
@@ -285,8 +287,8 @@ public sealed class FeatureDefaultsTests
     [Fact]
     public void MenusFeaturesThatPassedByEarOn20261205AreOnByDefault()
     {
-        Assert.False(SettingKey.Of(MenusFeature.ArchetypeTreeDescription).Testing);
-        Assert.True(ModSettings.Defaults.IsOn(MenusFeature.ArchetypeTreeDescription));
+        Assert.False(SettingKey.Of(CampMenusFeature.ArchetypeTreeDescription).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(CampMenusFeature.ArchetypeTreeDescription));
         Assert.False(SettingKey.Of(SettingsMenuFeature.KeyRebinding).Testing);
         Assert.True(ModSettings.Defaults.IsOn(SettingsMenuFeature.KeyRebinding));
     }
@@ -342,8 +344,8 @@ public sealed class FeatureDefaultsTests
     [Fact]
     public void GearDescriptionsAndTheBlockedBumpPassedByEarAndAreOnByDefault()
     {
-        Assert.False(SettingKey.Of(MenusFeature.GearDescriptions).Testing);
-        Assert.True(ModSettings.Defaults.IsOn(MenusFeature.GearDescriptions));
+        Assert.False(SettingKey.Of(CampMenusFeature.GearDescriptions).Testing);
+        Assert.True(ModSettings.Defaults.IsOn(CampMenusFeature.GearDescriptions));
         Assert.False(SettingKey.Of(FieldFeature.BlockedBump).Testing);
         Assert.True(ModSettings.Defaults.IsOn(FieldFeature.BlockedBump));
     }
@@ -379,7 +381,7 @@ public sealed class FeatureDefaultsTests
         { """{ "speech": { "dialogue": false } }""", DialogueFeature.Dialogue },
         { """{ "speech": { "menus": false } }""", MenusFeature.Menus },
         { """{ "speech": { "nameEntry": false } }""", MenusFeature.NameEntry },
-        { """{ "speech": { "travelMap": false } }""", MenusFeature.TravelMap },
+        { """{ "speech": { "travelMap": false } }""", CampMenusFeature.TravelMap },
         { """{ "speech": { "placeNames": false } }""", MenusFeature.PlaceNames },
         { """{ "speech": { "updateNotice": false } }""", UpdatesFeature.UpdateNotice },
         { """{ "field": { "nearby": false } }""", FieldFeature.Nearby },

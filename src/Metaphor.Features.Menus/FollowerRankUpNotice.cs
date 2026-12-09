@@ -19,7 +19,7 @@ namespace Metaphor.Features.Menus;
 /// <remarks>Game build 548ddc95… (Steam build 18330018), docs/findings/follower-rank-up-splash-fetches-logged.md. A
 /// rank-up that brings no ability fetches nothing from these files and is not said, and the header the game shows above
 /// rank 1 is not fetched as text: both <c>[NEEDS VERIFICATION]</c>.</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.FollowerRankUp)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.FollowerRankUp)]
 public sealed class FollowerRankUpNotice : ISerialResolveObserver
 {
     /// <summary>The flags the splash fetches the follower's name with.</summary>
@@ -47,7 +47,7 @@ public sealed class FollowerRankUpNotice : ISerialResolveObserver
     /// <param name="announcer">Where the splash is said: the menus' speech.</param>
     /// <param name="cleaner">Cleans a message's text for speech.</param>
     /// <param name="millisecondsNow">The clock the batch is timed by.</param>
-    /// <param name="on">Whether it is on (<see cref="MenusFeature.FollowerRankUp"/>).</param>
+    /// <param name="on">Whether it is on (<see cref="CampMenusFeature.FollowerRankUp"/>).</param>
     public FollowerRankUpNotice(
         MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner, Func<long> millisecondsNow, Func<bool> on)
     {

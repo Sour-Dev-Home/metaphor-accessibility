@@ -22,7 +22,7 @@ namespace Metaphor.Features.Menus;
 /// (docs/raw-sources/screen-class-session-2026-11-17.md). Each opening, tab switch and move fetches the rows on view
 /// (flags 9), a run of small serials (2 to 21), then the eight tab names (serials 1369 to 1379, flags 2) in tab order;
 /// the item name groups per tab are in docs/raw-sources/menus-by-ear-session-message-log-2026-11-22.md.</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.ItemMenu)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.ItemMenu)]
 public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
 {
     /// <summary>The flags the list fetches a row's name with.</summary>

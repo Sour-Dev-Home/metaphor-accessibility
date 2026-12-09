@@ -15,7 +15,7 @@ namespace Metaphor.Features.Menus;
 /// 8 and a <see cref="MessageSerials.ArchetypeNames"/> serial with flags 6, for its 14 rows
 /// (docs/findings/follower-and-archetype-tree-screen-classes-static.md). That the rows are in fetch order, top first,
 /// as the other lists, is <c>[NEEDS VERIFICATION]</c> by ear: the logged visit never moved the cursor.</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.FollowerList)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.FollowerList)]
 public sealed class FollowerFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver
 {
     /// <summary>The flags the list fetches a follower's name with.</summary>

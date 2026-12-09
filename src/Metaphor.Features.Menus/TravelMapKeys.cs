@@ -53,7 +53,7 @@ public interface ISteppedList
 /// Archetype Tree's without the objective key). While the list's screen is up the
 /// bindings are kept from the game, so the D-pad doesn't also move the pin or the cursor; elsewhere every read passes
 /// unchanged. A press is an up-to-down edge on any pad or the keyboard. Any of the game's threads may call it.</summary>
-[FeatureSetting<MenusFeature>(MenusFeature.TravelMapList, MenusFeature.ArchetypeTreeList)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.TravelMapList, CampMenusFeature.ArchetypeTreeList)]
 public sealed class TravelMapKeys(ISteppedList list, Func<TravelMapBindings> bindings) : IInputControls
 {
     private readonly Lock gate = new();

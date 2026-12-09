@@ -3,7 +3,8 @@ using Metaphor.Core.Settings;
 namespace Metaphor.Features.Menus;
 
 /// <summary>The menus project's features, each with its own on/off key in the settings file (#661, #784). A new
-/// feature gets a member here as <c>DialogueFeature</c> describes, and a gate in <see cref="MenusModule"/>.</summary>
+/// feature gets a member here as <c>DialogueFeature</c> describes, and a gate in <see cref="MenusModule"/>. The camp,
+/// quest and map screens' features are <see cref="CampMenusFeature"/> (#1429).</summary>
 public enum MenusFeature
 {
     /// <summary>The menus' focus and the details key (#94, #97, #214).</summary>
@@ -39,14 +40,6 @@ public enum MenusFeature
         Description = "The quick menu's help line said after each row as the focus moves, without pressing the details " +
         "key. Off says the row alone. Needs `quickMenuHelp`.")]
     QuickMenuHelpOnFocus,
-
-    /// <summary>An item's or worn gear's description on the details key (#907). Separate from the item and equipment
-    /// menus while it is tested.</summary>
-    [SettingKey("speech", "gearDescriptions", "Item and gear descriptions", Order = 1052,
-        Description = "The description of the focused row on the Item screen, and of the gear worn in a slot on the " +
-        "Equipment screen, on the details key (F3, or R3 on the pad); with `equipmentMenu` on, also the gear's stats and " +
-        "the gear focused in a slot's list. Needs `menus`.")]
-    GearDescriptions,
 
     /// <summary>Battle's skill and item lists, row by row (#247). Separate from the menus.</summary>
     [SettingKey("speech", "battleLists", "Lists", Order = 1040, Description = "Battle's skill and item lists, " +
@@ -85,102 +78,6 @@ public enum MenusFeature
     [SettingKey("speech", "battleConfirms", "Confirm prompts", Order = 1048, Description =
         "Battle's Retry and confirm prompts: the question, then Yes or No.")]
     BattleConfirms,
-
-    /// <summary>The Item screen's focus (#216). Separate from the menus while it is tested.</summary>
-    [SettingKey("speech", "itemMenu", "Item menu", Order = 1050, Description = "The Item screen's " +
-        "rows and its party-member list.")]
-    ItemMenu,
-
-    /// <summary>The Item screen's counts (#158). Separate from the Item menu while it is tested.</summary>
-    [SettingKey("speech", "itemMenuCounts", "Item menu counts", Order = 1056, Description =
-        "How many of each item you hold, said after its name in the Item screen's list. Needs `itemMenu`.")]
-    ItemMenuCounts,
-
-    /// <summary>The Item screen's target HP and MP (#158), while tested.</summary>
-    [SettingKey("speech", "itemTargetVitals", "Item target HP and MP", Testing = true, Order = 1058, Description =
-        "When you choose who to use an item on, each member's HP and MP after their name. Needs `itemMenu`.")]
-    ItemTargetVitals,
-
-    /// <summary>The Item screen's gear stats on the details key (#932), while tested: read from the equipment tables,
-    /// not yet heard against the screen.</summary>
-    [SettingKey("speech", "itemMenuStats", "Item menu gear stats", Order = 1057, Description =
-        "A weapon's Attack and Hit, or armour's and gear's Defence and Evasion, said before its description on the " +
-        "Item screen's details key (F3, or R3 on the pad). Needs `itemMenu` and `gearDescriptions`.")]
-    ItemMenuStats,
-
-    /// <summary>The Calendar's day grid (#193). Separate from the menus.</summary>
-    [SettingKey("speech", "calendar", "Calendar", Order = 1060, Description = "The Calendar's day grid.")]
-    Calendar,
-
-    /// <summary>The month the Calendar shows (#193); passed by ear, on by default.</summary>
-    [SettingKey("speech", "calendarMonth", "Calendar month", Order = 1061, Description =
-        "The month the Calendar shows, on opening it and when the month changes. Needs `calendar`.")]
-    CalendarMonth,
-
-    /// <summary>A Calendar day's events (#193); passed by ear, on by default.</summary>
-    [SettingKey("speech", "calendarEvents", "Calendar events", Order = 1062, Description =
-        "The events the Calendar lists for the focused day, such as Day of the Hero, after its date. Needs `calendar`.")]
-    CalendarEvents,
-
-    /// <summary>The quest list's names and an opened quest's description (#194). Separate from the menus while it is
-    /// tested; off, the list says positions only.</summary>
-    [SettingKey("speech", "questList", "Quest list", Order = 1065, Description = "Each quest's name " +
-        "on the quest list, and an opened quest's name and description. Needs `menus`.")]
-    QuestList,
-
-    /// <summary>The quest start screen (#1766): its kind, name, description and deadline as it opens. Tested until
-    /// heard by ear.</summary>
-    [SettingKey("speech", "questStart", "Quest start screen", Order = 1179, Description =
-        "When a new quest's start screen opens, its kind, name, description and deadline. Not yet checked by ear. " +
-        "Needs `menus`.")]
-    QuestStart,
-
-    /// <summary>A follower's rank-up splash (#199): the bond, the follower and rank, and each new ability as it opens.
-    /// </summary>
-    [SettingKey("speech", "followerRankUp", "Follower rank-up", Order = 1184, Description =
-        "When a follower's bond starts or ranks up, \"New bond\" or \"Rank up\", the follower and rank, then each new " +
-        "ability and its description. Needs `menus`.")]
-    FollowerRankUp,
-
-    /// <summary>The Followers list's names (#199). Separate from the menus while it is tested; off, the list says
-    /// positions only.</summary>
-    [SettingKey("speech", "followerList", "Follower list", Order = 1067, Description = "Each " +
-        "follower's name, archetype and rank on the Followers list. Needs `menus`.")]
-    FollowerList,
-
-    /// <summary>The Archetype Tree's character pick and each archetype its cursor reaches (#220). Separate from the
-    /// menus while it is tested; off, the pick says positions only.</summary>
-    [SettingKey("speech", "archetypeTree", "Archetype Tree", Order = 1068, Description =
-        "On the Archetype Tree, each character on the pick, then each archetype the cursor reaches, with its line " +
-        "and rank; the details key (F3, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`.")]
-    ArchetypeTree,
-
-    /// <summary>The Archetype Tree's descriptions on the details key (#933), while tested.</summary>
-    [SettingKey("speech", "archetypeTreeDescription", "Archetype Tree descriptions", Order = 1097,
-        Description = "On the Archetype Tree, the details key (F3, or R3 on the pad) says the archetype's description " +
-        "before whether it is studied or what it needs. Needs `archetypeTree`.")]
-    ArchetypeTreeDescription,
-
-    /// <summary>The Archetype Tree's needed ranks and affinities on the details key (#160, #933), while tested.</summary>
-    [SettingKey("speech", "archetypeTreeValues", "Archetype Tree ranks and affinities", Testing = true, Order = 1099,
-        Description = "On the Archetype Tree, the details key (F3, or R3 on the pad) says the rank each needed " +
-        "archetype must reach, then the archetype's affinities (\"weak to Fire, resists Wind\"). Needs `archetypeTree`.")]
-    ArchetypeTreeValues,
-
-    /// <summary>The Archetype Tree's list (#1728): the travel map list's keys step the tree's cursor from archetype to
-    /// archetype in tree order. Tested until heard by ear.</summary>
-    [SettingKey("speech", "archetypeTreeList", "Archetype Tree list", Order = 1098, Description =
-        "On the Archetype Tree, the travel map list's keys move the cursor from archetype to archetype in tree order, " +
-        "saying each one's name, line and rank, whether it is studied, and its position in the list. Not yet checked " +
-        "by ear. Needs `archetypeTree`.")]
-    ArchetypeTreeList,
-
-    /// <summary>The level-up point screen's stats (#624). Separate from the menus while it is tested; off, the screen
-    /// says positions only.</summary>
-    [SettingKey("speech", "levelUpPoints", "Level-up points", Order = 1069, Description =
-        "The level-up screen where you spend points: its heading and each stat's name, and the stat's description on " +
-        "the details key. Needs `menus`.")]
-    LevelUpPoints,
 
     /// <summary>The save and load screens' slots (#622). Separate from the menus.</summary>
     [SettingKey("speech", "saveSlots", "Save slots", Order = 1080, Description = "The save and load screens' slots.")]
@@ -245,90 +142,6 @@ public enum MenusFeature
         "deletes, Y capitals, X reads the name, Start finishes. It offers a ready name first: Alex for your own name, Will for the protagonist's. The keyboard " +
         "keeps working beside it. Needs `nameEntry`.")]
     NameEntryKeyboard,
-
-    /// <summary>The Equipment screen's focus (#217). Passed by ear, so on by default.</summary>
-    [SettingKey("speech", "equipmentMenu", "Equipment menu", Order = 1110, Description = "The " +
-        "Equipment screen's slots and gear.")]
-    EquipmentMenu,
-
-    /// <summary>The Equipment character list's rank on the details key (#935), while tested.</summary>
-    [SettingKey("speech", "equipmentRank", "Equipment rank", Order = 1112, Description = "On the " +
-        "Equipment character list, the details button (R3) saying the member's archetype rank. Needs `equipmentMenu`.")]
-    EquipmentRank,
-
-    /// <summary>The Equipment item list's stat changes and wearers (#157), while tested.</summary>
-    [SettingKey("speech", "equipmentChanges", "Equipment changes", Testing = true, Order = 1108, Description = "On " +
-        "the Equipment item list, each item saying what it changes against the worn one (\"Attack up 20, Hit down " +
-        "5\") and who else wears it. Needs `equipmentMenu`.")]
-    EquipmentChanges,
-
-    /// <summary>The Skill screen's focus (#215).</summary>
-    [SettingKey("speech", "skillMenu", "Skill menu", Order = 1114, Description = "The Skill " +
-        "screen's characters, their skills and the Archetype or Synthesis tab, and a skill's description on the " +
-        "details key (F3, or R3 on the pad).")]
-    SkillMenu,
-
-    /// <summary>A skill's cost after its name in the camp Skill list (#1104); passed by ear, on by default.</summary>
-    [SettingKey("speech", "skillMenuCosts", "Skill menu costs", Order = 1113, Description = "Says " +
-        "what a skill costs after its name in the camp Skill list, such as \"3 MP\", as the battle skill list does. " +
-        "Needs `skillMenu` and `battleSkillCosts`.")]
-    SkillMenuCosts,
-
-    /// <summary>A Synthesis's partner needs on the camp Skill list's details key (#1104), while tested.</summary>
-    [SettingKey("speech", "skillMenuSynthesisNeeds", "Skill menu Synthesis needs", Order = 1111,
-        Description = "On the camp Skill list, the details key (F3, or R3 on the pad) says after a Synthesis's " +
-        "description which archetypes its partners need, such as \"Needs a partner from Knight or Warrior\". Needs " +
-        "`skillMenu` and `battleSkillCosts`.")]
-    SkillMenuSynthesisNeeds,
-
-    /// <summary>The skill list that opens after a battle when a member learns a skill (#219), while tested.</summary>
-    [SettingKey("speech", "newSkillView", "New skill view", Order = 1115, Description = "After a " +
-        "battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the " +
-        "Archetype, Inherited or Synthesis tab, and a skill's description on the details key (F3, or R3 on the pad).")]
-    NewSkillView,
-
-    /// <summary>The Party, Status and Tactics screens' focus (#218, #1101, #1103).</summary>
-    [SettingKey("speech", "partyMenu", "Party menu", Order = 1116, Description = "The Party " +
-        "screen's members with their HP, MP and row, a member's Status page, and the Tactics options, the details key " +
-        "(F3, or R3 on the pad) saying the one focused's description.")]
-    PartyMenu,
-
-    /// <summary>The Party screen's members' levels (#1101), read from their unit records, while tested.</summary>
-    [SettingKey("speech", "partyLevel", "Party levels", Order = 1117, Description = "On the Party " +
-        "screen, each member's level after their name.")]
-    PartyLevel,
-
-    /// <summary>The camp Status page (#218, #156): the character and their values on opening and on each switch, while
-    /// tested.</summary>
-    [SettingKey("speech", "statusPage", "Status page", Order = 1118, Description = "On a member's " +
-        "Status page (Y on Party), their name, level, stats with equipment, EXP and conditions, and again for " +
-        "each character LB and RB switch to.")]
-    StatusPage,
-
-    /// <summary>The Status page's EXP to the next level (#1412), from the game's level table, in place of the total
-    /// EXP; passed by ear, on by default.</summary>
-    [SettingKey("speech", "statusExpToNext", "Status page EXP to next level", Order = 1119,
-        Description = "On a member's Status page, the EXP they still need for their next level, as the page shows " +
-        "it, instead of their total EXP.")]
-    StatusExpToNext,
-
-    /// <summary>The Status page opened by a field script with no Party list before it (#1691), while tested: which
-    /// screen the script opens is not yet heard.</summary>
-    [SettingKey("speech", "statusPageDirect", "Status page from scripts", Order = 1122,
-        Description = "When a chest or event opens a member's Status page without the Party list, their name and " +
-        "values, as on Y.")]
-    StatusPageDirect,
-
-    /// <summary>The travel map's destinations (#545).</summary>
-    [SettingKey("speech", "travelMap", "Travel map", Order = 1120, Description = "Each destination on the travel map.")]
-    TravelMap,
-
-    /// <summary>The travel map's destination list (#1579): keys that jump the pin from place to place, nearest first,
-    /// and the map's opening line. Tested until heard by ear.</summary>
-    [SettingKey("speech", "travelMapList", "Travel map list", Order = 1121, Description = "On the " +
-        "travel map, keys that jump the pin from place to place, nearest first, saying each one's name, quests and " +
-        "position in the list, and a line on opening. Not yet checked by ear. Needs `travelMap`.")]
-    TravelMapList,
 
     /// <summary>The System menu's rows (#733). Separate from the menus.</summary>
     [SettingKey("speech", "systemMenu", "System menu", Order = 1130, Description = "The System menu's rows.")]
@@ -508,6 +321,12 @@ public enum MenusFeature
     [SettingKey("speech", "brightnessQuestion", "Brightness question", Order = 1014,
         Description = "The question B on the Screen Brightness setting asks before Yes and No. Needs `menus`.")]
     BrightnessQuestion,
+
+    /// <summary>The graphics revert countdown's question, before its Yes and No (#562). Off while it is tested.</summary>
+    [SettingKey("speech", "revertQuestion", "Revert countdown question", Testing = true, Order = 1016,
+        Description = "The question the game is expected to ask after you save a Graphics or Display change: keep it, " +
+        "or it goes back after a countdown. Said before Yes and No. Needs `menus`.")]
+    RevertQuestion,
 
     /// <summary>Each New Game difficulty's description (#1271). Passed by ear, so on by default.</summary>
     [SettingKey("speech", "difficultyDescriptions", "Difficulty descriptions", Order = 1019,

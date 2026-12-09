@@ -11,15 +11,16 @@ internal static class ArchetypeTreeListWiring
     {
         var settings = context.Settings;
         var list = new ArchetypeTreeList(
-            focus, context.Output(MenusFeature.ArchetypeTree, MenusFeature.ArchetypeTreeList).Through(reader),
+            focus, context.Output(CampMenusFeature.ArchetypeTree, CampMenusFeature.ArchetypeTreeList).Through(reader),
             () => Environment.TickCount64,
-            () => settings.Current is var now && now.IsOn(MenusFeature.ArchetypeTree) && now.IsOn(MenusFeature.ArchetypeTreeList))
+            () => settings.Current is var now && now.IsOn(CampMenusFeature.ArchetypeTree)
+                && now.IsOn(CampMenusFeature.ArchetypeTreeList))
         {
             Note = context.Report is { } report ? report.Note : null,
         };
         context.Provide(list);
         context.AddControls(settings.Input(
-            MenusFeature.ArchetypeTreeList,
+            CampMenusFeature.ArchetypeTreeList,
             new TravelMapKeys(list, () => TravelMapBindings.From(settings.Current) with { ObjectiveKey = 0, ObjectiveButton = 0 })));
     }
 }

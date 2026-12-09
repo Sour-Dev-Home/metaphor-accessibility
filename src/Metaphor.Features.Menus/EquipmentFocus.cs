@@ -22,7 +22,7 @@ namespace Metaphor.Features.Menus;
 /// (<see cref="EquipmentSortLabels"/>, #1368). Safe to call from several threads.</summary>
 /// <remarks>Classes on build 548ddc95 (docs/raw-sources/screen-class-session-2026-11-17.md): the characters, slots,
 /// items and swap, in that order. The block is <see cref="EquipmentBlock"/>'s to read.</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.EquipmentMenu)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.EquipmentMenu)]
 public sealed class EquipmentFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
 {
     /// <summary>The character list, by its owner's class on build 548ddc95.</summary>

@@ -30,7 +30,7 @@ namespace Metaphor.Features.Menus;
 /// the names labelled <c>PC03</c>, <c>PC05</c> and <c>PC08</c>. <c>[NEEDS VERIFICATION]</c> by ear: that the other
 /// members' units are their labels' <c>PCnn</c> too, that switching character on Status moves its cursor and fetches the
 /// member's name, and the details line on Tactics.</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.PartyMenu)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.PartyMenu)]
 public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails, IPadWatcher
 {
     /// <summary>The Tactics list's options (docs/findings/camp-skill-party-status-tactics-screens-static.md).</summary>
