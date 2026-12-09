@@ -13,7 +13,11 @@ public static class StoryFlagsCommand
         "usage: story-flags <scripts folder> [--from 0x1166] [--to 0x1193] [--out <folder>] [--check <evidence.txt>]" +
         " [--objectives <story-triggers.json>]\n" +
         "       story-flags --inventory <extracted folder> [--out <folder>]\n" +
-        "       story-flags --events <extracted folder> [--out <folder>]";
+        "       story-flags --events <extracted folder> [--out <folder>] [--rows <row-setters.json>]";
+
+    /// <summary>The objective rows through the last released chapter: chapter 1's field objective rows 1 to 28
+    /// (docs/findings/objective-guidance-gaps-chapter-1-static.md).</summary>
+    public const int FirstRow = 1, LastRow = 28;
 
     /// <summary>Runs the tool; returns its exit code: 0, or 2 on a usage error or a missing folder.</summary>
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
@@ -25,6 +29,7 @@ public static class StoryFlagsCommand
         int from = ChapterOneFrom, to = ChapterOneTo;
         var inventory = false;
         var events = false;
+        string? rowsOut = null;
         for (var i = 0; i < args.Count; i++)
         {
             switch (args[i])
@@ -33,6 +38,10 @@ public static class StoryFlagsCommand
                     inventory = true;
                     break;
                 case "--events":
+                    events = true;
+                    break;
+                case "--rows" when i + 1 < args.Count:
+                    rowsOut = args[++i];
                     events = true;
                     break;
                 case "--from" when i + 1 < args.Count && TryHex(args[i + 1], out from):
@@ -74,7 +83,7 @@ public static class StoryFlagsCommand
         }
         if (events)
         {
-            return Events(root, outDir, output);
+            return Events(root, outDir, rowsOut, output, error);
         }
         if (inventory)
         {
@@ -125,11 +134,30 @@ public static class StoryFlagsCommand
         return 0;
     }
 
-    // The story events (#1870): the summary line, and story-events.json to --out.
-    private static int Events(string root, string? outDir, TextWriter output)
+    // The story events (#1870): the summary line and validation (a)'s count, story-events.json to --out, and the
+    // objective rows' setters to --rows (from the field objective table under the folder).
+    private static int Events(string root, string? outDir, string? rowsOut, TextWriter output, TextWriter error)
     {
         var result = EventFolder.Read(root);
         output.WriteLine(EventWriter.Summary(result));
+        var testedUnset = RowSetters.TestedUnset(result.Events);
+        output.WriteLine($"tested flags no event sets: {testedUnset.Count}");
+        if (rowsOut is not null)
+        {
+            var table = Path.Combine(root, Metaphor.Features.Field.FieldTables.ObjectivesPath);
+            if (!File.Exists(table) ||
+                Metaphor.Features.Field.FieldTables.ParseObjectives(File.ReadAllBytes(table)) is not { } objectives)
+            {
+                error.WriteLine($"no field objective table named {Path.GetFileName(table)} there");
+                return 2;
+            }
+            var rows = RowSetters.For([.. objectives.Select(o => o.Flag)], result.Events, FirstRow, LastRow);
+            var needed = RowSetters.Needed(rows, result.Events);
+            File.WriteAllText(rowsOut, RowWriter.Json(rows, needed, result.Unknowns, testedUnset), new System.Text.UTF8Encoding(false));
+            output.WriteLine($"rows {rows.Count}: {rows.Count(r => r.Setters.Count > 0)} with a setter, " +
+                $"{rows.Count(r => r.Setters.Count == 0)} unknown; needed flags {needed.Set.Count} set, {needed.Unset.Count} unset; " +
+                $"wrote {Path.GetFileName(rowsOut)}");
+        }
         if (outDir is null)
         {
             return 0;
