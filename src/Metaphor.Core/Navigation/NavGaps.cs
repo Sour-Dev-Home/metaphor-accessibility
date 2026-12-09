@@ -98,10 +98,26 @@ internal static class NavGaps
         {
             return null;
         }
+        foreach (var (from, to) in Pairs(graph, area, target, climb))
+        {
+            if (PathFinder.Path(graph, to, goal) is { } rest && PathFinder.Path(graph, first, from) is { } lead)
+            {
+                return (lead, rest);
+            }
+        }
+        return null;
+    }
+
+    // The gaps out of area a bridge may cross, as Bridge says: for each of its BridgeEdges edge cells nearest toward, the
+    // first cell of another area across from it, rising more than climb and no steeper than 45°; the narrowest
+    // MaxBridgeTries, as (the area's edge cell, the cell across).
+    private static IEnumerable<(NavCell Edge, NavCell Across)> Pairs(
+        WalkGraph graph, HashSet<NavCell> area, Vector3 toward, float climb)
+    {
         var edges = area.Where(cell => graph.Neighbours(cell).Count() < 4)
-            .OrderBy(cell => Ground(graph.Centre(cell), target))
+            .OrderBy(cell => Ground(graph.Centre(cell), toward))
             .Take(BridgeEdges);
-        var pairs = new List<(NavCell From, NavCell To, float Across)>();
+        var pairs = new List<(NavCell Edge, NavCell Across, float Width)>();
         foreach (var edge in edges)
         {
             var at = graph.Centre(edge);
@@ -117,14 +133,7 @@ internal static class NavGaps
                 }
             }
         }
-        foreach (var (from, to, _) in pairs.OrderBy(pair => pair.Across).Take(MaxBridgeTries))
-        {
-            if (PathFinder.Path(graph, to, goal) is { } rest && PathFinder.Path(graph, first, from) is { } lead)
-            {
-                return (lead, rest);
-            }
-        }
-        return null;
+        return pairs.OrderBy(pair => pair.Width).Take(MaxBridgeTries).Select(pair => (pair.Edge, pair.Across));
     }
 
     // Every cell linked to start, or null past limit.
