@@ -83,6 +83,17 @@ public sealed class ActionLinesTests
     }
 
     [Fact]
+    public void AResistedHitIsAnExceptionAsAWeakOneIs()
+    {
+        // #1763: a resisted hit (kind 0x1000) on a member, beside a weak one; made-up numbers.
+        Action("Zap",
+            Ally(1, -60, 200, style: BattleHit.WeakStyle), Ally(0, -4, 79) with { Kind = BattleHit.ResistKind });
+        lines.ActionStarted();
+
+        Assert.Equal(["Zap", "4, 60. Hero resist. Strohl weak."], Said());
+    }
+
+    [Fact]
     public void AnEnemysExceptionIsNamedAsTheTargetCursorNamedIt()
     {
         // #855's decision of 2026-12-03: "516, 522, 495. Spear weak." The name is the one the cursor resolved (#253).
@@ -188,7 +199,7 @@ public sealed class ActionLinesTests
     [InlineData(800, 800, 8)]
     [InlineData(0, 800, 0)]
     public void ABarRoundsUpSoAUnitStandingShowsAnEighth(int hp, int max, int steps) =>
-        Assert.Equal(steps, ActionLines.Steps(hp, max));
+        Assert.Equal(steps, EnemyBar.Steps(hp, max));
 
     [Fact]
     public void AMoveThatHitsNothingSaysItsName()

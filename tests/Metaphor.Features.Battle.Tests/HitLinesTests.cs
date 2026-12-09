@@ -73,6 +73,27 @@ public sealed class HitLinesTests
         Assert.Equal(["Enemy, 1474, critical", "Enemy, 583, weak, defeated", "Enemy, 10, defeated"], Said());
     }
 
+    // #1763: kind 0x1000 came after the game's affinity read of 50 for the target and the attack's element, and took
+    // about half a plain hit (2026-12-08 run2, build 548ddc95…, docs/findings/battle-hit-kind-resist-logged.md).
+    [Fact]
+    public void WithHitStylesOnAResistedHitOnAMemberAndAnEnemySaysResist()
+    {
+        var styled = new HitLines(announcer, time, unit => unit == 3 ? "Rowan" : null) { StyleOn = () => true };
+
+        styled.Observe(new BattleHit(0x1000, -4, 79, BattleHit.ResistKind, BattleSide.Ally, 0, Unit: 3, Style: 1));
+        styled.Observe(new BattleHit(0xa0, -34, 0, BattleHit.ResistKind, BattleSide.Enemy, Style: 1));
+
+        Assert.Equal(["Rowan 4, resist", "Enemy, 34, resist, defeated"], Said());
+    }
+
+    [Fact]
+    public void WithHitStylesOffAResistedHitSaysItsNumberAlone()
+    {
+        lines.Observe(Enemy(0xa0, -34, 166, BattleHit.ResistKind));
+
+        Assert.Equal(["Enemy, 34"], Said());
+    }
+
     [Fact]
     public void WithHitStylesOffACriticalSaysItsNumberAlone()
     {

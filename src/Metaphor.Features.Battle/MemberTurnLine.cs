@@ -183,7 +183,7 @@ public sealed class MemberTurnLine : IBattleCommandPanelObserver, IInputControls
 
     private string Says(PartyMember member, int conditions)
     {
-        var name = nameOf(member.Unit) is { Length: > 0 } known ? known : HitLines.Ordinal(member.Slot + 1, "ally");
+        var name = nameOf(member.Unit) is { Length: > 0 } known ? known : HitWords.Ordinal(member.Slot + 1, "ally");
         var parts = new List<string> { $"{name}'s turn", $"{HpWording.Of(member.Hp, member.HpMax)} HP" };
         for (var bits = (uint)(conditions & ~NewConditions.SaidElsewhere); bits != 0; bits &= bits - 1)
         {

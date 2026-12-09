@@ -1,4 +1,3 @@
-using System.Globalization;
 using Metaphor.Core;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
@@ -93,7 +92,7 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
     /// unset.</summary>
     public Func<bool> ListOn { get; init; } = () => false;
 
-    /// <summary>Whether a critical or weak hit says so after its number (<see cref="BattleFeature.BattleHitStyle"/>,
+    /// <summary>Whether a critical, weak or resisted hit says so after its number (<see cref="BattleFeature.BattleHitStyle"/>,
     /// #695); off when unset.</summary>
     public Func<bool> StyleOn { get; init; } = () => false;
 
@@ -256,25 +255,11 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
             {
                 return;
             }
-            // The outcome the HP left shows (#254): 0 after damage is a knock-out or a defeat, a gain equal to the HP
-            // left was a gain from 0, a revive. Read from the hit's own numbers; no banner is used.
-            // It is its own setting while it is tested, so a normal install keeps the plain number.
-            var outcome = (hit.HpLeft, hit.HpChange, hit.Side) switch
-            {
-                (0, < 0, BattleSide.Ally) => ", knocked out",
-                (0, < 0, BattleSide.Enemy) => ", defeated",
-                (_, > 0, BattleSide.Ally) when hit.HpLeft == hit.HpChange => ", revived",
-                _ => "",
-            };
-            // The popup's style (#695), where the game's own popup marks a critical or a weakness.
-            var style = !StyleOn() ? "" : hit.Style switch
-            {
-                BattleHit.CriticalStyle => ", critical",
-                BattleHit.WeakStyle => ", weak",
-                _ => "",
-            };
-            var said = outcomesOn() ? outcome : "";
-            var change = Change(hit.HpChange) + style + said;
+            // The outcome is its own setting while it is tested, so a normal install keeps the plain number.
+            var style = StyleOn() ? HitWords.Style(hit) : null;
+            var said = outcomesOn() ? HitWords.Outcome(hit) : null;
+            var number = HitWords.Change(hit.HpChange);
+            var change = string.Join(", ", new[] { number, style, said }.OfType<string>());
             // Numbers only (#855): the place goes to a sound, so an area attack's lines stay short.
             place = (PlaceSound ?? NumbersOnly)() ? PlaceOf(hit) : null;
             line = NumbersOnly() ? change : hit.Side switch
@@ -287,7 +272,7 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
             // An action line always plays the placed sound (#636, the maintainer's decision of 2026-12-05), placed as
             // the line is said, so an enemy first met later in the same action counts among the places.
             grouped = new ActionHit(
-                hit, order, Change(hit.HpChange), Word(style), Word(said), line, () => Cues(hit.Side, PlaceNow(hit)));
+                hit, order, number, style, said, line, () => Cues(hit.Side, PlaceNow(hit)));
             won = hit is { Side: BattleSide.Enemy, HpLeft: 0, HpChange: < 0 } && wasStanding && EveryEnemyDefeated();
         }
         // Outside the gate: the action lines take their own lock, and call back into Label under it.
@@ -304,23 +289,11 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
         announcer.Announce(new Announcement(line, Interrupt: false) { Kind = SpeechKind.BattleEvent, Set = set });
     }
 
-    /// <summary>What a hit with no number was, as the action line says it after its target (#1679): "missed" for kind 4,
-    /// "nulled" for kind <c>0x100</c> (docs/findings/battle-hit-kind-miss-null-logged.md), "no damage" for <c>0x200</c>,
-    /// never seen in a log, so which result it is is <c>[NEEDS VERIFICATION]</c>; null for a kind with a number.
-    /// </summary>
-    public static string? ResultWord(int kind) => kind switch
-    {
-        BattleHit.MissKind => "missed",
-        BattleHit.NullKind => "nulled",
-        BattleHit.UnseenKind => "no damage",
-        _ => null,
-    };
-
     // A hit with no number (#1679): with the action lines on, its result joins the action as a note, so the line says
     // more than the skill's name. Off, nothing is said, as before.
     private void Unnumbered(BattleHit hit)
     {
-        if (ResultWord(hit.Kind) is not { } word || !ActionsOn() ||
+        if (HitWords.ResultWord(hit.Kind) is not { } word || !ActionsOn() ||
             // Bit 62 keeps the key apart from the numbered hits' HP-change keys.
             !repeats.LetThrough(hit.Target, (1L << 62) | ((long)hit.Kind << 32) | (uint)hit.HpLeft))
         {
@@ -335,9 +308,6 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
         }
         Actions.Note(hit, word);
     }
-
-    // ", weak" as the action line's exception word, "weak"; null for none.
-    private static string? Word(string part) => part.Length == 0 ? null : part.TrimStart(',', ' ');
 
     // Under the gate: the hit's target's place from 0 and how many places there are, or null for none.
     private (int Index, int Count)? PlaceOf(BattleHit hit) => hit.Side switch
@@ -376,18 +346,13 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
         Actions.Next();
     }
 
-    /// <summary>An HP change as said: damage as its number ("34"), a gain as "34 healed".</summary>
-    private static string Change(long change) => change < 0
-        ? string.Create(CultureInfo.InvariantCulture, $"{-change}")
-        : string.Create(CultureInfo.InvariantCulture, $"{change} healed");
-
     /// <summary>A party member's name followed by <paramref name="rest"/> (a number): <c>memberName</c>'s, or "First
     /// ally," and so on by slot. The comma and the ordinal word keep the reader from running the slot into the number
     /// ("Ally 1 141" sounds like 1141).</summary>
     public string MemberSays(int slot, int? unit, string rest) =>
         unit is { } known && memberName(known) is { Length: > 0 } name
             ? $"{name} {rest}"
-            : $"{Ordinal(slot + 1, "ally")}, {rest}";
+            : $"{HitWords.Ordinal(slot + 1, "ally")}, {rest}";
 
     /// <summary>The hit's target as the hit lines name it, for another line about it (#164): an enemy by its ordinal
     /// ("Second enemy"; "Enemy" when not yet numbered), a party member by name or slot ("First ally").</summary>
@@ -400,23 +365,12 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
             {
                 BattleSide.Enemy => enemies.Contains(hit.Target) ? EnemyLabel(hit.Target) : "Enemy",
                 BattleSide.Ally when hit.Slot is { } slot =>
-                    hit.Unit is { } unit && memberName(unit) is { Length: > 0 } name ? name : Ordinal(slot + 1, "ally"),
+                    hit.Unit is { } unit && memberName(unit) is { Length: > 0 } name ? name : HitWords.Ordinal(slot + 1, "ally"),
                 BattleSide.Ally => "Ally",
                 _ => "Target",
             };
         }
     }
-
-    /// <summary>"First ally", "Second enemy", ... ; past the tenth, "11th ally".</summary>
-    internal static string Ordinal(int n, string noun) => $"{OrdinalWord(n)} {noun}";
-
-    /// <summary>"First", "Second", ... ; past the tenth, "11th".</summary>
-    internal static string OrdinalWord(int n) => n >= 1 && n <= Ordinals.Length
-        ? Ordinals[n - 1]
-        : string.Create(CultureInfo.InvariantCulture, $"{n}th");
-
-    private static readonly string[] Ordinals =
-        ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"];
 
     /// <summary>The hit's target by its place alone, never its name ("Second enemy", "Enemy"), for the action lines'
     /// bars (#1555: one scheme by position, no names); a party member as <see cref="Label"/> names it.</summary>
@@ -436,7 +390,7 @@ public sealed partial class HitLines : IBattleHitObserver, IBattleEnemyObserver
     // Called under the gate.
     private string PlaceLabel(long enemy) =>
         enemies.Count > 1
-            ? Ordinal(OrderOf(enemy) + 1, "enemy")
+            ? HitWords.Ordinal(OrderOf(enemy) + 1, "enemy")
             : "Enemy";
 
     private long Now() => time.GetUtcNow().ToUnixTimeMilliseconds();
