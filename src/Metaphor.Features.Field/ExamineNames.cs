@@ -42,15 +42,16 @@ public sealed class ExaminePointSource
         this.run = run ?? Task.Run;
     }
 
-    /// <summary>A source over the archive <paramref name="open"/> opens read-only, once per file.</summary>
-    public static ExaminePointSource FromArchive(Func<Stream> open, Action<string> log)
+    /// <summary>A source over the archive <paramref name="open"/> opens read-only, once per file, each read on
+    /// <paramref name="background"/> (the thread pool unless given, #1871).</summary>
+    public static ExaminePointSource FromArchive(Func<Stream> open, Action<string> log, TaskScheduler? background = null)
     {
         ArgumentNullException.ThrowIfNull(open);
         return new((path, max) =>
         {
             using var archive = open();
             return CpkArchive.ReadFile(archive, path, max);
-        }, log);
+        }, log, BackgroundRun.On<IReadOnlyList<ExaminePoint>?>(background ?? TaskScheduler.Default));
     }
 
     /// <summary>The labelled volumes of <paramref name="hits"/>, in their order, each with its row in

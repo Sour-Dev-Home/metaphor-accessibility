@@ -186,6 +186,7 @@ public static class ModComposition
             CalendarEventLabels = reads.CalendarEventLabels,
             OpenArchive = reads.OpenArchive,
             Clock = reads.Clock,
+            Background = reads.Background,
             SettingsStore = store ?? new NoSettingsStore(),
             GameVolume = gameVolume ?? NoVolumeDuck.Instance,
             Rumble = reads.PadMotors is { } motors

@@ -15,12 +15,16 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <!-- FakeReads and TestCpk, shared with the virtual walk (#1871). -->
+    <Using Include="Metaphor.FieldWalk" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\tools\Metaphor.SettingsReference\Metaphor.SettingsReference.csproj" />
     <!-- The whole mod composed over fake game reads (ADR 0026). -->
     <ProjectReference Include="..\..\src\Metaphor.Composition\Metaphor.Composition.csproj" />
+    <!-- The virtual walk of the field (#1871): its fake game, test maps, players and summaries. -->
+    <ProjectReference Include="..\..\tools\Metaphor.FieldWalk\Metaphor.FieldWalk.csproj" />
   </ItemGroup>
 
 </Project>

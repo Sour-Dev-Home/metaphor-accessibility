@@ -158,6 +158,10 @@ public sealed class FeatureContext
     /// a stepped clock in a virtual walk of the field.</summary>
     public Func<long> Clock { get; init; } = () => Environment.TickCount64;
 
+    /// <summary>Where the field's background reads run (#1871): the thread pool in the game (as <c>Task.Run</c>), a
+    /// scheduler a virtual walk of the field drains between its frames, so no read races a key press.</summary>
+    public TaskScheduler Background { get; init; } = TaskScheduler.Default;
+
     /// <summary>The settings file, for the settings menu to change (#754); none unless the hook layer has one.</summary>
     public ISettingsStore SettingsStore { get; init; } = new NoSettingsStore();
 

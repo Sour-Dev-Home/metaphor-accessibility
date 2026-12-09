@@ -108,7 +108,8 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
     /// without one the key reaches the game. "Where am I" ends with <paramref name="date"/>'s line while
     /// <see cref="FieldFeature.HudDate"/> is on (#192). While <paramref name="fieldIdle"/> reads true (the game's own
     /// free roam, before the gates) a held key of a feature that is on is kept from the game even with the gate shut, so
-    /// the first press after a map loads doesn't turn the camera (#1539); it acts once the gate opens.</summary>
+    /// the first press after a map loads doesn't turn the camera (#1539); it acts once the gate opens. The beacon plans
+    /// its routes through <paramref name="routeRun"/>, the thread pool when null (#1871).</summary>
     public FieldControls(
         Func<FieldBindings> bindings, Func<FieldFeature, bool> isOn, IFieldReads field, FieldPlace place,
         IAnnouncer announcer, ICuePlayer cues, Func<long> milliseconds, Action<string>? log = null,
@@ -117,7 +118,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         TiltWarning? tilt = null, Sonar? sonar = null, WallTones? walls = null, RoutePings? routePings = null,
         ObjectiveGuide? objective = null, FieldStrikes? strikes = null, CuePlacement? placement = null,
         Func<double>? nearbyRadius = null, Landmarks? landmarks = null, Action<string>? recordWaypoint = null,
-        HudDate? date = null, Func<bool>? fieldIdle = null)
+        HudDate? date = null, Func<bool>? fieldIdle = null, Func<Func<RoutePlan>, Task<RoutePlan>>? routeRun = null)
     {
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(isOn);
@@ -142,7 +143,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
             landmarks is null ? null : () => landmarks.Tick(),
         }.OfType<Action>()];
         beacon = new Beacon(
-            field, cues, announcer, milliseconds, log, routes, pauseOn: () => this.isOn(FieldFeature.GuidancePause),
+            field, cues, announcer, milliseconds, log, routes, routeRun, pauseOn: () => this.isOn(FieldFeature.GuidancePause),
             placement: placement,
             // The hint said the first time guidance ends by itself (#1581): the objective key, when there is one.
             nextStep: () => ObjectiveOn() && BindingNames.SpokenKey(liveBindings().ObjectiveKey) is { } key
