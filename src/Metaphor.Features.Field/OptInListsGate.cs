@@ -4,7 +4,7 @@ namespace Metaphor.Features.Field;
 
 /// <summary>The field reads with the <see cref="OptInLists"/> whose setting is on read and added: pickups while
 /// <see cref="FieldFeature.Pickups"/> is on (#949, #950), objects to examine while
-/// <see cref="FieldFeature.ExamineObjects"/> is (#949). So the nearby list, the sonar and everything else that reads the
+/// <see cref="ExamineFeature.ExamineObjects"/> is (#949). So the nearby list, the sonar and everything else that reads the
 /// field see a list only while it's on, and with it off none of its memory is read at all (#1127).</summary>
 public sealed class OptInListsGate(IFieldReads inner, Func<OptInLists> on) : IFieldReads
 {
@@ -13,7 +13,7 @@ public sealed class OptInListsGate(IFieldReads inner, Func<OptInLists> on) : IFi
     {
         ArgumentNullException.ThrowIfNull(settings);
         return (settings.IsOn(FieldFeature.Pickups) ? OptInLists.Pickups : OptInLists.None) |
-            (settings.IsOn(FieldFeature.ExamineObjects) ? OptInLists.Objects : OptInLists.None);
+            (settings.IsOn(ExamineFeature.ExamineObjects) ? OptInLists.Objects : OptInLists.None);
     }
 
     public bool InFreeRoam() => inner.InFreeRoam();

@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 namespace Metaphor.Features.Field;
 
 /// <summary>The field reads with the map's examine points added as things to examine (#949), only while
-/// <see cref="FieldFeature.ExaminePoints"/> is on: each <c>.hittbl</c> volume the game prompts at (row kind
+/// <see cref="ExamineFeature.ExaminePoints"/> is on: each <c>.hittbl</c> volume the game prompts at (row kind
 /// <see cref="PromptKind"/>) whose label is an <c>AccessPointName.msg</c> one, open by its story flags
 /// (<see cref="FieldExits.IsOpen(int?, int?, Func{int, bool?})"/>), and with no thing to examine already within
 /// <see cref="ExamineNamesGate.Reach"/> across the ground, which <see cref="ExamineNamesGate"/> names instead. So a

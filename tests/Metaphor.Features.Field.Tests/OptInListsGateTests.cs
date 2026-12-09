@@ -70,7 +70,8 @@ public sealed class OptInListsGateTests
     [InlineData("""{ "field": { "pickups": true, "examineObjects": true } }""", OptInLists.Pickups | OptInLists.Objects)]
     public void EachSettingTurnsOnItsList(string json, OptInLists expected)
     {
-        var settings = ModSettings.Parse(json, SettingCatalogue.Of<FieldFeature>(), _ => { });
+        var settings = ModSettings.Parse(json, SettingCatalogue.From(
+            Enum.GetValues<FieldFeature>().Cast<Enum>().Concat(Enum.GetValues<ExamineFeature>().Cast<Enum>())), _ => { });
 
         Assert.Equal(expected, OptInListsGate.From(settings));
     }
