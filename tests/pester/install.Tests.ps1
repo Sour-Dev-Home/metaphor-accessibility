@@ -375,6 +375,32 @@ Describe 'install.ps1' {
         Join-Path $installed 'Metaphor.Hooks.dll' | Should -Exist
     }
 
+    It 'never copies the dev-mode flag from a list that names it with trailing dots' {
+        New-ReloadedSetup
+        # Windows drops a name's trailing dots, so a copy to dev-mode.txt.. writes dev-mode.txt (#1836's review).
+        Set-Content -LiteralPath (Join-Path $release 'Dev-Mode.txt') -Value ''
+        Add-Content -LiteralPath (Join-Path $release 'package-files.txt') -Value 'dev-mode.txt..'
+        $result = Invoke-Install @('y')
+        $result.ExitCode | Should -Be 0 -Because ($result.Output -join "`n")
+        $installed = Join-Path $mods $modId
+        Join-Path $installed 'dev-mode.txt' | Should -Not -Exist
+        Join-Path $installed 'Metaphor.Hooks.dll' | Should -Exist
+    }
+
+    It 'removes a dev-mode flag whose name ends in dots or spaces' {
+        New-ReloadedSetup
+        (Invoke-Install @('y')).ExitCode | Should -Be 0
+        $installed = [IO.Path]::GetFullPath((Join-Path $mods $modId))
+        # Only a \\?\ path keeps the trailing dot and space on disk.
+        $odd = @('dev-mode.txt.', 'DEV-MODE.TXT . ') | ForEach-Object { "\\?\$installed\$_" }
+        foreach ($path in $odd) { [IO.File]::WriteAllText($path, '') }
+        [IO.File]::SetAttributes($odd[1], [IO.FileAttributes]::ReadOnly)
+        $result = Invoke-Install @('y')
+        $result.ExitCode | Should -Be 0 -Because ($result.Output -join "`n")
+        foreach ($path in $odd) { [IO.File]::Exists($path) | Should -BeFalse -Because $path }
+        Join-Path $installed 'Metaphor.Hooks.dll' | Should -Exist
+    }
+
     It 'stops at a download answered no, says how to fix it, and changes nothing after it' {
         $result = Invoke-Install @('y', '', 'n')
         $result.ExitCode | Should -Be 1

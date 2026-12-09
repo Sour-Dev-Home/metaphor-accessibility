@@ -1554,6 +1554,23 @@ function Get-PackageFile([string] $Folder) {
     $files
 }
 
+# Removes each plain file in FOLDER named NAME with trailing dots or spaces (dev-mode.txt., say). Windows drops those
+# from a name it is given, so such a file can be made or removed only through a \\?\ path, and a copy or an unzip of
+# one writes NAME itself. Nothing when FOLDER is missing.
+function Remove-OddDevModeFlag([string] $Folder, [string] $Name) {
+    if (-not (Test-Path -LiteralPath $Folder -PathType Container)) { return }
+    $full = [IO.Path]::GetFullPath($Folder).TrimEnd('\')
+    $extended = if ($full -match '^\\\\') { '\\?\UNC\' + $full.Substring(2) } else { '\\?\' + $full }
+    foreach ($file in [IO.Directory]::GetFiles($extended)) {
+        $leaf = [IO.Path]::GetFileName($file)
+        # Cleared first, as Remove-Item -Force does, so a read-only one goes too.
+        if ($leaf -ine $Name -and $leaf.TrimEnd('.', ' ') -ieq $Name) {
+            [IO.File]::SetAttributes($file, [IO.FileAttributes]::Normal)
+            [IO.File]::Delete($file)
+        }
+    }
+}
+
 # 7. The mod's files: the package's own (Get-PackageFile), copied into the mods folder from the folder this runs from,
 # each only when it is missing or differs. Other files in either folder (the mod's status file, say) are left alone.
 function Install-ModFiles($Context) {
@@ -1566,6 +1583,7 @@ function Install-ModFiles($Context) {
     $devModeName = 'dev-mode.txt'
     $devMode = Join-Path $target $devModeName
     if (Test-Path -LiteralPath $devMode -PathType Leaf) { Remove-Item -LiteralPath $devMode -Force -ErrorAction Stop }
+    Remove-OddDevModeFlag $target $devModeName
     if (Test-SamePath $target $Context.ReleaseFolder) {
         return Unchanged 'The installer is running from the installed mod, so its files are already in place.' "Folder: $target"
     }
@@ -1577,10 +1595,11 @@ function Install-ModFiles($Context) {
     }
     $copied = 0
     foreach ($relative in $files) {
-        # Nor does a list that names the flag put it back (package-mod.sh refuses one; -ieq, as Windows matches it).
-        if ($relative -ieq $devModeName) { continue }
+        # Nor does a list that names the flag put it back (package-mod.sh refuses one). Compared as full paths, which
+        # Windows matches regardless of case and of trailing dots and spaces, so dev-mode.txt. counts as the flag.
         $from = Join-Path $source $relative
         $destination = Join-Path $target $relative
+        if ([IO.Path]::GetFullPath($destination) -ieq [IO.Path]::GetFullPath($devMode)) { continue }
         if ((Test-Path -LiteralPath $destination -PathType Leaf) -and (Get-Sha256 $destination) -eq (Get-Sha256 $from)) { continue }
         # -ErrorAction Stop: a module doesn't take install.ps1's preference, so a refused copy would otherwise count as done.
         New-Item -ItemType Directory -Force (Split-Path $destination) -ErrorAction Stop | Out-Null
