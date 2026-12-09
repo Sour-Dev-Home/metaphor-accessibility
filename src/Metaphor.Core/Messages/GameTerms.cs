@@ -15,7 +15,10 @@ namespace Metaphor.Core.Messages;
 /// its position in its file on game build 548ddc95… (Steam build 18330018), and, by the lines around them, a class's
 /// (counted from 1), an enemy's and a Royal Virtue's (<c>CHAR_PARAM</c>), which say their names only with "more term
 /// names" on, as they wait for a by-ear check. An item's number is its item ID, named through the item tables
-/// (docs/findings/item-tag-numbers-are-item-ids.md), also only with "more term names" on. Attributes, values and icons
+/// (docs/findings/item-tag-numbers-are-item-ids.md), also only with "more term names" on. An item or attribute numbered
+/// 65535 or 65534 is message variable slot 0 or 1's value, an item ID or a position in the attribute file
+/// (docs/findings/item-and-attribute-tags-read-message-variables-static.md), the same; read off the writers, with the
+/// attribute position and the slot being set before the line is cleaned <c>[NEEDS VERIFICATION]</c>. Values and icons
 /// are <c>[NEEDS VERIFICATION]</c>, so they say their stand-in, but for the button icons heard on a controller
 /// (<see cref="XboxButtons"/>, #109). The names are behind the dialogue's
 /// <c>speech.termNames</c> setting, which the text cleaner reads before asking this (#784).</summary>
@@ -31,7 +34,19 @@ public sealed partial class GameTerms
         new(ClassFile, 60),
         new(EnemyFile, 421),
         new(VirtueFile, 40),
+        // 22 in the 2026-11-23 session's message log (docs/findings/class-name-and-battle-item-tab-serials.md).
+        new(AttributeFile, 22),
     ];
+
+    /// <summary>The attributes' names, by position: an <c>&lt;ATTRIBUTE&gt;</c> tag's value's file (Slash first, in
+    /// the order of an affinity row; that the value is that position is <c>[NEEDS VERIFICATION]</c>,
+    /// docs/findings/item-and-attribute-tags-read-message-variables-static.md).</summary>
+    public const string AttributeFile = "message/system/Attribute_Message.msg";
+
+    // An ITEM or ATTRIBUTE tag numbered 65535 or 65534 takes its value from message variable slot 0 or 1 as the line
+    // shows (docs/findings/item-and-attribute-tags-read-message-variables-static.md).
+    private const int FirstSlotNumber = 0xffff;
+    private const int SlotNumbers = 2;
 
     private const string SkillFile = "message/system/Skill_Message_1.msg";
     /// <summary>The conditions' names, by position: <c>&lt;CONDITION n 2&gt;</c>'s file.</summary>
@@ -76,8 +91,9 @@ public sealed partial class GameTerms
     private static readonly Dictionary<string, string> TagsByKey =
         StandIns.ToDictionary(pair => pair.Value, pair => pair.Key, StringComparer.Ordinal);
 
-    // The terms whose form 1 is seen followed by the word it stands for ("[<SKILL 173 1> Strike]").
-    private static readonly HashSet<string> IconFormTerms = new(StringComparer.Ordinal) { "ITEM", "SKILL" };
+    // The terms whose form 1 is seen followed by the word it stands for ("[<SKILL 173 1> Strike]"); an attribute's only
+    // form 1, in System_ATTRIBUTE_01, is followed by an item's name.
+    private static readonly HashSet<string> IconFormTerms = new(StringComparer.Ordinal) { "ITEM", "SKILL", "ATTRIBUTE" };
 
     // Icons sit against the text beside them ("<PAD_ICON 10>Licenses"), so their stand-in is spaced off.
     private static readonly HashSet<string> Icons = new(StringComparer.Ordinal)
@@ -125,6 +141,7 @@ public sealed partial class GameTerms
     private readonly Action<string>? padIcon;
     private readonly Func<IReadOnlyDictionary<int, ActionBinding>?> bindings;
     private readonly Func<int, string?> items;
+    private readonly Func<int, int?> variables;
 
     /// <param name="files">The compiled files a pinned tag's number is a position in.</param>
     /// <param name="missing">Told the tag and its arguments each time one says its stand-in (Debug builds' log).</param>
@@ -143,10 +160,14 @@ public sealed partial class GameTerms
     /// </param>
     /// <param name="items">The text of item ID n's name message, asked at each item tag's name form while "more term
     /// names" is on (#83): null, or none given, says "item" as before.</param>
+    /// <param name="variables">The int message variable slot n holds now, or null when it holds none or can't be read,
+    /// asked at an item or attribute tag numbered 65535 (slot 0) or 65534 (slot 1) while "more term names" is on
+    /// (#108). None given says the stand-in, as before.</param>
     public GameTerms(
         MessageFilePositions files, Action<string, string>? missing = null, UnknownValues? unknowns = null,
         Func<InputDevice?>? buttons = null, Func<bool>? moreTerms = null, Action<string>? padIcon = null,
-        Func<IReadOnlyDictionary<int, ActionBinding>?>? bindings = null, Func<int, string?>? items = null)
+        Func<IReadOnlyDictionary<int, ActionBinding>?>? bindings = null, Func<int, string?>? items = null,
+        Func<int, int?>? variables = null)
     {
         ArgumentNullException.ThrowIfNull(files);
         this.files = files;
@@ -157,6 +178,7 @@ public sealed partial class GameTerms
         this.padIcon = padIcon;
         this.bindings = bindings ?? (() => null);
         this.items = items ?? (_ => null);
+        this.variables = variables ?? (_ => null);
     }
 
     /// <summary>The tags, as placeholders keyed by their stand-in. An amount after "by" ("Max HP increased by
@@ -226,8 +248,17 @@ public sealed partial class GameTerms
         if (tag == Item)
         {
             // Forms 0 and 2 both show the name ("I used the <ITEM 20482 0>."); form 1 is said by the text after it.
-            text = more && parts.Length == 2 && Number(parts[0]) is { } id && Number(parts[1]) is 0 or NameForm
+            text = more && parts.Length == 2 && Number(parts[0]) is { } n && Number(parts[1]) is 0 or NameForm
+                && (Slot(n) is { } slot ? variables(slot) : n) is { } id
                 ? items(id)
+                : null;
+        }
+        else if (tag == Attribute)
+        {
+            // Only the run-time numbers appear in the message files; forms 0 and 2 are taken to show the name.
+            text = more && parts.Length == 2 && Number(parts[0]) is { } n && Number(parts[1]) is 0 or NameForm
+                && Slot(n) is { } slot && variables(slot) is { } position and >= 0
+                ? files.Find(AttributeFile, position)?.Text
                 : null;
         }
         else
@@ -244,6 +275,11 @@ public sealed partial class GameTerms
     }
 
     private const string Item = "ITEM";
+    private const string Attribute = "ATTRIBUTE";
+
+    // The message variable slot a run-time number names: 65535 slot 0, 65534 slot 1; null for any other number.
+    private static int? Slot(int number) =>
+        number <= FirstSlotNumber && number > FirstSlotNumber - SlotNumbers ? FirstSlotNumber - number : null;
 
     // The file and position a tag's arguments name, or null when its number isn't pinned
     // (docs/findings/placeholder-tags-name-file-positions.md).

@@ -82,6 +82,7 @@ internal static class HookServicesBuilder
             MissionRows = new MissionRows(missionTable.Rows),
             GameDevice = inputDevice.Value,
             ActionBindings = actionBindings.Read,
+            MessageNumber = window.ReadMessageNumber,
             VoiceLanguage = voiceLanguage.Read,
             Voice = () => window.Read() is > 0 ? voiceController.Read() : null,
             StoryFlag = gameData.StoryFlag,
