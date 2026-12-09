@@ -34,7 +34,7 @@
         {"from": 4, "to": 5, "start": [3114.8, -169.6, 98.9], "end": [3074.8, -169.6, 238.9], "across": 145.6, "rise": 0.0, "surface": true, "wall": false, "crossable": true}
       ],
       "volumes": [
-        {"name": "e_1", "function": "e_1", "kind": 2, "requires": "0x2e25", "done": null, "at": [1966.2, 208.7, 1424.7], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": null, "to": null}
+        {"name": "e_1", "function": "e_1", "kind": 2, "requires": "0x2e25", "done": null, "at": [1966.2, 208.7, 1424.7], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": null, "to": {"map": 219, "position": 2, "field": "f_0156_009", "at": [19755.5, -0.2, -4.4]}}
       ],
       "arrivals": [
         {"index": 0, "at": [-99.5, 0.0, 14.4], "area": 1},
@@ -66,8 +66,7 @@
         {"kind": "npc", "source": ".npc", "id": 16, "name": "npc_016", "at": [3377.3, -229.6, -519.7], "area": 0, "raw": null, "script": null, "function": "#"},
         {"kind": "npc", "source": ".npc", "id": 17, "name": "npc_017", "at": [3228.8, -229.6, -567.7], "area": 0, "raw": null, "script": null, "function": "#"},
         {"kind": "npc", "source": ".npc", "id": 18, "name": "npc_018", "at": [2631.1, -229.6, -871.3], "area": 2, "raw": null, "script": null, "function": "#"},
-        {"kind": "npc", "source": ".npc", "id": 19, "name": "npc_019", "at": [2707.4, -229.6, -1003.5], "area": 2, "raw": null, "script": null, "function": "#"},
-        {"kind": "examine", "source": ".hit", "id": null, "name": "e_1", "at": [1966.2, 208.7, 1424.7], "area": null, "raw": null, "script": "collision/f_0156_010", "function": "e_1"}
+        {"kind": "npc", "source": ".npc", "id": 19, "name": "npc_019", "at": [2707.4, -229.6, -1003.5], "area": 2, "raw": null, "script": null, "function": "#"}
       ]
     }
   ]

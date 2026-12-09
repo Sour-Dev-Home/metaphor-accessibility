@@ -214,6 +214,24 @@ public sealed class FieldGeometryTests
     }
 
     [Fact]
+    public void AVolumeWhoseFunctionCallsAHelperThatLoadsAMapIsAnExit()
+    {
+        var files = new Dictionary<string, byte[]>
+        {
+            [FieldExits.HitPath(1, 3)] = Layout("COL", ("col_inn", new(1, 0, 1), 0, Vector3.One)),
+            [FieldExits.TablePath(1, 3)] = FieldExitsTests.Table(0, ("col_inn", "Col_InnToDungeon")),
+            [FieldExits.ScriptPath(1, 3)] = SquirrelMapCallsTests.Script(new("main", [], [],
+                new SquirrelMapCallsTests.Function("Col_InnToDungeon", ["InnToDungeon_OK"],
+                    [(0, SquirrelMapCallsTests.PrepCallK), (1, SquirrelMapCallsTests.Call)]),
+                SquirrelMapCallsTests.Exit("InnToDungeon_OK", 157, 0))),
+        };
+
+        var field = FieldGeometryBuilder.Build(1, 3, path => files.GetValueOrDefault(path), maps: null);
+
+        Assert.Equal(new Destination(157, 0, null, null), Assert.Single(field.Volumes).To);
+    }
+
+    [Fact]
     public void BuildJoinsVolumesArrivalsAndDoorsToAreasAndDestinations()
     {
         var files = new Dictionary<string, byte[]>

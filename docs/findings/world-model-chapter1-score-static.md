@@ -57,9 +57,10 @@ ground, is `[NEEDS VERIFICATION]`: the score has no navmesh lookup.
 Their full agreement shows the model keeps what that data had; it doesn't check the model against the game. Only the
 F9 points were logged in game.
 
-**Not read.** Exits aren't scored: `f_0150_004` says "Eight crossing points" (the model has eight exit volumes with
-a `to`, which fits), `f_0150_001` "The only exit" and `f_0150_005` "No exits". Door
-counts given in other words aren't read either: "Its door" (`f_0011_007`), "The inn's door" and "two more doors"
+**Exits** are scored since
+[`world-model-exits-through-helpers-static.md`](world-model-exits-through-helpers-static.md), 3 of 3: `f_0150_004`
+says "Eight crossing points" (the model has eight exit volumes with a `to`), `f_0150_001` "The only exit" and
+`f_0150_005` "No exits". **Not read:** door counts given in other words: "Its door" (`f_0011_007`), "The inn's door" and "two more doors"
 (`f_0001_001`), the shop doors and the inn's (`f_0001_002`), "The barracks door" and "a gate" (`f_0001_003`). By hand
 the model has 1, 3, 5 and 2 doors there, which fits.
 

@@ -20,7 +20,9 @@ and lists each disagreement as a line, `<field> <check>: <detail>`.
   `AreaRadiusCells` and `AreaVertical`). This is counted per field and kind, only for fields with a navmesh. Enemies,
   triggers, gimmicks, props and unknowns aren't counted, since they may stand off the ground on purpose.
 - `duplicate`: the same object (kind, source, name and position) twice, or a map id two of the checked field files
-  claim (with `--released`, only the released ones). Exits and arrivals aren't checked for duplicates.
+  claim (with `--released`, only the released ones). Since
+  [`world-model-exits-through-helpers-static.md`](world-model-exits-through-helpers-static.md), also the same exit twice
+  and two arrivals at one place.
 - `no-file`: a field the caller named (such as a line of `released-fields.txt`) has no file.
 
 **(b) Cross-source** (door layout, script exit and arrival; the minimap icon is not checked yet, see below):

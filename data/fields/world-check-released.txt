@@ -45,3 +45,4 @@ f_0151_004 one-way: w_1 to f_0151_003, which has no exit back
 f_0151_006 door-half: door_0001 placed, loads no map
 f_0151_006 one-way: door_0002 to f_3020_001, which has no exit back
 f_0151_006 one-way: e_2 to f_3020_001, which has no exit back
+f_0151_008 duplicate: arrivals 7, 10 at [-23892.2, 8.9, 462.1]

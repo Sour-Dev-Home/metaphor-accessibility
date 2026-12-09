@@ -28,7 +28,7 @@ public static class WorldCheck
     /// <summary>Objects of a kind that should stand on the ground but have no walkable area near.</summary>
     public const string OffGround = "off-ground";
 
-    /// <summary>The same object twice, or a map id two fields claim.</summary>
+    /// <summary>The same object or exit twice, two arrivals at one place, or a map id two fields claim.</summary>
     public const string Duplicate = "duplicate";
 
     /// <summary>A door the scene layout places but whose script loads no map, or the other way round.</summary>
@@ -46,11 +46,12 @@ public static class WorldCheck
         PlacedObjects.Npc, PlacedObjects.Chest, PlacedObjects.Gather, PlacedObjects.Examine,
     };
 
-    private sealed record Exit(string From, string Name, int Map, int Position);
+    // An exit: the list it is in (volumes or doors), its name, destination and place (its "at" as written, "" when none).
+    private sealed record Exit(string List, string Name, int Map, int Position, string At);
 
     private sealed record Field(string Name, IReadOnlyList<int> Maps, int Cells, int Arrivals, IReadOnlyList<Exit> Exits,
         IReadOnlyList<(string Kind, string Source, string Name, string At, bool Ground)> Objects,
-        IReadOnlyList<(string Name, bool Placed, bool Leads)> Doors);
+        IReadOnlyList<(string Name, bool Placed, bool Leads)> Doors, IReadOnlyList<(int Index, string At)> Places);
 
     /// <summary>The disagreements of the fields named by <paramref name="fields"/> (every field when null), with
     /// <paramref name="index"/> the index's JSON and <paramref name="read"/> a field's file JSON by name (null when the
@@ -127,6 +128,19 @@ public static class WorldCheck
             {
                 found.Add(new(name, Duplicate, $"{twice.Key.Kind} {twice.Key.Name} at {twice.Key.At} x{Int(twice.Count())}"));
             }
+            // The same exit twice: in the same list, of one name, at one place, to one arrival.
+            foreach (var twice in field.Exits.GroupBy(e => e).Where(g => g.Count() > 1))
+            {
+                var e = twice.Key;
+                // "volume" or "door", from its list's name.
+                found.Add(new(name, Duplicate, $"exit {e.List[..^1]} {e.Name} at {e.At} to map {Int(e.Map)} " +
+                    $"arrival {Int(e.Position)} x{Int(twice.Count())}"));
+            }
+            foreach (var place in field.Places.GroupBy(p => p.At).Where(g => g.Count() > 1))
+            {
+                found.Add(new(name, Duplicate,
+                    $"arrivals {string.Join(", ", place.Select(p => Int(p.Index)))} at {place.Key}"));
+            }
             foreach (var door in field.Doors.Where(d => d.Placed != d.Leads))
             {
                 found.Add(new(name, DoorHalf, door.Placed ? $"{door.Name} placed, loads no map" : $"{door.Name} loads a map, not placed"));
@@ -164,8 +178,8 @@ public static class WorldCheck
             {
                 if (item.GetProperty("to") is { ValueKind: JsonValueKind.Object } to)
                 {
-                    exits.Add(new(name, item.GetProperty(label).GetString() ?? "", to.GetProperty("map").GetInt32(),
-                        to.GetProperty("position").GetInt32()));
+                    exits.Add(new(list, item.GetProperty(label).GetString() ?? "", to.GetProperty("map").GetInt32(),
+                        to.GetProperty("position").GetInt32(), At(item)));
                 }
             }
         }
@@ -176,8 +190,14 @@ public static class WorldCheck
             d.GetProperty("at").ValueKind == JsonValueKind.Array, d.GetProperty("to").ValueKind == JsonValueKind.Object))
             .ToList();
         return new(name, [.. f.GetProperty("maps").EnumerateArray().Select(m => m.GetInt32())],
-            f.GetProperty("nav").GetProperty("cells").GetInt32(), Items(f, "arrivals").Count(), exits, objects, doors);
+            f.GetProperty("nav").GetProperty("cells").GetInt32(), Items(f, "arrivals").Count(), exits, objects, doors,
+            [.. Items(f, "arrivals").Where(a => At(a).Length > 0)
+                .Select(a => (a.GetProperty("index").GetInt32(), At(a)))]);
     }
+
+    // An item's place as its file writes it, or "" when it has none.
+    private static string At(JsonElement item) =>
+        item.TryGetProperty("at", out var at) && at.ValueKind == JsonValueKind.Array ? at.GetRawText() : "";
 
     private static IEnumerable<JsonElement> Items(JsonElement field, string name) =>
         field.TryGetProperty(name, out var list) && list.ValueKind == JsonValueKind.Array
