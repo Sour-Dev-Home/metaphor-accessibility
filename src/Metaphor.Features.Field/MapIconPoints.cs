@@ -43,11 +43,46 @@ public static class MapIconPoints
     private const int YAt = 0x6;
     private const int KindAt = 0xc;
     private const int IndexAt = 0x10;
+    private const int ExistingHeaderSize = 0xc;
+    private const int ExistingEntrySize = 6;
 
     /// <summary>Where the file of field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s variant <paramref name="variant"/> is in the
     /// archive, as the exe's <c>mip_%04d_%03d_%03d.dat</c> string names it.</summary>
     public static string ArchivePath(int a, int b, int variant) => string.Create(CultureInfo.InvariantCulture,
         $"COMMON/field/source/layout/map_icon_point/mip_{a:0000}_{b:000}_{variant:000}.dat");
+
+    /// <summary>Where the list of every field's variants is in the archive, as the exe's string names it.</summary>
+    public const string ExistingPath = "COMMON/field/source/layout/map_icon_point/exist_mipoint.dat";
+
+    /// <summary>The variants <c>exist_mipoint.dat</c> lists (#652; docs/findings/map-icon-point-variants-static.md): a
+    /// <c>0xc</c>-byte header whose <c>u32</c> at <c>+0x4</c> is the count and at <c>+0x8</c> the first entry's offset,
+    /// then <c>u16</c> triples <c>a, b, c</c>, one per <c>mip_&lt;a&gt;_&lt;b&gt;_&lt;c&gt;.dat</c>. Each field's
+    /// variants are in file order; null when the bytes aren't the list.</summary>
+    public static IReadOnlyDictionary<(int A, int B), IReadOnlyList<int>>? ParseExisting(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length < ExistingHeaderSize)
+        {
+            return null;
+        }
+        var count = BinaryPrimitives.ReadUInt32LittleEndian(bytes[0x4..]);
+        var first = BinaryPrimitives.ReadUInt32LittleEndian(bytes[0x8..]);
+        if (first < ExistingHeaderSize || first > (uint)bytes.Length || count > (uint)(bytes.Length - (int)first) / ExistingEntrySize)
+        {
+            return null;
+        }
+        var fields = new Dictionary<(int A, int B), List<int>>();
+        for (var i = 0; i < (int)count; i++)
+        {
+            var entry = bytes[((int)first + (i * ExistingEntrySize))..];
+            var key = ((int)BinaryPrimitives.ReadUInt16LittleEndian(entry), (int)BinaryPrimitives.ReadUInt16LittleEndian(entry[2..]));
+            if (!fields.TryGetValue(key, out var variants))
+            {
+                fields[key] = variants = [];
+            }
+            variants.Add(BinaryPrimitives.ReadUInt16LittleEndian(entry[4..]));
+        }
+        return fields.ToDictionary(field => field.Key, field => (IReadOnlyList<int>)field.Value);
+    }
 
     /// <summary>The field's name, <c>f_0001_001</c>, as <c>MapData.bin</c>'s file numbers give it.</summary>
     public static string FieldName(int a, int b) =>
@@ -93,10 +128,10 @@ public static class MapIconPoints
 }
 
 /// <summary>One field's icon points as loaded (#652).</summary>
-/// <param name="Points">The variant-0 file's points, or empty when the field has none.</param>
-/// <param name="HasVariant">Whether the field also has a variant-1 file. What picks it is [NEEDS VERIFICATION], so only
-/// variant 0 is used, and the log says when the other exists.</param>
-public sealed record FieldIconPoints(IReadOnlyList<MapIconPoint> Points, bool HasVariant);
+/// <param name="Points">Every variant file's points, variant by variant, or empty when the field has none.</param>
+/// <param name="Variants">The variants read, as <c>exist_mipoint.dat</c> lists them: the game loads each one listed for
+/// the field (docs/findings/map-icon-point-variants-static.md). Just variant 0 when the list can't be read.</param>
+public sealed record FieldIconPoints(IReadOnlyList<MapIconPoint> Points, IReadOnlyList<int> Variants);
 
 /// <summary>Each field's icon points, read from the archive on the thread pool the first time a field is asked for
 /// (#652), and kept: no press waits on the archive. Thread-safe.</summary>
@@ -106,10 +141,13 @@ public sealed class MapIconPointSource
     private readonly Action<string> log;
     private readonly Func<Func<FieldIconPoints?>, Task<FieldIconPoints?>> run;
     private readonly ConcurrentDictionary<(int A, int B), Task<FieldIconPoints?>> fields = new();
+    private readonly Lazy<IReadOnlyDictionary<(int A, int B), IReadOnlyList<int>>?> existing;
 
     /// <summary>A source that reads each file through <paramref name="read"/> (the archive path to its bytes, or null
     /// when it has none), writes a line per field read to <paramref name="log"/>, and runs each read with
-    /// <paramref name="run"/> (on the thread pool unless given).</summary>
+    /// <paramref name="run"/> (on the thread pool unless given). It reads every variant <c>exist_mipoint.dat</c> lists
+    /// for the field, as the game's loader does by a static read of the exe (that the list it loops over is this file's
+    /// is [NEEDS VERIFICATION]), or variant 0 alone when the list can't be read.</summary>
     public MapIconPointSource(
         Func<string, byte[]?> read, Action<string> log, Func<Func<FieldIconPoints?>, Task<FieldIconPoints?>>? run = null)
     {
@@ -118,6 +156,7 @@ public sealed class MapIconPointSource
         this.read = read;
         this.log = log;
         this.run = run ?? Task.Run;
+        existing = new(ReadExisting, LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
     /// <summary>A source over the archive <paramref name="open"/> opens read-only, once per file.</summary>
@@ -154,21 +193,59 @@ public sealed class MapIconPointSource
         var started = StepTimer.Start();
         try
         {
-            var bytes = read(MapIconPoints.ArchivePath(a, b, 0));
-            var points = bytes is null ? [] : MapIconPoints.Parse(bytes);
-            if (points is null)
+            // The game loads each variant listed for the field, not one picked by story (the variants finding).
+            var listed = existing.Value is { } list ? list.GetValueOrDefault((a, b)) ?? [] : [0];
+            var points = new List<MapIconPoint>();
+            var variants = new List<int>();
+            var unreadable = false;
+            foreach (var variant in listed)
+            {
+                if (read(MapIconPoints.ArchivePath(a, b, variant)) is not { } bytes)
+                {
+                    continue;
+                }
+                if (MapIconPoints.Parse(bytes) is not { } parsed)
+                {
+                    // One bad file loses its own points, not the other variants'.
+                    log(string.Create(CultureInfo.InvariantCulture, $"objective: {name}: variant {variant} unreadable"));
+                    unreadable = true;
+                    continue;
+                }
+                points.AddRange(parsed);
+                variants.Add(variant);
+            }
+            if (unreadable && variants.Count == 0)
             {
                 log($"objective: {name}: icon points unreadable");
                 return null;
             }
-            var variant = read(MapIconPoints.ArchivePath(a, b, 1)) is not null;
             log(string.Create(CultureInfo.InvariantCulture,
-                $"objective: {name}: {points.Count} icon points{(bytes is null ? " (no file)" : "")}{(variant ? ", variant 1 exists, not used" : "")} {StepTimer.Took(started)}"));
-            return new(points, variant);
+                $"objective: {name}: {points.Count} icon points{(variants.Count == 0 ? " (no file)" : $" (variants {string.Join(',', variants)})")} {StepTimer.Took(started)}"));
+            return new(points, variants);
         }
         catch (Exception e)
         {
             log($"objective: {name}: can't read the archive: {e.GetType().Name}");
+            return null;
+        }
+    }
+
+    // exist_mipoint.dat's list, or null (variant 0 alone) when it's missing or unreadable, said once.
+    [SuppressMessage("Design", "CA1031", Justification = "A failed read falls back to variant 0; it must not reach the game.")]
+    private IReadOnlyDictionary<(int A, int B), IReadOnlyList<int>>? ReadExisting()
+    {
+        try
+        {
+            if (read(MapIconPoints.ExistingPath) is { } bytes && MapIconPoints.ParseExisting(bytes) is { } list)
+            {
+                return list;
+            }
+            log("objective: no readable variant list, reading variant 0 only");
+            return null;
+        }
+        catch (Exception e)
+        {
+            log($"objective: can't read the variant list: {e.GetType().Name}");
             return null;
         }
     }
