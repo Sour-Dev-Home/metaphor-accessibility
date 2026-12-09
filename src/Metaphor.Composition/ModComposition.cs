@@ -42,6 +42,7 @@ public static class ModComposition
         recorder ??= NoRecorder.Instance;
         if (recorder.IsOn)
         {
+            recorder.Note(RecordKind.Header, RecordedReads.PresentHeader, RecordedReads.Present(reads));
             reads = RecordedReads.Over(
                 reads, new RecordingBoundary(recorder), modLog is null ? null : modLog.Scrubber.AddName);
         }
