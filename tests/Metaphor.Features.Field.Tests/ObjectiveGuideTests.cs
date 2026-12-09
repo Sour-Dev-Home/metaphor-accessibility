@@ -257,6 +257,33 @@ public sealed class ObjectiveGuideTests
         Assert.Equal((900f, -900f), (unit.X, unit.Z));
     }
 
+    // #1097: a draft guides as a hand-placed waypoint does, with the same name and target.
+    [Fact]
+    public void ADraftWaypointGuidesARowWithNoMarkerAsAnyWaypointDoes()
+    {
+        waypoints = [new("f_0001_002", 1, 900, -900, Draft: true)];
+        var draft = Guide().Find(Map, At(0, 0));
+        waypoints = [new("f_0001_002", 1, 900, -900)];
+        var placed = Guide().Find(Map, At(0, 0));
+
+        Assert.Equal((900f, -900f), (draft.Target!.Unit.X, draft.Target.Unit.Z));
+        Assert.Equal(placed.Target!.Unit, draft.Target.Unit);
+        Assert.Equal(placed.Text, draft.Text);
+    }
+
+    // #1097: a draft is our guess; the game's own marker for the row wins even when the draft is nearer.
+    [Fact]
+    public void TheGamesMarkerWinsOverANearerDraft()
+    {
+        Points((500, 500, 4, 1));
+        conversion = Fit(0, 0, 10, 10);
+        waypoints = [new("f_0001_002", 1, 10, 10, Draft: true)];
+
+        var unit = Guide().Find(Map, At(0, 0)).Target!.Unit;
+
+        Assert.Equal((5000f, 5000f), (unit.X, unit.Z));
+    }
+
     [Fact]
     public void NoCurrentObjectiveIsSaid()
     {

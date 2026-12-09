@@ -75,8 +75,11 @@ public sealed class FittedMapToWorld(IReadOnlyDictionary<string, MapConversion> 
 /// <param name="Gate">The dungeon flags it waits for, or null to guide to it whenever its row is current (#1582).</param>
 /// <param name="Y">World height, or null to take the player's (#1582): which floor the point is on.</param>
 /// <param name="Build">The game build it was logged on, such as <c>548ddc95</c>, or null; a note, not checked.</param>
+/// <param name="Draft">Mined from the game's data and not yet walked (#1097). It guides as any waypoint does, but only
+/// where no hand-placed waypoint has its field and row.</param>
 public sealed record ObjectiveWaypoint(
-    string Field, int Row, float X, float Z, FlagGate? Gate = null, float? Y = null, string? Build = null);
+    string Field, int Row, float X, float Z, FlagGate? Gate = null, float? Y = null, string? Build = null,
+    bool Draft = false);
 
 /// <summary>A story-step condition on a target (#1582): open once dungeon mission flag <paramref name="After"/> is set,
 /// when given, and until <paramref name="Before"/> is set, when given (<see cref="DungeonMissionFlags"/>). One objective
@@ -112,6 +115,9 @@ public sealed partial class ObjectiveData
 
     /// <summary>A file larger than this is left out, so a huge file can't stop the mod's start.</summary>
     public const long MaxFileBytes = 1024 * 1024;
+
+    /// <summary>The most rows past its own one waypoint's <c>lastRow</c> may cover.</summary>
+    public const int MaxRowRun = 1000;
 
     private ObjectiveData(FittedMapToWorld conversions, WaypointFile targets)
     {
@@ -178,14 +184,22 @@ public sealed partial class ObjectiveData
         var waypoints = new List<ObjectiveWaypoint>();
         foreach (var row in lists["waypoints"])
         {
-            Only(row, WaypointsFile, "field", "row", "x", "y", "z", "after", "before", "build");
+            Only(row, WaypointsFile, "field", "row", "lastRow", "x", "y", "z", "after", "before", "build", "draft");
             var field = Field(row, WaypointsFile);
             var index = Row(row, field, "a waypoint");
+            var last = LastRow(row, index, field);
             var x = (float)Number(row, WaypointsFile, "x", field);
             var z = (float)Number(row, WaypointsFile, "z", field);
             float? y = row.TryGetProperty("y", out _) ? (float)Number(row, WaypointsFile, "y", field) : null;
-            waypoints.Add(new(field, index, x, z, Gate(row, field), y, Build(row, field)));
+            var (gate, build, draft) = (Gate(row, field), Build(row, field), Draft(row, field));
+            for (var each = index; each <= last; each++)
+            {
+                waypoints.Add(new(field, each, x, z, gate, y, build, draft));
+            }
         }
+        // A hand-placed waypoint wins over every draft on its field and row (#1097).
+        var placed = waypoints.Where(w => !w.Draft).Select(w => (w.Field, w.Row)).ToHashSet();
+        waypoints.RemoveAll(w => w.Draft && placed.Contains((w.Field, w.Row)));
         var markers = new List<MarkerGate>();
         foreach (var row in lists.GetValueOrDefault("markers") ?? [])
         {
@@ -203,6 +217,25 @@ public sealed partial class ObjectiveData
         value.TryGetInt32(out var index) && index >= 0
             ? index
             : throw Refused(WaypointsFile, $"{what} on {field} needs row, the objective's row as a whole number");
+
+    // The last row a waypoint covers (#1097): its lastRow, from its row up to a run of MaxRowRun more, or its row.
+    private static int LastRow(JsonElement row, int index, string field) =>
+        !row.TryGetProperty("lastRow", out var value) ? index
+        : value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var last) && last >= index &&
+            last - index <= MaxRowRun
+            ? last
+            : throw Refused(WaypointsFile, $"{field}: lastRow must be a whole number from row to row + {MaxRowRun}");
+
+    // Whether the row is a draft (#1097): "draft": true, false without one.
+    private static bool Draft(JsonElement row, string field) =>
+        row.TryGetProperty("draft", out var value)
+            ? value.ValueKind switch
+            {
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                _ => throw Refused(WaypointsFile, $"{field}: draft must be true or false"),
+            }
+            : false;
 
     // The row's build, the start of a game build's hash ("548ddc95"), or null without one.
     private static string? Build(JsonElement row, string field)

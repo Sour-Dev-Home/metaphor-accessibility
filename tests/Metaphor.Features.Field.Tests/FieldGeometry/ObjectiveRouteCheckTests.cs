@@ -42,6 +42,26 @@ public sealed class ObjectiveRouteCheckTests
         Assert.Equal(["f_0001_004", "f_0002_002"], ObjectiveRouteCheck.FieldsFor(Rows, 2, triggers, markers, []));
     }
 
+    // #1097: a draft says how a field might be left, not that the story leads through it at that row.
+    [Fact]
+    public void ADraftWaypointDoesNotMakeARowLeadThroughItsField()
+    {
+        var triggers = new StoryTriggers(0x1166, 0x116a, []);
+        IReadOnlyList<ObjectiveWaypoint> waypoints = [new("f_0011_004", 1, 0, 0, Draft: true), new("f_0003_001", 1, 0, 0)];
+
+        Assert.Equal(["f_0003_001"], ObjectiveRouteCheck.FieldsFor(Rows, 1, triggers,
+            new Dictionary<string, IReadOnlyList<MapIconPoint>>(), waypoints));
+    }
+
+    [Fact]
+    public void TheReportNamesADraftWaypoint()
+    {
+        var lines = ObjectiveRouteCheck.RenderByField([
+            new(1, 0x1166, "f_0011_004", 23, null, TargetSource.Draft, "(293,74)", 2, 2)]).ReplaceLineEndings("\n").Split('\n');
+
+        Assert.Contains("| 1 | `f_0011_004` (23) | none | draft waypoint | (293,74) | yes (2/2) |", lines);
+    }
+
     // Row 7's shape in story-triggers.json (#1821): f_0151_003's w_2 sets step 0x1171, the mine's triggers wait on 0x1172,
     // f_0151_006's door sets 0x1172, and the rest area's entry waits on row 8's 0x1173.
     private static readonly MainMissionRow[] MineRows = [new(0x1165, "A"), new(0x1170, "B"), new(0x1173, "C")];

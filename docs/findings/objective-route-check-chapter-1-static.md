@@ -200,6 +200,9 @@ is `[NEEDS VERIFICATION by ear]`:
   press `F9` at the spot that moves it on (a scene starting, or the area's way out).
 - **Rest Area (`f_3020_001`)**: as in the list above, `F9` where the player leaves.
 
+Since then, draft waypoints mined from the game's scripts and layouts cover 14 of these fields, to walk rather than
+place: [draft waypoints](objective-draft-waypoints-chapter-1-static.md).
+
 Steps for this section, 2026-12-09, as Steps 1 and 2 below:
 
 1. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -v q -- base.cpk --objective-routes 1-30` with the
