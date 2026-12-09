@@ -34,6 +34,9 @@ public enum LogArea
 
     /// <summary>The live inspector (#291), dev mode only.</summary>
     Inspector,
+
+    /// <summary>Dev mode's recording (#1872), saved at each F8 mark.</summary>
+    Recording,
 }
 
 /// <summary>The mod's own log lines (#824), as the loader's console and the report log get them. Each line starts with
@@ -83,6 +86,7 @@ public sealed class ModLog
         LogArea.Scan => "scan: ",
         LogArea.Unknown => "unknown: ",
         LogArea.Inspector => "inspector: ",
+        LogArea.Recording => "recording: ",
         _ => throw new ArgumentOutOfRangeException(nameof(area), area, null),
     };
 

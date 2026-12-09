@@ -8,6 +8,7 @@ using Metaphor.Core.Logging;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Music;
+using Metaphor.Core.Recording;
 using Metaphor.Core.Settings;
 using Metaphor.Features.Battle;
 using Metaphor.Features.Dialogue;
@@ -31,10 +32,19 @@ public static class ModComposition
     public static ComposedMod Compose(
         IReadOnlyList<IFeatureModule> modules, GameReads reads, StoppableAnnouncer stoppable, ICuePlayer cues,
         SettingsReloader settings, ReportLog? report, MessageLog? log, string modFolder, ModLog? modLog = null,
-        ISettingsStore? store = null, IVolumeDuck? gameVolume = null, string? configFolder = null)
+        ISettingsStore? store = null, IVolumeDuck? gameVolume = null, string? configFolder = null,
+        IRecorder? recorder = null)
     {
         ArgumentNullException.ThrowIfNull(modules);
         ArgumentNullException.ThrowIfNull(reads);
+        // Dev mode's recording (#1872, ADR 0035): every game read through the recorder, at the boundary, so no feature
+        // changes; with dev mode off the reads are the hook layer's own.
+        recorder ??= NoRecorder.Instance;
+        if (recorder.IsOn)
+        {
+            reads = RecordedReads.Over(
+                reads, new RecordingBoundary(recorder), modLog is null ? null : modLog.Scrubber.AddName);
+        }
         ArgumentNullException.ThrowIfNull(stoppable);
         ArgumentNullException.ThrowIfNull(cues);
         ArgumentNullException.ThrowIfNull(settings);
@@ -99,6 +109,8 @@ public static class ModComposition
         var history = new DialogueHistory();
         var events = new MessageEvents();
         var cursors = new CursorEvents();
+        // The recorder hears each event first, so its entry comes before the reads the event's handling makes (#1872).
+        RecordedEvents.Observe(recorder, events, cursors);
         // Speakers and name tags are named as the screen shows them (#81, #107), read from the game when a line is
         // shown; a read that fails falls back to the file's speaker, and drops the tag as before.
         var names = new GameNames(reads.Names, library)

@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Recording;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Core;
@@ -52,6 +53,26 @@ public static class DevModeLogs
         ArgumentNullException.ThrowIfNull(devMode);
         ArgumentNullException.ThrowIfNull(exists);
         return devMode.IsOn && exists(ModSettings.TestingFile);
+    }
+
+    /// <summary>The opt-in file that makes dev mode's recording keep the whole run, not the last three minutes
+    /// (#1872).</summary>
+    public const string FullSceneRecordingFile = "opt-in-recording.txt";
+
+    /// <summary>The recorder (#1872, ADR 0035): with dev mode off, the one that keeps nothing, and nothing asked of
+    /// <paramref name="exists"/>; with it on, the last three minutes, or the whole run when
+    /// <see cref="FullSceneRecordingFile"/> is in the mod's folder.</summary>
+    public static IRecorder Recorder(DevMode devMode, Func<string, bool> exists, Func<long> millisecondsSinceStart)
+    {
+        ArgumentNullException.ThrowIfNull(devMode);
+        ArgumentNullException.ThrowIfNull(exists);
+        if (!devMode.IsOn)
+        {
+            return NoRecorder.Instance;
+        }
+        return exists(FullSceneRecordingFile)
+            ? new RollingRecorder(millisecondsSinceStart, window: null, RollingRecorder.DefaultWindowCap * 4)
+            : new RollingRecorder(millisecondsSinceStart, RollingRecorder.RollingWindow);
     }
 
     /// <summary>Where the update check's outcome line goes: <paramref name="log"/> in dev mode, nowhere otherwise.
