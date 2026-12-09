@@ -332,6 +332,7 @@ internal static class Rules
         ("Metaphor.Core.Settings.SettingsReloader", "Speech"),
         ("Metaphor.Core.Features.FeatureContext", "get_Announcer"),
         ("Metaphor.Core.Features.FeatureContext", "get_Cues"),
+        ("Metaphor.Core.Features.FeatureContext", "get_Rumble"),
     ];
 
     /// <summary>
@@ -738,6 +739,8 @@ internal static class Rules
         ["winmm.dll!waveOutUnprepareHeader"] = "WaveOutHandle: the mod's own pinned header (ADR 0019)",
         ["winmm.dll!waveOutReset"] = "WaveOutHandle: takes only the mod's own handle (ADR 0019)",
         ["winmm.dll!waveOutClose"] = "WaveOutHandle: takes only the mod's own handle (ADR 0019)",
+        ["xinput1_4.dll!XInputSetState"] =
+            "XInputMotors: takes a user index and the mod's own struct on its stack, which the marshaller pins (#915)",
         ["user32.dll!PostMessageW"] =
             "GameWindowProcHook: takes a window handle and three numbers, reads no address (#870, ADR 0028)",
         ["user32.dll!MapVirtualKeyW"] = "WindowsKeyNames: takes two numbers, reads no address (#589)",

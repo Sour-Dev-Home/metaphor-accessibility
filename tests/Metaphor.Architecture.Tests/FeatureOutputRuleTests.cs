@@ -36,6 +36,7 @@ public sealed class FeatureOutputRuleTests
                 public Metaphor.Core.Settings.SettingsReloader Settings => new();
                 public Metaphor.Core.Announcements.IAnnouncer Announcer => null!;
                 public Metaphor.Core.Cues.ICuePlayer Cues => null!;
+                public object Rumble => null!;
                 public FeatureOutput Output(params System.Enum[] features) => new();
             }
         }
@@ -74,6 +75,19 @@ public sealed class FeatureOutputRuleTests
             """);
 
         Assert.Contains(violations, violation => violation.Contains("get_Cues", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ReadingTheUngatedRumbleIsAViolation()
+    {
+        var violations = Check("""
+            public sealed class BellsModule
+            {
+                public object Register(FeatureContext context) => context.Rumble;
+            }
+            """);
+
+        Assert.Contains(violations, violation => violation.Contains("get_Rumble", StringComparison.Ordinal));
     }
 
     [Fact]

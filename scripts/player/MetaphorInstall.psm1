@@ -1560,6 +1560,12 @@ function Install-ModFiles($Context) {
     $existing = Find-ModFolder $Context.ModsFolder $Context.ModId
     $target = if ($existing) { $existing.FullName } else { Join-Path $Context.ModsFolder $Context.ModId }
     $Context.InstalledMod = $target
+    # A contributor's session deploy leaves the dev-mode flag in the folder (ADR 0034); what this installs is a player's
+    # install, so the flag goes, by its one fixed name and only as a plain file. First, so a run from inside the
+    # installed mod, which copies nothing, removes it too.
+    $devModeName = 'dev-mode.txt'
+    $devMode = Join-Path $target $devModeName
+    if (Test-Path -LiteralPath $devMode -PathType Leaf) { Remove-Item -LiteralPath $devMode -Force -ErrorAction Stop }
     if (Test-SamePath $target $Context.ReleaseFolder) {
         return Unchanged 'The installer is running from the installed mod, so its files are already in place.' "Folder: $target"
     }
@@ -1571,6 +1577,8 @@ function Install-ModFiles($Context) {
     }
     $copied = 0
     foreach ($relative in $files) {
+        # Nor does a list that names the flag put it back (package-mod.sh refuses one; -ieq, as Windows matches it).
+        if ($relative -ieq $devModeName) { continue }
         $from = Join-Path $source $relative
         $destination = Join-Path $target $relative
         if ((Test-Path -LiteralPath $destination -PathType Leaf) -and (Get-Sha256 $destination) -eq (Get-Sha256 $from)) { continue }
@@ -1579,10 +1587,6 @@ function Install-ModFiles($Context) {
         Copy-Item -LiteralPath $from $destination -Force -ErrorAction Stop
         $copied++
     }
-    # A contributor's session deploy leaves the dev-mode flag in the folder (ADR 0034); what this installs is a player's
-    # install, so the flag goes, by its one fixed name and only as a plain file.
-    $devMode = Join-Path $target 'dev-mode.txt'
-    if (Test-Path -LiteralPath $devMode -PathType Leaf) { Remove-Item -LiteralPath $devMode -Force -ErrorAction Stop }
     if ($copied -eq 0) { return Unchanged "The mod's files are already up to date." "Folder: $target" }
     Done "Copied $copied of the mod's files into Reloaded-II's mods folder." "Folder: $target"
 }

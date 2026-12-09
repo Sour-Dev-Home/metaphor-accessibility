@@ -70,6 +70,27 @@ public sealed class FeatureOutputsTests
         Assert.Equal(["silence"], cues.Calls);
     }
 
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void TheRumblePulsesOnlyWhileTheFeatureIsOn(bool on, int pulses)
+    {
+        var rumble = new CountingRumble();
+        var menus = new FeatureOutputs(settings, now, reader, cues, rumble).For(SampleFeature.Menus);
+        settings.Reload(on ? "{}" : """{ "speech": { "menus": false } }""");
+
+        menus.Rumble.Pulse(0x6000, 0, TimeSpan.FromMilliseconds(100));
+
+        Assert.Equal(pulses, rumble.Pulses);
+    }
+
+    private sealed class CountingRumble : Metaphor.Core.Input.IPadRumble
+    {
+        public int Pulses { get; private set; }
+
+        public void Pulse(ushort low, ushort high, TimeSpan length) => Pulses++;
+    }
+
     [Fact]
     public void TheSettingIsReadAtEachLineSoAChangedFileAppliesAtOnce()
     {

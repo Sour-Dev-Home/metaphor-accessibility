@@ -116,12 +116,17 @@ internal static class CampScreensWiring
         };
         screens.Observe(followerFocus);
         events.ObserveSerials(followerFocus);
-        // The Archetype Tree's pick and each archetype it focuses, by the names fetched, while tested (#220).
+        // The Archetype Tree's pick and each archetype it focuses, by the names fetched, while tested (#220). Its needed
+        // ranks and affinities come from the archetype tables, read on the first input with them on (#160, #933).
+        var archetypeTables = new ArchetypeTableSource(context.OpenArchive, line => log?.Requested("ArchetypeTables", line));
+        context.AddControls(settings.Input(CampMenusFeature.ArchetypeTreeValues, new StartOnFirstInput(archetypeTables.Start)));
         var archetypeTree = new ArchetypeTreeFocus(
             serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.ArchetypeTree))
         {
             ProtagonistName = Protagonist,
             Describe = () => settings.Current.IsOn(CampMenusFeature.ArchetypeTreeDescription),
+            Tables = archetypeTables,
+            ValuesOn = () => settings.Current.IsOn(CampMenusFeature.ArchetypeTreeValues),
         };
         screens.Observe(archetypeTree);
         events.ObserveSerials(archetypeTree);
@@ -178,6 +183,10 @@ internal static class CampScreensWiring
             Ranks = context.Find<IUnitArchetypes>() is { } units ? new MemberRanks(units, context.Names.Character) : null,
             RanksOn = () => settings.Current.IsOn(CampMenusFeature.EquipmentMenu)
                 && settings.Current.IsOn(CampMenusFeature.EquipmentRank),
+            // An item row's change against the worn item and its wearers, from the party's units, while tested (#157).
+            Party = context.BattleParty,
+            ChangesOn = () => settings.Current.IsOn(CampMenusFeature.EquipmentMenu)
+                && settings.Current.IsOn(CampMenusFeature.EquipmentChanges),
         };
         screens.Observe(equipmentFocus);
         events.ObserveSerials(equipmentFocus);
