@@ -11,7 +11,7 @@
 
 No single hookable point sees every `UUIC_*` component open: they are created, registered and sent their requests from
 `.xcode` and `.text1`. Their layouts' opens do share one function in `.ecode`, `0xa70010`, which starts an animation on
-a layout; the item-get banner opens through `0xf560d0` instead. #691 hooks both, development-only. Read in Ghidra only;
+a layout; the item-get banner opens through `0xf560d0` instead. #691 hooks both, development-only; the banner's open ships in Release since #1788. Read in Ghidra only;
 nothing here has run against the game yet.
 
 ## Evidence

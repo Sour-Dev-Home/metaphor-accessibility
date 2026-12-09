@@ -4,9 +4,9 @@ using Metaphor.Core.Menus;
 
 namespace Metaphor.Hooks;
 
-/// <summary>Issue #197, development only until heard (as #625's learn hook): logs the shop's quantity window after each
-/// up or down press, and hands a <c>PurchaseNumSelectChoice</c>'s count and unit price to
-/// <see cref="HookServices.ShopQuantity"/> to be spoken (testing <c>shopValues</c>). <c>0xe70900</c>, which
+/// <summary>Issue #197, in Release as in Debug since #1788: hands a <c>PurchaseNumSelectChoice</c>'s count and unit price
+/// to <see cref="HookServices.ShopQuantity"/> to be spoken after each up or down press, and in a Debug build logs the
+/// shop's quantity window too (the message log is null in Release). <c>0xe70900</c>, which
 /// <c>PurchaseNumSelectChoice</c>'s up/down event handler (<c>0xe7af70</c>) jumps to with <c>rcx</c> = its lambda
 /// <c>+ 0x8</c>, the slot holding the choice, and <c>rdx</c> the event; it steps the count at choice <c>+0x418</c>
 /// (<c>int</c>), between 1 and the maximum at <c>+0x41c</c>, and the unit price is at <c>+0x424</c> (<c>int</c>). Our
@@ -15,7 +15,7 @@ namespace Metaphor.Hooks;
 /// <c>0xe70900</c>, 2026-11-23); live values <c>[NEEDS VERIFICATION]</c>. Observed after the original, so the count is
 /// the stepped one. Only reads and logs: the loader's adapter guards Observe and calls the original unchanged (rule
 /// 14); every argument is observed pointer-sized (rule 9).</summary>
-[GameHook(GameBuilds.Steam18330018, DevOnly = true)]
+[GameHook(GameBuilds.Steam18330018)]
 internal sealed class ShopQuantityListener : IGameHook, IObserves4WithResult
 {
     private const int Count = 0x418;

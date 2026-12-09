@@ -132,9 +132,11 @@ internal sealed class MoviePauseRequestListener : IGameHook, IObserves3
 /// <c>void (UUIC_Common_EventItemGet* this, request* items)</c>, called by the <c>ItemGetTreasure</c> and
 /// <c>ItemGetWindowEventOpen</c> script functions. Its layout (<c>ItemGetNotice</c>) plays its animation without the
 /// shared start-an-animation, so it gets its own record. Runs once a pickup. It tells <see cref="ItemGetWindows"/> of
-/// each open, reading nothing for it, so the item-get notice says the names fetched with it (#542). Debug-only until
-/// that is heard (the maintainer's decision on #542, 2026-11-24).</summary>
-[GameHook(GameBuilds.Steam18330018, DevOnly = true)]
+/// each open, reading nothing for it, so the item-get notice says the names fetched with it (#542). A scripted
+/// hand-out was heard through it in the maintainer's Debug run of 2026-12-08 and silent in the Release run the same day
+/// (#1788), so it ships in Release since; its log line stays Debug-only
+/// (the message log is null in Release).</summary>
+[GameHook(GameBuilds.Steam18330018)]
 internal sealed class EventItemGetOpenListener : IGameHook, IObserves3
 {
     private readonly MessageLog? log;

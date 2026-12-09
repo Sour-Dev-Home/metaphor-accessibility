@@ -12,7 +12,7 @@
   - UUIC_Field_Reward::vf5 | 0xfcb860 | .ecode | Field | hooked | The field reward component's request handler; hands the request on to an object a `.text1` thunk returns. Probed in Debug builds (#544). | finding; src/Metaphor.Hooks/UiComponentListeners.cs
 
 For #542. **Two routes, one of them buildable.** The script and post-battle item window (`UUIC_Common_EventItemGet`)
-opens through `EventItemGetOpen` (`0xf560d0`, `.ecode`, today a development-only hook), and the item's name and
+opens through `EventItemGetOpen` (`0xf560d0`, `.ecode`, a Release hook since #1788), and the item's name and
 description are fetched by serial in the same millisecond. A field pickup, the issue's first map item, never calls it:
 its name and description are fetched the same way, but no component open or layout animation goes with them. The
 lead for that banner is the field reward stack (`UUIC_Field_Reward`, `FieldRewardLayout`), whose animations run in
@@ -20,7 +20,7 @@ lead for that banner is the field reward stack (`UUIC_Field_Reward`, `FieldRewar
 
 | Route | Component and layout | Signal a Release build could see | Name |
 |---|---|---|---|
-| Event or post-battle item window | `UUIC_Common_EventItemGet`, `ItemGetNoticeLayout` (vtable `0x21be080`) | `EventItemGetOpen` (promote from `DevOnly`); `ItemGetNoticeLayout` animation 818 through `LayoutAnimationPlay` | `resolve` flags 8 in `Item_Message_1` (5143–5915), same ms as the open |
+| Event or post-battle item window | `UUIC_Common_EventItemGet`, `ItemGetNoticeLayout` (vtable `0x21be080`) | `EventItemGetOpen` (promoted from `DevOnly` in #1788); `ItemGetNoticeLayout` animation 818 through `LayoutAnimationPlay` | `resolve` flags 8 in `Item_Message_1` (5143–5915), same ms as the open |
 | Field pickup | Unknown; lead `UUIC_Field_Reward` (vtable `0x22595f8`) and `FieldRewardLayout` (`0x21a8600`) | None proven; `ActionGuideLayout` animation 1810 comes 13–16 ms before the name in all three samples | Same: flags 8 name, then its flags 7 description |
 
 ## Evidence

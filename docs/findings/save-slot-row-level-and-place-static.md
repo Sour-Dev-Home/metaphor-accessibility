@@ -84,8 +84,8 @@ early saves at 653 and 643 s.
 
 The level from the save file (`SaveSlotHeader.Level`), and the place from the finished row: a hook observes `0x4c2590`
 after it returns and reads `0x1e8` bytes at `out` (`SaveSlotRowHook`). The builder is a whole `.ecode` function with its
-own prologue (not a stub into `.text1`); its first 87 bytes match once on disk. Checked in memory: not yet, so the hook is development-only (a Debug build)
-until a by-ear run. That the rows are built before the list's first focus is spoken is `[NEEDS VERIFICATION]`; state
+own prologue (not a stub into `.text1`); its first 87 bytes match once on disk. Checked in memory: not yet. The hook was development-only (a Debug build)
+until #1788 shipped it in Release, as Debug runs had it. That the rows are built before the list's first focus is spoken is `[NEEDS VERIFICATION]`; state
 `0xe` builds them before it hands them to the layout.
 
 ## Steps

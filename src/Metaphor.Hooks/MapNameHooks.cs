@@ -49,23 +49,21 @@ internal sealed class TravelMapPanelHook : IGameHook, IObserves6
 }
 
 /// <summary>The name strip's composer, <c>0xefe180</c>: <c>text* (const u32* id, style* style)</c>, observed after it
-/// returns. It reads the place's id and the first text a probe finds behind the composed result, and hands both to
-/// <see cref="FieldMapName"/>. Development-only until a run confirms the result's layout: the probe follows pointers
-/// nobody vouches for, so every read avoids guard pages, and its first string is a guess that players don't hear.
-/// </summary>
+/// returns. It logs the place's id and the first text a probe finds behind the composed result. Development-only until
+/// a run confirms the result's layout: the probe follows pointers nobody vouches for, so every read avoids guard pages,
+/// and its first string is a guess. Since #1788 it only logs, so a Debug build says the same place names as a Release
+/// build: <see cref="FieldMapName"/> hears only <see cref="FieldMapNameSetHook"/>.</summary>
 [GameHook(GameBuilds.Steam18330018, DevOnly = true)]
 internal sealed class FieldMapNameComposeHook : IGameHook, IObserves4WithResult
 {
     // How much of the composed result the text probe looks through, as the text pane listener does.
     private const int ProbeBytes = 0x100;
 
-    private readonly FieldMapName strip;
     private readonly MessageLog? log;
 
     public FieldMapNameComposeHook(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        strip = services.FieldMapName;
         log = services.Log;
     }
 
@@ -73,7 +71,7 @@ internal sealed class FieldMapNameComposeHook : IGameHook, IObserves4WithResult
 
     public void Observe(nint first, nint second, nint third, nint fourth, nint result)
     {
-        if (ModuleMemoryReader.ReadInt32(first) is not { } id)
+        if (log is null || ModuleMemoryReader.ReadInt32(first) is not { } id)
         {
             return;
         }
@@ -82,8 +80,7 @@ internal sealed class FieldMapNameComposeHook : IGameHook, IObserves4WithResult
             ? TextProbe.FirstString(fields, address => MemoryText.ReadAnsi(
                 (from, buffer) => ModuleMemoryReader.ReadBytesAvoidingGuardPages((nint)from, buffer), address))
             : null;
-        strip.Composed(id, found?.Text);
-        log?.MapSeen("compose", string.Create(CultureInfo.InvariantCulture,
+        log.MapSeen("compose", string.Create(CultureInfo.InvariantCulture,
             $"id={id} result=0x{result:x} at={(found is { } f ? $"+0x{f.Offset:x}" : "(none)")} text={TravelMapPanelHook.Said(found?.Text)}"));
     }
 }

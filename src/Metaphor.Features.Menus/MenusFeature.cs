@@ -328,8 +328,7 @@ public enum MenusFeature
     /// yet checked live.</summary>
     [SettingKey("speech", "shopValues", "Shop prices and quantities", Order = 1142, Description =
         "Each Buy and Sell row's price and how many you own (\"Tonic, 120 money, owned 3, 2 of 14\"), and on the " +
-        "quantity step the count and the total as they change (\"3, total 360 money\"; development builds only " +
-        "until heard), and after a purchase or sale the total and the money left (\"Total 360 money, 1140 money " +
+        "quantity step the count and the total as they change (\"3, total 360 money\"), and after a purchase or sale the total and the money left (\"Total 360 money, 1140 money " +
         "left\"). Needs `shopMenu`.")]
     ShopValues,
 
@@ -353,7 +352,7 @@ public enum MenusFeature
 
     /// <summary>The item-get banner's item names (#542), while tested.</summary>
     [SettingKey("speech", "itemGetNotice", "Item pickups", Order = 1156, Description = "\"Got\" " +
-        "and the item's name when you pick up an item in the field.")]
+        "and the item's name when you pick up an item in the field or are handed one in a scene.")]
     ItemGetNotice,
 
     /// <summary>A member gaining an archetype (#625), while tested.</summary>
