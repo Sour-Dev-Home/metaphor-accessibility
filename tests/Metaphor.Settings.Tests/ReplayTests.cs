@@ -95,6 +95,36 @@ public sealed class ReplayTests
         Assert.Contains("shut", report.Summary, StringComparison.Ordinal);
     }
 
+    // --said prints the replay's own speech, and the summary quotes it: both pass the report log's scrubber, so a
+    // folder, a typed name or a memory dump the replay said never reaches the console.
+    [Fact]
+    public void WhatTheReplayPrintsIsScrubbed()
+    {
+        var scrubber = new Core.Logging.LogScrubber([@"C:\Players\Someone"]);
+        scrubber.AddName("Leonhart");
+        var result = new ReplayResult(
+            ["Leonhart opened C:\\Players\\Someone\\save.dat", "00 11 22 33 44 55 66 77 88"], ["Leonhart opened it"],
+            null, 3);
+
+        var printed = string.Join('\n', ReplayPrinting.Lines(result, DeterminismReport.Of(result), scrubber, said: true));
+
+        Assert.DoesNotContain("Leonhart", printed, StringComparison.Ordinal);
+        Assert.DoesNotContain("Someone", printed, StringComparison.Ordinal);
+        Assert.DoesNotContain("44 55 66", printed, StringComparison.Ordinal);
+        Assert.Contains(Core.Logging.LogScrubber.Name, printed, StringComparison.Ordinal);
+        Assert.StartsWith("determinism: recorder bug", printed.Split('\n')[^1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WithoutSaidOnlyTheSummaryIsPrinted()
+    {
+        var result = new ReplayResult(["A line."], ["A line."], null, 1);
+
+        var printed = ReplayPrinting.Lines(result, DeterminismReport.Of(result), Core.Logging.LogScrubber.None(), said: false);
+
+        Assert.Equal(["determinism: pass, 1 lines"], printed);
+    }
+
     [Fact]
     public void PadKeyStickAndWindowReadsReachTheInputFrameWithTheGameStateRecorded()
     {
