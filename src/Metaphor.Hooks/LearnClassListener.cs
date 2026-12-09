@@ -3,15 +3,15 @@ using Metaphor.Core.Menus;
 
 namespace Metaphor.Hooks;
 
-/// <summary>Issue #625, development only until heard (as #542's unheard window hook): each call of the archetype learn
-/// function <c>LearnClass</c> (<c>0x389c70</c>) is one message-log line with the member, the class record, its class ID
-/// and whether the member already had it (<see cref="LearnClassCall"/>), and a class the member didn't have goes to
-/// <see cref="HookServices.ArchetypeLearns"/>. Observed before the original runs, so the slots are as they were before
+/// <summary>Issue #625, in Release as in Debug since #1788: each call of the archetype learn function <c>LearnClass</c>
+/// (<c>0x389c70</c>) hands a class the member didn't have to <see cref="HookServices.ArchetypeLearns"/>, and in a Debug
+/// build is one message-log line with the member, the class record, its class ID and whether the member already had it
+/// (<see cref="LearnClassCall"/>; the message log is null in Release). Observed before the original runs, so the slots are as they were before
 /// learning. The function is whole in <c>.ecode</c>, not a jump stub into <c>.text1</c> (Ghidra 12.2,
 /// <c>disasm 0x389c70</c>, game build 548ddc95…, Steam build 18330018). Only reads: the loader's adapter guards Observe
 /// and calls the original unchanged (rule 14); every argument is observed pointer-sized (rule 9) and narrowed only for
 /// the reads.</summary>
-[GameHook(GameBuilds.Steam18330018, DevOnly = true)]
+[GameHook(GameBuilds.Steam18330018)]
 internal sealed class LearnClassListener : IGameHook, IObserves3
 {
     private readonly MessageLog? log;

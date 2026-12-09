@@ -70,18 +70,91 @@ public sealed class DevOnlyHookTests
         Assert.DoesNotContain(attribute.Properties, p => p.Name is "DevOnly" or "OptInFile");
     }
 
-    /// <summary>The item window's open stays development-only until the item-get notice is heard through it (the
-    /// maintainer's decision on #542, 2026-11-24), and the field reward stack's probe (#544) is a development probe.
+    /// <summary>The field reward stack's probe (#544) is a development probe.</summary>
+    [Fact]
+    public void TheRewardProbeHookIsDevelopmentOnly()
+    {
+        var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType("Metaphor.Hooks.FieldRewardRequestListener")
+            .CustomAttributes.Single(a => a.AttributeType.FullName == "Metaphor.Hooks.GameHookAttribute");
+
+        Assert.Contains(attribute.Properties, p => p.Name == "DevOnly" && p.Argument.Value is true);
+    }
+
+    /// <summary>What a development-only hook may take from <c>HookServices</c>: the Debug message log, the probes' own
+    /// state, the mod's folder for opt-in files, and plain reads of the game's memory. Anything else is where a player
+    /// feature listens, so a hook feeding it would leave a Release build silent where a Debug build speaks (#1788).
     /// </summary>
+    private static readonly HashSet<string> DevelopmentServices =
+        ["Log", "TargetMoveProbe", "MovieHold", "SynthesisHold", "ModFolder", "GameData", "BattleScene"];
+
+    /// <summary>Development-only hooks that take a player-facing service anyway, without feeding it: the event-hold probe
+    /// (#1424, opt-in) only listens to messages and movie pauses to time its hold.</summary>
+    private static readonly HashSet<(string Hook, string Service)> ProbeExceptions =
+    [
+        ("Metaphor.Hooks.EventStartHoldHook", "Messages"),
+        ("Metaphor.Hooks.EventStartHoldHook", "MoviePause"),
+    ];
+
+    /// <summary>The Release build behaves like the Debug build for players, which adds only logging, probes and dev keys
+    /// (the maintainer's direction on #1788): no development-only hook reads a <c>HookServices</c> property outside
+    /// <see cref="DevelopmentServices"/>, in any of its methods or their closures.</summary>
+    [Fact]
+    public void NoPlayerFeatureIsFedByADevelopmentOnlyHook()
+    {
+        var devOnly = Scanned.Load(Rules.HookLayer).MainModule.Types
+            .Where(type => type.CustomAttributes.Any(a => a.AttributeType.FullName == "Metaphor.Hooks.GameHookAttribute"
+                && a.Properties.Any(p => p.Name == "DevOnly" && p.Argument.Value is true)))
+            .ToList();
+        var reads = devOnly
+            .SelectMany(type => CallsIn(type)
+                .Where(called => called.DeclaringType.FullName == "Metaphor.Hooks.HookServices"
+                    && called.Name.StartsWith("get_", StringComparison.Ordinal))
+                .Select(called => (Hook: type.FullName, Service: called.Name["get_".Length..])))
+            .Distinct()
+            .ToList();
+
+        // A helper handed the services could read any of them, out of the scan's sight.
+        var handedOn = devOnly
+            .SelectMany(type => CallsIn(type)
+                .Where(called => WithNested(type).All(own => own.FullName != called.DeclaringType.FullName)
+                    && called.Parameters.Any(p => p.ParameterType.FullName == "Metaphor.Hooks.HookServices"))
+                .Select(called => $"{type.FullName} hands the services to {called.FullName}"))
+            .Distinct();
+
+        Assert.Contains(reads, read => read.Service == "Log"); // the scan sees the hooks' reads at all
+        var feeding = reads.Where(read => !DevelopmentServices.Contains(read.Service) && !ProbeExceptions.Contains(read))
+            .Select(read => $"{read.Hook} reads {read.Service}")
+            .Concat(handedOn)
+            .ToList();
+        Assert.True(feeding.Count == 0, "Development-only hooks feed player features: " + string.Join("; ", feeding));
+    }
+
+    // Every method a type's methods, and its nested types' (closures included), call.
+    private static IEnumerable<MethodReference> CallsIn(TypeDefinition type) =>
+        WithNested(type).SelectMany(nested => nested.Methods)
+            .Where(method => method.HasBody)
+            .SelectMany(method => method.Body.Instructions)
+            .Select(instruction => instruction.Operand)
+            .OfType<MethodReference>();
+
+    private static IEnumerable<TypeDefinition> WithNested(TypeDefinition type) =>
+        [type, .. type.NestedTypes.SelectMany(WithNested)];
+
+    /// <summary>The hooks behind player features ship in Release, as they run in Debug (#1788): the item window's open
+    /// (scripted hand-outs, #542), the save lists' rows (#622), the shop's quantity (#197) and the archetype learn
+    /// (#625). Each is a whole <c>.ecode</c> function.</summary>
     [Theory]
-    [InlineData("Metaphor.Hooks.EventItemGetOpenListener")]
-    [InlineData("Metaphor.Hooks.FieldRewardRequestListener")]
-    public void TheItemWindowAndRewardProbeHooksAreDevelopmentOnly(string hook)
+    [InlineData("Metaphor.Hooks.EventItemGetOpenListener", "EventItemGetOpen")]
+    [InlineData("Metaphor.Hooks.SaveSlotRowHook", "SaveSlotRowBuild")]
+    [InlineData("Metaphor.Hooks.ShopQuantityListener", "PurchaseCountStep")]
+    [InlineData("Metaphor.Hooks.LearnClassListener", "LearnClass")]
+    public void ThePlayerFeatureHooksShipInRelease(string hook, string signature)
     {
         var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType(hook)
             .CustomAttributes.Single(a => a.AttributeType.FullName == "Metaphor.Hooks.GameHookAttribute");
 
-        Assert.Contains(attribute.Properties, p => p.Name == "DevOnly" && p.Argument.Value is true);
+        Assert.DoesNotContain(attribute.Properties, p => p.Name is "DevOnly" or "OptInFile");
+        Assert.Equal(".ecode", Scanned.SignatureSections()[signature]);
     }
 
     /// <summary>The movie probe (#1356) is a development probe: its ready and play hooks never reach players.</summary>

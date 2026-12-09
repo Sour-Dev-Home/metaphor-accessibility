@@ -12,9 +12,8 @@ namespace Metaphor.Features.Menus;
 /// <remarks>Build 548ddc95… (Steam build 18330018): in the Debug session logs of 2026-11-22 to 2026-11-30 each field
 /// pickup was <c>ActionGuideLayout</c> 1810 then, 9 to 17 ms later, the item's name with flags 8, and the item window
 /// (<c>UUIC_Common_EventItemGet</c>) fetched its names in its open's millisecond; no other item or equipment name with
-/// flags 8 came within 100 ms of either (docs/findings/item-get-banner-two-routes.md). The window's open hook is
-/// Debug-only until this is heard (the maintainer's decision on #542, 2026-11-24), so in Release only pickups are
-/// said.</remarks>
+/// flags 8 came within 100 ms of either (docs/findings/item-get-banner-two-routes.md). The window's open hook ships in
+/// Release too since #1788, so scripted hand-outs are said there as well as pickups.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.ItemGetNotice)]
 public sealed class ItemGetNotice : ILayoutAnimationObserver, ISerialResolveObserver, IItemGetWindowObserver
 {
