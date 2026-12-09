@@ -17,7 +17,7 @@ namespace Metaphor.Features.Menus;
 /// their descriptions <c>System_LVUP_POW</c> to <c>_LUK</c> (serials 1752 to 1756), in the stats' order (#624's by-ear
 /// session of 2026-11-22). That the rows are in that order is the finding's lead, <c>[NEEDS VERIFICATION]</c> by ear. The
 /// short names are abbreviations a screen reader says badly, so the rows use the stats' full names.</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.LevelUpPoints)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.LevelUpPoints)]
 public sealed class LevelUpFocus(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner, Func<bool> on)
     : IScreenObserver, IScreenDetails
 {

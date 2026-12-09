@@ -36,7 +36,7 @@ public interface IArchetypeNodeSpeech
 /// The study state is the one the tree fetches as the node gains focus (System_Academy_24 or _02). Whether a node not
 /// studied can be studied now or is still locked is [NEEDS VERIFICATION]: the node's state word is written to the
 /// report log on landing to pin it (docs/findings/archetype-tree-cursor-jump-static.md).</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.ArchetypeTreeList)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.ArchetypeTreeList)]
 public sealed class ArchetypeTreeList : ISteppedList
 {
     /// <summary>How long after its last frame the tree counts as up, for the keys.</summary>

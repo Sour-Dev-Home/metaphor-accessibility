@@ -20,7 +20,7 @@ namespace Metaphor.Features.Menus;
 /// fetch their members as the Item target list does, that row 0 is the protagonist, and the tab switch
 /// (<see cref="SkillTabs"/>). The skill list fetched its rows' names with flags 9 in the session of 2026-11-29
 /// (docs/raw-sources/camp-skill-list-message-log-2026-11-29.md).</remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.SkillMenu)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.SkillMenu)]
 public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
 {
     /// <summary>The flags the skill list fetches a row's name with, as battle's skill list does (#247).</summary>

@@ -15,7 +15,7 @@ namespace Metaphor.Features.Menus;
 /// day's events come from the game's calendar data by month and day, static only
 /// (docs/findings/calendar-day-events-static.md), so they too are said only while tested. Not spoken: a day's discounts.
 /// </remarks>
-[FeatureSetting<MenusFeature>(MenusFeature.Calendar)]
+[FeatureSetting<CampMenusFeature>(CampMenusFeature.Calendar)]
 public sealed class CalendarFocus : IScreenObserver
 {
     /// <summary>The Calendar: its class on build 548ddc95, as the mod's cursor hook logs it

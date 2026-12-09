@@ -70,16 +70,16 @@ internal static class PopupsAndMapsWiring
     internal static void RegisterMaps(FeatureContext context, IReaderSwitch reader, TipStore tips)
     {
         var settings = context.Settings;
-        var travelMapSpeech = context.Output(MenusFeature.TravelMap).Through(reader);
+        var travelMapSpeech = context.Output(CampMenusFeature.TravelMap).Through(reader);
         context.Provide(new TravelMapDestination(
             context.FilesById, travelMapSpeech, context.Cleaner,
             () => Environment.TickCount64)
         {
             FirstRead = () =>
             {
-                if (settings.Current.IsOn(MenusFeature.TravelMap))
+                if (settings.Current.IsOn(CampMenusFeature.TravelMap))
                 {
-                    tips.Say(WorldMapTip.Id, WorldMapTip.Text, context.Output(MenusFeature.TravelMap).Now);
+                    tips.Say(WorldMapTip.Id, WorldMapTip.Text, context.Output(CampMenusFeature.TravelMap).Now);
                 }
             },
         });
