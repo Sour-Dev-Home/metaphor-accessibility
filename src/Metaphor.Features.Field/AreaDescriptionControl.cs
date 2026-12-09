@@ -20,6 +20,7 @@ public sealed class AreaDescriptionControl : IInputControls
     private readonly AreaDescriptions descriptions;
     private readonly Func<int?, string?> placeName;
     private readonly FreeRoamGate roam;
+    private readonly KeyPress padPress = new();
     private bool keyHeld;
 
     /// <summary>A key, <paramref name="key"/>, that reads <paramref name="field"/>'s map id, says its description from
@@ -45,8 +46,35 @@ public sealed class AreaDescriptionControl : IInputControls
         roam = new FreeRoamGate(field);
     }
 
-    /// <summary>Hands the buttons on unchanged: the key has no pad chord.</summary>
-    public int Pad(int pad, int buttons, bool made) => buttons;
+    /// <summary>The pad chord (#1787): <see cref="Hold"/>'s buttons held, then <see cref="Button"/>'s, each read on every
+    /// read and 0 for none. None when omitted.</summary>
+    public Func<int> Hold { get; init; } = () => 0;
+
+    /// <summary>The chord's last button, hidden from the game while the chord is held in free roam.</summary>
+    public Func<int> Button { get; init; } = () => 0;
+
+    /// <summary>Takes one read of the pad: a press of the chord in free roam says the area, as the key does, and its
+    /// last button is hidden while held.</summary>
+    public int Pad(int pad, int buttons, bool made)
+    {
+        var hold = Hold();
+        var button = Button();
+        if (!made || hold == 0 || button == 0)
+        {
+            return buttons;
+        }
+        var held = KeyPress.HoldsChord(buttons, hold | button) && isOn(FieldFeature.AreaDescription) && roam.Open();
+        bool pressed;
+        lock (gate)
+        {
+            pressed = padPress.Update(pad, held);
+        }
+        if (pressed)
+        {
+            announcer.Announce(new Announcement(Line(), Interrupt: true));
+        }
+        return held ? buttons & ~button : buttons;
+    }
 
     /// <summary>Takes one read of the keys: a press of the key in free roam says the area and is hidden.</summary>
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)

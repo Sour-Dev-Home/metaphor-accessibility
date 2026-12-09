@@ -117,7 +117,8 @@ public sealed class DescriptionFlags
             : null;
 }
 
-/// <summary>The flag key's binding (#1021): <c>8</c> (<c>0x38</c>), anywhere in the game, keyboard only. It is in no
+/// <summary>The flag key's binding (#1021): <c>8</c> (<c>0x38</c>), anywhere in the game, with a pad chord since #1787
+/// (<see cref="ButtonsBinding"/>). It is in no
 /// game default (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md lists the digits 0 to 5, 7 and 9) and no
 /// other mod default; the function keys are taken (F10 is Windows' menu key and F12 Steam's screenshot, as
 /// <c>MenuKeys.ScreenKeysKey</c> says). The press is hidden from the game while flags are on.</summary>
@@ -126,6 +127,15 @@ public sealed class DescriptionFlagKey : IInputControls
 {
     /// <summary><c>keys.dialogue.flagKey</c>.</summary>
     public static BoundKey Binding { get; } = new("dialogue", "flagKey", 0x38);
+
+    /// <summary><c>keys.dialogue.flagButtons</c> (#1787): LT and RT held, then A (<c>0x0100</c>, <c>0x0200</c>,
+    /// <c>0x4000</c>, docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, build 548ddc95), the mod's trigger layer
+    /// beside the settings, help and mark chords. The triggers are held back from the game while it forms (the menus'
+    /// shoulder hold), no single-button mod binding is A, and A is hidden while the chord is held.</summary>
+    public static BoundKey ButtonsBinding { get; } = new("dialogue", "flagButtons", 0x0100 | 0x0200 | 0x4000);
+
+    /// <summary>The pad chord in force, read on each pad read; 0 for none. None when omitted.</summary>
+    public Func<int> Buttons { get; init; } = () => 0;
 
     private readonly Func<int> liveKey;
     private readonly Action press;
@@ -146,7 +156,28 @@ public sealed class DescriptionFlagKey : IInputControls
     /// On when omitted.</summary>
     public Func<bool> On { get; init; } = () => true;
 
-    public int Pad(int pad, int buttons, bool made) => buttons;
+    /// <summary>A press of the pad chord steps the flag as the key does (#1787); the chord is hidden while held.
+    /// </summary>
+    public int Pad(int pad, int buttons, bool made)
+    {
+        var chord = Buttons();
+        if (!made || chord == 0 || !On())
+        {
+            return buttons;
+        }
+        var now = held.Holds(buttons, chord);
+        bool pressed;
+        lock (gate)
+        {
+            pressed = held.Update(pad, now);
+        }
+        if (pressed)
+        {
+            press();
+        }
+        // Not the triggers: they are held back while the chord forms, so the game never sees one let go.
+        return now ? buttons & ~(chord & ~ShoulderTaps.Triggers) : buttons;
+    }
 
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
     {

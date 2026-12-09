@@ -59,14 +59,18 @@ public sealed class ScreenKeys : IInputControls
     private readonly BoundKeys bound;
     private readonly IAnnouncer speech;
     private readonly ScopedKey press;
+    private readonly ScopedKey padPress;
 
     /// <param name="help">The help key, which tells where the player is and says the mod's keys there.</param>
     /// <param name="screens">Each screen's game keys, screens of their own and places alike.</param>
     /// <param name="bound">The game's bindings now.</param>
     /// <param name="speech">Where the line is said.</param>
     /// <param name="key">The key's binding, read on each read; 0 for none.</param>
+    /// <param name="hold">The pad chord's held buttons, read on each read; 0 or omitted for no chord.</param>
+    /// <param name="button">The chord's last button, hidden from the game while the chord is held (#1787).</param>
     public ScreenKeys(
-        KeyHelp help, IReadOnlyList<ScreenKeysEntry> screens, BoundKeys bound, IAnnouncer speech, Func<int> key)
+        KeyHelp help, IReadOnlyList<ScreenKeysEntry> screens, BoundKeys bound, IAnnouncer speech, Func<int> key,
+        Func<int>? hold = null, Func<int>? button = null)
     {
         ArgumentNullException.ThrowIfNull(help);
         ArgumentNullException.ThrowIfNull(screens);
@@ -77,10 +81,16 @@ public sealed class ScreenKeys : IInputControls
         this.screens = screens;
         this.bound = bound;
         this.speech = speech;
+        var held = hold ?? (() => 0);
+        var last = button ?? (() => 0);
         press = new ScopedKey(() => 0, key, () => true, Speak);
+        // The chord works outside the mod's settings menu only: there B is the menu's own close button (#1787).
+        padPress = new ScopedKey(
+            () => held() is var h && last() is var b && h != 0 && b != 0 ? h | b : 0, () => 0,
+            () => !help.Where().HasFlag(KeyPlaces.SettingsMenu), Speak, hide: last);
     }
 
-    public int Pad(int pad, int buttons, bool made) => press.Pad(pad, buttons, made);
+    public int Pad(int pad, int buttons, bool made) => padPress.Pad(pad, buttons, made);
 
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys) => press.Keys(keys);
 

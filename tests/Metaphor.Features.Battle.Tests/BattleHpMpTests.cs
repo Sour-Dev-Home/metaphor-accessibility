@@ -53,6 +53,21 @@ public sealed class BattleHpMpTests
         Assert.True(announcer.Said.Single().Interrupt);
     }
 
+    // #1787: LT and RT with D-pad Right says the same, the D-pad button hidden and the triggers left to the hold.
+    [Fact]
+    public void TheTriggersWithDpadRightSayTheHpAndMp()
+    {
+        const int triggers = 0x0100 | 0x0200;
+        const int right = 0x0020;
+        party.Now = [new PartyMember(0, 3, 89, 120, 30)];
+
+        Assert.Equal(right, key.Pad(0, right, made: true));
+        key.Pad(0, triggers, made: true);
+        Assert.Equal(triggers, key.Pad(0, triggers | right, made: true));
+
+        Assert.Equal("Rowan 89 of 120 HP, 30 MP", announcer.Said.Single().Text);
+    }
+
     [Fact]
     public void AnUnreadMpIsLeftOut()
     {

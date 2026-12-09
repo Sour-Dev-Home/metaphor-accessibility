@@ -98,6 +98,32 @@ public sealed class DescriptionFlagsTests
         Assert.Equal(0x1234, key.Pad(0, 0x1234, made: true));
     }
 
+    // #1787: LT and RT with A by default, a press per chord, hidden while held; off, it reaches the game.
+    [Fact]
+    public void ThePadChordPressesOnceAPressAndHidesItself()
+    {
+        const int triggers = 0x0100 | 0x0200;
+        const int a = 0x4000;
+        var presses = 0;
+        var on = true;
+        var key = new DescriptionFlagKey(() => 0x38, () => presses++)
+        {
+            On = () => on,
+            Buttons = () => DescriptionFlagKey.ButtonsBinding.Default,
+        };
+
+        Assert.Equal(a, key.Pad(0, a, made: true));
+        key.Pad(0, triggers, made: true);
+        Assert.Equal(triggers, key.Pad(0, triggers | a, made: true));
+        key.Pad(0, triggers | a, made: true);
+        Assert.Equal(1, presses);
+
+        on = false;
+        key.Pad(0, triggers, made: true);
+        Assert.Equal(triggers | a, key.Pad(0, triggers | a, made: true));
+        Assert.Equal(1, presses);
+    }
+
     [Fact]
     public void OffTheKeyReachesTheGameAndPressesNothing()
     {

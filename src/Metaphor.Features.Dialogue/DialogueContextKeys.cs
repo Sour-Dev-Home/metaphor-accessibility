@@ -62,9 +62,17 @@ public sealed record DialogueKeyBindings(
 {
     /// <summary><c>P</c>, <c>O</c> and <c>U</c> (<c>VK_P</c> 0x50, <c>VK_O</c> 0x4F, <c>VK_U</c> 0x55), keys no other
     /// mod control uses in dialogue (the field's area and objective keys are P and O, in free roam only); that the game binds none of them in dialogue is <c>[NEEDS VERIFICATION]</c> (no source records
-    /// its keyboard defaults). No pad button: in dialogue the game uses the face buttons and shoulders, and the mod
-    /// <c>X</c> and <c>LB</c> + <c>RB</c> (ADR 0023: never a button the game uses on that screen).</summary>
-    public static DialogueKeyBindings Default { get; } = new(0x50, 0x4F, 0x55, 0, 0, 0);
+    /// its keyboard defaults). On the pad (#1787): LT and RT held, then D-pad Down to stop, Left for who and Up for the
+    /// line (<c>0x0100</c>, <c>0x0200</c>, <c>0x0040</c>, <c>0x0080</c>, <c>0x0010</c>,
+    /// docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, build 548ddc95). In dialogue the game uses the face
+    /// buttons and shoulders, and the mod <c>X</c>, <c>R3</c> and <c>LB</c> + <c>RB</c>, so a single button is out
+    /// (ADR 0023); the triggers are the mod's settings and help layer, held back from the game while a chord forms (the
+    /// menus' shoulder hold), and only the held chord's D-pad button is hidden, so the D-pad alone still reaches the game.
+    /// </summary>
+    public static DialogueKeyBindings Default { get; } = new(0x50, 0x4F, 0x55, Triggers | 0x0040, Triggers | 0x0080,
+        Triggers | 0x0010);
+
+    private const int Triggers = 0x0100 | 0x0200;
 
     /// <summary>The bindings the settings file's <c>keys.dialogue</c> object names (#661), each missing or unusable
     /// one the default.</summary>
@@ -139,10 +147,17 @@ public sealed class DialogueContextKeys : IWindowInputControls
             return buttons;
         }
         var bindings = liveBindings();
-        var hidden = Read(
-            pad, stopHeld.Holds(buttons, bindings.StopButtons), speakerHeld.Holds(buttons, bindings.SpeakerButtons),
-            lineHeld.Holds(buttons, bindings.LineButtons));
-        return hidden ? buttons & ~(bindings.StopButtons | bindings.SpeakerButtons | bindings.LineButtons) : buttons;
+        var stopNow = stopHeld.Holds(buttons, bindings.StopButtons);
+        var speakerNow = speakerHeld.Holds(buttons, bindings.SpeakerButtons);
+        var lineNow = lineHeld.Holds(buttons, bindings.LineButtons);
+        var hidden = Read(pad, stopNow, speakerNow, lineNow);
+        // Only a chord held is hidden (#1787), so a D-pad button alone still reaches the game (a reply choice has a
+        // cursor, docs/raw-sources/select-window-reply-choice-2026-11-20.md; that the D-pad moves it is
+        // [NEEDS VERIFICATION]); and not the triggers, held back
+        // while the chord forms, so the game never sees one let go.
+        var held = (stopNow ? bindings.StopButtons : 0) | (speakerNow ? bindings.SpeakerButtons : 0) |
+            (lineNow ? bindings.LineButtons : 0);
+        return hidden ? buttons & ~(held & ~ShoulderTaps.Triggers) : buttons;
     }
 
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)

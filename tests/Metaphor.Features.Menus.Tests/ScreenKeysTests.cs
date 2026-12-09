@@ -57,6 +57,32 @@ public sealed class ScreenKeysTests
         Assert.StartsWith("Game keys in the field. Move: W, A, S and D. Talk or check: E. Map: M.", said.Said[0].Text);
     }
 
+    // #1787: LT and RT held, then B, says the same; B is hidden while held, and alone reaches the game.
+    [Fact]
+    public void TheTriggersWithBSayTheScreensKeys()
+    {
+        const int triggers = 0x0100 | 0x0200;
+        const int b = 0x2000;
+        var screenKeys = new ScreenKeys(
+            Help(), [new(KeyPlaces.Field, GamePrompts.Field)], bound, said, () => F11,
+            () => MenuKeys.ChordButtons.Default, () => MenuKeys.ScreenKeysButton.Default);
+
+        Assert.Equal(b, screenKeys.Pad(0, b, made: true));
+        screenKeys.Pad(0, triggers, made: true);
+        Assert.Equal(triggers, screenKeys.Pad(0, triggers | b, made: true));
+
+        Assert.StartsWith("Game keys in the field.", Assert.Single(said.Said).Text);
+
+        // In the mod's settings menu B is the menu's own close button: the chord does nothing and hides nothing.
+        places = KeyPlaces.SettingsMenu;
+        var inMenu = new ScreenKeys(
+            Help(), [new(KeyPlaces.Field, GamePrompts.Field)], bound, said, () => F11,
+            () => MenuKeys.ChordButtons.Default, () => MenuKeys.ScreenKeysButton.Default);
+        inMenu.Pad(0, triggers, made: true);
+        Assert.Equal(triggers | b, inMenu.Pad(0, triggers | b, made: true));
+        Assert.Single(said.Said);
+    }
+
     [Fact]
     public void AScreenOfItsOwnComesBeforeItsPlace()
     {

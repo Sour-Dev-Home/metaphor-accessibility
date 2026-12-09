@@ -152,16 +152,51 @@ public sealed class DialogueContextKeysTests
         Assert.Empty(said.Said);
     }
 
+    private const int Triggers = 0x0100 | 0x0200;
+    private const int DpadUp = 0x0010;
+    private const int DpadDown = 0x0040;
+    private const int DpadLeft = 0x0080;
+
+    // #1787: LT and RT held, then D-pad Down, Left or Up, stop, say who and say the line; only the chord held is hidden.
     [Fact]
-    public void NoPadButtonIsBoundByDefault()
+    public void TheTriggersWithTheDpadStopSayWhoAndSayTheLine()
+    {
+        keys.WindowRead(Message);
+        line.Record("Gallica", "A line.");
+        keys.Pad(0, Triggers, made: true);
+
+        Assert.Equal(Triggers, keys.Pad(0, Triggers | DpadLeft, made: true));
+        keys.Pad(0, Triggers, made: true);
+        keys.Pad(0, Triggers | DpadUp, made: true);
+        keys.Pad(0, Triggers, made: true);
+        keys.Pad(0, Triggers | DpadDown, made: true);
+
+        Assert.Equal([Said("Gallica"), Said("A line.")], said.Said);
+        Assert.Equal(1, stops);
+    }
+
+    [Fact]
+    public void TheDpadAloneStillReachesTheGameInDialogue()
     {
         keys.WindowRead(Message);
         line.Record("Gallica", "A line.");
 
-        var handed = keys.Pad(0, 0xFFFF, made: true);
-
-        Assert.Equal(0xFFFF, handed);
+        Assert.Equal(DpadUp, keys.Pad(0, DpadUp, made: true));
+        Assert.Equal(DpadDown, keys.Pad(0, DpadDown, made: true));
+        Assert.Equal(DpadLeft | 0x0100, keys.Pad(0, DpadLeft | 0x0100, made: true));
         Assert.Empty(said.Said);
+    }
+
+    // A held chord hides only its own D-pad button, never the triggers or a button outside it.
+    [Fact]
+    public void AHeldChordHidesOnlyItsOwnDpadButton()
+    {
+        const int dpadRight = 0x0020;
+        keys.WindowRead(Message);
+        keys.Pad(0, Triggers, made: true);
+
+        Assert.Equal(Triggers | dpadRight, keys.Pad(0, Triggers | DpadDown | dpadRight, made: true));
+        Assert.Equal(1, stops);
     }
 
     [Fact]

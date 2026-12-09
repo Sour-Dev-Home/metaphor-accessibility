@@ -12,11 +12,14 @@ namespace Metaphor.Features.Menus;
 /// field's (<c>FieldBindings</c>): LB <c>0x0400</c>, D-pad Down <c>0x0040</c> and Up <c>0x0010</c> in the game's mask
 /// (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md). Whether the travel map uses LB itself is
 /// [NEEDS VERIFICATION]. The objective key (#1593) is O, as in the field: the field's keys don't work on the travel
-/// map, so they don't meet; whether the game uses O there is [NEEDS VERIFICATION]. Keyboard only; 0 for none.</remarks>
+/// map, so they don't meet; whether the game uses O there is [NEEDS VERIFICATION]. On the pad the objective is the hold
+/// buttons with Menu (<c>0x0008</c>, same source), as the field's objective chord (#1787): no other mod chord in a menu
+/// is LB with Menu, and Menu is hidden from the game while the chord is held on the map. 0 for none.</remarks>
 public sealed record TravelMapBindings(
-    int NextKey, int PreviousKey, int HoldButtons, int NextButton, int PreviousButton, int ObjectiveKey = 0x4F)
+    int NextKey, int PreviousKey, int HoldButtons, int NextButton, int PreviousButton, int ObjectiveKey = 0x4F,
+    int ObjectiveButton = 0x0008)
 {
-    /// <summary>U and Y, and LB with D-pad Down and Up; O for the objective.</summary>
+    /// <summary>U and Y, and LB with D-pad Down and Up; O, and LB with Menu, for the objective.</summary>
     public static TravelMapBindings Default { get; } = new(0x55, 0x59, 0x0400, 0x0040, 0x0010);
 
     /// <summary>The bindings the settings file names, each missing or unusable one the default.</summary>
@@ -26,7 +29,8 @@ public sealed record TravelMapBindings(
         return new(
             MenuKeys.TravelMapNextKey.From(settings), MenuKeys.TravelMapPreviousKey.From(settings),
             MenuKeys.TravelMapHoldButtons.From(settings), MenuKeys.TravelMapNextButton.From(settings),
-            MenuKeys.TravelMapPreviousButton.From(settings), MenuKeys.TravelMapObjectiveKey.From(settings));
+            MenuKeys.TravelMapPreviousButton.From(settings), MenuKeys.TravelMapObjectiveKey.From(settings),
+            MenuKeys.TravelMapObjectiveButton.From(settings));
     }
 }
 
@@ -67,8 +71,12 @@ public sealed class TravelMapKeys(ISteppedList list, Func<TravelMapBindings> bin
         var chord = now.HoldButtons != 0 && (buttons & now.HoldButtons) == now.HoldButtons;
         var nextHeld = chord && now.NextButton != 0 && (buttons & now.NextButton) == now.NextButton;
         var previousHeld = chord && now.PreviousButton != 0 && (buttons & now.PreviousButton) == now.PreviousButton;
+        var objectiveHeld = chord && now.ObjectiveButton != 0 &&
+            (buttons & now.ObjectiveButton) == now.ObjectiveButton;
         var kept = Read(pad, nextHeld, previousHeld);
-        return kept ? buttons & ~((nextHeld ? now.NextButton : 0) | (previousHeld ? now.PreviousButton : 0)) : buttons;
+        var objectiveKept = Objective(pad, objectiveHeld);
+        return buttons & ~((kept && nextHeld ? now.NextButton : 0) | (kept && previousHeld ? now.PreviousButton : 0) |
+            (objectiveKept ? now.ObjectiveButton : 0));
     }
 
     public IReadOnlyList<int> Keys(IReadOnlyList<int> keys)
@@ -79,20 +87,20 @@ public sealed class TravelMapKeys(ISteppedList list, Func<TravelMapBindings> bin
         var previousHeld = now.PreviousKey != 0 && keys.Contains(now.PreviousKey);
         var objectiveHeld = now.ObjectiveKey != 0 && keys.Contains(now.ObjectiveKey);
         var kept = Read(KeyPress.KeyboardSource, nextHeld, previousHeld);
-        var objectiveKept = Objective(objectiveHeld);
+        var objectiveKept = Objective(KeyPress.KeyboardSource, objectiveHeld);
         return kept || objectiveKept
             ? [.. keys.Where(key => !(kept && nextHeld && key == now.NextKey) &&
                 !(kept && previousHeld && key == now.PreviousKey) && !(objectiveKept && key == now.ObjectiveKey))]
             : keys;
     }
 
-    // As Read, for the objective key (#1593).
-    private bool Objective(bool held)
+    // As Read, for the objective key (#1593) and chord (#1787).
+    private bool Objective(int source, bool held)
     {
         bool pressed;
         lock (gate)
         {
-            pressed = objective.Update(KeyPress.KeyboardSource, held);
+            pressed = objective.Update(source, held);
         }
         if (!held)
         {

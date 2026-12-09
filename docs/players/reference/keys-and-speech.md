@@ -25,20 +25,20 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | What it does | Keyboard | Controller | When it works |
 |---|---|---|---|
 | Repeat the last dialogue line in full | `R` | `X` | A dialogue window is open |
-| Stop the speech (testing) | `P` | none | A dialogue window is open |
-| Say who is speaking, even with the reader off (testing) | `O` | none | A dialogue window is open |
-| Say the line on screen, without its speaker, even with the reader off (testing) | `U` | none | A dialogue window is open |
+| Stop the speech (testing) | `P` | `LT` and `RT` held, then D-pad `Down` | A dialogue window is open |
+| Say who is speaking, even with the reader off (testing) | `O` | `LT` and `RT` held, then D-pad `Left` | A dialogue window is open |
+| Say the line on screen, without its speaker, even with the reader off (testing) | `U` | `LT` and `RT` held, then D-pad `Up` | A dialogue window is open |
 | Turn the mod's speech on or off | `T` | `LB` and `RB` held together | A dialogue window or a menu is open |
-| Say what is near, nearest first | `N` | none | Walking in the field |
-| Guide you to the current objective | `O` | none | Walking in the field |
-| Say the nearest thing ahead, left, right and behind | `U` | none | Walking in the field |
+| Say what is near, nearest first | `N` | `LB` held, then `L3` | Walking in the field |
+| Guide you to the current objective | `O` | `LB` held, then `Menu` | Walking in the field |
+| Say the nearest thing ahead, left, right and behind | `U` | `RB` held, then `R3` | Walking in the field |
 | Step to the next thing on that list | `K` | `LB` held, then D-pad `Down` | Walking in the field |
 | Step to the previous thing | `J` | `LB` held, then D-pad `Up` | Walking in the field |
 | Say where you are | `L` | `LB` held, then D-pad `Left` | Walking in the field |
-| Describe the area | `P` | none | Walking in the field |
+| Describe the area | `P` | `LB` held, then `View` | Walking in the field |
 | Guide you to a nearby thing with a beep | `Y` | `LB` held, then D-pad `Right` | Walking in the field |
 | Walk you to the thing you picked on the nearby list (testing) | `H` | `Y`, with `LB` held | Walking in the field |
-| Next or previous nearby category | `]` and `[` | none yet | Walking in the field |
+| Next or previous nearby category | `]` and `[` | `RB` held, then D-pad `Down` and `Up` | Walking in the field |
 | Hold to hear the sonar in held mode (testing) | `Z` held | `LB` held, then `X` | Walking in the field |
 | Turn the sonar on or off, saying "Sonar on" or "Sonar off" (testing) | `End` | `LB` held, then `B` | Walking in the field |
 | Reload the navigation sound files (testing) | `F5` | none | Walking in the field |
@@ -48,22 +48,22 @@ it. `[NEEDS VERIFICATION]` By ear: `Ctrl` with NVDA on, and with the fallback vo
 | Read more of the focused menu entry | `F3` | Right stick press (`R3`) | A menu is open |
 | Read back the name you typed | `F4` | `R3` | The name entry screen |
 | Jump the pin to the next or previous place, nearest first (testing) | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The travel map |
-| Jump the pin to the objective's place, or the next objective's when this one has no map (testing) | `O` | None | The travel map |
+| Jump the pin to the objective's place, or the next objective's when this one has no map (testing) | `O` | `LB` held, then `Menu` | The travel map |
 | Jump the cursor to the next or previous archetype, in tree order (testing) | `U` and `Y` | `LB` held, then D-pad `Down` and `Up` | The Archetype Tree |
 | Say each party member's HP and the enemies hit so far | `B` | `L3` | In a battle |
 | Step to the next enemy and say its HP; with `battleEnemyList` on, say the targeted enemy's HP, place and affinities | `K` | `LB` held, then D-pad `Down` | In a battle |
 | Step to the previous enemy | `J` | `LB` held, then D-pad `Left` | In a battle |
 | Say every enemy's HP in one line | `L` | `LB` held, then D-pad `Right` | In a battle |
-| Say the party's HP and MP (testing) | `M` | none yet | In a battle |
-| Say what the enemy looks like (testing) | `I` | none yet | In a battle |
+| Say the party's HP and MP (testing) | `M` | `LT` and `RT` held, then D-pad `Right` | In a battle |
+| Say what the enemy looks like (testing) | `I` | `LB` held, then `Y` | In a battle |
 | Say party member 1, 2, 3 or 4, by party slot (testing) | `1`, `2`, `3` and `4` held; a tap of `1` to `3` is the game's | `LB` held, then `X`, `A`, `B` and `Menu` | In a battle |
 | Change what the party member keys say: everything, HP only, MP only, ailments only (testing) | `'` for the next, `;` for the one before | `LB` held, then `View` for the next | In a battle |
 | Say the command wheel's commands and their keys | `F6` | `LB` held, then D-pad `Up`; or hold `R3` | In a battle |
-| Flag the last scene description: too long, wrong, missing something ([flag key](#flag-key-report-a-scene-description-testing)) (testing) | `8` | none | During or up to 30 seconds after a scene description |
+| Flag the last scene description: too long, wrong, missing something ([flag key](#flag-key-report-a-scene-description-testing)) (testing) | `8` | `LT` and `RT` held, then `A` | During or up to 30 seconds after a scene description |
 | Note a moment for your report ([mark key](#mark-key-note-a-moment-for-your-report)) | `F8` | Hold `View` and `Menu` together for 1 second | Anywhere in the game |
 | Open or close the mod's settings ([settings menu](#settings-menu-change-a-setting-by-ear)) | `F2` | `LT` and `RT` held, then `View` | Anywhere in the game |
 | Say the mod's keys that work here (testing) | `F1` | `LT` and `RT` held, then `Y` | Anywhere in the game |
-| Say the game's keys for this screen, with your bindings, then the mod's (testing) | `F11` | none yet | Anywhere in the game |
+| Say the game's keys for this screen, with your bindings, then the mod's (testing) | `F11` | `LT` and `RT` held, then `B`, except in the mod's settings menu, where `B` closes it | Anywhere in the game |
 
 The screen keys (`F11`) know chapter 1's screens: the field, a battle, dialogue, the main menu, the game's settings, the
 travel map, the name entry and any other menu. The game's keys for the field, a battle and dialogue come from the

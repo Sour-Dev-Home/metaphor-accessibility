@@ -20,6 +20,6 @@ internal static class ArchetypeTreeListWiring
         context.Provide(list);
         context.AddControls(settings.Input(
             MenusFeature.ArchetypeTreeList,
-            new TravelMapKeys(list, () => TravelMapBindings.From(settings.Current) with { ObjectiveKey = 0 })));
+            new TravelMapKeys(list, () => TravelMapBindings.From(settings.Current) with { ObjectiveKey = 0, ObjectiveButton = 0 })));
     }
 }

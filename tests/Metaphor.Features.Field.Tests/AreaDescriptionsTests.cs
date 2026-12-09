@@ -40,6 +40,34 @@ public sealed class AreaDescriptionsTests
         Assert.Empty(handed);
     }
 
+    // #1787: the field's hold (LB) with View says it too, once per press, View hidden while held; View alone is the
+    // game's, and so is the chord outside free roam.
+    [Fact]
+    public void LbWithViewSaysTheDescriptionAndHidesView()
+    {
+        const int lb = 0x0400;
+        const int view = 0x0001;
+        field.Map = 137;
+        var control = new AreaDescriptionControl(
+            field, announcer, on.Contains, () => KeyP, AreaDescriptions.Parse(OneMap), _ => null)
+        {
+            Hold = () => FieldBindings.Default.HoldButtons,
+            Button = () => FieldBindings.Default.AreaButton,
+        };
+
+        Assert.Equal(view, control.Pad(0, view, made: true));
+        control.Pad(0, lb, made: true);
+        Assert.Equal(lb, control.Pad(0, lb | view, made: true));
+        control.Pad(0, lb | view, made: true);
+
+        Assert.Equal(["A wide plaza, an inn to the north."], Said());
+
+        field.Roaming = false;
+        control.Pad(0, lb, made: true);
+        Assert.Equal(lb | view, control.Pad(0, lb | view, made: true));
+        Assert.Single(Said());
+    }
+
     [Fact]
     public void AMapWithAnEmptyDescriptionFallsBackToThePlaceName()
     {

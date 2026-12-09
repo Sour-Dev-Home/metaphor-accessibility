@@ -14,7 +14,8 @@ internal static class ScreenKeysWiring
             context.Find<NameEntrySpeech>, context.Find<TravelMapList>, () => screens.CurrentClass);
         var screenKeys = new ScreenKeys(
             help, entries, context.BoundKeys, context.Output(MenusFeature.ScreenKeys).Now,
-            () => MenuKeys.ScreenKeysKey.From(settings.Current));
+            () => MenuKeys.ScreenKeysKey.From(settings.Current), () => MenuKeys.ChordButtons.From(settings.Current),
+            () => MenuKeys.ScreenKeysButton.From(settings.Current));
         // As the help key, it leaves each read to the menu while a key row waits (#1166), so F11 can be bound.
         context.AddControls(settings.Input(
             MenusFeature.ScreenKeys, new RebindingPause(screenKeys, () => settingsMenu.TakesEveryKey)));

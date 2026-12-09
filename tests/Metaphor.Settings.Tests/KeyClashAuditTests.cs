@@ -153,6 +153,61 @@ public sealed class KeyClashAuditTests
         Assert.True(clashes.Count == 0, string.Join("; ", clashes));
     }
 
+    // #1787: the keys with no pad binding of their own, by setting path, and why. Every other player action has a pad
+    // button or chord, so a pad-only player reaches it (the maintainer's rule on #1787).
+    private static readonly Dictionary<string, string> KeyOnly = new()
+    {
+        ["field.reloadSoundsKey"] = "A dev aid for sound designers: reloads the navigation sound files (#1787 allows it).",
+        ["field.cursorKey"] = "Held for the arrow keys; on the pad the cursor is LB held with the right stick, a stick.",
+        ["battle.partyDetailPreviousKey"] = "The detail before in a cycle of four: the pad's next (LB with View) " +
+            "reaches every detail, and the battle's LB layer has no button left.",
+    };
+
+    [Fact]
+    public void EveryPlayerActionWithAKeyHasAPadBinding()
+    {
+        var padded = Active.Where(entry => PadMask(entry.Key) != 0).ToList();
+        var missing = Active
+            .Where(entry => entry.Key.Key is { Default: not 0 })
+            .Where(entry => PadMask(entry.Key) == 0 && !padded.Any(other =>
+                other.Key.Does == entry.Key.Does && KeyClashes.Overlap(other.Places, entry.Places)))
+            .Select(entry => $"{entry.Key.Key!.Group}.{entry.Key.Key.Name}")
+            .Where(path => !KeyOnly.ContainsKey(path))
+            .Distinct()
+            .ToList();
+
+        Assert.True(missing.Count == 0, "No pad binding: " + string.Join(", ", missing));
+    }
+
+    // The mod's settings menu's own pad buttons (KeyRebinding.SettingsMenuButtons): A, B, X, the D-pad, the shoulders
+    // and the triggers. A pad binding that works in the settings menu may hold the triggers but must end on another
+    // button, or F2 refuses to reset it and the menu takes the press (#1787's review: LT+RT+B closed the menu).
+    private const int SettingsMenuButtons = 0x4000 | 0x2000 | 0x8000 | 0x0010 | 0x0040 | 0x0080 | 0x0020 | 0x0400 |
+        0x0800 | 0x0100 | 0x0200;
+
+    [Fact]
+    public void NoPadBindingInTheSettingsMenuEndsOnOneOfItsOwnButtons()
+    {
+        var taken = Active
+            .Where(entry => entry.Places.HasFlag(KeyPlaces.SettingsMenu) && entry.Key.Button is { Default: not 0 })
+            .Where(entry => (entry.Key.Button!.Default & ~ShoulderTaps.Triggers & SettingsMenuButtons) != 0)
+            .Select(entry => $"{entry.Key.Button!.Group}.{entry.Key.Button.Name}")
+            .ToList();
+
+        Assert.True(taken.Count == 0, string.Join(", ", taken));
+    }
+
+    // The allowlist is only keys still without a pad binding.
+    [Fact]
+    public void EveryKeyOnlyActionStillHasNoPadBinding()
+    {
+        var keyOnly = Active.Where(entry => entry.Key.Key is not null && PadMask(entry.Key) == 0)
+            .Select(entry => $"{entry.Key.Key!.Group}.{entry.Key.Key.Name}")
+            .ToHashSet();
+
+        Assert.All(KeyOnly.Keys, path => Assert.Contains(path, keyOnly));
+    }
+
     // Number keys are the ones the maintainer reached for by mistake (run 3, 2026-12-05); every one the mod binds is
     // listed here with its note, so a new one fails until it is seen.
     [Fact]

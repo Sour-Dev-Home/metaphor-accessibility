@@ -68,7 +68,12 @@ public sealed class BattleEnemyHp
                 Chord(bindings, b => b.EnemyNextButton, scene, Next),
                 Chord(bindings, b => b.EnemyPreviousButton, scene, () => Step(-1))),
             Chord(bindings, b => b.EnemyHpButton, scene, All));
-        Look = new ScopedKey(() => 0, () => bindings().EnemyLookKey, scene.InBattle, LookAt);
+        // The look's chord (#1787): the enemy chords' hold with Y, hiding only Y.
+        Look = new ScopedKey(
+            () => bindings() is var b && b.EnemyLookButton != 0 && b.EnemyHoldButtons != 0
+                ? b.EnemyHoldButtons | b.EnemyLookButton
+                : 0,
+            () => bindings().EnemyLookKey, scene.InBattle, LookAt, hide: () => bindings().EnemyLookButton);
     }
 
     /// <summary>The look key, I by default (#699): says what <see cref="Looks"/> gives for the enemy the next and
@@ -91,6 +96,14 @@ public sealed class BattleEnemyHp
         var b = bindings();
         var bound = b.EnemyHpButton != 0 || b.EnemyNextButton != 0 || b.EnemyPreviousButton != 0;
         return bound && scene.InBattle() ? b.EnemyHoldButtons : 0;
+    }
+
+    /// <summary>The look chord's hold for the shoulder taps (#1787): in a battle, the hold buttons while the look's
+    /// button is bound, so LB doesn't open Tactics before the chord forms; 0 outside one.</summary>
+    public int HeldLookShoulders()
+    {
+        var b = bindings();
+        return b.EnemyLookButton != 0 && scene.InBattle() ? b.EnemyHoldButtons & ShoulderTaps.Holdable : 0;
     }
 
     // The hold buttons with one more, hiding only that one; unbound when that one is.

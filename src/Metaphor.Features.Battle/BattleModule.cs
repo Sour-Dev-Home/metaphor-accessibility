@@ -332,6 +332,11 @@ public sealed class BattleModule : IFeatureModule
             settings.Current.IsOn(BattleFeature.BattleHits) && settings.Current.IsOn(BattleFeature.BattleEnemyPad)
                 ? enemyHp.HeldShoulders()
                 : 0);
+        // The look chord's LB likewise (#1787), behind the look's own setting.
+        context.AddShoulderHold(() =>
+            settings.Current.IsOn(BattleFeature.BattleHits) && settings.Current.IsOn(BattleFeature.BattleEnemyLooks)
+                ? enemyHp.HeldLookShoulders()
+                : 0);
         // R3 likewise, tapped to the game (Auto Battle) unless its hold spoke (#1094).
         context.AddShoulderHold(() =>
             settings.Current.IsOn(BattleFeature.BattleHits) && settings.Current.IsOn(BattleFeature.BattleCommandWheel)

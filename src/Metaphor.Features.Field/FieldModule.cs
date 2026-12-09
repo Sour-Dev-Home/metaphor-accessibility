@@ -322,12 +322,17 @@ public sealed class FieldModule : IFeatureModule
         // take the pad's sticks. Each reads its setting on every read, as the stick reads skip settings.Input's gate.
         context.AddControls(new StickScan(
             field, context.Output(FieldFeature.StickScan).Now, feature => settings.Current.IsOn(feature),
-            () => stickKeys().ScanKey, () => Nearby.RadiusFrom(settings.Current), nearbyNames));
+            () => stickKeys().ScanKey, () => Nearby.RadiusFrom(settings.Current), nearbyNames,
+            () => stickKeys().ScanButtons));
         // The area description key (#698): our hand-written text, built in, else the place's name.
         context.AddControls(new AreaDescriptionControl(
             field, context.Output(FieldFeature.AreaDescription).Now, feature => settings.Current.IsOn(feature),
             () => fieldKeys().AreaKey, AreaDescriptions.Shipped(problem => log?.FieldRead("area descriptions: " + problem)),
-            place.Name));
+            place.Name)
+        {
+            Hold = () => fieldKeys().HoldButtons,
+            Button = () => fieldKeys().AreaButton,
+        });
         var guide = controls;
         autoWalk = new AutoWalk(
             field, () => guide.GuideBearing, context.Output(FieldFeature.AutoWalk).Now,
@@ -367,7 +372,10 @@ public sealed class FieldModule : IFeatureModule
         // LB and RB held back in free roam until let go, so the reader's and the list's chords open no screen (#811),
         // testing.
         var shoulders = new FieldShoulderHold(
-            fieldKeys, settings.Live(s => ReaderBinding.From(s).Buttons), new FreeRoamGate(field));
+            fieldKeys, settings.Live(s => ReaderBinding.From(s).Buttons), new FreeRoamGate(field))
+        {
+            ScanButtons = () => stickKeys().ScanButtons,
+        };
         context.AddShoulderHold(() => settings.Current.IsOn(FieldFeature.ShoulderHold) ? shoulders.Held() : 0);
         context.Provide(place);
         context.Provide(fieldTables);

@@ -388,7 +388,11 @@ public sealed record WalkBindings(int WalkKey, int HoldButtons, int WalkButton);
 /// <param name="WalkKey">The key that starts or stops auto-walk (#184).</param>
 /// <param name="WalkButton">With the field's hold button (<see cref="FieldBindings.HoldButtons"/>): as
 /// <paramref name="WalkKey"/>, or 0 for none.</param>
-public sealed record StickBindings(int ScanKey, int WalkKey, int WalkButton)
+/// <param name="ScanButtons">The pad chord for <paramref name="ScanKey"/>, or 0 for none: RB with R3 (<c>0x0800</c>
+/// and <c>0x0004</c>, docs/raw-sources/pad-and-keyboard-state-2026-11-16.md, build 548ddc95, Steam 18330018), a click
+/// of the stick the RB scan layer pushes (#1787). RB is held back in free roam (FieldShoulderHold), and R3 is no
+/// single-button mod binding in the field; R3 is hidden from the game while the chord is held.</param>
+public sealed record StickBindings(int ScanKey, int WalkKey, int WalkButton, int ScanButtons = 0x0800 | 0x0004)
 {
     /// <summary>U (<c>0x55</c>) to scan, H (<c>0x48</c>) to walk, and Y on the pad (<c>0x1000</c>) with the field's LB:
     /// proposed, the mod's own choices, free among the mod's field keys and within the game's keyboard read of 8 to
@@ -405,6 +409,7 @@ public sealed record StickBindings(int ScanKey, int WalkKey, int WalkButton)
         return new(
             settings.Binding("field", "scanKey", Default.ScanKey),
             settings.Binding("field", "walkKey", Default.WalkKey),
-            settings.Binding("field", "walkButton", Default.WalkButton));
+            settings.Binding("field", "walkButton", Default.WalkButton),
+            settings.Binding("field", "scanButtons", Default.ScanButtons));
     }
 }

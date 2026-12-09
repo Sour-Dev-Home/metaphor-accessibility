@@ -13,7 +13,7 @@ public enum FieldFeature
 
     /// <summary>The nearby list's categories and their keys (#697, #661).</summary>
     [SettingKey("field", "nearbyCategories", "Nearby categories", Order = 2010, Description = "The nearby list's " +
-        "categories: `]` and `[`, or the pad chord if you bind one.")]
+        "categories: `]` and `[`, or `RB` held with D-pad `Down` and `Up`.")]
     NearbyCategories,
 
     /// <summary>"Where am I" (#181).</summary>
