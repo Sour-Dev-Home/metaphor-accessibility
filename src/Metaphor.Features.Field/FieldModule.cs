@@ -47,6 +47,8 @@ public sealed class FieldModule : IFeatureModule
         var log = context.Log;
         var report = context.Report;
         var cleaner = context.Cleaner;
+        // Every timed feature counts by the context's clock: the game's tick count, or a virtual walk's (#1871).
+        var clock = context.Clock;
         // The map and objective tables load from the archive later; until then a place is its lookups alone and a
         // mission its title (#742, #743).
         var fieldTables = new FieldTablesSource();
@@ -59,7 +61,7 @@ public sealed class FieldModule : IFeatureModule
         // text the library holds. Spoken through the reader like the other automatic field speech.
         var mission = new MissionLine(
             context.StoryFlag, missionRows.Read, context.Library, cleaner, context.Output(FieldFeature.WhereAmI).Reader,
-            () => Environment.TickCount64,
+            clock,
             new FreeRoamGate(field), log is null ? null : log.FieldRead, () => fieldTables.Objectives,
             () => settings.Current.IsOn(FieldFeature.WhereAmI),
             // In a story dungeon the box's objective is the dungeon table's row (#1698).
@@ -81,7 +83,7 @@ public sealed class FieldModule : IFeatureModule
         // The navigation sounds take turns (#823): the sonar waits for the beep and a route ping, and the wall tones
         // duck under them. The controls, made below, say whether the beep guides.
         FieldControls? controls = null;
-        var floor = new NavFloor(() => Environment.TickCount64, () => controls?.Guiding == true);
+        var floor = new NavFloor(clock, () => controls?.Guiding == true);
         // The generated navigation sounds (#841) ship as data/sounds/*.wav in the mod folder in two A/B sets (#928),
         // read at start and again on the reload key; a bad file is left out (said in the dev log) and its feature plays
         // the tone instead. Testing.
@@ -119,13 +121,13 @@ public sealed class FieldModule : IFeatureModule
         Func<FieldPose?> listener = () => mapCursor?.Listener();
         var walls = new WallTones(
             field, context.Output(FieldFeature.WallTones).Cues, context.Output(FieldFeature.WallTones).Now,
-            () => Environment.TickCount64, () => settings.Current.IsOn(FieldFeature.WallTones),
+            clock, () => settings.Current.IsOn(FieldFeature.WallTones),
             () => WallLimits.From(settings.Current), edges.For, floor, log is null ? null : log.FieldRead, samples,
             placement, listener, () => WallNoise.From(settings.Current));
         // The noise loops (#1085) are made off the game's threads, ready for when the setting picks noise.
         _ = Task.Run(WallNoise.Warm);
         var routePings = new RoutePings(
-            field, context.Output(FieldFeature.RoutePings).Cues, () => Environment.TickCount64,
+            field, context.Output(FieldFeature.RoutePings).Cues, clock,
             () => settings.Current.IsOn(FieldFeature.RoutePings),
             () => RoutePingLimits.From(settings.Current), routes, floor: floor,
             log: log is null ? null : log.FieldRead, samples: samples, placement: placement, turnDegrees: turnDegrees);
@@ -138,7 +140,7 @@ public sealed class FieldModule : IFeatureModule
         Func<SonarMode> sonarMode = () => (SonarMode)Sonar.ModeLimit.From(settings.Current);
         var sonarSpeech = context.Output(FieldFeature.Sonar).Now;
         var sonar = new Sonar(
-            field, context.Output(FieldFeature.Sonar).Cues, () => Environment.TickCount64,
+            field, context.Output(FieldFeature.Sonar).Cues, clock,
             () => settings.Current.IsOn(FieldFeature.Sonar),
             log is null ? null : log.FieldRead, nearbyNames, floor, samples, placement,
             sonarMode, () => sonarControls?.ChordHeld == true, () => SonarLimits.RangeFrom(settings.Current), listener,
@@ -166,7 +168,7 @@ public sealed class FieldModule : IFeatureModule
             });
         // The thud and its rumble (#915, testing) each behind its own setting; the bump is watched while either is on.
         var blockedBump = new BlockedBump(
-            field, context.Output(FieldFeature.BlockedBump).Cues, () => Environment.TickCount64,
+            field, context.Output(FieldFeature.BlockedBump).Cues, clock,
             () => settings.Current.IsOn(FieldFeature.BlockedBump) || settings.Current.IsOn(FieldFeature.BumpRumble),
             samples, log is null ? null : log.FieldRead, context.Output(FieldFeature.BumpRumble).Rumble);
         // Its settings, the nearby list, its categories, "where am I" and guidance, are read on each read (#661); its
@@ -178,7 +180,7 @@ public sealed class FieldModule : IFeatureModule
         var hudDate = context.Find<IGameCalendar>() is { } calendar
             ? new HudDate(
                 calendar, context.Library, cleaner, context.Output(FieldFeature.HudDate).Reader, new FreeRoamGate(field),
-                () => Environment.TickCount64, log is null ? null : log.FieldRead)
+                clock, log is null ? null : log.FieldRead)
             : null;
         var fieldResult = context.Find<IBattlePurse>() is { } purse
             ? new FieldResult(purse, context.Find<IPartyExp>(), context.Output(FieldFeature.FieldResult).Reader,
@@ -204,13 +206,13 @@ public sealed class FieldModule : IFeatureModule
                 log.FieldRead(line);
                 report?.Note(line);
             },
-            () => Environment.TickCount64, () => FieldTrail.Steps.From(settings.Current) * Nearby.UnitsPerStep);
+            clock, () => FieldTrail.Steps.From(settings.Current) * Nearby.UnitsPerStep);
         controls = new FieldControls(
             fieldKeys, feature => settings.Current.IsOn(feature), field, place,
-            controlsOutput.Now, controlsOutput.Cues, () => Environment.TickCount64, log is null ? null : log.FieldRead,
+            controlsOutput.Now, controlsOutput.Cues, clock, log is null ? null : log.FieldRead,
             nearbyNames,
             // People (#1168) and things to examine (#1406) in it, testing: said through the reach callout's gate.
-            new ReachCallouts(field, context.Output(FieldFeature.Reach).Now, () => Environment.TickCount64,
+            new ReachCallouts(field, context.Output(FieldFeature.Reach).Now, clock,
                 () => settings.Current.IsOn(FieldFeature.PeopleReach),
                 () => settings.Current.IsOn(FieldFeature.ExamineReach), log is null ? null : log.FieldRead)
             {
@@ -219,15 +221,15 @@ public sealed class FieldModule : IFeatureModule
             mission, log is null ? null : context.StoryFlag, routes,
             // Stun callouts (#772), testing: said through their own setting's gate.
             new StunCallouts(
-                field, context.Output(FieldFeature.StunCallouts).Now, () => Environment.TickCount64),
+                field, context.Output(FieldFeature.StunCallouts).Now, clock),
             // The camera-tilt warning (#828), testing; the limits are read on each check.
             new TiltWarning(
-                field, context.Output(FieldFeature.CameraTilt).Now, () => Environment.TickCount64,
+                field, context.Output(FieldFeature.CameraTilt).Now, clock,
                 () => TiltLimits.From(settings.Current), () => context.LastDevice.Current),
             sonar, walls, routePings, objective,
             // Field strike callouts (#696), testing: said through their own setting's gate.
             new FieldStrikes(
-                field, context.Output(FieldFeature.FieldStrikes).Now, () => Environment.TickCount64,
+                field, context.Output(FieldFeature.FieldStrikes).Now, clock,
                 log is null ? null : log.FieldRead)
             {
                 // The Result box after a field defeat (#696), testing: its numbers from the purse and the units' EXP,
@@ -238,7 +240,7 @@ public sealed class FieldModule : IFeatureModule
             // Landmarks (#905), testing: a quiet chime from the nearest named exits, however far.
             // With the music sync (#1615), testing, on the playing music's beat.
             new Landmarks(
-                field, context.Output(FieldFeature.Landmarks).Cues, () => Environment.TickCount64,
+                field, context.Output(FieldFeature.Landmarks).Cues, clock,
                 () => settings.Current.IsOn(FieldFeature.Landmarks), nearbyNames, samples, placement, listener,
                 context.Find<BgmNow>() is { } bgm
                     ? new MusicSync(MusicTracks.Shipped, bgm.Read, () => settings.Current.IsOn(FieldFeature.MusicSync))
@@ -260,7 +262,7 @@ public sealed class FieldModule : IFeatureModule
         // line opened outside free roam is said on a later input read, so it takes the read before the field's.
         var cornerAdvice = new CornerAdvice(
             context.Library, cleaner, context.Output(FieldFeature.CornerAdvice).Reader, new FreeRoamGate(field),
-            () => Environment.TickCount64, log is null ? null : log.FieldRead)
+            clock, log is null ? null : log.FieldRead)
         {
             Wanted = () => settings.Current.IsOn(FieldFeature.CornerAdvice),
             VoicedLines = () => settings.Current.VoicedLines,
@@ -336,7 +338,7 @@ public sealed class FieldModule : IFeatureModule
             field, () => guide.GuideBearing, context.Output(FieldFeature.AutoWalk).Now,
             () => settings.Current.IsOn(FieldFeature.AutoWalk), WalkKeys,
             () => settings.Current.IsOn(FieldFeature.KeyboardWalk) ? MoveKeys.From(settings.Current) : null,
-            start: guide.WalkStart, guiding: () => guide.Guiding, avoid: guide.Replan);
+            start: guide.WalkStart, guiding: () => guide.Guiding, avoid: guide.Replan, clock: clock);
         context.AddControls(autoWalk);
         // The enemy awareness, strike-in-reach and Squad Battle cues and the sight-zone pulse the sonar asks about.
         enemyPulse = EnemyCuesWiring.Register(context, field, samples, edges).Pulse;

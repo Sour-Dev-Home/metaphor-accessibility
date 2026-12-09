@@ -90,6 +90,11 @@ public sealed record GameReads
     /// <summary>Opens the game's archive read-only (#690).</summary>
     public required Func<Stream> OpenArchive { get; init; }
 
+    /// <summary>The milliseconds the field's timed features and the voice clock count by (#1871): the hook layer keeps
+    /// the default,
+    /// <see cref="Environment.TickCount64"/>; a virtual walk of the field steps its own.</summary>
+    public Func<long> Clock { get; init; } = () => Environment.TickCount64;
+
     /// <summary>A key's name for the player's keyboard layout by its virtual-key code, or null (#589).</summary>
     public Func<int, string?> KeyName { get; init; } = _ => null;
 

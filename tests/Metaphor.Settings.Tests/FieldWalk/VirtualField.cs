@@ -1,0 +1,208 @@
+using System.Globalization;
+using System.Text.Json;
+using Metaphor.Composition;
+using Metaphor.Core.Announcements;
+using Metaphor.Core.Cues;
+using Metaphor.Core.Input;
+using Metaphor.Core.Settings;
+using Metaphor.Features.Field;
+
+namespace Metaphor.Settings.Tests.FieldWalk;
+
+/// <summary>A hand-built test map (#1871): the world, its story effects, where the walk starts, the objective rows
+/// and the mod's waypoints for them.</summary>
+/// <param name="World">The maps.</param>
+/// <param name="Flags">The story flags at the start, and what each thing sets.</param>
+/// <param name="Start">Where the walk starts.</param>
+/// <param name="Objectives">The mission table's field objective rows.</param>
+/// <param name="Waypoints">The <c>waypoints.json</c> rows the mod ships for these maps: the map, the objective row and
+/// the spot.</param>
+public sealed record FieldFixture(
+    IWorldModel World, IFlagGraph Flags, Arrival Start, IReadOnlyList<ObjectiveRow>? Objectives = null,
+    IReadOnlyList<(int Map, int Row, float X, float Z)>? Waypoints = null);
+
+/// <summary>The whole mod composed over a <see cref="FakeFieldGame"/> (#1871): the composition the hook layer makes
+/// (ADR 0026), fed the fake's reads, its archive and its message text, with a clock that moves only as the walk does.
+/// Each <see cref="Hold"/> runs input frames through the mod's own <see cref="InputFrame"/> and hands the game what the
+/// mod hands on. What the mod says is in <see cref="Said"/>, its sounds in <see cref="Cues"/>.</summary>
+public sealed class VirtualField : IDisposable
+{
+    /// <summary>One input frame's length: the walk's own choice, not a measure of the game's input rate.</summary>
+    public const int FrameMilliseconds = 20;
+
+    private readonly RecordingAnnouncer announcer = new();
+    private readonly InputFrame frame;
+    private readonly string modFolder;
+    private long now = 100_000;
+
+    private VirtualField(FieldFixture fixture, string settingsFile)
+    {
+        Game = new FakeFieldGame(fixture.World, fixture.Flags, fixture.Start, fixture.Objectives);
+        modFolder = Directory.CreateTempSubdirectory("metaphor-field-walk-").FullName;
+        WriteModData(fixture);
+        var modules = FeatureModules.Create();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load(settingsFile);
+        Composed = ModComposition.Compose(
+            modules,
+            FakeReads.Make(field: Game.Reads) with
+            {
+                StoryFlag = Game.StoryFlag,
+                OpenArchive = Game.OpenArchive,
+                Clock = () => now,
+            },
+            new StoppableAnnouncer(announcer, () => { }), Cues, settings, report: null, log: null, modFolder);
+        // As the hook layer does once its hooks are in: the field tables load from the archive (ModEntryPoint), and the
+        // game compiles its message files as it goes.
+        var tables = Composed.Context.Find<FieldTablesSource>() ?? throw new InvalidOperationException("no field tables");
+        tables.LoadInBackground(Game.OpenArchive, _ => { }).Wait();
+        foreach (var file in Game.MessageFiles())
+        {
+            Composed.Events.Compiled(file);
+        }
+        frame = new InputFrame(
+            new NoWindow(), Composed.Screens, Composed.Context.Controls, watcher: null, padWatcher: null,
+            Composed.LastDevice, block: Composed.Context.Find<IInputBlock>());
+    }
+
+    /// <summary>The fake game.</summary>
+    public FakeFieldGame Game { get; }
+
+    /// <summary>The composed mod.</summary>
+    public ComposedMod Composed { get; }
+
+    /// <summary>Every line the mod said, in order.</summary>
+    public IReadOnlyList<Announcement> Said => announcer.Said;
+
+    /// <summary>Every sound the mod played or held, in order.</summary>
+    public RecordedCues Cues { get; } = new();
+
+    /// <summary>The milliseconds the walk has run.</summary>
+    public long Now => now;
+
+    /// <summary>The mod over <paramref name="fixture"/>, its settings <paramref name="settingsFile"/> (the defaults
+    /// unless given).</summary>
+    public static VirtualField Start(FieldFixture fixture, string settingsFile = "{}") => new(fixture, settingsFile);
+
+    /// <summary>Holds <paramref name="keys"/> for <paramref name="milliseconds"/>, frame by frame: the mod's controls
+    /// take each read, and the game gets the keys they hand on.</summary>
+    public void Hold(int milliseconds, params int[] keys)
+    {
+        for (var left = milliseconds; left > 0; left -= FrameMilliseconds)
+        {
+            now += FrameMilliseconds;
+            var handed = frame.Keys(keys).Keys;
+            Game.Frame(handed, FrameMilliseconds);
+        }
+    }
+
+    /// <summary>Presses <paramref name="key"/> once: a frame with it held, then one with it let go.</summary>
+    public void Press(int key)
+    {
+        Hold(FrameMilliseconds, key);
+        Hold(FrameMilliseconds);
+    }
+
+    /// <summary>Lets <paramref name="milliseconds"/> pass with no key held.</summary>
+    public void Wait(int milliseconds) => Hold(milliseconds);
+
+    /// <summary>The lines said from line <paramref name="from"/> on, as text.</summary>
+    public IReadOnlyList<string> SaidSince(int from) => [.. Said.Skip(from).Select(line => line.Text)];
+
+    public void Dispose()
+    {
+        Composed.SpeechTiming.Dispose();
+        Directory.Delete(modFolder, recursive: true);
+    }
+
+    // The mod's own data for the fixture: a names-table file per map for its exits and things to examine
+    // (data/names/<map>.json, docs/contributors/how-to/name-a-nearby-thing.md), and the waypoints
+    // (data/objectives/waypoints.json).
+    private void WriteModData(FieldFixture fixture)
+    {
+        var names = Directory.CreateDirectory(Path.Combine(modFolder, "data", "names")).FullName;
+        foreach (var map in fixture.World.Maps)
+        {
+            var rows = map.Things
+                .Where(thing => thing is { Kind: ThingKind.Exit or ThingKind.Examine, Name: not null })
+                .ToDictionary(
+                    thing => thing.Id,
+                    thing => new { name = thing.Name, kind = thing.Kind == ThingKind.Exit ? "exit" : "examine" });
+            if (rows.Count > 0)
+            {
+                File.WriteAllText(
+                    Path.Combine(names, map.Id.ToString(CultureInfo.InvariantCulture) + ".json"),
+                    JsonSerializer.Serialize(new { map = map.Id, objects = rows }));
+            }
+        }
+        var objectives = Directory.CreateDirectory(Path.Combine(modFolder, "data", "objectives")).FullName;
+        var waypoints = (fixture.Waypoints ?? []).Select(point =>
+        {
+            var map = fixture.World.Map(point.Map) ?? throw new InvalidOperationException($"no map {point.Map}");
+            return new { field = MapIconPoints.FieldName(map.FileA, map.FileB), row = point.Row, x = point.X, z = point.Z };
+        });
+        File.WriteAllText(Path.Combine(objectives, "waypoints.json"), JsonSerializer.Serialize(new { waypoints }));
+    }
+
+    // No dialogue window and no menu: the field's idle scene.
+    private sealed class NoWindow : IGameInputState
+    {
+        public long? DialogueWindow() => null;
+
+        public bool MenusOpen() => false;
+    }
+}
+
+/// <summary>The sounds the mod played and held, in order.</summary>
+public sealed class RecordedCues : ICuePlayer
+{
+    private readonly Lock gate = new();
+    private readonly List<(ToneChannel? Channel, HeldTone? Tone, Cue? Played)> calls = [];
+
+    /// <summary>Each tone held on <paramref name="channel"/>, in order.</summary>
+    public IReadOnlyList<HeldTone> Held(ToneChannel channel)
+    {
+        lock (gate)
+        {
+            return [.. calls.Where(call => call.Channel == channel && call.Tone is not null).Select(call => call.Tone!.Value)];
+        }
+    }
+
+    /// <summary>How many calls have been made, to look only at later ones.</summary>
+    public int Count
+    {
+        get
+        {
+            lock (gate)
+            {
+                return calls.Count;
+            }
+        }
+    }
+
+    /// <summary>Each tone held on <paramref name="channel"/> from call <paramref name="from"/> on.</summary>
+    public IReadOnlyList<HeldTone> HeldSince(int from, ToneChannel channel)
+    {
+        lock (gate)
+        {
+            return [.. calls.Skip(from).Where(call => call.Channel == channel && call.Tone is not null)
+                .Select(call => call.Tone!.Value)];
+        }
+    }
+
+    public void Play(Cue cue) => Add(null, null, cue);
+
+    public void Play(Cue cue, double pan) => Add(null, null, cue);
+
+    public void Hold(ToneChannel channel, HeldTone tone) => Add(channel, tone, null);
+
+    public void Silence(ToneChannel channel) => Add(channel, null, null);
+
+    private void Add(ToneChannel? channel, HeldTone? tone, Cue? played)
+    {
+        lock (gate)
+        {
+            calls.Add((channel, tone, played));
+        }
+    }
+}

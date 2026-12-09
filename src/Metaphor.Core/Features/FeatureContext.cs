@@ -154,6 +154,10 @@ public sealed class FeatureContext
     /// <summary>Opens the game's archive read-only (#690).</summary>
     public required Func<Stream> OpenArchive { get; init; }
 
+    /// <summary>The milliseconds the field's timed features count by (#1871): <see cref="Environment.TickCount64"/> in the game,
+    /// a stepped clock in a virtual walk of the field.</summary>
+    public Func<long> Clock { get; init; } = () => Environment.TickCount64;
+
     /// <summary>The settings file, for the settings menu to change (#754); none unless the hook layer has one.</summary>
     public ISettingsStore SettingsStore { get; init; } = new NoSettingsStore();
 
