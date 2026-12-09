@@ -38,6 +38,13 @@ test focuses it as a hand move would.
   (the focused class id) focuses the new node, which fetches its name and study state (#220, #933).
 - **Taking input.** The scene's state 9 step `0x50c6f0` returns at once unless `0xab2020` reads the layout's byte
   `+0x3855e` as set. So the list asks for mode 1 and that byte.
+- **What the calls touch through the mod's buffers (#1798).** The getter `0xaa64b0` keeps the out pointer in `rsi`,
+  writes nothing through it itself, and hands it as `rdx` to `0x141c190` on both paths (a node's part, or the fixed
+  spot at its first argument plus `0x5048`, so `layout+0x88c8`, for an id outside 1 to 58). `0x141c190` stores through it twice, both 8-byte `qword` moves:
+  zero first (`0x141c19b`), then x and y packed (`0x141c1f2`). So the store is 8 bytes, x and y. The move `0xab4000`
+  keeps the delta pointer in `rsi` and only passes it as `rdx` to `0xaba830`, which reads one `qword` from it
+  (`0xaba862`) and then reuses `rdx`: an 8-byte read, no store. The hook's arrays are 64 bytes each
+  (`src/Metaphor.Hooks/ArchetypeTreeCallBuffers.cs`) and it reads back only x and y.
 - **Entries.** `--bytes` shows real prologues at `0xacd050` (`40 55 57 48 8B EC`), `0xab4000` (`48 89 5C 24 10`) and
   `0xaa64b0` (`48 89 5C 24 10`); each signature matches once on disk.
 
@@ -48,3 +55,5 @@ Ghidra 12.2 with JDK 25.0.5+8, the shared project from `pwsh scripts/dev/ghidra.
 `0xaa4970`, `0xaa64b0`, `0xacd050`, `0xa98a40`; `vtable app::ui::layout::academia::tree::Main`; `callers 0xaa64b0`,
 `callers 0xaba830`. Signatures: `dotnet run --project tools/Metaphor.SignatureCheck -c Release -- --probes
 "$METAPHOR_GAME_EXE" tools/Metaphor.SignatureCheck/archetype-tree-cursor-probes.json` (3 of 3 matched once).
+Buffer widths, 2026-12-09, same Ghidra, JDK and project: `pwsh scripts/dev/ghidra.ps1 batch` with `disasm 0xaa64b0`,
+`disasm 0xab4000`, `disasm 0x141c190`, `disasm 0xaba830`.
