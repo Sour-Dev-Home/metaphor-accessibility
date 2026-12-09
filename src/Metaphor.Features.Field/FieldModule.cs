@@ -199,6 +199,21 @@ public sealed class FieldModule : IFeatureModule
                 calendar, context.Library, cleaner, context.Output(FieldFeature.HudDate).Reader, new FreeRoamGate(field),
                 () => Environment.TickCount64, log is null ? null : log.FieldRead)
             : null;
+        var fieldResult = context.Find<IBattlePurse>() is { } purse
+            ? new FieldResult(purse, context.Find<IPartyExp>(), context.Output(FieldFeature.FieldResult).Reader,
+                () => settings.Current.IsOn(FieldFeature.FieldResult))
+            {
+                Grants = context.FieldRewardGrants,
+                ItemsOn = () => settings.Current.IsOn(FieldFeature.FieldResultItems),
+                ItemName = id => context.ItemName(id) is { } name && cleaner.Clean(name) is { Length: > 0 } clean
+                    ? clean
+                    : null,
+            }
+            : null;
+        if (fieldResult is not null)
+        {
+            context.Provide(fieldResult);
+        }
         // Debug builds only, which alone have the message log (#652): the trail of where the player goes, beside it, and
         // a waypoint candidate before each scene; its lines and F9's go to the report log and the message log.
         var trail = log is null ? null : new FieldTrail(
@@ -234,11 +249,9 @@ public sealed class FieldModule : IFeatureModule
                 field, context.Output(FieldFeature.FieldStrikes).Now, () => Environment.TickCount64,
                 log is null ? null : log.FieldRead)
             {
-                // The Result box's numbers after a field defeat (#696), testing, from the purse and the units' EXP.
-                Result = context.Find<IBattlePurse>() is { } purse
-                    ? new FieldResult(purse, context.Find<IPartyExp>(), context.Output(FieldFeature.FieldResult).Reader,
-                        () => settings.Current.IsOn(FieldFeature.FieldResult))
-                    : null,
+                // The Result box after a field defeat (#696), testing: its numbers from the purse and the units' EXP,
+                // its items from the reward grant hook.
+                Result = fieldResult,
             },
             placement, () => Nearby.RadiusFrom(settings.Current),
             // Landmarks (#905), testing: a quiet chime from the nearest named exits, however far.

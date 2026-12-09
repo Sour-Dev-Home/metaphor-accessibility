@@ -239,7 +239,7 @@ public sealed class ObjectiveGuide
             ? World(converted, walked, markerPoints.For(loaded, current), pose?.Y ?? 0)
             : "none";
         return string.Create(CultureInfo.InvariantCulture,
-            $"objective {why} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field} player={player} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={DungeonMissionFlags.Top(storyFlag)} kind5={DungeonMissionFlags.Points(loaded?.Points, storyFlag)} conversion={conversion} waypoints={written} variant1={loaded?.HasVariant == true} points={state} world={world}{fallback.Describe(map, file, pose, row)}");
+            $"objective {why} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field} player={player} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={DungeonMissionFlags.Top(storyFlag)} kind5={DungeonMissionFlags.Points(loaded?.Points, storyFlag)} conversion={conversion} waypoints={written} variants={(loaded is null ? "?" : loaded.Variants.Count == 0 ? "none" : string.Join(',', loaded.Variants))} points={state} world={world}{fallback.Describe(map, file, pose, row)}");
     }
 
     /// <summary>The Debug record key's line (#652, #1097): the map, its field, the objective's row and flag and the

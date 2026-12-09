@@ -85,7 +85,7 @@ public sealed class GameTermsTests
     [Theory]
     [InlineData("Got <ITEM 20637 2> x1", "Got item x1", "ITEM 20637 2")]
     [InlineData("the <CLASS 27 2> Archetype", "the class Archetype", "CLASS 27 2")]
-    [InlineData("<ATTRIBUTE 65535 1> damage", "attribute damage", "ATTRIBUTE 65535 1")]
+    [InlineData("Now weak to <ATTRIBUTE 65534 2>!", "Now weak to attribute!", "ATTRIBUTE 65534 2")]
     [InlineData("an action in <V 0>. Overwrite?", "an action in value. Overwrite?", "V 0")]
     [InlineData("Press <PAD_ICON 13> to attack", "Press button to attack", "PAD_ICON 13")]
     [InlineData("<FOLLOWER_ICON 1>", "follower", "FOLLOWER_ICON 1")]

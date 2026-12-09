@@ -3,16 +3,16 @@
     {
       "chapter": 1,
       "maps": [
-        { "map": 137, "field": "f_0150_001", "place": "Sandstorm Barrens", "description": "" },
-        { "map": 151, "field": "f_0150_004", "place": "Main Road", "description": "" },
-        { "map": 389, "field": "f_0195_001", "place": "Tradia Desert Entrance", "description": "" },
-        { "map": 138, "field": "f_0150_002", "place": "Royal Army Camp", "description": "" },
-        { "map": 150, "field": "f_0150_005", "place": "Watchtower Roof", "description": "" },
-        { "map": 1, "field": "f_0001_001", "place": "Sunlumeo Street", "description": "" },
-        { "map": 2, "field": "f_0001_002", "place": "Sunshade Row", "description": "" },
-        { "map": 3, "field": "f_0001_003", "place": "Regalith Grand Cathedral", "description": "" },
-        { "map": 26, "field": "f_0011_007", "place": "one of the capital's shops and halls, name not recorded yet", "description": "" },
-        { "map": 58, "field": "f_0016_001", "place": "Novelist's Study", "description": "" }
+        { "map": 137, "field": "f_0150_001", "place": "Sandstorm Barrens", "draft": true, "description": "A wide desert, the largest area so far, on uneven ground that climbs. You start at its low west end. The only exit is far to the east and a little south, up on higher ground; it leads on toward the capital. Nothing to pick up." },
+        { "map": 151, "field": "f_0150_004", "place": "Main Road", "draft": true, "description": "A large open stretch of road over rising and falling ground. You come in on the west side. Eight crossing points spread around the far side, from south through east to north; any one of them leads on to the capital. Two pickups near the middle." },
+        { "map": 389, "field": "f_0195_001", "place": "Tradia Desert Entrance", "draft": true, "description": "A narrow strip of flat ground, about three times as long north to south as it is wide. There is a trigger point at each end, north and south. No doors or pickups." },
+        { "map": 138, "field": "f_0150_002", "place": "Royal Army Camp", "draft": true, "description": "A large fort on several levels. You first arrive low in the south-west; a ramp leads north into the main yard, which slopes down to the east. Higher floors rise to the north and north-east. Eight pickups and four doors." },
+        { "map": 150, "field": "f_0150_005", "place": "Watchtower Roof", "draft": true, "description": "A small, flat, square rooftop on one level. No exits, doors or pickups here." },
+        { "map": 1, "field": "f_0001_001", "place": "Sunlumeo Street", "draft": true, "description": "A long, flat street, much longer north to south than it is wide. You come in from the road north of the middle. The inn's door is to the west; two more doors, one a church's, are further north. The street runs on a long way south." },
+        { "map": 2, "field": "f_0001_002", "place": "Sunshade Row", "draft": true, "description": "A district of the capital, longer north to south, on gently sloping ground. Shop doors are near the middle and the south side: weapons, armour, general goods and magic. The inn's door is far to the south-east. One pickup near the middle." },
+        { "map": 3, "field": "f_0001_003", "place": "Regalith Grand Cathedral", "draft": true, "description": "A broad, flat district of the capital, wider east to west than north to south. The barracks door is north-west of the middle, a gate stands far to the west, and a way on opens to the north-east later in the story. One pickup in the south-east." },
+        { "map": 26, "field": "f_0011_007", "place": "one of the capital's shops and halls, name not recorded yet", "draft": true, "description": "The barracks: one room on a single floor, about as deep as it is wide. Its door leads back out to the cathedral district. A few things to examine, and one pickup on the west side." },
+        { "map": 58, "field": "f_0016_001", "place": "Novelist's Study", "draft": true, "description": "A square room with a gallery above it. Twenty-two bookshelves to look through: six on the floor and sixteen up on the gallery. A few other things to examine on the floor. One door leads back out to the field." }
       ]
     }
   ]

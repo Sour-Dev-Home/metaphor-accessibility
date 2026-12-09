@@ -57,7 +57,7 @@ whatever the row.
 
 | # | Field (map) | What the data has | Gap |
 |---|---|---|---|
-| B1 | `f_0150_002` (138, Royal Army Camp) | `_000`: one point, dungeon row 2. `_002`: rows 3 and 4 | The mod reads `_000` only, so rows 3 and 4 have no point `[NEEDS VERIFICATION]`: which variant the game shows |
+| B1 | `f_0150_002` (138, Royal Army Camp) | `_000`: one point, dungeon row 2. `_002`: rows 3 and 4 | The mod read `_000` only, so rows 3 and 4 had no point. The game loads both files ([variants note](map-icon-point-variants-static.md)), and so does the mod since #652's variants change |
 | B2 | `f_0151_002` to `_008` (the mine) | One to three points each, dungeon rows 6 to 9 | `O` takes only the highest set dungeon row's points, so a field whose rows are behind it has none `[NEEDS VERIFICATION]` |
 
 #### C. Capital districts without the row's marker
@@ -112,8 +112,8 @@ there.
 (`_002`), `f_0153_004` (`_002` to `_004`), `f_0153_009` (`_001`, `_002`), `f_0153_012` (`_001`) and `f_0153_014`
 (`_002`). The mod reads `_000` and only notes that `_001` exists (`MapIconPoints.ArchivePath`), so those fields'
 kind-5 points never reach `O`. Whether `f_0153` is
-in chapter 1 is `[NEEDS VERIFICATION]`: row 14, "Head to the Mausoleum", has a marker on `f_0153_002`. Reading the
-variants is code, not waypoints, and is left to a follow-up.
+in chapter 1 is `[NEEDS VERIFICATION]`: row 14, "Head to the Mausoleum", has a marker on `f_0153_002`. The game loads
+every listed variant ([variants note](map-icon-point-variants-static.md)), and the mod now reads them all.
 
 ## Steps
 

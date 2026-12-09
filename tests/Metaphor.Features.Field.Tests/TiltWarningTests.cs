@@ -28,11 +28,11 @@ public sealed class TiltWarningTests
     }
 
     // #828, confirmed by ear 2026-11-23 (build 4d936b2): the right stick's press recenters the field camera. The
-    // keyboard's equivalent isn't known, so only the controller's wording is added.
+    // keyboard's default Reset Camera key is 0 (#1507, by ear 2026-12-04, build 548ddc95).
     [Theory]
     [InlineData(InputDevice.Controller, "Camera looking down, press right stick to recenter")]
-    [InlineData(InputDevice.Keyboard, "Camera looking down")]
-    public void ACrossingSaysHowToRecenterOnlyForTheController(InputDevice device, string expected)
+    [InlineData(InputDevice.Keyboard, "Camera looking down, press 0 to recenter")]
+    public void ACrossingSaysHowToRecenterForTheLastDevice(InputDevice device, string expected)
     {
         var pad = new TiltWarning(field, announcer, () => now, () => limits, () => device);
         field.Pitch = -50 * Math.PI / 180;

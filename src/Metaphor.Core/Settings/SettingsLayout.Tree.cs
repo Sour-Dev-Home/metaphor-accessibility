@@ -82,7 +82,7 @@ public static partial class SettingsLayout
                 "limits.field.sonarPerKind", "limits.field.sonarVoices", "limits.field.sonarLoop",
                 "limits.field.sonarSpacing", "limits.field.sonarLength", "field.sonarGrid"]),
         new(Exploring, "Enemies",
-            ["field.stunCallouts", "field.fieldStrikes", "field.fieldResult", "field.enemyAwareness",
+            ["field.stunCallouts", "field.fieldStrikes", "field.fieldResult", "field.fieldResultItems", "field.enemyAwareness",
                 "field.strikeReach", "field.squadBattleCue", "limits.field.squadBattleReach", "field.enemyVoice",
                 "limits.field.enemyVoiceRange", "limits.field.enemyVoiceVolume", "field.sightZones", "field.sightZoneSound", "limits.field.sightZoneHeight", "field.pauseInSettings", "field.quietInSettings"],
             []),

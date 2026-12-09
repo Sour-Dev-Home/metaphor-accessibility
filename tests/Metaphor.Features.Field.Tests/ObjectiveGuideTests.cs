@@ -146,7 +146,7 @@ public sealed class ObjectiveGuideTests
 
         var line = Guide().Describe("key", Map, new FieldPose(0, 0, 0, 0));
 
-        Assert.EndsWith(" conversion=minimap:5(1000,2000,10) waypoints=0 variant1=False " +
+        Assert.EndsWith(" conversion=minimap:5(1000,2000,10) waypoints=0 variants=0 " +
             "points=(97,198 k=4 i=1) (0,0 k=4 i=1) (5,5 k=4 i=2) world=(97,198)->(30,20)r=7 (0,0)->(1000,2000)r=far",
             line, StringComparison.Ordinal);
     }
@@ -179,6 +179,21 @@ public sealed class ObjectiveGuideTests
         var unit = Guide().Find(Map, At(3175.9f, -19265.4f)).Target!.Unit;
 
         Assert.Equal((-20561f, -22135f), (unit.X, unit.Z));
+    }
+
+    [Fact]
+    public void ADungeonRowsPointInAnotherListedVariantIsTheTarget()
+    {
+        // #652: the fort (f_0150_002) keeps dungeon row 2 in _000 and rows 3 and 4 in _002, and the game loads both.
+        LoggedDungeonArea();
+        set.UnionWith([0x3c0e, 0x3c0f]);
+        Points((824, 1145, 5, 2));
+        archive[MapIconPoints.ArchivePath(1, 2, 2)] = MapIconPointsTests.File((1108, 698, 5, 3), (1588, 762, 5, 4));
+        archive[MapIconPoints.ExistingPath] = MapIconPointsTests.Existing((1, 2, 0), (1, 2, 2));
+
+        var unit = Guide().Find(Map, At(3175.9f, -19265.4f)).Target!.Unit;
+
+        Assert.Equal((15119f - (1108 * 20), 3145f - (698 * 20)), (unit.X, unit.Z));
     }
 
     [Fact]
@@ -301,7 +316,7 @@ public sealed class ObjectiveGuideTests
         var line = Guide().Describe("place", Map, new FieldPose(-2269.44f, 24, 8609.8f, 0));
 
         Assert.Equal("objective place map=7 field=f_0001_002 player=(-2269.4,24,8609.8) row=1 flag=0x1166 " +
-            "dungeonFlags=none kind5=i=0->0x3c0c:0 conversion=none waypoints=1 variant1=False points=(1478,1025 k=4 i=1) (7,8 k=5 i=0) " +
+            "dungeonFlags=none kind5=i=0->0x3c0c:0 conversion=none waypoints=1 variants=0 points=(1478,1025 k=4 i=1) (7,8 k=5 i=0) " +
             "world=(1478,1025)->none", line);
     }
 
@@ -607,5 +622,5 @@ public sealed class ObjectiveGuideTests
     public void DescribeSaysWhatIsUnknown() =>
         Assert.Equal("objective key map=? field=? player=? row=1 flag=0x1166 dungeonFlags=none kind5=none " +
             "conversion=none waypoints=0 " +
-            "variant1=False points=no field world=none", Guide().Describe("key", null, null));
+            "variants=? points=no field world=none", Guide().Describe("key", null, null));
 }

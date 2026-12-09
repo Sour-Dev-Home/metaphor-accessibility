@@ -148,6 +148,7 @@ public sealed class DevOnlyHookTests
     [InlineData("Metaphor.Hooks.SaveSlotRowHook", "SaveSlotRowBuild")]
     [InlineData("Metaphor.Hooks.ShopQuantityListener", "PurchaseCountStep")]
     [InlineData("Metaphor.Hooks.LearnClassListener", "LearnClass")]
+    [InlineData("Metaphor.Hooks.FieldRewardGrantListener", "FieldRewardGrant")]
     public void ThePlayerFeatureHooksShipInRelease(string hook, string signature)
     {
         var attribute = Scanned.Load(Rules.HookLayer).MainModule.GetType(hook)
@@ -155,6 +156,24 @@ public sealed class DevOnlyHookTests
 
         Assert.DoesNotContain(attribute.Properties, p => p.Name is "DevOnly" or "OptInFile");
         Assert.Equal(".ecode", Scanned.SignatureSections()[signature]);
+    }
+
+    /// <summary>The field reward grant hook (#696) hands its grants to the ones the features hear: it reads
+    /// <c>HookServices.FieldRewardGrants</c>, which the services builder sets from the feature context's.</summary>
+    [Fact]
+    public void TheRewardGrantHookFeedsTheFeatureContextsGrants()
+    {
+        var module = Scanned.Load(Rules.HookLayer).MainModule;
+        var builder = module.GetType("Metaphor.Hooks.HookServicesBuilder");
+        var built = CallsIn(builder).Select(called => called.DeclaringType.FullName + "::" + called.Name).ToList();
+
+        var listener = CallsIn(module.GetType("Metaphor.Hooks.FieldRewardGrantListener")).ToList();
+        Assert.Contains(listener, called => called.DeclaringType.FullName == "Metaphor.Hooks.HookServices"
+            && called.Name == "get_FieldRewardGrants");
+        Assert.Contains(listener, called => called.DeclaringType.FullName == "Metaphor.Core.FieldRewardGrants"
+            && called.Name == "Granted");
+        Assert.Contains("Metaphor.Core.Features.FeatureContext::get_FieldRewardGrants", built);
+        Assert.Contains("Metaphor.Hooks.HookServices::set_FieldRewardGrants", built);
     }
 
     /// <summary>The movie probe (#1356) is a development probe: its ready and play hooks never reach players.</summary>
