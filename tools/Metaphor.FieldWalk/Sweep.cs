@@ -1,0 +1,151 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Metaphor.FieldWalk;
+
+/// <summary>One row's walk in a sweep (#1871): the row, its target flag, the map walked, and whether the player got
+/// there, how long it took, and why not.</summary>
+public sealed record RowWalk(
+    int Row, int Flag, string Trigger, int? Map, bool Walked, bool Reached, long Milliseconds, int Presses, int NoMarker,
+    string Reason);
+
+/// <summary>One map's route coverage in a sweep (#1871): whether it loads with ground, and how many of its ways on
+/// (doors, exits) a route over the ground reaches from its first arrival.</summary>
+public sealed record MapCoverage(int Map, string? Field, string Status, bool Ground, int Ways, int Reached, string Reason);
+
+/// <summary>The sweep over chapter 1's rows and every map of the world model (#1871), and its coverage table: numbers,
+/// ids and the walk's own reasons, no game text.</summary>
+public static partial class Sweep
+{
+    /// <summary>How long a row's walk may take.</summary>
+    public const long RowBudgetMilliseconds = 180_000;
+
+    /// <summary>How many cells a map's route to one way may search.</summary>
+    public const int MapRouteCells = 150_000;
+
+    /// <summary>Walks every row of <paramref name="walks"/> with the player <paramref name="player"/> makes.</summary>
+    public static IReadOnlyList<RowWalk> Rows(RealWalks walks, Func<IWalkPlayer> player, Action<string>? progress = null)
+    {
+        ArgumentNullException.ThrowIfNull(walks);
+        ArgumentNullException.ThrowIfNull(player);
+        var results = new List<RowWalk>();
+        foreach (var row in walks.Rows)
+        {
+            var plan = walks.Plan(row);
+            var trigger = plan.Setter?.Trigger ?? string.Join("/", row.Setters.Select(setter => setter.Trigger).Distinct());
+            if (plan.Goal is null)
+            {
+                results.Add(new(row.Row, row.Target, trigger, null, false, false, 0, 0, 0, plan.Problem ?? "no walk"));
+                continue;
+            }
+            using var field = VirtualField.Start(walks.Fixture(plan));
+            var session = new WalkSession(field, RowBudgetMilliseconds);
+            var walker = player();
+            walker.Play(session);
+            var summary = WalkSummary.Of(string.Create(CultureInfo.InvariantCulture, $"row {row.Row}"), walker.Name, session);
+            results.Add(new(
+                row.Row, row.Target, trigger, plan.Goal.Map, true, summary.Reached, summary.Milliseconds,
+                summary.ObjectivePresses, summary.NoMarker, summary.Reached ? "" : Reason(session, summary)));
+            progress?.Invoke(string.Create(CultureInfo.InvariantCulture, $"row {row.Row}: {(summary.Reached ? "reached" : results[^1].Reason)}"));
+        }
+        return results;
+    }
+
+    /// <summary>Each map of the index: whether it loads with ground, and which of its ways on a route reaches from its
+    /// first arrival.</summary>
+    public static IReadOnlyList<MapCoverage> Maps(RealWalks walks, Action<string>? progress = null)
+    {
+        ArgumentNullException.ThrowIfNull(walks);
+        var results = new List<MapCoverage>();
+        foreach (var entry in walks.World.Index)
+        {
+            var reason = entry.Reasons.Count > 0 ? string.Join("; ", entry.Reasons) : "";
+            if (walks.World.Map(entry.Map) is not { } map)
+            {
+                results.Add(new(entry.Map, entry.Field, entry.Status, false, 0, 0, reason.Length > 0 ? reason : "not loaded"));
+                continue;
+            }
+            var ground = map.Surface is not NavSurface nav || nav.Graph is not null;
+            var ways = map.Things.Where(thing => thing.Leads is not null).ToList();
+            if (!ground)
+            {
+                results.Add(new(entry.Map, entry.Field, entry.Status, false, ways.Count, 0, reason.Length > 0 ? reason : "no navmesh"));
+                continue;
+            }
+            if (walks.StartOn(map) is not { } start)
+            {
+                results.Add(new(entry.Map, entry.Field, entry.Status, true, ways.Count, 0, "no arrival on the ground"));
+                continue;
+            }
+            var reached = ways.Count(way => RealWalks.Reaches(map, start.X, start.Y, start.Z, way.X, way.Y, way.Z));
+            results.Add(new(entry.Map, entry.Field, entry.Status, true, ways.Count, reached,
+                ways.Count == 0 ? "no ways on" : reached < ways.Count ? "some ways on not reached from the first arrival" : ""));
+            progress?.Invoke(string.Create(CultureInfo.InvariantCulture, $"map {entry.Map}: {reached}/{ways.Count}"));
+        }
+        return results;
+    }
+
+    /// <summary>The coverage table, as Markdown: the rows' walks with their success rate, then the maps' coverage, each
+    /// failure with its reason.</summary>
+    public static string Table(IReadOnlyList<RowWalk> rows, IReadOnlyList<MapCoverage> maps, string build, string player)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(maps);
+        var text = new StringBuilder();
+        var walked = rows.Count(row => row.Walked);
+        var reached = rows.Count(row => row.Reached);
+        text.AppendLine("# Virtual walk coverage, chapter 1").AppendLine()
+            .AppendLine(CultureInfo.InvariantCulture, $"Generated by `dotnet run --project tools/Metaphor.FieldWalk -- sweep` (#1871), game build {build}, player {player}.")
+            .AppendLine("Numbers and ids only. Do not edit by hand; run the sweep again.").AppendLine()
+            .AppendLine("## Rows").AppendLine()
+            .AppendLine(CultureInfo.InvariantCulture, $"{reached} of {rows.Count} rows reached ({Percent(reached, rows.Count)}); {reached} of the {walked} with a field walk ({Percent(reached, walked)}).").AppendLine()
+            .AppendLine("| Row | Flag | Trigger | Map | Result | Time (s) | O presses | No marker | Reason |")
+            .AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+        foreach (var row in rows)
+        {
+            var result = !row.Walked ? "no walk" : row.Reached ? "reached" : "failed";
+            text.AppendLine(CultureInfo.InvariantCulture,
+                $"| {row.Row} | 0x{row.Flag:x} | {row.Trigger} | {row.Map?.ToString(CultureInfo.InvariantCulture) ?? "-"} | {result} | {(row.Walked ? (row.Milliseconds / 1000.0).ToString("0.0", CultureInfo.InvariantCulture) : "-")} | {row.Presses} | {row.NoMarker} | {Cell(row.Reason)} |");
+        }
+        var loaded = maps.Count(map => map.Ground);
+        var ways = maps.Sum(map => map.Ways);
+        var waysReached = maps.Sum(map => map.Reached);
+        text.AppendLine().AppendLine("## Maps").AppendLine()
+            .AppendLine(CultureInfo.InvariantCulture, $"{loaded} of {maps.Count} maps load with ground; routes from each one's first arrival reach {waysReached} of its {ways} ways on ({Percent(waysReached, ways)}).").AppendLine()
+            .AppendLine("| Reason | Maps |").AppendLine("| --- | --- |");
+        foreach (var group in maps.Where(map => map.Reason.Length > 0).GroupBy(map => map.Reason).OrderByDescending(group => group.Count()))
+        {
+            text.AppendLine(CultureInfo.InvariantCulture, $"| {Cell(group.Key)} | {group.Count()} |");
+        }
+        text.AppendLine().AppendLine("| Map | Field | Status | Ground | Ways on | Reached | Reason |")
+            .AppendLine("| --- | --- | --- | --- | --- | --- | --- |");
+        foreach (var map in maps)
+        {
+            text.AppendLine(CultureInfo.InvariantCulture,
+                $"| {map.Map} | {map.Field ?? "-"} | {map.Status} | {(map.Ground ? "yes" : "no")} | {map.Ways} | {map.Reached} | {Cell(map.Reason)} |");
+        }
+        return text.ToString();
+    }
+
+    // Why a walk failed, in the walk's own words: the player's reason or the budget, with anything the mod said in
+    // quotes (which may be the game's text) left out.
+    private static string Reason(WalkSession session, WalkSummary summary)
+    {
+        var why = session.GaveUp ?? (session.Elapsed >= session.BudgetMilliseconds ? "the time budget ran out" : summary.Why ?? "unknown");
+        why = Quoted().Replace(why, "\"…\"");
+        // The mod's guidance ended at a spot that isn't in the trigger: the commonest way a real row fails.
+        return session.Transcript.Any(entry => entry.Kind == EntryKind.Said &&
+                entry.Text.StartsWith(Features.Field.ObjectiveGuide.ArrivedText, StringComparison.Ordinal))
+            ? "the mod said it was at the objective, but the row's trigger didn't fire there (" + why + ")"
+            : why;
+    }
+
+    private static string Percent(int part, int whole) =>
+        whole == 0 ? "-" : (100.0 * part / whole).ToString("0", CultureInfo.InvariantCulture) + "%";
+
+    private static string Cell(string text) => text.Replace("|", "/", StringComparison.Ordinal);
+
+    [GeneratedRegex("\"[^\"]*\"")]
+    private static partial Regex Quoted();
+}

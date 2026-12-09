@@ -24,8 +24,27 @@ public enum ThingKind
     /// <summary>A field object to examine: read from the objects' list, named by a names-table row.</summary>
     Examine,
 
-    /// <summary>An invisible trigger the player walks into, such as a story step's spot: read by no list.</summary>
+    /// <summary>An invisible trigger the player walks into, such as a story step's spot or a map's exit volume: read by
+    /// no list. One that <see cref="PlacedThing.Leads"/> somewhere takes the player there.</summary>
     Trigger,
+
+    /// <summary>A person the player talks to by confirming near them: read by no list.</summary>
+    Person,
+}
+
+/// <summary>A trigger's box on the ground: <paramref name="HalfX"/> and <paramref name="HalfZ"/> each way from its
+/// middle, turned <paramref name="TurnDegrees"/> about the vertical.</summary>
+public sealed record Box(float HalfX, float HalfZ, double TurnDegrees = 0)
+{
+    /// <summary>Whether a point (<paramref name="dx"/>, <paramref name="dz"/>) from the box's middle is in it.</summary>
+    public bool Contains(float dx, float dz)
+    {
+        var turn = -TurnDegrees * Math.PI / 180;
+        var (sin, cos) = Math.SinCos(turn);
+        var x = (dx * cos) - (dz * sin);
+        var z = (dx * sin) + (dz * cos);
+        return Math.Abs(x) <= HalfX && Math.Abs(z) <= HalfZ;
+    }
 }
 
 /// <summary>A walkable rectangle of ground, level at <paramref name="Y"/>, or a ramp (stairs) rising along Z from
@@ -54,19 +73,52 @@ public sealed record Arrival(int Map, float X, float Y, float Z, double Heading 
 /// point's is its names-table row's.</param>
 /// <param name="Leads">For a door or an exit, where it leads.</param>
 /// <param name="Radius">For a trigger, how near the player must come.</param>
+/// <param name="Box">For a trigger, its box, which then stands in for <paramref name="Radius"/>.</param>
+/// <param name="Requires">For a trigger, the story flag it waits for, or null: until it is set, the trigger does
+/// nothing.</param>
+/// <param name="Done">For a trigger, the story flag that retires it, or null.</param>
 public sealed record PlacedThing(
-    string Id, ThingKind Kind, float X, float Y, float Z, string? Name = null, Arrival? Leads = null, float Radius = 100);
+    string Id, ThingKind Kind, float X, float Y, float Z, string? Name = null, Arrival? Leads = null, float Radius = 100,
+    Box? Box = null, int? Requires = null, int? Done = null)
+{
+    /// <summary>Whether it acts while the flags read as <paramref name="flags"/> says.</summary>
+    public bool Active(Func<int, bool> flags)
+    {
+        ArgumentNullException.ThrowIfNull(flags);
+        return (Requires is not { } needed || flags(needed)) && (Done is not { } done || !flags(done));
+    }
+
+    /// <summary>Whether a player at (<paramref name="x"/>, <paramref name="z"/>) is in it: in its box, or within its
+    /// radius.</summary>
+    public bool Holds(float x, float z) => Box is { } box
+        ? box.Contains(x - X, z - Z)
+        : MathF.Sqrt(((x - X) * (x - X)) + ((z - Z) * (z - Z))) <= Radius;
+}
+
+/// <summary>Ground the walk reads point by point, such as a navmesh, in place of <see cref="Ground"/> rectangles.
+/// </summary>
+public interface IWalkSurface
+{
+    /// <summary>The ground's height under (<paramref name="x"/>, <paramref name="z"/>) within <paramref name="climb"/>
+    /// of <paramref name="fromY"/>, or null: a wall, or off the ground.</summary>
+    float? GroundAt(float x, float z, float fromY, float climb);
+}
 
 /// <summary>One map: its id, its own name, its field file numbers (<c>f_&lt;a&gt;_&lt;b&gt;</c>), its ground and its
-/// things. <paramref name="CameraHeading"/> is the fixed way the camera looks, which the movement keys follow.</summary>
+/// things. <paramref name="CameraHeading"/> is the fixed way the camera looks, which the movement keys follow. A map
+/// with a <paramref name="Surface"/> walks on it, not on <paramref name="Ground"/>.</summary>
 public sealed record WorldMap(
     int Id, string Name, int FileA, int FileB, IReadOnlyList<Ground> Ground, IReadOnlyList<PlacedThing> Things,
-    double CameraHeading = 0)
+    double CameraHeading = 0, IWalkSurface? Surface = null)
 {
     /// <summary>The highest stretch of ground under (<paramref name="x"/>, <paramref name="z"/>) no more than
     /// <paramref name="climb"/> above <paramref name="fromY"/>, or null when there is none: a wall.</summary>
     public float? GroundAt(float x, float z, float fromY, float climb)
     {
+        if (Surface is { } surface)
+        {
+            return surface.GroundAt(x, z, fromY, climb);
+        }
         float? best = null;
         foreach (var ground in Ground)
         {

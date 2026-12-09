@@ -1,0 +1,139 @@
+using System.Globalization;
+
+namespace Metaphor.FieldWalk;
+
+/// <summary>The dev tool's walks over real maps (#1871), from the repository's <c>data</c> folder and the game's archive
+/// beside <c>METAPHOR_GAME_EXE</c>: <c>row &lt;n&gt;</c> walks one chapter 1 row and prints its summary;
+/// <c>sweep</c> walks every row and routes every map, and writes the coverage table. Exit code 0 when the row was reached
+/// or the sweep ran, 1 when the row wasn't, 2 for a bad command line or no game archive.</summary>
+public static class SweepCommand
+{
+    /// <summary>The commands' usage.</summary>
+    public const string Usage =
+        "       Metaphor.FieldWalk row <n> [--player follow|route] [--transcript]\n" +
+        "       Metaphor.FieldWalk sweep [--player follow|route] [--rows-only] [--out <file.md>]";
+
+    /// <summary>Runs <paramref name="args"/>, reading the environment through <paramref name="environment"/>.</summary>
+    public static int Run(string[] args, TextWriter output, TextWriter error, Func<string, string?> environment)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(error);
+        if (DataFolder() is not { } data)
+        {
+            error.WriteLine("no data/objectives/row-setters.json here or above: run from the repository");
+            return 2;
+        }
+        if (GameArchive.Find(environment) is not { } game)
+        {
+            error.WriteLine($"no {GameArchive.FileName} beside METAPHOR_GAME_EXE: a walk over real maps needs the game's archive");
+            return 2;
+        }
+        Func<IWalkPlayer> player = () => new FollowTheModPlayer();
+        var (playerName, transcript, rowsOnly, outFile, row) = ("follow-the-mod", false, false, (string?)null, (int?)null);
+        for (var i = 1; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--player" when i + 1 < args.Length && args[i + 1] is "follow" or "route":
+                    var route = args[++i] == "route";
+                    player = route ? () => new ScriptedRoutePlayer() : () => new FollowTheModPlayer();
+                    playerName = route ? "route" : "follow-the-mod";
+                    break;
+                case "--transcript":
+                    transcript = true;
+                    break;
+                case "--rows-only":
+                    rowsOnly = true;
+                    break;
+                case "--out" when i + 1 < args.Length:
+                    outFile = args[++i];
+                    break;
+                case var number when args[0] == "row" && i == 1 &&
+                    int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var n):
+                    row = n;
+                    break;
+                default:
+                    error.WriteLine(Usage);
+                    return 2;
+            }
+        }
+        var walks = RealWalks.Load(data, game);
+        if (args[0] == "row")
+        {
+            return row is { } wanted ? Row(walks, wanted, player(), transcript, output, error) : Fail(error);
+        }
+        var rows = Sweep.Rows(walks, player, error.WriteLine);
+        var maps = rowsOnly ? [] : Sweep.Maps(walks);
+        var table = Sweep.Table(rows, maps, Build(data), playerName);
+        if (outFile is not null)
+        {
+            File.WriteAllText(outFile, table);
+        }
+        output.Write(table);
+        return 0;
+    }
+
+    private static int Row(RealWalks walks, int wanted, IWalkPlayer player, bool transcript, TextWriter output, TextWriter error)
+    {
+        if (walks.Rows.FirstOrDefault(row => row.Row == wanted) is not { } row)
+        {
+            error.WriteLine($"no chapter 1 row {wanted}");
+            return 2;
+        }
+        var plan = walks.Plan(row);
+        if (plan.Goal is null)
+        {
+            output.WriteLine($"row {wanted}: no walk: {plan.Problem}");
+            return 1;
+        }
+        var (start, goal) = (plan.Start!, plan.Goal);
+        var map = walks.World.Map(goal.Map)!;
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
+            $"row {wanted}: {plan.Setter!.Trigger} on map {goal.Map} at ({goal.X:0}, {goal.Y:0}, {goal.Z:0}), ground {Height(map.GroundAt(goal.X, goal.Z, goal.Y ?? 0, 200))}; " +
+            $"start ({start.X:0}, {start.Y:0}, {start.Z:0}), ground {Height(map.GroundAt(start.X, start.Z, start.Y, 200))}"));
+        using var field = VirtualField.Start(walks.Fixture(plan));
+        var session = new WalkSession(field, Sweep.RowBudgetMilliseconds);
+        player.Play(session);
+        if (transcript)
+        {
+            foreach (var entry in session.Transcript)
+            {
+                output.WriteLine(entry.ToString());
+            }
+        }
+        output.Write(WalkSummary.Of($"row {wanted}", player.Name, session).ToText());
+        return session.Reached ? 0 : 1;
+    }
+
+    private static string Height(float? y) =>
+        y is { } at ? at.ToString("0", CultureInfo.InvariantCulture) : "none";
+
+    private static int Fail(TextWriter error)
+    {
+        error.WriteLine(Usage);
+        return 2;
+    }
+
+    // The repository's data folder: the first above the working folder with the row setters.
+    private static string? DataFolder()
+    {
+        for (var folder = new DirectoryInfo(Directory.GetCurrentDirectory()); folder is not null; folder = folder.Parent)
+        {
+            var data = Path.Combine(folder.FullName, "data");
+            if (File.Exists(Path.Combine(data, "objectives", "row-setters.json")))
+            {
+                return data;
+            }
+        }
+        return null;
+    }
+
+    // The game build the row setters name, shortened.
+    private static string Build(string data)
+    {
+        var rows = File.ReadAllText(Path.Combine(data, "objectives", "row-setters.json"));
+        var at = rows.IndexOf("\"build\": \"", StringComparison.Ordinal);
+        return at < 0 ? "?" : rows.Substring(at + 10, 8);
+    }
+}

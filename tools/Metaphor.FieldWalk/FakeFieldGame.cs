@@ -49,23 +49,38 @@ public sealed class FakeFieldGame
     // The game's confirm key on the keyboard (Enter).
     private const int Confirm = 0x0D;
 
+    /// <summary>The thing id a map's entry effects are read under (<see cref="TriggerKind.Entry"/>).</summary>
+    public const string EntryThing = "entry";
+
+    // How far above or below a spot the player lands on the ground when arriving.
+    private const float ArrivalSnap = 200;
+
     private readonly IFlagGraph graph;
     private readonly HashSet<int> flags;
     private readonly HashSet<(int Map, string Thing)> inside = [];
+    private readonly Func<Stream>? archive;
     private bool confirmHeld;
 
-    public FakeFieldGame(IWorldModel world, IFlagGraph graph, Arrival start, IReadOnlyList<ObjectiveRow>? objectives = null)
+    /// <summary>A fake game over <paramref name="world"/>; its archive is the made-up tables, or
+    /// <paramref name="archive"/> when given: the game's own, for a walk over real maps.</summary>
+    public FakeFieldGame(
+        IWorldModel world, IFlagGraph graph, Arrival start, IReadOnlyList<ObjectiveRow>? objectives = null,
+        Func<Stream>? archive = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(graph);
         ArgumentNullException.ThrowIfNull(start);
         World = world;
         this.graph = graph;
+        this.archive = archive;
         flags = [.. graph.Start];
         Objectives = objectives ?? [];
         Arrive(start);
         Reads = new GameField(this);
     }
+
+    /// <summary>How many times the player has arrived on a map, the start included.</summary>
+    public int Arrived { get; private set; }
 
     /// <summary>The maps.</summary>
     public IWorldModel World { get; }
@@ -119,7 +134,7 @@ public sealed class FakeFieldGame
     /// <summary>The archive the mod reads its tables from: <c>MapData.bin</c> with each map's file numbers and name,
     /// and <c>Mission_Field_Data.bin</c> with the objectives' flags and labels, in the layouts
     /// <see cref="FieldTables"/> reads. Nothing else: the mod's other archive reads find no file.</summary>
-    public Stream OpenArchive() => TestCpk.Archive(
+    public Stream OpenArchive() => archive?.Invoke() ?? TestCpk.Archive(
         Stored(FieldTables.MapDataPath, MapData()), Stored(FieldTables.ObjectivesPath, ObjectiveTable()));
 
     /// <summary>The message files the game would compile, for <see cref="MessageEvents.Compiled"/>: <c>MapName.msg</c>
@@ -148,8 +163,11 @@ public sealed class FakeFieldGame
     private void Arrive(Arrival at)
     {
         Map = World.Map(at.Map) ?? throw new InvalidOperationException($"no map {at.Map}");
-        (X, Y, Z, Heading) = (at.X, at.Y, at.Z, at.Heading);
+        // A spot from the game's data stands near its floor, not on it: the player lands on the ground below or above.
+        (X, Y, Z, Heading) = (at.X, Map.GroundAt(at.X, at.Z, at.Y, ArrivalSnap) ?? at.Y, at.Z, at.Heading);
         inside.Clear();
+        Arrived++;
+        Apply(graph.Effects(Map.Id, EntryThing, TriggerKind.Entry, flags.Contains));
         Entered();
     }
 
@@ -192,11 +210,11 @@ public sealed class FakeFieldGame
         foreach (var thing in Map.Things.Where(thing => thing.Kind is ThingKind.Trigger or ThingKind.Exit))
         {
             var key = (Map.Id, thing.Id);
-            var near = Ground(thing.X, thing.Z) <= thing.Radius;
-            if (near && inside.Add(key))
+            var near = thing.Holds(X, Z);
+            if (near && inside.Add(key) && thing.Active(flags.Contains))
             {
                 Apply(graph.Effects(Map.Id, thing.Id, TriggerKind.WalkIn, flags.Contains));
-                leads ??= thing.Kind == ThingKind.Exit ? thing.Leads : null;
+                leads ??= thing.Leads;
             }
             else if (!near)
             {
@@ -206,17 +224,21 @@ public sealed class FakeFieldGame
         return leads;
     }
 
+    // Acts on the nearest door or person in reach: their story effects, then a door's way on.
     private void ConfirmOnDoor()
     {
-        if (Map.Things.Where(thing => thing.Kind == ThingKind.Door && thing.Leads is not null)
+        if (Map.Things.Where(thing => thing.Kind == ThingKind.Person || (thing.Kind == ThingKind.Door && thing.Leads is not null))
                 .Select(thing => (Thing: thing, Distance: Ground(thing.X, thing.Z)))
                 .Where(near => near.Distance <= DoorReach)
                 .OrderBy(near => near.Distance)
                 .Select(near => near.Thing)
-                .FirstOrDefault() is { } door)
+                .FirstOrDefault() is { } near)
         {
-            Apply(graph.Effects(Map.Id, door.Id, TriggerKind.Interact, flags.Contains));
-            Arrive(door.Leads!);
+            Apply(graph.Effects(Map.Id, near.Id, TriggerKind.Interact, flags.Contains));
+            if (near.Leads is { } leads)
+            {
+                Arrive(leads);
+            }
         }
     }
 

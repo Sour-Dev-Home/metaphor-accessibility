@@ -1,0 +1,165 @@
+using System.Globalization;
+using System.Text.Json;
+
+namespace Metaphor.FieldWalk;
+
+/// <summary>One event that sets an objective row's next flag (#1870's <c>row-setters.json</c>): how the player sets it
+/// off (<c>walk-in</c>, <c>interact</c>, <c>talk</c>, <c>entry</c>, <c>calendar</c> and others), on which field and
+/// thing (<paramref name="Names"/>: the placed volumes, doors or NPCs; <paramref name="Key"/>: the volume's function,
+/// the door's or NPC script's name), and the flags it needs set and unset.</summary>
+public sealed record RowSetter(
+    string Id, string Trigger, string? Field, string? Thing, string? Key, IReadOnlyList<string> Names,
+    IReadOnlyList<int> Needs, IReadOnlyList<int> NeedsOff)
+{
+    /// <summary>How a walk sets it off, or null when no walk can: a calendar step, a scene, a menu and the rest.</summary>
+    public TriggerKind? Walk => Field is null ? null : Trigger switch
+    {
+        "walk-in" => TriggerKind.WalkIn,
+        "interact" or "talk" => TriggerKind.Interact,
+        "entry" => TriggerKind.Entry,
+        _ => null,
+    };
+
+    /// <summary>Whether placed thing <paramref name="thing"/> (a volume's, door's or NPC's name, or a volume's
+    /// <paramref name="function"/>) is this event's.</summary>
+    public bool Is(string thing, string? function) =>
+        Names.Contains(thing) || thing == Key || (function is not null && function == Key);
+}
+
+/// <summary>One field objective row of chapter 1 (#1870): the flag that makes it current, the flag that ends it, and
+/// the events that set that flag.</summary>
+public sealed record StoryRow(int Row, int Starts, int EndedBy, int? Later, IReadOnlyList<RowSetter> Setters)
+{
+    /// <summary>The flag a walk of this row must set: <see cref="EndedBy"/>, or <see cref="Later"/> when no event sets
+    /// that.</summary>
+    public int Target => Later ?? EndedBy;
+}
+
+/// <summary>An event of <c>story-triggers.json</c> (#1870): on a field's volume, door or entry, while its flags allow,
+/// it sets flags.</summary>
+public sealed record StoryTriggerRecord(
+    string Field, string Kind, string? Function, IReadOnlyList<int> Needs, IReadOnlyList<int> NeedsOff,
+    IReadOnlyList<int> Sets);
+
+/// <summary>Reads #1870's story data: <c>data/objectives/row-setters.json</c> (format 1, game build 548ddc95…) and
+/// <c>story-triggers.json</c>.</summary>
+public static class StoryData
+{
+    /// <summary>The rows of <paramref name="path"/>.</summary>
+    public static IReadOnlyList<StoryRow> Rows(string path)
+    {
+        using var file = JsonDocument.Parse(File.ReadAllText(path));
+        if (file.RootElement.GetProperty("format").GetInt32() != 1)
+        {
+            throw new InvalidDataException($"{Path.GetFileName(path)}: format isn't 1");
+        }
+        return [.. file.RootElement.GetProperty("rows").EnumerateArray().Select(row => new StoryRow(
+            row.GetProperty("row").GetInt32(),
+            Flag(row.GetProperty("starts")),
+            Flag(row.GetProperty("endedBy")),
+            row.TryGetProperty("later", out var later) && later.ValueKind == JsonValueKind.String ? Flag(later) : null,
+            [.. row.GetProperty("setters").EnumerateArray().Select(setter => new RowSetter(
+                Text(setter, "id") ?? "", Text(setter, "trigger") ?? "", Text(setter, "field"), Text(setter, "object"),
+                Text(setter, "key"), Strings(setter, "names"), Flags(setter, "needs"), Flags(setter, "needsOff")))]))];
+    }
+
+    /// <summary>The events of <paramref name="path"/> (<c>story-triggers.json</c>).</summary>
+    public static IReadOnlyList<StoryTriggerRecord> Triggers(string path)
+    {
+        using var file = JsonDocument.Parse(File.ReadAllText(path));
+        return [.. file.RootElement.GetProperty("triggers").EnumerateArray()
+            .Where(trigger => Text(trigger, "field") is not null)
+            .Select(trigger => new StoryTriggerRecord(
+                Text(trigger, "field")!, Text(trigger, "kind") ?? "", Text(trigger, "function"),
+                Flags(trigger, "needs"), Flags(trigger, "needsOff"), Flags(trigger, "sets")))];
+    }
+
+    private static int Flag(JsonElement value) =>
+        int.Parse(value.GetString()!.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+
+    private static string? Text(JsonElement owner, string name) =>
+        owner.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static string[] Strings(JsonElement owner, string name) =>
+        owner.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array
+            ? [.. value.EnumerateArray().Select(item => item.GetString() ?? "")]
+            : [];
+
+    private static int[] Flags(JsonElement owner, string name) =>
+        owner.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array
+            ? [.. value.EnumerateArray().Select(Flag)]
+            : [];
+}
+
+/// <summary>#1870's story data as a virtual walk's <see cref="IFlagGraph"/> (#1871), for a walk of one chapter 1 row:
+/// it starts with every row's flag up to that row set and the chosen event's needs, and applies the row setters'
+/// events (each sets its row's <see cref="StoryRow.Target"/>) and the story triggers' (each sets its flags), matched by
+/// field and thing while their needed flags are set and their unwanted ones clear.</summary>
+public sealed class StoryFlagGraph : IFlagGraph
+{
+    private readonly IReadOnlyList<StoryRow> rows;
+    private readonly IReadOnlyList<StoryTriggerRecord> triggers;
+    private readonly Func<int, string?> fieldOf;
+    private readonly Func<int, string, string?> functionOf;
+
+    /// <summary>A graph for a walk of <paramref name="row"/> by <paramref name="setter"/> (one of its setters): its
+    /// start flags as above. <paramref name="fieldOf"/> names a map's field; <paramref name="functionOf"/> a placed
+    /// volume's script function, or null.</summary>
+    public StoryFlagGraph(
+        IReadOnlyList<StoryRow> rows, IReadOnlyList<StoryTriggerRecord> triggers, StoryRow row, RowSetter? setter,
+        Func<int, string?> fieldOf, Func<int, string, string?> functionOf)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(triggers);
+        ArgumentNullException.ThrowIfNull(row);
+        this.rows = rows;
+        this.triggers = triggers;
+        this.fieldOf = fieldOf;
+        this.functionOf = functionOf;
+        var start = new HashSet<int>(rows.Where(earlier => earlier.Row <= row.Row).Select(earlier => earlier.Starts));
+        start.UnionWith(setter?.Needs ?? []);
+        start.ExceptWith(setter?.NeedsOff ?? []);
+        start.Remove(row.EndedBy);
+        start.Remove(row.Target);
+        Start = start;
+    }
+
+    public IReadOnlyCollection<int> Start { get; }
+
+    public IReadOnlyList<FlagChange> Effects(int map, string thing, TriggerKind trigger, Func<int, bool> flags)
+    {
+        ArgumentNullException.ThrowIfNull(flags);
+        if (fieldOf(map) is not { } field)
+        {
+            return [];
+        }
+        var function = functionOf(map, thing);
+        var changes = new List<FlagChange>();
+        foreach (var row in rows)
+        {
+            changes.AddRange(row.Setters
+                .Where(setter => setter.Field == field && setter.Walk == trigger && setter.Is(thing, function) &&
+                    Allowed(setter.Needs, setter.NeedsOff, flags))
+                .Select(_ => new FlagChange(row.Target, true)));
+        }
+        changes.AddRange(triggers
+            .Where(record => record.Field == field && Kind(record) == trigger &&
+                (trigger == TriggerKind.Entry || record.Function == thing || record.Function == function) &&
+                Allowed(record.Needs, record.NeedsOff, flags))
+            .SelectMany(record => record.Sets.Select(flag => new FlagChange(flag, true))));
+        return changes;
+    }
+
+    // An entry script's own init runs on arrival; another function an entry script names is a volume's, which its
+    // collision record already covers.
+    private static TriggerKind? Kind(StoryTriggerRecord record) => record.Kind switch
+    {
+        "collision" => TriggerKind.WalkIn,
+        "door" => TriggerKind.Interact,
+        "entry" when record.Function is null or "init" => TriggerKind.Entry,
+        _ => null,
+    };
+
+    private static bool Allowed(IReadOnlyList<int> needs, IReadOnlyList<int> needsOff, Func<int, bool> flags) =>
+        needs.All(flags) && !needsOff.Any(flags);
+}

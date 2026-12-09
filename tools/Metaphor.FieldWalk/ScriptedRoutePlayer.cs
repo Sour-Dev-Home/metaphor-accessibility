@@ -13,6 +13,12 @@ public sealed class ScriptedRoutePlayer : IWalkPlayer
     /// <summary>How long without coming nearer to the next point means it is stuck.</summary>
     public const int StuckMilliseconds = 1000;
 
+    /// <summary>The most maps a route crosses before it gives up.</summary>
+    public const int MaxCrossings = 12;
+
+    // How long it walks on toward a door or into an exit at its route's end.
+    private const int ApproachMilliseconds = 1500;
+
     public string Name => "route";
 
     public void Play(WalkSession session)
@@ -24,12 +30,24 @@ public sealed class ScriptedRoutePlayer : IWalkPlayer
             session.GiveUp("the map has no goal");
             return;
         }
-        if (game.Map.Id != goal.Map)
+        var hops = game.Map.Id == goal.Map ? null : MapLinks.Hops(game.World, goal.Map);
+        for (var crossed = 0; game.Map.Id != goal.Map; crossed++)
         {
-            session.GiveUp("the goal is on another map; routes across maps wait for the world model's links");
-            return;
+            if (session.Finished)
+            {
+                return;
+            }
+            if (crossed >= MaxCrossings)
+            {
+                session.GiveUp(string.Create(CultureInfo.InvariantCulture, $"crossed {MaxCrossings} maps without reaching map {goal.Map}"));
+                return;
+            }
+            if (!Cross(session, hops!))
+            {
+                return;
+            }
         }
-        if (GroundRoute.Find(game.Map, game.X, game.Y, game.Z, goal.X, goal.Z, goal.Y) is not { } route)
+        if (GroundRoute.Find(game.Map, game.X, game.Y, game.Z, goal.X, goal.Z, goal.Y, OtherWays(game, goal.X, goal.Z)) is not { } route)
         {
             session.GiveUp("no route over the ground to the goal");
             return;
@@ -54,13 +72,90 @@ public sealed class ScriptedRoutePlayer : IWalkPlayer
         }
     }
 
+    // Takes the first door, exit or trigger on this map with a route over the ground that leads nearer the goal's map
+    // (MapLinks), and goes through it; false, having given up, when none does.
+    private static bool Cross(WalkSession session, IReadOnlyDictionary<int, int> hops)
+    {
+        var game = session.Game;
+        var from = game.Map.Id;
+        var onward = MapLinks.Onward(game.Map, hops, game.X, game.Z);
+        if (onward.Count == 0)
+        {
+            session.GiveUp(string.Create(CultureInfo.InvariantCulture, $"no door or exit leads on from map {from} toward map {session.Goal!.Map}"));
+            return false;
+        }
+        foreach (var link in onward)
+        {
+            if (GroundRoute.Find(game.Map, game.X, game.Y, game.Z, link.X, link.Z, link.Y, OtherWays(game, link.X, link.Z)) is not { } route)
+            {
+                continue;
+            }
+            session.Act(string.Create(CultureInfo.InvariantCulture,
+                $"heads for {link.Kind.ToString().ToLowerInvariant()} {link.Id} to map {link.Leads!.Map}: {route.Count} points"));
+            foreach (var (x, z) in route)
+            {
+                if (!WalkTo(session, x, z))
+                {
+                    return false;
+                }
+                if (game.Map.Id != from)
+                {
+                    // Into an exit on the way.
+                    return true;
+                }
+            }
+            GoThrough(session, link);
+            if (game.Map.Id != from || session.Finished)
+            {
+                return !session.Finished || session.Reached;
+            }
+            session.GiveUp($"{link.Kind.ToString().ToLowerInvariant()} {link.Id} on map {from} didn't lead on");
+            return false;
+        }
+        session.GiveUp(string.Create(CultureInfo.InvariantCulture,
+            $"no route over the ground to any of the {onward.Count} ways on from map {from}"));
+        return false;
+    }
+
+    // The points a route keeps off: inside a working trigger that leads somewhere, unless it holds the target (x, z).
+    private static Func<float, float, bool>? OtherWays(FakeFieldGame game, float x, float z)
+    {
+        var ways = game.Map.Things
+            .Where(thing => thing is { Kind: ThingKind.Trigger or ThingKind.Exit, Leads: not null } &&
+                thing.Active(game.Has) && !thing.Holds(x, z))
+            .ToList();
+        return ways.Count == 0 ? null : (px, pz) => ways.Any(way => way.Holds(px, pz));
+    }
+
+    // At the route's end by a door: steps toward it and confirms. By an exit or trigger: walks on into it.
+    private static void GoThrough(WalkSession session, PlacedThing link)
+    {
+        var game = session.Game;
+        var map = game.Map.Id;
+        for (var waited = 0; waited < ApproachMilliseconds && game.Map.Id == map && !session.Finished; waited += VirtualField.FrameMilliseconds)
+        {
+            var (dx, dz) = (link.X - game.X, link.Z - game.Z);
+            if (link.Kind == ThingKind.Door && Math.Sqrt((dx * dx) + (dz * dz)) <= FakeFieldGame.DoorReach / 2)
+            {
+                break;
+            }
+            session.Hold(VirtualField.FrameMilliseconds, WalkKeys.For(Math.Atan2(dx, dz) - game.Map.CameraHeading));
+        }
+        if (link.Kind == ThingKind.Door && game.Map.Id == map)
+        {
+            session.Act("at the door: confirms");
+            session.Press(WalkKeys.Confirm);
+        }
+    }
+
     // Walks toward (x, z) frame by frame until within PassDistance; false when the walk ended or it got stuck.
     private static bool WalkTo(WalkSession session, float x, float z)
     {
         var game = session.Game;
+        var map = game.Map.Id;
         var nearest = double.MaxValue;
         var nearestAt = session.Elapsed;
-        while (!session.Finished)
+        while (!session.Finished && game.Map.Id == map)
         {
             var dx = x - game.X;
             var dz = z - game.Z;
@@ -81,7 +176,8 @@ public sealed class ScriptedRoutePlayer : IWalkPlayer
             // The keys walk relative to the camera: the way to go, turned from the world into the camera's frame.
             session.Hold(VirtualField.FrameMilliseconds, WalkKeys.For(Math.Atan2(dx, dz) - game.Map.CameraHeading));
         }
-        return false;
+        // Through an exit on the way counts as passing; the walk's end doesn't.
+        return !session.Finished;
     }
 }
 
@@ -118,19 +214,24 @@ public static class GroundRoute
 
     /// <summary>The route's points (<see cref="Search"/>), or null.</summary>
     public static IReadOnlyList<(float X, float Z)>? Find(
-        WorldMap map, float x, float y, float z, float toX, float toZ, float? toY = null) =>
-        Search(map, x, y, z, toX, toZ, toY).Route;
+        WorldMap map, float x, float y, float z, float toX, float toZ, float? toY = null,
+        Func<float, float, bool>? blocked = null) =>
+        Search(map, x, y, z, toX, toZ, toY, blocked: blocked).Route;
 
     /// <summary>The route from the cell under (<paramref name="x"/>, <paramref name="z"/>) at height <paramref name="y"/>
     /// to the walkable cell nearest (<paramref name="toX"/>, <paramref name="toZ"/>), on the floor within
     /// <c>100</c> of <paramref name="toY"/> when given; no route when the nearest is over <c>200</c> away or
-    /// <paramref name="maxCells"/> cells were searched without coming that near.</summary>
+    /// <paramref name="maxCells"/> cells were searched without coming that near. It keeps off every point
+    /// <paramref name="blocked"/> says, such as another map's exit.</summary>
     public static RouteSearch Search(
-        WorldMap map, float x, float y, float z, float toX, float toZ, float? toY = null, int maxCells = MaxCells)
+        WorldMap map, float x, float y, float z, float toX, float toZ, float? toY = null, int maxCells = MaxCells,
+        Func<float, float, bool>? blocked = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         var (si, sj) = ((int)MathF.Round(x / Cell), (int)MathF.Round(z / Cell));
-        var startHeight = map.GroundAt(si * Cell, sj * Cell, y, FakeFieldGame.Climb) ?? y;
+        // A spot from the game's data stands near its floor, not on it.
+        var startHeight = map.GroundAt(si * Cell, sj * Cell, y, FakeFieldGame.Climb) ??
+            map.GroundAt(si * Cell, sj * Cell, y, GoalRise * 2) ?? y;
         var start = Key(si, sj, startHeight);
         var heights = new Dictionary<(int I, int J, int H), float> { [start] = startHeight };
         var from = new Dictionary<(int I, int J, int H), (int I, int J, int H)>();
@@ -168,9 +269,9 @@ public static class GroundRoute
                 for (var dj = -1; dj <= 1; dj++)
                 {
                     if ((di, dj) == (0, 0) ||
-                        Step(map, heights[cell], cell.I + di, cell.J + dj) is not { } height ||
-                        (di != 0 && dj != 0 && (Step(map, heights[cell], cell.I + di, cell.J) is null ||
-                            Step(map, heights[cell], cell.I, cell.J + dj) is null)))
+                        Step(map, heights[cell], cell.I + di, cell.J + dj, blocked) is not { } height ||
+                        (di != 0 && dj != 0 && (Step(map, heights[cell], cell.I + di, cell.J, blocked) is null ||
+                            Step(map, heights[cell], cell.I, cell.J + dj, blocked) is null)))
                     {
                         continue;
                     }
@@ -219,10 +320,10 @@ public static class GroundRoute
 
     // The ground height of square (i, j) stepping from height y, or null where there is none in step, or where the ground
     // ends within Margin of its centre: a cell on a wall's line would leave the eight-way keys walking into the wall.
-    private static float? Step(WorldMap map, float y, int i, int j)
+    private static float? Step(WorldMap map, float y, int i, int j, Func<float, float, bool>? blocked)
     {
         var (x, z) = (i * Cell, j * Cell);
-        if (map.GroundAt(x, z, y, FakeFieldGame.Climb) is not { } height)
+        if (blocked?.Invoke(x, z) == true || map.GroundAt(x, z, y, FakeFieldGame.Climb) is not { } height)
         {
             return null;
         }
