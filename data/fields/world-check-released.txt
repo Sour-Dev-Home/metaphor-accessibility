@@ -1,0 +1,47 @@
+# Where the released fields of the world model disagree (#1869 item 3; docs/findings/world-model-checks-static.md).
+# WorldCheckTests compares this list with `field-geometry --check-world --released` (its lines before the counts);
+# after regenerating data/fields/maps, rerun that and replace these lines with its output.
+f_0001_001 off-ground: 1 of 35 examine
+f_0001_001 one-way: KING01_CHURCH01 to f_0030_001, which has no exit back
+f_0001_001 one-way: collision_003 to f_0195_001, which has no exit back
+f_0001_001 one-way: collision_026 to f_0030_001, which has no exit back
+f_0001_002 off-ground: 1 of 12 examine
+f_0001_003 door-half: KING03_CharnelHouse_Gate placed, loads no map
+f_0001_003 off-ground: 1 of 1 gather
+f_0001_003 off-ground: 15 of 164 npc
+f_0001_003 one-way: collision_e04_008_001 to f_0153_001, which has no exit back
+f_0001_003 one-way: collision_e11_005_001 to f_0006_001, which has no exit back
+f_0011_001 door-half: INN01_Goto_Bedroom placed, loads no map
+f_0011_001 off-ground: 3 of 6 examine
+f_0011_001 off-ground: 5 of 32 npc
+f_0011_003 off-ground: 2 of 2 examine
+f_0011_003 off-ground: 2 of 2 npc
+f_0011_004 off-ground: 1 of 2 npc
+f_0011_004 off-ground: 3 of 4 examine
+f_0011_005 off-ground: 1 of 1 gather
+f_0011_005 off-ground: 1 of 2 npc
+f_0011_007 off-ground: 2 of 17 npc
+f_0011_008 off-ground: 1 of 2 npc
+f_0011_008 off-ground: 2 of 2 examine
+f_0011_008 one-way: CHURCH01_KING01 to f_0001_001, which has no exit back
+f_0016_001 off-ground: 1 of 29 examine
+f_0016_001 one-way: backToField to f_0151_004, which has no exit back
+f_0150_001 one-way: collision_002 to f_0150_004, which has no exit back
+f_0150_002 door-half: door_0004 placed, loads no map
+f_0150_002 door-half: door_0012 placed, loads no map
+f_0150_002 off-ground: 1 of 6 examine
+f_0150_002 one-way: door_0013 to f_0150_006, which has no exit back
+f_0150_004 one-way: collision_001 to f_0001_001, which has no exit back
+f_0150_004 one-way: collision_002 to f_0001_001, which has no exit back
+f_0150_004 one-way: collision_003 to f_0001_001, which has no exit back
+f_0150_004 one-way: collision_004 to f_0001_001, which has no exit back
+f_0150_004 one-way: collision_005 to f_0001_001, which has no exit back
+f_0150_004 one-way: collision_006 to f_0001_001, which has no exit back
+f_0150_004 one-way: collision_007 to f_0001_001, which has no exit back
+f_0150_004 one-way: collision_008 to f_0001_001, which has no exit back
+f_0151_001 one-way: e_2 to f_0151_002, which has no exit back
+f_0151_003 one-way: w_2 to f_0016_001, which has no exit back
+f_0151_004 one-way: w_1 to f_0151_003, which has no exit back
+f_0151_006 door-half: door_0001 placed, loads no map
+f_0151_006 one-way: door_0002 to f_3020_001, which has no exit back
+f_0151_006 one-way: e_2 to f_3020_001, which has no exit back
