@@ -572,9 +572,9 @@ public sealed class FeatureModulesTests
 
     // #1598: the playthrough probes poll only in dev mode, and only when the hook layer provided their reads (its
     // opt-in file); a player's run, with no trail, never polls them. With their reads, the session probes (#1619) and
-    // the follower probes (#196) poll too.
+    // the follower probes (#196) and the story flag log (#1870) poll too.
     [Theory]
-    [InlineData(true, true, 5)]
+    [InlineData(true, true, 6)]
     [InlineData(true, false, 2)]
     [InlineData(false, true, 0)]
     public void ThePlaythroughProbesPollOnlyInDevModeWithTheirReads(bool devMode, bool provided, int polls)
