@@ -254,10 +254,10 @@
         {"kind": "enemy", "source": ".enm", "id": 2, "name": "enemy_002", "at": [-3512.3, 0.0, -506.5], "area": 0, "raw": null, "script": null, "function": null},
         {"kind": "enemy", "source": ".enm", "id": 3, "name": "enemy_003", "at": [-3512.3, 0.0, -1503.4], "area": 0, "raw": null, "script": null, "function": null},
         {"kind": "enemy", "source": ".enm", "id": 4, "name": "enemy_004", "at": [-3512.3, 0.0, -2505.4], "area": 0, "raw": null, "script": null, "function": null},
-        {"kind": "unknown", "source": ".obj", "id": 1, "name": "obj_001", "at": [82.7, 0.0, 90.8], "area": 0, "raw": "0x002726ad", "script": null, "function": null},
-        {"kind": "unknown", "source": ".obj", "id": 2, "name": "obj_002", "at": [-972.3, 0.0, 493.9], "area": 0, "raw": "0x002726ad", "script": null, "function": null},
-        {"kind": "unknown", "source": ".obj", "id": 3, "name": "obj_003", "at": [37.7, 0.0, 805.0], "area": 0, "raw": "0x002726ad", "script": null, "function": null},
-        {"kind": "unknown", "source": ".obj", "id": 4, "name": "obj_004", "at": [762.7, 0.0, 126.2], "area": 0, "raw": "0x002726ad", "script": null, "function": null}
+        {"kind": "prop", "source": ".obj", "id": 1, "name": "obj_001", "at": [82.7, 0.0, 90.8], "area": 0, "raw": "0x002726ad", "script": null, "function": null},
+        {"kind": "prop", "source": ".obj", "id": 2, "name": "obj_002", "at": [-972.3, 0.0, 493.9], "area": 0, "raw": "0x002726ad", "script": null, "function": null},
+        {"kind": "prop", "source": ".obj", "id": 3, "name": "obj_003", "at": [37.7, 0.0, 805.0], "area": 0, "raw": "0x002726ad", "script": null, "function": null},
+        {"kind": "prop", "source": ".obj", "id": 4, "name": "obj_004", "at": [762.7, 0.0, 126.2], "area": 0, "raw": "0x002726ad", "script": null, "function": null}
       ]
     }
   ]

@@ -12,7 +12,9 @@
 
 For #1869 item 2. Each world-model field file (`data/fields/maps/`, now `"format": 2`) gains an `objects` list: kind,
 source file, record id, name, position, the walkable area there, a raw type, and a script link (file and function).
-`PlacedObjects` (`tools/Metaphor.FieldGeometry/PlacedObjects.cs`) builds it.
+`PlacedObjects` (`tools/Metaphor.FieldGeometry/PlacedObjects.cs`) builds it. Since
+[`world-model-objects-classified-static.md`](world-model-objects-classified-static.md) the `.obj` and `.gmk` records
+are `examine`, `gimmick` or `prop`, and only the 126 `.hit` volumes stay `unknown`.
 
 ## Evidence
 

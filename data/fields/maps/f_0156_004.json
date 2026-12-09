@@ -42,10 +42,10 @@
         {"kind": "npc", "source": ".npc", "id": 3, "name": "npc_003", "at": [11163.9, 759.0, -1243.2], "area": 0, "raw": null, "script": "dng_npc_D07_04_Stroll", "function": "talk01"},
         {"kind": "npc", "source": ".npc", "id": 4, "name": "npc_004", "at": [11443.2, 759.0, -2133.6], "area": 0, "raw": null, "script": "dng_npc_D07_04_Hulkenberg", "function": "talk01"},
         {"kind": "npc", "source": ".npc", "id": 5, "name": "npc_005", "at": [11525.1, 759.0, -375.7], "area": 0, "raw": null, "script": "dng_npc_D07_04_Haizame", "function": "talk01"},
-        {"kind": "unknown", "source": ".gmk", "id": 1, "name": "ele1", "at": [-306.0, 0.0, -150.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
-        {"kind": "unknown", "source": ".gmk", "id": 2, "name": "ele2", "at": [2347.0, 379.0, 303.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
-        {"kind": "unknown", "source": ".gmk", "id": 3, "name": "ele3", "at": [9029.0, 759.0, -1102.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
-        {"kind": "unknown", "source": ".gmk", "id": 4, "name": "ele4", "at": [9229.0, 759.0, -1402.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null}
+        {"kind": "prop", "source": ".gmk", "id": 1, "name": "ele1", "at": [-306.0, 0.0, -150.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "prop", "source": ".gmk", "id": 2, "name": "ele2", "at": [2347.0, 379.0, 303.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "prop", "source": ".gmk", "id": 3, "name": "ele3", "at": [9029.0, 759.0, -1102.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null},
+        {"kind": "prop", "source": ".gmk", "id": 4, "name": "ele4", "at": [9229.0, 759.0, -1402.0], "area": 0, "raw": "0x0046000a", "script": null, "function": null}
       ]
     }
   ]
