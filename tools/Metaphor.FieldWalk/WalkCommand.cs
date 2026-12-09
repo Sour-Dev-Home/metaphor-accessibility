@@ -32,7 +32,8 @@ public static class WalkCommand
 {
     private const string Usage =
         "usage: Metaphor.FieldWalk <map> [--player follow|route] [--transcript] [--json]\n" +
-        "       Metaphor.FieldWalk list";
+        "       Metaphor.FieldWalk list\n" +
+        SweepCommand.Usage;
 
     /// <summary>Runs the command <paramref name="args"/>, writing to <paramref name="output"/> and
     /// <paramref name="error"/>.</summary>
@@ -41,6 +42,10 @@ public static class WalkCommand
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
+        if (args is ["sweep", ..] or ["row", ..] or ["similarity", ..])
+        {
+            return SweepCommand.Run(args, output, error, Environment.GetEnvironmentVariable);
+        }
         if (args is ["list"])
         {
             foreach (var name in TestMaps.All.Keys)

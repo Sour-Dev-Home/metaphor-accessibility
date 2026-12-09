@@ -1,0 +1,262 @@
+using System.Runtime.CompilerServices;
+
+namespace Metaphor.Settings.Tests.FieldWalk;
+
+/// <summary>The virtual walk over real data (#1871): #1869's per-field files as the world model, #1870's row setters
+/// and story triggers as the flag graph, the route player crossing maps, and golden walks of chapter 1 rows on the
+/// game's own navmeshes, which run only where the game's archive is.</summary>
+[Trait("Category", "Unit")]
+public sealed class RealMapsTests
+{
+    private static readonly Lazy<RealWalks> Committed = new(() => RealWalks.Load(DataFolder(), game: null));
+
+    [Fact]
+    public void EveryParsedMapOfTheShippedWorldModelLoadsWithItsWays()
+    {
+        var world = Committed.Value.World;
+        var parsed = world.Index.Where(entry => entry.Status == "parsed").ToList();
+
+        Assert.InRange(parsed.Count, 300, int.MaxValue);
+        Assert.All(parsed, entry => Assert.NotNull(world.Map(entry.Map)));
+        // Doors and exit volumes lead to maps: 156 of the 353 have a way on (format 2, game build 548ddc95…).
+        Assert.InRange(parsed.Count(entry => world.Map(entry.Map)!.Things.Any(thing => thing.Leads is not null)), parsed.Count / 3, parsed.Count);
+    }
+
+    [Fact]
+    public void AFieldFileReadsDoorsVolumesPeopleAndArrivals()
+    {
+        using var folder = new TempFolder();
+        File.WriteAllText(Path.Combine(folder.Path, "index.json"), """
+            {"maps": [{"map": 7, "field": "f_0009_001", "status": "parsed", "reasons": []},
+                      {"map": 8, "field": null, "status": "failed", "reasons": ["no field"]}]}
+            """);
+        File.WriteAllText(Path.Combine(folder.Path, "f_0009_001.json"), """
+            {"format": 2, "fields": [{"field": "f_0009_001", "maps": [7],
+              "doors": [{"name": "DOOR_A", "at": [10, 0, 20], "to": {"map": 9, "at": [1, 2, 3]}}],
+              "volumes": [{"name": "collision_001", "function": "c001", "at": [100, 0, 0], "size": [200, 50, 100], "turn": 90,
+                           "requires": "0x1168", "done": "0x116a", "to": null}],
+              "objects": [{"kind": "npc", "name": "npc_guard", "at": [5, 0, 5]}, {"kind": "examine", "name": "sign", "at": [0, 0, 0]}],
+              "arrivals": [{"index": 0, "at": [0, 0, -50], "area": 0}]}]}
+            """);
+
+        var world = FieldFilesWorld.Load(folder.Path, (_, _) => null);
+        var map = world.Map(7)!;
+
+        Assert.Equal((9, 1), (map.FileA, map.FileB));
+        Assert.Null(world.Map(8));
+        Assert.Equal("f_0009_001", world.FieldOf(7));
+        var door = Assert.Single(map.Things, thing => thing.Kind == ThingKind.Door);
+        Assert.Equal(("DOOR_A", 9, 3f), (door.Id, door.Leads!.Map, door.Leads.Z));
+        var volume = Assert.Single(map.Things, thing => thing.Kind == ThingKind.Trigger);
+        Assert.Equal(("collision_001", 0x1168, 0x116a), (volume.Id, volume.Requires, volume.Done));
+        Assert.Equal("c001", world.FunctionOf(7, "collision_001"));
+        // Turned a quarter: 200 across along z, 100 along x.
+        Assert.True(volume.Holds(100, 90));
+        Assert.False(volume.Holds(190, 0));
+        Assert.Equal("npc_guard", Assert.Single(map.Things, thing => thing.Kind == ThingKind.Person).Id);
+        Assert.Equal(new Arrival(7, 0, 0, -50), Assert.Single(world.Arrivals(7)));
+    }
+
+    [Fact]
+    public void AVolumeTakesThePlayerWhenTheirBodyOverlapsItsBox()
+    {
+        var volume = new PlacedThing("collision_001", ThingKind.Trigger, 0, 0, 0, Box: new Box(10, 10));
+
+        Assert.True(volume.Holds(10 + FakeFieldGame.BodyRadius, 0, FakeFieldGame.BodyRadius));
+        Assert.False(volume.Holds(11 + FakeFieldGame.BodyRadius, 0, FakeFieldGame.BodyRadius));
+        Assert.False(volume.Holds(11, 0));
+    }
+
+    [Fact]
+    public void ARowSetterSetsItsRowsTargetOnlyWhileItsFlagsAllow()
+    {
+        var walks = Committed.Value;
+        var row = walks.Rows.Single(row => row.Row == 2);
+        var setter = row.Setters.Single();
+        var map = walks.World.MapsOf(setter.Field!).First();
+        var volume = setter.Names[0];
+        var graph = new StoryFlagGraph(walks.Rows, [], row, setter, walks.World.FieldOf, walks.World.FunctionOf);
+
+        Assert.Contains(walks.Rows.Single(earlier => earlier.Row == 1).Starts, graph.Start);
+        Assert.DoesNotContain(row.Target, graph.Start);
+        Assert.Contains(new FlagChange(row.Target, true), graph.Effects(map, volume, TriggerKind.WalkIn, graph.Start.Contains));
+        Assert.Empty(graph.Effects(map, volume, TriggerKind.WalkIn, _ => false));
+        Assert.Empty(graph.Effects(map, volume, TriggerKind.Interact, graph.Start.Contains));
+    }
+
+    [Fact]
+    public void AnEntryRowSetterAndAnEntryInitTriggerFireOnArrival()
+    {
+        var row = new StoryRow(17, 0x1183, 0x1184, null,
+            [new RowSetter("entry", "entry", "f_0195_001", null, null, [], [], [])]);
+        StoryTriggerRecord[] triggers =
+        [
+            new("f_0195_001", "entry", "post_fadein_init", [], [], [0x2000]),
+            new("f_0195_001", "entry", "Col_e01", [], [], [0x2001]),
+        ];
+        var graph = new StoryFlagGraph([row], triggers, row, row.Setters[0], _ => "f_0195_001", (_, _) => null);
+
+        var changes = graph.Effects(5, FakeFieldGame.EntryThing, TriggerKind.Entry, graph.Start.Contains);
+
+        Assert.Equal([new FlagChange(0x1184, true), new FlagChange(0x2000, true)], changes);
+    }
+
+    [Fact]
+    public void TheFakeGameGatesTriggersTalksToPeopleAndLandsArrivalsOnTheGround()
+    {
+        const int Gate = 0x1170;
+        const int Talked = 0x1171;
+        var world = new InMemoryWorldModel(
+            new WorldMap(1, "Yard", 9001, 1, [new Ground(-500, 0, 500, 1000, 0), new Ground(-500, 1000, 500, 1200, 40)],
+                [
+                    new PlacedThing("gate", ThingKind.Trigger, 0, 0, 300, Leads: new Arrival(2, 0, 100, 0), Radius: 50, Requires: Gate),
+                    new PlacedThing("npc_guard", ThingKind.Person, 0, 0, 600),
+                ]),
+            new WorldMap(2, "Beyond", 9001, 2, [new Ground(-100, -100, 100, 100, 0)], []));
+        var graph = new InMemoryFlagGraph([], new FlagEvent(1, "npc_guard", TriggerKind.Interact, [new FlagChange(Talked, true)]));
+        var game = new FakeFieldGame(world, graph, new Arrival(1, 0, 150, 100));
+
+        // Landed on the ground below the spot.
+        Assert.Equal(0, game.Y);
+        // The gate's flag isn't set: walking through it leads nowhere.
+        Walk(game, 1500);
+        Assert.Equal(1, game.Map.Id);
+        // Confirm by the guard talks to him.
+        game.Frame([0x0D], 20);
+        Assert.True(game.Has(Talked));
+    }
+
+    // Holds W (ahead, +z on a test map) for the milliseconds given.
+    private static void Walk(FakeFieldGame game, int milliseconds)
+    {
+        for (var left = milliseconds; left > 0; left -= 20)
+        {
+            game.Frame([0x57], 20);
+        }
+    }
+
+    [Fact]
+    public void RowsWithNoFieldEventHaveNoWalkAndSaySo()
+    {
+        var walks = Committed.Value;
+
+        var plan = walks.Plan(walks.Rows.Single(row => row.Row == 3));
+
+        Assert.Null(plan.Goal);
+        Assert.Contains("calendar", plan.Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheShippedLinksJoinChapterOnesFirstMapsToEachRowsTargetMap()
+    {
+        var walks = Committed.Value;
+        // Golden links on real data, game-free: from the capital's first map (1), doors and exits reach the maps of rows
+        // 2 and 9's targets.
+        foreach (var number in new[] { 2, 9 })
+        {
+            var setter = walks.Rows.Single(row => row.Row == number).Setters.First(setter => setter.Walk is not null);
+            var target = walks.World.MapsOf(setter.Field!).First();
+
+            Assert.True(MapLinks.Hops(walks.World, target).ContainsKey(1), $"row {number}: map {target} unreachable from map 1");
+        }
+    }
+
+    [Fact]
+    public void TheRoutePlayerCrossesADoorAndAnExitToReachAGoalTwoMapsAway()
+    {
+        const int Goal = 0x1170;
+        var world = new InMemoryWorldModel(
+            new WorldMap(1, "Hall", 9001, 1, [new Ground(-100, 0, 100, 2000, 0)],
+                [new PlacedThing("door-0", ThingKind.Door, 0, 0, 1900, Leads: new Arrival(2, 0, 0, 100))]),
+            new WorldMap(2, "Yard", 9001, 2, [new Ground(-500, 0, 500, 1000, 0)],
+                [new PlacedThing("exit-0", ThingKind.Trigger, 400, 0, 900, Leads: new Arrival(3, 0, 0, 0), Radius: 60)]),
+            new WorldMap(3, "Garden", 9001, 3, [new Ground(-500, -500, 500, 500, 0)],
+                [new PlacedThing("spot", ThingKind.Trigger, -300, 0, 300, Radius: 60)]));
+        var fixture = new FieldFixture(
+            world, new InMemoryFlagGraph([], new FlagEvent(3, "spot", TriggerKind.WalkIn, [new FlagChange(Goal, true)])),
+            new Arrival(1, 0, 0, 100), Goal: new WalkGoal(Goal, 3, -300, 300));
+        using var field = VirtualField.Start(fixture);
+        var session = new WalkSession(field, 60_000);
+
+        new ScriptedRoutePlayer().Play(session);
+
+        Assert.True(session.Reached, session.GaveUp);
+        Assert.Contains(session.Transcript, entry => entry.Text.StartsWith("heads for door door-0 to map 2", StringComparison.Ordinal));
+        Assert.Contains(session.Transcript, entry => entry.Text.StartsWith("heads for trigger exit-0 to map 3", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ARouteKeepsOffAnotherMapsExitOnTheWay()
+    {
+        const int Goal = 0x1170;
+        // The exit to map 2 sits across the straight line to the goal.
+        var world = new InMemoryWorldModel(
+            new WorldMap(1, "Square", 9001, 1, [new Ground(-500, 0, 500, 1000, 0)],
+                [
+                    new PlacedThing("exit-0", ThingKind.Trigger, 0, 0, 500, Leads: new Arrival(2, 0, 0, 0), Box: new Box(150, 50)),
+                    new PlacedThing("spot", ThingKind.Trigger, 0, 0, 900, Radius: 60),
+                ]),
+            new WorldMap(2, "Elsewhere", 9001, 2, [new Ground(-100, -100, 100, 100, 0)], []));
+        var fixture = new FieldFixture(
+            world, new InMemoryFlagGraph([], new FlagEvent(1, "spot", TriggerKind.WalkIn, [new FlagChange(Goal, true)])),
+            new Arrival(1, 0, 0, 100), Goal: new WalkGoal(Goal, 1, 0, 900));
+        using var field = VirtualField.Start(fixture);
+        var session = new WalkSession(field, 30_000);
+
+        new ScriptedRoutePlayer().Play(session);
+
+        Assert.True(session.Reached, session.GaveUp);
+        Assert.All(session.Transcript, entry => Assert.Equal(1, entry.Map));
+    }
+
+    [GameArchiveFact]
+    public void GoldenRouteWalksOfRealChapterOneRowsReachTheirTargets()
+    {
+        var walks = RealWalks.Load(DataFolder(), GameArchive.Find(Environment.GetEnvironmentVariable));
+        // Rows 1, 20 and 26 (walk-ins on maps 151, 3 and 114), on the game's navmeshes (game build 548ddc95…).
+        foreach (var number in new[] { 1, 20, 26 })
+        {
+            var plan = walks.Plan(walks.Rows.Single(row => row.Row == number));
+            Assert.True(plan.Goal is not null, $"row {number}: {plan.Problem}");
+            using var field = VirtualField.Start(walks.Fixture(plan));
+            var session = new WalkSession(field, Sweep.RowBudgetMilliseconds);
+
+            new ScriptedRoutePlayer().Play(session);
+
+            Assert.True(session.Reached, $"row {number}: {session.GaveUp}");
+        }
+    }
+
+    private static string DataFolder()
+    {
+        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
+        {
+            if (File.Exists(Path.Combine(folder.FullName, "Metaphor.slnx")))
+            {
+                return Path.Combine(folder.FullName, "data");
+            }
+        }
+        throw new DirectoryNotFoundException("no Metaphor.slnx above the test folder");
+    }
+
+    private sealed class TempFolder : IDisposable
+    {
+        public string Path { get; } = Directory.CreateTempSubdirectory("metaphor-field-files-").FullName;
+
+        public void Dispose() => Directory.Delete(Path, recursive: true);
+    }
+}
+
+/// <summary>A test that walks the game's own maps: skipped, not passed, without <c>base.cpk</c> beside
+/// <c>METAPHOR_GAME_EXE</c> (CI never has game content, ADR 0001).</summary>
+[AttributeUsage(AttributeTargets.Method)]
+internal sealed class GameArchiveFactAttribute : FactAttribute
+{
+    public GameArchiveFactAttribute([CallerMemberName] string testName = "")
+    {
+        if (GameArchive.Find(Environment.GetEnvironmentVariable) is null)
+        {
+            Skip = $"{testName} needs the game's {GameArchive.FileName} beside METAPHOR_GAME_EXE";
+        }
+    }
+}
