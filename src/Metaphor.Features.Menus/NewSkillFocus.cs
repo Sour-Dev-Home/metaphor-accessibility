@@ -118,7 +118,7 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
         ArgumentNullException.ThrowIfNull(input);
         lock (gate)
         {
-            var ours = input.ScreenClass == Screen.ScreenClass;
+            var ours = CursorScreens.IdOf(input.ScreenClass) == CursorScreenId.SkillGet;
             var other = input with { ScreenClass = null };
             foreach (var (manager, list) in rows)
             {

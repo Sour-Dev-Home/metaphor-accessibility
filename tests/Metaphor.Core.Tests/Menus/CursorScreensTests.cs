@@ -151,6 +151,25 @@ public sealed class CursorScreensTests
         Assert.Equal(CursorScreenId.Other, CursorScreens.IdOf(null));
     }
 
+    [Theory]
+    [InlineData(SlotScreens.LoadClass, CursorScreenId.LoadSlots)]
+    [InlineData(SlotScreens.SaveClass, CursorScreenId.SaveSlots)]
+    [InlineData(SkillGetScreens.ScreenClass, CursorScreenId.SkillGet)]
+    public void AMadeUpScreenNameIsOnARuleWithNoReads(string screenClass, CursorScreenId id)
+    {
+        Assert.Equal(id, CursorScreens.IdOf(screenClass));
+        var rule = CursorScreens.Rules.Single(r => r.Id == id);
+        Assert.Equal(CursorReads.None, rule.Reads);
+        Assert.Null(rule.GridReads);
+        Assert.Null(rule.RowId);
+        Assert.Null(rule.RowItemId);
+        Assert.Null(rule.ModeOffset);
+        Assert.Null(rule.OwnerStates);
+        Assert.Null(rule.ShownOffset);
+        // Not an RTTI class (`Name@ope@ui@app`), so the hook's owner lookup can't return it.
+        Assert.DoesNotContain("@", screenClass, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void NoClassIsInTwoRulesAndNoScreenHasTwo()
     {

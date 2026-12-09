@@ -247,7 +247,8 @@ public static class ObjectiveRouteCheck
         }
         var toWorld = new OverriddenMapToWorld(data.Conversions, MiniMapFrameSource.FromArchive(open, _ => { }));
         var meshes = new NavMeshSource(open, _ => { }, capacity: 64);
-        var planner = new NavRoutePlanner(tables.FileOf, meshes.Load, FieldLinks.For);
+        // The testing settings are on, as for the story guess and exit fallback: gap bridges too (#1580).
+        var planner = new NavRoutePlanner(tables.FileOf, meshes.Load, FieldLinks.For, () => true);
         if (!SpinWait.SpinUntil(() => !toWorld.Loading, Wait))
         {
             log("route check: the minimap tables didn't load in time");

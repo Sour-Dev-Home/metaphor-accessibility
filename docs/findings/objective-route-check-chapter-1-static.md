@@ -19,7 +19,7 @@ with no target or no route are the places a by-ear run needs `F9`, or code.
 
 The table is the check's output with the shipped `data/objectives/` as of this note: 12 waypoints, one marker gate and
 46 story triggers, and the shipped gap data (`data/fields/chapter1-geometry.json`) covering every field the table lists
-(#1821). The story guess and exit fallback are both on (they are testing settings).
+(#1821). The story guess and exit fallback are both on, and so is `field.routeGapBridges` (a testing setting, #1580).
 
 - **Flag:** the row's flag, then `+` each later step flag the check also sets on that field (see
   [the model](#the-model-the-check-uses)).
@@ -51,7 +51,7 @@ The table is the check's output with the shipped `data/objectives/` as of this n
 | 6 | `0x116f` | none | none | **none** | no field leads through this row | no arrival |
 | 7 | `0x1170` | `f_0151_001` (139) | none | waypoint | (-26134,-820) | yes (1/1) |
 | 7 | `0x1170` | `f_0151_003` (141) | none | story guess | (-21560,2176) | yes (3/3) |
-| 7 | `0x1170` | `f_0151_003` (141) | 6 | marker | (-23245,2496) | some (1/3) |
+| 7 | `0x1170` | `f_0151_003` (141) | 6 | marker | (-23245,2496) | yes (3/3) |
 | 7 | `0x1170` +`0x1171` | `f_0151_004` (142) | none | story guess | (-8012,687) | yes (5/5) |
 | 7 | `0x1170` +`0x1171` | `f_0151_004` (142) | 6 | marker | (-14927,-943) | yes (5/5) |
 | 7 | `0x1170` +`0x1171` | `f_0151_008` (146) | none | story guess | (-22759,408) | some (11/12) |
@@ -64,7 +64,7 @@ The table is the check's output with the shipped `data/objectives/` as of this n
 | 7 | `0x1170` +`0x1171` | `f_0151_006` (144) | 6 | marker | (-29412,4169) | some (7/12) |
 | 7 | `0x1170` +`0x1171` +`0x1172` | `f_3020_001` (499) | none | **none** | "No marker here; explore to continue" | **no** (0/1) |
 
-32 lines; 4 with no target, 8 with a target some arrival can't route to.
+32 lines; 4 with no target, 7 with a target some arrival can't route to (8 before the gap bridges of #1580, below).
 
 Before #1821 the check had 8 lines with no target and 7 with a target some arrival couldn't route to. Two changes
 filled them: the gap data now covers `f_0150_006`, `f_0151_001`, `_003`, `_004`, `_006`, `_007`, `_008` and
@@ -107,11 +107,16 @@ Not filled statically, so a by-ear run needs `F9` (the Debug record key writes a
   -3138.8), 31 to 1 at (-12079.3, -406, -3118.8), 1 to 30 at (-15819.3, -412, -1238.8), 30 to 3 at (-16019.3, -457,
   -598.8). Whether these are real walls or false ones (a rail, a gate the `r_2` volume at (-12310, -376, -3956) opens)
   isn't known. Press `F9` at each join the beacon can't route past, starting at the first, about (-11480, -3140).
-- **`f_0151_003` with dungeon row 6, 2 of 3 arrivals.** The kind-5 point (-23245, 2496) is beside area 2 (y about
-  -2700). The only gap into area 2 is from area 1 at (-22720.9, -2589.1, 2395.7), a drop of 72 with a wall, more than
-  the climb of 50, yet one arrival routes. All three reach area 1 (the story guess's `w_2` there routes from 3 of 3),
-  so why one routes and two don't is `[NEEDS VERIFICATION]`. If the beacon says no path there, press `F9` at the top of
-  that drop, about (-22720, 2395).
+- **`f_0151_003` with dungeon row 6: routed from 3 of 3 since #1580's gap bridges, 1 of 3 before.** The kind-5 point
+  (-23245, 2496) is beside area 2 (355 cells, y -2715 to -2622). The only gap into area 2 is from area 1 at
+  (-22720.9, -2589.1, 2395.7), a drop of 72 with a wall, more than the climb of 50. The planner's bridge
+  (`NavGaps.Bridge`) looks for such a drop only from the player's own area: from the arrival in area 1,
+  (-21214.3, -2272.7, 1999.6), it crossed `141:29,222->151:18,226`; the two arrivals in area 0, (0, -22.9, 0) and
+  (-14933.7, -1902.9, 305.6), reach area 1 only over the decoded gap `124:222,178`, so they got no path. With
+  `field.routeGapBridges` on, the planner also looks for the bridge from the goal's area (`NavGaps.Into`) and reaches
+  its far side over the decoded gaps: both now route over `124:222,178` and then the same bridge (paths of 1,149 and
+  402 cells). Whether the wall the mesh test finds there stops the player is `[NEEDS VERIFICATION by ear]`; if the
+  beacon leads into a wall there, press `F9` at the top of that drop, about (-22720, 2395).
 
 Left as they are:
 
@@ -125,6 +130,10 @@ Left as they are:
 - **The town (`f_0001_001` 47 of 51, `f_0001_003` 55 of 56), rows 2 and 3.** Not looked at in #1821, which took the
   lines with no target or no route first; the five arrivals that don't route are still to be named. An arrival on another floor, or one
   only a scene uses, also counts as one with no route, so "some" isn't a gap by itself `[NEEDS VERIFICATION]`.
+  On 2026-12-09 (#1580) every one of them starts off the mesh (`cell=none`), not short of the goal: four of
+  `f_0001_001`'s, (-3898.7, 0, 11021), (5125, 0, 2240), (5150.4, 0, 10932.1) and `f_0001_003`'s (-18493.1, 0, 39528.7),
+  have no cell within 40 cells at any height, and `f_0001_001`'s (-3052.7, 2390.5, 7812) is 2,365 above the nearest
+  floor, as `f_0151_008`'s arrival 11 is 189 above its own.
 
 ### Without the hand-written waypoints
 
@@ -245,3 +254,8 @@ Steps for this section, 2026-12-09, as Steps 1 and 2 below:
    f_0151_004 f_0151_006 f_0151_007 f_0151_008 f_3020_001`, `--out data/fields/chapter1-geometry.json`. With the ten
    alone it reproduced the old file byte for byte. Then steps 2 again; the areas, gaps and arrivals quoted above are
    read from that JSON.
+5. For #1580, 2026-12-09 on main `99644907`: step 2 before and after the gap bridges; the only changed line is
+   `f_0151_003`'s dungeon row 6. A local, uncommitted copy of the check also logged `NavRoutePlanner.Plan`'s detail
+   line for each plan that wasn't found, and for each arrival with no cell within the agent height and 6 cells, the
+   nearest cell at any height within 40 cells; the cells, gaps and distances quoted for #1580 are from those lines.
+   `--objective-routes 8-30` gave the same table before and after.

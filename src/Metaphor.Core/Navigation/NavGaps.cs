@@ -98,10 +98,26 @@ internal static class NavGaps
         {
             return null;
         }
+        foreach (var (from, to) in Pairs(graph, area, target, climb))
+        {
+            if (PathFinder.Path(graph, to, goal) is { } rest && PathFinder.Path(graph, first, from) is { } lead)
+            {
+                return (lead, rest);
+            }
+        }
+        return null;
+    }
+
+    // The gaps out of area a bridge may cross, as Bridge says: for each of its BridgeEdges edge cells nearest toward, the
+    // first cell of another area across from it, rising more than climb and no steeper than 45°; the narrowest
+    // MaxBridgeTries, as (the area's edge cell, the cell across).
+    private static IEnumerable<(NavCell Edge, NavCell Across)> Pairs(
+        WalkGraph graph, HashSet<NavCell> area, Vector3 toward, float climb)
+    {
         var edges = area.Where(cell => graph.Neighbours(cell).Count() < 4)
-            .OrderBy(cell => Ground(graph.Centre(cell), target))
+            .OrderBy(cell => Ground(graph.Centre(cell), toward))
             .Take(BridgeEdges);
-        var pairs = new List<(NavCell From, NavCell To, float Across)>();
+        var pairs = new List<(NavCell Edge, NavCell Across, float Width)>();
         foreach (var edge in edges)
         {
             var at = graph.Centre(edge);
@@ -117,14 +133,28 @@ internal static class NavGaps
                 }
             }
         }
-        foreach (var (from, to, _) in pairs.OrderBy(pair => pair.Across).Take(MaxBridgeTries))
+        return pairs.OrderBy(pair => pair.Width).Take(MaxBridgeTries).Select(pair => (pair.Edge, pair.Across));
+    }
+
+    /// <summary>The gaps into <paramref name="goal"/>'s area that <see cref="Bridge"/> would cross, seen from the goal's
+    /// side (#1580: f_0151_003's kind-5 point beside a 355-cell ledge that only area 1 reaches, by a drop of 72): each an
+    /// outside cell and the goal area's edge cell across from it, with the rest of the way from that edge cell to the
+    /// goal. The goal area's edges nearest <paramref name="toward"/> come first, the narrowest gaps of those tried; at
+    /// most <see cref="MaxBridgeTries"/>, none when the goal's area is past <see cref="MaxBridgeArea"/> cells.</summary>
+    public static IEnumerable<(NavCell Outside, IReadOnlyList<NavCell> Onward)> Into(
+        WalkGraph graph, NavCell goal, Vector3 toward, float climb)
+    {
+        if (Area(graph, goal, MaxBridgeArea) is not { } area)
         {
-            if (PathFinder.Path(graph, to, goal) is { } rest && PathFinder.Path(graph, first, from) is { } lead)
+            yield break;
+        }
+        foreach (var (edge, outside) in Pairs(graph, area, toward, climb))
+        {
+            if (PathFinder.Path(graph, edge, goal) is { } onward)
             {
-                return (lead, rest);
+                yield return (outside, onward);
             }
         }
-        return null;
     }
 
     // Every cell linked to start, or null past limit.
