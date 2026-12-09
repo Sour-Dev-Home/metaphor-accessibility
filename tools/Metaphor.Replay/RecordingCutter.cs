@@ -153,7 +153,7 @@ public static partial class RecordingCutter
                             textUnder = null;
                         }
                         // A key under a text key is dropped too: a map keyed by names ({"Names":{"Will_1":3}}).
-                        var keyKept = textUnder is null && (IsId(key) || MemberNames.Value.Contains(key));
+                        var keyKept = textUnder is null && (IsKeyId(key) || MemberNames.Value.Contains(key));
                         if (textUnder is null && TextKeys.Contains(key))
                         {
                             textUnder = reader.CurrentDepth;
@@ -211,10 +211,18 @@ public static partial class RecordingCutter
     [GeneratedRegex(@"^[A-Za-z][A-Za-z0-9]*(_[A-Za-z0-9]+)+$")]
     private static partial Regex Label();
 
-    // A hash or address: hex digits after 0x, or 8 or more with at least three of them numbers, so neither a word such as
-    // "faded" nor a name with a digit or two such as "Ace1" or "Bead2Face" is one.
-    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|(?=(?:[a-fA-F]*[0-9]){3})[0-9a-fA-F]{8,})$")]
+    // A hash or address: hex digits after 0x, or exactly 16, 32, 40 or 64 hex digits (a 64-bit id, MD5, SHA-1, SHA-256),
+    // so neither a word such as "faded" nor a name with digits such as "Ace1" or "Cafe2024" is one.
+    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|[0-9a-fA-F]{16}|[0-9a-fA-F]{32}|[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$")]
     private static partial Regex Hex();
+
+    // An object key that is an id and could not be a typed name: a game label (an upper-case prefix such as MES_ or BTL_,
+    // so "Will_1" is not one), a hash or a path.
+    [GeneratedRegex(@"^[A-Z][A-Z0-9]+_[A-Za-z0-9_]+$")]
+    private static partial Regex KeyLabel();
+
+    private static bool IsKeyId(string key) =>
+        key.Length is > 0 and <= 128 && (KeyLabel().IsMatch(key) || Hex().IsMatch(key) || Path().IsMatch(key));
 
     // event/e100.msg, EN/BTL_X.bmd: a path with a folder and an extension, no spaces.
     [GeneratedRegex(@"^[A-Za-z0-9_\-]+(/[A-Za-z0-9_\-]+)+\.[A-Za-z0-9]{1,5}$")]

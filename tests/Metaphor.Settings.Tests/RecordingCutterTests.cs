@@ -80,6 +80,25 @@ public sealed class RecordingCutterTests
         Assert.Contains("\"MES_d\":{\"Hp\":5}", cut, StringComparison.Ordinal);
     }
 
+    // A map keyed by typed names under a key that is not a text key: a key that is not a label, hash or path is dropped.
+    [Fact]
+    public void ANameKeyUnderAnOrdinaryKeyIsDropped()
+    {
+        RecordEntry[] raw =
+        [
+            new(1, RecordKind.Read, "Units.Map", null,
+                "{\"Units\":{\"Will_1\":3,\"Cafe2024\":4,\"MES_d\":5,\"0x1f\":6,\"event/e1.msg\":7}}"),
+        ];
+
+        var cut = RecordingCutter.Cut(raw);
+
+        Assert.DoesNotContain("Will_1", cut, StringComparison.Ordinal);
+        Assert.DoesNotContain("Cafe2024", cut, StringComparison.Ordinal);
+        Assert.Contains("\"MES_d\":5", cut, StringComparison.Ordinal);
+        Assert.Contains("\"0x1f\":6", cut, StringComparison.Ordinal);
+        Assert.Contains("\"event/e1.msg\":7", cut, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void NoGameTextSurvivesCuttingARecordingOfTheComposedMod()
     {
@@ -103,7 +122,7 @@ public sealed class RecordingCutterTests
         [
             new(2, RecordKind.Event, RecordedEvents.Requested, null, RecordJson.Of(new LineRequested(0, "MES_npc_000"))),
             new(4, RecordKind.Read, "Field.ReadPose", null, "{\"X\":1.5,\"Y\":-2,\"Angle\":90}"),
-            new(5, RecordKind.Read, "Shown", null, RecordJson.Of(new LineShown(0, "9F3A7C21"))),
+            new(5, RecordKind.Read, "Shown", null, RecordJson.Of(new LineShown(0, "9F3A7C219F3A7C21"))),
             new(6, RecordKind.Input, "Pad", "[0,4096,true]", null),
             new(7, RecordKind.Spoken, RecordedAnnouncer.Queued, null, "\"The gate is open.\""),
         ];
@@ -112,7 +131,7 @@ public sealed class RecordingCutterTests
 
         Assert.Contains("MES_npc_000", entries[0].Value, StringComparison.Ordinal);
         Assert.Equal("{\"X\":1.5,\"Y\":-2,\"Angle\":90}", entries[1].Value);
-        Assert.Contains("9F3A7C21", entries[2].Value, StringComparison.Ordinal);
+        Assert.Contains("9F3A7C219F3A7C21", entries[2].Value, StringComparison.Ordinal);
         Assert.Equal("[0,4096,true]", entries[3].Args);
         Assert.Equal("{\"words\":4}", entries[4].Value);
     }
@@ -134,7 +153,13 @@ public sealed class RecordingCutterTests
     [InlineData("MES_npc_NEWS_000", true)]
     [InlineData("event/e100.msg", true)]
     [InlineData("0x1a2b3c", true)]
-    [InlineData("9F3A7C21", true)]
+    [InlineData("9F3A7C219F3A7C21", true)]
+    [InlineData("d41d8cd98f00b204e9800998ecf8427e", true)]
+    [InlineData("da39a3ee5e6b4b0d3255bfef95601890afd80709", true)]
+    [InlineData("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", true)]
+    [InlineData("9F3A7C21", false)]
+    [InlineData("Cafe2024", false)]
+    [InlineData("Cafe20240", false)]
     [InlineData("Ace1", false)]
     [InlineData("Bead2Face", false)]
     [InlineData("Avelyn", false)]
