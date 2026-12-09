@@ -1,4 +1,4 @@
-# Every script in base.cpk reads: 2,191 Squirrel scripts hold the story's flag logic, Flags.dat names every flag, and the trail goes dark at variable flags, engine calls and three table formats
+# Every script in base.cpk reads: 2,191 Squirrel scripts hold the flag logic, Flags.dat names every flag
 
 - **Game build:** `548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504` (Steam build 18330018)
 - **Method:** Reading the game's own data archives (CPK) offline with our read-only tool (`tools/Metaphor.CpkExtract`),
@@ -72,7 +72,8 @@ is a constant flag; anything else is a variable flag:
 - **Names.** `Flags.dat` is `NAME = number,` lines, 13,874 of them. The chapter 1 objective rows' flags `0x1166` to
   `0x1193` are all `SNR_PROGRESS_*` (`0x1166` is `SNR_PROGRESS_E01_START`). The 168 `SNR_PROGRESS` flags run `0x1164`
   to `0x120b`, which settles the earlier note's `0x12ff` guess. 165 have a constant `BitOn`; the three that don't are
-  the end markers `0x1164` (`SNR_PROGRESS_HEAD`) and `0x120b` (`SNR_PROGRESS_TAIL`), and `0x118b` (`SNR_PROGRESS_E07_START`), the one row the earlier
+  the end markers `0x1164` (`SNR_PROGRESS_HEAD`) and `0x120b` (`SNR_PROGRESS_TAIL`), and `0x118b`
+  (`SNR_PROGRESS_E07_START`), the one row the earlier
   note left without a setter. The prefixes of what `BitOn` sets: `FLD_FLAG` 492, `DNG` 402, `SNR_PROGRESS` 165,
   `DNG_FLAG` 149, `FLD_QUEST` 108, and a tail of follower (`FLW_*`), event and system flags.
 - **Examples.** Walk-in: `collision/f_0001_001`'s `Col_e02_002_001` tests `0x1168`, sets `0x1169` and plays
@@ -116,14 +117,16 @@ is a constant flag; anything else is a variable flag:
 6. **Scenes:** EVT command records' four words at `+0x20` (EvtTool's condition fields) are non-zero on 8,207
    commands in 470 files, but none exceeds 26 (the four words' largest values are 4, 11, 26 and 5), never a flag
    number, so they look like choice branches (`[NEEDS VERIFICATION]`). 122 EVTs name a script in
-   `COMMON/event/script` at `+0x60`, whose functions are read with the rest. The English `.msg` files use 36 tag names (`WAIT`, `VOICE`, `BUSTUP`, ...), none for flags; the one
+   `COMMON/event/script` at `+0x60`, whose functions are read with the rest. The English `.msg` files use 36 tag
+   names (`WAIT`, `VOICE`, `BUSTUP`, ...), none for flags; the one
    conditional tag, `<CONDITION n n>`, appears only in 7 system help files.
 
 ## Next step for the graph
 
 Use the reader the graph already has (`tools/Metaphor.StoryFlags`), widened: every script kind, every flag, records
 named by `Flags.dat`. Before the records, add constant propagation within a function and one hop into helpers, which
-the throwaway scan suggests covers most of the 665 variable flags; count what is left as "unknown setter". Link triggers from the tables:
+the throwaway scan suggests covers most of the 665 variable flags; count what is left as "unknown setter". Link
+triggers from the tables:
 `.hittbl` (done), `.doortbl` and `.gmk` (#1869's readers), then a new `.npctbl` reader for talk. Model
 `SeqCallCalendar()` as "next calendar slot" into the `scheduler` functions.
 
