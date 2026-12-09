@@ -8,6 +8,7 @@ speech.battleBegins | Battle! | on | done
 speech.battleCommandWheel | Command wheel | on | done
 speech.battleConditions | New conditions | on | done
 speech.battleEnd | End | on | done
+speech.battleEnemyConditions | Enemy conditions and buffs | off | testing
 speech.battleEnemyKeys | Enemy keys | on | done
 speech.battleEnemyList | Enemy list | on | done
 speech.battleEnemyLooks | Enemy looks | on | done

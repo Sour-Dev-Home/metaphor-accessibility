@@ -80,6 +80,15 @@ public enum BattleFeature
         "one is stacked. Needs `battlePartyKeys`.")]
     BattlePartyBuffs,
 
+    /// <summary>An enemy's buffs, debuffs and ailments on the enemy keys' and the look key's lines (#164,
+    /// <see cref="EnemyStatus"/>), from its unit record as the party member keys read a member's. Testing: that the
+    /// words match what the game shows for an enemy is checked by ear.</summary>
+    [SettingKey("speech", "battleEnemyConditions", "Enemy conditions and buffs", Testing = true, Order = 1026,
+        Description = "The enemy keys and the look key also say what the enemy has now: its buffs and debuffs with " +
+        "the turns left, then its ailments, \"Defence down, 2 turns, Poison\". Nothing is added when it has none. " +
+        "Needs `battleEnemyKeys` or `battleEnemyLooks`.")]
+    BattleEnemyConditions,
+
     /// <summary>The enemy HP keys starting from the enemy the target cursor is on (#253), read through the cursor's
     /// vtable slot.</summary>
     [SettingKey("speech", "battleEnemyTarget", "Targeted enemy first", Order = 1033,

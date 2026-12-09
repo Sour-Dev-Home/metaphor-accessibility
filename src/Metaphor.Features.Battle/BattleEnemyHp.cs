@@ -77,7 +77,8 @@ public sealed class BattleEnemyHp
     }
 
     /// <summary>The look key, I by default (#699): says what <see cref="Looks"/> gives for the enemy the next and
-    /// previous keys are on, else the targeted one, else the first, without moving them.</summary>
+    /// previous keys are on, else the targeted one, else the first, without moving them; then its
+    /// <see cref="Conditions"/> (#164).</summary>
     public IInputControls Look { get; }
 
     /// <summary>What the look key says about an enemy (#699); none, so the key says nothing, when null.</summary>
@@ -157,14 +158,22 @@ public sealed class BattleEnemyHp
 
     private const string NoTarget = "No enemy selected";
 
-    // An enemy's line over the list: its HP, "n of total" when said, then its affinities.
+    // An enemy's line over the list: its HP, "n of total" when said, its conditions (#164), then its affinities.
     private string DetailsLine(IReadOnlyList<ListedEnemy> enemies, int at, bool place)
     {
         var line = place
             ? string.Create(CultureInfo.InvariantCulture, $"{Hp(enemies[at])}, {at + 1} of {enemies.Count}")
             : Hp(enemies[at]);
+        if (Conditions?.Invoke(enemies[at]) is { } conditions)
+        {
+            line = $"{line}, {conditions}";
+        }
         return Affinities?.Invoke(enemies[at]) is { } affinities ? $"{line}, {affinities}" : line;
     }
+
+    /// <summary>An enemy's buffs, debuffs and ailments now (#164, <see cref="EnemyStatus"/>), said after its HP on a
+    /// step's line and after the look key's line, or null for none; nothing when unset.</summary>
+    public Func<ListedEnemy, string?>? Conditions { get; init; }
 
     private void Step(int by)
     {
@@ -247,7 +256,13 @@ public sealed class BattleEnemyHp
         {
             at = cursor.Index;
         }
-        Say(looks(enemies[Math.Max(at, 0)]));
+        var enemy = enemies[Math.Max(at, 0)];
+        var line = looks(enemy);
+        // Its conditions after the description (#164), as a sentence of their own.
+        line = line.TrimEnd();
+        Say(Conditions?.Invoke(enemy) is { } conditions
+            ? line.Length == 0 || line[^1] is '.' or '!' or '?' ? $"{line} {conditions}".TrimStart() : $"{line}. {conditions}"
+            : line);
     }
 
     private static int IndexOf(IReadOnlyList<ListedEnemy> enemies, long target)
