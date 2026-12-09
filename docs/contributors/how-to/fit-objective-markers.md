@@ -16,7 +16,7 @@ and waypoints are two JSON files under `data/objectives/`. The conversion, `x = 
 3. Walk onto the marker and press `L`. The message log gets a line like:
 
    ```text
-   objective place map=1 field=f_0001_001 player=(-3,24,16589) row=11 flag=0x1177 conversion=minimap:1(18807,21899,18) waypoints=0 variant1=False points=(1045,295 k=4 i=11) ... world=(1045,295)->(-3,16589)r=4
+   objective place map=1 field=f_0001_001 player=(-3,24,16589) row=11 flag=0x1177 conversion=minimap:1(18807,21899,18) waypoints=0 variants=0 points=(1045,295 k=4 i=11) ... world=(1045,295)->(-3,16589)r=4
    ```
 
    `world=` gives each of the row's markers as `(point)->(world x, z)` and `r=`, its distance to the nearest walkable
