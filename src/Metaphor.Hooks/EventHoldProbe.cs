@@ -24,7 +24,7 @@ internal static class EventHoldOptIn
 /// <summary>An event timeline's per-frame step, <c>0x43b6d0</c>: <c>u32 (u32* frameOut, timeline*, object*)</c>,
 /// which ticks the timeline's clock, runs its commands (each <c>Msg_</c> requests its line) and updates its animation
 /// object, writes the timeline's frame (<c>+0x20</c>) to its first argument and returns 1 when the timeline has ended
-/// (2 for no timeline; the bytes are in the finding's probe section). With the opt-in file in a Debug build, <see cref="EventStartHold"/> picks the first step after
+/// (2 for no timeline; the bytes are in the finding's probe section). With the opt-in file in dev mode, <see cref="EventStartHold"/> picks the first step after
 /// an event scene's <c>.msg</c> compiles, and this skips that timeline's steps for the file's seconds: it writes the
 /// frame as the step's own seek path does and answers 0, "not ended", without calling the original, so nothing in the
 /// scene runs. Every argument is pointer-sized (rule 9). Whether the scene's first line waits, and what the Skip? menu

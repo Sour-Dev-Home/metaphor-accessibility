@@ -90,7 +90,7 @@ public sealed class MarkKey : IInputControls
         return buttons & ~chord;
     }
 
-    /// <summary>F7 (<c>0x76</c>), the Debug "interesting" mark (#1586): beside F8, in no game default (the full table in
+    /// <summary>F7 (<c>0x76</c>), the dev-mode "interesting" mark (#1586): beside F8, in no game default (the full table in
     /// docs/raw-sources/action-default-keys-by-log-2026-12-01c.md has no function keys) and no other mod default, as
     /// checked on #1586 (2026-12-04).</summary>
     public const int DefaultInterestingKey = 0x76;
@@ -98,7 +98,7 @@ public sealed class MarkKey : IInputControls
     /// <summary>What the interesting mark says.</summary>
     public const string InterestingText = "Marked";
 
-    /// <summary>Debug builds only (#1586): told each press of <c>keys.report.interestingKey</c>
+    /// <summary>Dev mode only (#1586): told each press of <c>keys.report.interestingKey</c>
     /// (<see cref="DefaultInterestingKey"/>), which then also plays the mark cue and says <see cref="InterestingText"/>
     /// through <see cref="Speech"/>; the game never sees the key. None, and the key left to the game, when null.
     /// </summary>

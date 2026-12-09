@@ -52,7 +52,7 @@ public sealed class NewConditions : IBattleHitObserver, IBattleEnemyObserver
     /// nothing.</summary>
     public Func<int, string?> Name { get; init; } = _ => null;
 
-    /// <summary>Told each change it sees, for a Debug build's log; null logs nothing.</summary>
+    /// <summary>Told each change it sees, for dev mode's log; null logs nothing.</summary>
     public Action<string>? Log { get; init; }
 
     /// <summary>The battle's enemy list: a new package forgets the last battle's enemies, and each enemy not yet seen

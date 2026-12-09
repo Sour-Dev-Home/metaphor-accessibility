@@ -57,7 +57,7 @@ public sealed record GameReads
     /// <summary>The game's glyph device (#778), or null when unread.</summary>
     public required Func<int?> GameDevice { get; init; }
 
-    /// <summary>The game's live action bindings (#1229), or null when unread; Debug builds log them per button icon.
+    /// <summary>The game's live action bindings (#1229), or null when unread; dev mode logs them per button icon.
     /// </summary>
     public Func<IReadOnlyDictionary<int, ActionBinding>?> ActionBindings { get; init; } = () => null;
 

@@ -106,7 +106,7 @@ public static class ModComposition
         };
         // Game terms and icons (#108, #109): a skill or condition named by its place in its file as build 548ddc95
         // compiles it (and, while "more term names" is tested, an Archetype, enemy or Royal Virtue), anything else said
-        // as a stand-in for its kind, logged in Debug builds (#83). The battle banners'
+        // as a stand-in for its kind, logged in dev mode (#83). The battle banners'
         // situation file (#692) is kept by the same store: one "file + position" key.
         var filePositions = new MessageFilePositions([
             .. GameTerms.Steam18330018, BattleBanners.Steam18330018, StoryListFocus.Steam18330018,
@@ -115,7 +115,7 @@ public static class ModComposition
         // The game's own glyph device names the device when it can (#778); the mod's reads are the fallback. Button
         // icons follow it (#109).
         var lastDevice = new LastInputDevice(reads.GameDevice);
-        // Debug builds log each button icon with the game's live bindings, to settle which action an icon number
+        // Dev mode logs each button icon with the game's live bindings, to settle which action an icon number
         // follows (#1229, docs/findings/live-action-bindings-static.md).
         var bindingsProbe = log is null ? null : new ActionBindingsProbe(reads.ActionBindings, log.PadIconBindings);
         // An item tag's number is an item ID, named by the item tables' label hash (#83), read once "more term names"

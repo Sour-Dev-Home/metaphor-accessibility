@@ -24,7 +24,7 @@ public sealed class ShownLine
         }
     }
 
-    /// <summary>Debug builds only (#1586): told each line's speaker. None when null.</summary>
+    /// <summary>Dev mode only (#1586): told each line's speaker. None when null.</summary>
     public TalkLog? Talk { get; init; }
 
     /// <summary>A line was shown, with its cleaned speaker (empty when none) and text.</summary>

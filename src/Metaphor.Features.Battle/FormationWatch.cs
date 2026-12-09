@@ -57,7 +57,7 @@ public sealed class FormationWatch : IInputControls
         this.memberSays = memberSays;
     }
 
-    /// <summary>A Debug build's log of each Formation bit and party slot change read, for the by-ear check of which
+    /// <summary>Dev mode's log of each Formation bit and party slot change read, for the by-ear check of which
     /// value is the back row and whether a swap shows in the party slots (#258). None, when not set.</summary>
     public Action<string>? Log { get; init; }
 

@@ -8,7 +8,7 @@ using Metaphor.Core.Messages;
 namespace Metaphor.Hooks;
 
 // Issues #74 and #106: development-only hooks on the game's message lookups, to see how a speaker's displayed name is
-// picked and whether the player's chosen name passes through; the serial lookup's is a release hook since #247. Each sees its function's result, after the original ran
+// picked and whether the player's chosen name passes through; the serial lookup's is in every build since #247. Each sees its function's result, after the original ran
 // (IObserves4WithResult). The functions, their arguments and the names (ours, except CreateMsgFromString, which is
 // MF.Toolkit's) are in docs/raw-sources/name-lookup-candidates-2026-11-16.md. Integers are pointer-sized (rule 9);
 // only the low 32 bits of each result are meaningful where the function returns an int.
@@ -130,13 +130,14 @@ internal sealed class MessageSerialByHashListener : IGameHook, IObserves4WithRes
 }
 
 /// <summary>A message fetched by serial number (#247): each fetch whose serial and flags can be read goes to
-/// <see cref="HookServices.Messages"/>, for the battle lists, which say a row by the name fetched for it. In a Debug
-/// build it also logs the number, the flags, whether a message came back, and the label and text the mod's serial table
-/// gives that number (#584). Called from about 250 places, some every frame, so in Release it reads only while an
-/// observer is listening, two numbers and nothing else, and the log drops repeats within the quiet window. Release since #247; until then a Debug-only listener.
+/// <see cref="HookServices.Messages"/>, for the battle lists, which say a row by the name fetched for it. In dev
+/// mode it also logs the number, the flags, whether a message came back, and the label and text the mod's serial table
+/// gives that number (#584). Called from about 250 places, some every frame, so without dev mode it reads only while an
+/// observer is listening, two numbers and nothing else, and the log drops repeats within the quiet window. In
+/// every build since #247; until then a Debug-only listener.
 /// For an enemy's name with flags 8, the battle target's (#253), it also copies up to 16 KiB of its own thread's stack
 /// and hands on the battle enemy record nearest on it (<see cref="StackUnits"/>), the candidate target
-/// (docs/findings/battle-target-unit-on-the-name-fetch-stack.md, <c>[NEEDS VERIFICATION]</c>); a Debug build logs every
+/// (docs/findings/battle-target-unit-on-the-name-fetch-stack.md, <c>[NEEDS VERIFICATION]</c>); dev mode logs every
 /// record found, with its stack offset, and the calling code. Only reads.</summary>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class GetMessageBySerialHook : IGameHook, IObserves4WithResult
@@ -165,7 +166,7 @@ internal sealed class GetMessageBySerialHook : IGameHook, IObserves4WithResult
     public void Observe(nint serial, nint flags, nint configs, nint unused4, nint result)
     {
         // Each read is a ReadProcessMemory call, so nothing is read unless an observer wants fetches now (the battle
-        // lists stop listening while another screen is current) or the Debug log is on.
+        // lists stop listening while another screen is current) or the dev-mode log is on.
         if (log is null && !events.SerialsWanted)
         {
             return;

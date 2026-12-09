@@ -7,7 +7,7 @@ namespace Metaphor.TrailMap;
 /// travels showed it.</summary>
 public sealed record PlaceLink(string Field, int Region, int Place, int Times);
 
-/// <summary>Learns which travel map place each field belongs to from a Debug trail (#1593): the last <c>place</c> line
+/// <summary>Learns which travel map place each field belongs to from a dev trail (#1593): the last <c>place</c> line
 /// (the pin coming to rest on a place) followed by a <c>map</c> line with no <c>move</c> between them is a travel, and
 /// the field it arrived on belongs to that place. Walking after closing the map writes a <c>move</c> first, so a map
 /// closed without travelling links nothing. The rows are proposed for <c>data/objectives/places.json</c>, for review.

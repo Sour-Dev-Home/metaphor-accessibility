@@ -102,7 +102,7 @@ public sealed class RoutePings
     /// by <paramref name="milliseconds"/>, play only while <paramref name="on"/> says so, read <paramref name="limits"/>
     /// on each ping, plan with <paramref name="routes"/> when given, inside <paramref name="run"/> (the thread pool
     /// unless given), take the floor through <paramref name="floor"/> when there is one, and write each ping to
-    /// <paramref name="log"/> when there is one (Debug builds). Each ping plays its kind's sound from
+    /// <paramref name="log"/> when there is one (dev mode). Each ping plays its kind's sound from
     /// <paramref name="samples"/> in place of its notes when it gives one (#841), placed by <paramref name="placement"/>
     /// (#903, #650). While <paramref name="turnDegrees"/> gives an angle (#831, testing), a camera turn of that many
     /// degrees within <see cref="TurnPings.RouteWindowMilliseconds"/> of the step sounds the ping again.</summary>

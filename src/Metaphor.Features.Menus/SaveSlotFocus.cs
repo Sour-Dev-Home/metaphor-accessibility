@@ -9,7 +9,7 @@ namespace Metaphor.Features.Menus;
 /// cutting off the last; the load list's first row is its autosave, said by the system file's word for it. With the
 /// slot details on (#773), a slot also says its place, level, playtime and date as far as they read, and the details key
 /// (#934) reads its weekday, date, time of day and playtime. A list of another length is not the mapped one, so only its
-/// position is said. Each focus also goes to the Debug log with what the slot doesn't say yet. Safe to call from several
+/// position is said. Each focus also goes to the dev-mode log with what the slot doesn't say yet. Safe to call from several
 /// threads.</summary>
 /// <remarks>On build 548ddc95 the load list holds 17 rows and the save list 16, so the load list's extra first row is
 /// taken for its autosave, and load row n is <c>save%04d.sav</c> n (docs/findings/save-slot-header-in-save-files.md);

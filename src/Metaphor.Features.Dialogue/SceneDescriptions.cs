@@ -71,7 +71,7 @@ public sealed class SceneDescriptions : IMessageFileObserver, ILineRequestObserv
     /// the hero name isn't read. On when omitted.</summary>
     public Func<bool> On { get; init; } = () => true;
 
-    /// <summary>The capture probe (#1019, Debug builds): told a <see cref="SceneProbe"/> line as a card is chosen, as
+    /// <summary>The capture probe (#1019, dev mode): told a <see cref="SceneProbe"/> line as a card is chosen, as
     /// each line of its scene plays and as a movie ends. None when omitted.</summary>
     public Action<string>? Probe { get; init; }
 

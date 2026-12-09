@@ -17,9 +17,9 @@ namespace Metaphor.Hooks;
 /// virtual function) of 92 layouts reach it through a 3-argument wrapper (<c>0xa6ffd0</c>), among them
 /// <c>AutoSavingLayout</c>, <c>SavingLayout</c> and <c>SystemSavingLayout</c>; other animations a layout starts land
 /// here too. It hands <see cref="LayoutAnimations"/> the animations of the layout classes features asked for, such as
-/// the cutscene skip menu's (#809). A Debug build also logs each call's layout class, address and animation number,
+/// the cutscene skip menu's (#809). Dev mode also logs each call's layout class, address and animation number,
 /// dropping a repeat of the same animation on the same layout within a second, and runs <see cref="RewardStackProbe"/>
-/// when the field reward stack opens (#544). In a Release build with no class asked
+/// when the field reward stack opens (#544). Without dev mode and with no class asked
 /// for a call reads nothing; otherwise it costs a pointer read and a lock-free lookup for the class, a set lookup, and
 /// for an asked class an int read and one small allocation.</summary>
 [GameHook(GameBuilds.Steam18330018)]
@@ -78,9 +78,9 @@ internal sealed class LayoutAnimationListener : IGameHook, IObserves5
 /// no animation; otherwise it closes a shown layout with animation 4768
 /// (docs/findings/movie-pause-open-static.md). It hands the value to <see cref="MoviePauseRequests"/>, so the skip
 /// menu's question was meant to be said as it opens (#809, the maintainer's decision of 2026-11-23: option (a), a
-/// read-only Release hook); by ear the request lands after the A that closes the menu, so it is the show request, not
-/// the menu opening (#1062). Only reads: the loader's adapter guards Observe and calls the original unchanged (rule 14). A Debug build
-/// also logs each request. In a Release build with no feature hearing the menu (its setting off) it reads nothing;
+/// read-only always-on hook); by ear the request lands after the A that closes the menu, so it is the show request, not
+/// the menu opening (#1062). Only reads: the loader's adapter guards Observe and calls the original unchanged (rule 14). Dev mode
+/// also logs each request. Without dev mode and with no feature hearing the menu (its setting off) it reads nothing;
 /// otherwise it reads the request's first <c>0x41</c> bytes in one call (#864). How often the game sends one is <c>[NEEDS VERIFICATION]</c>: no analysed code calls the handler, which is
 /// reached through the component's vtable from <c>.xcode</c>.</summary>
 [GameHook(GameBuilds.Steam18330018)]
@@ -135,8 +135,8 @@ internal sealed class MoviePauseRequestListener : IGameHook, IObserves3
 /// shared start-an-animation, so it gets its own record. Runs once a pickup. It tells <see cref="ItemGetWindows"/> of
 /// each open, reading nothing for it, so the item-get notice says the names fetched with it (#542). A scripted
 /// hand-out was heard through it in the maintainer's Debug run of 2026-12-08 and silent in the Release run the same day
-/// (#1788), so it ships in Release since; its log line stays Debug-only
-/// (the message log is null in Release).</summary>
+/// (#1788), so it ships in every build since; its log line stays dev-mode only
+/// (the message log is null without it).</summary>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class EventItemGetOpenListener : IGameHook, IObserves3
 {
@@ -169,7 +169,7 @@ internal sealed class EventItemGetOpenListener : IGameHook, IObserves3
 /// the decorated name of the type information at <c>+0x38</c> (low two bits masked) and the first <c>0x40</c> bytes,
 /// so a session can tell whether the "new entry" notices and the pickup's small box come through it and what a
 /// request names. How often the game calls it is <c>[NEEDS VERIFICATION]</c>: no analysed code does, so it logs each
-/// call ungated, Debug only. Only reads: the loader's adapter guards Observe and calls the original unchanged (rule 14).</summary>
+/// call ungated, dev mode only. Only reads: the loader's adapter guards Observe and calls the original unchanged (rule 14).</summary>
 [GameHook(GameBuilds.Steam18330018, DevOnly = true)]
 internal sealed class FieldRewardRequestListener : IGameHook, IObserves3
 {
@@ -221,7 +221,7 @@ internal sealed class FieldRewardRequestListener : IGameHook, IObserves3
 /// (docs/findings/field-reward-grant-request-static.md, game build 548ddc95…, Steam build 18330018, Ghidra 12.2). It
 /// reads the request's items (<see cref="FieldRewardGrant"/>) and hands them to <see cref="FieldRewardGrants"/> for the
 /// field Result line. Only reads: the loader's adapter guards Observe and calls the original unchanged (rule 14). Ships
-/// in Release, as a player feature listens (#1788); whether the game runs it as the code says is
+/// without dev mode, as a player feature listens (#1788); whether the game runs it as the code says is
 /// <c>[NEEDS VERIFICATION]</c> in a run.</summary>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class FieldRewardGrantListener : IGameHook, IObserves3
@@ -249,7 +249,7 @@ internal sealed class FieldRewardGrantListener : IGameHook, IObserves3
         {
             grants.Granted(grant);
         }
-        // Debug builds only (the log is null in Release): item IDs and counts, no game text, so a run shows which
+        // Dev mode only (the log is null without it): item IDs and counts, no game text, so a run shows which
         // moments come through the grant.
         log?.UiProbed("FieldRewardGrant", request, grant is null
             ? "request=(unreadable)"

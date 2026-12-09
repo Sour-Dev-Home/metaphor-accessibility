@@ -1,12 +1,13 @@
 # Inspect the running game
 
-A Debug build of the mod can answer read-only questions about the game's memory while you play: read bytes at an
+The mod in dev mode can answer read-only questions about the game's memory while you play: read bytes at an
 address or pointer path, name an object's class, and watch addresses for changes. An agent asks through
 [`scripts/dev/session.ps1 inspect`](../../../scripts/dev/session.ps1), so a finding can be checked at once instead of after
 the next capture. No debugger is attached ([ground rule 5](../../../AGENTS.md#ground-rules)).
 
-The inspector ([`LiveInspector.cs`](../../../src/Metaphor.Hooks/LiveInspector.cs), #291) is compiled into Debug builds
-only, which an architecture test checks, and starts only with its opt-in file. It listens on the local named pipe
+The inspector ([`LiveInspector.cs`](../../../src/Metaphor.Hooks/LiveInspector.cs), #291) is in every build but opens
+its pipe only in dev mode and with its opt-in file (`InspectorSwitch`), which an architecture rule checks
+([ADR 0034](../../adr/0034-one-build-with-a-hidden-dev-mode.md)). It listens on the local named pipe
 `\\.\pipe\metaphor-accessibility-inspector`, which only the user running the game can open and which refuses network
 clients. Every read goes through `ModuleMemoryReader`; no command writes memory, calls game code or hooks anything.
 Reloaded-II's log and `report-log.txt` record only that it listens and when a client connects or leaves, never what
@@ -14,14 +15,14 @@ was read.
 
 ## Turn it on
 
-1. Start a Debug session with its opt-in, which adds `opt-in-inspector.txt` to the deployed mod's folder for that
+1. Start a session with its opt-in, which adds `opt-in-inspector.txt` to the deployed mod's folder for that
    session ([run](deploy-a-dev-build.md#run)):
 
    ```powershell
    pwsh scripts/dev/session.ps1 run -Seconds 3600 -OptIn inspector
    ```
 
-   A Release build has no inspector and ignores the file.
+   Without dev mode (`dev-mode.txt`, which every session deploy writes) the mod ignores the file.
 2. Reloaded-II's log says `live inspector: listening on \\.\pipe\metaphor-accessibility-inspector`, and
    `pwsh scripts/dev/session.ps1 status` says `inspector: listening`.
 
@@ -37,7 +38,7 @@ pwsh scripts/dev/session.ps1 inspect 'base' 'read base+0x1000 16' 'follow base+0
 
 Each argument is one request, sent in order on one connection; each prints one line, `ok ...` or `err ...`, and a last
 line sums up, `ok: ...` or `failed: ...`. It exits 0 when every answer is `ok`, 1 when one is `err`, and 2 when there is
-no inspector to reach (not running, not opted in, a Release build, or another client connected: it serves one at a
+no inspector to reach (not running, not opted in, no dev mode, or another client connected: it serves one at a
 time).
 
 ## Commands
@@ -70,7 +71,7 @@ To see what a stretch of play changes without asking, run with `-OptIn playthrou
 logs every story flag that changed at each scene start and map change, each quest's state change, chests opened or
 left unopened, each BGM cue or playback change, and the follower map's candidate absence bytes when the Followers
 list opens and whenever a follower's bytes change (#196) ([its lines](fit-objective-markers.md#4-read-the-trail-of-where-you-went)). Like the inspector it only
-reads, through `ModuleMemoryReader`, and a Release build has none of it. Both opt-ins can run together.
+reads, through `ModuleMemoryReader`, and runs only in dev mode. Both opt-ins can run together.
 
 ## What it doesn't do
 

@@ -21,7 +21,7 @@ public sealed class SettingsReloader
 
     /// <param name="announcer">Where a changed value is said.</param>
     /// <param name="features">The features' on/off settings, from the feature modules (#784).</param>
-    /// <param name="log">Where a file that can't be used is reported (the Debug log).</param>
+    /// <param name="log">Where a file that can't be used is reported (the dev-mode log).</param>
     /// <param name="testingOn">Whether this is a session that turns every testing feature on (#783).</param>
     /// <param name="keys">The mod's listed keys, for catching duplicate bindings (#755); can also be attached through
     /// <see cref="WatchKeys"/> as modules register.</param>

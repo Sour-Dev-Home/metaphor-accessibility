@@ -10,7 +10,7 @@ is missing or wrong; the table's row wins.
 
 ## 1. Find the map and the object id
 
-1. Deploy a Debug build and start a session ([run a game session](run-a-game-session.md)).
+1. Deploy the mod and start a session ([run a game session](run-a-game-session.md)).
 2. Walk up to the thing. With `]` or `[`, pick the category it's listed under now, so it's the nearest there.
 3. Press `I`. The mod says "Logged", the object id and the thing, and the message log gets a line like:
 

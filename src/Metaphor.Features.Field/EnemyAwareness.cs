@@ -14,8 +14,8 @@ namespace Metaphor.Features.Field;
 /// (silently for <see cref="AttackStates"/>, which the game sounds itself),
 /// pinned from the Debug session logs on game build 548ddc95… (Steam build 18330018)
 /// (docs/findings/field-enemy-chase-states.md); and it gives up when it enters one of <see cref="LostStates"/>, or is
-/// back in the state it was in before it noticed, its patrol, whatever that index is ([NEEDS VERIFICATION]). Debug
-/// builds log each enemy's
+/// back in the state it was in before it noticed, its patrol, whatever that index is ([NEEDS VERIFICATION]). Dev
+/// mode logs each enemy's
 /// every state change.</para>
 /// <para>The field's input chain calls <see cref="Keys"/> on every keyboard read; it reads the field only in free roam,
 /// at most once per <see cref="CheckIntervalMilliseconds"/>. Enemies carry no id, so one is followed by where it
@@ -91,7 +91,7 @@ public sealed class EnemyAwareness : IInputControls
 
     /// <summary>Awareness cues that read <paramref name="field"/>, play on <paramref name="cues"/>, speak through
     /// <paramref name="announcer"/>, keep time by <paramref name="milliseconds"/>, act only while <paramref name="on"/>
-    /// says so, and write each enemy's state changes to <paramref name="log"/> when there is one (Debug builds). Each
+    /// says so, and write each enemy's state changes to <paramref name="log"/> when there is one (dev mode). Each
     /// cue's far ear is shaded while <paramref name="headShadow"/> says so (<see cref="FieldFeature.HeadShadow"/>,
     /// #1035), read on each cue; off when null. A cue with a designed sound in <paramref name="samples"/> (#1085)
     /// plays that sound instead of its notes.</summary>

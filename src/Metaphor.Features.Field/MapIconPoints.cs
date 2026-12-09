@@ -113,7 +113,7 @@ public static class MapIconPoints
         return points;
     }
 
-    /// <summary>The points as the Debug log writes them: <c>(x,y k=4 i=9)</c>, space-separated, or <c>none</c>.</summary>
+    /// <summary>The points as the dev-mode log writes them: <c>(x,y k=4 i=9)</c>, space-separated, or <c>none</c>.</summary>
     public static string Describe(IEnumerable<MapIconPoint> points)
     {
         ArgumentNullException.ThrowIfNull(points);

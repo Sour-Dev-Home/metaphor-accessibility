@@ -207,7 +207,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         }
         catch (Exception)
         {
-            // Nothing to tell: the transcript (Debug builds) still has the line.
+            // Nothing to tell: the transcript (dev mode) still has the line.
             return;
         }
         try

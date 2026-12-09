@@ -1,8 +1,8 @@
 namespace Metaphor.Core;
 
 /// <summary>A field enemy's AI state and sight zone, read in every build (#1704): the enemy awareness cue (#649) and the
-/// enemy pulse (#693) passed by ear on 2026-12-05 (run 3) and ship on, so Release reads them too. The offsets are
-/// <see cref="FieldEnemyState"/>'s, compiled in as constants, so no Release code calls that Debug-only logger; they
+/// enemy pulse (#693) passed by ear on 2026-12-05 (run 3) and ship on, so players read them too. The offsets are
+/// <see cref="FieldEnemyState"/>'s, compiled in as constants, so nothing outside dev mode calls that logger; they
 /// were read on game build 548ddc95 (Steam 18330018) in the shared Ghidra project
 /// (docs/findings/field-enemy-strikes-and-notice-static.md, docs/findings/field-enemy-sight-zones-static.md).</summary>
 public static class FieldEnemyReads

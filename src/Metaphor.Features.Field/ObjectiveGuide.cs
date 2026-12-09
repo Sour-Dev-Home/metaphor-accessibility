@@ -16,13 +16,13 @@ public sealed record ObjectiveAnswer(BeaconTarget? Target, string? Text);
 /// <param name="IsOn">Whether the fallback is on, read on each press.</param>
 public sealed record ExitFallback(FieldExitSource Exits, Func<bool> IsOn);
 
-/// <summary>What the Debug record key logged (#652, #1097): the line, and the waypoint it holds, or null when the
+/// <summary>What the dev-mode record key logged (#652, #1097): the line, and the waypoint it holds, or null when the
 /// objective's row, the field or the player's position was unknown.</summary>
 /// <param name="Line">The log line, ending in a <c>waypoints.json</c> entry ready to paste, or <c>entry=none</c>.</param>
 /// <param name="Entry">The waypoint the entry reads back as, or null.</param>
 public sealed record WaypointRecord(string Line, ObjectiveWaypoint? Entry);
 
-/// <summary>Where the player is in the objective's terms (#652), for the Debug trail: the map's field or null, the
+/// <summary>Where the player is in the objective's terms (#652), for the dev-mode trail: the map's field or null, the
 /// current objective's row or null and its flag (<c>0x1166</c> or <c>?</c>), and the top dungeon flags
 /// (<see cref="DungeonMissionFlags.Top"/>), which tell two spots on one row apart.</summary>
 public sealed record ObjectiveSpot(string? Field, int? Row, string Flag, string DungeonFlags);
@@ -35,7 +35,7 @@ public sealed record ObjectiveSpot(string? Field, int? Row, string Flag, string 
 /// them. Its key is in <see cref="FieldControls"/>. On game build 548ddc95… (Steam build 18330018)
 /// (docs/findings/objective-map-icon-points-static.md, docs/findings/minimap-data-converts-map-points-to-world.md); a
 /// map with no minimap record and no override says <see cref="NotReadyText"/>. The row join is
-/// [NEEDS VERIFICATION] until a marker stop confirms it. In a Debug build each press of the key and of "where am I"
+/// [NEEDS VERIFICATION] until a marker stop confirms it. In dev mode each press of the key and of "where am I"
 /// logs what the check needs (<see cref="Describe"/>). Safe to call from several threads.</summary>
 [FeatureSetting<FieldFeature>(FieldFeature.ObjectiveGuidance, FieldFeature.ObjectiveExits, FieldFeature.ObjectiveStoryTriggers)]
 public sealed class ObjectiveGuide
@@ -59,10 +59,10 @@ public sealed class ObjectiveGuide
     /// <summary>What is said when the player already stands at the nearest one.</summary>
     public const string ArrivedText = "Already at the objective";
 
-    /// <summary>Said in a Debug build when the record key logged a waypoint entry (#652, #1097).</summary>
+    /// <summary>Said in dev mode when the record key logged a waypoint entry (#652, #1097).</summary>
     public const string RecordedText = "Waypoint logged";
 
-    /// <summary>Said in a Debug build when the record key had no row, field or position to log.</summary>
+    /// <summary>Said in dev mode when the record key had no row, field or position to log.</summary>
     public const string NotRecordedText = "No waypoint logged: objective, field or position unknown";
 
     /// <summary>What the beacon calls the target: "Guiding to the objective".</summary>
@@ -91,7 +91,7 @@ public sealed class ObjectiveGuide
     /// <summary>A guide that reads the story flags through <paramref name="storyFlag"/>, the field objective table
     /// through <paramref name="objectives"/> (null while it loads), each map's field file numbers through
     /// <paramref name="fieldOf"/>, the field's markers from <paramref name="points"/>, converts them with
-    /// <paramref name="toWorld"/>, and adds <paramref name="waypoints"/>. The Debug log measures each converted marker
+    /// <paramref name="toWorld"/>, and adds <paramref name="waypoints"/>. The log measures each converted marker
     /// against field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s walk graph from <paramref name="mesh"/> (null while it loads). With
     /// <paramref name="exits"/>, a field with no marker for the objective guides to its exit that leads on (#1215), and
     /// with <paramref name="ahead"/> prefers the exit into a later row's field by the look-ahead rule (#1593). With
@@ -218,7 +218,7 @@ public sealed class ObjectiveGuide
             Called: NearbyKind.Exit);
     }
 
-    /// <summary>The Debug log record for a marker walk (#652): what asked (<paramref name="why"/>), the map and its
+    /// <summary>The dev-mode log record for a marker walk (#652): what asked (<paramref name="why"/>), the map and its
     /// field, the player's world position, the objective's row and flag, the dungeon mission flags and each kind-5
     /// point's row flag (<see cref="DungeonMissionFlags"/>, #1097), whether the field has a conversion, its
     /// waypoints for the row, and every icon point of the field, raw. Numbers only.</summary>
@@ -242,7 +242,7 @@ public sealed class ObjectiveGuide
             $"objective {why} map={map?.ToString(CultureInfo.InvariantCulture) ?? "?"} field={field} player={player} row={row?.ToString(CultureInfo.InvariantCulture) ?? "?"} flag={flag} dungeonFlags={DungeonMissionFlags.Top(storyFlag)} kind5={DungeonMissionFlags.Points(loaded?.Points, storyFlag)} conversion={conversion} waypoints={written} variants={(loaded is null ? "?" : loaded.Variants.Count == 0 ? "none" : string.Join(',', loaded.Variants))} points={state} world={world}{fallback.Describe(map, file, pose, row)}");
     }
 
-    /// <summary>The Debug record key's line (#652, #1097): the map, its field, the objective's row and flag and the
+    /// <summary>The dev-mode record key's line (#652, #1097): the map, its field, the objective's row and flag and the
     /// player's position, as <see cref="Describe"/> reads them, and the dungeon flags, then a <c>waypoints.json</c> entry
     /// for the row at the player's <c>x, z</c>, to paste into the file after a by-ear session. The line starts with
     /// <paramref name="kind"/>: the scene-start candidate's is its own (#652). No other read.</summary>
@@ -266,7 +266,7 @@ public sealed class ObjectiveGuide
     }
 
     /// <summary>The <paramref name="map"/>'s field and the objective's row, flag and dungeon flags, as
-    /// <see cref="Record"/> logs them, for the Debug trail (#652).</summary>
+    /// <see cref="Record"/> logs them, for the dev-mode trail (#652).</summary>
     public ObjectiveSpot Spot(int? map)
     {
         var (row, flag) = CurrentRow();

@@ -33,7 +33,7 @@ internal sealed class MissionTableRead : IReadsGlobal
     private nint vtable;
 
     /// <summary>A reader that writes each change in what a read found, as numbers, to <paramref name="log"/> when there
-    /// is one (Debug builds), for the next session to check the layout in memory.</summary>
+    /// is one (dev mode), for the next session to check the layout in memory.</summary>
     public MissionTableRead(Action<string>? log = null) => this.log = log;
 
     public GlobalSpec Global => Spec;

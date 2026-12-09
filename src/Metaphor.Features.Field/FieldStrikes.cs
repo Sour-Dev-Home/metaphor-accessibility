@@ -24,7 +24,7 @@ namespace Metaphor.Features.Field;
 /// <para>The field controls call <see cref="Check"/> on every keyboard read. It reads the field only in free roam and at
 /// most once per <see cref="CheckIntervalMilliseconds"/>. An enemy is followed from read to read as the nearest one
 /// within <see cref="SameEnemyDistance"/> of where it was, and let go once unseen for <see cref="LeaveMilliseconds"/>.
-/// In a Debug build each drop is logged with the player's distance and bearing to the enemy, the strike's reach for
+/// In dev mode each drop is logged with the player's distance and bearing to the enemy, the strike's reach for
 /// #186's tick, and an enemy let go soon after a hit is logged too: a defeat the HP didn't show, or a command battle.
 /// </para></summary>
 [FeatureSetting<FieldFeature>(FieldFeature.FieldStrikes)]
@@ -90,7 +90,7 @@ public sealed class FieldStrikes
 
     /// <summary>Callouts that read <paramref name="field"/>, speak through <paramref name="announcer"/>, keep time by
     /// <paramref name="milliseconds"/> and write each drop, as numbers, to <paramref name="log"/> when there is one
-    /// (Debug builds).</summary>
+    /// (dev mode).</summary>
     public FieldStrikes(IFieldReads field, IAnnouncer announcer, Func<long> milliseconds, Action<string>? log = null)
     {
         ArgumentNullException.ThrowIfNull(field);

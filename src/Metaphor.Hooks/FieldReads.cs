@@ -234,7 +234,7 @@ internal sealed class FieldMemory(
             var stunned = kind == FieldKind.Enemy && FieldUnitReads.EnemyStunned(unit);
             int? aiState = null, aiRequested = null;
             EnemySight? sight = null;
-            // Every build (#696): the strike callouts passed by ear on 2026-11-24 and read this HP in Release too.
+            // Every build (#696): the strike callouts passed by ear on 2026-11-24 and read this HP in play too.
             var hp = kind == FieldKind.Enemy ? EnemyHp(unit) : null;
             // Every build (#1704): the awareness cue (#649) and the enemy pulse (#693) passed by ear on 2026-12-05 (run
             // 3) and ship on. Bounded reads through ModuleMemoryReader, as the HP above; the log record stays dev-mode only.
@@ -276,7 +276,8 @@ internal sealed class FieldMemory(
 
     // The enemy's current HP, the u32 at [enemy+0x34e0]+0xc (fldChara::vf14, 0x645110, through 0x3e60f0, on game build
     // 548ddc95, Steam 18330018; docs/findings/field-enemy-strikes-and-notice-static.md), or null when unreadable. The
-    // offsets are constants, compiled in, so Release calls no FieldEnemyState member (DebugOnlyFieldEnemyStateTests).
+    // offsets are constants, compiled in, so without dev mode nothing calls a FieldEnemyState member
+    // (DebugOnlyFieldEnemyStateTests).
     private static int? EnemyHp(nint unit) =>
         ModuleMemoryReader.ReadPointer(unit + FieldEnemyState.StatsOffset) is { } stats && stats != 0
             ? ModuleMemoryReader.ReadInt32(stats + FieldEnemyState.HpOffset)

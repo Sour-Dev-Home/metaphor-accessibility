@@ -181,7 +181,7 @@ public enum MenusFeature
         "you arrive somewhere.")]
     PlaceNames,
 
-    /// <summary>The field map's name strip in a release build (#586): the name "where am I" knows for the place the
+    /// <summary>The field map's name strip in every build (#586): the name "where am I" knows for the place the
     /// strip is set to. Separate from <see cref="PlaceNames"/> while it is tested: that the strip's id is the map id
     /// those names are kept by is not yet heard.</summary>
     [SettingKey("speech", "fieldMapPlace", "Field map place", Order = 1151, Description =

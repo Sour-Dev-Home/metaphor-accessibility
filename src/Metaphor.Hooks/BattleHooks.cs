@@ -76,7 +76,7 @@ internal sealed class BattlePartyMemory(GameDataRead data) : IBattleParty, IBatt
 
     // A reserve's record is read at the same unit address as a slot's (#1101): 0x3b0eb0 takes any unit number 1 to 19
     // (docs/findings/battle-party-units-static.md, build 548ddc95…). That it holds the reserve's live HP, MP and row is
-    // [NEEDS VERIFICATION] by ear; PartyFocus's Debug party-row line logs what it read.
+    // [NEEDS VERIFICATION] by ear; PartyFocus's dev-mode party-row line logs what it read.
     public PartyMember? Member(int unit)
     {
         for (var slot = 0; slot < GameDataRead.SlotCount; slot++)
@@ -167,7 +167,7 @@ internal sealed class BattlePartyMemory(GameDataRead data) : IBattleParty, IBatt
 /// record is <c>*(*(target+0x18)+0x8)</c>; one at a party slot's unit is an ally, any other an enemy. Function,
 /// arguments and offsets are our reading of the exe on build 548ddc95… (docs/findings/battle-hit-result-hp-left-static.md);
 /// the HP change and HP left were heard right by the maintainer on 2026-11-21 (#631). A call whose numbers can't be read
-/// is skipped. In a Debug build the raw values go to the message log for the by-ear check.</summary>
+/// is skipped. In dev mode the raw values go to the message log for the by-ear check.</summary>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class BattleHitResultHook : IGameHook, IObserves6WithResult
 {
@@ -227,7 +227,7 @@ internal sealed class BattleHitResultHook : IGameHook, IObserves6WithResult
         var row = result + ((index & 0xFFFF) * RowLength);
         var inflicted = ModuleMemoryReader.ReadInt32(row + RowInflictedAt) ?? 0;
         var removed = ModuleMemoryReader.ReadInt32(row + RowRemovedAt) ?? 0;
-        // Debug builds also log the row's condition bits and the unit's, to pin each condition's bit by ear (#164,
+        // Dev mode also logs the row's condition bits and the unit's, to pin each condition's bit by ear (#164,
         // docs/findings/enemy-stun-break-and-battle-condition-static.md).
         log?.Requested(SignatureName, string.Create(CultureInfo.InvariantCulture,
             $"target=0x{target:x} record=0x{record ?? 0:x} side={side} slot={member?.Slot} unit={member?.Unit} index={index & 0xFFFF} mode={(int)mode} kind=0x{kind:x} sub=0x{(kindAndSub >> 16) & 0xFFFF:x} flags=0x{ModuleMemoryReader.ReadInt32(result + FlagsAt) ?? 0:x} hp={hpChange} hpLeft={hpLeft} hpMax={hpMax} mp={ModuleMemoryReader.ReadInt32(request + MpChangeAt)} mpLeft={ModuleMemoryReader.ReadInt32(request + MpLeftAt)} inflicted=0x{inflicted:x} removed=0x{removed:x} unitCond=0x{(record is { } unitRecord and not 0 ? ModuleMemoryReader.ReadInt32((nint)unitRecord + UnitConditionsAt) ?? 0 : 0):x}"));
@@ -241,7 +241,7 @@ internal sealed class BattleHitResultHook : IGameHook, IObserves6WithResult
 }
 
 /// <summary>What the two banner hooks share (#692): the banner's <c>{ u32 id, u8 kind }</c> pair, read before the
-/// original runs, handed to the banners feature, and in a Debug build logged, so a
+/// original runs, handed to the banners feature, and in dev mode logged, so a
 /// by-ear run pins which of them counts the icons.</summary>
 internal static class BattleBannerListening
 {
@@ -251,7 +251,7 @@ internal static class BattleBannerListening
     /// <summary>Hands the banner at <paramref name="pair"/> to the feature. With <paramref name="readSubject"/>, a
     /// situation banner's subject goes with it: message variable slot 0, which the banner queue <c>0x326e70</c> fills
     /// just before it calls <c>BattleMessageShow</c>, read as the show is called, before the original runs
-    /// (docs/findings/battle-banner-name-variable-static.md, #739). A Debug build logs the slot as
+    /// (docs/findings/battle-banner-name-variable-static.md, #739). Dev mode logs the slot as
     /// <see cref="BannerNameSlot"/> says it, and the name's text.</summary>
     public static void Shown(HookServices services, string function, nint pair, bool readSubject)
     {
@@ -267,7 +267,7 @@ internal static class BattleBannerListening
             services.DialogueWindow.ReadMessageVariable(0, slot);
         var subject = slotRead ? BannerNameSlot.Name(slot, ReadName) : null;
         var said = services.BattleBanners?.Shown(kind, id, subject);
-        // The Synthesis hold probe (#1547, Debug and opt-in only) logs each move's skill beside its sequences.
+        // The Synthesis hold probe (#1547, dev mode and opt-in only) logs each move's skill beside its sequences.
         services.SynthesisHold?.Banner(kind, id);
         var probe = !readSubject || services.Log is null
             ? ""

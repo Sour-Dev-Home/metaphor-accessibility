@@ -9,7 +9,7 @@ namespace Metaphor.Hooks;
 // Issue #1356: can the mod hold a 2D movie before it plays, or pause it? Two development-only hooks on the movie
 // manager's by-id wrappers, all in .ecode and none a jump stub (ADR 0010), read from game build 548ddc95… (Steam build
 // 18330018) in docs/findings/movie-hold-and-pause-static.md. Each wrapper takes the movie's 32-bit id first; every
-// argument is declared pointer-sized (rule 9) and only its low 32 bits read. The third, the pause, ships in Release
+// argument is declared pointer-sized (rule 9) and only its low 32 bits read. The third, the pause, ships always
 // since #1540 (MoviePauseListener.cs).
 
 /// <summary>The opt-in file for the movie start hold probe (#1356).</summary>
@@ -25,7 +25,7 @@ internal static class MovieHoldOptIn
 /// returns its slot 4 (<c>MovieSofdecWIN64::vf4</c>: a flag bit set and the movie's state not 2; that this means
 /// "prepared" is <c>[NEEDS VERIFICATION]</c>), or 0 when no movie has the id. The app movie manager polls it each frame
 /// before it plays a movie, testing the low byte, and on no it retries the next frame (<c>0xa61750</c>,
-/// <c>0xa60b40</c>). With the opt-in file in a Debug build this probe answers 0 for a ready movie for
+/// <c>0xa60b40</c>). With the opt-in file in dev mode this probe answers 0 for a ready movie for
 /// <see cref="HoldMilliseconds"/> from its first ready answer, so the movie should start that much later, and logs the
 /// hold's start and release. It always calls the original first (rules 8–11).</summary>
 [GameHook(GameBuilds.Steam18330018, DevOnly = true, OptInFile = MovieHoldOptIn.File, OptInName = MovieHoldOptIn.Name)]

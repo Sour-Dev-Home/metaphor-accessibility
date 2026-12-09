@@ -31,7 +31,7 @@ internal static class TravelMapWiring
             // Why a list key did nothing, in the report log (#1579: by ear 2026-12-05, U and Y left no trace).
             Note = context.Report is { } report ? report.Note : null,
             Objective = () => context.Find<IObjectivePlaces>()?.Find() ?? new([], false, null),
-            // In a Debug build, the trail's place lines, from which the trail map tool learns each field's place (#1593).
+            // In dev mode, the trail's place lines, from which the trail map tool learns each field's place (#1593).
             PinMoved = happenings is null ? null : place => happenings.Raise(new("place", null, [
                 new("region", place.Region.ToString(CultureInfo.InvariantCulture)),
                 new("place", place.Place.ToString(CultureInfo.InvariantCulture))])),

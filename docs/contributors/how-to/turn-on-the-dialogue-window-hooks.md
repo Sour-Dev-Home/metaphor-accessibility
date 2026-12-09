@@ -10,14 +10,15 @@ log `msgwindow-hook open` and `close` beside the pointer's `msgwindow` records, 
 
 | | Without the file (default) | With `opt-in-dialogue-window.txt` |
 |---|---|---|
-| Hooks in `.text1` | none | the two window hooks, in a Debug build only |
+| Hooks in `.text1` | none | the two window hooks, in dev mode only |
 | When R, T, X and LB + RB act | only while a dialogue window is open | the same |
 
 ## Turn them on
 
-1. Deploy a Debug build ([deploy a dev build](deploy-a-dev-build.md)); a deploy replaces the mod's folder.
+1. Deploy the mod ([deploy a dev build](deploy-a-dev-build.md)), which turns dev mode on; a deploy replaces the mod's
+   folder.
 2. Create an empty file named `opt-in-dialogue-window.txt` in the deployed mod's folder (`<mods>\metaphor.accessibility`).
-   Only its presence counts. A Release build ignores it.
+   Only its presence counts. Without dev mode the mod ignores it.
 3. Start the game from Reloaded-II. Both hooks still go through the build check and signature scan, and count in
    `hooks n/m`.
 

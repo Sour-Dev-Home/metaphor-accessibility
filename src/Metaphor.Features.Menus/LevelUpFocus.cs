@@ -10,7 +10,7 @@ namespace Metaphor.Features.Menus;
 /// in or taken out says the stat's new value and the points left; the details key reads the stat's description. Off
 /// (<paramref name="on"/>), "Level up" and positions only. The member, values and points are the choice's fields
 /// (<see cref="LevelUpPoints"/>), from static reading only, <c>[NEEDS VERIFICATION]</c> live
-/// (docs/findings/level-up-point-distribution-choice-static.md); a Debug build logs them for the next session. Safe to
+/// (docs/findings/level-up-point-distribution-choice-static.md); dev mode logs them for the next session. Safe to
 /// call from several threads.</summary>
 /// <remarks>On build 548ddc95 the screen is <c>ResultDistributionPointChoice</c>, five rows; as it opens the game
 /// fetches <c>System_LVUP_GUIDE</c> (serial 1747), the five stats' short names <c>System_General_05</c> to <c>_09</c> and

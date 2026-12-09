@@ -4,7 +4,7 @@ using Metaphor.Core.Menus;
 namespace Metaphor.Features.Field;
 
 /// <summary>Which travel map place each field map belongs to (#1593): our own data, <c>data/objectives/places.json</c>,
-/// learned from the Debug trail (a <c>place</c> line, then the field the travel arrived on; the trail map tool's
+/// learned from the dev-mode trail (a <c>place</c> line, then the field the travel arrived on; the trail map tool's
 /// <c>places</c> command proposes the rows). The map's own place data holds no field
 /// (docs/findings/travel-map-pin-jump-static.md, "Not found"), so it isn't read from the game. One row a field:
 /// <c>{ "field": "f_0150_002", "region": 0, "place": 1 }</c>.</summary>

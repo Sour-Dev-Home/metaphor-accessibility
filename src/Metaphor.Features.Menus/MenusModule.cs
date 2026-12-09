@@ -49,7 +49,7 @@ public sealed class MenusModule : IFeatureModule
         // It leaves each read to the settings menu while a key row there waits for a new key (#1166), so F8 can be bound;
         // the menu is made after it, so it is asked through settingsMenu.
         SettingsMenu? settingsMenu = null;
-        // Debug builds only: playthrough events for the field's trail (#1586), F7's interesting mark among them.
+        // Dev mode only: playthrough events for the field's trail (#1586), F7's interesting mark among them.
         var happenings = PlaythroughEvents.In(context);
         if (context.Report is { } report)
         {

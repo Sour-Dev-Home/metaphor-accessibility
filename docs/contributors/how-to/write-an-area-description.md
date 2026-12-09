@@ -23,7 +23,7 @@ The file has one section per chapter (ADR 0016). Each row is one map:
 { "map": 137, "field": "f_0150_001", "place": "Sandstorm Barrens", "description": "" }
 ```
 
-- `map` is the map id "where am I" reads; a Debug build's message log writes it on each `L` press as `place map=`.
+- `map` is the map id "where am I" reads; in dev mode the message log writes it on each `L` press as `place map=`.
 - `field` and `place` are notes for you, never spoken: the map's field file and its name in the game.
 - `description` is the text `P` says. Empty means none yet.
 - `draft`, optional: `true` marks a description drafted from the map data (exits, doors, pickups, floors, size)

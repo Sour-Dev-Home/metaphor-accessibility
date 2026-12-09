@@ -9,7 +9,7 @@ public sealed record FollowerNode(int Id, IReadOnlyList<byte> Value);
 /// (<see cref="Count"/>) and the nodes walked.</summary>
 public sealed record FollowerMap(int MapOffset, int Count, IReadOnlyList<FollowerNode> Nodes);
 
-/// <summary>Walks the follower manager's per-follower map (#196) for the Debug playthrough probes, through reads it is
+/// <summary>Walks the follower manager's per-follower map (#196) for dev-mode playthrough probes, through reads it is
 /// given, so a plain library uses no raw-memory API (architecture rule 2). On game build 548ddc95… (Steam build
 /// 18330018), static, unrun (docs/findings/follower-availability-and-shop-stock-static.md, section 1): the manager is
 /// <c>[0x2ee73f0]</c>; the map sits at <c>+0x60</c> with its head node pointer at map <c>+0x8</c> and its size at map

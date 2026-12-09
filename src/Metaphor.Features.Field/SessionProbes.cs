@@ -9,7 +9,7 @@ using Pairs = System.Collections.Generic.List<System.Collections.Generic.KeyValu
 
 namespace Metaphor.Features.Field;
 
-/// <summary>Debug builds with the playthrough probes' opt-in only (#1619 item 7): what the next by-ear session needs to
+/// <summary>Dev mode with the playthrough probes' opt-in only (#1619 item 7): what the next by-ear session needs to
 /// check the static data against, raised as events for the field's trail. Reads only what the mod already reads, through
 /// the field reads the nearby list and the sonar use; speaks nothing.
 /// <list type="bullet">
@@ -71,7 +71,7 @@ public sealed class SessionProbes : IMessageFileObserver, IScreenObserver
     }
 
     /// <summary>Adds the playthrough probes (#1598), these and the follower probes (#196) to <paramref name="context"/>,
-    /// only with the reads a Debug build provides with their opt-in file: the playthrough probes on
+    /// only with the reads dev mode provides with their opt-in file: the playthrough probes on
     /// <paramref name="gameField"/>, these on <paramref name="gated"/>, the reads the nearby list and the sonar use.
     /// </summary>
     public static void AddTo(FeatureContext context, IFieldReads gameField, IFieldReads gated)
@@ -104,7 +104,7 @@ public sealed class SessionProbes : IMessageFileObserver, IScreenObserver
     }
 
     /// <summary>A menu screen changed: a cursor entering on another screen class is raised at once.</summary>
-    [SuppressMessage("Design", "CA1031", Justification = "A Debug probe must never reach the game.")]
+    [SuppressMessage("Design", "CA1031", Justification = "A dev-mode probe must never reach the game.")]
     public void Observe(ScreenEvent change)
     {
         ArgumentNullException.ThrowIfNull(change);
@@ -129,7 +129,7 @@ public sealed class SessionProbes : IMessageFileObserver, IScreenObserver
     }
 
     /// <summary>Reads, when due, the scene started and the map entered, and raises them.</summary>
-    [SuppressMessage("Design", "CA1031", Justification = "A Debug probe must never reach the game.")]
+    [SuppressMessage("Design", "CA1031", Justification = "A dev-mode probe must never reach the game.")]
     public void Poll()
     {
         lock (gate)

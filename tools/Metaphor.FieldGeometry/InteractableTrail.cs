@@ -10,7 +10,7 @@ namespace Metaphor.FieldGeometry;
 public sealed record TrailReport(int Pickups, int PickupsMatched, int Sightings, int SightingsMatched,
     IReadOnlyDictionary<string, int> Kinds, IReadOnlyList<(float X, float Z)> Unmatched);
 
-/// <summary>Checks a Debug message log's pickup, sonar and mark lines against <see cref="FieldInteractables"/>, by
+/// <summary>Checks a dev-mode message log's pickup, sonar and mark lines against <see cref="FieldInteractables"/>, by
 /// position across the ground, whatever field the log was in. Reads only the numbers in those lines.</summary>
 public static partial class InteractableTrail
 {

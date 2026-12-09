@@ -32,7 +32,7 @@ public sealed class DialogueModule : IFeatureModule
         var dialogueOutput = context.Output(DialogueFeature.Dialogue);
         var dialogueSpeech = dialogueOutput.Reader;
         // The line on screen, recorded spoken or not, for the context keys (#879).
-        // Debug builds only: each speaker for the field's trail (#1586), a typed name never as typed.
+        // Dev mode only: each speaker for the field's trail (#1586), a typed name never as typed.
         var shown = new ShownLine
         {
             Talk = PlaythroughEvents.In(context) is { } happenings

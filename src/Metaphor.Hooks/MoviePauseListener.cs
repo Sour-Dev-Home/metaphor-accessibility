@@ -7,9 +7,9 @@ namespace Metaphor.Hooks;
 /// <c>.text1</c>, ADR 0010): <c>void (u32 id, u8 on)</c>, which calls the movie's slot 10 and so the player's pause
 /// with the byte. The Skip? menu's open calls it with 1 and its close with 0, whatever opened the menu
 /// (docs/findings/movie-hold-and-pause-static.md, game build 548ddc95, Steam 18330018). It hands each call to
-/// <see cref="MoviePauseCalls"/>, so a Skip? menu opened by a mouse click is said too, in Release (#1540); a Debug
-/// build also logs it (#1356). Only reads two registers: the loader's adapter guards Observe and calls the original
-/// unchanged (rule 14). With no feature hearing pauses it only logs, and a Release build has no log.</summary>
+/// <see cref="MoviePauseCalls"/>, so a Skip? menu opened by a mouse click is said too, in every build (#1540); dev
+/// mode also logs it (#1356). Only reads two registers: the loader's adapter guards Observe and calls the original
+/// unchanged (rule 14). With no feature hearing pauses it only logs, and without dev mode there is no log.</summary>
 [GameHook(GameBuilds.Steam18330018)]
 internal sealed class MoviePauseListener : IGameHook, IObserves3
 {

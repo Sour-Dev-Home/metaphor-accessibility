@@ -9,7 +9,7 @@ and waypoints are two JSON files under `data/objectives/`. The conversion, `x = 
 
 ## 1. Confirm a marker live
 
-1. Deploy a Debug build and start a session ([run a game session](run-a-game-session.md)); it turns the testing
+1. Deploy the mod and start a session ([run a game session](run-a-game-session.md)); it turns the testing
    setting `objectiveGuidance` on.
 2. Load a save on map 1 (`f_0001_001`) whose current objective is row 11, the shared exit marker at point
    `(1045, 295)`. Its record (`18807, 21899, 18`) puts it at world `(−3, 16589)`.
@@ -53,7 +53,7 @@ stop is still off, the map is turned or its axes swap, which this file can't say
 
 For a row with no marker on a field (chapter 1's are a checklist in
 [the gaps finding](../../findings/objective-guidance-gaps-chapter-1-static.md)), stand where the player should go in a
-Debug build and press `F9` (`field.recordWaypointKey`, Debug builds only; Release builds hand it to the game). It says
+dev session and press `F9` (`field.recordWaypointKey`, dev mode only; without it the key goes to the game). It says
 "Waypoint logged" and writes a line to the report log and the message log, like this one with made-up numbers:
 
 ```text
@@ -65,7 +65,7 @@ Paste what follows `entry=` into `data/objectives/waypoints.json`. With no objec
 (`DungeonMissionFlags`): two spots with the same `row` and different `dungeonFlags` are two steps of one objective.
 
 When walking onto a trigger starts a scene before you can press `F9`, look for the scene's `waypoint-candidate` line in
-the same two logs. A Debug build writes one, silently, whenever an event scene's `message/event/<scene>.msg` compiles,
+the same two logs. Dev mode writes one, silently, whenever an event scene's `message/event/<scene>.msg` compiles,
 from the last spot you stood in free roam before it:
 
 ```text
@@ -136,7 +136,7 @@ position before that road's scene, not yet checked to be on the trigger's side `
 
 ## 4. Read the trail of where you went
 
-A Debug build also keeps `trail.txt` beside `message-log.txt` in the mod's folder, to map other areas, secrets and items
+Dev mode also keeps `trail.txt` beside `message-log.txt` in the mod's folder, to map other areas, secrets and items
 later. Each run adds to it, after a `"why":"start"` line. It is one JSON object a line:
 
 ```json
@@ -166,7 +166,7 @@ Playthrough events (#1586) are lines of their own, with details in a `data` obje
 | `f8` | F8's problem mark | its number |
 | `place` | the travel map's pin moves onto a place (#1593) | `region`, `place`: the place's region and point id |
 
-With the probes' opt-in (`-OptIn playthrough-probes`, #1598, Debug only), the trail also has:
+With the probes' opt-in (`-OptIn playthrough-probes`, #1598, dev mode only), the trail also has:
 
 | `why` | When | `what` and `data` |
 |---|---|---|

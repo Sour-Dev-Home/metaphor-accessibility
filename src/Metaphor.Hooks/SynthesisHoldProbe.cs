@@ -56,7 +56,7 @@ internal static class SynthesisHoldProbe
 /// <summary>The <c>[SyntheseSequence] Main Task</c>'s per-frame update, <c>0x365ea0</c>: <c>s64 (task*)</c>, which reads
 /// the sequence at the task's <c>+0x48</c>, runs its update <c>0x360a20</c> (a state machine on the sequence's
 /// <c>+0x48</c> whose state 0 builds and starts the cut-in's first camera) and returns 0 while the sequence's running
-/// byte <c>+0x50</c> is set, -1 once it's clear. With the opt-in file in a Debug build, <see cref="SynthesisHold"/>
+/// byte <c>+0x50</c> is set, -1 once it's clear. With the opt-in file in dev mode, <see cref="SynthesisHold"/>
 /// picks a new run at state 0 in battle, and this answers 0, "still running", without calling the original until a
 /// fresh A or Enter press or the timeout releases it. The argument is pointer-sized (rule 9); the state's width as a
 /// 32-bit read is <c>[NEEDS VERIFICATION]</c>. Whether the Synthesis's sound waits too is what the by-ear check tells.

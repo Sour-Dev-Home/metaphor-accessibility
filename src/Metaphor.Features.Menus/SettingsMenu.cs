@@ -113,7 +113,7 @@ public sealed partial class SettingsMenu : IWindowInputControls, IInputBlock
     }
 
     /// <summary>The key list's rows (#754): each listed key once, said with its bindings, read-only. A fixed key (the
-    /// menu's own arrows) and a Debug-only one aren't settings, so aren't listed.</summary>
+    /// menu's own arrows) and a dev-mode one aren't settings, so aren't listed.</summary>
     public static IEnumerable<PlayerSetting> KeyRows(IEnumerable<KeyEntry> keys)
     {
         ArgumentNullException.ThrowIfNull(keys);

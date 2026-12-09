@@ -27,7 +27,7 @@ internal sealed record HookServices
     /// <summary>Where the menu cursor hook reports each input a menu's cursor handled (#94).</summary>
     public required CursorEvents Cursors { get; init; }
 
-    /// <summary>#55's message log, for the listening hooks that remain: null in Release builds, or when the file
+    /// <summary>#55's message log, for the listening hooks that remain: null without dev mode, or when the file
     /// couldn't be opened.</summary>
     public required MessageLog? Log { get; init; }
 
@@ -64,7 +64,7 @@ internal sealed record HookServices
     /// asked.</summary>
     public MoviePauseCalls MoviePauseCalls { get; init; } = new();
 
-    /// <summary>The movie start hold probe's state (#1356), shared by the ready-check and play hooks, both Debug-only.
+    /// <summary>The movie start hold probe's state (#1356), shared by the ready-check and play hooks, both dev only.
     /// </summary>
     public MovieStartHold MovieHold { get; init; } =
         new(MovieIsReadyHold.HoldMilliseconds, () => Environment.TickCount64);
@@ -152,7 +152,7 @@ internal sealed record HookServices
     /// <summary>Reads the lip-sync controller for the voice hold (#1091); the loader locates what it reads.</summary>
     public VoiceControllerRead VoiceController { get; init; } = new();
 
-    /// <summary>Reads the BGM object for the Debug playthrough probes (#1615); the loader locates what it reads.
+    /// <summary>Reads the BGM object for the dev-mode playthrough probes (#1615); the loader locates what it reads.
     /// </summary>
     public BgmObjectRead BgmObject { get; init; } = new();
 
@@ -192,7 +192,7 @@ internal sealed record HookServices
     /// <summary>Reads the game's glyph device for the button names (#778); the loader locates what it reads.</summary>
     public InputDeviceRead InputDevice { get; init; } = new();
 
-    /// <summary>Reads the game's live action bindings for the Debug probe (#1229); the loader locates what it reads.
+    /// <summary>Reads the game's live action bindings for the dev-mode probe (#1229); the loader locates what it reads.
     /// </summary>
     public ActionBindingsRead ActionBindings { get; init; } = new();
 
@@ -236,11 +236,11 @@ internal sealed record HookServices
     /// vtable slot never ran in play, and <see cref="TargetMoveProbe"/> looks for the real read.</summary>
     public IBattleTargetObserver BattleTarget { get; init; } = new NoBattleTarget();
 
-    /// <summary>Debug builds only: the target-move probe the package and cue hooks share (#253); null in Release.
+    /// <summary>Dev mode only: the target-move probe the package and cue hooks share (#253); null without it.
     /// </summary>
     public TargetMoveProbe? TargetMoveProbe { get; init; }
 
-    /// <summary>Debug builds with <c>opt-in-synthesis-hold.txt</c> only: the Synthesis hold probe (#1547), which the
+    /// <summary>Dev mode with <c>opt-in-synthesis-hold.txt</c> only: the Synthesis hold probe (#1547), which the
     /// banner hooks and <see cref="SynthesisHoldHook"/> share; null otherwise.</summary>
     public SynthesisHold? SynthesisHold { get; init; }
 

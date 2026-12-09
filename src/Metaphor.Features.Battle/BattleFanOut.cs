@@ -30,7 +30,7 @@ internal sealed class BattleEnemyFanOut(params IBattleEnemyObserver[] observers)
     }
 }
 
-/// <summary>Each results screen's numbers to the rewards line, the Debug encounter log (#1586), then the level-up and
+/// <summary>Each results screen's numbers to the rewards line, the encounter log (#1586), then the level-up and
 /// rank-up watches (#1765), in order.</summary>
 internal sealed class BattleResultsFanOut(params IBattleResultsObserver[] observers) : IBattleResultsObserver
 {

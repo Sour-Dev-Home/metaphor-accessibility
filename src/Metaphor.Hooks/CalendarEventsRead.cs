@@ -25,7 +25,7 @@ internal sealed class CalendarTableRead : IReadsGlobal
 
     public void Locate(nint address) => global = address;
 
-    /// <summary>The day's labels and what the read found, as numbers, for a Debug line; null labels when unknown.
+    /// <summary>The day's labels and what the read found, as numbers, for a dev-mode line; null labels when unknown.
     /// </summary>
     public (IReadOnlyList<string>? Labels, string State) Labels(int month, int day)
     {
@@ -75,7 +75,7 @@ internal sealed class CalendarGateRead : IReadsGlobal
 
     public void Locate(nint address) => global = address;
 
-    /// <summary>The gate's rows and what the read found, for a Debug line; a null gate when unknown.</summary>
+    /// <summary>The gate's rows and what the read found, for a dev-mode line; a null gate when unknown.</summary>
     public (IReadOnlyDictionary<string, int>? Gate, string State) Gate()
     {
         if (global == 0 || ModuleMemoryReader.ReadPointer(global) is not { } quests || quests == 0 ||
@@ -99,7 +99,7 @@ internal sealed class CalendarGateRead : IReadsGlobal
 }
 
 /// <summary>The labels the Calendar's day panel shows (#193): the day's labels from <see cref="CalendarTableRead"/>, less
-/// those <see cref="CalendarGateRead"/> locks behind an unset story flag. A Debug build logs each change in what a read
+/// those <see cref="CalendarGateRead"/> locks behind an unset story flag. Dev mode logs each change in what a read
 /// found, the probe a by-ear session checks.</summary>
 internal sealed class CalendarEventLabels(
     CalendarTableRead table, CalendarGateRead gate, Func<int, bool?> storyFlag, Action<string>? log = null)

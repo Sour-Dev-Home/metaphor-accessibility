@@ -1,6 +1,6 @@
 namespace Metaphor.Features.Dialogue;
 
-/// <summary>The scene descriptions' capture probe lines (#1019, Debug builds: the message log's <c>capture</c> lines):
+/// <summary>The scene descriptions' capture probe lines (#1019, dev mode: the message log's <c>capture</c> lines):
 /// ids, line indexes and anchors only, never text, so a play-through shows every anchor firing. The report log already
 /// has each line's label (<c>request kind=0 label=MES_e01_007_001_005</c>); these add which card was chosen and which
 /// anchor each line of its scene put in effect.</summary>

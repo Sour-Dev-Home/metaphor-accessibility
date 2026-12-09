@@ -15,7 +15,7 @@ namespace Metaphor.Features.Battle;
 /// after "Victory" read again on input reads, at most once every <see cref="ReadEveryMilliseconds"/>, for
 /// <see cref="WaitMilliseconds"/>; a rise in the same archetype is said, queued, once it has held for
 /// <see cref="SettleMilliseconds"/>, and the watch goes on for a later one. The archetype isn't named: which name its
-/// number goes by is <c>[NEEDS VERIFICATION]</c>, so a Debug build logs it. Every read reaches the game unchanged.
+/// number goes by is <c>[NEEDS VERIFICATION]</c>, so dev mode logs it. Every read reaches the game unchanged.
 /// Safe to call from several threads.</summary>
 /// <remarks>Build 548ddc95… (Steam build 18330018): the unit's slots and rank are
 /// docs/findings/archetype-rank-slot-and-max-static.md's, matched to the screen by a 2026-11-29 Debug capture. When the
@@ -62,7 +62,7 @@ public sealed class ArchetypeRankUps : ILayoutAnimationObserver, IBattleResultsO
         this.time = time;
     }
 
-    /// <summary>Hears each rank-up read, with the unit's archetype number (Debug builds); none when null. Numbers
+    /// <summary>Hears each rank-up read, with the unit's archetype number (dev mode); none when null. Numbers
     /// only.</summary>
     public Action<string>? Log { get; init; }
 

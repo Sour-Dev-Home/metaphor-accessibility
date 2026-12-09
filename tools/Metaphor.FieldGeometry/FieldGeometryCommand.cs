@@ -17,7 +17,7 @@ public static partial class FieldGeometryCommand
         "  --objective-routes checks the objective key's target and its route for those rows (#652), from the repo root;\n" +
         "  --no-waypoints checks the same fields as if waypoints.json had none;\n" +
         "  the archive is named by file name only, such as base.cpk, and found beside METAPHOR_GAME_EXE;\n" +
-        "  --trail prints how a Debug session's pickup, sonar and mark lines match the interactables";
+        "  --trail prints how a dev session's pickup, sonar and mark lines match the interactables";
 
     /// <summary>The largest file read from the archive (the desert's navmesh is about 31 MB).</summary>
     public const int MaxFileSize = 64 * 1024 * 1024;

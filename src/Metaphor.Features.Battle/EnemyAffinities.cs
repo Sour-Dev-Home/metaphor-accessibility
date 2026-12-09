@@ -70,7 +70,7 @@ public sealed class EnemyAffinities : IBattleHitObserver
     /// (<see cref="KnownAffinities.AnalyseAllFlag"/>) makes every element known (#1409). None when unset.</summary>
     public Func<int, bool?> StoryFlag { get; init; } = _ => null;
 
-    /// <summary>Hears each unit told apart and each element found (Debug builds); none when null.</summary>
+    /// <summary>Hears each unit told apart and each element found (dev mode); none when null.</summary>
     public Action<string>? Log { get; init; }
 
     /// <summary>A banner named <paramref name="serial"/> as its subject (#739): an enemy name narrows the ids.</summary>
@@ -363,7 +363,7 @@ public sealed class EnemyAffinities : IBattleHitObserver
             return null;
         }
         identified[record] = identity;
-        // Joins the Debug log's BtlPackageUpdate head= line by record, to check whether the record holds the id.
+        // Joins the dev-mode log's BtlPackageUpdate head= line by record, to check whether the record holds the id.
         Log?.Invoke(string.Create(CultureInfo.InvariantCulture,
             $"enemy record=0x{record:x} id={identity.Id} by={identity.By} hp={hpKnown} candidates={identity.Candidates} names={namesSeen.Count}"));
         return identity;

@@ -90,13 +90,13 @@ public sealed class FieldTrail : IMessageFileObserver, IItemGetWindowObserver
     }
 
     /// <summary>The distance between two written spots, in steps (<see cref="Nearby.UnitsPerStep"/>): the settings
-    /// file's <c>limits.field.trailSteps</c>, 1 to 50, 3 by default. Not a menu slider: only Debug builds read it.
+    /// file's <c>limits.field.trailSteps</c>, 1 to 50, 3 by default. Not a menu slider: only dev mode reads it.
     /// </summary>
     public static SliderLimit Steps { get; } = new("field", "trailSteps", 3, 1, 50, 1);
 
     /// <summary>Opens <see cref="FileName"/> in <paramref name="folder"/> to add to, so each run's lines follow the last;
     /// <see cref="TextWriter.Null"/> when it can't be opened, said to <paramref name="problem"/>.</summary>
-    [SuppressMessage("Design", "CA1031", Justification = "A Debug log must never stop the mod.")]
+    [SuppressMessage("Design", "CA1031", Justification = "A dev-mode log must never stop the mod.")]
     [SuppressMessage("Reliability", "CA2000", Justification = "Lives as long as the game process.")]
     public static TextWriter Open(string folder, Action<string> problem)
     {
@@ -157,7 +157,7 @@ public sealed class FieldTrail : IMessageFileObserver, IItemGetWindowObserver
 
     /// <summary>Writes the waiting marks, then, when a read is due, the player's spot if it is far enough from the last
     /// or on a new map, and flushes what has waited long enough. Anything that throws writes nothing more.</summary>
-    [SuppressMessage("Design", "CA1031", Justification = "A Debug log must never reach the game.")]
+    [SuppressMessage("Design", "CA1031", Justification = "A dev-mode log must never reach the game.")]
     public void Poll()
     {
         lock (gate)

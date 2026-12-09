@@ -2,12 +2,12 @@ using Metaphor.Core;
 
 namespace Metaphor.Hooks;
 
-// Debug evidence beside the window pointer (#232): hooks on the code the MsgOpen and MsgClose script functions jump to,
+// Dev evidence beside the window pointer (#232): hooks on the code the MsgOpen and MsgClose script functions jump to,
 // in .text1, that only log that they ran. They follow message handles, not the dialogue window, so they no longer
 // drive the dialogue controls (DialogueWindowPointer does): docs/raw-sources/dialogue-window-flag-session5-2026-11-17.md.
 // The functions, their arguments and the names (ours) are in docs/raw-sources/msg-window-functions-2026-11-16.md.
-// .text1 hooks stay opt-in in every build (maintainer, 2026-11-16); these are also development-only, so a Release build
-// never installs them.
+// .text1 hooks stay opt-in in every build (maintainer, 2026-11-16); these are also development-only: without dev mode
+// nothing installs them.
 
 /// <summary>The file in the mod's folder that turns on the dialogue window hooks.</summary>
 internal static class DialogueWindowOptIn

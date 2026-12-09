@@ -32,7 +32,7 @@ public sealed class UpdateNotice : IScreenObserver
     /// <param name="titleScreen">The title screen, as the menus feature names it.</param>
     /// <param name="announcer">Where the notice is said.</param>
     /// <param name="enabled">Whether the settings allow the check, asked before the request and before speaking.</param>
-    /// <param name="log">Where the outcome goes (the Debug log).</param>
+    /// <param name="log">Where the outcome goes (the dev-mode log).</param>
     public UpdateNotice(
         string runningVersion, Screen titleScreen, IAnnouncer announcer, Func<bool> enabled, Action<string> log)
     {

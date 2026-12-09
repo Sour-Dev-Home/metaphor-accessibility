@@ -66,7 +66,7 @@ public sealed class TurnLine : IInputControls
         this.time = time;
     }
 
-    /// <summary>A Debug build's log of each icon read that differs from the one before (#254): by ear on 2026-11-23 a
+    /// <summary>Dev mode's log of each icon read that differs from the one before (#254): by ear on 2026-11-23 a
     /// mid-turn gain was never said, and this shows whether the icons read changed. None, when not set.</summary>
     public Action<string>? Log { get; init; }
 

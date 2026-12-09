@@ -17,7 +17,7 @@ public static class ScreenModes
     /// <summary><c>BTL_ItemSelect</c>, battle's item list, serves its tabs with one cursor manager. Its field at
     /// <c>+0x44b8</c> is the tab shown, from 0, on game build 548ddc95…: its setup writes it and steps it modulo the tab
     /// count (docs/findings/battle-item-list-tab-index-static.md, #851). Its values in a running game are
-    /// <c>[NEEDS VERIFICATION]</c>: the cursor records' <c>mode=</c> in a Debug session.</summary>
+    /// <c>[NEEDS VERIFICATION]</c>: the cursor records' <c>mode=</c> in a dev-mode session.</summary>
     public const int BattleItemTabOffset = 0x44b8;
 
     /// <summary><c>EquipMenuItemList</c>, the Equipment item list, keeps the position of its shown sort key at

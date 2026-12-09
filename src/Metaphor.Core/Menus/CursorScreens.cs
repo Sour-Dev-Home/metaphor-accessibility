@@ -28,7 +28,7 @@ public enum CursorScreenId
     MemorandumEntry,
 }
 
-/// <summary>The fixed-shape reads and Debug logs the cursor hook runs on an input, beside the row reads
+/// <summary>The fixed-shape reads and dev-mode logs the cursor hook runs on an input, beside the row reads
 /// (<see cref="RowIntRead"/>). Each names the hook's read of the same name and the <see cref="CursorInput"/> field it
 /// fills.</summary>
 [Flags]
@@ -48,7 +48,7 @@ public enum CursorReads
     /// <summary>Key Configuration's focused cell (<see cref="KeyConfigTable"/>, #589).</summary>
     KeyConfigCell = 1 << 3,
 
-    /// <summary>When the log is on (Debug): Key Configuration's choice fields when they change (#564, #589), and its
+    /// <summary>When the log is on (dev mode): Key Configuration's choice fields when they change (#564, #589), and its
     /// choice kept for the capture poll.</summary>
     KeyConfigLog = 1 << 4,
 
@@ -64,7 +64,7 @@ public enum CursorReads
     /// <summary>The month the Calendar shows (<see cref="CalendarMonth"/>, #193).</summary>
     CalendarMonth = 1 << 8,
 
-    /// <summary>Debug only: battle's item list's rows when they change (#937's probe).</summary>
+    /// <summary>Dev mode only: battle's item list's rows when they change (#937's probe).</summary>
     BattleItemsLog = 1 << 9,
 
     /// <summary>The Memorandum list's shown tabs (<see cref="MemorandumTabs"/>, #1726).</summary>
@@ -80,7 +80,7 @@ public sealed record RowIntRead(int CountOffset, Func<int, int?, int?> Offset);
 /// <paramref name="Reads"/> when null), the focused row's number (<see cref="CursorInput.RowId"/>), never read on the
 /// grid cursor, the focused row's item ID (<see cref="CursorInput.RowItemId"/>), the owner's mode field
 /// (<see cref="ScreenModes"/>, <see cref="CursorInput.Mode"/>), the owner's <c>int</c> the screen shows of its own
-/// (<see cref="ShownValues"/>, <see cref="CursorInput.Shown"/>) and the owner's fields a Debug build logs
+/// (<see cref="ShownValues"/>, <see cref="CursorInput.Shown"/>) and the owner's fields dev mode logs
 /// (<see cref="Menus.OwnerStates"/>), each on any cursor.</summary>
 public sealed record CursorScreenRule(
     CursorScreenId Id, IReadOnlyList<string> Classes, CursorReads Reads = CursorReads.None,
@@ -88,7 +88,7 @@ public sealed record CursorScreenRule(
     IReadOnlyList<OwnerStateSpan>? OwnerStates = null, int? ShownOffset = null);
 
 /// <summary>What the cursor hook reads on one input: the screen, its fixed-shape reads, its row reads, its mode
-/// field's offset and its shown value's, each null when the screen has none, and the owner's fields a Debug build logs,
+/// field's offset and its shown value's, each null when the screen has none, and the owner's fields dev mode logs,
 /// empty when none.</summary>
 public readonly record struct CursorScreen(
     CursorScreenId Id, CursorReads Reads, RowIntRead? RowId, RowIntRead? RowItemId, int? ModeOffset,

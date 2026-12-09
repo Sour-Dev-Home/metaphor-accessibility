@@ -10,7 +10,7 @@ namespace Metaphor.Hooks;
 /// (<see cref="StdStringScan"/>) <see cref="RewardStackLayout.ScanCount"/> times a second apart, logging each scan's
 /// count and only the strings that changed, so a notice that shows after the open is caught. Whether the notice's text
 /// sits in the stack is <c>[NEEDS VERIFICATION]</c>. Only reads, through <see cref="ModuleMemoryReader"/>'s
-/// guard-page-safe copy, as nothing vouches for the addresses; Debug builds only, as only they have a message log.
+/// guard-page-safe copy, as nothing vouches for the addresses; dev mode only, as only it has a message log.
 /// </summary>
 internal sealed class RewardStackProbe(MessageLog log, ClassNames names)
 {

@@ -6,7 +6,7 @@ using Pairs = System.Collections.Generic.List<System.Collections.Generic.KeyValu
 
 namespace Metaphor.Features.Field;
 
-/// <summary>Debug builds with the probes' opt-in only (#1598): what the playthrough events (#1586) didn't read, raised
+/// <summary>Dev mode with the probes' opt-in only (#1598): what the playthrough events (#1586) didn't read, raised
 /// as events for the field's trail, which writes each with the common header. Speaks nothing.
 /// <list type="bullet">
 /// <item><c>story</c>: each story flag set or cleared since the last snapshot of the whole table, taken at each scene
@@ -80,7 +80,7 @@ public sealed class PlaythroughProbes : IMessageFileObserver
 
     /// <summary>Reads, when due, what changed since the last read and raises it. Anything that throws raises nothing
     /// more.</summary>
-    [SuppressMessage("Design", "CA1031", Justification = "A Debug probe must never reach the game.")]
+    [SuppressMessage("Design", "CA1031", Justification = "A dev-mode probe must never reach the game.")]
     public void Poll()
     {
         lock (gate)
@@ -132,7 +132,7 @@ public sealed class PlaythroughProbes : IMessageFileObserver
 
     // The BGM's state, said when it differs from the last read; an unread one keeps the last. A throw raises nothing
     // and leaves the tables' read to go on.
-    [SuppressMessage("Design", "CA1031", Justification = "A Debug probe must never reach the game.")]
+    [SuppressMessage("Design", "CA1031", Justification = "A dev-mode probe must never reach the game.")]
     private void Bgm()
     {
         try

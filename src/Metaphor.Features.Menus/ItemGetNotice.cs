@@ -13,7 +13,7 @@ namespace Metaphor.Features.Menus;
 /// pickup was <c>ActionGuideLayout</c> 1810 then, 9 to 17 ms later, the item's name with flags 8, and the item window
 /// (<c>UUIC_Common_EventItemGet</c>) fetched its names in its open's millisecond; no other item or equipment name with
 /// flags 8 came within 100 ms of either (docs/findings/item-get-banner-two-routes.md). The window's open hook ships in
-/// Release too since #1788, so scripted hand-outs are said there as well as pickups.</remarks>
+/// dev mode or not since #1788, so scripted hand-outs are said there as well as pickups.</remarks>
 [FeatureSetting<MenusFeature>(MenusFeature.ItemGetNotice)]
 public sealed class ItemGetNotice : ILayoutAnimationObserver, ISerialResolveObserver, IItemGetWindowObserver
 {
@@ -64,7 +64,7 @@ public sealed class ItemGetNotice : ILayoutAnimationObserver, ISerialResolveObse
     /// <inheritdoc/>
     public IReadOnlyCollection<string> Layouts { get; } = [Layout];
 
-    /// <summary>Debug builds only (#1586): told each item name heard in a watch, on or off, and whether the item window
+    /// <summary>Dev mode only (#1586): told each item name heard in a watch, on or off, and whether the item window
     /// showed it (else a field pickup's guide). None when null.</summary>
     public Action<string, bool>? Got { get; init; }
 

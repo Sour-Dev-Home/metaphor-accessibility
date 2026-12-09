@@ -57,7 +57,7 @@ public sealed record FieldBindings(
     // docs/raw-sources/action-default-keys-by-log-2026-12-01c.md lists (game build 548ddc95, Steam 18330018) has P;
     // action 94 is missing from it, so that it isn't P is [NEEDS VERIFICATION]. And
     // among the mod's defaults only the dialogue's stop key, which never works in the field.
-    // F9 (0x78) for the Debug record key (#652, #1097): beside F8's mark key, free among the mod's keys, and within the
+    // F9 (0x78) for the record key (#652, #1097): beside F8's mark key, free among the mod's keys, and within the
     // game's keyboard read, which lists F1 to F12 (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md). That the
     // game binds nothing to F9 is [NEEDS VERIFICATION], as for F8.
     // O (0x4F) for the objective key (#652): free among the mod's keys, and within the game's keyboard read of 8 to
@@ -66,7 +66,7 @@ public sealed record FieldBindings(
     // (#1787, above).
     // The category keys, the maintainer's decision of 2026-11-22 on #697: [ (VK_OEM_4, 0xDB) and ] (VK_OEM_6, 0xDD) on
     // a US layout, within the game's keyboard read of 8 to 0xEF (docs/raw-sources/pad-and-keyboard-state-2026-11-16.md).
-    // The pad's chords are RB with D-pad Down and Up since #1787 (RB 0x0800, same source); #697 had planned RB + Y. I (0x49) for the Debug identify key:
+    // The pad's chords are RB with D-pad Down and Up since #1787 (RB 0x0800, same source); #697 had planned RB + Y. I (0x49) for the dev-mode identify key:
     // whether the game's keyboard map uses I is [NEEDS VERIFICATION], as for J and K.
     /// <summary>N and L, and LB with the D-pad's Down, Up and Left: the maintainer's choices on #181 (2026-11-21). G and
     /// LB with the D-pad's Right for the beacon (#183): the maintainer's choice on PR #667 (2026-11-21). K and J step

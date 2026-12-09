@@ -59,7 +59,7 @@ public sealed class ReserveScreenFocus : IScreenObserver, ISerialResolveObserver
     /// <summary>Whether a named row says its HP, MP and row (#1102, a testing setting).</summary>
     public Func<bool> HealthOn { get; init; } = () => false;
 
-    /// <summary>A Debug build's log of each row's health read. None, when not set.</summary>
+    /// <summary>Dev mode's log of each row's health read. None, when not set.</summary>
     public Action<string>? Log { get; init; }
 
     /// <summary>The unit of the reserve focused, by its name label's <c>PCnn</c> (<see cref="PartyMember.UnitOfName"/>),

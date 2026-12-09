@@ -45,7 +45,7 @@ public sealed class CornerAdvice : IInputControls
     /// <param name="announcer">Where a line is said, behind its setting.</param>
     /// <param name="gate">The free-roam gate (rule 19).</param>
     /// <param name="milliseconds">The clock.</param>
-    /// <param name="log">The Debug log, or null.</param>
+    /// <param name="log">The dev-mode log, or null.</param>
     public CornerAdvice(
         IMessageLookup messages, TextCleaner cleaner, IAnnouncer announcer, FreeRoamGate gate, Func<long> milliseconds,
         Action<string>? log = null)

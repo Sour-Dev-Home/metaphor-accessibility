@@ -52,7 +52,7 @@ public sealed class FeatureContext
     /// <summary>Each value the mod has no mapping for, written once a session (#824).</summary>
     public UnknownValues Unknowns { get; init; } = UnknownValues.None;
 
-    /// <summary>#55's message log: null in Release builds, or when the file couldn't be opened.</summary>
+    /// <summary>#55's message log: null without dev mode, or when the file couldn't be opened.</summary>
     public required MessageLog? Log { get; init; }
 
     /// <summary>The mod's folder, where its data files ship (#687).</summary>
