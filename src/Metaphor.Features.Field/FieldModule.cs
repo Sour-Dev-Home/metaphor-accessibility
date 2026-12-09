@@ -306,7 +306,7 @@ public sealed class FieldModule : IFeatureModule
         if (trail is not null)
         {
             // The probes (#1598, #1619) before the trail, so what they raise is written on the same read.
-            SessionProbes.AddTo(context, gameField, field);
+            SessionProbes.AddTo(context, gameField, field, () => objective.Spot(gameField.MapId()).Field);
             // The live check of the world model on each map entered (#1869 item 5), on its own read.
             if (WorldModelCompare.For(log is null ? null : log.FieldRead, gameField, WorldObjects.ForMap,
                 () => Environment.TickCount64) is { } compare)
