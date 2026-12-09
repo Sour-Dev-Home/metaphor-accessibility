@@ -12,7 +12,8 @@ public static class StoryFlagsCommand
     public const string Usage =
         "usage: story-flags <scripts folder> [--from 0x1166] [--to 0x1193] [--out <folder>] [--check <evidence.txt>]" +
         " [--objectives <story-triggers.json>]\n" +
-        "       story-flags --inventory <extracted folder> [--out <folder>]";
+        "       story-flags --inventory <extracted folder> [--out <folder>]\n" +
+        "       story-flags --events <extracted folder> [--out <folder>]";
 
     /// <summary>Runs the tool; returns its exit code: 0, or 2 on a usage error or a missing folder.</summary>
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
@@ -23,12 +24,16 @@ public static class StoryFlagsCommand
         string? root = null, outDir = null, evidence = null, objectives = null;
         int from = ChapterOneFrom, to = ChapterOneTo;
         var inventory = false;
+        var events = false;
         for (var i = 0; i < args.Count; i++)
         {
             switch (args[i])
             {
                 case "--inventory":
                     inventory = true;
+                    break;
+                case "--events":
+                    events = true;
                     break;
                 case "--from" when i + 1 < args.Count && TryHex(args[i + 1], out from):
                 case "--to" when i + 1 < args.Count && TryHex(args[i + 1], out to):
@@ -66,6 +71,10 @@ public static class StoryFlagsCommand
         {
             error.WriteLine($"no file named {Path.GetFileName(evidence)} there");
             return 2;
+        }
+        if (events)
+        {
+            return Events(root, outDir, output);
         }
         if (inventory)
         {
@@ -113,6 +122,24 @@ public static class StoryFlagsCommand
         File.WriteAllText(Path.Combine(outDir, "script-inventory.md"), markdown, utf8);
         File.WriteAllText(Path.Combine(outDir, "script-calls.tsv"), InventoryWriter.CallsTable(report), utf8);
         output.WriteLine("wrote script-inventory.md and script-calls.tsv");
+        return 0;
+    }
+
+    // The story events (#1870): the summary line, and story-events.json to --out.
+    private static int Events(string root, string? outDir, TextWriter output)
+    {
+        var result = EventFolder.Read(root);
+        output.WriteLine(EventWriter.Summary(result));
+        if (outDir is null)
+        {
+            return 0;
+        }
+        var flags = Path.Combine(root, "COMMON/event/Flags.dat");
+        var names = File.Exists(flags) ? ScriptInventory.ParseFlagNames(File.ReadLines(flags)) : new Dictionary<int, string>();
+        Directory.CreateDirectory(outDir);
+        File.WriteAllText(Path.Combine(outDir, "story-events.json"), EventWriter.Json(result, names),
+            new System.Text.UTF8Encoding(false));
+        output.WriteLine("wrote story-events.json");
         return 0;
     }
 

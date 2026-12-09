@@ -16,6 +16,13 @@ public sealed record StoryNode(
     /// <summary>The script and function, plus the block's number and first effect when the function has more than one block.
     /// </summary>
     public string Id { get; init; } = $"{Script}:{Function}";
+
+    /// <summary>Whether the block calls <c>SeqCallCalendar()</c>, moving the calendar to its next slot (#1870).</summary>
+    public bool Calendar { get; init; }
+
+    /// <summary>Whether the function asks the player to choose before the block's first effect: the block may depend on
+    /// the answer (#1870).</summary>
+    public bool AfterChoice { get; init; }
 }
 
 /// <summary>Splits a function's steps into <see cref="StoryNode"/>s by the conditions that guard each effect.</summary>
@@ -29,7 +36,7 @@ public static class StoryNodes
         var blocks = new List<(HashSet<(int Flag, bool On)> Key, List<ScriptStep> Effects)>();
         foreach (var step in steps)
         {
-            if (step.Kind is not (StepKind.Set or StepKind.Clear or StepKind.Scene))
+            if (step.Kind is not (StepKind.Set or StepKind.Clear or StepKind.Scene or StepKind.Calendar))
             {
                 continue;
             }
@@ -61,7 +68,11 @@ public static class StoryNodes
                 [.. effects.Where(e => e.Kind == StepKind.Set).Select(e => e.Flag).Distinct()],
                 [.. effects.Where(e => e.Kind == StepKind.Clear).Select(e => e.Flag).Distinct()],
                 [.. effects.Where(e => e.Kind == StepKind.Scene).Select(e => e.Scene!).Distinct()],
-                when);
+                when)
+            {
+                Calendar = effects.Any(e => e.Kind == StepKind.Calendar),
+                AfterChoice = steps.Any(s => s.Kind == StepKind.Choice && s.At < effects[0].At),
+            };
             nodes.Add(blocks.Count == 1 ? node : node with { Id = $"{node.Id}#{nodes.Count + 1}:{Label(effects[0])}" });
         }
         return nodes;
@@ -71,6 +82,7 @@ public static class StoryNodes
     {
         StepKind.Scene => effect.Scene!,
         StepKind.Set => $"+0x{effect.Flag:x}",
+        StepKind.Calendar => "calendar",
         _ => $"-0x{effect.Flag:x}",
     };
 

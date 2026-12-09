@@ -11,8 +11,8 @@ namespace Metaphor.Composition;
 
 /// <summary>The hook layer's game reads with each value passing through a read boundary (#1872, ADR 0035): recording
 /// in dev mode, answering from a recording in a replay. Every member of every read interface is forwarded here, its
-/// defaults included, so a read can't slip past; <c>RecordedReadsTests</c> checks each is. The archive and the pad's
-/// motors aren't reads of game state and pass as they are.</summary>
+/// defaults included, so a read can't slip past; <c>RecordedReadsTests</c> checks each is. The archive, the pad's
+/// motors, the clock and the background scheduler (#1871) aren't reads of game state and pass as they are.</summary>
 public static class RecordedReads
 {
     /// <summary><paramref name="reads"/> with every read through <paramref name="boundary"/>. Each typed name read is
@@ -52,6 +52,19 @@ public static class RecordedReads
                 b.Read("CalendarEventLabels", RecordJson.Args(month, day), () => reads.CalendarEventLabels(month, day)),
             KeyName = key => b.Read("KeyName", RecordJson.Args(key), () => reads.KeyName(key)),
         };
+    }
+
+    /// <summary>The header entry naming the optional reads the hook layer had, so a replay has the same ones: a
+    /// feature may read only when one is there.</summary>
+    public const string PresentHeader = "reads";
+
+    /// <summary>The names of <paramref name="reads"/>' optional reads that are there.</summary>
+    public static IReadOnlyList<string> Present(GameReads reads)
+    {
+        ArgumentNullException.ThrowIfNull(reads);
+        return [.. typeof(GameReads).GetProperties()
+            .Where(property => property.PropertyType.IsInterface && property.GetValue(reads) is not null)
+            .Select(property => property.Name)];
     }
 
     /// <summary>What a recording keeps of a typed-name field (#585): the scrubber's stand-in,

@@ -271,15 +271,16 @@ public sealed class FieldExitSource
         this.run = run ?? Task.Run;
     }
 
-    /// <summary>A source over the archive <paramref name="open"/> opens read-only, once per file.</summary>
-    public static FieldExitSource FromArchive(Func<Stream> open, Action<string> log)
+    /// <summary>A source over the archive <paramref name="open"/> opens read-only, once per file, each read on
+    /// <paramref name="background"/> (the thread pool unless given, #1871).</summary>
+    public static FieldExitSource FromArchive(Func<Stream> open, Action<string> log, TaskScheduler? background = null)
     {
         ArgumentNullException.ThrowIfNull(open);
         return new((path, max) =>
         {
             using var archive = open();
             return CpkArchive.ReadFile(archive, path, max);
-        }, log);
+        }, log, BackgroundRun.On<IReadOnlyList<FieldExit>?>(background ?? TaskScheduler.Default));
     }
 
     /// <summary>Field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s exits once read, starting the read on the first ask; null while it

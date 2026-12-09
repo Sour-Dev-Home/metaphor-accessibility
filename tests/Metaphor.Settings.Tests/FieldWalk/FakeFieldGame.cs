@@ -1,0 +1,303 @@
+using System.Buffers.Binary;
+using System.Globalization;
+using System.Text;
+using Metaphor.Core.Messages;
+using Metaphor.Core.Navigation;
+using Metaphor.Features.Field;
+
+namespace Metaphor.Settings.Tests.FieldWalk;
+
+/// <summary>A field objective row of the fake game's mission table: the story flag that makes it current, and its
+/// text.</summary>
+public sealed record ObjectiveRow(int Flag, string Text);
+
+/// <summary>The field game a virtual walk plays (#1871), in place of Metaphor: where the player stands and faces, the
+/// current map, the story flags, and the state of the things placed on the maps, over a <see cref="IWorldModel"/> and
+/// a <see cref="IFlagGraph"/>. It gives the composed mod what the hook layer would: the field reads
+/// (<see cref="Reads"/>), the story flags (<see cref="StoryFlag"/>), the archive's map and objective tables
+/// (<see cref="OpenArchive"/>) and the message text the game compiles (<see cref="MessageFiles"/>). Made-up maps only;
+/// no game data, and none of the game's behaviour beyond what a test map needs: no enemies, no scenes, no time of
+/// day.</summary>
+public sealed class FakeFieldGame
+{
+    /// <summary>How fast the player walks, in game units a second: the fake's own choice, not the game's.</summary>
+    public const float WalkSpeed = 300;
+
+    /// <summary>How far up or down the player steps from one frame to the next; a bigger rise is a wall.</summary>
+    public const float Climb = 30;
+
+    /// <summary>How near the player must be to confirm on a door: the doors' reach the mod assumes (150).</summary>
+    public const float DoorReach = 150;
+
+    /// <summary>Where the fake game's map names are compiled from: <c>MapName.msg</c>, the file "where am I" reads.
+    /// </summary>
+    public const string MapNamePath = "EN/message/MapName.msg";
+
+    /// <summary>Where the fake game's objective texts are compiled from; made up.</summary>
+    public const string ObjectivesMessagePath = "EN/message/FieldWalkMission.msg";
+
+    // The movement keys (VK_* in WinUser.h): W, A, S, D, then the arrows' up, left, down, right.
+    private const int W = 0x57;
+    private const int A = 0x41;
+    private const int S = 0x53;
+    private const int D = 0x44;
+    private const int Up = 0x26;
+    private const int Left = 0x25;
+    private const int Down = 0x28;
+    private const int Right = 0x27;
+
+    // The game's confirm key on the keyboard (Enter).
+    private const int Confirm = 0x0D;
+
+    private readonly IFlagGraph graph;
+    private readonly HashSet<int> flags;
+    private readonly HashSet<(int Map, string Thing)> inside = [];
+    private bool confirmHeld;
+
+    public FakeFieldGame(IWorldModel world, IFlagGraph graph, Arrival start, IReadOnlyList<ObjectiveRow>? objectives = null)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(graph);
+        ArgumentNullException.ThrowIfNull(start);
+        World = world;
+        this.graph = graph;
+        flags = [.. graph.Start];
+        Objectives = objectives ?? [];
+        Arrive(start);
+        Reads = new GameField(this);
+    }
+
+    /// <summary>The maps.</summary>
+    public IWorldModel World { get; }
+
+    /// <summary>The mission table's field objective rows, in table order.</summary>
+    public IReadOnlyList<ObjectiveRow> Objectives { get; }
+
+    /// <summary>The current map.</summary>
+    public WorldMap Map { get; private set; } = null!;
+
+    public float X { get; private set; }
+
+    public float Y { get; private set; }
+
+    public float Z { get; private set; }
+
+    /// <summary>The way the player faces, as <see cref="FieldPose.Heading"/>.</summary>
+    public double Heading { get; private set; }
+
+    /// <summary>Whether the player roams freely; a test sets it false for a scene.</summary>
+    public bool Roaming { get; set; } = true;
+
+    /// <summary>The field reads the hook layer would hand the mod.</summary>
+    public IFieldReads Reads { get; }
+
+    /// <summary>A story flag, as the game's flag bank holds it.</summary>
+    public bool? StoryFlag(int flag) => flags.Contains(flag);
+
+    /// <summary>Whether <paramref name="flag"/> is set.</summary>
+    public bool Has(int flag) => flags.Contains(flag);
+
+    /// <summary>One frame of <paramref name="milliseconds"/> with <paramref name="keys"/> reaching the game: the movement
+    /// keys walk the player along the camera's heading (W or Up ahead, A or Left to the left), stopped by any spot
+    /// with no ground in step; a new press of confirm acts on the door in reach. Walking into a trigger or onto a door
+    /// sets off its story effects.</summary>
+    public void Frame(IReadOnlyList<int> keys, int milliseconds)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        var confirm = keys.Contains(Confirm);
+        if (confirm && !confirmHeld && Roaming)
+        {
+            ConfirmOnDoor();
+        }
+        confirmHeld = confirm;
+        if (Roaming && Direction(keys) is { } bearing)
+        {
+            Walk(bearing, WalkSpeed * milliseconds / 1000f);
+        }
+    }
+
+    /// <summary>The archive the mod reads its tables from: <c>MapData.bin</c> with each map's file numbers and name,
+    /// and <c>Mission_Field_Data.bin</c> with the objectives' flags and labels, in the layouts
+    /// <see cref="FieldTables"/> reads. Nothing else: the mod's other archive reads find no file.</summary>
+    public Stream OpenArchive() => TestCpk.Archive(
+        Stored(FieldTables.MapDataPath, MapData()), Stored(FieldTables.ObjectivesPath, ObjectiveTable()));
+
+    /// <summary>The message files the game would compile, for <see cref="MessageEvents.Compiled"/>: <c>MapName.msg</c>
+    /// with each map's name under <c>MapName_&lt;id&gt;</c>, and one with each objective's text under
+    /// <c>MissionText_FieldWalk_&lt;row&gt;</c>.</summary>
+    public IReadOnlyList<MessageFileCompiled> MessageFiles()
+    {
+        var maps = new StringBuilder();
+        foreach (var map in World.Maps)
+        {
+            maps.Append(CultureInfo.InvariantCulture, $"@{MapLabel(map.Id)}\n{{\n{map.Name}\n}}\n\n");
+        }
+        var objectives = new StringBuilder();
+        for (var row = 0; row < Objectives.Count; row++)
+        {
+            objectives.Append(CultureInfo.InvariantCulture, $"@{ObjectiveLabel(row)}\n{{\n{Objectives[row].Text}\n}}\n\n");
+        }
+        return [new(MapNamePath, 1, maps.ToString()), new(ObjectivesMessagePath, 2, objectives.ToString())];
+    }
+
+    /// <summary>The label of map <paramref name="map"/>'s name.</summary>
+    public static string MapLabel(int map) => string.Create(CultureInfo.InvariantCulture, $"MapName_{map}");
+
+    private static string ObjectiveLabel(int row) => string.Create(CultureInfo.InvariantCulture, $"MissionText_FieldWalk_{row}");
+
+    private void Arrive(Arrival at)
+    {
+        Map = World.Map(at.Map) ?? throw new InvalidOperationException($"no map {at.Map}");
+        (X, Y, Z, Heading) = (at.X, at.Y, at.Z, at.Heading);
+        inside.Clear();
+        Entered();
+    }
+
+    // The bearing the held movement keys ask for, or null with none: the camera's heading turned by them.
+    private double? Direction(IReadOnlyList<int> keys)
+    {
+        var ahead = (keys.Contains(W) || keys.Contains(Up) ? 1 : 0) - (keys.Contains(S) || keys.Contains(Down) ? 1 : 0);
+        var left = (keys.Contains(A) || keys.Contains(Left) ? 1 : 0) - (keys.Contains(D) || keys.Contains(Right) ? 1 : 0);
+        return ahead == 0 && left == 0 ? null : Map.CameraHeading + Math.Atan2(left, ahead);
+    }
+
+    // Walks distance along bearing in small steps, stopping at the first without ground in step.
+    private void Walk(double bearing, float distance)
+    {
+        Heading = bearing;
+        const float StepSize = 5;
+        for (var walked = 0f; walked < distance; walked += StepSize)
+        {
+            var step = Math.Min(StepSize, distance - walked);
+            var x = X + (float)(Math.Sin(bearing) * step);
+            var z = Z + (float)(Math.Cos(bearing) * step);
+            if (Map.GroundAt(x, z, Y, Climb) is not { } y)
+            {
+                return;
+            }
+            (X, Y, Z) = (x, y, z);
+            if (Entered() is { } door)
+            {
+                Arrive(door);
+                return;
+            }
+        }
+    }
+
+    // Sets off each trigger the player has just walked into, once until they leave it; an exit the player steps on
+    // leads on, its arrival returned.
+    private Arrival? Entered()
+    {
+        Arrival? leads = null;
+        foreach (var thing in Map.Things.Where(thing => thing.Kind is ThingKind.Trigger or ThingKind.Exit))
+        {
+            var key = (Map.Id, thing.Id);
+            var near = Ground(thing.X, thing.Z) <= thing.Radius;
+            if (near && inside.Add(key))
+            {
+                Apply(graph.Effects(Map.Id, thing.Id, TriggerKind.WalkIn, flags.Contains));
+                leads ??= thing.Kind == ThingKind.Exit ? thing.Leads : null;
+            }
+            else if (!near)
+            {
+                inside.Remove(key);
+            }
+        }
+        return leads;
+    }
+
+    private void ConfirmOnDoor()
+    {
+        if (Map.Things.Where(thing => thing.Kind == ThingKind.Door && thing.Leads is not null)
+                .Select(thing => (Thing: thing, Distance: Ground(thing.X, thing.Z)))
+                .Where(near => near.Distance <= DoorReach)
+                .OrderBy(near => near.Distance)
+                .Select(near => near.Thing)
+                .FirstOrDefault() is { } door)
+        {
+            Apply(graph.Effects(Map.Id, door.Id, TriggerKind.Interact, flags.Contains));
+            Arrive(door.Leads!);
+        }
+    }
+
+    private void Apply(IReadOnlyList<FlagChange> changes)
+    {
+        foreach (var change in changes)
+        {
+            _ = change.Set ? flags.Add(change.Flag) : flags.Remove(change.Flag);
+        }
+    }
+
+    private float Ground(float x, float z) => MathF.Sqrt(((x - X) * (x - X)) + ((z - Z) * (z - Z)));
+
+    // MapData.bin (docs/findings/field-navmesh-file-from-map-data.md, as NavMapFiles and FieldTables read it): "MAPD",
+    // the row count at +0x8, then 0x2c-byte rows from 0x10, row n for map id n: the file numbers' u16s at +0x8 and
+    // +0xa (0xffff for none) and the name label's MD5 at +0x1c.
+    private byte[] MapData()
+    {
+        var count = World.Maps.Max(map => map.Id) + 1;
+        var bytes = new byte[NavMapFiles.HeaderSize + (count * NavMapFiles.RowSize)];
+        "MAPD"u8.CopyTo(bytes);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(8), count);
+        for (var id = 0; id < count; id++)
+        {
+            var row = bytes.AsSpan(NavMapFiles.HeaderSize + (id * NavMapFiles.RowSize), NavMapFiles.RowSize);
+            var map = World.Map(id);
+            BinaryPrimitives.WriteUInt16LittleEndian(row[0x8..], (ushort)(map?.FileA ?? 0xffff));
+            BinaryPrimitives.WriteUInt16LittleEndian(row[0xa..], (ushort)(map?.FileB ?? 0xffff));
+            Convert.FromHexString(MessageLibrary.LabelHash(map is null ? "" : MapLabel(id))).CopyTo(row[0x1c..]);
+        }
+        return bytes;
+    }
+
+    // Mission_Field_Data.bin (docs/findings/field-map-and-objective-tables-static.md, as FieldTables reads it):
+    // "MSN_F", the row count at +0x8, then 0x24-byte rows from 0x10: the text label's MD5 at +0x0, the flag's u16 at
+    // +0x20.
+    private byte[] ObjectiveTable()
+    {
+        var bytes = new byte[0x10 + (Objectives.Count * FieldTables.ObjectiveRowSize)];
+        "MSN_F"u8.CopyTo(bytes);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(8), Objectives.Count);
+        for (var i = 0; i < Objectives.Count; i++)
+        {
+            var row = bytes.AsSpan(0x10 + (i * FieldTables.ObjectiveRowSize), FieldTables.ObjectiveRowSize);
+            Convert.FromHexString(MessageLibrary.LabelHash(ObjectiveLabel(i))).CopyTo(row);
+            BinaryPrimitives.WriteUInt16LittleEndian(row[0x20..], (ushort)Objectives[i].Flag);
+        }
+        return bytes;
+    }
+
+    private static (string, string, byte[]) Stored(string path, byte[] data)
+    {
+        var slash = path.LastIndexOf('/');
+        return (path[..slash], path[(slash + 1)..], data);
+    }
+
+    // The field reads over the fake game: the player's pose, the map, and the doors (exits among them) and objects to
+    // examine on the current map, as the hook layer's reads give them.
+    private sealed class GameField(FakeFieldGame game) : IFieldReads
+    {
+        public bool InFreeRoam() => game.Roaming;
+
+        public int? MapId() => game.Map.Id;
+
+        public FieldPose? ReadPose() =>
+            new(game.X, game.Y, game.Z, game.Heading, CameraHeading: game.Map.CameraHeading, CameraPitch: 0);
+
+        public FieldView? Read() => new(
+            game.X, game.Y, game.Z, game.Heading,
+            [.. game.Map.Things.Where(thing => thing.Kind is ThingKind.Door or ThingKind.Exit).Select(Unit)],
+            MapId: game.Map.Id, CameraHeading: game.Map.CameraHeading, CameraPitch: 0);
+
+        public IReadOnlyList<FieldUnit> ReadOptIn(FieldView around, OptInLists lists) =>
+            lists.HasFlag(OptInLists.Objects)
+                ? [.. game.Map.Things.Where(thing => thing.Kind == ThingKind.Examine).Select(Unit)]
+                : [];
+
+        // A door is named by the label of the map it leads to; the names table names the rest.
+        private static FieldUnit Unit(PlacedThing thing) => new(
+            thing.Kind == ThingKind.Examine ? FieldKind.Examinable : FieldKind.Door, thing.X, thing.Y, thing.Z,
+            Id: thing.Id,
+            NameKey: thing is { Kind: ThingKind.Door, Leads: { } leads } ? MessageLibrary.LabelHash(MapLabel(leads.Map)) : null);
+    }
+}

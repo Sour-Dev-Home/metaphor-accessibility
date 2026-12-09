@@ -159,15 +159,16 @@ public sealed class MapIconPointSource
         existing = new(ReadExisting, LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
-    /// <summary>A source over the archive <paramref name="open"/> opens read-only, once per file.</summary>
-    public static MapIconPointSource FromArchive(Func<Stream> open, Action<string> log)
+    /// <summary>A source over the archive <paramref name="open"/> opens read-only, once per file, each read on
+    /// <paramref name="background"/> (the thread pool unless given, #1871).</summary>
+    public static MapIconPointSource FromArchive(Func<Stream> open, Action<string> log, TaskScheduler? background = null)
     {
         ArgumentNullException.ThrowIfNull(open);
         return new(path =>
         {
             using var archive = open();
             return CpkArchive.ReadFile(archive, path, MapIconPoints.MaxFileSize);
-        }, log);
+        }, log, BackgroundRun.On<FieldIconPoints?>(background ?? TaskScheduler.Default));
     }
 
     /// <summary>Field <c>f_&lt;a&gt;_&lt;b&gt;</c>'s points once read, starting the read on the first ask; null while it

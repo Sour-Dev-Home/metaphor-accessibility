@@ -52,7 +52,7 @@ public static class ScriptFolder
         ArgumentNullException.ThrowIfNull(nodes);
         static string Key(StoryNode n) => string.Join('|', n.Function, n.Id[(n.Script.Length + n.Function.Length + 1)..],
             string.Join(',', n.Needs), string.Join(',', n.NeedsOff), string.Join(',', n.Sets), string.Join(',', n.Clears),
-            string.Join(',', n.Scenes), n.When);
+            string.Join(',', n.Scenes), n.When, n.Calendar, n.AfterChoice);
         var counts = nodes.GroupBy(Key).ToDictionary(g => g.Key, g => g.Select(n => n.Script).Distinct().Count());
         var merged = new List<StoryNode>();
         var emitted = new HashSet<string>();
@@ -77,11 +77,17 @@ public static class ScriptFolder
     /// <summary>One script's nodes; see <see cref="Read"/>. With a hit <paramref name="table"/>, a function its rows
     /// name also needs the rows' <c>+0x30</c> flag on and their <c>+0x32</c> flag off, when every row naming it holds the
     /// same one (docs/findings/field-script-exits-open-by-story-flags-static.md).</summary>
+    /// <remarks>Flags are followed through registers and one hop into the script's helpers (<see cref="FlagHelpers"/>,
+    /// #1870). A flag call still unnamed goes to <paramref name="unknowns"/> and the count, except a helper's call with
+    /// its own parameter when the script calls the helper: its callers name the flag, or are unknown themselves.
+    /// </remarks>
     public static IReadOnlyList<StoryNode> FromScript(string script, IReadOnlyList<SquirrelFunction> functions,
-        IReadOnlyDictionary<string, HitRow>? table, ref int unresolved)
+        IReadOnlyDictionary<string, HitRow>? table, ref int unresolved, List<UnknownSetter>? unknowns = null)
     {
         ArgumentNullException.ThrowIfNull(functions);
         var rows = (table?.Values ?? []).ToLookup(r => r.Function, StringComparer.Ordinal);
+        var helpers = FlagHelpers.Of(functions);
+        var called = functions.SelectMany(f => ScriptCalls.Read(f).Named.Select(c => c.Name)).ToHashSet(StringComparer.Ordinal);
         var nodes = new List<StoryNode>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var function in functions)
@@ -90,7 +96,14 @@ public static class ScriptFolder
             {
                 continue;
             }
-            var steps = ScriptSteps.Read(function, ref unresolved);
+            var found = new List<UnknownFlag>();
+            var ignored = 0;
+            var steps = ScriptSteps.Read(function, helpers, found, ref ignored);
+            foreach (var unknown in found.Where(u => !(u.Parameter > 0 && u.Via is null && called.Contains(name))))
+            {
+                unresolved++;
+                unknowns?.Add(new(script, name, unknown) { Code = Fingerprint(function) });
+            }
             var built = StoryNodes.Build(script, name, steps, StoryGraph.When(script, name));
             var requires = Agreed(rows[name].Select(r => r.Requires));
             var done = Agreed(rows[name].Select(r => r.Done));
@@ -101,6 +114,21 @@ public static class ScriptFolder
             }));
         }
         return nodes;
+    }
+
+    // A hash of the function's instructions and constants, the same in every script that includes it.
+    private static int Fingerprint(SquirrelFunction function)
+    {
+        var hash = new HashCode();
+        foreach (var ins in function.Code)
+        {
+            hash.Add(ins);
+        }
+        foreach (var constant in function.Constants)
+        {
+            hash.Add(constant);
+        }
+        return hash.ToHashCode();
     }
 
     // The one flag every row holds, or null when there are no rows, a row holds none, or rows differ.
