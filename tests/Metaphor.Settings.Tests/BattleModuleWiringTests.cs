@@ -101,6 +101,29 @@ public sealed class BattleModuleWiringTests
         Assert.StartsWith("511, 506 damage.", said.Text, StringComparison.Ordinal);
     }
 
+    // #164, #1273: the hit observer hands the hit row's given and taken-off conditions to the conditions lines, which
+    // say them even when the unit's word can't be read.
+    [Fact]
+    public void AHitsGivenAndEndedConditionsAreSaidWithConditionsOn()
+    {
+        var announcer = new RecordingAnnouncer();
+        var modules = FeatureModules.Create();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("""{"speech":{"battleActionLines":false,"battleConditions":true}}""");
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with { BattleUnits = new NoUnits(), TurnIcons = new NoIcons() },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+        var hits = composed.Context.Find<IBattleHitObserver>()!;
+
+        hits.Observe(new BattleHit(0xa0, 0, 300, 1, BattleSide.Enemy, HpMax: 1200) { Inflicted = 0x1 });
+        hits.Observe(new BattleHit(0xb0, -20, 280, 1, BattleSide.Enemy, HpMax: 1200) { Removed = 0x8000 });
+
+        var said = announcer.Said.Select(said => said.Text).ToList();
+        Assert.Contains(said, text => text.EndsWith(", new condition 0", StringComparison.Ordinal));
+        Assert.Contains(said, text => text.StartsWith("condition 15 ends, on ", StringComparison.Ordinal));
+    }
+
     private sealed class NoUnits : IBattleUnits
     {
         public int? Hp(long record) => null;

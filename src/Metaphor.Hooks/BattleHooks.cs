@@ -154,7 +154,8 @@ internal sealed class BattlePartyMemory(GameDataRead data) : IBattleParty, IBatt
 /// <c>(request*, gui*, result*, target*, ushort index, int mode)</c> in <c>.ecode</c>, which runs once per target and
 /// writes into its request the HP change and the HP the target has left before it sends the damage popup. Observed after
 /// it returns, so those are written: the request's <c>+0x30</c> (HP change), <c>+0x38</c> (max HP, by how it clamps)
-/// and <c>+0x40</c> (HP left, clamped to 0..max), and the result's kind at <c>+0x304</c>, a short. The target's unit
+/// and <c>+0x40</c> (HP left, clamped to 0..max), the result's kind at <c>+0x304</c>, a short, and the hit's row's
+/// conditions given (<c>+0x8</c>) and taken off (<c>+0xC</c>, #164). The target's unit
 /// record is <c>*(*(target+0x18)+0x8)</c>; one at a party slot's unit is an ally, any other an enemy. Function,
 /// arguments and offsets are our reading of the exe on build 548ddc95… (docs/findings/battle-hit-result-hp-left-static.md);
 /// the HP change and HP left were heard right by the maintainer on 2026-11-21 (#631). A call whose numbers can't be read
@@ -171,10 +172,13 @@ internal sealed class BattleHitResultHook : IGameHook, IObserves6WithResult
     private const int KindAt = 0x304;
     private const int UnitHolderAt = 0x18;
     private const int RecordAt = 0x8;
-    // One 0x20-byte row per target from result+0, its condition bits at +0xC; a unit's conditions at record +0x1c
-    // (docs/findings/battle-hit-result-hp-left-static.md, docs/findings/menu-values-party-unit-static.md).
+    // One 0x20-byte row per target from result+0, the conditions it gives at +0x8 and the ones it takes off at +0xC; a
+    // unit's conditions at record +0x1c (docs/findings/battle-hit-result-hp-left-static.md,
+    // docs/findings/battle-hit-row-inflicted-and-removed-conditions-static.md,
+    // docs/findings/menu-values-party-unit-static.md).
     private const int RowLength = 0x20;
-    private const int RowConditionsAt = 0xC;
+    private const int RowInflictedAt = 0x8;
+    private const int RowRemovedAt = 0xC;
     private const int UnitConditionsAt = 0x1C;
 
     private readonly IBattleHitObserver hits;
@@ -212,12 +216,19 @@ internal sealed class BattleHitResultHook : IGameHook, IObserves6WithResult
         {
             party.Saw(seen, max);
         }
+        var row = result + ((index & 0xFFFF) * RowLength);
+        var inflicted = ModuleMemoryReader.ReadInt32(row + RowInflictedAt) ?? 0;
+        var removed = ModuleMemoryReader.ReadInt32(row + RowRemovedAt) ?? 0;
         // Debug builds also log the row's condition bits and the unit's, to pin each condition's bit by ear (#164,
         // docs/findings/enemy-stun-break-and-battle-condition-static.md).
         log?.Requested(SignatureName, string.Create(CultureInfo.InvariantCulture,
-            $"target=0x{target:x} record=0x{record ?? 0:x} side={side} slot={member?.Slot} unit={member?.Unit} index={index & 0xFFFF} mode={(int)mode} kind=0x{kind:x} sub=0x{(kindAndSub >> 16) & 0xFFFF:x} flags=0x{ModuleMemoryReader.ReadInt32(result + FlagsAt) ?? 0:x} hp={hpChange} hpLeft={hpLeft} hpMax={hpMax} mp={ModuleMemoryReader.ReadInt32(request + MpChangeAt)} mpLeft={ModuleMemoryReader.ReadInt32(request + MpLeftAt)} cond=0x{ModuleMemoryReader.ReadInt32(result + ((index & 0xFFFF) * RowLength) + RowConditionsAt) ?? 0:x} unitCond=0x{(record is { } unitRecord and not 0 ? ModuleMemoryReader.ReadInt32((nint)unitRecord + UnitConditionsAt) ?? 0 : 0):x}"));
+            $"target=0x{target:x} record=0x{record ?? 0:x} side={side} slot={member?.Slot} unit={member?.Unit} index={index & 0xFFFF} mode={(int)mode} kind=0x{kind:x} sub=0x{(kindAndSub >> 16) & 0xFFFF:x} flags=0x{ModuleMemoryReader.ReadInt32(result + FlagsAt) ?? 0:x} hp={hpChange} hpLeft={hpLeft} hpMax={hpMax} mp={ModuleMemoryReader.ReadInt32(request + MpChangeAt)} mpLeft={ModuleMemoryReader.ReadInt32(request + MpLeftAt)} inflicted=0x{inflicted:x} removed=0x{removed:x} unitCond=0x{(record is { } unitRecord and not 0 ? ModuleMemoryReader.ReadInt32((nint)unitRecord + UnitConditionsAt) ?? 0 : 0):x}"));
         hits.Observe(new BattleHit(record is { } identity and not 0 ? identity : target, hpChange, hpLeft, kind, side,
-            member?.Slot, hpMax, member?.Unit, (kindAndSub >> 16) & 0xFFFF));
+            member?.Slot, hpMax, member?.Unit, (kindAndSub >> 16) & 0xFFFF)
+        {
+            Inflicted = inflicted,
+            Removed = removed,
+        });
     }
 }
 
