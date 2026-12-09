@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0156_011",
+      "maps": [221],
+      "nav": {"tiles": 75, "cells": 9101, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 1381, "sourceTail": [0, 0], "smallAreas": 1, "smallCells": 10},
+      "areas": [
+        {"id": 0, "cells": 8775, "min": [-809.4, -92.7, -1013.7], "max": [3590.6, 0.3, 886.3]},
+        {"id": 1, "cells": 216, "min": [-109.4, 0.3, -853.7], "max": [230.6, 0.3, -633.7]},
+        {"id": 2, "cells": 100, "min": [2950.6, -8.7, -233.7], "max": [3010.6, -8.7, 246.3]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [510.6, 0.3, -813.7], "end": [230.6, 0.3, -813.7], "across": 280.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 1, "start": [-89.4, 0.3, -233.7], "end": [-109.4, 0.3, -633.7], "across": 400.5, "rise": 0.0, "surface": false, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [2950.6, -92.7, -473.7], "end": [2950.6, -8.7, -233.7], "across": 240.0, "rise": 84.0, "surface": true, "wall": false, "crossable": true},
+        {"from": 0, "to": 2, "start": [2710.6, -92.7, 246.3], "end": [2950.6, -8.7, 246.3], "across": 240.0, "rise": 84.0, "surface": true, "wall": false, "crossable": true}
+      ],
+      "volumes": [
+        {"name": "e_1", "function": "e_1", "kind": 2, "requires": null, "done": null, "at": [873.0, 0.0, -1166.9], "size": [200.0, 300.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.0, 0.0], "area": 0},
+        {"index": 1, "at": [860.0, 0.0, -869.7], "area": 0},
+        {"index": 2, "at": [694.9, 0.0, -1.0], "area": 0}
+      ],
+      "doors": [
+        {"id": 2, "name": "door2", "label": null, "at": [-400.0, 0.0, 0.0], "to": {"map": 232, "position": 1, "field": "f_0156_022", "at": [-716.6, 0.0, 0.2]}},
+        {"id": 1, "name": "door1", "label": null, "at": [400.0, 0.0, -750.0], "to": null}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0195_001",
+      "maps": [389],
+      "nav": {"tiles": 97, "cells": 16570, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 1010, "sourceTail": [0, 0], "smallAreas": 2, "smallCells": 54},
+      "areas": [
+        {"id": 0, "cells": 15812, "min": [-670.0, 1.0, -1731.5], "max": [670.0, 43.0, 2968.5]},
+        {"id": 1, "cells": 523, "min": [-1250.0, 7.0, 68.5], "max": [-910.0, 64.0, 768.5]},
+        {"id": 2, "cells": 127, "min": [-1090.0, 19.0, -751.5], "max": [-910.0, 58.0, -411.5]},
+        {"id": 3, "cells": 54, "min": [910.0, 10.0, 1188.5], "max": [950.0, 28.0, 1648.5]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-670.0, 1.0, 588.5], "end": [-910.0, 7.0, 588.5], "across": 240.0, "rise": 6.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 2, "start": [-670.0, 43.0, -691.5], "end": [-910.0, 40.0, -691.5], "across": 240.0, "rise": -3.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 3, "start": [670.0, 22.0, 1188.5], "end": [910.0, 22.0, 1188.5], "across": 240.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 0, "to": 3, "start": [670.0, 1.0, 1928.5], "end": [910.0, 10.0, 1648.5], "across": 368.8, "rise": 9.0, "surface": true, "wall": true, "crossable": false},
+        {"from": 1, "to": 2, "start": [-1050.0, 22.0, 68.5], "end": [-910.0, 34.0, -411.5], "across": 500.0, "rise": 12.0, "surface": false, "wall": false, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [0.0, 0.0, 2800.0], "size": [1600.0, 600.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [0.0, 0.0, -1700.0], "size": [1600.0, 300.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 390, "position": 0, "field": "f_0195_011", "at": [129.7, 207.9, 20453.9]}}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.0, 2000.0], "area": 0},
+        {"index": 1, "at": [0.0, 0.0, -900.0], "area": 0},
+        {"index": 2, "at": [399.7, 0.0, -509.8], "area": 0}
+      ],
+      "doors": []
+    }
+  ]
+}

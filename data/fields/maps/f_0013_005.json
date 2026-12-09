@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0013_005",
+      "maps": [38],
+      "nav": {"tiles": 11, "cells": 836, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 628, "sourceTail": [0, 0], "smallAreas": 1, "smallCells": 26},
+      "areas": [
+        {"id": 0, "cells": 490, "min": [-535.2, 1.8, -212.4], "max": [124.8, 40.8, 227.6]},
+        {"id": 1, "cells": 320, "min": [164.8, 1.8, -332.4], "max": [524.8, 40.8, 347.6]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [64.8, 1.8, -212.4], "end": [164.8, 40.8, -332.4], "across": 156.2, "rise": 39.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_001", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [-123.3, 0.0, 1.4], "size": [182.0, 243.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_002", "function": "Col_Action01", "kind": 2, "requires": null, "done": null, "at": [197.8, 0.0, -28.0], "size": [182.0, 609.0, 100.0], "turn": 0.0, "area": 0, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [-285.7, 0.0, 172.5], "area": 0}
+      ],
+      "doors": [
+        {"id": 1202, "name": "GENERAL01_OCEAN02", "label": "8E569CDA8E958EA1253034D07B2DE08D", "at": [-290.0, 0.0, 391.0], "to": {"map": 9, "position": 1, "field": "f_0003_002", "at": [1501.5, -1651.3, 27135.4]}}
+      ]
+    }
+  ]
+}

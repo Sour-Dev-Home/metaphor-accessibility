@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_1103_001",
+      "maps": [588],
+      "nav": {"tiles": 1937, "cells": 426252, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 15330, "sourceTail": [0, 0], "smallAreas": 0, "smallCells": 0},
+      "areas": [
+        {"id": 0, "cells": 204168, "min": [-3817.2, 3.0, -4797.2], "max": [3822.8, 3.0, 6742.8]},
+        {"id": 1, "cells": 67791, "min": [-1877.2, 327.0, -12577.2], "max": [2522.8, 327.0, -4297.2]},
+        {"id": 2, "cells": 67179, "min": [2022.8, 327.0, -4137.2], "max": [7722.8, 327.0, 3502.8]},
+        {"id": 3, "cells": 30988, "min": [-4457.2, 327.0, -4137.2], "max": [-1377.2, 327.0, 3502.8]},
+        {"id": 4, "cells": 12031, "min": [3322.8, 1302.0, -2837.2], "max": [5122.8, 1302.0, 242.8]},
+        {"id": 5, "cells": 9048, "min": [2022.8, 651.0, -5437.2], "max": [5122.8, 651.0, -4297.2]},
+        {"id": 6, "cells": 8996, "min": [-4457.2, 1302.0, -2837.2], "max": [-2677.2, 1302.0, -397.2]},
+        {"id": 7, "cells": 7485, "min": [3322.8, 1626.0, 402.8], "max": [5122.8, 1626.0, 2482.8]},
+        {"id": 8, "cells": 7134, "min": [-3817.2, 651.0, -5437.2], "max": [-1377.2, 651.0, -4297.2]},
+        {"id": 9, "cells": 6154, "min": [-4457.2, 1626.0, 402.8], "max": [-2677.2, 1626.0, 2142.8]},
+        {"id": 10, "cells": 5278, "min": [-577.2, 1626.0, -6737.2], "max": [1222.8, 1626.0, -5597.2]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [-1217.2, 3.0, -4797.2], "end": [-1017.2, 327.0, -5057.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 1, "start": [-577.2, 3.0, -4797.2], "end": [-377.2, 327.0, -5057.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 1, "start": [-37.2, 3.0, -4797.2], "end": [222.8, 327.0, -4597.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 1, "start": [542.8, 3.0, -4797.2], "end": [802.8, 327.0, -4997.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 2, "start": [3822.8, 3.0, -4397.2], "end": [3622.8, 327.0, -4137.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 2, "start": [3822.8, 3.0, -3817.2], "end": [4022.8, 327.0, -3557.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 2, "start": [3822.8, 3.0, -3237.2], "end": [3622.8, 327.0, -2977.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 2, "start": [3822.8, 3.0, -2657.2], "end": [4022.8, 327.0, -2397.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 3, "start": [-1217.2, 3.0, -4397.2], "end": [-1417.2, 327.0, -4137.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 3, "start": [-3177.2, 3.0, -4137.2], "end": [-3437.2, 327.0, -3937.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 3, "start": [-2837.2, 3.0, -4137.2], "end": [-2577.2, 327.0, -3937.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 0, "to": 3, "start": [-2237.2, 3.0, -4137.2], "end": [-1977.2, 327.0, -3937.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 1, "to": 5, "start": [1762.8, 327.0, -5437.2], "end": [2022.8, 651.0, -5237.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 1, "to": 5, "start": [1862.8, 327.0, -4957.2], "end": [2022.8, 651.0, -4517.2], "across": 468.2, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 1, "to": 8, "start": [-1217.2, 327.0, -5437.2], "end": [-1477.2, 651.0, -5237.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 1, "to": 8, "start": [-1217.2, 327.0, -4957.2], "end": [-1377.2, 651.0, -4517.2], "across": 468.2, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 2, "to": 5, "start": [2682.8, 327.0, -4137.2], "end": [2482.8, 651.0, -4397.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 2, "to": 5, "start": [3062.8, 327.0, -4137.2], "end": [3322.8, 651.0, -4337.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 2, "to": 5, "start": [3662.8, 327.0, -4137.2], "end": [3922.8, 651.0, -4337.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 2, "to": 5, "start": [4262.8, 327.0, -4137.2], "end": [4522.8, 651.0, -4337.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 3, "to": 8, "start": [-3817.2, 327.0, -4137.2], "end": [-3617.2, 651.0, -4397.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 3, "to": 8, "start": [-3237.2, 327.0, -4137.2], "end": [-2977.2, 651.0, -4337.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 3, "to": 8, "start": [-2637.2, 327.0, -4137.2], "end": [-2377.2, 651.0, -4337.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 3, "to": 8, "start": [-2037.2, 327.0, -4137.2], "end": [-1777.2, 651.0, -4337.2], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 4, "to": 7, "start": [4622.8, 1302.0, 142.8], "end": [4422.8, 1626.0, 402.8], "across": 328.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false},
+        {"from": 4, "to": 7, "start": [5122.8, 1302.0, 142.8], "end": [5122.8, 1626.0, 482.8], "across": 340.0, "rise": 324.0, "surface": false, "wall": false, "crossable": false}
+      ],
+      "volumes": [],
+      "arrivals": [
+        {"index": 0, "at": [300.0, 0.0, 4500.0], "area": 0}
+      ],
+      "doors": []
+    }
+  ]
+}

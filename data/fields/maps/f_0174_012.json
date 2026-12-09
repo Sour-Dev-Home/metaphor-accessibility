@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0174_012",
+      "maps": [303],
+      "nav": {"tiles": 3661, "cells": 608474, "cellSize": 20.0, "climb": 50.0, "radius": 100.0, "slope": 40.0, "sourceTriangles": 256973, "sourceTail": [0, 0], "smallAreas": 60, "smallCells": 2196},
+      "areas": [
+        {"id": 0, "cells": 240915, "min": [-13324.5, -2503.0, -325.7], "max": [6315.5, -2071.0, 23334.3]},
+        {"id": 1, "cells": 237637, "min": [-8384.5, -373.0, -1325.7], "max": [13315.5, 20.0, 22334.3]},
+        {"id": 2, "cells": 87581, "min": [6615.5, -2503.0, 3614.3], "max": [15315.5, -2071.0, 24334.3]},
+        {"id": 3, "cells": 21882, "min": [2675.5, -4.0, 4614.3], "max": [11315.5, 20.0, 7334.3]},
+        {"id": 4, "cells": 9142, "min": [13675.5, -2503.0, 15674.3], "max": [15315.5, -2482.0, 20334.3]},
+        {"id": 5, "cells": 7664, "min": [7675.5, -2503.0, 6674.3], "max": [11315.5, -2482.0, 8334.3]},
+        {"id": 6, "cells": 1186, "min": [-9324.5, -2503.0, 14674.3], "max": [-8684.5, -2494.0, 15374.3]},
+        {"id": 7, "cells": 271, "min": [-324.5, -1.0, -1385.7], "max": [315.5, 5.0, -945.7]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 6, "start": [-9684.5, -2497.0, 15634.3], "end": [-9304.5, -2497.0, 15374.3], "across": 460.4, "rise": 0.0, "surface": false, "wall": true, "crossable": false},
+        {"from": 1, "to": 7, "start": [-44.5, 20.0, -1065.7], "end": [-284.5, 5.0, -1065.7], "across": 240.0, "rise": -15.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_000", "function": "c000_stair", "kind": 1, "requires": null, "done": null, "at": [13000.0, -58.3, 2680.0], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_001", "function": "c001_stair", "kind": 1, "requires": null, "done": null, "at": [12990.0, -2422.5, 4380.0], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 2, "to": null},
+        {"name": "collision_002", "function": "c002_stair", "kind": 1, "requires": null, "done": null, "at": [7380.0, -2422.5, 16000.0], "size": [100.0, 1000.0, 100.0], "turn": 0.0, "area": 2, "to": null},
+        {"name": "collision_003", "function": "c003_stair", "kind": 1, "requires": null, "done": null, "at": [5680.0, -58.3, 16000.0], "size": [100.0, 1000.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_004", "function": "c004_stair", "kind": 1, "requires": null, "done": null, "at": [-7680.0, -58.3, 5000.0], "size": [100.0, 1000.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_005", "function": "c005_stair", "kind": 1, "requires": null, "done": null, "at": [-9380.0, -2422.5, 5000.0], "size": [100.0, 1000.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_006", "function": "c006_stair", "kind": 1, "requires": null, "done": null, "at": [1000.0, -2422.5, 18380.0], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_007", "function": "c007_stair", "kind": 1, "requires": null, "done": null, "at": [1000.0, -58.3, 16680.0], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_008", "function": "c008_QUEST_063_talk_01", "kind": 1, "requires": "0x3350", "done": null, "at": [30.0, 1.9, 30.0], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_009", "function": "c009_QUEST_063_talk_02", "kind": 1, "requires": "0x3351", "done": null, "at": [4019.8, 3.9, 15175.4], "size": [1000.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_010", "function": "c010_QUEST_063_talk_03", "kind": 1, "requires": "0x3352", "done": null, "at": [-3991.2, 0.2, 13857.0], "size": [3000.0, 100.0, 100.0], "turn": 0.0, "area": 1, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, 0.1, -0.1], "area": 1},
+        {"index": 1, "at": [-4000.5, 0.1, 20000.0], "area": 1},
+        {"index": 2, "at": [13000.0, -1.8, 2500.0], "area": 1},
+        {"index": 3, "at": [13000.0, -2498.2, 4550.0], "area": 2},
+        {"index": 4, "at": [7550.0, -2497.5, 16000.6], "area": 2},
+        {"index": 5, "at": [5450.2, -1.3, 16000.8], "area": 1},
+        {"index": 6, "at": [-7450.0, 0.9, 5000.0], "area": 1},
+        {"index": 7, "at": [-9600.0, -2495.1, 5000.0], "area": 0},
+        {"index": 8, "at": [1001.3, -2496.3, 18600.0], "area": 0},
+        {"index": 9, "at": [1000.0, 1.1, 16400.0], "area": 1}
+      ],
+      "doors": [
+        {"id": 1, "name": "door_0001", "label": null, "at": [0.0, 0.0, -1000.0], "to": {"map": 302, "position": 1, "field": "f_0174_011", "at": [0.6, 0.0, 2500.0]}},
+        {"id": 2, "name": "door_0002", "label": null, "at": [-4000.0, 0.0, 18000.0], "to": null}
+      ]
+    }
+  ]
+}

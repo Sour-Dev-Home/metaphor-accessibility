@@ -12,8 +12,8 @@ For #1619. The [geometry note](field-geometry-chapter1-static.md) decoded each f
 scripts' destinations but found no position for them. A field's scene layout, `layout/f_<a>_<b>.layout`, and the
 prefabs it places (`layout/prefabs/*_pf.layout`) hold the positions: **a door stands at the one scene entry whose
 instance number (`+0x4c`) equals its `.doortbl` id**. `tools/Metaphor.FieldGeometry` now writes each door's `at` into
-[`data/fields/chapter1-geometry.json`](../../data/fields/chapter1-geometry.json): 14 of the 16 doors in its ten
-fields.
+`data/fields/chapter1-geometry.json` (a file per field in `data/fields/maps/`, [index](../../data/fields/maps/index.json), since
+#1869): 14 of the 16 doors in its ten fields.
 
 ## Evidence
 

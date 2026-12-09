@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "build": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "source": "tools/Metaphor.FieldGeometry --all, docs/findings/world-model-static.md",
+  "fields": [
+    {
+      "field": "f_0011_004",
+      "maps": [23],
+      "nav": {"tiles": 13, "cells": 443, "cellSize": 20.0, "climb": 50.0, "radius": 50.0, "slope": 40.0, "sourceTriangles": 478, "sourceTail": [0, 0], "smallAreas": 6, "smallCells": 107},
+      "areas": [
+        {"id": 0, "cells": 249, "min": [-88.6, 0.1, -773.2], "max": [251.4, 0.1, -153.2]},
+        {"id": 1, "cells": 87, "min": [-328.6, 0.1, -333.2], "max": [-248.6, 0.1, 266.8]}
+      ],
+      "gaps": [
+        {"from": 0, "to": 1, "start": [51.4, 0.1, -393.2], "end": [-308.6, 0.1, -313.2], "across": 368.8, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
+      ],
+      "volumes": [
+        {"name": "collision_001", "function": "Col_Action01", "kind": 2, "requires": null, "done": null, "at": [-235.5, 65.0, 165.3], "size": [210.0, 182.0, 250.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_002", "function": "Col_Action02", "kind": 2, "requires": null, "done": null, "at": [22.5, 65.0, 189.2], "size": [220.0, 220.0, 250.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_003", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [70.0, 31.9, -109.9], "size": [250.0, 250.0, 100.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_004", "function": "Col_Storeroom", "kind": 2, "requires": null, "done": null, "at": [-355.5, -0.7, -698.0], "size": [243.0, 548.0, 100.0], "turn": 0.0, "area": null, "to": null},
+        {"name": "collision_005", "function": "Col_Storeroom", "kind": 2, "requires": null, "done": null, "at": [-250.0, -0.7, -764.7], "size": [304.0, 243.0, 100.0], "turn": 0.0, "area": null, "to": null}
+      ],
+      "arrivals": [
+        {"index": 0, "at": [0.0, -0.5, 0.0], "area": null},
+        {"index": 1, "at": [91.8, -0.5, 68.0], "area": null}
+      ],
+      "doors": [
+        {"id": 1, "name": "ARMOR01_KING02", "label": "AE6780BA3C6344EF75B807C9740F134A", "at": [293.3, 0.0, 74.0], "to": {"map": 2, "position": 9, "field": "f_0001_002", "at": [-18023.2, -1750.0, 6024.1]}}
+      ]
+    }
+  ]
+}
