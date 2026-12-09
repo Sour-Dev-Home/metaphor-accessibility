@@ -17,10 +17,12 @@ namespace Metaphor.Hooks;
 /// whose index sits in the unit; a person's and a door's label hash (#687) for kinds 0, 1, 5, 6 and 7 and every door
 /// (docs/findings/field-people-and-door-labels-static.md, field-follower-layout-names-kind-5-static.md,
 /// field-quest-npc-layout-names-kind-1-static.md). Every read goes through
-/// <see cref="ModuleMemoryReader"/>; nothing is hooked, called or written.</summary>
+/// <see cref="ModuleMemoryReader"/>; nothing is hooked, called or written. <paramref name="devMode"/> adds the field
+/// enemies' AI state and HP to their log fields (<see cref="FieldEnemyCapture"/>).</summary>
 internal sealed class FieldMemory(
     FieldGlobal world, FieldGlobal sceneRoot, FieldGlobal database, FieldGlobal followers, FieldGlobal quests,
-    DataTableRead people, GameNames names, MenusOpenRead menus, DialogueWindowPointer window, GameDataRead data) : IFieldReads
+    DataTableRead people, GameNames names, MenusOpenRead menus, DialogueWindowPointer window, GameDataRead data,
+    DevMode devMode) : IFieldReads
 {
     private const string IdleScene = "fldScene_Idle@fld@app";
     // Manager, Position and MaxPerList are internal for the capture build's reads (CaptureProbes).
@@ -36,7 +38,7 @@ internal sealed class FieldMemory(
     internal const int MaxPerList = 1024;
 
     private readonly CallerAddress module = new();
-    private readonly FieldUnitReads unitReads = new(people, names);
+    private readonly FieldUnitReads unitReads = new(people, names, FieldEnemyCapture.For(devMode));
     // The idle scene's vtable once its class name has matched; a pointer-sized field is read and written whole.
     private nint idleVtable;
     private FieldUnitScan? scan;
@@ -235,7 +237,7 @@ internal sealed class FieldMemory(
             // Every build (#696): the strike callouts passed by ear on 2026-11-24 and read this HP in Release too.
             var hp = kind == FieldKind.Enemy ? EnemyHp(unit) : null;
             // Every build (#1704): the awareness cue (#649) and the enemy pulse (#693) passed by ear on 2026-12-05 (run
-            // 3) and ship on. Bounded reads through ModuleMemoryReader, as the HP above; the log record stays Debug-only.
+            // 3) and ship on. Bounded reads through ModuleMemoryReader, as the HP above; the log record stays dev-mode only.
             if (kind == FieldKind.Enemy)
             {
                 (aiState, aiRequested) = FieldEnemyReads.Ai(unit, address => ModuleMemoryReader.ReadPointer((nint)address),

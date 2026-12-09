@@ -80,7 +80,7 @@ internal static class HookServicesBuilder
             BattleScene = battleScene,
             Field = names => new FieldMemory(
                 fieldWorld, fieldScene, fieldDatabase, fieldFollowers, fieldQuestPeople, personTable, names, menusOpen, window,
-                gameData),
+                gameData, devMode),
             MissionRows = new MissionRows(missionTable.Rows),
             GameDevice = inputDevice.Value,
             ActionBindings = actionBindings.Read,

@@ -9,8 +9,9 @@ namespace Metaphor.Hooks;
 /// <summary>What one field unit is and its state (#181, #1381): its name, log fields and names-table id, and the
 /// per-kind reads (an enemy's stun, a person's talk prompt, a pickup's and a chest's state), on game build
 /// 548ddc95… (Steam build 18330018). <see cref="FieldMemory"/> walks the lists; this reads each unit it finds. Every
-/// read goes through <see cref="ModuleMemoryReader"/>; nothing is hooked, called or written.</summary>
-internal sealed class FieldUnitReads(DataTableRead people, GameNames names)
+/// read goes through <see cref="ModuleMemoryReader"/>; nothing is hooked, called or written. <paramref name="enemies"/>,
+/// made in dev mode only, adds an enemy's AI state and HP to its log fields; null in a player's run.</summary>
+internal sealed class FieldUnitReads(DataTableRead people, GameNames names, FieldEnemyCapture? enemies)
 {
     // fldNpc: the NpcID kind at +0x3630 and, for kind 7, the NpcID index at +0x365c (FldNpcGetCharaID's 0x67a650).
     private const int NpcBlock = 0x3630;
@@ -66,12 +67,12 @@ internal sealed class FieldUnitReads(DataTableRead people, GameNames names)
             case FieldKind.Enemy:
                 var enemyRow = string.Create(CultureInfo.InvariantCulture,
                     $"enemyRow={Number(ModuleMemoryReader.ReadInt32(unit + EnemyRow) & 0xffff)} break={(EnemyStunned(unit) ? 1 : 0)}");
-#if DEBUG
-                // Debug builds only (#649): the AI state and HP are logged to settle #649's and #696's leads in a
-                // session, and never reach a Release package (DebugOnlyFieldEnemyStateTests).
-                enemyRow += " " + FieldEnemyState.Describe(unit, address => ModuleMemoryReader.ReadPointer((nint)address),
-                    address => ModuleMemoryReader.ReadInt32((nint)address));
-#endif
+                // Dev mode only (#649): the AI state and HP are logged to settle #649's and #696's leads in a session,
+                // and never in a player's run (DebugOnlyFieldEnemyStateTests).
+                if (enemies is not null)
+                {
+                    enemyRow += " " + enemies.Describe(unit);
+                }
                 return (null, enemyRow, null);
             case FieldKind.Door:
                 var doorLayout = ModuleMemoryReader.ReadInt32(unit + GimmickLayout);

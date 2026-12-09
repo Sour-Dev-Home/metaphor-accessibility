@@ -135,14 +135,35 @@ internal static class Rules
         return type.Namespace;
     }
 
-    /// <summary>No Release assembly uses named pipes, so the live inspector (#291), the mod's one way in from outside the
-    /// game, never reaches players: it is compiled into Debug builds only.</summary>
-    public static IReadOnlyList<string> NoPipesInRelease(AssemblyDefinition assembly) =>
-        IsDebugBuild(assembly)
-            ? []
-            : [.. ExternalTypes(assembly)
-                .Where(type => IsInNamespace(type, "System.IO.Pipes"))
-                .Select(type => $"{assembly.Name.Name} uses pipe type {type.FullName} in a Release build")];
+    /// <summary>The live inspector (#291), the mod's one way in from outside the game.</summary>
+    public const string Inspector = "Metaphor.Hooks.LiveInspector";
+
+    /// <summary>No type but <see cref="Inspector"/> uses named pipes, in any build (rule 17): its pipe opens only in dev
+    /// mode (LiveInspectorRuleTests), so with no other pipe none listens in a player's run.</summary>
+    public static IReadOnlyList<string> NoPipesOutsideTheInspector(AssemblyDefinition assembly) =>
+        [.. assembly.MainModule.Types
+            .Where(outer => outer.FullName != Inspector && WithNested(outer).Any(UsesPipes))
+            .Select(outer => $"{assembly.Name.Name}: {outer.FullName} uses System.IO.Pipes, which only the inspector may")];
+
+    // A pipe type in a field, an instruction (a generic argument included), or Windows' own pipe functions called
+    // directly (CreateNamedPipeW, ConnectNamedPipe).
+    private static bool UsesPipes(TypeDefinition type) =>
+        type.Fields.Any(field => IsPipeType(field.FieldType)) ||
+        type.Methods.Any(method => method.PInvokeInfo?.EntryPoint is { } entry &&
+            entry.Contains("NamedPipe", StringComparison.OrdinalIgnoreCase)) ||
+        type.Methods.Where(method => method.HasBody).SelectMany(method => method.Body.Instructions).Any(
+            instruction => instruction.Operand switch
+            {
+                TypeReference used => IsPipeType(used),
+                MethodReference called => IsPipeType(called.DeclaringType) ||
+                    (called is GenericInstanceMethod generic && generic.GenericArguments.Any(IsPipeType)),
+                MemberReference { DeclaringType: { } declaring } => IsPipeType(declaring),
+                _ => false,
+            });
+
+    private static bool IsPipeType(TypeReference type) =>
+        IsInNamespace(type, "System.IO.Pipes") ||
+        (type is GenericInstanceType generic && generic.GenericArguments.Any(IsPipeType));
 
     /// <summary>The debug-only types: diagnostics that read more of the game than a feature needs, logged to settle a
     /// finding in a session, never shipped to players.</summary>
@@ -152,9 +173,55 @@ internal static class Rules
             "Metaphor.Core.Input.KeyboardReadCapture", "Metaphor.Core.Input.KeyboardReadSample", // name entry reads (#1106)
             "Metaphor.Core.DataBlockChanges"]; // the game data block's diff (#255, #1092)
 
-    /// <summary>The dev-mode types (ADR 0034): compiled into every build, and the only callers of
-    /// <see cref="DebugOnlyTypes"/> there, each made only in dev mode (DebugOnlyCaptureProbesTests).</summary>
-    public static readonly IReadOnlyList<string> DevModeTypes = ["Metaphor.Hooks.CaptureProbes"];
+    /// <summary>The dev-mode types (ADR 0034): the only callers of <see cref="DebugOnlyTypes"/>, each made only in dev
+    /// mode (<see cref="DevModeTypesMadeOnlyInDevMode"/>): the capture probes' poll, the hooks' captures
+    /// (DevModeCaptures.cs) and the text pane hook, a development-only hook the loader installs only in dev mode.</summary>
+    public static readonly IReadOnlyList<string> DevModeTypes =
+        ["Metaphor.Hooks.CaptureProbes", "Metaphor.Hooks.KeyboardCapture", "Metaphor.Hooks.PadCapture",
+            "Metaphor.Hooks.WindowKeyCapture", "Metaphor.Hooks.NameEntryCapture", "Metaphor.Hooks.BattleItemsCapture",
+            "Metaphor.Hooks.FieldEnemyCapture", "Metaphor.Hooks.TextPaneDrawListener"];
+
+    private const string DevMode = "Metaphor.Core.DevMode";
+
+    /// <summary>Each <see cref="DevModeTypes"/> type in <paramref name="assembly"/> is made only where dev mode is read:
+    /// every method that makes one reads <c>DevMode.IsOn</c> itself. A development-only hook is made by none: the loader
+    /// makes it by reflection, only in dev mode (HookOptIn). And a <see cref="DebugOnlyTypes"/> call anywhere but an
+    /// instance method of the type itself (a static method, or a lambda's or nested type's, which need no instance of
+    /// it) reads <c>DevMode.IsOn</c> in that method. Methods are told apart by signature, so an overload is its own.
+    /// </summary>
+    public static IReadOnlyList<string> DevModeTypesMadeOnlyInDevMode(AssemblyDefinition assembly)
+    {
+        var methods = assembly.MainModule.Types.SelectMany(WithNested).SelectMany(type => type.Methods)
+            .Where(method => method.HasBody).ToList();
+        var violations = new List<string>();
+        foreach (var type in assembly.MainModule.Types.Where(type => DevModeTypes.Contains(type.FullName)))
+        {
+            var devOnlyHook = IsDevOnlyHook(type);
+            violations.AddRange(methods
+                .Where(method => !(method.IsConstructor && method.DeclaringType == type) &&
+                    Calls(method, type.FullName, ".ctor") && (devOnlyHook || !Calls(method, DevMode, "get_IsOn")))
+                .Select(method => devOnlyHook
+                    ? $"{method.FullName} makes development-only hook {type.FullName}, which only the loader may"
+                    : $"{method.FullName} makes dev-mode type {type.FullName} without reading DevMode.IsOn"));
+            violations.AddRange(WithNested(type).SelectMany(nested => nested.Methods)
+                .Where(method => method.HasBody && (method.IsStatic || method.DeclaringType != type) &&
+                    CallsDebugOnly(method) && !Calls(method, DevMode, "get_IsOn"))
+                .Select(method => $"{method.FullName} calls a debug-only type without reading DevMode.IsOn"));
+        }
+        return violations;
+    }
+
+    private static bool IsDevOnlyHook(TypeDefinition type) =>
+        type.CustomAttributes.Any(attribute => attribute.AttributeType.FullName == "Metaphor.Hooks.GameHookAttribute" &&
+            attribute.Properties.Any(property => property.Name == "DevOnly" && property.Argument.Value is true));
+
+    private static bool Calls(MethodDefinition method, string type, string member) =>
+        method.Body.Instructions.Select(instruction => instruction.Operand).OfType<MethodReference>()
+            .Any(called => called.DeclaringType.FullName == type && called.Name == member);
+
+    private static bool CallsDebugOnly(MethodDefinition method) =>
+        method.Body.Instructions.Select(instruction => instruction.Operand).OfType<MethodReference>()
+            .Any(called => DebugOnlyTypes.Contains(called.DeclaringType.FullName));
 
     /// <summary>Each method in <paramref name="assembly"/> that calls a member of <paramref name="type"/> (named
     /// <paramref name="member"/>, if given), as <c>outermost type::method</c>, so a lambda counts as its enclosing
@@ -169,33 +236,30 @@ internal static class Rules
                 .Select(method => $"{outer.FullName}::{method.Name}"))
             .ToHashSet(StringComparer.Ordinal);
 
-    /// <summary>No Release assembly calls a <see cref="DebugOnlyTypes"/> member from outside those types and
-    /// <see cref="DevModeTypes"/>, so that logging is reached only in dev mode. The blocks still behind
-    /// <c>#if DEBUG</c> (#1794's later steps) call them in a Debug build, which this passes.</summary>
-    public static IReadOnlyList<string> NoDebugOnlyCallsInRelease(AssemblyDefinition assembly) =>
-        IsDebugBuild(assembly)
-            ? []
-            : [.. assembly.MainModule.Types
-                .Where(type => !DebugOnlyTypes.Contains(type.FullName) && !DevModeTypes.Contains(type.FullName))
-                .SelectMany(WithNested)
-                .SelectMany(type => type.Methods)
-                .Where(method => method.HasBody)
-                .SelectMany(method => method.Body.Instructions
-                    .Select(instruction => instruction.Operand)
-                    .OfType<MethodReference>()
-                    .Where(called => DebugOnlyTypes.Contains(called.DeclaringType.FullName))
-                    .Select(called => $"{method.FullName} calls debug-only {called.FullName} in a Release build"))];
+    /// <summary>No assembly, in any build, calls a <see cref="DebugOnlyTypes"/> member from outside those types and
+    /// <see cref="DevModeTypes"/>, so that logging is reached only in dev mode.</summary>
+    public static IReadOnlyList<string> NoDebugOnlyCallsOutsideDevMode(AssemblyDefinition assembly) =>
+        [.. assembly.MainModule.Types
+            .Where(type => !DebugOnlyTypes.Contains(type.FullName) && !DevModeTypes.Contains(type.FullName))
+            .SelectMany(WithNested)
+            .SelectMany(type => type.Methods)
+            .Where(method => method.HasBody)
+            .SelectMany(method => method.Body.Instructions
+                .Select(instruction => instruction.Operand)
+                .OfType<MethodReference>()
+                .Where(called => DebugOnlyTypes.Contains(called.DeclaringType.FullName))
+                .Select(called => $"{method.FullName} calls debug-only {called.FullName} outside a dev-mode type"))];
 
-    /// <summary>Whether <paramref name="assembly"/> was compiled without optimizations, as a Debug build is: its
-    /// <c>DebuggableAttribute</c> has <c>DisableOptimizations</c>.</summary>
-    public static bool IsDebugBuild(AssemblyDefinition assembly)
-    {
-        const int disableOptimizations = 0x100; // DebuggableAttribute.DebuggingModes
-        var debuggable = assembly.CustomAttributes
-            .FirstOrDefault(a => a.AttributeType.FullName == "System.Diagnostics.DebuggableAttribute");
-        return debuggable is not null &&
-            (Convert.ToInt32(debuggable.ConstructorArguments[0].Value, CultureInfo.InvariantCulture) & disableOptimizations) != 0;
-    }
+    /// <summary>The <c>#if DEBUG</c> (or <c>#elif DEBUG</c>, or <c>!DEBUG</c>) lines in a C# source (ADR 0034): there is
+    /// one build, so debug code is a dev-mode check, never a compile-time one.</summary>
+    public static IReadOnlyList<int> DebugSymbolLines(string source) =>
+        [.. source.Split('\n')
+            .Select((line, index) => (Line: line, Number: index + 1))
+            .Where(entry => DebugDirective.IsMatch(entry.Line))
+            .Select(entry => entry.Number)];
+
+    private static readonly System.Text.RegularExpressions.Regex DebugDirective =
+        new(@"^\s*#\s*(if|elif)\b.*\bDEBUG\b", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     /// <summary>Plain libraries reference neither the loader (Reloaded-II) nor anything Windows-only.</summary>
     public static IReadOnlyList<string> NoLoaderOrWindows(AssemblyDefinition assembly)

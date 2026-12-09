@@ -22,6 +22,8 @@ internal sealed class PadReadHook : IGameHook, IChangesBehaviour
 
     private readonly InputFrame frame;
     private readonly MessageLog? log;
+    // Dev mode only (PadCapture.For); null in a player's run.
+    private readonly PadCapture? capture;
     private readonly InputStateChanges changes = new();
     private readonly Function callback;
     private IHook<Function>? hook;
@@ -32,11 +34,7 @@ internal sealed class PadReadHook : IGameHook, IChangesBehaviour
         frame = GameInputReads.Frame(services);
         log = services.Log;
         callback = OnCall;
-#if DEBUG
-        var folder = services.ModFolder;
-        padBits = HookOptIn.Decide(devOnly: true, PlaythroughProbeMemory.OptInFile, services.DevMode,
-            name => File.Exists(Path.Combine(folder, name))) == HookInclusion.Included;
-#endif
+        capture = PadCapture.For(services);
     }
 
     public string SignatureName => "PadRead";
@@ -146,32 +144,7 @@ internal sealed class PadReadHook : IGameHook, IChangesBehaviour
         {
             log!.InputChanged(source, text);
         }
-#if DEBUG
-        // The capture build (#809, #263, #257, #262): a named line for each watched button's press, as the game read it.
-        if (pad is < 0 or > MaxCapturedPad)
-        {
-            return;
-        }
-        var before = lastButtons.TryGetValue(pad, out var last) ? last : 0;
-        lastButtons[pad] = buttons;
-        if (CaptureLines.Presses(pad, before, buttons) is { } pressed)
-        {
-            log!.Capture(pressed);
-        }
-        if (padBits && CaptureLines.PadBits(pad, before, buttons) is { } bits)
-        {
-            log!.Capture(bits);
-        }
-#endif
+        // Dev mode (#809, #263, #257, #262): a named line for each watched button's press, as the game read it.
+        capture?.Read(pad, buttons);
     }
-
-#if DEBUG
-    // #1737: the named pad-bits line on each mask change, with the playthrough probes' opt-in only.
-    private readonly bool padBits;
-
-    // Each pad's buttons at its last read, for the press lines. The pad number comes from the game's caller, so only
-    // pads 0 to 7 are kept.
-    private const int MaxCapturedPad = 7;
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, int> lastButtons = new();
-#endif
 }

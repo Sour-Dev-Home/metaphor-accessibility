@@ -18,12 +18,12 @@ namespace Metaphor.Features.Field;
 /// <param name="CategoryPreviousKey">The key that moves it to the category before.</param>
 /// <param name="CategoryHoldButtons">The button held for the pad's category chord, or 0 for none.</param>
 /// <param name="CategoryButton">With <paramref name="CategoryHoldButtons"/>: the next category, or 0 for none.</param>
-/// <param name="IdentifyKey">In Debug builds, the key that logs the nearest thing's map, id, kind fields and position
+/// <param name="IdentifyKey">In dev mode only, the key that logs the nearest thing's map, id, kind fields and position
 /// (#687).</param>
 /// <param name="ObjectiveKey">The key that starts the beacon toward the current objective (#652).</param>
 /// <param name="ObjectiveButton">With <paramref name="HoldButtons"/>: as <paramref name="ObjectiveKey"/>, or 0 for none.
 /// </param>
-/// <param name="RecordKey">In Debug builds, the key that logs a waypoint entry for the current objective at the
+/// <param name="RecordKey">In dev mode only, the key that logs a waypoint entry for the current objective at the
 /// player's position (#652, #1097).</param>
 /// <param name="AreaKey">The key that says the map's hand-written description (#698).</param>
 /// <param name="NearbyButton">With <paramref name="HoldButtons"/>: as <paramref name="NearbyKey"/>, or 0 for none.

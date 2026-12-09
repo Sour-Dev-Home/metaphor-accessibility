@@ -1,7 +1,7 @@
 namespace Metaphor.Architecture.Tests;
 
-/// <summary>The field enemies' AI state and HP (#649) are logged in dev mode only (ADR 0034): in a Release build only
-/// the capture probes call <c>FieldEnemyState</c>, and they run only in dev mode.</summary>
+/// <summary>The field enemies' AI state and HP (#649) are logged in dev mode only (ADR 0034): in any build only the
+/// capture probes and the field enemies' capture call <c>FieldEnemyState</c>, and each is made only in dev mode.</summary>
 [Trait("Category", "Unit")]
 public sealed class DebugOnlyFieldEnemyStateTests
 {
@@ -20,31 +20,33 @@ public sealed class DebugOnlyFieldEnemyStateTests
     [Fact]
     public void ACallInAReleaseBuildIsAViolation() =>
         Assert.Contains(
-            Rules.NoDebugOnlyCallsInRelease(Plant.CompileRelease(Rules.HookLayer, Caller)),
+            Rules.NoDebugOnlyCallsOutsideDevMode(Plant.CompileRelease(Rules.HookLayer, Caller)),
             v => v.Contains("Metaphor.Core.FieldEnemyState::Describe", StringComparison.Ordinal));
 
     [Fact]
-    public void ACallInADebugBuildPasses() =>
-        Assert.Empty(Rules.NoDebugOnlyCallsInRelease(Plant.Compile(Rules.HookLayer, Caller)));
+    public void ACallInADebugBuildIsAViolationToo() =>
+        Assert.NotEmpty(Rules.NoDebugOnlyCallsOutsideDevMode(Plant.Compile(Rules.HookLayer, Caller)));
 
     [Theory]
     [MemberData(nameof(Scanned.Names), MemberType = typeof(Scanned))]
-    public void RealAssembliesMakeNoDebugOnlyCallsInRelease(string name) =>
-        Assert.Empty(Rules.NoDebugOnlyCallsInRelease(Scanned.Load(name)));
+    public void RealAssembliesMakeNoDebugOnlyCallsOutsideDevMode(string name) =>
+        Assert.Empty(Rules.NoDebugOnlyCallsOutsideDevMode(Scanned.Load(name)));
 
-    // Only the capture probes, which run in dev mode only (DebugOnlyCaptureProbesTests), log it in a Release build; the
-    // identify key's block stays behind #if DEBUG until #1794's dev keys step.
+    // Only the capture probes and the field enemies' capture, each made in dev mode only (DevModeTypesTests), log it;
+    // the field's unit reads go through that capture, which a player's run doesn't have.
     [Fact]
-    public void InAReleaseBuildOnlyTheCaptureProbesLogEnemyState()
+    public void OnlyTheCaptureProbesAndTheEnemyCaptureLogEnemyState()
     {
         var hookLayer = Scanned.Load(Rules.HookLayer);
         var callers = Rules.CallersOf(hookLayer, "Metaphor.Core.FieldEnemyState");
 
         Assert.Contains(
             callers, caller => caller.StartsWith("Metaphor.Hooks.CaptureProbes::", StringComparison.Ordinal));
-        Assert.Equal(
-            Rules.IsDebugBuild(hookLayer),
-            callers.Any(caller => caller.StartsWith("Metaphor.Hooks.FieldUnitReads::", StringComparison.Ordinal)));
+        Assert.Contains(
+            callers, caller => caller.StartsWith("Metaphor.Hooks.FieldEnemyCapture::", StringComparison.Ordinal));
+        Assert.All(callers, caller => Assert.True(
+            caller.StartsWith("Metaphor.Hooks.CaptureProbes::", StringComparison.Ordinal) ||
+            caller.StartsWith("Metaphor.Hooks.FieldEnemyCapture::", StringComparison.Ordinal), caller));
     }
 
     // The strike callouts (#696) passed by ear, so the field enemy's HP is read in every build, Release included.

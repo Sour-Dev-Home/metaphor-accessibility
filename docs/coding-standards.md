@@ -109,9 +109,10 @@ each rule on every assembly built from `src/`. Each test plants a violation to p
     signature's pattern in `hook-signatures.json`, four `??` bytes at `DisplacementOffset`, and ends the instruction at
     `InstructionLength`, so a typo in its offsets fails a test instead of pointing a reader at the wrong address (#321;
     the encoding is in [`x86-rip-relative-loads-2026-11-19.md`](raw-sources/x86-rip-relative-loads-2026-11-19.md)).
-17. **Pipes stay in Debug builds.** No Release assembly uses `System.IO.Pipes`, and the hook layer has `LiveInspector`
-    exactly when it is a Debug build, so the read-only inspector's pipe never reaches players
-    ([inspect the running game](contributors/how-to/inspect-the-running-game.md), #291).
+17. **Pipes open only in dev mode.** Only `LiveInspector` uses `System.IO.Pipes`, and it makes its pipe only after
+    `InspectorSwitch` says dev mode is on and its opt-in file is there (ADR 0034), so the read-only inspector's pipe
+    never listens in a player's run ([inspect the running game](contributors/how-to/inspect-the-running-game.md),
+    #291).
 18. **Every feature can be turned off.** A feature class that speaks, plays a cue or takes a key is marked
     `[FeatureSetting<TFeature>(TFeature.X)]`, so a player with some sight can use less of the mod (#661). `TFeature` is
     its project's feature enum, whose `[SettingKey]` names its key in the settings file, its order and its description;
