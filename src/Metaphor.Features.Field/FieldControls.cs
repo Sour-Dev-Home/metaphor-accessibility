@@ -117,7 +117,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
         TiltWarning? tilt = null, Sonar? sonar = null, WallTones? walls = null, RoutePings? routePings = null,
         ObjectiveGuide? objective = null, FieldStrikes? strikes = null, CuePlacement? placement = null,
         Func<double>? nearbyRadius = null, Landmarks? landmarks = null, Action<string>? recordWaypoint = null,
-        HudDate? date = null, Func<bool>? fieldIdle = null)
+        HudDate? date = null, Func<bool>? fieldIdle = null, Func<Func<RoutePlan>, Task<RoutePlan>>? routeRun = null)
     {
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(isOn);
@@ -142,7 +142,7 @@ public sealed class FieldControls : IInputControls, IMouseControls, IMessageFile
             landmarks is null ? null : () => landmarks.Tick(),
         }.OfType<Action>()];
         beacon = new Beacon(
-            field, cues, announcer, milliseconds, log, routes, pauseOn: () => this.isOn(FieldFeature.GuidancePause),
+            field, cues, announcer, milliseconds, log, routes, routeRun, pauseOn: () => this.isOn(FieldFeature.GuidancePause),
             placement: placement,
             // The hint said the first time guidance ends by itself (#1581): the objective key, when there is one.
             nextStep: () => ObjectiveOn() && BindingNames.SpokenKey(liveBindings().ObjectiveKey) is { } key

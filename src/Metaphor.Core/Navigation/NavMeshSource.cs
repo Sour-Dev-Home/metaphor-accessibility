@@ -20,15 +20,18 @@ public sealed class NavMeshSource
     private readonly Dictionary<string, Task<WalkGraph?>> loads = [];
     private readonly LinkedList<string> used = [];
     private readonly Lock gate = new();
+    private readonly TaskScheduler background;
 
     /// <summary>A source that opens the archive with <paramref name="open"/> and tells <paramref name="log"/> what came
-    /// of each read: a line naming the file, never its folder on disk.</summary>
-    public NavMeshSource(Func<Stream> open, Action<string> log, int capacity = 4)
+    /// of each read: a line naming the file, never its folder on disk. Each read runs on <paramref name="background"/>,
+    /// the thread pool unless given (#1871).</summary>
+    public NavMeshSource(Func<Stream> open, Action<string> log, int capacity = 4, TaskScheduler? background = null)
     {
         ArgumentNullException.ThrowIfNull(open);
         ArgumentNullException.ThrowIfNull(log);
         this.open = open;
         this.log = log;
+        this.background = background ?? TaskScheduler.Default;
         Capacity = Math.Max(1, capacity);
     }
 
@@ -66,7 +69,8 @@ public sealed class NavMeshSource
                 used.AddFirst(path);
                 return load;
             }
-            load = Task.Run(() => Read(path));
+            load = Task.Factory.StartNew(
+                () => Read(path), CancellationToken.None, TaskCreationOptions.DenyChildAttach, background);
             loads[path] = load;
             used.AddFirst(path);
             while (used.Count > Capacity)

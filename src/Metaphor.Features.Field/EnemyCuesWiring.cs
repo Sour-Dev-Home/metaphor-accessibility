@@ -20,23 +20,23 @@ internal static class EnemyCuesWiring
         // setting's gate; each enemy's AI state changes go to the message log (dev mode only).
         context.AddControls(new EnemyAwareness(
             field, context.Output(FieldFeature.EnemyAwareness).Cues, context.Output(FieldFeature.EnemyAwareness).Now,
-            () => Environment.TickCount64, () => settings.Current.IsOn(FieldFeature.EnemyAwareness),
+            context.Clock, () => settings.Current.IsOn(FieldFeature.EnemyAwareness),
             log is null ? null : log.FieldRead, () => settings.Current.IsOn(FieldFeature.HeadShadow), samples));
         // The strike-in-reach cue (#186), testing: its sound through its own key, sound set 1's designed file.
         context.AddControls(new StrikeReach(
-            field, context.Output(FieldFeature.StrikeReach).Cues, () => Environment.TickCount64,
+            field, context.Output(FieldFeature.StrikeReach).Cues, context.Clock,
             () => settings.Current.IsOn(FieldFeature.StrikeReach), () => settings.Current.IsOn(FieldFeature.HeadShadow),
             samples));
         // The Squad Battle cue (#1583), testing: as the strike cue, at the reach in limits.
         context.AddControls(new SquadBattleCue(
-            field, context.Output(FieldFeature.SquadBattleCue).Cues, () => Environment.TickCount64,
+            field, context.Output(FieldFeature.SquadBattleCue).Cues, context.Clock,
             () => settings.Current.IsOn(FieldFeature.SquadBattleCue),
             () => SquadBattleCue.ReachSlider.From(settings.Current), () => settings.Current.IsOn(FieldFeature.HeadShadow),
             samples));
         // The sight-zone warning (#693), testing: a held sound near an unaware enemy's sight, quiet once one notices,
         // behind a wall (the wall tones' navmesh) or on another floor.
         var enemyPulse = new SightZoneWarning(
-            field, context.Output(FieldFeature.SightZones).Cues, () => Environment.TickCount64,
+            field, context.Output(FieldFeature.SightZones).Cues, context.Clock,
             () => settings.Current.IsOn(FieldFeature.SightZones), () => settings.Current.IsOn(FieldFeature.HeadShadow),
             samples, () => SightZoneSounds.From(settings.Current), () => settings.Current.IsOn(FieldFeature.Hrtf),
             map => edges.For(map) is { IsCompletedSuccessfully: true } loaded ? loaded.Result : null,
