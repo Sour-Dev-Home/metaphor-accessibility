@@ -1,0 +1,26 @@
+{
+  "checkedOn": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "finding": "docs/findings/bgm-cue-beat-grid.md",
+  "note": "Each bgm.acb cue with a BeatSyncInfoTable row: its tempo, beats a bar, the row's first beat in seconds, its loop points in seconds and the loop's length in bars. sync is true when the loop is a whole number of bars (within 0.01), so the beat grid holds across loops; the mod times cues only to those. keys stays null until key figures exist: a list of { atS, tonic (0 = C to 11 = B), minor } in the cue's own time. Numbers only; no cue names.",
+  "cues": [
+    { "cue": 1028, "bpm": 118, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 21.289, "loopEndS": 118.916, "loopBars": 48.000, "sync": true, "keys": null },
+    { "cue": 1038, "bpm": 112, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 24.031, "loopEndS": 75.031, "loopBars": 23.800, "sync": false, "keys": null },
+    { "cue": 1045, "bpm": 58, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 8.401, "loopEndS": 82.801, "loopBars": 17.980, "sync": false, "keys": null },
+    { "cue": 1048, "bpm": 142, "beatsPerBar": 5, "beatStartS": 0, "loopStartS": 30.539, "loopEndS": 97.746, "loopBars": 31.811, "sync": false, "keys": null },
+    { "cue": 1058, "bpm": 60, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 4.258, "loopEndS": 76.258, "loopBars": 18.000, "sync": true, "keys": null },
+    { "cue": 1060, "bpm": 106, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 16.960, "loopEndS": 97.585, "loopBars": 35.609, "sync": false, "keys": null },
+    { "cue": 1063, "bpm": 148, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 28.786, "loopEndS": 103.377, "loopBars": 45.998, "sync": true, "keys": null },
+    { "cue": 1066, "bpm": 148, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 21.179, "loopEndS": 79.558, "loopBars": 36.000, "sync": true, "keys": null },
+    { "cue": 1067, "bpm": 142, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 22.922, "loopEndS": 104.050, "loopBars": 48.001, "sync": true, "keys": null },
+    { "cue": 1068, "bpm": 108, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 13.473, "loopEndS": 111.251, "loopBars": 44.000, "sync": true, "keys": null },
+    { "cue": 1073, "bpm": 112, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 10.642, "loopEndS": 93.412, "loopBars": 38.626, "sync": false, "keys": null },
+    { "cue": 1080, "bpm": 150, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 3.930, "loopEndS": 80.119, "loopBars": 47.618, "sync": false, "keys": null },
+    { "cue": 1084, "bpm": 150, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 19.247, "loopEndS": 102.458, "loopBars": 52.007, "sync": true, "keys": null },
+    { "cue": 1086, "bpm": 112, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 8.707, "loopEndS": 94.422, "loopBars": 40.000, "sync": true, "keys": null },
+    { "cue": 1087, "bpm": 93, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 20.808, "loopEndS": 100.808, "loopBars": 31.000, "sync": true, "keys": null },
+    { "cue": 1088, "bpm": 102, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 32.104, "loopEndS": 111.356, "loopBars": 33.682, "sync": false, "keys": null },
+    { "cue": 1089, "bpm": 170, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 29.374, "loopEndS": 108.435, "loopBars": 56.002, "sync": true, "keys": null },
+    { "cue": 2002, "bpm": 170, "beatsPerBar": 4, "beatStartS": 0, "loopStartS": 20.808, "loopEndS": 100.808, "loopBars": 56.667, "sync": false, "keys": null },
+    { "cue": 4017, "bpm": 120, "beatsPerBar": 8, "beatStartS": 0, "loopStartS": 16.000, "loopEndS": 64.000, "loopBars": 12.000, "sync": true, "keys": null }
+  ]
+}

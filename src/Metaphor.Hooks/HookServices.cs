@@ -152,7 +152,8 @@ internal sealed record HookServices
     /// <summary>Reads the lip-sync controller for the voice hold (#1091); the loader locates what it reads.</summary>
     public VoiceControllerRead VoiceController { get; init; } = new();
 
-    /// <summary>Reads the BGM object for the dev-mode playthrough probes (#1615); the loader locates what it reads.
+    /// <summary>Reads the BGM object for the dev-mode playthrough probes and the music-synced cues (#1615); the loader
+    /// locates what it reads.
     /// </summary>
     public BgmObjectRead BgmObject { get; init; } = new();
 

@@ -33,6 +33,7 @@ field.keyboardWalk | Auto-walk by keyboard | on | done
 field.landmarks | Landmarks | on | done
 field.lockPause | Quiet while locked | on | done
 field.mapCursor | Map cursor | on | done
+field.musicSync | Cues follow the music | off | testing
 field.nearFieldPan | Near-field pan glide | on | done
 field.nearby | Nearby list | on | done
 field.nearbyCategories | Nearby categories | on | done
