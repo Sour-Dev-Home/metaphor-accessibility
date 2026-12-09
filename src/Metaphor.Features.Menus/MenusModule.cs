@@ -91,7 +91,6 @@ public sealed class MenusModule : IFeatureModule
         var focusedRow = new FocusedRowMemory();
         var menuSpeech = focusedRow.Tap(context.Output(MenusFeature.Menus).Through(reader));
         screens.Observe(focusedRow);
-        context.Provide(new FocusedRowOnScreen(() => focusedRow.Said, focusedRow.Forget));
         screens.Observe(new TitleMenuFocus(library, menuSpeech, cleaner));
         screens.Observe(new MainMenuFocus(menuSpeech));
         // A yes/no dialog hears each scripted choice and each select window too, to say the text of one opened outside
@@ -112,11 +111,18 @@ public sealed class MenusModule : IFeatureModule
         // after this one, says where that name is.
         var typedName = new TypedNameSource();
         context.Provide(typedName);
+        // Any other one opened under a message-window line, such as a battle event's, says that line (#1578).
+        var windowQuestion = new MessageWindowQuestion(library);
+        events.ObserveShownLines(windowQuestion);
+        context.AddControls(windowQuestion);
         var yesNo = new YesNoDialogFocus(
-            library, menuSpeech, cleaner, new YesNoQuestions([settingsQuestion, titleQuestion, levelUpQuestion]))
+            library, menuSpeech, cleaner,
+            new YesNoQuestions([settingsQuestion, titleQuestion, levelUpQuestion, windowQuestion]))
         {
             TypedName = typedName.Name,
         };
+        // On a yes/no, the repeat binding says its question before the row (#1578).
+        context.Provide(new FocusedRowOnScreen(() => yesNo.Repeat(focusedRow.Said), focusedRow.Forget));
         screens.Observe(yesNo);
         screens.Observe(settingsQuestion);
         screens.Observe(titleQuestion);

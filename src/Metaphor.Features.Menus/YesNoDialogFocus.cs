@@ -72,6 +72,11 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
     // The next dialog opened from a scripts' choice, whose prompt is being spoken: its first focus waits its turn.
     private bool afterScriptsPrompt;
 
+    // The open dialog's question as said (null when none or private), its focused answer and its last line said.
+    private string? openQuestion;
+    private string? lastAnswer;
+    private string? lastSaid;
+
     public YesNoDialogFocus(IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner)
         : this(messages, announcer, cleaner, null)
     {
@@ -132,16 +137,22 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
                 pendingText = null;
                 afterScriptsPrompt = false;
             }
-            if (change.Screen == Screen && questions?.TakeQuestion() is { } question)
+            // Asked even for a scripts' choice, so no source keeps a question past the dialog; that choice's prompt is
+            // spoken already (DialogueChoices), so it takes none (#1578).
+            if (change.Screen == Screen && questions?.TakeQuestion() is { } question && !waitsItsTurn)
             {
                 textLabel ??= question;
             }
         }
         var named = false;
         var heading = textLabel is null ? null : Text(textLabel, out named);
-        var said = ListFocus.Of(
-            change, change.Screen == ClassChange ? ClassChange : Screen, heading, ChoiceCount,
+        var answer = ListFocus.Of(
+            change, change.Screen == ClassChange ? ClassChange : Screen, null, ChoiceCount,
             index => MessageLines.Line(messages, cleaner, ChoicesLabel, index));
+        var said = answer is not null && change.Change == ScreenChange.Entered
+            ? answer with { Text = ListFocus.Headed(heading, answer.Text) }
+            : answer;
+        Remember(change, answer?.Text, said?.Text, named ? null : heading);
         if (said is not null)
         {
             // The typed name is personal: spoken, recorded by its length only (#585).
@@ -149,6 +160,35 @@ public sealed partial class YesNoDialogFocus : IScreenObserver, IChoiceRequestOb
             // After a scripts' choice spoke the prompt and "Choice, N options" (DialogueChoices, #82), the first focus queues
             // behind them instead of cutting them off (the save prompt, heard 2026-11-21); later moves cut off as usual.
             announcer.Announce(waitsItsTurn ? said with { Interrupt = false } : said);
+        }
+    }
+
+    /// <summary>What the repeat binding says for <paramref name="row"/>, the focused row's last line (#1578): while that
+    /// line is this dialog's, its question and then the focused answer; else <paramref name="row"/> as it is. A question
+    /// holding the typed name is never given (#585).</summary>
+    public string? Repeat(string? row)
+    {
+        lock (gate)
+        {
+            return row is not null && openQuestion is { } question && row == lastSaid
+                ? ListFocus.Headed(question, lastAnswer!)
+                : row;
+        }
+    }
+
+    // Keeps the open dialog's question, its last line said and its focused answer, for Repeat.
+    private void Remember(ScreenEvent change, string? answer, string? said, string? heading)
+    {
+        if (change.Screen != Screen && change.Screen != ClassChange)
+        {
+            return;
+        }
+        lock (gate)
+        {
+            // A dialog left, or a focus outside its two answers, has no question to repeat.
+            openQuestion = answer is null ? null : change.Change == ScreenChange.Entered ? heading : openQuestion;
+            lastAnswer = answer;
+            lastSaid = said;
         }
     }
 
