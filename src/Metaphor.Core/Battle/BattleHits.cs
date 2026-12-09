@@ -98,10 +98,11 @@ public sealed class NoBattleHits : IBattleHitObserver
 /// (#259), whose bit 22 (<see cref="BackRowBit"/>) is the Formation row, its level when read (#1101), and its five
 /// stats St, Ma, En, Ag and Lk when read (#156, <see cref="StatsOffset"/>), and for the Status page its condition bits
 /// (<see cref="ConditionsOffset"/>), character EXP (<see cref="UnitExp.CharacterOffset"/>) and equipped item IDs
-/// (<see cref="EquipmentOffset"/>) when read.</summary>
+/// (<see cref="EquipmentOffset"/>) when read, and its buff stages and turns (<see cref="UnitBuffs"/>, #1734) when
+/// read.</summary>
 public sealed record PartyMember(int Slot, int Unit, int Hp, int? HpMax, int? Mp = null, int? Flags = null,
     int? Level = null, IReadOnlyList<int>? Stats = null, int? Conditions = null, int? Exp = null,
-    IReadOnlyList<int>? Equipment = null)
+    IReadOnlyList<int>? Equipment = null, UnitBuffs? Buffs = null)
 {
     /// <summary>The five base stat bytes' offset in the unit, St to Lk: <c>UnitStat</c> (<c>0x3e6630</c>) returns stat
     /// <c>i</c> as the byte at unit <c>+0x2a + i</c>, clamped 1 to 99, on build 548ddc95…

@@ -97,8 +97,16 @@ internal sealed class BattlePartyMemory(GameDataRead data) : IBattleParty, IBatt
                     ? PartyMember.LevelOf(word)
                     : null,
                 Stats(address), ModuleMemoryReader.ReadInt32(address + PartyMember.ConditionsOffset),
-                ModuleMemoryReader.ReadInt32(address + UnitExp.CharacterOffset), Equipment(address))
+                ModuleMemoryReader.ReadInt32(address + UnitExp.CharacterOffset), Equipment(address), Buffs(address))
             : null;
+
+    // The four buff stages and their turns (#1734, docs/findings/battle-unit-buffs-and-debuffs-static.md), read only;
+    // none when the read fails or a stage is out of range.
+    private static UnitBuffs? Buffs(nint address)
+    {
+        var bytes = new byte[UnitBuffs.Size];
+        return ModuleMemoryReader.ReadBytes(address + UnitBuffs.StagesOffset, bytes) ? UnitBuffs.From(bytes) : null;
+    }
 
     // The four equipped item IDs (#156), read only; none when a read fails.
     private static int[]? Equipment(nint address)

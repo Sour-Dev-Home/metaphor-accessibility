@@ -124,6 +124,44 @@ public sealed class BattleModuleWiringTests
         Assert.Contains(said, text => text.StartsWith("condition 15 ends, on ", StringComparison.Ordinal));
     }
 
+    // #1734: the module hands battlePartyBuffs to the party member keys, so slot 4's key (which speaks at once) says the
+    // member's buffs only with the testing setting on.
+    [Theory]
+    [InlineData(true, "Fourth ally, Attack up, 2 turns")]
+    [InlineData(false, "Fourth ally, no ailments")]
+    public void ThePartyKeysSayBuffsWithTheSettingOn(bool on, string expected)
+    {
+        var announcer = new RecordingAnnouncer();
+        var modules = FeatureModules.Create();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("{\"speech\":{\"battlePartyDetail\":\"ailments\",\"battlePartyBuffs\":" +
+            (on ? "true" : "false") + "}}");
+        var party = new OneMember(new PartyMember(3, 9, 100, 100, 10, Conditions: 0,
+            Buffs: UnitBuffs.From([1, 0, 0, 0, 2, 0, 0, 0])));
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make(scene: new BattleOn(), party: party),
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+
+        foreach (var controls in composed.Context.Controls)
+        {
+            controls.Keys([0x34]);
+            controls.Keys([]);
+        }
+
+        Assert.Contains(expected, announcer.Said.Select(said => said.Text));
+    }
+
+    private sealed class OneMember(PartyMember member) : IBattleParty
+    {
+        public IReadOnlyList<PartyMember> Members() => [member];
+    }
+
+    private sealed class BattleOn : IBattleScene
+    {
+        public bool InBattle() => true;
+    }
+
     // #257, #262: the module provides the round observer the package hook reports to, and it reaches both lines, each
     // behind its own setting. Without the wiring the hook has no observer and nothing is said.
     [Fact]

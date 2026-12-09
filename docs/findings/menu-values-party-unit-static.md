@@ -70,7 +70,8 @@ Every readable function on the unit uses these fields:
 `HumanParamGetLevel` (`0x90aca0`) is not the character level: `0x3b3610` compares a `short` at `G+0x24668 + id × 2`
 with four thresholds from the table `0x8990e0` returns, giving 1 to 5, the shape of a royal virtue's rank. The unit's
 unexplained bytes between `+0x20` and `+0x93` are the lead: the session reads them and looks offline for the level and
-EXP the Status screen shows. `0x3e4370` zeroes `+0x40` to `+0x43` and bytes from `+0x44` on (battle buffs, likely), so
+EXP the Status screen shows. `0x3e4370` zeroes `+0x40` to `+0x43` and bytes from `+0x44` on (the battle buffs and their turns:
+[`battle-unit-buffs-and-debuffs-static.md`](battle-unit-buffs-and-debuffs-static.md)), so
 `+0x20` to `+0x3f` is the likelier half. Confidence: low.
 
 **Tactics.** `0x3e8a40` writes a `u16` at `+0x163c` and `0x3e65d0` reads it. `0xf04130` sets it on all 19 units at once,
