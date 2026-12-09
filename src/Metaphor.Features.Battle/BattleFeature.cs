@@ -292,10 +292,11 @@ public enum BattleFeature
         "stunned\".")]
     BattleStartStun,
 
-    /// <summary>A condition newly set on a hit unit (#164), by the game's own name for it ("Second enemy, Poison"),
-    /// else its bit's number, while a by-ear run checks each name.</summary>
+    /// <summary>A condition a hit gives or ends (#164, #1273), by the game's own name for it ("Second enemy, Poison",
+    /// "Poison ends, on Second enemy"), else its bit's number, while a by-ear run checks each name.</summary>
     [SettingKey("speech", "battleConditions", "New conditions", Order = 1086, Description = "When " +
         "a hit gives an enemy or party member a new condition, says the game's name for it: \"Second enemy, Poison\". " +
+        "When one ends, says which and on whom: \"Poison ends, on Second enemy\". " +
         "Which name goes with which condition is still being checked. A condition the game has no name for is said " +
         "by number, \"Enemy, new condition 3\".")]
     BattleConditions,

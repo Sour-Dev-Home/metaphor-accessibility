@@ -3,9 +3,9 @@ using Metaphor.Core.Battle;
 
 namespace Metaphor.Features.Battle.Tests;
 
-/// <summary>A condition newly set on a hit unit is said (#164): the unit's condition word as the hit lands, against the
-/// one seen before; a named bit as "Enemy is poisoned", an unnamed one by its number while the mapping waits for a
-/// by-ear run. Made-up records, bits and names.</summary>
+/// <summary>A condition a hit gives or ends is said (#164, #1273): the hit row's masks, and the unit's condition word as
+/// the hit lands against the one seen before; a named bit by its name, an unnamed one by its number while the mapping
+/// waits for a by-ear run. Made-up records, bits and names.</summary>
 [Trait("Category", "Unit")]
 public sealed class NewConditionsTests
 {
@@ -44,7 +44,7 @@ public sealed class NewConditionsTests
         Assert.Equal(SpeechKind.BattleEvent, announcer.Said[0].Kind);
         Assert.True(announcer.Said[0].Lasting);
         Assert.NotNull(announcer.Said[0].Set);
-        Assert.Contains("target=0xa0 side=Enemy was=0x0 now=0x1 new=0x1", log);
+        Assert.Contains("target=0xa0 side=Enemy was=0x0 now=0x1 inflicted=0x0 removed=0x0 new=0x1 ended=0x0", log);
     }
 
     // #1449: with action lines on, the condition goes into its action's line ("Basilio Anxiety"), not a line of its own.
@@ -83,30 +83,146 @@ public sealed class NewConditionsTests
     }
 
     [Fact]
-    public void TheFirstSightAStunAKnockOutAndAClearedBitSayNothing()
+    public void TheFirstSightAStunAndAKnockOutGivenOrEndedSayNothing()
     {
         var conditions = Make();
         units[First] = 0x8;
         conditions.Observe(Hit(First));
         units[First] = 0x8 | NewConditions.SaidElsewhere;
-        conditions.Observe(Hit(First));
-        units[First] = 0;
-        conditions.Observe(Hit(First));
+        conditions.Observe(Hit(First) with { Inflicted = NewConditions.SaidElsewhere });
+        units[First] = 0x8;
+        conditions.Observe(Hit(First) with { Removed = NewConditions.SaidElsewhere });
 
         Assert.Empty(Said());
     }
 
+    // #164: Poison Stinger's hits logged the row's +0xC, the conditions a hit takes off, and the unit's word unchanged;
+    // the condition a hit gives is the row's +0x8 (docs/findings/battle-hit-row-inflicted-and-removed-conditions-static.md).
     [Fact]
-    public void APartyMemberIsRememberedIntoTheNextBattle()
+    public void TheConditionTheHitsRowGivesIsSaidOnThatHitEvenAtFirstSight()
     {
-        var conditions = Make();
+        var conditions = Make(new Dictionary<int, string> { [0x1] = "Test Poison" });
+        units[First] = 0;
+        conditions.Observe(Hit(First) with { Inflicted = 0x1 });
+
+        Assert.Equal(["Enemy a0, Test Poison"], Said());
+        Assert.Contains("target=0xa0 side=Enemy was=0x0 now=0x0 inflicted=0x1 removed=0x0 new=0x1 ended=0x0", log);
+    }
+
+    [Fact]
+    public void AGivenConditionTheGameWritesAfterThePopupIsNotSaidAgain()
+    {
+        var conditions = Make(new Dictionary<int, string> { [0x1] = "Test Poison" });
+        units[First] = 0;
+        conditions.Observe(Hit(First) with { Inflicted = 0x1 });
+        units[First] = 0x1;
+        conditions.Observe(Hit(First));
+
+        Assert.Equal(["Enemy a0, Test Poison"], Said());
+    }
+
+    [Fact]
+    public void AGivenConditionIsSaidWhenTheUnitsWordCantBeRead()
+    {
+        var conditions = Make(new Dictionary<int, string> { [0x1] = "Test Poison" });
+        conditions.Observe(Hit(First) with { Inflicted = 0x1 });
+
+        Assert.Equal(["Enemy a0, Test Poison"], Said());
+    }
+
+    // #1273: which condition ended, and on whom.
+    [Fact]
+    public void AConditionTheHitsRowTakesOffIsSaidAsEndingOnItsUnit()
+    {
+        var conditions = Make(new Dictionary<int, string> { [0x8000] = "Test Sleep" });
+        units[Member] = 0x8000;
+        conditions.Observe(Hit(Member, BattleSide.Ally) with { Removed = 0x8000 });
+        // The game clears the bit after the popup: not said a second time.
         units[Member] = 0;
         conditions.Observe(Hit(Member, BattleSide.Ally));
-        conditions.Enemies(0x6000, [First]);
+
+        Assert.Equal(["Test Sleep ends, on Rowan"], Said());
+        Assert.Equal(SpeechKind.BattleEvent, announcer.Said[0].Kind);
+        Assert.True(announcer.Said[0].Lasting);
+    }
+
+    [Fact]
+    public void ABitGoneFromTheUnitsWordIsSaidAsEndingByNameOrNumber()
+    {
+        var conditions = Make(new Dictionary<int, string> { [0x1] = "Test Poison" });
+        units[First] = 0;
+        conditions.Enemies(0x5000, [First]);
+        units[First] = 0x1 | 0x4;
+        conditions.Observe(Hit(First));
+        units[First] = 0;
+        conditions.Observe(Hit(First));
+
+        Assert.Equal(
+            ["Enemy a0, Test Poison", "Enemy a0, new condition 2", "Test Poison ends, on Enemy a0",
+                "condition 2 ends, on Enemy a0"],
+            Said());
+    }
+
+    // #1273's reviewer: a member's condition cleared between battles isn't an ending to say on their next battle's hit.
+    [Fact]
+    public void ANewBattleForgetsAPartyMemberToo()
+    {
+        var conditions = Make();
         units[Member] = 0x2;
         conditions.Observe(Hit(Member, BattleSide.Ally));
+        conditions.Enemies(0x6000, [First]);
+        units[Member] = 0;
+        conditions.Observe(Hit(Member, BattleSide.Ally));
 
-        Assert.Equal(["Rowan, new condition 1"], Said());
+        Assert.Empty(Said());
+    }
+
+    // #1273's reviewer: a second hit giving a condition the unit already has (a multi-hit poisoning) isn't said again.
+    [Fact]
+    public void ARowGivingAConditionTheUnitAlreadyHasSaysNothing()
+    {
+        var conditions = Make(new Dictionary<int, string> { [0x1] = "Test Poison" });
+        units[First] = 0;
+        conditions.Observe(Hit(First) with { Inflicted = 0x1 });
+        conditions.Observe(Hit(First) with { Inflicted = 0x1 });
+        units[First] = 0x1;
+        conditions.Observe(Hit(First) with { Inflicted = 0x1 });
+
+        Assert.Equal(["Enemy a0, Test Poison"], Said());
+    }
+
+    // #1273's reviewer: a given condition the unit's word never shows isn't said as ending.
+    [Fact]
+    public void AGivenConditionTheWordNeverShowsIsNotSaidAsEnding()
+    {
+        var conditions = Make(new Dictionary<int, string> { [0x1] = "Test Poison" });
+        units[First] = 0;
+        conditions.Observe(Hit(First) with { Inflicted = 0x1 });
+        conditions.Observe(Hit(First));
+        conditions.Observe(Hit(First));
+
+        Assert.Equal(["Enemy a0, Test Poison"], Said());
+    }
+
+    // #1273's reviewer: with action lines on, an ending goes into its action's line, not ahead of it.
+    [Fact]
+    public void AnEndingTakenIntoItsActionsLineSaysNothingItself()
+    {
+        var taken = new List<string>();
+        var conditions = new NewConditions(units, announcer, _ => "Rowan")
+        {
+            Name = mask => mask == 0x8000 ? "Test Sleep" : null,
+            InAction = (_, part) =>
+            {
+                taken.Add(part);
+                return true;
+            },
+        };
+        units[Member] = 0x8000;
+        conditions.Observe(Hit(Member, BattleSide.Ally) with { Removed = 0x8000 });
+
+        Assert.Empty(Said());
+        Assert.Equal(["Test Sleep ends"], taken);
     }
 
     [Fact]
