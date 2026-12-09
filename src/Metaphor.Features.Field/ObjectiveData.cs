@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -133,7 +132,7 @@ public sealed partial class ObjectiveData
 
     /// <summary>The menu rows in <paramref name="json"/>, a <c>waypoints.json</c>; throws a
     /// <see cref="FormatException"/> saying what breaks the schema.</summary>
-    public static IReadOnlyList<MenuRow> ParseMenuRows(string json) => ParseWaypointFile(json).Menus;
+    public static IReadOnlyList<MenuRow> ParseMenuRows(string json) => WaypointFileParser.Parse(json).Menus;
 
     /// <summary>No conversions, no waypoints and no marker gates.</summary>
     public static ObjectiveData Empty { get; } = new(FittedMapToWorld.Empty, WaypointFile.None);
@@ -155,7 +154,7 @@ public sealed partial class ObjectiveData
         ArgumentNullException.ThrowIfNull(folder);
         ArgumentNullException.ThrowIfNull(problem);
         var conversions = Read(Path.Combine(folder, ConversionsFile), problem, ParseConversions) ?? FittedMapToWorld.Empty;
-        var targets = Read(Path.Combine(folder, WaypointsFile), problem, ParseWaypointFile) ?? WaypointFile.None;
+        var targets = Read(Path.Combine(folder, WaypointsFile), problem, WaypointFileParser.Parse) ?? WaypointFile.None;
         return new(conversions, targets);
     }
 
@@ -181,129 +180,11 @@ public sealed partial class ObjectiveData
 
     /// <summary>The waypoints in <paramref name="json"/>; throws a <see cref="FormatException"/> saying what breaks the
     /// schema.</summary>
-    public static IReadOnlyList<ObjectiveWaypoint> ParseWaypoints(string json) => ParseWaypointFile(json).Waypoints;
+    public static IReadOnlyList<ObjectiveWaypoint> ParseWaypoints(string json) => WaypointFileParser.Parse(json).Waypoints;
 
     /// <summary>The marker gates in <paramref name="json"/>, a <c>waypoints.json</c>; throws a
     /// <see cref="FormatException"/> saying what breaks the schema.</summary>
-    public static IReadOnlyList<MarkerGate> ParseMarkerGates(string json) => ParseWaypointFile(json).Markers;
-
-    private static WaypointFile ParseWaypointFile(string json)
-    {
-        var lists = Lists(json, WaypointsFile, "waypoints", "markers", "menus");
-        var waypoints = new List<ObjectiveWaypoint>();
-        foreach (var row in lists["waypoints"])
-        {
-            Only(row, WaypointsFile, "field", "row", "lastRow", "x", "y", "z", "after", "before", "build", "draft");
-            var field = Field(row, WaypointsFile);
-            var index = Row(row, field, "a waypoint");
-            var last = LastRow(row, index, field);
-            var x = (float)Number(row, WaypointsFile, "x", field);
-            var z = (float)Number(row, WaypointsFile, "z", field);
-            float? y = row.TryGetProperty("y", out _) ? (float)Number(row, WaypointsFile, "y", field) : null;
-            var (gate, build, draft) = (Gate(row, field), Build(row, field), Draft(row, field));
-            for (var each = index; each <= last; each++)
-            {
-                waypoints.Add(new(field, each, x, z, gate, y, build, draft));
-            }
-        }
-        // A hand-placed waypoint wins over every draft on its field and row (#1097).
-        var placed = waypoints.Where(w => !w.Draft).Select(w => (w.Field, w.Row)).ToHashSet();
-        waypoints.RemoveAll(w => w.Draft && placed.Contains((w.Field, w.Row)));
-        var markers = new List<MarkerGate>();
-        foreach (var row in lists.GetValueOrDefault("markers") ?? [])
-        {
-            Only(row, WaypointsFile, "field", "row", "after", "before");
-            var field = Field(row, WaypointsFile);
-            var index = Row(row, field, "a marker gate");
-            markers.Add(new(field, index,
-                Gate(row, field) ?? throw Refused(WaypointsFile, $"{field}: a marker gate needs after or before")));
-        }
-        var menus = new List<MenuRow>();
-        foreach (var row in lists.GetValueOrDefault("menus") ?? [])
-        {
-            Only(row, WaypointsFile, "field", "row", "menu", "build");
-            var field = Field(row, WaypointsFile);
-            var name = row.TryGetProperty("menu", out var menu) && menu.ValueKind == JsonValueKind.String
-                ? menu.GetString() : null;
-            menus.Add(new(field, Row(row, field, "a menu row"),
-                name is { Length: > 0 and <= 32 } && name.All(c => char.IsAsciiLetterLower(c) || c == ' ')
-                    ? name
-                    : throw Refused(WaypointsFile, $"{field}: menu must be the menu's name in lower case, \"rest\"")));
-        }
-        return new(waypoints, markers, menus);
-    }
-
-    private static int Row(JsonElement row, string field, string what) =>
-        row.TryGetProperty("row", out var value) && value.ValueKind == JsonValueKind.Number &&
-        value.TryGetInt32(out var index) && index >= 0
-            ? index
-            : throw Refused(WaypointsFile, $"{what} on {field} needs row, the objective's row as a whole number");
-
-    // The last row a waypoint covers (#1097): its lastRow, from its row up to a run of MaxRowRun more, or its row.
-    private static int LastRow(JsonElement row, int index, string field) =>
-        !row.TryGetProperty("lastRow", out var value) ? index
-        : value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var last) && last >= index &&
-            last - index <= MaxRowRun
-            ? last
-            : throw Refused(WaypointsFile, $"{field}: lastRow must be a whole number from row to row + {MaxRowRun}");
-
-    // Whether the row is a draft (#1097): "draft": true, false without one.
-    private static bool Draft(JsonElement row, string field) =>
-        row.TryGetProperty("draft", out var value)
-            ? value.ValueKind switch
-            {
-                JsonValueKind.True => true,
-                JsonValueKind.False => false,
-                _ => throw Refused(WaypointsFile, $"{field}: draft must be true or false"),
-            }
-            : false;
-
-    // The row's build, the start of a game build's hash ("548ddc95"), or null without one.
-    private static string? Build(JsonElement row, string field)
-    {
-        if (!row.TryGetProperty("build", out var value))
-        {
-            return null;
-        }
-        var text = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-        return text is { Length: >= 8 and <= 64 } && text.All(char.IsAsciiHexDigitLower)
-            ? text
-            : throw Refused(WaypointsFile, $"{field}: build must be a game build's hash in lower-case hex, \"548ddc95\"");
-    }
-
-    // The row's after and before, each a dungeon mission flag such as "0x3c0f", or null with neither.
-    private static FlagGate? Gate(JsonElement row, string field)
-    {
-        var after = Flag(row, "after", field);
-        var before = Flag(row, "before", field);
-        if (after is { } from && from == before)
-        {
-            throw Refused(WaypointsFile, $"{field}: after and before must differ");
-        }
-        return after is null && before is null ? null : new(after, before);
-    }
-
-    private static int? Flag(JsonElement row, string key, string field)
-    {
-        if (!row.TryGetProperty(key, out var value))
-        {
-            return null;
-        }
-        var text = value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-        return text is not null && text.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
-            int.TryParse(text.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var flag) &&
-            flag >= DungeonMissionFlags.FirstFlag && flag < DungeonMissionFlags.FirstFlag + DungeonMissionFlags.Rows
-            ? flag
-            : throw Refused(WaypointsFile,
-                $"{field}: {key} must be a dungeon mission flag, \"0x3c0c\" to \"0x{DungeonMissionFlags.FirstFlag + DungeonMissionFlags.Rows - 1:x}\"");
-    }
-
-    // waypoints.json's lists: its waypoints and, when given, its marker gates.
-    private sealed record WaypointFile(
-        IReadOnlyList<ObjectiveWaypoint> Waypoints, IReadOnlyList<MarkerGate> Markers, IReadOnlyList<MenuRow> Menus)
-    {
-        public static WaypointFile None { get; } = new([], [], []);
-    }
+    public static IReadOnlyList<MarkerGate> ParseMarkerGates(string json) => WaypointFileParser.Parse(json).Markers;
 
     internal static T? Read<T>(string path, Action<string> problem, Func<string, T> parse)
         where T : class
@@ -394,7 +275,7 @@ public sealed partial class ObjectiveData
             ? field
             : throw Refused(fileName, "each row needs field, such as f_0001_001");
 
-    private static double Number(JsonElement row, string fileName, string key, string field) =>
+    internal static double Number(JsonElement row, string fileName, string key, string field) =>
         row.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number &&
         value.TryGetDouble(out var number) && double.IsFinite(number)
             ? number
