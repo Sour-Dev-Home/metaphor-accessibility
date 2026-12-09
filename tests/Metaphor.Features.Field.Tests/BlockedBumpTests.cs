@@ -60,6 +60,33 @@ public sealed class BlockedBumpTests
     }
 
     [Fact]
+    public void EachThudAlsoPulsesTheLowMotorOnce()
+    {
+        var rumble = new RecordingRumble();
+        var withRumble = new BlockedBump(field, cues, () => now, () => on, rumble: rumble);
+
+        withRumble.Keys([KeyW]);
+        now += Threshold - 10;
+        withRumble.Keys([KeyW]);
+        Assert.Empty(rumble.Pulses);
+
+        now += 10;
+        withRumble.Keys([KeyW]);
+        now += 10;
+        withRumble.Keys([KeyW]);
+
+        // #915's chosen values, as literals so changing the constants fails here: the low motor at 0x6000 of 0xFFFF for 120 ms, the high motor off.
+        Assert.Equal([(0x6000, 0, TimeSpan.FromMilliseconds(120))], rumble.Pulses);
+    }
+
+    private sealed class RecordingRumble : IPadRumble
+    {
+        public List<(int Low, int High, TimeSpan Length)> Pulses { get; } = [];
+
+        public void Pulse(ushort low, ushort high, TimeSpan length) => Pulses.Add((low, high, length));
+    }
+
+    [Fact]
     public void MovementResetsBothTheThresholdAndTheRepeatCap()
     {
         bump.Keys([KeyW]);

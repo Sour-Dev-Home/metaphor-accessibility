@@ -93,6 +93,9 @@ public sealed record GameReads
 
     /// <summary>A key's name for the player's keyboard layout by its virtual-key code, or null (#589).</summary>
     public Func<int, string?> KeyName { get; init; } = _ => null;
+
+    /// <summary>The pads' motors, driven through XInput by the mod itself (#915); null for no rumble.</summary>
+    public IPadMotors? PadMotors { get; init; }
 }
 
 /// <summary>What the composition hands back to the hook layer: the stores and event sources the hooks feed, and the
@@ -300,6 +303,9 @@ public static class ModComposition
             OpenArchive = reads.OpenArchive,
             SettingsStore = store ?? new NoSettingsStore(),
             GameVolume = gameVolume ?? NoVolumeDuck.Instance,
+            Rumble = reads.PadMotors is { } motors
+                ? new RumblePulse(motors, TimeProvider.System, modLog?.ErrorsFor(LogArea.Sounds))
+                : NoPadRumble.Instance,
         };
         context.Provide(field);
         // The dialogue reads free roam too, to end its scene (#1408); it can't see the field's types.

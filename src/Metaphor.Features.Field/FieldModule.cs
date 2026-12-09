@@ -185,9 +185,11 @@ public sealed class FieldModule : IFeatureModule
                 log?.FieldRead($"sounds reloaded set={setName} files={count}");
                 return setName;
             });
+        // The thud and its rumble (#915, testing) each behind its own setting; the bump is watched while either is on.
         var blockedBump = new BlockedBump(
             field, context.Output(FieldFeature.BlockedBump).Cues, () => Environment.TickCount64,
-            () => settings.Current.IsOn(FieldFeature.BlockedBump), samples, log is null ? null : log.FieldRead);
+            () => settings.Current.IsOn(FieldFeature.BlockedBump) || settings.Current.IsOn(FieldFeature.BumpRumble),
+            samples, log is null ? null : log.FieldRead, context.Output(FieldFeature.BumpRumble).Rumble);
         // Its settings, the nearby list, its categories, "where am I" and guidance, are read on each read (#661); its
         // outputs are on while any field feature is (#723), as it checks each of its own.
         // Debug builds only: the "where am I" record lists the main-mission flags (#658).

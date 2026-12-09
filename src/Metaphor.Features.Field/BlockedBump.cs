@@ -11,7 +11,10 @@ namespace Metaphor.Features.Field;
 /// <see cref="ThresholdMilliseconds"/> (0.4 s), repeating at most once every <see cref="RepeatMilliseconds"/> (1.0 s),
 /// against walls, people and small props alike. Silent outside free roam (menus, cutscenes, dialogue) via
 /// <see cref="FreeRoamGate"/> (architecture rule 19), and never hides movement input from the game.</summary>
-[FeatureSetting<FieldFeature>(FieldFeature.BlockedBump)]
+/// <remarks>With <see cref="FieldFeature.BumpRumble"/> (#915, testing) each thud also pulses the controller's
+/// low-frequency motor for <see cref="RumbleMilliseconds"/>; the module gates the thud and the rumble each by its own
+/// setting, and the bump is watched while either is on.</remarks>
+[FeatureSetting<FieldFeature>(FieldFeature.BlockedBump, FieldFeature.BumpRumble)]
 public sealed class BlockedBump : IInputControls, IStickControls
 {
     /// <summary>How long move input must be held with no movement before the thud plays: 0.4 s.</summary>
@@ -29,6 +32,14 @@ public sealed class BlockedBump : IInputControls, IStickControls
 
     /// <summary>Volume of the bump thud within the sound cue volume.</summary>
     public const int ThudVolume = 100;
+
+    /// <summary>The bump rumble's length (#915): the mod's own choice, a little longer than the thud so a pad's motor
+    /// has time to spin up; whether it is felt clearly is <c>[NEEDS VERIFICATION]</c> by hand.</summary>
+    public const int RumbleMilliseconds = 120;
+
+    /// <summary>The bump rumble's low-frequency (left) motor speed, of 65,535 (#915): the mod's own choice, under half
+    /// strength, <c>[NEEDS VERIFICATION]</c> by hand. The high-frequency motor stays off.</summary>
+    public const ushort RumbleLowSpeed = 0x6000;
 
     /// <summary>Distance in game units that counts as movement and resets the blocked timer. The mod's own guess: that
     /// walking covers more than 15 units in <see cref="ThresholdMilliseconds"/> is <c>[NEEDS VERIFICATION]</c>, as no
@@ -55,6 +66,7 @@ public sealed class BlockedBump : IInputControls, IStickControls
     private readonly Func<bool> on;
     private readonly NavSamples samples;
     private readonly Action<string>? log;
+    private readonly IPadRumble rumble;
     private readonly FreeRoamGate roam;
     // Each pad whose last made read pushed the left stick, and when.
     private readonly Dictionary<int, long> sticksMoving = [];
@@ -67,7 +79,7 @@ public sealed class BlockedBump : IInputControls, IStickControls
 
     public BlockedBump(
         IFieldReads field, ICuePlayer cues, Func<long> milliseconds, Func<bool> on, NavSamples? samples = null,
-        Action<string>? log = null)
+        Action<string>? log = null, IPadRumble? rumble = null)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(cues);
@@ -79,6 +91,7 @@ public sealed class BlockedBump : IInputControls, IStickControls
         this.on = on;
         this.samples = samples ?? NavSamples.None;
         this.log = log;
+        this.rumble = rumble ?? NoPadRumble.Instance;
         roam = new FreeRoamGate(field);
     }
 
@@ -191,6 +204,7 @@ public sealed class BlockedBump : IInputControls, IStickControls
                 lastBumpAt = now;
                 var sample = samples.Bump();
                 cues.Hold(ToneChannel.Bump, new HeldTone(ThudHertz, 0, ThudVolume, sample, Loops: false));
+                rumble.Pulse(RumbleLowSpeed, 0, TimeSpan.FromMilliseconds(RumbleMilliseconds));
                 if (sample is null)
                 {
                     silenceFallbackAt = now + ThudMilliseconds;

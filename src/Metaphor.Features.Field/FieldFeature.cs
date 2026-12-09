@@ -234,6 +234,13 @@ public enum FieldFeature
         "a second.")]
     BlockedBump,
 
+    /// <summary>The blocked bump as a controller rumble too (#915, <see cref="BlockedBump"/>).</summary>
+    [SettingKey("field", "bumpRumble", "Blocked bump rumble", Testing = true, Order = 2255, Description = "A short " +
+        "low rumble on the controller when you push against something in the field, at the same moment as the " +
+        "blocked bump sound; works with that sound off too. The mod drives the controller itself, so the game's " +
+        "Controller Vibration setting may not turn it off.")]
+    BumpRumble,
+
     /// <summary>Near-field lateral pan glide (#1035).</summary>
     [SettingKey("field", "nearFieldPan", "Near-field pan glide", Order = 2260, Description = "Softens " +
         "left-right pan within close range so a nearby person, chest or door glides smoothly across the stereo " +
