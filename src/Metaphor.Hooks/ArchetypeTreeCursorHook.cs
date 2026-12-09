@@ -69,7 +69,10 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
             return false;
         }
         var (x, y) = ArchetypeTreeLayout.Delta(view, position, cursor);
-        var delta = new[] { x, y, 0f, 0f };
+        // The move reads 8 bytes from the delta; the array is 64 (ArchetypeTreeCallBuffers).
+        var delta = new float[ArchetypeTreeCallBuffers.Floats];
+        delta[0] = x;
+        delta[1] = y;
         fixed (float* by = delta)
         {
             moveCursor(layout, (nint)by);
@@ -85,9 +88,9 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
         {
             return null;
         }
-        // 16 bytes for a getter that copies a vector out; only its first two floats are read. The mod's own arrays,
-        // pinned for the call, so nothing is read through a raw pointer here (rule 10).
-        var position = new float[4];
+        // The getter stores 8 bytes, x and y; the array is 64 (ArchetypeTreeCallBuffers) and only those two floats are
+        // read. The mod's own arrays, pinned for the call, so nothing is read through a raw pointer here (rule 10).
+        var position = new float[ArchetypeTreeCallBuffers.Floats];
         fixed (float* at = position)
         {
             nodePosition(layout + ArchetypeTreeLayout.Positions, (nint)at, id);

@@ -44,4 +44,9 @@
     <Compile Include="..\..\src\Metaphor.Hooks\KeyNameScanCodes.cs" Link="Menus\KeyNameScanCodes.cs" />
   </ItemGroup>
 
+  <!-- The buffers the Archetype Tree hook hands the game (#1798): plain C#, compiled in here for the same reason. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\Metaphor.Hooks\ArchetypeTreeCallBuffers.cs" Link="Menus\ArchetypeTreeCallBuffers.cs" />
+  </ItemGroup>
+
 </Project>
