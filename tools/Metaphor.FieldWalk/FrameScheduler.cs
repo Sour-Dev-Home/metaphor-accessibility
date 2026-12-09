@@ -21,6 +21,22 @@ public sealed class FrameScheduler : TaskScheduler
         }
     }
 
+    /// <summary>Runs queued tasks until <paramref name="task"/> ends: the walk's way to wait. A blocking
+    /// <c>Wait</c> runs a task of this scheduler's inline, but not the proxy <c>Unwrap</c> returns, whose work stays
+    /// queued while the walk's thread blocks (#1880's review). Throws when the queue empties first.</summary>
+    public void RunUntil(Task task)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+        while (!task.IsCompleted)
+        {
+            if (Next() is not { } next)
+            {
+                throw new InvalidOperationException("the task waited on isn't done and nothing queued here can finish it");
+            }
+            Run(next);
+        }
+    }
+
     protected override void QueueTask(Task task)
     {
         lock (gate)
@@ -29,12 +45,26 @@ public sealed class FrameScheduler : TaskScheduler
         }
     }
 
-    // A task the walk's thread waits on runs there and then; left queued, the wait would never end.
-    protected override bool TryExecuteTaskInline(Task task, bool taskWasPreviouslyQueued) => Run(task);
+    // A queued task the walk's thread waits on runs there and then; left queued, the wait would never end. Nothing else
+    // runs inline: a continuation of a read that ended elsewhere waits for the next frame (#1880's review).
+    protected override bool TryExecuteTaskInline(Task task, bool taskWasPreviouslyQueued) =>
+        taskWasPreviouslyQueued && Run(task);
 
+    // Runs task with no synchronization context, as on the game's thread pool: an await in it then comes back to this
+    // scheduler, not to the context of the thread that called RunPending (a test runner's).
     private bool Run(Task task)
     {
-        var done = TryExecuteTask(task);
+        var context = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(null);
+        bool done;
+        try
+        {
+            done = TryExecuteTask(task);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(context);
+        }
         if (done)
         {
             Interlocked.Increment(ref ran);
