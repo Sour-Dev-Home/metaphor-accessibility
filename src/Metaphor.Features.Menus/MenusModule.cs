@@ -259,12 +259,17 @@ public sealed class MenusModule : IFeatureModule
         };
         screens.Observe(followerFocus);
         events.ObserveSerials(followerFocus);
-        // The Archetype Tree's pick and each archetype it focuses, by the names fetched, while tested (#220).
+        // The Archetype Tree's pick and each archetype it focuses, by the names fetched, while tested (#220). Its needed
+        // ranks and affinities come from the archetype tables, read on the first input with them on (#160, #933).
+        var archetypeTables = new ArchetypeTableSource(context.OpenArchive, line => log?.Requested("ArchetypeTables", line));
+        context.AddControls(settings.Input(MenusFeature.ArchetypeTreeValues, new StartOnFirstInput(archetypeTables.Start)));
         var archetypeTree = new ArchetypeTreeFocus(
             serials, menuSpeech, cleaner, () => settings.Current.IsOn(MenusFeature.ArchetypeTree))
         {
             ProtagonistName = Protagonist,
             Describe = () => settings.Current.IsOn(MenusFeature.ArchetypeTreeDescription),
+            Tables = archetypeTables,
+            ValuesOn = () => settings.Current.IsOn(MenusFeature.ArchetypeTreeValues),
         };
         screens.Observe(archetypeTree);
         events.ObserveSerials(archetypeTree);

@@ -156,6 +156,12 @@ public enum MenusFeature
         "before whether it is studied or what it needs. Needs `archetypeTree`.")]
     ArchetypeTreeDescription,
 
+    /// <summary>The Archetype Tree's needed ranks and affinities on the details key (#160, #933), while tested.</summary>
+    [SettingKey("speech", "archetypeTreeValues", "Archetype Tree ranks and affinities", Testing = true, Order = 1099,
+        Description = "On the Archetype Tree, the details key (F3, or R3 on the pad) says the rank each needed " +
+        "archetype must reach, then the archetype's affinities (\"weak to Fire, resists Wind\"). Needs `archetypeTree`.")]
+    ArchetypeTreeValues,
+
     /// <summary>The Archetype Tree's list (#1728): the travel map list's keys step the tree's cursor from archetype to
     /// archetype in tree order. Tested until heard by ear.</summary>
     [SettingKey("speech", "archetypeTreeList", "Archetype Tree list", Order = 1098, Description =

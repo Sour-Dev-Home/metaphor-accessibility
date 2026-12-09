@@ -1,4 +1,6 @@
+using System.Globalization;
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
@@ -268,10 +270,36 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             needed = [.. prerequisites];
         }
         var description = Describe?.Invoke() == true ? Description(focused) : null;
+        var tables = ValuesOn() ? Tables : null;
+        var classId = ClassIdOf(focused);
         string?[] parts = [description, state is { } study ? serials.TextOf(study, cleaner) : null,
-            .. needed.Select(serial => ClassNames.Text(serials, serial, cleaner))];
+            .. needed.Select(serial => Needed(tables, classId, serial)),
+            classId is { } id && tables?.Affinities(id) is { } affinities ? AffinityWords.Describe(affinities) : null];
         var said = string.Join(", ", parts.OfType<string>().Where(part => part.Length > 0));
         return said.Length > 0 ? said : null;
+    }
+
+    /// <summary>The archetype tables (#160, #933): the details add each needed archetype's rank and the focused one's
+    /// affinities while <see cref="ValuesOn"/>. Null says neither.</summary>
+    public IArchetypeTables? Tables { get; init; }
+
+    /// <summary>Whether <see cref="Tables"/> is used, read at each press; off when not given.</summary>
+    public Func<bool> ValuesOn { get; init; } = () => false;
+
+    // A node's class ID: its ClassName.msg position from 1 (docs/findings/class-id-is-class-name-position.md).
+    private int? ClassIdOf(int classSerial) =>
+        serials.InFile(classSerial, MessageSerials.ClassNames) && serials.SerialAt(MessageSerials.ClassNames, 0) is { } first
+            ? classSerial - first + 1
+            : null;
+
+    // A needed archetype's name, with the rank studying the focused one needs of it when the tables give it (#933).
+    private string? Needed(IArchetypeTables? tables, int? classId, int neededSerial)
+    {
+        var name = ClassNames.Text(serials, neededSerial, cleaner);
+        return name is not null && classId is { } id && ClassIdOf(neededSerial) is { } needed
+            && tables?.NeededRank(id, needed) is { } rank
+                ? string.Create(CultureInfo.InvariantCulture, $"{name} rank {rank}")
+                : name;
     }
 
     /// <summary>Ends the pick's run of names, and the node's focus: a cursor input means a screen with a cursor has it.
