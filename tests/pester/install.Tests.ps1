@@ -350,6 +350,31 @@ Describe 'install.ps1' {
         Join-Path $installed 'Metaphor.Hooks.dll' | Should -Exist
     }
 
+    It 'turns dev mode off when run from inside the installed mod' {
+        New-ReloadedSetup
+        (Invoke-Install @('y')).ExitCode | Should -Be 0
+        $installed = Join-Path $mods $modId
+        Set-Content -LiteralPath (Join-Path $installed 'dev-mode.txt') -Value ''
+        # A repair run from the installed folder copies nothing, and still leaves a player's install.
+        $result = Invoke-Install @('y') -Folder $installed
+        $result.ExitCode | Should -Be 0 -Because ($result.Output -join "`n")
+        $result.Output -join "`n" | Should -Match 'running from the installed mod'
+        Join-Path $installed 'dev-mode.txt' | Should -Not -Exist
+        Join-Path $installed 'Metaphor.Hooks.dll' | Should -Exist
+    }
+
+    It 'never copies the dev-mode flag, even from a list that names it' {
+        New-ReloadedSetup
+        # package-mod.sh refuses such a list, so it is hand-made here.
+        Set-Content -LiteralPath (Join-Path $release 'Dev-Mode.txt') -Value ''
+        Add-Content -LiteralPath (Join-Path $release 'package-files.txt') -Value 'Dev-Mode.txt'
+        $result = Invoke-Install @('y')
+        $result.ExitCode | Should -Be 0 -Because ($result.Output -join "`n")
+        $installed = Join-Path $mods $modId
+        Join-Path $installed 'dev-mode.txt' | Should -Not -Exist
+        Join-Path $installed 'Metaphor.Hooks.dll' | Should -Exist
+    }
+
     It 'stops at a download answered no, says how to fix it, and changes nothing after it' {
         $result = Invoke-Install @('y', '', 'n')
         $result.ExitCode | Should -Be 1

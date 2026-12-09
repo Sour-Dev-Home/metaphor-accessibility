@@ -19,11 +19,13 @@ write_list() { # write_list FOLDER
   (cd "$1" && find . -type f ! -name package-files.txt | sed 's#^\./##' | LC_ALL=C sort) > "$1/package-files.txt"
 }
 
-# A package never carries a session switch (#783): opt-in-*.txt files turn on testing features and development hooks, so a
-# release that held one would hand players what a by-ear session is for.
+# A package never carries a session switch (#783): opt-in-*.txt files turn on testing features and development hooks,
+# and dev-mode.txt every debug feature (ADR 0034), so a release that held one would hand players what a by-ear session
+# is for. Any entry of those names counts, in any case, as Windows matches them: not only a file, so a folder or a link
+# named so can't slip through.
 refuse_session_switches() { # refuse_session_switches FOLDER
   local found
-  found="$(cd "$1" && find . -type f -name 'opt-in-*.txt')"
+  found="$(cd "$1" && find . \( -iname 'opt-in-*.txt' -o -iname 'dev-mode.txt' \) -print)"
   if [ -n "$found" ]; then
     echo "package-mod: the package holds a session switch, which a release never ships: $found" >&2
     exit 1
