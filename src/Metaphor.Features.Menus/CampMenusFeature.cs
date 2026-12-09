@@ -27,6 +27,11 @@ public enum CampMenusFeature
         "How many of each item you hold, said after its name in the Item screen's list. Needs `itemMenu`.")]
     ItemMenuCounts,
 
+    /// <summary>The Item screen's target HP and MP (#158), while tested.</summary>
+    [SettingKey("speech", "itemTargetVitals", "Item target HP and MP", Testing = true, Order = 1058, Description =
+        "When you choose who to use an item on, each member's HP and MP after their name. Needs `itemMenu`.")]
+    ItemTargetVitals,
+
     /// <summary>The Item screen's gear stats on the details key (#932), while tested: read from the equipment tables,
     /// not yet heard against the screen.</summary>
     [SettingKey("speech", "itemMenuStats", "Item menu gear stats", Order = 1057, Description =

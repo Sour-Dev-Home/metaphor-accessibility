@@ -78,6 +78,9 @@ internal static class CampScreensWiring
             CountsOn = () => settings.Current.IsOn(CampMenusFeature.ItemMenuCounts),
             Equipment = equipmentTables,
             StatsOn = () => settings.Current.IsOn(CampMenusFeature.ItemMenuStats),
+            // A target's HP and MP from its unit, while tested (#158).
+            PartySlots = context.BattleParty,
+            VitalsOn = () => settings.Current.IsOn(CampMenusFeature.ItemTargetVitals),
         };
         screens.Observe(itemFocus);
         events.ObserveSerials(itemFocus);

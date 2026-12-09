@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
@@ -242,10 +243,34 @@ public sealed class ItemFocus : IScreenObserver, ISerialResolveObserver, ICursor
     {
         if (change.Index == 0)
         {
-            return change.Positioned(ProtagonistName?.Invoke());
+            return change.Positioned([ProtagonistName?.Invoke(), .. Vitals(MemberRanks.ProtagonistUnit)]);
         }
-        return change.Positioned(party.At(change.Index) is { } serial ? serials?.TextOf(serial, cleaner!) : null);
+        var serial = party.At(change.Index);
+        var name = serial is { } known ? serials?.TextOf(known, cleaner!) : null;
+        var unit = serial is { } member ? PartyMember.UnitOfName(serials?.FindBySerial(member)?.Label) : null;
+        var vitals = name is null || unit is not { } found ? [] : Vitals(found);
+        return change.Positioned([name, .. vitals]);
     }
+
+    /// <summary>The party's units, for a target's HP and MP (#158); null says neither.</summary>
+    public IBattleParty? PartySlots { get; init; }
+
+    /// <summary>Whether a target row says the member's HP and MP (#158), while tested; off when not given.</summary>
+    public Func<bool> VitalsOn { get; init; } = () => false;
+
+    // Gallica's unit: her record holds placeholders (level 1, 10 HP, 100 MP), as the Party screen found (PartyFocus).
+    private const int GallicaUnit = 11;
+
+    // A target's HP and MP as the Party screen says them ("230 of 550 HP, 40 MP", #1101's PartyMember.Says without the
+    // row): its unit is its name label's PCnn, row 0 the protagonist's unit 1, as on the Party screen
+    // (docs/raw-sources/camp-party-reserve-rows-message-log-2026-11-30.md). That the target list fetches the same
+    // CharaName_PCnn labels is [NEEDS VERIFICATION] by ear. The max HP is known only once a battle hit has shown it, so
+    // outside that it says the HP alone.
+    private IReadOnlyList<string?> Vitals(int unit) =>
+        VitalsOn() && unit != GallicaUnit && PartySlots?.Member(unit) is { } member
+            ? [$"{HpWording.Of(member.Hp, member.HpMax)} HP",
+                member.Mp is { } mp ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{mp} MP") : null]
+            : [];
 
     /// <summary>Whether a named list row says its count after its name (#158), from its setting; off when not given.
     /// </summary>

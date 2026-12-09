@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Battle;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 
@@ -47,6 +48,8 @@ public sealed class ItemTabsTests
         {
             SayPositions = first => positions(first),
             CountsOn = () => true,
+            PartySlots = new FakeParty(members),
+            VitalsOn = () => vitals,
         };
         // The focus hears each cursor input before the screens turn it into a screen event, as MenusModule wires it.
         cursors.Observe(focus);
@@ -286,5 +289,54 @@ public sealed class ItemTabsTests
         Settled(4, 0, count: 8, screenClass: TargetClass);
 
         Assert.Equal(["1 of 8", "Member 4, 3 of 8", "5 of 8"], Said().Skip(1));
+    }
+
+    private readonly List<PartyMember> members = [];
+    private bool vitals;
+
+    private sealed class FakeParty(List<PartyMember> members) : IBattleParty
+    {
+        public IReadOnlyList<PartyMember> Members() => members;
+
+        public PartyMember? Member(int unit) => members.FirstOrDefault(member => member.Unit == unit);
+    }
+
+    // #158: a target said only its name, so finding who to heal meant guessing.
+    [Fact]
+    public void WithVitalsOnATargetSaysItsHpAndMp()
+    {
+        vitals = true;
+        members.Add(new PartyMember(-1, 1, 300, 300, Mp: 50));
+        members.Add(new PartyMember(-1, 4, 120, 410, Mp: 12));
+        Batch(Items(0, 8));
+        Settled(0, 0, count: 10);
+        Settled(0, 0, count: 8, screenClass: TargetClass);
+        Settled(2, 0, count: 8, screenClass: TargetClass);
+
+        Assert.Equal(["300 max HP, 50 MP, 1 of 8", "Member 4, 120 of 410 HP, 12 MP, 3 of 8"], Said().Skip(1));
+    }
+
+    // Outside battle the max HP is known only once a hit has shown it.
+    [Fact]
+    public void AnUnknownMaxHpSaysTheHpAlone()
+    {
+        vitals = true;
+        members.Add(new PartyMember(-1, 4, 120, null, Mp: 12));
+        Batch(Items(0, 8));
+        Settled(0, 0, count: 10);
+        Settled(2, 0, count: 8, screenClass: TargetClass);
+
+        Assert.Equal("Member 4, 120 HP, 12 MP, 3 of 8", Said().Last());
+    }
+
+    [Fact]
+    public void WithVitalsOffATargetSaysItsNameOnly()
+    {
+        members.Add(new PartyMember(-1, 4, 120, 410, Mp: 12));
+        Batch(Items(0, 8));
+        Settled(0, 0, count: 10);
+        Settled(2, 0, count: 8, screenClass: TargetClass);
+
+        Assert.Equal("Member 4, 3 of 8", Said().Last());
     }
 }
