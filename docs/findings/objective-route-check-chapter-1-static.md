@@ -144,6 +144,74 @@ closest candidates are `f_0150_004` row 1 and `f_0151_001` row 7, where another 
 `[NEEDS VERIFICATION by ear]`. With its gate removed, the fort's `_002` variant would give dungeon rows 3 and 4 one end
 point each (row 4's lines). The waypoints lead up the fort in order, which one point doesn't.
 
+### The gap list's fields at every row (#1097)
+
+The 2026-12-03 gap list ([A list](objective-guidance-gaps-chapter-1-static.md#a-chapter-1-fields-with-no-point-for-any-row))
+names fields where `O` had no point. Most of them hold no trigger, marker or waypoint for any row, so the table above
+never checks them. `--objective-routes 1-30 <fields>` checks the named fields at every row instead. Each line below is a
+run of rows with the same answer, on main `640c0d32`:
+
+| Rows | Field (map) | Target from | Target | Routes from arrivals |
+|---|---|---|---|---|
+| 1 | `f_0150_001` (137) | story guess | (9409,-19199) | yes (2/2) |
+| 2-30 | `f_0150_001` (137) | exit fallback | (9409,-19199) | yes (2/2) |
+| 1-30 | `f_0150_005` (150) | **none** | no arrival point | no arrival |
+| 1-4, 6-30 | `f_0150_006` (374) | **none** | "No marker here; explore to continue" | **no** (0/1) |
+| 5 | `f_0150_006` (374) | waypoint | (26,-1092) | yes (1/1) |
+| 1-30 | `f_0195_001` (389) | **none** | "No marker here; explore to continue" | **no** (0/3) |
+| 1-30 | `f_0001_004` (4) | **none** | no arrival point | no arrival |
+| 1-30 | `f_0011_001` to `_006`, `_008`, `_010` (20 to 25, 27, 28) | **none** | "No marker here; explore to continue" | **no** |
+| 1-2, 4-30 | `f_0011_007` (26) | **none** | "No marker here; explore to continue" | **no** (0/10) |
+| 3 | `f_0011_007` (26) | waypoint | (-145,-72) | yes (10/10) |
+| 1-30 | `f_0016_001` (58) | **none** | "No marker here; explore to continue" | **no** (0/11) |
+| 1-4, 8-30 | `f_0151_001` (139) | **none** | "No marker here; explore to continue" | **no** (0/1) |
+| 5-6 | `f_0151_001` (139) | story guess | (-27387,-9) | yes (1/1) |
+| 7 | `f_0151_001` (139) | waypoint | (-26134,-820) | yes (1/1) |
+| 1-30 | `f_0151_009` (147) | **none** | "No objective marker in this area" | **no** (0/7) |
+| 1-30 | `f_0151_010`, `f_0151_011`, `f_3020_001` (148, 149, 499) | **none** | "No marker here; explore to continue" | **no** |
+
+What the trigger, exit and door data holds for the fields with no target, from `field-geometry` on each, not committed
+(the shipped data covers `f_0150_005`, `f_0195_001`, `f_0016_001`, `f_0150_006`, `f_0151_001` and `f_3020_001` already):
+
+- **No script-hit exit that loads another map, on any of them but `f_0001_004`** (not read, see the last bullet).
+  That is all the exit fallback reads, so it has nothing
+  to choose from. Their collision volumes are named for actions and talk (`Col_talk`, `Col_Action01`), story beats
+  (`w_1`, `w_2` on `f_0195_001` and `f_0151_011`; `GoingtoBed`, `ReturnPC` on `f_0151_009`) or a place (`CampFire`).
+  None of these is in `story-triggers.json`.
+- **The shops and the inn (`f_0011_*`) leave by a door.** Each shop has one door in its scene layout, the inn two
+  (`INN01_KING02`, `INN01_Goto_Bedroom`). The data places only the inn's two and `f_0011_005`'s `GENERAL01_KING02` at
+  (-306, 0, 194.6). The others have no position, and none has a destination. A rule guiding to a field's only door
+  was tried on this branch, with the seven shops added to the gap data. It gave `f_0011_005` that target, routed from
+  0 of 2 arrivals, and changed nothing else, so it isn't shipped. `f_0011_003` has no walkable area at all. That the
+  door names' suffixes (`_KING01`, `_KING02`) name the capital district they lead to is `[NEEDS VERIFICATION]`.
+- **`f_0016_001`'s one door, `backToField`, loads map 142 (`f_0151_004`)** but has no position.
+- **`f_0150_005` and `f_0001_004` have no arrival point**, so the check can't stand on them. `f_0001_004` has no
+  navmesh either (12-03 note).
+
+So none of these fields gets a target from the data the mod reads today. Decision for #1097: on these fields, open
+areas included, the way forward comes from an `F9` waypoint per field and row (the Debug record key). Each `F9` below
+is `[NEEDS VERIFICATION by ear]`:
+
+- **Shops and the inn**, on any visit: press `F9` standing at the door out. That records one waypoint for the current
+  row. Since a shop's way out doesn't depend on the row, a per-field "way out" waypoint with no row would cover every
+  visit. The data has no such waypoint yet, so that would be a follow-up.
+- **Tradia Desert Entrance (`f_0195_001`), Southern Entrance (`f_0151_011`), the mine's `f_0151_009` and `_010`, the
+  Watchtower Roof (`f_0150_005`)**: press `O` on arrival. If it says "No marker here", walk where the story leads and
+  press `F9` at the spot that moves it on (a scene starting, or the area's way out).
+- **Rest Area (`f_3020_001`)**: as in the list above, `F9` where the player leaves.
+
+Steps for this section, 2026-12-09, as Steps 1 and 2 below:
+
+1. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -v q -- base.cpk --objective-routes 1-30` with the
+   20 fields of the table. The table above is its output, with three edits by hand: the dungeon row column dropped
+   (every line was "none"), the shops and the last three fields each joined into one line, and a field's runs with the
+   same answer joined ("1-4, 6-30"). The game build is the header's.
+2. `dotnet run --project tools/Metaphor.FieldGeometry -c Release -v q -- base.cpk <the same fields but f_0150_001,
+   f_0001_004> --out <scratch file>`. The doors, volumes (none with a `to`) and arrivals quoted are from that JSON.
+3. The only-door rule: the same as step 1, with `ObjectiveFallback` guiding to a field's single placed door and the
+   seven shops added to `data/fields/chapter1-geometry.json`. Only the `f_0011_005` line changed. Both changes were
+   reverted.
+
 ### The model the check uses
 
 - **Rows:** field mission rows 1 to 7. Row 8 (`0x1173`) is the first one whose next trigger is the rest area

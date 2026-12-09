@@ -13,8 +13,9 @@ public static partial class FieldGeometryCommand
     public const string Usage =
         "usage: field-geometry <cpk> <f_aaaa_bbb>... [--out <file.json>] [--interactables <file.json>]\n" +
         "         [--trail <message-log.txt>]\n" +
-        "       field-geometry <cpk> --objective-routes <first>-<last> [--no-waypoints] [--out <file.md>]\n" +
+        "       field-geometry <cpk> --objective-routes <first>-<last> [<f_aaaa_bbb>...] [--no-waypoints] [--out <file.md>]\n" +
         "  --objective-routes checks the objective key's target and its route for those rows (#652), from the repo root;\n" +
+        "  with fields named, it checks those fields at every row, a line per run of rows with the same answer (#1097);\n" +
         "  --no-waypoints checks the same fields as if waypoints.json had none;\n" +
         "  the archive is named by file name only, such as base.cpk, and found beside METAPHOR_GAME_EXE;\n" +
         "  --trail prints how a dev session's pickup, sonar and mark lines match the interactables";
@@ -73,7 +74,7 @@ public static partial class FieldGeometryCommand
                 return 2;
             }
         }
-        if (archiveName is null || (fields.Count == 0) == (routeRows is null) || (!withWaypoints && routeRows is null) ||
+        if (archiveName is null || (fields.Count == 0 && routeRows is null) || (!withWaypoints && routeRows is null) ||
             ArchivePath(archiveName, environment) is not { } archive)
         {
             error.WriteLine(Usage);
@@ -86,10 +87,11 @@ public static partial class FieldGeometryCommand
             if (routeRows is { } range)
             {
                 // The route check (#652) reads the shipped objective data from the repository root it runs in.
+                var only = fields.Count == 0 ? null : fields.Select(f => Metaphor.Features.Field.MapIconPoints.FieldName(f.A, f.B)).ToList();
                 var lines = ObjectiveRouteCheck.Run(Read,
                     () => new FileStream(archive, FileMode.Open, FileAccess.Read, FileShare.ReadWrite),
-                    Path.Combine("data", "objectives"), range.First, range.Last, error.WriteLine, withWaypoints);
-                var report = ObjectiveRouteCheck.Render(lines);
+                    Path.Combine("data", "objectives"), range.First, range.Last, error.WriteLine, withWaypoints, only);
+                var report = only is null ? ObjectiveRouteCheck.Render(lines) : ObjectiveRouteCheck.RenderByField(lines);
                 if (outPath is null)
                 {
                     output.Write(report);
