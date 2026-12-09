@@ -191,6 +191,105 @@ public sealed class NewConditionsTests
         Assert.Equal(["Enemy a0, Test Poison"], Said());
     }
 
+    // #164: the game writes a given low-byte condition over the one the unit has, and a given 0x7f000 one clears the
+    // others of that group (0x3e8810, docs/findings/battle-unit-condition-word-written-after-the-popup-static.md). The
+    // pushed-out one ends on that hit, not as a late "ends" on the unit's next hit.
+    [Theory]
+    [InlineData(0x2, 0x1, "Test Malady ends, on Enemy a0")]
+    [InlineData(0x8000, 0x1000, "Test Sleep ends, on Enemy a0")]
+    public void AGivenConditionEndsTheOneOfItsGroupItReplaces(int had, int given, string ends)
+    {
+        var conditions = Make(new Dictionary<int, string>
+        {
+            [0x1] = "Test Poison",
+            [0x2] = "Test Malady",
+            [0x1000] = "Test Charm",
+            [0x8000] = "Test Sleep",
+        });
+        units[First] = had;
+        conditions.Enemies(0x5000, [First]);
+        conditions.Observe(Hit(First) with { Inflicted = given });
+        List<string> expected = [$"Enemy a0, {(given == 0x1 ? "Test Poison" : "Test Charm")}", ends];
+        Assert.Equal(expected, Said());
+        units[First] = given;
+        conditions.Observe(Hit(First));
+
+        Assert.Equal(expected, Said());
+    }
+
+    // The reviewer: two hits of one action, the word not yet written between them, say the pushed-out one once.
+    [Fact]
+    public void AReplacedConditionIsSaidEndingOnceAcrossHitsTheWordDoesntShowYet()
+    {
+        var conditions = Make(new Dictionary<int, string> { [0x1] = "Test Poison", [0x2] = "Test Malady" });
+        units[First] = 0x2;
+        conditions.Enemies(0x5000, [First]);
+        conditions.Observe(Hit(First) with { Inflicted = 0x1 });
+        conditions.Observe(Hit(First) with { Inflicted = 0x1 });
+
+        Assert.Equal(["Enemy a0, Test Poison", "Test Malady ends, on Enemy a0"], Said());
+    }
+
+    // The reviewer: a hit knocking the unit out, then one giving a condition before the word shows the knock-out.
+    [Fact]
+    public void AUnitKnockedOutByAnEarlierHitIsGivenNothingBeforeItsWordShowsIt()
+    {
+        var conditions = Make(new Dictionary<int, string> { [0x1] = "Test Poison" });
+        units[First] = 0;
+        conditions.Enemies(0x5000, [First]);
+        conditions.Observe(Hit(First) with { Inflicted = 0x80000 });
+        conditions.Observe(Hit(First) with { Inflicted = 0x1 });
+
+        Assert.Empty(Said());
+    }
+
+    // A row that takes off the knock-out (a revive) gives its conditions; a knock-out's reset clearing Poison isn't
+    // said ending on the revive.
+    [Fact]
+    public void ARevivingRowGivesItsConditionsAndTheKnockOutsClearedOnesSayNothing()
+    {
+        var conditions = Make(new Dictionary<int, string> { [0x1] = "Test Poison", [0x2] = "Test Malady" });
+        units[Member] = 0x1;
+        conditions.Observe(Hit(Member, BattleSide.Ally));
+        conditions.Observe(Hit(Member, BattleSide.Ally) with { Inflicted = 0x80000 });
+        units[Member] = 0x80000;
+        conditions.Observe(Hit(Member, BattleSide.Ally) with { Removed = 0x80000, Inflicted = 0x2 });
+        units[Member] = 0x2;
+        conditions.Observe(Hit(Member, BattleSide.Ally));
+
+        Assert.Equal(["Rowan, Test Malady"], Said());
+    }
+
+    [Fact]
+    public void ConditionsOfTheTwoGroupsAreKeptSideBySide()
+    {
+        var conditions = Make(new Dictionary<int, string> { [0x1] = "Test Poison", [0x8000] = "Test Sleep" });
+        units[First] = 0x1;
+        conditions.Enemies(0x5000, [First]);
+        conditions.Observe(Hit(First) with { Inflicted = 0x8000 });
+        units[First] = 0x8001;
+        conditions.Observe(Hit(First));
+
+        Assert.Equal(["Enemy a0, Test Sleep"], Said());
+    }
+
+    // 0x3d2540 gives a row's conditions only to a unit not knocked out once the row's removals are done; a knock-out
+    // given clears the 0x7f000 group, which the knock-out line covers.
+    [Fact]
+    public void AKnockedOutUnitIsGivenNothingAndAKnockOutEndsNothingAloud()
+    {
+        var conditions = Make(new Dictionary<int, string> { [0x1] = "Test Poison", [0x8000] = "Test Sleep" });
+        units[First] = 0x80000;
+        units[Second] = 0x8000;
+        conditions.Enemies(0x5000, [First, Second]);
+        conditions.Observe(Hit(First) with { Inflicted = 0x1 });
+        conditions.Observe(Hit(Second) with { Inflicted = 0x80000 });
+        units[Second] = 0x80000;
+        conditions.Observe(Hit(Second));
+
+        Assert.Empty(Said());
+    }
+
     // #1273's reviewer: a given condition the unit's word never shows isn't said as ending.
     [Fact]
     public void AGivenConditionTheWordNeverShowsIsNotSaidAsEnding()

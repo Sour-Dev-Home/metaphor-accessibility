@@ -124,6 +124,27 @@ public sealed class BattleModuleWiringTests
         Assert.Contains(said, text => text.StartsWith("condition 15 ends, on ", StringComparison.Ordinal));
     }
 
+    // #164: with the unit's word read, a given condition that writes over the unit's own says that one ends on the hit.
+    [Fact]
+    public void AGivenConditionSaysTheOneItReplacesEndsWithConditionsOn()
+    {
+        var announcer = new RecordingAnnouncer();
+        var modules = FeatureModules.Create();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load("""{"speech":{"battleActionLines":false,"battleConditions":true}}""");
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with { BattleUnits = new MaladyUnits(), TurnIcons = new NoIcons() },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+        var hits = composed.Context.Find<IBattleHitObserver>()!;
+
+        hits.Observe(new BattleHit(0xa0, 0, 300, 1, BattleSide.Enemy, HpMax: 1200) { Inflicted = 0x1 });
+
+        var said = announcer.Said.Select(said => said.Text).ToList();
+        Assert.Contains(said, text => text.EndsWith(", new condition 0", StringComparison.Ordinal));
+        Assert.Contains(said, text => text.StartsWith("condition 1 ends, on ", StringComparison.Ordinal));
+    }
+
     // #1734: the module hands battlePartyBuffs to the party member keys, so slot 4's key (which speaks at once) says the
     // member's buffs only with the testing setting on.
     [Theory]
@@ -207,6 +228,16 @@ public sealed class BattleModuleWiringTests
         public int? Mp(long record) => null;
 
         public int? Conditions(long record) => null;
+    }
+
+    // Every unit has condition bit 0x2.
+    private sealed class MaladyUnits : IBattleUnits
+    {
+        public int? Hp(long record) => null;
+
+        public int? Mp(long record) => null;
+
+        public int? Conditions(long record) => 0x2;
     }
 
     private sealed class NoIcons : IBattleTurnIcons
