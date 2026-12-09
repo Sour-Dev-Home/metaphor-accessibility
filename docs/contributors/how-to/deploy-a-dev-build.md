@@ -40,6 +40,11 @@ game closed unless `-KeepGame`, and any opt-in file the session added removed. A
 By default it builds the mod (`src/Metaphor.Hooks`, mod ID `metaphor.accessibility`). `-Project` builds another mod
 project, whose build output must hold a `ModConfig.json`, and `-Configuration Release` a Release build.
 
+Every deploy also writes `dev-mode.txt` into the mod's folder and leaves it there with the install: it turns on dev
+mode ([ADR 0034](../../adr/0034-one-build-with-a-hidden-dev-mode.md)), which installs the development-only hooks and
+lets their opt-in files below work. The mod reads it once as the game starts. Delete it, or install a release, for a
+player's run. It's hidden on purpose: never put it in the players' docs or the settings.
+
 A working deploy prints `ready on <game build>, hooks n/m`. The mod also writes a line naming its commit and the game
 build to Reloaded-II's log for that run, the newest file in `%APPDATA%\Reloaded-Mod-Loader-II\Logs\`.
 
@@ -93,8 +98,9 @@ start and the recording's start; times then also show as video times (log time m
 
 ### Files a run can leave in the mod's folder
 
-These files in the deployed mod's folder (`<mods>\metaphor.accessibility`) change what a Debug run does. The folder is
-outside the repository, so none is ever committed. `run -OptIn <name>` adds the `opt-in-<name>.txt` ones for one session.
+These files in the deployed mod's folder (`<mods>\metaphor.accessibility`) change what a Debug run does; the opt-ins for
+development-only hooks also need dev mode (`dev-mode.txt`, above). The folder is outside the repository, so none is ever
+committed. `run -OptIn <name>` adds the `opt-in-<name>.txt` ones for one session.
 
 - `opt-in-create-msg-from-string.txt`: turns on the listener on `CreateMsgFromString` (#106), the first hook inside the
   exe's `.text1` section. It's off by default; only the file's presence counts, not its contents. Without it, Reloaded-II's

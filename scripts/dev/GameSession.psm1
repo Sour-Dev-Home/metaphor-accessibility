@@ -361,6 +361,10 @@ function Install-DevMod($S, [string] $Configuration) {
     $S.Changed = $true
     Copy-Item -LiteralPath $staging $folder -Recurse
     Write-Line "deployed $modId to $folder"
+    # Dev mode (ADR 0034; DevMode.FileName in the mod): a session's install is a dev install, so unlike the opt-ins the
+    # flag stays with it, and a start from Reloaded-II's own window is still a dev run.
+    [IO.File]::WriteAllBytes((Join-Path $folder 'dev-mode.txt'), [byte[]] @())
+    Write-Line 'dev mode on: dev-mode.txt (kept with the install)'
 
     # The new config is swapped in whole, so a failed write can't leave a half-written one.
     $appFile = $S.Application.FullName

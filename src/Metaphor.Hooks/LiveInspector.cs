@@ -39,14 +39,16 @@ internal sealed class LiveInspector
         this.logError = logError;
     }
 
-    /// <summary>Starts the inspector on a background thread when <see cref="OptInFile"/> is in <paramref name="folder"/>;
-    /// null otherwise or when the pipe can't be created. Never throws. Logs only that it listens, a client's arrival and
-    /// departure and how many requests it made: never addresses, bytes or class names.</summary>
+    /// <summary>Starts the inspector on a background thread in <paramref name="devMode"/> when <see cref="OptInFile"/>
+    /// is in <paramref name="folder"/>; null otherwise or when the pipe can't be created. Never throws. Logs only that
+    /// it listens, a client's arrival and departure and how many requests it made: never addresses, bytes or class
+    /// names.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "A development tool must never stop the mod.")]
     [SuppressMessage("Reliability", "CA2000", Justification = "The pipe lives as long as the game process.")]
-    public static LiveInspector? StartIfOptedIn(string folder, Action<string> log, Action<string> logError)
+    public static LiveInspector? StartIfOptedIn(
+        string folder, DevMode devMode, Action<string> log, Action<string> logError)
     {
-        if (HookOptIn.Decide(devOnly: true, OptInFile, devBuild: true, name => File.Exists(Path.Combine(folder, name))) !=
+        if (HookOptIn.Decide(devOnly: true, OptInFile, devMode, name => File.Exists(Path.Combine(folder, name))) !=
             HookInclusion.Included)
         {
             return null;

@@ -91,6 +91,9 @@ Describe 'session.ps1' {
             $result.Output | Should -Match ([regex]::Escape("metaphor.dev: ready on $($f.Build), hooks 1/1"))
             $result.Last | Should -Be 'ok: deployed metaphor.dev and it loaded; closed the game'
             Join-Path $f.ModFolder 'Metaphor.DevMod.dll' | Should -Exist
+            # A session's install is a dev install (ADR 0034): the flag stays with it after the session.
+            $result.Output | Should -Match 'dev mode on: dev-mode.txt \(kept with the install\)'
+            Join-Path $f.ModFolder 'dev-mode.txt' | Should -Exist
             Get-EnabledMods | Should -Be @('user.mod', 'metaphor.dev')
             (Get-FileHash "$($f.AppConfig).deploy-backup").Hash | Should -Be $before.Hash
             Get-ConfigHash | Should -Be $configBefore
@@ -295,6 +298,7 @@ Describe 'session.ps1' {
             $result.Output | Should -Match 'requests by function: MsgRequestById 1, MsgRequestByName 1'
             $result.Last | Should -Be 'ok: the game ran 2 s with metaphor.dev loaded; closed the game'
             Get-OptInFiles | Should -BeNullOrEmpty
+            Join-Path $f.ModFolder 'dev-mode.txt' | Should -Exist
             Get-Game | Should -BeNullOrEmpty
             Get-ConfigHash | Should -Be $configBefore
         }

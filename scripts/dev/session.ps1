@@ -4,7 +4,8 @@ One command for every game session (#437): deploy, run, smoke, spike, inspect, s
 
 .DESCRIPTION
 - deploy: builds the mod, installs it into Reloaded-II's mods folder, enables it for the game (keeping the mods already
-  enabled), launches the game through Reloaded-II and waits for the mod's mod-status.json.
+  enabled), launches the game through Reloaded-II and waits for the mod's mod-status.json. It writes dev-mode.txt into
+  the mod's folder (ADR 0034), which stays with the install.
 - run: deploy in Debug, with the -OptIn files in the mod's folder, then watches the game for -Seconds, prints the mod's
   skipped, failed and ready lines from Reloaded-II's log, says whether the game survived and counts the records in
   message-log.txt without printing game text. With -SaveLog, the game exiting ends the run (quit it when you are done)

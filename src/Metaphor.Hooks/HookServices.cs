@@ -305,13 +305,16 @@ internal sealed record HookServices
     /// <summary>The mod's folder, outside the repository, where a development run leaves files for its hooks.</summary>
     public required string ModFolder { get; init; }
 
+    /// <summary>Dev mode as the entry point read it (ADR 0034); off unless handed on.</summary>
+    public DevMode DevMode { get; init; } = DevMode.Off;
+
     /// <summary>Services for the mod in <paramref name="modFolder"/>; see <see cref="HookServicesBuilder.Speaking"/>.
     /// </summary>
     public static HookServices Speaking(
         IReadOnlyList<IFeatureModule> modules, StoppableAnnouncer stoppable, ICuePlayer cues, SettingsReloader settings,
         ReportLog? report, MessageLog? log, string modFolder, ModLog? modLog = null, ISettingsStore? store = null,
-        IVolumeDuck? gameVolume = null, string? configFolder = null) => HookServicesBuilder.Speaking(
-        modules, stoppable, cues, settings, report, log, modFolder, modLog, store, gameVolume, configFolder);
+        IVolumeDuck? gameVolume = null, string? configFolder = null, DevMode? devMode = null) => HookServicesBuilder.Speaking(
+        modules, stoppable, cues, settings, report, log, modFolder, modLog, store, gameVolume, configFolder, devMode);
 }
 
 /// <summary>A name entry observer that ignores every update: what the hook reports to when no feature listens.</summary>

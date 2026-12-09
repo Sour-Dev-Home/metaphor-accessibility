@@ -28,8 +28,9 @@ internal static class HookServicesBuilder
     public static HookServices Speaking(
         IReadOnlyList<IFeatureModule> modules, StoppableAnnouncer stoppable, ICuePlayer cues, SettingsReloader settings,
         ReportLog? report, MessageLog? log, string modFolder, ModLog? modLog = null, ISettingsStore? store = null,
-        IVolumeDuck? gameVolume = null, string? configFolder = null)
+        IVolumeDuck? gameVolume = null, string? configFolder = null, DevMode? devMode = null)
     {
+        devMode ??= DevMode.Off;
         // The game reads the features use; the loader locates what each reads (#300).
         var gameData = new GameDataRead();
         var party = new BattlePartyMemory(gameData);
@@ -92,7 +93,7 @@ internal static class HookServicesBuilder
             KeyName = WindowsKeyNames.Of,
 #if DEBUG
             // The playthrough probes (#1598), Debug and opt-in only: read-only copies for the trail.
-            PlaythroughProbes = PlaythroughProbeMemory.OptedIn(modFolder, gameData, bgmObject, fieldFollowers),
+            PlaythroughProbes = PlaythroughProbeMemory.OptedIn(modFolder, devMode, gameData, bgmObject, fieldFollowers),
 #endif
         };
         var composed = ModComposition.Compose(
@@ -106,12 +107,12 @@ internal static class HookServicesBuilder
 #if DEBUG
         // The dialogue hold probe (#1512), Debug and opt-in only: last, so it gets what F2 and the menus hand on.
         controls = DialogueHoldProbe.With(
-            controls, modFolder, events, stoppable, menusOpen, window, context.Find<IInputBlock>(), log);
+            controls, modFolder, devMode, events, stoppable, menusOpen, window, context.Find<IInputBlock>(), log);
 #endif
         SynthesisHold? synthesisHold = null;
 #if DEBUG
         // The Synthesis hold probe (#1547), Debug and opt-in only: its release press comes last, as the dialogue hold's.
-        (controls, synthesisHold) = SynthesisHoldProbe.With(controls, modFolder, log);
+        (controls, synthesisHold) = SynthesisHoldProbe.With(controls, modFolder, devMode, log);
 #endif
         // What the hooks call on, as the modules provided it.
         var nameEntry = context.Find<NameEntrySpeech>();
@@ -124,6 +125,7 @@ internal static class HookServicesBuilder
             ScreenClasses = screenClasses,
             Log = log,
             ModFolder = modFolder,
+            DevMode = devMode,
             Serials = composed.Serials,
             BattleHits = context.Find<IBattleHitObserver>() ?? new NoBattleHits(),
             BattleEnemies = enemyRecords,

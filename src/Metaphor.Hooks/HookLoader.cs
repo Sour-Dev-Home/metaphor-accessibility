@@ -44,23 +44,18 @@ internal static class HookLoader
     /// thread adds to it.</summary>
     private static readonly List<PassThrough> Installed = [];
 
-    private static bool IsDevBuild =>
-#if DEBUG
-        true;
-#else
-        false;
-#endif
-
-    /// <summary>Every <c>[GameHook]</c> type, with whether this build includes it for the mod in
-    /// <paramref name="modFolder"/> (<see cref="HookOptIn"/>): development-only hooks are left out of Release builds,
-    /// which players get, and opt-in hooks unless their file is in the mod's folder. Decided once, so the count of
-    /// expected hooks and what <see cref="Install"/> tries always agree.</summary>
-    public static IReadOnlyList<(Type Type, GameHookAttribute Hook, HookInclusion Inclusion)> Candidates(string modFolder) =>
+    /// <summary>Every <c>[GameHook]</c> type, with whether this run includes it for the mod in
+    /// <paramref name="modFolder"/> (<see cref="HookOptIn"/>): development-only hooks are left out unless
+    /// <paramref name="devMode"/> is on (ADR 0034), which a player's run never is, and opt-in hooks unless their file is
+    /// in the mod's folder. Decided once, so the count of expected hooks and what <see cref="Install"/> tries always
+    /// agree.</summary>
+    public static IReadOnlyList<(Type Type, GameHookAttribute Hook, HookInclusion Inclusion)> Candidates(
+        string modFolder, DevMode devMode) =>
         [.. LoadableTypes()
             .Select(type => (Type: type, Hook: type.GetCustomAttribute<GameHookAttribute>(inherit: false)))
             .Where(c => c.Hook is not null)
             .Select(c => (c.Type, c.Hook!, HookOptIn.Decide(
-                c.Hook!.DevOnly, c.Hook.OptInFile, IsDevBuild, name => File.Exists(Path.Combine(modFolder, name)))))];
+                c.Hook!.DevOnly, c.Hook.OptInFile, devMode, name => File.Exists(Path.Combine(modFolder, name)))))];
 
     /// <summary>How many of <paramref name="candidates"/> are expected to go in: those included, whether or not they
     /// can be created.</summary>
