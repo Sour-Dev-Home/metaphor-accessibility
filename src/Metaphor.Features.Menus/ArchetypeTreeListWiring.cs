@@ -12,7 +12,7 @@ internal static class ArchetypeTreeListWiring
         var settings = context.Settings;
         var list = new ArchetypeTreeList(
             focus, context.Output(CampMenusFeature.ArchetypeTree, CampMenusFeature.ArchetypeTreeList).Through(reader),
-            () => Environment.TickCount64,
+            context.Clock, // the mod's clock, which a replay follows (#1872)
             () => settings.Current is var now && now.IsOn(CampMenusFeature.ArchetypeTree)
                 && now.IsOn(CampMenusFeature.ArchetypeTreeList))
         {

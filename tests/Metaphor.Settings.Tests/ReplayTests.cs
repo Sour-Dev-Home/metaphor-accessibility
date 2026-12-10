@@ -260,14 +260,17 @@ public sealed class ReplayTests
         Modules = () => [new FlagReader(), .. FeatureModules.Create()],
     };
 
-    internal static IReadOnlyList<RecordEntry> Record(Action<ComposedMod> play, bool withFlagReader = false) =>
-        Record((composed, _) => play(composed), withFlagReader);
+    internal static IReadOnlyList<RecordEntry> Record(
+        Action<ComposedMod> play, bool withFlagReader = false, Func<long>? clock = null) =>
+        Record((composed, _) => play(composed), withFlagReader, clock: clock);
 
-    private static IReadOnlyList<RecordEntry> Record(Action<ComposedMod, IRecorder> play, bool withFlagReader = false)
+    private static IReadOnlyList<RecordEntry> Record(
+        Action<ComposedMod, IRecorder> play, bool withFlagReader = false, ReplayOptions? options = null,
+        Func<long>? clock = null)
     {
         var recorder = new RollingRecorder(() => 0, window: null);
         var stoppable = new StoppableAnnouncer(new RecordedAnnouncer(new SilentAnnouncer(), recorder), () => { });
-        var modules = withFlagReader ? FlagReading.Modules() : FeatureModules.Create();
+        var modules = options?.Modules() ?? (withFlagReader ? FlagReading.Modules() : FeatureModules.Create());
         var settings = new SettingsReloader(stoppable, SettingCatalogue.From(modules), _ => { })
         {
             Applied = (how, text) => recorder.Note(RecordKind.Settings, how, text),
@@ -276,7 +279,7 @@ public sealed class ReplayTests
         // The flag flips on each read, so each read is recorded.
         var reads = 0;
         var composed = ModComposition.Compose(
-            modules, FakeReads.Make() with { StoryFlag = _ => ++reads % 2 == 0 }, stoppable, new SilentCuePlayer(), settings, report: null, log: null,
+            modules, FakeReads.Make() with { StoryFlag = _ => ++reads % 2 == 0, Clock = clock ?? (() => 1000) }, stoppable, new SilentCuePlayer(), settings, report: null, log: null,
             modFolder: Path.Combine(Path.GetTempPath(), "metaphor-replay-test-no-such-folder"), recorder: recorder);
         composed.Events.Compiled(new MessageFileCompiled("event/e100.msg", 7, GateFile));
         play(composed, recorder);
@@ -293,10 +296,49 @@ public sealed class ReplayTests
     // On each line shown: says "Looking", reads story flag 5, and says what it read. A failed read is caught and
     // thrown on as another exception, as a feature might.
     // The mod's clock in a replay is the recording's: its value at the clock header plus the entry's time since.
+    // The game's clock steps every 16 ms or so, on its own: a check due every so many milliseconds runs on the frames
+    // the clock says, which the recording's times can't find, so the clock is recorded as a read (#1872; a field check
+    // ran a frame early in a replay and asked for a read the game never made).
+    [Fact]
+    public void TheModsClockIsTheClockTheRecordedRunRead()
+    {
+        var options = new ReplayOptions { Modules = () => [new ClockReader(), .. FeatureModules.Create()] };
+        var now = 7777L;
+        var recording = Record(
+            (composed, _) =>
+            {
+                composed.Events.Shown(new LineShown(0, "0123"));
+                now = 7793;
+                composed.Events.Shown(new LineShown(0, "0123"));
+            },
+            options: options, clock: () => now);
+        Assert.Contains(recording, entry => entry is { Kind: RecordKind.Read, Name: RecordedReads.ClockRead, Value: "7793" });
+
+        var result = Replayer.Run(recording, options);
+
+        Assert.Equal(["Clock 7777", "Clock 7793"], result.Said.Where(line => line.StartsWith("Clock", StringComparison.Ordinal)));
+        Assert.True(DeterminismReport.Of(result).Passed, DeterminismReport.Of(result).Summary);
+    }
+
+    // The line the start-up says as the mod loads isn't the composed mod's: a replay isn't expected to say it.
+    [Fact]
+    public void TheLoadedLineTheStartUpSaysIsNotExpectedOfTheReplay()
+    {
+        var recording = Record(composed => composed.Events.Requested(new LineRequested(0, "MES_a"))).ToList();
+        recording.Insert(1, new(0, RecordKind.Spoken, RecordedAnnouncer.Interrupting, null, "\"" + LoadMessage.Loaded + "\""));
+
+        var result = Replayer.Run(recording);
+
+        Assert.DoesNotContain(LoadMessage.Loaded, result.Recorded);
+        Assert.True(DeterminismReport.Of(result).Passed, DeterminismReport.Of(result).Summary);
+    }
+
+    // A recording made before the clock was read: the mod's clock follows the recording's times from the header.
     [Fact]
     public void TheModsClockFollowsTheRecordingsTime()
     {
         var recording = Record(composed => composed.Events.Shown(new LineShown(0, "0123")))
+            .Where(entry => entry.Name != RecordedReads.ClockRead)
             .Select(entry => entry switch
             {
                 { Kind: RecordKind.Header, Name: RecordedReads.ClockHeader } => entry with { Milliseconds = 0, Value = "5000" },
@@ -313,7 +355,7 @@ public sealed class ReplayTests
     public void WithoutTheClockHeaderAClockReadStopsTheReplay()
     {
         var recording = Record(composed => composed.Events.Shown(new LineShown(0, "0123")))
-            .Where(entry => entry.Name != RecordedReads.ClockHeader).ToList();
+            .Where(entry => entry.Name is not (RecordedReads.ClockHeader or RecordedReads.ClockRead)).ToList();
 
         var result = Replayer.Run(recording, new() { Modules = () => [new ClockReader(), .. FeatureModules.Create()] });
 

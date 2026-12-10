@@ -7,12 +7,19 @@ namespace Metaphor.Features.Menus;
 /// </summary>
 public interface ISaveSlotRows
 {
-    /// <inheritdoc cref="SaveSlotRows.Built"/>
+    /// <inheritdoc cref="SaveSlotRows.Built(ReadOnlySpan{byte})"/>
     void Built(ReadOnlySpan<byte> row);
+
+    /// <inheritdoc cref="SaveSlotRows.Built(SaveSlotRow)"/>
+    void Built(SaveSlotRow row);
 
     /// <inheritdoc cref="SaveSlotRows.Place"/>
     string? Place(int file);
 }
+
+/// <summary>What a save slot's row record says, as <see cref="SaveSlotRows"/> reads it: its save file and the place it
+/// shows, "region: area", or empty for an empty slot. Only this is recorded (#1872), never the record's bytes.</summary>
+public sealed record SaveSlotRow(int File, string Place);
 
 /// <summary>The place each save file's row shows on the save and load lists (#622): the two names the game wrote into
 /// the row's record when it built the list, kept by save file. Safe to call from several threads.</summary>
@@ -42,28 +49,44 @@ public sealed class SaveSlotRows : ISaveSlotRows
     /// </summary>
     public void Built(ReadOnlySpan<byte> row)
     {
+        if (Read(row) is { } read)
+        {
+            Built(read);
+        }
+    }
+
+    /// <summary>A row record as read, <paramref name="row"/>: its file's place is kept, or dropped when empty.</summary>
+    public void Built(SaveSlotRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        lock (gate)
+        {
+            if (row.Place.Length == 0)
+            {
+                places.Remove(row.File);
+            }
+            else
+            {
+                places[row.File] = row.Place;
+            }
+        }
+    }
+
+    /// <summary>What row record <paramref name="row"/> says, or null for a record of another size or file.</summary>
+    public static SaveSlotRow? Read(ReadOnlySpan<byte> row)
+    {
         if (row.Length != RowSize)
         {
-            return;
+            return null;
         }
         var file = BinaryPrimitives.ReadInt32LittleEndian(row[FileOffset..]);
         if (file is < 0 or > MaxFile)
         {
-            return;
+            return null;
         }
         string[] names = [Name(row[FirstNameOffset..]), Name(row[SecondNameOffset..])];
-        var place = row[EmptyOffset] != 0 ? "" : string.Join(": ", names.Where(name => name.Length > 0));
-        lock (gate)
-        {
-            if (place.Length == 0)
-            {
-                places.Remove(file);
-            }
-            else
-            {
-                places[file] = place;
-            }
-        }
+        return new SaveSlotRow(
+            file, row[EmptyOffset] != 0 ? "" : string.Join(": ", names.Where(name => name.Length > 0)));
     }
 
     /// <summary>The place save file <paramref name="file"/>'s row last showed, as "region: area", or null when no row
