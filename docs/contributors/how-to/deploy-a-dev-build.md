@@ -112,7 +112,8 @@ repository, so none is ever committed. `run -OptIn <name>` adds the `opt-in-<nam
   folder`, and the hook isn't counted in `hooks n/m`. With it, the hook still goes through the build check and signature
   scan, and counts as expected like any other. Use it for one short, separate run.
 - `opt-in-ui-text-panes.txt`: the same, for the listener on the UI text pane's draw (#93), which runs every frame and
-  logs drawn text (`docs/raw-sources/ui-focus-candidates-2026-11-16.md`).
+  logs drawn text (`docs/raw-sources/ui-focus-candidates-2026-11-16.md`). In dev mode it also records each pane's text,
+  for `Metaphor.Replay diff` (#1916, [ADR 0035](../../adr/0035-dev-mode-recordings-at-the-composition-boundary.md)).
 - `opt-in-tutorial-window.txt`: turns on the log of the tutorial pop-up's update (#118), which runs every frame while a
   pop-up exists. The hook itself is always in, since it speaks the pop-up; the file adds a `tutorial window` record
   each time the window or its object changes, with what each points to
