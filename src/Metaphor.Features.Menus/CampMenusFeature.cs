@@ -95,9 +95,10 @@ public enum CampMenusFeature
     /// <summary>The Archetype Tree's needed ranks, MAG cost and affinities on the details key (#160, #933), while tested.
     /// </summary>
     [SettingKey("speech", "archetypeTreeValues", "Archetype Tree ranks, MAG and affinities", Testing = true, Order = 1101,
-        Description = "On the Archetype Tree, the details key (F3, or R3 on the pad) says the rank each needed " +
-        "archetype must reach and, if it isn't studied, the MAG it costs (\"8000 MAG\"), then the archetype's " +
-        "affinities (\"weak to Fire, resists Wind\"). Needs `archetypeTree`.")]
+        Description = "On the Archetype Tree, the details key (F3, or R3 on the pad) says each archetype it needs " +
+        "and the rank that one must reach and, if it isn't studied, the MAG it costs as the screen shows it, " +
+        "discounts included (\"6900 MAG\"), then the archetype's affinities (\"weak to Fire, resists Wind\"). Needs " +
+        "`archetypeTree`.")]
     ArchetypeTreeValues,
 
     /// <summary>The Archetype Tree's list (#1728): the travel map list's keys step the tree's cursor from archetype to

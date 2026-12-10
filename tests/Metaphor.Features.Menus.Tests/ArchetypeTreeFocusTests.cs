@@ -189,7 +189,8 @@ public sealed class ArchetypeTreeFocusTests
         Assert.Equal("Requires, Hacker", focus.Details(PickFocus));
     }
 
-    // Class IDs are ClassName positions from 1: Hacker 2, Brute 4. Brute needs Hacker at rank 20 and is weak to Fire.
+    // Class IDs are ClassName positions from 1: Seeker 1, Hacker 2, Brute 4. Brute needs Hacker at rank 20 and Seeker
+    // at 10, costs 8000 before discounts and is weak to Fire.
     private sealed class FakeTables : IArchetypeTables
     {
         public IReadOnlyList<AffinityEntry>? Affinities(int classId) => classId switch
@@ -200,7 +201,13 @@ public sealed class ArchetypeTreeFocusTests
             _ => null,
         };
 
-        public int? NeededRank(int classId, int prerequisite) => (classId, prerequisite) is (4, 2) ? 20 : null;
+        public int? NeededRank(int classId, int prerequisite) =>
+            Prerequisites(classId).FirstOrDefault(need => need.ClassId == prerequisite) is { ClassId: > 0 } found
+                ? found.Rank
+                : null;
+
+        public IReadOnlyList<ArchetypePrerequisite> Prerequisites(int classId) =>
+            classId == 4 ? [new(2, 20), new(1, 10)] : [];
 
         public int? StudyCost(int classId) => classId == 4 ? 8000 : null;
     }
@@ -220,7 +227,63 @@ public sealed class ArchetypeTreeFocusTests
         values = true;
         FocusBruteNeedingHacker();
 
-        Assert.Equal("Requires, Hacker rank 20, 8000 MAG, weak to Fire, resists Dark", focus.Details(PickFocus));
+        Assert.Equal("Requires, Hacker rank 20, Seeker rank 10, 8000 MAG before discounts, weak to Fire, resists Dark",
+            focus.Details(PickFocus));
+    }
+
+    // #933 by ear: Pugilist and Magic Knight said "Study Requirements, <MAG>" with no archetype, since the tree fetched
+    // none of their names; the study record lists them all.
+    [Fact]
+    public void WithValuesOnEveryNeededArchetypeIsSaidThoughTheTreeFetchedNone()
+    {
+        values = true;
+        OpenPick();
+        Node(Brute);
+        messages.Resolved(new SerialResolved(Requirement, 6));
+
+        Assert.Equal("Requires, Hacker rank 20, Seeker rank 10, 8000 MAG before discounts, weak to Fire, resists Dark",
+            focus.Details(PickFocus));
+    }
+
+    // #933 by ear: the screen showed 6900 MAG for Pugilist, the mod the table's 9200; a follower's ability lowers it.
+    [Fact]
+    public void TheGamesOwnCostIsSaidOverTheTables()
+    {
+        values = true;
+        FocusBruteNeedingHacker();
+        focus.GameCost(4, 6000);
+
+        Assert.Equal("Requires, Hacker rank 20, Seeker rank 10, 6000 MAG, weak to Fire, resists Dark", focus.Details(PickFocus));
+    }
+
+    [Fact]
+    public void AGameCostForAnotherArchetypeIsNotSaid()
+    {
+        values = true;
+        focus.GameCost(2, 6000);
+        FocusBruteNeedingHacker();
+
+        Assert.Contains("8000 MAG before discounts", focus.Details(PickFocus), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AGameCostOfNothingSaysNoMag()
+    {
+        values = true;
+        FocusBruteNeedingHacker();
+        focus.GameCost(4, 0);
+
+        Assert.DoesNotContain("MAG", focus.Details(PickFocus), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheListAsksForTheGamesCostOnlyWhileTheDetailsSayValues()
+    {
+        Assert.False(focus.WantsCost);
+        values = true;
+        Assert.True(focus.WantsCost);
+        on = false;
+        Assert.False(focus.WantsCost);
     }
 
     // #933: the tree shows "MAG needed" beside the requirements; ACADEMIA.bin's record gives the amount.
@@ -231,7 +294,8 @@ public sealed class ArchetypeTreeFocusTests
         OpenPick();
         Node(Brute);
 
-        Assert.Equal("8000 MAG, weak to Fire, resists Dark", focus.Details(PickFocus));
+        Assert.Equal("Hacker rank 20, Seeker rank 10, 8000 MAG before discounts, weak to Fire, resists Dark",
+            focus.Details(PickFocus));
     }
 
     [Fact]

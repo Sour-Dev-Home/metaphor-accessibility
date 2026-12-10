@@ -15,10 +15,17 @@ public interface IArchetypeTables
     /// needs, or null when it isn't one of its prerequisites or unknown.</summary>
     int? NeededRank(int classId, int prerequisite);
 
+    /// <summary>Each archetype studying class <paramref name="classId"/> needs, with its rank, in its record's order;
+    /// empty when it needs none or is unknown.</summary>
+    IReadOnlyList<ArchetypePrerequisite> Prerequisites(int classId);
+
     /// <summary>The MAG studying class <paramref name="classId"/> costs, or null when it has no record, its cost is 0
     /// or it is unknown.</summary>
     int? StudyCost(int classId);
 }
+
+/// <summary>An archetype a study needs, by class ID, and the rank it needs.</summary>
+public readonly record struct ArchetypePrerequisite(int ClassId, int Rank);
 
 /// <summary>The archetype tables from the game's archive, on build 548ddc95… (Steam 18330018)
 /// (docs/findings/archetype-affinities-and-study-prerequisites-tables.md): <c>ClassAffinity.TBL</c>, a <c>0x26</c>-byte
@@ -46,16 +53,16 @@ public sealed class ArchetypeTables : IArchetypeTables
     private const int Entries = 19;
     private const int StudyCountAt = 0x8;
     private const int StudyRecordsAt = 0x10;
-    private const int Prerequisites = 3;
+    private const int PrerequisitePairs = 3;
     private const int PrerequisitesAt = 0x4;
     private const int CostAt = 0x10;
     private static readonly byte[] StudyMagic = "ACADEM"u8.ToArray();
 
     private readonly AffinityEntry[][] affinities;
-    private readonly Dictionary<int, Dictionary<int, int>> needs;
+    private readonly Dictionary<int, ArchetypePrerequisite[]> needs;
     private readonly Dictionary<int, int> costs;
 
-    private ArchetypeTables(AffinityEntry[][] affinities, Dictionary<int, Dictionary<int, int>> needs,
+    private ArchetypeTables(AffinityEntry[][] affinities, Dictionary<int, ArchetypePrerequisite[]> needs,
         Dictionary<int, int> costs)
     {
         this.affinities = affinities;
@@ -69,7 +76,13 @@ public sealed class ArchetypeTables : IArchetypeTables
 
     /// <inheritdoc/>
     public int? NeededRank(int classId, int prerequisite) =>
-        needs.TryGetValue(classId, out var ranks) && ranks.TryGetValue(prerequisite, out var rank) ? rank : null;
+        Prerequisites(classId).FirstOrDefault(need => need.ClassId == prerequisite) is { ClassId: > 0 } found
+            ? found.Rank
+            : null;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<ArchetypePrerequisite> Prerequisites(int classId) =>
+        needs.TryGetValue(classId, out var ranks) ? ranks : [];
 
     /// <inheritdoc/>
     public int? StudyCost(int classId) => costs.TryGetValue(classId, out var cost) ? cost : null;
@@ -101,7 +114,7 @@ public sealed class ArchetypeTables : IArchetypeTables
                 rows[row][entry] = new AffinityEntry(bytes[2 * entry], (AffinityFlags)bytes[(2 * entry) + 1]);
             }
         }
-        var needs = new Dictionary<int, Dictionary<int, int>>();
+        var needs = new Dictionary<int, ArchetypePrerequisite[]>();
         var costs = new Dictionary<int, int>();
         for (var at = 0; at < count; at++)
         {
@@ -111,17 +124,17 @@ public sealed class ArchetypeTables : IArchetypeTables
             {
                 continue;
             }
-            var ranks = new Dictionary<int, int>();
-            for (var pair = 0; pair < Prerequisites; pair++)
+            var ranks = new List<ArchetypePrerequisite>(PrerequisitePairs);
+            for (var pair = 0; pair < PrerequisitePairs; pair++)
             {
                 var prerequisite = BinaryPrimitives.ReadUInt16LittleEndian(record[(PrerequisitesAt + (pair * 4))..]);
                 var rank = BinaryPrimitives.ReadUInt16LittleEndian(record[(PrerequisitesAt + (pair * 4) + 2)..]);
-                if (prerequisite != 0)
+                if (prerequisite != 0 && !ranks.Exists(need => need.ClassId == prerequisite))
                 {
-                    ranks[prerequisite] = rank;
+                    ranks.Add(new ArchetypePrerequisite(prerequisite, rank));
                 }
             }
-            needs[classId] = ranks;
+            needs[classId] = [.. ranks];
             var cost = BinaryPrimitives.ReadUInt32LittleEndian(record[CostAt..]);
             if (cost is > 0 and <= int.MaxValue)
             {
