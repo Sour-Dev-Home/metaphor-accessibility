@@ -89,7 +89,7 @@
         {"name": "collision_000", "function": null, "kind": null, "requires": null, "done": null, "at": [12.7, 0.0, -659.4], "size": [200.0, 200.0, 200.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_001", "function": "Col_KitchenStop01", "kind": 1, "requires": null, "done": null, "at": [347.0, 0.0, 1511.9], "size": [365.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_002", "function": "Col_KitchenStop02", "kind": 1, "requires": null, "done": null, "at": [-363.4, 0.0, 1510.2], "size": [731.0, 100.0, 100.0], "turn": 0.0, "area": 0, "to": null},
-        {"name": "collision_003", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [3.3, 0.0, 1339.6], "size": [304.0, 365.0, 100.0], "turn": 0.0, "area": 23, "to": null}
+        {"name": "collision_003", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [3.3, 0.0, 1339.6], "size": [273.6, 328.5, 90.0], "turn": 0.0, "area": 23, "to": null}
       ],
       "arrivals": [
         {"index": 0, "at": [16.3, 0.0, -586.6], "area": 0},

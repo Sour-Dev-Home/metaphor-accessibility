@@ -17,7 +17,12 @@ public sealed class FieldGeometryTests
     private const float Cell = 10;
 
     // A layout file of the shared shape: magic, version, date, count, then 0xa0-byte records.
-    internal static byte[] Layout(string magic, params (string Name, Vector3 At, float Turn, Vector3 Size)[] records)
+    internal static byte[] Layout(string magic, params (string Name, Vector3 At, float Turn, Vector3 Size)[] records) =>
+        ScaledLayout(magic, [.. records.Select(r => (r.Name, r.At, r.Turn, Vector3.One, r.Size))]);
+
+    // The same, with each record's scale at +0x5c.
+    internal static byte[] ScaledLayout(string magic,
+        params (string Name, Vector3 At, float Turn, Vector3 Scale, Vector3 Size)[] records)
     {
         var bytes = new byte[0x10 + (records.Length * LayoutRecords.RecordSize)];
         Encoding.ASCII.GetBytes(magic + "\0").CopyTo(bytes, 0);
@@ -29,7 +34,7 @@ public sealed class FieldGeometryTests
             Encoding.ASCII.GetBytes(records[i].Name).CopyTo(bytes, at + 4);
             Vec(bytes, at + 0x44, records[i].At);
             Vec(bytes, at + 0x50, new(0, records[i].Turn, 0));
-            Vec(bytes, at + 0x5c, Vector3.One);
+            Vec(bytes, at + 0x5c, records[i].Scale);
             Vec(bytes, at + 0x68, records[i].Size);
         }
         return bytes;
@@ -255,6 +260,24 @@ public sealed class FieldGeometryTests
         Assert.Equal(0, Assert.Single(field.Arrivals).Area);
         Assert.Equal(new Destination(7, 0, null, null), Assert.Single(field.Doors).To);
         Assert.True(Assert.Single(field.Gaps).Crossable);
+    }
+
+    [Fact]
+    public void AVolumesSizeIsItsRecordsSizeTimesItsScale()
+    {
+        // #1871: f_0001_003's collision_e02_002_002m holds size 130,130,100 and scale 10,10,10; the game set its flag
+        // 650 units from the centre (docs/findings/field-hit-volume-scale.md).
+        var files = new Dictionary<string, byte[]>
+        {
+            [FieldExits.HitPath(1, 3)] = ScaledLayout("COL",
+                ("collision_e02_002_002m", new(-20396.3f, 32.7f, 37307.7f), 45, new(10, 10, 10), new(130, 130, 100)),
+                ("collision_action_006", Vector3.Zero, 0, new(1.5f, 2, 3), new(100, 200, 100))),
+        };
+
+        var field = FieldGeometryBuilder.Build(1, 3, path => files.GetValueOrDefault(path), maps: null);
+
+        Assert.Equal(new Vector3(1300, 1300, 1000), field.Volumes[0].Size);
+        Assert.Equal(new Vector3(150, 400, 300), field.Volumes[1].Size);
     }
 
     [Fact]

@@ -943,7 +943,7 @@
         {"name": "collision_010", "function": "Col_Hotel1", "kind": 2, "requires": "0x11b4", "done": "0x11ba", "at": [18748.0, -1401.6, 27993.0], "size": [500.0, 393.0, 100.0], "turn": 0.0, "area": 2, "to": null},
         {"name": "collision_011", "function": "Col_Hotel2", "kind": 2, "requires": "0x11b4", "done": "0x11ba", "at": [19059.1, -1401.6, 30665.0], "size": [487.0, 334.0, 100.0], "turn": 0.0, "area": 2, "to": null},
         {"name": "collision_012", "function": "Col_Hotel3", "kind": 2, "requires": "0x11b4", "done": "0x11ba", "at": [17120.2, -1396.9, 31928.5], "size": [365.0, 522.0, 100.0], "turn": 0.0, "area": 2, "to": null},
-        {"name": "collision_013", "function": "Col_Fountain", "kind": 2, "requires": null, "done": null, "at": [17790.8, -1420.0, 29776.6], "size": [2499.0, 2316.0, 600.0], "turn": 0.0, "area": 2, "to": null},
+        {"name": "collision_013", "function": "Col_Fountain", "kind": 2, "requires": null, "done": null, "at": [17790.8, -1420.0, 29776.6], "size": [1249.5, 1158.0, 300.0], "turn": 0.0, "area": 2, "to": null},
         {"name": "collision_poster1", "function": "Col_Poster1", "kind": 2, "requires": "0x11ad", "done": null, "at": [17263.6, -1401.6, 27075.9], "size": [180.0, 160.0, 100.0], "turn": 50.0, "area": 2, "to": null},
         {"name": "collision_poster2", "function": "Col_Poster2", "kind": 2, "requires": "0x11ad", "done": null, "at": [11326.5, -2085.3, 35609.8], "size": [400.0, 150.0, 100.0], "turn": 0.0, "area": 2, "to": null},
         {"name": "collision_014", "function": "Col_Watashi_01", "kind": 2, "requires": null, "done": null, "at": [8894.0, -1698.7, 30026.0], "size": [900.0, 650.0, 200.0], "turn": 0.0, "area": 7, "to": null},
