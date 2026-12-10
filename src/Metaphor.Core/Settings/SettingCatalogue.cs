@@ -75,7 +75,7 @@ public sealed class SettingCatalogue
             throw new ArgumentException($"two settings share the key {shared.Key}", nameof(choices));
         }
         return new(
-            [.. keyed.OrderBy(pair => pair.Key.Order).Select(pair => pair.Feature)], limits,
+            [.. keyed.OrderBy(pair => pair.Key.Order).ThenBy(pair => pair.Key.Path, StringComparer.Ordinal).Select(pair => pair.Feature)], limits,
             [.. choices.OrderBy(choice => choice.Order)]);
     }
 }

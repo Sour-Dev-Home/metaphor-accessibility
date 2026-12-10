@@ -64,7 +64,9 @@ it passes.
 Every feature can be turned off ([architecture rule 18](../../coding-standards.md#architecture-rules)):
 
 1. Add a member to the project's feature enum, `MenusFeature`, with a `[SettingKey]` naming its key, label, `Order`
-   and description. A new feature also gets `Testing = true`, which keeps it off until a by-ear check
+   and description. `Order` places the row on the settings page (smallest first); it needn't be unique, since equal
+   values list by key. Take the next free number after the highest on main, and don't renumber others' rows, so a
+   parallel PR's clash costs nothing. A new feature also gets `Testing = true`, which keeps it off until a by-ear check
    ([why](../../agents/workflow.md#a-feature-that-needs-a-by-ear-check)).
 2. Mark the class `[FeatureSetting<MenusFeature>(MenusFeature.AutosaveNotice)]`.
 3. Add its line to `tests/Metaphor.Settings.Tests/Snapshots/Metaphor.Features.Menus.txt`; the snapshot test's failure

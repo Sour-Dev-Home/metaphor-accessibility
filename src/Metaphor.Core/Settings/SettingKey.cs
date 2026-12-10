@@ -19,7 +19,8 @@ public sealed class SettingKeyAttribute(string group, string name, string spoken
     public string Description { get; init; } = "";
 
     /// <summary>Where the setting's row sits among the features' rows, smallest first; also the order a reload says
-    /// changed settings in. Unique across every feature project.</summary>
+    /// changed settings in. Need not be unique: equal values list by key (<c>group.name</c>), so two parallel pull
+    /// requests that pick the same number can't clash on main.</summary>
     public int Order { get; init; }
 
     public string Group { get; } = group;

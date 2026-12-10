@@ -168,7 +168,11 @@ check "no changed test: passes at once, no run" eval '[ "$code" -eq 0 ] && has "
 
 spin
 repeat
+before=$failed
 check "a stable test passes all 20 runs" eval '[ "$code" -eq 0 ] && has "passed 20 of 20 runs" && [ "$calls" -eq 20 ]'
+# This one has failed once on a loaded CI runner and not been reproduced (60 copies on one core); print what it saw, so
+# the next occurrence names its cause.
+[ "$failed" -eq "$before" ] || printf '  exit %s, %s stand-in calls, output:\n%s\n' "$code" "$calls" "$out"
 out="$(cat "$WORK/calls/1/args")"
 check "the run filters by category, leaves quarantined tests out and names the test" \
   has "(Category=Unit)&Category!=Flaky&(FullyQualifiedName~WidgetTests.Spins)"
