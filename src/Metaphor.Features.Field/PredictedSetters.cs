@@ -33,7 +33,7 @@ public sealed class PredictedSetters
     public IReadOnlyList<StoryRow> Rows { get; }
 
     /// <summary>Every flag the file names: each row's own flag, the flag that ends it, and the flags its setters
-    /// need.</summary>
+    /// need, and the file's <c>alsoSet</c> flags.</summary>
     public IReadOnlySet<int> Watched { get; }
 
     /// <summary>The row <paramref name="flag"/> ends and its setters, or null when it ends none. A flag that ends two
@@ -79,7 +79,8 @@ public sealed class PredictedSetters
                 throw ObjectiveData.Refused(FileName, "must hold one object with rows, a list");
             }
             var ends = new Dictionary<int, (int, IReadOnlyList<PredictedSetter>)>();
-            var watched = new HashSet<int>();
+            // The flags the events that set a row's flag set beside it (a door's 0x2b2a), the file's "alsoSet".
+            var watched = new HashSet<int>(Flags(root, "alsoSet"));
             var storyRows = new List<StoryRow>();
             foreach (var row in rows.EnumerateArray())
             {

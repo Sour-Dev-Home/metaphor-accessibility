@@ -104,10 +104,23 @@
       "metaphor.core": {
         "type": "Project"
       },
+      "metaphor.features.battle": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Core": "[1.0.0, )"
+        }
+      },
       "metaphor.features.menus": {
         "type": "Project",
         "dependencies": {
           "Metaphor.Core": "[1.0.0, )"
+        }
+      },
+      "metaphor.screencensus": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Features.Battle": "[1.0.0, )",
+          "Metaphor.Features.Menus": "[1.0.0, )"
         }
       }
     }

@@ -1,8 +1,9 @@
 # shellcheck shell=bash
 # check.sh's repository rules (ADR 0013): the file listing and the file scan, which fast, pre-commit, rules and full
 # run, and, for rules and full, the findings' functions blocks' sources (functions_block_check):
-# personal information (general and private patterns), game content (folders, extensions, size and known hashes)
-# and the raw-source and finding headers. Sourced by scripts/check.sh only; it uses report and die from report.sh.
+# personal information (general and private patterns), game content (folders, extensions, size and known hashes),
+# merge conflict markers, and the raw-source and finding headers. Sourced by scripts/check.sh only; it uses report and
+# die from report.sh.
 #
 # Run globals: list_entries reads `stage` and `tmp`, and sets `scan_scope`, which main resets; scan_files reads `stage`,
 # `tmp`, `root` and `scan_scope`; report updates `failures`. Reads GITHUB_ACTIONS, METAPHOR_SCAN_ALL, PII_PATTERNS,
@@ -138,7 +139,7 @@ scan_lines() {
     [ -n "$skip" ] && [[ "${text,,}" =~ $skip ]] && continue
     [ "$n:$number" = "$last" ] && continue
     last="$n:$number"
-    found_in[n]+="personal information: ${paths[n]}:$number: $reason"$'\n'
+    found_in[n]+="${scan_kind:-personal information}: ${paths[n]}:$number: $reason"$'\n'
   done < "$tmp/matches"
 }
 
@@ -204,7 +205,7 @@ scan_files() {
   read_private_patterns
   for hash in $known_hashes; do known[$hash]=1; done
   paths=() ids=() sizes=() notes=()
-  found_hash=() found_user=() found_email=() found_name=() found_private=() has_source=() has_saved=() has_build=()
+  found_conflict=() found_hash=() found_user=() found_email=() found_name=() found_private=() has_source=() has_saved=() has_build=()
   has_sha=()
   while IFS= read -r -d '' entry; do
     meta="${entry%%$'\t'*}" # "<mode> <blob> <stage>"
@@ -279,6 +280,9 @@ scan_files() {
       header_has has_sha "Game build" '[0-9a-f]{64}([^0-9a-f]|$)'
     fi
 
+    # Merge conflict markers (#1915 merged some): a line starting "<<<<<<< " or ">>>>>>> " (or the bare 7 characters).
+    # A lone "=======" is not checked: it is also a Markdown heading underline.
+    scan_kind="merge conflict" scan_lines found_conflict "conflict marker left in the file" "" -E '^(<<<<<<<|>>>>>>>)( |$)'
     scan_lines found_user "local user path" "" -E "$user_path_re"
     scan_lines found_email "email address" "$not_email_re" -iE "$email_re"
     if [ -s "$tmp/private" ]; then
@@ -332,6 +336,7 @@ scan_files() {
       docs/findings/*) report "finding: $path: not a .md file" ;;
     esac
 
+    emit "${found_conflict[i]:-}"
     emit "${found_user[i]:-}"
     # A third-party licence notice ships verbatim, its author's email included (ADR 0005), so only the generic email
     # rule skips it. The user-path and private-pattern rules still apply, so the maintainer's own details are caught.

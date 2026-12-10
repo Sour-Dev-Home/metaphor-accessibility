@@ -152,6 +152,28 @@ public sealed class FieldTrailTests : IDisposable
         Assert.Equal(5, line.GetProperty("x").GetDouble());
     }
 
+    // #1870: the title menu has no map, so its line and the next one carry none, not the game left.
+    [Fact]
+    public void TheTitleScreenForgetsTheMapAndTheNextSpotStartsAfresh()
+    {
+        At(5, 6);
+        trail.Heard(new PlaythroughEvent("screen", "TitleChoice@ope@ui@app"));
+        now += 10;
+        trail.Poll();
+
+        var title = Lines()[^1];
+        Assert.Equal("screen", title.GetProperty("why").GetString());
+        Assert.Equal(JsonValueKind.Null, title.GetProperty("map").ValueKind);
+        Assert.Equal(JsonValueKind.Null, title.GetProperty("field").ValueKind);
+
+        field.Map = null;
+        trail.Heard(new PlaythroughEvent("evt", "e00_002_001"));
+        now += 10;
+        trail.Poll();
+
+        Assert.Equal(JsonValueKind.Null, Lines()[^1].GetProperty("field").ValueKind);
+    }
+
     [Fact]
     public void NothingIsSampledOutOfFreeRoamOrBetweenSamples()
     {

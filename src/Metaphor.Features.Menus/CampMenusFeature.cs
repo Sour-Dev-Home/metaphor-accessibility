@@ -95,9 +95,10 @@ public enum CampMenusFeature
     /// <summary>The Archetype Tree's needed ranks, MAG cost and affinities on the details key (#160, #933), while tested.
     /// </summary>
     [SettingKey("speech", "archetypeTreeValues", "Archetype Tree ranks, MAG and affinities", Testing = true, Order = 1101,
-        Description = "On the Archetype Tree, the details key (F3, or R3 on the pad) says the rank each needed " +
-        "archetype must reach and, if it isn't studied, the MAG it costs (\"8000 MAG\"), then the archetype's " +
-        "affinities (\"weak to Fire, resists Wind\"). Needs `archetypeTree`.")]
+        Description = "On the Archetype Tree, the details key (F3, or R3 on the pad) says each archetype it needs " +
+        "and the rank that one must reach and, if it isn't studied, the MAG it costs as the screen shows it, " +
+        "discounts included (\"6900 MAG\"), then the archetype's affinities (\"weak to Fire, resists Wind\"). Needs " +
+        "`archetypeTree`.")]
     ArchetypeTreeValues,
 
     /// <summary>The Archetype Tree's list (#1728): the travel map list's keys step the tree's cursor from archetype to
@@ -167,6 +168,13 @@ public enum CampMenusFeature
         "battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the " +
         "Archetype, Inherited or Synthesis tab, and a skill's description on the details key (F3, or R3 on the pad).")]
     NewSkillView,
+
+    /// <summary>The archetype an open details view switches to, as battle's archetype change may (#1917's census),
+    /// while tested.</summary>
+    [SettingKey("speech", "archetypeSwitch", "Archetype switch", Testing = true, Order = 1102, Description =
+        "In an archetype's skill list, such as the one Archetype opens in a battle, says the archetype's name when " +
+        "the list moves to another archetype.")]
+    ArchetypeSwitch,
 
     /// <summary>The Party, Status and Tactics screens' focus (#218, #1101, #1103).</summary>
     [SettingKey("speech", "partyMenu", "Party menu", Order = 1116, Description = "The Party " +

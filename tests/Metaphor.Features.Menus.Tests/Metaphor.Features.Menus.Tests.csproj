@@ -27,6 +27,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Metaphor.Features.Menus\Metaphor.Features.Menus.csproj" />
+    <!-- The screen census (#1917): its page is checked against the mod here. -->
+    <ProjectReference Include="..\..\tools\Metaphor.ScreenCensus\Metaphor.ScreenCensus.csproj" />
   </ItemGroup>
 
 </Project>
