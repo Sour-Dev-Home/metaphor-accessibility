@@ -89,6 +89,15 @@ public enum BattleFeature
         "Needs `battleEnemyKeys` or `battleEnemyLooks`.")]
     BattleEnemyConditions,
 
+    /// <summary>A buff, debuff or ailment wearing off by itself (#164, <see cref="WearOffLines"/>), for party members
+    /// and enemies, one line per burst in place of the game's nameless banners. Testing: the timing is checked by ear.
+    /// </summary>
+    [SettingKey("speech", "battleWearOffs", "Wearing off", Testing = true, Order = 1027,
+        Description = "When a buff, debuff or ailment runs out at the start of a unit's turn, says who lost what in one " +
+        "line, \"Wore off: Strohl attack up; Second enemy, Poison\", instead of the game's banners, which name no " +
+        "one. Needs `battleBanners`.")]
+    BattleWearOffs,
+
     /// <summary>The enemy HP keys starting from the enemy the target cursor is on (#253), read through the cursor's
     /// vtable slot.</summary>
     [SettingKey("speech", "battleEnemyTarget", "Targeted enemy first", Order = 1033,
