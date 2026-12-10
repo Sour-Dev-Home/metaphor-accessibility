@@ -36,10 +36,10 @@ public sealed record StoryRow(int Row, int Starts, int EndedBy, int? Later, IRea
 }
 
 /// <summary>An event of <c>story-triggers.json</c> (#1870): on a field's volume, door or entry, while its flags allow,
-/// it sets flags.</summary>
+/// it sets flags. <paramref name="Step"/> is the story step flag it fires before, or null.</summary>
 public sealed record StoryTriggerRecord(
     string Field, string Kind, string? Function, IReadOnlyList<int> Needs, IReadOnlyList<int> NeedsOff,
-    IReadOnlyList<int> Sets);
+    IReadOnlyList<int> Sets, int? Step = null);
 
 /// <summary>Reads #1870's story data: <c>data/objectives/row-setters.json</c> (format 1, game build 548ddc95…) and
 /// <c>story-triggers.json</c>.</summary>
@@ -71,7 +71,8 @@ public static class StoryData
             .Where(trigger => Text(trigger, "field") is not null)
             .Select(trigger => new StoryTriggerRecord(
                 Text(trigger, "field")!, Text(trigger, "kind") ?? "", Text(trigger, "function"),
-                Flags(trigger, "needs"), Flags(trigger, "needsOff"), Flags(trigger, "sets")))];
+                Flags(trigger, "needs"), Flags(trigger, "needsOff"), Flags(trigger, "sets"),
+                trigger.TryGetProperty("step", out var step) && step.ValueKind == JsonValueKind.String ? Flag(step) : null))];
     }
 
     private static int Flag(JsonElement value) =>
@@ -92,7 +93,8 @@ public static class StoryData
 }
 
 /// <summary>#1870's story data as a virtual walk's <see cref="IFlagGraph"/> (#1871), for a walk of one chapter 1 row:
-/// it starts with every row's flag up to that row set and the chosen event's needs, and applies the row setters'
+/// it starts with every step flag below that row's end set, the flags earlier story triggers set and the chosen
+/// event's needs, and applies the row setters'
 /// events (each sets its row's <see cref="StoryRow.Target"/>) and the story triggers' (each sets its flags), matched by
 /// field and thing while their needed flags are set and their unwanted ones clear.</summary>
 public sealed class StoryFlagGraph : IFlagGraph
@@ -116,7 +118,20 @@ public sealed class StoryFlagGraph : IFlagGraph
         this.triggers = triggers;
         this.fieldOf = fieldOf;
         this.functionOf = functionOf;
-        var start = new HashSet<int>(rows.Where(earlier => earlier.Row <= row.Row).Select(earlier => earlier.Starts));
+        // Chapter 1's step flags are taken as set in numeric order, so every one below the row's end is set, not only
+        // the rows' own: an exit an earlier step closed stays closed. That is mostly the story order
+        // (docs/findings/story-order-from-scripts-static.md); a few late ones are set out of it (0x1188, 0x1189 and
+        // 0x118c before 0x1187), [NEEDS VERIFICATION] whether that matters to a walk. The steps within the row count
+        // as passed on the way to its target map. So are the flags of the story triggers that fire before that step (a
+        // dungeon row's flag, an event's done flag), except the setter's own event's.
+        var first = rows.Prepend(row).Min(earlier => earlier.Starts);
+        var last = rows.Prepend(row).Max(later => Math.Max(later.EndedBy, later.Target));
+        var start = new HashSet<int>(Enumerable.Range(first, Math.Max(0, row.EndedBy - first)));
+        start.UnionWith(rows.Where(earlier => earlier.Row <= row.Row).Select(earlier => earlier.Starts));
+        start.UnionWith(triggers
+            .Where(record => record.Step < row.EndedBy && !record.Sets.Contains(row.EndedBy) && !record.Sets.Contains(row.Target))
+            .SelectMany(record => record.Sets)
+            .Where(flag => flag < row.EndedBy || flag > last));
         start.UnionWith(setter?.Needs ?? []);
         start.ExceptWith(setter?.NeedsOff ?? []);
         start.Remove(row.EndedBy);

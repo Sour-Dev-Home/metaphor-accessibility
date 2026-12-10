@@ -301,6 +301,44 @@ public sealed class PathFinderTests
         Assert.Contains("goal=0:7,", plan.Detail, StringComparison.Ordinal);
     }
 
+    // #1871: on f_0001_002 (row 9, game build 548ddc95) the inn's marker lies inside the building, past any goal
+    // radius, and the straight line to it runs over roofs (islands) up to a wall beside the player: the edge goal
+    // snapped there, 8,000 units short, while the street round the wall leads to within 1,300 of it. Here the line from
+    // the target runs over an island (tile 1, rows 6 and 7) to the player's row; the player's area reaches nearer the
+    // target round the island, along tile 1's lower rows.
+    [Fact]
+    public void ATargetPastTheEdgeGetsThePlayersAreasCellNearestIt()
+    {
+        var island = Open(1);
+        for (var x = 0; x < Size; x++)
+        {
+            island = island.Blocked(x, 5);
+        }
+        island = island.Blocked(0, 6).Blocked(0, 7);
+
+        var plan = Planner(Graph(Open(), island)).Plan(12, new(15, 0, 75), new(300, 0, 75));
+
+        Assert.Equal(RouteOutcome.Found, plan.Outcome);
+        Assert.True(plan.Detail.Contains("goal=1:15,4", StringComparison.Ordinal), plan.Detail);
+    }
+
+    // The nearest cell of the player's own area isn't taken from a start island: that would leave the player on it.
+    [Fact]
+    public void AStartOnAnIslandStillLeavesItForATargetPastTheEdge()
+    {
+        var layer = Open();
+        foreach (var (x, y) in new[] { (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2) })
+        {
+            layer = layer.Blocked(x, y);
+        }
+
+        var plan = Planner(Graph(layer)).Plan(12, new(15, 0, 15), new(600, 0, 15));
+
+        // On this small mesh the main area counts as an island too, so the line walk finds no goal either; on a real
+        // map's main area (past NavGaps.MaxBridgeArea cells) it does.
+        Assert.False(plan.Detail.Contains("goal=0:1,1", StringComparison.Ordinal), plan.Detail);
+    }
+
     [Fact]
     public void AMapWithNoFileHasNoNavMesh()
     {
