@@ -19,6 +19,7 @@ internal sealed record CampScreens(
     SettingsHelp SettingsHelp,
     ArchetypeTreeFocus ArchetypeTree,
     LevelUpFocus LevelUp,
+    StatusPointsFocus StatusPoints,
     EquipmentFocus Equipment,
     SkillFocus Skill,
     PartyFocus Party,
@@ -144,6 +145,16 @@ internal static class CampScreensWiring
             MemberName = context.Names.Character,
         };
         screens.Observe(levelUp);
+        // The Status menu's own point screen: the same fields, with the values now from the party's base stats, while
+        // tested (#1917's census). Unit n is character n (docs/findings/menu-values-party-unit-static.md).
+        var statusPoints = new StatusPointsFocus(
+            serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.StatusPoints))
+        {
+            ProtagonistName = Protagonist,
+            MemberName = context.Names.Character,
+            BaseStats = character => context.BattleParty.Member(character)?.Stats,
+        };
+        screens.Observe(statusPoints);
         context.Cursors.Observe(shopFocus);
         // A purchase's or sale's total and the money left (#197), while tested, from the purse; after the shop's rows,
         // so the queued line follows the row the list says.
@@ -194,6 +205,14 @@ internal static class CampScreensWiring
         };
         screens.Observe(equipmentFocus);
         events.ObserveSerials(equipmentFocus);
+        // The archetype list's rows by class ID, with the character's rank in each, while tested (#1917's census); off,
+        // its name and positions through the menus' speech.
+        screens.Observe(new EquipArchetypeFocus(serials, menuSpeech, cleaner,
+            () => settings.Current.IsOn(CampMenusFeature.EquipmentMenu)
+                && settings.Current.IsOn(CampMenusFeature.EquipmentArchetypes))
+        {
+            Units = context.Find<IUnitArchetypes>(),
+        });
         context.Cursors.Observe(equipmentFocus);
         // The Skill (#215) and Party, Status and Tactics (#218) screens, each behind its own setting while tested.
         // Its focus lines are kept for the repeat binding too (#1761).
@@ -258,7 +277,7 @@ internal static class CampScreensWiring
         screens.Observe(new TestedScreensFallback(
             PartyFocus.Screens, () => settings.Current.IsOn(CampMenusFeature.PartyMenu), menuSpeech));
         return new CampScreens(
-            shopFocus, itemFocus, quickHelp, settingsHelp, archetypeTree, levelUp, equipmentFocus, skillFocus,
+            shopFocus, itemFocus, quickHelp, settingsHelp, archetypeTree, levelUp, statusPoints, equipmentFocus, skillFocus,
             partyFocus, statusPage, Protagonist);
     }
 }

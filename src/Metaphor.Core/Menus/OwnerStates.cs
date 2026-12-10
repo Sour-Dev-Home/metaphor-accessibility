@@ -33,6 +33,11 @@ public static class OwnerStates
     /// (docs/findings/equipment-swap-rows-are-character-ids-static.md).</summary>
     public static IReadOnlyList<OwnerStateSpan> EquipSwap { get; } = [new(0x498, 0x60)];
 
+    /// <summary>The Equipment archetype list's rows (array +0x3e8, count +0x3f0, 8-byte rows from +0x3f8, the first 34)
+    /// and its character (+0x5d0 to +0x5e0, with the class vector's count), #1917
+    /// (docs/findings/equipment-archetype-list-rows-static.md).</summary>
+    public static IReadOnlyList<OwnerStateSpan> EquipArchetypes { get; } = [new(0x3e8, 0x120), new(0x5d0, 0x14)];
+
     /// <summary>The Equipment item list's item IDs (array +0x2458, count +0x2460, IDs from +0x2468, the first 68 rows),
     /// #923 (docs/findings/equipment-tables-names-and-stats.md); and its sort keys' count (+0x3f0), keys (+0x3f8, up to
     /// 9) and the shown key's position (+0x420), #217 (docs/findings/equipment-item-list-sort-fields-static.md).</summary>

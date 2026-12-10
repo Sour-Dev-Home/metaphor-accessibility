@@ -35,6 +35,10 @@ public enum CursorScreenId
 
     /// <summary>The new-skill view's skill list (<see cref="SkillGetScreens.ScreenClass"/>): no reads.</summary>
     SkillGet,
+
+    /// <summary>The Equipment menu's archetype list (<see cref="EquipArchetypeRows"/>): each row's class ID and the
+    /// character.</summary>
+    EquipArchetypes,
 }
 
 /// <summary>The fixed-shape reads and dev-mode logs the cursor hook runs on an input, beside the row reads
@@ -156,8 +160,11 @@ public static class CursorScreens
             ModeOffset: ScreenModes.BattleItemTabOffset, OwnerStates: Menus.OwnerStates.BattleItems),
         new(CursorScreenId.CampItems, [CampItemRows.ScreenClass],
             RowId: new(CampItemRows.CountOffset, CampItemRows.SecondOffset)),
-        new(CursorScreenId.LevelUp, [LevelUpPoints.ScreenClass], CursorReads.LevelUp,
+        new(CursorScreenId.LevelUp, [LevelUpPoints.ScreenClass, LevelUpPoints.StatusScreenClass], CursorReads.LevelUp,
             OwnerStates: Menus.OwnerStates.LevelUp),
+        new(CursorScreenId.EquipArchetypes, [EquipArchetypeRows.ScreenClass],
+            RowId: new(EquipArchetypeRows.CountOffset, EquipArchetypeRows.IdOffset),
+            OwnerStates: Menus.OwnerStates.EquipArchetypes, ShownOffset: EquipArchetypeRows.CharacterOffset),
         new(CursorScreenId.Shop, [ShopRows.ScreenClass], CursorReads.ShopRow),
         new(CursorScreenId.ShopQuantity, [ShopRows.QuantityClass], CursorReads.ShopQuantity),
         new(CursorScreenId.Calendar, [CalendarMonth.ScreenClass], CursorReads.CalendarMonth,

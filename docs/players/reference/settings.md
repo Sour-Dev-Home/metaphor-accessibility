@@ -107,6 +107,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `battleAutoBattle` | Says "Auto battle on" when Auto Battle starts and "Auto battle off" when it stops, also when a battle ends with it on. Still being tested. | testing, off |
 | `battleRetry` | After a retry, says the turn the battle went back to: "Retried to turn 2". Still being tested. | testing, off |
 | `questList` | Each quest's name on the quest list, and an opened quest's name and description. Needs `menus`. | `true` |
+| `statusPoints` | The Status menu's screen for spending stat points: each stat's name, its value now and after the points put in, and the points left; the stat's description on the details key. Needs `menus`. Still being tested. | testing, off |
 | `followerList` | Each follower's name, archetype and rank on the Followers list. Needs `menus`. | `true` |
 | `archetypeTree` | On the Archetype Tree, each character on the pick, then each archetype the cursor reaches, with its line and rank; the details key (F3, or R3 on the pad) says whether it is studied or what it needs. Needs `menus`. | `true` |
 | `levelUpPoints` | The level-up screen where you spend points: its heading and each stat's name, and the stat's description on the details key. Needs `menus`. | `true` |
@@ -161,6 +162,7 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `travelMapList` | On the travel map, keys that jump the pin from place to place, nearest first, saying each one's name, quests and position in the list, and a line on opening. Not yet checked by ear. Needs `travelMap`. | `true` |
 | `statusPageDirect` | When a chest or event opens a member's Status page without the Party list, their name and values, as on Y. | `true` |
 | `skillMenuNotEnoughMp` | On the camp Skill list, says "not enough MP" after a skill the member has too little MP for, so it can't be used now. Needs `skillMenu` and `battleSkillCosts`. Still being tested. | testing, off |
+| `equipmentArchetypes` | On the Equipment menu's list for changing archetype, each archetype's name, its rank for the character, and whether it is the current one. Needs `equipmentMenu`. Still being tested. | testing, off |
 | `systemMenu` | The System menu's rows. | `true` |
 | `shopMenu` | The shop's top menu and its Buy and Sell lists. | `true` |
 | `shopDescriptions` | The description of the focused row in the shop's Buy and Sell lists, on the details key (F3, or R3 on the pad). Needs `shopMenu`. | `true` |

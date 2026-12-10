@@ -26,7 +26,7 @@ The mod's own screen names, not classes: `details:skills`, `slots:load`, `slots:
 
 ## Totals
 
-96 screen classes: 56 voiced, 7 partly, 33 unhandled.
+96 screen classes: 58 voiced, 7 partly, 31 unhandled.
 Sessions counted: 28 play sessions whose logs name a screen class; the Sessions column says how many named each.
 
 ## Screens
@@ -84,7 +84,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `CooperationSkillMenuChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21d7cf0 | 0 |
 | `EquipCharaSelChoice@ope@ui@app` | voiced | `EquipmentFocus.Characters (Equipment)` | choice, vtable 0x21eb940 | 14 |
 | `EquipClassDetailChoice@ope@ui@app` | partly | `named in Metaphor.Core/Menus/CursorScreens.cs` | choice, vtable 0x21dc988 | 0 |
-| `EquipMenuClassChange@ope@ui@app` | unhandled | none | choice, vtable 0x21db7e8 | 1 |
+| `EquipMenuClassChange@ope@ui@app` | voiced | `EquipArchetypeFocus.Screen (Change archetype)` | choice, vtable 0x21db7e8 | 1 |
 | `EquipMenuClassChangeConfirm@ope@ui@app` | voiced | `YesNoDialogFocus.ClassChange (Change equipment)` | choice, vtable 0x21dc698 | 1 |
 | `EquipMenuItemList@ope@ui@app` | voiced | `EquipmentFocus.Items (Equipment items)` | choice, vtable 0x21daf18 | 10 |
 | `EquipPartsChoice@ope@ui@app` | voiced | `EquipmentFocus.Slots (Equipment slots)` | choice, vtable 0x21da558 | 12 |
@@ -115,7 +115,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `SkillTargetCharaSelChoice@ope@ui@app` | voiced | `SkillFocus.Target (Skill target)` | choice, vtable 0x21ef3b8 | 1 |
 | `SortieMenuChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21f2250 | 0 |
 | `StatusCharaSelChoice@ope@ui@app` | voiced | `PartyFocus.Party (Party)` | choice, vtable 0x21f0080 | 12 |
-| `StatusDistributionPointChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21d8c20 | 0 |
+| `StatusDistributionPointChoice@ope@ui@app` | voiced | `StatusPointsFocus.Screen (Distribute points)` | choice, vtable 0x21d8c20 | 0 |
 | `StatusMenuChoice@ope@ui@app` | voiced | `PartyFocus.Status (Status)` | choice, vtable 0x21e3b50 | 0 |
 | `StatusMenuClassDetailChoice@ope@ui@app` | partly | `named in Metaphor.Core/Menus/CursorScreens.cs` | choice, vtable 0x21e3e68 | 0 |
 | `SystemMenuChoice@ope@ui@app` | voiced | `SystemMenuFocus.Screen (System)` | choice, vtable 0x21e6268 | 23 |

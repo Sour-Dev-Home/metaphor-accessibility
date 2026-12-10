@@ -234,7 +234,7 @@ public sealed class MenusModule : IFeatureModule
         // (#1104); the Tactics list's the option's description (#1103).
         IScreenDetails[] details =
         [
-            .. battleDetails, camp.LevelUp, camp.Item, camp.Equipment, camp.Skill, newSkill, camp.QuickHelp,
+            .. battleDetails, camp.LevelUp, camp.StatusPoints, camp.Item, camp.Equipment, camp.Skill, newSkill, camp.QuickHelp,
             camp.SettingsHelp, camp.ArchetypeTree, saveSlots, camp.Party, difficulty, camp.Shop,
         ];
         var menuControls = new MenuControls(
