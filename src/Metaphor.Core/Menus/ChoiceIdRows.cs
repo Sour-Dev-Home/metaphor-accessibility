@@ -41,4 +41,15 @@ public sealed record ChoiceIdRows(string ScreenClass, int CountOffset, int IdsOf
     /// <summary>The member <see cref="PartySynthesis"/> lists, <c>+0xd48</c>: its constructor sets it to <c>0xffff</c> and
     /// its <c>vf14</c> (<c>0xd92390</c>) builds the rows for it.</summary>
     public const int PartySynthesisMemberOffset = 0xd48;
+
+    /// <summary>The Item menu's archetype pick, <c>ItemMenuClassSelectChoice</c> (#1917): its rows' <c>datClassID</c>s in a
+    /// <c>StaticVector&lt;datClassID,58&gt;</c> at <c>+0x7a0</c>, count <c>+0x7a8</c>, which its <c>vf16</c> (<c>0xde3370</c>)
+    /// gives the cursor as its row count; filled by <c>0xf2b7f0</c> with class 1 to 58 in order, each the character has;
+    /// element base <c>+0x7b0</c> <c>[NEEDS VERIFICATION]</c>
+    /// (docs/findings/item-menu-archetype-pick-rows-static.md). Game build 548ddc95… (Steam build 18330018).</summary>
+    public static ChoiceIdRows ItemArchetypes { get; } = new("ItemMenuClassSelectChoice@ope@ui@app", 0x7a8, 0x7b0, 58);
+
+    /// <summary>The character whose archetypes <see cref="ItemArchetypes"/> lists: its <c>vf0</c> sets it from the
+    /// screen's set-up argument, and the fill passes it to the has-this-class check (<c>0x37dbb0</c>).</summary>
+    public const int ItemArchetypesCharacterOffset = 0x3e4;
 }

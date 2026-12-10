@@ -129,6 +129,7 @@ public sealed class CursorScreensTests
     [InlineData("CooperationSkillMenuChoice@ope@ui@app", CursorScreenId.FollowerAbilities)]
     [InlineData("AcademiaTopChoice@ope@ui@app", CursorScreenId.AkademeiaMenu)]
     [InlineData("BTL_OrderPartyChgSynthesis@ope@ui@app", CursorScreenId.PartySynthesis)]
+    [InlineData("ItemMenuClassSelectChoice@ope@ui@app", CursorScreenId.ItemArchetypes)]
     [InlineData("ItemShopAppraisalChoice@ope@ui@app", CursorScreenId.ShopAppraisal)]
     [InlineData("ShopCharaSelChoice@ope@ui@app", CursorScreenId.ShopEquipPick)]
     [InlineData(CalendarMonth.ScreenClass, CursorScreenId.Calendar)]
@@ -149,11 +150,12 @@ public sealed class CursorScreensTests
         Assert.Equal(id, CursorScreens.Of(screenClass, GridCursor.ClassRva).Id);
     }
 
-    // #1917: three choices whose rows are 32-bit IDs in their own arrays, read by the generic row read.
+    // #1917: choices whose rows are 32-bit IDs in their own arrays, read by the generic row read.
     [Theory]
     [InlineData("CooperationSkillMenuChoice@ope@ui@app", 0x460, 0x468, 21, 0x3e0)]
     [InlineData("AcademiaTopChoice@ope@ui@app", 0x468, 0x470, 7, null)]
     [InlineData("BTL_OrderPartyChgSynthesis@ope@ui@app", 0xa30, 0xa38, 196, 0xd48)]
+    [InlineData("ItemMenuClassSelectChoice@ope@ui@app", 0x7a8, 0x7b0, 58, 0x3e4)]
     public void AnIdArrayChoiceReadsEachRowsIdUpToItsCount(
         string screenClass, int countOffset, int idsOffset, int maxRows, int? shownOffset)
     {

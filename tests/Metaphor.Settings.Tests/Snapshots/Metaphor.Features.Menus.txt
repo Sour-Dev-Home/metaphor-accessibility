@@ -34,6 +34,7 @@ speech.followerAbilities | Follower abilities | off | testing
 speech.followerList | Follower list | on | done
 speech.followerRankUp | Follower rank-up | on | done
 speech.gearDescriptions | Item and gear descriptions | on | done
+speech.itemArchetypes | Item archetype pick | off | testing
 speech.itemGetNotice | Item pickups | on | done
 speech.itemMenu | Item menu | on | done
 speech.itemMenuCounts | Item menu counts | on | done

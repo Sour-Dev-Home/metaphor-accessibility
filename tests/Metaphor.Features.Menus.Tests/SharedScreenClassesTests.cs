@@ -47,6 +47,7 @@ public sealed class SharedScreenClassesTests
         [LevelUpFocus.Screen.ScreenClass] = CursorScreenId.LevelUp,
         [StatusPointsFocus.Screen.ScreenClass] = CursorScreenId.LevelUp,
         [EquipArchetypeFocus.Screen.ScreenClass] = CursorScreenId.EquipArchetypes,
+        [ItemArchetypeFocus.Screen.ScreenClass] = CursorScreenId.ItemArchetypes,
         [ShopFocus.List.ScreenClass] = CursorScreenId.Shop,
         [FollowerAbilityFocus.Screen.ScreenClass] = CursorScreenId.FollowerAbilities,
         [AkademeiaMenuFocus.Screen.ScreenClass] = CursorScreenId.AkademeiaMenu,

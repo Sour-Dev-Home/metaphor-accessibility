@@ -30,6 +30,7 @@ public static class KnownScreens
         LevelUpFocus.Screen,
         StatusPointsFocus.Screen,
         EquipArchetypeFocus.Screen,
+        ItemArchetypeFocus.Screen,
         SystemMenuFocus.Screen,
         TutorialListFocus.Screen,
         TutorialListFocus.QuickScreen,

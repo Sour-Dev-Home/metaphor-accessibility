@@ -162,6 +162,12 @@ public enum CampMenusFeature
         "character, and whether it is the current one. Needs `equipmentMenu`.")]
     EquipmentArchetypes,
 
+    /// <summary>The Item menu's archetype pick (#1917's census), while tested.</summary>
+    [SettingKey("speech", "itemArchetypes", "Item archetype pick", Testing = true, Order = 1129, Description =
+        "The list an item opens to choose one of a character's archetypes: each archetype's name, its rank for the " +
+        "character, and whether it is the current one (\"Warrior, rank 4, current, 2 of 3\").")]
+    ItemArchetypes,
+
     /// <summary>The Skill screen's focus (#215).</summary>
     [SettingKey("speech", "skillMenu", "Skill menu", Order = 1114, Description = "The Skill " +
         "screen's characters, their skills and the Archetype or Synthesis tab, and a skill's description on the " +

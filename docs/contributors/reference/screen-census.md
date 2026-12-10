@@ -28,7 +28,7 @@ The mod's own screen names, not classes: `details:skills`, `slots:load`, `slots:
 
 ## Totals
 
-96 screen classes: 71 voiced, 5 partly, 20 unhandled.
+96 screen classes: 72 voiced, 5 partly, 19 unhandled.
 Sessions counted: 28 play sessions whose logs name a screen class; the Sessions column says how many named each.
 
 ## Screens
@@ -99,7 +99,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `InstantTutorialChoice@ope@ui@app` | voiced | `TutorialListFocus.QuickScreen (Tutorials)` | choice, vtable 0x21e7dc8 | 5 |
 | `ItemCharaSelChoice@ope@ui@app` | voiced | `ItemFocus.Target (Item target)` | choice, vtable 0x21ed1f0 | 4 |
 | `ItemMenuChoice@ope@ui@app` | voiced | `ItemFocus.List (Item)` | choice, vtable 0x21df708 | 8 |
-| `ItemMenuClassSelectChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21e0028 | 0 |
+| `ItemMenuClassSelectChoice@ope@ui@app` | voiced | `ItemArchetypeFocus.Screen (Choose archetype)` | choice, vtable 0x21e0028 | 0 |
 | `ItemShopAppraisalChoice@ope@ui@app` | voiced | `ShopAppraisalFocus.Screen (Appraisal)` | choice, vtable 0x2201ea8 | 1 |
 | `ItemShopChoice@ope@ui@app` | voiced | `ShopFocus.List (Shop items)` | choice, vtable 0x2200938 | 7 |
 | `ItemShopConfirmChoice@ope@ui@app` | voiced | `ShopFocus.Confirm (Shop confirm)` | choice, vtable 0x2202ad0 | 7 |

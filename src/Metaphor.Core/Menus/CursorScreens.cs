@@ -51,6 +51,10 @@ public enum CursorScreenId
     /// Synthesis ID and the member.</summary>
     PartySynthesis,
 
+    /// <summary>The Item menu's archetype pick (<see cref="ChoiceIdRows.ItemArchetypes"/>, #1917): each row's class ID
+    /// and the character.</summary>
+    ItemArchetypes,
+
     /// <summary>The Equipment menu's archetype list (<see cref="EquipArchetypeRows"/>): each row's class ID and the
     /// character.</summary>
     EquipArchetypes,
@@ -207,6 +211,9 @@ public static class CursorScreens
         new(CursorScreenId.PartySynthesis, [ChoiceIdRows.PartySynthesis.ScreenClass],
             RowId: ChoiceIdRows.PartySynthesis.RowRead, OwnerStates: Menus.OwnerStates.PartySynthesis,
             ShownOffset: ChoiceIdRows.PartySynthesisMemberOffset),
+        new(CursorScreenId.ItemArchetypes, [ChoiceIdRows.ItemArchetypes.ScreenClass],
+            RowId: ChoiceIdRows.ItemArchetypes.RowRead, OwnerStates: Menus.OwnerStates.ItemArchetypes,
+            ShownOffset: ChoiceIdRows.ItemArchetypesCharacterOffset),
         // The row's fee as its number and its item as its item ID (#1917).
         new(CursorScreenId.ShopAppraisal, [ShopAppraisalRows.ScreenClass],
             RowId: new(ShopAppraisalRows.CountOffset, ShopAppraisalRows.FeeAt),

@@ -254,6 +254,13 @@ internal static class CampScreensWiring
         {
             Units = context.Find<IUnitArchetypes>(),
         });
+        // The Item menu's archetype pick, worded as the archetype list, while tested (#1917's census); off, its name and
+        // positions through the menus' speech.
+        screens.Observe(new ItemArchetypeFocus(serials, menuSpeech, cleaner,
+            () => settings.Current.IsOn(CampMenusFeature.ItemArchetypes))
+        {
+            Units = context.Find<IUnitArchetypes>(),
+        });
         context.Cursors.Observe(equipmentFocus);
         // The Skill (#215) and Party, Status and Tactics (#218) screens, each behind its own setting while tested.
         // Its focus lines are kept for the repeat binding too (#1761).
