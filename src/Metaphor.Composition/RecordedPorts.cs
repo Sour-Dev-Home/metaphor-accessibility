@@ -16,9 +16,11 @@ namespace Metaphor.Composition;
 /// <see cref="ModPorts"/>, is written down where it enters, before the module handles it, so the reads its handling
 /// makes come after it. The entry is an event named <c>Port.&lt;port&gt;.&lt;method&gt;</c> with the arguments as a
 /// JSON array, which a replay raises on the same port. Questions the hooks ask a port about the mod's own state (such
-/// as <c>Any</c>) are forwarded unrecorded. A call whose arguments are live views of game memory, or carry the save
-/// slot's bytes, is written as unrecordable, so a replay stops on it and names it. The name entry's typed text is
-/// written as a stand-in of its length. Each interface member, defaults included, is forwarded, which a test checks.
+/// as <c>Any</c>) are forwarded unrecorded. A call that hands in a live view of game memory is written without it, and
+/// each read the module makes of the view is written as a game read is (<see cref="RecordedViews"/>). A save slot's row
+/// is written as what the rows read from it, never its bytes. The name entry's typed text is written as a stand-in of
+/// its length. A call whose arguments can't be written is written as unrecordable, so a replay stops on it and names
+/// it. Each interface member, defaults included, is forwarded, which a test checks.
 /// </summary>
 public static class RecordedPorts
 {
@@ -82,10 +84,6 @@ public static class RecordedPorts
         }
         recorder.Add(json is null ? RecordKind.Unrecordable : RecordKind.Event, Prefix + name, json, null);
     }
-
-    // A call a replay can't raise again: the reason is the entry's name, and nothing of the call is written.
-    private static void Unrecordable(IRecorder recorder, string name) =>
-        recorder.Add(RecordKind.Unrecordable, Prefix + name, null, null);
 
     private sealed class Hits(IBattleHitObserver inner, IRecorder r) : IBattleHitObserver
     {
@@ -314,23 +312,28 @@ public static class RecordedPorts
         }
     }
 
-    // The view reads game memory as the list asks: not recorded yet, so a replay stops here.
+    // The view reads game memory as the list asks: the call is written with no arguments, and each read the list makes
+    // of the view after it, which a replay answers from the recording (RecordedViews).
     private sealed class MapList(ITravelMapList inner, IRecorder r) : ITravelMapList
     {
+        private readonly RecordingBoundary reads = new(r);
+
         public void Frame(ITravelMapView view)
         {
-            Unrecordable(r, "TravelMapList.Frame");
-            inner.Frame(view);
+            Call(r, "TravelMapList.Frame");
+            inner.Frame(RecordedViews.Map(view, reads));
         }
     }
 
-    // As the travel map's: the view reads game memory.
+    // As the travel map's.
     private sealed class Tree(IArchetypeTreeList inner, IRecorder r) : IArchetypeTreeList
     {
+        private readonly RecordingBoundary reads = new(r);
+
         public void Frame(IArchetypeTreeView view)
         {
-            Unrecordable(r, "ArchetypeTreeList.Frame");
-            inner.Frame(view);
+            Call(r, "ArchetypeTreeList.Frame");
+            inner.Frame(RecordedViews.Tree(view, reads));
         }
     }
 
@@ -343,12 +346,21 @@ public static class RecordedPorts
         }
     }
 
-    // A save slot's row holds the save's names, so its bytes are never written.
+    // A save slot's row record holds more of the save than the list reads, so its bytes are never written: only what
+    // the rows read from it, the file and the place, which a replay hands in as the read row.
     private sealed class SaveRows(ISaveSlotRows inner, IRecorder r) : ISaveSlotRows
     {
         public void Built(ReadOnlySpan<byte> row)
         {
-            Unrecordable(r, "SaveSlotRows.Built");
+            if (SaveSlotRows.Read(row) is { } read)
+            {
+                Built(read);
+            }
+        }
+
+        public void Built(SaveSlotRow row)
+        {
+            Call(r, "SaveSlotRows.Built", row);
             inner.Built(row);
         }
 

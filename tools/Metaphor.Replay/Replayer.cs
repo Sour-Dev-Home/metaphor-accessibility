@@ -56,9 +56,11 @@ public static class Replayer
         var boundary = new ReplayBoundary();
         var speech = new RecordingAnnouncer();
         var stoppable = new StoppableAnnouncer(speech, () => { });
-        // Every line the recording says was said, so a stopped replay is compared with the lines it reached.
+        // Every line the recording says was said, so a stopped replay is compared with the lines it reached. The line the
+        // start-up says as the mod loads isn't the composed mod's, so no replay says it (ModEntryPoint).
         List<string> recorded = [.. entries.Where(entry => entry.Kind == RecordKind.Spoken)
-            .Select(entry => RecordJson.Read<string>(entry.Value ?? "\"\"") ?? "")];
+            .Select(entry => RecordJson.Read<string>(entry.Value ?? "\"\"") ?? "")
+            .Where(line => line != LoadMessage.Loaded)];
         var testing = entries.Any(entry => entry is { Kind: RecordKind.Header, Name: "testing", Value: "true" });
         var modules = options.Modules();
         var present = entries.LastOrDefault(entry => entry is { Kind: RecordKind.Header, Name: RecordedReads.PresentHeader })
@@ -67,9 +69,11 @@ public static class Replayer
         Mod? mod = null;
         var last = entries.Count > 0 ? entries[0].Milliseconds : 0;
         var hasReads = entries.Any(entry => entry is { Kind: RecordKind.Header, Name: RecordedReads.PresentHeader });
-        // The mod's clock follows the recording's: its value at the clock header, plus the time since, taken from the
-        // entry being raised. Without the header a clock read is a read the recording lacks (the boundary has no value
-        // for it), so the replay stops on it even if a feature catches the throw, rather than make up a time.
+        // The mod's clock is the recording's clock reads, where it has them. An older recording's follows the recording's
+        // times: its value at the clock header, plus the time since, taken from the entry being raised. Without the
+        // header either, a clock read is a read the recording lacks (the boundary has no value for it), so the replay
+        // stops on it even if a feature catches the throw, rather than make up a time.
+        var clockReads = entries.Any(entry => entry is { Kind: RecordKind.Read, Name: RecordedReads.ClockRead });
         var clockAt = entries.LastOrDefault(entry => entry is { Kind: RecordKind.Header, Name: RecordedReads.ClockHeader });
         long? clockOffset = clockAt.Value is { } started ? RecordJson.Read<long>(started) - clockAt.Milliseconds : null;
         long Clock() => clockOffset is { } offset
@@ -117,7 +121,8 @@ public static class Replayer
                         break;
                     default:
                         mod ??= Mod.Compose(
-                            modules, Unreachable(options, present, Clock), boundary, stoppable, settings, options, () => last);
+                            modules, Unreachable(options, present, Clock), boundary, stoppable, settings, options, () => last,
+                            clockReads);
                         mod.Dispatch(entry);
                         break;
                 }
@@ -173,13 +178,18 @@ public static class Replayer
 
     // The composed mod and the input frame the input hooks would make over it (InputHooks.Frame,
     // HookServicesBuilder), without the hook layer's opt-in probes.
-    private sealed class Mod(ComposedMod composed, InputFrame frame)
+    private sealed class Mod(ComposedMod composed, InputFrame frame, ReplayBoundary boundary)
     {
         public static Mod Compose(
             IReadOnlyList<Core.Features.IFeatureModule> modules, GameReads game, ReplayBoundary boundary,
-            StoppableAnnouncer stoppable, SettingsReloader settings, ReplayOptions options, Func<long> now)
+            StoppableAnnouncer stoppable, SettingsReloader settings, ReplayOptions options, Func<long> now,
+            bool clockReads)
         {
             var reads = RecordedReads.Over(game, boundary);
+            if (!clockReads)
+            {
+                reads = reads with { Clock = game.Clock };
+            }
             var composed = ModComposition.Compose(
                 modules, reads, stoppable, new SilentCuePlayer(), settings, report: null, log: null, options.ModFolder);
             var context = composed.Context;
@@ -201,14 +211,14 @@ public static class Replayer
                 new RecordedGameInputState(new NoGameState(), boundary), composed.Screens, context.Controls, nameEntry,
                 context.Find<IPadWatcher>(), composed.LastDevice, nameEntry is null ? () => false : nameEntry.OnScreen,
                 taps, context.Find<IInputBlock>(), context.Find<NameEntryEnter>());
-            return new Mod(composed, frame);
+            return new Mod(composed, frame, boundary);
         }
 
         public void Dispatch(RecordEntry entry)
         {
             if (PortCalls.Is(entry))
             {
-                PortCalls.Raise(composed.Ports, entry);
+                PortCalls.Raise(composed.Ports, entry, boundary);
                 return;
             }
             var value = entry.Value ?? "null";

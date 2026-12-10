@@ -19,8 +19,9 @@ internal static class TravelMapWiring
         var output = context.Output(CampMenusFeature.TravelMap, CampMenusFeature.TravelMapList);
         // The field module provides the objective's places after this one registers, so it is found on each press.
         var happenings = PlaythroughEvents.In(context);
+        // Timed by the mod's clock, which a replay of a recording follows (#1872).
         var list = new TravelMapList(
-            context.FilesById, output.Through(reader), context.Cleaner, () => Environment.TickCount64,
+            context.FilesById, output.Through(reader), context.Cleaner, context.Clock,
             () => settings.Current is var now && now.IsOn(CampMenusFeature.TravelMap)
                 && now.IsOn(CampMenusFeature.TravelMapList))
         {

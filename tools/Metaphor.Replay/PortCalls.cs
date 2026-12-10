@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using Metaphor.Composition;
 using Metaphor.Core.Recording;
+using Metaphor.Features.Menus;
 
 namespace Metaphor.Replay;
 
@@ -15,8 +16,9 @@ public static class PortCalls
     /// <summary>Whether <paramref name="entry"/> is a port call.</summary>
     public static bool Is(RecordEntry entry) => entry.Name.StartsWith(RecordedPorts.Prefix, StringComparison.Ordinal);
 
-    /// <summary>Calls the port <paramref name="entry"/> names on <paramref name="ports"/>.</summary>
-    public static void Raise(ModPorts ports, RecordEntry entry)
+    /// <summary>Calls the port <paramref name="entry"/> names on <paramref name="ports"/>; a view of game memory the call
+    /// hands in is one that answers from <paramref name="reads"/> (<see cref="RecordedViews"/>).</summary>
+    public static void Raise(ModPorts ports, RecordEntry entry, IReadBoundary? reads = null)
     {
         ArgumentNullException.ThrowIfNull(ports);
         var name = entry.Name[RecordedPorts.Prefix.Length..];
@@ -30,12 +32,15 @@ public static class PortCalls
             ?? throw new InvalidDataException($"a call to {entry.Name}, a port no module provided in this replay");
         using var document = JsonDocument.Parse(entry.Args ?? "[]");
         var args = document.RootElement.EnumerateArray().ToList();
+        // A member taking the game's bytes (a save slot's row) is the hooks'; the recording wrote the read form.
         var method = Methods(property.PropertyType).FirstOrDefault(method =>
-            method.Name == name[(dot + 1)..] && method.GetParameters().Count(p => !IsDelegate(p)) == args.Count)
+            method.Name == name[(dot + 1)..] && !method.GetParameters().Any(p => p.ParameterType.IsByRefLike)
+            && method.GetParameters().Count(p => !IsHandedIn(p)) == args.Count)
             ?? throw new InvalidDataException($"a call to {entry.Name} with {args.Count} arguments, which it doesn't take");
         var next = 0;
         var values = method.GetParameters().Select(parameter => IsDelegate(parameter)
             ? DoNothing(parameter.ParameterType)
+            : IsView(parameter) ? View(parameter.ParameterType, reads, entry)
             : args[next++].Deserialize(parameter.ParameterType, RecordJson.Options)).ToArray();
         try
         {
@@ -52,6 +57,21 @@ public static class PortCalls
         face.GetMethods().Concat(face.GetInterfaces().SelectMany(inner => inner.GetMethods()));
 
     private static bool IsDelegate(ParameterInfo parameter) => typeof(Delegate).IsAssignableFrom(parameter.ParameterType);
+
+    private static bool IsView(ParameterInfo parameter) =>
+        parameter.ParameterType == typeof(IArchetypeTreeView) || parameter.ParameterType == typeof(ITravelMapView);
+
+    // Not written in the call's arguments: a delegate is the mod's output, a view's reads follow the call.
+    private static bool IsHandedIn(ParameterInfo parameter) => IsDelegate(parameter) || IsView(parameter);
+
+    private static object View(Type type, IReadBoundary? reads, RecordEntry entry)
+    {
+        if (reads is null)
+        {
+            throw new InvalidDataException($"a call to {entry.Name} hands in a view, and this replay has no reads for it");
+        }
+        return type == typeof(IArchetypeTreeView) ? RecordedViews.Tree(null, reads) : RecordedViews.Map(null, reads);
+    }
 
     // A delegate of the given type that returns nothing and does nothing; one that returns a value would invent it.
     private static Delegate DoNothing(Type type)

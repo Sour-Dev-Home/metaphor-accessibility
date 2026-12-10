@@ -51,6 +51,7 @@ public static class RecordedReads
             CalendarEventLabels = (month, day) =>
                 b.Read("CalendarEventLabels", RecordJson.Args(month, day), () => reads.CalendarEventLabels(month, day)),
             KeyName = key => b.Read("KeyName", RecordJson.Args(key), () => reads.KeyName(key)),
+            Clock = () => b.Read(ClockRead, null, reads.Clock),
         };
     }
 
@@ -60,8 +61,14 @@ public static class RecordedReads
 
     /// <summary>The header entry holding <see cref="GameReads.Clock"/>'s value as the recording starts (#1872): the
     /// clock less the entry's own time is the offset a replay adds to each entry's time, so the mod's clock follows the
-    /// recording's. The clock isn't recorded read by read: it changes on every read.</summary>
+    /// recording's, for a recording without <see cref="ClockRead"/>s.</summary>
     public const string ClockHeader = "clock";
+
+    /// <summary>The read of <see cref="GameReads.Clock"/>, written when its value changes, as any read is. The game's
+    /// clock (<see cref="Environment.TickCount64"/>) steps about every 16 ms, so it is written at most about 64 times a
+    /// second; the recording's own times are another clock, and a feature timed by this one (a field check due every so
+    /// many milliseconds) ran on frames a replay timed by the header alone can't find (#1872).</summary>
+    public const string ClockRead = "Clock";
 
     /// <summary>The names of <paramref name="reads"/>' optional reads that are there.</summary>
     public static IReadOnlyList<string> Present(GameReads reads)
