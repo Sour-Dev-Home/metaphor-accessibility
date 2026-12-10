@@ -10,8 +10,8 @@ public static class SweepCommand
 {
     /// <summary>The commands' usage.</summary>
     public const string Usage =
-        "       Metaphor.FieldWalk row <n> [--player follow|route] [--transcript]\n" +
-        "       Metaphor.FieldWalk sweep [--player follow|route] [--rows-only] [--out <file.md>]\n" +
+        "       Metaphor.FieldWalk row <n> [--player follow|route] [--transcript] [--events <story-events.json>]\n" +
+        "       Metaphor.FieldWalk sweep [--player follow|route] [--rows-only] [--out <file.md>] [--events <story-events.json>]\n" +
         "       Metaphor.FieldWalk similarity <sessions folder>";
 
     /// <summary>Runs <paramref name="args"/>, reading the environment through <paramref name="environment"/>.</summary>
@@ -43,6 +43,7 @@ public static class SweepCommand
         }
         Func<IWalkPlayer> player = () => new FollowTheModPlayer();
         var (playerName, transcript, rowsOnly, outFile, row) = ("follow-the-mod", false, false, (string?)null, (int?)null);
+        string? events = null;
         for (var i = 1; i < args.Length; i++)
         {
             switch (args[i])
@@ -61,6 +62,14 @@ public static class SweepCommand
                 case "--out" when i + 1 < args.Length:
                     outFile = args[++i];
                     break;
+                case "--events" when i + 1 < args.Length:
+                    events = args[++i];
+                    if (!File.Exists(events))
+                    {
+                        error.WriteLine($"no story events file {events}: make it with tools/Metaphor.StoryFlags --events");
+                        return 2;
+                    }
+                    break;
                 case var number when args[0] == "row" && i == 1 &&
                     int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var n):
                     row = n;
@@ -70,14 +79,14 @@ public static class SweepCommand
                     return 2;
             }
         }
-        var walks = RealWalks.Load(data, game);
+        var walks = RealWalks.Load(data, game, events);
         if (args[0] == "row")
         {
             return row is { } wanted ? Row(walks, wanted, player(), transcript, output, error) : Fail(error);
         }
         var rows = Sweep.Rows(walks, player, error.WriteLine);
         var maps = rowsOnly ? [] : Sweep.Maps(walks);
-        var table = Sweep.Table(rows, maps, Build(data), playerName);
+        var table = Sweep.Table(rows, maps, Build(data), playerName, storyEvents: events is not null);
         if (outFile is not null)
         {
             File.WriteAllText(outFile, table);

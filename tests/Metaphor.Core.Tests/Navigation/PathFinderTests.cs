@@ -322,6 +322,30 @@ public sealed class PathFinderTests
         Assert.True(plan.Detail.Contains("goal=1:15,4", StringComparison.Ordinal), plan.Detail);
     }
 
+    // #1871 row 9: the plan names the edge goal's cell, where the beacon says the player is as near as the cells go, and
+    // still ends at the target, for an exit past the edge; a target on the cells has none.
+    [Fact]
+    public void AnEdgeGoalsPlanNamesItsCellAndStillEndsAtTheTarget()
+    {
+        var island = Open(1);
+        for (var x = 0; x < Size; x++)
+        {
+            island = island.Blocked(x, 5);
+        }
+        island = island.Blocked(0, 6).Blocked(0, 7);
+        var planner = Planner(Graph(Open(), island));
+        var target = new Vector3(300, 0, 75);
+
+        var edge = planner.Plan(12, new(15, 0, 75), target);
+        var onCells = planner.Plan(12, new(15, 0, 75), new(135, 0, 15));
+
+        Assert.Equal(target, edge.Corners[^1]);
+        Assert.NotNull(edge.Edge);
+        Assert.True(Vector2.Distance(new(edge.Edge.Value.X, edge.Edge.Value.Z), new(target.X, target.Z)) > 100, $"{edge.Edge}");
+        Assert.Equal(RouteOutcome.Found, onCells.Outcome);
+        Assert.Null(onCells.Edge);
+    }
+
     // The nearest cell of the player's own area isn't taken from a start island: that would leave the player on it.
     [Fact]
     public void AStartOnAnIslandStillLeavesItForATargetPastTheEdge()

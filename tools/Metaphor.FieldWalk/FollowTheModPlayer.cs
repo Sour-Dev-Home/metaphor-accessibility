@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Metaphor.Core.Cues;
 using Metaphor.Features.Field;
@@ -60,9 +59,11 @@ public sealed class FollowTheModPlayer : IWalkPlayer
 
     public void Play(WalkSession session) => Follow(session);
 
-    [SuppressMessage("Performance", "CA1859", Justification = "The seat is all a player who can't see may use: no map, no goal.")]
-    private void Follow(IWalkSeat seat)
+    /// <summary>Plays on <paramref name="seat"/>, which is all a player who can't see may use: no map, no goal. Public
+    /// for a test's scripted seat.</summary>
+    public void Follow(IWalkSeat seat)
     {
+        ArgumentNullException.ThrowIfNull(seat);
         var state = new State(seat, objectiveKey);
         state.Ask("presses O for the objective");
         while (!seat.Finished)
@@ -93,6 +94,7 @@ public sealed class FollowTheModPlayer : IWalkPlayer
         private int presses;
         private int noGuidance;
         private int bumps;
+        private bool atEdge;
         private long sidestepUntil = -1;
         private int[] sidestep = [];
 
@@ -109,6 +111,7 @@ public sealed class FollowTheModPlayer : IWalkPlayer
             }
             seat.Act(why);
             bearing = null;
+            atEdge = false;
             seat.Press(objectiveKey);
             LastHeard = seat.Elapsed;
         }
@@ -121,6 +124,26 @@ public sealed class FollowTheModPlayer : IWalkPlayer
                 if (line.StartsWith("Reached ", StringComparison.Ordinal))
                 {
                     StepOn(line);
+                    return true;
+                }
+                if (line.StartsWith(Beacon.NearestText, StringComparison.Ordinal))
+                {
+                    // As near as the ground goes (#1871 row 9: the inn's door): tries a door here and, until it asks
+                    // again, the next door the mod says is in reach; it follows the beep on between.
+                    atEdge = true;
+                    TryDoor(line);
+                    return true;
+                }
+                // A named door's callout may be its own name ("Front door, in reach", GameNamesGate).
+                if (atEdge && line.Contains("door", StringComparison.OrdinalIgnoreCase) &&
+                    line.EndsWith(", in reach", StringComparison.Ordinal))
+                {
+                    TryDoor(line);
+                    return true;
+                }
+                if (line.StartsWith(ObjectiveGuide.ArrivedText, StringComparison.Ordinal))
+                {
+                    GuideToDoor(line);
                     return true;
                 }
                 if (NoGuidance.Any(text => line.StartsWith(text, StringComparison.Ordinal)))
@@ -166,6 +189,11 @@ public sealed class FollowTheModPlayer : IWalkPlayer
                     sidestep = WalkKeys.For((bearing ?? 0) + (left ? Math.PI / 2 : -Math.PI / 2));
                     sidestepUntil = seat.Elapsed + SidestepMilliseconds;
                     seat.Act(left ? "bumped: sidesteps left" : "bumped: sidesteps right");
+                    if (atEdge)
+                    {
+                        // At the edge a bump is likely the door itself: tries it again from here.
+                        seat.Press(WalkKeys.Confirm);
+                    }
                 }
             }
         }
@@ -173,6 +201,40 @@ public sealed class FollowTheModPlayer : IWalkPlayer
         // The keys for the next tick: the sidestep, the beep's way, or none.
         public int[] Keys() =>
             seat.Elapsed < sidestepUntil ? sidestep : bearing is { } way ? WalkKeys.For(way) : [];
+
+        private void TryDoor(string line)
+        {
+            seat.Act($"heard \"{line}\": confirms to try a door");
+            seat.Press(WalkKeys.Confirm);
+        }
+
+        // At the objective with nothing ahead (#1871 rows 11-13: dungeon row 12's marker, short of door_0001): turns
+        // the nearby list to doors and has the mod guide to the nearest; on "Reached" it confirms there as ever.
+        private void GuideToDoor(string line)
+        {
+            var keys = FieldBindings.Default;
+            var doors = Nearby.CategoryWord(NearbyCategory.DoorsAndExits) + ",";
+            for (var turn = 0; turn < Enum.GetValues<NearbyCategory>().Length && !seat.Finished; turn++)
+            {
+                seat.Press(keys.CategoryNextKey);
+                var (said, _) = seat.Hear();
+                if (said.FirstOrDefault(text => text.StartsWith(doors, StringComparison.Ordinal)) is not { } heard)
+                {
+                    continue;
+                }
+                if (heard.EndsWith("none nearby", StringComparison.Ordinal))
+                {
+                    break;
+                }
+                seat.Act($"heard \"{line}\", then \"{heard}\": has the mod guide to the nearest door");
+                seat.Press(keys.NextKey);
+                seat.Press(keys.GuideKey);
+                bearing = null;
+                LastHeard = seat.Elapsed;
+                return;
+            }
+            Ask($"heard \"{line}\" and no door nearby, presses O");
+        }
 
         // "Reached": confirms, steps on toward where the beep was, confirms again, then asks for the next step.
         private void StepOn(string line)

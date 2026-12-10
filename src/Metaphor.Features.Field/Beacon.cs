@@ -67,6 +67,10 @@ public sealed class Beacon
     /// <summary>What is said, once per start, when a route was asked for and none found (#690).</summary>
     public const string NoPathText = "No path found, pointing straight";
 
+    /// <summary>What is said, before the target's name, once the player is as near as the walkable cells go to a target
+    /// past them (#1871: an inn's door, its marker inside); the beep goes on.</summary>
+    public const string NearestText = "Nearest walkable point to ";
+
     /// <summary>What is said when guidance ends by itself after a scene or on another map (#1581).</summary>
     public const string OffText = "Guidance off";
 
@@ -334,7 +338,7 @@ public sealed class Beacon
                             return;
                         }
                         EndLocked();
-                        reached = Name(guided);
+                        reached = $"Reached {Name(guided)}";
                         var unit = guided.Unit;
                         log?.Invoke(string.Create(CultureInfo.InvariantCulture,
                             $"beacon reached kind={unit.Kind} at=({unit.X:0.#},{unit.Y:0.#},{unit.Z:0.#}) player=({pose.X:0.#},{pose.Y:0.#},{pose.Z:0.#}) distance={far:0.#} inReach={inReach}"));
@@ -345,6 +349,8 @@ public sealed class Beacon
                     // ear 2026-11-21 on PR #667); the facing, which the reach test needs, stands in when it isn't read.
                     var aim = route.Aim(guided.Unit, pose, now, ref straight) ??
                         new Vector3(guided.Unit.X, guided.Unit.Y, guided.Unit.Z);
+                    // As near as the cells go (#1871): said once, and the beep goes on, for an exit past the edge.
+                    reached = route.AtEdge(pose) ? NearestText + Name(guided) : null;
                     bearing = CameraFrame.Bearing(pose, aim.X, aim.Z);
                     elevation = CameraFrame.Elevation(pose, aim.X, aim.Y, aim.Z);
                 }
@@ -378,7 +384,7 @@ public sealed class Beacon
         {
             if (reached is not null)
             {
-                announcer.Announce(new Announcement($"Reached {reached}", Interrupt: true));
+                announcer.Announce(new Announcement(reached, Interrupt: true));
             }
             else if (off is not null)
             {

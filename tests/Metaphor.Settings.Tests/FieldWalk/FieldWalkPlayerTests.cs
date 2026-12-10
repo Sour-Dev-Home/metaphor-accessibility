@@ -58,6 +58,83 @@ public sealed class FieldWalkPlayerTests
         Assert.True(report.Summary.Reached, report.Summary.ToText());
     }
 
+    // #1871 rows 11-13: the marker stands short of a door with no way on (f_0153_004's door_0001) whose script moves the
+    // story on. At "Already at the objective" the player turns the nearby list to doors, has the mod guide to the
+    // nearest and confirms there, and the door's script runs though it leads nowhere.
+    [Fact]
+    public void AtTheObjectiveWithNothingAheadThePlayerHasTheModGuideToTheNearestDoor()
+    {
+        var square = TestMaps.Square with
+        {
+            World = new InMemoryWorldModel(new WorldMap(
+                3, "Market Square", 9002, 1, [new Ground(-500, -500, 500, 1200, 0)],
+                [new PlacedThing("gate-0", ThingKind.Door, 0, 0, 1000)])),
+            Flags = new InMemoryFlagGraph(
+                [TestMaps.EnterTheInn],
+                new FlagEvent(3, "gate-0", TriggerKind.Interact, [new FlagChange(TestMaps.SpeakToTheInnkeeper, true)])),
+            Goal = new WalkGoal(TestMaps.SpeakToTheInnkeeper, 3, 0, 1000, Confirm: true),
+        };
+        using var field = VirtualField.Start(square);
+        var session = new WalkSession(field, 60_000);
+
+        new FollowTheModPlayer().Play(session);
+
+        var summary = WalkSummary.Of("square", "follow-the-mod", session);
+        Assert.True(summary.Reached, summary.ToText());
+        Assert.Contains(session.Transcript, entry => entry.Text.StartsWith("Guiding to Door", StringComparison.Ordinal));
+    }
+
+    // #1871 row 9: at an edge goal (the inn's door, its marker inside) the mod says it is as near as the cells go. The
+    // player confirms there and on the next door the mod says is in reach; a door in reach before that it walks past.
+    [Fact]
+    public void AtAnEdgeGoalThePlayerTriesTheDoorTheModSaysIsInReach()
+    {
+        var seat = new ScriptedSeat(
+            ["Guiding to the objective"],
+            ["Door to the inn, in reach"],
+            [Beacon.NearestText + "the objective"],
+            ["Front door, in reach"]);
+
+        new FollowTheModPlayer().Follow(seat);
+
+        Assert.Equal([3, 4], seat.ConfirmedAt);
+    }
+
+    // Hands the player one script of lines per listen, then finishes; records on which listen each confirm came.
+    private sealed class ScriptedSeat(params string[][] script) : IWalkSeat
+    {
+        private int heard;
+
+        public List<int> ConfirmedAt { get; } = [];
+
+        public long Elapsed { get; private set; }
+
+        public bool Finished => heard > script.Length;
+
+        public (IReadOnlyList<string> Lines, IReadOnlyList<CueCall> Cues) Hear()
+        {
+            IReadOnlyList<string> lines = heard < script.Length ? script[heard] : [];
+            heard++;
+            return (lines, []);
+        }
+
+        public void Hold(int milliseconds, params int[] keys) => Elapsed += milliseconds;
+
+        public void Press(int key)
+        {
+            if (key == WalkKeys.Confirm)
+            {
+                ConfirmedAt.Add(heard);
+            }
+        }
+
+        public void Act(string text)
+        {
+        }
+
+        public void GiveUp(string why) => heard = script.Length + 1;
+    }
+
     [Fact]
     public void WithNoObjectiveThePlayerGivesUpOnTheModsAnswer()
     {

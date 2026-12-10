@@ -180,7 +180,10 @@ that row. `[NEEDS VERIFICATION]` By ear in the game.
   lower behind, faster as you get closer. Walk so the beep is high and in the middle. "Reached", then the name, when
   you get there. Press again to stop: "Guidance off". A menu or a dialogue stops it too. The beep points at the next
   turn of a walking route around walls, and plans again if you stray or get stuck; with no route it points straight
-  and says "No path found, pointing straight" once (#690). It plays only while sound cues are on.
+  and says "No path found, pointing straight" once (#690). When the thing lies past the ground you can walk on, such
+  as a marker inside a building, it says "Nearest walkable point to", then the name, once you get as close as the
+  ground goes, and the beep carries on; a door there is the usual way on (#1871). It plays only while sound cues are
+  on.
 - `H`, or `Y` with `LB` held (testing, `autoWalk`): walks you to the thing you last stepped to on the nearby list,
   starting the beep there: "Guiding to", then the name. With nothing stepped to in the last 10 seconds it walks to
   what the beep already guides to ("Walking to", then the name), else to the current objective; with none of those,
