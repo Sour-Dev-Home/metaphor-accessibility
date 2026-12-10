@@ -102,7 +102,7 @@
         {"name": "collision_028", "function": "Bookshelf_OTHER_06", "kind": 2, "requires": "0x1cb9", "done": null, "at": [-1087.5, 603.0, -1039.1], "size": [270.0, 300.0, 300.0], "turn": 103.0, "area": 2, "to": null},
         {"name": "collision_029", "function": "statue_right", "kind": 2, "requires": null, "done": null, "at": [-297.3, 0.0, 1016.8], "size": [350.0, 200.0, 100.0], "turn": 11.0, "area": 3, "to": null},
         {"name": "collision_030", "function": "Cat_Bed", "kind": 2, "requires": "0x3209", "done": null, "at": [-181.2, 0.0, 636.4], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 1, "to": null},
-        {"name": "collision_031", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [-160.0, 56.0, 625.0], "size": [125.0, 135.0, 100.0], "turn": 0.0, "area": 1, "to": null},
+        {"name": "collision_031", "function": "Col_talk", "kind": 2, "requires": null, "done": null, "at": [-160.0, 56.0, 625.0], "size": [187.5, 202.5, 150.0], "turn": 0.0, "area": 1, "to": null},
         {"name": "collision_032", "function": "Col_DLC_BOX", "kind": 2, "requires": "0x22d5", "done": null, "at": [229.6, 0.0, 532.0], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 1, "to": null}
       ],
       "arrivals": [

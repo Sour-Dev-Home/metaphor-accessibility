@@ -68,7 +68,7 @@
         {"name": "collision_poster3", "function": "Col_Poster3", "kind": 2, "requires": "0x1193", "done": "0x1208", "at": [-16094.5, -1135.0, 15804.8], "size": [243.0, 200.0, 100.0], "turn": 45.0, "area": 0, "to": null},
         {"name": "collision_020", "function": "Col_MitubatiStop02", "kind": 1, "requires": "0x11fb", "done": "0x11fc", "at": [-12156.5, -1793.0, 8808.0], "size": [520.0, 365.0, 120.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_action_009", "function": "Col_Action09", "kind": 1, "requires": "0x11fb", "done": "0x1208", "at": [-15373.9, -1800.0, 8473.5], "size": [121.0, 487.0, 100.0], "turn": 0.0, "area": 0, "to": null},
-        {"name": "collision_037", "function": "Col_Energy", "kind": 1, "requires": null, "done": "0x1bbf", "at": [-15320.0, -1545.0, 13000.0], "size": [400.0, 1500.0, 100.0], "turn": 45.0, "area": 0, "to": null},
+        {"name": "collision_037", "function": "Col_Energy", "kind": 1, "requires": null, "done": "0x1bbf", "at": [-15320.0, -1545.0, 13000.0], "size": [480.0, 1800.0, 120.0], "turn": 45.0, "area": 0, "to": null},
         {"name": "collision_corpse_01", "function": "Col_CorpseNormal", "kind": 2, "requires": null, "done": "0x1208", "at": [-17783.5, -1742.5, 9346.8], "size": [300.0, 200.0, 100.0], "turn": 55.0, "area": 0, "to": null},
         {"name": "collision_corpse_02", "function": "Col_CorpseNormal", "kind": 2, "requires": null, "done": "0x1208", "at": [-15181.2, -1797.0, 6457.4], "size": [200.0, 240.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "collision_corpse_03", "function": "Col_CorpseNormal", "kind": 2, "requires": null, "done": "0x1208", "at": [-17337.9, -1550.0, 14886.1], "size": [300.0, 200.0, 100.0], "turn": 45.0, "area": 0, "to": null},

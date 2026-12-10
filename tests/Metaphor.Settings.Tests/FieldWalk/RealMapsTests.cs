@@ -50,11 +50,33 @@ public sealed class RealMapsTests
         var volume = Assert.Single(map.Things, thing => thing.Kind == ThingKind.Trigger);
         Assert.Equal(("collision_001", 0x1168, 0x116a), (volume.Id, volume.Requires, volume.Done));
         Assert.Equal("c001", world.FunctionOf(7, "collision_001"));
-        // Turned a quarter: 200 across along z, 100 along x.
+        // Turned a quarter: 200 across along z, 50 along x.
         Assert.True(volume.Holds(100, 90));
         Assert.False(volume.Holds(190, 0));
         Assert.Equal("npc_guard", Assert.Single(map.Things, thing => thing.Kind == ThingKind.Person).Id);
         Assert.Equal(new Arrival(7, 0, 0, -50), Assert.Single(world.Arrivals(7)));
+    }
+
+    [Fact]
+    public void AVolumesGroundDepthIsItsSecondSizeNotItsHeight()
+    {
+        // #1871: X and Y of a .hit size vary, the third is 100 on most volumes (a height), and the 0x116a flag set
+        // inside a 1300-by-1300 footprint (docs/findings/field-hit-volume-scale.md).
+        using var folder = new TempFolder();
+        File.WriteAllText(Path.Combine(folder.Path, "index.json"), """
+            {"maps": [{"map": 7, "field": "f_0009_001", "status": "parsed", "reasons": []}]}
+            """);
+        File.WriteAllText(Path.Combine(folder.Path, "f_0009_001.json"), """
+            {"format": 2, "fields": [{"field": "f_0009_001", "maps": [7], "doors": [], "arrivals": [],
+              "volumes": [{"name": "collision_002", "function": "c002", "at": [0, 0, 0], "size": [100, 850, 100],
+                           "turn": 0, "to": null}]}]}
+            """);
+
+        var volume = Assert.Single(FieldFilesWorld.Load(folder.Path, (_, _) => null).Map(7)!.Things);
+
+        Assert.True(volume.Holds(0, 400));
+        Assert.False(volume.Holds(0, 430));
+        Assert.False(volume.Holds(60, 0));
     }
 
     [Fact]

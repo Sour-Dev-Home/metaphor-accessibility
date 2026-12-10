@@ -113,6 +113,33 @@ public sealed class GameOverScreenTests
     }
 
     [Fact]
+    public void ThePadWordsNameTheButtonConfirmIsBoundTo()
+    {
+        // #1506: Confirm (input action 4) swapped from A to B on the pad.
+        device.Pad(0x2000);
+        var live = new Dictionary<int, ActionBinding> { [4] = new(0x2000, 1, 0x20) };
+        var screen = Screen(new BoundKeys(() => live, _ => null));
+        screen.Observe(Shown(2, "MES_GAMEOVER_000_000"));
+
+        screen.WindowClosed();
+
+        Assert.Equal("Fantasy is Dead. Press B to continue.", announcer.Said[^1].Text);
+    }
+
+    [Fact]
+    public void AClearedPadConfirmIsSaidAsConfirm()
+    {
+        device.Pad(0x2000);
+        var live = new Dictionary<int, ActionBinding> { [4] = new(0, 1, 0x20) };
+        var screen = Screen(new BoundKeys(() => live, _ => null));
+        screen.Observe(Shown(2, "MES_GAMEOVER_000_000"));
+
+        screen.WindowClosed();
+
+        Assert.Equal("Fantasy is Dead. Press confirm to continue.", announcer.Said[^1].Text);
+    }
+
+    [Fact]
     public void AClearedConfirmIsSaidAsConfirm()
     {
         device.Keys([0x0D]);

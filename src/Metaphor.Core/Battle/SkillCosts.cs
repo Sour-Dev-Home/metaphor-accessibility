@@ -13,8 +13,48 @@ namespace Metaphor.Core.Battle;
 /// <param name="Percent">The percent cost, <c>+0x6</c>.</param>
 /// <param name="Value">The flat cost, <c>+0x8</c>.</param>
 /// <param name="TurnIcons">The turn icon cost, <c>+0xA</c>.</param>
-public sealed record SkillCost(int Id, int Type, int Percent, int Value, int TurnIcons)
+/// <param name="Mode">The record's byte <c>+0x0</c>, whose bit 4 makes an MP cost a percent of max MP.</param>
+public sealed record SkillCost(int Id, int Type, int Percent, int Value, int TurnIcons, int Mode = 0)
 {
+    /// <summary>The refusal code <c>0x3835e0</c> gives a skill whose HP cost the unit can't pay.</summary>
+    public const int RefusedHp = 0xff;
+
+    /// <summary>The refusal code <c>0x3835e0</c> gives a skill whose MP cost passes the unit's MP.</summary>
+    public const int RefusedMp = 0xfe;
+
+    /// <summary>The refusal code <c>0x3835e0</c> gives a skill whose money cost passes the money held.</summary>
+    public const int RefusedMoney = 0xf9;
+
+    private const int PercentOfMaxBit = 0x10;
+    private const int QuarteredBit = 0x2000000;
+    private const int HalvedBit = 0x4000000;
+    private const int FreeBit = 0x1000000;
+
+    /// <summary>What the game's refusal code says, such as "not enough MP", or null for any other code
+    /// (docs/findings/skill-usable-outside-battle-static.md, "The cost refusals", build 548ddc95).</summary>
+    public static string? RefusalOf(int code) => code switch
+    {
+        RefusedHp => "not enough HP",
+        RefusedMp => "not enough MP",
+        RefusedMoney => "not enough money",
+        _ => null,
+    };
+
+    /// <summary>Whether an MP skill costs more than <paramref name="mp"/>, the unit's MP now, as <c>0x3835e0</c> refuses
+    /// it with <see cref="RefusedMp"/> (docs/findings/menu-values-party-unit-static.md, section 3): the cost is
+    /// <c>+0x6</c> plus <c>+0x8</c>, halved by unit flag bit 26, quartered by bit 25, 0 for bit 24, and at least 1
+    /// otherwise. False for another cost type and for a percent of max MP, whose max isn't known here.</summary>
+    public bool OutOfMp(int mp, int unitFlags)
+    {
+        if (Type != Mp || !Costs || (Mode & PercentOfMaxBit) != 0 || (unitFlags & FreeBit) != 0)
+        {
+            return false;
+        }
+        var cost = Percent + Value;
+        cost = (unitFlags & HalvedBit) != 0 ? cost / 2 : (unitFlags & QuarteredBit) != 0 ? cost / 4 : cost;
+        return mp < Math.Max(cost, 1);
+    }
+
     /// <summary>The cost type of an HP cost.</summary>
     public const int Hp = 1;
 
@@ -57,6 +97,8 @@ public sealed class SkillCosts
 
     private const int NameHashAt = 0x2;
     private const int HashSize = 16;
+    private const int KindAt = 0x1;
+    private const int PassiveKind = 1;
     private const int UsableInAt = 0x2;
     private const int OutsideBattleBit = 0x1;
     private const int TypeAt = 0x5;
@@ -73,10 +115,13 @@ public sealed class SkillCosts
     private readonly byte[] targetCounts;
     private readonly byte[] usableIn;
     private readonly bool[] costed;
+    private readonly byte[] kinds;
 
     private SkillCosts(
-        Dictionary<string, SkillCost?> byName, string?[] nameById, byte[] targetCounts, byte[] usableIn, bool[] costed)
+        Dictionary<string, SkillCost?> byName, string?[] nameById, byte[] targetCounts, byte[] usableIn, bool[] costed,
+        byte[] kinds)
     {
+        this.kinds = kinds;
         this.byName = byName;
         this.nameById = nameById;
         this.targetCounts = targetCounts;
@@ -121,6 +166,19 @@ public sealed class SkillCosts
         var bits = (withCost.Count > 0 ? withCost : ids).Select(id => (usableIn[id] & OutsideBattleBit) != 0).Distinct()
             .ToList();
         return bits is [var usable] ? usable : null;
+    }
+
+    /// <summary>Whether the skill whose name label hashes to <paramref name="labelHash"/> is a passive (#159): its
+    /// <c>Skill.TBL</c> byte <c>+0x1</c>, "active or passive" in the 010 template, is 1
+    /// (docs/raw-sources/metaphor-010-templates-tables-2026-11-17.md). The game's row check also refuses a passive, whose
+    /// id is past 999 (docs/findings/skill-usable-outside-battle-static.md). That 1 means passive, not 0, was not read
+    /// from the shipped table here: <c>[NEEDS VERIFICATION]</c> against its ids 1000 to 1248. Null for a name whose
+    /// records disagree or with no record.</summary>
+    public bool? Passive(string labelHash)
+    {
+        var passive = IdsNamed(labelHash).Where(id => id < kinds.Length).Select(id => kinds[id] == PassiveKind).Distinct()
+            .ToList();
+        return passive is [var only] ? only : null;
     }
 
     /// <summary>How many records the skill table held.</summary>
@@ -192,7 +250,12 @@ public sealed class SkillCosts
             usableIn[id] = record[UsableInAt];
             costed[id] = Read(id, record).Costs;
         }
-        return new SkillCosts(byName, nameById, targetCounts, usableIn, costed);
+        var kinds = new byte[skills];
+        for (var id = 0; id < skills; id++)
+        {
+            kinds[id] = skillTable[id * SkillRecordSize + KindAt];
+        }
+        return new SkillCosts(byName, nameById, targetCounts, usableIn, costed, kinds);
     }
 
     private static bool Whole(ReadOnlySpan<byte> table, int recordSize) =>
@@ -201,7 +264,7 @@ public sealed class SkillCosts
     private static SkillCost Read(int id, ReadOnlySpan<byte> record) => new(
         id, record[TypeAt], BinaryPrimitives.ReadUInt16LittleEndian(record[PercentAt..]),
         BinaryPrimitives.ReadUInt16LittleEndian(record[ValueAt..]),
-        BinaryPrimitives.ReadUInt16LittleEndian(record[TurnIconsAt..]));
+        BinaryPrimitives.ReadUInt16LittleEndian(record[TurnIconsAt..]), record[0]);
 
     private static bool SameCost(SkillCost one, SkillCost other) =>
         one.Type == other.Type && one.Percent == other.Percent && one.Value == other.Value &&
@@ -244,6 +307,10 @@ public sealed class SkillCostSource
     /// <summary>Whether the skill named by <paramref name="labelHash"/> can be used outside battle (#159), or null while
     /// not loaded or unknown (<see cref="SkillCosts.UsableOutsideBattle"/>).</summary>
     public bool? UsableOutsideBattle(string labelHash) => costs?.UsableOutsideBattle(labelHash);
+
+    /// <summary>Whether the skill named by <paramref name="labelHash"/> is a passive (#159), or null while not loaded or
+    /// unknown (<see cref="SkillCosts.Passive"/>).</summary>
+    public bool? Passive(string labelHash) => costs?.Passive(labelHash);
 
     /// <summary>The partner needs of the Synthesis whose name label hashes to <paramref name="labelHash"/> (#1104),
     /// across every skill id of that name; empty while the tables load, when <c>Synthesis.TBL</c> couldn't be read, or

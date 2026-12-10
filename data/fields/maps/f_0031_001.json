@@ -31,7 +31,7 @@
         {"from": 6, "to": 8, "start": [225.5, 598.0, 1005.5], "end": [225.5, 598.0, 1025.5], "across": 20.0, "rise": 0.0, "surface": true, "wall": true, "crossable": false}
       ],
       "volumes": [
-        {"name": "collision_001", "function": "Col_UpDeckToCabin", "kind": 2, "requires": null, "done": null, "at": [221.5, 1397.1, 1535.3], "size": [250.0, 250.0, 100.0], "turn": 0.0, "area": 4, "to": {"map": 114, "position": 17, "field": "f_0030_001", "at": [247.6, 412.4, 306.8]}},
+        {"name": "collision_001", "function": "Col_UpDeckToCabin", "kind": 2, "requires": null, "done": null, "at": [221.5, 1397.1, 1535.3], "size": [375.0, 375.0, 150.0], "turn": 0.0, "area": 4, "to": {"map": 114, "position": 17, "field": "f_0030_001", "at": [247.6, 412.4, 306.8]}},
         {"name": "collision_004", "function": "Col_BackDeckBath", "kind": 2, "requires": null, "done": "0x1adf", "at": [-44.1, 595.0, -1051.8], "size": [350.0, 300.0, 100.0], "turn": 10.0, "area": 2, "to": null},
         {"name": "Col_Fish", "function": "Col_Fishing", "kind": 2, "requires": "0x1c11", "done": null, "at": [433.3, 594.0, 2587.8], "size": [225.0, 225.0, 150.0], "turn": -30.0, "area": 0, "to": null},
         {"name": "collision_006", "function": null, "kind": null, "requires": null, "done": null, "at": [433.3, 595.0, 2587.0], "size": [225.0, 225.0, 150.0], "turn": -30.0, "area": 0, "to": null},

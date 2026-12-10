@@ -21,18 +21,25 @@ public sealed class NameEntrySpeech : INameEntryObserver, ILineShownObserver, IK
     /// while the box takes input (docs/findings/name-entry-static.md), so a few frames' gap means typing ended.</summary>
     public const long TypingMilliseconds = 250;
 
-    /// <summary>The confirm step's button hints for a pad (#1566): Enter ends typing, then the screen draws Y to change
-    /// the name and Menu to confirm (heard by the maintainer on #1566, 2026-12-04; the steps' actions 11 and 6 in
-    /// docs/findings/name-entry-enter-is-a-window-character.md). The words are the mod's: the drawn hint's message is
-    /// not resolved.</summary>
-    public const string PadConfirmHint = "Y to change the name, Menu to confirm.";
-
     /// <summary>The confirm step's hints while a key they name is cleared in Key Configuration.</summary>
     public const string NeutralConfirmHint = "Change the name, or confirm it.";
 
-    /// <summary>Names the keys the confirm step's actions are bound to now (#1506); the defaults' fixed names when unset.
-    /// </summary>
+    /// <summary>Names the keys and pad buttons the confirm step's actions are bound to now (#1506); the defaults' fixed
+    /// names when unset.</summary>
     public BoundKeys KeyNames { get; init; } = BoundKeys.Defaults;
+
+    /// <summary>The confirm step's button hints for a pad (#1566): Enter ends typing, then the screen draws Y to change
+    /// the name and Menu to confirm by default (heard by the maintainer on #1566, 2026-12-04; the steps' actions 11 and
+    /// 6 in docs/findings/name-entry-enter-is-a-window-character.md), said with the buttons bound now (#1506). The
+    /// words are the mod's: the drawn hint's message is not resolved.</summary>
+    public string PadConfirmHint()
+    {
+        var change = KeyNames.PadName(GameActions.ChangeName);
+        var confirm = KeyNames.PadName(GameActions.Menu);
+        return change is KeyWords.Unassigned || confirm is KeyWords.Unassigned
+            ? NeutralConfirmHint
+            : $"{change} to change the name, {confirm} to confirm.";
+    }
 
     /// <summary>The confirm step's hints for the keyboard, with the keys bound now (#1566): F and Tab by default.
     /// </summary>

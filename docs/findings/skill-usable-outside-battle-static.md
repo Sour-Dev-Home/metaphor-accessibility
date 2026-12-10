@@ -34,6 +34,12 @@ state 2, are `[NEEDS VERIFICATION]` by ear.
   `0xfe` when it passes current MP, money `0xf9` when it passes the money held. Earlier refusals: `0xfc` (a unit flag
   `0x4000`), `0xf6` (skill `0x60` with flag `0x8d`), `0xfa` (turn icons), `0xf7` (the row rule), `0xf8` (byte `+0x29`).
   Which state-2 reasons the camp list can meet is `[NEEDS VERIFICATION]`.
+- **Passive and MP, as the mod says them (#159).** The 010 template's `Skill.TBL` byte `+0x1` is "active or passive"
+  ([source](../raw-sources/metaphor-010-templates-tables-2026-11-17.md)); the mod reads 1 as passive (ids 1000 and up),
+  `[NEEDS VERIFICATION]` against the shipped table. An MP skill is out of MP when `+0x6` plus `+0x8` (halved by unit flag
+  bit 26, quartered by bit 25, free for bit 24, at least 1) passes the unit's MP, and not when bit 4 of `+0x0` makes it a
+  percent of max MP (`menu-values-party-unit-static.md`, section 3); that the unit flags are the word at unit `+0x0` and
+  the rounding are `[NEEDS VERIFICATION]` by ear.
 - **The table.** Bit 0 of `+0x2` across the 1,000 records of `SkillNormal.TBL`, named by matching `Skill.TBL`'s label
   hashes to `Skill_Message_1.msg`'s labels: the 658 MP records with `+0x2` = `0x2` include every `FireMagic`/`IceMagic`
   attack (battle only); the 16 MP records with `0x3` are `Recovery_01` to `_06`, `REC_ALLCOND_01`/`_02`, `MADOU_CURE_01`

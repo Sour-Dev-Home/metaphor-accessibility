@@ -66,8 +66,12 @@ thread pool; the report log notes the file, its entry count, size and time.
 the optional reads the recorded run had (the `reads` header), applies the settings entries, and raises each event, port
 call and input in order; a delegate a port call hands in is the mod's output to the game, and the replay's does
 nothing, and a view it hands in is answered from the reads after it. The mod's clock is the recorded clock reads; a
+<<<<<<< HEAD
 recording without them reads the clock header's value plus the raised entry's time since. No timer fires on its own:
 a timer entry fires the armed timer its type made, the one due first (`ReplayTimers`). The line the start-up
+=======
+recording without them reads the clock header's value plus the raised entry's time since. The line the start-up
+>>>>>>> origin/main
 says as the mod loads isn't the composed mod's, so the check doesn't expect it. The reads an entry's handling made
 were written after it, so they are taken before it is raised. A read with no recorded value throws and is kept, since a
 feature may catch the throw: the replay stops there and names it. It never invents a value.
@@ -122,9 +126,16 @@ real frame cost need the game.
 ## Consequences
 
 Each new read interface or member needs its decorator line, or the coverage test fails. A raw recording is as
+<<<<<<< HEAD
 sensitive as the message log. Every feature, the speech policy and the holds read time from the mod's clock
 (`FeatureContext.Time` and `Clock`, a `ClockTime` over `GameReads.Clock` and `Timers`), never the system's;
 `ModClockRuleTests` fails a feature that calls the system clock (#1872). What is still timed outside it diverges, and
 the determinism check reports it rather than assuming none does: the hook layer's stoppable announcer's press wait,
 the speech timing log, and a timer's firing between two entries' reads (a timer thread's reads are taken before the
 entry they follow, as any entry's are).
+=======
+sensitive as the message log. A replay can only be as deterministic as the features' own clocks allow: features read
+wall-clock time, which a replay can't move, so the determinism check reports what diverges rather than assuming none
+does. The speech policy's queue is one: it holds a queued line while the backend says it is speaking, by the system
+clock, and a replay has no backend, so it says a line the game dropped from the queue on an interrupt (#1872).
+>>>>>>> origin/main

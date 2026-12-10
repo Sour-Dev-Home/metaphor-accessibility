@@ -23,6 +23,9 @@ public interface INameEntryScreen
 
     /// <summary>The name so far as the read-back says it, or null when the screen isn't up.</summary>
     string? ReadBack();
+
+    /// <summary>The confirm step's hints with the pad buttons bound now (#1506).</summary>
+    string PadConfirmHint();
 }
 
 /// <summary>The mod's on-screen keyboard for name entry on a pad (#870; maintainer's decisions, 2026-12-04): Steam's
@@ -283,7 +286,7 @@ public sealed class NameEntryKeyboard : IInputControls
         }
         if (post(NameEntryCharacters.Enter))
         {
-            Close(said, NameEntrySpeech.PadConfirmHint);
+            Close(said, screen.PadConfirmHint());
         }
     }
 
@@ -308,7 +311,7 @@ public sealed class NameEntryKeyboard : IInputControls
         }
         if (post(NameEntryCharacters.Enter))
         {
-            Close(said, $"{ready}. {NameEntrySpeech.PadConfirmHint}");
+            Close(said, $"{ready}. {screen.PadConfirmHint()}");
         }
     }
 
