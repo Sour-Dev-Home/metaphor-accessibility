@@ -9,7 +9,8 @@ namespace Metaphor.ScreenCensus;
 /// <summary>How far the mod speaks a screen class.</summary>
 public enum ScreenStatus
 {
-    /// <summary>A feature speaks it: it is in the Menus feature's <c>KnownScreens.All</c>.</summary>
+    /// <summary>A feature speaks it: it is in the Menus feature's <c>KnownScreens.All</c>, or a feature declares it with
+    /// <see cref="CoversScreenAttribute"/>.</summary>
     Voiced,
 
     /// <summary>The mod's code names it (a cursor read, a confirm question, a feature's own list), but no feature
@@ -44,7 +45,37 @@ public sealed partial class ModScreens
 
     /// <summary>The mod as built, with the source under <paramref name="sourceRoot"/> (the repository's <c>src/</c>).
     /// </summary>
-    public static ModScreens Load(string sourceRoot) => new(Voiced(KnownScreens.All), NamedIn(sourceRoot));
+    public static ModScreens Load(string sourceRoot)
+    {
+        var voiced = new Dictionary<string, string>(Voiced(KnownScreens.All), StringComparer.Ordinal);
+        foreach (var (screenClass, evidence) in Covered(FeatureTypes()))
+        {
+            voiced.TryAdd(screenClass, evidence);
+        }
+        return new(voiced, NamedIn(sourceRoot));
+    }
+
+    /// <summary>Each class a type in <paramref name="types"/> declares with <see cref="CoversScreenAttribute"/>, and
+    /// the evidence: "&lt;type&gt; covers it (&lt;how&gt;)". The first type to declare a class wins.</summary>
+    public static IReadOnlyDictionary<string, string> Covered(IEnumerable<Type> types)
+    {
+        ArgumentNullException.ThrowIfNull(types);
+        var covered = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var type in types)
+        {
+            foreach (var cover in type.GetCustomAttributes<CoversScreenAttribute>(inherit: false))
+            {
+                covered.TryAdd(cover.ScreenClass, $"{type.Name} covers it ({cover.SpokenAs})");
+            }
+        }
+        return covered;
+    }
+
+    // The feature projects that speak screens, and Core, in a fixed order.
+    private static IEnumerable<Type> FeatureTypes() =>
+        new[] { typeof(KnownScreens).Assembly, typeof(Metaphor.Features.Battle.CommandWheel).Assembly, typeof(Screen).Assembly }
+            .SelectMany(assembly => assembly.GetTypes())
+            .OrderBy(t => t.FullName, StringComparer.Ordinal);
 
     /// <summary>A class's status and its evidence: the declaring member, the files that name it, or <c>none</c>.
     /// </summary>

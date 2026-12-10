@@ -61,6 +61,15 @@ public static class RowSetters
         return new(set, unset);
     }
 
+    /// <summary>Every flag set by an event that also sets a flag from <paramref name="from"/> to <paramref name="to"/>
+    /// (the chapter's story flags), the ones in the range included: what a playthrough log watches for those events,
+    /// sorted.</summary>
+    public static IReadOnlyList<int> AlsoSet(IReadOnlyList<StoryEvent> events, int from, int to)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        return [.. events.Where(e => e.Node.Sets.Any(f => f >= from && f <= to)).SelectMany(e => e.Node.Sets).Distinct().Order()];
+    }
+
     /// <summary>The flags any event tests (needs on or off) that no event sets: validation (a)'s global count.</summary>
     public static IReadOnlyList<int> TestedUnset(IReadOnlyList<StoryEvent> events)
     {

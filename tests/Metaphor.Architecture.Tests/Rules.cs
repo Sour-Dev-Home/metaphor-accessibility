@@ -815,7 +815,7 @@ internal static class Rules
             "CallerAddress: walks this thread's own stack within its limits and stops early instead of faulting",
         ["kernel32.dll!GetCurrentThreadStackLimits"] = "CallerAddress: reads no address it is given",
         ["kernel32.dll!WriteProcessMemory"] =
-            "PadReadHook, KeyboardReadHook: writes through the kernel, which fails instead of faulting (ADR 0007)",
+            "PadReadHook, KeyboardReadHook, FieldIdleFrameHook: writes through the kernel, which fails instead of faulting (ADR 0007)",
         // ADR 0019: WaveOutHandle passes only its own handle and the headers and buffers it keeps pinned until close.
         ["winmm.dll!waveOutOpen"] = "WaveOutHandle: reads the format on its own stack, writes the handle (ADR 0019)",
         ["winmm.dll!waveOutPrepareHeader"] = "WaveOutHandle: the mod's own pinned header and buffer (ADR 0019)",
@@ -869,8 +869,9 @@ internal static class Rules
             "#1728: calls the game's Archetype Tree node position getter 0xaa64b0 and cursor move 0xab4000 with the " +
             "layout the frame it observes was handed, a class id read from that layout's own node list, and the mod's " +
             "own arrays, pinned for the call, on the game's thread inside that frame, only in the cursor mode with the ready byte " +
-            "set; pinned to one game build, all three signatures matched exactly once, and only while its testing " +
-            "setting is on",
+            "set; #933: calls the study cost 0xf2d4a0, which the tree's requirement panel calls, with a class id from " +
+            "that node list in the mod's own pinned array, once per focus while the details want the cost; pinned to " +
+            "one game build, all four signatures matched exactly once, and only while its testing setting is on",
     };
 
     private static bool IsListed(TypeDefinition type, Dictionary<string, string> list)

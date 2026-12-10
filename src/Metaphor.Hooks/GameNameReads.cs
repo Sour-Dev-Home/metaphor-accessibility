@@ -41,6 +41,14 @@ internal sealed class GameDataRead : IReadsGlobal, IGameCalendar
         return (word & (1 << (flag & 31))) != 0;
     }
 
+    /// <summary>The address of the story flag table's dword <paramref name="index"/> (flags <c>index × 32</c> up), for
+    /// the dev-mode story jump's write in <see cref="FieldIdleFrameHook"/> (#1919); null outside the table's
+    /// <c>0x798</c> bytes (docs/findings/story-flags-and-quests-for-the-trail-static.md) or while <c>G</c> is unknown.
+    /// This only works the address out; nothing here writes.</summary>
+    public nint? StoryFlagWord(int index) =>
+        index >= 0 && index < Core.Logging.PlaythroughProbeLayout.StoryFlagBytes / 4 && Data() is { } data
+            ? data + Flags + index * 4 : null;
+
     /// <summary>The field of a typed name, or null when unknown.</summary>
     public byte[]? TypedName(TypedName name)
     {

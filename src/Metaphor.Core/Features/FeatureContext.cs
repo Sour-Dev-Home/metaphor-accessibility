@@ -57,6 +57,9 @@ public sealed class FeatureContext
     /// <summary>#55's message log: null without dev mode, or when the file couldn't be opened.</summary>
     public required MessageLog? Log { get; init; }
 
+    /// <summary>Dev mode (ADR 0034), as the entry point read it; off unless handed on.</summary>
+    public DevMode DevMode { get; init; } = DevMode.Off;
+
     /// <summary>The mod's folder, where its data files ship (#687).</summary>
     public required string ModFolder { get; init; }
 

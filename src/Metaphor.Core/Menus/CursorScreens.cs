@@ -27,6 +27,10 @@ public enum CursorScreenId
     MemorandumList,
     MemorandumEntry,
 
+    /// <summary>The barracks' bounty counter (<see cref="CursorScreens.BountyCounterClass"/>): dev mode logs its page and
+    /// row array.</summary>
+    BountyCounter,
+
     /// <summary>The load screen's slot list, a mod-made name (<see cref="SlotScreens.LoadClass"/>): no reads.</summary>
     LoadSlots,
 
@@ -143,6 +147,10 @@ public static class CursorScreens
     /// build 548ddc95 (docs/findings/follower-and-archetype-tree-screen-classes-static.md).</summary>
     public const string AcademiaDetailsClass = "AcademiaClassDetailChoice@ope@ui@app";
 
+    /// <summary>The barracks' bounty counter on build 548ddc95, from its run-time type information
+    /// (docs/findings/bounty-counter-rows-and-tables-static.md).</summary>
+    public const string BountyCounterClass = "BountyCounterChoice@ope@ui@app";
+
     /// <summary>Every screen's rule, one per screen; no class is in two.</summary>
     public static IReadOnlyList<CursorScreenRule> Rules { get; } =
     [
@@ -188,6 +196,7 @@ public static class CursorScreens
             RowId: new(MemorandumList.CountOffset, MemorandumList.EntryOffset), OwnerStates: Menus.OwnerStates.Memorandum),
         new(CursorScreenId.MemorandumEntry, [ShownValues.MemorandumEntryClass],
             OwnerStates: Menus.OwnerStates.MemorandumEntry, ShownOffset: ShownValues.MemorandumPageOffset),
+        new(CursorScreenId.BountyCounter, [BountyCounterClass], OwnerStates: Menus.OwnerStates.BountyCounter),
         // The mod's own names (#1397): the decorators SlotScreens and SkillGetScreens stamp them on inputs after the
         // hook's reads, so the rules read nothing and the hook never looks up these classes.
         new(CursorScreenId.LoadSlots, [SlotScreens.LoadClass]),

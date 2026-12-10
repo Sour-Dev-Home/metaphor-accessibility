@@ -22,6 +22,7 @@ public static class KnownScreens
         DifficultyFocus.Screen,
         UnknownScreenFocus.DialogueChoice,
         .. QuestFocus.Screens,
+        BountyCounterFocus.Screen,
         FollowerFocus.List,
         ArchetypeTreeFocus.CharacterPick,
         LevelUpFocus.Screen,
@@ -48,6 +49,7 @@ public static class KnownScreens
         BattleListFocus.SynthesisList,
         BattleAnalyzeFocus.Screen,
         .. BattleOrderFocus.Screens,
+        BattleMoveFocus.Screen,
         // Spoken by the battle project's party screen (#258).
         BattleScreens.Party,
         BattleScreens.Reserve,

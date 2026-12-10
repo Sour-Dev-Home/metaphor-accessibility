@@ -18,17 +18,22 @@ public sealed class PredictedSetters
 
     private readonly Dictionary<int, (int Row, IReadOnlyList<PredictedSetter> Setters)> ends;
 
-    private PredictedSetters(Dictionary<int, (int Row, IReadOnlyList<PredictedSetter> Setters)> ends, IReadOnlySet<int> watched)
+    private PredictedSetters(Dictionary<int, (int Row, IReadOnlyList<PredictedSetter> Setters)> ends, IReadOnlySet<int> watched,
+        IReadOnlyList<StoryRow> rows)
     {
         this.ends = ends;
         Watched = watched;
+        Rows = rows;
     }
 
     /// <summary>No predictions: nothing is watched.</summary>
-    public static PredictedSetters Empty { get; } = new([], new HashSet<int>());
+    public static PredictedSetters Empty { get; } = new([], new HashSet<int>(), []);
+
+    /// <summary>The rows with their own flag, in the file's order, for the story jump (#1919).</summary>
+    public IReadOnlyList<StoryRow> Rows { get; }
 
     /// <summary>Every flag the file names: each row's own flag, the flag that ends it, and the flags its setters
-    /// need.</summary>
+    /// need, and the file's <c>alsoSet</c> flags.</summary>
     public IReadOnlySet<int> Watched { get; }
 
     /// <summary>The row <paramref name="flag"/> ends and its setters, or null when it ends none. A flag that ends two
@@ -74,22 +79,27 @@ public sealed class PredictedSetters
                 throw ObjectiveData.Refused(FileName, "must hold one object with rows, a list");
             }
             var ends = new Dictionary<int, (int, IReadOnlyList<PredictedSetter>)>();
-            var watched = new HashSet<int>();
+            // The flags the events that set a row's flag set beside it (a door's 0x2b2a), the file's "alsoSet".
+            var watched = new HashSet<int>(Flags(root, "alsoSet"));
+            var storyRows = new List<StoryRow>();
             foreach (var row in rows.EnumerateArray())
             {
                 var number = row.TryGetProperty("row", out var n) && n.TryGetInt32(out var r)
                     ? r : throw ObjectiveData.Refused(FileName, "each row needs a number");
+                var listed = row.TryGetProperty("setters", out var s) && s.ValueKind == JsonValueKind.Array
+                    ? s.EnumerateArray().ToList() : [];
                 if (Flag(row, "starts") is { } starts)
                 {
                     watched.Add(starts);
+                    storyRows.Add(new(number, starts, Flag(row, "endedBy"), Flag(row, "later"),
+                        [.. listed.SelectMany(setter => Flags(setter, "needs")).Distinct()],
+                        [.. listed.SelectMany(setter => Flags(setter, "needsOff")).Distinct()]));
                 }
                 if ((Flag(row, "later") ?? Flag(row, "endedBy")) is not { } end)
                 {
                     continue;
                 }
                 List<PredictedSetter> setters = [];
-                var listed = row.TryGetProperty("setters", out var s) && s.ValueKind == JsonValueKind.Array
-                    ? s.EnumerateArray().ToList() : [];
                 foreach (var setter in listed)
                 {
                     setters.Add(new(Text(setter, "field"), Text(setter, "trigger") ?? "?", Text(setter, "key")));
@@ -101,7 +111,7 @@ public sealed class PredictedSetters
                 ends.TryAdd(end, (number, setters));
                 watched.Add(end);
             }
-            return new(ends, watched);
+            return new(ends, watched, storyRows);
         }
         catch (JsonException)
         {
