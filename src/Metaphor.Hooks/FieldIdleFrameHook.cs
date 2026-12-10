@@ -1,3 +1,6 @@
+using System.Buffers.Binary;
+using System.Runtime.InteropServices;
+using Metaphor.Core;
 using Metaphor.Core.Menus;
 
 namespace Metaphor.Hooks;
@@ -12,8 +15,15 @@ namespace Metaphor.Hooks;
 /// <para>The setter comes through <see cref="Calls"/>, so the loader hands it over only on a game build this hook's
 /// <c>[GameHook]</c> names and only where both signatures matched exactly once (ground rule 2, <c>HookPlanner</c>); on
 /// any other build the hook isn't installed and nothing is ever called. The frame itself passes through unchanged: the
-/// call is the only effect, made through the game's own setter rather than a write, so it keeps the shape's
-/// guarded pass-through (rule 14) instead of hooking the frame itself.</para>
+/// call is the only effect on a player's run, made through the game's own setter rather than a write, so it keeps the
+/// shape's guarded pass-through (rule 14) instead of hooking the frame itself.</para>
+/// <para>In dev mode only (ADR 0034), the frame also writes the story jump's pending flag change (#1919,
+/// <see cref="StoryFlagWrites"/>) into the story flag table, on this same thread before the field updates: each dword
+/// read, its bits set and cleared, and written back through <c>WriteProcessMemory</c>, which fails instead of faulting.
+/// The table and its bit order are the flag test's (docs/findings/story-flags-and-quests-for-the-trail-static.md); that
+/// a plain write is all the game's own <c>BitOn</c> and <c>BitOff</c> do is in
+/// docs/findings/story-flag-write-static.md. Without dev mode the builder hands this hook no writes, so nothing is
+/// written.</para>
 /// <para>The idea is Arcana's (<c>ChipsAhoiMcCoy/arcana</c>, Zlib licence, no commit pinned; CREDITS.md): its settings
 /// menu pauses the game while exploring. Idea only, no code seen or taken.</para></summary>
 [GameHook(GameBuilds.Steam18330018)]
@@ -21,7 +31,11 @@ internal sealed unsafe class FieldIdleFrameHook : IGameHook, IObserves2WithDoubl
 {
     private const string Setter = "FldSceneSpeedRateSet";
 
+    private static readonly nint CurrentProcess = -1;
+
     private readonly ISettingsFieldPause? pause;
+    private readonly IStoryFlagWrites? writes;
+    private readonly GameDataRead gameData;
     private readonly Action<double, bool> setRate;
 
     // (slot in ecx, rate in xmm1's low half, force in r8b): pointer-sized and double values, as rule 9 asks; the setter
@@ -32,6 +46,8 @@ internal sealed unsafe class FieldIdleFrameHook : IGameHook, IObserves2WithDoubl
     {
         ArgumentNullException.ThrowIfNull(services);
         pause = services.FieldPause;
+        writes = services.DevMode.IsOn ? services.StoryFlagWrites : null;
+        gameData = services.GameData;
         setRate = SetRate;
     }
 
@@ -45,7 +61,45 @@ internal sealed unsafe class FieldIdleFrameHook : IGameHook, IObserves2WithDoubl
         setSpeedRate = (delegate* unmanaged<nint, double, nint, void>)calls[Setter];
     }
 
-    public void Observe(nint first, double second) => pause?.FieldFrame(setRate);
+    public void Observe(nint first, double second)
+    {
+        if (writes?.Take() is { } change)
+        {
+            change.Done(Write(change));
+        }
+        pause?.FieldFrame(setRate);
+    }
+
+    [DllImport("kernel32.dll", ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool WriteProcessMemory(nint process, nint address, byte[] buffer, nuint size, out nuint written);
+
+    // Every touched dword is located and read first, so a change the table can't hold writes nothing.
+    private bool Write(StoryFlagChange change)
+    {
+        var planned = new List<(nint Address, int Value)>();
+        foreach (var word in StoryFlagWord.Of(change))
+        {
+            if (gameData.StoryFlagWord(word.Index) is not { } address ||
+                ModuleMemoryReader.ReadInt32(address) is not { } old)
+            {
+                return false;
+            }
+            planned.Add((address, word.Apply(old)));
+        }
+        var bytes = new byte[sizeof(int)];
+        foreach (var (address, value) in planned)
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(bytes, value);
+            if (!WriteProcessMemory(CurrentProcess, address, bytes, (nuint)bytes.Length, out var written) ||
+                written != (nuint)bytes.Length)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
 
     // The rate comes already encoded for xmm1 (SettingsFieldPause.InLowHalf), so it is passed on as it is.
     private void SetRate(double rateInXmm1, bool force)

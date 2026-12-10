@@ -269,6 +269,10 @@ internal sealed record HookServices
     /// for none.</summary>
     public ISettingsFieldPause? FieldPause { get; init; }
 
+    /// <summary>The dev-mode story jump's pending flag change (#1919): the field frame hook writes it; null without dev
+    /// mode (ADR 0034) or when no feature asks.</summary>
+    public IStoryFlagWrites? StoryFlagWrites { get; init; }
+
     /// <summary>Pauses a movie at its described moments (#1018): the movie playing step hook runs it each frame; null
     /// for none.</summary>
     public IMovieCuePause? MovieCuePause { get; init; }

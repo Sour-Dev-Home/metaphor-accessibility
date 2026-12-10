@@ -56,6 +56,7 @@ public static class RecordedPorts
             FieldRewardGrants = new Grants(ports.FieldRewardGrants, r),
             FieldPlace = ports.FieldPlace is { } place ? new Place(place, r) : null,
             FieldPause = ports.FieldPause is { } pause ? new FieldPause(pause, r) : null,
+            StoryFlagWrites = ports.StoryFlagWrites is { } writes ? new FlagWrites(writes) : null,
             MovieCuePause = ports.MovieCuePause is { } cuePause ? new CuePause(cuePause, r) : null,
             TutorialPopups = ports.TutorialPopups is { } tutorials ? new Tutorials(tutorials, r) : null,
             StoryPopups = ports.StoryPopups is { } stories ? new Stories(stories, r) : null,
@@ -272,6 +273,13 @@ public static class RecordedPorts
             Call(r, "FieldPause.FieldFrame");
             inner.FieldFrame(setRate);
         }
+    }
+
+    // A question the frame asks, forwarded unrecorded: the change it answers is the mod's output to the game, and the
+    // key press that asked for it is already in the recording's keyboard reads.
+    private sealed class FlagWrites(IStoryFlagWrites inner) : IStoryFlagWrites
+    {
+        public StoryFlagChange? Take() => inner.Take();
     }
 
     private sealed class CuePause(IMovieCuePause inner, IRecorder r) : IMovieCuePause
