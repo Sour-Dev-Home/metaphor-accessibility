@@ -143,7 +143,15 @@ public sealed class RealWalks
                     continue;
                 }
                 var (x, y, z) = thing is null ? (first.X, first.Y, first.Z) : Approach(map, thing);
-                if (StartFor(map, x, y, z) is not { } start)
+                var start = StartFor(map, x, y, z);
+                if (start is null && thing is { Kind: ThingKind.Person } &&
+                    GroundsEnd(map, first, thing.X, thing.Y, thing.Z) is { } end &&
+                    Flat(end.X - thing.X, end.Z - thing.Z) <= FakeFieldGame.TalkReach)
+                {
+                    // Behind a counter (#1871 row 23): the end of the first arrival's ground, within talk reach.
+                    ((x, y, z), start) = (end, first);
+                }
+                if (start is null)
                 {
                     problem ??= $"no arrival on map {map.Id} reaches its {setter.Thing ?? "thing"} on foot" +
                         (Shortfall(map, first, x, y, z) is { } gap ? $" (the first's ground ends {gap:0} units from it)" : "");
@@ -241,7 +249,13 @@ public sealed class RealWalks
     /// <summary>How far across the ground (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>) is from the
     /// nearest navmesh cell joined to <paramref name="from"/>, or null on a map without a navmesh or an arrival off it
     /// (#1871 row 23: the barracks' clerk stands in a nav area of its own, behind a wall).</summary>
-    public static float? Shortfall(WorldMap map, Arrival from, float x, float y, float z)
+    public static float? Shortfall(WorldMap map, Arrival from, float x, float y, float z) =>
+        GroundsEnd(map, from, x, y, z) is { } at ? Flat(at.X - x, at.Z - z) : null;
+
+    /// <summary>The middle of the navmesh cell joined to <paramref name="from"/> nearest (<paramref name="x"/>,
+    /// <paramref name="y"/>, <paramref name="z"/>) across the ground: where the arrival's ground ends toward it, as the
+    /// objective key's nearest walkable point (#1900). Null on a map without a navmesh or an arrival off it.</summary>
+    public static (float X, float Y, float Z)? GroundsEnd(WorldMap map, Arrival from, float x, float y, float z)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(from);
@@ -256,8 +270,10 @@ public sealed class RealWalks
             return null;
         }
         var at = graph.Centre(near);
-        return MathF.Sqrt(((at.X - x) * (at.X - x)) + ((at.Z - z) * (at.Z - z)));
+        return (at.X, at.Y, at.Z);
     }
+
+    private static float Flat(float dx, float dz) => MathF.Sqrt((dx * dx) + (dz * dz));
 
     /// <summary>Map <paramref name="map"/>'s first arrival point on ground, or null.</summary>
     public Arrival? StartOn(WorldMap map)

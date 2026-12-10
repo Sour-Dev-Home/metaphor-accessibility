@@ -42,11 +42,11 @@ internal static class WaypointFileParser
         var markers = new List<MarkerGate>();
         foreach (var row in lists.GetValueOrDefault("markers") ?? [])
         {
-            Only(row, WaypointsFile, "field", "row", "after", "before");
+            Only(row, WaypointsFile, "field", "row", "after", "before", "off");
             var field = ObjectiveData.Field(row, WaypointsFile);
             var index = Row(row, field, "a marker gate");
-            markers.Add(new(field, index,
-                Gate(row, field) ?? throw Refused(WaypointsFile, $"{field}: a marker gate needs after or before")));
+            markers.Add(new(field, index, Off(row, field) ??
+                Gate(row, field) ?? throw Refused(WaypointsFile, $"{field}: a marker gate needs after, before or off")));
         }
         var menus = new List<MenuRow>();
         foreach (var row in lists.GetValueOrDefault("menus") ?? [])
@@ -87,6 +87,14 @@ internal static class WaypointFileParser
                 _ => throw Refused(WaypointsFile, $"{field}: draft must be true or false"),
             }
             : false;
+
+    // A marker gate's "off": true (#1871), which leaves the row's markers on the field out whatever the flags; null
+    // without one. It stands alone: no after or before beside it.
+    private static FlagGate? Off(JsonElement row, string field) =>
+        !row.TryGetProperty("off", out var value) ? null
+        : value.ValueKind == JsonValueKind.True && !row.TryGetProperty("after", out _) && !row.TryGetProperty("before", out _)
+            ? FlagGate.Off
+            : throw Refused(WaypointsFile, $"{field}: off must be true, with no after or before");
 
     // The row's build, the start of a game build's hash ("548ddc95"), or null without one.
     private static string? Build(JsonElement row, string field)

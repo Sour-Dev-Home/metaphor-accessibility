@@ -300,6 +300,23 @@ public sealed class ObjectiveGuideTests
         Assert.Equal((5000f, 5000f), (unit.X, unit.Z));
     }
 
+    // #1871 row 23: the game's marker is a building icon far off the ground (f_0001_003); an "off" marker gate leaves it
+    // out, so the draft at the door guides.
+    [Fact]
+    public void AMarkerGateSetOffLetsADraftGuideInsteadOfTheGamesMarker()
+    {
+        Points((500, 500, 4, 1));
+        conversion = Fit(0, 0, 10, 10);
+        waypoints = [new("f_0001_002", 1, 900, -900, Draft: true)];
+
+        var unit = new ObjectiveGuide(
+            flag => set.Contains(flag), () => rows, map => map == Map ? (1, 2) : null,
+            new MapIconPointSource(path => archive.GetValueOrDefault(path), _ => { }, run), conversion, waypoints,
+            markerGates: [new MarkerGate("f_0001_002", 1, FlagGate.Off)]).Find(Map, At(0, 0)).Target!.Unit;
+
+        Assert.Equal((900f, -900f), (unit.X, unit.Z));
+    }
+
     [Fact]
     public void NoCurrentObjectiveIsSaid()
     {

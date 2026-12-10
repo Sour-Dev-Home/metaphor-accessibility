@@ -49,7 +49,8 @@ public sealed class ObjectiveFieldIndex(
     /// <paramref name="storyFlag"/> reads as shut: for the current row, whose flags are set.</summary>
     public IReadOnlyList<string> Fields(int row, Func<int, bool?>? storyFlag)
     {
-        bool Shut(FlagGate? gate) => storyFlag is not null && gate is not null && !gate.IsOpen(storyFlag);
+        // A gate set off (#1871) takes the game's marker out of the guide, not the row off its field.
+        bool Shut(FlagGate? gate) => storyFlag is not null && gate is { Shut: false } && !gate.IsOpen(storyFlag);
         bool MarkersShut(string field) =>
             markerGates.Any(marker => marker.Field == field && marker.Row == row && Shut(marker.Gate));
         return

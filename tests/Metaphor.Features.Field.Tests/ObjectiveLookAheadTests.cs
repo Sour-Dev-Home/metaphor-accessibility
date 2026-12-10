@@ -53,6 +53,18 @@ public sealed class ObjectiveLookAheadTests
         Assert.Empty(index.Fields(3));
     }
 
+    // #1871 row 23: a marker gate set off moves the guide off the game's marker, not the row off the field.
+    [Fact]
+    public void AFieldWhoseMarkersAreSetOffStillHoldsTheRow()
+    {
+        archive[MapIconPoints.ArchivePath(1, 9, 0)] = MapIconPointsTests.File((5, 5, 4, 2));
+        var points = Points();
+        _ = points.For(1, 9);
+        var index = new ObjectiveFieldIndex(points, [], [new("f_0001_009", 2, FlagGate.Off)]);
+
+        Assert.Equal(["f_0001_009"], index.Fields(2, _ => false));
+    }
+
     [Fact]
     public void LinksParseOneFieldAPlace()
     {
