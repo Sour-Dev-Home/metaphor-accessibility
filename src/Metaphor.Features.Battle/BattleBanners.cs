@@ -88,6 +88,10 @@ public sealed partial class BattleBanners : IBattleBanners
     /// <summary>A name serial's text, or null when it isn't a name the mod knows. None, when not set.</summary>
     public Func<int, string?> SerialName { get; init; } = _ => null;
 
+    /// <summary>Offered each situation banner's label and line before it is said (#164, <see cref="WearOffLines.Banner"/>):
+    /// true takes it, and the banner says nothing. None take it, when not set.</summary>
+    public Func<string, string, bool> WearOff { get; init; } = (_, _) => false;
+
     /// <summary>Whether the subject's name is said (#739, testing). Off, when not set.</summary>
     public Func<bool> NamesOn { get; init; } = () => false;
 
@@ -187,6 +191,10 @@ public sealed partial class BattleBanners : IBattleBanners
             ? message.Text
             : SubjectTag().Replace(message.Text, name.Replace("$", "$$", StringComparison.Ordinal));
         if (cleaner.Clean(NameTag().Replace(text, "")).Trim() is not { Length: > 0 } said)
+        {
+            return null;
+        }
+        if (WearOff(message.Label, said))
         {
             return null;
         }

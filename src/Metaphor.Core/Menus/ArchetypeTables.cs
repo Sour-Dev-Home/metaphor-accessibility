@@ -14,13 +14,18 @@ public interface IArchetypeTables
     /// <summary>The rank of class <paramref name="prerequisite"/> that studying class <paramref name="classId"/>
     /// needs, or null when it isn't one of its prerequisites or unknown.</summary>
     int? NeededRank(int classId, int prerequisite);
+
+    /// <summary>The MAG studying class <paramref name="classId"/> costs, or null when it has no record, its cost is 0
+    /// or it is unknown.</summary>
+    int? StudyCost(int classId);
 }
 
 /// <summary>The archetype tables from the game's archive, on build 548ddc95… (Steam 18330018)
 /// (docs/findings/archetype-affinities-and-study-prerequisites-tables.md): <c>ClassAffinity.TBL</c>, a <c>0x26</c>-byte
 /// row of 19 (multiplier, flags) entries per class ID from offset 0; <c>ACADEMIA.bin</c>, an <c>ACADEM</c> magic, a
 /// <c>u32</c> count at <c>+0x8</c>, then <c>0x28</c>-byte records from <c>+0x10</c>, each a class ID at <c>+0x0</c>
-/// and three <c>u16</c> (class ID, rank) prerequisite pairs from <c>+0x4</c>.</summary>
+/// and three <c>u16</c> (class ID, rank) prerequisite pairs from <c>+0x4</c>, and its MAG cost, a <c>u32</c> at
+/// <c>+0x10</c>.</summary>
 public sealed class ArchetypeTables : IArchetypeTables
 {
     /// <summary>The affinity table's path in the archive.</summary>
@@ -43,15 +48,19 @@ public sealed class ArchetypeTables : IArchetypeTables
     private const int StudyRecordsAt = 0x10;
     private const int Prerequisites = 3;
     private const int PrerequisitesAt = 0x4;
+    private const int CostAt = 0x10;
     private static readonly byte[] StudyMagic = "ACADEM"u8.ToArray();
 
     private readonly AffinityEntry[][] affinities;
     private readonly Dictionary<int, Dictionary<int, int>> needs;
+    private readonly Dictionary<int, int> costs;
 
-    private ArchetypeTables(AffinityEntry[][] affinities, Dictionary<int, Dictionary<int, int>> needs)
+    private ArchetypeTables(AffinityEntry[][] affinities, Dictionary<int, Dictionary<int, int>> needs,
+        Dictionary<int, int> costs)
     {
         this.affinities = affinities;
         this.needs = needs;
+        this.costs = costs;
     }
 
     /// <inheritdoc/>
@@ -61,6 +70,9 @@ public sealed class ArchetypeTables : IArchetypeTables
     /// <inheritdoc/>
     public int? NeededRank(int classId, int prerequisite) =>
         needs.TryGetValue(classId, out var ranks) && ranks.TryGetValue(prerequisite, out var rank) ? rank : null;
+
+    /// <inheritdoc/>
+    public int? StudyCost(int classId) => costs.TryGetValue(classId, out var cost) ? cost : null;
 
     /// <summary>A line for the log: how many rows each table gave.</summary>
     public string Describe() => string.Create(CultureInfo.InvariantCulture,
@@ -90,6 +102,7 @@ public sealed class ArchetypeTables : IArchetypeTables
             }
         }
         var needs = new Dictionary<int, Dictionary<int, int>>();
+        var costs = new Dictionary<int, int>();
         for (var at = 0; at < count; at++)
         {
             var record = studyTable.Slice(StudyRecordsAt + (at * StudyRecord), StudyRecord);
@@ -109,7 +122,12 @@ public sealed class ArchetypeTables : IArchetypeTables
                 }
             }
             needs[classId] = ranks;
+            var cost = BinaryPrimitives.ReadUInt32LittleEndian(record[CostAt..]);
+            if (cost is > 0 and <= int.MaxValue)
+            {
+                costs[classId] = (int)cost;
+            }
         }
-        return new ArchetypeTables(rows, needs);
+        return new ArchetypeTables(rows, needs, costs);
     }
 }

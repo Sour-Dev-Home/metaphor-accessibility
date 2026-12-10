@@ -5,7 +5,7 @@ report.silentScreens | Silent screen list | on | done
 speech.archetypeTree | Archetype Tree | on | done
 speech.archetypeTreeDescription | Archetype Tree descriptions | on | done
 speech.archetypeTreeList | Archetype Tree list | on | done
-speech.archetypeTreeValues | Archetype Tree ranks and affinities | off | testing
+speech.archetypeTreeValues | Archetype Tree ranks, MAG and affinities | off | testing
 speech.autosaveNotice | Autosave notice | on | done
 speech.battleAnalyse | Analyse screen | on | done
 speech.battleConfirms | Confirm prompts | on | done

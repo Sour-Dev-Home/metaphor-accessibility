@@ -201,6 +201,8 @@ public sealed class ArchetypeTreeFocusTests
         };
 
         public int? NeededRank(int classId, int prerequisite) => (classId, prerequisite) is (4, 2) ? 20 : null;
+
+        public int? StudyCost(int classId) => classId == 4 ? 8000 : null;
     }
 
     private void FocusBruteNeedingHacker()
@@ -218,7 +220,18 @@ public sealed class ArchetypeTreeFocusTests
         values = true;
         FocusBruteNeedingHacker();
 
-        Assert.Equal("Requires, Hacker rank 20, weak to Fire, resists Dark", focus.Details(PickFocus));
+        Assert.Equal("Requires, Hacker rank 20, 8000 MAG, weak to Fire, resists Dark", focus.Details(PickFocus));
+    }
+
+    // #933: the tree shows "MAG needed" beside the requirements; ACADEMIA.bin's record gives the amount.
+    [Fact]
+    public void WithValuesOnANodeWithNoStudyStateSaysItsMagCost()
+    {
+        values = true;
+        OpenPick();
+        Node(Brute);
+
+        Assert.Equal("8000 MAG, weak to Fire, resists Dark", focus.Details(PickFocus));
     }
 
     [Fact]

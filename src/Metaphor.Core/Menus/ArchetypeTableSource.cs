@@ -30,6 +30,9 @@ public sealed class ArchetypeTableSource : IArchetypeTables
     /// <inheritdoc/>
     public int? NeededRank(int classId, int prerequisite) => tables?.NeededRank(classId, prerequisite);
 
+    /// <inheritdoc/>
+    public int? StudyCost(int classId) => tables?.StudyCost(classId);
+
     /// <summary>Starts the read on the thread pool, the first time only; returns it, or a finished task after.</summary>
     public Task Start() => Interlocked.Exchange(ref started, 1) == 0 ? Task.Run(Load) : Task.CompletedTask;
 

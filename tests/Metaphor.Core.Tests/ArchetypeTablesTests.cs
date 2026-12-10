@@ -75,6 +75,17 @@ public sealed class ArchetypeTablesTests
         Assert.Null(tables.NeededRank(40, 5));
     }
 
+    // #933: the tree shows the MAG studying an archetype needs; class 7's cost is 0 in the fixture, so unknown.
+    [Fact]
+    public void EachStudyRecordGivesItsMagCost()
+    {
+        var tables = ArchetypeTables.Parse(Affinities(), Study())!;
+
+        Assert.Equal(500, tables.StudyCost(1));
+        Assert.Null(tables.StudyCost(7));
+        Assert.Null(tables.StudyCost(40));
+    }
+
     [Fact]
     public async Task TheSourceReadsBothFilesFromTheArchiveOnce()
     {
