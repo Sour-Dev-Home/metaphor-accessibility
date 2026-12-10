@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Metaphor.Features.Menus\Metaphor.Features.Menus.csproj" />
+    <ProjectReference Include="..\..\src\Metaphor.Features.Battle\Metaphor.Features.Battle.csproj" />
   </ItemGroup>
 
 </Project>

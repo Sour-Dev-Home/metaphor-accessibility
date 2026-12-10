@@ -69,6 +69,9 @@ public sealed record ModPorts
     /// <summary>The settings menu's field pause.</summary>
     public ISettingsFieldPause? FieldPause { get; init; }
 
+    /// <summary>The dev-mode story jump's flag change (#1919).</summary>
+    public IStoryFlagWrites? StoryFlagWrites { get; init; }
+
     /// <summary>The movie cue pause.</summary>
     public IMovieCuePause? MovieCuePause { get; init; }
 
@@ -120,6 +123,7 @@ public sealed record ModPorts
             FieldRewardGrants = context.FieldRewardGrants,
             FieldPlace = context.Find<FieldPlace>(),
             FieldPause = context.Find<SettingsFieldPause>(),
+            StoryFlagWrites = context.Find<StoryFlagWrites>(),
             MovieCuePause = context.Find<MovieCuePause>(),
             TutorialPopups = context.Find<TutorialPopups>(),
             StoryPopups = context.Find<StoryPopups>(),

@@ -59,6 +59,12 @@ public enum CampMenusFeature
         "on the quest list, and an opened quest's name and description. Needs `menus`.")]
     QuestList,
 
+    /// <summary>The barracks' bounty counter's names and rewards, while tested: no session has opened it yet.</summary>
+    [SettingKey("speech", "bountyCounter", "Bounty counter", Testing = true, Order = 1066, Description =
+        "On the bounty counter, each bounty's name and money reward before its position. Not yet checked by ear. " +
+        "Needs `menus`.")]
+    BountyCounter,
+
     /// <summary>The quest start screen (#1766): its kind, name, description and deadline as it opens. Tested until
     /// heard by ear.</summary>
     [SettingKey("speech", "questStart", "Quest start screen", Order = 1179, Description =
@@ -81,13 +87,13 @@ public enum CampMenusFeature
 
     /// <summary>A follower's ability list (#1917), while tested: its rows are named from the follower's ability labels
     /// in an order not yet checked live.</summary>
-    [SettingKey("speech", "followerAbilities", "Follower abilities", Testing = true, Order = 1124, Description =
+    [SettingKey("speech", "followerAbilities", "Follower abilities", Testing = true, Order = 1127, Description =
         "A follower's ability list, opened from the Followers list: each ability's name and the rank that brings it, " +
         "and \"locked\" when the bond hasn't reached it (\"Kind Words, rank 3, locked, 2 of 8\").")]
     FollowerAbilities,
 
     /// <summary>The Akademeia's top menu (#1917), while tested: its rows' names are not known yet.</summary>
-    [SettingKey("speech", "akademeiaMenu", "Akademeia menu", Testing = true, Order = 1125, Description =
+    [SettingKey("speech", "akademeiaMenu", "Akademeia menu", Testing = true, Order = 1128, Description =
         "The Akademeia's menu: \"Akademeia\" as it opens, then each row's position (\"Akademeia, 1 of 4\").")]
     AkademeiaMenu,
 
@@ -107,9 +113,10 @@ public enum CampMenusFeature
     /// <summary>The Archetype Tree's needed ranks, MAG cost and affinities on the details key (#160, #933), while tested.
     /// </summary>
     [SettingKey("speech", "archetypeTreeValues", "Archetype Tree ranks, MAG and affinities", Testing = true, Order = 1101,
-        Description = "On the Archetype Tree, the details key (F3, or R3 on the pad) says the rank each needed " +
-        "archetype must reach and, if it isn't studied, the MAG it costs (\"8000 MAG\"), then the archetype's " +
-        "affinities (\"weak to Fire, resists Wind\"). Needs `archetypeTree`.")]
+        Description = "On the Archetype Tree, the details key (F3, or R3 on the pad) says each archetype it needs " +
+        "and the rank that one must reach and, if it isn't studied, the MAG it costs as the screen shows it, " +
+        "discounts included (\"6900 MAG\"), then the archetype's affinities (\"weak to Fire, resists Wind\"). Needs " +
+        "`archetypeTree`.")]
     ArchetypeTreeValues,
 
     /// <summary>The Archetype Tree's list (#1728): the travel map list's keys step the tree's cursor from archetype to
@@ -127,6 +134,12 @@ public enum CampMenusFeature
         "the details key. Needs `menus`.")]
     LevelUpPoints,
 
+    /// <summary>The Status menu's own point screen (#1917's census), while tested.</summary>
+    [SettingKey("speech", "statusPoints", "Status menu points", Testing = true, Order = 1059, Description =
+        "The Status menu's screen for spending stat points: each stat's name, its value now and after the points put " +
+        "in, and the points left; the stat's description on the details key. Needs `menus`.")]
+    StatusPoints,
+
     /// <summary>The Equipment screen's focus (#217). Passed by ear, so on by default.</summary>
     [SettingKey("speech", "equipmentMenu", "Equipment menu", Order = 1110, Description = "The " +
         "Equipment screen's slots and gear.")]
@@ -142,6 +155,12 @@ public enum CampMenusFeature
         "the Equipment item list, each item saying what it changes against the worn one (\"Attack up 20, Hit down " +
         "5\") and who else wears it. Needs `equipmentMenu`.")]
     EquipmentChanges,
+
+    /// <summary>The Equipment menu's archetype list (#1917's census), while tested.</summary>
+    [SettingKey("speech", "equipmentArchetypes", "Equipment archetype list", Testing = true, Order = 1124,
+        Description = "On the Equipment menu's list for changing archetype, each archetype's name, its rank for the " +
+        "character, and whether it is the current one. Needs `equipmentMenu`.")]
+    EquipmentArchetypes,
 
     /// <summary>The Skill screen's focus (#215).</summary>
     [SettingKey("speech", "skillMenu", "Skill menu", Order = 1114, Description = "The Skill " +
@@ -179,6 +198,13 @@ public enum CampMenusFeature
         "battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the " +
         "Archetype, Inherited or Synthesis tab, and a skill's description on the details key (F3, or R3 on the pad).")]
     NewSkillView,
+
+    /// <summary>The archetype an open details view switches to, as battle's archetype change may (#1917's census),
+    /// while tested.</summary>
+    [SettingKey("speech", "archetypeSwitch", "Archetype switch", Testing = true, Order = 1102, Description =
+        "In an archetype's skill list, such as the one Archetype opens in a battle, says the archetype's name when " +
+        "the list moves to another archetype.")]
+    ArchetypeSwitch,
 
     /// <summary>The Party, Status and Tactics screens' focus (#218, #1101, #1103).</summary>
     [SettingKey("speech", "partyMenu", "Party menu", Order = 1116, Description = "The Party " +

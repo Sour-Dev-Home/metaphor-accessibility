@@ -37,6 +37,29 @@ public static class ArchetypeRank
             : null;
     }
 
+    /// <summary>The rank of archetype <paramref name="classId"/> in <paramref name="unit"/>, read from
+    /// <see cref="Offset"/>: byte <see cref="RankOffset"/> of the first used slot whose class ID (slot <c>+0x4</c>) is
+    /// it; null for a short read, no such slot or rank 0. That the Equipment archetype list's class IDs are the slots'
+    /// numbering is the finding's lead (docs/findings/equipment-archetype-list-rows-static.md).</summary>
+    public static int? OfClass(ReadOnlySpan<byte> unit, int classId)
+    {
+        if (unit.Length < Length)
+        {
+            return null;
+        }
+        for (var index = 0; index < LearnClassCall.SlotCount; index++)
+        {
+            var slot = unit.Slice(LearnClassCall.SlotsOffset - Offset + index * LearnClassCall.SlotSize,
+                LearnClassCall.SlotSize);
+            if ((slot[0] & 1) != 0
+                && BinaryPrimitives.ReadInt32LittleEndian(slot[LearnClassCall.SlotClassOffset..]) == classId)
+            {
+                return slot[RankOffset] is > 0 and var rank ? rank : null;
+            }
+        }
+        return null;
+    }
+
     /// <summary>The EXP's offset in a slot: <c>0x38ad20</c> returns the <c>int</c> there (build 548ddc95…,
     /// docs/findings/archetype-rank-slot-and-max-static.md), and a won battle raised it in each member's current slot by
     /// the screen's archetype EXP (docs/raw-sources/battle-exp-capture-by-ear-2026-12-01.md, #1092).</summary>

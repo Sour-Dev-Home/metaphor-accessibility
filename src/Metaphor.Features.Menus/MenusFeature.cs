@@ -86,6 +86,11 @@ public enum MenusFeature
         "Battle's Retry and confirm prompts: the question, then Yes or No.")]
     BattleConfirms,
 
+    /// <summary>Battle's Move screen (<c>BTL_OrderMove</c>, #1917's census), while tested.</summary>
+    [SettingKey("speech", "battleMoveScreen", "Move screen", Testing = true, Order = 1054, Description =
+        "Battle's Move screen: says \"Move\" as it opens, then the position of each row.")]
+    BattleMoveScreen,
+
     /// <summary>The save and load screens' slots (#622). Separate from the menus.</summary>
     [SettingKey("speech", "saveSlots", "Save slots", Order = 1080, Description = "The save and load screens' slots.")]
     SaveSlots,
@@ -114,7 +119,7 @@ public enum MenusFeature
     [SettingKey("speech", "settingsSubLists", "Language and audio device lists", Testing = true, Order = 1099,
         Description = "The game's text-language list (System page) and audio-device list (Sound page) saying their " +
         "heading as they open, then your position as you move (off, the position alone); and the Screen Brightness " +
-        "screen its instruction as it opens. The items' names aren't read yet. Needs `menus`.")]
+        "screen (and the first-launch one) its instruction as it opens. The items' names aren't read yet. Needs `menus`.")]
     SettingsSubLists,
 
     /// <summary>The game's own settings rows' help line on the details key (#560, #907). Separate from the menus while it
@@ -182,6 +187,19 @@ public enum MenusFeature
         "quantity step the count and the total as they change (\"3, total 360 money\"), and after a purchase or sale the total and the money left (\"Total 360 money, 1140 money " +
         "left\"). Needs `shopMenu`.")]
     ShopValues,
+
+    /// <summary>The shop's Appraise list (#1917), while tested: its rows' names and fees are read at places not yet
+    /// checked live.</summary>
+    [SettingKey("speech", "shopAppraisal", "Shop appraisal list", Testing = true, Order = 1143, Description = "The " +
+        "shop's Appraise list: each row's item and its fee (\"Old Sword, 300 money, 1 of 2\").")]
+    ShopAppraisal,
+
+    /// <summary>The shop's pick of who equips new gear (#1917), while tested: its rows' members and the gear are read at
+    /// places not yet checked live.</summary>
+    [SettingKey("speech", "shopEquipPick", "Shop equip pick", Testing = true, Order = 1144, Description = "The " +
+        "shop's list of who can wear the gear: each member's name and what the gear changes against what they wear " +
+        "(\"Strohl, Attack up 20, 2 of 3\").")]
+    ShopEquipPick,
 
     /// <summary>The place name the field shows on arriving (#586).</summary>
     [SettingKey("speech", "placeNames", "Place names", Order = 1150, Description = "The place name the game shows as " +

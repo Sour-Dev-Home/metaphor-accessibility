@@ -301,6 +301,7 @@ public sealed class FieldModule : IFeatureModule
             new SettingsEditor(context.SettingsStore, settings).SetAll, sonarKeys, fieldKeys));
         context.AddControls(blockedBump);
         context.AddControls(controls);
+        AddStoryJump(context, gameField);
         // A scene starting ends the beacon's guiding, said once free roam is back (#1581).
         context.Events.ObserveFiles(controls);
         if (trail is not null)
@@ -381,6 +382,27 @@ public sealed class FieldModule : IFeatureModule
             report.Note(line);
             log?.Invoke(line);
         };
+    }
+
+    /// <summary>The story jump (#1919), in dev mode only (ADR 0034): its writes are provided for the field frame hook
+    /// and its keys added; nothing at all without dev mode, so its keys reach the game.</summary>
+    public static void AddStoryJump(FeatureContext context, IFieldReads field)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(field);
+        if (!context.DevMode.IsOn)
+        {
+            return;
+        }
+        var log = context.Log;
+        var rows = PredictedSetters.Load(Path.Combine(context.ModFolder, "data", "objectives"),
+            problem => log?.FieldRead("story jump: " + problem)).Rows;
+        var writes = new StoryFlagWrites(context.DevMode);
+        context.Provide(writes);
+        context.AddControls(new StoryJumpControl(rows, context.StoryFlag, writes,
+            context.Output(FieldFeature.ObjectiveGuidance).Now,
+            () => context.Settings.Current.IsOn(FieldFeature.ObjectiveGuidance), new FreeRoamGate(field),
+            log is null ? null : log.FieldRead));
     }
 }
 

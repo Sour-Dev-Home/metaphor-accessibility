@@ -48,6 +48,20 @@ public sealed class LevelUpPointsTests
         Assert.Null(read.PointsLeft);
     }
 
+    // The Status menu's point screen never writes the shown values (#1917's census): five 0s are none shown, and its
+    // points left are read whatever the mode byte says.
+    [Fact]
+    public void FiveZeroValuesAreNoneShownWithThePointsStillRead()
+    {
+        var read = LevelUpPoints.Of(Bytes(1, [0, 0, 0, 0, 0], [0, 2, 0, 0, 0], pointsLeft: 3, distributing: false))!;
+
+        Assert.False(read.ValuesShown);
+        Assert.Null(read.Value(0));
+        Assert.Equal(2, read.Added(1));
+        Assert.Equal(3, read.PointsField);
+        Assert.True(LevelUpPoints.Of(Bytes(1, [12, 9, 10, 8, 7], [0, 0, 0, 0, 0], 2))!.ValuesShown);
+    }
+
     [Fact]
     public void ACountOtherThanFiveIsNoRead()
     {

@@ -19,6 +19,7 @@ internal sealed record CampScreens(
     SettingsHelp SettingsHelp,
     ArchetypeTreeFocus ArchetypeTree,
     LevelUpFocus LevelUp,
+    StatusPointsFocus StatusPoints,
     EquipmentFocus Equipment,
     SkillFocus Skill,
     PartyFocus Party,
@@ -71,6 +72,24 @@ internal static class CampScreensWiring
         // The protagonist's name is typed, not a message: the <HERO_NAME> field, read when said (#216).
         var names = context.Names;
         string? Protagonist() => names.Typed(TypedName.Hero);
+        // The shop's Appraise list and its pick of who wears new gear (#1917), each while tested; off, each says its
+        // position as an unknown screen would. The pick compares the gear with what each member wears.
+        var appraisal = new ShopAppraisalFocus(serials, context.Output(MenusFeature.ShopAppraisal).Through(reader), cleaner);
+        screens.Observe(appraisal);
+        events.ObserveSerials(appraisal);
+        context.Cursors.Observe(appraisal);
+        context.AddControls(settings.Input(MenusFeature.ShopEquipPick, new StartOnFirstInput(equipmentTables.Start)));
+        screens.Observe(new ShopEquipPickFocus(context.Output(MenusFeature.ShopEquipPick).Through(reader))
+        {
+            ProtagonistName = Protagonist,
+            MemberName = context.Names.Character,
+            Equipment = equipmentTables,
+            Party = context.BattleParty,
+        });
+        screens.Observe(new TestedScreensFallback(
+            [ShopAppraisalFocus.Screen], () => settings.Current.IsOn(MenusFeature.ShopAppraisal), menuSpeech));
+        screens.Observe(new TestedScreensFallback(
+            [ShopEquipPickFocus.Screen], () => settings.Current.IsOn(MenusFeature.ShopEquipPick), menuSpeech));
         var itemFocus = new ItemFocus(serials, context.Output(CampMenusFeature.ItemMenu).Through(reader), cleaner)
         {
             ProtagonistName = Protagonist,
@@ -106,6 +125,17 @@ internal static class CampScreensWiring
         var questFocus = new QuestFocus(serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.QuestList));
         screens.Observe(questFocus);
         events.ObserveSerials(questFocus);
+        // The bounty counter's rows by the quest names fetched, and each one's reward from the quest table, read on the
+        // first input with them on, while tested; off, its rows say positions as before.
+        var questRewards = new QuestRewardSource(context.OpenArchive, line => log?.Requested("QuestRewards", line));
+        context.AddControls(settings.Input(CampMenusFeature.BountyCounter, new StartOnFirstInput(questRewards.Start)));
+        var bountyCounter = new BountyCounterFocus(
+            serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.BountyCounter))
+        {
+            Rewards = () => questRewards.Table,
+        };
+        screens.Observe(bountyCounter);
+        events.ObserveSerials(bountyCounter);
         // A new quest's start screen, by the fetches it opens with, while tested (#1766).
         events.ObserveSerials(new QuestStartScreen(serials, menuSpeech, cleaner, context.Clock,
             () => settings.Current.IsOn(CampMenusFeature.QuestStart)));
@@ -156,6 +186,16 @@ internal static class CampScreensWiring
             MemberName = context.Names.Character,
         };
         screens.Observe(levelUp);
+        // The Status menu's own point screen: the same fields, with the values now from the party's base stats, while
+        // tested (#1917's census). Unit n is character n (docs/findings/menu-values-party-unit-static.md).
+        var statusPoints = new StatusPointsFocus(
+            serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.StatusPoints))
+        {
+            ProtagonistName = Protagonist,
+            MemberName = context.Names.Character,
+            BaseStats = character => context.BattleParty.Member(character)?.Stats,
+        };
+        screens.Observe(statusPoints);
         context.Cursors.Observe(shopFocus);
         // A purchase's or sale's total and the money left (#197), while tested, from the purse; after the shop's rows,
         // so the queued line follows the row the list says.
@@ -206,6 +246,14 @@ internal static class CampScreensWiring
         };
         screens.Observe(equipmentFocus);
         events.ObserveSerials(equipmentFocus);
+        // The archetype list's rows by class ID, with the character's rank in each, while tested (#1917's census); off,
+        // its name and positions through the menus' speech.
+        screens.Observe(new EquipArchetypeFocus(serials, menuSpeech, cleaner,
+            () => settings.Current.IsOn(CampMenusFeature.EquipmentMenu)
+                && settings.Current.IsOn(CampMenusFeature.EquipmentArchetypes))
+        {
+            Units = context.Find<IUnitArchetypes>(),
+        });
         context.Cursors.Observe(equipmentFocus);
         // The Skill (#215) and Party, Status and Tactics (#218) screens, each behind its own setting while tested.
         // Its focus lines are kept for the repeat binding too (#1761).
@@ -270,7 +318,7 @@ internal static class CampScreensWiring
         screens.Observe(new TestedScreensFallback(
             PartyFocus.Screens, () => settings.Current.IsOn(CampMenusFeature.PartyMenu), menuSpeech));
         return new CampScreens(
-            shopFocus, itemFocus, quickHelp, settingsHelp, archetypeTree, levelUp, equipmentFocus, skillFocus,
+            shopFocus, itemFocus, quickHelp, settingsHelp, archetypeTree, levelUp, statusPoints, equipmentFocus, skillFocus,
             partyFocus, statusPage, Protagonist);
     }
 }

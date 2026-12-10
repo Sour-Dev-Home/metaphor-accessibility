@@ -122,19 +122,25 @@ public sealed class CursorScreensTests
     [InlineData(BattleItemRows.ScreenClass, CursorScreenId.BattleItems)]
     [InlineData(CampItemRows.ScreenClass, CursorScreenId.CampItems)]
     [InlineData(LevelUpPoints.ScreenClass, CursorScreenId.LevelUp)]
+    [InlineData(LevelUpPoints.StatusScreenClass, CursorScreenId.LevelUp)]
+    [InlineData(EquipArchetypeRows.ScreenClass, CursorScreenId.EquipArchetypes)]
     [InlineData(ShopRows.ScreenClass, CursorScreenId.Shop)]
     [InlineData(ShopRows.QuantityClass, CursorScreenId.ShopQuantity)]
     [InlineData("CooperationSkillMenuChoice@ope@ui@app", CursorScreenId.FollowerAbilities)]
     [InlineData("AcademiaTopChoice@ope@ui@app", CursorScreenId.AkademeiaMenu)]
     [InlineData("BTL_OrderPartyChgSynthesis@ope@ui@app", CursorScreenId.PartySynthesis)]
+    [InlineData("ItemShopAppraisalChoice@ope@ui@app", CursorScreenId.ShopAppraisal)]
+    [InlineData("ShopCharaSelChoice@ope@ui@app", CursorScreenId.ShopEquipPick)]
     [InlineData(CalendarMonth.ScreenClass, CursorScreenId.Calendar)]
     [InlineData("TitleChoice@ope@ui@app", CursorScreenId.Title)]
     [InlineData("EquipClassDetailChoice@ope@ui@app", CursorScreenId.ArchetypeDetails)]
     [InlineData("StatusMenuClassDetailChoice@ope@ui@app", CursorScreenId.ArchetypeDetails)]
     [InlineData("AcademiaClassDetailChoice@ope@ui@app", CursorScreenId.ArchetypeDetails)]
     [InlineData("ConfigBrightnessChoice@ope@ui@app", CursorScreenId.Brightness)]
+    [InlineData("TitleConfigBrightnessChoice@ope@ui@app", CursorScreenId.Brightness)]
     [InlineData(MemorandumList.ScreenClass, CursorScreenId.MemorandumList)]
     [InlineData(ShownValues.MemorandumEntryClass, CursorScreenId.MemorandumEntry)]
+    [InlineData(CursorScreens.BountyCounterClass, CursorScreenId.BountyCounter)]
     [InlineData("RootMenuChoice@ope@ui@app", CursorScreenId.Other)]
     [InlineData(null, CursorScreenId.Other)]
     public void AClassNamesItsScreenOnAnyCursor(string? screenClass, CursorScreenId id)
@@ -161,6 +167,32 @@ public sealed class CursorScreensTests
         Assert.Equal(shownOffset, screen.ShownOffset);
         Assert.Equal(CursorReads.None, screen.Reads);
         Assert.NotEmpty(screen.OwnerStates);
+    }
+
+    // #1917: the Appraise list's records are the Buy list's 0x68-byte ones from +0x400, the fee at +0x8.
+    [Fact]
+    public void TheAppraiseListReadsEachRowsItemAndFeeFromItsRecord()
+    {
+        var screen = CursorScreens.Of("ItemShopAppraisalChoice@ope@ui@app", OtherRva);
+
+        Assert.Equal(0x3f8, screen.RowId!.CountOffset);
+        Assert.Equal(0x3f8, screen.RowItemId!.CountOffset);
+        Assert.Equal(0x400 + 2 * 0x68, screen.RowItemId.Offset(2, 3));
+        Assert.Equal(0x400 + 2 * 0x68 + 8, screen.RowId.Offset(2, 3));
+        Assert.Null(screen.RowId.Offset(3, 3));
+        Assert.Null(screen.RowItemId.Offset(ShopAppraisalRows.MaxRows, 1536));
+        Assert.Equal(CursorReads.None, screen.Reads);
+    }
+
+    // #1917: the equip pick's rows are character IDs where the Equipment swap keeps them, and its gear's ID is shown.
+    [Fact]
+    public void TheShopEquipPickReadsCharacterIdsAndTheGear()
+    {
+        var screen = CursorScreens.Of("ShopCharaSelChoice@ope@ui@app", OtherRva);
+
+        Assert.Equal(EquipSwapMembers.CountOffset, screen.RowId!.CountOffset);
+        Assert.Equal(EquipSwapMembers.IdsOffset + 4, screen.RowId.Offset(1, 2));
+        Assert.Equal(0x638, screen.ShownOffset);
     }
 
     [Fact]
@@ -239,6 +271,7 @@ public sealed class CursorScreensTests
     [InlineData(BattleItemRows.ScreenClass, CaptureLines.BattleItemCountOffset)]
     [InlineData(CampItemRows.ScreenClass, CampItemRows.CountOffset)]
     [InlineData(MemorandumList.ScreenClass, MemorandumList.CountOffset)]
+    [InlineData(EquipArchetypeRows.ScreenClass, EquipArchetypeRows.CountOffset)]
     public void AListReadsItsRowNumberOffTheGridOnly(string screenClass, int countOffset)
     {
         Assert.Equal(countOffset, CursorScreens.Of(screenClass, OtherRva).RowId?.CountOffset);
@@ -257,6 +290,22 @@ public sealed class CursorScreensTests
     [Fact]
     public void TheTutorialListsRowNumberIsItsTutorialNumber() =>
         Assert.Equal(TutorialList.NumberOffset(3, 33), CursorScreens.Of(TutorialList.ScreenClass, null).RowId!.Offset(3, 33));
+
+    // #1917's census: the Status menu's point screen has the level-up screen's fields; the Equipment archetype list
+    // reads each row's class ID 8 bytes apart, and its character as the shown value.
+    [Fact]
+    public void TheStatusPointScreenReadsAsTheLevelUpScreenAndTheArchetypeListItsClassesAndCharacter()
+    {
+        Assert.Equal(
+            CursorScreens.Of(LevelUpPoints.ScreenClass, OtherRva), CursorScreens.Of(LevelUpPoints.StatusScreenClass, OtherRva));
+        var list = CursorScreens.Of(EquipArchetypeRows.ScreenClass, OtherRva);
+        Assert.Equal(0x3f8, list.RowId!.Offset(0, 3));
+        Assert.Equal(0x408, list.RowId.Offset(2, 3));
+        Assert.Null(list.RowId.Offset(3, 3));
+        Assert.Null(list.RowId.Offset(0, 59));
+        Assert.Equal(0x5d4, list.ShownOffset);
+        Assert.Equal(0x3e8, list.OwnerStates[0].Offset);
+    }
 
     [Fact]
     public void BattleItemsReadsItsItemIdAndLogsOnAnyCursor()

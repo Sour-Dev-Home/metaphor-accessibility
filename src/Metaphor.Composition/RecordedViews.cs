@@ -45,6 +45,9 @@ public static class RecordedViews
 
         public (float X, float Y)? Position(int id) =>
             b.Read("ArchetypeTreeView.Position", RecordJson.Args(id), () => Live(live).Position(id));
+
+        public int? StudyCost(int id) =>
+            b.Read("ArchetypeTreeView.StudyCost", RecordJson.Args(id), () => Live(live).StudyCost(id));
     }
 
     private sealed class MapView(ITravelMapView? live, IReadBoundary b) : ITravelMapView
