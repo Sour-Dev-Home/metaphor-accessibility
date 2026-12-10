@@ -38,6 +38,9 @@ public sealed class FieldTrail : IMessageFileObserver, IItemGetWindowObserver
     // Events waiting for an input read; past this many the newest are dropped, so no read for a while can't grow it.
     private const int PendingLimit = 64;
 
+    // The screen event's name for the title menu's class (SessionProbes' "screen" lines).
+    private const string TitleScreen = "TitleChoice";
+
     private readonly IFieldReads field;
     private readonly ObjectiveGuide objective;
     private readonly TextWriter writer;
@@ -195,6 +198,11 @@ public sealed class FieldTrail : IMessageFileObserver, IItemGetWindowObserver
     {
         foreach (var (why, what, at, data) in draining)
         {
+            if (why == "screen" && what?.StartsWith(TitleScreen, StringComparison.Ordinal) == true)
+            {
+                // The title menu has no map: forget the last one, so its lines and the next game's carry none (#1870).
+                (sampled, sampledMap, lastSpot, written, writtenMap) = (false, null, null, false, null);
+            }
             if (why == "scene")
             {
                 var age = sampled ? (at - sampledAt).ToString(CultureInfo.InvariantCulture) : "?";

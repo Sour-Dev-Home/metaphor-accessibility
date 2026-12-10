@@ -10,7 +10,8 @@ namespace Metaphor.Features.Field;
 /// map, field, objective row and position. <c>what</c> is the flag (<c>0x1168</c>); its data says <c>on</c>
 /// (<c>1</c> or <c>0</c>), the row a set ends, the last interaction raised on the playthrough events (see
 /// <see cref="Interactions"/>: its kind and name), and for a set, the <see cref="PredictedSetters.Verdict"/> against
-/// the field now with the setters' fields. The field is read at the poll after the change, so a flag set just before
+/// the field now with the setters' fields. A change a save load or a return to title made (see
+/// <see cref="LoadCause"/>) says <c>last</c> is <c>load</c> and gets no row or verdict. The field is read at the poll after the change, so a flag set just before
 /// a map change can be placed on the next map. It reads the whole flag table, through the same recorded read as the
 /// playthrough probes (ADR 0035), at most every <see cref="PollMilliseconds"/>; the first read is the baseline and
 /// says nothing. Speaks nothing, and anything that throws raises nothing.</summary>
@@ -30,6 +31,21 @@ public sealed class StoryFlagLog
     public static IReadOnlySet<string> Interactions { get; } =
         new HashSet<string>(["talk", "evt", "pickup", "chest", "battle"], StringComparer.Ordinal);
 
+    /// <summary>What <c>last</c> says when a save load or a return to title made the change.</summary>
+    public const string LoadCause = "load";
+
+    /// <summary>How long after the load or title screen was entered a change still counts as the load's: 45 seconds.
+    /// An interaction ends it sooner.</summary>
+    public const long LoadWindowMilliseconds = 45_000;
+
+    /// <summary>The number of watched flags changing in one read that says a load made them.</summary>
+    public const int BurstFlags = 6;
+
+    // The screen events (SessionProbes) of the save slot list's load screen and of the title menu's class prefix.
+    private const string LoadScreen = "slots:load";
+    private const string TitleScreen = "TitleChoice";
+    private const long NoLoad = long.MinValue;
+
     private readonly IPlaythroughProbeReads reads;
     private readonly PredictedSetters predicted;
     private readonly Func<string?> field;
@@ -39,6 +55,7 @@ public sealed class StoryFlagLog
     private readonly int[] watched;
 
     private string? last;
+    private long loadAt = NoLoad;
     private bool polled;
     private long polledAt;
     private byte[]? flags;
@@ -92,13 +109,28 @@ public sealed class StoryFlagLog
                 {
                     return;
                 }
+                List<(int Flag, bool On)> changes = [];
                 foreach (var flag in watched)
                 {
                     var on = On(read, flag);
                     if (on != On(before, flag))
                     {
-                        Raise(flag, on);
+                        changes.Add((flag, on));
                     }
+                }
+                if (changes.Count == 0)
+                {
+                    return;
+                }
+                var load = FromLoad(changes, now);
+                Interlocked.Exchange(ref loadAt, NoLoad);
+                if (load)
+                {
+                    Volatile.Write(ref last, LoadCause);
+                }
+                foreach (var (flag, on) in changes)
+                {
+                    Raise(flag, on, load);
                 }
             }
             catch (Exception)
@@ -108,14 +140,22 @@ public sealed class StoryFlagLog
         }
     }
 
-    private void Raise(int flag, bool on)
+    // A save load shows as a burst of changes the game made, not the player: the load screen or the title screen was
+    // entered a moment ago with no interaction since, or many flags changed at once (the c001 collision sets three), or
+    // several went off together (a return to title, which clears them before the title screen is entered).
+    private bool FromLoad(List<(int Flag, bool On)> changes, long now) =>
+        (Interlocked.Read(ref loadAt) is var at && at != NoLoad && now - at <= LoadWindowMilliseconds) ||
+        changes.Count >= BurstFlags ||
+        (changes.Count >= 2 && changes.TrueForAll(c => !c.On));
+
+    private void Raise(int flag, bool on, bool load)
     {
         // Added one by one: a list collection expression of known length compiles to CollectionsMarshal, which only
         // the hook layer may use (RawMemoryRuleTests).
         Pairs data = [];
         data.Add(new("on", on ? "1" : "0"));
         data.Add(new("last", Volatile.Read(ref last) ?? ""));
-        if (on && predicted.Ending(flag) is { } ending)
+        if (!load && on && predicted.Ending(flag) is { } ending)
         {
             var here = field();
             data.Add(new("row", ending.Row.ToString(CultureInfo.InvariantCulture)));
@@ -129,8 +169,15 @@ public sealed class StoryFlagLog
     // The last interaction another feature raised, as "kind:name", the name bounded.
     private void Heard(PlaythroughEvent happened)
     {
-        if (Interactions.Contains(happened.Why))
+        if (happened.Why == "screen" && (happened.What == LoadScreen ||
+            happened.What?.StartsWith(TitleScreen, StringComparison.Ordinal) == true))
         {
+            Interlocked.Exchange(ref loadAt, milliseconds());
+            Volatile.Write(ref last, LoadCause);
+        }
+        else if (Interactions.Contains(happened.Why))
+        {
+            Interlocked.Exchange(ref loadAt, NoLoad);
             var name = happened.What ?? "";
             Volatile.Write(ref last, $"{happened.Why}:{(name.Length > TextLimit ? name[..TextLimit] : name)}");
         }
