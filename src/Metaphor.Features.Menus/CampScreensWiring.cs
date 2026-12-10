@@ -150,6 +150,18 @@ internal static class CampScreensWiring
         };
         screens.Observe(followerFocus);
         events.ObserveSerials(followerFocus);
+        // A follower's ability list by the follower's ability labels, and the Akademeia's menu, each while tested
+        // (#1917); off, each says its position as an unknown screen would.
+        screens.Observe(new FollowerAbilityFocus(
+            serials, context.Output(CampMenusFeature.FollowerAbilities).Through(reader), cleaner)
+        {
+            Ranks = context.Find<IFollowerRanks>(),
+        });
+        screens.Observe(new AkademeiaMenuFocus(context.Output(CampMenusFeature.AkademeiaMenu).Through(reader)));
+        screens.Observe(new TestedScreensFallback(
+            [FollowerAbilityFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.FollowerAbilities), menuSpeech));
+        screens.Observe(new TestedScreensFallback(
+            [AkademeiaMenuFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.AkademeiaMenu), menuSpeech));
         // The Archetype Tree's pick and each archetype it focuses, by the names fetched, while tested (#220). Its needed
         // ranks and affinities come from the archetype tables, read on the first input with them on (#160, #933).
         var archetypeTables = new ArchetypeTableSource(context.OpenArchive, line => log?.Requested("ArchetypeTables", line));

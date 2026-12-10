@@ -28,7 +28,7 @@ The mod's own screen names, not classes: `details:skills`, `slots:load`, `slots:
 
 ## Totals
 
-96 screen classes: 68 voiced, 5 partly, 23 unhandled.
+96 screen classes: 71 voiced, 5 partly, 20 unhandled.
 Sessions counted: 28 play sessions whose logs name a screen class; the Sessions column says how many named each.
 
 ## Screens
@@ -55,7 +55,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `AcademiaShopConfirmChoicePersona@ope@ui@app` | unhandled | none | choice, vtable 0x21fa808 | 0 |
 | `AcademiaShopConfirmChoiceSummon@ope@ui@app` | unhandled | none | choice, vtable 0x21fb3c8 | 0 |
 | `AcademiaShopTopChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21f59b0 | 0 |
-| `AcademiaTopChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21f2e18 | 0 |
+| `AcademiaTopChoice@ope@ui@app` | voiced | `AkademeiaMenuFocus.Screen (Akademeia)` | choice, vtable 0x21f2e18 | 0 |
 | `BTL_AnalyzeChoice@ope@ui@app` | voiced | `BattleAnalyzeFocus.Screen (Analyse)` | choice, vtable 0x21cc200 | 6 |
 | `BTL_ClassChange@ope@ui@app` | voiced | `NewSkillFocus covers it (details:skills)` | choice, vtable 0x21cac48 | 0 |
 | `BTL_Comfirm@ope@ui@app` | voiced | `BattleConfirmFocus.Confirm (Confirm)` | choice, vtable 0x21c7308 | 0 |
@@ -63,7 +63,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `BTL_ItemSelect@ope@ui@app` | voiced | `BattleListFocus.ItemList (Items)` | choice, vtable 0x21cb608 | 13 |
 | `BTL_OrderMove@ope@ui@app` | voiced | `BattleMoveFocus.Screen (Move)` | choice, vtable 0x21cd700 | 0 |
 | `BTL_OrderPartyBattleMember@ope@ui@app` | voiced | `BattleScreens.Party (Party)` | choice, vtable 0x21cec28 | 4 |
-| `BTL_OrderPartyChgSynthesis@ope@ui@app` | unhandled | none | choice, vtable 0x21d0a70 | 0 |
+| `BTL_OrderPartyChgSynthesis@ope@ui@app` | voiced | `BattleListFocus.PartySynthesisList (Party Synthesis)` | choice, vtable 0x21d0a70 | 0 |
 | `BTL_OrderPartyReserve@ope@ui@app` | voiced | `BattleScreens.Reserve (Reserve)` | choice, vtable 0x21cf530 | 3 |
 | `BTL_OrderTactics@ope@ui@app` | voiced | `BattleOrderFocus.Tactics (Tactics)` | choice, vtable 0x21ce348 | 3 |
 | `BTL_OrderTop@ope@ui@app` | voiced | `BattleOrderFocus.Orders (Orders)` | choice, vtable 0x21ccb30 | 11 |
@@ -83,7 +83,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `CookingNumberSelectChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21ff038 | 0 |
 | `CooperationDetailChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21d70e0 | 0 |
 | `CooperationMenuChoice@ope@ui@app` | voiced | `FollowerFocus.List (Followers)` | choice, vtable 0x21d6810 | 7 |
-| `CooperationSkillMenuChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21d7cf0 | 0 |
+| `CooperationSkillMenuChoice@ope@ui@app` | voiced | `FollowerAbilityFocus.Screen (Abilities)` | choice, vtable 0x21d7cf0 | 0 |
 | `EquipCharaSelChoice@ope@ui@app` | voiced | `EquipmentFocus.Characters (Equipment)` | choice, vtable 0x21eb940 | 14 |
 | `EquipClassDetailChoice@ope@ui@app` | voiced | `NewSkillFocus covers it (details:skills)` | choice, vtable 0x21dc988 | 0 |
 | `EquipMenuClassChange@ope@ui@app` | voiced | `EquipArchetypeFocus.Screen (Change archetype)` | choice, vtable 0x21db7e8 | 1 |

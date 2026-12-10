@@ -2,6 +2,7 @@ field.pauseInSettings | Settings menu pauses the field | off | testing
 field.quietInSettings | Settings menu quiets the field sounds | on | done
 report.markKey | Mark key | on | done
 report.silentScreens | Silent screen list | on | done
+speech.akademeiaMenu | Akademeia menu | off | testing
 speech.archetypeSwitch | Archetype switch | off | testing
 speech.archetypeTree | Archetype Tree | on | done
 speech.archetypeTreeDescription | Archetype Tree descriptions | on | done
@@ -16,6 +17,7 @@ speech.battleListViews | List views | on | done
 speech.battleLists | Lists | on | done
 speech.battleMoveScreen | Move screen | off | testing
 speech.battleOrderMenu | Order menu | on | done
+speech.battlePartySynthesis | Party Synthesis list | off | testing
 speech.bountyCounter | Bounty counter | off | testing
 speech.brightnessQuestion | Brightness question | on | done
 speech.calendar | Calendar | on | done
@@ -28,6 +30,7 @@ speech.equipmentMenu | Equipment menu | on | done
 speech.equipmentRank | Equipment rank | on | done
 speech.fieldMapPlace | Field map place | on | done
 speech.firstLaunchSetup | First-launch setup | on | done
+speech.followerAbilities | Follower abilities | off | testing
 speech.followerList | Follower list | on | done
 speech.followerRankUp | Follower rank-up | on | done
 speech.gearDescriptions | Item and gear descriptions | on | done

@@ -126,6 +126,9 @@ public sealed class CursorScreensTests
     [InlineData(EquipArchetypeRows.ScreenClass, CursorScreenId.EquipArchetypes)]
     [InlineData(ShopRows.ScreenClass, CursorScreenId.Shop)]
     [InlineData(ShopRows.QuantityClass, CursorScreenId.ShopQuantity)]
+    [InlineData("CooperationSkillMenuChoice@ope@ui@app", CursorScreenId.FollowerAbilities)]
+    [InlineData("AcademiaTopChoice@ope@ui@app", CursorScreenId.AkademeiaMenu)]
+    [InlineData("BTL_OrderPartyChgSynthesis@ope@ui@app", CursorScreenId.PartySynthesis)]
     [InlineData("ItemShopAppraisalChoice@ope@ui@app", CursorScreenId.ShopAppraisal)]
     [InlineData("ShopCharaSelChoice@ope@ui@app", CursorScreenId.ShopEquipPick)]
     [InlineData(CalendarMonth.ScreenClass, CursorScreenId.Calendar)]
@@ -144,6 +147,26 @@ public sealed class CursorScreensTests
     {
         Assert.Equal(id, CursorScreens.Of(screenClass, OtherRva).Id);
         Assert.Equal(id, CursorScreens.Of(screenClass, GridCursor.ClassRva).Id);
+    }
+
+    // #1917: three choices whose rows are 32-bit IDs in their own arrays, read by the generic row read.
+    [Theory]
+    [InlineData("CooperationSkillMenuChoice@ope@ui@app", 0x460, 0x468, 21, 0x3e0)]
+    [InlineData("AcademiaTopChoice@ope@ui@app", 0x468, 0x470, 7, null)]
+    [InlineData("BTL_OrderPartyChgSynthesis@ope@ui@app", 0xa30, 0xa38, 196, 0xd48)]
+    public void AnIdArrayChoiceReadsEachRowsIdUpToItsCount(
+        string screenClass, int countOffset, int idsOffset, int maxRows, int? shownOffset)
+    {
+        var screen = CursorScreens.Of(screenClass, OtherRva);
+
+        Assert.Equal(countOffset, screen.RowId!.CountOffset);
+        Assert.Equal(idsOffset + 8, screen.RowId.Offset(2, 3));
+        Assert.Null(screen.RowId.Offset(3, 3));
+        Assert.Null(screen.RowId.Offset(0, maxRows + 1));
+        Assert.Null(screen.RowId.Offset(0, null));
+        Assert.Equal(shownOffset, screen.ShownOffset);
+        Assert.Equal(CursorReads.None, screen.Reads);
+        Assert.NotEmpty(screen.OwnerStates);
     }
 
     // #1917: the Appraise list's records are the Buy list's 0x68-byte ones from +0x400, the fee at +0x8.

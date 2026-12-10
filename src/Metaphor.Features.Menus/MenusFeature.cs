@@ -74,6 +74,13 @@ public enum MenusFeature
         "Battle's Order menu, opened with LB, and its Tactics submenu.")]
     BattleOrderMenu,
 
+    /// <summary>Battle's Order, Party, Synthesis view (#1917), while tested: that it fetches its rows' names as the
+    /// Synthesis list does is not yet checked live.</summary>
+    [SettingKey("speech", "battlePartySynthesis", "Party Synthesis list", Testing = true, Order = 1126, Description =
+        "The Synthesis list the battle Party screen opens for a member: each Synthesis by name, as the Synthesis " +
+        "list says it.")]
+    BattlePartySynthesis,
+
     /// <summary>Battle's Retry and other confirm prompts (#262, #257), their question and Yes or No.</summary>
     [SettingKey("speech", "battleConfirms", "Confirm prompts", Order = 1048, Description =
         "Battle's Retry and confirm prompts: the question, then Yes or No.")]

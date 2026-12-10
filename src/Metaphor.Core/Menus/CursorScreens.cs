@@ -40,6 +40,17 @@ public enum CursorScreenId
     /// <summary>The new-skill view's skill list (<see cref="SkillGetScreens.ScreenClass"/>): no reads.</summary>
     SkillGet,
 
+    /// <summary>The Followers screen's ability list (<see cref="ChoiceIdRows.FollowerAbilities"/>, #1917): each row's
+    /// ability ID and the follower.</summary>
+    FollowerAbilities,
+
+    /// <summary>The Akademeia's top menu (<see cref="ChoiceIdRows.AkademeiaMenu"/>, #1917): each row's menu value.</summary>
+    AkademeiaMenu,
+
+    /// <summary>Battle's Order, Party, Synthesis view (<see cref="ChoiceIdRows.PartySynthesis"/>, #1917): each row's
+    /// Synthesis ID and the member.</summary>
+    PartySynthesis,
+
     /// <summary>The Equipment menu's archetype list (<see cref="EquipArchetypeRows"/>): each row's class ID and the
     /// character.</summary>
     EquipArchetypes,
@@ -187,6 +198,15 @@ public static class CursorScreens
             OwnerStates: Menus.OwnerStates.EquipArchetypes, ShownOffset: EquipArchetypeRows.CharacterOffset),
         new(CursorScreenId.Shop, [ShopRows.ScreenClass], CursorReads.ShopRow),
         new(CursorScreenId.ShopQuantity, [ShopRows.QuantityClass], CursorReads.ShopQuantity),
+        // #1917: three choices that keep their rows as an array of IDs, read by the generic row read.
+        new(CursorScreenId.FollowerAbilities, [ChoiceIdRows.FollowerAbilities.ScreenClass],
+            RowId: ChoiceIdRows.FollowerAbilities.RowRead, OwnerStates: Menus.OwnerStates.FollowerAbilities,
+            ShownOffset: ChoiceIdRows.FollowerAbilitiesFollowerOffset),
+        new(CursorScreenId.AkademeiaMenu, [ChoiceIdRows.AkademeiaMenu.ScreenClass],
+            RowId: ChoiceIdRows.AkademeiaMenu.RowRead, OwnerStates: Menus.OwnerStates.AkademeiaMenu),
+        new(CursorScreenId.PartySynthesis, [ChoiceIdRows.PartySynthesis.ScreenClass],
+            RowId: ChoiceIdRows.PartySynthesis.RowRead, OwnerStates: Menus.OwnerStates.PartySynthesis,
+            ShownOffset: ChoiceIdRows.PartySynthesisMemberOffset),
         // The row's fee as its number and its item as its item ID (#1917).
         new(CursorScreenId.ShopAppraisal, [ShopAppraisalRows.ScreenClass],
             RowId: new(ShopAppraisalRows.CountOffset, ShopAppraisalRows.FeeAt),

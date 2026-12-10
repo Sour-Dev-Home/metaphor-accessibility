@@ -43,6 +43,24 @@ public sealed partial class BattleListFocus
             On = on,
         };
 
+    /// <summary>Battle's Order, Party, Synthesis view, by its owner's class on build 548ddc95 (#1917): a member's Synthesis
+    /// list, its rows Synthesis IDs (<see cref="ChoiceIdRows.PartySynthesis"/>). That it fetches its rows' names and
+    /// descriptions as the Synthesis list does is <c>[NEEDS VERIFICATION]</c>
+    /// (docs/findings/follower-abilities-akademeia-party-synthesis-rows-static.md).</summary>
+    public static Screen PartySynthesisList { get; } =
+        new("Party Synthesis", ChoiceIdRows.PartySynthesis.ScreenClass, OutsideMenus: true);
+
+    /// <summary>The Party screen's Synthesis view (#1917), its names and descriptions from the skill files, as
+    /// <see cref="Synthesis"/>, speaking only while <paramref name="on"/> (<see cref="On"/>).</summary>
+    public static BattleListFocus PartySynthesis(
+        MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner, Func<long> millisecondsNow,
+        Func<bool>? viewsOn, Func<bool> on) =>
+        new(new Kind(PartySynthesisList, MessageSerials.SkillNames, MessageSerials.SkillDescriptions),
+            new Wiring(serials, announcer, cleaner, millisecondsNow, viewsOn))
+        {
+            On = on,
+        };
+
     /// <summary>The item list's tab names, <c>CommandBattle_IT_CATEGORY_01</c> to <c>_05</c>, which the list fetches as
     /// it opens; tab n is the n-th, <c>[NEEDS VERIFICATION]</c> (docs/findings/battle-item-list-tab-index-static.md).
     /// </summary>

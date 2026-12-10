@@ -1,0 +1,44 @@
+namespace Metaphor.Core.Menus;
+
+/// <summary>A choice that keeps its rows as a <c>fw::StaticArray</c> of 32-bit IDs in its own object: the count at
+/// <paramref name="CountOffset"/>, row 0's ID at <paramref name="IdsOffset"/> and each next row's 4 bytes on, up to
+/// <paramref name="MaxRows"/> (the array's capacity), as the Equipment swap keeps its character IDs
+/// (<see cref="EquipSwapMembers"/>). <paramref name="ScreenClass"/> is the choice's run-time type name. Read through
+/// <see cref="CursorScreens"/>' generic row reads, so a screen of this shape needs no hook-layer change (#1917).
+/// </summary>
+public sealed record ChoiceIdRows(string ScreenClass, int CountOffset, int IdsOffset, int MaxRows)
+{
+    /// <summary>Where row <paramref name="row"/>'s ID is, from the choice, when the list's <paramref name="count"/>
+    /// holds it; null when the count is unknown or out of range, or the row past it.</summary>
+    public int? IdOffset(int row, int? count) =>
+        count is { } rows && rows > 0 && rows <= MaxRows && row >= 0 && row < rows ? IdsOffset + row * 4 : null;
+
+    /// <summary>The generic row read of the row's ID.</summary>
+    public RowIntRead RowRead => new(CountOffset, IdOffset);
+
+    /// <summary>The Followers screen's ability list, <c>CooperationSkillMenuChoice</c> (#1917): its ability IDs in a
+    /// <c>StaticArray&lt;datAbilityID,21&gt;</c> at <c>+0x458</c>, count <c>+0x460</c>, filled by its <c>vf17</c>
+    /// (<c>0xdb7cd0</c>) rank 1 to 8, slot 0 to 2, skipping the empty ones; the element base inline at <c>+0x468</c> is
+    /// read as on the swap, <c>[NEEDS VERIFICATION]</c> (docs/findings/follower-abilities-akademeia-party-synthesis-rows-static.md).
+    /// Game build 548ddc95… (Steam build 18330018).</summary>
+    public static ChoiceIdRows FollowerAbilities { get; } = new("CooperationSkillMenuChoice@ope@ui@app", 0x460, 0x468, 21);
+
+    /// <summary>The follower whose abilities <see cref="FollowerAbilities"/> lists, a <c>datFollowerID</c>: the list's
+    /// <c>vf17</c> copies it from <c>+0x4c0</c> to here before it fills the rows.</summary>
+    public const int FollowerAbilitiesFollowerOffset = 0x3e0;
+
+    /// <summary>The Akademeia's top menu, <c>AcademiaTopChoice</c> (#1917): its rows' <c>academia::TOP_MENU</c> values in a
+    /// <c>StaticArray&lt;TOP_MENU,7&gt;</c> at <c>+0x460</c>, count <c>+0x468</c>, filled by <c>0xe42aa0</c>; element base
+    /// <c>+0x470</c> <c>[NEEDS VERIFICATION]</c> (same note). Game build 548ddc95… (Steam build 18330018).</summary>
+    public static ChoiceIdRows AkademeiaMenu { get; } = new("AcademiaTopChoice@ope@ui@app", 0x468, 0x470, 7);
+
+    /// <summary>Battle's Order, Party, Synthesis view, <c>BTL_OrderPartyChgSynthesis</c> (#1917): its rows'
+    /// <c>datSynthesisID</c>s in a <c>StaticArray&lt;datSynthesisID,196&gt;</c> at <c>+0xa28</c>, count <c>+0xa30</c>, which
+    /// its <c>vf16</c> (<c>0xd8fd60</c>) gives the cursor as its row count; element base <c>+0xa38</c>
+    /// <c>[NEEDS VERIFICATION]</c> (same note). Game build 548ddc95… (Steam build 18330018).</summary>
+    public static ChoiceIdRows PartySynthesis { get; } = new("BTL_OrderPartyChgSynthesis@ope@ui@app", 0xa30, 0xa38, 196);
+
+    /// <summary>The member <see cref="PartySynthesis"/> lists, <c>+0xd48</c>: its constructor sets it to <c>0xffff</c> and
+    /// its <c>vf14</c> (<c>0xd92390</c>) builds the rows for it.</summary>
+    public const int PartySynthesisMemberOffset = 0xd48;
+}
