@@ -1,6 +1,7 @@
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 using Metaphor.Core.Input;
+using Metaphor.Core.Menus;
 using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Battle;
@@ -26,6 +27,9 @@ namespace Metaphor.Features.Battle;
 /// The wheel is said as a fixed list, so a command the game greys out for a turn is still in it. That the game's
 /// auto-battle takes the
 /// delayed tap of the shoulders' tap length is <c>[NEEDS VERIFICATION]</c> by ear, as for L3's Retry on #925.</remarks>
+// The wheel's own class on build 548ddc95 (docs/findings/battle-formation-row-draw-static.md), said by the key, not a
+// cursor.
+[CoversScreen("BTL_CommandSelectChoice@ope@ui@app", "the command wheel key")]
 [FeatureSetting<BattleFeature>(BattleFeature.BattleHits, BattleFeature.BattleCommandWheel)]
 public sealed class CommandWheel : IInputControls
 {

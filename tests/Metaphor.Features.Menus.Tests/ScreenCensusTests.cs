@@ -25,6 +25,24 @@ public sealed class ScreenCensusTests
             c => Assert.Contains(c, listed));
     }
 
+    // Before CoversScreen these read unhandled: the details views reach the cursor events as details:skills, and the
+    // command wheel is said by its key.
+    [Theory]
+    [InlineData("ResultClassDetail@ope@ui@app", "NewSkillFocus covers it (details:skills)")]
+    [InlineData("BTL_ClassChange@ope@ui@app", "NewSkillFocus covers it (details:skills)")]
+    [InlineData("BTL_CommandSelectChoice@ope@ui@app", "CommandWheel covers it (the command wheel key)")]
+    public void AClassAFeatureCoversReadsVoicedWithTheFeature(string screenClass, string evidence) =>
+        Assert.Equal((ScreenStatus.Voiced, evidence), ModScreens.Load(Path.Combine(Root, "src")).Of(screenClass));
+
+    [Fact]
+    public void ACoveredClassIsReadFromItsAttribute()
+    {
+        var covered = ModScreens.Covered([typeof(Covering)]);
+
+        Assert.Equal("Covering covers it (by key)", covered["Planted@ope@ui@app"]);
+        Assert.Single(covered);
+    }
+
     [Fact]
     public void AClassAFeatureSpeaksWithNoRowIsAProblem()
     {
@@ -116,6 +134,9 @@ public sealed class ScreenCensusTests
             Directory.Delete(root, recursive: true);
         }
     }
+
+    [Metaphor.Core.Menus.CoversScreen("Planted@ope@ui@app", "by key")]
+    private sealed class Covering;
 
     private static void Write(string root, string relative, string text)
     {
