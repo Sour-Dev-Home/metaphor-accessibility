@@ -165,6 +165,8 @@ Each is `true` to speak or `false` to stay quiet, inside a `speech` object: `{ "
 | `shopMenu` | The shop's top menu and its Buy and Sell lists. | `true` |
 | `shopDescriptions` | The description of the focused row in the shop's Buy and Sell lists, on the details key (F3, or R3 on the pad). Needs `shopMenu`. | `true` |
 | `shopValues` | Each Buy and Sell row's price and how many you own ("Tonic, 120 money, owned 3, 2 of 14"), and on the quantity step the count and the total as they change ("3, total 360 money"), and after a purchase or sale the total and the money left ("Total 360 money, 1140 money left"). Needs `shopMenu`. | `true` |
+| `shopAppraisal` | The shop's Appraise list: each row's item and its fee ("Old Sword, 300 money, 1 of 2"). Still being tested. | testing, off |
+| `shopEquipPick` | The shop's list of who can wear the gear: each member's name and what the gear changes against what they wear ("Strohl, Attack up 20, 2 of 3"). Still being tested. | testing, off |
 | `placeNames` | The place name the game shows as you arrive somewhere. | `true` |
 | `fieldMapPlace` | The region and area when the field map opens on a place, such as "Tradia Desert, Sandstorm Barrens", from the names "where am I" knows. | `true` |
 | `autosaveNotice` | "Autosaving" when the game autosaves in the field, after the dialogue or line before it. | `true` |

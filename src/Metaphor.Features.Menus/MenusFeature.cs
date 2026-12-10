@@ -176,6 +176,19 @@ public enum MenusFeature
         "left\"). Needs `shopMenu`.")]
     ShopValues,
 
+    /// <summary>The shop's Appraise list (#1917), while tested: its rows' names and fees are read at places not yet
+    /// checked live.</summary>
+    [SettingKey("speech", "shopAppraisal", "Shop appraisal list", Testing = true, Order = 1143, Description = "The " +
+        "shop's Appraise list: each row's item and its fee (\"Old Sword, 300 money, 1 of 2\").")]
+    ShopAppraisal,
+
+    /// <summary>The shop's pick of who equips new gear (#1917), while tested: its rows' members and the gear are read at
+    /// places not yet checked live.</summary>
+    [SettingKey("speech", "shopEquipPick", "Shop equip pick", Testing = true, Order = 1144, Description = "The " +
+        "shop's list of who can wear the gear: each member's name and what the gear changes against what they wear " +
+        "(\"Strohl, Attack up 20, 2 of 3\").")]
+    ShopEquipPick,
+
     /// <summary>The place name the field shows on arriving (#586).</summary>
     [SettingKey("speech", "placeNames", "Place names", Order = 1150, Description = "The place name the game shows as " +
         "you arrive somewhere.")]

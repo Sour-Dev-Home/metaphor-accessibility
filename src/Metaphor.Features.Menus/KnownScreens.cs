@@ -33,6 +33,8 @@ public static class KnownScreens
         MemorandumListFocus.Screen,
         MemorandumEntryFocus.Screen,
         .. ShopFocus.Screens,
+        ShopAppraisalFocus.Screen,
+        ShopEquipPickFocus.Screen,
         .. SettingsFocus.Screens,
         QuickMenuFocus.Screen,
         .. ItemFocus.Screens,

@@ -26,7 +26,7 @@ The mod's own screen names, not classes: `details:skills`, `slots:load`, `slots:
 
 ## Totals
 
-96 screen classes: 56 voiced, 7 partly, 33 unhandled.
+96 screen classes: 58 voiced, 7 partly, 31 unhandled.
 Sessions counted: 28 play sessions whose logs name a screen class; the Sessions column says how many named each.
 
 ## Screens
@@ -98,7 +98,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `ItemCharaSelChoice@ope@ui@app` | voiced | `ItemFocus.Target (Item target)` | choice, vtable 0x21ed1f0 | 4 |
 | `ItemMenuChoice@ope@ui@app` | voiced | `ItemFocus.List (Item)` | choice, vtable 0x21df708 | 8 |
 | `ItemMenuClassSelectChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21e0028 | 0 |
-| `ItemShopAppraisalChoice@ope@ui@app` | unhandled | none | choice, vtable 0x2201ea8 | 1 |
+| `ItemShopAppraisalChoice@ope@ui@app` | voiced | `ShopAppraisalFocus.Screen (Appraisal)` | choice, vtable 0x2201ea8 | 1 |
 | `ItemShopChoice@ope@ui@app` | voiced | `ShopFocus.List (Shop items)` | choice, vtable 0x2200938 | 7 |
 | `ItemShopConfirmChoice@ope@ui@app` | voiced | `ShopFocus.Confirm (Shop confirm)` | choice, vtable 0x2202ad0 | 7 |
 | `ItemShopDispelChoice@ope@ui@app` | unhandled | none | choice, vtable 0x22021e8 | 0 |
@@ -108,7 +108,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `ResultClassDetail@ope@ui@app` | unhandled | none | choice, vtable 0x21d32c8 | 0 |
 | `ResultDistributionPointChoice@ope@ui@app` | voiced | `LevelUpFocus.Screen (Level up)` | choice, vtable 0x21d9540 | 3 |
 | `RootMenuChoice@ope@ui@app` | voiced | `MainMenuFocus.Screen (Menu)` | choice, vtable 0x21e2830 | 24 |
-| `ShopCharaSelChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21edc98 | 0 |
+| `ShopCharaSelChoice@ope@ui@app` | voiced | `ShopEquipPickFocus.Screen (Who equips it)` | choice, vtable 0x21edc98 | 0 |
 | `ShopItemShopResultAppr@ope@ui@app` | unhandled | none | choice, vtable 0x2202dc0 | 0 |
 | `SkillCharaSelChoice@ope@ui@app` | voiced | `SkillFocus.Characters (Skill)` | choice, vtable 0x21eeae8 | 6 |
 | `SkillSelectChoice@ope@ui@app` | voiced | `SkillFocus.Skills (Skill list)` | choice, vtable 0x21e3398 | 5 |

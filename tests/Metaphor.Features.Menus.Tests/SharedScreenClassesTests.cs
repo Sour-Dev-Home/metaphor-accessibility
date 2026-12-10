@@ -45,6 +45,8 @@ public sealed class SharedScreenClassesTests
         [MemorandumEntryFocus.Screen.ScreenClass] = CursorScreenId.MemorandumEntry,
         [LevelUpFocus.Screen.ScreenClass] = CursorScreenId.LevelUp,
         [ShopFocus.List.ScreenClass] = CursorScreenId.Shop,
+        [ShopAppraisalFocus.Screen.ScreenClass] = CursorScreenId.ShopAppraisal,
+        [ShopEquipPickFocus.Screen.ScreenClass] = CursorScreenId.ShopEquipPick,
         [SettingsPages.SystemPage.Screen.ScreenClass] = CursorScreenId.SettingsPage,
         [SettingsPages.SoundPage.Screen.ScreenClass] = CursorScreenId.SettingsPage,
         [SettingsPages.GraphicsPage.Screen.ScreenClass] = CursorScreenId.SettingsPage,
