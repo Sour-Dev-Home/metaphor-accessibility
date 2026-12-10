@@ -130,6 +130,7 @@ public sealed class CursorScreensTests
     [InlineData("StatusMenuClassDetailChoice@ope@ui@app", CursorScreenId.ArchetypeDetails)]
     [InlineData("AcademiaClassDetailChoice@ope@ui@app", CursorScreenId.ArchetypeDetails)]
     [InlineData("ConfigBrightnessChoice@ope@ui@app", CursorScreenId.Brightness)]
+    [InlineData("TitleConfigBrightnessChoice@ope@ui@app", CursorScreenId.Brightness)]
     [InlineData(MemorandumList.ScreenClass, CursorScreenId.MemorandumList)]
     [InlineData(ShownValues.MemorandumEntryClass, CursorScreenId.MemorandumEntry)]
     [InlineData("RootMenuChoice@ope@ui@app", CursorScreenId.Other)]

@@ -166,6 +166,7 @@ public sealed class MenusModule : IFeatureModule
             SubLists = () => settings.Current.IsOn(MenusFeature.SettingsSubLists),
             KeyBindings = () => settings.Current.IsOn(MenusFeature.KeyConfigBindings),
             KeyName = context.KeyName,
+            BoundKeys = context.BoundKeys,
         });
         // Key Configuration's "press a key" prompt when a rebind starts (#564), while tested.
         var keyPrompt = new KeyConfigPrompt(

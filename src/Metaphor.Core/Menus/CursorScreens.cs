@@ -120,6 +120,11 @@ public static class CursorScreens
     /// (docs/raw-sources/settings-confirm-dialogs-session-2026-11-21.md).</summary>
     public const string BrightnessClass = "ConfigBrightnessChoice@ope@ui@app";
 
+    /// <summary>The first-launch brightness screen, on build 548ddc95 (vtable 0x21d5968,
+    /// docs/findings/settings-screens-inventory-static.md); it shares <see cref="BrightnessClass"/>'s base
+    /// (docs/findings/settings-brightness-level-static.md).</summary>
+    public const string TitleBrightnessClass = "TitleConfigBrightnessChoice@ope@ui@app";
+
     /// <summary>The yes/no dialog's class on build 548ddc95 (docs/raw-sources/key-config-restore-defaults-session-2026-11-21.md,
     /// docs/findings/difficulty-select-shared-cursor.md).</summary>
     public const string YesNoDialogClass = "YesNoChoiceSample@ope@ui@app";
@@ -166,7 +171,7 @@ public static class CursorScreens
         new(CursorScreenId.ArchetypeDetails,
             ["EquipClassDetailChoice@ope@ui@app", "StatusMenuClassDetailChoice@ope@ui@app", AcademiaDetailsClass],
             OwnerStates: Menus.OwnerStates.ArchetypeDetails),
-        new(CursorScreenId.Brightness, [BrightnessClass], OwnerStates: Menus.OwnerStates.Brightness,
+        new(CursorScreenId.Brightness, [BrightnessClass, TitleBrightnessClass], OwnerStates: Menus.OwnerStates.Brightness,
             ShownOffset: ShownValues.BrightnessLevelOffset),
         new(CursorScreenId.MemorandumList, [MemorandumList.ScreenClass], CursorReads.MemorandumTabs,
             RowId: new(MemorandumList.CountOffset, MemorandumList.EntryOffset), OwnerStates: Menus.OwnerStates.Memorandum),
