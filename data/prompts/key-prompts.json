@@ -1,0 +1,465 @@
+{
+  "issue": 1918,
+  "gameBuild": "548ddc955c176867f062c44f94c03dd9ac33caefb278a5ac388e792aedf09504",
+  "language": "EN",
+  "placeholderKinds": {
+    "PAD_ICON": 63
+  },
+  "messages": [
+    {
+      "file": "message/system/System_Message_PC.msg",
+      "id": "System_title_PC_03",
+      "placeholders": [
+        "PAD_ICON 13"
+      ],
+      "inPcTutorials": false,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Battle_Tutorial_Page_01_01",
+      "placeholders": [
+        "PAD_ICON 13",
+        "PAD_ICON 10"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Battle_Tutorial_Page_02_01",
+      "placeholders": [
+        "PAD_ICON 0"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Battle_Tutorial_Page_03_01",
+      "placeholders": [
+        "PAD_ICON 7"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Battle_Tutorial_Page_07_01",
+      "placeholders": [
+        "PAD_ICON 12"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Battle_Tutorial_Page_08_03",
+      "placeholders": [
+        "PAD_ICON 18"
+      ],
+      "inPcTutorials": false,
+      "pcVariantInPcTutorials": true
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Battle_Tutorial_Page_22_01",
+      "placeholders": [
+        "PAD_ICON 11"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Battle_Tutorial_Page_23_02",
+      "placeholders": [
+        "PAD_ICON 1"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Battle_Tutorial_Page_23_03",
+      "placeholders": [
+        "PAD_ICON 8"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Battle_Tutorial_Page_31_01",
+      "placeholders": [
+        "PAD_ICON 8"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Battle_Tutorial_Page_34_02",
+      "placeholders": [
+        "PAD_ICON 0"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_01_01",
+      "placeholders": [
+        "PAD_ICON 16",
+        "PAD_ICON 7",
+        "PAD_ICON 12"
+      ],
+      "inPcTutorials": false,
+      "pcVariantInPcTutorials": true
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_01_01_PC",
+      "placeholders": [
+        "PAD_ICON 7",
+        "PAD_ICON 12"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_01_03",
+      "placeholders": [
+        "PAD_ICON 15"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_02_01",
+      "placeholders": [
+        "PAD_ICON 6"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_03_01",
+      "placeholders": [
+        "PAD_ICON 10"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_03_02",
+      "placeholders": [
+        "PAD_ICON 10",
+        "PAD_ICON 13"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_03_03",
+      "placeholders": [
+        "PAD_ICON 13"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_04_01",
+      "placeholders": [
+        "PAD_ICON 6"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_05_01",
+      "placeholders": [
+        "PAD_ICON 13"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_06_01",
+      "placeholders": [
+        "PAD_ICON 10"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_06_02",
+      "placeholders": [
+        "PAD_ICON 10",
+        "PAD_ICON 13"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_07_01",
+      "placeholders": [
+        "PAD_ICON 13",
+        "PAD_ICON 10"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_08_01",
+      "placeholders": [
+        "PAD_ICON 8"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_09_01",
+      "placeholders": [
+        "PAD_ICON 13"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_12_01",
+      "placeholders": [
+        "PAD_ICON 2"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_17_02",
+      "placeholders": [
+        "PAD_ICON 11"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_17_03",
+      "placeholders": [
+        "PAD_ICON 6"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_18_01",
+      "placeholders": [
+        "PAD_ICON 16"
+      ],
+      "inPcTutorials": false,
+      "pcVariantInPcTutorials": true
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_19_01",
+      "placeholders": [
+        "PAD_ICON 14"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Field_Tutorial_Page_01_01",
+      "placeholders": [
+        "PAD_ICON 12",
+        "PAD_ICON 7"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Field_Tutorial_Page_13_01",
+      "placeholders": [
+        "PAD_ICON 16",
+        "PAD_ICON 11"
+      ],
+      "inPcTutorials": false,
+      "pcVariantInPcTutorials": true
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Field_Tutorial_Page_13_01_PC",
+      "placeholders": [
+        "PAD_ICON 11"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Field_Tutorial_Page_13_02",
+      "placeholders": [
+        "PAD_ICON 16",
+        "PAD_ICON 11"
+      ],
+      "inPcTutorials": false,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Field_Tutorial_Page_13_02_PC",
+      "placeholders": [
+        "PAD_ICON 11"
+      ],
+      "inPcTutorials": false,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Field_Tutorial_Page_14_01",
+      "placeholders": [
+        "PAD_ICON 9"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Field_Tutorial_Page_15_01",
+      "placeholders": [
+        "PAD_ICON 9",
+        "PAD_ICON 10"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Field_Tutorial_Page_20_01",
+      "placeholders": [
+        "PAD_ICON 9",
+        "PAD_ICON 9"
+      ],
+      "inPcTutorials": false,
+      "pcVariantInPcTutorials": true
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Field_Tutorial_Page_20_01_PC",
+      "placeholders": [
+        "PAD_ICON 9",
+        "PAD_ICON 8"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Field_Tutorial_Page_21_01",
+      "placeholders": [
+        "PAD_ICON 8"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Field_Tutorial_Page_31_01",
+      "placeholders": [
+        "PAD_ICON 9"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "System_Tutorial_PAGE_01_01",
+      "placeholders": [
+        "PAD_ICON 15"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "System_Tutorial_PAGE_02_01",
+      "placeholders": [
+        "PAD_ICON 2"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Field_Tutorial_Page_43_01",
+      "placeholders": [
+        "PAD_ICON 11"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Field_Tutorial_Page_49_03",
+      "placeholders": [
+        "PAD_ICON 5"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Dungeon_Tutorial_Page_20_02",
+      "placeholders": [
+        "PAD_ICON 14"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Field_Tutorial_Page_55_01",
+      "placeholders": [
+        "PAD_ICON 10"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/System_Tutorial_2.msg",
+      "id": "Gaisensya_Tutorial_PAGE_08_01",
+      "placeholders": [
+        "PAD_ICON 8",
+        "PAD_ICON 9"
+      ],
+      "inPcTutorials": true,
+      "pcVariantInPcTutorials": false
+    },
+    {
+      "file": "message/system/Title_System.msg",
+      "id": "Title_System_16",
+      "placeholders": [
+        "PAD_ICON 10"
+      ],
+      "inPcTutorials": false,
+      "pcVariantInPcTutorials": false
+    }
+  ]
+}

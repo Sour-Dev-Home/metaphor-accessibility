@@ -6,6 +6,9 @@
 //     Cuts a recording to a committable fixture: numbers, ids and positions, no game text.
 //   Metaphor.Replay bench [seconds]
 //     Measures the recorder's cost a frame and its buffer over a synthetic load.
+//   Metaphor.Replay diff <recording-mark-N.mrec> [--text]
+//     The screen against the speech (#1916): per screen and focus, what was drawn and never said, and numbers said that
+//     no pane showed, with entry times. Values are hashed, for an issue; --text shows them, on this machine only.
 // Exit 0 on success or a passing check, 1 when the check fails, 2 on a usage error.
 
 using System.Globalization;
@@ -14,7 +17,7 @@ using Metaphor.Core.Recording;
 using Metaphor.Replay;
 
 const string Usage = "usage: Metaphor.Replay <recording.mrec> [--mod-folder <folder>] [--said]"
-    + " | cut <recording.mrec> <fixture.jsonl> | bench [seconds]";
+    + " | cut <recording.mrec> <fixture.jsonl> | bench [seconds] | diff <recording.mrec> [--text]";
 
 if (args is ["bench", ..])
 {
@@ -35,6 +38,20 @@ if (args is ["cut", var from, var to] && File.Exists(from))
     }
     File.WriteAllText(to, RecordingCutter.Cut(raw));
     Console.Out.WriteLine($"cut {raw.Count} entries to {to}");
+    return 0;
+}
+if (args is ["diff", var recording, ..] && File.Exists(recording) && args.Skip(2).All(arg => arg == "--text"))
+{
+    if (Load(recording) is not { } recorded)
+    {
+        return 2;
+    }
+    var diffScrubber = new LogScrubber(LogScrubber.PathsToRedact(
+        "", "", null, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName));
+    foreach (var line in ScreenDiff.Lines(ScreenDiff.Of(recorded), diffScrubber, text: args.Contains("--text")))
+    {
+        Console.Out.WriteLine(line);
+    }
     return 0;
 }
 if (args.Length < 1 || !File.Exists(args[0]))
