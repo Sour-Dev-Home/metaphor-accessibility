@@ -27,7 +27,9 @@ public enum RouteOutcome
 /// <param name="Corners">On <see cref="RouteOutcome.Found"/>, the points to walk to in turn, the last the target's own
 /// position; otherwise empty.</param>
 /// <param name="Detail">What was read, as numbers and file names, for the development log.</param>
-public sealed record RoutePlan(RouteOutcome Outcome, IReadOnlyList<Vector3> Corners, string Detail)
+/// <param name="Edge">For a target past the walkable cells' edge, the centre of the cell the route was planned to
+/// (<see cref="NavGaps.EdgeGoal"/>): as near as the cells go. Null otherwise.</param>
+public sealed record RoutePlan(RouteOutcome Outcome, IReadOnlyList<Vector3> Corners, string Detail, Vector3? Edge = null)
 {
     /// <summary>A plan that found no route.</summary>
     public static RoutePlan Failed(RouteOutcome outcome, string detail) => new(outcome, [], detail);
@@ -139,9 +141,11 @@ public sealed class NavRoutePlanner : IRoutePlanner
         }
         var goals = GoalCells(graph, target, vertical).Take(MaxGoalTries).ToList();
         // A target past the mesh's edge (#1580: f_0150_004's marker, 1280 units out) takes a cell on the way to it.
+        var edged = false;
         if (goals.Count == 0 && EdgeGoal(graph, target, start, first) is { } edge)
         {
             goals.Add(edge);
+            edged = true;
         }
         if (goals.Count == 0)
         {
@@ -236,7 +240,10 @@ public sealed class NavRoutePlanner : IRoutePlanner
         {
             corners[^1] = target;
         }
-        return new(RouteOutcome.Found, corners, Text($"{cells} path={path.Count} corners={corners.Count}{bridged}"));
+        // An edge goal's cell is where the ground stops (#1871 row 9: the inn's door, its marker inside), so the beacon
+        // can say the player is as near as the cells go; the route still aims on, as an exit past the edge needs.
+        Vector3? edgeAt = edged ? graph.Centre(goal) : null;
+        return new(RouteOutcome.Found, corners, Text($"{cells} path={path.Count} corners={corners.Count}{bridged}{(edged ? " edge" : "")}"), edgeAt);
     }
 
     // NavGaps.EdgeGoal, kept for the same graph and target.

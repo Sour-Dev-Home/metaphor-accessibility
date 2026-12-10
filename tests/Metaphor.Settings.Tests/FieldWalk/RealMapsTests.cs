@@ -283,6 +283,91 @@ public sealed class RealMapsTests
         }
     }
 
+    // The events' flags are the records of story-events.json made by docs/findings/story-events-from-scripts-static.md
+    // steps 1 and 2 (game build 548ddc95, 2026-12-09): f_0153_004.cnut's e_2, e_3 and door_0004.cnut's door_0001.
+    // #1871 rows 11-13: the walk starts at f_0153_004's top arrival (8), which no route over the ground joins to the
+    // dungeon's e_2 and e_3 volumes below; their flags (0x3c17, 0x3c18, from #1870's story events) count as set. The
+    // door_0001 the start reaches stays for the walk, and the setter's own door doesn't end the row before it starts.
+    [GameArchiveFact]
+    public void ARowsWalkStartsPastTheStoryVolumesItsArrivalCannotReach()
+    {
+        StoryTriggerRecord[] events =
+        [
+            new("f_0153_004", "collision", "e_2", [], [0x2b08], [0x2b08, 0x3c17]),
+            new("f_0153_004", "collision", "e_3", [], [0x2b0a], [0x3c18, 0x2b0a]),
+            new("f_0153_004", "door", "door_0001", [], [0x2b0b], [0x3c19, 0x2b0b]),
+        ];
+        var game = GameArchive.Find(Environment.GetEnvironmentVariable)!;
+        var world = FieldFilesWorld.Load(Path.Combine(DataFolder(), "fields", "maps"), (a, b) => game.Nav(a, b));
+        var walks = new RealWalks(DataFolder(), world, game.Open, events);
+        var plan = walks.Plan(walks.Rows.Single(row => row.Row == 11));
+
+        var passed = walks.Passed(plan);
+
+        Assert.Equal(["e_2", "e_3"], passed.Select(record => record.Function));
+        Assert.Contains(0x3c18, ((StoryFlagGraph)walks.Fixture(plan).Flags).Start);
+        Assert.DoesNotContain(0x3c19, ((StoryFlagGraph)walks.Fixture(plan).Flags).Start);
+    }
+
+    // #1871 row 23: the barracks' clerk stands in a nav area of its own (45 in data/fields/maps/f_0002_001.json, whose
+    // gaps to areas 0, 20, 29 and 48 are all walls), behind a wall; the plan says how far the
+    // arrival's ground ends from it, for the talk reach a by-ear check has to confirm.
+    [GameArchiveFact]
+    public void ARowWhoseNpcNoArrivalReachesSaysHowFarTheGroundEndsFromIt()
+    {
+        var walks = RealWalks.Load(DataFolder(), GameArchive.Find(Environment.GetEnvironmentVariable));
+
+        var plan = walks.Plan(walks.Rows.Single(row => row.Row == 23));
+
+        Assert.Null(plan.Goal);
+        Assert.Matches("no arrival on map 5 reaches its npc on foot \\(the first's ground ends 2[0-9]{2} units from it\\)", plan.Problem);
+    }
+
+    [Fact]
+    public void PassedEventsJoinAWalksStartUnlessTheyEndTheRowOrTheirFlagsForbid()
+    {
+        StoryRow[] rows = [new(11, 0x1177, 0x117a, null, [new RowSetter("d4", "interact", "f_0153_004", "door", "door_0004", [], [], [])])];
+        StoryTriggerRecord[] passed =
+        [
+            new("f_0153_004", "collision", "e_2", [], [0x2b08], [0x2b08, 0x3c17]),
+            new("f_0153_004", "collision", "e_9", [0x9999], [], [0x3c30]),
+            new("f_0153_004", "door", "door_0004", [], [], [0x117a, 0x117b]),
+        ];
+
+        var start = new StoryFlagGraph(rows, [], rows[0], rows[0].Setters[0], _ => null, (_, _) => null, passed).Start;
+
+        // The step flags below the row's end, then e_2's; not e_9's (its need is unset) nor the row's own door's.
+        Assert.Equal([0x1177, 0x1178, 0x1179, 0x2b08, 0x3c17], start.Order());
+    }
+
+    [Fact]
+    public void StoryEventsReadAsVolumeAndDoorRecords()
+    {
+        using var folder = new TempFolder();
+        var file = Path.Combine(folder.Path, "story-events.json");
+        File.WriteAllText(file, """
+            {"events": [
+              {"trigger": "walk-in", "field": "f_0153_004", "object": "volume", "key": "e_2", "needs": [], "needsOff": ["0x2b08"], "sets": ["0x2b08", "0x3c17"]},
+              {"trigger": "interact", "field": "f_0153_004", "object": "door", "key": "door_0001", "needs": ["0x1000"], "needsOff": [], "sets": ["0x3c19"]},
+              {"trigger": "talk", "field": "f_0002_001", "object": "npc", "key": "npc_BARRACK", "needs": [], "needsOff": [], "sets": ["0x118a"]},
+              {"trigger": "calendar", "field": null, "key": null, "needs": [], "needsOff": [], "sets": ["0x1177"]}
+            ]}
+            """);
+
+        var events = StoryData.Events(file);
+
+        Assert.Equal(
+            [
+                ("f_0153_004", "collision", "e_2", "0x2b08", "0x2b08,0x3c17"),
+                ("f_0153_004", "door", "door_0001", "", "0x3c19"),
+            ],
+            events.Select(record => (record.Field, record.Kind, record.Function!, string.Join(",", record.NeedsOff.Select(Hex)),
+                string.Join(",", record.Sets.Select(Hex)))));
+        Assert.Equal([0x1000], events[1].Needs);
+    }
+
+    private static string Hex(int flag) => $"0x{flag:x4}";
+
     private static string DataFolder()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)

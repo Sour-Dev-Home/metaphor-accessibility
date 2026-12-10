@@ -232,7 +232,9 @@ public sealed class FakeFieldGame
     // Acts on the nearest door or person in reach: their story effects, then a door's way on.
     private void ConfirmOnDoor()
     {
-        if (Map.Things.Where(thing => thing.Kind == ThingKind.Person || (thing.Kind == ThingKind.Door && thing.Leads is not null))
+        // A door with no way on still runs its script (#1871: f_0153_004's door_0001 sets dungeon row 13's 0x3c19, per
+        // data/objectives/story-triggers.json).
+        if (Map.Things.Where(thing => thing.Kind is ThingKind.Person or ThingKind.Door)
                 .Select(thing => (Thing: thing, Distance: Ground(thing.X, thing.Z)))
                 .Where(near => near.Distance <= DoorReach)
                 .OrderBy(near => near.Distance)

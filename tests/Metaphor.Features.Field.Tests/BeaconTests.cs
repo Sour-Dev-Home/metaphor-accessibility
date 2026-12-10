@@ -643,6 +643,31 @@ public sealed class BeaconTests
         Assert.Equal(2, planner.Plans);
     }
 
+    // #1871 row 9: the inn's marker is inside, past the walkable cells. At the edge goal's cell the beacon says so once,
+    // and the beep goes on (an exit past the edge needs it to), rather than beeping into the wall with nothing said.
+    [Fact]
+    public void AtAnEdgeGoalsCellItSaysOnceThatItIsAsNearAsTheCellsGo()
+    {
+        var routed = Routed(new EdgePlanner(new Vector3(0, 0, 1000)));
+
+        routed.Start(Person(0, 2000));
+        routed.Tick();
+        field.Pose = new FieldPose(0, 0, 950, 0);
+        now += Beacon.PollMilliseconds;
+        routed.Tick();
+        now += Beacon.PollMilliseconds;
+        routed.Tick();
+
+        Assert.Equal(["Guiding to Testa", Beacon.NearestText + "Testa"], Said());
+        Assert.True(routed.Active);
+    }
+
+    private sealed class EdgePlanner(Vector3 edge) : IRoutePlanner
+    {
+        public RoutePlan Plan(int? mapId, Vector3 start, Vector3 target) =>
+            new(RouteOutcome.Found, [edge, target], "", edge);
+    }
+
     private Beacon Routed(IRoutePlanner planner) =>
         new(field, cues, announcer, () => now, routes: planner, run: plan => Task.FromResult(plan()));
 

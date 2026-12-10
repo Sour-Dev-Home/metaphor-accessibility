@@ -70,29 +70,35 @@ public sealed class RealWalks
     private readonly FieldFilesWorld world;
     private readonly IReadOnlyList<StoryRow> rows;
     private readonly IReadOnlyList<StoryTriggerRecord> triggers;
+    private readonly IReadOnlyList<StoryTriggerRecord> events;
     private readonly string dataFolder;
     private readonly Func<Stream>? archive;
 
     /// <summary>Walks over the repository's <paramref name="dataFolder"/> (<c>data</c>) and its world model
-    /// <paramref name="world"/>; the mod reads <paramref name="archive"/> when given.</summary>
-    public RealWalks(string dataFolder, FieldFilesWorld world, Func<Stream>? archive)
+    /// <paramref name="world"/>; the mod reads <paramref name="archive"/> when given. <paramref name="events"/> are #1870's
+    /// story events (<see cref="StoryData.Events"/>), for <see cref="Passed"/>; none when not given.</summary>
+    public RealWalks(
+        string dataFolder, FieldFilesWorld world, Func<Stream>? archive, IReadOnlyList<StoryTriggerRecord>? events = null)
     {
         ArgumentNullException.ThrowIfNull(dataFolder);
         ArgumentNullException.ThrowIfNull(world);
         this.dataFolder = dataFolder;
         this.world = world;
         this.archive = archive;
+        this.events = events ?? [];
         rows = StoryData.Rows(System.IO.Path.Combine(dataFolder, "objectives", "row-setters.json"));
         triggers = StoryData.Triggers(System.IO.Path.Combine(dataFolder, "objectives", "story-triggers.json"));
     }
 
-    /// <summary>Over the repository's data and the game's archive, when there is one.</summary>
-    public static RealWalks Load(string dataFolder, GameArchive? game)
+    /// <summary>Over the repository's data and the game's archive, when there is one, and the story events of
+    /// <paramref name="eventsFile"/> when given.</summary>
+    public static RealWalks Load(string dataFolder, GameArchive? game, string? eventsFile = null)
     {
         ArgumentNullException.ThrowIfNull(dataFolder);
         var world = FieldFilesWorld.Load(
             System.IO.Path.Combine(dataFolder, "fields", "maps"), (a, b) => game?.Nav(a, b));
-        return new(dataFolder, world, game is null ? null : game.Open);
+        return new(dataFolder, world, game is null ? null : game.Open,
+            eventsFile is null ? null : StoryData.Events(eventsFile));
     }
 
     /// <summary>The world model walked.</summary>
@@ -139,7 +145,8 @@ public sealed class RealWalks
                 var (x, y, z) = thing is null ? (first.X, first.Y, first.Z) : Approach(map, thing);
                 if (StartFor(map, x, y, z) is not { } start)
                 {
-                    problem ??= $"no arrival on map {map.Id} reaches its {setter.Thing ?? "thing"} on foot";
+                    problem ??= $"no arrival on map {map.Id} reaches its {setter.Thing ?? "thing"} on foot" +
+                        (Shortfall(map, first, x, y, z) is { } gap ? $" (the first's ground ends {gap:0} units from it)" : "");
                     continue;
                 }
                 var goal = new WalkGoal(row.Target, map.Id, x, z, Confirm: setter.Walk == TriggerKind.Interact, Y: y);
@@ -157,8 +164,30 @@ public sealed class RealWalks
         {
             throw new ArgumentException($"row {plan.Row.Row} has no walk: {plan.Problem}", nameof(plan));
         }
-        var graph = new StoryFlagGraph(rows, triggers, plan.Row, plan.Setter, world.FieldOf, world.FunctionOf);
+        var graph = new StoryFlagGraph(
+            rows, triggers, plan.Row, plan.Setter, world.FieldOf, world.FunctionOf, Passed(plan));
         return new FieldFixture(world, graph, start, Goal: goal, Archive: archive, ModData: dataFolder);
+    }
+
+    /// <summary>The story events on <paramref name="plan"/>'s start map that its walk starts past: when it starts at
+    /// another arrival than the map's first, the volumes and doors no route over the ground reaches from the start (#1871
+    /// rows 11-13: the walk starts at <c>f_0153_004</c>'s top arrival, above the dungeon's <c>e_2</c> and <c>e_3</c>). A
+    /// thing the start can't reach is taken as behind the player [NEEDS VERIFICATION]: it may be a part of the map the
+    /// story only opens later.</summary>
+    public IReadOnlyList<StoryTriggerRecord> Passed(RowPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        if (plan is not { Start: { } start } || world.Map(start.Map) is not { } map || world.FieldOf(map.Id) is not { } field ||
+            StartOn(map) == start)
+        {
+            return [];
+        }
+        // Every copy of the thing out of reach: one the start reaches stays for the walk.
+        return [.. events.Where(record => record.Field == field && record.Function is { } function &&
+            map.Things.Where(thing => thing.Id == function || world.FunctionOf(map.Id, thing.Id) == function)
+                .Select(thing => Approach(map, thing))
+                .ToList() is { Count: > 0 } copies &&
+            copies.All(at => !Reaches(map, start.X, start.Y, start.Z, at.X, at.Y, at.Z)))];
     }
 
     /// <summary>Map <paramref name="map"/>'s first arrival point, in index order, from which a route over the ground
@@ -207,6 +236,27 @@ public sealed class RealWalks
         // The target may stand in a wall or on a ledge: any of the cells near it will do.
         return graph.CellsNear(new System.Numerics.Vector3(toX, toY, toZ), 200, 10).Take(8)
             .Any(to => graph.IsReachable(from, to, MaxReachCells) == Reachability.Reachable);
+    }
+
+    /// <summary>How far across the ground (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>) is from the
+    /// nearest navmesh cell joined to <paramref name="from"/>, or null on a map without a navmesh or an arrival off it
+    /// (#1871 row 23: the barracks' clerk stands in a nav area of its own, behind a wall).</summary>
+    public static float? Shortfall(WorldMap map, Arrival from, float x, float y, float z)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(from);
+        if (map.Surface is not NavSurface { Graph: { } graph } ||
+            graph.NearestCell(new System.Numerics.Vector3(from.X, from.Y, from.Z), 200, 10) is not { } start)
+        {
+            return null;
+        }
+        var areas = AreaLabels.For(graph);
+        if (areas.Nearest(graph, areas.Of(start), new System.Numerics.Vector3(x, y, z)) is not { } near)
+        {
+            return null;
+        }
+        var at = graph.Centre(near);
+        return MathF.Sqrt(((at.X - x) * (at.X - x)) + ((at.Z - z) * (at.Z - z)));
     }
 
     /// <summary>Map <paramref name="map"/>'s first arrival point on ground, or null.</summary>

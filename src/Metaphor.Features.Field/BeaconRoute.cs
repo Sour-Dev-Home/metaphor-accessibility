@@ -15,13 +15,33 @@ internal sealed class BeaconRoute(
     private Task<RoutePlan>? pending;
     private Vector3 pendingFrom;
     private bool saidStraight;
+    private Vector3? edge;
+    private bool saidEdge;
 
-    /// <summary>Forgets the route, a plan being made and whether no route was said, for a new start.</summary>
+    /// <summary>Forgets the route, a plan being made and whether no route or the edge was said, for a new start.
+    /// </summary>
     public void Reset()
     {
         follower.Reset();
         pending = null;
         saidStraight = false;
+        edge = null;
+        saidEdge = false;
+    }
+
+    /// <summary>True once per start, when the route's target is past the walkable cells' edge
+    /// (<see cref="RoutePlan.Edge"/>) and <paramref name="pose"/> has come within <see cref="Beacon.ArrivalDistance"/>
+    /// of the edge's cell (#1871 row 9: at the inn's door, its marker inside, the beep went on into the wall and
+    /// nothing said the walk was as near as it goes).</summary>
+    public bool AtEdge(FieldPose pose)
+    {
+        if (saidEdge || edge is not { } at ||
+            Vector2.Distance(new(pose.X, pose.Z), new(at.X, at.Z)) > Beacon.ArrivalDistance)
+        {
+            return false;
+        }
+        saidEdge = true;
+        return true;
     }
 
     /// <summary>The next corner of the route to guide toward from <paramref name="pose"/>, or null to guide straight
@@ -84,6 +104,7 @@ internal sealed class BeaconRoute(
             ? done.Result
             : RoutePlan.Failed(RouteOutcome.NoNavMesh, $"plan failed: {done.Exception?.InnerException?.GetType().Name}");
         follower.Accept(plan, pendingFrom, now);
+        edge = plan.Outcome == RouteOutcome.Found ? plan.Edge : null;
         log?.Invoke(string.Create(CultureInfo.InvariantCulture,
             $"beacon route {plan.Outcome} corners={plan.Corners.Count} {plan.Detail}"));
         if (plan.Outcome is RouteOutcome.Found or RouteOutcome.Loading || saidStraight)

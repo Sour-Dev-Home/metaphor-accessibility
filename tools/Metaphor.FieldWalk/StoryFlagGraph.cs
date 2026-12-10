@@ -75,6 +75,25 @@ public static class StoryData
                 trigger.TryGetProperty("step", out var step) && step.ValueKind == JsonValueKind.String ? Flag(step) : null))];
     }
 
+    /// <summary>The walk-in and door events of <paramref name="path"/>, #1870's <c>story-events.json</c>
+    /// (<c>tools/Metaphor.StoryFlags --events</c>, generated from the game's scripts, so never committed): as
+    /// <c>collision</c> and <c>door</c> records under the volume's function or the door's name, with no step.</summary>
+    public static IReadOnlyList<StoryTriggerRecord> Events(string path)
+    {
+        using var file = JsonDocument.Parse(File.ReadAllText(path));
+        return [.. file.RootElement.GetProperty("events").EnumerateArray()
+            .Select(story => (Story: story, Kind: (Text(story, "trigger"), Text(story, "object")) switch
+            {
+                ("walk-in", "volume") => "collision",
+                ("interact", "door") => "door",
+                _ => null,
+            }))
+            .Where(pair => pair.Kind is not null && Text(pair.Story, "field") is not null && Text(pair.Story, "key") is not null)
+            .Select(pair => new StoryTriggerRecord(
+                Text(pair.Story, "field")!, pair.Kind!, Text(pair.Story, "key"),
+                Flags(pair.Story, "needs"), Flags(pair.Story, "needsOff"), Flags(pair.Story, "sets")))];
+    }
+
     private static int Flag(JsonElement value) =>
         int.Parse(value.GetString()!.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 
@@ -106,10 +125,12 @@ public sealed class StoryFlagGraph : IFlagGraph
 
     /// <summary>A graph for a walk of <paramref name="row"/> by <paramref name="setter"/> (one of its setters): its
     /// start flags as above. <paramref name="fieldOf"/> names a map's field; <paramref name="functionOf"/> a placed
-    /// volume's script function, or null.</summary>
+    /// volume's script function, or null. <paramref name="passed"/> are the events on the start map the walk starts past
+    /// (<see cref="RealWalks.Passed"/>): their flags join the start when its flags allow them, except an event that ends
+    /// the row.</summary>
     public StoryFlagGraph(
         IReadOnlyList<StoryRow> rows, IReadOnlyList<StoryTriggerRecord> triggers, StoryRow row, RowSetter? setter,
-        Func<int, string?> fieldOf, Func<int, string, string?> functionOf)
+        Func<int, string?> fieldOf, Func<int, string, string?> functionOf, IReadOnlyList<StoryTriggerRecord>? passed = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(triggers);
@@ -132,6 +153,17 @@ public sealed class StoryFlagGraph : IFlagGraph
             .Where(record => record.Step < row.EndedBy && !record.Sets.Contains(row.EndedBy) && !record.Sets.Contains(row.Target))
             .SelectMany(record => record.Sets)
             .Where(flag => flag < row.EndedBy || flag > last));
+        // #1871 rows 11-13: a dungeon's volumes below the arrival the walk starts at (f_0153_004's e_2 and e_3 set
+        // 0x3c17 and 0x3c18, which place its kind-5 markers) count as walked through on the way up.
+        foreach (var record in passed ?? [])
+        {
+            if (!record.Sets.Contains(row.EndedBy) && !record.Sets.Contains(row.Target) &&
+                Allowed(record.Needs, record.NeedsOff, start.Contains))
+            {
+                // As the triggers' flags above: no later step's, so the walk doesn't start ahead of its story.
+                start.UnionWith(record.Sets.Where(flag => flag < row.EndedBy || flag > last));
+            }
+        }
         start.UnionWith(setter?.Needs ?? []);
         start.ExceptWith(setter?.NeedsOff ?? []);
         start.Remove(row.EndedBy);
