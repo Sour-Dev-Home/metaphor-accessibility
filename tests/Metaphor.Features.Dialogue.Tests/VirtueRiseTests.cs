@@ -30,7 +30,7 @@ public sealed class VirtueRiseTests
     // The game's cleaner rules, with every placeholder left out as "more term names" off leaves a virtue's tag.
     private DialogueLines Lines() =>
         new(messages,
-            new DialogueAnnouncer(announcer, new TextCleaner(GameTerms.Rules, (_, _) => ""), new DialogueHistory()),
+            new DialogueAnnouncer(announcer, new TextCleaner(GameTerms.Rules, (_, _) => ""), new DialogueHistory(), TimeProvider.System),
             new FakeClock(), virtueRiseOn: () => amountsOn);
 
     private static LineShown Shown(string label, params int?[] numbers) =>

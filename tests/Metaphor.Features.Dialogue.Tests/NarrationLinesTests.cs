@@ -25,7 +25,7 @@ public sealed class NarrationLinesTests
     public NarrationLinesTests() => messages.Compiled(Files);
 
     private DialogueLines Lines() =>
-        new(messages, new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), new DialogueHistory()),
+        new(messages, new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), new DialogueHistory(), clock),
             clock, () => narrationOn);
 
     private static LineShown Shown(string label) => new(2, MessageLibrary.LabelHash(label));

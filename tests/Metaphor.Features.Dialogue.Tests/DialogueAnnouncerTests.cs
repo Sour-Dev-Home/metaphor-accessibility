@@ -11,7 +11,7 @@ public sealed class DialogueAnnouncerTests
 
     private readonly DialogueHistory history = new();
 
-    private DialogueAnnouncer Dialogue() => new(announcer, new TextCleaner(TextCleanerRules.None), history);
+    private DialogueAnnouncer Dialogue() => new(announcer, new TextCleaner(TextCleanerRules.None), history, TimeProvider.System);
 
     [Fact]
     public void EachSpokenLineIsRecordedInTheHistoryAsSpoken()

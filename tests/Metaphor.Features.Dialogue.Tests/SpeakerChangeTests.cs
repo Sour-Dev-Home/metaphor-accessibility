@@ -16,7 +16,7 @@ public sealed class SpeakerChangeTests
     private readonly DialogueHistory history = new();
 
     private DialogueAnnouncer Dialogue(VoicedLinesMode mode = VoicedLinesMode.FullLine) =>
-        new(announcer, new TextCleaner(TextCleanerRules.None), history, () => mode);
+        new(announcer, new TextCleaner(TextCleanerRules.None), history, TimeProvider.System, () => mode);
 
     private IReadOnlyList<string> Said => [.. announcer.Said.Select(said => said.Text)];
 

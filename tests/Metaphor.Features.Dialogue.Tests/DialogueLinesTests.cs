@@ -16,7 +16,7 @@ public sealed class DialogueLinesTests
     private readonly FakeClock clock = new();
 
     private DialogueLines Lines() =>
-        new(messages, new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), new DialogueHistory()),
+        new(messages, new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), new DialogueHistory(), clock),
             clock);
 
     [Fact]

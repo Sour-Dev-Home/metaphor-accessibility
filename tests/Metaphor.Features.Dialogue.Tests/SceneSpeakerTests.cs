@@ -18,7 +18,7 @@ public sealed class SceneSpeakerTests
     private readonly DialogueHistory history = new();
 
     private DialogueAnnouncer Dialogue(bool oncePerScene = true) =>
-        new(announcer, new TextCleaner(TextCleanerRules.None), history, () => VoicedLinesMode.FullLine)
+        new(announcer, new TextCleaner(TextCleanerRules.None), history, TimeProvider.System, () => VoicedLinesMode.FullLine)
         {
             OncePerScene = () => oncePerScene,
         };
@@ -137,7 +137,7 @@ public sealed class SceneSpeakerTests
     {
         var on = true;
         var dialogue = new DialogueAnnouncer(
-            announcer, new TextCleaner(TextCleanerRules.None), history, () => VoicedLinesMode.FullLine)
+            announcer, new TextCleaner(TextCleanerRules.None), history, TimeProvider.System, () => VoicedLinesMode.FullLine)
         {
             OncePerScene = () => on,
         };
@@ -154,7 +154,7 @@ public sealed class SceneSpeakerTests
     public void NameOnlySaysAVoicedSpeakerOncePerScene()
     {
         var dialogue = new DialogueAnnouncer(
-            announcer, new TextCleaner(TextCleanerRules.None), history, () => VoicedLinesMode.NameOnly)
+            announcer, new TextCleaner(TextCleanerRules.None), history, TimeProvider.System, () => VoicedLinesMode.NameOnly)
         {
             OncePerScene = () => true,
         };

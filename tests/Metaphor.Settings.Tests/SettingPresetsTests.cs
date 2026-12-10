@@ -106,6 +106,7 @@ public sealed class SettingPresetsTests
             () => rows, () => reloader.Current, editor.Set, said, () => SettingsMenuBindings.Default,
             () => MenuBindings.Default, () => true, _ => false)
         {
+            MillisecondsNow = () => Environment.TickCount64,
             SaveAll = editor.SetAll,
         };
         menu.Keys([0x71]);

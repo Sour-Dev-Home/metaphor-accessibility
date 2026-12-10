@@ -29,7 +29,10 @@ public sealed class SettingsMenuTextInputTests
         var menu = new SettingsMenu(
             () => [.. PlayerSettings.GeneralSettings], () => settings.Current, (_, _) => true,
             new RecordingAnnouncer(), () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true,
-            _ => true);
+            _ => true)
+        {
+            MillisecondsNow = () => Environment.TickCount64,
+        };
         // The name entry is up: typing keys reach the game, not the controls (#807).
         var frame = new InputFrame(new NoGame(), new MenuScreens([]), [menu], null, null, null, () => true, block: menu);
         Assert.True(frame.PassesWindowMessage(WmChar));

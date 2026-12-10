@@ -62,7 +62,7 @@ internal static class BattleListsWiring
         var serials = context.Serials;
         var partyScreen = new PartyScreenFocus(
             serials, context.Cleaner, context.BattleParty,
-            context.Output(BattleFeature.BattlePartyScreen).Reader, () => Environment.TickCount64)
+            context.Output(BattleFeature.BattlePartyScreen).Reader, context.Clock)
         {
             ProtagonistName = () => context.Names.Typed(TypedName.Hero),
             Log = log is null ? null : text => log.Requested("BattlePartyScreen", text),
@@ -72,7 +72,7 @@ internal static class BattleListsWiring
         // The reserve list it swaps from (#922), with the same setting.
         var reserveScreen = new ReserveScreenFocus(
             serials, context.Cleaner, context.Output(BattleFeature.BattlePartyScreen).Reader,
-            () => Environment.TickCount64)
+            context.Clock)
         {
             // Each named row's HP, MP and row (#1102), while tested.
             Party = context.BattleParty,
@@ -84,13 +84,13 @@ internal static class BattleListsWiring
         // LB or RB toggling the focused member's row (#1669).
         var rowToggles = new RowToggleLine(
             context.BattleParty, context.Output(BattleFeature.BattlePartyScreen).Reader,
-            () => Environment.TickCount64, () => partyScreen.FocusedUnit ?? reserveScreen.FocusedUnit);
+            context.Clock, () => partyScreen.FocusedUnit ?? reserveScreen.FocusedUnit);
         context.AddControls(settings.Input(BattleFeature.BattlePartyScreen, rowToggles));
         context.AddControls(settings.Input(
             BattleFeature.BattleFormation,
             new FormationWatch(
                 context.BattleParty, context.BattleScene,
-                context.Output(BattleFeature.BattleFormation).Reader, TimeProvider.System,
+                context.Output(BattleFeature.BattleFormation).Reader, context.Time,
                 (slot, unit, rest) => partyScreen.NameOf(unit) is { } name
                     ? $"{name}, {rest}"
                     : hitLines.MemberSays(slot, unit, rest))

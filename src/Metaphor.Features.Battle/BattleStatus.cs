@@ -56,21 +56,8 @@ public sealed class BattleStatus : IInputControls
     private readonly ScopedKey press;
     private readonly PadHold hold;
 
-    /// <summary>The status key on the default bindings, B and L3.</summary>
-    public BattleStatus(IBattleParty party, HitLines hits, IBattleScene scene, IAnnouncer announcer)
-        : this(party, hits, scene, announcer, () => BattleBindings.Default)
-    {
-    }
-
     /// <summary>The status key on the bindings in force, read on each input read (#661): <c>keys.battle.statusKey</c>
-    /// and <c>statusButtons</c>.</summary>
-    public BattleStatus(
-        IBattleParty party, HitLines hits, IBattleScene scene, IAnnouncer announcer, Func<BattleBindings> bindings)
-        : this(party, hits, scene, announcer, bindings, TimeProvider.System)
-    {
-    }
-
-    /// <summary>The status key as above, its hold timed by <paramref name="time"/>.</summary>
+    /// and <c>statusButtons</c>; its hold timed by <paramref name="time"/>, the mod's clock (#1872).</summary>
     public BattleStatus(
         IBattleParty party, HitLines hits, IBattleScene scene, IAnnouncer announcer, Func<BattleBindings> bindings,
         TimeProvider time)

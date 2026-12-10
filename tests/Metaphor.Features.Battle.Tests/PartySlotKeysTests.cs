@@ -55,11 +55,10 @@ public sealed class PartySlotKeysTests
         });
         return new PartySlotKeys(
             party, hits, scene, announcer, () => PartyKeyBindings.From(settings.Current),
-            () => BattleBindings.Default, () => settings.Current, editor.SetAll)
+            () => BattleBindings.Default, () => settings.Current, editor.SetAll, () => now)
         {
             AilmentName = mask => mask == 0x1 ? "Poison" : null,
             SayBuffs = () => buffs,
-            Milliseconds = () => now,
         };
     }
 

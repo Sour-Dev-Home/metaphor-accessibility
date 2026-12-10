@@ -94,7 +94,7 @@ public sealed class SessionProbes : IMessageFileObserver, IScreenObserver
         context.Screens.Observe(followers);
         var predicted = PredictedSetters.Load(Path.Combine(context.ModFolder, "data", "objectives"),
             problem => context.Log?.FieldRead("objectives: " + problem));
-        var flagLog = new StoryFlagLog(reads, predicted, fieldName, raised, () => Environment.TickCount64);
+        var flagLog = new StoryFlagLog(reads, predicted, fieldName, raised, context.Clock);
         context.AddControls(new EveryKeysRead(flagLog.Poll));
     }
 

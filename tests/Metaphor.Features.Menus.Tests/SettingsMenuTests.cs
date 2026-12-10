@@ -48,6 +48,7 @@ public sealed class SettingsMenuTests
         () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true,
         firstFocus => positions || (firstFocusOnly && firstFocus))
     {
+        MillisecondsNow = () => Environment.TickCount64,
         SayIntro = () => sayIntro,
         QuietGame = () => quietGame,
         Volume = volume,
@@ -152,7 +153,10 @@ public sealed class SettingsMenuTests
         ],
         () => settings.Current, new SettingsEditor(store, settings).Set, said,
         () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true,
-        firstFocus => positions || (firstFocusOnly && firstFocus));
+        firstFocus => positions || (firstFocusOnly && firstFocus))
+    {
+        MillisecondsNow = () => Environment.TickCount64,
+    };
 
     private static ToggleSetting Speech(string spoken, string group) =>
         new("Speech", spoken, "", ["speech", spoken], _ => true) { SubGroup = group };
@@ -531,7 +535,10 @@ public sealed class SettingsMenuTests
         settings.Load(store.Text);
         var menu = new SettingsMenu(
             () => [new PresetRow(menus), .. menus], () => settings.Current, new SettingsEditor(store, settings).Set, said,
-            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false);
+            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false)
+        {
+            MillisecondsNow = () => Environment.TickCount64,
+        };
         Tap(menu, F2);
         return menu;
     }
@@ -595,7 +602,10 @@ public sealed class SettingsMenuTests
         var menu = new SettingsMenu(
             () => [new ReplayTipsRow(new TipStore(() => settings.Current, (_, _) => true), said)], () => settings.Current,
             new SettingsEditor(store, settings).Set, said,
-            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false);
+            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false)
+        {
+            MillisecondsNow = () => Environment.TickCount64,
+        };
         Tap(menu, F2);
 
         Assert.Equal(0, menu.Pad(0, PadA, made: true));
@@ -613,7 +623,10 @@ public sealed class SettingsMenuTests
         var menu = new SettingsMenu(
             () => [new ReplayTipsRow(new TipStore(() => settings.Current, (_, _) => true), said)], () => settings.Current,
             new SettingsEditor(store, settings).Set, said,
-            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false);
+            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false)
+        {
+            MillisecondsNow = () => Environment.TickCount64,
+        };
         Tap(menu, F2);
 
         menu.Keys([Enter]);
@@ -630,7 +643,10 @@ public sealed class SettingsMenuTests
         var menu = new SettingsMenu(
             () => [new KeyListRow([new KeySetting(PlayerSettings.Keys, "Repeat the last line", _ => "R")], () => settings.Current, said)],
             () => settings.Current, new SettingsEditor(store, settings).Set, said,
-            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false);
+            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false)
+        {
+            MillisecondsNow = () => Environment.TickCount64,
+        };
         Tap(menu, F2);
 
         Assert.Equal(0, menu.Pad(0, PadA, made: true));

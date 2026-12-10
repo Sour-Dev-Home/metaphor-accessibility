@@ -32,7 +32,7 @@ public sealed class SettingsFocusTests
         screens.MenusRead(open: true);
         messages.ObserveFiles(library);
         cursors.Observe(screens);
-        screens.Observe(new SettingsFocus(library, announcer, new TextCleaner(TextCleanerRules.None)));
+        screens.Observe(new SettingsFocus(library, announcer, new TextCleaner(TextCleanerRules.None), TimeProvider.System));
     }
 
     private void Cursor(int index, string screenClass, int? count, long manager = 0xa0) =>

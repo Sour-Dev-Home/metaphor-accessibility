@@ -13,7 +13,7 @@ public sealed class ShopQuantitySpeechTests
     [Fact]
     public void EachStepSaysTheCountAndTheTotalInterrupting()
     {
-        var speech = new ShopQuantitySpeech(announcer);
+        var speech = new ShopQuantitySpeech(announcer) { Clock = TimeProvider.System };
 
         speech.Stepped(2, 120);
         speech.Stepped(3, 120);
@@ -26,7 +26,7 @@ public sealed class ShopQuantitySpeechTests
     [Fact]
     public void AStepSaysNothingWhileTheShopMenuIsOff()
     {
-        new ShopQuantitySpeech(announcer) { On = () => false }.Stepped(2, 120);
+        new ShopQuantitySpeech(announcer) { Clock = TimeProvider.System, On = () => false }.Stepped(2, 120);
 
         Assert.Empty(announcer.Said);
     }
@@ -34,7 +34,7 @@ public sealed class ShopQuantitySpeechTests
     [Fact]
     public void AnUnreadableStepSaysNothing()
     {
-        new ShopQuantitySpeech(announcer).Stepped(-1, 120);
+        new ShopQuantitySpeech(announcer) { Clock = TimeProvider.System }.Stepped(-1, 120);
 
         Assert.Empty(announcer.Said);
     }
@@ -45,7 +45,7 @@ public sealed class ShopQuantitySpeechTests
     [Fact]
     public void ARepeatedStepAtTheSameCountAndPriceSaysNothingMore()
     {
-        var speech = new ShopQuantitySpeech(announcer);
+        var speech = new ShopQuantitySpeech(announcer) { Clock = TimeProvider.System };
 
         speech.Stepped(1, 200);
         speech.Stepped(1, 200);
@@ -59,7 +59,7 @@ public sealed class ShopQuantitySpeechTests
     [Fact]
     public void AChangedUnitPriceAtTheSameCountIsSaidAgain()
     {
-        var speech = new ShopQuantitySpeech(announcer);
+        var speech = new ShopQuantitySpeech(announcer) { Clock = TimeProvider.System };
 
         speech.Stepped(2, 200);
         speech.Stepped(2, 250);
@@ -70,7 +70,7 @@ public sealed class ShopQuantitySpeechTests
     [Fact]
     public void TheBoxOpeningSaysTheStartingCountAndTotalBeforeAnyPress()
     {
-        var speech = new ShopQuantitySpeech(announcer);
+        var speech = new ShopQuantitySpeech(announcer) { Clock = TimeProvider.System };
 
         speech.Observe(Opened(0xa0, new ShopQuantity(1, 1500)));
 
@@ -81,7 +81,7 @@ public sealed class ShopQuantitySpeechTests
     [Fact]
     public void TheStepHookFiringAfterTheOpeningAtTheSameCountSaysNothingMore()
     {
-        var speech = new ShopQuantitySpeech(announcer);
+        var speech = new ShopQuantitySpeech(announcer) { Clock = TimeProvider.System };
 
         speech.Observe(Opened(0xa0, new ShopQuantity(1, 1500)));
         speech.Stepped(1, 1500);
@@ -93,7 +93,7 @@ public sealed class ShopQuantitySpeechTests
     [Fact]
     public void ABoxOpenedAgainSaysItsStartingLineEvenAtTheSameCountAndPrice()
     {
-        var speech = new ShopQuantitySpeech(announcer);
+        var speech = new ShopQuantitySpeech(announcer) { Clock = TimeProvider.System };
 
         speech.Observe(Opened(0xa0, new ShopQuantity(1, 1500)));
         speech.Observe(Opened(0xb0, new ShopQuantity(1, 1500)));
@@ -106,7 +106,7 @@ public sealed class ShopQuantitySpeechTests
     [InlineData("ItemShopConfirmChoice@ope@ui@app")]
     public void ABoxOpenedAfterTheListOrConfirmTookFocusSaysItsLineAtTheSameObjectAndCount(string between)
     {
-        var speech = new ShopQuantitySpeech(announcer);
+        var speech = new ShopQuantitySpeech(announcer) { Clock = TimeProvider.System };
 
         speech.Stepped(1, 1500);
         speech.Observe(Opened(0x63f32050, new ShopQuantity(1, 1500), screenClass: between));
@@ -146,11 +146,11 @@ public sealed class ShopQuantitySpeechTests
     [Fact]
     public void AnotherScreensInputAnUnreadQuantityOrTheMenuOffSaysNothingOnOpening()
     {
-        var speech = new ShopQuantitySpeech(announcer);
+        var speech = new ShopQuantitySpeech(announcer) { Clock = TimeProvider.System };
         speech.Observe(Opened(0xa0, new ShopQuantity(1, 1500), screenClass: ShopRows.ScreenClass));
         speech.Observe(Opened(0xa0, null));
         speech.Observe(Opened(0xa0, new ShopQuantity(-1, 1500)));
-        new ShopQuantitySpeech(announcer) { On = () => false }.Observe(Opened(0xa0, new ShopQuantity(1, 1500)));
+        new ShopQuantitySpeech(announcer) { Clock = TimeProvider.System, On = () => false }.Observe(Opened(0xa0, new ShopQuantity(1, 1500)));
 
         Assert.Empty(announcer.Said);
     }

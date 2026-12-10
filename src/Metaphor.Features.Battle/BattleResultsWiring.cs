@@ -25,10 +25,10 @@ internal static class BattleResultsWiring
         if (context.Find<IBattlePurse>() is { } purse)
         {
             // The spoils' names, from the item tables, else the item names the results screen's fill fetches (#166).
-            var spoilNames = new SpoilNames(serials, context.Cleaner, () => Environment.TickCount64, context.ItemName);
+            var spoilNames = new SpoilNames(serials, context.Cleaner, context.Clock, context.ItemName);
             context.Events.ObserveSerials(spoilNames);
             var rewards = new BattleRewards(
-                purse, context.Output(BattleFeature.BattleRewards).Reader, TimeProvider.System)
+                purse, context.Output(BattleFeature.BattleRewards).Reader, context.Time)
             {
                 Spoils = spoilNames,
                 ExpOn = () => settings.Current.IsOn(BattleFeature.BattleRewardExp),
@@ -71,7 +71,7 @@ internal static class BattleResultsWiring
                 unitArchetypes.LastUnit,
                 memberName,
                 levelUpSpeech,
-                TimeProvider.System)
+                context.Time)
             {
                 Log = log is null ? null : text => log.Requested("MemberLevelUps", text),
             };
@@ -81,7 +81,7 @@ internal static class BattleResultsWiring
                 unitArchetypes,
                 memberName,
                 rankUpSpeech,
-                TimeProvider.System)
+                context.Time)
             {
                 Log = log is null ? null : text => log.Requested("ArchetypeRankUps", text),
                 // The master-bonus lines name the member who mastered through <CHAR_NAME 65535> (#108).
@@ -104,7 +104,7 @@ internal static class BattleResultsWiring
         // The results screen's text (#921), testing, after the results line.
         var resultsText = new BattleResultsText(
             serials, context.Cleaner, resultsSpeech,
-            () => Environment.TickCount64)
+            context.Clock)
         {
             On = () => settings.Current.IsOn(BattleFeature.BattleResultsText),
         };
@@ -112,6 +112,6 @@ internal static class BattleResultsWiring
         context.Events.ObserveSerials(resultsText);
         // Leaving the battle scene ends the battle, so the next one numbers its enemies afresh (#750).
         context.AddControls(settings.Input(
-            BattleFeature.BattleNumberReset, new BattleEnds(hitLines, context.BattleScene, TimeProvider.System)));
+            BattleFeature.BattleNumberReset, new BattleEnds(hitLines, context.BattleScene, context.Time)));
     }
 }

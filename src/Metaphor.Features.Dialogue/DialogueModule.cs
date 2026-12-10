@@ -36,11 +36,11 @@ public sealed class DialogueModule : IFeatureModule
         var shown = new ShownLine
         {
             Talk = PlaythroughEvents.In(context) is { } happenings
-                ? new TalkLog(happenings, new TypedNames(context.Names).Holds, () => Environment.TickCount64)
+                ? new TalkLog(happenings, new TypedNames(context.Names).Holds, context.Clock)
                 : null,
         };
         var dialogue = new DialogueAnnouncer(
-            windowSpeech.Through(dialogueSpeech), cleaner, history, () => settings.Current.VoicedLines,
+            windowSpeech.Through(dialogueSpeech), cleaner, history, context.Time, () => settings.Current.VoicedLines,
             context.VoiceLanguage, () => settings.Current.IsOn(DialogueFeature.ChoiceCount),
             choiceDelayOn: () => settings.Current.IsOn(DialogueFeature.ChoiceDelay), shown: shown)
         {
@@ -52,7 +52,7 @@ public sealed class DialogueModule : IFeatureModule
         {
             context.AddControls(settings.Input(
                 DialogueFeature.SpeakerOncePerScene,
-                new SceneEnds(freeRoam.Read, () => Environment.TickCount64, dialogue.EndScene)));
+                new SceneEnds(freeRoam.Read, context.Clock, dialogue.EndScene)));
         }
         // The game-over screen's words follow its voiced line once the window closes (#623); they go through the
         // dialogue's setting like the line before them.

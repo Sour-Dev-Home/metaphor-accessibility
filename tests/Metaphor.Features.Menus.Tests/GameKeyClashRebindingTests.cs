@@ -52,6 +52,7 @@ public sealed class GameKeyClashRebindingTests
         () => Rebinding.Rows, () => settings.Current, new SettingsEditor(store, settings).Set, said,
         () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false)
     {
+        MillisecondsNow = () => Environment.TickCount64,
         SaveAll = new SettingsEditor(store, settings).SetAll,
         Device = () => device,
     };

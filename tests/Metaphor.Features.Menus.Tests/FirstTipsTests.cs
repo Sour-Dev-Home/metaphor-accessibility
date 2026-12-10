@@ -49,6 +49,7 @@ public sealed class FirstTipsTests
             () => settings.Current, (_, _) => true, said,
             () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => true)
         {
+            MillisecondsNow = () => Environment.TickCount64,
             Opened = () => tips.Say(SettingsMenu.TipId, SettingsMenu.TipText, said),
         };
 

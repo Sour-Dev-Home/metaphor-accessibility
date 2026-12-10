@@ -25,7 +25,7 @@ public sealed class KeyConfigBindingsTests
         screens.MenusRead(open: true);
         messages.ObserveFiles(library);
         cursors.Observe(screens);
-        screens.Observe(new SettingsFocus(library, announcer, new TextCleaner(TextCleanerRules.None))
+        screens.Observe(new SettingsFocus(library, announcer, new TextCleaner(TextCleanerRules.None), TimeProvider.System)
         {
             KeyBindings = () => bindingsOn,
             KeyName = code => code == 0x41 ? "A" : code == 0x26 ? "Up" : null,

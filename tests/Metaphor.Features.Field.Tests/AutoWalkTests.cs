@@ -24,7 +24,7 @@ public sealed class AutoWalkTests
 
     public AutoWalkTests()
     {
-        walk = new AutoWalk(field, () => aim, announcer, () => enabled, () => new WalkBindings(KeyH, LB, Y));
+        walk = new AutoWalk(field, () => aim, announcer, () => enabled, () => new WalkBindings(KeyH, LB, Y), () => Environment.TickCount64);
     }
 
     private string[] Said() => [.. announcer.Said.Select(said => said.Text)];
@@ -265,7 +265,7 @@ public sealed class AutoWalkTests
     private bool guiding;
 
     private AutoWalk Starting(WalkStart answer) => new(
-        field, () => aim, announcer, () => enabled, () => new WalkBindings(KeyH, LB, Y),
+        field, () => aim, announcer, () => enabled, () => new WalkBindings(KeyH, LB, Y), () => Environment.TickCount64,
         start: () =>
         {
             guiding = answer.Guiding;

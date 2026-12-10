@@ -25,6 +25,8 @@ public sealed class FeatureContext
     private readonly Dictionary<Type, object> ports = [];
     private FeatureOutputs? outputs;
     private TipStore? tips;
+    private TimeProvider? time;
+    private ISpeechProgress? speechProgress;
 
     /// <summary>The settings in force, and the gates each feature speaks and takes keys through (#661).</summary>
     public required SettingsReloader Settings { get; init; }
@@ -158,6 +160,23 @@ public sealed class FeatureContext
     /// a stepped clock in a virtual walk of the field.</summary>
     public Func<long> Clock { get; init; } = () => Environment.TickCount64;
 
+    /// <summary>The time every feature's timing reads and its timers run on (#1872): <see cref="Clock"/> as a time
+    /// provider, the composition's (<see cref="ClockTime"/>), so a replay moves it as the recorded run's moved. A
+    /// feature never reads the system's clock itself (an architecture test checks).</summary>
+    public TimeProvider Time
+    {
+        get => time ??= new ClockTime(Clock, TimeProvider.System);
+        init => time = value;
+    }
+
+    /// <summary>Whether the speech backend is speaking (#1872): the stoppable announcer's, through dev mode's
+    /// recording when it records, so a replay holds what the recorded run held.</summary>
+    public ISpeechProgress SpeechProgress
+    {
+        get => speechProgress ?? Stoppable.Progress;
+        init => speechProgress = value;
+    }
+
     /// <summary>Where the field's background reads run (#1871): the thread pool in the game (as <c>Task.Run</c>), a
     /// scheduler a virtual walk of the field drains between its frames, so no read races a key press.</summary>
     public TaskScheduler Background { get; init; } = TaskScheduler.Default;
@@ -168,7 +187,7 @@ public sealed class FeatureContext
     /// <summary>The first-time tips' one store (#1109, #1099), shared by every module so a tip is said once whoever
     /// says it; it writes through <see cref="SettingsStore"/>.</summary>
     public TipStore Tips => tips ??= new TipStore(
-        () => Settings.Current, new SettingsEditor(SettingsStore, Settings).Set, Stoppable.Progress, TimeProvider.System);
+        () => Settings.Current, new SettingsEditor(SettingsStore, Settings).Set, SpeechProgress, Time);
 
     /// <summary>The game's own volume, for the settings menu to lower while open (#927); none unless the hook layer
     /// has one.</summary>

@@ -24,8 +24,8 @@ public sealed partial class SettingsMenu
         }
     }
 
-    /// <summary>The clock a key row's wait is timed by, in milliseconds.</summary>
-    public Func<long> MillisecondsNow { get; init; } = () => Environment.TickCount64;
+    /// <summary>The clock a key row's wait is timed by, in milliseconds: the mod's clock (#1872).</summary>
+    public required Func<long> MillisecondsNow { get; init; }
 
     // A wait that ran out says so on the next read, with or without a press; not while a chord is being held.
     private void CaptureTimeout()

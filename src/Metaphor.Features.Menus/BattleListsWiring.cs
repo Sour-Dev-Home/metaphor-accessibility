@@ -31,14 +31,14 @@ internal static class BattleListsWiring
         BattleListFocus[] battleLists =
         [
             BattleListFocus.Skills(
-                serials, focusedRow.Tap(battleListSpeech), cleaner, () => Environment.TickCount64, ListViewsOn,
+                serials, focusedRow.Tap(battleListSpeech), cleaner, context.Clock, ListViewsOn,
                 additions.SkillRowOf),
             BattleListFocus.Synthesis(
-                serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
+                serials, battleListSpeech, cleaner, context.Clock, ListViewsOn,
                 additions.SynthesisRowOf, additions.SynthesisOn),
             // The item list's tabs say their names behind their own setting while tested (#851).
             // Each row's count, behind its own setting while tested (#937).
-            BattleListFocus.Items(serials, battleListSpeech, cleaner, () => Environment.TickCount64, ListViewsOn,
+            BattleListFocus.Items(serials, battleListSpeech, cleaner, context.Clock, ListViewsOn,
                 () => settings.Current.IsOn(MenusFeature.BattleItemTabs),
                 () => settings.Current.IsOn(MenusFeature.BattleItemCounts), itemNames.Learn),
         ];
@@ -49,7 +49,7 @@ internal static class BattleListsWiring
         }
         // Battle's Analyse screen (#255), behind its own setting while tested.
         var analyse = new BattleAnalyzeFocus(
-            serials, context.Output(MenusFeature.BattleAnalyse).Through(reader), cleaner, () => Environment.TickCount64,
+            serials, context.Output(MenusFeature.BattleAnalyse).Through(reader), cleaner, context.Clock,
             () => settings.Current.IsOn(MenusFeature.BattleAnalyse))
         {
             // The enemy's found affinities, level and HP, from the battle module (#255).

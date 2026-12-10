@@ -402,7 +402,7 @@ public sealed class SettingsRowsTests
         var library = new MessageLibrary();
         var screens = new MenuScreens(SettingsFocus.Screens);
         screens.MenusRead(open: true);
-        screens.Observe(new SettingsFocus(library, pinned, new TextCleaner(TextCleanerRules.None)));
+        screens.Observe(new SettingsFocus(library, pinned, new TextCleaner(TextCleanerRules.None), TimeProvider.System));
         var fileMessages = new MessageEvents();
         fileMessages.ObserveFiles(library);
         string[] labels =
@@ -477,7 +477,7 @@ public sealed class SettingsRowsTests
         var pinned = new RecordingAnnouncer();
         var screens = new MenuScreens(SettingsFocus.Screens);
         screens.MenusRead(open: true);
-        screens.Observe(new SettingsFocus(new MessageLibrary(), pinned, new TextCleaner(TextCleanerRules.None))
+        screens.Observe(new SettingsFocus(new MessageLibrary(), pinned, new TextCleaner(TextCleanerRules.None), TimeProvider.System)
         {
             TestedRowIds = () => tested,
         });
@@ -543,7 +543,7 @@ public sealed class SettingsRowsTests
         var library = new MessageLibrary();
         var screens = new MenuScreens(SettingsFocus.Screens);
         screens.MenusRead(open: true);
-        screens.Observe(new SettingsFocus(library, pinned, new TextCleaner(TextCleanerRules.None)));
+        screens.Observe(new SettingsFocus(library, pinned, new TextCleaner(TextCleanerRules.None), TimeProvider.System));
         var fileMessages = new MessageEvents();
         fileMessages.ObserveFiles(library);
         string[] labels =

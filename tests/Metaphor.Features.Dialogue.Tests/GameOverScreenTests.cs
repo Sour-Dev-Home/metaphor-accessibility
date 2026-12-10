@@ -22,7 +22,7 @@ public sealed class GameOverScreenTests
     public GameOverScreenTests() => messages.Compiled(Lines);
 
     private GameOverScreen Screen(BoundKeys? keys = null) =>
-        new(messages, new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), new DialogueHistory()),
+        new(messages, new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), new DialogueHistory(), TimeProvider.System),
             announcer, device)
         {
             KeyNames = keys ?? BoundKeys.Defaults,

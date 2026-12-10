@@ -23,7 +23,7 @@ public sealed class AutoWalkKeyboardTests
     {
         walk = new AutoWalk(
             field, () => aim, announcer, () => true, () => new WalkBindings(KeyH, 0x0400, 0x1000),
-            () => keyboardWalk ? MoveKeys.Default : null, () => now);
+            () => now, () => keyboardWalk ? MoveKeys.Default : null);
     }
 
     private string[] Said() => [.. announcer.Said.Select(said => said.Text)];

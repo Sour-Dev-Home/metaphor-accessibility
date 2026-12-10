@@ -76,6 +76,8 @@ public static class Replayer
         var clockReads = entries.Any(entry => entry is { Kind: RecordKind.Read, Name: RecordedReads.ClockRead });
         var clockAt = entries.LastOrDefault(entry => entry is { Kind: RecordKind.Header, Name: RecordedReads.ClockHeader });
         long? clockOffset = clockAt.Value is { } started ? RecordJson.Read<long>(started) - clockAt.Milliseconds : null;
+        // The mod's timers fire at the recording's timer entries, not by the replay's clock (#1872).
+        var timers = new ReplayTimers(() => last);
         long Clock() => clockOffset is { } offset
             ? offset + last
             : boundary.Read<long>($"{RecordedReads.ClockHeader} header (not recorded)", null, () => 0);
@@ -121,8 +123,8 @@ public static class Replayer
                         break;
                     default:
                         mod ??= Mod.Compose(
-                            modules, Unreachable(options, present, Clock), boundary, stoppable, settings, options, () => last,
-                            clockReads);
+                            modules, Unreachable(options, present, Clock, timers), boundary, stoppable, settings, options,
+                            () => last, clockReads, timers);
                         mod.Dispatch(entry);
                         break;
                 }
@@ -178,12 +180,12 @@ public static class Replayer
 
     // The composed mod and the input frame the input hooks would make over it (InputHooks.Frame,
     // HookServicesBuilder), without the hook layer's opt-in probes.
-    private sealed class Mod(ComposedMod composed, InputFrame frame, ReplayBoundary boundary)
+    private sealed class Mod(ComposedMod composed, InputFrame frame, ReplayBoundary boundary, ReplayTimers timers)
     {
         public static Mod Compose(
             IReadOnlyList<Core.Features.IFeatureModule> modules, GameReads game, ReplayBoundary boundary,
             StoppableAnnouncer stoppable, SettingsReloader settings, ReplayOptions options, Func<long> now,
-            bool clockReads)
+            bool clockReads, ReplayTimers timers)
         {
             var reads = RecordedReads.Over(game, boundary);
             if (!clockReads)
@@ -211,7 +213,7 @@ public static class Replayer
                 new RecordedGameInputState(new NoGameState(), boundary), composed.Screens, context.Controls, nameEntry,
                 context.Find<IPadWatcher>(), composed.LastDevice, nameEntry is null ? () => false : nameEntry.OnScreen,
                 taps, context.Find<IInputBlock>(), context.Find<NameEntryEnter>());
-            return new Mod(composed, frame, boundary);
+            return new Mod(composed, frame, boundary, timers);
         }
 
         public void Dispatch(RecordEntry entry)
@@ -219,6 +221,11 @@ public static class Replayer
             if (PortCalls.Is(entry))
             {
                 PortCalls.Raise(composed.Ports, entry, boundary);
+                return;
+            }
+            if (entry.Name.StartsWith(RecordedTimers.Prefix, StringComparison.Ordinal))
+            {
+                timers.Fire(entry.Name[RecordedTimers.Prefix.Length..]);
                 return;
             }
             var value = entry.Value ?? "null";
@@ -283,11 +290,16 @@ public static class Replayer
 
     // Game reads a replay never calls, every optional one present as the game's are: the boundary answers each read
     // from the recording. The dev probes' reads stay absent, as they are without their opt-in file.
-    private static GameReads Unreachable(ReplayOptions options, IReadOnlyCollection<string> present, Func<long> clock)
+    private static GameReads Unreachable(
+        ReplayOptions options, IReadOnlyCollection<string> present, Func<long> clock, TimeProvider timers)
     {
         return new()
         {
             Clock = clock,
+            Timers = timers,
+            // The speech backend's state as the recorded run read it (#1872); an older recording has none, and the
+            // replay's own speech can't tell.
+            Speech = If<ISpeechProgress>(nameof(GameReads.Speech)),
             Names = Unreached<IGameNameMemory>(),
             BattleParty = Unreached<IBattleParty>(),
             BattleUnits = If<IBattleUnits>(nameof(GameReads.BattleUnits)),

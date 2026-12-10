@@ -205,6 +205,7 @@ public sealed class FirstLaunchSetupTests
             () => [.. PlayerSettings.GeneralSettings], () => settings.Current, new SettingsEditor(store, settings).Set,
             said, () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false)
         {
+            MillisecondsNow = () => Environment.TickCount64,
             ExtraRows = () => [Setup.Row()],
         };
         menu.Keys([0x71]);
@@ -227,6 +228,7 @@ public sealed class FirstLaunchSetupTests
             () => [.. PlayerSettings.GeneralSettings], () => settings.Current, new SettingsEditor(store, settings).Set,
             said, () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false)
         {
+            MillisecondsNow = () => Environment.TickCount64,
             ExtraRows = () => [Setup.Row()],
         };
         menu.Keys([0x71]);

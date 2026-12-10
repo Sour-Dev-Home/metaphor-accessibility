@@ -60,6 +60,7 @@ internal static class SettingsMenuWiring
             // Opening the menu is a first focus on its first row (#1082); moving between rows is not.
             new PositionSpeech(() => settings.Current).Say)
         {
+            MillisecondsNow = context.Clock,
             // A preset's keys go in one write (#1198).
             SaveAll = editor.SetAll,
             Device = () => context.LastDevice.Known,

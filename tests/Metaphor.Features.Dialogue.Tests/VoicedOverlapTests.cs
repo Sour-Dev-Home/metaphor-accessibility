@@ -27,7 +27,7 @@ public sealed class VoicedOverlapTests
     {
         messages.Compiled(Scene);
         var dialogue = new DialogueAnnouncer(
-            announcer, new TextCleaner(TextCleanerRules.None), new DialogueHistory(), () => VoicedLinesMode.Auto,
+            announcer, new TextCleaner(TextCleanerRules.None), new DialogueHistory(), TimeProvider.System, () => VoicedLinesMode.Auto,
             () => VoiceLanguage.English)
         {
             SpeakerNames = () => level,
