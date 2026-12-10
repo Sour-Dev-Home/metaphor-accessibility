@@ -60,7 +60,9 @@ the clerk's ground ends 260 units from the first arrival
 `(−3024.6, 180, 7980.8)`, beside the talk volume `collision_007` (`Col_talk`, `(−3098.1, 178.8, 7799.0)`)
 (`data/fields/maps/f_0002_001.json`). Needed: a captured waypoint on `f_0002_001` for row 23 at the clerk
 (`data/objectives/waypoints.json`, [fit the objective markers](../contributors/how-to/fit-objective-markers.md)), and a
-check of the route the sweep can't walk `[NEEDS VERIFICATION]`.
+check of the route the sweep can't walk `[NEEDS VERIFICATION]`. Drafted in
+[row 23's clerk](objective-row-23-bounty-clerk-static.md), which finds a second clerk on the same script in the
+barracks interior, `f_0011_007`.
 
 ## Steps
 

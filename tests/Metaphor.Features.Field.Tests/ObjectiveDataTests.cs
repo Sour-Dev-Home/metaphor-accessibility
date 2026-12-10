@@ -147,7 +147,7 @@ public sealed class ObjectiveDataTests
     [InlineData("""{ "waypoints": [ { "field": "f_0001_001", "row": "3", "x": 0, "z": 0 } ] }""",
         "waypoints.json: a waypoint on f_0001_001 needs row")]
     [InlineData("""{ "waypoints": [], "markers": [ { "field": "f_0001_001", "row": 1 } ] }""",
-        "waypoints.json: f_0001_001: a marker gate needs after or before")]
+        "waypoints.json: f_0001_001: a marker gate needs after, before or off")]
     [InlineData("""{ "waypoints": [], "markers": [ { "field": "f_0001_001", "row": 1, "before": "0x3c0f", "x": 0 } ] }""",
         "waypoints.json: holds x")]
     [InlineData("""{ "waypoints": [], "markers": {} }""", "waypoints.json: must hold one object with markers, a list")]
@@ -169,6 +169,39 @@ public sealed class ObjectiveDataTests
         Assert.Equal([new ObjectiveWaypoint("f_0150_002", 5, 1, 2, new(0x3c0f, 0x3c10))], ObjectiveData.ParseWaypoints(json));
         Assert.Equal([new MarkerGate("f_0150_002", 5, new(null, 0x3c0f))], ObjectiveData.ParseMarkerGates(json));
         Assert.Empty(ObjectiveData.ParseMarkerGates("""{ "waypoints": [] }"""));
+    }
+
+    // #1871 row 23 (docs/findings/objective-row-23-bounty-clerk-static.md): the capital's districts lead to the barracks
+    // door, the game's off-ground marker set off, and both barracks lead to the ground's end at their clerk.
+    [Fact]
+    public void TheBountyRowLeadsThroughTheBarracksDoorToTheClerk()
+    {
+        var json = File.ReadAllText(Path.Combine(RepositoryRoot(), "data", "objectives", ObjectiveData.WaypointsFile));
+        string[] fields = ["f_0001_001", "f_0001_002", "f_0001_003", "f_0002_001", "f_0011_007"];
+        var row = ObjectiveData.ParseWaypoints(json).Where(waypoint => waypoint.Row == 23 && fields.Contains(waypoint.Field))
+            .ToList();
+
+        Assert.Equal(fields, row.Select(waypoint => waypoint.Field).Order(StringComparer.Ordinal));
+        Assert.All(row, waypoint => Assert.True(waypoint.Draft));
+        Assert.Equal((677.3f, 27.5f), row.Where(waypoint => waypoint.Field == "f_0011_007").Select(w => (w.X, w.Z)).Single());
+        Assert.Contains(new MarkerGate("f_0001_003", 23, FlagGate.Off), ObjectiveData.ParseMarkerGates(json));
+    }
+
+    // #1871 row 23: "off" leaves the game's markers for a row on a field out whatever the flags.
+    [Fact]
+    public void AMarkerGateMayBeSetOff()
+    {
+        const string json = """{ "waypoints": [], "markers": [ { "field": "f_0001_003", "row": 23, "off": true } ] }""";
+
+        var gate = Assert.Single(ObjectiveData.ParseMarkerGates(json));
+
+        Assert.Equal(new MarkerGate("f_0001_003", 23, FlagGate.Off), gate);
+        Assert.False(gate.Gate.IsOpen(_ => true));
+        Assert.False(gate.Gate.IsOpen(_ => null));
+        Assert.Throws<FormatException>(() => ObjectiveData.ParseMarkerGates(
+            """{ "waypoints": [], "markers": [ { "field": "f_0001_003", "row": 23, "off": false } ] }"""));
+        Assert.Throws<FormatException>(() => ObjectiveData.ParseMarkerGates(
+            """{ "waypoints": [], "markers": [ { "field": "f_0001_003", "row": 23, "off": true, "before": "0x3c0f" } ] }"""));
     }
 
     [Fact]

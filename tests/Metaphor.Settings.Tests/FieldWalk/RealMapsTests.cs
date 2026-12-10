@@ -204,6 +204,31 @@ public sealed class RealMapsTests
         Assert.True(game.Has(Talked));
     }
 
+    // #1871 row 23: a clerk behind a counter stands past the ground's end; confirm reaches across to talk, not to a door
+    // as far away.
+    [Fact]
+    public void ConfirmTalksToAPersonAcrossACounterButOpensNoDoorAsFar()
+    {
+        const int Talked = 0x1171;
+        const int Opened = 0x1172;
+        var world = new InMemoryWorldModel(
+            new WorldMap(1, "Barracks", 9001, 1, [new Ground(-500, -500, 500, 0, 0)],
+                [
+                    new PlacedThing("npc_clerk", ThingKind.Person, 0, 0, 260),
+                    new PlacedThing("door-0", ThingKind.Door, 0, 0, -260),
+                ]));
+        var graph = new InMemoryFlagGraph([],
+            new FlagEvent(1, "npc_clerk", TriggerKind.Interact, [new FlagChange(Talked, true)]),
+            new FlagEvent(1, "door-0", TriggerKind.Interact, [new FlagChange(Opened, true)]));
+        var game = new FakeFieldGame(world, graph, new Arrival(1, 0, 0, 0));
+
+        game.Frame([0x0D], 20);
+
+        Assert.True(game.Has(Talked));
+        Assert.False(game.Has(Opened));
+        Assert.True(FakeFieldGame.TalkReach >= 260 && FakeFieldGame.DoorReach < 260);
+    }
+
     // Holds W (ahead, +z on a test map) for the milliseconds given.
     private static void Walk(FakeFieldGame game, int milliseconds)
     {
@@ -332,17 +357,24 @@ public sealed class RealMapsTests
     }
 
     // #1871 row 23: the barracks' clerk stands in a nav area of its own (45 in data/fields/maps/f_0002_001.json, whose
-    // gaps to areas 0, 20, 29 and 48 are all walls), behind a wall; the plan says how far the
-    // arrival's ground ends from it, for the talk reach a by-ear check has to confirm.
+    // gaps to areas 0, 20, 29 and 48 are all walls), behind the counter, 262 units past the ground's end. The plan aims
+    // for that end, within the talk reach, and the player who follows the mod's guidance talks to him from there.
     [GameArchiveFact]
-    public void ARowWhoseNpcNoArrivalReachesSaysHowFarTheGroundEndsFromIt()
+    public void ARowWhoseClerkStandsBehindACounterIsWalkedToTheGroundsEndAndReached()
     {
         var walks = RealWalks.Load(DataFolder(), GameArchive.Find(Environment.GetEnvironmentVariable));
-
         var plan = walks.Plan(walks.Rows.Single(row => row.Row == 23));
 
-        Assert.Null(plan.Goal);
-        Assert.Matches("no arrival on map 5 reaches its npc on foot \\(the first's ground ends 2[0-9]{2} units from it\\)", plan.Problem);
+        Assert.True(plan.Goal is not null, plan.Problem);
+        Assert.Equal(5, plan.Goal.Map);
+        var away = MathF.Sqrt(MathF.Pow(plan.Goal.X - -3024.6f, 2) + MathF.Pow(plan.Goal.Z - 7980.8f, 2));
+        Assert.InRange(away, 200, FakeFieldGame.TalkReach);
+        using var field = VirtualField.Start(walks.Fixture(plan));
+        var session = new WalkSession(field, Sweep.RowBudgetMilliseconds);
+
+        new FollowTheModPlayer().Play(session);
+
+        Assert.True(session.Reached, session.GaveUp);
     }
 
     [Fact]

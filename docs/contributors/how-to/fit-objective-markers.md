@@ -130,7 +130,9 @@ the game's own markers for a field and row the same way:
 
 Each flag is a dungeon mission flag as a hex string, `"0x3c0c"` to `"0x3c98"`: copy it from the `dungeonFlags` of the
 `F9` or `L` line at that step, where the new top flag is the step's. `after` and `before` must differ, and a marker
-gate needs one of them. A flag that can't be read leaves its target open. The open waypoints form the route above,
+gate needs one of them, or `"off": true` alone, which leaves the row's markers on that field out whatever the flags: for
+a marker far off the walkable ground, such as row 23's building icon on `f_0001_003`, so the field's waypoint (even a
+draft) guides instead (#1871). A flag that can't be read leaves its target open. The open waypoints form the route above,
 and the nearest of its next point and the open markers leads. Leave out a spot the player can skip: the
 fort's fire-scene spot (`457.8, 5418`, also `after 0x3c0f`) was nearer than the stairs door, so `O` kept guiding to it
 after the fight there, which can be skipped; it was dropped (#1698, by-ear run of 2026-12-05). The shipped

@@ -29,6 +29,12 @@ public sealed class FakeFieldGame
     /// <summary>How near the player must be to confirm on a door: the doors' reach the mod assumes (150).</summary>
     public const float DoorReach = 150;
 
+    /// <summary>How near the player must be to talk to a person (#1871 row 23). The game's talk distance isn't pinned
+    /// (docs/findings/field-npc-talk-prompt-flag-static.md) [NEEDS VERIFICATION]: 300 assumes it reaches across a
+    /// counter, as both barracks clerks stand 262 and 263 units past the walkable ground's end
+    /// (docs/findings/objective-row-23-bounty-clerk-static.md).</summary>
+    public const float TalkReach = 300;
+
     /// <summary>Where the fake game's map names are compiled from: <c>MapName.msg</c>, the file "where am I" reads.
     /// </summary>
     public const string MapNamePath = "EN/message/MapName.msg";
@@ -236,7 +242,7 @@ public sealed class FakeFieldGame
         // data/objectives/story-triggers.json).
         if (Map.Things.Where(thing => thing.Kind is ThingKind.Person or ThingKind.Door)
                 .Select(thing => (Thing: thing, Distance: Ground(thing.X, thing.Z)))
-                .Where(near => near.Distance <= DoorReach)
+                .Where(near => near.Distance <= (near.Thing.Kind == ThingKind.Person ? TalkReach : DoorReach))
                 .OrderBy(near => near.Distance)
                 .Select(near => near.Thing)
                 .FirstOrDefault() is { } near)

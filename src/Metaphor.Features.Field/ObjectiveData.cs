@@ -82,15 +82,20 @@ public sealed record ObjectiveWaypoint(
 
 /// <summary>A story-step condition on a target (#1582): open once dungeon mission flag <paramref name="After"/> is set,
 /// when given, and until <paramref name="Before"/> is set, when given (<see cref="DungeonMissionFlags"/>). One objective
-/// row can have several targets on one map, one per step.</summary>
-public sealed record FlagGate(int? After, int? Before)
+/// row can have several targets on one map, one per step. <paramref name="Shut"/> shuts it whatever the flags (#1871).
+/// </summary>
+public sealed record FlagGate(int? After, int? Before, bool Shut = false)
 {
+    /// <summary>A gate that is always shut: a marker gate's <c>"off": true</c>, for a game marker that leads nowhere
+    /// walkable (#1871 row 23's building icon on <c>f_0001_003</c>).</summary>
+    public static FlagGate Off { get; } = new(null, null, Shut: true);
+
     /// <summary>Whether the target is valid for the flags <paramref name="storyFlag"/> reads. A flag that can't be read
     /// leaves the gate open, so a failed read doesn't take guidance away.</summary>
     public bool IsOpen(Func<int, bool?> storyFlag)
     {
         ArgumentNullException.ThrowIfNull(storyFlag);
-        return (After is not { } after || storyFlag(after) != false) &&
+        return !Shut && (After is not { } after || storyFlag(after) != false) &&
             (Before is not { } before || storyFlag(before) != true);
     }
 }
