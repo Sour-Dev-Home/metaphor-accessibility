@@ -19,7 +19,7 @@ public sealed class RecordedPortsTests
     {
         "BattleRounds.get_Wanted", "Layouts.get_Any", "Layouts.Wants", "MoviePause.get_Any", "MoviePause.Observe",
         "MoviePauseCalls.get_Any", "GameCues.get_Any", "FieldPlace.Name", "MovieCuePause.get_Wanted",
-        "SaveSlotRows.Place", "CornerAdvice.get_Wanted",
+        "SaveSlotRows.Place", "CornerAdvice.get_Wanted", "StoryFlagWrites.Take",
     };
 
     [Fact]

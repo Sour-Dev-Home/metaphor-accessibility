@@ -33,7 +33,7 @@ public static class ModComposition
         IReadOnlyList<IFeatureModule> modules, GameReads reads, StoppableAnnouncer stoppable, ICuePlayer cues,
         SettingsReloader settings, ReportLog? report, MessageLog? log, string modFolder, ModLog? modLog = null,
         ISettingsStore? store = null, IVolumeDuck? gameVolume = null, string? configFolder = null,
-        IRecorder? recorder = null)
+        IRecorder? recorder = null, DevMode? devMode = null)
     {
         ArgumentNullException.ThrowIfNull(modules);
         ArgumentNullException.ThrowIfNull(reads);
@@ -173,6 +173,7 @@ public static class ModComposition
         roamReads = field;
         var context = new FeatureContext
         {
+            DevMode = devMode ?? DevMode.Off,
             Settings = settings,
             Announcer = announcer,
             Stoppable = stoppable,
