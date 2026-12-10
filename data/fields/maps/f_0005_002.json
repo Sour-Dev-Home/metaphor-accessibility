@@ -64,7 +64,7 @@
         {"name": "collision_017", "function": "Col_Bridges", "kind": 2, "requires": null, "done": null, "at": [4920.6, 425.0, 36041.6], "size": [3475.0, 670.0, 1219.0], "turn": 45.0, "area": 0, "to": null},
         {"name": "collision_018", "function": "Col_Bridges", "kind": 2, "requires": null, "done": null, "at": [4182.5, 425.0, 35303.4], "size": [3475.0, 670.0, 1219.0], "turn": 45.0, "area": 0, "to": null},
         {"name": "collision_poster1", "function": "Col_Poster1", "kind": 2, "requires": "0x11d8", "done": null, "at": [-305.1, 58.1, 41072.8], "size": [360.0, 200.0, 100.0], "turn": 45.0, "area": 0, "to": null},
-        {"name": "collision_bonus", "function": "Col_Bonus", "kind": 1, "requires": null, "done": null, "at": [3114.5, -2140.3, 35403.3], "size": [800.0, 200.0, 100.0], "turn": 45.0, "area": 0, "to": null},
+        {"name": "collision_bonus", "function": "Col_Bonus", "kind": 1, "requires": null, "done": null, "at": [3114.5, -2140.3, 35403.3], "size": [1600.0, 400.0, 200.0], "turn": 45.0, "area": 0, "to": null},
         {"name": "collision_019", "function": "Col_InnStop", "kind": 1, "requires": "0x11dc", "done": "0x11de", "at": [2613.1, 518.4, 42366.1], "size": [750.0, 200.0, 400.0], "turn": 45.0, "area": 0, "to": null},
         {"name": "collision_022", "function": "Col_Pigeon_Fly_09", "kind": 1, "requires": null, "done": "0x1df5", "at": [3053.7, 425.0, 40924.3], "size": [1200.0, 1200.0, 100.0], "turn": 45.0, "area": 0, "to": null},
         {"name": "collision_corpse_01", "function": "Col_CorpseNormal", "kind": 2, "requires": null, "done": null, "at": [5011.1, -2140.0, 39656.2], "size": [300.0, 200.0, 100.0], "turn": 0.0, "area": 0, "to": null},
