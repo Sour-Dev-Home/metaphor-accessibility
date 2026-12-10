@@ -56,4 +56,8 @@ public static class OwnerStates
     /// <summary>A Memorandum entry's book (+0x3e0, pointer +0x3e8) and shown page (+0x3f8), #1087
     /// (docs/findings/memorandum-entry-page-and-brightness-level.md).</summary>
     public static IReadOnlyList<OwnerStateSpan> MemorandumEntry { get; } = [new(0x3d8, 0x28)];
+
+    /// <summary>The bounty counter's page (+0x6a0, five rows a page) and its row array's pointer (+0x6b0), with 8 bytes
+    /// before in case <c>this</c> is 8 bytes in (docs/findings/bounty-counter-rows-and-tables-static.md).</summary>
+    public static IReadOnlyList<OwnerStateSpan> BountyCounter { get; } = [new(0x698, 0x28)];
 }

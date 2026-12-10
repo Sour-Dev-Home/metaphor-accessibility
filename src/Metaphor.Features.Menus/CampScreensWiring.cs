@@ -106,6 +106,17 @@ internal static class CampScreensWiring
         var questFocus = new QuestFocus(serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.QuestList));
         screens.Observe(questFocus);
         events.ObserveSerials(questFocus);
+        // The bounty counter's rows by the quest names fetched, and each one's reward from the quest table, read on the
+        // first input with them on, while tested; off, its rows say positions as before.
+        var questRewards = new QuestRewardSource(context.OpenArchive, line => log?.Requested("QuestRewards", line));
+        context.AddControls(settings.Input(CampMenusFeature.BountyCounter, new StartOnFirstInput(questRewards.Start)));
+        var bountyCounter = new BountyCounterFocus(
+            serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.BountyCounter))
+        {
+            Rewards = () => questRewards.Table,
+        };
+        screens.Observe(bountyCounter);
+        events.ObserveSerials(bountyCounter);
         // A new quest's start screen, by the fetches it opens with, while tested (#1766).
         events.ObserveSerials(new QuestStartScreen(serials, menuSpeech, cleaner, context.Clock,
             () => settings.Current.IsOn(CampMenusFeature.QuestStart)));

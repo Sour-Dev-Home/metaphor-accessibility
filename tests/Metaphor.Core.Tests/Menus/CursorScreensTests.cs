@@ -132,6 +132,7 @@ public sealed class CursorScreensTests
     [InlineData("ConfigBrightnessChoice@ope@ui@app", CursorScreenId.Brightness)]
     [InlineData(MemorandumList.ScreenClass, CursorScreenId.MemorandumList)]
     [InlineData(ShownValues.MemorandumEntryClass, CursorScreenId.MemorandumEntry)]
+    [InlineData(CursorScreens.BountyCounterClass, CursorScreenId.BountyCounter)]
     [InlineData("RootMenuChoice@ope@ui@app", CursorScreenId.Other)]
     [InlineData(null, CursorScreenId.Other)]
     public void AClassNamesItsScreenOnAnyCursor(string? screenClass, CursorScreenId id)

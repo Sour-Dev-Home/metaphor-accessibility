@@ -28,7 +28,7 @@ The mod's own screen names, not classes: `details:skills`, `slots:load`, `slots:
 
 ## Totals
 
-96 screen classes: 62 voiced, 5 partly, 29 unhandled.
+96 screen classes: 63 voiced, 5 partly, 28 unhandled.
 Sessions counted: 28 play sessions whose logs name a screen class; the Sessions column says how many named each.
 
 ## Screens
@@ -70,7 +70,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `BTL_RewindComfirm@ope@ui@app` | voiced | `BattleConfirmFocus.Retry (Retry)` | choice, vtable 0x21c69f8 | 1 |
 | `BTL_SkillSelect@ope@ui@app` | voiced | `BattleListFocus.SkillList (Skills)` | choice, vtable 0x21c9fe8 | 21 |
 | `BTL_SyentesisSkillList@ope@ui@app` | voiced | `BattleListFocus.SynthesisList (Synthesis)` | choice, vtable 0x21cfea0 | 8 |
-| `BountyCounterChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21fd150 | 0 |
+| `BountyCounterChoice@ope@ui@app` | voiced | `BountyCounterFocus.Screen (Bounty counter)` | choice, vtable 0x21fd150 | 0 |
 | `CalendarChoice@ope@ui@app` | voiced | `CalendarFocus.Screen (Calendar)` | choice, vtable 0x21d4228 | 6 |
 | `CampQuestChoice@ope@ui@app` | voiced | `QuestFocus.List (Quests)` | choice, vtable 0x21e1150 | 6 |
 | `CampQuestDetailChoice@ope@ui@app` | voiced | `QuestFocus.Detail (Quest detail)` | choice, vtable 0x21e1a58 | 4 |

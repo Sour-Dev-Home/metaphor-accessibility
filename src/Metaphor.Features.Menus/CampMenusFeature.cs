@@ -59,6 +59,12 @@ public enum CampMenusFeature
         "on the quest list, and an opened quest's name and description. Needs `menus`.")]
     QuestList,
 
+    /// <summary>The barracks' bounty counter's names and rewards, while tested: no session has opened it yet.</summary>
+    [SettingKey("speech", "bountyCounter", "Bounty counter", Testing = true, Order = 1066, Description =
+        "On the bounty counter, each bounty's name and money reward before its position. Not yet checked by ear. " +
+        "Needs `menus`.")]
+    BountyCounter,
+
     /// <summary>The quest start screen (#1766): its kind, name, description and deadline as it opens. Tested until
     /// heard by ear.</summary>
     [SettingKey("speech", "questStart", "Quest start screen", Order = 1179, Description =

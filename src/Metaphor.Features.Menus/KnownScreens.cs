@@ -22,6 +22,7 @@ public static class KnownScreens
         DifficultyFocus.Screen,
         UnknownScreenFocus.DialogueChoice,
         .. QuestFocus.Screens,
+        BountyCounterFocus.Screen,
         FollowerFocus.List,
         ArchetypeTreeFocus.CharacterPick,
         LevelUpFocus.Screen,
