@@ -1350,6 +1350,49 @@ internal static class Rules
                 "Metaphor.Core.Input.KeyPress (rule 20)")];
     }
 
+    /// <summary>The system clock's members: what a feature would read time from past the mod's clock.</summary>
+    private static readonly HashSet<string> WallClockMembers = new(StringComparer.Ordinal)
+    {
+        "System.Environment::get_TickCount",
+        "System.Environment::get_TickCount64",
+        "System.DateTime::get_Now",
+        "System.DateTime::get_UtcNow",
+        "System.DateTime::get_Today",
+        "System.DateTimeOffset::get_Now",
+        "System.DateTimeOffset::get_UtcNow",
+        "System.TimeProvider::get_System",
+    };
+
+    /// <summary>Feature types that may still read the system clock, each with its reason (#1872).</summary>
+    public static readonly IReadOnlyDictionary<string, string> WallClockTypes = new Dictionary<string, string>
+    {
+        // The hook layer builds a placeholder (HookServices) with no feature context; the module passes its clock.
+        ["Metaphor.Features.Menus.TutorialPopups"] = "the hook layer's placeholder has no context to take a clock from",
+    };
+
+    /// <summary>
+    /// #1872: a feature reads time only from the mod's clock, the feature context's <c>Clock</c> or <c>Time</c>, which
+    /// dev mode records and a replay answers from the recording. No feature type, with the code nested in it, calls the
+    /// system clock (<c>Environment.TickCount64</c>, <c>DateTime.Now</c>, <c>TimeProvider.System</c> and the like) or
+    /// uses <c>Stopwatch</c>, unless <see cref="WallClockTypes"/> lists it with a reason.
+    /// </summary>
+    public static IReadOnlyList<string> FeaturesReadTheModsClock(AssemblyDefinition assembly)
+    {
+        if (!assembly.Name.Name.StartsWith(FeaturePrefix, StringComparison.Ordinal))
+        {
+            return [];
+        }
+        return [.. Types(assembly)
+            .Where(type => !WallClockTypes.ContainsKey(Outermost(type).FullName))
+            .SelectMany(type => type.Methods.Where(method => method.HasBody).SelectMany(method => method.Body.Instructions
+                .Select(instruction => instruction.Operand).OfType<MethodReference>()
+                .Where(called => WallClockMembers.Contains($"{called.DeclaringType.FullName}::{called.Name}")
+                    || called.DeclaringType.FullName == "System.Diagnostics.Stopwatch")
+                .Select(called => $"{assembly.Name.Name} type {Outermost(type).FullName} reads the system clock " +
+                    $"({called.DeclaringType.Name}.{called.Name}); take the feature context's Clock or Time (#1872)")))
+            .Distinct()];
+    }
+
     private static TypeDefinition Outermost(TypeDefinition type)
     {
         while (type.DeclaringType is not null)

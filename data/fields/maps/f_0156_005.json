@@ -81,7 +81,7 @@
         {"from": 8, "to": 9, "start": [5372.9, 2.3, 71.8], "end": [5372.9, -297.7, -228.2], "across": 300.0, "rise": -300.0, "surface": false, "wall": true, "crossable": false}
       ],
       "volumes": [
-        {"name": "e_2", "function": "e_2", "kind": 1, "requires": null, "done": "0x2e51", "at": [7870.4, -300.0, -2603.6], "size": [100.0, 100.0, 100.0], "turn": 0.0, "area": 10, "to": null},
+        {"name": "e_2", "function": "e_2", "kind": 1, "requires": null, "done": "0x2e51", "at": [7870.4, -300.0, -2603.6], "size": [300.0, 300.0, 300.0], "turn": 0.0, "area": 10, "to": null},
         {"name": "e_3", "function": "e_3", "kind": 1, "requires": "0x2e3e", "done": "0x2e04", "at": [9211.0, -493.3, -2998.8], "size": [100.0, 609.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "e_4", "function": "e_4", "kind": 2, "requires": "0x2e04", "done": null, "at": [2977.1, -154.1, -1122.4], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 2, "to": null},
         {"name": "e_5", "function": "e_4", "kind": 2, "requires": "0x2e04", "done": null, "at": [5373.3, 45.5, -29.3], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 8, "to": null},

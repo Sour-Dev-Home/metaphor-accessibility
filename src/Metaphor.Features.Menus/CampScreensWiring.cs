@@ -63,6 +63,7 @@ internal static class CampScreensWiring
         // The quantity step's count and total on each press (#197), while tested.
         var shopQuantity = new ShopQuantitySpeech(context.Output(MenusFeature.ShopValues).Through(reader))
         {
+            Clock = context.Time,
             On = () => settings.Current.IsOn(MenusFeature.ShopMenu),
         };
         context.Provide<IShopQuantityObserver>(shopQuantity);
@@ -106,10 +107,10 @@ internal static class CampScreensWiring
         screens.Observe(questFocus);
         events.ObserveSerials(questFocus);
         // A new quest's start screen, by the fetches it opens with, while tested (#1766).
-        events.ObserveSerials(new QuestStartScreen(serials, menuSpeech, cleaner, () => Environment.TickCount64,
+        events.ObserveSerials(new QuestStartScreen(serials, menuSpeech, cleaner, context.Clock,
             () => settings.Current.IsOn(CampMenusFeature.QuestStart)));
         // A follower's rank-up splash, by the ability names and descriptions it fetches as it opens (#199).
-        events.ObserveSerials(new FollowerRankUpNotice(serials, menuSpeech, cleaner, () => Environment.TickCount64,
+        events.ObserveSerials(new FollowerRankUpNotice(serials, menuSpeech, cleaner, context.Clock,
             () => settings.Current.IsOn(CampMenusFeature.FollowerRankUp)));
         // The Followers list's rows by the follower and archetype names it fetched, and each follower's rank (#199).
         var followerFocus = new FollowerFocus(
@@ -196,6 +197,10 @@ internal static class CampScreensWiring
         context.Cursors.Observe(equipmentFocus);
         // The Skill (#215) and Party, Status and Tactics (#218) screens, each behind its own setting while tested.
         // Its focus lines are kept for the repeat binding too (#1761).
+        var skillLookups = new SkillMenuLookups(
+            () => settings.Current, () => context.Find<BattleListAdditions>(), serials, cleaner, context.BattleParty);
+        var skillRanks = context.Find<IUnitArchetypes>() is { } skillUnits
+            ? new MemberRanks(skillUnits, context.Names.Character) : null;
         var skillFocus = new SkillFocus(
             serials, focusedRow.Tap(context.Output(CampMenusFeature.SkillMenu).Through(reader)), cleaner)
         {
@@ -203,16 +208,13 @@ internal static class CampScreensWiring
             SayPositions = SayPositions,
             On = () => settings.Current.IsOn(CampMenusFeature.SkillMenu),
             // The battle skill list's cost lookup, behind its own testing setting (#1104).
-            CostOf = name => settings.Current.IsOn(CampMenusFeature.SkillMenuCosts)
-                ? context.Find<BattleListAdditions>()?.CostOf(name, turnIcons: false) : null,
-            // "Battle only" from the same tables, behind its own testing setting (#159).
-            BattleOnly = name => settings.Current.IsOn(CampMenusFeature.SkillMenuBattleOnly)
-                && context.Find<BattleListAdditions>()?.UsableOutsideBattle(name) == false,
+            CostOf = skillLookups.CostOf,
+            // "Battle only", "passive" and "not enough MP" (#159), each behind its own testing setting.
+            RefusalOf = skillLookups.RefusalOf,
+            UnitOf = (row, name) => row == 0 ? MemberRanks.ProtagonistUnit
+                : name is null ? null : skillRanks?.UnitOf(name),
             // A Synthesis's partner needs from the same tables, behind its own testing setting (#1104).
-            NeedsOf = name => settings.Current.IsOn(CampMenusFeature.SkillMenuSynthesisNeeds)
-                && context.Find<BattleListAdditions>() is { } additions
-                ? SynthesisPartners.Says(additions.NeedsOf(name), serials, cleaner)
-                : null,
+            NeedsOf = skillLookups.NeedsOf,
         };
         screens.Observe(skillFocus);
         events.ObserveSerials(skillFocus);
@@ -220,6 +222,7 @@ internal static class CampScreensWiring
         StatusPage? statusPage = null;
         var partyFocus = new PartyFocus(serials, context.Output(CampMenusFeature.PartyMenu).Through(reader), cleaner)
         {
+            MillisecondsNow = context.Clock,
             ProtagonistName = Protagonist,
             PartySlots = context.BattleParty,
             DetailsOn = () => settings.Current.IsOn(CampMenusFeature.PartyMenu),

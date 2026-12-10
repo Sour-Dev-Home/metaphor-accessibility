@@ -15,7 +15,7 @@ public sealed class VoicedLinesTests
     private readonly DialogueHistory history = new();
 
     private DialogueAnnouncer Dialogue(VoicedLinesMode mode, VoiceLanguage language = VoiceLanguage.Unknown) =>
-        new(announcer, new TextCleaner(TextCleanerRules.None), history, () => mode, () => language);
+        new(announcer, new TextCleaner(TextCleanerRules.None), history, TimeProvider.System, () => mode, () => language);
 
     private string? Said() => announcer.Said.SingleOrDefault()?.Text;
 
@@ -78,7 +78,7 @@ public sealed class VoicedLinesTests
     public void ModeIsReadOnEveryLineSoAChangeAppliesAtOnce()
     {
         var mode = VoicedLinesMode.FullLine;
-        var dialogue = new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), history, () => mode);
+        var dialogue = new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), history, TimeProvider.System, () => mode);
 
         dialogue.Show("Ada", Voiced);
         mode = VoicedLinesMode.Nothing;
@@ -90,7 +90,7 @@ public sealed class VoicedLinesTests
     [Fact]
     public void WithoutSettingsEveryLineIsSpokenInFull()
     {
-        new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), history).Show("Ada", Voiced);
+        new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), history, TimeProvider.System).Show("Ada", Voiced);
 
         Assert.Equal("Ada: The bridge is out.", Said());
     }

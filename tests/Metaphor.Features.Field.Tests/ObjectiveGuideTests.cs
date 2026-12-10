@@ -171,6 +171,22 @@ public sealed class ObjectiveGuideTests
     }
 
     [Fact]
+    public void WhereTheFloorsDifferTheMarkerLandsInThePlayersPartOfTheMap()
+    {
+        // #1871 row 26: map 114's two minimap floors (records 1421 and 1422, game build 548ddc95…) lay the row's marker
+        // 4,930 units apart; the player in the ship's lower part, at the deck height of both, is guided to the near one.
+        conversion = new MiniMapFrameSource(
+            () => (MiniMapFramesTests.Sets((Map, [(1421, -1000), (1422, 0)])),
+                MiniMapFramesTests.Data((1421, 3294, -2747, 3), (1422, 3294, 2183, 3))), _ => { },
+            MiniMapFramesTests.Inline);
+        Points((1097, 1198, 4, 1));
+
+        var unit = Guide().Find(Map, new FieldPose(-113.2f, 400.8f, -5547.2f, 0)).Target!.Unit;
+
+        Assert.Equal((3f, -6341f), (unit.X, unit.Z));
+    }
+
+    [Fact]
     public void AKindFivePointOfTheCurrentDungeonRowIsTheTarget()
     {
         LoggedDungeonArea();

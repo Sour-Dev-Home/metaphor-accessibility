@@ -74,13 +74,8 @@ public sealed class CommandWheel : IInputControls
     private readonly PadHold hold;
     private readonly Action speakPad;
 
-    /// <summary>The key and chord on the bindings in force, read on each input read (#661).</summary>
-    public CommandWheel(IBattleScene scene, IAnnouncer announcer, Func<BattleBindings> bindings)
-        : this(scene, announcer, bindings, TimeProvider.System)
-    {
-    }
-
-    /// <summary>The key and chord as above, the hold timed by <paramref name="time"/>.</summary>
+    /// <summary>The key and chord on the bindings in force, read on each input read (#661), the hold timed by
+    /// <paramref name="time"/>, the mod's clock (#1872).</summary>
     public CommandWheel(IBattleScene scene, IAnnouncer announcer, Func<BattleBindings> bindings, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(scene);

@@ -99,6 +99,15 @@ public sealed record GameReads
     /// virtual walk of the field runs them between its frames.</summary>
     public TaskScheduler Background { get; init; } = TaskScheduler.Default;
 
+    /// <summary>Where the mod's timers run (#1872): the hook layer keeps the default, the thread pool; a replay fires
+    /// each at the recording's timer entries. Its clock is never read: <see cref="Clock"/> is the mod's time.</summary>
+    public TimeProvider Timers { get; init; } = TimeProvider.System;
+
+    /// <summary>Whether the speech backend is speaking (#1872), for the speech policy, the holds and the features
+    /// that wait their turn: the composition takes the stoppable announcer's when this is null, and a replay answers
+    /// it from the recording.</summary>
+    public Core.Announcements.ISpeechProgress? Speech { get; init; }
+
     /// <summary>A key's name for the player's keyboard layout by its virtual-key code, or null (#589).</summary>
     public Func<int, string?> KeyName { get; init; } = _ => null;
 

@@ -101,8 +101,8 @@
         {"from": 25, "to": 31, "start": [2872.6, 243.3, 1116.7], "end": [2452.6, 756.3, 756.7], "across": 553.2, "rise": 513.0, "surface": false, "wall": true, "crossable": false}
       ],
       "volumes": [
-        {"name": "collision_000", "function": "CampFire", "kind": 2, "requires": null, "done": null, "at": [-7.5, -80.0, -1000.6], "size": [200.0, 200.0, 100.0], "turn": 0.0, "area": 0, "to": null},
-        {"name": "collision_001", "function": null, "kind": null, "requires": null, "done": null, "at": [828.3, -80.0, -1744.4], "size": [30.0, 1000.0, 60.0], "turn": 0.0, "area": 0, "to": null}
+        {"name": "collision_000", "function": "CampFire", "kind": 2, "requires": null, "done": null, "at": [-7.5, -80.0, -1000.6], "size": [240.0, 240.0, 120.0], "turn": 0.0, "area": 0, "to": null},
+        {"name": "collision_001", "function": null, "kind": null, "requires": null, "done": null, "at": [828.3, -80.0, -1744.4], "size": [300.0, 10000.0, 600.0], "turn": 0.0, "area": 0, "to": null}
       ],
       "arrivals": [
         {"index": 0, "at": [-159.9, -80.0, -1446.1], "area": 0}

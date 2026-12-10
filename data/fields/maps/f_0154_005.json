@@ -62,7 +62,7 @@
       ],
       "volumes": [
         {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [1104.4, 137.5, 86.2], "size": [100.0, 609.0, 100.0], "turn": -4.0, "area": 0, "to": {"map": 177, "position": 1, "field": "f_0154_001", "at": [-1069.6, 52.0, 1656.2]}},
-        {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [-3252.8, -472.0, 7094.8], "size": [100.0, 100.0, 100.0], "turn": -34.0, "area": 1, "to": {"map": 182, "position": 0, "field": "f_0154_006", "at": [15.6, 0.0, 64.3]}},
+        {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [-3252.8, -472.0, 7094.8], "size": [300.0, 300.0, 300.0], "turn": -34.0, "area": 1, "to": {"map": 182, "position": 0, "field": "f_0154_006", "at": [15.6, 0.0, 64.3]}},
         {"name": "e_1", "function": "e_1", "kind": 1, "requires": null, "done": "0x2c0f", "at": [-1580.6, -190.8, 970.5], "size": [1200.0, 100.0, 100.0], "turn": -13.0, "area": 0, "to": null},
         {"name": "r_1", "function": "r_1", "kind": 1, "requires": null, "done": "0x2c11", "at": [-7372.9, -3.7, 5215.9], "size": [914.0, 100.0, 100.0], "turn": 52.0, "area": 0, "to": null},
         {"name": "e_2", "function": "e_2", "kind": 1, "requires": null, "done": "0x2c28", "at": [-5255.4, 9.4, 8965.0], "size": [853.0, 100.0, 100.0], "turn": -31.0, "area": 1, "to": {"map": 182, "position": 0, "field": "f_0154_006", "at": [15.6, 0.0, 64.3]}},

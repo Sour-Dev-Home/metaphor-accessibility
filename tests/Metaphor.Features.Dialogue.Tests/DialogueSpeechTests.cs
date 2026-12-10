@@ -81,7 +81,7 @@ public sealed class DialogueSpeechTests
         var library = new MessageLibrary();
         library.Compiled(Messages);
         var history = new DialogueHistory();
-        var dialogue = new DialogueAnnouncer(new RecordingAnnouncer(), new TextCleaner(TextCleanerRules.None), history);
+        var dialogue = new DialogueAnnouncer(new RecordingAnnouncer(), new TextCleaner(TextCleanerRules.None), history, TimeProvider.System);
         var speech = DialogueSpeech.Shown(library, new GameNames(new Memory(), library), dialogue);
 
         speech.Choices.Observe(new ChoiceRequested(0, "MES_q", "MES_c"));

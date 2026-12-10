@@ -309,7 +309,7 @@ public sealed class FieldModule : IFeatureModule
             SessionProbes.AddTo(context, gameField, field, () => objective.Spot(gameField.MapId()).Field);
             // The live check of the world model on each map entered (#1869 item 5), on its own read.
             if (WorldModelCompare.For(log is null ? null : log.FieldRead, gameField, WorldObjects.ForMap,
-                () => Environment.TickCount64) is { } compare)
+                context.Clock) is { } compare)
             {
                 context.AddControls(new EveryKeysRead(compare.Poll));
             }
@@ -345,9 +345,9 @@ public sealed class FieldModule : IFeatureModule
         var guide = controls;
         autoWalk = new AutoWalk(
             field, () => guide.GuideBearing, context.Output(FieldFeature.AutoWalk).Now,
-            () => settings.Current.IsOn(FieldFeature.AutoWalk), WalkKeys,
+            () => settings.Current.IsOn(FieldFeature.AutoWalk), WalkKeys, clock,
             () => settings.Current.IsOn(FieldFeature.KeyboardWalk) ? MoveKeys.From(settings.Current) : null,
-            start: guide.WalkStart, guiding: () => guide.Guiding, avoid: guide.Replan, clock: clock);
+            start: guide.WalkStart, guiding: () => guide.Guiding, avoid: guide.Replan);
         context.AddControls(autoWalk);
         // The enemy awareness, strike-in-reach and Squad Battle cues and the sight-zone pulse the sonar asks about.
         enemyPulse = EnemyCuesWiring.Register(context, field, samples, edges).Pulse;

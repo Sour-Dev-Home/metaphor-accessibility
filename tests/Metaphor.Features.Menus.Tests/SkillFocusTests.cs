@@ -33,8 +33,8 @@ public sealed class SkillFocusTests
     private Func<int, string?> costs = _ => null;
     // A Synthesis's partner needs by its name's serial (#1104); none unless a test says otherwise.
     private Func<int, string?> needs = _ => null;
-    // Whether a skill can be used in battle only (#159), by its name's serial; none unless a test says otherwise.
-    private Func<int, bool> battleOnly = _ => false;
+    // Why a skill is refused (#159), by its name's serial and the member's unit; none unless a test says otherwise.
+    private Func<int, int?, string?> refusal = (_, _) => null;
 
     public SkillFocusTests()
     {
@@ -50,7 +50,8 @@ public sealed class SkillFocusTests
             On = () => on,
             CostOf = serial => costs(serial),
             NeedsOf = serial => needs(serial),
-            BattleOnly = serial => battleOnly(serial),
+            RefusalOf = (serial, unit) => refusal(serial, unit),
+            UnitOf = (row, name) => row == 0 ? 1 : name == "Strohl" ? 2 : null,
         };
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -211,12 +212,27 @@ public sealed class SkillFocusTests
     public void ABattleOnlySkillSaysSoAfterItsCost()
     {
         costs = _ => "3 MP";
-        battleOnly = serial => serial == SkillFirst;
+        refusal = (serial, _) => serial == SkillFirst ? "battle only" : null;
         Fetched(SkillFirst, SkillFirst + 1);
         Cursor(SkillsClass, 0, count: 2, manager: 0xb0);
         Cursor(SkillsClass, 1, count: 2, manager: 0xb0);
 
         Assert.Equal(["Agi, 3 MP, battle only, 1 of 2", "Dia, 3 MP, 2 of 2"], Said().TakeLast(2));
+    }
+
+    // #159: the refusal is asked for the member last focused on the character list, so a unit-only reason such as
+    // "not enough MP" is the member's own.
+    [Fact]
+    public void ARefusalIsAskedForTheMemberLastFocusedOnTheCharacterList()
+    {
+        refusal = (_, unit) => unit == 2 ? "not enough MP" : null;
+        Fetched(0, 1);
+        Cursor(CharactersClass, 0, count: 2);
+        Cursor(CharactersClass, 1, count: 2);
+        Fetched(SkillFirst);
+        Cursor(SkillsClass, 0, count: 1, manager: 0xb0);
+
+        Assert.Equal("Agi, not enough MP, 1 of 1", Said().Last());
     }
 
     [Fact]

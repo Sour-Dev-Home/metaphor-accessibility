@@ -44,7 +44,7 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
         ArgumentNullException.ThrowIfNull(dialogue);
         this.messages = messages;
         this.dialogue = dialogue;
-        this.time = time ?? TimeProvider.System;
+        this.time = time ?? dialogue.Time;
         this.narrationOn = narrationOn ?? (() => false);
         this.virtueRiseOn = virtueRiseOn ?? (() => false);
     }

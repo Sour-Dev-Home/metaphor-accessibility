@@ -52,6 +52,7 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
     // Each skill's description by its name's serial, and the name fetched last, for the next description to pair with.
     private readonly Dictionary<int, int> descriptions = [];
     private int? lastName;
+    private int? memberUnit;
 
     public SkillFocus(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner)
     {
@@ -76,14 +77,16 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// by ear (build 548ddc95, Steam 18330018).</summary>
     public Func<int, string?>? CostOf { get; init; }
 
-    /// <summary>What a skill the game won't let be used outside battle says after its cost (#159).</summary>
-    public const string BattleOnlyWords = "battle only";
-
-    /// <summary>Whether a skill can be used in battle only, from its name's serial (#159): the skill table's
-    /// "usable outside battle" bit, which the camp Skill list's row check <c>0xf31f80</c> reads on build 548ddc95
-    /// (docs/findings/skill-usable-outside-battle-static.md). None says nothing. That the screen greys such a row is
+    /// <summary>Why the game refuses a skill on this list, said after its cost (#159), from its name's serial and the
+    /// unit of the member whose skills show (<see cref="UnitOf"/>): "battle only", "passive" or "not enough MP"
+    /// (<see cref="SkillMenuLookups.RefusalOf"/>, row check <c>0xf31f80</c> on build 548ddc95,
+    /// docs/findings/skill-usable-outside-battle-static.md). None says nothing. That the screen greys such a row is
     /// <c>[NEEDS VERIFICATION]</c> by ear.</summary>
-    public Func<int, bool>? BattleOnly { get; init; }
+    public Func<int, int?, string?>? RefusalOf { get; init; }
+
+    /// <summary>The unit of the member on a character list row, from the row and the name it said (null for the
+    /// protagonist's row, which says the typed name); null when unknown (#159).</summary>
+    public Func<int, string?, int?>? UnitOf { get; init; }
 
     /// <summary>Whether the Skill screen speaks now, read at each details press; on by default.</summary>
     public Func<bool> On { get; init; } = () => true;
@@ -205,13 +208,27 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
         {
             return change.Positioned(tab);
         }
+        int? unit;
+        lock (gate)
+        {
+            unit = memberUnit;
+        }
         return change.Positioned(tab, serials.TextOf(serial, cleaner), CostOf?.Invoke(serial),
-            BattleOnly?.Invoke(serial) == true ? BattleOnlyWords : null);
+            RefusalOf?.Invoke(serial, unit));
     }
 
-    private string MemberLine(ScreenEvent change) =>
-        change.Positioned(change.Index == 0 ? ProtagonistName?.Invoke()
-            : members.At(change.Index) is { } serial ? serials.TextOf(serial, cleaner) : null);
+    private string MemberLine(ScreenEvent change)
+    {
+        var name = change.Index == 0 ? ProtagonistName?.Invoke()
+            : members.At(change.Index) is { } serial ? serials.TextOf(serial, cleaner) : null;
+        // The member whose skills the list shows next: the last one focused (#159).
+        var unit = UnitOf?.Invoke(change.Index, name);
+        lock (gate)
+        {
+            memberUnit = unit;
+        }
+        return change.Positioned(name);
+    }
 }
 
 /// <summary>Which of the Skill list's two tabs shows (#215): Archetype on entering the list from another screen, then

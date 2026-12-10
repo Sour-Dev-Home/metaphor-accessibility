@@ -184,7 +184,7 @@ public sealed class ObjectiveGuide
             // A draft (#1097) is our guess from the game's data; the game's own marker for the row wins.
             places.Clear();
         }
-        var spot = new MapSpot(id, field, pose.Y);
+        var spot = new MapSpot(id, field, pose.Y, pose.X, pose.Z);
         foreach (var marker in markers)
         {
             if (toWorld.ToWorld(spot, marker.X, marker.Y) is { } world)
@@ -244,7 +244,7 @@ public sealed class ObjectiveGuide
         var loaded = file is { } read ? points.For(read.A, read.B) : null;
         var state = file is not { } asked ? "no field" : loaded is not null ? MapIconPoints.Describe(loaded.Points) :
             points.Loading(asked.A, asked.B) ? "loading" : "unreadable";
-        MapSpot? spot = map is { } mapId && file is not null ? new(mapId, field, pose?.Y) : null;
+        MapSpot? spot = map is { } mapId && file is not null ? new(mapId, field, pose?.Y, pose?.X, pose?.Z) : null;
         var conversion = spot is { } where ? toWorld.Describe(where) : "none";
         var written = waypoints.Count(waypoint => waypoint.Field == field && waypoint.Row == row);
         var player = Player(pose);

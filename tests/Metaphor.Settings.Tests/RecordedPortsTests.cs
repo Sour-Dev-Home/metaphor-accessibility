@@ -22,12 +22,6 @@ public sealed class RecordedPortsTests
         "SaveSlotRows.Place", "CornerAdvice.get_Wanted",
     };
 
-    // Calls whose arguments are live views of game memory or a save's bytes: written as unrecordable.
-    private static readonly HashSet<string> Unrecordable = new(StringComparer.Ordinal)
-    {
-        "TravelMapList.Frame", "ArchetypeTreeList.Frame", "SaveSlotRows.Built",
-    };
-
     [Fact]
     public void EveryMemberOfEveryPortIsForwardedNotLeftToItsDefault()
     {
@@ -58,8 +52,8 @@ public sealed class RecordedPortsTests
     }
 
     // Every member of every port: a call is recorded before the port hears it and a replay raises it again with the
-    // same arguments; a question is forwarded unrecorded; an unrecordable call is written as one. A new member that
-    // does none of these fails.
+    // same arguments (a view handed in is answered from the recording's reads); a question is forwarded unrecorded. A
+    // new member that does neither fails, and none is written as unrecordable (#1872).
     [Fact]
     public void EachCallIsRecordedThenRaisedAgainOnReplayOrIsListed()
     {
@@ -84,34 +78,49 @@ public sealed class RecordedPortsTests
                 }
                 var entry = Assert.Single(entries);
                 Assert.Equal(RecordedPorts.Prefix + key, entry.Name);
-                if (Unrecordable.Contains(key))
-                {
-                    Assert.Equal(RecordKind.Unrecordable, entry.Kind);
-                    continue;
-                }
                 Assert.Equal(RecordKind.Event, entry.Kind);
-                var heard = (Fake)property.GetValue(replayed)!;
+                var heard = (IHeard)property.GetValue(replayed)!;
                 heard.Calls.Clear();
-                PortCalls.Raise(replayed, entry);
+                PortCalls.Raise(replayed, entry, new ReplayBoundary());
                 var call = Assert.Single(heard.Calls);
                 Assert.Equal(method.Name, call.Method.Name);
-                Assert.Equal(Json(args), Json(call.Args));
+                Assert.Equal(Json(method, args), Json(call.Method, call.Args));
             }
         }
     }
 
+    // A row record holds more of the save than the list reads: only its file and place are written, and a replay hands
+    // the rows the same place (#1872; it was unrecordable, and every replay through a save list stopped on it).
     [Fact]
-    public void ASaveSlotRowsBytesAreNeverWritten()
+    public void ASaveSlotRowIsRecordedAsItsFileAndPlaceNeverItsBytes()
     {
         var recorder = new RollingRecorder(() => 0, window: null);
-        var rows = new Rows();
-        var recorded = RecordedPorts.Over(Fakes() with { SaveSlotRows = rows }, recorder);
+        var recorded = RecordedPorts.Over(Fakes() with { SaveSlotRows = new SaveSlotRows() }, recorder);
+        var row = new byte[SaveSlotRows.RowSize];
+        row[0] = 3;
+        "Gate".Select((c, i) => (c, i)).ToList().ForEach(x => row[0x68 + (x.i * 4)] = (byte)x.c);
+        // Bytes the rows don't read, as a save's other text would be.
+        "Hero".Select((c, i) => (c, i)).ToList().ForEach(x => row[0x30 + (x.i * 4)] = (byte)x.c);
+
+        recorded.SaveSlotRows!.Built(row);
+
+        var entry = Assert.Single(recorder.Snapshot());
+        Assert.Equal(new RecordEntry(0, RecordKind.Event, "Port.SaveSlotRows.Built", """[{"File":3,"Place":"Gate"}]""", null), entry);
+        var replayed = Fakes() with { SaveSlotRows = new SaveSlotRows() };
+        PortCalls.Raise(replayed, entry);
+        Assert.Equal("Gate", replayed.SaveSlotRows!.Place(3));
+        Assert.Equal("Gate", recorded.SaveSlotRows.Place(3));
+    }
+
+    [Fact]
+    public void ARowRecordOfAnotherSizeIsNotRecorded()
+    {
+        var recorder = new RollingRecorder(() => 0, window: null);
+        var recorded = RecordedPorts.Over(Fakes(), recorder);
 
         recorded.SaveSlotRows!.Built([0x4c, 0x65, 0x6f]);
 
-        var entry = Assert.Single(recorder.Snapshot());
-        Assert.Equal(new RecordEntry(0, RecordKind.Unrecordable, "Port.SaveSlotRows.Built", null, null), entry);
-        Assert.Equal(1, rows.Built);
+        Assert.Empty(recorder.Snapshot());
     }
 
     // The typed text is the player's name (#585): the port hears it, the recording a stand-in of its length.
@@ -154,6 +163,86 @@ public sealed class RecordedPortsTests
 
         var viewed = recording.Append(new(1, RecordKind.Unrecordable, "Port.TravelMapList.Frame", null, null)).ToList();
         Assert.Equal("Port.TravelMapList.Frame (not recorded)", Replayer.Run(viewed).StoppedOn);
+    }
+
+    // The tree's and the travel map's frames hand in live views of game memory: each read the list makes of the view
+    // is recorded after the call, and a replay answers the view from them (#1872; the calls were unrecordable, and a
+    // replay through the Archetype Tree stopped on its first frame).
+    [Fact]
+    public void AViewsFrameIsRecordedWithTheViewsReadsAndReplays()
+    {
+        var tree = new TreeView();
+        var map = new MapView();
+        var now = 1000L;
+        var recording = ReplayTests.Record(
+            composed =>
+            {
+                for (var frame = 0; frame < 4; frame++)
+                {
+                    composed.Ports.ArchetypeTreeList!.Frame(tree);
+                    composed.Ports.TravelMapList!.Frame(map);
+                    // The map closed and opened again, by the mod's clock: the list says where the pin is again.
+                    now += frame == 1 ? 10_000 : 16;
+                }
+            },
+            clock: () => now);
+
+        Assert.Contains(recording, entry => entry is { Kind: RecordKind.Event, Name: "Port.ArchetypeTreeList.Frame" });
+        Assert.Contains(recording, entry => entry is { Kind: RecordKind.Read } && entry.Name.StartsWith("TravelMapView.", StringComparison.Ordinal));
+        var result = Replayer.Run(recording);
+        Assert.Null(result.StoppedOn);
+        Assert.True(DeterminismReport.Of(result).Passed, DeterminismReport.Of(result).Summary);
+        Assert.Equal(2, result.Said.Count);
+    }
+
+    // Every member of the tree's view, read through a recording, then answered from it with no live view.
+    [Fact]
+    public void ATreeViewsReadsAnswerAReplayWithoutTheGame()
+    {
+        var recorder = new RollingRecorder(() => 0, window: null);
+        var live = RecordedViews.Tree(new TreeView(), new RecordingBoundary(recorder));
+        object[] read = [live.TakesInput, live.InputNote, live.Focused!, live.Nodes, live.MoveTo(4), live.Position(4)!, live.StudyCost(4)!];
+        var replay = new ReplayBoundary();
+        foreach (var entry in recorder.Snapshot())
+        {
+            replay.Set(entry);
+        }
+
+        var view = RecordedViews.Tree(null, replay);
+
+        object[] answered = [view.TakesInput, view.InputNote, view.Focused!, view.Nodes, view.MoveTo(4), view.Position(4)!, view.StudyCost(4)!];
+        Assert.Equal(JsonSerializer.Serialize(read, RecordJson.Options), JsonSerializer.Serialize(answered, RecordJson.Options));
+        Assert.Null(replay.Missing);
+    }
+
+    private sealed class TreeView : IArchetypeTreeView
+    {
+        public bool TakesInput => true;
+
+        public string InputNote => "takes input";
+
+        public int? Focused => 3;
+
+        public IReadOnlyList<ArchetypeTreeNode> Nodes => [new(3, 1), new(4, 1)];
+
+        public bool MoveTo(int id) => true;
+
+        public (float X, float Y)? Position(int id) => (id * 10f, 5f);
+
+        public int? StudyCost(int id) => id * 1000;
+    }
+
+    private sealed class MapView : ITravelMapView
+    {
+        public (int Kind, int Id)? Pin => (0, 2);
+
+        public bool TakesInput => true;
+
+        public IReadOnlyList<TravelMapPlace> Places(int kind) => [new(kind, 2, 1f, 2f, new(3, 4), 1, true)];
+
+        public void Jump(TravelMapPlace place)
+        {
+        }
     }
 
     private static ModPorts Fakes()
@@ -211,17 +300,27 @@ public sealed class RecordedPortsTests
             _ when plain == typeof(Core.Battle.BannerName) => new Core.Battle.BannerName(12, "BTL_X"),
             _ when plain == typeof(Core.FieldRewardGrant) => new Core.FieldRewardGrant([new(7, 1)]),
             _ when plain == typeof(Core.Messages.MessageReference) => new Core.Messages.MessageReference(3, 4),
+            _ when plain == typeof(SaveSlotRow) => new SaveSlotRow(2, "Region: Area"),
             _ when plain.IsValueType => Activator.CreateInstance(plain),
             _ => null,
         };
     }
 
-    // The arguments as a recording writes them, delegates left out.
-    private static string Json(object?[] args) =>
-        JsonSerializer.Serialize(args.Where(arg => arg is not Delegate).ToArray(), RecordJson.Options);
+    // The arguments as a recording writes them, delegates and views left out.
+    private static string Json(MethodInfo method, object?[] args) =>
+        JsonSerializer.Serialize(
+            args.Where((_, i) => method.GetParameters()[i].ParameterType is var type && !typeof(Delegate).IsAssignableFrom(type)
+                && type != typeof(IArchetypeTreeView) && type != typeof(ITravelMapView)).ToArray(),
+            RecordJson.Options);
 
     /// <summary>A port that keeps each call it hears.</summary>
-    public class Fake : DispatchProxy
+    public interface IHeard
+    {
+        List<(MethodInfo Method, object?[] Args)> Calls { get; }
+    }
+
+    /// <summary>A port that keeps each call it hears.</summary>
+    public class Fake : DispatchProxy, IHeard
     {
         public List<(MethodInfo Method, object?[] Args)> Calls { get; } = [];
 
@@ -234,11 +333,17 @@ public sealed class RecordedPortsTests
         }
     }
 
-    private sealed class Rows : ISaveSlotRows
+    // A DispatchProxy can't take the hooks' span, so the save rows' fake is written out.
+    private sealed class Rows : ISaveSlotRows, IHeard
     {
-        public int Built { get; private set; }
+        public List<(MethodInfo Method, object?[] Args)> Calls { get; } = [];
 
-        void ISaveSlotRows.Built(ReadOnlySpan<byte> row) => Built++;
+        public int Bytes { get; private set; }
+
+        void ISaveSlotRows.Built(ReadOnlySpan<byte> row) => Bytes++;
+
+        void ISaveSlotRows.Built(SaveSlotRow row) =>
+            Calls.Add((typeof(ISaveSlotRows).GetMethod(nameof(ISaveSlotRows.Built), [typeof(SaveSlotRow)])!, [row]));
 
         public string? Place(int file) => null;
     }

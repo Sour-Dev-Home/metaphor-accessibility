@@ -12,7 +12,9 @@ namespace Metaphor.Composition;
 /// <summary>The hook layer's game reads with each value passing through a read boundary (#1872, ADR 0035): recording
 /// in dev mode, answering from a recording in a replay. Every member of every read interface is forwarded here, its
 /// defaults included, so a read can't slip past; <c>RecordedReadsTests</c> checks each is. The archive, the pad's
-/// motors, the clock and the background scheduler (#1871) aren't reads of game state and pass as they are.</summary>
+/// motors, the background scheduler (#1871) and the timers aren't reads of game state and pass as they are; each
+/// timer's firing is an event (<see cref="RecordedTimers"/>). The speech backend's state is read here too
+/// (#1872).</summary>
 public static class RecordedReads
 {
     /// <summary><paramref name="reads"/> with every read through <paramref name="boundary"/>. Each typed name read is
@@ -51,6 +53,8 @@ public static class RecordedReads
             CalendarEventLabels = (month, day) =>
                 b.Read("CalendarEventLabels", RecordJson.Args(month, day), () => reads.CalendarEventLabels(month, day)),
             KeyName = key => b.Read("KeyName", RecordJson.Args(key), () => reads.KeyName(key)),
+            Clock = () => b.Read(ClockRead, null, reads.Clock),
+            Speech = reads.Speech is { } speech ? new Progress(speech, b) : null,
         };
     }
 
@@ -60,8 +64,14 @@ public static class RecordedReads
 
     /// <summary>The header entry holding <see cref="GameReads.Clock"/>'s value as the recording starts (#1872): the
     /// clock less the entry's own time is the offset a replay adds to each entry's time, so the mod's clock follows the
-    /// recording's. The clock isn't recorded read by read: it changes on every read.</summary>
+    /// recording's, for a recording without <see cref="ClockRead"/>s.</summary>
     public const string ClockHeader = "clock";
+
+    /// <summary>The read of <see cref="GameReads.Clock"/>, written when its value changes, as any read is. The game's
+    /// clock (<see cref="Environment.TickCount64"/>) steps about every 16 ms, so it is written at most about 64 times a
+    /// second; the recording's own times are another clock, and a feature timed by this one (a field check due every so
+    /// many milliseconds) ran on frames a replay timed by the header alone can't find (#1872).</summary>
+    public const string ClockRead = "Clock";
 
     /// <summary>The names of <paramref name="reads"/>' optional reads that are there.</summary>
     public static IReadOnlyList<string> Present(GameReads reads)
@@ -93,6 +103,18 @@ public static class RecordedReads
             at += 4;
         }
         return standIn;
+    }
+
+    // The speech backend's state (#1872): the policy holds a queued line while it says speaking, and drops it on an
+    // interrupt, so a replay without a backend must hear what the game's said.
+    private sealed class Progress(Core.Announcements.ISpeechProgress inner, IReadBoundary b)
+        : Core.Announcements.ISpeechProgress
+    {
+        public long Cuts => b.Read("Speech.Cuts", null, () => inner.Cuts);
+
+        public bool EstimatesEnd => b.Read("Speech.EstimatesEnd", null, () => inner.EstimatesEnd);
+
+        public bool? IsSpeaking() => b.Read("Speech.IsSpeaking", null, inner.IsSpeaking);
     }
 
     private sealed class Names(IGameNameMemory inner, IReadBoundary b, Action<string?> typedName) : IGameNameMemory

@@ -35,6 +35,10 @@ The table, the sizes and the comparison with the chapter file below are format 1
 object files count as usable: `f_1063_007`, which has only an `.enm`, moved from failed (no files) to partial (no
 `.NAV`), so the maps are 353 parsed, 22 partial and 231 failed (117 of them with no files), in 375 field files.
 
+A volume's `size` is its full extent with the `.hit` record's scale already applied: across, ground depth, height. Up
+to #1871 it was the record's size alone, so scaled volumes came out too small
+([`field-hit-volume-scale.md`](field-hit-volume-scale.md)). The format number stays 2: the shape is the same.
+
 - **parsed:** the `.NAV` and each of the files the geometry is built from that the field has (`.hit`, `.hittbl`,
   field script, `.pos`, `.doortbl`, door script, scene `.layout`) were read and parse. The prefabs a scene names aren't
   checked; since format 2 the object files (`.npc`, `.npctbl`, `.enm`, `.tbx`, `.gps`, `.obj`, `.gmk`) are.

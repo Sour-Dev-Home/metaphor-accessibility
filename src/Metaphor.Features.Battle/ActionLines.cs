@@ -83,14 +83,15 @@ public sealed class ActionLines : ILayoutAnimationObserver
     /// <summary>Action lines said through <paramref name="announcer"/>, each target named by <paramref name="label"/>
     /// (the hit lines' <see cref="HitLines.Label"/>) as the line is made, so an enemy numbered by a later hit of the
     /// same action is named by that number. The label must not call back into this. The hit sounds before a line
-    /// (#636) are spaced by <paramref name="time"/>, the system clock when null.</summary>
-    public ActionLines(IAnnouncer announcer, Func<BattleHit, string> label, TimeProvider? time = null)
+    /// (#636) are spaced by <paramref name="time"/>, the mod's clock (#1872).</summary>
+    public ActionLines(IAnnouncer announcer, Func<BattleHit, string> label, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(label);
+        ArgumentNullException.ThrowIfNull(time);
         this.announcer = announcer;
         this.label = label;
-        this.time = time ?? TimeProvider.System;
+        this.time = time;
         sounds = new ActionLineCues(this.time);
     }
 

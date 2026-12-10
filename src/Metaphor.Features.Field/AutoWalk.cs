@@ -76,18 +76,18 @@ public sealed class AutoWalk : IInputControls, IStickControls, IKeySender
     /// screen's facing, left positive, or null when it isn't guiding: <see cref="Beacon.Bearing"/>), speaking through
     /// <paramref name="announcer"/>, on while <paramref name="on"/> says so, on <paramref name="bindings"/>. With no pad
     /// it sends the keys <paramref name="moveKeys"/> gives, or says it needs a controller while that gives null (keyboard
-    /// walk off, the default); <paramref name="clock"/> is milliseconds, <see cref="Environment.TickCount64"/> unless
-    /// given. Each start asks <paramref name="start"/> for guidance (<see cref="FieldControls.WalkStart"/>: it starts the
+    /// walk off, the default); <paramref name="clock"/> is the mod's clock in milliseconds (#1872). Each start asks <paramref name="start"/> for guidance (<see cref="FieldControls.WalkStart"/>: it starts the
     /// beep toward what the player picked), and it walks while <paramref name="guiding"/> holds, standing still while the
     /// beep has no bearing yet; without them, it walks only while the beep already has a bearing.</summary>
     public AutoWalk(
         IFieldReads field, Func<double?> aim, IAnnouncer announcer, Func<bool> on, Func<WalkBindings> bindings,
-        Func<MoveKeys?>? moveKeys = null, Func<long>? clock = null, Func<WalkStart>? start = null,
+        Func<long> clock, Func<MoveKeys?>? moveKeys = null, Func<WalkStart>? start = null,
         Func<bool>? guiding = null, Action<Vector3>? avoid = null)
     {
+        ArgumentNullException.ThrowIfNull(clock);
         this.avoid = avoid;
         this.moveKeys = moveKeys ?? (() => null);
-        this.clock = clock ?? (() => Environment.TickCount64);
+        this.clock = clock;
         this.start = start ?? (() => aim() is null ? new(false, NoTargetText) : new(true, "Auto-walk on"));
         this.guiding = guiding ?? (() => aim() is not null);
         ArgumentNullException.ThrowIfNull(field);

@@ -15,6 +15,8 @@ public sealed class BattleListAdditions
     private volatile Func<int, string?>? weak;
     private volatile Func<int, IReadOnlyList<SynthesisNeed>>? needs;
     private volatile Func<int, bool?>? outsideBattle;
+    private volatile Func<int, bool?>? passive;
+    private volatile Func<int, SkillCost?>? costRecord;
     private int focusedSkill = -1;
 
     /// <summary>The cost said after the row whose name the list fetched by <paramref name="nameSerial"/>, such as
@@ -50,6 +52,28 @@ public sealed class BattleListAdditions
     /// (#159, <see cref="SkillCosts.UsableOutsideBattle"/>); null when unknown, or until the battle module says where it
     /// comes from.</summary>
     public bool? UsableOutsideBattle(int nameSerial) => outsideBattle?.Invoke(nameSerial);
+
+    /// <summary>Whether the skill named by <paramref name="nameSerial"/> is a passive (#159,
+    /// <see cref="SkillCosts.Passive"/>); null when unknown.</summary>
+    public bool? Passive(int nameSerial) => passive?.Invoke(nameSerial);
+
+    /// <summary>Says where whether a skill is a passive comes from (#159).</summary>
+    public void AddPassive(Func<int, bool?> passiveOf)
+    {
+        ArgumentNullException.ThrowIfNull(passiveOf);
+        passive = passiveOf;
+    }
+
+    /// <summary>The table's cost record of the skill named by <paramref name="nameSerial"/> (#159), for whether a
+    /// unit has the MP for it (<see cref="SkillCost.OutOfMp"/>); null when it has none or is unknown.</summary>
+    public SkillCost? CostRecordOf(int nameSerial) => costRecord?.Invoke(nameSerial);
+
+    /// <summary>Says where a skill's cost record comes from (#159).</summary>
+    public void AddCostRecords(Func<int, SkillCost?> recordOf)
+    {
+        ArgumentNullException.ThrowIfNull(recordOf);
+        costRecord = recordOf;
+    }
 
     /// <summary>Says where whether a skill can be used outside battle comes from (#159).</summary>
     public void AddUsableOutsideBattle(Func<int, bool?> usableOf)

@@ -102,29 +102,16 @@ public sealed class SettingsFocus : IScreenObserver
     private readonly ITimer settle;
 
     /// <summary>Speaks the pages' rows and Key Configuration's actions known on game build 548ddc95
-    /// (<see cref="SettingsPageRows.Steam18330018"/>, <see cref="KeyConfigTab.Steam18330018"/>).</summary>
-    public SettingsFocus(IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner)
-        : this(messages, announcer, cleaner, SettingsPageRows.Steam18330018)
-    {
-    }
-
-    /// <summary>Speaks the pages' rows as <paramref name="rows"/> names them; any other row by its position.</summary>
-    public SettingsFocus(
-        IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner, IReadOnlyList<SettingsPageRows> rows)
-        : this(messages, announcer, cleaner, rows, KeyConfigTab.Steam18330018)
+    /// (<see cref="SettingsPageRows.Steam18330018"/>, <see cref="KeyConfigTab.Steam18330018"/>), with
+    /// <paramref name="clock"/>, the mod's (#1872), timing the wait for a changed value to be still (#735).</summary>
+    public SettingsFocus(IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner, TimeProvider clock)
+        : this(messages, announcer, cleaner, SettingsPageRows.Steam18330018, KeyConfigTab.Steam18330018, clock)
     {
     }
 
     /// <summary>Speaks the pages' rows as <paramref name="rows"/> names them and Key Configuration's cells as
-    /// <paramref name="tabs"/> names them; any other row or cell by its position.</summary>
-    public SettingsFocus(
-        IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner, IReadOnlyList<SettingsPageRows> rows,
-        IReadOnlyList<KeyConfigTab> tabs)
-        : this(messages, announcer, cleaner, rows, tabs, TimeProvider.System)
-    {
-    }
-
-    /// <summary>As above, with <paramref name="clock"/> timing the wait for a changed value to be still (#735).</summary>
+    /// <paramref name="tabs"/> names them, any other row or cell by its position, with <paramref name="clock"/> timing
+    /// the wait for a changed value to be still (#735).</summary>
     public SettingsFocus(
         IMessageLookup messages, IAnnouncer announcer, TextCleaner cleaner, IReadOnlyList<SettingsPageRows> rows,
         IReadOnlyList<KeyConfigTab> tabs, TimeProvider clock)

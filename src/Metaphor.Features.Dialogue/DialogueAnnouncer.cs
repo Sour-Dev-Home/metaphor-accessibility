@@ -40,16 +40,18 @@ public sealed class DialogueAnnouncer
     /// <summary>How long held options wait for their window to open before they are said anyway.</summary>
     public static readonly TimeSpan HoldLimit = TimeSpan.FromSeconds(8);
 
+    /// <summary>The time it was made with, the mod's clock (#1872), for the lines said through it.</summary>
+    public TimeProvider Time => time;
+
     /// <param name="announcer">Where lines are said.</param>
     /// <param name="cleaner">Turns the game's text into what is said.</param>
     /// <param name="history">Where every line is recorded in full, spoken or not.</param>
+    /// <param name="timeProvider">Times <see cref="HoldLimit"/>: the mod's clock (#1872).</param>
     /// <param name="voicedLines">The "Voiced lines" mode now, read on every line so a change applies at once; the full
     /// line when omitted.</param>
     /// <param name="voiceLanguage">The voice language now, for Auto; unknown when omitted.</param>
     /// <param name="choiceCountOn">Whether a choice says its count (<see cref="DialogueFeature.ChoiceCount"/>) rather than
     /// every option; on when omitted.</param>
-    /// <param name="timeProvider">Times <see cref="HoldLimit"/>; the system clock when
-    /// omitted.</param>
     /// <param name="choiceDelayOn">Whether a choice's options wait for the select window
     /// (<see cref="DialogueFeature.ChoiceDelay"/>) rather than follow the prompt at once; on when omitted.</param>
     /// <param name="shown">Where each line is recorded as the one on screen, spoken or not (#879); none when
@@ -58,16 +60,17 @@ public sealed class DialogueAnnouncer
         IAnnouncer announcer,
         TextCleaner cleaner,
         DialogueHistory history,
+        TimeProvider timeProvider,
         Func<VoicedLinesMode>? voicedLines = null,
         Func<VoiceLanguage>? voiceLanguage = null,
         Func<bool>? choiceCountOn = null,
-        TimeProvider? timeProvider = null,
         Func<bool>? choiceDelayOn = null,
         ShownLine? shown = null)
     {
+        ArgumentNullException.ThrowIfNull(timeProvider);
         this.shown = shown;
         this.choiceDelayOn = choiceDelayOn ?? (() => true);
-        time = timeProvider ?? TimeProvider.System;
+        time = timeProvider;
         this.choiceCountOn = choiceCountOn ?? (() => true);
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(cleaner);

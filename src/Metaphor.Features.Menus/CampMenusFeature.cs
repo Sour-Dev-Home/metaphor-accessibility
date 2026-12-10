@@ -157,6 +157,12 @@ public enum CampMenusFeature
         "such as an attack spell, so it can't be used from the menu. Needs `skillMenu` and `battleSkillCosts`.")]
     SkillMenuBattleOnly,
 
+    /// <summary>"Not enough MP" after a skill the focused member can't pay for (#159), while tested.</summary>
+    [SettingKey("speech", "skillMenuNotEnoughMp", "Skill menu not enough MP", Testing = true, Order = 1123,
+        Description = "On the camp Skill list, says \"not enough MP\" after a skill the member has too little MP " +
+        "for, so it can't be used now. Needs `skillMenu` and `battleSkillCosts`.")]
+    SkillMenuNotEnoughMp,
+
     /// <summary>The skill list that opens after a battle when a member learns a skill (#219), while tested.</summary>
     [SettingKey("speech", "newSkillView", "New skill view", Order = 1115, Description = "After a " +
         "battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the " +

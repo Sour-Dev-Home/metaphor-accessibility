@@ -121,7 +121,10 @@ public sealed class PadSpeechStopTests
         var settings = new SettingsReloader(new SilentAnnouncer(), SettingCatalogue.Of<MenusFeature>(), _ => { });
         var menu = new SettingsMenu(
             () => PlayerSettings.GeneralSettings, () => settings.Current, (_, _) => true, menuSpeech,
-            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => true);
+            () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => true)
+        {
+            MillisecondsNow = () => Environment.TickCount64,
+        };
         var chain = new ChainedControls(menu, new PadSpeechStop(() => stops++));
 
         chain.Pad(0, lt | rt, made: true);

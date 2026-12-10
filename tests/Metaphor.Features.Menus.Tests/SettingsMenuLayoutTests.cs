@@ -39,6 +39,7 @@ public sealed class SettingsMenuLayoutTests
         () => settings.Current, new SettingsEditor(store, settings).Set, said,
         () => SettingsMenuBindings.Default, () => MenuBindings.Default, () => true, _ => false)
     {
+        MillisecondsNow = () => Environment.TickCount64,
         Layout = rows => SettingsLayout.Arrange(rows, SettingsMenuLevel.Shown(settings.Current)),
     };
 

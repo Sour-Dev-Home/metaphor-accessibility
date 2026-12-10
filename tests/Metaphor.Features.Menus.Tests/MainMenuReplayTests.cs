@@ -24,7 +24,10 @@ public sealed class MainMenuReplayTests
         screens.Observe(new YesNoDialogFocus(new MessageLibrary(), announcer, new TextCleaner(TextCleanerRules.None)));
         screens.Observe(new ItemFocus(announcer));
         screens.Observe(new EquipmentFocus(announcer));
-        var party = new PartyFocus(new MessageSerials([]), announcer, new TextCleaner(TextCleanerRules.None));
+        var party = new PartyFocus(new MessageSerials([]), announcer, new TextCleaner(TextCleanerRules.None))
+        {
+            MillisecondsNow = () => Environment.TickCount64,
+        };
         screens.Observe(party);
         screens.Observe(new UnknownScreenFocus(announcer));
         cursors.Observe(party);

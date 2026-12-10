@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 
 namespace Metaphor.Core.Battle;
 
@@ -27,14 +28,24 @@ public sealed class UnitBuffs
 
     private static readonly string[] Words = ["Attack", "Defence", "Evasion", "Hit"];
 
-    private readonly int[] stages;
-    private readonly int[] turns;
-
-    private UnitBuffs(int[] stages, int[] turns)
+    // Also how a recording reads buffs back (#1872): a recording made before they were written whole has none, and a
+    // replay stops on it rather than say none.
+    [JsonConstructor]
+    private UnitBuffs(IReadOnlyList<int> stages, IReadOnlyList<int> turnsLeft)
     {
-        this.stages = stages;
-        this.turns = turns;
+        if (stages?.Count != Kinds || turnsLeft?.Count != Kinds)
+        {
+            throw new ArgumentException($"a unit's buffs need {Kinds} stages and {Kinds} turn counts");
+        }
+        Stages = [.. stages];
+        TurnsLeft = [.. turnsLeft];
     }
+
+    /// <summary>The stages, attack, defence, evasion and hit, each -3 to 3.</summary>
+    public IReadOnlyList<int> Stages { get; }
+
+    /// <summary>The turns left on each stage, in the same order.</summary>
+    public IReadOnlyList<int> TurnsLeft { get; }
 
     /// <summary>The stages and turns in <paramref name="bytes"/>, read from <see cref="StagesOffset"/>; null when
     /// fewer than <see cref="Size"/> were read or a stage is outside -3 to 3, so a misread says none.</summary>
@@ -59,10 +70,10 @@ public sealed class UnitBuffs
     }
 
     /// <summary>Stage <paramref name="kind"/>, -3 to 3.</summary>
-    public int Stage(int kind) => stages[kind];
+    public int Stage(int kind) => Stages[kind];
 
     /// <summary>Turns left on stage <paramref name="kind"/>.</summary>
-    public int Turns(int kind) => turns[kind];
+    public int Turns(int kind) => TurnsLeft[kind];
 
     /// <summary>Each stage that isn't 0, attack first: "Attack up, 2 turns", "Defence down 2 levels, 1 turn". Hit and
     /// evasion with the same stage and turns are one, "Hit and evasion up", as the game's battle snapshot
@@ -74,7 +85,7 @@ public sealed class UnitBuffs
         {
             Add(said, Words[kind], kind);
         }
-        if (stages[Evasion] == stages[Hit] && turns[Evasion] == turns[Hit])
+        if (Stages[Evasion] == Stages[Hit] && TurnsLeft[Evasion] == TurnsLeft[Hit])
         {
             Add(said, "Hit and evasion", Hit);
         }
@@ -88,7 +99,7 @@ public sealed class UnitBuffs
 
     private void Add(List<string> said, string word, int kind)
     {
-        var stage = stages[kind];
+        var stage = Stages[kind];
         if (stage == 0)
         {
             return;
@@ -98,7 +109,7 @@ public sealed class UnitBuffs
         {
             line += string.Create(CultureInfo.InvariantCulture, $" {Math.Abs(stage)} levels");
         }
-        var left = turns[kind];
+        var left = TurnsLeft[kind];
         if (left is > 0 and <= MaxTurns)
         {
             line += string.Create(CultureInfo.InvariantCulture, $", {left} turn{(left == 1 ? "" : "s")}");

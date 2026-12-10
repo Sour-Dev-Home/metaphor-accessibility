@@ -43,6 +43,7 @@ public sealed class SharedKeyRebindingTests
         new SettingsEditor(store, settings).Set, said, () => SettingsMenuBindings.Default, () => MenuBindings.Default,
         () => true, _ => false)
     {
+        MillisecondsNow = () => Environment.TickCount64,
         SaveAll = new SettingsEditor(store, settings).SetAll,
     };
 

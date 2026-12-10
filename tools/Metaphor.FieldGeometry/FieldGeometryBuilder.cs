@@ -10,7 +10,8 @@ namespace Metaphor.FieldGeometry;
 public readonly record struct Destination(int Map, int Position, string? Field, Vector3? At);
 
 /// <summary>A <c>.hit</c> volume with its <c>.hittbl</c> row: the script function, the row's kind (2 prompts, 1 walk-in,
-/// [NEEDS VERIFICATION]), the story flags that open and shut it, its centre, size and turn, the walkable area at its
+/// [NEEDS VERIFICATION]), the story flags that open and shut it, its centre, size (the record's times its scale: width,
+/// ground depth, height) and turn, the walkable area at its
 /// centre, and where its script leads, if it loads a map.</summary>
 public readonly record struct Volume(string Name, string? Function, int? Kind, int? Requires, int? Done, Vector3 At,
     Vector3 Size, float Turn, int? Area, Destination? To);
@@ -116,8 +117,10 @@ public static class FieldGeometryBuilder
             Destination? to = row is { } known && calls is not null && calls.TryGetValue(known.Function, out var call)
                 ? Lead(call)
                 : null;
-            return new Volume(hit.Name, row?.Function, row?.Kind, row?.Requires, row?.Done, hit.Position, hit.Extra,
-                hit.Rotation.Y, AreaAt(hit.Position), to);
+            // The record's size times its scale: the game sets a scaled volume's flag at the scaled edge (#1871,
+            // docs/findings/field-hit-volume-scale.md).
+            return new Volume(hit.Name, row?.Function, row?.Kind, row?.Requires, row?.Done, hit.Position,
+                hit.Extra * hit.Scale, hit.Rotation.Y, AreaAt(hit.Position), to);
         }).ToList();
         var arrivals = (ArrivalsOf(a, b) ?? []).Select((p, i) => new Arrival(i, p.Position, AreaAt(p.Position))).ToList();
         var doorRows = read(DoorPath(a, b)) is { } doorBytes ? DoorTable.Parse(doorBytes) ?? [] : [];

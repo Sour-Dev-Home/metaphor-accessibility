@@ -125,11 +125,14 @@ public sealed class PartySlotKeys : IInputControls, IKeySender
 
     /// <summary>The keys on <paramref name="bindings"/>, the chords under <paramref name="battle"/>'s hold buttons, the
     /// detail read from and written through <paramref name="settings"/> and <paramref name="write"/>
-    /// (<see cref="SettingsEditor.SetAll"/>).</summary>
+    /// (<see cref="SettingsEditor.SetAll"/>), the shared keys' holds timed by <paramref name="milliseconds"/>, the mod's
+    /// clock (#1872).</summary>
     public PartySlotKeys(
         IBattleParty party, HitLines hits, IBattleScene scene, IAnnouncer announcer, Func<PartyKeyBindings> bindings,
-        Func<BattleBindings> battle, Func<ModSettings> settings, Func<IReadOnlyList<SettingChange>, bool> write)
+        Func<BattleBindings> battle, Func<ModSettings> settings, Func<IReadOnlyList<SettingChange>, bool> write,
+        Func<long> milliseconds)
     {
+        ArgumentNullException.ThrowIfNull(milliseconds);
         ArgumentNullException.ThrowIfNull(party);
         ArgumentNullException.ThrowIfNull(hits);
         ArgumentNullException.ThrowIfNull(scene);
@@ -161,7 +164,7 @@ public sealed class PartySlotKeys : IInputControls, IKeySender
             var shared = new SharedKey(() => bindings().KeyOf(at), scene.InBattle, Share, () => Say(at))
             {
                 HoldTime = () => HoldTime(),
-                Milliseconds = () => Milliseconds(),
+                Milliseconds = milliseconds,
             };
             sharedKeys[slot] = shared;
             all = new ChainedControls(all, Pair(shared, () => bindings().ButtonOf(at), () => Say(at)));
@@ -185,9 +188,6 @@ public sealed class PartySlotKeys : IInputControls, IKeySender
 
     /// <summary>The shared keys' hold time now, in milliseconds (<see cref="SharedKey.HoldLimit"/>).</summary>
     public Func<int> HoldTime { get; init; } = () => SharedKey.HoldLimit.Default;
-
-    /// <summary>The clock, in milliseconds.</summary>
-    public Func<long> Milliseconds { get; init; } = () => Environment.TickCount64;
 
     public int Pad(int pad, int buttons, bool made) => controls.Pad(pad, buttons, made);
 

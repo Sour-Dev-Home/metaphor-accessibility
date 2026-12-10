@@ -28,7 +28,7 @@
         {"name": "w_1", "function": "w_1", "kind": 1, "requires": null, "done": null, "at": [426.0, -16.6, -9.8], "size": [100.0, 1219.0, 100.0], "turn": 0.0, "area": 0, "to": null},
         {"name": "w_2", "function": "w_2", "kind": 1, "requires": null, "done": null, "at": [-21560.1, -2343.3, 2175.9], "size": [100.0, 1036.0, 100.0], "turn": 13.0, "area": 1, "to": {"map": 58, "position": 2, "field": "f_0016_001", "at": [0.0, 0.0, 650.0]}},
         {"name": "e_1", "function": "e_1", "kind": 1, "requires": null, "done": "0x2a21", "at": [-13739.6, -1814.3, 54.0], "size": [100.0, 853.0, 100.0], "turn": 0.0, "area": 0, "to": {"map": 141, "position": 2, "field": "f_0151_003", "at": [-14933.7, -1902.9, 305.6]}},
-        {"name": "a_1", "function": "a_1", "kind": 2, "requires": null, "done": null, "at": [-15185.0, -1868.6, 149.2], "size": [100.0, 100.0, 100.0], "turn": 21.0, "area": 0, "to": null}
+        {"name": "a_1", "function": "a_1", "kind": 2, "requires": null, "done": null, "at": [-15185.0, -1868.6, 149.2], "size": [300.0, 300.0, 300.0], "turn": 21.0, "area": 0, "to": null}
       ],
       "arrivals": [
         {"index": 0, "at": [0.0, -22.9, 0.0], "area": 0},

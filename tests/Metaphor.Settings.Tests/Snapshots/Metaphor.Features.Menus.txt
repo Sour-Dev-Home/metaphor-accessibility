@@ -75,6 +75,7 @@ speech.shopValues | Shop prices and quantities | on | done
 speech.skillMenu | Skill menu | on | done
 speech.skillMenuBattleOnly | Skill menu battle only | off | testing
 speech.skillMenuCosts | Skill menu costs | on | done
+speech.skillMenuNotEnoughMp | Skill menu not enough MP | off | testing
 speech.skillMenuSynthesisNeeds | Skill menu Synthesis needs | on | done
 speech.skipSceneQuestion | Skip scene question | on | done
 speech.soundLibrary | Hear the sounds | on | done

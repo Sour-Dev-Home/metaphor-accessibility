@@ -17,21 +17,29 @@ so no feature changes:
 - **Reads:** every game read the composition is handed (`GameReads`), each through a decorator in
   `RecordedReads` that asks an `IReadBoundary` for the value: recording, it reads the game and writes the value down;
   replaying, it answers from the recording. Each interface member, defaults included, is forwarded, which a test
-  checks. A read is written only when its value changes. The input frame's game state reads go the same way.
+  checks. A read is written only when its value changes. The input frame's game state reads go the same way, and so
+  does the speech backend's state (`GameReads.Speech`: speaking, cuts, whether its end is estimated), which the speech
+  policy holds and drops by (#1872).
+- **Timers:** each firing of a timer the mod runs on `GameReads.Timers` (the speech policy's poll, the holds, the
+  features' waits), as an event `Timer.<type that made it>` before its callback (`RecordedTimers`).
 - **Hook events:** the message events and the cursor's inputs, heard by an observer joined first, so an event's
   entry comes before the reads its handling makes.
 - **Input:** each pad, stick, keyboard and window-message read the input frame takes, before any control does.
 - **Outputs:** each announcement that reaches the speech backend, and each cue played (a held tone when it changes).
 - **Header and settings:** the mod's commit, the game build's SHA-256, whether testing features are on, the mod's
   clock (`GameReads.Clock`) as the recording starts, and the settings file's text at each load and reload. The clock
-  is a header, not a read: it changes on every read.
+  is also a read (`Clock`, #1872): it steps about every 16 ms, so it is written at most about 64 times a second, and a
+  check due every so many milliseconds runs on the frames it says, which the entries' own times can't find.
 - **Port calls:** each call the hook layer makes straight into a module (the battle observers, name entry, the
   layouts, the menus' and field's hooks) goes through `ModPorts`, which the composition hands over decorated by
   `RecordedPorts`: an event `Port.<port>.<method>` with its arguments, before the module hears it. The hooks' questions
   about the mod's own state (`Any`, `Wants`) aren't recorded. A name entry frame's text is recorded as a stand-in of
-  its length. The travel map's and the Archetype tree's lists are handed live views of game memory, and a save slot
-  row is the save's bytes: those calls are written as unrecordable, so a replay stops on them. `RecordedPortsTests`
-  fails a port member that is none of these, and `HookPortsRuleTests` a port the hooks take past `ModPorts`.
+  its length. The travel map's and the Archetype tree's lists are handed live views of game memory: the call is
+  written without the view, and each read the list makes of it is written as a game read (`RecordedViews`). A save
+  slot row is recorded as what the rows read from it, its file and place, never the record's bytes. A call whose
+  arguments can't be written is written as unrecordable, so a replay stops on it. `RecordedPortsTests` fails a port
+  member that is none of these, `HookPortsRuleTests` a port the hooks take past `ModPorts`, and `RecordedValuesTests`
+  a value type a recording would write as `{}` or couldn't read back.
 
 No screen and no audio.
 
@@ -57,9 +65,16 @@ thread pool; the report log notes the file, its entry count, size and time.
 `tools/Metaphor.Replay` composes every feature module over reads answered from the recording (`ReplayBoundary`), with
 the optional reads the recorded run had (the `reads` header), applies the settings entries, and raises each event, port
 call and input in order; a delegate a port call hands in is the mod's output to the game, and the replay's does
-nothing. The mod's clock reads the clock header's value plus the raised entry's time since. The reads an entry's handling made were written after it, so they are taken before it is raised. A
-read with no recorded value throws and is kept, since a feature may catch the throw: the replay stops there and names
-it. It never invents a value.
+nothing, and a view it hands in is answered from the reads after it. The mod's clock is the recorded clock reads; a
+<<<<<<< HEAD
+recording without them reads the clock header's value plus the raised entry's time since. No timer fires on its own:
+a timer entry fires the armed timer its type made, the one due first (`ReplayTimers`). The line the start-up
+=======
+recording without them reads the clock header's value plus the raised entry's time since. The line the start-up
+>>>>>>> origin/main
+says as the mod loads isn't the composed mod's, so the check doesn't expect it. The reads an entry's handling made
+were written after it, so they are taken before it is raised. A read with no recorded value throws and is kept, since a
+feature may catch the throw: the replay stops there and names it. It never invents a value.
 
 The determinism check compares what the replay said with the recording's spoken entries, word for word and in order;
 the first difference is reported as a recorder bug, and a stopped replay is compared as far as it got. It runs on the
@@ -111,6 +126,16 @@ real frame cost need the game.
 ## Consequences
 
 Each new read interface or member needs its decorator line, or the coverage test fails. A raw recording is as
+<<<<<<< HEAD
+sensitive as the message log. Every feature, the speech policy and the holds read time from the mod's clock
+(`FeatureContext.Time` and `Clock`, a `ClockTime` over `GameReads.Clock` and `Timers`), never the system's;
+`ModClockRuleTests` fails a feature that calls the system clock (#1872). What is still timed outside it diverges, and
+the determinism check reports it rather than assuming none does: the hook layer's stoppable announcer's press wait,
+the speech timing log, and a timer's firing between two entries' reads (a timer thread's reads are taken before the
+entry they follow, as any entry's are).
+=======
 sensitive as the message log. A replay can only be as deterministic as the features' own clocks allow: features read
 wall-clock time, which a replay can't move, so the determinism check reports what diverges rather than assuming none
-does.
+does. The speech policy's queue is one: it holds a queued line while the backend says it is speaking, by the system
+clock, and a replay has no backend, so it says a line the game dropped from the queue on an interrupt (#1872).
+>>>>>>> origin/main

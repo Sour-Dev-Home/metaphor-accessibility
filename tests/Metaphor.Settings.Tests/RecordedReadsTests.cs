@@ -14,10 +14,10 @@ namespace Metaphor.Settings.Tests;
 [Trait("Category", "Unit")]
 public sealed class RecordedReadsTests
 {
-    // Not reads of game state: the archive is a file, the motors an output, the clock and the background scheduler the
-    // mod's own timing (#1871).
+    // Not reads of game state: the archive is a file, the motors an output, the background scheduler the mod's own
+    // timing (#1871), the timers too, whose firings are events (#1872). The clock is read through the boundary (#1872).
     private static readonly string[] NotReads =
-        [nameof(GameReads.OpenArchive), nameof(GameReads.PadMotors), nameof(GameReads.Clock), nameof(GameReads.Background)];
+        [nameof(GameReads.OpenArchive), nameof(GameReads.PadMotors), nameof(GameReads.Background), nameof(GameReads.Timers)];
 
     [Fact]
     public void EveryMemberOfEveryReadInterfaceIsForwardedNotLeftToItsDefault()

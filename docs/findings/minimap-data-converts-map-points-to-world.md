@@ -40,6 +40,15 @@ Both files have the header the game's other `ui` tables use: `u64` version 2, `u
   each map has five record slots. 147 rows point only at `(0, 0, 1)` records: maps with no minimap.
 - **Floors.** In only 3 rows (maps 14, 15, 114) do a map's records differ; elsewhere every floor has the same `Ox, Oz,
   s`. That a height picks the floor by the player's `y` is `[NEEDS VERIFICATION]`.
+- **Map 114's floors are two parts at one height** (#1871, step 6). Its row lists record 1421 `(3294, −2747, 3)` at
+  height −1000 and 1422 `(3294, 2183, 3)` at 0, but every walkable cell of `f_0030_001` is above `y` 130, so the
+  height rule always takes 1422. The two frames lay a point 4,930 units apart in `z`, in the field's two largest nav
+  areas (0: `z` −2,559 to 681; 1: `z` −7,299 to −4,299). Point `(1097, 1198)`, the kind-4 marker of objective row
+  26, lands 31 units from `collision_035` (`Col_e07_004_003m`, the walk-in that ends the row) under 1421 and 285 from
+  the nearest feature under 1422; row 32's `(1100, 1540)` lands 30 from `collision_026` under 1421, while rows 57 and
+  60's points land within 52 of a volume under 1422 only. So each frame fits the markers of its own part, and which
+  frame applies goes by where the player is, not by height alone. The mod takes, where floors differ, the conversion
+  nearest the player; that the game shows the floor so is `[NEEDS VERIFICATION]` (the by-ear check in #1871).
 
 ### The fit
 
@@ -115,3 +124,10 @@ For the objective guidance key (#652), replacing the hand fit in
 5. Ghidra 12.2 (`ghidra_12.2_PUBLIC`) with JDK 25.0.5+8, the shared project on the build above, one
    `scripts/dev/ghidra.ps1 batch` of 9 `global` queries on the path strings (found by a byte search of the exe, turned
    into RVAs with its section table), and `callers 0x835fa0` in a second.
+6. Map 114, 2026-12-10, same build and SDK: `tools/Metaphor.CpkExtract` at `e006fc9d` extracted both `MiniMap_*`
+   tables to `extracted/mm`; a throwaway Python 3 script printed map 114's `SetData` row and its records, and each of
+   `f_0030_001`'s logged marker points under both; another measured each converted point to the nearest `at` in
+   `data/fields/maps/f_0030_001.json`. The marker points and the chosen record come from the mod's `objective key`
+   log line in a `tools/Metaphor.FieldWalk -- row 26` walk with the composition's message log wired to the console
+   (not committed): `conversion=minimap:1422(3294,2183,3)floors=2differ ... world=(1097,1198)->(3,-1411)`, then
+   `beacon route NoPath`.

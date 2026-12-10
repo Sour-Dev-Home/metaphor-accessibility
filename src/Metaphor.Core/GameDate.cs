@@ -16,6 +16,8 @@ public sealed record GameDate
     // Far past any playthrough (ten in-game years), so a damaged count can't overflow the date's arithmetic.
     private const int MaxDays = 365 * 10;
 
+    // A recording reads a date back through it (#1872).
+    [System.Text.Json.Serialization.JsonConstructor]
     private GameDate(int dayCount, int weekday, int timeOfDay)
     {
         DayCount = dayCount;

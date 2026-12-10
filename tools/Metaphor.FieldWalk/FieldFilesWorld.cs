@@ -29,8 +29,10 @@ public sealed record FieldIndexEntry(int Map, string? Field, string Status, IRea
 /// or partial field walks on that field's navmesh, read through <c>nav</c> when first walked, and holds the field's
 /// doors (<see cref="ThingKind.Door"/>, by name), its collision volumes (<see cref="ThingKind.Trigger"/>, by name, in
 /// their box; those with a destination lead there) and, when the file has placed objects, its NPCs
-/// (<see cref="ThingKind.Person"/>, by name). A volume's <c>size</c> is taken as its full extent each way and its
-/// <c>turn</c> as degrees about the vertical: [NEEDS VERIFICATION] against the game.</summary>
+/// (<see cref="ThingKind.Person"/>, by name). A volume's <c>size</c> is its full extent, scale applied: the first value
+/// across, the second the ground depth, the third its height, which the walk ignores
+/// (docs/findings/field-hit-volume-scale.md). Its <c>turn</c> is taken as degrees about the vertical; the turn's sign is
+/// [NEEDS VERIFICATION] against the game.</summary>
 public sealed class FieldFilesWorld : IWorldModel
 {
     /// <summary>The format of the per-field files this reads.</summary>
@@ -145,7 +147,7 @@ public sealed class FieldFilesWorld : IWorldModel
         }
         var turn = volume.TryGetProperty("turn", out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : 0;
         return new PlacedThing(
-            name, ThingKind.Trigger, at.X, at.Y, at.Z, Leads: Leads(volume), Box: new Box(size.X / 2, size.Z / 2, turn),
+            name, ThingKind.Trigger, at.X, at.Y, at.Z, Leads: Leads(volume), Box: new Box(size.X / 2, size.Y / 2, turn),
             Requires: Flag(volume, "requires"), Done: Flag(volume, "done"));
     }
 

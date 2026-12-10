@@ -73,7 +73,7 @@ internal static class PopupsAndMapsWiring
         var travelMapSpeech = context.Output(CampMenusFeature.TravelMap).Through(reader);
         context.Provide(new TravelMapDestination(
             context.FilesById, travelMapSpeech, context.Cleaner,
-            () => Environment.TickCount64)
+            context.Clock)
         {
             FirstRead = () =>
             {

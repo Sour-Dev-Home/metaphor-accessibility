@@ -117,9 +117,9 @@
         {"from": 16, "to": 18, "start": [-25185.4, 10828.1, 18144.2], "end": [-24745.4, 10789.1, 18244.2], "across": 451.2, "rise": -39.0, "surface": true, "wall": true, "crossable": false}
       ],
       "volumes": [
-        {"name": "d1", "function": "death", "kind": 1, "requires": null, "done": null, "at": [-34731.0, -2990.0, -26946.0], "size": [9999.0, 9999.0, 3000.0], "turn": -30.0, "area": null, "to": null},
-        {"name": "d2", "function": "death", "kind": 1, "requires": null, "done": null, "at": [-38573.0, 1058.0, -10810.0], "size": [9999.0, 9999.0, 3000.0], "turn": 10.0, "area": null, "to": null},
-        {"name": "d3", "function": "death", "kind": 1, "requires": null, "done": null, "at": [-32471.0, 443.0, 10110.0], "size": [9999.0, 9999.0, 3000.0], "turn": 3.0, "area": null, "to": null},
+        {"name": "d1", "function": "death", "kind": 1, "requires": null, "done": null, "at": [-34731.0, -2990.0, -26946.0], "size": [29997.0, 29997.0, 9000.0], "turn": -30.0, "area": null, "to": null},
+        {"name": "d2", "function": "death", "kind": 1, "requires": null, "done": null, "at": [-38573.0, 1058.0, -10810.0], "size": [29997.0, 29997.0, 9000.0], "turn": 10.0, "area": null, "to": null},
+        {"name": "d3", "function": "death", "kind": 1, "requires": null, "done": null, "at": [-32471.0, 443.0, 10110.0], "size": [29997.0, 29997.0, 9000.0], "turn": 3.0, "area": null, "to": null},
         {"name": "r_1", "function": "r_1", "kind": 1, "requires": null, "done": null, "at": [-34404.9, 2255.1, -27104.3], "size": [6035.0, 1000.0, 1000.0], "turn": -21.0, "area": 6, "to": null},
         {"name": "r_2", "function": "r_1", "kind": 1, "requires": null, "done": null, "at": [-38498.7, 5508.9, -16401.3], "size": [5365.0, 1000.0, 1000.0], "turn": 0.0, "area": 1, "to": null},
         {"name": "r_3", "function": "r_1", "kind": 1, "requires": null, "done": null, "at": [-38900.3, 9750.3, -4044.7], "size": [5853.0, 1000.0, 1000.0], "turn": 16.0, "area": 5, "to": null},

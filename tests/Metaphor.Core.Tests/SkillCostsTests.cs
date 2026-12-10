@@ -137,6 +137,65 @@ public sealed class SkillCostsTests
         Assert.Null(costs.UsableOutsideBattle(Hash("SkillName_Unknown")));
     }
 
+    // #159: Skill.TBL's byte +0x1 is 1 for a passive.
+    [Fact]
+    public void ASkillWhoseKindByteIsOneIsAPassive()
+    {
+        var skills = Skills("SkillName_Spark_01", "SkillName_Passive_01", "SkillName_Pair_01", "SkillName_Pair_01");
+        skills[1 * SkillCosts.SkillRecordSize + 1] = 1;
+        skills[3 * SkillCosts.SkillRecordSize + 1] = 1;
+        var costs = SkillCosts.Parse(skills, Costs((0, 0, 0, 0), (0, 0, 0, 0)));
+
+        Assert.False(costs!.Passive(Hash("SkillName_Spark_01")));
+        Assert.True(costs.Passive(Hash("SkillName_Passive_01").ToLowerInvariant()));
+        Assert.Null(costs.Passive(Hash("SkillName_Pair_01")));
+        Assert.Null(costs.Passive(Hash("SkillName_Unknown")));
+    }
+
+    // #159: 0x3835e0 refuses an MP skill whose cost passes the unit's MP, with 0xfe.
+    [Theory]
+    [InlineData(8, 8, 0, false)]
+    [InlineData(8, 7, 0, true)]
+    [InlineData(8, 4, 0x4000000, false)]
+    [InlineData(8, 3, 0x4000000, true)]
+    [InlineData(8, 2, 0x2000000, false)]
+    [InlineData(8, 1, 0x2000000, true)]
+    [InlineData(8, 0, 0x1000000, false)]
+    [InlineData(1, 0, 0x2000000, true)]
+    public void AnMpSkillIsOutOfMpWhenItsCostPassesTheMpNow(int cost, int mp, int unitFlags, bool refused)
+    {
+        Assert.Equal(refused, new SkillCost(1, SkillCost.Mp, 0, cost, 0).OutOfMp(mp, unitFlags));
+    }
+
+    [Fact]
+    public void OnlyAFlatMpCostCanBeOutOfMp()
+    {
+        Assert.False(new SkillCost(1, SkillCost.Hp, 0, 8, 0).OutOfMp(0, 0));
+        Assert.False(new SkillCost(1, SkillCost.Mp, 0, 0, 0).OutOfMp(0, 0));
+        // Bit 4 of the record's byte +0x0 makes the cost a percent of max MP, which isn't known here.
+        Assert.False(new SkillCost(1, SkillCost.Mp, 10, 0, 0, Mode: 0x10).OutOfMp(0, 0));
+        Assert.True(new SkillCost(1, SkillCost.Mp, 5, 3, 0).OutOfMp(7, 0));
+    }
+
+    [Fact]
+    public void ARefusalCodeSaysItsReason()
+    {
+        Assert.Equal("not enough HP", SkillCost.RefusalOf(SkillCost.RefusedHp));
+        Assert.Equal("not enough MP", SkillCost.RefusalOf(SkillCost.RefusedMp));
+        Assert.Equal("not enough money", SkillCost.RefusalOf(SkillCost.RefusedMoney));
+        Assert.Null(SkillCost.RefusalOf(0xfa));
+    }
+
+    [Fact]
+    public void TheCostRecordKeepsItsModeByte()
+    {
+        var table = Costs((SkillCost.Mp, 10, 0, 0));
+        table[0] = 0x10;
+        var costs = SkillCosts.Parse(Skills("SkillName_Spark_01"), table);
+
+        Assert.Equal(0x10, costs!.CostOf(Hash("SkillName_Spark_01"))!.Mode);
+    }
+
     // #954: a move banner names its skill by id, and the record's name hash finds the name.
     [Fact]
     public void EachSkillIdGivesItsNameLabelsHash()

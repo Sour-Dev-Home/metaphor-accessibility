@@ -26,8 +26,8 @@ public sealed class ShopQuantitySpeech : IShopQuantityObserver, ICursorObserver
 
     private static readonly TimeSpan OpenGap = TimeSpan.FromSeconds(1);
 
-    /// <summary>The clock for the gap between quantity records.</summary>
-    public TimeProvider Clock { get; init; } = TimeProvider.System;
+    /// <summary>The clock for the gap between quantity records: the mod's (#1872).</summary>
+    public required TimeProvider Clock { get; init; }
 
     /// <summary>Whether the shop menu is on; on by default.</summary>
     public Func<bool> On { get; init; } = () => true;

@@ -6,12 +6,12 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 
 ## Rows
 
-9 of 28 rows reached (32%); 9 of the 10 with a field walk (90%).
+10 of 28 rows reached (36%); 10 of the 10 with a field walk (100%).
 
 | Row | Flag | Trigger | Map | Result | Time (s) | O presses | No marker | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 0x1168 | walk-in | 151 | reached | 85.0 | 1 | 0 |  |
-| 2 | 0x116a | walk-in | 3 | reached | 16.0 | 2 | 0 |  |
+| 1 | 0x1168 | walk-in | 151 | reached | 83.7 | 1 | 0 |  |
+| 2 | 0x116a | walk-in | 3 | reached | 13.6 | 2 | 0 |  |
 | 3 | 0x116c | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 4 | 0x116e | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 5 | 0x116f | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
@@ -25,17 +25,17 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 | 13 | 0x117c | interact | 159 | reached | 141.8 | 5 | 0 |  |
 | 14 | 0x117d | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 15 | 0x117e | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
-| 16 | 0x1183 | walk-in | 169 | reached | 29.4 | 2 | 0 |  |
+| 16 | 0x1183 | walk-in | 169 | reached | 27.8 | 2 | 0 |  |
 | 17 | 0x1184 | entry | 389 | reached | 0.0 | 0 | 0 |  |
 | 18 | 0x1185 | call/entry/gather/gem/gimmick/obj/tbox/menu | - | no walk | - | 0 | 0 | no field event ends it (call, entry, gather, gem, gimmick, obj, tbox, menu) |
 | 19 | 0x1186 | menu/calendar | - | no walk | - | 0 | 0 | no field event ends it (menu, calendar) |
-| 20 | 0x1187 | walk-in | 3 | reached | 17.5 | 2 | 0 |  |
+| 20 | 0x1187 | walk-in | 3 | reached | 16.7 | 2 | 0 |  |
 | 21 | 0x1188 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 22 | 0x1189 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 23 | 0x118a | talk | - | no walk | - | 0 | 0 | no arrival on map 5 reaches its npc on foot (the first's ground ends 260 units from it) |
 | 24 | 0x118c | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 25 | 0x118c | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
-| 26 | 0x118f | walk-in | 114 | failed | 180.0 | 2 | 0 | the time budget ran out |
+| 26 | 0x118f | walk-in | 114 | reached | 6.7 | 2 | 0 |  |
 | 27 | 0x1193 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 28 | 0x1194 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 
