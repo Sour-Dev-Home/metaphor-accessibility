@@ -37,7 +37,7 @@ public static partial class SettingsLayout
                 "speech.shopValues", "speech.shopAppraisal", "speech.shopEquipPick", "speech.calendarMonth", "speech.calendarEvents",
                 "speech.levelUpPoints", "speech.statusPoints", "speech.archetypeTreeDescription", "speech.archetypeTreeValues", "speech.newSkillView", "speech.archetypeSwitch", "speech.saveSlotDetails", "speech.learnedSettingValues", "speech.settingsValues", "speech.settingsSubLists",
                 "speech.settingsHelp",
-                "speech.keyConfigBindings", "speech.nameReadBack", "speech.equipmentMenu", "speech.equipmentRank", "speech.equipmentChanges", "speech.equipmentArchetypes", "speech.skillMenuCosts", "speech.skillMenuSynthesisNeeds", "speech.skillMenuBattleOnly", "speech.skillMenuNotEnoughMp", "speech.systemMenu",
+                "speech.keyConfigBindings", "speech.nameReadBack", "speech.equipmentMenu", "speech.equipmentRank", "speech.equipmentChanges", "speech.equipmentArchetypes", "speech.itemArchetypes", "speech.skillMenuCosts", "speech.skillMenuSynthesisNeeds", "speech.skillMenuBattleOnly", "speech.skillMenuNotEnoughMp", "speech.systemMenu",
                 "speech.followerList", "speech.followerAbilities", "speech.akademeiaMenu", "speech.partyLevel", "speech.statusPage",
                 "speech.statusExpToNext", "speech.statusPageDirect"]),
         new(Battle, "Hits and enemies",

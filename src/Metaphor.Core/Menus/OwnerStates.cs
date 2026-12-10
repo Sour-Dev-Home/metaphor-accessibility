@@ -46,6 +46,11 @@ public static class OwnerStates
     /// (+0xd48), #1917 (same note).</summary>
     public static IReadOnlyList<OwnerStateSpan> PartySynthesis { get; } = [new(0xa20, 0x60), new(0xd40, 0x10)];
 
+    /// <summary>The Item menu's archetype pick's character and the field after it (+0x3e0 to +0x3f0) and its class IDs
+    /// (vector +0x7a0, count +0x7a8, the first 30 IDs from +0x7b0), #1917
+    /// (docs/findings/item-menu-archetype-pick-rows-static.md).</summary>
+    public static IReadOnlyList<OwnerStateSpan> ItemArchetypes { get; } = [new(0x3e0, 0x10), new(0x7a0, 0x88)];
+
     /// <summary>The Equipment archetype list's rows (array +0x3e8, count +0x3f0, 8-byte rows from +0x3f8, the first 34)
     /// and its character (+0x5d0 to +0x5e0, with the class vector's count), #1917
     /// (docs/findings/equipment-archetype-list-rows-static.md).</summary>

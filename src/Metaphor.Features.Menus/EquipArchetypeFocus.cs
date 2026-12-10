@@ -1,4 +1,3 @@
-using System.Globalization;
 using Metaphor.Core;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Menus;
@@ -21,6 +20,8 @@ namespace Metaphor.Features.Menus;
 public sealed class EquipArchetypeFocus(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner, Func<bool> on)
     : IScreenObserver
 {
+    private readonly ArchetypeRowWords words = new(serials, cleaner);
+
     /// <summary>The archetype list, by its owner's class on build 548ddc95.</summary>
     public static Screen Screen { get; } = new("Change archetype", EquipArchetypeRows.ScreenClass);
 
@@ -37,28 +38,9 @@ public sealed class EquipArchetypeFocus(MessageSerials serials, IAnnouncer annou
             return;
         }
         var row = on() && change.RowId is { } classId
-            ? change.Positioned(NameOf(classId), RankOf(change.Shown, classId), CurrentOf(change.Shown, classId))
+            ? change.Positioned(words.Of(Units, change.Shown, classId))
             : change.Positioned();
         var line = change.Change == ScreenChange.Entered ? $"{Screen.Name}, {row}" : row;
         announcer.Announce(new Announcement(line, Interrupt: true));
     }
-
-    private string? NameOf(int classId) =>
-        classId > 0 && serials.SerialAt(MessageSerials.ClassNames, classId - 1) is { } serial
-            ? ClassNames.Text(serials, serial, cleaner)
-            : null;
-
-    private string? RankOf(int? character, int classId) =>
-        Slots(character) is { } unit && ArchetypeRank.OfClass(unit, classId) is { } rank
-            ? string.Create(CultureInfo.InvariantCulture, $"rank {rank}")
-            : null;
-
-    private string? CurrentOf(int? character, int classId) =>
-        Slots(character) is { } unit && ArchetypeRank.Current(unit) is { } worn && worn.Archetype == classId
-            ? "current"
-            : null;
-
-    // The character's unit's slots: unit n is character n.
-    private byte[]? Slots(int? character) =>
-        character is { } unit && Units is { } units && unit >= 1 && unit <= units.LastUnit ? units.Read(unit) : null;
 }
