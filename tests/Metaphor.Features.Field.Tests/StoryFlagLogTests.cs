@@ -171,10 +171,81 @@ public sealed class StoryFlagLogTests
     }
 
     [Fact]
+    public void AChangeRightAfterTheLoadScreenSaysLoadAndGetsNoVerdict()
+    {
+        Poll();
+        events.Raise(new PlaythroughEvent("battle", "Somebody"));
+        events.Raise(new PlaythroughEvent("screen", "slots:load"));
+        reads.Set(0x101, true);
+
+        Poll();
+
+        var e = Assert.Single(heard);
+        Assert.Equal("load", Data(e, "last"));
+        Assert.Null(Data(e, "verdict"));
+        Assert.Null(Data(e, "row"));
+    }
+
+    [Fact]
+    public void AnInteractionAfterTheLoadScreenEndsTheLoad()
+    {
+        Poll();
+        events.Raise(new PlaythroughEvent("screen", "TitleChoice@ope@ui@app"));
+        events.Raise(new PlaythroughEvent("evt", "e00_002_001"));
+        reads.Set(0x101, true);
+
+        Poll();
+
+        var e = Assert.Single(heard);
+        Assert.Equal("evt:e00_002_001", Data(e, "last"));
+        Assert.Equal("field", Data(e, "verdict"));
+    }
+
+    [Fact]
+    public void TheLoadScreensCauseExpires()
+    {
+        Poll();
+        events.Raise(new PlaythroughEvent("screen", "slots:load"));
+        now += StoryFlagLog.LoadWindowMilliseconds + 1;
+        reads.Set(0x101, true);
+
+        Poll();
+
+        Assert.Equal("field", Data(Assert.Single(heard), "verdict"));
+    }
+
+    [Fact]
+    public void ABurstOfSetsOrSeveralClearsTogetherIsALoadWithoutAScreen()
+    {
+        reads.Set(0x100, true);
+        reads.Set(0x101, true);
+        reads.Set(0x103, true);
+        Poll();
+        events.Raise(new PlaythroughEvent("talk", "Someone"));
+        reads.Set(0x100, false);
+        reads.Set(0x101, false);
+
+        Poll();
+
+        Assert.Equal(2, heard.Count);
+        Assert.All(heard, e => Assert.Equal("load", Data(e, "last")));
+        Assert.All(heard, e => Assert.Equal("0", Data(e, "on")));
+    }
+
+    [Fact]
+    public void WatchedFlagsIncludeTheFilesAlsoSetFlags()
+    {
+        var predicted = PredictedSetters.Parse("""{"alsoSet":["0x300"],"rows":[]}""");
+
+        Assert.Equal([0x300], predicted.Watched);
+    }
+
+    [Fact]
     public void TheShippedFileParses()
     {
         var predicted = PredictedSetters.Load(Path.Combine(Repo(), "data", "objectives"), problem => Assert.Fail(problem));
 
+        Assert.Contains(0x2b2a, predicted.Watched);
         Assert.Equal(1, predicted.Ending(0x1168)?.Row);
         Assert.Equal("field", predicted.Verdict(0x1168, "f_0150_004"));
     }

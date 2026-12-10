@@ -57,6 +57,22 @@ public sealed class RowSettersTests
     }
 
     [Fact]
+    public void AlsoSetIsEveryFlagAnEventSetsBesideAChapterFlag()
+    {
+        var events = new[] { Event("a", sets: [0x102, 0x300]), Event("b", sets: [0x301]), Event("c", sets: [0x50, 0x300]) };
+
+        Assert.Equal([0x102, 0x300], RowSetters.AlsoSet(events, 0x100, 0x110));
+    }
+
+    [Fact]
+    public void TheJsonListsTheAlsoSetFlags()
+    {
+        var json = RowWriter.Json([], new NeededFlags(new Dictionary<int, int>(), []), [], [], [0x2b2a]);
+
+        Assert.Contains("\"alsoSet\": [\n    \"0x2b2a\"", json.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheJsonMarksARowNoEventEndsAsUnknown()
     {
         var events = new[] { Event("a", sets: [0x102]) };

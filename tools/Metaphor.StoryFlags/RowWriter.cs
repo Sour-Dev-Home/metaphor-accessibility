@@ -18,10 +18,10 @@ public static class RowWriter
 
     /// <summary>The rows and the flags their setters need. A row no event ends is an explicit unknown, with the count
     /// of all unknown <c>BitOn</c> call sites, any of which might.</summary>
-    /// <remarks><paramref name="testedUnset"/> lists every flag any script event tests that no event sets, the explicit
+    /// <remarks><paramref name="alsoSet"/> is <see cref="RowSetters.AlsoSet"/>. <paramref name="testedUnset"/> lists every flag any script event tests that no event sets, the explicit
     /// unknowns of validation (a).</remarks>
     public static string Json(IReadOnlyList<RowSetter> rows, NeededFlags needed, IReadOnlyList<UnknownSetter> unknowns,
-        IReadOnlyList<int> testedUnset)
+        IReadOnlyList<int> testedUnset, IReadOnlyList<int>? alsoSet = null)
     {
         ArgumentNullException.ThrowIfNull(testedUnset);
         ArgumentNullException.ThrowIfNull(rows);
@@ -33,6 +33,9 @@ public static class RowWriter
             format = Format,
             build = Build,
             generatedBy = "tools/Metaphor.StoryFlags --events --rows, docs/findings/story-events-from-scripts-static.md",
+            // Every flag the events that set a row's flag set too (a door's 0x2b2a beside its step), for the probes to
+            // watch with the row flags.
+            alsoSet = (alsoSet ?? []).Select(Hex),
             rows = rows.Select(r => new
             {
                 row = r.Row,
