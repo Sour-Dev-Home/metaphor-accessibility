@@ -80,7 +80,10 @@ public sealed class GameOverScreen : ILineShownObserver
             InputDevice.Keyboard => KeyNames.Name(GameActions.Confirm) is var bound and not KeyWords.Unassigned
                 ? bound
                 : "confirm",
-            InputDevice.Controller => "A",
+            // #1506: the pad's Confirm button from the live map (docs/findings/pad-confirm-cancel-bindings-static.md).
+            InputDevice.Controller => KeyNames.PadName(GameActions.Confirm) is var button and not KeyWords.Unassigned
+                ? button
+                : "confirm",
             _ => "confirm",
         };
         announcer.Announce(new Announcement($"Fantasy is Dead. Press {key} to continue.", Interrupt: true)

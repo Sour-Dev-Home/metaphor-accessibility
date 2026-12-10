@@ -70,6 +70,35 @@ public sealed class BoundKeysTests
     }
 
     [Fact]
+    public void AnUnreadMapSaysTheDefaultPadButtons()
+    {
+        // docs/raw-sources/action-default-pad-masks-by-log-2026-12-01c.md: Confirm A, Cancel B, Menu on Menu.
+        var keys = new BoundKeys(() => null, _ => null);
+
+        Assert.Equal(("A", "B", "Menu"),
+            (keys.PadName(GameActions.Confirm), keys.PadName(GameActions.Cancel), keys.PadName(GameActions.Menu)));
+    }
+
+    [Fact]
+    public void SwappedPadConfirmAndCancelSayTheirNewButtons()
+    {
+        // #1506: Confirm (4) and Cancel (5) swapped on the pad in Key Configuration.
+        var live = new Dictionary<int, ActionBinding> { [4] = new(0x2000, 0, 0x20), [5] = new(0x4000, 0, 0x43) };
+        var keys = new BoundKeys(() => live, _ => null);
+
+        Assert.Equal(("B", "A"), (keys.PadName(GameActions.Confirm), keys.PadName(GameActions.Cancel)));
+    }
+
+    [Fact]
+    public void AClearedPadButtonIsUnassigned()
+    {
+        // A cleared controller binding is 0 (docs/findings/key-config-bindings-and-capture-static.md).
+        var live = new Dictionary<int, ActionBinding> { [4] = new(0, 0, 0x20) };
+
+        Assert.Equal(KeyWords.Unassigned, new BoundKeys(() => live, _ => null).PadName(GameActions.Confirm));
+    }
+
+    [Fact]
     public void TheDefaultsAreTheLoggedKeys()
     {
         // docs/raw-sources/action-default-keys-by-log-2026-12-01c.md

@@ -173,10 +173,11 @@ public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver, IMovie
     /// <summary>Says the question as the menu opens.</summary>
     public void Opened()
     {
-        // The keyboard says Confirm's and Cancel's bound keys (#1506). That this screen takes Confirm (action 4) and
-        // Cancel (action 5) rather than other actions with those keys is [NEEDS VERIFICATION] by ear. A cleared
-        // Confirm says "Confirm"; Escape is no action's key in the live map
-        // (docs/raw-sources/action-default-keys-by-log-2026-12-01c.md) and going back with it is [NEEDS VERIFICATION], so a cleared Cancel says it.
+        // Both devices say Confirm's and Cancel's bound keys or pad buttons (#1506). That this screen takes Confirm
+        // (action 4) and Cancel (action 5) rather than other actions with those keys is [NEEDS VERIFICATION] by ear. A
+        // cleared Confirm says "Confirm". The game's press test always takes Escape for Cancel, but no fixed pad button
+        // (docs/findings/pad-confirm-cancel-bindings-static.md), so a cleared Cancel says Escape on the keyboard and
+        // "back" on the pad.
         var (confirm, back) = device.Known switch
         {
             InputDevice.Keyboard => (KeyNames.Name(GameActions.Confirm) is var key and not KeyWords.Unassigned
@@ -184,7 +185,11 @@ public sealed class SkipSceneQuestion : IInputControls, IGameCueObserver, IMovie
                 : "Confirm", KeyNames.Name(GameActions.Cancel) is var cancel and not KeyWords.Unassigned
                 ? cancel
                 : "Escape"),
-            InputDevice.Controller => ("A", "B"),
+            InputDevice.Controller => (KeyNames.PadName(GameActions.Confirm) is var button and not KeyWords.Unassigned
+                ? button
+                : "Confirm", KeyNames.PadName(GameActions.Cancel) is var padBack and not KeyWords.Unassigned
+                ? padBack
+                : "back"),
             _ => ("Confirm", "back"),
         };
         announcer.Announce(new Announcement($"Skip scene? {confirm} to skip, {back} to keep watching.", Interrupt: true)
