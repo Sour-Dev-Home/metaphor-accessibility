@@ -21,6 +21,15 @@ namespace Metaphor.Features.Menus;
 /// one match. So a view opens on its first tab, as the setup sets it, and the tab names follow the managers in the order
 /// they first show after that: a first switch to the left would name the wrong tab, <c>[NEEDS VERIFICATION]</c> by ear
 /// (#219). Which row is the skill just learned isn't known, so the opening doesn't say it.</remarks>
+// The details views this list is, each reaching the cursor events as details:skills: the new-skill view
+// (docs/findings/result-class-detail-owner-static.md), the camp's from Status and Equipment
+// (docs/findings/archetype-details-open-and-tab-switch-logged.md), and battle's archetype change, which on build
+// 548ddc95 is a ClassDetailBase<CampArchetypeDetailLayout> with the camp's getter and setup
+// (docs/findings/battle-class-change-and-order-move-static.md); that battle's fetches match is [NEEDS VERIFICATION].
+[CoversScreen("ResultClassDetail@ope@ui@app", SkillGetScreens.ScreenClass)]
+[CoversScreen("StatusMenuClassDetailChoice@ope@ui@app", SkillGetScreens.ScreenClass)]
+[CoversScreen("EquipClassDetailChoice@ope@ui@app", SkillGetScreens.ScreenClass)]
+[CoversScreen("BTL_ClassChange@ope@ui@app", SkillGetScreens.ScreenClass)]
 [FeatureSetting<CampMenusFeature>(CampMenusFeature.NewSkillView)]
 public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
 {

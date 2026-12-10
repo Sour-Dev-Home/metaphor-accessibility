@@ -168,6 +168,13 @@ public enum CampMenusFeature
         "Archetype, Inherited or Synthesis tab, and a skill's description on the details key (F3, or R3 on the pad).")]
     NewSkillView,
 
+    /// <summary>The archetype an open details view switches to, as battle's archetype change may (#1917's census),
+    /// while tested.</summary>
+    [SettingKey("speech", "archetypeSwitch", "Archetype switch", Testing = true, Order = 1102, Description =
+        "In an archetype's skill list, such as the one Archetype opens in a battle, says the archetype's name when " +
+        "the list moves to another archetype.")]
+    ArchetypeSwitch,
+
     /// <summary>The Party, Status and Tactics screens' focus (#218, #1101, #1103).</summary>
     [SettingKey("speech", "partyMenu", "Party menu", Order = 1116, Description = "The Party " +
         "screen's members with their HP, MP and row, a member's Status page, and the Tactics options, the details key " +

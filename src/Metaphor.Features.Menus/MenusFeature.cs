@@ -79,6 +79,11 @@ public enum MenusFeature
         "Battle's Retry and confirm prompts: the question, then Yes or No.")]
     BattleConfirms,
 
+    /// <summary>Battle's Move screen (<c>BTL_OrderMove</c>, #1917's census), while tested.</summary>
+    [SettingKey("speech", "battleMoveScreen", "Move screen", Testing = true, Order = 1054, Description =
+        "Battle's Move screen: says \"Move\" as it opens, then the position of each row.")]
+    BattleMoveScreen,
+
     /// <summary>The save and load screens' slots (#622). Separate from the menus.</summary>
     [SettingKey("speech", "saveSlots", "Save slots", Order = 1080, Description = "The save and load screens' slots.")]
     SaveSlots,
