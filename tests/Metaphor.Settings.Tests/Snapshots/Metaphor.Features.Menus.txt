@@ -2,6 +2,7 @@ field.pauseInSettings | Settings menu pauses the field | off | testing
 field.quietInSettings | Settings menu quiets the field sounds | on | done
 report.markKey | Mark key | on | done
 report.silentScreens | Silent screen list | on | done
+speech.archetypeSwitch | Archetype switch | off | testing
 speech.archetypeTree | Archetype Tree | on | done
 speech.archetypeTreeDescription | Archetype Tree descriptions | on | done
 speech.archetypeTreeList | Archetype Tree list | on | done
@@ -13,7 +14,9 @@ speech.battleItemCounts | Item counts | on | done
 speech.battleItemTabs | Item tabs | on | done
 speech.battleListViews | List views | on | done
 speech.battleLists | Lists | on | done
+speech.battleMoveScreen | Move screen | off | testing
 speech.battleOrderMenu | Order menu | on | done
+speech.bountyCounter | Bounty counter | off | testing
 speech.brightnessQuestion | Brightness question | on | done
 speech.calendar | Calendar | on | done
 speech.calendarEvents | Calendar events | on | done
@@ -70,7 +73,9 @@ speech.settingsMenuIntro | Settings menu layout | on | done
 speech.settingsMenuQuietGame | Settings menu quiets the game | on | done
 speech.settingsSubLists | Language and audio device lists | off | testing
 speech.settingsValues | Game settings values | on | done
+speech.shopAppraisal | Shop appraisal list | off | testing
 speech.shopDescriptions | Shop item descriptions | on | done
+speech.shopEquipPick | Shop equip pick | off | testing
 speech.shopMenu | Shop menu | on | done
 speech.shopValues | Shop prices and quantities | on | done
 speech.skillMenu | Skill menu | on | done

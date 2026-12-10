@@ -291,6 +291,10 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
 
     // A name serial (flags 8) outside the system message files is a row's: the prompts and column labels fetched beside
     // them (Shop_Other_17 and the like) are in those files. "Sell All" is the one row from them.
-    private bool IsRowName(int serial) =>
-        serial == SellAllSerial || !(serials.InFile(serial, SystemFile) || serials.InFile(serial, SystemPcFile));
+    private bool IsRowName(int serial) => serial == SellAllSerial || !InSystemFiles(serials, serial);
+
+    /// <summary>Whether <paramref name="serial"/> is in the system message files, where the shop's prompts and column
+    /// labels are, so a name fetched from them is not a row's.</summary>
+    internal static bool InSystemFiles(MessageSerials serials, int serial) =>
+        serials.InFile(serial, SystemFile) || serials.InFile(serial, SystemPcFile);
 }

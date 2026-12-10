@@ -87,6 +87,15 @@ output are shortened (`<mods>`, `<game>`, `~` and so on), so it can go into an i
 0 when the game survived (or you quit it, with `-SaveLog`) and the mod wrote its log, 1 when the game exited, the mod
 wasn't ready or there's no log, and 2 when it stopped before launching.
 
+### Jump a test save to a story step
+
+In dev mode only, `F5` (or `RB` with Right on the D-pad) in free roam moves the save's story to the next objective row
+of the flag graph (`data/objectives/row-setters.json`), and `F6` (or `RB` with Left) to the row before (#1919). It
+turns on every row flag up to that row and what its setters need, turns off every later row flag and what its setters
+need off, and says `Story at objective row <n>.` once the field frame has written them. It changes the save's story
+for good once you save, so use a test save. Without dev mode both keys go to the game. The `field` log line
+`story jump: row <n> on=... off=...` lists the flags.
+
 ### Summarise a log
 
 `tools/Metaphor.SessionLog` summarises `message-log.txt` without printing game text:

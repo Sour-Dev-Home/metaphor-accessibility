@@ -14,6 +14,11 @@ internal static class ArchetypeTreeCallBuffers
     /// it and writes nothing through it.</summary>
     internal const int MoveCursorReadBytes = 8;
 
+    /// <summary>The study cost <c>0xf2d4a0</c> and the table cost <c>0x37d8b0</c> it calls with the same pointer each
+    /// read one 4-byte class ID from it and write nothing through it
+    /// (docs/findings/archetype-study-cost-and-discounts-static.md, #933).</summary>
+    internal const int StudyCostReadBytes = 4;
+
     /// <summary>The floats the hook reads back from the getter's vector: x and y.</summary>
     internal const int FloatsRead = 2;
 
@@ -23,4 +28,7 @@ internal static class ArchetypeTreeCallBuffers
 
     /// <summary><see cref="Bytes"/> as floats, the length of each pinned array.</summary>
     internal const int Floats = Bytes / sizeof(float);
+
+    /// <summary><see cref="Bytes"/> as ints, the length of the class ID array the study cost reads.</summary>
+    internal const int Ints = Bytes / sizeof(int);
 }

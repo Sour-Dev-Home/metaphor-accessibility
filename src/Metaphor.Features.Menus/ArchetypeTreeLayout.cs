@@ -108,6 +108,10 @@ public interface IArchetypeTreeView
     /// <summary>Node <paramref name="id"/>'s spot on the tree, from the game's own position getter (the one the hit test
     /// uses), without the view's scroll; null when it can't be read.</summary>
     (float X, float Y)? Position(int id);
+
+    /// <summary>The MAG studying node <paramref name="id"/> costs as the tree's requirement panel shows it, discounts
+    /// included, from the game's own cost function (#933); 0 for one studied, null when it can't be called.</summary>
+    int? StudyCost(int id);
 }
 
 /// <summary>An archetype's name, its line (the <c>ClassName_&lt;line&gt;_&lt;rank&gt;</c> label's numbers) and the line's

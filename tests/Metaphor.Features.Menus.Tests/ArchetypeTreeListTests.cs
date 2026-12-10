@@ -44,6 +44,11 @@ public sealed class ArchetypeTreeListTests
         public void Quiet(int? id, bool others) => Quieted.Add(id is null ? "-" : others ? $"{id}+" : $"{id}");
 
         public string? State(int id) => States.GetValueOrDefault(id);
+
+        public bool WantsCost { get; set; }
+        public List<(int Id, int? Mag)> Costs { get; } = [];
+
+        public void GameCost(int id, int? mag) => Costs.Add((id, mag));
     }
 
     private sealed class FakeView : IArchetypeTreeView
@@ -57,6 +62,14 @@ public sealed class ArchetypeTreeListTests
         public Dictionary<int, (float X, float Y)> Spots { get; } = [];
 
         public (float X, float Y)? Position(int id) => Spots.TryGetValue(id, out var spot) ? spot : null;
+
+        public List<int> CostCalls { get; } = [];
+
+        public int? StudyCost(int id)
+        {
+            CostCalls.Add(id);
+            return id * 100;
+        }
 
         // The game's move puts the cursor on the node, and its own frame hit-tests it before the list's next frame.
         public bool MoveTo(int id)
@@ -87,6 +100,44 @@ public sealed class ArchetypeTreeListTests
     }
 
     private IEnumerable<string> Said() => announcer.Said.Select(said => said.Text);
+
+    // #933 by ear: the details said the table's MAG, not the discounted figure the screen shows; the game's own cost
+    // function gives it, asked once per focus on the game's thread, the list on or off.
+    [Fact]
+    public void EachNewFocusAsksTheGameForItsCostOnce()
+    {
+        on = false;
+        speech.WantsCost = true;
+        view.Focused = 5;
+        Frame();
+        Frame();
+        view.Focused = 9;
+        Frame();
+
+        Assert.Equal([5, 9], view.CostCalls);
+        Assert.Equal([(5, 500), (9, 900)], speech.Costs);
+    }
+
+    [Fact]
+    public void ANewVisitAsksAgainForTheSameFocus()
+    {
+        speech.WantsCost = true;
+        view.Focused = 5;
+        Frame();
+        now += ArchetypeTreeList.UpMilliseconds;
+        Frame();
+
+        Assert.Equal([5, 5], view.CostCalls);
+    }
+
+    [Fact]
+    public void WithoutTheDetailsWantingItTheGameIsNotAskedForACost()
+    {
+        view.Focused = 5;
+        Frame();
+
+        Assert.Empty(view.CostCalls);
+    }
 
     [Fact]
     public void UAndYStepTheCursorThroughTheArchetypesInTreeOrder()

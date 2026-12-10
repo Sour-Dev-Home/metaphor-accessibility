@@ -166,6 +166,7 @@ public sealed class MenusModule : IFeatureModule
             SubLists = () => settings.Current.IsOn(MenusFeature.SettingsSubLists),
             KeyBindings = () => settings.Current.IsOn(MenusFeature.KeyConfigBindings),
             KeyName = context.KeyName,
+            BoundKeys = context.BoundKeys,
         });
         // Key Configuration's "press a key" prompt when a rebind starts (#564), while tested.
         var keyPrompt = new KeyConfigPrompt(
@@ -183,6 +184,10 @@ public sealed class MenusModule : IFeatureModule
         screens.Observe(new SystemMenuFocus(serials, context.Output(MenusFeature.SystemMenu).Through(reader), cleaner));
         screens.Observe(
             new BattleOrderFocus(serials, context.Output(MenusFeature.BattleOrderMenu).Through(reader), cleaner));
+        // Battle's Move screen (#1917's census), while tested; off, its position is said as before.
+        screens.Observe(new BattleMoveFocus(context.Output(MenusFeature.BattleMoveScreen).Through(reader)));
+        screens.Observe(new TestedScreensFallback(
+            [BattleMoveFocus.Screen], () => settings.Current.IsOn(MenusFeature.BattleMoveScreen), menuSpeech));
         screens.Observe(
             new BattleConfirmFocus(library, context.Output(MenusFeature.BattleConfirms).Through(reader), cleaner));
         // The shop, Item, quest, follower, Archetype Tree, level-up, Calendar, Equipment, Skill, Party and Status screens.
@@ -204,7 +209,11 @@ public sealed class MenusModule : IFeatureModule
         };
         screens.Observe(newSkill);
         events.ObserveSerials(newSkill);
-        var skillGet = new SkillGetScreens(serials, newSkill, screens) { On = newSkill.On };
+        // The archetype a details view switches to (#1917's census, battle's archetype change), while tested.
+        var archetypeSwitch = new ArchetypeSwitchLine(
+            serials, context.Output(CampMenusFeature.ArchetypeSwitch).Through(reader), cleaner);
+        events.ObserveSerials(archetypeSwitch);
+        var skillGet = new SkillGetScreens(serials, newSkill, archetypeSwitch, screens) { On = newSkill.On };
         events.ObserveSerials(skillGet);
         var slots = new SlotScreens(skillGet);
         events.ObserveSerials(slots);

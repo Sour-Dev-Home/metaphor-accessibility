@@ -72,6 +72,24 @@ internal static class CampScreensWiring
         // The protagonist's name is typed, not a message: the <HERO_NAME> field, read when said (#216).
         var names = context.Names;
         string? Protagonist() => names.Typed(TypedName.Hero);
+        // The shop's Appraise list and its pick of who wears new gear (#1917), each while tested; off, each says its
+        // position as an unknown screen would. The pick compares the gear with what each member wears.
+        var appraisal = new ShopAppraisalFocus(serials, context.Output(MenusFeature.ShopAppraisal).Through(reader), cleaner);
+        screens.Observe(appraisal);
+        events.ObserveSerials(appraisal);
+        context.Cursors.Observe(appraisal);
+        context.AddControls(settings.Input(MenusFeature.ShopEquipPick, new StartOnFirstInput(equipmentTables.Start)));
+        screens.Observe(new ShopEquipPickFocus(context.Output(MenusFeature.ShopEquipPick).Through(reader))
+        {
+            ProtagonistName = Protagonist,
+            MemberName = context.Names.Character,
+            Equipment = equipmentTables,
+            Party = context.BattleParty,
+        });
+        screens.Observe(new TestedScreensFallback(
+            [ShopAppraisalFocus.Screen], () => settings.Current.IsOn(MenusFeature.ShopAppraisal), menuSpeech));
+        screens.Observe(new TestedScreensFallback(
+            [ShopEquipPickFocus.Screen], () => settings.Current.IsOn(MenusFeature.ShopEquipPick), menuSpeech));
         var itemFocus = new ItemFocus(serials, context.Output(CampMenusFeature.ItemMenu).Through(reader), cleaner)
         {
             ProtagonistName = Protagonist,
@@ -107,6 +125,17 @@ internal static class CampScreensWiring
         var questFocus = new QuestFocus(serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.QuestList));
         screens.Observe(questFocus);
         events.ObserveSerials(questFocus);
+        // The bounty counter's rows by the quest names fetched, and each one's reward from the quest table, read on the
+        // first input with them on, while tested; off, its rows say positions as before.
+        var questRewards = new QuestRewardSource(context.OpenArchive, line => log?.Requested("QuestRewards", line));
+        context.AddControls(settings.Input(CampMenusFeature.BountyCounter, new StartOnFirstInput(questRewards.Start)));
+        var bountyCounter = new BountyCounterFocus(
+            serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.BountyCounter))
+        {
+            Rewards = () => questRewards.Table,
+        };
+        screens.Observe(bountyCounter);
+        events.ObserveSerials(bountyCounter);
         // A new quest's start screen, by the fetches it opens with, while tested (#1766).
         events.ObserveSerials(new QuestStartScreen(serials, menuSpeech, cleaner, context.Clock,
             () => settings.Current.IsOn(CampMenusFeature.QuestStart)));

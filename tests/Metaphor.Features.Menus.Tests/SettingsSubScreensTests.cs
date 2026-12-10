@@ -11,6 +11,7 @@ namespace Metaphor.Features.Menus.Tests;
 public sealed class SettingsSubScreensTests
 {
     private const string BrightnessScreen = "ConfigBrightnessChoice@ope@ui@app";
+    private const string TitleBrightnessScreen = "TitleConfigBrightnessChoice@ope@ui@app";
     private const string LanguageList = "UUIC_Common_CampLanguageSelect@ui@app";
     private const string AudioList = "UUIC_Common_CampAudioSelectPc@ui@app";
     private const string Source =
@@ -47,6 +48,26 @@ public sealed class SettingsSubScreensTests
         Cursor(BrightnessScreen, 1, 0);
 
         Assert.Equal("1 of 1. Dim it till the moon hides.", LastSaid());
+    }
+
+    // The first-launch screen (TitleConfigBrightnessChoice) tells a new player the default is fine and what finishes.
+    [Fact]
+    public void TheFirstLaunchBrightnessScreenSaysTheDefaultIsFineAndWhatFinishes()
+    {
+        Cursor(TitleBrightnessScreen, 1, 0);
+
+        Assert.StartsWith("1 of 1. Dim it till the moon hides. The default is fine to keep. To finish, press ", LastSaid());
+        Assert.EndsWith(", then answer Yes.", LastSaid());
+    }
+
+    [Fact]
+    public void TheFirstLaunchBrightnessScreenIsLeftAloneWhileTheSettingIsOff()
+    {
+        subLists = false;
+
+        Cursor(TitleBrightnessScreen, 1, 0);
+
+        Assert.Equal("1 of 1", LastSaid());
     }
 
     [Theory]

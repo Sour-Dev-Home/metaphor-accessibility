@@ -540,6 +540,22 @@ test_trims_whitespace_around_private_patterns() {
   expect 1 "notes.md:1" "private pattern"
 }
 
+test_blocks_merge_conflict_markers() {
+  new_repo
+  printf 'text\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> origin/main\n' > notes.md
+  git add notes.md
+  run_check fast
+  expect 1 "merge conflict: notes.md:2" "merge conflict: notes.md:6"
+}
+
+test_passes_a_heading_underline_of_equals_signs() {
+  new_repo
+  printf 'Title\n=======\n\nbody\n' > notes.md
+  git add notes.md
+  run_check fast
+  expect 0
+}
+
 test_blocks_email_address() {
   new_repo
   printf 'mail alice.smith%sgmail.com\n' "$at" > notes.md

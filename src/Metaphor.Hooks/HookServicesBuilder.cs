@@ -105,7 +105,7 @@ internal static class HookServicesBuilder
         };
         var composed = ModComposition.Compose(
             modules, reads, stoppable, cues, settings, report, log, modFolder, modLog, store, gameVolume, configFolder,
-            recorder);
+            recorder, devMode);
         var context = composed.Context;
         var events = composed.Events;
         var cursors = composed.Cursors;
@@ -193,6 +193,8 @@ internal static class HookServicesBuilder
             Field = field,
             FieldPlace = ports.FieldPlace,
             FieldPause = ports.FieldPause,
+            // Dev mode only (ADR 0034, #1919): a player's run never hands the frame hook anything to write.
+            StoryFlagWrites = devMode.IsOn ? ports.StoryFlagWrites : null,
             MovieCuePause = ports.MovieCuePause,
             TravelMapList = ports.TravelMapList,
             ArchetypeTreeList = ports.ArchetypeTreeList,

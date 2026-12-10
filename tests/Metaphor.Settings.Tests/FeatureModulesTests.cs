@@ -556,6 +556,25 @@ public sealed class FeatureModulesTests
         Assert.Equal(reachesTheGame, controls.Keys([key]).Contains(key));
     }
 
+    // #1919: the story jump's keys, F5 and F6, and its writes for the field frame exist only in dev mode (ADR 0034);
+    // a player's run provides no writes and hands both keys to the game.
+    [Theory]
+    [InlineData(0x74, true, false)]
+    [InlineData(0x74, false, true)]
+    [InlineData(0x75, true, false)]
+    [InlineData(0x75, false, true)]
+    public void TheStoryJumpIsOnlyInDevMode(int key, bool devMode, bool reachesTheGame)
+    {
+        var mode = devMode ? DevMode.Read(_ => true) : DevMode.Off;
+        var registered = Registered(withReport: false, fieldRoaming: true, devMode: mode, storyFlag: _ => false);
+        var jumps = registered.Added[typeof(FieldModule)].OfType<StoryJumpControl>().ToList();
+
+        Assert.Equal(devMode, registered.Context.Find<StoryFlagWrites>() is not null);
+        Assert.Equal(devMode ? 1 : 0, jumps.Count);
+        Assert.Equal(reachesTheGame, jumps.Aggregate((IReadOnlyList<int>)[key], (keys, jump) => jump.Keys(keys))
+            .Contains(key));
+    }
+
     // #652: only dev mode, which alone has the message log (DevModeLogsTests), keeps the trail and logs scene-start
     // waypoint candidates; a player's run does neither. #1869's world-model check polls on its own read beside it, also
     // only in dev mode.
@@ -738,12 +757,14 @@ public sealed class FeatureModulesTests
         bool withReport, IBattlePurse? purse = null, StringWriter? reportText = null, FreeRoamNow? freeRoam = null,
         MessageLog? log = null, bool fieldRoaming = false, BoundKeys? boundKeys = null,
         Core.Logging.IPlaythroughProbeReads? probes = null, IUnitArchetypes? units = null, string? modFolder = null,
-        Func<Stream>? openArchive = null, Func<int, bool?>? storyFlag = null, IFieldReads? fieldReads = null)
+        Func<Stream>? openArchive = null, Func<int, bool?>? storyFlag = null, IFieldReads? fieldReads = null,
+        DevMode? devMode = null)
     {
         var announcer = new RecordingAnnouncer();
         var library = new MessageLibrary();
         var context = new FeatureContext
         {
+            DevMode = devMode ?? DevMode.Off,
             Settings = new SettingsReloader(
                 announcer, SettingCatalogue.From(InHookOrder()), _ => { }),
             Announcer = announcer,

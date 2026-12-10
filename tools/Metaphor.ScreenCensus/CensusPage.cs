@@ -67,7 +67,9 @@ public static class CensusPage
         Line("lists join on the Class column through `CensusPage.Parse`, as the prompt catalogue (#1918) can for its");
         Line("unvoiced prompts.");
         Line();
-        Line("- **voiced**: a feature claims it in `KnownScreens.All`; the evidence is the member that declares it.");
+        Line("- **voiced**: a feature claims it in `KnownScreens.All`, and the evidence is the member that declares it;");
+        Line("  or a feature reaches it under another name or by a key and says so with `[CoversScreen]`, and the");
+        Line("  evidence names that feature.");
         Line("- **partly**: the mod's code names it (a cursor read, a question, a feature's own list) but no feature");
         Line("  claims it: something on it may be said, and its focus is the unknown-screen position (\"n of total\");");
         Line("  the evidence is the files that name it.");
