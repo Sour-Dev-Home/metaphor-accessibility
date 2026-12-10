@@ -55,6 +55,7 @@ public sealed class StatusPageTests
         var cleaner = new TextCleaner(TextCleanerRules.None);
         var focus = new PartyFocus(serials, announcer, cleaner)
         {
+            MillisecondsNow = () => Environment.TickCount64,
             ProtagonistName = () => "Will",
             PartySlots = party,
             StatusPageOpen = () => page!.Open,

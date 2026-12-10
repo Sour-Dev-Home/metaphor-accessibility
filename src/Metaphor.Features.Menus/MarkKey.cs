@@ -34,11 +34,12 @@ public sealed class MarkKey : IInputControls
     /// <c>keys.report.markKey</c>.</param>
     /// <param name="cues">Where the mark cue plays.</param>
     /// <param name="report">Where each marker is written.</param>
-    /// <param name="millisecondsNow">A clock for the pad chord's hold; defaults to the system tick count.</param>
+    /// <param name="millisecondsNow">The mod's clock (#1872), for the pad chord's hold.</param>
     public MarkKey(
-        Func<ModSettings> settings, ICuePlayer cues, ISessionReport report, Func<long>? millisecondsNow = null)
+        Func<ModSettings> settings, ICuePlayer cues, ISessionReport report, Func<long> millisecondsNow)
     {
-        this.millisecondsNow = millisecondsNow ?? (() => Environment.TickCount64);
+        ArgumentNullException.ThrowIfNull(millisecondsNow);
+        this.millisecondsNow = millisecondsNow;
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(cues);
         ArgumentNullException.ThrowIfNull(report);

@@ -362,6 +362,90 @@ public sealed class ReplayTests
         Assert.Equal("clock header (not recorded)", result.StoppedOn);
     }
 
+    // #1872's cause 2: the speech policy holds a queued line while the backend says it is speaking, flushes it on its
+    // poll's timer, and an interrupt drops what still waits. In mark 1 the game said 1 of 4 help lines and the replay,
+    // with no backend, said all 4. The backend's state is read as a game read and each timer firing is an event, so
+    // the replay holds, flushes and drops where the game did.
+    [Fact]
+    public void QueuedLinesHeldWhileTheBackendSpokeAreFlushedAndDroppedInTheReplayAsInTheGame()
+    {
+        var options = new ReplayOptions { Modules = () => [new HelpThenMove(), .. FeatureModules.Create()] };
+        var recorder = new RollingRecorder(() => 0, window: null);
+        var speaking = new Speaking();
+        var stoppable = new StoppableAnnouncer(new RecordedAnnouncer(new SilentAnnouncer(), recorder), () => { }, speaking);
+        var modules = options.Modules();
+        var settings = new SettingsReloader(stoppable, SettingCatalogue.From(modules), _ => { })
+        {
+            Applied = (how, text) => recorder.Note(RecordKind.Settings, how, text),
+        };
+        settings.Load("{}");
+        var now = 1000L;
+        var gameTimers = new ReplayTimers(() => now);
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with { Clock = () => now, Timers = gameTimers }, stoppable, new SilentCuePlayer(),
+            settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-replay-test-no-such-folder"), recorder: recorder);
+
+        composed.Events.Shown(new LineShown(0, "0123")); // Four lines: the first said, three wait behind it.
+        now += 400; // Past the settle after a line said: only the backend's "speaking" holds them now.
+        speaking.Now = true;
+        Assert.True(gameTimers.Fire(nameof(SpeechPolicy))); // Still speaking: the poll says nothing.
+        speaking.Now = false;
+        now += 50;
+        Assert.True(gameTimers.Fire(nameof(SpeechPolicy))); // Done: the next line, then the settle holds the rest.
+        speaking.Now = true;
+        composed.Events.Shown(new LineShown(0, "0123")); // The player's move drops the waiting help line.
+        var recording = recorder.Snapshot();
+        Assert.Equal(["Help 1", "Notice", "Move"], Spoken(recording));
+
+        var result = Replayer.Run(SavedAndRead(recording), options);
+
+        Assert.Null(result.StoppedOn);
+        Assert.Equal(["Help 1", "Notice", "Move"], result.Said);
+        Assert.True(DeterminismReport.Of(result).Passed, DeterminismReport.Of(result).Summary);
+    }
+
+    private static List<string> Spoken(IReadOnlyList<RecordEntry> recording) =>
+        [.. recording.Where(entry => entry.Kind == RecordKind.Spoken)
+            .Select(entry => RecordJson.Read<string>(entry.Value!)!)];
+
+    private sealed class Speaking : ISpeechProgress
+    {
+        public bool Now { get; set; }
+
+        public long Cuts => 0;
+
+        public bool? IsSpeaking() => Now;
+    }
+
+    // On the first line shown, four lines that wait their turn; on the next, the player's own move, interrupting.
+    private sealed class HelpThenMove : Core.Features.IFeatureModule, ILineShownObserver
+    {
+        private IAnnouncer say = new SilentAnnouncer();
+        private int shown;
+
+        public IEnumerable<Enum> Settings => [];
+
+        public void Register(Core.Features.FeatureContext context)
+        {
+            say = context.Announcer;
+            context.Events.ObserveShownLines(this);
+        }
+
+        public void Observe(LineShown line)
+        {
+            if (shown++ == 0)
+            {
+                say.Announce(new Announcement("Help 1", false) { Kind = SpeechKind.Help });
+                say.Announce(new Announcement("Notice", false) { Kind = SpeechKind.Notice });
+                say.Announce(new Announcement("Callout", false) { Kind = SpeechKind.Callout });
+                say.Announce(new Announcement("Help 2", false) { Kind = SpeechKind.Help });
+                return;
+            }
+            say.Announce(new Announcement("Move", true) { Kind = SpeechKind.Navigation });
+        }
+    }
+
     // Says the mod's clock as it hears a line shown.
     private sealed class ClockReader : Core.Features.IFeatureModule, ILineShownObserver
     {

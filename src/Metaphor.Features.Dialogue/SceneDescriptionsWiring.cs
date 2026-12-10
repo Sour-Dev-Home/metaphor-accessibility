@@ -27,7 +27,7 @@ internal static class SceneDescriptionsWiring
         var report = context.Report;
         // Flags need the descriptions on too; Output is on while any of its features is, so both are asked here.
         bool FlagsOn() => flagOutput.IsOn && output.IsOn;
-        var flags = new DescriptionFlags(() => Environment.TickCount64, line => report?.Note(line), flagOutput.Now)
+        var flags = new DescriptionFlags(context.Clock, line => report?.Note(line), flagOutput.Now)
         {
             On = FlagsOn,
         };
@@ -89,7 +89,7 @@ internal static class SceneDescriptionsWiring
     {
         var cueOutput = context.Output(DialogueFeature.MovieCuePauses);
         var cuePause = new MovieCuePause(
-            () => cueOutput.IsOn && descriptionsOn(), () => Environment.TickCount64, CueHoldLimitMilliseconds);
+            () => cueOutput.IsOn && descriptionsOn(), context.Clock, CueHoldLimitMilliseconds);
         context.Provide(cuePause);
         context.MoviePauseCalls.Observe(cuePause, () => cuePause.Wanted);
         context.Events.ObserveFiles(new MovieCueDescriptions(cards, cuePause, descriptions.Cue));

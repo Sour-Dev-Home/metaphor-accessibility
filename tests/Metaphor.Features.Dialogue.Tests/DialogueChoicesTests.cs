@@ -56,7 +56,7 @@ public sealed class DialogueChoicesTests
         messages.Compiled(Prompt);
         messages.Compiled(Options);
         var plainDialogue = new DialogueAnnouncer(
-            announcer, new TextCleaner(TextCleanerRules.None), history, choiceCountOn: () => false);
+            announcer, new TextCleaner(TextCleanerRules.None), history, TimeProvider.System, choiceCountOn: () => false);
         var plain = new DialogueChoices(messages, plainDialogue);
 
         plain.Observe(new ChoiceRequested(0, "MES_q", "MES_c"));
@@ -130,7 +130,7 @@ public sealed class DialogueChoicesTests
         var immediate = new DialogueChoices(
             messages,
             new DialogueAnnouncer(
-                announcer, new TextCleaner(TextCleanerRules.None), history, choiceDelayOn: () => false));
+                announcer, new TextCleaner(TextCleanerRules.None), history, TimeProvider.System, choiceDelayOn: () => false));
 
         immediate.Observe(new ChoiceRequested(0, "MES_q", "MES_c"));
 

@@ -1221,7 +1221,7 @@ public sealed class FieldControlsTests
     // #184, by ear run 6 (2026-12-07): the walk key after a step on the list said "Start the guidance beep first".
     private AutoWalk Walker(FieldControls guide) => new(
         field, () => guide.GuideBearing, announcer, () => true, () => new WalkBindings(KeyH, Lb, 0x1000),
-        start: guide.WalkStart, guiding: () => guide.Guiding);
+        () => Environment.TickCount64, start: guide.WalkStart, guiding: () => guide.Guiding);
 
     // #1754, by ear 2026-12-08: LB then LB+Y moved the nearby list instead of starting auto-walk.
     [Fact]

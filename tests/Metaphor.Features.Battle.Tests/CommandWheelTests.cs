@@ -137,7 +137,7 @@ public sealed class CommandWheelTests
     public void AnUnboundChordHoldsNothing()
     {
         var unbound = new CommandWheel(
-            scene, announcer, () => BattleBindings.Default with { CommandWheelButton = 0 });
+            scene, announcer, () => BattleBindings.Default with { CommandWheelButton = 0 }, time);
 
         Assert.Equal(0, unbound.HeldShoulders());
         Assert.Equal(Lb | Up, unbound.Pad(0, Lb | Up, made: true));

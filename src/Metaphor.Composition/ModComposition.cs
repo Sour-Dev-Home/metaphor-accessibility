@@ -37,8 +37,13 @@ public static class ModComposition
     {
         ArgumentNullException.ThrowIfNull(modules);
         ArgumentNullException.ThrowIfNull(reads);
+        ArgumentNullException.ThrowIfNull(stoppable);
+        ArgumentNullException.ThrowIfNull(cues);
+        ArgumentNullException.ThrowIfNull(settings);
+        // The speech backend's state is read as the game's is (#1872): the policy holds and drops by it.
+        reads = reads with { Speech = reads.Speech ?? stoppable.Progress };
         // Dev mode's recording (#1872, ADR 0035): every game read through the recorder, at the boundary, so no feature
-        // changes; with dev mode off the reads are the hook layer's own.
+        // changes; with dev mode off the reads are the hook layer's own. Each timer's firing is written as an event.
         recorder ??= NoRecorder.Instance;
         if (recorder.IsOn)
         {
@@ -46,10 +51,12 @@ public static class ModComposition
             recorder.Note(RecordKind.Header, RecordedReads.ClockHeader, reads.Clock());
             reads = RecordedReads.Over(
                 reads, new RecordingBoundary(recorder), modLog is null ? null : modLog.Scrubber.AddName);
+            reads = reads with { Timers = new RecordedTimers(reads.Timers, recorder) };
         }
-        ArgumentNullException.ThrowIfNull(stoppable);
-        ArgumentNullException.ThrowIfNull(cues);
-        ArgumentNullException.ThrowIfNull(settings);
+        // The mod's time (#1872): the clock read as a game read, the timers where the reads say. Every hold, wait and
+        // feature counts by it, so a replay moves it as the recorded run's moved.
+        var time = new ClockTime(reads.Clock, reads.Timers);
+        var progress = reads.Speech!;
         // Each unmapped value is written once a session, and each typed name read is cleaned from the logs (#824).
         var unknowns = modLog?.Unknowns ?? UnknownValues.None;
         // The speech policy (#1326), testing: each line's kind, not its call, decides whether it cuts or waits. A stop
@@ -62,16 +69,16 @@ public static class ModComposition
         IFieldReads? roamReads = null;
         var sceneHold = new SceneHold(
             stoppable, () => roamReads is { } roam && roam.InFreeRoam() && !roam.InputLocked(),
-            () => settings.Current.IsOn(SpeechPolicySetting.VoiceHold), TimeProvider.System)
+            () => settings.Current.IsOn(SpeechPolicySetting.VoiceHold), time)
         {
             Log = modLog is null ? _ => { } : modLog.For(LogArea.Speech),
         };
         var policy = new SpeechPolicy(
-            sceneHold, stoppable.Progress, () => settings.Current.IsOn(SpeechPolicySetting.Policy), TimeProvider.System)
+            sceneHold, progress, () => settings.Current.IsOn(SpeechPolicySetting.Policy), time)
         {
             Timing = timing,
             // #1699: NVDA's end of speech comes late or only on a press, so its waits are capped by an estimate.
-            Estimates = () => SpeakingEstimate.Applies(stoppable.Progress),
+            Estimates = () => progress.EstimatesEnd,
         };
         // The voice hold (#1091), testing, in front of the policy: the mod's notices wait while a voiced line plays, timed
         // from the lip-sync controller; no line up, or no read, holds nothing. While it's on, the shown line's VOICE tag
@@ -86,7 +93,7 @@ public static class ModComposition
         };
         var voiceHold = new VoiceHold(
             policy, VoiceHold.Signal(reads.Voice, voiceClock.Playing),
-            () => settings.Current.IsOn(SpeechPolicySetting.VoiceHold), TimeProvider.System)
+            () => settings.Current.IsOn(SpeechPolicySetting.VoiceHold), time)
         {
             Log = modLog is null ? _ => { } : modLog.For(LogArea.Speech),
         };
@@ -200,11 +207,13 @@ public static class ModComposition
             CalendarEventLabels = reads.CalendarEventLabels,
             OpenArchive = reads.OpenArchive,
             Clock = reads.Clock,
+            Time = time,
+            SpeechProgress = progress,
             Background = reads.Background,
             SettingsStore = store ?? new NoSettingsStore(),
             GameVolume = gameVolume ?? NoVolumeDuck.Instance,
             Rumble = reads.PadMotors is { } motors
-                ? new RumblePulse(motors, TimeProvider.System, modLog?.ErrorsFor(LogArea.Sounds))
+                ? new RumblePulse(motors, time, modLog?.ErrorsFor(LogArea.Sounds))
                 : NoPadRumble.Instance,
         };
         context.Provide(field);

@@ -236,7 +236,7 @@ public sealed class DialogueContextKeysTests
         var reader = new DialogueReader(new RecordingAnnouncer());
         reader.Toggle();
         var announcer = new DialogueAnnouncer(
-            reader, new TextCleaner(TextCleanerRules.None), new DialogueHistory(), shown: line);
+            reader, new TextCleaner(TextCleanerRules.None), new DialogueHistory(), TimeProvider.System, shown: line);
         keys.WindowRead(Message);
 
         announcer.Show("Gallica", "A line.");

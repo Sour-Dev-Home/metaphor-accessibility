@@ -36,6 +36,7 @@ public sealed class SoundLibraryTests
             () => true,
             _ => true)
         {
+            MillisecondsNow = () => Environment.TickCount64,
             ExtraRows = () => libraryOn ? rows : [],
             QuietPreview = library.Quiet,
         };

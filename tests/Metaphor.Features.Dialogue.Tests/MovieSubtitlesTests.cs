@@ -26,7 +26,7 @@ public sealed class MovieSubtitlesTests
 
     public MovieSubtitlesTests() =>
         subtitles = new MovieSubtitles(
-            new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), history), () => on, () => voice,
+            new DialogueAnnouncer(announcer, new TextCleaner(TextCleanerRules.None), history, TimeProvider.System), () => on, () => voice,
             () => text, notes.Add);
 
     // #1178: the subtitles are in the text language, read from the game; an unknown one counts as English.

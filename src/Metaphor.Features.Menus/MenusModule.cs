@@ -54,7 +54,7 @@ public sealed class MenusModule : IFeatureModule
         if (context.Report is { } report)
         {
             context.AddControls(new RebindingPause(
-                new MarkKey(() => settings.Current, context.Output(MenusFeature.MarkKey).Cues, report)
+                new MarkKey(() => settings.Current, context.Output(MenusFeature.MarkKey).Cues, report, context.Clock)
                 {
                     Interesting = happenings is null ? null : () => happenings.Raise(new("f7")),
                     Speech = context.Output(MenusFeature.MarkKey).Now,
@@ -77,7 +77,7 @@ public sealed class MenusModule : IFeatureModule
         // The cutscene skip menu opens on Start or Escape with the UI sound 4 (#809), while tested.
         bool SkipOn() => settings.Current.IsOn(MenusFeature.SkipSceneQuestion);
         var skipQuestion = new SkipSceneQuestion(context.Output(MenusFeature.SkipSceneQuestion).Through(reader),
-            context.LastDevice, () => Environment.TickCount64, SkipOn)
+            context.LastDevice, context.Clock, SkipOn)
         {
             KeyNames = context.BoundKeys,
         };
@@ -136,7 +136,7 @@ public sealed class MenusModule : IFeatureModule
         context.Layouts.Observe(new AutosaveNotice(context.Output(MenusFeature.AutosaveNotice).Through(reader)));
         // The item-get banner's item names (#542), while tested: a field pickup, or the item window's open.
         var itemGet = new ItemGetNotice(
-            serials, cleaner, context.Output(MenusFeature.ItemGetNotice).Through(reader), () => Environment.TickCount64)
+            serials, cleaner, context.Output(MenusFeature.ItemGetNotice).Through(reader), context.Clock)
         {
             On = () => settings.Current.IsOn(MenusFeature.ItemGetNotice),
             Got = happenings is null
@@ -159,7 +159,7 @@ public sealed class MenusModule : IFeatureModule
             Descriptions = () => settings.Current.IsOn(MenusFeature.DifficultyDescriptions),
         };
         screens.Observe(difficulty);
-        screens.Observe(new SettingsFocus(library, menuSpeech, cleaner)
+        screens.Observe(new SettingsFocus(library, menuSpeech, cleaner, context.Time)
         {
             LearnRowIds = () => settings.Current.IsOn(MenusFeature.LearnedSettingValues),
             TestedRowIds = () => settings.Current.IsOn(MenusFeature.SettingsValues),

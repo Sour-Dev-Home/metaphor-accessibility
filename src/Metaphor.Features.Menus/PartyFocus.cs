@@ -103,8 +103,8 @@ public sealed class PartyFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// [NEEDS VERIFICATION] by ear that LB or RB has changed the bit by then (#1101).</summary>
     public const int RowSettleMilliseconds = 100;
 
-    /// <summary>The clock the settle is measured on; the process tick count when not given.</summary>
-    public Func<long> MillisecondsNow { get; init; } = () => Environment.TickCount64;
+    /// <summary>The clock the settle is measured on: the mod's clock (#1872).</summary>
+    public required Func<long> MillisecondsNow { get; init; }
 
     /// <summary>The protagonist's name as the player typed it, or null when it can't be read.</summary>
     public Func<string?>? ProtagonistName { get; init; }

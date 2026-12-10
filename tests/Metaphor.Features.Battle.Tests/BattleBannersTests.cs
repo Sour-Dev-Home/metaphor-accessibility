@@ -61,7 +61,7 @@ public sealed class BattleBannersTests
         var progress = new Progress { Speaking = true };
         var speech = new RecordingAnnouncer();
         using var policy = new SpeechPolicy(speech, progress, () => true, clock);
-        var actions = new ActionLines(policy, _ => "Enemy") { On = () => true };
+        var actions = new ActionLines(policy, _ => "Enemy", TimeProvider.System) { On = () => true };
         var heard = new BattleBanners(files, policy, new TextCleaner(TextCleanerRules.None), () => now);
         actions.Named("Myriad Shots");
         actions.Ended();

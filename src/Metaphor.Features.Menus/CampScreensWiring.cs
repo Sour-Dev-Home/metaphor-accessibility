@@ -63,6 +63,7 @@ internal static class CampScreensWiring
         // The quantity step's count and total on each press (#197), while tested.
         var shopQuantity = new ShopQuantitySpeech(context.Output(MenusFeature.ShopValues).Through(reader))
         {
+            Clock = context.Time,
             On = () => settings.Current.IsOn(MenusFeature.ShopMenu),
         };
         context.Provide<IShopQuantityObserver>(shopQuantity);
@@ -106,10 +107,10 @@ internal static class CampScreensWiring
         screens.Observe(questFocus);
         events.ObserveSerials(questFocus);
         // A new quest's start screen, by the fetches it opens with, while tested (#1766).
-        events.ObserveSerials(new QuestStartScreen(serials, menuSpeech, cleaner, () => Environment.TickCount64,
+        events.ObserveSerials(new QuestStartScreen(serials, menuSpeech, cleaner, context.Clock,
             () => settings.Current.IsOn(CampMenusFeature.QuestStart)));
         // A follower's rank-up splash, by the ability names and descriptions it fetches as it opens (#199).
-        events.ObserveSerials(new FollowerRankUpNotice(serials, menuSpeech, cleaner, () => Environment.TickCount64,
+        events.ObserveSerials(new FollowerRankUpNotice(serials, menuSpeech, cleaner, context.Clock,
             () => settings.Current.IsOn(CampMenusFeature.FollowerRankUp)));
         // The Followers list's rows by the follower and archetype names it fetched, and each follower's rank (#199).
         var followerFocus = new FollowerFocus(
@@ -221,6 +222,7 @@ internal static class CampScreensWiring
         StatusPage? statusPage = null;
         var partyFocus = new PartyFocus(serials, context.Output(CampMenusFeature.PartyMenu).Through(reader), cleaner)
         {
+            MillisecondsNow = context.Clock,
             ProtagonistName = Protagonist,
             PartySlots = context.BattleParty,
             DetailsOn = () => settings.Current.IsOn(CampMenusFeature.PartyMenu),

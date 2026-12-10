@@ -27,7 +27,7 @@ public sealed class SettingsSubScreensTests
     {
         var library = new MessageLibrary();
         screens.MenusRead(open: true);
-        screens.Observe(new SettingsFocus(library, announcer, new TextCleaner(TextCleanerRules.None))
+        screens.Observe(new SettingsFocus(library, announcer, new TextCleaner(TextCleanerRules.None), TimeProvider.System)
         {
             SubLists = () => subLists,
         });

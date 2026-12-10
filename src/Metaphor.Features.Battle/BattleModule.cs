@@ -36,7 +36,7 @@ public sealed class BattleModule : IFeatureModule
             SampledSounds.BattleFiles);
         // Party members named as the turn lines name them (#1449: "Hulkenberg weak", not "Fourth ally").
         var hitLines = new HitLines(
-            battleSpeech, TimeProvider.System, context.Names.Character,
+            battleSpeech, context.Time, context.Names.Character,
             outcomesOn: () => settings.Current.IsOn(BattleFeature.BattleOutcomes))
         {
             // Only with the hits on, which the action lines speak through, so no name or condition is held unsaid.
@@ -71,7 +71,7 @@ public sealed class BattleModule : IFeatureModule
         string? EnemyLabel(int serial) =>
             serials.InFile(serial, MessageSerials.EnemyNames) ? serials.FindBySerial(serial)?.Label : null;
         var affinities = new EnemyAffinities(
-            () => enemyTables.Tables, () => hitLines.Battle, () => Environment.TickCount64, EnemyLabel)
+            () => enemyTables.Tables, () => hitLines.Battle, context.Clock, EnemyLabel)
         {
             On = () => settings.Current.IsOn(BattleFeature.BattleAffinities),
             FoundOnly = () => settings.Current.IsOn(BattleFeature.BattleAffinitiesFoundOnly),
@@ -101,14 +101,14 @@ public sealed class BattleModule : IFeatureModule
         if (units is not null)
         {
             wearOffs = new WearOffLines(context.BattleParty, units, hitLines, context.BattleScene,
-                context.Output(BattleFeature.BattleWearOffs).Reader, TimeProvider.System)
+                context.Output(BattleFeature.BattleWearOffs).Reader, context.Time)
             {
                 On = () => settings.Current.IsOn(BattleFeature.BattleWearOffs),
                 Name = new ConditionNames(context.FilePositions).Name,
             };
             context.AddControls(settings.Input(BattleFeature.BattleWearOffs, wearOffs));
             var startStun = new BattleStartStun(
-                units, context.Output(BattleFeature.BattleStartStun).Reader, () => Environment.TickCount64);
+                units, context.Output(BattleFeature.BattleStartStun).Reader, context.Clock);
             var conditions = new NewConditions(
                 units, context.Output(BattleFeature.BattleConditions).Reader, hitLines.Label)
             {
@@ -146,7 +146,7 @@ public sealed class BattleModule : IFeatureModule
             {
                 On = () => settings.Current.IsOn(BattleFeature.BattleAutoBattle),
             },
-            new RetryLine(context.Output(BattleFeature.BattleRetry).Reader, () => Environment.TickCount64)
+            new RetryLine(context.Output(BattleFeature.BattleRetry).Reader, context.Clock)
             {
                 On = () => settings.Current.IsOn(BattleFeature.BattleRetry),
                 Log = log is null ? null : text => log.Requested("RetryLine", text),
@@ -155,7 +155,7 @@ public sealed class BattleModule : IFeatureModule
         // The banner's subject (#739), testing: a party member's or enemy's name serial, or a name's text.
         context.Provide(new BattleBanners(
             context.FilePositions, context.Output(BattleFeature.BattleBanners).Reader, context.Cleaner,
-            () => Environment.TickCount64)
+            context.Clock)
         {
             SerialName = serial =>
                 serials.InFile(serial, MessageSerials.CharacterNames) || serials.InFile(serial, MessageSerials.EnemyNames)
@@ -173,7 +173,7 @@ public sealed class BattleModule : IFeatureModule
             },
             Item = new ItemBanners(
                 id => context.Find<BattleItemNames>()?.NameOf(id), context.Output(BattleFeature.BattleItemBanners).Reader,
-                () => Environment.TickCount64).Used,
+                context.Clock).Used,
             Subject = affinities.Named,
             // The stun-skip banner's short line (#772), by the enemy's place among the hit lines' enemies.
             StunLine = serial => affinities.StunLine(serial, hitLines.AllEnemies()),
@@ -185,7 +185,7 @@ public sealed class BattleModule : IFeatureModule
         if (context.Find<IBattleTurnIcons>() is { } turnIcons)
         {
             turnLine = new TurnLine(turnIcons, context.BattleScene, context.Output(BattleFeature.BattleTurnLine).Reader,
-                TimeProvider.System)
+                context.Time)
             {
                 // Dev mode logs each icon change read, for #254's unsaid mid-turn gain.
                 Log = log is null ? null : text => log.Requested("BattleTurnIcons", text),
@@ -203,7 +203,7 @@ public sealed class BattleModule : IFeatureModule
             if (units is not null)
             {
                 var memberTurn = new MemberTurnLine(context.BattleParty, units, turnIcons, context.Names.Character,
-                    context.Output(BattleFeature.BattleMemberTurn).Reader, TimeProvider.System)
+                    context.Output(BattleFeature.BattleMemberTurn).Reader, context.Time)
                 {
                     Log = log is null ? null : text => log.Requested("BattleMemberTurn", text),
                     Name = new ConditionNames(context.FilePositions).Name,
@@ -223,7 +223,7 @@ public sealed class BattleModule : IFeatureModule
         var battleBindings = settings.Live(BattleBindings.From);
         // The status key acts only in a battle (#631); dev mode logs the scene each press read.
         var status = new BattleStatus(
-            context.BattleParty, hitLines, context.BattleScene, battleSpeech, battleBindings, TimeProvider.System)
+            context.BattleParty, hitLines, context.BattleScene, battleSpeech, battleBindings, context.Time)
         {
             // The L3 hold time (#941), read on each pad read so a changed file applies at once.
             HoldTime = () => BattleStatus.HoldLimit.From(settings.Current),
@@ -242,7 +242,8 @@ public sealed class BattleModule : IFeatureModule
         // hold or tap (#1739).
         var partyKeys = new PartySlotKeys(
             context.BattleParty, hitLines, context.BattleScene, battleSpeech, settings.Live(PartyKeyBindings.From),
-            battleBindings, () => settings.Current, new SettingsEditor(context.SettingsStore, settings).SetAll)
+            battleBindings, () => settings.Current, new SettingsEditor(context.SettingsStore, settings).SetAll,
+            context.Clock)
         {
             AilmentName = new ConditionNames(context.FilePositions).Name,
             // #1734, testing: the buff stages and turns before the ailments.
@@ -262,7 +263,7 @@ public sealed class BattleModule : IFeatureModule
         // The target cursor's enemy (#253), testing, which the keys start from.
         // The enemy it moves to is said (#253), testing, from the same reports: no other write to the game.
         var targetLine = new TargetLine(
-            hitLines, context.Output(BattleFeature.BattleTargetSpeech).Through(battleSpeech), TimeProvider.System)
+            hitLines, context.Output(BattleFeature.BattleTargetSpeech).Through(battleSpeech), context.Time)
         {
             On = () => settings.Current.IsOn(BattleFeature.BattleHits) &&
                 settings.Current.IsOn(BattleFeature.BattleEnemyList) &&
@@ -275,14 +276,14 @@ public sealed class BattleModule : IFeatureModule
         // Queued behind other speech, never cutting it, and replaced by a newer move while waiting; with the speech
         // policy on, the policy does the waiting, and a move cuts the target line before it (#1448).
         var waitingTarget = new WaitingLine(
-            context.Output(BattleFeature.BattleTargetSpeech).Reader, context.Stoppable.Progress, TimeProvider.System,
+            context.Output(BattleFeature.BattleTargetSpeech).Reader, context.SpeechProgress, context.Time,
             SpeechKind.Target)
         {
             PassOn = () => settings.Current.IsOn(SpeechPolicySetting.Policy),
         };
         var targeted = new TargetedEnemy(hitLines) { Then = targetLine };
         var targetNames = new TargetNames(
-            serials, context.Cleaner, context.BattleScene, waitingTarget, () => Environment.TickCount64)
+            serials, context.Cleaner, context.BattleScene, waitingTarget, context.Clock)
         {
             On = () => settings.Current.IsOn(BattleFeature.BattleTargetSpeech),
             Battle = () => hitLines.Battle,
@@ -340,7 +341,7 @@ public sealed class BattleModule : IFeatureModule
             BattleFeature.BattleHits, settings.Input(BattleFeature.BattleEnemyPad, enemyHp.Pad)));
         // The command wheel read aloud on F6, LB with D-pad Up (#252) and R3 held (#1094), testing, on top of the hits;
         // the R3 hold time read on each pad read.
-        var wheel = new CommandWheel(context.BattleScene, battleSpeech, battleBindings, TimeProvider.System)
+        var wheel = new CommandWheel(context.BattleScene, battleSpeech, battleBindings, context.Time)
         {
             HoldTime = () => CommandWheel.HoldLimit.From(settings.Current),
             MenuOpen = ShoulderTaps.MenuOpen(context.Screens, context.Cursors),
@@ -354,7 +355,7 @@ public sealed class BattleModule : IFeatureModule
                 BattleFeature.BattleCommandWheel,
                 new FirstBattleTip(
                     context.BattleScene, context.Tips, () => settings.Current,
-                    context.Output(BattleFeature.BattleCommandWheel).Now, TimeProvider.System))));
+                    context.Output(BattleFeature.BattleCommandWheel).Now, context.Time))));
         BattleListsWiring.Register(
             context, hitLines, costSource, costLoad, affinities, enemyTables, tableLoad, EnemyLabel);
         context.AddKeys(BattleKeys.All);

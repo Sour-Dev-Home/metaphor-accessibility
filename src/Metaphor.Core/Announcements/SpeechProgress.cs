@@ -13,6 +13,11 @@ public interface ISpeechProgress
     /// <summary>Counts every cut: a line said interrupting, a stop, and a change of backend. A line queued before a
     /// cut and not finished by it was cut off.</summary>
     long Cuts { get; }
+
+    /// <summary>Whether the backend's end of speech comes late, so a wait is capped by
+    /// <see cref="SpeakingEstimate"/> (#1699); read at each wait, so a change of backend counts. A recording writes it
+    /// as a read (#1872).</summary>
+    bool EstimatesEnd => SpeakingEstimate.Applies(this);
 }
 
 /// <summary>The speech progress of a speech layer that can't tell anything, such as the silent announcer.</summary>

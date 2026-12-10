@@ -15,7 +15,7 @@ public sealed class SpeakerNamesTests
     {
         var settings = ModSettings.Parse(file, SettingCatalogue.From([], [DialogueSettings.SpeakerNames]), _ => { });
         return new DialogueAnnouncer(
-            announcer, new TextCleaner(TextCleanerRules.None), new DialogueHistory(), () => voiced)
+            announcer, new TextCleaner(TextCleanerRules.None), new DialogueHistory(), TimeProvider.System, () => voiced)
         {
             SpeakerNames = () => (SpeakerNameLevel)DialogueSettings.SpeakerNames.From(settings),
         };
@@ -120,7 +120,7 @@ public sealed class SpeakerNamesTests
     {
         var history = new DialogueHistory();
         var dialogue = new DialogueAnnouncer(
-            announcer, new TextCleaner(TextCleanerRules.None), history, () => VoicedLinesMode.FullLine)
+            announcer, new TextCleaner(TextCleanerRules.None), history, TimeProvider.System, () => VoicedLinesMode.FullLine)
         {
             SpeakerNames = () => SpeakerNameLevel.UnvoicedOnly,
         };

@@ -25,7 +25,7 @@ public sealed class WindowCloseSpeechTests
         window = speech.Source();
         var history = new DialogueHistory();
         reader = new DialogueReader(speech);
-        dialogue = new DialogueAnnouncer(window.Through(reader), new TextCleaner(TextCleanerRules.None), history);
+        dialogue = new DialogueAnnouncer(window.Through(reader), new TextCleaner(TextCleanerRules.None), history, TimeProvider.System);
         controls = new DialogueControls(
             DialogueBindings.Default, history, reader, window.Through(speech), dialogue.EndConversation, window);
     }

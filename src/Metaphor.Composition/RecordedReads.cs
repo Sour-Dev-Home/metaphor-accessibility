@@ -12,7 +12,9 @@ namespace Metaphor.Composition;
 /// <summary>The hook layer's game reads with each value passing through a read boundary (#1872, ADR 0035): recording
 /// in dev mode, answering from a recording in a replay. Every member of every read interface is forwarded here, its
 /// defaults included, so a read can't slip past; <c>RecordedReadsTests</c> checks each is. The archive, the pad's
-/// motors, the clock and the background scheduler (#1871) aren't reads of game state and pass as they are.</summary>
+/// motors, the background scheduler (#1871) and the timers aren't reads of game state and pass as they are; each
+/// timer's firing is an event (<see cref="RecordedTimers"/>). The speech backend's state is read here too
+/// (#1872).</summary>
 public static class RecordedReads
 {
     /// <summary><paramref name="reads"/> with every read through <paramref name="boundary"/>. Each typed name read is
@@ -52,6 +54,7 @@ public static class RecordedReads
                 b.Read("CalendarEventLabels", RecordJson.Args(month, day), () => reads.CalendarEventLabels(month, day)),
             KeyName = key => b.Read("KeyName", RecordJson.Args(key), () => reads.KeyName(key)),
             Clock = () => b.Read(ClockRead, null, reads.Clock),
+            Speech = reads.Speech is { } speech ? new Progress(speech, b) : null,
         };
     }
 
@@ -100,6 +103,18 @@ public static class RecordedReads
             at += 4;
         }
         return standIn;
+    }
+
+    // The speech backend's state (#1872): the policy holds a queued line while it says speaking, and drops it on an
+    // interrupt, so a replay without a backend must hear what the game's said.
+    private sealed class Progress(Core.Announcements.ISpeechProgress inner, IReadBoundary b)
+        : Core.Announcements.ISpeechProgress
+    {
+        public long Cuts => b.Read("Speech.Cuts", null, () => inner.Cuts);
+
+        public bool EstimatesEnd => b.Read("Speech.EstimatesEnd", null, () => inner.EstimatesEnd);
+
+        public bool? IsSpeaking() => b.Read("Speech.IsSpeaking", null, inner.IsSpeaking);
     }
 
     private sealed class Names(IGameNameMemory inner, IReadBoundary b, Action<string?> typedName) : IGameNameMemory
