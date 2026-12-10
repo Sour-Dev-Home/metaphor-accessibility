@@ -207,6 +207,23 @@ public sealed class NameEntrySpeechTests
         Assert.Equal(NameEntrySpeech.NeutralConfirmHint, cleared.KeyboardConfirmHint());
     }
 
+    // #1506: on a pad the hint names the buttons the two actions are bound to now; Y and Menu by default.
+    [Fact]
+    public void TheConfirmStepsPadButtonsAreTheBoundOnes()
+    {
+        NameEntrySpeech With(Dictionary<int, ActionBinding>? live) =>
+            new(new MessageLibrary(), announcer, new TextCleaner(TextCleanerRules.None), () => now)
+            {
+                KeyNames = new BoundKeys(() => live, _ => null),
+            };
+        var swapped = new Dictionary<int, ActionBinding> { [11] = new(0x8000, 0, 0x46), [6] = new(0x0800, 0, 0x09) };
+        var cleared = new Dictionary<int, ActionBinding> { [11] = new(0, 0, 0x46), [6] = new(0x0008, 0, 0x09) };
+
+        Assert.Equal("Y to change the name, Menu to confirm.", With(null).PadConfirmHint());
+        Assert.Equal("X to change the name, RB to confirm.", With(swapped).PadConfirmHint());
+        Assert.Equal(NameEntrySpeech.NeutralConfirmHint, With(cleared).PadConfirmHint());
+    }
+
     private static Dictionary<int, ActionBinding> Live(params (int Action, int Key)[] keys) =>
         keys.ToDictionary(pair => pair.Action, pair => new ActionBinding(0, 0, pair.Key));
 

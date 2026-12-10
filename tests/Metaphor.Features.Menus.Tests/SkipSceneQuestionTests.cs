@@ -145,6 +145,37 @@ public sealed class SkipSceneQuestionTests
     }
 
     [Fact]
+    public void ThePadsButtonsAreTheOnesConfirmAndCancelAreBoundTo()
+    {
+        // #1506 by ear on main 975bd96f: Confirm and Cancel swapped on the pad still said "A to skip, B to keep watching".
+        glyphDevice = 0;
+        var live = new Dictionary<int, ActionBinding> { [4] = new(0x2000, 1, 0x20), [5] = new(A, 1, 0x43) };
+        var question = new SkipSceneQuestion(announcer, new LastInputDevice(() => glyphDevice), () => now, () => on)
+        {
+            KeyNames = new BoundKeys(() => live, _ => null),
+        };
+
+        question.Opened();
+
+        Assert.Equal("Skip scene? B to skip, A to keep watching.", Assert.Single(announcer.Said).Text);
+    }
+
+    [Fact]
+    public void ClearedPadButtonsSayTheirActions()
+    {
+        glyphDevice = 0;
+        var live = new Dictionary<int, ActionBinding> { [4] = new(0, 1, 0x20), [5] = new(0, 1, 0x43) };
+        var question = new SkipSceneQuestion(announcer, new LastInputDevice(() => glyphDevice), () => now, () => on)
+        {
+            KeyNames = new BoundKeys(() => live, _ => null),
+        };
+
+        question.Opened();
+
+        Assert.Equal("Skip scene? Confirm to skip, back to keep watching.", Assert.Single(announcer.Said).Text);
+    }
+
+    [Fact]
     public void BeforeAnyPressTheQuestionNamesNoDevice()
     {
         // #1508: a fixed Button Display (1) names no device, and nothing has been pressed.

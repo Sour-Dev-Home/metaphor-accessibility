@@ -117,7 +117,7 @@ public sealed class NameEntryKeyboardTests
         Press(A);
 
         Assert.Equal(['\b', '\b', 'W', 'i', 'l', 'l', '\r'], posted);
-        Assert.Equal(new Announcement("Will. " + NameEntrySpeech.PadConfirmHint, Interrupt: true, Private: true),
+        Assert.Equal(new Announcement("Will. " + screen.PadConfirmHint(), Interrupt: true, Private: true),
             announcer.Said[^1]);
     }
 
@@ -288,7 +288,7 @@ public sealed class NameEntryKeyboardTests
         Press(A);
 
         Assert.Equal(['\b', '\b', 'A', 'l', 'e', 'x', '\r'], posted);
-        Assert.Equal(new Announcement("Alex. " + NameEntrySpeech.PadConfirmHint, Interrupt: true, Private: true),
+        Assert.Equal(new Announcement("Alex. " + screen.PadConfirmHint(), Interrupt: true, Private: true),
             announcer.Said[^1]);
         Assert.Equal(B, Press(B));
     }
@@ -304,9 +304,23 @@ public sealed class NameEntryKeyboardTests
         keyboard.Pad(0, 0, made: true);
 
         Assert.Equal(['\r'], posted);
-        // #1566: the confirm step's hints, both buttons the screen draws.
+        // #1566: the confirm step's hints, both buttons the screen draws, as bound now (#1506).
         Assert.Equal("Y to change the name, Menu to confirm.", Last);
         Assert.Equal(Start, Press(Start));
+    }
+
+    [Fact]
+    public void FinishingSaysTheScreensHintForTheButtonsBoundNow()
+    {
+        // #1506: the hint comes from the screen, which reads the live pad bindings.
+        Open();
+        screen.Text = "Wil";
+        screen.Hint = "X to change the name, RB to confirm.";
+
+        keyboard.Pad(0, Start, made: true);
+        keyboard.Pad(0, 0, made: true);
+
+        Assert.Equal("X to change the name, RB to confirm.", Last);
     }
 
     [Fact]
@@ -422,5 +436,9 @@ public sealed class NameEntryKeyboardTests
         public string? LastName() => Text.Length == 0 ? null : Text;
 
         public string? ReadBack() => Text.Length == 0 ? NameEntrySpeech.EmptyName : Text;
+
+        public string Hint { get; set; } = "Y to change the name, Menu to confirm.";
+
+        public string PadConfirmHint() => Hint;
     }
 }

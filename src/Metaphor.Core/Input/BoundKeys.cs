@@ -185,6 +185,12 @@ public sealed class BoundKeys
         return mask > 0 ? mask & 0xFFFF : 0;
     }
 
+    /// <summary>The words for <paramref name="action"/>'s pad button now (#1506): the live map's pad mask, which the
+    /// game's press test reads before the key (docs/findings/pad-confirm-cancel-bindings-static.md), else the default
+    /// button's; <see cref="KeyWords.Unassigned"/> when cleared or on a stick.</summary>
+    public string PadName(GameAction action) =>
+        BindingNames.SpokenButtons(Pad(action)) ?? KeyWords.Unassigned;
+
     /// <summary>The words for <paramref name="action"/>'s key now.</summary>
     public string Name(GameAction action)
     {
