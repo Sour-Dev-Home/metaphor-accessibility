@@ -1,6 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using System.Numerics;
 using Metaphor.Core.Announcements;
 using Metaphor.Core.Input;
 using Metaphor.Core.Settings;
@@ -52,28 +49,17 @@ public sealed class MapCursor : IInputControls, IStickControls
         [(KeyUp, 0), (KeyLeft, Math.PI / 2), (KeyRight, -Math.PI / 2), (KeyDown, Math.PI)];
 
     private readonly Lock gate = new();
-    private readonly IFieldReads field;
-    private readonly IAnnouncer announcer;
+    private readonly CursorActions actions;
     private readonly Func<bool> on;
     private readonly Func<CursorBindings> keys;
     private readonly Func<FieldBindings> fieldKeys;
-    private readonly MapBookmarks bookmarks;
-    private readonly Func<int, NavEdges?> edges;
-    private readonly Func<int?, float, IReadOnlyList<(float X, float Z, bool Objective)>> marks;
-    private readonly Func<BeaconTarget, bool> guide;
-    private readonly NamesTable? names;
     private readonly Func<CursorOptions> options;
     private readonly Func<WalkBindings>? walkKeys;
-    private readonly Func<bool> walking;
     private readonly Dictionary<int, int> swallowedButtons = [];
     private int swallowedKey;
-    private readonly FreeRoamGate roam;
     private readonly HashSet<int> keysDown = [];
     private readonly Dictionary<int, int> padDown = [];
     private readonly Dictionary<int, int?> stickSaid = [];
-    private Spot? spot;
-    private int source;
-    private int jump = -1;
 
     /// <summary>A cursor over what <paramref name="field"/> reads, speaking through <paramref name="announcer"/> while
     /// <paramref name="on"/>, on <paramref name="keys"/> and the field's <paramref name="fieldKeys"/>, keeping
@@ -92,7 +78,6 @@ public sealed class MapCursor : IInputControls, IStickControls
     {
         this.options = options ?? (() => CursorOptions.Off);
         this.walkKeys = walkKeys;
-        this.walking = walking ?? (() => false);
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(on);
@@ -102,46 +87,20 @@ public sealed class MapCursor : IInputControls, IStickControls
         ArgumentNullException.ThrowIfNull(edges);
         ArgumentNullException.ThrowIfNull(marks);
         ArgumentNullException.ThrowIfNull(guide);
-        this.field = field;
-        this.announcer = announcer;
         this.on = on;
         this.keys = keys;
         this.fieldKeys = fieldKeys;
-        this.bookmarks = bookmarks;
-        this.edges = edges;
-        this.marks = marks;
-        this.guide = guide;
-        this.names = names;
-        roam = new FreeRoamGate(field);
-    }
-
-    private enum Act
-    {
-        Start,
-        Bookmark,
-        Next,
-        Previous,
-        Guide,
-        Walk,
+        var roam = new FreeRoamGate(field);
+        actions = new CursorActions(
+            new CursorWorld(field, bookmarks, edges, marks, names, this.options),
+            text => announcer.Announce(new Announcement(text, Interrupt: true)), on, () => roam.Open(), guide,
+            walking ?? (() => false));
     }
 
     /// <summary>Where the sounds are heard from (#1028): the player's pose moved to the cursor's spot while it is out and
     /// <see cref="CursorOptions.Listener"/> is on, keeping the player's facing and the camera; null otherwise, for the
     /// player's own.</summary>
-    public FieldPose? Listener()
-    {
-        Spot? at;
-        lock (gate)
-        {
-            at = spot;
-        }
-        if (at is not { } here || !on() || !options().Listener || field.ReadPose() is not { } pose ||
-            field.MapId() != here.Map)
-        {
-            return null;
-        }
-        return pose with { X = here.X, Y = here.Y, Z = here.Z };
-    }
+    public FieldPose? Listener() => actions.Listener();
 
     /// <summary>Takes one read of the keys: with the cursor key held in free roam, acts on the arrows and the cursor's
     /// keys and hides them from the game; otherwise hands them on.</summary>
@@ -166,15 +125,15 @@ public sealed class MapCursor : IInputControls, IStickControls
             pressed.AddRange(keys.Where(key => !keysDown.Contains(key)));
             keysDown.Clear();
             keysDown.UnionWith(keys);
-            var active = spot is not null && source == KeyboardSource;
+            var active = actions.IsOutFrom(KeyboardSource);
             if (!held && active)
             {
-                spot = null;
+                actions.Hide();
             }
             starting = held && !active && pressed.Contains(k.CursorKey);
             mine = held && (active || starting);
         }
-        if (starting && !Begin(KeyboardSource))
+        if (starting && !actions.Begin(KeyboardSource))
         {
             return keys;
         }
@@ -186,10 +145,10 @@ public sealed class MapCursor : IInputControls, IStickControls
         {
             if (Arrows.FirstOrDefault(arrow => arrow.Key == key) is { Key: not 0 } arrow)
             {
-                Move(arrow.Bearing);
+                actions.Move(arrow.Bearing);
             }
             else if (Of(key, k.BookmarkKey, f.NextKey, f.PreviousKey, f.GuideKey, WalkBinding(w => w.WalkKey)) is { } act &&
-                !Do(act) && act == Act.Walk)
+                !actions.Do(act) && act == CursorAct.Walk)
             {
                 lock (gate)
                 {
@@ -241,10 +200,10 @@ public sealed class MapCursor : IInputControls, IStickControls
             padDown.TryGetValue(pad, out var before);
             padDown[pad] = buttons;
             pressed = buttons & ~before;
-            active = spot is not null && source == pad;
+            active = actions.IsOutFrom(pad);
             if (active && (f.HoldButtons == 0 || (buttons & f.HoldButtons) != f.HoldButtons))
             {
-                spot = null;
+                actions.Hide();
                 stickSaid.Remove(pad);
                 return buttons;
             }
@@ -253,10 +212,11 @@ public sealed class MapCursor : IInputControls, IStickControls
         {
             return buttons;
         }
-        (int Button, Act Act)[] chords =
+        (int Button, CursorAct Act)[] chords =
         [
-            (k.BookmarkButton, Act.Bookmark), (f.NextButton, Act.Next), (f.PreviousButton, Act.Previous),
-            (f.GuideButton, Act.Guide), (WalkBinding(w => w.WalkButton), Act.Walk),
+            (k.BookmarkButton, CursorAct.Bookmark), (f.NextButton, CursorAct.Next),
+            (f.PreviousButton, CursorAct.Previous), (f.GuideButton, CursorAct.Guide),
+            (WalkBinding(w => w.WalkButton), CursorAct.Walk),
         ];
         var hidden = 0;
         foreach (var (button, act) in chords)
@@ -266,8 +226,8 @@ public sealed class MapCursor : IInputControls, IStickControls
                 continue;
             }
             // The walk chord goes on to auto-walk, which then walks toward the beacon this starts.
-            hidden |= act == Act.Walk ? 0 : button;
-            if ((pressed & button) == button && !Do(act) && act == Act.Walk)
+            hidden |= act == CursorAct.Walk ? 0 : button;
+            if ((pressed & button) == button && !actions.Do(act) && act == CursorAct.Walk)
             {
                 lock (gate)
                 {
@@ -299,7 +259,7 @@ public sealed class MapCursor : IInputControls, IStickControls
         bool active;
         lock (gate)
         {
-            active = spot is not null && source == pad;
+            active = actions.IsOutFrom(pad);
             stickSaid.TryGetValue(pad, out var before);
             if (length >= StickScan.PushThreshold)
             {
@@ -317,250 +277,24 @@ public sealed class MapCursor : IInputControls, IStickControls
                 stickSaid.Remove(pad);
             }
         }
-        if (move is { } way && (active || Begin(pad)))
+        if (move is { } way && (active || actions.Begin(pad)))
         {
-            Move(way * Math.PI / 2);
+            actions.Move(way * Math.PI / 2);
             active = true;
         }
         return active ? sticks.RightAtRest() : sticks;
     }
 
-    private static Act? Of(int key, int bookmark, int next, int previous, int guideKey, int walk) =>
+    private static CursorAct? Of(int key, int bookmark, int next, int previous, int guideKey, int walk) =>
         key == 0 ? null
-        : key == bookmark ? Act.Bookmark
-        : key == next ? Act.Next
-        : key == previous ? Act.Previous
-        : key == guideKey ? Act.Guide
-        : key == walk ? Act.Walk
+        : key == bookmark ? CursorAct.Bookmark
+        : key == next ? CursorAct.Next
+        : key == previous ? CursorAct.Previous
+        : key == guideKey ? CursorAct.Guide
+        : key == walk ? CursorAct.Walk
         : null;
 
     // Auto-walk's key or button while CursorOptions.Walk is on, else 0 for none.
     private int WalkBinding(Func<WalkBindings, int> of) =>
         walkKeys is not null && options().Walk ? of(walkKeys()) : 0;
-
-    // Puts the cursor on the player for source, saying so; false, saying nothing, when it can't be out.
-    private bool Begin(int from)
-    {
-        if (!on() || !roam.Open())
-        {
-            return false;
-        }
-        if (field.ReadPose() is not { } pose || field.MapId() is not { } map)
-        {
-            Say("Can't read the field");
-            return false;
-        }
-        lock (gate)
-        {
-            spot = new Spot(map, pose.X, pose.Y, pose.Z);
-            source = from;
-            jump = -1;
-        }
-        Say(options().NorthUp ? "Map cursor, north up" : "Map cursor");
-        return true;
-    }
-
-    [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
-    private void Move(double bearing)
-    {
-        try
-        {
-            if (field.ReadPose() is not { } pose)
-            {
-                return;
-            }
-            var now = options();
-            // North up (#1028): the bearing is on the map's own axes, north +Z and west +X (Nearby.Compass).
-            var heading = now.NorthUp ? bearing : CameraFrame.Ahead(pose) + bearing;
-            Spot moved;
-            bool walled;
-            lock (gate)
-            {
-                if (spot is not { } at)
-                {
-                    return;
-                }
-                var distance = Reach(at, heading, now.Walls, out walled);
-                // Kept to a hundredth of a unit, so a move and its way back land where they started.
-                moved = at with
-                {
-                    X = (float)Math.Round(at.X + (Math.Sin(heading) * distance), 2),
-                    Z = (float)Math.Round(at.Z + (Math.Cos(heading) * distance), 2),
-                };
-                spot = moved;
-            }
-            Say(walled ? "Wall. " + Describe(moved, pose) : Describe(moved, pose));
-        }
-        catch (Exception)
-        {
-        }
-    }
-
-    // How far a move from at along heading goes: MoveSteps, or with walls on, to WallMargin short of the walking map's
-    // wall when that is nearer (walled). Off the walking map, or before it loads, nothing stops it.
-    private double Reach(Spot at, double heading, bool walls, out bool walled)
-    {
-        var full = MoveSteps * Nearby.UnitsPerStep;
-        walled = false;
-        if (!walls || edges(at.Map) is not { } map)
-        {
-            return full;
-        }
-        var way = new Vector2((float)Math.Sin(heading), (float)Math.Cos(heading));
-        if (map.Distance(new Vector3(at.X, at.Y, at.Z), way, (float)full) is not { } wall || wall >= full)
-        {
-            return full;
-        }
-        walled = true;
-        return Math.Max(0, wall - WallMargin);
-    }
-
-    // Does act; true only for a walk that should go on to auto-walk: the beacon started and no walk goes already.
-    [SuppressMessage("Design", "CA1031", Justification = "A failed read must never reach the game; it says nothing.")]
-    private bool Do(Act act)
-    {
-        Spot? at;
-        lock (gate)
-        {
-            at = spot;
-        }
-        if (at is not { } here)
-        {
-            return false;
-        }
-        try
-        {
-            switch (act)
-            {
-                case Act.Bookmark:
-                    Say(bookmarks.Add(here.Map, here.X, here.Y, here.Z) is { } mark
-                        ? string.Create(CultureInfo.InvariantCulture, $"Bookmark {mark.Number} saved")
-                        : "Bookmarks full on this map");
-                    break;
-                case Act.Next or Act.Previous:
-                    Jump(here.Map, act == Act.Next ? 1 : -1);
-                    break;
-                case Act.Guide:
-                    Guide(here);
-                    break;
-                case Act.Walk:
-                    return Guide(here) && !walking();
-            }
-        }
-        catch (Exception)
-        {
-        }
-        return false;
-    }
-
-    private void Jump(int map, int by)
-    {
-        var marked = bookmarks.On(map);
-        if (marked.Count == 0)
-        {
-            Say("No bookmarks on this map");
-            return;
-        }
-        Spot moved;
-        int at;
-        lock (gate)
-        {
-            at = jump < 0 ? (by > 0 ? 0 : marked.Count - 1) : (((jump + by) % marked.Count) + marked.Count) % marked.Count;
-            jump = at;
-            var mark = marked[at];
-            moved = new Spot(map, mark.X, mark.Y, mark.Z);
-            spot = moved;
-        }
-        if (field.ReadPose() is { } pose)
-        {
-            Say(string.Create(CultureInfo.InvariantCulture,
-                $"Bookmark {marked[at].Number} of {marked.Count}, {Describe(moved, pose)}"));
-        }
-    }
-
-    // Starts the beacon toward here; false, saying why, when it doesn't.
-    private bool Guide(Spot here)
-    {
-        if (field.ReadPose() is not { } pose)
-        {
-            Say("Can't read the field");
-            return false;
-        }
-        if (Ground(pose.X, pose.Z, here.X, here.Z) < Nearby.UnitsPerStep / 2)
-        {
-            Say("The cursor is at you");
-            return false;
-        }
-        var name = BookmarkAt(here) is { } mark
-            ? string.Create(CultureInfo.InvariantCulture, $"bookmark {mark.Number}")
-            : "the map cursor";
-        if (!guide(new BeaconTarget(new FieldUnit(FieldKind.Person, here.X, here.Y, here.Z, name), null)))
-        {
-            Say("Guidance is off");
-            return false;
-        }
-        return true;
-    }
-
-    private MapBookmark? BookmarkAt(Spot here) => bookmarks.On(here.Map)
-        .Where(mark => Ground(mark.X, mark.Z, here.X, here.Z) <= BookmarkSteps * Nearby.UnitsPerStep)
-        .MinBy(mark => Ground(mark.X, mark.Z, here.X, here.Z));
-
-    // "Bookmark 2, Objective marker, Door, open, 10 steps ahead-left": what lies at the cursor, then where it is.
-    private string Describe(Spot here, FieldPose pose)
-    {
-        var parts = new List<string>();
-        if (BookmarkAt(here) is { } mark)
-        {
-            parts.Add(string.Create(CultureInfo.InvariantCulture, $"Bookmark {mark.Number}"));
-        }
-        var there = ThereSteps * Nearby.UnitsPerStep;
-        var icon = marks(here.Map, here.Y)
-            .Where(point => Ground(point.X, point.Z, here.X, here.Z) <= there)
-            .OrderBy(point => Ground(point.X, point.Z, here.X, here.Z))
-            .Select(point => (Found: true, point.Objective))
-            .FirstOrDefault();
-        if (icon.Found)
-        {
-            parts.Add(icon.Objective ? "Objective marker" : "Map icon");
-        }
-        var view = field.Read() is { } read ? names?.Apply(read) ?? read : null;
-        if (view?.Units.Where(unit => Ground(unit.X, unit.Z, here.X, here.Z) <= there)
-                .MinBy(unit => Ground(unit.X, unit.Z, here.X, here.Z)) is { } unit)
-        {
-            parts.Add(unit.Name ?? Nearby.KindWord(unit.Says));
-        }
-        if (edges(here.Map)?.Open is { } open)
-        {
-            parts.Add(open(new Vector3(here.X, here.Y, here.Z)) ? "open" : "wall");
-        }
-        var distance = Ground(pose.X, pose.Z, here.X, here.Z);
-        if (distance < Nearby.UnitsPerStep / 2)
-        {
-            parts.Add("at you");
-        }
-        else
-        {
-            var steps = Nearby.Steps(distance);
-            // North up, a compass point on the map's axes: headings are atan2(x, z) (FieldView.Heading).
-            var direction = options().NorthUp
-                ? Nearby.Compass(Math.Atan2(here.X - pose.X, here.Z - pose.Z))
-                : Nearby.Direction(CameraFrame.Bearing(pose, here.X, here.Z));
-            parts.Add(string.Create(CultureInfo.InvariantCulture,
-                $"{steps} {(steps == 1 ? "step" : "steps")} {direction}"));
-        }
-        var line = string.Join(", ", parts);
-        return char.ToUpperInvariant(line[0]) + line[1..];
-    }
-
-    private void Say(string text) => announcer.Announce(new Announcement(text, Interrupt: true));
-
-    private static double Ground(double ax, double az, double bx, double bz)
-    {
-        var dx = ax - bx;
-        var dz = az - bz;
-        return Math.Sqrt((dx * dx) + (dz * dz));
-    }
-
-    private readonly record struct Spot(int Map, float X, float Y, float Z);
 }
