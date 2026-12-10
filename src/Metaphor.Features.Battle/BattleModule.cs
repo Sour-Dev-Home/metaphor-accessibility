@@ -93,10 +93,20 @@ public sealed class BattleModule : IFeatureModule
         }
         IBattleEnemyObserver[] EnemyObservers(params IBattleEnemyObserver[] first) =>
             encounter is null ? first : [.. first, encounter];
+        // #164, testing: a buff or ailment wearing off, who and what from the unit records, in place of its banner; it
+        // hears the hits so a hit's own loss isn't taken for one.
+        WearOffLines? wearOffs = null;
         // The enemies stunned as a battle starts (#772, #626), testing, from the same list; and a condition a hit gives
         // (#164), testing, labelled as the hit lines label it.
         if (units is not null)
         {
+            wearOffs = new WearOffLines(context.BattleParty, units, hitLines, context.BattleScene,
+                context.Output(BattleFeature.BattleWearOffs).Reader, TimeProvider.System)
+            {
+                On = () => settings.Current.IsOn(BattleFeature.BattleWearOffs),
+                Name = new ConditionNames(context.FilePositions).Name,
+            };
+            context.AddControls(settings.Input(BattleFeature.BattleWearOffs, wearOffs));
             var startStun = new BattleStartStun(
                 units, context.Output(BattleFeature.BattleStartStun).Reader, () => Environment.TickCount64);
             var conditions = new NewConditions(
@@ -110,7 +120,7 @@ public sealed class BattleModule : IFeatureModule
             context.Layouts.Observe(startStun);
             context.Provide<IBattleEnemyObserver>(new BattleEnemyFanOut(EnemyObservers(hitLines, startStun, conditions)));
             // The hit lines hear each hit first, so a new battle's number is in place when the others hear it.
-            context.Provide<IBattleHitObserver>(new BattleHitFanOut(hitLines, affinities, conditions));
+            context.Provide<IBattleHitObserver>(new BattleHitFanOut(hitLines, affinities, conditions, wearOffs));
         }
         else
         {
@@ -167,6 +177,7 @@ public sealed class BattleModule : IFeatureModule
             Subject = affinities.Named,
             // The stun-skip banner's short line (#772), by the enemy's place among the hit lines' enemies.
             StunLine = serial => affinities.StunLine(serial, hitLines.AllEnemies()),
+            WearOff = (label, said) => wearOffs?.Banner(label, said) == true,
         });
         // The turn line (#252), polled on each input read from the game data's turn icons, and the ambushed start
         // (#626) and the battle's end (#166) from the layouts' animations, each its own testing setting.

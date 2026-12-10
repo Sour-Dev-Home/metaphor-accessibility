@@ -45,3 +45,4 @@ speech.battleSynthesis | Synthesis list | on | done
 speech.battleTargetSpeech | Target cursor | on | done
 speech.battleTurnGains | Turn gains | on | done
 speech.battleTurnLine | Turn line | on | done
+speech.battleWearOffs | Wearing off | off | testing

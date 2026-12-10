@@ -249,6 +249,27 @@ public sealed class BattleModuleWiringTests
         Assert.Contains(expected, announcer.Said.Select(said => said.Text));
     }
 
+    // #164: the module hands the banners' wear-off lines to WearOffLines, so with battleWearOffs on the game's nameless
+    // "Attack returned to normal!" is left to the burst's line, and with it off the banner says it as before.
+    [Theory]
+    [InlineData(true, null)]
+    [InlineData(false, "Test returned to normal!")]
+    public void AWearOffBannerIsTakenWithTheSettingOn(bool on, string? expected)
+    {
+        var announcer = new RecordingAnnouncer();
+        var composed = ModCompositionTests.Compose(
+            announcer, units: new NoUnits(),
+            settingsFile: "{\"speech\":{\"battleWearOffs\":" + (on ? "true" : "false") + "}}");
+        // The build's shape is 259 messages; position 63 is the attack's end (WearOffLines.BuffLabels).
+        var entries = Enumerable.Range(0, 259).Select(at => at == 63
+            ? "@jyokyo_helpText_RESET_ATK\n{\nTest returned to normal!\n<WAIT>\n}"
+            : $"@jyokyo_helpText_T{at}\n{{\nTest {at}\n<WAIT>\n}}");
+        composed.Events.Compiled(new MessageFileCompiled(
+            "EN/" + BattleBanners.SituationFile, 259, string.Join("\n\n", entries)));
+
+        Assert.Equal(expected, composed.Context.Find<BattleBanners>()!.Shown(BattleBanners.SituationKind, 63));
+    }
+
     // One enemy record with condition bit 0 and its defence down a stage for 2 turns.
     private sealed class PoisonedEnemy : IBattleUnits
     {
