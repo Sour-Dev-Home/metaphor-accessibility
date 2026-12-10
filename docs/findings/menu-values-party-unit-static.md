@@ -33,7 +33,7 @@ unit getter `0x3b0eb0`. So unit 1 is `base+0x2ca7fc0`.
 | Mag | `G+0x233fc`, `int` (`base+0x2cc9aec`) | High |
 | Skill cost, kind | skill table `[base+0x2dff9a0] + id × 0x30`: `+0x5` kind, `+0x6` percent, `+0x8` flat | High in code |
 | Skill list | `base+0x2ed0310 + id × 0x58`, 22 `int`s | Medium |
-| Skill usable | cost against current HP or MP; table `+0x2` per the template | Medium |
+| Skill usable | cost against current HP or MP; table `+0x2` bit 0, read by the list's row check ([#159 note](skill-usable-outside-battle-static.md)) | High in code |
 | Item focused | camp Item scene (key 2) `+0x90` | Medium |
 | Item usable per target | the item's skill's target fields, and the target's HP and conditions | Low |
 | Equipped item per slot | unit `+0x1628 + slot × 4`, 5 `int`s | High |

@@ -110,6 +110,33 @@ public sealed class SkillCostsTests
         Assert.Null(costs.TargetsAll(Hash("SkillName_Unknown")));
     }
 
+    // #159: +0x2 bit 0 is "usable outside battle", the bit the camp Skill list's row check 0xf31f80 reads
+    // (docs/findings/skill-usable-outside-battle-static.md). A shared name takes its records with a cost, as the cost
+    // does; records that still disagree, or none, are unknown.
+    [Fact]
+    public void ASkillsUsableInByteSaysWhetherItCanBeUsedOutsideBattle()
+    {
+        var table = Costs((SkillCost.Mp, 0, 4, 0), (SkillCost.Mp, 0, 3, 0), (SkillCost.Mp, 0, 5, 0), (0, 0, 0, 0),
+            (SkillCost.Mp, 0, 6, 0), (SkillCost.Mp, 0, 7, 0));
+        byte[] usableIn = [0x2, 0x3, 0x3, 0x2, 0x1, 0x2];
+        for (var id = 0; id < usableIn.Length; id++)
+        {
+            table[id * SkillCosts.CostRecordSize + 0x2] = usableIn[id];
+        }
+        var costs = SkillCosts.Parse(
+            Skills("SkillName_Spark_01", "SkillName_Mend_01", "SkillName_Mend_02", "SkillName_Mend_02",
+                "SkillName_Pair_01", "SkillName_Pair_01", "SkillName_Past_01"),
+            table);
+
+        Assert.False(costs!.UsableOutsideBattle(Hash("SkillName_Spark_01")));
+        Assert.True(costs.UsableOutsideBattle(Hash("SkillName_Mend_01").ToLowerInvariant()));
+        // The free enemy copy's 0x2 loses to the player's record with a cost.
+        Assert.True(costs.UsableOutsideBattle(Hash("SkillName_Mend_02")));
+        Assert.Null(costs.UsableOutsideBattle(Hash("SkillName_Pair_01")));
+        Assert.Null(costs.UsableOutsideBattle(Hash("SkillName_Past_01")));
+        Assert.Null(costs.UsableOutsideBattle(Hash("SkillName_Unknown")));
+    }
+
     // #954: a move banner names its skill by id, and the record's name hash finds the name.
     [Fact]
     public void EachSkillIdGivesItsNameLabelsHash()

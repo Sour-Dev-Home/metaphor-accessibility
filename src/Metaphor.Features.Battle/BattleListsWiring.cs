@@ -35,6 +35,10 @@ internal static class BattleListsWiring
         additions?.AddNeeds(serial => serials.FindBySerial(serial)?.Label is { } label
             ? costSource.NeedsOf(MessageLibrary.LabelHash(label))
             : []);
+        // Whether a skill can be used outside battle (#159), from the same tables; the camp Skill list says "battle only".
+        additions?.AddUsableOutsideBattle(serial => serials.FindBySerial(serial)?.Label is { } label
+            ? costSource.UsableOutsideBattle(MessageLibrary.LabelHash(label))
+            : null);
         // The Weak tag needs both tables: the skill's element and the target's affinities.
         var weakTag = new SkillWeakTag(
             enemyLabel, context.BattleScene.InBattle, () => hitLines.Battle, () => enemyTables.Tables, affinities,
