@@ -1,4 +1,5 @@
 using System.Globalization;
+using Metaphor.Core.Battle;
 
 namespace Metaphor.Features.Battle;
 
@@ -33,6 +34,23 @@ public static class ResultsLine
             1 => "Gained " + parts[0],
             _ => "Gained " + string.Join(", ", parts[..^1]) + " and " + parts[^1],
         };
+    }
+
+    // The fill sets the item rows after the number lines, so the spoils come after the numbers' line; that the screen
+    // shows them in that order is [NEEDS VERIFICATION] by ear (docs/findings/battle-results-screen-spoils-static.md).
+    /// <summary>The numbers' line followed by the spoils' line, whichever of them there is.</summary>
+    public static string WithSpoils(string numbers, string? spoils) =>
+        spoils is null ? numbers : numbers.Length == 0 ? spoils : numbers + ". " + spoils;
+
+    /// <summary>The dev-mode log line for a filled results screen: its numbers and spoils, whether "Victory" came
+    /// before it and whether its line is <paramref name="said"/> ("no", "again" or "yes").</summary>
+    public static string ScreenLog(BattleResultNumbers numbers, IReadOnlyList<BattleSpoil> spoils, bool afterVictory,
+        string said)
+    {
+        var ids = string.Join(',', spoils.Select(spoil =>
+            string.Create(CultureInfo.InvariantCulture, $"0x{spoil.ItemId:x}x{spoil.Count}")));
+        return string.Create(CultureInfo.InvariantCulture,
+            $"results screen exp={numbers.Exp} archetypeExp={numbers.ArchetypeExp} money={numbers.Money} mag={numbers.Mag} spoils={ids} afterVictory={afterVictory} said={said}");
     }
 
     /// <summary>What a rise in the purse says, with the awarded
