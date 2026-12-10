@@ -18,7 +18,12 @@ public sealed class MemberRanks(IUnitArchetypes units, Func<int, string?> nameOf
     public int? OfProtagonist() => units.Read(ProtagonistUnit) is { } bytes ? ArchetypeRank.Of(bytes) : null;
 
     /// <summary>The rank of the member who goes by <paramref name="name"/>, or null when unknown.</summary>
-    public int? Of(string name)
+    public int? Of(string name) =>
+        UnitOf(name) is { } match && units.Read(match) is { } bytes ? ArchetypeRank.Of(bytes) : null;
+
+    /// <summary>The unit of the member who goes by <paramref name="name"/>, or null when no unit or two go by it
+    /// (#159).</summary>
+    public int? UnitOf(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
         int? found = null;
@@ -33,6 +38,6 @@ public sealed class MemberRanks(IUnitArchetypes units, Func<int, string?> nameOf
                 found = unit;
             }
         }
-        return found is { } match && units.Read(match) is { } bytes ? ArchetypeRank.Of(bytes) : null;
+        return found;
     }
 }
