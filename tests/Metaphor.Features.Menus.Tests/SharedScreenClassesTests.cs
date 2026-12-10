@@ -43,6 +43,7 @@ public sealed class SharedScreenClassesTests
         [TutorialListFocus.QuickScreen.ScreenClass] = CursorScreenId.TutorialList,
         [MemorandumListFocus.Screen.ScreenClass] = CursorScreenId.MemorandumList,
         [MemorandumEntryFocus.Screen.ScreenClass] = CursorScreenId.MemorandumEntry,
+        [BountyCounterFocus.Screen.ScreenClass] = CursorScreenId.BountyCounter,
         [LevelUpFocus.Screen.ScreenClass] = CursorScreenId.LevelUp,
         [ShopFocus.List.ScreenClass] = CursorScreenId.Shop,
         [SettingsPages.SystemPage.Screen.ScreenClass] = CursorScreenId.SettingsPage,
