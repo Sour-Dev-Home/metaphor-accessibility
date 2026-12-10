@@ -109,6 +109,12 @@
         "dependencies": {
           "Metaphor.Core": "[1.0.0, )"
         }
+      },
+      "metaphor.screencensus": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Features.Menus": "[1.0.0, )"
+        }
       }
     }
   }
