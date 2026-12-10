@@ -96,12 +96,13 @@ public sealed class DevOnlyHookTests
         Assert.Contains(attribute.Properties, p => p.Name == "DevOnly" && p.Argument.Value is true);
     }
 
-    /// <summary>What a development-only hook may take from <c>HookServices</c>: the Debug message log, the probes' own
-    /// state, the mod's folder for opt-in files, and plain reads of the game's memory. Anything else is where a player
-    /// feature listens, so a hook feeding it would leave a Release build silent where a Debug build speaks (#1788).
+    /// <summary>What a development-only hook may take from <c>HookServices</c>: the Debug message log, dev mode's
+    /// recorder (#1916, the drawn text), the probes' own state, the mod's folder for opt-in files, and plain reads of
+    /// the game's memory. Anything else is where a player feature listens, so a hook feeding it would leave a Release
+    /// build silent where a Debug build speaks (#1788).
     /// </summary>
     private static readonly HashSet<string> DevelopmentServices =
-        ["Log", "TargetMoveProbe", "MovieHold", "SynthesisHold", "ModFolder", "GameData", "BattleScene"];
+        ["Log", "Recorder", "TargetMoveProbe", "MovieHold", "SynthesisHold", "ModFolder", "GameData", "BattleScene"];
 
     /// <summary>Development-only hooks that take a player-facing service anyway, without feeding it: the event-hold probe
     /// (#1424, opt-in) only listens to messages and movie pauses to time its hold.</summary>
