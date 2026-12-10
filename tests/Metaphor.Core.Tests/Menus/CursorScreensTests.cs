@@ -122,6 +122,8 @@ public sealed class CursorScreensTests
     [InlineData(BattleItemRows.ScreenClass, CursorScreenId.BattleItems)]
     [InlineData(CampItemRows.ScreenClass, CursorScreenId.CampItems)]
     [InlineData(LevelUpPoints.ScreenClass, CursorScreenId.LevelUp)]
+    [InlineData(LevelUpPoints.StatusScreenClass, CursorScreenId.LevelUp)]
+    [InlineData(EquipArchetypeRows.ScreenClass, CursorScreenId.EquipArchetypes)]
     [InlineData(ShopRows.ScreenClass, CursorScreenId.Shop)]
     [InlineData(ShopRows.QuantityClass, CursorScreenId.ShopQuantity)]
     [InlineData("ItemShopAppraisalChoice@ope@ui@app", CursorScreenId.ShopAppraisal)]
@@ -246,6 +248,7 @@ public sealed class CursorScreensTests
     [InlineData(BattleItemRows.ScreenClass, CaptureLines.BattleItemCountOffset)]
     [InlineData(CampItemRows.ScreenClass, CampItemRows.CountOffset)]
     [InlineData(MemorandumList.ScreenClass, MemorandumList.CountOffset)]
+    [InlineData(EquipArchetypeRows.ScreenClass, EquipArchetypeRows.CountOffset)]
     public void AListReadsItsRowNumberOffTheGridOnly(string screenClass, int countOffset)
     {
         Assert.Equal(countOffset, CursorScreens.Of(screenClass, OtherRva).RowId?.CountOffset);
@@ -264,6 +267,22 @@ public sealed class CursorScreensTests
     [Fact]
     public void TheTutorialListsRowNumberIsItsTutorialNumber() =>
         Assert.Equal(TutorialList.NumberOffset(3, 33), CursorScreens.Of(TutorialList.ScreenClass, null).RowId!.Offset(3, 33));
+
+    // #1917's census: the Status menu's point screen has the level-up screen's fields; the Equipment archetype list
+    // reads each row's class ID 8 bytes apart, and its character as the shown value.
+    [Fact]
+    public void TheStatusPointScreenReadsAsTheLevelUpScreenAndTheArchetypeListItsClassesAndCharacter()
+    {
+        Assert.Equal(
+            CursorScreens.Of(LevelUpPoints.ScreenClass, OtherRva), CursorScreens.Of(LevelUpPoints.StatusScreenClass, OtherRva));
+        var list = CursorScreens.Of(EquipArchetypeRows.ScreenClass, OtherRva);
+        Assert.Equal(0x3f8, list.RowId!.Offset(0, 3));
+        Assert.Equal(0x408, list.RowId.Offset(2, 3));
+        Assert.Null(list.RowId.Offset(3, 3));
+        Assert.Null(list.RowId.Offset(0, 59));
+        Assert.Equal(0x5d4, list.ShownOffset);
+        Assert.Equal(0x3e8, list.OwnerStates[0].Offset);
+    }
 
     [Fact]
     public void BattleItemsReadsItsItemIdAndLogsOnAnyCursor()

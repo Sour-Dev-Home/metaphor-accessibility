@@ -45,6 +45,8 @@ public sealed class SharedScreenClassesTests
         [MemorandumEntryFocus.Screen.ScreenClass] = CursorScreenId.MemorandumEntry,
         [BountyCounterFocus.Screen.ScreenClass] = CursorScreenId.BountyCounter,
         [LevelUpFocus.Screen.ScreenClass] = CursorScreenId.LevelUp,
+        [StatusPointsFocus.Screen.ScreenClass] = CursorScreenId.LevelUp,
+        [EquipArchetypeFocus.Screen.ScreenClass] = CursorScreenId.EquipArchetypes,
         [ShopFocus.List.ScreenClass] = CursorScreenId.Shop,
         [ShopAppraisalFocus.Screen.ScreenClass] = CursorScreenId.ShopAppraisal,
         [ShopEquipPickFocus.Screen.ScreenClass] = CursorScreenId.ShopEquipPick,

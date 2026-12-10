@@ -122,6 +122,12 @@ public enum CampMenusFeature
         "the details key. Needs `menus`.")]
     LevelUpPoints,
 
+    /// <summary>The Status menu's own point screen (#1917's census), while tested.</summary>
+    [SettingKey("speech", "statusPoints", "Status menu points", Testing = true, Order = 1059, Description =
+        "The Status menu's screen for spending stat points: each stat's name, its value now and after the points put " +
+        "in, and the points left; the stat's description on the details key. Needs `menus`.")]
+    StatusPoints,
+
     /// <summary>The Equipment screen's focus (#217). Passed by ear, so on by default.</summary>
     [SettingKey("speech", "equipmentMenu", "Equipment menu", Order = 1110, Description = "The " +
         "Equipment screen's slots and gear.")]
@@ -137,6 +143,12 @@ public enum CampMenusFeature
         "the Equipment item list, each item saying what it changes against the worn one (\"Attack up 20, Hit down " +
         "5\") and who else wears it. Needs `equipmentMenu`.")]
     EquipmentChanges,
+
+    /// <summary>The Equipment menu's archetype list (#1917's census), while tested.</summary>
+    [SettingKey("speech", "equipmentArchetypes", "Equipment archetype list", Testing = true, Order = 1124,
+        Description = "On the Equipment menu's list for changing archetype, each archetype's name, its rank for the " +
+        "character, and whether it is the current one. Needs `equipmentMenu`.")]
+    EquipmentArchetypes,
 
     /// <summary>The Skill screen's focus (#215).</summary>
     [SettingKey("speech", "skillMenu", "Skill menu", Order = 1114, Description = "The Skill " +

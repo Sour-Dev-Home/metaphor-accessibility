@@ -22,10 +22,10 @@ public sealed class LevelUpFocus(MessageSerials serials, IAnnouncer announcer, T
     : IScreenObserver, IScreenDetails
 {
     private const int HeadingSerial = 1747;
-    private const int FirstDescriptionSerial = 1752;
+    internal const int FirstDescriptionSerial = 1752;
 
     // The stats in the order of System_General_05 to _09: St, Ma, En, Ag, Lk.
-    private static readonly string[] Stats = ["Strength", "Magic", "Endurance", "Agility", "Luck"];
+    internal static readonly string[] Stats = ["Strength", "Magic", "Endurance", "Agility", "Luck"];
 
     private readonly Lock gate = new();
     private LevelUpPoints? said;
@@ -50,7 +50,8 @@ public sealed class LevelUpFocus(MessageSerials serials, IAnnouncer announcer, T
             return;
         }
         var named = on();
-        var points = named ? change.LevelUp : null;
+        // This choice writes its shown values on each refresh, so a read without them isn't its fields.
+        var points = named && change.LevelUp is { ValuesShown: true } read ? read : null;
         LevelUpPoints? before;
         lock (gate)
         {
@@ -113,13 +114,13 @@ public sealed class LevelUpFocus(MessageSerials serials, IAnnouncer announcer, T
     private static string? ValueOf(LevelUpPoints? points, int stat) => points?.Value(stat)?.ToString(
         System.Globalization.CultureInfo.InvariantCulture);
 
-    private static string? Left(int? points, string what) => points switch
+    internal static string? Left(int? points, string what) => points switch
     {
         null => null,
         1 => $"1 point {what}",
         { } many => $"{many} points {what}",
     };
 
-    private static string? Join(params string?[] parts) =>
+    internal static string? Join(params string?[] parts) =>
         parts.OfType<string>().ToList() is { Count: > 0 } known ? string.Join(", ", known) : null;
 }

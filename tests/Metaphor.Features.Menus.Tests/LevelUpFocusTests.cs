@@ -110,6 +110,16 @@ public sealed class LevelUpFocusTests
             Said());
     }
 
+    // This choice writes its shown values on each refresh; a read without them (as the Status menu's sibling screen
+    // holds, #1917's census) isn't taken as its fields.
+    [Fact]
+    public void AReadWithoutShownValuesIsNoRead()
+    {
+        Cursor(0, Points(1, [0, 0, 0, 0, 0], 2));
+
+        Assert.Equal(["Text 1747, Strength, 1 of 5"], Said());
+    }
+
     [Fact]
     public void OffTheValuesAreNotSaid()
     {
