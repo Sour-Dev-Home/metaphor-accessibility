@@ -7,7 +7,15 @@ namespace Metaphor.StoryFlags;
 /// its kind (<c>volume</c>, <c>door</c>, <c>npc</c>, <c>gimmick</c>) and the key #1869's world model files it under
 /// (<c>volumes[].function</c>, <c>doors[].name</c>), with the placed names (a volume's collision names, a talk's NPCs).
 /// </summary>
-public sealed record EventPlace(string Field, string? Kind = null, string? Key = null, IReadOnlyList<string>? Names = null);
+public sealed record EventPlace(string Field, string? Kind = null, string? Key = null, IReadOnlyList<string>? Names = null)
+{
+    /// <summary>The other fields that hold the same event (#1871 row 23: an NPC script several fields' tables name),
+    /// each a candidate place besides this one; empty when the event has one.</summary>
+    public IReadOnlyList<EventPlace> Also { get; init; } = [];
+
+    /// <summary>This place and <see cref="Also"/>: every candidate, the first this one.</summary>
+    public IEnumerable<EventPlace> All() => [this, .. Also];
+}
 
 /// <summary>One story event (#1870): a guarded block of a script function, what sets it off and where.</summary>
 /// <param name="Node">The block: the flags it needs, sets and clears, its scenes, its calendar slot.</param>
@@ -94,7 +102,10 @@ public static partial class StoryEvents
                     break;
                 }
                 var (talkField, talk) = named[0];
-                return new(node, "talk", new(talkField, "npc", talk.Script, talk.Npcs));
+                // Every field whose table names the talk is a candidate place; the first stays the primary.
+                var others = named.Skip(1).Where(t => t.Field != talkField).GroupBy(t => t.Field, StringComparer.Ordinal)
+                    .Select(g => new EventPlace(g.Key, "npc", g.First().Talk.Script, g.First().Talk.Npcs)).ToList();
+                return new(node, "talk", new EventPlace(talkField, "npc", talk.Script, talk.Npcs) { Also = others });
             case "scheduler/script" when node.When is not null:
                 return new(node, "calendar", null);
             case "event/script":

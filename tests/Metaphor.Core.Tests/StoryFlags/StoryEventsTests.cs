@@ -352,6 +352,28 @@ public sealed class StoryEventsTests
     }
 
     [Fact]
+    public void ATalkKeepsEveryFieldWhoseTableNamesItsScript()
+    {
+        var tables = new TriggerTables();
+        tables.Talks["npc_BARRACK"] =
+        [
+            ("f_0002_001", new NpcTalk("npc_BARRACK", "talk01", ["npc_0002_001_CLIFF_10_01"])),
+            ("f_0011_007", new NpcTalk("npc_BARRACK", "talk01", ["npc_0011_007_BARRACK_01"])),
+            ("f_0011_007", new NpcTalk("npc_BARRACK", "talk01", ["npc_0011_007_BARRACK_02"])),
+            ("f_0002_001", new NpcTalk("npc_BARRACK", "talk02", ["npc_0002_001_OTHER"])),
+        ];
+        var node = new StoryNode("COMMON/field/source/script/npc/npc_BARRACK.cnut", "talk01", [], [], [0x10], [], [], null);
+
+        var e = StoryEvents.For(node, tables);
+
+        Assert.Equal("f_0002_001", e.Place?.Field);
+        var also = Assert.Single(e.Place!.Also);
+        Assert.Equal("f_0011_007", also.Field);
+        Assert.Equal(["npc_0011_007_BARRACK_01"], also.Names);
+        Assert.Equal(["f_0002_001", "f_0011_007"], e.Place.All().Select(p => p.Field));
+    }
+
+    [Fact]
     public void TheTablesTakeEachFieldsGimmickRecordNames()
     {
         var folder = Directory.CreateTempSubdirectory("metaphor-gmk-");
