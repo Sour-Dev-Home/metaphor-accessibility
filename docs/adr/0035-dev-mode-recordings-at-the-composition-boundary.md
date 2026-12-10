@@ -40,8 +40,12 @@ so no feature changes:
   arguments can't be written is written as unrecordable, so a replay stops on it. `RecordedPortsTests` fails a port
   member that is none of these, `HookPortsRuleTests` a port the hooks take past `ModPorts`, and `RecordedValuesTests`
   a value type a recording would write as `{}` or couldn't read back.
+- **Drawn text** (#1916): with the opt-in text pane hook in too (`opt-in-ui-text-panes.txt`), each pane's text as the
+  read `Screen.Text`, keyed by the pane's address (`DrawnText`). It is looked at when the pane's draw state changes and
+  every 250 ms between, and written when it changes, so a window's kept state holds each pane's last text. No feature
+  reads it; the screen-against-speech diff below does.
 
-No screen and no audio.
+No screenshots and no audio.
 
 ## The buffer
 
@@ -66,12 +70,8 @@ thread pool; the report log notes the file, its entry count, size and time.
 the optional reads the recorded run had (the `reads` header), applies the settings entries, and raises each event, port
 call and input in order; a delegate a port call hands in is the mod's output to the game, and the replay's does
 nothing, and a view it hands in is answered from the reads after it. The mod's clock is the recorded clock reads; a
-<<<<<<< HEAD
 recording without them reads the clock header's value plus the raised entry's time since. No timer fires on its own:
 a timer entry fires the armed timer its type made, the one due first (`ReplayTimers`). The line the start-up
-=======
-recording without them reads the clock header's value plus the raised entry's time since. The line the start-up
->>>>>>> origin/main
 says as the mod loads isn't the composed mod's, so the check doesn't expect it. The reads an entry's handling made
 were written after it, so they are taken before it is raised. A read with no recorded value throws and is kept, since a
 feature may catch the throw: the replay stops there and names it. It never invents a value.
@@ -81,6 +81,14 @@ the first difference is reported as a recorder bug, and a stopped replay is comp
 saved file in the tool (`Metaphor.Replay <file>`), not inside the game: a check in the game would run a second copy of
 every feature in the game's process. A rolling window starts mid-scene, with the features' own state (an open menu, a
 cursor) unknown, so a full-scene recording is the one to expect a pass from.
+
+## The screen against the speech
+
+`Metaphor.Replay diff <file>` (#1916) splits a recording into focuses, each a menu cursor's screen class and index or a
+view's `.Focused` read (the Archetype Tree's node), and reports, with each focus's entry time, the numbers and names
+drawn on it that the mod never said and the numbers it said that no pane showed. Its rules are in `ScreenDiff`. Each
+value is printed as the first 8 hex digits of its SHA-256, so its output can go in an issue; `--text` prints the
+values, scrubbed, for the maintainer's machine only.
 
 ## Privacy tiers
 
@@ -126,16 +134,9 @@ real frame cost need the game.
 ## Consequences
 
 Each new read interface or member needs its decorator line, or the coverage test fails. A raw recording is as
-<<<<<<< HEAD
 sensitive as the message log. Every feature, the speech policy and the holds read time from the mod's clock
 (`FeatureContext.Time` and `Clock`, a `ClockTime` over `GameReads.Clock` and `Timers`), never the system's;
 `ModClockRuleTests` fails a feature that calls the system clock (#1872). What is still timed outside it diverges, and
 the determinism check reports it rather than assuming none does: the hook layer's stoppable announcer's press wait,
 the speech timing log, and a timer's firing between two entries' reads (a timer thread's reads are taken before the
 entry they follow, as any entry's are).
-=======
-sensitive as the message log. A replay can only be as deterministic as the features' own clocks allow: features read
-wall-clock time, which a replay can't move, so the determinism check reports what diverges rather than assuming none
-does. The speech policy's queue is one: it holds a queued line while the backend says it is speaking, by the system
-clock, and a replay has no backend, so it says a line the game dropped from the queue on an interrupt (#1872).
->>>>>>> origin/main

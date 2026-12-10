@@ -2,6 +2,7 @@ field.pauseInSettings | Settings menu pauses the field | off | testing
 field.quietInSettings | Settings menu quiets the field sounds | on | done
 report.markKey | Mark key | on | done
 report.silentScreens | Silent screen list | on | done
+speech.archetypeSwitch | Archetype switch | off | testing
 speech.archetypeTree | Archetype Tree | on | done
 speech.archetypeTreeDescription | Archetype Tree descriptions | on | done
 speech.archetypeTreeList | Archetype Tree list | on | done
@@ -13,6 +14,7 @@ speech.battleItemCounts | Item counts | on | done
 speech.battleItemTabs | Item tabs | on | done
 speech.battleListViews | List views | on | done
 speech.battleLists | Lists | on | done
+speech.battleMoveScreen | Move screen | off | testing
 speech.battleOrderMenu | Order menu | on | done
 speech.brightnessQuestion | Brightness question | on | done
 speech.calendar | Calendar | on | done

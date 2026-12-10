@@ -174,7 +174,8 @@ public static class StoryFlagsCommand
             }
             var rows = RowSetters.For([.. objectives.Select(o => o.Flag)], result.Events, FirstRow, LastRow);
             var needed = RowSetters.Needed(rows, result.Events);
-            File.WriteAllText(rowsOut, RowWriter.Json(rows, needed, result.Unknowns, testedUnset), new System.Text.UTF8Encoding(false));
+            File.WriteAllText(rowsOut, RowWriter.Json(rows, needed, result.Unknowns, testedUnset,
+                RowSetters.AlsoSet(result.Events, ChapterOneFrom, ChapterOneTo)), new System.Text.UTF8Encoding(false));
             output.WriteLine($"rows {rows.Count}: {rows.Count(r => r.Setters.Count > 0)} with a setter, " +
                 $"{rows.Count(r => r.Setters.Count == 0)} unknown; needed flags {needed.Set.Count} set, {needed.Unset.Count} unset; " +
                 $"wrote {Path.GetFileName(rowsOut)}");
