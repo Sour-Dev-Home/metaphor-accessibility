@@ -27,9 +27,6 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
     /// </summary>
     public static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(30);
 
-    /// <summary>How many lines, the latest, are kept while a call into the library holds up the rest (#1334).</summary>
-    private const int MostWaiting = 8;
-
     /// <summary>The log line when nothing can speak.</summary>
     public const string NoBackend = "speech unavailable: no speech backend is available";
 
@@ -41,14 +38,9 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
     private readonly Action<Action> inBackground;
     private readonly SpeechMoves moves;
     private readonly OneCallAtATime calls;
+    private readonly LineDelivery delivery;
     private ISpeechBackend? current;
-    private OutputRoute route = new();
-    private Announcement? unsaid;
-    private readonly List<Announcement> waiting = []; // Lines that gave up waiting for their turn (#1334), in order.
-    private bool busy; // The last Say gave up waiting for its turn.
-    private bool lineFailed;
     private readonly ProbeSchedule schedule;
-    private long cuts;
 
     /// <param name="screenReader">The screen reader started at load, or null.</param>
     /// <param name="fallback">The Windows voice started at load, used whenever no screen reader is running; or null.
@@ -78,6 +70,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         this.inBackground = inBackground;
         current = calls.Wrap(screenReader) ?? this.fallback;
         moves = new SpeechMoves(log, screenReader?.Name);
+        delivery = new LineDelivery(moves);
         schedule = new ProbeSchedule(clock, calls, log);
     }
 
@@ -145,7 +138,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         {
             lock (gate)
             {
-                return cuts;
+                return delivery.Cuts;
             }
         }
     }
@@ -176,33 +169,13 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         {
             lock (gate)
             {
-                if (announcement.Interrupt)
-                {
-                    waiting.Clear(); // Cut, as a line said would have been.
-                }
-                if (!SayWaiting())
-                {
-                    Wait(announcement); // After the lines before it, once the call in flight answers (#1334).
-                }
-                else if (Say(announcement))
-                {
-                    unsaid = null;
-                }
-                else if (busy)
-                {
-                    Wait(announcement);
-                }
-                else
-                {
-                    unsaid = announcement;
-                    lineFailed = true;
-                }
+                delivery.Offer(current, announcement);
                 if (!ProbeDue())
                 {
                     return;
                 }
                 generation = schedule.Begin();
-                lineFailed = false;
+                delivery.LineFailed = false;
             }
         }
         catch (Exception)
@@ -232,9 +205,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         {
             lock (gate)
             {
-                unsaid = null;
-                waiting.Clear();
-                cuts++;
+                delivery.Forget();
                 current?.StopSpeaking();
             }
         }
@@ -244,70 +215,9 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         }
     }
 
-    /// <summary>Says the line on the current backend, under the lock; false if it failed, nothing can speak, or it gave
-    /// up waiting for its turn, which sets <see cref="busy"/> and isn't a failure.</summary>
-    private bool Say(Announcement announcement)
-    {
-        busy = false;
-        if (current is null)
-        {
-            return false;
-        }
-        if (announcement.Interrupt)
-        {
-            cuts++;
-        }
-        if (route.TriesOutput)
-        {
-            var status = current.Output(announcement.Text, announcement.Interrupt);
-            if (status == OneCallAtATime.Busy)
-            {
-                busy = true;
-                return false;
-            }
-            if (!route.SpeakInstead(status))
-            {
-                return moves.Result(current.Name, "output", status);
-            }
-        }
-        var spoken = current.Speak(announcement.Text, announcement.Interrupt);
-        busy = spoken == OneCallAtATime.Busy;
-        return !busy && moves.Result(current.Name, "speak", spoken);
-    }
-
-    /// <summary>Under the lock: says the lines waiting their turn, in order; false if one still has to wait.</summary>
-    private bool SayWaiting()
-    {
-        while (waiting.Count > 0)
-        {
-            var line = waiting[0];
-            if (!Say(line))
-            {
-                if (busy)
-                {
-                    return false;
-                }
-                unsaid = line;
-                lineFailed = true;
-            }
-            waiting.RemoveAt(0);
-        }
-        return true;
-    }
-
-    /// <summary>Under the lock: keeps a line for when the call in flight answers, the last few only.</summary>
-    private void Wait(Announcement announcement)
-    {
-        waiting.Add(announcement);
-        if (waiting.Count > MostWaiting)
-        {
-            waiting.RemoveAt(0);
-        }
-    }
-
     private bool ProbeDue()
     {
-        if (!(current is null || current == fallback || lineFailed || moves.Unconfirmed))
+        if (!(current is null || current == fallback || delivery.LineFailed || moves.Unconfirmed))
         {
             return false;
         }
@@ -362,9 +272,9 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
                         BackendRelease.Release(found);
                     }
                     current = fallback;
-                    cuts++;
-                    route = new OutputRoute();
-                    unsaid = null;
+                    delivery.Cut();
+                    delivery.ResetRoute();
+                    delivery.Unsaid = null;
                 }
             }
         }
@@ -386,7 +296,7 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         {
             lock (gate)
             {
-                SayWaiting();
+                delivery.SayWaiting(current);
             }
         }
         catch (Exception)
@@ -401,8 +311,8 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
     {
         var renamed = next?.Name != previous?.Name;
         current = next;
-        cuts++; // What the previous backend had queued may not be said.
-        route = new OutputRoute();
+        delivery.Cut(); // What the previous backend had queued may not be said.
+        delivery.ResetRoute();
         if (previous is not null && previous == fallback && next != previous)
         {
             // Else its held lines, and its voice, would play on over the new backend (#1331).
@@ -416,21 +326,21 @@ public sealed class SwitchingAnnouncer : IAnnouncer, ISpeechProgress
         }
         if (!renamed)
         {
-            unsaid = null; // It may have been spoken already; saying it again could double it.
+            delivery.Unsaid = null; // It may have been spoken already; saying it again could double it.
             return;
         }
         if (moves.Notice(next, next == fallback) is { } notice)
         {
             // Once, first, so the player knows why the voice changed, and whole: the failed line and a press wait.
             Noticed(notice);
-            if (Say(notice))
+            if (delivery.Say(current, notice))
             {
                 (next as PacedBackend)?.KeepPlaying();
             }
         }
-        if (unsaid is not null && Say(unsaid))
+        if (delivery.Unsaid is { } unsaid && delivery.Say(current, unsaid))
         {
-            unsaid = null;
+            delivery.Unsaid = null;
         }
         log(next is null ? NoBackend : $"speech: {next.Name}");
     }
