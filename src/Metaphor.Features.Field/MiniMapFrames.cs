@@ -91,6 +91,23 @@ public sealed class MiniMapFrames
         return (below.Count > 0 ? below.MaxBy(floor => floor.Height) : floors.MinBy(floor => floor.Height)).Frame;
     }
 
+    /// <summary>World <c>x, z</c> of map <paramref name="map"/>'s icon point <paramref name="x"/>, <paramref name="y"/>
+    /// for a player at height <paramref name="height"/> and ground position <paramref name="player"/>, or null when the
+    /// map has no minimap. Where the floors differ and the position is known, the floor whose frame lays the point
+    /// nearest the player: map 114's two frames lay one point 4,930 units apart, in two parts of the ship at the same
+    /// height, so the height alone (<see cref="FrameFor"/>) always took one (#1871 row 26: its marker landed on the other
+    /// part, 31 units from the story volume that ends the row under the other frame). That the game picks a floor so
+    /// is [NEEDS VERIFICATION] (docs/findings/minimap-data-converts-map-points-to-world.md, "Floors").</summary>
+    public (float X, float Z)? ToWorld(int map, float? height, (float X, float Z)? player, int x, int y)
+    {
+        if (player is not { } at || !FloorsDiffer(map))
+        {
+            return FrameFor(map, height)?.ToWorld(x, y);
+        }
+        return Floors(map).Select(floor => floor.Frame.ToWorld(x, y))
+            .MinBy(point => ((point.X - at.X) * (point.X - at.X)) + ((point.Z - at.Z) * (point.Z - at.Z)));
+    }
+
     /// <summary>What was read, for the log.</summary>
     public string Describe() => string.Create(CultureInfo.InvariantCulture, $"minimap frames: {Count} maps");
 
@@ -165,7 +182,14 @@ public sealed class MiniMapFrames
 /// <param name="Map">The map id, as <c>MapData.bin</c> numbers it.</param>
 /// <param name="Field">Its field, <c>f_0001_001</c>.</param>
 /// <param name="Height">The player's world <c>y</c>, or null when it isn't known.</param>
-public readonly record struct MapSpot(int Map, string Field, float? Height);
+/// <param name="X">The player's world <c>x</c>, or null when it isn't known: with <paramref name="Z"/>, picks the floor
+/// where a map's floors differ (<see cref="MiniMapFrames.ToWorld"/>).</param>
+/// <param name="Z">The player's world <c>z</c>, or null when it isn't known.</param>
+public readonly record struct MapSpot(int Map, string Field, float? Height, float? X = null, float? Z = null)
+{
+    /// <summary>The player's ground position, when both are known.</summary>
+    public (float X, float Z)? Player => X is { } x && Z is { } z ? (x, z) : null;
+}
 
 /// <summary>The minimap frames as the default map-to-world conversion (#652), read from the archive on the thread pool
 /// once, on the first ask; until then, and when they couldn't be read, no map converts. Thread-safe.</summary>
@@ -214,7 +238,7 @@ public sealed class MiniMapFrameSource : IMapToWorld
     public (float X, float Z)? ToWorld(MapSpot spot, int x, int y)
     {
         Start();
-        return frames?.FrameFor(spot.Map, spot.Height)?.ToWorld(x, y);
+        return frames?.ToWorld(spot.Map, spot.Height, spot.Player, x, y);
     }
 
     /// <inheritdoc/>
@@ -230,7 +254,7 @@ public sealed class MiniMapFrameSource : IMapToWorld
         }
         var floors = frames.Floors(spot.Map).Count;
         return string.Create(CultureInfo.InvariantCulture,
-            $"minimap:{frame.Record}({frame.OriginX:0.#},{frame.OriginZ:0.#},{frame.Scale:0.#}){(frames.FloorsDiffer(spot.Map) ? $"floors={floors}differ" : "")}");
+            $"minimap:{frame.Record}({frame.OriginX:0.#},{frame.OriginZ:0.#},{frame.Scale:0.#}){(frames.FloorsDiffer(spot.Map) ? $"floors={floors}differ{(spot.Player is null ? "" : "nearest")}" : "")}");
     }
 
     private Task Start()

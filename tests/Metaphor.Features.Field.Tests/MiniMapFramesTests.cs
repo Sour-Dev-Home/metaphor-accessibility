@@ -89,6 +89,23 @@ public sealed class MiniMapFramesTests
     }
 
     [Fact]
+    public void WhereTheFloorsDifferThePointLandsInThePlayersPartOfTheMap()
+    {
+        // As map 114 (f_0030_001): two floors whose frames lay the same point 4,930 units apart, both below every deck's
+        // height, so the height alone always took the upper deck's (#1871 row 26).
+        var frames = Frames(
+            Sets((114, [(1421, -1000), (1422, 0)])), Data((1421, 3294, -2747, 3), (1422, 3294, 2183, 3)));
+        var source = new MiniMapFrameSource(() => (Sets((114, [(1421, -1000), (1422, 0)])),
+            Data((1421, 3294, -2747, 3), (1422, 3294, 2183, 3))), _ => { }, Inline);
+
+        Assert.Equal((3f, -6341f), frames.ToWorld(114, 400.8f, (-113.2f, -5547.2f), 1097, 1198));
+        Assert.Equal((3f, -1411f), frames.ToWorld(114, 400.8f, (0f, -1000f), 1097, 1198));
+        Assert.Equal((3f, -1411f), frames.ToWorld(114, 400.8f, null, 1097, 1198));
+        Assert.Equal((3f, -6341f), source.ToWorld(new MapSpot(114, "f_0030_001", 400.8f, -113.2f, -5547.2f), 1097, 1198));
+        Assert.Equal((3f, -1411f), source.ToWorld(new MapSpot(114, "f_0030_001", 400.8f), 1097, 1198));
+    }
+
+    [Fact]
     public void FloorsWithTheSameValuesDontDiffer()
     {
         var frames = Frames(Sets((12, [(56, -3500), (57, -600)])), Data((56, 1, 2, 3), (57, 1, 2, 3)));

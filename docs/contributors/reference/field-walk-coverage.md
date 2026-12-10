@@ -6,7 +6,7 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 
 ## Rows
 
-9 of 28 rows reached (32%); 9 of the 10 with a field walk (90%).
+10 of 28 rows reached (36%); 10 of the 10 with a field walk (100%).
 
 | Row | Flag | Trigger | Map | Result | Time (s) | O presses | No marker | Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ Numbers and ids only. Do not edit by hand; run the sweep again.
 | 23 | 0x118a | talk | - | no walk | - | 0 | 0 | no arrival on map 5 reaches its npc on foot (the first's ground ends 260 units from it) |
 | 24 | 0x118c | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 25 | 0x118c | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
-| 26 | 0x118f | walk-in | 114 | failed | 180.0 | 2 | 0 | the time budget ran out |
+| 26 | 0x118f | walk-in | 114 | reached | 6.7 | 2 | 0 |  |
 | 27 | 0x1193 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 | 28 | 0x1194 | calendar | - | no walk | - | 0 | 0 | no field event ends it (calendar) |
 
