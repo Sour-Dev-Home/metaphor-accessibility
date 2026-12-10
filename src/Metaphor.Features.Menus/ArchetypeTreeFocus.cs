@@ -14,8 +14,10 @@ namespace Metaphor.Features.Menus;
 /// before. The details key on the tree (#933) says the focused archetype's description, while
 /// <see cref="CampMenusFeature.ArchetypeTreeDescription"/> is tested, from <see cref="MessageSerials.ArchetypeHelp"/> at its
 /// ClassName position; then its study state: "Studied", or the game's requirement line and the archetypes it needs, from
-/// the messages the node fetches after its name, and while <see cref="ValuesOn"/> its MAG cost (said until a fetch
-/// shows it studied). Not said, <c>[NEEDS VERIFICATION]</c>:
+/// the messages the node fetches after its name, and while <see cref="ValuesOn"/> every archetype its study record needs
+/// with its rank, and its MAG cost (said until a fetch shows it studied): the game's own figure, follower discounts
+/// included, which <see cref="GameCost"/> gives, else the table's, said as before discounts
+/// (docs/findings/archetype-study-cost-and-discounts-static.md). Not said, <c>[NEEDS VERIFICATION]</c>:
 /// requirements other than archetypes and MAG (no fetch of them is pinned), and the follower each archetype is tied to.
 /// Safe to call from several
 /// threads.</summary>
@@ -79,6 +81,9 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     // the step is on its way (quietOthers), any other.
     private int? quiet;
     private bool quietOthers;
+
+    // The MAG the game gave for an archetype as the tree shows it (#933), by class ID.
+    private (int Id, int Mag)? gameCost;
 
     /// <param name="serials">The game's messages by serial.</param>
     /// <param name="announcer">Where the lines are said: the menus' speech.</param>
@@ -244,6 +249,18 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             : null;
     }
 
+    /// <inheritdoc/>
+    public bool WantsCost => on() && Tables is not null && ValuesOn();
+
+    /// <inheritdoc/>
+    public void GameCost(int id, int? mag)
+    {
+        lock (gate)
+        {
+            gameCost = mag is { } some ? (id, some) : null;
+        }
+    }
+
     private int? SerialOf(int id) => id is >= 1 and <= ArchetypeTreeLayout.MaxNodes
         ? serials.SerialAt(MessageSerials.ClassNames, id - 1)
         : null;
@@ -261,6 +278,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         int focused;
         int? state;
         int[] needed;
+        (int Id, int Mag)? shown;
         lock (gate)
         {
             if (node is not { } current)
@@ -270,23 +288,28 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             focused = current;
             state = studyState;
             needed = [.. prerequisites];
+            shown = gameCost;
         }
         var description = Describe?.Invoke() == true ? Description(focused) : null;
         var tables = ValuesOn() ? Tables : null;
         var classId = ClassIdOf(focused);
         var studied = state is { } known && serials.FindBySerial(known)?.Label == StudiedLabel;
+        // Every archetype the record needs, from the table, when it names them all; else the ones the tree fetched.
+        var listed = !studied && classId is { } own && tables is not null
+            ? tables.Prerequisites(own).Select(Needed).ToArray()
+            : [];
         string?[] parts = [description, state is { } study ? serials.TextOf(study, cleaner) : null,
-            .. needed.Select(serial => Needed(tables, classId, serial)),
-            !studied && classId is { } costly && tables?.StudyCost(costly) is { } cost
-                ? string.Create(CultureInfo.InvariantCulture, $"{cost} MAG")
-                : null,
+            .. listed.Length > 0 && listed.All(name => name is not null)
+                ? listed
+                : needed.Select(serial => Needed(tables, classId, serial)),
+            studied || classId is not { } costly || tables is null ? null : Cost(tables, costly, shown),
             classId is { } id && tables?.Affinities(id) is { } affinities ? AffinityWords.Describe(affinities) : null];
         var said = string.Join(", ", parts.OfType<string>().Where(part => part.Length > 0));
         return said.Length > 0 ? said : null;
     }
 
-    /// <summary>The archetype tables (#160, #933): the details add each needed archetype's rank, the MAG studying the
-    /// focused one costs (unless it is studied) and its affinities while <see cref="ValuesOn"/>. Null says none.
+    /// <summary>The archetype tables (#160, #933): the details add each archetype the focused one needs with its rank,
+    /// its MAG cost (unless it is studied) and its affinities while <see cref="ValuesOn"/>. Null says none.
     /// </summary>
     public IArchetypeTables? Tables { get; init; }
 
@@ -307,6 +330,25 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             && tables?.NeededRank(id, needed) is { } rank
                 ? string.Create(CultureInfo.InvariantCulture, $"{name} rank {rank}")
                 : name;
+    }
+
+    // A needed archetype from the study table as "<name> rank <n>", or null when it has no name (#933).
+    private string? Needed(ArchetypePrerequisite need) =>
+        SerialOf(need.ClassId) is { } serial && ClassNames.Text(serials, serial, cleaner) is { } name
+            ? string.Create(CultureInfo.InvariantCulture, $"{name} rank {need.Rank}")
+            : null;
+
+    // The MAG studying class classId costs: the game's own figure, discounts included, when it gave one for this
+    // archetype; else the table's, said as before discounts, since a follower's ability can lower it (#933).
+    private static string? Cost(IArchetypeTables tables, int classId, (int Id, int Mag)? shown)
+    {
+        if (shown is { } game && game.Id == classId)
+        {
+            return game.Mag > 0 ? string.Create(CultureInfo.InvariantCulture, $"{game.Mag} MAG") : null;
+        }
+        return tables.StudyCost(classId) is { } cost
+            ? string.Create(CultureInfo.InvariantCulture, $"{cost} MAG before discounts")
+            : null;
     }
 
     /// <summary>Ends the pick's run of names, and the node's focus: a cursor input means a screen with a cursor has it.

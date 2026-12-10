@@ -27,6 +27,10 @@ public enum CursorScreenId
     MemorandumList,
     MemorandumEntry,
 
+    /// <summary>The barracks' bounty counter (<see cref="CursorScreens.BountyCounterClass"/>): dev mode logs its page and
+    /// row array.</summary>
+    BountyCounter,
+
     /// <summary>The load screen's slot list, a mod-made name (<see cref="SlotScreens.LoadClass"/>): no reads.</summary>
     LoadSlots,
 
@@ -35,6 +39,13 @@ public enum CursorScreenId
 
     /// <summary>The new-skill view's skill list (<see cref="SkillGetScreens.ScreenClass"/>): no reads.</summary>
     SkillGet,
+
+    /// <summary>The shop's Appraise list (<see cref="ShopAppraisalRows"/>, #1917): each row's item and fee.</summary>
+    ShopAppraisal,
+
+    /// <summary>The shop's pick of who equips its gear (<see cref="ShopEquipPick"/>, #1917): each row's character and
+    /// the gear.</summary>
+    ShopEquipPick,
 }
 
 /// <summary>The fixed-shape reads and dev-mode logs the cursor hook runs on an input, beside the row reads
@@ -141,6 +152,10 @@ public static class CursorScreens
     /// build 548ddc95 (docs/findings/follower-and-archetype-tree-screen-classes-static.md).</summary>
     public const string AcademiaDetailsClass = "AcademiaClassDetailChoice@ope@ui@app";
 
+    /// <summary>The barracks' bounty counter on build 548ddc95, from its run-time type information
+    /// (docs/findings/bounty-counter-rows-and-tables-static.md).</summary>
+    public const string BountyCounterClass = "BountyCounterChoice@ope@ui@app";
+
     /// <summary>Every screen's rule, one per screen; no class is in two.</summary>
     public static IReadOnlyList<CursorScreenRule> Rules { get; } =
     [
@@ -165,6 +180,15 @@ public static class CursorScreens
             OwnerStates: Menus.OwnerStates.LevelUp),
         new(CursorScreenId.Shop, [ShopRows.ScreenClass], CursorReads.ShopRow),
         new(CursorScreenId.ShopQuantity, [ShopRows.QuantityClass], CursorReads.ShopQuantity),
+        // The row's fee as its number and its item as its item ID (#1917).
+        new(CursorScreenId.ShopAppraisal, [ShopAppraisalRows.ScreenClass],
+            RowId: new(ShopAppraisalRows.CountOffset, ShopAppraisalRows.FeeAt),
+            RowItemId: new(ShopAppraisalRows.CountOffset, ShopAppraisalRows.ItemAt),
+            OwnerStates: Menus.OwnerStates.ShopAppraisal),
+        // The row's character ID, and the gear's item ID as the screen's shown value (#1917).
+        new(CursorScreenId.ShopEquipPick, [ShopEquipPick.ScreenClass],
+            RowId: new(EquipSwapMembers.CountOffset, EquipSwapMembers.IdOffset),
+            OwnerStates: Menus.OwnerStates.ShopEquipPick, ShownOffset: ShopEquipPick.ItemOffset),
         new(CursorScreenId.Calendar, [CalendarMonth.ScreenClass], CursorReads.CalendarMonth,
             OwnerStates: Menus.OwnerStates.Calendar),
         new(CursorScreenId.Title, [TitleClass], ModeOffset: ScreenModes.TitleChoiceModeOffset),
@@ -177,6 +201,7 @@ public static class CursorScreens
             RowId: new(MemorandumList.CountOffset, MemorandumList.EntryOffset), OwnerStates: Menus.OwnerStates.Memorandum),
         new(CursorScreenId.MemorandumEntry, [ShownValues.MemorandumEntryClass],
             OwnerStates: Menus.OwnerStates.MemorandumEntry, ShownOffset: ShownValues.MemorandumPageOffset),
+        new(CursorScreenId.BountyCounter, [BountyCounterClass], OwnerStates: Menus.OwnerStates.BountyCounter),
         // The mod's own names (#1397): the decorators SlotScreens and SkillGetScreens stamp them on inputs after the
         // hook's reads, so the rules read nothing and the hook never looks up these classes.
         new(CursorScreenId.LoadSlots, [SlotScreens.LoadClass]),

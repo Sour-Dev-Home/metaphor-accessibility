@@ -24,11 +24,20 @@ public class ArchetypeTreeCallBuffersTests
         Assert.True(ArchetypeTreeCallBuffers.Bytes >= ArchetypeTreeCallBuffers.MoveCursorReadBytes * Margin);
     }
 
+    // #933: the study cost reads the class ID the hook pins.
+    [Fact]
+    public void BufferCoversTheStudyCostReadWithMargin()
+    {
+        Assert.Equal(4, ArchetypeTreeCallBuffers.StudyCostReadBytes);
+        Assert.True(ArchetypeTreeCallBuffers.Ints * sizeof(int) >= ArchetypeTreeCallBuffers.StudyCostReadBytes * Margin);
+    }
+
     [Fact]
     public void BuffersAre64BytesOfFloats()
     {
         Assert.True(ArchetypeTreeCallBuffers.Bytes >= 64);
         Assert.Equal(ArchetypeTreeCallBuffers.Bytes, ArchetypeTreeCallBuffers.Floats * sizeof(float));
+        Assert.Equal(ArchetypeTreeCallBuffers.Bytes, ArchetypeTreeCallBuffers.Ints * sizeof(int));
     }
 
     // Only floats the getter writes are read back, never ones the mod's array merely holds.

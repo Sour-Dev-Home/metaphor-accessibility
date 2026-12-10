@@ -25,6 +25,14 @@ public interface IArchetypeNodeSpeech
     /// <summary>"studied" or "not studied" once the tree has fetched archetype <paramref name="id"/>'s study state while
     /// it is focused; null before.</summary>
     string? State(int id);
+
+    /// <summary>Whether the details say a MAG cost, so the list asks the game for the focused archetype's (#933).
+    /// </summary>
+    bool WantsCost { get; }
+
+    /// <summary>The MAG studying archetype <paramref name="id"/> costs as the tree shows it, from the game; null when
+    /// the game's cost function can't be called.</summary>
+    void GameCost(int id, int? mag);
 }
 
 /// <summary>The Archetype Tree's list (#1728): the travel map list's keys (<see cref="TravelMapKeys"/>, the same
@@ -75,6 +83,10 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
 
     // After a step spoke: its node, until when its next focus line stays quiet, and the node under the cursor then.
     private (int Id, long Until, int? Left)? lingering;
+
+    // The node whose cost the game last gave, and the frame that asked, on the game's thread only (#933).
+    private int? costed;
+    private long lastCost = long.MinValue / 2;
 
     private sealed class Jump(ArchetypeTreeNode target, int position, int count, string? edge, string? line, long at)
     {
@@ -145,11 +157,13 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
     /// <summary>The tree has no objective key.</summary>
     public bool ToObjective() => false;
 
-    /// <summary>One frame of the tree, on the game's thread: any step asked for since the last frame, then the
-    /// cursor's progress toward the step's node.</summary>
+    /// <summary>One frame of the tree, on the game's thread: the focused node's cost from the game when it changes and
+    /// the details want it (list on or off), any step asked for since the last frame, then the cursor's progress
+    /// toward the step's node.</summary>
     public void Frame(IArchetypeTreeView view)
     {
         ArgumentNullException.ThrowIfNull(view);
+        TakeCost(view);
         if (!on())
         {
             Drop();
@@ -182,6 +196,31 @@ public sealed class ArchetypeTreeList : ISteppedList, IArchetypeTreeList
         }
         Linger(view, now);
         Follow(view, now);
+    }
+
+    // Asks the game once per focus for the node's cost as the tree shows it (#933): the cost function is called on the
+    // game's thread, in the tree's own step, as the tree's requirement panel calls it.
+    private void TakeCost(IArchetypeTreeView view)
+    {
+        if (!speech.WantsCost)
+        {
+            costed = null;
+            return;
+        }
+        var now = clock();
+        var focused = view.Focused;
+        // A new visit asks again: a bond's rank may have changed the discount since.
+        var same = focused == costed && now - lastCost < UpMilliseconds;
+        lastCost = now;
+        if (same)
+        {
+            return;
+        }
+        costed = focused;
+        if (focused is { } id)
+        {
+            speech.GameCost(id, view.StudyCost(id));
+        }
     }
 
     // Forgets an unfinished jump and the focus lines it quieted.

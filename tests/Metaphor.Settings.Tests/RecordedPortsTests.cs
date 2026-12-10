@@ -19,7 +19,7 @@ public sealed class RecordedPortsTests
     {
         "BattleRounds.get_Wanted", "Layouts.get_Any", "Layouts.Wants", "MoviePause.get_Any", "MoviePause.Observe",
         "MoviePauseCalls.get_Any", "GameCues.get_Any", "FieldPlace.Name", "MovieCuePause.get_Wanted",
-        "SaveSlotRows.Place", "CornerAdvice.get_Wanted",
+        "SaveSlotRows.Place", "CornerAdvice.get_Wanted", "StoryFlagWrites.Take",
     };
 
     [Fact]
@@ -201,7 +201,7 @@ public sealed class RecordedPortsTests
     {
         var recorder = new RollingRecorder(() => 0, window: null);
         var live = RecordedViews.Tree(new TreeView(), new RecordingBoundary(recorder));
-        object[] read = [live.TakesInput, live.InputNote, live.Focused!, live.Nodes, live.MoveTo(4), live.Position(4)!];
+        object[] read = [live.TakesInput, live.InputNote, live.Focused!, live.Nodes, live.MoveTo(4), live.Position(4)!, live.StudyCost(4)!];
         var replay = new ReplayBoundary();
         foreach (var entry in recorder.Snapshot())
         {
@@ -210,7 +210,7 @@ public sealed class RecordedPortsTests
 
         var view = RecordedViews.Tree(null, replay);
 
-        object[] answered = [view.TakesInput, view.InputNote, view.Focused!, view.Nodes, view.MoveTo(4), view.Position(4)!];
+        object[] answered = [view.TakesInput, view.InputNote, view.Focused!, view.Nodes, view.MoveTo(4), view.Position(4)!, view.StudyCost(4)!];
         Assert.Equal(JsonSerializer.Serialize(read, RecordJson.Options), JsonSerializer.Serialize(answered, RecordJson.Options));
         Assert.Null(replay.Missing);
     }
@@ -228,6 +228,8 @@ public sealed class RecordedPortsTests
         public bool MoveTo(int id) => true;
 
         public (float X, float Y)? Position(int id) => (id * 10f, 5f);
+
+        public int? StudyCost(int id) => id * 1000;
     }
 
     private sealed class MapView : ITravelMapView

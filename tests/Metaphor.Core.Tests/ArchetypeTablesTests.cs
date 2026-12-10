@@ -75,6 +75,18 @@ public sealed class ArchetypeTablesTests
         Assert.Null(tables.NeededRank(40, 5));
     }
 
+    // #933 by ear: the details named no archetype for Magic Knight (Knight rank 20 and Mage rank 10), since only the
+    // ones the tree fetched were said; the record lists them all.
+    [Fact]
+    public void EachStudyRecordListsEveryArchetypeItNeedsInOrder()
+    {
+        var tables = ArchetypeTables.Parse(Affinities(), Study())!;
+
+        Assert.Equal([new ArchetypePrerequisite(5, 20), new ArchetypePrerequisite(31, 10)], tables.Prerequisites(7));
+        Assert.Empty(tables.Prerequisites(1));
+        Assert.Empty(tables.Prerequisites(40));
+    }
+
     // #933: the tree shows the MAG studying an archetype needs; class 7's cost is 0 in the fixture, so unknown.
     [Fact]
     public void EachStudyRecordGivesItsMagCost()
@@ -99,9 +111,11 @@ public sealed class ArchetypeTablesTests
             lines.Add);
 
         Assert.Null(source.Affinities(1));
+        Assert.Empty(source.Prerequisites(7));
         await source.Start();
 
         Assert.Equal(20, source.NeededRank(7, 5));
+        Assert.Equal(2, source.Prerequisites(7).Count);
         Assert.Equal(AffinityFlags.Weak, source.Affinities(1)![(int)AffinityElement.Fire].Flags);
         Assert.StartsWith("archetype tables: 3 affinity rows, 2 study records", Assert.Single(lines), StringComparison.Ordinal);
         Assert.True(source.Start().IsCompleted);

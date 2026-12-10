@@ -16,7 +16,9 @@ status no longer matches the mod. Without `--sessions`, the Sessions column is k
 lists join on the Class column through `CensusPage.Parse`, as the prompt catalogue (#1918) can for its
 unvoiced prompts.
 
-- **voiced**: a feature claims it in `KnownScreens.All`; the evidence is the member that declares it.
+- **voiced**: a feature claims it in `KnownScreens.All`, and the evidence is the member that declares it;
+  or a feature reaches it under another name or by a key and says so with `[CoversScreen]`, and the
+  evidence names that feature.
 - **partly**: the mod's code names it (a cursor read, a question, a feature's own list) but no feature
   claims it: something on it may be said, and its focus is the unknown-screen position ("n of total");
   the evidence is the files that name it.
@@ -26,7 +28,7 @@ The mod's own screen names, not classes: `details:skills`, `slots:load`, `slots:
 
 ## Totals
 
-96 screen classes: 57 voiced, 7 partly, 32 unhandled.
+96 screen classes: 66 voiced, 5 partly, 25 unhandled.
 Sessions counted: 28 play sessions whose logs name a screen class; the Sessions column says how many named each.
 
 ## Screens
@@ -55,11 +57,11 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `AcademiaShopTopChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21f59b0 | 0 |
 | `AcademiaTopChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21f2e18 | 0 |
 | `BTL_AnalyzeChoice@ope@ui@app` | voiced | `BattleAnalyzeFocus.Screen (Analyse)` | choice, vtable 0x21cc200 | 6 |
-| `BTL_ClassChange@ope@ui@app` | unhandled | none | choice, vtable 0x21cac48 | 0 |
+| `BTL_ClassChange@ope@ui@app` | voiced | `NewSkillFocus covers it (details:skills)` | choice, vtable 0x21cac48 | 0 |
 | `BTL_Comfirm@ope@ui@app` | voiced | `BattleConfirmFocus.Confirm (Confirm)` | choice, vtable 0x21c7308 | 0 |
-| `BTL_CommandSelectChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21c95c8 | 0 |
+| `BTL_CommandSelectChoice@ope@ui@app` | voiced | `CommandWheel covers it (the command wheel key)` | choice, vtable 0x21c95c8 | 0 |
 | `BTL_ItemSelect@ope@ui@app` | voiced | `BattleListFocus.ItemList (Items)` | choice, vtable 0x21cb608 | 13 |
-| `BTL_OrderMove@ope@ui@app` | unhandled | none | choice, vtable 0x21cd700 | 0 |
+| `BTL_OrderMove@ope@ui@app` | voiced | `BattleMoveFocus.Screen (Move)` | choice, vtable 0x21cd700 | 0 |
 | `BTL_OrderPartyBattleMember@ope@ui@app` | voiced | `BattleScreens.Party (Party)` | choice, vtable 0x21cec28 | 4 |
 | `BTL_OrderPartyChgSynthesis@ope@ui@app` | unhandled | none | choice, vtable 0x21d0a70 | 0 |
 | `BTL_OrderPartyReserve@ope@ui@app` | voiced | `BattleScreens.Reserve (Reserve)` | choice, vtable 0x21cf530 | 3 |
@@ -68,7 +70,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `BTL_RewindComfirm@ope@ui@app` | voiced | `BattleConfirmFocus.Retry (Retry)` | choice, vtable 0x21c69f8 | 1 |
 | `BTL_SkillSelect@ope@ui@app` | voiced | `BattleListFocus.SkillList (Skills)` | choice, vtable 0x21c9fe8 | 21 |
 | `BTL_SyentesisSkillList@ope@ui@app` | voiced | `BattleListFocus.SynthesisList (Synthesis)` | choice, vtable 0x21cfea0 | 8 |
-| `BountyCounterChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21fd150 | 0 |
+| `BountyCounterChoice@ope@ui@app` | voiced | `BountyCounterFocus.Screen (Bounty counter)` | choice, vtable 0x21fd150 | 0 |
 | `CalendarChoice@ope@ui@app` | voiced | `CalendarFocus.Screen (Calendar)` | choice, vtable 0x21d4228 | 6 |
 | `CampQuestChoice@ope@ui@app` | voiced | `QuestFocus.List (Quests)` | choice, vtable 0x21e1150 | 6 |
 | `CampQuestDetailChoice@ope@ui@app` | voiced | `QuestFocus.Detail (Quest detail)` | choice, vtable 0x21e1a58 | 4 |
@@ -83,7 +85,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `CooperationMenuChoice@ope@ui@app` | voiced | `FollowerFocus.List (Followers)` | choice, vtable 0x21d6810 | 7 |
 | `CooperationSkillMenuChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21d7cf0 | 0 |
 | `EquipCharaSelChoice@ope@ui@app` | voiced | `EquipmentFocus.Characters (Equipment)` | choice, vtable 0x21eb940 | 14 |
-| `EquipClassDetailChoice@ope@ui@app` | partly | `named in Metaphor.Core/Menus/CursorScreens.cs` | choice, vtable 0x21dc988 | 0 |
+| `EquipClassDetailChoice@ope@ui@app` | voiced | `NewSkillFocus covers it (details:skills)` | choice, vtable 0x21dc988 | 0 |
 | `EquipMenuClassChange@ope@ui@app` | unhandled | none | choice, vtable 0x21db7e8 | 1 |
 | `EquipMenuClassChangeConfirm@ope@ui@app` | voiced | `YesNoDialogFocus.ClassChange (Change equipment)` | choice, vtable 0x21dc698 | 1 |
 | `EquipMenuItemList@ope@ui@app` | voiced | `EquipmentFocus.Items (Equipment items)` | choice, vtable 0x21daf18 | 10 |
@@ -98,17 +100,17 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `ItemCharaSelChoice@ope@ui@app` | voiced | `ItemFocus.Target (Item target)` | choice, vtable 0x21ed1f0 | 4 |
 | `ItemMenuChoice@ope@ui@app` | voiced | `ItemFocus.List (Item)` | choice, vtable 0x21df708 | 8 |
 | `ItemMenuClassSelectChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21e0028 | 0 |
-| `ItemShopAppraisalChoice@ope@ui@app` | unhandled | none | choice, vtable 0x2201ea8 | 1 |
+| `ItemShopAppraisalChoice@ope@ui@app` | voiced | `ShopAppraisalFocus.Screen (Appraisal)` | choice, vtable 0x2201ea8 | 1 |
 | `ItemShopChoice@ope@ui@app` | voiced | `ShopFocus.List (Shop items)` | choice, vtable 0x2200938 | 7 |
 | `ItemShopConfirmChoice@ope@ui@app` | voiced | `ShopFocus.Confirm (Shop confirm)` | choice, vtable 0x2202ad0 | 7 |
 | `ItemShopDispelChoice@ope@ui@app` | unhandled | none | choice, vtable 0x22021e8 | 0 |
 | `ItemShopMenuChoice@ope@ui@app` | voiced | `ShopFocus.Top (Shop)` | choice, vtable 0x2201270 | 7 |
 | `PurchaseNumSelectChoice@ope@ui@app` | partly | `named in Metaphor.Core/Menus/ShopRows.cs` | choice, vtable 0x2201b90 | 3 |
 | `RecruitmentPlaceChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21fdc98 | 0 |
-| `ResultClassDetail@ope@ui@app` | unhandled | none | choice, vtable 0x21d32c8 | 0 |
+| `ResultClassDetail@ope@ui@app` | voiced | `NewSkillFocus covers it (details:skills)` | choice, vtable 0x21d32c8 | 0 |
 | `ResultDistributionPointChoice@ope@ui@app` | voiced | `LevelUpFocus.Screen (Level up)` | choice, vtable 0x21d9540 | 3 |
 | `RootMenuChoice@ope@ui@app` | voiced | `MainMenuFocus.Screen (Menu)` | choice, vtable 0x21e2830 | 24 |
-| `ShopCharaSelChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21edc98 | 0 |
+| `ShopCharaSelChoice@ope@ui@app` | voiced | `ShopEquipPickFocus.Screen (Who equips it)` | choice, vtable 0x21edc98 | 0 |
 | `ShopItemShopResultAppr@ope@ui@app` | unhandled | none | choice, vtable 0x2202dc0 | 0 |
 | `SkillCharaSelChoice@ope@ui@app` | voiced | `SkillFocus.Characters (Skill)` | choice, vtable 0x21eeae8 | 6 |
 | `SkillSelectChoice@ope@ui@app` | voiced | `SkillFocus.Skills (Skill list)` | choice, vtable 0x21e3398 | 5 |
@@ -117,7 +119,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `StatusCharaSelChoice@ope@ui@app` | voiced | `PartyFocus.Party (Party)` | choice, vtable 0x21f0080 | 12 |
 | `StatusDistributionPointChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21d8c20 | 0 |
 | `StatusMenuChoice@ope@ui@app` | voiced | `PartyFocus.Status (Status)` | choice, vtable 0x21e3b50 | 0 |
-| `StatusMenuClassDetailChoice@ope@ui@app` | partly | `named in Metaphor.Core/Menus/CursorScreens.cs` | choice, vtable 0x21e3e68 | 0 |
+| `StatusMenuClassDetailChoice@ope@ui@app` | voiced | `NewSkillFocus covers it (details:skills)` | choice, vtable 0x21e3e68 | 0 |
 | `SystemMenuChoice@ope@ui@app` | voiced | `SystemMenuFocus.Screen (System)` | choice, vtable 0x21e6268 | 23 |
 | `SystemStoryChoice@ope@ui@app` | voiced | `StoryListFocus.Screen (Story)` | choice, vtable 0x21e8710 | 3 |
 | `SystemTutorialChoice@ope@ui@app` | voiced | `TutorialListFocus.Screen (Tutorials)` | choice, vtable 0x21e74f8 | 6 |

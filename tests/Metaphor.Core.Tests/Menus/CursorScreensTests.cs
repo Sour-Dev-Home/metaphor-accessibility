@@ -124,6 +124,8 @@ public sealed class CursorScreensTests
     [InlineData(LevelUpPoints.ScreenClass, CursorScreenId.LevelUp)]
     [InlineData(ShopRows.ScreenClass, CursorScreenId.Shop)]
     [InlineData(ShopRows.QuantityClass, CursorScreenId.ShopQuantity)]
+    [InlineData("ItemShopAppraisalChoice@ope@ui@app", CursorScreenId.ShopAppraisal)]
+    [InlineData("ShopCharaSelChoice@ope@ui@app", CursorScreenId.ShopEquipPick)]
     [InlineData(CalendarMonth.ScreenClass, CursorScreenId.Calendar)]
     [InlineData("TitleChoice@ope@ui@app", CursorScreenId.Title)]
     [InlineData("EquipClassDetailChoice@ope@ui@app", CursorScreenId.ArchetypeDetails)]
@@ -133,12 +135,39 @@ public sealed class CursorScreensTests
     [InlineData("TitleConfigBrightnessChoice@ope@ui@app", CursorScreenId.Brightness)]
     [InlineData(MemorandumList.ScreenClass, CursorScreenId.MemorandumList)]
     [InlineData(ShownValues.MemorandumEntryClass, CursorScreenId.MemorandumEntry)]
+    [InlineData(CursorScreens.BountyCounterClass, CursorScreenId.BountyCounter)]
     [InlineData("RootMenuChoice@ope@ui@app", CursorScreenId.Other)]
     [InlineData(null, CursorScreenId.Other)]
     public void AClassNamesItsScreenOnAnyCursor(string? screenClass, CursorScreenId id)
     {
         Assert.Equal(id, CursorScreens.Of(screenClass, OtherRva).Id);
         Assert.Equal(id, CursorScreens.Of(screenClass, GridCursor.ClassRva).Id);
+    }
+
+    // #1917: the Appraise list's records are the Buy list's 0x68-byte ones from +0x400, the fee at +0x8.
+    [Fact]
+    public void TheAppraiseListReadsEachRowsItemAndFeeFromItsRecord()
+    {
+        var screen = CursorScreens.Of("ItemShopAppraisalChoice@ope@ui@app", OtherRva);
+
+        Assert.Equal(0x3f8, screen.RowId!.CountOffset);
+        Assert.Equal(0x3f8, screen.RowItemId!.CountOffset);
+        Assert.Equal(0x400 + 2 * 0x68, screen.RowItemId.Offset(2, 3));
+        Assert.Equal(0x400 + 2 * 0x68 + 8, screen.RowId.Offset(2, 3));
+        Assert.Null(screen.RowId.Offset(3, 3));
+        Assert.Null(screen.RowItemId.Offset(ShopAppraisalRows.MaxRows, 1536));
+        Assert.Equal(CursorReads.None, screen.Reads);
+    }
+
+    // #1917: the equip pick's rows are character IDs where the Equipment swap keeps them, and its gear's ID is shown.
+    [Fact]
+    public void TheShopEquipPickReadsCharacterIdsAndTheGear()
+    {
+        var screen = CursorScreens.Of("ShopCharaSelChoice@ope@ui@app", OtherRva);
+
+        Assert.Equal(EquipSwapMembers.CountOffset, screen.RowId!.CountOffset);
+        Assert.Equal(EquipSwapMembers.IdsOffset + 4, screen.RowId.Offset(1, 2));
+        Assert.Equal(0x638, screen.ShownOffset);
     }
 
     [Fact]

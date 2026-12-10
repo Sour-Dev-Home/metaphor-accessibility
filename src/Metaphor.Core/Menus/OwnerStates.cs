@@ -33,6 +33,15 @@ public static class OwnerStates
     /// (docs/findings/equipment-swap-rows-are-character-ids-static.md).</summary>
     public static IReadOnlyList<OwnerStateSpan> EquipSwap { get; } = [new(0x498, 0x60)];
 
+    /// <summary>The shop's Appraise list's row array (+0x3f0, count +0x3f8) and its first records' item, count and fee
+    /// (from +0x400, 0x68 bytes each), #1917 (docs/findings/shop-appraisal-and-equip-pick-rows-static.md).</summary>
+    public static IReadOnlyList<OwnerStateSpan> ShopAppraisal { get; } = [new(0x3f0, 0x120)];
+
+    /// <summary>The shop's equip pick's character IDs (array +0x498, count +0x4a0, IDs from +0x4a8) and its gear
+    /// (+0x638), the field after it (+0x63c) and its mode byte (+0x644), #1917
+    /// (docs/findings/shop-appraisal-and-equip-pick-rows-static.md).</summary>
+    public static IReadOnlyList<OwnerStateSpan> ShopEquipPick { get; } = [new(0x498, 0x60), new(0x630, 0x18)];
+
     /// <summary>The Equipment item list's item IDs (array +0x2458, count +0x2460, IDs from +0x2468, the first 68 rows),
     /// #923 (docs/findings/equipment-tables-names-and-stats.md); and its sort keys' count (+0x3f0), keys (+0x3f8, up to
     /// 9) and the shown key's position (+0x420), #217 (docs/findings/equipment-item-list-sort-fields-static.md).</summary>
@@ -56,4 +65,8 @@ public static class OwnerStates
     /// <summary>A Memorandum entry's book (+0x3e0, pointer +0x3e8) and shown page (+0x3f8), #1087
     /// (docs/findings/memorandum-entry-page-and-brightness-level.md).</summary>
     public static IReadOnlyList<OwnerStateSpan> MemorandumEntry { get; } = [new(0x3d8, 0x28)];
+
+    /// <summary>The bounty counter's page (+0x6a0, five rows a page) and its row array's pointer (+0x6b0), with 8 bytes
+    /// before in case <c>this</c> is 8 bytes in (docs/findings/bounty-counter-rows-and-tables-static.md).</summary>
+    public static IReadOnlyList<OwnerStateSpan> BountyCounter { get; } = [new(0x698, 0x28)];
 }
