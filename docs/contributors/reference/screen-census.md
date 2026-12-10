@@ -28,7 +28,7 @@ The mod's own screen names, not classes: `details:skills`, `slots:load`, `slots:
 
 ## Totals
 
-96 screen classes: 65 voiced, 5 partly, 26 unhandled.
+96 screen classes: 66 voiced, 5 partly, 25 unhandled.
 Sessions counted: 28 play sessions whose logs name a screen class; the Sessions column says how many named each.
 
 ## Screens
@@ -125,7 +125,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `SystemTutorialChoice@ope@ui@app` | voiced | `TutorialListFocus.Screen (Tutorials)` | choice, vtable 0x21e74f8 | 6 |
 | `TacticalChangeChoice@ope@ui@app` | voiced | `PartyFocus.Tactics (Tactics)` | choice, vtable 0x21e47f0 | 3 |
 | `TitleChoice@ope@ui@app` | voiced | `TitleMenuFocus.Screen (Title menu)` | choice, vtable 0x21f16b8 | 28 |
-| `TitleConfigBrightnessChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21d5968 | 0 |
+| `TitleConfigBrightnessChoice@ope@ui@app` | voiced | `SettingsFocus.TitleBrightness (Screen brightness)` | choice, vtable 0x21d5968 | 0 |
 | `TitleMenuChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21f10b0 | 0 |
 | `UUIC_Common_CampAudioSelectPc@ui@app` | voiced | `SettingsFocus.AudioList (Audio device)` | other, vtable 0x2250c80 | 0 |
 | `UUIC_Common_CampLanguageSelect@ui@app` | voiced | `SettingsFocus.LanguageList (Text language)` | other, vtable 0x2250f88 | 0 |

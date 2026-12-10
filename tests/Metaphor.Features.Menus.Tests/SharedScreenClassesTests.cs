@@ -54,6 +54,7 @@ public sealed class SharedScreenClassesTests
         [SettingsPages.DisplayPage.Screen.ScreenClass] = CursorScreenId.SettingsPage,
         [SettingsPages.KeyConfigClass] = CursorScreenId.KeyConfig,
         [CursorScreens.BrightnessClass] = CursorScreenId.Brightness,
+        [CursorScreens.TitleBrightnessClass] = CursorScreenId.Brightness,
         [ItemFocus.List.ScreenClass] = CursorScreenId.CampItems,
         [CalendarFocus.Screen.ScreenClass] = CursorScreenId.Calendar,
         [EquipmentFocus.Items.ScreenClass] = CursorScreenId.EquipItems,

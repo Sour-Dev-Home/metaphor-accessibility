@@ -1,4 +1,5 @@
 using Metaphor.Core.Announcements;
+using Metaphor.Core.Input;
 using Metaphor.Core.Menus;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
@@ -42,6 +43,9 @@ public sealed class SettingsFocus : IScreenObserver
     /// </summary>
     public Func<int, string?> KeyName { get; init; } = _ => null;
 
+    /// <summary>The game's live bindings, for the key the first-launch brightness screen's hint names.</summary>
+    public BoundKeys BoundKeys { get; init; } = BoundKeys.Defaults;
+
     // The category list, opened from the title or the field's quick menu, and from the main menu in play: one list.
     private static readonly Screen List = new("Settings", "?$ConfigTopChoicePc@VConfigTopChoicePcLayoutInit@ui@app@@@ope@ui@app");
     private static readonly Screen ListInPlay = new("Settings", "?$ConfigTopChoicePc@VConfigTopChoicePcLayout@ui@app@@@ope@ui@app");
@@ -67,6 +71,11 @@ public sealed class SettingsFocus : IScreenObserver
     // docs/raw-sources/settings-values-sessions-2026-11-22-to-29.md).
     private static readonly Screen Brightness = new("Screen brightness", CursorScreens.BrightnessClass);
 
+    // The first-launch brightness screen (TitleConfigBrightnessChoice, vtable 0x21d5968): it shares ConfigBrightnessChoice's
+    // base, whose vf72 reads the level at +0x3e0 (docs/findings/settings-brightness-level-static.md), so it is read like
+    // it; that its level and instruction match by ear is [NEEDS VERIFICATION].
+    private static readonly Screen TitleBrightness = new("Screen brightness", CursorScreens.TitleBrightnessClass);
+
     // The Brightness screen's instruction, resolved as it opens (#561,
     // docs/raw-sources/settings-page-names-sessions-2026-11-24-to-30.md).
     private const string BrightnessInstruction = "System_Option_85";
@@ -81,7 +90,7 @@ public sealed class SettingsFocus : IScreenObserver
     /// <summary>The category list (both its classes), the four pages, Key Configuration, the Brightness screen and the
     /// text-language and audio-device lists, for the menu-screens module.</summary>
     public static IReadOnlyList<Screen> Screens { get; } =
-        [List, ListInPlay, .. SettingsPages.All.Select(page => page.Screen), KeyConfig, Brightness, LanguageList, AudioList];
+        [List, ListInPlay, .. SettingsPages.All.Select(page => page.Screen), KeyConfig, Brightness, TitleBrightness, LanguageList, AudioList];
 
     /// <summary>The text-language and audio-device lists, said by position alone while
     /// <see cref="SubLists"/> is off (spec #211's fallback).</summary>
@@ -161,7 +170,7 @@ public sealed class SettingsFocus : IScreenObserver
                 : CategoryText(change.Index) ?? $"{change.Index + 1}";
             return change.Change == ScreenChange.Entered ? $"{ListName}, {item}" : item;
         }
-        if (change.Screen == Brightness)
+        if (change.Screen == Brightness || change.Screen == TitleBrightness)
         {
             // Its name and level while tested (#1087), then each new level once it settles; else its position, as an
             // unknown screen would (spec #211).
@@ -176,10 +185,13 @@ public sealed class SettingsFocus : IScreenObserver
             }
             var focus = TestedRowIds() ? pageRows.Brightness(change.Shown) ?? change.Position() : change.Position();
             // Its instruction after the level, on opening only, while tested (#561).
-            return change.Change == ScreenChange.Entered && SubLists()
-                && text.Of(BrightnessInstruction) is { } instruction
-                ? $"{focus.TrimEnd('.')}. {instruction}"
-                : focus;
+            if (change.Change != ScreenChange.Entered || !SubLists())
+            {
+                return focus;
+            }
+            var said = text.Of(BrightnessInstruction) is { } instruction ? $"{focus.TrimEnd('.')}. {instruction}" : focus;
+            // A new player meets the first-launch screen before anything else: say the default is fine and what finishes.
+            return change.Screen == TitleBrightness ? $"{said.TrimEnd('.')}. {FinishHint()}" : said;
         }
         if (change.Screen == LanguageList || change.Screen == AudioList)
         {
@@ -210,6 +222,18 @@ public sealed class SettingsFocus : IScreenObserver
         }
         var row = change.OffList ? OkButton : pageRows.Row(page, change);
         return change.Change == ScreenChange.Entered ? SettingsText.Join(CategoryText(page), row) : row;
+    }
+
+    // Cancel finishes the settings brightness screen (B opens its yes/no, docs/raw-sources/settings-confirm-dialogs-session-2026-11-21.md);
+    // that it finishes the first-launch one the same way is [NEEDS VERIFICATION]. Its key and pad button, as bound now.
+    private string FinishHint()
+    {
+        var key = BoundKeys.Name(GameActions.Cancel);
+        var pad = BoundKeys.PadName(GameActions.Cancel);
+        string[] names = [.. new[] { key, pad }.Where(name => name.Length > 0 && name != KeyWords.Unassigned)];
+        return names.Length == 0
+            ? "The default is fine to keep."
+            : $"The default is fine to keep. To finish, press {string.Join(" or ", names)}, then answer Yes.";
     }
 
     // Only the focused row's new value (#96's "on change"), said once it has been still (#735), so always null here; a
