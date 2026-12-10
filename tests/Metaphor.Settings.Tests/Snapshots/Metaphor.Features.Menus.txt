@@ -69,7 +69,9 @@ speech.settingsMenuIntro | Settings menu layout | on | done
 speech.settingsMenuQuietGame | Settings menu quiets the game | on | done
 speech.settingsSubLists | Language and audio device lists | off | testing
 speech.settingsValues | Game settings values | on | done
+speech.shopAppraisal | Shop appraisal list | off | testing
 speech.shopDescriptions | Shop item descriptions | on | done
+speech.shopEquipPick | Shop equip pick | off | testing
 speech.shopMenu | Shop menu | on | done
 speech.shopValues | Shop prices and quantities | on | done
 speech.skillMenu | Skill menu | on | done
