@@ -21,7 +21,10 @@ row 23 is `[NEEDS VERIFICATION]`; the barracks interior fits the marker. Both cl
 - **Two clerks.** `layout/npc/f_0011_007.npctbl` holds a record `npc_0011_007_BARRACK_01`, script `npc_BARRACK`,
   function `talk01`. `layout/npc/f_0002_001.npctbl` holds `npc_0002_001_CLIFF_10_01`, script `npc_BARRACK`. The
   story-events step (`tools/Metaphor.StoryFlags/StoryEvents.cs`, `named[0]`) keeps one field per script, so the row's
-  setter names `f_0002_001`. The world model reads the f_0011_007 record's third name as its script
+  setter named `f_0002_001` only; since #1871's follow-up the step keeps every field (`EventPlace.Also`) and
+  `row-setters.json` lists row 23's clerk at `f_0002_001`, `f_0011_007`, `f_0013_007` and `f_0015_007` (regenerated
+  on game build 548ddc95 with the steps of `story-events-from-scripts-static.md`; no other chapter 1 row changed).
+  The world model reads the f_0011_007 record's third name as its script
   (`data/fields/maps/f_0011_007.json`); no `npc_0011_007_BARRACK_01.cnut` exists in the archive.
 - **No door joins the districts to `f_0002_001`.** In the world model only the test field `f_2000_002`, `f_0002_002`,
   `f_0002_003` and an inn lead to map 5. `f_0001_001`'s south gate (`testCol_Gate`) leads to map 389.

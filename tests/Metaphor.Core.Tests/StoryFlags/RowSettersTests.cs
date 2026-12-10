@@ -65,6 +65,24 @@ public sealed class RowSettersTests
     }
 
     [Fact]
+    public void TheJsonListsOneSetterPerCandidateField()
+    {
+        var place = new EventPlace("f_0002_001", "npc", "npc_BARRACK", ["clerk_a"])
+        {
+            Also = [new EventPlace("f_0011_007", "npc", "npc_BARRACK", ["clerk_b"])],
+        };
+        var events = new[] { new StoryEvent(new StoryNode("s.cnut", "talk01", [], [], [0x101], [], [], null), "talk", place) };
+        var rows = RowSetters.For(Flags, events, 0, 0);
+
+        var json = RowWriter.Json(rows, RowSetters.Needed(rows, events), [], []);
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var setters = doc.RootElement.GetProperty("rows")[0].GetProperty("setters").EnumerateArray().ToList();
+
+        Assert.Equal(["f_0002_001", "f_0011_007"], setters.Select(s => s.GetProperty("field").GetString()));
+        Assert.Equal(["clerk_a", "clerk_b"], setters.Select(s => s.GetProperty("names")[0].GetString()));
+    }
+
+    [Fact]
     public void TheJsonListsTheAlsoSetFlags()
     {
         var json = RowWriter.Json([], new NeededFlags(new Dictionary<int, int>(), []), [], [], [0x2b2a]);

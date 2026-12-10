@@ -50,6 +50,17 @@ public sealed class RowSettersDataTests
     }
 
     [Fact]
+    public void Row23ListsEveryFieldWhoseTableNamesTheBarracksClerk()
+    {
+        var row = Rows.Value.RootElement.GetProperty("rows").EnumerateArray().Single(r => r.GetProperty("row").GetInt32() == 23);
+
+        var fields = row.GetProperty("setters").EnumerateArray()
+            .Where(s => s.GetProperty("key").GetString() == "npc_BARRACK").Select(s => s.GetProperty("field").GetString());
+
+        Assert.Equal(["f_0002_001", "f_0011_007", "f_0013_007", "f_0015_007"], fields);
+    }
+
+    [Fact]
     public void Row24EndsOnlyThroughALaterRowsFlag()
     {
         var row = Rows.Value.RootElement.GetProperty("rows").EnumerateArray().Single(r => r.GetProperty("row").GetInt32() == 24);

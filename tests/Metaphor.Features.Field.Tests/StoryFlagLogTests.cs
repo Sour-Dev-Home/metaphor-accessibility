@@ -87,6 +87,21 @@ public sealed class StoryFlagLogTests
     }
 
     [Theory]
+    [InlineData("f_0002_001", "field")]
+    [InlineData("f_0011_007", "field")]
+    [InlineData("f_0003_001", "mismatch")]
+    public void ASetterWithSeveralCandidateFieldsMatchesAnyOfThem(string at, string verdict)
+    {
+        const string TwoFields = """
+            {"rows":[{"row":23,"starts":"0x100","endedBy":"0x101","later":null,"setters":[
+              {"id":"npc_BARRACK:talk01","field":"f_0002_001","trigger":"talk","key":"npc_BARRACK"},
+              {"id":"npc_BARRACK:talk01","field":"f_0011_007","trigger":"talk","key":"npc_BARRACK"}]}]}
+            """;
+
+        Assert.Equal(verdict, PredictedSetters.Parse(TwoFields).Verdict(0x101, at));
+    }
+
+    [Theory]
     [InlineData(0x101, "f_0001_001", "field")]
     [InlineData(0x101, "f_0002_001", "mismatch")]
     [InlineData(0x101, null, "mismatch")]

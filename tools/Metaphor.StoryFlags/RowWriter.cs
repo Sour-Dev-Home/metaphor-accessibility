@@ -43,20 +43,22 @@ public static class RowWriter
                 endedBy = r.EndedBy is { } e ? Hex(e) : null,
                 // No event sets endedBy: the setters are those of this later row's flag, which also ends the row.
                 later = r.Later is { } later ? Hex(later) : null,
-                setters = r.Setters.Select(s => new
+                // One entry per candidate field of an event (#1871 row 23's clerk is in two fields): consumers treat
+                // the list as "any of these sets it".
+                setters = r.Setters.SelectMany(s => Places(s).Select(p => new
                 {
                     id = s.Node.Id,
                     trigger = s.Trigger,
-                    field = s.Place?.Field,
-                    @object = s.Place?.Kind,
-                    key = s.Place?.Key,
-                    names = s.Place?.Names,
+                    field = p?.Field,
+                    @object = p?.Kind,
+                    key = p?.Key,
+                    names = p?.Names,
                     when = s.Node.When,
                     needs = s.Node.Needs.Select(Hex),
                     needsOff = s.Node.NeedsOff.Select(Hex),
                     calendar = s.Node.Calendar,
                     afterChoice = s.Node.AfterChoice,
-                }),
+                })),
                 unknown = r.Setters.Count > 0 || r.EndedBy is null
                     ? null
                     : new { reason = "no event sets it or any later row flag", allUnknownBitOnCallSites = unknownSets },
@@ -70,6 +72,9 @@ public static class RowWriter
         };
         return JsonSerializer.Serialize(data, Options) + "\n";
     }
+
+    private static IEnumerable<EventPlace?> Places(StoryEvent e) =>
+        e.Place is { } place ? place.All().Cast<EventPlace?>() : new EventPlace?[] { null };
 
     private static string Hex(int flag) => string.Create(CultureInfo.InvariantCulture, $"0x{flag:x}");
 }

@@ -930,6 +930,57 @@
           "needsOff": [],
           "calendar": true,
           "afterChoice": false
+        },
+        {
+          "id": "COMMON/field/source/script/npc/npc_BARRACK.cnut:talk01#1:\u002B0x1a59",
+          "trigger": "talk",
+          "field": "f_0011_007",
+          "object": "npc",
+          "key": "npc_BARRACK",
+          "names": [
+            "npc_0011_007_BARRACK_01"
+          ],
+          "when": null,
+          "needs": [
+            "0x1174"
+          ],
+          "needsOff": [],
+          "calendar": true,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/field/source/script/npc/npc_BARRACK.cnut:talk01#1:\u002B0x1a59",
+          "trigger": "talk",
+          "field": "f_0013_007",
+          "object": "npc",
+          "key": "npc_BARRACK",
+          "names": [
+            "npc_0013_007_BARRACK_01"
+          ],
+          "when": null,
+          "needs": [
+            "0x1174"
+          ],
+          "needsOff": [],
+          "calendar": true,
+          "afterChoice": false
+        },
+        {
+          "id": "COMMON/field/source/script/npc/npc_BARRACK.cnut:talk01#1:\u002B0x1a59",
+          "trigger": "talk",
+          "field": "f_0015_007",
+          "object": "npc",
+          "key": "npc_BARRACK",
+          "names": [
+            "npc_0015_007_BARRACK_01_01"
+          ],
+          "when": null,
+          "needs": [
+            "0x1174"
+          ],
+          "needsOff": [],
+          "calendar": true,
+          "afterChoice": false
         }
       ],
       "unknown": null
