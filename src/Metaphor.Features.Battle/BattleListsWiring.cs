@@ -39,6 +39,12 @@ internal static class BattleListsWiring
         additions?.AddUsableOutsideBattle(serial => serials.FindBySerial(serial)?.Label is { } label
             ? costSource.UsableOutsideBattle(MessageLibrary.LabelHash(label))
             : null);
+        additions?.AddPassive(serial => serials.FindBySerial(serial)?.Label is { } label
+            ? costSource.Passive(MessageLibrary.LabelHash(label))
+            : null);
+        additions?.AddCostRecords(serial => serials.FindBySerial(serial)?.Label is { } label
+            ? costSource.CostOf(MessageLibrary.LabelHash(label))
+            : null);
         // The Weak tag needs both tables: the skill's element and the target's affinities.
         var weakTag = new SkillWeakTag(
             enemyLabel, context.BattleScene.InBattle, () => hitLines.Battle, () => enemyTables.Tables, affinities,
