@@ -205,6 +205,9 @@ internal static class CampScreensWiring
             // The battle skill list's cost lookup, behind its own testing setting (#1104).
             CostOf = name => settings.Current.IsOn(CampMenusFeature.SkillMenuCosts)
                 ? context.Find<BattleListAdditions>()?.CostOf(name, turnIcons: false) : null,
+            // "Battle only" from the same tables, behind its own testing setting (#159).
+            BattleOnly = name => settings.Current.IsOn(CampMenusFeature.SkillMenuBattleOnly)
+                && context.Find<BattleListAdditions>()?.UsableOutsideBattle(name) == false,
             // A Synthesis's partner needs from the same tables, behind its own testing setting (#1104).
             NeedsOf = name => settings.Current.IsOn(CampMenusFeature.SkillMenuSynthesisNeeds)
                 && context.Find<BattleListAdditions>() is { } additions

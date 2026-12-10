@@ -73,6 +73,7 @@ speech.shopDescriptions | Shop item descriptions | on | done
 speech.shopMenu | Shop menu | on | done
 speech.shopValues | Shop prices and quantities | on | done
 speech.skillMenu | Skill menu | on | done
+speech.skillMenuBattleOnly | Skill menu battle only | off | testing
 speech.skillMenuCosts | Skill menu costs | on | done
 speech.skillMenuSynthesisNeeds | Skill menu Synthesis needs | on | done
 speech.skipSceneQuestion | Skip scene question | on | done

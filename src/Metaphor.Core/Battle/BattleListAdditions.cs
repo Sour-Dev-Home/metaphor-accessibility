@@ -14,6 +14,7 @@ public sealed class BattleListAdditions
     private volatile Func<int, string?>? enemy;
     private volatile Func<int, string?>? weak;
     private volatile Func<int, IReadOnlyList<SynthesisNeed>>? needs;
+    private volatile Func<int, bool?>? outsideBattle;
     private int focusedSkill = -1;
 
     /// <summary>The cost said after the row whose name the list fetched by <paramref name="nameSerial"/>, such as
@@ -44,6 +45,18 @@ public sealed class BattleListAdditions
     /// <summary>The partner needs of the Synthesis whose name a list fetched by <paramref name="nameSerial"/> (#1104);
     /// empty for another skill, or until the battle module says where they come from.</summary>
     public IReadOnlyList<SynthesisNeed> NeedsOf(int nameSerial) => needs?.Invoke(nameSerial) ?? [];
+
+    /// <summary>Whether the skill whose name a list fetched by <paramref name="nameSerial"/> can be used outside battle
+    /// (#159, <see cref="SkillCosts.UsableOutsideBattle"/>); null when unknown, or until the battle module says where it
+    /// comes from.</summary>
+    public bool? UsableOutsideBattle(int nameSerial) => outsideBattle?.Invoke(nameSerial);
+
+    /// <summary>Says where whether a skill can be used outside battle comes from (#159).</summary>
+    public void AddUsableOutsideBattle(Func<int, bool?> usableOf)
+    {
+        ArgumentNullException.ThrowIfNull(usableOf);
+        outsideBattle = usableOf;
+    }
 
     /// <summary>Says where a Synthesis's partner needs come from (#1104).</summary>
     public void AddNeeds(Func<int, IReadOnlyList<SynthesisNeed>> needsOf)

@@ -31,7 +31,8 @@ public sealed record SkillCost(int Id, int Type, int Percent, int Value, int Tur
 /// <summary>Each skill's cost by its name label's hash (#692 (b)), from the battle tables in the game's archive, read
 /// offline on game build 548ddc95… (Steam build 18330018) (docs/findings/skill-cost-from-skill-tables.md).
 /// <c>Skill.TBL</c> holds <c>0x22</c>-byte records, one per skill id, whose bytes at <c>+0x2</c> are the MD5 of the
-/// skill's name label; <c>SkillNormal.TBL</c> holds <c>0x30</c>-byte records at the same ids, with the cost type at
+/// skill's name label; <c>SkillNormal.TBL</c> holds <c>0x30</c>-byte records at the same ids, with where the skill can
+/// be used at <c>+0x2</c> (#159), the cost type at
 /// <c>+0x5</c>, the percent (<c>u16</c>) at <c>+0x6</c>, the flat amount at <c>+0x8</c> and the turn icons at
 /// <c>+0xA</c> (docs/raw-sources/metaphor-010-templates-tables-2026-11-17.md). Neither has a header. Where several
 /// records share a name, the one with a cost wins, and when more than one has a cost and they differ the name has none,
@@ -56,6 +57,8 @@ public sealed class SkillCosts
 
     private const int NameHashAt = 0x2;
     private const int HashSize = 16;
+    private const int UsableInAt = 0x2;
+    private const int OutsideBattleBit = 0x1;
     private const int TypeAt = 0x5;
     private const int PercentAt = 0x6;
     private const int ValueAt = 0x8;
@@ -68,12 +71,17 @@ public sealed class SkillCosts
     private readonly Dictionary<string, SkillCost?> byName;
     private readonly string?[] nameById;
     private readonly byte[] targetCounts;
+    private readonly byte[] usableIn;
+    private readonly bool[] costed;
 
-    private SkillCosts(Dictionary<string, SkillCost?> byName, string?[] nameById, byte[] targetCounts)
+    private SkillCosts(
+        Dictionary<string, SkillCost?> byName, string?[] nameById, byte[] targetCounts, byte[] usableIn, bool[] costed)
     {
         this.byName = byName;
         this.nameById = nameById;
         this.targetCounts = targetCounts;
+        this.usableIn = usableIn;
+        this.costed = costed;
         Skills = nameById.Length;
         CostRecords = targetCounts.Length;
     }
@@ -99,6 +107,20 @@ public sealed class SkillCosts
         var counts = IdsNamed(labelHash).Where(id => id < targetCounts.Length).Select(id => targetCounts[id]).Distinct()
             .ToList();
         return counts is [1] ? true : counts is [0] ? false : null;
+    }
+
+    /// <summary>Whether the skill whose name label hashes to <paramref name="labelHash"/> can be used outside battle
+    /// (#159): bit 0 of its <c>SkillNormal.TBL</c> <c>+0x2</c>, the bit the camp Skill list's row check reads on build
+    /// 548ddc95 (docs/findings/skill-usable-outside-battle-static.md). A shared name takes its records with a cost, as
+    /// <see cref="CostOf"/> does. Null for a name whose records disagree, or one with no record: a passive's id is past
+    /// the table, so a passive, which the game's check also refuses, says nothing rather than "battle only".</summary>
+    public bool? UsableOutsideBattle(string labelHash)
+    {
+        var ids = IdsNamed(labelHash).Where(id => id < usableIn.Length).ToList();
+        var withCost = ids.Where(id => costed[id]).ToList();
+        var bits = (withCost.Count > 0 ? withCost : ids).Select(id => (usableIn[id] & OutsideBattleBit) != 0).Distinct()
+            .ToList();
+        return bits is [var usable] ? usable : null;
     }
 
     /// <summary>How many records the skill table held.</summary>
@@ -161,11 +183,16 @@ public sealed class SkillCosts
             byName[hash] = null;
         }
         var targetCounts = new byte[costs];
+        var usableIn = new byte[costs];
+        var costed = new bool[costs];
         for (var id = 0; id < costs; id++)
         {
-            targetCounts[id] = costTable[id * CostRecordSize + TargetCountAt];
+            var record = costTable.Slice(id * CostRecordSize, CostRecordSize);
+            targetCounts[id] = record[TargetCountAt];
+            usableIn[id] = record[UsableInAt];
+            costed[id] = Read(id, record).Costs;
         }
-        return new SkillCosts(byName, nameById, targetCounts);
+        return new SkillCosts(byName, nameById, targetCounts, usableIn, costed);
     }
 
     private static bool Whole(ReadOnlySpan<byte> table, int recordSize) =>
@@ -213,6 +240,10 @@ public sealed class SkillCostSource
     /// <summary>Whether the skill named by <paramref name="labelHash"/> takes every target, or null while not loaded or
     /// unknown (<see cref="SkillCosts.TargetsAll"/>).</summary>
     public bool? TargetsAll(string labelHash) => costs?.TargetsAll(labelHash);
+
+    /// <summary>Whether the skill named by <paramref name="labelHash"/> can be used outside battle (#159), or null while
+    /// not loaded or unknown (<see cref="SkillCosts.UsableOutsideBattle"/>).</summary>
+    public bool? UsableOutsideBattle(string labelHash) => costs?.UsableOutsideBattle(labelHash);
 
     /// <summary>The partner needs of the Synthesis whose name label hashes to <paramref name="labelHash"/> (#1104),
     /// across every skill id of that name; empty while the tables load, when <c>Synthesis.TBL</c> couldn't be read, or

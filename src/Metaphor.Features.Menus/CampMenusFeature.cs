@@ -150,6 +150,12 @@ public enum CampMenusFeature
         "`skillMenu` and `battleSkillCosts`.")]
     SkillMenuSynthesisNeeds,
 
+    /// <summary>"Battle only" after a skill the camp Skill list can't use (#159), while tested.</summary>
+    [SettingKey("speech", "skillMenuBattleOnly", "Skill menu battle only", Testing = true, Order = 1109,
+        Description = "On the camp Skill list, says \"battle only\" after a skill that can only be used in battle, " +
+        "such as an attack spell, so it can't be used from the menu. Needs `skillMenu` and `battleSkillCosts`.")]
+    SkillMenuBattleOnly,
+
     /// <summary>The skill list that opens after a battle when a member learns a skill (#219), while tested.</summary>
     [SettingKey("speech", "newSkillView", "New skill view", Order = 1115, Description = "After a " +
         "battle, the archetype's skill list that opens when a member learns a skill: the member, each skill, the " +

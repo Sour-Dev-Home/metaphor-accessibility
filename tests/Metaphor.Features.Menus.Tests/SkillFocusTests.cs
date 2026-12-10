@@ -33,6 +33,8 @@ public sealed class SkillFocusTests
     private Func<int, string?> costs = _ => null;
     // A Synthesis's partner needs by its name's serial (#1104); none unless a test says otherwise.
     private Func<int, string?> needs = _ => null;
+    // Whether a skill can be used in battle only (#159), by its name's serial; none unless a test says otherwise.
+    private Func<int, bool> battleOnly = _ => false;
 
     public SkillFocusTests()
     {
@@ -48,6 +50,7 @@ public sealed class SkillFocusTests
             On = () => on,
             CostOf = serial => costs(serial),
             NeedsOf = serial => needs(serial),
+            BattleOnly = serial => battleOnly(serial),
         };
         cursors.Observe(focus);
         cursors.Observe(screens);
@@ -201,6 +204,19 @@ public sealed class SkillFocusTests
         Cursor(SkillsClass, 1, count: 2, manager: 0xb0);
 
         Assert.Equal(["Agi, 1 of 2", "Dia, 3 MP, 2 of 2"], Said().TakeLast(2));
+    }
+
+    // #159: a skill the game won't let be used outside battle says so after its cost.
+    [Fact]
+    public void ABattleOnlySkillSaysSoAfterItsCost()
+    {
+        costs = _ => "3 MP";
+        battleOnly = serial => serial == SkillFirst;
+        Fetched(SkillFirst, SkillFirst + 1);
+        Cursor(SkillsClass, 0, count: 2, manager: 0xb0);
+        Cursor(SkillsClass, 1, count: 2, manager: 0xb0);
+
+        Assert.Equal(["Agi, 3 MP, battle only, 1 of 2", "Dia, 3 MP, 2 of 2"], Said().TakeLast(2));
     }
 
     [Fact]

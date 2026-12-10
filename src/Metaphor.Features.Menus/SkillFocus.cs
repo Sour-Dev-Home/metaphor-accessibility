@@ -76,6 +76,15 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
     /// by ear (build 548ddc95, Steam 18330018).</summary>
     public Func<int, string?>? CostOf { get; init; }
 
+    /// <summary>What a skill the game won't let be used outside battle says after its cost (#159).</summary>
+    public const string BattleOnlyWords = "battle only";
+
+    /// <summary>Whether a skill can be used in battle only, from its name's serial (#159): the skill table's
+    /// "usable outside battle" bit, which the camp Skill list's row check <c>0xf31f80</c> reads on build 548ddc95
+    /// (docs/findings/skill-usable-outside-battle-static.md). None says nothing. That the screen greys such a row is
+    /// <c>[NEEDS VERIFICATION]</c> by ear.</summary>
+    public Func<int, bool>? BattleOnly { get; init; }
+
     /// <summary>Whether the Skill screen speaks now, read at each details press; on by default.</summary>
     public Func<bool> On { get; init; } = () => true;
 
@@ -192,9 +201,12 @@ public sealed class SkillFocus : IScreenObserver, ISerialResolveObserver, ICurso
 
     private string SkillLine(string? tab, ScreenEvent change)
     {
-        var serial = rows.SerialAt(change.Index);
-        return change.Positioned(
-            tab, serial is { } name ? serials.TextOf(name, cleaner) : null, serial is { } costed ? CostOf?.Invoke(costed) : null);
+        if (rows.SerialAt(change.Index) is not { } serial)
+        {
+            return change.Positioned(tab);
+        }
+        return change.Positioned(tab, serials.TextOf(serial, cleaner), CostOf?.Invoke(serial),
+            BattleOnly?.Invoke(serial) == true ? BattleOnlyWords : null);
     }
 
     private string MemberLine(ScreenEvent change) =>
