@@ -11,7 +11,8 @@
 For #160 and #933. `COMMON/battle/table/ClassAffinity.TBL` in `base.cpk` holds one `0x26`-byte affinity row per class
 ID, from offset 0 with no header, in the entry layout the enemy affinity table uses. `COMMON/growth/source/bin/ACADEMIA.bin`
 holds a `0x28`-byte study record per archetype on the Archetype Tree: its class ID, up to three prerequisite archetypes
-each with the rank it needs, and a `u32` that rises along a lineage (likely the study cost, `[NEEDS VERIFICATION]`). It
+each with the rank it needs, and a `u32` that rises by tier: likely the MAG the study costs, which the tree labels
+`System_Academy_03` ("MAG needed"), inferred from the values below and `[NEEDS VERIFICATION]` by ear. It
 has no field for a follower's rank, the protagonist's level or a virtue, so the tree's other requirements aren't here.
 
 ## Evidence
@@ -37,9 +38,19 @@ has no field for a follower's rank, the protagonist's level or a virtue, so the 
   class 55 (Berserker, `ClassName_17_01`) needs 9 at 10, 19 at 10 and 14 at 10. Every rank is 10, 15 or 20, and the
   base archetypes of each line (1, 4, 9, 14, 19, 24, 27, 30, 35, 38, 44) need nothing. Which prerequisites the tree
   fetches as names is in [class-name serials](class-name-and-battle-item-tab-serials.md); the ranks aren't fetched.
+- **The cost at `+0x10`.** Re-read 2026-12-09 for #933 (step 4): it goes by tier, not by line. Each base archetype
+  costs 500 to 3000 (class 1 500, 4 500, 9 500, 14 1000, 19 1200, 38 3000), each second step 8000 to 13000 (2, 5,
+  10 8000; 39 13000), and the six named Royal in `ClassName.msg` 40000 (12 Royal Warrior, 18 Royal Knight, 33 Royal
+  Thief, 49 Royal Masked Dancer, 53 Royal Summoner, 57 Royal Berserker); class 58's is 0. `System_Message.msg` (step
+  5) holds the tree's labels together: `System_Academy_02` "Study Requirements", `System_Academy_03` "MAG needed",
+  `System_Academy_24` "Studied". A MAG cost is the reading that fits, `[NEEDS VERIFICATION]` against the screen; the
+  mod says it as "8000 MAG".
 - **No other requirement kinds.** The rest of each record (`+0x14` to `+0x27`) is zero in all 47, so the requirement
   kinds `Academy_Message_1` names ("Protagonist Level", "Follower Rank", the virtues) come from elsewhere,
-  `[NEEDS VERIFICATION]`.
+  `[NEEDS VERIFICATION]`. Two leads, neither fetched in a logged session: `System_Academy_22` "Unlock Condition" and
+  `System_Academy_28`, a follower's icon and name filled in at display (`<FOLLOWER_ICON><FOLLOWER_NAME 65535>`), so
+  likely a follower tied to an archetype. `Academy_Message_1` also holds untranslated Japanese `Name_CLASS01_LEAF02`
+  and `Text_CLASS01_LEAF02` beside the kinds, which suggests an unused system, `[NEEDS VERIFICATION]`.
 
 ## Steps
 
@@ -52,3 +63,7 @@ has no field for a follower's rank, the protagonist's level or a virtue, so the 
 3. Read `ClassAffinity.TBL` as `0x26`-byte rows from 0, entry `e` at `2e` (multiplier) and `2e + 1` (flags), and print
    each row's weak (bit 3) and resist (bit 4) elements beside `ClassName.msg`'s labels in order.
 4. Read `ACADEMIA.bin`'s count at `+0x8` and its records from `+0x10` as 20 `u16`s each; print the non-zero fields.
+   Print each record's `u32` at `+0x10` beside its class ID's `ClassName.msg` entry.
+5. `extracted/msg108/EN/message/system/System_Message.msg` and `Academy_Message_1.msg` (English message text in the
+   git-ignored `extracted/` folder, whose `game-build.txt` names this build): list the
+   `System_Academy_*` and `Text_LEAF_*` entries.

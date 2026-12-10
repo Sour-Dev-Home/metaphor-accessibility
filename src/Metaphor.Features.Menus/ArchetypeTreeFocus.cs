@@ -14,8 +14,10 @@ namespace Metaphor.Features.Menus;
 /// before. The details key on the tree (#933) says the focused archetype's description, while
 /// <see cref="CampMenusFeature.ArchetypeTreeDescription"/> is tested, from <see cref="MessageSerials.ArchetypeHelp"/> at its
 /// ClassName position; then its study state: "Studied", or the game's requirement line and the archetypes it needs, from
-/// the messages the node fetches after its name. Not said, <c>[NEEDS VERIFICATION]</c>: requirements other than
-/// archetypes (no fetch of them is pinned), and the follower each archetype is tied to. Safe to call from several
+/// the messages the node fetches after its name, and while <see cref="ValuesOn"/> its MAG cost (said until a fetch
+/// shows it studied). Not said, <c>[NEEDS VERIFICATION]</c>:
+/// requirements other than archetypes and MAG (no fetch of them is pinned), and the follower each archetype is tied to.
+/// Safe to call from several
 /// threads.</summary>
 /// <remarks>On build 548ddc95 (2026-11-23 evening session, docs/findings/class-name-and-battle-item-tab-serials.md): the
 /// pick is <c>AcademiaClassGetCharaSel</c>, which fetches the members' names with flags 9 in row order before its first
@@ -272,15 +274,20 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         var description = Describe?.Invoke() == true ? Description(focused) : null;
         var tables = ValuesOn() ? Tables : null;
         var classId = ClassIdOf(focused);
+        var studied = state is { } known && serials.FindBySerial(known)?.Label == StudiedLabel;
         string?[] parts = [description, state is { } study ? serials.TextOf(study, cleaner) : null,
             .. needed.Select(serial => Needed(tables, classId, serial)),
+            !studied && classId is { } costly && tables?.StudyCost(costly) is { } cost
+                ? string.Create(CultureInfo.InvariantCulture, $"{cost} MAG")
+                : null,
             classId is { } id && tables?.Affinities(id) is { } affinities ? AffinityWords.Describe(affinities) : null];
         var said = string.Join(", ", parts.OfType<string>().Where(part => part.Length > 0));
         return said.Length > 0 ? said : null;
     }
 
-    /// <summary>The archetype tables (#160, #933): the details add each needed archetype's rank and the focused one's
-    /// affinities while <see cref="ValuesOn"/>. Null says neither.</summary>
+    /// <summary>The archetype tables (#160, #933): the details add each needed archetype's rank, the MAG studying the
+    /// focused one costs (unless it is studied) and its affinities while <see cref="ValuesOn"/>. Null says none.
+    /// </summary>
     public IArchetypeTables? Tables { get; init; }
 
     /// <summary>Whether <see cref="Tables"/> is used, read at each press; off when not given.</summary>
