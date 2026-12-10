@@ -1,5 +1,6 @@
 using System.Globalization;
 using Metaphor.Core;
+using Metaphor.Core.Recording;
 
 namespace Metaphor.Hooks;
 
@@ -25,22 +26,34 @@ internal sealed class TextPaneDrawListener : IGameHook, IObserves3
     private readonly CallerAddress module = new();
     private readonly ChangeGate gate = new();
 
+    // Dev mode's recording (#1916): each pane's text as a read, for the screen-against-speech diff; null when the
+    // recorder keeps nothing.
+    private readonly DrawnText? drawnText;
+
     public TextPaneDrawListener(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
         log = services.Log;
+        drawnText = DrawnText.For(services.Recorder);
     }
 
     public string SignatureName => "TextPaneDraw";
 
     public void Observe(nint pane, nint second, nint third)
     {
-        if (log is null)
+        if (log is null && drawnText is null)
         {
             return;
         }
         var bytes = new byte[PaneDrawn.Length];
-        if (!ModuleMemoryReader.ReadBytes(pane, bytes) || !gate.Changed(pane, PaneDrawn.StateKey(bytes)) ||
+        if (!ModuleMemoryReader.ReadBytes(pane, bytes))
+        {
+            return;
+        }
+        var changed = gate.Changed(pane, PaneDrawn.StateKey(bytes));
+        // The recording looks again on a timer too: a detail pane's number can change while it is drawn the same way.
+        var recheck = drawnText?.Due(pane, changed, Environment.TickCount64) == true;
+        if ((!changed && !recheck) ||
             PaneDrawn.Read(pane, module.ModuleBase, module.ModuleSize, bytes) is not { } drawn)
         {
             return;
@@ -49,6 +62,11 @@ internal sealed class TextPaneDrawListener : IGameHook, IObserves3
         if (found.Text is null && drawn.Element != 0)
         {
             found = Probe((nint)drawn.Element, "elem");
+        }
+        drawnText?.Drawn(pane, found.Text);
+        if (log is null || !changed)
+        {
+            return;
         }
         log.PaneDrawn(drawn, found.At, found.Text);
         // The capture lines (#253): each text element's class, once, so the battle target labels' owners are named. A
