@@ -715,4 +715,39 @@ public sealed class BattleListFocusTests
         Assert.Contains(BattleListFocus.SynthesisList, KnownScreens.All);
         Assert.True(BattleListFocus.SynthesisList.OutsideMenus);
     }
+
+    private const string PartySynthesisClass = "BTL_OrderPartyChgSynthesis@ope@ui@app";
+
+    // #1917: the Party screen's Synthesis view names its rows as the Synthesis list does, behind its own setting.
+    [Fact]
+    public void ThePartySynthesisViewIsHeadedAndNamesItsRowsWhileItsSettingIsOn()
+    {
+        var on = true;
+        var party = PartySynthesis(() => on);
+        Fetched(SkillFirst + 1, SkillFirst + 2);
+
+        Cursor(PartySynthesisClass, 0, count: 2, manager: 0xe0);
+        Cursor(PartySynthesisClass, 1, count: 2, manager: 0xe0);
+        on = false;
+        Cursor(PartySynthesisClass, 0, count: 2, manager: 0xe0);
+
+        Assert.Equal(["Party Synthesis, Gust, 1 of 2", "Frost, 2 of 2"], Said());
+        Assert.Contains(BattleListFocus.PartySynthesisList, KnownScreens.All);
+        Assert.True(BattleListFocus.PartySynthesisList.OutsideMenus);
+        Assert.Null(party.Details(Focus(PartySynthesisClass, 0)));
+    }
+
+    // The view, made as the wiring makes it, hearing the screens and the fetches after the other lists.
+    private BattleListFocus PartySynthesis(Func<bool> on)
+    {
+        var serials = new MessageSerials([new SerialRange(MessageSerials.SkillNames, SkillFirst, 3)]);
+        messages.ObserveFiles(serials);
+        messages.Compiled(new MessageFileCompiled("EN/message/system/Skill_Message_1.msg", 24,
+            Source("Skill", "Spark", "Gust", "Frost")));
+        var party = BattleListFocus.PartySynthesis(
+            serials, announcer, new TextCleaner(TextCleanerRules.None), () => now, viewsOn: null, on);
+        screens.Observe(party);
+        messages.ObserveSerials(party);
+        return party;
+    }
 }

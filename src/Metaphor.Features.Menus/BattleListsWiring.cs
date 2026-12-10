@@ -36,6 +36,10 @@ internal static class BattleListsWiring
             BattleListFocus.Synthesis(
                 serials, battleListSpeech, cleaner, context.Clock, ListViewsOn,
                 additions.SynthesisRowOf, additions.SynthesisOn),
+            // The Party screen's Synthesis view, named as the Synthesis list, while tested (#1917).
+            BattleListFocus.PartySynthesis(
+                serials, battleListSpeech, cleaner, context.Clock, ListViewsOn,
+                () => settings.Current.IsOn(MenusFeature.BattlePartySynthesis)),
             // The item list's tabs say their names behind their own setting while tested (#851).
             // Each row's count, behind its own setting while tested (#937).
             BattleListFocus.Items(serials, battleListSpeech, cleaner, context.Clock, ListViewsOn,
@@ -47,6 +51,9 @@ internal static class BattleListsWiring
             screens.Observe(list);
             events.ObserveSerials(list);
         }
+        // Off, the Party Synthesis view says its position as an unknown screen would (spec #211).
+        screens.Observe(new TestedScreensFallback([BattleListFocus.PartySynthesisList],
+            () => settings.Current.IsOn(MenusFeature.BattlePartySynthesis), battleListSpeech));
         // Battle's Analyse screen (#255), behind its own setting while tested.
         var analyse = new BattleAnalyzeFocus(
             serials, context.Output(MenusFeature.BattleAnalyse).Through(reader), cleaner, context.Clock,

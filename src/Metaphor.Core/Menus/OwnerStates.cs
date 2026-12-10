@@ -33,6 +33,19 @@ public static class OwnerStates
     /// (docs/findings/equipment-swap-rows-are-character-ids-static.md).</summary>
     public static IReadOnlyList<OwnerStateSpan> EquipSwap { get; } = [new(0x498, 0x60)];
 
+    /// <summary>The Followers ability list's follower (+0x3e0), its row records (+0x3f0) and ability IDs (+0x458, count
+    /// +0x460), and the follower it was opened for (+0x4c0), #1917
+    /// (docs/findings/follower-abilities-akademeia-party-synthesis-rows-static.md).</summary>
+    public static IReadOnlyList<OwnerStateSpan> FollowerAbilities { get; } = [new(0x3e0, 0xe8)];
+
+    /// <summary>The Akademeia top menu's cursor items (+0x3e0, count +0x3e8) and its menu values (+0x460, count +0x468,
+    /// values from +0x470), #1917 (same note).</summary>
+    public static IReadOnlyList<OwnerStateSpan> AkademeiaMenu { get; } = [new(0x3e0, 0xb0)];
+
+    /// <summary>Battle's Party Synthesis view's first Synthesis IDs (+0xa20 to +0xa80, count +0xa30) and its member
+    /// (+0xd48), #1917 (same note).</summary>
+    public static IReadOnlyList<OwnerStateSpan> PartySynthesis { get; } = [new(0xa20, 0x60), new(0xd40, 0x10)];
+
     /// <summary>The Equipment item list's item IDs (array +0x2458, count +0x2460, IDs from +0x2468, the first 68 rows),
     /// #923 (docs/findings/equipment-tables-names-and-stats.md); and its sort keys' count (+0x3f0), keys (+0x3f8, up to
     /// 9) and the shown key's position (+0x420), #217 (docs/findings/equipment-item-list-sort-fields-static.md).</summary>

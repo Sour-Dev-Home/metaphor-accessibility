@@ -23,6 +23,8 @@ public static class KnownScreens
         UnknownScreenFocus.DialogueChoice,
         .. QuestFocus.Screens,
         FollowerFocus.List,
+        FollowerAbilityFocus.Screen,
+        AkademeiaMenuFocus.Screen,
         ArchetypeTreeFocus.CharacterPick,
         LevelUpFocus.Screen,
         SystemMenuFocus.Screen,
@@ -44,6 +46,7 @@ public static class KnownScreens
         BattleListFocus.SkillList,
         BattleListFocus.ItemList,
         BattleListFocus.SynthesisList,
+        BattleListFocus.PartySynthesisList,
         BattleAnalyzeFocus.Screen,
         .. BattleOrderFocus.Screens,
         // Spoken by the battle project's party screen (#258).

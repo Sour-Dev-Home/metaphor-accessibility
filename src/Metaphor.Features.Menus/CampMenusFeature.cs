@@ -79,6 +79,18 @@ public enum CampMenusFeature
         "follower's name, archetype and rank on the Followers list. Needs `menus`.")]
     FollowerList,
 
+    /// <summary>A follower's ability list (#1917), while tested: its rows are named from the follower's ability labels
+    /// in an order not yet checked live.</summary>
+    [SettingKey("speech", "followerAbilities", "Follower abilities", Testing = true, Order = 1124, Description =
+        "A follower's ability list, opened from the Followers list: each ability's name and the rank that brings it, " +
+        "and \"locked\" when the bond hasn't reached it (\"Kind Words, rank 3, locked, 2 of 8\").")]
+    FollowerAbilities,
+
+    /// <summary>The Akademeia's top menu (#1917), while tested: its rows' names are not known yet.</summary>
+    [SettingKey("speech", "akademeiaMenu", "Akademeia menu", Testing = true, Order = 1125, Description =
+        "The Akademeia's menu: \"Akademeia\" as it opens, then each row's position (\"Akademeia, 1 of 4\").")]
+    AkademeiaMenu,
+
     /// <summary>The Archetype Tree's character pick and each archetype its cursor reaches (#220). Separate from the
     /// menus while it is tested; off, the pick says positions only.</summary>
     [SettingKey("speech", "archetypeTree", "Archetype Tree", Order = 1068, Description =
