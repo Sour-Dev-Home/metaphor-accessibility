@@ -40,7 +40,6 @@ public sealed class FeatureDefaultsTests
         Assert.All(all, key => Assert.False(string.IsNullOrWhiteSpace(key.Spoken)));
         Assert.All(all, key => Assert.False(string.IsNullOrWhiteSpace(key.Description)));
         Assert.Equal(all.Count, all.Select(key => key.Path).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(keys.Count, keys.Select(key => key.Order).Distinct().Count());
     }
 
     [Fact]

@@ -130,5 +130,24 @@ wait
 check "a stopped watchdog never deletes the run's temp folder" [ "$(cat "$WORK"/wd*.out | sort | uniq -c | tr -s " " | tr -d "
 ")" = " 12 tmp-kept" ]
 
+# A waiter never judges a lock's holder dead before it has waited out the grace: the holder may have just released it
+# and exited while another waiter took it, and deleting that lock lets two writers lose a line. Here `kill` says "dead"
+# (the holder exiting) and the first `sleep` is when the holder releases; the waiter must write without asking `kill`.
+cat > "$WORK/lock-harness.sh" << 'HARNESS'
+set -uo pipefail
+check_dir="$1/scripts"
+source "$1/scripts/check/run.sh"
+log="$2/history"
+mkdir "$log.lock" && echo 99999 > "$log.lock/pid"
+kills=0
+kill() { kills=$((kills + 1)); return 1; }
+sleep() { rm -rf "$log.lock"; }
+prepend_bounded "$log" "new line" 5
+echo "kills=$kills lines=$(cat "$log")" > "$2/result"
+HARNESS
+mkdir "$WORK/lock-case"
+bash "$WORK/lock-harness.sh" "$ROOT" "$WORK/lock-case" > /dev/null 2>&1
+check "a waiter doesn't call a holder dead before the grace" [ "$(cat "$WORK/lock-case/result" 2> /dev/null)" = "kills=0 lines=new line" ]
+
 printf 'check run log tests: %d passed, %d failed\n' "$passed" "$failed"
 [ "$failed" -eq 0 ]

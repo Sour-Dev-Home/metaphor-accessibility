@@ -108,15 +108,21 @@ timed_step() {
   return "$code"
 }
 # prepend_bounded FILE LINE MAX: put LINE first in FILE and keep MAX lines. Runs from worktrees at once, so the
-# read-modify-write holds a mkdir lock (FILE.lock, with the holder's pid; a holder that exited is taken over, the same
-# as take_lock) and writes through a per-process temp file. Gives up after about 10 s: a log line is never worth a hang.
+# read-modify-write holds a mkdir lock (FILE.lock, with the holder's pid) and writes through a per-process temp file.
+# A lock is judged stale only after this call has waited about 10 s for it, and then only when its holder has no pid or
+# the pid is gone: the holder was killed. Judging sooner raced: a waiter read the holder's pid, the holder finished and
+# exited, another waiter took the lock, and the first waiter then saw a dead pid and deleted that live lock, so two runs
+# wrote at once and a log line was lost (the flaky "every concurrent run is logged once"). Past the wait it gives up
+# otherwise: a log line is never worth a hang.
 prepend_bounded() {
   local file="$1" line="$2" max="$3" lock="$1.lock" tmpfile="$1.new.$BASHPID" tries=0 holder
   until mkdir "$lock" 2> /dev/null; do
-    holder="$(cat "$lock/pid" 2> /dev/null || true)"
-    if [ -n "$holder" ] && ! kill -0 "$holder" 2> /dev/null; then rm -rf "$lock"; continue; fi
     tries=$((tries + 1))
-    [ "$tries" -lt 100 ] || return 0
+    if [ "$tries" -ge 100 ]; then
+      holder="$(cat "$lock/pid" 2> /dev/null || true)"
+      if [ -z "$holder" ] || ! kill -0 "$holder" 2> /dev/null; then rm -rf "$lock"; tries=0; continue; fi
+      return 0
+    fi
     sleep 0.1
   done
   echo "$BASHPID" > "$lock/pid"

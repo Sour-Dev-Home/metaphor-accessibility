@@ -42,6 +42,26 @@ public sealed class SettingCatalogueTests
         Assert.Empty(log);
     }
 
+    [Fact]
+    public void SettingsWithOneOrderListByKeyWhicheverModuleDeclaresThemFirst()
+    {
+        // Two parallel pull requests can pick the same Order; the page and the reload must not depend on which merged first.
+        var forward = SettingCatalogue.From([new Module([Tied.Zebra, Tied.Apple, SampleFeature.Dialogue])]);
+        var backward = SettingCatalogue.From([new Module([SampleFeature.Dialogue, Tied.Apple, Tied.Zebra])]);
+
+        Assert.Equal([SampleFeature.Dialogue, Tied.Apple, Tied.Zebra], forward.Features);
+        Assert.Equal(forward.Features, backward.Features);
+    }
+
+    private enum Tied
+    {
+        [SettingKey("speech", "zebra", "Zebra", Order = 2)]
+        Zebra,
+
+        [SettingKey("speech", "apple", "Apple", Order = 2)]
+        Apple,
+    }
+
     private enum Twin
     {
         [SettingKey("speech", "menus", "Menus again")]
