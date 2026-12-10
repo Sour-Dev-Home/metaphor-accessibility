@@ -39,6 +39,7 @@
     <Project Path="tools/Metaphor.NavSounds/Metaphor.NavSounds.csproj" />
     <Project Path="tools/Metaphor.ScriptTable/Metaphor.ScriptTable.csproj" />
     <Project Path="tools/Metaphor.Replay/Metaphor.Replay.csproj" />
+    <Project Path="tools/Metaphor.ScreenCensus/Metaphor.ScreenCensus.csproj" />
     <Project Path="tools/Metaphor.SessionFixture/Metaphor.SessionFixture.csproj" />
     <Project Path="tools/Metaphor.SessionLog/Metaphor.SessionLog.csproj" />
     <Project Path="tools/Metaphor.SettingsReference/Metaphor.SettingsReference.csproj" />
