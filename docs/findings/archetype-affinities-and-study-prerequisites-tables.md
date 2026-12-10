@@ -44,7 +44,8 @@ has no field for a follower's rank, the protagonist's level or a virtue, so the 
   Thief, 49 Royal Masked Dancer, 53 Royal Summoner, 57 Royal Berserker); class 58's is 0. `System_Message.msg` (step
   5) holds the tree's labels together: `System_Academy_02` "Study Requirements", `System_Academy_03` "MAG needed",
   `System_Academy_24` "Studied". A MAG cost is the reading that fits, `[NEEDS VERIFICATION]` against the screen; the
-  mod says it as "8000 MAG".
+  mod says it as "8000 MAG". By ear (2026-12-09) the screen showed 75% of it for two archetypes: it is the base cost,
+  less a follower's discount ([study cost](archetype-study-cost-and-discounts-static.md)).
 - **No other requirement kinds.** The rest of each record (`+0x14` to `+0x27`) is zero in all 47, so the requirement
   kinds `Academy_Message_1` names ("Protagonist Level", "Follower Rank", the virtues) come from elsewhere,
   `[NEEDS VERIFICATION]`. Two leads, neither fetched in a logged session: `System_Academy_22` "Unlock Condition" and

@@ -16,7 +16,10 @@ namespace Metaphor.Hooks;
 /// stick's move: it shows the cursor, moves it by the delta within the tree's bounds (scrolling the view), and holds
 /// off the snap to the nearest node for a moment. Only an id read from the layout's own node list is passed, the move
 /// only in mode 1 with the ready byte set (<see cref="ArchetypeTreeLayout.TakesInput"/>); the position getter alone
-/// also gives the list each node's spot for its order (#1728), on a step's key press. Both come through
+/// also gives the list each node's spot for its order (#1728), on a step's key press. A third, the study cost
+/// <c>0xf2d4a0(int* classId)</c>, the whole <c>.ecode</c> body the tree's requirement panel (<c>0xabb350</c>) calls for
+/// the "MAG needed" figure, gives the focused node's cost with its discounts, once per focus while the details want it
+/// (#933, docs/findings/archetype-study-cost-and-discounts-static.md). All three come through
 /// <see cref="Calls"/>, so the loader hands them over only on a game build this hook names and only where every
 /// signature matched exactly once (ground rule 2); on any other build nothing is installed or called. The frame's
 /// float travels in <c>xmm1</c>, which the shape passes on untouched.</para></summary>
@@ -25,6 +28,7 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
 {
     private const string NodePosition = "ArchetypeTreeNodePosition";
     private const string MoveCursor = "ArchetypeTreeMoveCursor";
+    private const string StudyCostCall = "ArchetypeStudyCost";
 
     private readonly IArchetypeTreeList? list;
 
@@ -34,6 +38,9 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
     // (layout in rcx, delta in rdx). It returns nothing.
     private delegate* unmanaged<nint, nint, void> moveCursor;
 
+    // (int* class id in rcx): the MAG studying it costs, in eax (#933); pointer-sized, as rule 9 asks.
+    private delegate* unmanaged<nint, nint> studyCost;
+
     public ArchetypeTreeCursorHook(HookServices services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -42,13 +49,33 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
 
     public string SignatureName => "ArchetypeTreeMainStep";
 
-    public IReadOnlyList<string> Calls => [NodePosition, MoveCursor];
+    public IReadOnlyList<string> Calls => [NodePosition, MoveCursor, StudyCostCall];
 
     public void UseCalls(IReadOnlyDictionary<string, nint> calls)
     {
         ArgumentNullException.ThrowIfNull(calls);
         nodePosition = (delegate* unmanaged<nint, nint, nint, nint>)calls[NodePosition];
         moveCursor = (delegate* unmanaged<nint, nint, void>)calls[MoveCursor];
+        studyCost = (delegate* unmanaged<nint, nint>)calls[StudyCostCall];
+    }
+
+    // Node id's cost from the game's own function, which the tree's requirement panel calls with the same class id;
+    // null outside 1 to 58 or when it isn't there.
+    private int? Cost(int id)
+    {
+        if (studyCost == null || id is < 1 or > ArchetypeTreeLayout.MaxNodes)
+        {
+            return null;
+        }
+        // It reads the int at rcx and writes nothing through it; the array is 64 bytes (ArchetypeTreeCallBuffers), the
+        // mod's own, pinned for the call (rule 10).
+        var classId = new int[ArchetypeTreeCallBuffers.Ints];
+        classId[0] = id;
+        fixed (int* at = classId)
+        {
+            // The int is in eax: the low half of rax; the high half is not the function's.
+            return unchecked((int)studyCost((nint)at));
+        }
     }
 
     public void Observe(nint first, double second)
@@ -141,6 +168,9 @@ internal sealed unsafe class ArchetypeTreeCursorHook : IGameHook, IObserves2With
         // Only for an id from the layout's own node list, as the move.
         public (float X, float Y)? Position(int id) =>
             Nodes.Any(node => node.Id == id) ? hook.Position(layout, id) : null;
+
+        // Only for an id from the layout's own node list, as the move.
+        public int? StudyCost(int id) => Nodes.Any(node => node.Id == id) ? hook.Cost(id) : null;
 
         private int? Mode => ModuleMemoryReader.ReadInt32(layout + ArchetypeTreeLayout.Mode);
 
