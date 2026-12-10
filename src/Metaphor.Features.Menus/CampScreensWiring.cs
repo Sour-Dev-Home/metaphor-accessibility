@@ -71,6 +71,24 @@ internal static class CampScreensWiring
         // The protagonist's name is typed, not a message: the <HERO_NAME> field, read when said (#216).
         var names = context.Names;
         string? Protagonist() => names.Typed(TypedName.Hero);
+        // The shop's Appraise list and its pick of who wears new gear (#1917), each while tested; off, each says its
+        // position as an unknown screen would. The pick compares the gear with what each member wears.
+        var appraisal = new ShopAppraisalFocus(serials, context.Output(MenusFeature.ShopAppraisal).Through(reader), cleaner);
+        screens.Observe(appraisal);
+        events.ObserveSerials(appraisal);
+        context.Cursors.Observe(appraisal);
+        context.AddControls(settings.Input(MenusFeature.ShopEquipPick, new StartOnFirstInput(equipmentTables.Start)));
+        screens.Observe(new ShopEquipPickFocus(context.Output(MenusFeature.ShopEquipPick).Through(reader))
+        {
+            ProtagonistName = Protagonist,
+            MemberName = context.Names.Character,
+            Equipment = equipmentTables,
+            Party = context.BattleParty,
+        });
+        screens.Observe(new TestedScreensFallback(
+            [ShopAppraisalFocus.Screen], () => settings.Current.IsOn(MenusFeature.ShopAppraisal), menuSpeech));
+        screens.Observe(new TestedScreensFallback(
+            [ShopEquipPickFocus.Screen], () => settings.Current.IsOn(MenusFeature.ShopEquipPick), menuSpeech));
         var itemFocus = new ItemFocus(serials, context.Output(CampMenusFeature.ItemMenu).Through(reader), cleaner)
         {
             ProtagonistName = Protagonist,
