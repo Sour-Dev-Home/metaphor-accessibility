@@ -33,11 +33,15 @@ public sealed record ScreenDiffResult(int Focuses, IReadOnlyList<ScreenDiffFindi
 /// <remarks>A focus starts at a menu cursor's event with a screen class (its index), or a view's <c>.Focused</c> read
 /// (the Archetype Tree's node), and runs to the next one that differs. Its drawn values are the panes whose text changed
 /// on it, from <see cref="LeadMs"/> before it starts, as a detail pane may draw the frame before the focus is read; a
-/// pane that didn't change isn't checked again. A number said counts as on screen if a pane showed it on the focus or
-/// any pane the recording knows shows it as the focus ends, so a stale pane can hide a number but never make a false
-/// one. A name counts as said when a line
-/// said on the focus holds it, ignoring case. The lines hash each value, so they can go in an issue; with text they
-/// show it, for the maintainer's own machine only.</remarks>
+/// pane that didn't change isn't checked again. A pane's text is taken in segments, its lines and the parts a comma and
+/// a space set apart. A segment of numbers alone counts as said when each number was said on the focus; a segment with
+/// words too (a requirement, "Brawler rank 20", or a cost, "6900 MAG") when each number was said in one clause with
+/// every word of it, ignoring case; a name when a line said on the focus holds it, ignoring case. The mod's own list
+/// positions ("3 of 9", "page 2 of 4", a clause of their own) are left out of what was said. A number said counts as
+/// on screen if a pane showed it on the focus or any pane the recording knows shows it as the focus ends. A pane that
+/// stops being drawn is recorded as gone (<see cref="DrawnText.GoneMs"/>, up to a second late), so a number on a
+/// screen that just closed can still count as shown for that long. The lines hash each value, so they can go in an
+/// issue; with text they show it, for the maintainer's own machine only.</remarks>
 public static partial class ScreenDiff
 {
     /// <summary>How long before a focus starts a pane's change counts as the new focus's, in milliseconds.</summary>
@@ -93,18 +97,19 @@ public static partial class ScreenDiff
     }
 
     /// <summary>The lines to print for <paramref name="diff"/>, then its summary, each passed through
-    /// <paramref name="scrubber"/>: each value hashed, or shown when <paramref name="text"/> is set.</summary>
-    public static IReadOnlyList<string> Lines(ScreenDiffResult diff, LogScrubber scrubber, bool text)
+    /// <paramref name="scrubber"/>: each value hashed, or shown when <paramref name="text"/> is set. The summary starts
+    /// with <paramref name="name"/>, so a replay's diff can be told from the recording's.</summary>
+    public static IReadOnlyList<string> Lines(ScreenDiffResult diff, LogScrubber scrubber, bool text, string name = "screen-diff")
     {
         ArgumentNullException.ThrowIfNull(diff);
         ArgumentNullException.ThrowIfNull(scrubber);
         var lines = diff.Findings.Select(finding => string.Create(
             CultureInfo.InvariantCulture,
-            $"{finding.Milliseconds} ms {finding.Screen} focus {finding.Focus}: {finding.Kind} {(IsNumber(finding.Value) ? "number" : "name")} {(text ? $"\"{finding.Value}\"" : "#" + Hash(finding.Value))}"));
+            $"{finding.Milliseconds} ms {finding.Screen} focus {finding.Focus}: {finding.Kind} {(IsNumber(finding.Value) ? "number" : IsLabelled(finding.Value) ? "value" : "name")} {(text ? $"\"{finding.Value}\"" : "#" + Hash(finding.Value))}"));
         var unspoken = diff.Findings.Count(finding => finding.Kind == ScreenDiffFinding.Unspoken);
         var summary = string.Create(
             CultureInfo.InvariantCulture,
-            $"screen-diff: {diff.Focuses} focuses, {unspoken} unspoken, {diff.Findings.Count - unspoken} not on screen");
+            $"{name}: {diff.Focuses} focuses, {unspoken} unspoken, {diff.Findings.Count - unspoken} not on screen");
         return [.. lines.Append(summary).Select(line => scrubber.Scrub(line))];
     }
 
@@ -115,20 +120,55 @@ public static partial class ScreenDiff
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)))[..8];
     }
 
+    /// <summary>The diff of <paramref name="entries"/> against what <paramref name="replay"/>, a replay of them, said
+    /// instead of what they record was said: each replayed line is taken as said at the entry it was said on, and the
+    /// entries past where the replay stopped are left out. So a fix can be checked offline against an old recording.
+    /// </summary>
+    public static ScreenDiffResult Of(IReadOnlyList<RecordEntry> entries, ReplayResult replay)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        ArgumentNullException.ThrowIfNull(replay);
+        var saidAfter = replay.SaidAfter ?? [];
+        var merged = new List<RecordEntry>();
+        var line = 0;
+        for (var i = 0; i < entries.Count && i <= replay.StoppedAt; i++)
+        {
+            if (entries[i].Kind != RecordKind.Spoken)
+            {
+                merged.Add(entries[i]);
+            }
+            for (; line < replay.Said.Count && line < saidAfter.Count && saidAfter[line] == i; line++)
+            {
+                merged.Add(new(entries[i].Milliseconds, RecordKind.Spoken, "replay", null, RecordJson.Of(replay.Said[line])));
+            }
+        }
+        return Of(merged);
+    }
+
     private static void Close(
         Focus focus, List<(long Ms, string Pane, string? Text)> drawn, List<string> said,
         Dictionary<string, string?> onScreen, List<ScreenDiffFinding> findings)
     {
+        // The mod's own list positions ("3 of 9") are its words, not the screen's.
+        said = [.. said.Select(line => PositionPattern().Replace(line, ""))];
+        var clauses = said.SelectMany(Clauses).ToList();
         var spokenNumbers = said.SelectMany(Numbers).ToHashSet(StringComparer.Ordinal);
         var spoken = said.Select(Collapse).ToList();
         var flagged = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var text in drawn.Select(draw => draw.Text).OfType<string>())
+        foreach (var segment in drawn.Select(draw => draw.Text).OfType<string>().SelectMany(Segments))
         {
-            var unspoken = Numbers(text).Any()
-                ? Numbers(text).Where(number => !spokenNumbers.Contains(number))
-                : IsName(text) && !spoken.Any(line => line.Contains(Collapse(text), StringComparison.OrdinalIgnoreCase))
-                    ? [Collapse(text)]
-                    : [];
+            var numbers = Numbers(segment).ToList();
+            var words = Words(segment).ToList();
+            var unspoken = numbers.Count == 0
+                ? IsName(segment) && !spoken.Any(line => line.Contains(segment, StringComparison.OrdinalIgnoreCase))
+                    ? [segment]
+                    : []
+                : words.Count == 0
+                    ? numbers.Where(number => !spokenNumbers.Contains(number))
+                    // A labelled value ("Brawler rank 20", "6900 MAG"): each number said in one clause with every word.
+                    : numbers.All(number => clauses.Any(clause => clause.Numbers.Contains(number) && words.All(clause.Words.Contains)))
+                        ? []
+                        : [segment];
             foreach (var value in unspoken.Where(flagged.Add))
             {
                 findings.Add(new(focus.Milliseconds, focus.Screen, focus.At, ScreenDiffFinding.Unspoken, value));
@@ -142,6 +182,21 @@ public static partial class ScreenDiff
             findings.Add(new(focus.Milliseconds, focus.Screen, focus.At, ScreenDiffFinding.NotOnScreen, number));
         }
     }
+
+    // A pane's text in parts: its lines, and the parts of a line a comma and a space or a semicolon set apart.
+    private static IEnumerable<string> Segments(string text) =>
+        SegmentPattern().Split(text).Select(Collapse).Where(segment => segment.Length > 0);
+
+    // A spoken line in clauses, each with its numbers and its words in lower case.
+    private static IEnumerable<(HashSet<string> Numbers, HashSet<string> Words)> Clauses(string line) =>
+        ClausePattern().Split(line).Select(clause => (
+            Numbers(clause).ToHashSet(StringComparer.Ordinal), Words(clause).ToHashSet(StringComparer.Ordinal)));
+
+    // The words of a text that label its values: runs of two or more letters, in lower case.
+    private static IEnumerable<string> Words(string text) =>
+        WordPattern().Matches(text).Select(match => match.Value.ToLowerInvariant());
+
+    private static bool IsLabelled(string value) => value.Any(char.IsAsciiDigit) && value.Any(char.IsLetter);
 
     // A focus: a menu's cursor event with a screen class (not a move press), or a view's focused read.
     private static Focus? FocusOf(RecordEntry entry)
@@ -170,6 +225,19 @@ public static partial class ScreenDiff
     // A number as the game and the mod write it: digits, with thousands separated by commas or not.
     [GeneratedRegex(@"\d{1,3}(?:,\d{3})+(?!\d)|\d+")]
     private static partial Regex NumberPattern();
+
+    // A list position as the mod says it ("3 of 9", "page 2 of 4"): a clause of its own, not a value ("1140 of 1440 HP").
+    [GeneratedRegex(@"(?<=^\s*|[,;:.!?]\s*|\b(?:page|bookmark)\s+)\d+ of \d+(?=\s*(?:[,;:.!?]|$))", RegexOptions.IgnoreCase)]
+    private static partial Regex PositionPattern();
+
+    [GeneratedRegex(@"\r?\n|,\s|;")]
+    private static partial Regex SegmentPattern();
+
+    [GeneratedRegex(@"[,;:.!?](?=\s|$)|\n")]
+    private static partial Regex ClausePattern();
+
+    [GeneratedRegex(@"\p{L}{2,}")]
+    private static partial Regex WordPattern();
 
     private readonly record struct Focus(long Milliseconds, string Screen, string At);
 }

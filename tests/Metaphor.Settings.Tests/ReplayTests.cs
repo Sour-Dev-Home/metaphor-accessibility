@@ -47,6 +47,24 @@ public sealed class ReplayTests
         Assert.Equal($"determinism: pass, {result.Said.Count} lines", report.Summary);
     }
 
+    // The screen-against-speech diff of a replay (#1916) places each line at the entry it was said on: an event.
+    [Fact]
+    public void EachLineAReplaySaysIsTiedToTheEntryItWasSaidOn()
+    {
+        var entries = SavedAndRead(Record(composed =>
+        {
+            composed.Events.Requested(new LineRequested(0, "MES_a"));
+            composed.Events.Requested(new LineRequested(0, "MES_b"));
+        }));
+
+        var result = Replayer.Run(entries);
+
+        Assert.NotNull(result.SaidAfter);
+        Assert.Equal(result.Said.Count, result.SaidAfter.Count);
+        Assert.All(result.SaidAfter, at => Assert.Equal(RecordKind.Event, entries[at].Kind));
+        Assert.Equal([.. result.SaidAfter.Order()], result.SaidAfter);
+    }
+
     [Fact]
     public void AReadTheRecordingLacksStopsTheReplayAndIsNamedNeverInvented()
     {

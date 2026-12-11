@@ -52,6 +52,80 @@ public sealed class ScreenDiffTests
         Assert.Empty(diff.Findings);
     }
 
+    // The mod's list positions are its own words; an "of" that is a value, as HP is, is still checked.
+    [Fact]
+    public void ThePositionsTheModSaysAreNotFlaggedButAValueSaidAsNOfMIs()
+    {
+        var diff = ScreenDiff.Of(Recording(recorder =>
+        {
+            At(1000, () => recorder.Read(TreeFocus, null, (int?)3));
+            At(1016, () => DrawnText.For(recorder)!.Drawn(CostPane, "6900"));
+            At(1020, () => Say(recorder, "Knight, 6900 MAG, 3 of 9"));
+            At(1030, () => Say(recorder, "Page 2 of 4. Leon 1140 of 1440 HP"));
+        }));
+
+        Assert.Equal(
+            [
+                new ScreenDiffFinding(1000, "ArchetypeTreeView", "3", ScreenDiffFinding.NotOnScreen, "1140"),
+                new ScreenDiffFinding(1000, "ArchetypeTreeView", "3", ScreenDiffFinding.NotOnScreen, "1440"),
+            ],
+            diff.Findings);
+    }
+
+    // #933's other half: the tree shows a prerequisite, "Brawler rank 20", and the mod named the archetype but not its
+    // rank. A 20 said elsewhere (the position) doesn't count; the number has to be said with its words.
+    [Fact]
+    public void ARequirementSaidWithoutItsRankIsFlagged()
+    {
+        var diff = ScreenDiff.Of(Recording(recorder =>
+        {
+            At(1000, () => recorder.Read(TreeFocus, null, (int?)3));
+            At(1016, () => DrawnText.For(recorder)!.Drawn(NamePane, "Brawler rank 20"));
+            At(1016, () => DrawnText.For(recorder)!.Drawn(CostPane, "6900 MAG"));
+            At(1020, () => Say(recorder, "Knight, requires Brawler, 6900 MAG, 2 of 20"));
+        }));
+
+        Assert.Equal(
+            [new ScreenDiffFinding(1000, "ArchetypeTreeView", "3", ScreenDiffFinding.Unspoken, "Brawler rank 20")],
+            diff.Findings);
+        Assert.Contains(
+            "unspoken value #" + ScreenDiff.Hash("Brawler rank 20"),
+            ScreenDiff.Lines(diff, LogScrubber.None(), text: false)[0],
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ARequirementAndACostSaidWithTheirWordsAreNotFlagged()
+    {
+        var diff = ScreenDiff.Of(Recording(recorder =>
+        {
+            At(1000, () => recorder.Read(TreeFocus, null, (int?)3));
+            At(1016, () => DrawnText.For(recorder)!.Drawn(NamePane, "Brawler rank 20\nKnight"));
+            At(1016, () => DrawnText.For(recorder)!.Drawn(CostPane, "6,900 MAG"));
+            At(1020, () => Say(recorder, "Knight, requires brawler at rank 20, 6900 MAG"));
+        }));
+
+        Assert.Empty(diff.Findings);
+    }
+
+    // A fix checked offline: the recording said the table's cost, the replayed mod says the shown one.
+    [Fact]
+    public void AReplaysSpeechIsDiffedInPlaceOfTheRecordedSpeech()
+    {
+        var entries = Recording(recorder =>
+        {
+            At(1000, () => recorder.Read(TreeFocus, null, (int?)3));
+            At(1016, () => DrawnText.For(recorder)!.Drawn(CostPane, "6900"));
+            At(1020, () => Say(recorder, "Knight, 9200 MAG"));
+        });
+        var focus = entries.ToList().FindIndex(entry => entry.Name == TreeFocus);
+        var replay = new ReplayResult(["Knight, 6900 MAG"], ["Knight, 9200 MAG"], null, entries.Count, [focus]);
+
+        Assert.Equal(2, ScreenDiff.Of(entries).Findings.Count);
+        Assert.Empty(ScreenDiff.Of(entries, replay).Findings);
+        Assert.Single(ScreenDiff.Of(entries, replay with { Said = [] }).Findings);
+    }
+
     [Fact]
     public void ANameOnScreenTheModNeverSaidIsFlagged()
     {

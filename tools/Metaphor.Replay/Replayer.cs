@@ -37,8 +37,11 @@ public sealed record ReplayOptions
 /// <param name="Recorded">Each line the recording says was said.</param>
 /// <param name="StoppedOn">The read or entry the replay stopped on, or null when it ran to the end.</param>
 /// <param name="StoppedAt">The index of the entry it stopped at, or the entry count.</param>
+/// <param name="SaidAfter">For each line in <paramref name="Said"/>, the index of the entry it was said on, for the
+/// screen-against-speech diff of a replay (#1916); null when not known.</param>
 public sealed record ReplayResult(
-    IReadOnlyList<string> Said, IReadOnlyList<string> Recorded, string? StoppedOn, int StoppedAt);
+    IReadOnlyList<string> Said, IReadOnlyList<string> Recorded, string? StoppedOn, int StoppedAt,
+    IReadOnlyList<int>? SaidAfter = null);
 
 /// <summary>Feeds a recording (#1872, ADR 0035) into the composed mod: every feature module, over reads answered from
 /// the recording, its events raised and its input handed in order. It stops on the first read the recording has no
@@ -56,6 +59,7 @@ public static class Replayer
         var boundary = new ReplayBoundary();
         var speech = new RecordingAnnouncer();
         var stoppable = new StoppableAnnouncer(speech, () => { });
+        var saidAfter = new List<int>();
         // Every line the recording says was said, so a stopped replay is compared with the lines it reached. The line the
         // start-up says as the mod loads isn't the composed mod's, so no replay says it (ModEntryPoint).
         List<string> recorded = [.. entries.Where(entry => entry.Kind == RecordKind.Spoken)
@@ -140,10 +144,24 @@ public static class Replayer
             {
                 return Stop(read, i);
             }
+            Mark(i);
         }
-        return new ReplayResult(Said(), recorded, null, entries.Count);
+        return new ReplayResult(Said(), recorded, null, entries.Count, saidAfter);
 
-        ReplayResult Stop(string on, int at) => new(Said(), recorded, on, at);
+        ReplayResult Stop(string on, int at)
+        {
+            Mark(at);
+            return new(Said(), recorded, on, at, saidAfter);
+        }
+
+        // The lines said since the last entry were said on entry `at`.
+        void Mark(int at)
+        {
+            while (saidAfter.Count < speech.Said.Count)
+            {
+                saidAfter.Add(at);
+            }
+        }
 
         List<string> Said() => [.. speech.Said.Select(RecordedAnnouncer.Text)];
     }
