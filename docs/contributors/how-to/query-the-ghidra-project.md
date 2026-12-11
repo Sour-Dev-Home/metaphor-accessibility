@@ -76,12 +76,30 @@ addresses are RVAs.
 A target in a section the build skipped is disassembled for that query only; the project opens read-only, so nothing a
 query does is saved. The answer is also kept in `out/ghidra/out/`, and Ghidra's logs in `out/ghidra/logs/`.
 
-Ghidra locks the project, so run one command at a time.
+## Run queries in parallel
+
+Ghidra locks a project while a run has it open, even read-only, so queries run on a pool of full copies of the built
+project: `out/ghidra/<build>-1` to `-N` in the main checkout, where N is `-Copies`, else `METAPHOR_CHECK_SLOTS`, else 4.
+Several agents can query at once:
+
+- A query takes the first free copy. When every copy is busy it prints one line saying so and waits; it doesn't fail.
+- A copy is made the first time it's needed, and made again when the project's `ready.txt` changes, which a rebuild or
+  a `build` that names new signatures does. Each copy is about 1.7 GB, and with full Defender scanning the first copy
+  takes a while; later queries reuse it.
+- `build` waits for running queries to finish, and queries wait while it runs.
+- Each run has its own logs (`out/ghidra/logs/query-<copy>.log`) and answers (`out/ghidra/out/copy-<copy>/`), and
+  `out/ghidra/logs/pool.log` records how long each run waited, to show whether the pool is big enough.
+
+To free the disk, close any running queries and delete the copies; they're made again when needed:
+
+```powershell
+Remove-Item out/ghidra/<build>-* -Recurse   # in the main checkout
+```
 
 ## Ask many at once
 
-Every call pays for Ghidra's startup and for opening the project, which is most of a short query's time, and holds the
-lock for all of it. When you have several questions, put them in a file and ask them in one run:
+Every call pays for Ghidra's startup and for opening the project, which is most of a short query's time. When you have
+several questions, put them in a file and ask them in one run:
 
 ```powershell
 pwsh scripts/dev/ghidra.ps1 batch queries.txt
@@ -115,9 +133,9 @@ To look around rather than ask, open the project in Ghidra's own window.
    Filter the Symbol Tree for `::vf` to list the latter. [NEEDS VERIFICATION: the menu and filter steps; Ghidra 12.2's
    help is in its install's `docs/` but isn't saved to `docs/raw-sources/` yet.]
 
-While the window has the project open it holds the project's lock, so `ghidra.ps1` queries can't open it until you
-close the window (the script's header: "Ghidra locks the project"). Don't save changes over the shared project: the
-queries open it read-only and every agent relies on it as built. To experiment, close Ghidra, copy the `out/ghidra/<build>/`
+While the window has the project open it holds the project's lock. Queries still run, on their copies, but `build`
+can't open the project until you close the window. Don't save changes over the shared project: every agent relies on it
+as built, and the copies are only remade when `ready.txt` changes, so a saved change wouldn't reach them. To experiment, close Ghidra, copy the `out/ghidra/<build>/`
 folder to another name in `out/ghidra/`, and delete the copy when done.
 
 Rule 4 still holds: quote names and addresses in notes, never decompiled output.
