@@ -11,8 +11,8 @@
 
 For #1917. The screen census lists `TitleMenuChoice@ope@ui@app` as unhandled, and it should stay so: the title menu a
 player hears ("Load, 2 of 8") is `TitleChoice@ope@ui@app`, which `TitleMenuFocus` already claims. `TitleMenuChoice`
-overrides the three functions a choice uses to fill its rows and take a decision or cancel with empty bodies, and no
-logged session has named it.
+overrides the three functions other choices use to build their rows and give the cursor its count with empty bodies,
+and no logged session has named it.
 
 ## Evidence
 
@@ -21,9 +21,9 @@ logged session has named it.
   `TitleChoice` in all 28 play sessions whose logs name a screen class. The transcripts that spoke "Load, 2 of 8"
   (sessions of 2026-11-21) have no `TitleMenuChoice` record: `grep -rl TitleMenuChoice` over the sessions folder finds
   nothing.
-- **No input handling.** `TitleMenuChoice`'s vtable overrides slots 14, 16 and 17 (`0xe2ec70`, `0xe2ebe0`,
-  `0xe2f090`), the slots where `TitleChoice` (`0xe2ec60`, `0xe2e9a0`, `0xe2ec80`) and the follower and Akademeia
-  choices fill their cursor items and act on a decision (the
+- **No rows.** `TitleMenuChoice`'s vtable overrides slots 14, 16 and 17 (`0xe2ec70`, `0xe2ebe0`,
+  `0xe2f090`), as `TitleChoice` does (`0xe2ec60`, `0xe2e9a0`, `0xe2ec80`); in the follower, Akademeia and Synthesis
+  choices these slots build the rows and give the cursor its count (the
   [follower abilities note](follower-abilities-akademeia-party-synthesis-rows-static.md)). All three return at once.
   Its layout base is `SingleChoiceBase_WithLayout<app::ui::TitleLayout>`, as `TitleChoice`'s is.
 - **One maker.** Only the factory `0xd5c6b0` reaches the constructor (through `0xd553a0`, case `0x3e`). Which game state
