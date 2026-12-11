@@ -27,6 +27,7 @@ public static class KnownScreens
         FollowerAbilityFocus.Screen,
         AkademeiaMenuFocus.Screen,
         PrepScreenFocus.Screen,
+        RecruitmentMenuFocus.Screen,
         ArchetypeTreeFocus.CharacterPick,
         LevelUpFocus.Screen,
         StatusPointsFocus.Screen,

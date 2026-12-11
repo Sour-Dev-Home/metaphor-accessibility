@@ -59,6 +59,10 @@ public enum CursorScreenId
     /// values.</summary>
     Prep,
 
+    /// <summary>The recruitment menu (<see cref="CursorScreens.RecruitmentClass"/>, #1917): dev mode logs its row values.
+    /// </summary>
+    Recruitment,
+
     /// <summary>The Equipment menu's archetype list (<see cref="EquipArchetypeRows"/>): each row's class ID and the
     /// character.</summary>
     EquipArchetypes,
@@ -183,6 +187,10 @@ public static class CursorScreens
     /// (docs/findings/prep-screen-rows-static.md).</summary>
     public const string PrepClass = "SortieMenuChoice@ope@ui@app";
 
+    /// <summary>The recruitment menu, on build 548ddc95: two fixed rows, values 0 and 1 handed to its layout as
+    /// <c>MenuID</c> (docs/findings/recruitment-menu-rows-static.md).</summary>
+    public const string RecruitmentClass = "RecruitmentPlaceChoice@ope@ui@app";
+
     /// <summary>Every screen's rule, one per screen; no class is in two.</summary>
     public static IReadOnlyList<CursorScreenRule> Rules { get; } =
     [
@@ -245,6 +253,7 @@ public static class CursorScreens
             OwnerStates: Menus.OwnerStates.MemorandumEntry, ShownOffset: ShownValues.MemorandumPageOffset),
         new(CursorScreenId.BountyCounter, [BountyCounterClass], OwnerStates: Menus.OwnerStates.BountyCounter),
         new(CursorScreenId.Prep, [PrepClass], OwnerStates: Menus.OwnerStates.Prep),
+        new(CursorScreenId.Recruitment, [RecruitmentClass], OwnerStates: Menus.OwnerStates.Recruitment),
         // The mod's own names (#1397): the decorators SlotScreens and SkillGetScreens stamp them on inputs after the
         // hook's reads, so the rules read nothing and the hook never looks up these classes.
         new(CursorScreenId.LoadSlots, [SlotScreens.LoadClass]),

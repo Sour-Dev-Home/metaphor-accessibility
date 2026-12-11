@@ -14,9 +14,11 @@
   - unnamed, at 0x37dbb0 | 0x37dbb0 | .ecode | Menus | known only | Whether a unit has a class: its current class (`+0xe` of its record), else a search of its class slots. | finding
 
 For #1917. `ItemMenuClassSelectChoice` was unhandled in the [screen census](../contributors/reference/screen-census.md):
-no logged session names it, so it was ordered by the path to it. The census's capture session links it to the Item
-menu's flow after `ItemMenuChoice` (8 sessions) and `ItemCharaSelChoice` (4), the Item list and its target pick, both
-voiced. Which items open it is `[NEEDS VERIFICATION]`: the item kind that leads here was not traced.
+no logged session names it, so it was ordered by the path to it. The class-link note lists it, from its name alone,
+among the Item screen's candidates beside `ItemMenuChoice` (8 sessions) and `ItemCharaSelChoice` (4), the Item list and
+its target pick, both voiced; that it follows them is `[NEEDS VERIFICATION]` (corrected 2026-12-10: an earlier wording
+said a capture session linked it). Which items open it is `[NEEDS VERIFICATION]`: the item kind that leads here was not
+traced.
 
 Its rows have the Equipment archetype list's shape, class IDs with the character in the owner, so the mod reads the
 focused row's class ID and the character with `CursorScreens`' generic row read (`ChoiceIdRows.ItemArchetypes`,

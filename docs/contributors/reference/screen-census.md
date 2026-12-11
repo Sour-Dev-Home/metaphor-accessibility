@@ -28,7 +28,7 @@ The mod's own screen names, not classes: `details:skills`, `slots:load`, `slots:
 
 ## Totals
 
-96 screen classes: 73 voiced, 5 partly, 18 unhandled.
+96 screen classes: 74 voiced, 5 partly, 17 unhandled.
 Sessions counted: 28 play sessions whose logs name a screen class; the Sessions column says how many named each.
 
 ## Screens
@@ -106,7 +106,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `ItemShopDispelChoice@ope@ui@app` | unhandled | none | choice, vtable 0x22021e8 | 0 |
 | `ItemShopMenuChoice@ope@ui@app` | voiced | `ShopFocus.Top (Shop)` | choice, vtable 0x2201270 | 7 |
 | `PurchaseNumSelectChoice@ope@ui@app` | partly | `named in Metaphor.Core/Menus/ShopRows.cs` | choice, vtable 0x2201b90 | 3 |
-| `RecruitmentPlaceChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21fdc98 | 0 |
+| `RecruitmentPlaceChoice@ope@ui@app` | voiced | `RecruitmentMenuFocus.Screen (Recruitment menu)` | choice, vtable 0x21fdc98 | 0 |
 | `ResultClassDetail@ope@ui@app` | voiced | `NewSkillFocus covers it (details:skills)` | choice, vtable 0x21d32c8 | 0 |
 | `ResultDistributionPointChoice@ope@ui@app` | voiced | `LevelUpFocus.Screen (Level up)` | choice, vtable 0x21d9540 | 3 |
 | `RootMenuChoice@ope@ui@app` | voiced | `MainMenuFocus.Screen (Menu)` | choice, vtable 0x21e2830 | 24 |

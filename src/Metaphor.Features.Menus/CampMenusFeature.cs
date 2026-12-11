@@ -103,6 +103,13 @@ public enum CampMenusFeature
         "(\"Prep screen, 1 of 3\").")]
     PrepScreen,
 
+    /// <summary>The recruitment menu (#1917), while tested: where it opens and its rows' names are not known yet.
+    /// </summary>
+    [SettingKey("speech", "recruitmentMenu", "Recruitment menu", Testing = true, Order = 1132, Description =
+        "The two-row recruitment menu: \"Recruitment menu\" as it opens, then each row's position " +
+        "(\"Recruitment menu, 1 of 2\").")]
+    RecruitmentMenu,
+
     /// <summary>The Archetype Tree's character pick and each archetype its cursor reaches (#220). Separate from the
     /// menus while it is tested; off, the pick says positions only.</summary>
     [SettingKey("speech", "archetypeTree", "Archetype Tree", Order = 1068, Description =
