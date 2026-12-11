@@ -7,10 +7,10 @@ build   Creates the project for the current game build in the git-ignored out/gh
         build's project is already complete. Imports the exe from disk, runs auto-analysis on everything but the
         protection's sections (tools/ghidra/MetaphorBuild.java), names each hook-signatures.json match, then names
         virtual functions after the RTTI vtables they sit in. On a complete project it only names the signatures
-        added since. -Rebuild starts over.
+        added since. -Rebuild starts over. A build waits for running queries, and no query starts until it's done.
 <query> One of decompile, disasm, callers, callees, offset, global, rtti, vtable (tools/ghidra/MetaphorQuery.java lists
-        what each takes). Opens the project read-only, so a query never changes it. Prints the answer and keeps it in
-        out/ghidra/out/.
+        what each takes). Opens a copy of the project read-only, so a query never changes it. Prints the answer and
+        keeps it in out/ghidra/out/.
 batch   `batch <file>` answers many queries in one headless run: the project opens once, not once per query. The file has
         one query per line, as `<query> <target> [<in>]`; blank lines and lines starting with # are skipped. Each answer
         is printed and kept as a single query's is, under a `=== <query> ===` line. A line that fails reports its error
@@ -23,7 +23,14 @@ both stay in out/ghidra/, which .gitignore and the checks keep out of the reposi
 Needs Ghidra and a JDK it supports: GHIDRA_INSTALL_DIR and JAVA_HOME, or else the newest ghidra_*_PUBLIC and jdk-*
 folder in %LOCALAPPDATA%\Programs, newest by version number (docs/contributors/how-to/query-the-ghidra-project.md). A
 JDK counts when its release file names the Java version Ghidra's application.properties asks for, or later; it prints
-which JDK it chose and why. Ghidra locks the project, so one command runs at a time.
+which JDK it chose and why.
+
+Ghidra locks a project while a run has it open, even read-only, so queries and batches run on a pool of full copies of
+the built project (#1944, GhidraPool.psm1): out/ghidra/<build>-1 ... -<Copies>, about 1.7 GB each. A run takes the
+first free copy and, when all are busy, says so once and waits. A copy is made the first time it's needed and remade
+when the project's ready.txt changes (a rebuild, or new signatures named). Each run has its own logs
+(logs/query-<copy>.log), work file and answers (out/copy-<copy>/), and logs/pool.log records how long each waited.
+Remove the copies with: Remove-Item out/ghidra/<build>-* -Recurse.
 
 Exit codes: 0 done; 1 Ghidra or a script failed; 2 couldn't start (no Ghidra, JDK, game exe or project).
 
@@ -50,6 +57,9 @@ param(
     [switch] $Rebuild,
     # Java heap for Ghidra. Analysis of the exe needs more than Ghidra's 2G default.
     [string] $MaxMemory = '16G',
+    # How many copies of the project queries may run on at once. Defaults to METAPHOR_CHECK_SLOTS, else 4.
+    [ValidateRange(1, 32)]
+    [int] $Copies = $(if ("$env:METAPHOR_CHECK_SLOTS" -match '^([1-9]|[12]\d|3[0-2])$') { [int]$env:METAPHOR_CHECK_SLOTS } else { 4 }),
     [string] $ReloadedConfig = (Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Reloaded-Mod-Loader-II/ReloadedII.json'),
     [string] $KnownBuilds = (Join-Path $PSScriptRoot '../../src/Metaphor.Core/known-game-builds.json'),
     [string] $Signatures = (Join-Path $PSScriptRoot '../../src/Metaphor.Core/hook-signatures.json')
@@ -58,6 +68,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'ReloadedDev.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'GhidraPool.psm1') -Force
 
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 # One project for every worktree, and the only folder these tools write to: the main checkout's out/ghidra/ folder (its
@@ -174,12 +185,13 @@ New-Item -ItemType Directory -Force (Join-Path $root 'out'), (Join-Path $root 'l
 # The folder ignores itself, so it stays out of git on a branch whose .gitignore predates it.
 Set-Content -LiteralPath (Join-Path $root '.gitignore') -Value '*' -Encoding ascii
 
-# Runs analyzeHeadless; true when it exited 0 and its script log names no script error.
-function Invoke-Headless([string] $Name, [string[]] $Arguments) {
+# Runs analyzeHeadless on the project in $Folder; true when it exited 0 and this run's own logs name no script error.
+# Only one run at a time uses a given $Name: build holds the gate exclusively, and a query names its copy.
+function Invoke-Headless([string] $Name, [string[]] $Arguments, [string] $Folder = $project) {
     $log = Join-Path $root "logs/$Name.log"
     $scriptLog = Join-Path $root "logs/$Name-script.log"
     Remove-Item -LiteralPath $log, $scriptLog -ErrorAction SilentlyContinue
-    $all = @($project, $projectName) + $Arguments + @('-scriptPath', $scripts, '-log', $log, '-scriptlog', $scriptLog)
+    $all = @($Folder, $projectName) + $Arguments + @('-scriptPath', $scripts, '-log', $log, '-scriptlog', $scriptLog)
     & (Join-Path $ghidra 'support/analyzeHeadless.bat') @all *> $null
     $code = $LASTEXITCODE
     $errors = @(Select-String -LiteralPath $log, $scriptLog -Pattern 'SCRIPT ERROR|Abort due to|OutOfMemoryError|Save failed' -ErrorAction SilentlyContinue)
@@ -210,11 +222,20 @@ if ($Command -eq 'build') {
             Select-Object -Last 8 | ForEach-Object { Write-Out "  $($_.Line -replace '^.*\.java> ', '')" }
         Write-Out "  $Step done in $([math]::Round(((Get-Date) - $stepStart).TotalMinutes, 1)) min"
     }
+    # The build has the project to itself: it waits for running queries, and holds off new ones until it exits.
+    $gateStart = Get-Date
+    $gate = Enter-BuildGate $root -OnWait { Write-Out 'waiting for the running Ghidra queries to finish before the build' }
+    Write-PoolLog $root "build: waited $([math]::Round(((Get-Date) - $gateStart).TotalSeconds, 1)) s"
+    # ready.txt's second line names the signatures file the names step last read, so the pool's copies are remade
+    # when, and only when, new names went in.
+    $named = "signatures $((Get-FileHash -LiteralPath $Signatures -Algorithm SHA256).Hash.ToLower())"
     if ($Rebuild -and (Test-Path -LiteralPath $project)) { Remove-Item -LiteralPath $project -Recurse -Force }
     if (Test-Path -LiteralPath $ready) {
-        Write-Out "reusing out/ghidra/$(Split-Path $project -Leaf) (built $((Get-Content -LiteralPath $ready -TotalCount 1)))"
+        $built = Get-Content -LiteralPath $ready -TotalCount 1
+        Write-Out "reusing out/ghidra/$(Split-Path $project -Leaf) (built $built)"
         # Signatures added since it was built get their names; analysis and vtable names stay as built.
         Invoke-Step 'names'
+        if ((Get-Content -LiteralPath $ready | Select-Object -Skip 1 -First 1) -ne $named) { Set-Content -LiteralPath $ready -Value $built, $named }
         exit 0
     }
     # A project without its ready file is a build that stopped part-way: start it over.
@@ -223,7 +244,7 @@ if ($Command -eq 'build') {
     $started = Get-Date
     foreach ($step in $steps.Keys) { Invoke-Step $step }
     $minutes = [math]::Round(((Get-Date) - $started).TotalMinutes, 1)
-    Set-Content -LiteralPath $ready -Value "$((Get-Date).ToString('u')) in $minutes min"
+    Set-Content -LiteralPath $ready -Value "$((Get-Date).ToString('u')) in $minutes min", $named
     Write-Out "built out/ghidra/$(Split-Path $project -Leaf) in $minutes min"
     exit 0
 }
@@ -232,11 +253,47 @@ if (-not $Target) { Stop-Start $(if ($Command -eq 'batch') { 'batch needs a file
 # A relative batch file is the caller's current folder's, not the script's or the .NET process's (#799).
 if ($Command -eq 'batch') { $Target = [IO.Path]::GetFullPath($Target, (Get-Location).ProviderPath) }
 if ($Command -eq 'batch' -and -not (Test-Path -LiteralPath $Target -PathType Leaf)) { Stop-Start 'no batch file: give a file of queries, one per line' }
-if (-not (Test-Path -LiteralPath (Join-Path $project $readyFile))) {
-    Stop-Start "no complete project for build $($build.Sha256.Substring(0, 16)): run scripts/dev/ghidra.ps1 build"
+function Assert-Project {
+    if (-not (Test-Path -LiteralPath (Join-Path $project $readyFile))) {
+        Stop-Start "no complete project for build $($build.Sha256.Substring(0, 16)): run scripts/dev/ghidra.ps1 build"
+    }
 }
-function Get-AnswerFile([string[]] $Words) {
-    Join-Path $root ("out/" + (($Words | Where-Object { $_ }) -join '-' -replace '[^A-Za-z0-9_.-]', '_') + '.txt')
+function Get-AnswerName([string[]] $Words) { (($Words | Where-Object { $_ }) -join '-' -replace '[^A-Za-z0-9_.-]', '_') + '.txt' }
+
+# A copy of the project for this run (GhidraPool.psm1), held until the script exits: once no build runs, the first free
+# copy, made or remade when it isn't a complete copy of the current project. Its answers folder is its own.
+$script:saidWaiting = $false
+function Enter-Copy([string] $Label) {
+    $started = Get-Date
+    $script:gate = Enter-QueryGate $root -OnWait {
+        if (-not $script:saidWaiting) { Write-Out 'a Ghidra build is running: waiting for it to finish'; $script:saidWaiting = $true }
+    }
+    # Checked only once no build runs: a fresh build or -Rebuild has no ready.txt until it's done.
+    Assert-Project
+    $copy = Enter-ProjectCopy $project $Copies -OnWait {
+        if (-not $script:saidWaiting) { Write-Out "all $Copies Ghidra project copies are busy: waiting for one"; $script:saidWaiting = $true }
+    }
+    $waited = [math]::Round(((Get-Date) - $started).TotalSeconds, 1)
+    Write-PoolLog $root "${Label}: copy $($copy.Slot) after waiting $waited s"
+    $name = Split-Path $copy.Folder -Leaf
+    $copyStart = Get-Date
+    if (Update-ProjectCopy $project $copy.Folder -OnCopy { Write-Out "copying the project to out/ghidra/$name (about 1.7 GB, once per build)" }) {
+        Write-Out "  copied in $([math]::Round(((Get-Date) - $copyStart).TotalMinutes, 1)) min"
+    }
+    $copy | Add-Member -NotePropertyName Answers -NotePropertyValue (New-Item -ItemType Directory -Force (Join-Path $root "out/copy-$($copy.Slot)")).FullName -PassThru
+}
+# Keeps a run's answer in out/ghidra/out/ too, replacing the file in one step so two runs of one query don't collide.
+function Publish-Answer([string] $File) {
+    $temporary = Join-Path $root "out/$([guid]::NewGuid()).tmp"
+    try {
+        Copy-Item -LiteralPath $File -Destination $temporary
+        [IO.File]::Move($temporary, (Join-Path $root "out/$(Split-Path $File -Leaf)"), $true)
+    }
+    catch {
+        # Someone has the kept copy open; this run's own answer, printed above, still stands.
+        Remove-Item -LiteralPath $temporary -ErrorAction SilentlyContinue
+        Write-Out "couldn't keep the answer in out/ghidra/out/: $($_.Exception.Message)"
+    }
 }
 
 # batch: one headless run answers every line of the file (#796). Blank lines and # comments are skipped; a line that
@@ -251,18 +308,23 @@ if ($Command -eq 'batch') {
         $problem = if ($words[0] -notin $queryCommands) { "unknown command $($words[0])" }
         elseif ($words.Count -lt 2) { "$($words[0]) needs a target" }
         elseif ($words.Count -gt 3) { 'too many words (a query is <query> <target> [<in>])' }
-        $planned += [pscustomobject]@{ Label = $words -join ' '; Words = $words; Problem = $problem; Out = if (-not $problem) { Get-AnswerFile $words } }
+        $planned += [pscustomobject]@{ Label = $words -join ' '; Words = $words; Problem = $problem; Out = $null }
     }
     if (-not $planned) { Stop-Start 'the batch file has no queries' }
     $runnable = @($planned | Where-Object { -not $_.Problem })
     $failed = $runnable.Count -lt $planned.Count
     if ($runnable) {
-        $workFile = Join-Path $root 'out/batch-work.txt'
-        foreach ($item in $runnable) { Remove-Item -LiteralPath $item.Out -ErrorAction SilentlyContinue }
+        $copy = Enter-Copy "batch $(Split-Path $Target -Leaf)"
+        $workFile = Join-Path $copy.Answers 'batch-work.txt'
+        foreach ($item in $runnable) {
+            $item.Out = Join-Path $copy.Answers (Get-AnswerName $item.Words)
+            Remove-Item -LiteralPath $item.Out -ErrorAction SilentlyContinue
+        }
         Set-Content -LiteralPath $workFile -Encoding utf8NoBOM -Value @($runnable | ForEach-Object {
             (@($_.Out) + @($_.Words) + @('') | Select-Object -First 4) -join "`t"
         })
-        $ok = Invoke-Headless 'query' @('-process', $programName, '-readOnly', '-noanalysis', '-postScript', 'MetaphorQuery.java', $workFile, 'batch')
+        $ok = Invoke-Headless "query-$($copy.Slot)" @('-process', $programName, '-readOnly', '-noanalysis', '-postScript',
+            'MetaphorQuery.java', $workFile, 'batch') $copy.Folder
         if (-not $ok) { $failed = $true }
     }
     foreach ($item in $planned) {
@@ -270,6 +332,7 @@ if ($Command -eq 'batch') {
         if ($item.Problem) { Write-Out "# error: $($item.Problem)"; continue }
         if (Test-Path -LiteralPath $item.Out) {
             Get-Content -LiteralPath $item.Out | ForEach-Object { Write-Out $_ }
+            Publish-Answer $item.Out
             if (Select-String -LiteralPath $item.Out -Pattern '^# error: ' -Quiet) { $failed = $true }
         }
         else { Write-Out '# error: no answer was written'; $failed = $true }
@@ -278,11 +341,12 @@ if ($Command -eq 'batch') {
     exit 0
 }
 
-$out = Get-AnswerFile $Command, $Target, $In
+$copy = Enter-Copy "$Command $Target $In".TrimEnd()
+$out = Join-Path $copy.Answers (Get-AnswerName $Command, $Target, $In)
 Remove-Item -LiteralPath $out -ErrorAction SilentlyContinue
 $arguments = @('-process', $programName, '-readOnly', '-noanalysis', '-postScript', 'MetaphorQuery.java', $out, $Command, $Target)
 if ($In) { $arguments += $In }
-$ok = Invoke-Headless 'query' $arguments
-if (Test-Path -LiteralPath $out) { Get-Content -LiteralPath $out | ForEach-Object { Write-Out $_ } }
+$ok = Invoke-Headless "query-$($copy.Slot)" $arguments $copy.Folder
+if (Test-Path -LiteralPath $out) { Get-Content -LiteralPath $out | ForEach-Object { Write-Out $_ }; Publish-Answer $out }
 # A bad target (no such symbol, not code) is one "# error:" line from MetaphorQuery.java.
 if (-not $ok -or (Select-String -LiteralPath $out -Pattern '^# error: ' -Quiet -ErrorAction SilentlyContinue)) { exit 1 }
