@@ -51,6 +51,10 @@ public static class OwnerStates
     /// (docs/findings/item-menu-archetype-pick-rows-static.md).</summary>
     public static IReadOnlyList<OwnerStateSpan> ItemArchetypes { get; } = [new(0x3e0, 0x10), new(0x7a0, 0x88)];
 
+    /// <summary>The prep screen's <c>SORTIE_MENU</c> row values (array +0x3e0, count +0x3e8, values from +0x3f0), #1917
+    /// (docs/findings/prep-screen-rows-static.md).</summary>
+    public static IReadOnlyList<OwnerStateSpan> Prep { get; } = [new(0x3e0, 0x20)];
+
     /// <summary>The Equipment archetype list's rows (array +0x3e8, count +0x3f0, 8-byte rows from +0x3f8, the first 34)
     /// and its character (+0x5d0 to +0x5e0, with the class vector's count), #1917
     /// (docs/findings/equipment-archetype-list-rows-static.md).</summary>

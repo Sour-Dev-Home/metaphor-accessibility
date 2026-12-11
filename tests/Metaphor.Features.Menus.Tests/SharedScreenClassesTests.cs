@@ -51,6 +51,7 @@ public sealed class SharedScreenClassesTests
         [ShopFocus.List.ScreenClass] = CursorScreenId.Shop,
         [FollowerAbilityFocus.Screen.ScreenClass] = CursorScreenId.FollowerAbilities,
         [AkademeiaMenuFocus.Screen.ScreenClass] = CursorScreenId.AkademeiaMenu,
+        [PrepScreenFocus.Screen.ScreenClass] = CursorScreenId.Prep,
         [BattleListFocus.PartySynthesisList.ScreenClass] = CursorScreenId.PartySynthesis,
         [ShopAppraisalFocus.Screen.ScreenClass] = CursorScreenId.ShopAppraisal,
         [ShopEquipPickFocus.Screen.ScreenClass] = CursorScreenId.ShopEquipPick,

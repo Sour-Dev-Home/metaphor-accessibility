@@ -55,6 +55,10 @@ public enum CursorScreenId
     /// and the character.</summary>
     ItemArchetypes,
 
+    /// <summary>The prep screen before setting out (<see cref="CursorScreens.PrepClass"/>, #1917): dev mode logs its row
+    /// values.</summary>
+    Prep,
+
     /// <summary>The Equipment menu's archetype list (<see cref="EquipArchetypeRows"/>): each row's class ID and the
     /// character.</summary>
     EquipArchetypes,
@@ -175,6 +179,10 @@ public static class CursorScreens
     /// (docs/findings/bounty-counter-rows-and-tables-static.md).</summary>
     public const string BountyCounterClass = "BountyCounterChoice@ope@ui@app";
 
+    /// <summary>The prep screen a quest's details lead to, on build 548ddc95: three fixed rows, <c>SORTIE_MENU</c> 0 to 2
+    /// (docs/findings/prep-screen-rows-static.md).</summary>
+    public const string PrepClass = "SortieMenuChoice@ope@ui@app";
+
     /// <summary>Every screen's rule, one per screen; no class is in two.</summary>
     public static IReadOnlyList<CursorScreenRule> Rules { get; } =
     [
@@ -236,6 +244,7 @@ public static class CursorScreens
         new(CursorScreenId.MemorandumEntry, [ShownValues.MemorandumEntryClass],
             OwnerStates: Menus.OwnerStates.MemorandumEntry, ShownOffset: ShownValues.MemorandumPageOffset),
         new(CursorScreenId.BountyCounter, [BountyCounterClass], OwnerStates: Menus.OwnerStates.BountyCounter),
+        new(CursorScreenId.Prep, [PrepClass], OwnerStates: Menus.OwnerStates.Prep),
         // The mod's own names (#1397): the decorators SlotScreens and SkillGetScreens stamp them on inputs after the
         // hook's reads, so the rules read nothing and the hook never looks up these classes.
         new(CursorScreenId.LoadSlots, [SlotScreens.LoadClass]),

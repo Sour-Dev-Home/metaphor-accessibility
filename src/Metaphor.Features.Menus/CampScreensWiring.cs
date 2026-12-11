@@ -162,6 +162,10 @@ internal static class CampScreensWiring
             [FollowerAbilityFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.FollowerAbilities), menuSpeech));
         screens.Observe(new TestedScreensFallback(
             [AkademeiaMenuFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.AkademeiaMenu), menuSpeech));
+        // The prep screen before setting out, while tested (#1917); off, its position as an unknown screen would.
+        screens.Observe(new PrepScreenFocus(context.Output(CampMenusFeature.PrepScreen).Through(reader)));
+        screens.Observe(new TestedScreensFallback(
+            [PrepScreenFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.PrepScreen), menuSpeech));
         // The Archetype Tree's pick and each archetype it focuses, by the names fetched, while tested (#220). Its needed
         // ranks and affinities come from the archetype tables, read on the first input with them on (#160, #933).
         var archetypeTables = new ArchetypeTableSource(context.OpenArchive, line => log?.Requested("ArchetypeTables", line));

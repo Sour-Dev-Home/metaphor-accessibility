@@ -28,7 +28,7 @@ The mod's own screen names, not classes: `details:skills`, `slots:load`, `slots:
 
 ## Totals
 
-96 screen classes: 72 voiced, 5 partly, 19 unhandled.
+96 screen classes: 73 voiced, 5 partly, 18 unhandled.
 Sessions counted: 28 play sessions whose logs name a screen class; the Sessions column says how many named each.
 
 ## Screens
@@ -115,7 +115,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `SkillCharaSelChoice@ope@ui@app` | voiced | `SkillFocus.Characters (Skill)` | choice, vtable 0x21eeae8 | 6 |
 | `SkillSelectChoice@ope@ui@app` | voiced | `SkillFocus.Skills (Skill list)` | choice, vtable 0x21e3398 | 5 |
 | `SkillTargetCharaSelChoice@ope@ui@app` | voiced | `SkillFocus.Target (Skill target)` | choice, vtable 0x21ef3b8 | 1 |
-| `SortieMenuChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21f2250 | 0 |
+| `SortieMenuChoice@ope@ui@app` | voiced | `PrepScreenFocus.Screen (Prep screen)` | choice, vtable 0x21f2250 | 0 |
 | `StatusCharaSelChoice@ope@ui@app` | voiced | `PartyFocus.Party (Party)` | choice, vtable 0x21f0080 | 12 |
 | `StatusDistributionPointChoice@ope@ui@app` | voiced | `StatusPointsFocus.Screen (Distribute points)` | choice, vtable 0x21d8c20 | 0 |
 | `StatusMenuChoice@ope@ui@app` | voiced | `PartyFocus.Status (Status)` | choice, vtable 0x21e3b50 | 0 |
