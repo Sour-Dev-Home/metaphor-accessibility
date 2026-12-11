@@ -146,6 +146,7 @@ internal sealed record HookServices
         MissionTable,
         PersonTable,
         TextLanguage,
+        VirtueTable,
         Voice,
         VoiceController,
     ];
@@ -184,6 +185,9 @@ internal sealed record HookServices
 
     /// <summary>Reads the person table for people's names (#181); the loader locates it.</summary>
     public DataTableRead PersonTable { get; init; } = DataTableRead.People();
+
+    /// <summary>Reads the Royal Virtues' rank thresholds (#1917); the loader locates what it reads.</summary>
+    public DataTableRead VirtueTable { get; init; } = DataTableRead.VirtueTable();
 
     /// <summary>The place names "where am I" says (#181): the message lookup hook feeds it.</summary>
     public IFieldPlace? FieldPlace { get; init; }

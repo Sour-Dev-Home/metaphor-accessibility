@@ -234,6 +234,10 @@ public static class ModComposition
         {
             context.Provide(reads.FollowerRanks);
         }
+        if (reads.RoyalVirtues is not null)
+        {
+            context.Provide(reads.RoyalVirtues);
+        }
         if (reads.MessageLogRows is not null)
         {
             context.Provide(reads.MessageLogRows);

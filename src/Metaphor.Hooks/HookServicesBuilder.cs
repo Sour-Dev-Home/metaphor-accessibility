@@ -50,6 +50,8 @@ internal static class HookServicesBuilder
         var fieldFollowers = FieldGlobal.FollowerLayout();
         var fieldQuestPeople = FieldGlobal.QuestNpcLayout();
         var personTable = DataTableRead.People();
+        // The Royal Virtues' thresholds (#1917).
+        var virtueTable = DataTableRead.VirtueTable();
         // Dev mode only: the "where am I" record lists the main-mission flags, read through the build-checked flag
         // global (#658, docs/findings/mission-box-text-source-static.md).
         var missionTable = new MissionTableRead(log is null ? null : log.FieldRead);
@@ -75,6 +77,7 @@ internal static class HookServicesBuilder
             TurnIcons = new BattleTurnIconsMemory(gameData),
             Purse = new BattlePurseMemory(gameData),
             FollowerRanks = new FollowerRanksMemory(gameData),
+            RoyalVirtues = new RoyalVirtuesMemory(gameData, virtueTable, fieldScene),
             MessageLogRows = new MessageLogRowsMemory(screenClasses.Owners),
             PartyExp = new PartyExpMemory(gameData),
             Calendar = gameData,
@@ -190,6 +193,7 @@ internal static class HookServicesBuilder
             FieldFollowers = fieldFollowers,
             FieldQuestPeople = fieldQuestPeople,
             PersonTable = personTable,
+            VirtueTable = virtueTable,
             Field = field,
             FieldPlace = ports.FieldPlace,
             FieldPause = ports.FieldPause,

@@ -139,6 +139,18 @@ internal sealed class GameDataRead : IReadsGlobal, IGameCalendar
             ? Core.Menus.FollowerRanks.Rank(raw)
             : null;
 
+    /// <summary>Royal Virtue <paramref name="virtue"/>'s points (#1917), the <c>short</c> at
+    /// <see cref="Core.Menus.RoyalVirtueRanks.PointsOffset"/> + virtue × 2 that <c>0x3b3610</c> reads
+    /// (docs/findings/virtue-and-follower-detail-screens-have-no-rows-static.md); null when unknown.</summary>
+    public int? VirtuePoints(int virtue)
+    {
+        var points = new byte[2];
+        return virtue is >= 0 and < Core.Menus.RoyalVirtueRanks.Count && Data() is { } data &&
+            ModuleMemoryReader.ReadBytes(data + Core.Menus.RoyalVirtueRanks.PointsOffset + virtue * 2, points)
+                ? (short)(points[0] | points[1] << 8)
+                : null;
+    }
+
     // The date (#192), in the same block: the day count at G+0x311e8, the weekday at +0x311ec and the time of day at
     // +0x311f0, which GetCalendarDay's 0x3b0390, SetDay's 0x3b0410 and GetCalendarTime's 0x3b03e0 read and write
     // (docs/findings/calendar-date-time-and-quests-static.md; Ghidra 12.2, decompile 0x3b03e0 and offset 0x311f0,
@@ -271,6 +283,13 @@ internal sealed class DataTableRead : IReadsGlobal
     public static DataTableRead People() => new(new(
         "person table", [GameBuilds.Steam18330018], "ResourceTablesLoaded",
         LoadOffset: 0x2c, DisplacementOffset: 3, InstructionLength: 7, TurnsOff: "people's names in the nearby list"));
+
+    /// <summary><c>PCParamTable.bin</c> (#1917), whose load is at <c>+0x68</c>: its global <c>0x2eebc68</c> is the one
+    /// the Royal Virtues' threshold getter <c>0x8990e0</c> reads, and <c>0x8994a0</c> fills it from that file
+    /// (docs/findings/royal-virtues-screen-is-field-scene-4-static.md).</summary>
+    public static DataTableRead VirtueTable() => new(new(
+        "virtue table", [GameBuilds.Steam18330018], "ResourceTablesLoaded",
+        LoadOffset: 0x68, DisplacementOffset: 3, InstructionLength: 7, TurnsOff: "the Royal Virtues ranks"));
 
     public GlobalSpec Global { get; }
 

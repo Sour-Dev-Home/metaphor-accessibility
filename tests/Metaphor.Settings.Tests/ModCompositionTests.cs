@@ -265,6 +265,38 @@ public sealed class ModCompositionTests
         Assert.Equal(said, announcer.Said.Any(line => line.Text.Contains("month 6, day 2", StringComparison.Ordinal)));
     }
 
+    // #1917: with the Royal Virtues screen up and its testing setting on, an input read says it.
+    [Theory]
+    [InlineData("""{"speech":{"royalVirtues":true}}""", true)]
+    [InlineData("""{"speech":{"royalVirtues":false}}""", false)]
+    public void TheRoyalVirtuesScreenIsSaidOnAnInputReadWhileItsSettingIsOn(string settingsFile, bool said)
+    {
+        var announcer = new RecordingAnnouncer();
+        var modules = FeatureModules.Create();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        settings.Load(settingsFile);
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make() with { RoyalVirtues = new OpenVirtues() },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+
+        foreach (var controls in composed.Context.Controls)
+        {
+            controls.Keys([]);
+        }
+
+        Assert.Equal(said, announcer.Said.Any(line => line.Text.StartsWith("Royal Virtues. virtue 1, rank 2", StringComparison.Ordinal)));
+    }
+
+    private sealed class OpenVirtues : Metaphor.Core.Menus.IRoyalVirtues
+    {
+        public bool ScreenOpen() => true;
+
+        public int? Points(int virtue) => 12;
+
+        public int? Threshold(int virtue, int stage) => 10 * (stage + 1);
+    }
+
     private sealed class SecondOfJune : Metaphor.Core.IGameCalendar
     {
         public Metaphor.Core.GameDate? Today() => Metaphor.Core.GameDate.From(1, 1, 3);

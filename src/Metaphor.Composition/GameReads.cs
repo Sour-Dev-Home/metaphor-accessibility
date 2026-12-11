@@ -30,6 +30,9 @@ public sealed record GameReads
     /// <summary>The followers' ranks (#199), when they can be read.</summary>
     public IFollowerRanks? FollowerRanks { get; init; }
 
+    /// <summary>The Royal Virtues screen and the virtues it shows (#1917), when they can be read.</summary>
+    public IRoyalVirtues? RoyalVirtues { get; init; }
+
     /// <summary>The message log's rows (#685), when they can be read.</summary>
     public IMessageLogRows? MessageLogRows { get; init; }
 

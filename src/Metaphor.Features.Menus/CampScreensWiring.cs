@@ -155,6 +155,13 @@ internal static class CampScreensWiring
             followerFocus.Focused, context.Output(CampMenusFeature.FollowerDetail).Through(reader)));
         screens.Observe(new TestedScreensFallback(
             [FollowerDetailFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.FollowerDetail), menuSpeech));
+        // The Royal Virtues screen, by the field's scene, while tested (#1917); X says it again while it is up.
+        if (context.Find<IRoyalVirtues>() is { } virtues)
+        {
+            context.AddControls(settings.Input(CampMenusFeature.RoyalVirtues, new RoyalVirtuesScreen(
+                virtues, library,
+                focusedRow.Tap(context.Output(CampMenusFeature.RoyalVirtues).Through(reader)))));
+        }
         // A follower's ability list by the follower's ability labels, and the Akademeia's menu, each while tested
         // (#1917); off, each says its position as an unknown screen would.
         screens.Observe(new FollowerAbilityFocus(
