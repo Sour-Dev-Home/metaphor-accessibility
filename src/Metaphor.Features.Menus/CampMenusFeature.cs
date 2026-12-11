@@ -129,6 +129,14 @@ public enum CampMenusFeature
         "list says it, such as \"Follower details, Name, Archetype, rank 8\".")]
     FollowerDetail,
 
+    /// <summary>The Royal Virtues screen opened from the field (#1917): each virtue's rank and the points to the next,
+    /// said as it opens. Tested: the screen is known by the field's scene, and what it shows is not yet checked by ear.
+    /// </summary>
+    [SettingKey("speech", "royalVirtues", "Royal Virtues", Testing = true, Order = 1136, Description =
+        "The Royal Virtues screen opened from the field: \"Royal Virtues\", then each virtue with its rank and the " +
+        "points to the next rank, or \"max\". The repeat key says it again while the screen is up.")]
+    RoyalVirtues,
+
     /// <summary>The Archetype Tree's character pick and each archetype its cursor reaches (#220). Separate from the
     /// menus while it is tested; off, the pick says positions only.</summary>
     [SettingKey("speech", "archetypeTree", "Archetype Tree", Order = 1068, Description =

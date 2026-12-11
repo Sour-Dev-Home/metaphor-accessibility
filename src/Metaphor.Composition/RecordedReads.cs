@@ -33,6 +33,7 @@ public static class RecordedReads
             TurnIcons = reads.TurnIcons is { } icons ? new Icons(icons, b) : null,
             Purse = reads.Purse is { } purse ? new Purse(purse, b) : null,
             FollowerRanks = reads.FollowerRanks is { } ranks ? new Ranks(ranks, b) : null,
+            RoyalVirtues = reads.RoyalVirtues is { } virtues ? new Virtues(virtues, b) : null,
             MessageLogRows = reads.MessageLogRows is { } rows ? new LogRows(rows, b) : null,
             PartyExp = reads.PartyExp is { } exp ? new Exp(exp, b) : null,
             Calendar = reads.Calendar is { } calendar ? new Calendar(calendar, b) : null,
@@ -187,6 +188,17 @@ public static class RecordedReads
     {
         public int? RankOf(int follower) =>
             b.Read("FollowerRanks.RankOf", RecordJson.Args(follower), () => inner.RankOf(follower));
+    }
+
+    private sealed class Virtues(IRoyalVirtues inner, IReadBoundary b) : IRoyalVirtues
+    {
+        public bool ScreenOpen() => b.Read("RoyalVirtues.ScreenOpen", null, inner.ScreenOpen);
+
+        public int? Points(int virtue) =>
+            b.Read("RoyalVirtues.Points", RecordJson.Args(virtue), () => inner.Points(virtue));
+
+        public int? Threshold(int virtue, int stage) =>
+            b.Read("RoyalVirtues.Threshold", RecordJson.Args(virtue, stage), () => inner.Threshold(virtue, stage));
     }
 
     private sealed class LogRows(IMessageLogRows inner, IReadBoundary b) : IMessageLogRows

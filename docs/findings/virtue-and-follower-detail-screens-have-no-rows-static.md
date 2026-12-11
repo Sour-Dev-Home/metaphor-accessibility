@@ -15,8 +15,8 @@ For #1917. Neither screen has rows for the mod's generic row read. `HumanParamCh
 `CampHumanParamLayout`, leaves empty the three functions other choices use to build their rows and give the cursor its
 count, so the virtues it shows are drawn by the layout alone. `CooperationDetailChoice` sets its cursor's count to 0. The mod now names the
 follower detail screen by the follower on the list's focused row (testing setting `followerDetail`). The virtue
-screen isn't voiced: how it opens, and whether it logs a cursor record at all, is unknown, so a line for it would have
-nothing to start it.
+screen opened from the field is now known by the field's scene instead
+([scene 4 note](royal-virtues-screen-is-field-scene-4-static.md), testing setting `royalVirtues`).
 
 ## Evidence
 
@@ -31,7 +31,8 @@ nothing to start it.
   before the follower ranks at `G+0x24674`. It takes the table `0x8990e0` returns; virtue `id`'s four thresholds are the
   `short`s at table `+0x1e`, `+0x20`, `+0x22` and `+0x24`, plus `id × 0x16`. The rank is 1 plus the highest of the four
   (counted from 1) whose threshold the points reach, so 1 when none is reached. "Points to the next rank" would be the
-  next threshold less the points. Which game file fills the table is `[NEEDS VERIFICATION]`; its values aren't read.
+  next threshold less the points. The table is `PCParamTable.bin`'s ([scene 4 note](royal-virtues-screen-is-field-scene-4-static.md)); its
+  values aren't read here.
   The virtue names are `PcParam_01` to `PcParam_05` (`src/Metaphor.Features.Dialogue/VirtueRise.cs`).
 - **`CooperationDetailChoice`.** `vf16` (`0xdb6e80`) gets its cursor and hands `0xe9acb0` a 0, read as its count
   as the [follower abilities note](follower-abilities-akademeia-party-synthesis-rows-static.md) reads it; `vf14`

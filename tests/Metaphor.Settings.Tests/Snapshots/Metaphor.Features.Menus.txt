@@ -72,6 +72,7 @@ speech.quickMenuHelpOnFocus | Quick menu help on focus | off | testing
 speech.recruitmentMenu | Recruitment menu | off | testing
 speech.returnToTitleQuestion | Return to title question | on | done
 speech.revertQuestion | Revert countdown question | off | testing
+speech.royalVirtues | Royal Virtues | off | testing
 speech.saveSlotDetails | Save slot details | on | done
 speech.saveSlots | Save slots | on | done
 speech.screenKeys | Screen keys | on | done
