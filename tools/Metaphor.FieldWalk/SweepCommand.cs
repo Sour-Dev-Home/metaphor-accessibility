@@ -20,6 +20,13 @@ public static class SweepCommand
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
+        if (args.Length > 0 && args[0] == "sweep" && !args.Contains("--events"))
+        {
+            // Without the story events, rows whose guidance rests on them read as unreachable: a quietly lower count.
+            error.WriteLine("sweep needs --events <story-events.json> (make it with tools/Metaphor.StoryFlags --events); " +
+                "without it rows 11-13 fail and the count reads 8 of 28, not 11 of 28");
+            return 2;
+        }
         if (DataFolder() is not { } data)
         {
             error.WriteLine("no data/objectives/row-setters.json here or above: run from the repository");
