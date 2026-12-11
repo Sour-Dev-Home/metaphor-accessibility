@@ -97,6 +97,12 @@ public enum CampMenusFeature
         "The Akademeia's menu: \"Akademeia\" as it opens, then each row's position (\"Akademeia, 1 of 4\").")]
     AkademeiaMenu,
 
+    /// <summary>The prep screen before setting out (#1917), while tested: its rows' names are not known yet.</summary>
+    [SettingKey("speech", "prepScreen", "Prep screen", Testing = true, Order = 1131, Description =
+        "The prep screen a quest's details lead to: \"Prep screen\" as it opens, then each row's position " +
+        "(\"Prep screen, 1 of 3\").")]
+    PrepScreen,
+
     /// <summary>The Archetype Tree's character pick and each archetype its cursor reaches (#220). Separate from the
     /// menus while it is tested; off, the pick says positions only.</summary>
     [SettingKey("speech", "archetypeTree", "Archetype Tree", Order = 1068, Description =
