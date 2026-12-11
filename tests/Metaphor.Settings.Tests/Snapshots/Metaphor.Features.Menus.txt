@@ -33,6 +33,7 @@ speech.equipmentRank | Equipment rank | on | done
 speech.fieldMapPlace | Field map place | on | done
 speech.firstLaunchSetup | First-launch setup | on | done
 speech.followerAbilities | Follower abilities | off | testing
+speech.followerDetail | Follower details | off | testing
 speech.followerList | Follower list | on | done
 speech.followerRankUp | Follower rank-up | on | done
 speech.gearDescriptions | Item and gear descriptions | on | done
