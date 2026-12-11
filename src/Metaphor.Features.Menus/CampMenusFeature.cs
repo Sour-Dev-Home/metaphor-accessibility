@@ -110,6 +110,18 @@ public enum CampMenusFeature
         "(\"Recruitment menu, 1 of 2\").")]
     RecruitmentMenu,
 
+    /// <summary>The base's cooking list (#1917), while tested: its dishes' names are not read yet.</summary>
+    [SettingKey("speech", "cookingList", "Cooking list", Testing = true, Order = 1133, Description =
+        "The cooking list at the base: \"Cooking\" as it opens, then each dish's position (\"Cooking, 1 of 5\"), or " +
+        "\"nothing to cook\".")]
+    CookingList,
+
+    /// <summary>The cooking confirm (#1917), while tested: which row is yes is not known yet.</summary>
+    [SettingKey("speech", "cookingConfirm", "Cooking confirm", Testing = true, Order = 1134, Description =
+        "The confirm after picking a dish: \"Cook this?\" as it opens, then each row's position " +
+        "(\"Cook this?, 1 of 2\").")]
+    CookingConfirm,
+
     /// <summary>The Archetype Tree's character pick and each archetype its cursor reaches (#220). Separate from the
     /// menus while it is tested; off, the pick says positions only.</summary>
     [SettingKey("speech", "archetypeTree", "Archetype Tree", Order = 1068, Description =

@@ -28,6 +28,8 @@ public static class KnownScreens
         AkademeiaMenuFocus.Screen,
         PrepScreenFocus.Screen,
         RecruitmentMenuFocus.Screen,
+        CookingFocus.Screen,
+        CookingConfirmFocus.Screen,
         ArchetypeTreeFocus.CharacterPick,
         LevelUpFocus.Screen,
         StatusPointsFocus.Screen,
