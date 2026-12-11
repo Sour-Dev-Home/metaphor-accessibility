@@ -64,17 +64,28 @@ public sealed class FollowerFocus : IScreenObserver, ISerialResolveObserver, ICu
             return;
         }
         var line = change.Positioned();
-        if (on() && rows.SerialAt(change.Index) is { } serial && serials.TextOf(serial, cleaner) is { } name)
+        if (on() && rows.SerialAt(change.Index) is { } serial && Parts(serial) is { } parts)
         {
-            int? archetype;
-            lock (gate)
-            {
-                archetype = archetypeOf.TryGetValue(serial, out var found) ? found : null;
-            }
-            var kind = archetype is { } known ? serials.TextOf(known, cleaner) : null;
-            line = change.Positioned(name, kind, RankOf(serial));
+            line = change.Positioned(parts);
         }
         announcer.Announce(new Announcement(line, Interrupt: true));
+    }
+
+    // The follower whose name has this serial: its name, archetype and rank, the last two null when unknown; null when
+    // the name has no known text.
+    private string?[]? Parts(int serial)
+    {
+        if (serials.TextOf(serial, cleaner) is not { } name)
+        {
+            return null;
+        }
+        int? archetype;
+        lock (gate)
+        {
+            archetype = archetypeOf.TryGetValue(serial, out var found) ? found : null;
+        }
+        var kind = archetype is { } known ? serials.TextOf(known, cleaner) : null;
+        return [name, kind, RankOf(serial)];
     }
 
     // "rank 8" for the follower whose name has this serial, or null when its ID, its rank or the reader is unknown, or
