@@ -55,6 +55,10 @@ public static class OwnerStates
     /// (docs/findings/prep-screen-rows-static.md).</summary>
     public static IReadOnlyList<OwnerStateSpan> Prep { get; } = [new(0x3e0, 0x20)];
 
+    /// <summary>The recruitment menu's two row arrays (+0x3e0, count +0x3e8; +0x400, count +0x408) and the fields after
+    /// them to +0x420, #1917 (docs/findings/recruitment-menu-rows-static.md).</summary>
+    public static IReadOnlyList<OwnerStateSpan> Recruitment { get; } = [new(0x3e0, 0x40)];
+
     /// <summary>The Equipment archetype list's rows (array +0x3e8, count +0x3f0, 8-byte rows from +0x3f8, the first 34)
     /// and its character (+0x5d0 to +0x5e0, with the class vector's count), #1917
     /// (docs/findings/equipment-archetype-list-rows-static.md).</summary>
