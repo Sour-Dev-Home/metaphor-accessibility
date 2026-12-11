@@ -23,6 +23,8 @@ speech.brightnessQuestion | Brightness question | on | done
 speech.calendar | Calendar | on | done
 speech.calendarEvents | Calendar events | on | done
 speech.calendarMonth | Calendar month | on | done
+speech.cookingConfirm | Cooking confirm | off | testing
+speech.cookingList | Cooking list | off | testing
 speech.difficultyDescriptions | Difficulty descriptions | on | done
 speech.equipmentArchetypes | Equipment archetype list | off | testing
 speech.equipmentChanges | Equipment changes | off | testing

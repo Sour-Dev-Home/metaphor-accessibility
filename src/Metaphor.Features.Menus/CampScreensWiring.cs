@@ -170,6 +170,13 @@ internal static class CampScreensWiring
         screens.Observe(new RecruitmentMenuFocus(context.Output(CampMenusFeature.RecruitmentMenu).Through(reader)));
         screens.Observe(new TestedScreensFallback(
             [RecruitmentMenuFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.RecruitmentMenu), menuSpeech));
+        // The base's cooking list and its confirm, each while tested (#1917); off, positions as unknown screens.
+        screens.Observe(new CookingFocus(context.Output(CampMenusFeature.CookingList).Through(reader)));
+        screens.Observe(new TestedScreensFallback(
+            [CookingFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.CookingList), menuSpeech));
+        screens.Observe(new CookingConfirmFocus(context.Output(CampMenusFeature.CookingConfirm).Through(reader)));
+        screens.Observe(new TestedScreensFallback(
+            [CookingConfirmFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.CookingConfirm), menuSpeech));
         // The Archetype Tree's pick and each archetype it focuses, by the names fetched, while tested (#220). Its needed
         // ranks and affinities come from the archetype tables, read on the first input with them on (#160, #933).
         var archetypeTables = new ArchetypeTableSource(context.OpenArchive, line => log?.Requested("ArchetypeTables", line));

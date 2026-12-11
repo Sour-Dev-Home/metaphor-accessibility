@@ -63,6 +63,10 @@ public enum CursorScreenId
     /// </summary>
     Recruitment,
 
+    /// <summary>The base's cooking list (<see cref="CursorScreens.CookingClass"/>, #1917): dev mode logs its dish rows.
+    /// </summary>
+    Cooking,
+
     /// <summary>The Equipment menu's archetype list (<see cref="EquipArchetypeRows"/>): each row's class ID and the
     /// character.</summary>
     EquipArchetypes,
@@ -191,6 +195,14 @@ public static class CursorScreens
     /// <c>MenuID</c> (docs/findings/recruitment-menu-rows-static.md).</summary>
     public const string RecruitmentClass = "RecruitmentPlaceChoice@ope@ui@app";
 
+    /// <summary>The base's cooking list, on build 548ddc95: its rows are 8-byte <c>datItemContents_tag</c>s, item ID
+    /// first (docs/findings/cooking-list-and-confirm-rows-static.md).</summary>
+    public const string CookingClass = "CookingChoice@ope@ui@app";
+
+    /// <summary>The cooking confirm after the list, on build 548ddc95: two rows, <c>CookingFlag</c> 0 and 1 (same note).
+    /// </summary>
+    public const string CookingConfirmClass = "CookingComfirmChoice@ope@ui@app";
+
     /// <summary>Every screen's rule, one per screen; no class is in two.</summary>
     public static IReadOnlyList<CursorScreenRule> Rules { get; } =
     [
@@ -254,6 +266,7 @@ public static class CursorScreens
         new(CursorScreenId.BountyCounter, [BountyCounterClass], OwnerStates: Menus.OwnerStates.BountyCounter),
         new(CursorScreenId.Prep, [PrepClass], OwnerStates: Menus.OwnerStates.Prep),
         new(CursorScreenId.Recruitment, [RecruitmentClass], OwnerStates: Menus.OwnerStates.Recruitment),
+        new(CursorScreenId.Cooking, [CookingClass], OwnerStates: Menus.OwnerStates.Cooking),
         // The mod's own names (#1397): the decorators SlotScreens and SkillGetScreens stamp them on inputs after the
         // hook's reads, so the rules read nothing and the hook never looks up these classes.
         new(CursorScreenId.LoadSlots, [SlotScreens.LoadClass]),

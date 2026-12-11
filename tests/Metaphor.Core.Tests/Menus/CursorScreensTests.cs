@@ -144,6 +144,8 @@ public sealed class CursorScreensTests
     [InlineData(CursorScreens.BountyCounterClass, CursorScreenId.BountyCounter)]
     [InlineData("SortieMenuChoice@ope@ui@app", CursorScreenId.Prep)]
     [InlineData("RecruitmentPlaceChoice@ope@ui@app", CursorScreenId.Recruitment)]
+    [InlineData("CookingChoice@ope@ui@app", CursorScreenId.Cooking)]
+    [InlineData("CookingComfirmChoice@ope@ui@app", CursorScreenId.Other)]
     [InlineData("RootMenuChoice@ope@ui@app", CursorScreenId.Other)]
     [InlineData(null, CursorScreenId.Other)]
     public void AClassNamesItsScreenOnAnyCursor(string? screenClass, CursorScreenId id)
