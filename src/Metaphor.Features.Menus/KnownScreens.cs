@@ -25,6 +25,7 @@ public static class KnownScreens
         BountyCounterFocus.Screen,
         FollowerFocus.List,
         FollowerAbilityFocus.Screen,
+        FollowerDetailFocus.Screen,
         AkademeiaMenuFocus.Screen,
         PrepScreenFocus.Screen,
         RecruitmentMenuFocus.Screen,

@@ -28,7 +28,7 @@ The mod's own screen names, not classes: `details:skills`, `slots:load`, `slots:
 
 ## Totals
 
-96 screen classes: 76 voiced, 5 partly, 15 unhandled.
+96 screen classes: 77 voiced, 5 partly, 14 unhandled.
 Sessions counted: 28 play sessions whose logs name a screen class; the Sessions column says how many named each.
 
 ## Screens
@@ -81,7 +81,7 @@ Sessions counted: 28 play sessions whose logs name a screen class; the Sessions 
 | `CookingChoice@ope@ui@app` | voiced | `CookingFocus.Screen (Cooking)` | choice, vtable 0x21fe768 | 0 |
 | `CookingComfirmChoice@ope@ui@app` | voiced | `CookingConfirmFocus.Screen (Cook this?)` | choice, vtable 0x21ff908 | 0 |
 | `CookingNumberSelectChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21ff038 | 0 |
-| `CooperationDetailChoice@ope@ui@app` | unhandled | none | choice, vtable 0x21d70e0 | 0 |
+| `CooperationDetailChoice@ope@ui@app` | voiced | `FollowerDetailFocus.Screen (Follower details)` | choice, vtable 0x21d70e0 | 0 |
 | `CooperationMenuChoice@ope@ui@app` | voiced | `FollowerFocus.List (Followers)` | choice, vtable 0x21d6810 | 7 |
 | `CooperationSkillMenuChoice@ope@ui@app` | voiced | `FollowerAbilityFocus.Screen (Abilities)` | choice, vtable 0x21d7cf0 | 0 |
 | `EquipCharaSelChoice@ope@ui@app` | voiced | `EquipmentFocus.Characters (Equipment)` | choice, vtable 0x21eb940 | 14 |

@@ -35,6 +35,7 @@ public sealed class FollowerFocus : IScreenObserver, ISerialResolveObserver, ICu
     private readonly Lock gate = new();
     private readonly Dictionary<int, int> archetypeOf = [];
     private int? lastName;
+    private int? focused;
 
     /// <summary>The followers' ranks from the game data; none, no rank is said.</summary>
     public IFollowerRanks? Ranks { get; init; }
@@ -64,17 +65,45 @@ public sealed class FollowerFocus : IScreenObserver, ISerialResolveObserver, ICu
             return;
         }
         var line = change.Positioned();
-        if (on() && rows.SerialAt(change.Index) is { } serial && serials.TextOf(serial, cleaner) is { } name)
+        var serial = rows.SerialAt(change.Index);
+        lock (gate)
         {
-            int? archetype;
-            lock (gate)
-            {
-                archetype = archetypeOf.TryGetValue(serial, out var found) ? found : null;
-            }
-            var kind = archetype is { } known ? serials.TextOf(known, cleaner) : null;
-            line = change.Positioned(name, kind, RankOf(serial));
+            focused = serial;
+        }
+        if (on() && serial is { } known && Parts(known) is { } parts)
+        {
+            line = change.Positioned(parts);
         }
         announcer.Announce(new Announcement(line, Interrupt: true));
+    }
+
+    /// <summary>The follower on the list's last focused row, as the row says it without its position ("Name,
+    /// Archetype, rank 8"), whether or not the list's names are on; null when its name isn't known.</summary>
+    public string? Focused()
+    {
+        int? serial;
+        lock (gate)
+        {
+            serial = focused;
+        }
+        return serial is { } known && Parts(known) is { } parts ? string.Join(", ", parts.OfType<string>()) : null;
+    }
+
+    // The follower whose name has this serial: its name, archetype and rank, the last two null when unknown; null when
+    // the name has no known text.
+    private string?[]? Parts(int serial)
+    {
+        if (serials.TextOf(serial, cleaner) is not { } name)
+        {
+            return null;
+        }
+        int? archetype;
+        lock (gate)
+        {
+            archetype = archetypeOf.TryGetValue(serial, out var found) ? found : null;
+        }
+        var kind = archetype is { } known ? serials.TextOf(known, cleaner) : null;
+        return [name, kind, RankOf(serial)];
     }
 
     // "rank 8" for the follower whose name has this serial, or null when its ID, its rank or the reader is unknown, or
