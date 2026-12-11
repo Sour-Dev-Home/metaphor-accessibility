@@ -42,8 +42,9 @@ so no feature changes:
   a value type a recording would write as `{}` or couldn't read back.
 - **Drawn text** (#1916): with the opt-in text pane hook in too (`opt-in-ui-text-panes.txt`), each pane's text as the
   read `Screen.Text`, keyed by the pane's address (`DrawnText`). It is looked at when the pane's draw state changes and
-  every 250 ms between, and written when it changes, so a window's kept state holds each pane's last text. No feature
-  reads it; the screen-against-speech diff below does.
+  every 250 ms between, and written when it changes, so a window's kept state holds each pane's last text. A pane not
+  drawn for 500 ms is written as null, found on a sweep at the next draw of any pane, so up to a second late. No
+  feature reads it; the screen-against-speech diff below does.
 
 No screenshots and no audio.
 
@@ -86,9 +87,13 @@ cursor) unknown, so a full-scene recording is the one to expect a pass from.
 
 `Metaphor.Replay diff <file>` (#1916) splits a recording into focuses, each a menu cursor's screen class and index or a
 view's `.Focused` read (the Archetype Tree's node), and reports, with each focus's entry time, the numbers and names
-drawn on it that the mod never said and the numbers it said that no pane showed. Its rules are in `ScreenDiff`. Each
-value is printed as the first 8 hex digits of its SHA-256, so its output can go in an issue; `--text` prints the
-values, scrubbed, for the maintainer's machine only.
+drawn on it that the mod never said and the numbers it said that no pane showed. A drawn number with words, such as a
+requirement ("rank 20") or a cost, counts as said only in one clause with its words, and the mod's own list positions
+("3 of 9") don't count as said. Its rules are in `ScreenDiff`. With `--replay` it diffs the same recording again
+against what the mod as built now says on it, so a fix can be checked offline. Each value is printed as the first 8 hex
+digits of its SHA-256, so its output can go in an issue; `--text` prints the values, scrubbed, for the maintainer's
+machine only. The hashes are labels, not secrets: they tell findings apart, but anyone who owns the game can recover a
+short value by hashing the candidates.
 
 ## Privacy tiers
 

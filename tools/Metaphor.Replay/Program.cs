@@ -6,9 +6,10 @@
 //     Cuts a recording to a committable fixture: numbers, ids and positions, no game text.
 //   Metaphor.Replay bench [seconds]
 //     Measures the recorder's cost a frame and its buffer over a synthetic load.
-//   Metaphor.Replay diff <recording-mark-N.mrec> [--text]
+//   Metaphor.Replay diff <recording-mark-N.mrec> [--text] [--replay]
 //     The screen against the speech (#1916): per screen and focus, what was drawn and never said, and numbers said that
-//     no pane showed, with entry times. Values are hashed, for an issue; --text shows them, on this machine only.
+//     no pane showed, with entry times. Values are hashed, for an issue; --text shows them, on this machine only. With
+//     --replay, the diff again against what the mod as built now says on the same recording.
 // Exit 0 on success or a passing check, 1 when the check fails, 2 on a usage error.
 
 using System.Globalization;
@@ -17,7 +18,7 @@ using Metaphor.Core.Recording;
 using Metaphor.Replay;
 
 const string Usage = "usage: Metaphor.Replay <recording.mrec> [--mod-folder <folder>] [--said]"
-    + " | cut <recording.mrec> <fixture.jsonl> | bench [seconds] | diff <recording.mrec> [--text]";
+    + " | cut <recording.mrec> <fixture.jsonl> | bench [seconds] | diff <recording.mrec> [--text] [--replay]";
 
 if (args is ["bench", ..])
 {
@@ -40,7 +41,8 @@ if (args is ["cut", var from, var to] && File.Exists(from))
     Console.Out.WriteLine($"cut {raw.Count} entries to {to}");
     return 0;
 }
-if (args is ["diff", var recording, ..] && File.Exists(recording) && args.Skip(2).All(arg => arg == "--text"))
+if (args is ["diff", var recording, ..] && File.Exists(recording)
+    && args.Skip(2).All(arg => arg is "--text" or "--replay"))
 {
     if (Load(recording) is not { } recorded)
     {
@@ -48,7 +50,20 @@ if (args is ["diff", var recording, ..] && File.Exists(recording) && args.Skip(2
     }
     var diffScrubber = new LogScrubber(LogScrubber.PathsToRedact(
         "", "", null, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName));
-    foreach (var line in ScreenDiff.Lines(ScreenDiff.Of(recorded), diffScrubber, text: args.Contains("--text")))
+    var shown = args.Contains("--text");
+    var diffLines = ScreenDiff.Lines(ScreenDiff.Of(recorded), diffScrubber, shown);
+    if (args.Contains("--replay"))
+    {
+        // The same recording against what the current mod says on it, so a fix can be checked offline (#1916).
+        var replayed = Replayer.Run(recorded);
+        diffLines = [.. diffLines, .. ScreenDiff.Lines(ScreenDiff.Of(recorded, replayed), diffScrubber, shown, "screen-diff (replay)")];
+        if (replayed.StoppedOn is not null)
+        {
+            diffLines = [.. diffLines, diffScrubber.Scrub(string.Create(
+                CultureInfo.InvariantCulture, $"replay stopped at entry {replayed.StoppedAt} of {recorded.Count}"))];
+        }
+    }
+    foreach (var line in diffLines)
     {
         Console.Out.WriteLine(line);
     }
