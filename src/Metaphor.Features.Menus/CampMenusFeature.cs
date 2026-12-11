@@ -122,6 +122,13 @@ public enum CampMenusFeature
         "(\"Cook this?, 1 of 2\").")]
     CookingConfirm,
 
+    /// <summary>A follower's detail screen (#1917), while tested: that it opens on the list's focused follower is not
+    /// known yet.</summary>
+    [SettingKey("speech", "followerDetail", "Follower details", Testing = true, Order = 1135, Description =
+        "A follower's detail screen, opened from the Followers list: \"Follower details\" and the follower as the " +
+        "list says it, such as \"Follower details, Name, Archetype, rank 8\".")]
+    FollowerDetail,
+
     /// <summary>The Archetype Tree's character pick and each archetype its cursor reaches (#220). Separate from the
     /// menus while it is tested; off, the pick says positions only.</summary>
     [SettingKey("speech", "archetypeTree", "Archetype Tree", Order = 1068, Description =

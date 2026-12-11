@@ -11,6 +11,7 @@ namespace Metaphor.Features.Menus.Tests;
 public sealed class FollowerFocusTests
 {
     private const string ListClass = "CooperationMenuChoice@ope@ui@app";
+    private const string DetailClass = "CooperationDetailChoice@ope@ui@app";
     private const int Settle = 0x1;
     private const int ArchetypeFirst = 40;
 
@@ -50,6 +51,7 @@ public sealed class FollowerFocusTests
         cursors.Observe(focus);
         cursors.Observe(screens);
         screens.Observe(focus);
+        screens.Observe(new FollowerDetailFocus(focus.Focused, announcer));
         screens.Observe(new UnknownScreenFocus(announcer));
         messages.ObserveFiles(serials);
         messages.ObserveSerials(focus);
@@ -205,6 +207,46 @@ public sealed class FollowerFocusTests
         Cursor(0);
 
         Assert.Equal(["1 of 3"], Said());
+    }
+
+    // #1917: CooperationDetailChoice gives its cursor no rows; opened from the list, it says the focused follower.
+    [Fact]
+    public void TheDetailScreenSaysTheListsFocusedFollower()
+    {
+        ranks[1] = 8;
+        ListView();
+        Cursor(0);
+        Cursor(1, command: 0x14);
+        Cursor(1);
+        Detail();
+
+        Assert.Equal("Follower details, Ann, Knight, rank 8", Said().Last());
+    }
+
+    [Fact]
+    public void TheDetailScreenNamesTheFollowerWithTheListsNamesOff()
+    {
+        on = false;
+        ListView();
+        Cursor(0);
+        Detail();
+
+        Assert.Equal(["1 of 3", "Follower details, Cy, Mage"], Said());
+    }
+
+    [Fact]
+    public void TheDetailScreenWithNoKnownFollowerSaysItsNameAlone()
+    {
+        Detail();
+
+        Assert.Equal(["Follower details"], Said());
+    }
+
+    private void Detail()
+    {
+        cursors.Handled(new CursorInput(0xc0, ClassRva: 0x100, Settle, Result: 1, Top: 0, Row: 0, Flags: 0x66,
+            DetailClass, Count: 0));
+        now += 10;
     }
 
     private sealed class KnownRanks(Dictionary<int, int> ranks) : IFollowerRanks

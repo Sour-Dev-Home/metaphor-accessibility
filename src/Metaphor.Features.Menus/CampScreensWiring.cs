@@ -150,6 +150,11 @@ internal static class CampScreensWiring
         };
         screens.Observe(followerFocus);
         events.ObserveSerials(followerFocus);
+        // A follower's detail screen, by the list's focused follower, while tested (#1917); off, as an unknown screen.
+        screens.Observe(new FollowerDetailFocus(
+            followerFocus.Focused, context.Output(CampMenusFeature.FollowerDetail).Through(reader)));
+        screens.Observe(new TestedScreensFallback(
+            [FollowerDetailFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.FollowerDetail), menuSpeech));
         // A follower's ability list by the follower's ability labels, and the Akademeia's menu, each while tested
         // (#1917); off, each says its position as an unknown screen would.
         screens.Observe(new FollowerAbilityFocus(
