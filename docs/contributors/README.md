@@ -244,6 +244,7 @@ How-tos: [set up a clone](how-to/set-up-a-clone.md), [add a hook](how-to/add-a-h
 [read game data for findings](how-to/read-game-data-for-findings.md),
 [build the script table](how-to/build-the-script-table.md),
 [measure speech timing](how-to/measure-speech-timing.md),
+[fix a speech-lint finding](how-to/fix-a-speech-lint-finding.md),
 [export a virtual walk](how-to/export-a-virtual-walk.md).
 
 Reference: [checks](reference/checks.md), every check stage and how CI runs them;
