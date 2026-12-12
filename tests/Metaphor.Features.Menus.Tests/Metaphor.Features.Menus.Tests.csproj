@@ -29,6 +29,8 @@
     <ProjectReference Include="..\..\src\Metaphor.Features.Menus\Metaphor.Features.Menus.csproj" />
     <!-- The screen census (#1917): its page is checked against the mod here. -->
     <ProjectReference Include="..\..\tools\Metaphor.ScreenCensus\Metaphor.ScreenCensus.csproj" />
+    <!-- The choice catalogue (#1946): its statuses join the census's screens, and are checked against the mod here. -->
+    <ProjectReference Include="..\..\tools\Metaphor.ChoiceCatalogue\Metaphor.ChoiceCatalogue.csproj" />
   </ItemGroup>
 
 </Project>

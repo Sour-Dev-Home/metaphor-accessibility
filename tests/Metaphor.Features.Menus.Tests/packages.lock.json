@@ -101,10 +101,31 @@
           "xunit.extensibility.core": "[2.9.2]"
         }
       },
+      "metaphor.choicecatalogue": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.CpkExtract": "[1.0.0, )",
+          "Metaphor.Features.Field": "[1.0.0, )",
+          "Metaphor.ScreenCensus": "[1.0.0, )",
+          "Metaphor.ScriptTable": "[1.0.0, )"
+        }
+      },
       "metaphor.core": {
         "type": "Project"
       },
+      "metaphor.cpkextract": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Core": "[1.0.0, )"
+        }
+      },
       "metaphor.features.battle": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Core": "[1.0.0, )"
+        }
+      },
+      "metaphor.features.field": {
         "type": "Project",
         "dependencies": {
           "Metaphor.Core": "[1.0.0, )"
@@ -121,6 +142,13 @@
         "dependencies": {
           "Metaphor.Features.Battle": "[1.0.0, )",
           "Metaphor.Features.Menus": "[1.0.0, )"
+        }
+      },
+      "metaphor.scripttable": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Core": "[1.0.0, )",
+          "Metaphor.CpkExtract": "[1.0.0, )"
         }
       }
     }
