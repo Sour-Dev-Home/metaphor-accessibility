@@ -11,7 +11,8 @@ namespace Metaphor.Core;
 /// screen. Dev mode only (<see cref="DevModeLogs.OpenMessageLog"/>); it holds game text, so it stays in the local mod
 /// folder and is never committed. Safe to call from any game thread, and never throws.</summary>
 public sealed class MessageLog(TextWriter writer, Func<long> millisecondsSinceStart)
-    : IMessageFileObserver, ILineRequestObserver, IChoiceRequestObserver, ISelectRequestObserver, ICursorObserver
+    : IMessageFileObserver, ILineRequestObserver, IChoiceRequestObserver, ISelectRequestObserver, IChoiceByIdObserver,
+        ICursorObserver
 {
     /// <summary>The log's file name in the mod's folder.</summary>
     public const string FileName = "message-log.txt";
@@ -77,6 +78,11 @@ public sealed class MessageLog(TextWriter writer, Func<long> millisecondsSinceSt
     /// label.</summary>
     public void Observe(SelectRequested window) => Write(() => Line(
         $"{millisecondsSinceStart()} ms select-window kind={window.Kind} prompt={Quoted(window.PromptLabel)} choice={Quoted(window.ChoiceLabel)}"));
+
+    /// <summary>A choice the scripts opened by number (#1952): the request's kind, the file's compile id and the
+    /// prompt's and the choice's positions in it.</summary>
+    public void Observe(ChoiceRequestedById choice) => Write(() => Line(
+        $"{millisecondsSinceStart()} ms select-id kind={choice.Kind} file={choice.File} prompt={choice.Prompt} choice={choice.Choice}"));
 
     /// <summary>The selection the game's scripts read back (#93): the value the selected-ID function returned, as 32
     /// bits.</summary>

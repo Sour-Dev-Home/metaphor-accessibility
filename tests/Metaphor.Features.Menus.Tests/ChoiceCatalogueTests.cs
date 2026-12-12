@@ -167,6 +167,39 @@ public sealed class ChoiceCatalogueTests
         var found = ScriptChoiceSites.Find([("s.cnut", [wrapper, caller])], new HashSet<string>(StringComparer.Ordinal));
 
         Assert.Equal(1, found.SelectByIdCalls);
+        Assert.Equal(["s.cnut"], found.SelectByIdScripts);
+    }
+
+    // #1952: the calls by number are spoken once the mod declares the feature that resolves them.
+    [Theory]
+    [InlineData(0, true, ChoiceStatus.Unknown)]
+    [InlineData(4, true, ChoiceStatus.Voiced)]
+    [InlineData(4, false, ChoiceStatus.Unvoiced)]
+    public void TheCallsByNumberAreVoicedWhenTheModResolvesThem(int calls, bool declared, ChoiceStatus status)
+    {
+        var classes = new HashSet<string>(StringComparer.Ordinal) { "DialogueChoices" };
+        if (declared)
+        {
+            classes.Add(ChoiceRoutes.ByNumberFeature);
+        }
+        var routes = new ChoiceRoutes(classes, Screens(true));
+        var catalogue = new Catalogue(1946, new string('c', 64), "EN", null, calls, 0, [], ["x.cnut"]);
+
+        Assert.Equal(status, catalogue.WithStatuses(routes).SelectByIdStatus);
+    }
+
+    [Fact]
+    public void ACallsByNumberStatusTheModNoLongerGivesIsAProblem()
+    {
+        var voiced = Routes(true);
+        var gone = new ChoiceRoutes(new HashSet<string>(StringComparer.Ordinal) { "DialogueChoices" }, Screens(true));
+        var catalogue = new Catalogue(1946, new string('d', 64), "EN", null, 4, 0, [], ["x.cnut"]).WithStatuses(voiced);
+        var page = ChoicePage.Render(catalogue, voiced);
+
+        Assert.Contains("4, in `x.cnut`: Voiced", page, StringComparison.Ordinal);
+        Assert.Empty(ChoicePage.Problems(catalogue.Write(), page, voiced));
+        Assert.StartsWith("the calls by number are Voiced in the catalogue but Unvoiced in the mod",
+            ChoicePage.Problems(catalogue.Write(), page, gone)[0], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -245,16 +278,18 @@ public sealed class ChoiceCatalogueTests
             new Choice("A", "a.msg", 2, [new ScriptSite("MsgRequestSelect", "SEL_MSG", 2, "x.cnut")], [], 1,
                 [ChoiceRoute.ScriptSelect], 1, ChoiceStatus.Voiced),
             new Choice("B", "b.msg", 3, [], [], 0, [], 0, ChoiceStatus.Unknown),
-        ]);
+        ], ["x.cnut"], ChoiceStatus.Voiced);
 
         var read = Catalogue.Read(catalogue.Write())!;
 
         Assert.Equal(catalogue.Write(), read.Write());
         Assert.Equal("SEL_MSG", read.Choices[0].Scripts[0].Via);
+        Assert.Equal(ChoiceStatus.Voiced, read.SelectByIdStatus);
     }
 
     private static ChoiceRoutes Routes(bool talkScreenVoiced) =>
-        new(new HashSet<string>(["DialogueChoices", "SelectWindowChoices", "YesNoDialogFocus"], StringComparer.Ordinal),
+        new(new HashSet<string>(["DialogueChoices", "SelectWindowChoices", "YesNoDialogFocus", ChoiceRoutes.ByNumberFeature],
+                StringComparer.Ordinal),
             Screens(talkScreenVoiced));
 
     private static ModScreens Screens(bool talkScreenVoiced)

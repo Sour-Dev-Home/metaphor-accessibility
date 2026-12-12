@@ -275,6 +275,17 @@ public sealed class MessageLogTests
             text.ToString());
     }
 
+    // #1952: a choice asked for by number, with the numbers its labels are looked up by.
+    [Fact]
+    public void RecordsAChoiceByNumberWithItsFileAndPositions()
+    {
+        var (log, text) = NewLog(now: 4200);
+
+        log.Observe(new ChoiceRequestedById(Kind: 0, File: 57, Prompt: 13, Choice: 1));
+
+        Assert.Equal($"4200 ms select-id kind=0 file=57 prompt=13 choice=1{Environment.NewLine}", text.ToString());
+    }
+
     [Fact]
     public void ASelectedLabelStaysOnOneLine()
     {

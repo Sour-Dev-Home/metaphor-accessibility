@@ -22,11 +22,13 @@ public sealed record Choice(
 }
 
 /// <summary>The catalogue as committed: the build and language, how many sessions were counted (null when none were),
-/// the calls that ask for a choice by number, the event choice commands whose line has no message, and the choices.
+/// the calls that ask for a choice by number, the event choice commands whose line has no message, the choices, and
+/// the scripts that hold the calls by number and those calls' status (#1952).
 /// </summary>
 public sealed record Catalogue(
     int Issue, string GameBuild, string Language, int? Sessions, int SelectByIdCalls, int EventChoicesWithoutMessage,
-    IReadOnlyList<Choice> Choices)
+    IReadOnlyList<Choice> Choices, IReadOnlyList<string>? SelectByIdScripts = null,
+    ChoiceStatus SelectByIdStatus = ChoiceStatus.Unknown)
 {
     /// <summary>Where it lives, from the repository root.</summary>
     public const string RelativePath = "data/choices/choices.json";
@@ -42,7 +44,11 @@ public sealed record Catalogue(
     public Catalogue WithStatuses(ChoiceRoutes routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
-        return this with { Choices = [.. Choices.Select(c => c with { Status = routes.Status(c.Routes) })] };
+        return this with
+        {
+            Choices = [.. Choices.Select(c => c with { Status = routes.Status(c.Routes) })],
+            SelectByIdStatus = routes.ByNumberStatus(SelectByIdCalls),
+        };
     }
 
     /// <summary>The JSON as written: the fields, then one choice a line, so a diff shows the choices that changed.
@@ -56,6 +62,8 @@ public sealed record Catalogue(
         text.Append(invariant, $"  \"language\": {JsonSerializer.Serialize(Language)},\n");
         text.Append(invariant, $"  \"sessions\": {(Sessions is { } s ? s.ToString(invariant) : "null")},\n");
         text.Append(invariant, $"  \"selectByIdCalls\": {SelectByIdCalls},\n");
+        text.Append(invariant, $"  \"selectByIdScripts\": {JsonSerializer.Serialize(SelectByIdScripts ?? [])},\n");
+        text.Append(invariant, $"  \"selectByIdStatus\": {JsonSerializer.Serialize(SelectByIdStatus, Json)},\n");
         text.Append(invariant, $"  \"eventChoicesWithoutMessage\": {EventChoicesWithoutMessage},\n");
         text.Append("  \"choices\": [\n");
         for (var i = 0; i < Choices.Count; i++)

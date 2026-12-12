@@ -6,6 +6,7 @@
   protected parts may be unreadable; our own Reloaded-II mod reading the running game's memory and hooking its functions
   (the maintainer's local session logs, grep and awk only)
 - **Sources:** [`choice-routes-2026-12-11.md`](../raw-sources/choice-routes-2026-12-11.md);
+  [`select-by-id-route-2026-12-11.md`](../raw-sources/select-by-id-route-2026-12-11.md);
   [`msg-select-functions-2026-11-16.md`](../raw-sources/msg-select-functions-2026-11-16.md);
   [`select-window-reply-choice-2026-11-20.md`](../raw-sources/select-window-reply-choice-2026-11-20.md);
   [`yes-no-dialog-labels-2026-11-20.md`](../raw-sources/yes-no-dialog-labels-2026-11-20.md);
@@ -17,14 +18,18 @@
   - MsgRequestSelectAccessSpot | 0x90c620 | .ecode | Messages and Text | known only | Squirrel function: puts up a choice by its labels through MsgRequestSelectByName. | docs/raw-sources/choice-routes-2026-12-11.md; [NEEDS VERIFICATION] section
   - MsgRequestSystemMessageSelect_Ex | 0x90c9e0 | .ecode | Messages and Text | known only | Squirrel function: puts up a system choice (kind 1) through MsgRequestSelectByName. | docs/raw-sources/choice-routes-2026-12-11.md; [NEEDS VERIFICATION] section
   - MsgRequestSelectID | 0x90c6c0 | .ecode | Messages and Text | known only | Squirrel function: puts up a choice by number through 0x9f8b30, not MsgRequestSelectByName. | docs/raw-sources/choice-routes-2026-12-11.md; [NEEDS VERIFICATION] section
-  - unnamed, at 0x9f8b30 | 0x9f8b30 | .ecode | Messages and Text | known only | What MsgRequestSelectID calls; calls 0x9ee1c0, not the select window builder 0x9ee5e0. | docs/raw-sources/choice-routes-2026-12-11.md; [NEEDS VERIFICATION] section
+  - MsgRequestSelectById | 0x9f8b30 | .ecode | Messages and Text | hooked | What MsgRequestSelectID calls; calls 0x9ee1c0, not the select window builder 0x9ee5e0; the hook passes its choice on as one by label (#1952). | docs/raw-sources/select-by-id-route-2026-12-11.md; src/Metaphor.Hooks/DialogueHooks.cs
 
 For #1946 (Oracle 9). The catalogue, [`data/choices/choices.json`](../../data/choices/choices.json), lists every choice
 message by id, file and option count, with where the scripts and event timelines put it up and which sessions saw it;
 [its page](../contributors/reference/choice-catalogue.md) has the totals. Of 2,387 choices, 801 are named by a script's
 choice call and 936 are put up by an event timeline; sessions add 5 more. Every route found is one the mod speaks, so
 no choice is known to be unvoiced. 645 have no route found: 466 field messages (NPC talk, mostly), 131 follower talks,
-15 system messages and 33 others. The 4 calls that ask for a choice by number reach neither of the mod's choice hooks.
+15 system messages and 33 others. The 4 calls that ask for a choice by number, all in one lottery script, have their
+own hook since #1952, which passes them on to the label route's features; the catalogue counts them voiced for that.
+Not heard in play: the message file that script opens is not in the game's archive, so whether the game ever runs it,
+and whether the hook's file number is a compile id, are `[NEEDS VERIFICATION]`
+([`select-by-id-route-2026-12-11.md`](../raw-sources/select-by-id-route-2026-12-11.md)).
 
 ## Evidence
 
@@ -38,7 +43,9 @@ no choice is known to be unvoiced. 645 have no route found: 466 field messages (
   and `System_Choice_YESNO` to `0xf98170` ([`choice-routes-2026-12-11.md`](../raw-sources/choice-routes-2026-12-11.md)).
   Read with Squirrel 3's opcodes, 602 choices are passed as a constant straight to one of these, and 199 more only
   through script functions that pass their own parameter on (`SEL_MSG`, `SEL_MSG_CAN`, `GoToPoint` and two others).
-  `MsgRequestSelectID` is called by `SEL_MSG_ID` only, and that 4 times. 165 choices with no call site are string
+  `MsgRequestSelectID` is called by `SEL_MSG_ID` only, and that 4 times; its request holds a file and two positions
+  where the label route's holds what its labels look up to, and `DialogueChoiceByIdHook` hooks `0x9f8b30`
+  ([`select-by-id-route-2026-12-11.md`](../raw-sources/select-by-id-route-2026-12-11.md)). 165 choices with no call site are string
   constants in a script, reaching a call through a variable or a table, which a static read doesn't follow.
 - **Event timelines.** A `Msg_` command whose data word `+0x00` has bit `0x2` set puts up a choice: its line index
   (`+0x04`) is the prompt and the 16-bit word at `+0x08` the choice. 897 of the 17,391 `Msg_` commands

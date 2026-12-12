@@ -4,6 +4,8 @@
   "language": "EN",
   "sessions": 28,
   "selectByIdCalls": 4,
+  "selectByIdScripts": ["COMMON/field/source/script/npc/npc_0001_002_TOBAKU_01.cnut"],
+  "selectByIdStatus": "voiced",
   "eventChoicesWithoutMessage": 8,
   "choices": [
     {"id":"MES_ACC_AKADEMEIA_ACC_07_00","file":"message/field/col_0016_001_AKADEMEIA_01.msg","options":3,"scripts":[{"call":"MsgRequestSelect_Ex","via":"SEL_MSG_CAN","scripts":2,"first":"COMMON/field/source/script/collision/f_0016_001.cnut"}],"events":[],"scriptConstants":0,"seen":[],"sessions":0,"status":"voiced"},

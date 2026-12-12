@@ -74,7 +74,7 @@ public static class ChoicePage
         page.Append(CultureInfo.InvariantCulture, $"""
             - Named by a script at a call: {choices.Count(c => c.Scripts.Count > 0)}; put up by an event timeline: {choices.Count(c => c.Events.Count > 0)}; held as a script constant only: {choices.Count(c => c.Routes.Count == 0 && c.ScriptConstants > 0)}.
             - {(catalogue.Sessions is { } sessions ? $"Sessions counted: {sessions}; {choices.Count(c => c.Sessions > 0)} choices seen in one or more." : "No sessions counted.")}
-            - Calls that ask for a choice by number (`MsgRequestSelectID`), which name no choice and reach neither hook: {catalogue.SelectByIdCalls}.
+            - Calls that ask for a choice by number (`MsgRequestSelectID`), which name no choice, so no choice above counts them: {catalogue.SelectByIdCalls}{ByNumber(catalogue)}.
             - Event choice commands whose choice line has no message in its scene's file: {catalogue.EventChoicesWithoutMessage}.
 
             ## Unvoiced
@@ -129,6 +129,11 @@ public static class ChoicePage
             .Where(pair => pair.First.Status != pair.Second.Status)
             .Select(pair => $"{pair.First.Id} is {pair.First.Status} in the catalogue but {pair.Second.Status} in the mod: {Regenerate}")
             .ToList();
+        if (catalogue.SelectByIdStatus != current.SelectByIdStatus)
+        {
+            problems.Add(
+                $"the calls by number are {catalogue.SelectByIdStatus} in the catalogue but {current.SelectByIdStatus} in the mod: {Regenerate}");
+        }
         if (page.ReplaceLineEndings("\n") != Render(current, routes))
         {
             problems.Add($"the page isn't what the catalogue and the mod render: {Regenerate}");
@@ -147,6 +152,10 @@ public static class ChoicePage
         }
         return parts.Count == 0 ? "none" : string.Join("; ", parts);
     }
+
+    // Where the calls by number are and their status, after their count; nothing when there are none.
+    private static string ByNumber(Catalogue catalogue) => catalogue.SelectByIdCalls == 0 ? ""
+        : $", in {string.Join(", ", (catalogue.SelectByIdScripts ?? []).Select(s => $"`{s}`"))}: {catalogue.SelectByIdStatus}";
 
     private static string Folder(string file) => file.Contains('/', StringComparison.Ordinal) ? file[..file.LastIndexOf('/')] : ".";
 

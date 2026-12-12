@@ -8,12 +8,13 @@ namespace Metaphor.ChoiceCatalogue;
 public sealed record ScriptSite(string Call, string? Via, int Scripts, string First);
 
 /// <summary>What the scripts say of the choices: the sites by choice id, how many scripts hold each choice's label as a
-/// constant at no call read (it reaches a call through a variable or a table), and how many calls ask for a choice by
-/// number (<c>MsgRequestSelectID</c>), which names no label.</summary>
+/// constant at no call read (it reaches a call through a variable or a table), how many calls ask for a choice by
+/// number (<c>MsgRequestSelectID</c>), which names no label, and the scripts that hold them, by path.</summary>
 public sealed record ScriptChoices(
     IReadOnlyDictionary<string, IReadOnlyList<ScriptSite>> Sites,
     IReadOnlyDictionary<string, int> Constants,
-    int SelectByIdCalls);
+    int SelectByIdCalls,
+    IReadOnlyList<string> SelectByIdScripts);
 
 /// <summary>Reads the choice calls of compiled Squirrel scripts with Squirrel 3's opcode meanings
 /// (docs/raw-sources/squirrel-3-opcodes-2026-12-05.md, docs/raw-sources/squirrel-3-dmove-and-parameters-2026-12-09.md):
@@ -123,6 +124,7 @@ public static class ScriptChoiceSites
         var found = new Dictionary<(string Id, string Call, string? Via), SortedSet<string>>();
         var named = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         var selectById = 0;
+        var selectByIdScripts = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var (script, function, calls) in read)
         {
             var inScript = named.TryGetValue(script, out var set) ? set : named[script] = new(StringComparer.Ordinal);
@@ -132,6 +134,7 @@ public static class ScriptChoiceSites
                     && !(function.Name is { } own && idWrappers.ContainsKey(own)))
                 {
                     selectById++;
+                    selectByIdScripts.Add(script);
                 }
                 if (call.Name == Confirm && choices.Contains(YesNo))
                 {
@@ -174,7 +177,7 @@ public static class ScriptChoiceSites
                 .Select(pair => new ScriptSite(pair.Key.Call, pair.Key.Via, pair.Value.Count, pair.Value.Min!))
                 .OrderBy(site => site.Call, StringComparer.Ordinal).ThenBy(site => site.Via ?? "", StringComparer.Ordinal)],
             StringComparer.Ordinal);
-        return new(sites, constants, selectById);
+        return new(sites, constants, selectById, [.. selectByIdScripts]);
     }
 
     // Named functions that pass a parameter on to one of the calls (or to a wrapper of one), to a fixed point: each

@@ -177,7 +177,7 @@ public static partial class ChoiceCatalogueCommand
                 seen is not null && seen.TryGetValue(c.Id, out var s) ? [.. s.Routes.Order()] : [],
                 seen is not null && seen.TryGetValue(c.Id, out var n) ? n.Sessions : 0,
                 ChoiceStatus.Unknown)),
-        ]);
+        ], inScripts.SelectByIdScripts);
         return null;
     }
 
