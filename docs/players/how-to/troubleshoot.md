@@ -70,7 +70,7 @@ on purpose, rather than guess: the game runs as normal, with no speech from the 
 2. The install check says whether the game's version is one the mod knows (see "No speech", step 4).
 3. Nothing you can change makes the mod work on the new build. It needs a new release. Check the
    [releases page](https://github.com/Sour-Dev-Home/metaphor-accessibility/releases), and when there is a newer
-   version, run its installer. The title screen also says "A newer version of the mod is available:" when there is one,
+   version, run its installer. The title screen also says "Mod update available:" when there is one,
    unless you turned the check off ([turn off the update check](turn-off-the-update-check.md)).
 4. [Report it](#report-it) if no newer release exists, so we know a build needs checking.
 

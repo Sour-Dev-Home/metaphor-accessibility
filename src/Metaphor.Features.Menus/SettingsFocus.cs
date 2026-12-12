@@ -233,7 +233,7 @@ public sealed class SettingsFocus : IScreenObserver
         string[] names = [.. new[] { key, pad }.Where(name => name.Length > 0 && name != KeyWords.Unassigned)];
         return names.Length == 0
             ? "The default is fine to keep."
-            : $"The default is fine to keep. To finish, press {string.Join(" or ", names)}, then answer Yes.";
+            : $"Press {string.Join(" or ", names)} to finish, then answer Yes. The default is fine to keep.";
     }
 
     // Only the focused row's new value (#96's "on change"), said once it has been still (#735), so always null here; a

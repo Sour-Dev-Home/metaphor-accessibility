@@ -101,7 +101,7 @@ Wording is the mod's own or its shape; game text is never quoted. Source paths a
 | Menus | Title | Version and the three field keys | First launch, title opens | Notice | queue | no | no | Metaphor.Features.Menus/WelcomeMessage.cs:60 |
 | Menus | Title | Speech question (full or brief) | First launch, after the welcome | Help | queue | no | no | Metaphor.Features.Menus/FirstLaunchSetup.cs:245 |
 | Menus | Title | The chosen answer | First-launch answer | Key | interrupt | yes | no | Metaphor.Features.Menus/FirstLaunchSetup.cs:274 |
-| Updates | Title | "A newer version of the mod is available: <version>." | Title screen, once per launch | Notice | queue | no | no | Metaphor.Features.Updates/UpdateNotice.cs:141 |
+| Updates | Title | "Mod update available: <version>." | Title screen, once per launch | Notice | queue | no | no | Metaphor.Features.Updates/UpdateNotice.cs:141 |
 | Menus | Main menu | "Menu", entry, "n of total" | Entering and each focus move | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/MainMenuFocus.cs:39 |
 | Menus | Quick menu | "name, n of 8" | Entering and each focus move | Navigation | interrupt | yes | yes (`repeatRow`) | Metaphor.Features.Menus/QuickMenuFocus.cs:75 |
 | Menus | Quick menu | The row's help line | Details key, or on focus when set | Help | queue | no | no | Metaphor.Features.Menus/QuickMenuHelp.cs:65 |

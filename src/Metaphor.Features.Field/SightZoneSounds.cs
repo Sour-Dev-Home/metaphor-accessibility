@@ -45,7 +45,7 @@ public static class SightZoneSounds
             "over a soft chord that rises and falls; sizzle, the first sound, a dense crackle; hum, a smooth, steady " +
             "chord with a slow shimmer, louder than the rest. Testing.",
         Order = 2405,
-        DefaultChangedNote = "The recommended sight zone sound is now {default}. Yours stays {saved}. " +
+        DefaultChangedNote = "{default} is now the recommended sight zone sound. Yours stays {saved}. " +
             "To try {default}, change Sight zone sound in settings.",
     };
 

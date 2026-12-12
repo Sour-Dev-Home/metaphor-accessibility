@@ -147,7 +147,7 @@ public sealed class DescriptionFlagsTests
     [Fact]
     public void TheTipNamesTheBoundKey()
     {
-        Assert.StartsWith("To flag a description for fixing, press 8 during it or up to 30 seconds after: once for too long,",
+        Assert.StartsWith("Press 8 during a description, or up to 30 seconds after, to flag it: once for too long,",
             DescriptionFlags.TipText(DescriptionFlagKey.Binding.Default), StringComparison.Ordinal);
         Assert.Null(DescriptionFlags.TipText(0));
     }

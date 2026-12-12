@@ -286,7 +286,7 @@ public sealed class FirstLaunchSetup : IScreenObserver, IInputControls, IInputBl
         }
         if (now.IsOn(MenusFeature.KeyHelp) && MenuKeys.Help.Keys(now) is { } help)
         {
-            parts.Add($"For the mod's keys where you are, press {help}.");
+            parts.Add($"Press {help} for the mod's keys where you are.");
         }
         return string.Join(" ", parts);
     }

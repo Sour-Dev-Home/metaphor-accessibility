@@ -18,6 +18,6 @@ public static class WorldMapTip
 
     /// <summary>The tip.</summary>
     public static string Text { get; } =
-        $"World map: move the cursor to hear each destination, and press {BindingNames.SpokenButtons(RecentreButton)} " +
-        "to re-centre it.";
+        $"Press {BindingNames.SpokenButtons(RecentreButton)} to re-centre the world map cursor. " +
+        "Move it to hear each destination.";
 }
