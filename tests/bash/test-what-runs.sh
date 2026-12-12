@@ -81,6 +81,11 @@ out="$(sel docs/players/reference/settings.md)"
 check "the generated settings reference runs the tests that check it" has \
   "dotnet tests/Metaphor.Settings.Tests/Metaphor.Settings.Tests.csproj docs/players/reference/settings.md changed (generated"
 check "the settings reference still runs the docs stage" has "docs docs/players/reference/settings.md changed"
+for f in data/choices/choices.json docs/contributors/reference/choice-catalogue.md src/Metaphor.Features.Dialogue/DialogueChoices.cs; do
+  out="$(sel "$f")"
+  check "$f runs the menus tests, which check the choice catalogue (#1946)" has \
+    "dotnet tests/Metaphor.Features.Menus.Tests/Metaphor.Features.Menus.Tests.csproj $f changed (the choice catalogue"
+done
 out="$(sel docs/players/reference/keys-and-speech.md)"
 check "another player page runs no dotnet tests" lacks "dotnet"
 

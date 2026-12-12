@@ -35,6 +35,7 @@
     <Project Path="tools/Metaphor.CpkExtract/Metaphor.CpkExtract.csproj" />
     <Project Path="tools/Metaphor.FieldGeometry/Metaphor.FieldGeometry.csproj" />
     <Project Path="tools/Metaphor.FieldWalk/Metaphor.FieldWalk.csproj" />
+    <Project Path="tools/Metaphor.ChoiceCatalogue/Metaphor.ChoiceCatalogue.csproj" />
     <Project Path="tools/Metaphor.HrtfData/Metaphor.HrtfData.csproj" />
     <Project Path="tools/Metaphor.NavSounds/Metaphor.NavSounds.csproj" />
     <Project Path="tools/Metaphor.PromptCatalogue/Metaphor.PromptCatalogue.csproj" />

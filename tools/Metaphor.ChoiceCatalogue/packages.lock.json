@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net9.0": {
+      "metaphor.core": {
+        "type": "Project"
+      },
+      "metaphor.cpkextract": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Core": "[1.0.0, )"
+        }
+      },
+      "metaphor.features.battle": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Core": "[1.0.0, )"
+        }
+      },
+      "metaphor.features.field": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Core": "[1.0.0, )"
+        }
+      },
+      "metaphor.features.menus": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Core": "[1.0.0, )"
+        }
+      },
+      "metaphor.screencensus": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Features.Battle": "[1.0.0, )",
+          "Metaphor.Features.Menus": "[1.0.0, )"
+        }
+      },
+      "metaphor.scripttable": {
+        "type": "Project",
+        "dependencies": {
+          "Metaphor.Core": "[1.0.0, )",
+          "Metaphor.CpkExtract": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}

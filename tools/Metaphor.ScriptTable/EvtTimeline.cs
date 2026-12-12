@@ -73,6 +73,40 @@ public static class EvtTimeline
         return [.. commands.OrderBy(c => c.StartFrame)];
     }
 
+    /// <summary>The choices the timeline puts up (#1946): each <c>Msg_</c> whose data word <c>+0x00</c> has bit
+    /// <c>0x2</c> set, as its prompt's line index (<c>+0x04</c>) and its choice's (the 16-bit word at <c>+0x08</c>), in
+    /// file order (docs/findings/choice-catalogue.md). Null when <see cref="Commands"/> is, or a choice's data is too
+    /// short.</summary>
+    public static IReadOnlyList<(int Prompt, int Choice)>? ChoiceLines(ReadOnlySpan<byte> evt)
+    {
+        if (Commands(evt) is null || Table(evt, 0x40, MinCommandSize) is not { Count: var count, Offset: var offset, Size: var size })
+        {
+            return null;
+        }
+        var choices = new List<(int, int)>();
+        for (var i = 0; i < count; i++)
+        {
+            var command = evt.Slice(offset + i * size, size);
+            if (!command.StartsWith("Msg_"u8))
+            {
+                continue;
+            }
+            var dataAt = BinaryPrimitives.ReadInt32LittleEndian(command[0x18..]);
+            var dataSize = BinaryPrimitives.ReadInt32LittleEndian(command[0x1c..]);
+            if ((BinaryPrimitives.ReadInt32LittleEndian(evt[dataAt..]) & 0x2) == 0)
+            {
+                continue;
+            }
+            if (dataSize < 0x0a)
+            {
+                return null;
+            }
+            choices.Add((BinaryPrimitives.ReadUInt16LittleEndian(evt[(dataAt + 4)..]),
+                BinaryPrimitives.ReadUInt16LittleEndian(evt[(dataAt + 8)..])));
+        }
+        return choices;
+    }
+
     /// <summary>The scene's length and frame rate, or null when the bytes aren't an EVT this reads. The upper half of
     /// <c>+0x20</c> is non-zero in some files and isn't part of the rate (the finding's step 6).</summary>
     public static EvtHeader? Header(ReadOnlySpan<byte> evt) =>

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The choice catalogue (#1946): every choice message, where the scripts and event timelines put it up, and whether
+       the mod speaks it, read from the decompiled message files, scripts and event timelines under extracted/ and
+       written to data/choices/choices.json and docs/contributors/reference/choice-catalogue.md. Ids and counts only,
+       never the text. A local tool, never shipped in the mod. CpkExtract gives it the repository root and the link
+       guard, Features.Field the script reader, ScriptTable the event timeline reader, ScreenCensus the screens' status. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Metaphor.Features.Field\Metaphor.Features.Field.csproj" />
+    <ProjectReference Include="..\Metaphor.CpkExtract\Metaphor.CpkExtract.csproj" />
+    <ProjectReference Include="..\Metaphor.ScriptTable\Metaphor.ScriptTable.csproj" />
+    <ProjectReference Include="..\Metaphor.ScreenCensus\Metaphor.ScreenCensus.csproj" />
+  </ItemGroup>
+
+</Project>
