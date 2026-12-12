@@ -152,7 +152,10 @@ The guards, why each may block you, and what to do:
   Do this after every merge of `main` too: `.gitattributes` marks the page `merge=settings-reference`, whose driver
   (`scripts/setup/onboard.ps1` sets it in your clone; `git config merge.settings-reference.driver true` by hand) keeps
   your side whole, so a local merge never leaves conflict markers in it, and the regenerate adds the other side's rows.
-  A merge GitHub makes ignores drivers and can still report a conflict in the page: take either side, then regenerate.
+  A merge GitHub makes ignores drivers, so the page is laid out to merge line by line instead (#1953,
+  [judgement rule 7](../coding-standards.md#judgement-rules)): two settings added in parallel conflict only when they land
+  next to each other: neighbouring keys in one section, or both last in one F2 group, where `SettingsLayout.Tree.cs`
+  conflicts too. If it does conflict: take either side, then regenerate.
 - **Stale navigation sounds** (`NavSoundFilesTests`): run `dotnet run --project tools/Metaphor.NavSounds -c Release -v q`
   from the repository root and commit `data/sounds/`. Shipped sounds come from code alone; blind sound designers
   prototyping timbres offline can use REAPER with OSARA.

@@ -21,6 +21,12 @@ public static class CensusPage
 
     private const string SessionsLead = "Sessions counted: ";
 
+    // A screen's entry starts with this, then the class; it is a list item, not a table row, so a blank line can part
+    // it from the next (#1953).
+    private const string EntryLead = "- `";
+
+    private const string ScreensHeading = "## Screens";
+
     /// <summary>The status's word in the table.</summary>
     public static string Word(ScreenStatus status) => status switch
     {
@@ -46,7 +52,6 @@ public static class CensusPage
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(madeUpNames);
-        var count = (ScreenStatus s) => rows.Count(r => r.Status == s);
         var text = new StringBuilder();
         void Line(string line = "") => text.Append(line).Append('\n');
         Line("# Screen census");
@@ -63,8 +68,8 @@ public static class CensusPage
         Line("cursor log's `screen=` names it. Classes outside that set that the mod speaks are listed too, marked");
         Line("`other`. The tool reads the exe on disk, as `RttiName` and `tools/ghidra/MetaphorQuery.java` read the");
         Line("same layouts; a test (`ScreenCensusTests`) fails when a feature speaks a class this page lacks or a row's");
-        Line("status no longer matches the mod. Without `--sessions`, the Sessions column is kept as it was. Other");
-        Line("lists join on the Class column through `CensusPage.Parse`, as the prompt catalogue (#1918) can for its");
+        Line("status no longer matches the mod. Without `--sessions`, the sessions field is kept as it was. Other");
+        Line("lists join on the class through `CensusPage.Parse`, as the prompt catalogue (#1918) can for its");
         Line("unvoiced prompts.");
         Line();
         Line("- **voiced**: a feature claims it in `KnownScreens.All`, and the evidence is the member that declares it;");
@@ -75,25 +80,29 @@ public static class CensusPage
         Line("  the evidence is the files that name it.");
         Line("- **unhandled**: nothing in the mod names it; if it opens, only the unknown-screen position is said.");
         Line();
-        Line($"The mod's own screen names, not classes: {string.Join(", ", madeUpNames.Order(StringComparer.Ordinal).Select(n => $"`{n}`"))}.");
+        Line("The page has no totals and one line per entry, a blank line between screens, so two pull requests that");
+        Line("voice different screens merge without a conflict (#1953); the tool prints the totals when it runs.");
         Line();
-        Line("## Totals");
+        Line("## The mod's own screen names, not classes");
         Line();
-        Line(string.Create(CultureInfo.InvariantCulture,
-            $"{rows.Count} screen classes: {count(ScreenStatus.Voiced)} voiced, {count(ScreenStatus.Partly)} partly, {count(ScreenStatus.Unhandled)} unhandled."));
+        foreach (var name in madeUpNames.Order(StringComparer.Ordinal))
+        {
+            Line($"- `{name}`");
+        }
+        Line();
+        Line(ScreensHeading);
+        Line();
         Line(sessions is { } n
-            ? string.Create(CultureInfo.InvariantCulture, $"{SessionsLead}{n} play sessions whose logs name a screen class; the Sessions column says how many named each.")
+            ? string.Create(CultureInfo.InvariantCulture, $"{SessionsLead}{n} play sessions whose logs name a screen class; each entry's last field says how many named it.")
             : $"{SessionsLead}none.");
         Line();
-        Line("## Screens");
-        Line();
-        Line("| Class | Status | Mod evidence | Type information | Sessions |");
-        Line("| --- | --- | --- | --- | --- |");
+        Line("Each entry is the class | its status | the mod's evidence | its type information | sessions.");
         foreach (var row in rows.OrderBy(r => r.Class, StringComparer.Ordinal))
         {
             var seen = row.Seen is { } s ? s.ToString(CultureInfo.InvariantCulture) : "-";
             var evidence = row.Status == ScreenStatus.Unhandled ? row.Evidence : $"`{row.Evidence}`";
-            Line($"| `{row.Class}` | {Word(row.Status)} | {evidence} | {row.TypeInformation} | {seen} |");
+            Line();
+            Line($"{EntryLead}{row.Class}` | {Word(row.Status)} | {evidence} | {row.TypeInformation} | {seen}");
         }
         return text.ToString();
     }
@@ -105,19 +114,25 @@ public static class CensusPage
         ArgumentNullException.ThrowIfNull(page);
         var rows = new List<(CensusRow?, string)>();
         int? sessions = null;
+        var inScreens = false;
         foreach (var line in page.Split('\n').Select(l => l.TrimEnd('\r')))
         {
+            if (line.StartsWith("## ", StringComparison.Ordinal))
+            {
+                inScreens = line == ScreensHeading;
+                continue;
+            }
             if (line.StartsWith(SessionsLead, StringComparison.Ordinal))
             {
                 var number = line[SessionsLead.Length..].Split(' ')[0];
                 sessions = int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : null;
                 continue;
             }
-            if (!line.StartsWith("| `", StringComparison.Ordinal))
+            if (!inScreens || !line.StartsWith(EntryLead, StringComparison.Ordinal))
             {
                 continue;
             }
-            var cells = line.Trim('|').Split(" | ").Select(c => c.Trim()).ToArray();
+            var cells = line[2..].Split(" | ").Select(c => c.Trim()).ToArray();
             if (cells.Length != 5 || StatusOf(cells[1]) is not { } status)
             {
                 rows.Add((null, line));

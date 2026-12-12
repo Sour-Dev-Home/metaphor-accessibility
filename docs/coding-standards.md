@@ -22,6 +22,12 @@ The checks can't tell whether these hold, so reviews do.
    writing a new one, and leave code and comments the task doesn't need alone. In the hook layer, refactor only with a
    reason, since its unit tests can't show what the game does (#1042 dropped unrelated comments and left a dead
    parameter).
+7. **Generated pages merge line by line.** A committed page a tool writes has no totals or other line that sums
+   many entries, gives each entry its own line or lines, and sorts entries by a stable key rather than by when they
+   were added. Where feature pull requests routinely change entries in place, as voicing a screen changes its census
+   entry, a blank line parts each entry from the next. Then two pull requests conflict only when they add entries
+   that sort into the same place. The tool prints any totals instead (#1953; `CensusMergeTests`,
+   `SettingsPageMergeTests`).
 
 ## Pre-review checklist
 
