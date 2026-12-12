@@ -23,6 +23,8 @@
   <ItemGroup>
     <!-- The policy's test clock, for #1485's replay through the speech policy. -->
     <Compile Include="..\Metaphor.Core.Tests\Announcements\ManualClock.cs" Link="ManualClock.cs" />
+    <!-- Git's line merge, for #1953's census merge test. -->
+    <Compile Include="..\Metaphor.Settings.Tests\GitMergeFile.cs" Link="GitMergeFile.cs" />
   </ItemGroup>
 
   <ItemGroup>

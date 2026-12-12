@@ -7,6 +7,7 @@ namespace Metaphor.Features.Menus.Tests;
 // Issue #1917: the screen census page is checked in as data; these fail when a feature speaks a class the page lacks,
 // a row has no status, or a row's status no longer matches the mod; and they pin the tool's type-information reader on
 // a planted image.
+[Trait("Category", "Unit")]
 public sealed class ScreenCensusTests
 {
     private static readonly string Root = RepositoryRoot();

@@ -70,7 +70,7 @@ public sealed class SettingsPageTests
     }
 
     [Fact]
-    public void FeaturesAreListedInTheirOrderUnderTheirGroup()
+    public void FeaturesAreListedByKeyUnderTheirGroup()
     {
         var page = SettingsPage.Render(SettingCatalogue.Of<Sample>());
 

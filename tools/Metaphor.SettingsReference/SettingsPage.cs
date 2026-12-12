@@ -122,8 +122,6 @@ public static class SettingsPage
         (`speech.settingsMenuAdvanced`) is on. A testing row is listed last in its group. A section of 15 rows or fewer is
         read as one list, without its group names.
 
-        | F2 section | Settings in the file |
-        |---|---|
         """;
 
     // What a row with no key in the file is called on the page.
@@ -141,16 +139,24 @@ public static class SettingsPage
         [SettingsLayout.SetupKey] = "Run the first-launch setup again (while `speech.firstLaunchSetup` is on)",
     };
 
-    // One row per section, sub-group and level, in F2's order (#1174).
-    private static IEnumerable<string> MenuRows()
+    // One item per section, sub-group and level, in F2's order (#1174), and under it one line per setting, so two
+    // pull requests that add a setting each don't edit the same line (#1953).
+    private static IEnumerable<string> MenuRows(IEnumerable<SettingsLayout.Place> places)
     {
-        static string Name(string key) => NotInTheFile.TryGetValue(key, out var name) ? name : $"`{key}`";
-        yield return $"| {SettingsLayout.Start} | {string.Join(", ", SettingsLayout.StartKeys.Select(Name))} |";
-        foreach (var group in SettingsLayout.Places.GroupBy(place => (place.Section, place.SubGroup, place.Advanced)))
+        static string Name(string key) => $"  - {(NotInTheFile.TryGetValue(key, out var name) ? name : $"`{key}`")}";
+        yield return $"- {SettingsLayout.Start}";
+        foreach (var key in SettingsLayout.StartKeys)
+        {
+            yield return Name(key);
+        }
+        foreach (var group in places.GroupBy(place => (place.Section, place.SubGroup, place.Advanced)))
         {
             var (section, subGroup, advanced) = group.Key;
-            var where = (subGroup is null ? section : $"{section} › {subGroup}") + (advanced ? ", advanced" : "");
-            yield return $"| {where} | {string.Join(", ", group.Select(place => Name(place.Key)))} |";
+            yield return $"- {(subGroup is null ? section : $"{section} › {subGroup}")}{(advanced ? ", advanced" : "")}";
+            foreach (var place in group)
+            {
+                yield return Name(place.Key);
+            }
         }
     }
 
@@ -276,9 +282,15 @@ public static class SettingsPage
 
     /// <summary>The page for <paramref name="features"/>, with Unix line ends and a final one. A feature in a group
     /// with no section here throws: a new group needs its section written first.</summary>
-    public static string Render(SettingCatalogue features)
+    public static string Render(SettingCatalogue features) => Render(features, SettingsLayout.Places);
+
+    /// <summary>The page for <paramref name="features"/> with F2's rows at <paramref name="places"/>. A section lists
+    /// its settings by key, not by <see cref="SettingKey.Order"/>, so two new settings, each last by order, don't land
+    /// on the same line (#1953).</summary>
+    public static string Render(SettingCatalogue features, IEnumerable<SettingsLayout.Place> places)
     {
         ArgumentNullException.ThrowIfNull(features);
+        ArgumentNullException.ThrowIfNull(places);
         var keys = features.Features.Select(SettingKey.Of).ToList();
         if (keys.FirstOrDefault(key => Sections.All(section => section.Group != key.Group)) is { } lost)
         {
@@ -290,12 +302,13 @@ public static class SettingsPage
         {
             Block(
                 page, section,
-                keys.Where(key => key.Group == group).Select(Row)
-                    .Concat(features.Choices.Where(choice => choice.Group == group).Select(Row)));
+                keys.Where(key => key.Group == group).OrderBy(key => key.Name, StringComparer.Ordinal).Select(Row)
+                    .Concat(features.Choices.Where(choice => choice.Group == group)
+                        .OrderBy(choice => choice.Name, StringComparer.Ordinal).Select(Row)));
         }
         Block(page, SoundsSection, Enum.GetValues<Cue>().Select(cue => Sound(SettingKey.Of(cue))));
         Block(page, LimitsSection, features.Limits.Select(Row));
-        Block(page, MenuSection, MenuRows());
+        Block(page, MenuSection, MenuRows(places));
         Block(page, Tail);
         return page.ToString().TrimEnd('\n') + "\n";
     }
