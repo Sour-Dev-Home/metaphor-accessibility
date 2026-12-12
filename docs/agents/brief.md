@@ -55,12 +55,12 @@ shuffled code).
    ([commit messages](../contributors/reference/commit-messages.md)).
    A feature that needs a by-ear check merges as testing (default off), not as a held PR
    ([workflow](workflow.md#a-feature-that-needs-a-by-ear-check)).
-8. **Deliver**: open a PR whose body says `Closes #<issue>`, then `gh pr merge <n> --auto`
-   ([Deliver](workflow.md#deliver)).
+8. **Deliver**: open a PR whose body says `Closes #<issue>`, then `bash scripts/dev/pr-auto.sh`: it pushes, waits
+   until GitHub shows your new head, then runs `gh pr merge --auto` ([Deliver](workflow.md#deliver)).
 9. **Report** in the length the brief gives, or 150 words ([Report](workflow.md#report)). Send one hand-back, when
    the PR is open or you're blocked; no interim reports.
 
-Helpers, read-only: `scripts/dev/queue.sh` prints the merge queue's entries, then `pr-status.sh` for every open PR;
+Helpers (`pr-auto.sh` writes: it pushes and enables auto-merge; the rest are read-only): `scripts/dev/queue.sh` prints the merge queue's entries, then `pr-status.sh` for every open PR;
 `scripts/dev/pr-status.sh <n...>` prints one line per PR (mergeable, merge state, auto-merge,
 queue position, failing checks); `scripts/dev/session-marks.sh <session folder> <report-log>` digests a session's F8
 marks beside its logs.
