@@ -5,7 +5,7 @@ using Metaphor.Core.Settings;
 
 namespace Metaphor.Features.Updates;
 
-/// <summary>Says once on the title screen that a newer release exists (#576, ADR 0018): "A newer version of the mod is
+/// <summary>Says once on the title screen that a newer release exists (#576, ADR 0018): "Mod update
 /// available: 0.0.1-unstable.3." <see cref="CheckAsync"/> asks the release source once per launch, off the game
 /// thread, unless the settings turn the check off; the newest tag by <see cref="ReleaseVersion"/> order, pre-releases
 /// included, is compared with the running version. The notice is queued after what the title screen says, on its
@@ -52,7 +52,7 @@ public sealed class UpdateNotice : IScreenObserver
     public static string Notice(ReleaseVersion version)
     {
         ArgumentNullException.ThrowIfNull(version);
-        return $"A newer version of the mod is available: {version.Text}.";
+        return $"Mod update available: {version.Text}.";
     }
 
     /// <summary>Asks <paramref name="source"/> for the releases, the first time only and when the settings allow it.

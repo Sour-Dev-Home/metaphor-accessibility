@@ -17,8 +17,8 @@ public sealed class FirstLaunchSetupTests
     private const int PadB = 0x2000;
 
     private const string Where = "For the mod's settings, press F2, or LT and RT with View on the pad. You can " +
-        "run this setup again from there. For the mod's keys where you are, press F1, or LT and RT with Y on " +
-        "the pad.";
+        "run this setup again from there. Press F1, or LT and RT with Y on " +
+        "the pad for the mod's keys where you are.";
 
     private static readonly Screen Other = new("Main menu", "RootMenuChoice@ope@ui@app");
 

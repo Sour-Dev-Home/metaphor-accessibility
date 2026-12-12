@@ -1,7 +1,7 @@
 # Turn off the update check
 
 Each time the game starts, the mod asks GitHub once whether a newer release of the mod exists. If one does, the title
-screen says "A newer version of the mod is available:" and the version, once, after the title's own speech. If it
+screen says "Mod update available:" and the version, once, after the title's own speech. If it
 doesn't, or you're offline, or GitHub doesn't answer within 5 seconds, the mod says nothing. `[NEEDS VERIFICATION by ear]`
 
 The request goes only to GitHub, for this mod's releases. It sends nothing about you or your computer: no account,

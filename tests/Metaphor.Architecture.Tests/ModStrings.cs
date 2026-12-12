@@ -38,7 +38,10 @@ internal enum StringKind
     Other,
 }
 
-internal sealed record ModString(string Project, string File, int Line, StringKind Kind, string Text);
+/// <summary><paramref name="Member"/> is the name of the method, constructor or local function the string is in, or
+/// empty for a property, a field, an attribute or a type's own level (the speech linter reads it for what fires a
+/// line, #1949).</summary>
+internal sealed record ModString(string Project, string File, int Line, StringKind Kind, string Text, string Member = "");
 
 /// <summary>Lists the string literals in the mod's C# source by kind, from the syntax alone. A heuristic, not a
 /// gate: it reads code as written, with no preprocessor symbols set (so dev-only <c>#if DEBUG</c> code is left out),
@@ -88,8 +91,28 @@ internal static class ModStrings
             }
             var text = Text(whole);
             var line = whole.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
-            yield return new ModString(project, file, line, Classify(whole, text), text);
+            yield return new ModString(project, file, line, Classify(whole, text), text, MemberName(whole));
         }
+    }
+
+    // The nearest enclosing method-like member's name; a lambda belongs to the member that holds it.
+    private static string MemberName(SyntaxNode whole)
+    {
+        foreach (var ancestor in whole.Ancestors())
+        {
+            switch (ancestor)
+            {
+                case MethodDeclarationSyntax method:
+                    return method.Identifier.ValueText;
+                case LocalFunctionStatementSyntax local:
+                    return local.Identifier.ValueText;
+                case ConstructorDeclarationSyntax constructor:
+                    return constructor.Identifier.ValueText;
+                case MemberDeclarationSyntax:
+                    return "";
+            }
+        }
+        return "";
     }
 
     // The top of a concatenation chain, so "Page " + n + " of " + m is one string.

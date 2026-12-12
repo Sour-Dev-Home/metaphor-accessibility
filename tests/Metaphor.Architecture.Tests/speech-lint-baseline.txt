@@ -1,21 +1,2 @@
-key-fact-late|Metaphor.Features.Dialogue/DescriptionFlags.cs|To flag a description for fixing, press {name} during it or up to 30 seconds after: once for too long, twice for wrong, three times for missing something, four times to clear.
-key-fact-late|Metaphor.Features.Field/SightZoneSounds.cs|The recommended sight zone sound is now {default}. Yours stays {saved}. To try {default}, change Sight zone sound in settings.
-key-fact-late|Metaphor.Features.Menus/FirstLaunchSetup.cs|For the mod's keys where you are, press {help}.
-key-fact-late|Metaphor.Features.Menus/SettingsFocus.cs|The default is fine to keep. To finish, press {string.Join(" or ", names)}, then answer Yes.
-key-fact-late|Metaphor.Features.Menus/WorldMapTip.cs|World map: move the cursor to hear each destination, and press {BindingNames.SpokenButtons(RecentreButton)} to re-centre it.
-key-fact-late|Metaphor.Features.Updates/UpdateNotice.cs|A newer version of the mod is available: {version.Text}.
-redundant-repeat|Metaphor.Features.Battle/BattleKeys.cs|Party member keys: detail before
-redundant-repeat|Metaphor.Features.Battle/FirstBattleTip.cs|In battle, hold {b} for {milliseconds} milliseconds to hear the command wheel.
-redundant-repeat|Metaphor.Features.Battle/FirstBattleTip.cs|In battle, {w} says the command wheel, and so does holding {b} for {milliseconds} milliseconds.
-redundant-repeat|Metaphor.Features.Menus/KeyBindingRow.cs|Enter or A, then the new key, changes it; Escape or B cancels.
-redundant-repeat|Metaphor.Features.Menus/MenuKeys.cs|On the Archetype Tree, jump to the archetype before
-redundant-repeat|Metaphor.Features.Menus/MenuKeys.cs|On the travel map, jump to the objective's place
-redundant-repeat|Metaphor.Features.Menus/MenuKeys.cs|On the travel map, jump to the place before
-redundant-repeat|Metaphor.Features.Menus/SettingsFocus.cs|The default is fine to keep. To finish, press {string.Join(" or ", names)}, then answer Yes.
-redundant-repeat|Metaphor.Features.Menus/SettingsMenu.cs|Y or N, or A or B on a pad.
-redundant-repeat|Metaphor.Features.Menus/SoundLibrary.cs|Route ping: around a corner
-redundant-repeat|Metaphor.Features.Menus/SoundLibrary.cs|Route ping: no path
+# Both lines are the open announcement, the full one on first open and the short one after; neither is a row.
 redundant-repeat|Metaphor.Features.Menus/TravelMapList.cs|Travel map, {places}
-redundant-repeat|Metaphor.Features.Menus/TravelMapList.cs|Travel map.{where} {places}, nearest first{later}.{keyLine}
-too-long-for-frequency|Metaphor.Features.Field/TurnPings.cs|How far the camera must turn, in degrees, for the sonar's or a route ping's last sound to play again (`turnPings`).
-too-long-for-frequency|Metaphor.Features.Menus/SettingsFocus.cs|The default is fine to keep. To finish, press {string.Join(" or ", names)}, then answer Yes.

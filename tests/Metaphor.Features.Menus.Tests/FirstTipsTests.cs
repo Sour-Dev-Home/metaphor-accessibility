@@ -34,7 +34,7 @@ public sealed class FirstTipsTests
         Assert.Equal(3, said.Said.Count);
         Assert.Equal("Harbour", said.Said[0].Text);
         Assert.Equal(
-            "World map: move the cursor to hear each destination, and press L3 to re-centre it.", said.Said[1].Text);
+            "Press L3 to re-centre the world map cursor. Move it to hear each destination.", said.Said[1].Text);
         Assert.False(said.Said[1].Interrupt);
         Assert.Equal("Harbour", said.Said[2].Text);
     }

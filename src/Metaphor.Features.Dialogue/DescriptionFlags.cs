@@ -112,7 +112,7 @@ public sealed class DescriptionFlags
     /// it is unbound.</summary>
     public static string? TipText(int key) =>
         BindingNames.SpokenKey(key) is { } name
-            ? $"To flag a description for fixing, press {name} during it or up to 30 seconds after: once for too long, twice for " +
+            ? $"Press {name} during a description, or up to 30 seconds after, to flag it: once for too long, twice for " +
               "wrong, three times for missing something, four times to clear."
             : null;
 }

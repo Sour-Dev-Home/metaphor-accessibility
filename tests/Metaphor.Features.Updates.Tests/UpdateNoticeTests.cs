@@ -21,7 +21,7 @@ public sealed class UpdateNoticeTests
         new(change, screen, screen.ScreenClass, 0, 3, 1);
 
     private static Announcement Said(string version) =>
-        new($"A newer version of the mod is available: {version}.", Interrupt: false);
+        new($"Mod update available: {version}.", Interrupt: false);
 
     [Fact]
     public async Task ANewerReleaseIsSaidOnTheTitleScreen()

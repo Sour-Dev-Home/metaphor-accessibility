@@ -37,11 +37,24 @@ internal static class SpeechLint
         + @"|\{[^{}]+\}\s*(of|out of|/)\s*\{[^{}]*max[^{}]*\}\s*(?-i:HP\b)",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    // Files named for something that happens again and again while a player plays.
-    private static readonly Regex FrequentFile = new(
-        @"(Focus|Cursor|Step|Target|Nav|Hover|Turn|Tick)[A-Za-z]*\.cs$", RegexOptions.CultureInvariant);
+    // Methods named for what triggers them: a handler for something that happens again and again while a player plays
+    // (a cursor move, a step, a turn, a tick, a focus change). A property, a field or an attribute never is one.
+    private static readonly Regex FrequentHandler = new(
+        @"^(On)?(Focus|Cursor|Step|Tick|Turn|Hover|Move|Target|Nav)[A-Za-z]*$|(Focused|Changed|Moved|Stepped|Ticked)$",
+        RegexOptions.CultureInvariant);
 
-    private static readonly Regex LeadingPhrase = new(@"^\s*([^.,:;{}]+?)\s*[.,:;]");
+    // A line that opens with a name followed by a full stop or a comma: "Royal Virtues. ...". A colon makes it a label
+    // ("Route ping: around a corner").
+    private static readonly Regex LeadingPhrase = new(@"^\s*([^.,:;{}]+?)\s*[.,]");
+
+    // A screen name is a short noun phrase: not a key list ("Enter or A"), a condition ("In battle") or a sentence.
+    private const int MostWordsInAScreenName = 4;
+    private static readonly Regex NotAScreenName = new(
+        @"^(in|on|at|to|for|press|hold|the|a|an|when|if|your|you)\b|\bor\b", RegexOptions.IgnoreCase);
+
+    // A quantity worded two ways in the mod: the sign or an abbreviation where the rest say the word.
+    private static readonly Regex QuantityByHand = new(
+        @"\{[^{}]+\}\s?%|\b(Lv|Lvl)\.?\s*\{", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>Findings across <paramref name="strings"/>, in file then line order.</summary>
     public static IReadOnlyList<SpeechFinding> Check(IEnumerable<ModString> strings)
@@ -74,11 +87,16 @@ internal static class SpeechLint
             yield return Finding(InconsistentWording, phrase,
                 "HP against its maximum said by hand; use HpWording.Of (full HP is \"550 max\", #1287)");
         }
+        if (QuantityByHand.IsMatch(phrase.Text))
+        {
+            yield return Finding(InconsistentWording, phrase,
+                "a quantity written with a sign or an abbreviation; the mod says \"percent\" and \"level\" in full");
+        }
         var spoken = Words(Hole.Replace(phrase.Text, " x "));
-        if (FrequentFile.IsMatch(phrase.File) && spoken > WordsInFrequentLine)
+        if (FrequentHandler.IsMatch(phrase.Member) && spoken > WordsInFrequentLine)
         {
             yield return Finding(TooLongForFrequency, phrase,
-                $"{spoken} words in a file that speaks on every move (limit {WordsInFrequentLine})");
+                $"{spoken} words in {phrase.Member}, which speaks on every move (limit {WordsInFrequentLine})");
         }
     }
 
@@ -89,8 +107,7 @@ internal static class SpeechLint
         {
             var byOpening = file
                 .Select(p => (Phrase: p, Match: LeadingPhrase.Match(p.Text)))
-                .Where(x => x.Match.Success && Words(x.Match.Groups[1].Value) >= 2
-                    && char.IsUpper(x.Match.Groups[1].Value[0]))
+                .Where(x => x.Match.Success && IsScreenName(x.Match.Groups[1].Value))
                 .GroupBy(x => x.Match.Groups[1].Value, StringComparer.Ordinal);
             foreach (var group in byOpening.Where(g => g.Select(x => x.Phrase.Text).Distinct().Count() > 1))
             {
@@ -103,6 +120,10 @@ internal static class SpeechLint
         }
     }
 
+    private static bool IsScreenName(string opening) =>
+        char.IsUpper(opening[0]) && Words(opening) is >= 2 and <= MostWordsInAScreenName
+        && !NotAScreenName.IsMatch(opening);
+
     private static SpeechFinding Finding(string rule, ModString phrase, string detail) =>
         new(rule, phrase.File, phrase.Line, phrase.Text, detail);
 
@@ -111,7 +132,34 @@ internal static class SpeechLint
 
     /// <summary>The baseline file's text: one <see cref="SpeechFinding.Key"/> per line, sorted, so a diff shows
     /// exactly what changed.</summary>
-    public static string BaselineText(IEnumerable<SpeechFinding> findings) =>
+    public static string BaselineText(IEnumerable<SpeechFinding> findings, IReadOnlyDictionary<string, string> reasons) =>
         string.Concat(findings.Select(f => f.Key).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
-            .Select(key => key + "\n"));
+            .Select(key => $"# {(reasons.TryGetValue(key, out var why) ? why : ReasonNeeded)}\n{key}\n"));
+
+    /// <summary>What an update writes above a baseline line that has no reason yet; the check refuses it.</summary>
+    public const string ReasonNeeded = "reason needed";
+
+    /// <summary>The baseline's entries: each key with the <c>#</c> comment line directly above it (empty when none).</summary>
+    public static IReadOnlyList<(string Key, string Reason)> ParseBaseline(string text)
+    {
+        var entries = new List<(string Key, string Reason)>();
+        var reason = "";
+        foreach (var line in text.Split('\n').Select(l => l.TrimEnd('\r')))
+        {
+            if (line.StartsWith("# ", StringComparison.Ordinal))
+            {
+                reason = line[2..].Trim();
+            }
+            else if (line.Length > 0)
+            {
+                entries.Add((line, reason));
+                reason = "";
+            }
+            else
+            {
+                reason = "";
+            }
+        }
+        return entries;
+    }
 }

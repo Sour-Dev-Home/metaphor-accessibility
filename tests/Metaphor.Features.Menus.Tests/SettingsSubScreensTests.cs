@@ -56,8 +56,8 @@ public sealed class SettingsSubScreensTests
     {
         Cursor(TitleBrightnessScreen, 1, 0);
 
-        Assert.StartsWith("1 of 1. Dim it till the moon hides. The default is fine to keep. To finish, press ", LastSaid());
-        Assert.EndsWith(", then answer Yes.", LastSaid());
+        Assert.StartsWith("1 of 1. Dim it till the moon hides. Press ", LastSaid());
+        Assert.EndsWith(" to finish, then answer Yes. The default is fine to keep.", LastSaid());
     }
 
     [Fact]
