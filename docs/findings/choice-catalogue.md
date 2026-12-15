@@ -22,7 +22,8 @@
 
 For #1946 (Oracle 9). The catalogue, [`data/choices/choices.json`](../../data/choices/choices.json), lists every choice
 message by id, file and option count, with where the scripts and event timelines put it up and which sessions saw it;
-[its page](../contributors/reference/choice-catalogue.md) has the totals. Of 2,387 choices, 801 are named by a script's
+[its page](../contributors/reference/choice-catalogue.md) lists the unvoiced and unknown choices, and the tool prints the totals (#1964).
+Of 2,387 choices, 801 are named by a script's
 choice call and 936 are put up by an event timeline; sessions add 5 more. Every route found is one the mod speaks, so
 no choice is known to be unvoiced. 645 have no route found: 466 field messages (NPC talk, mostly), 131 follower talks,
 15 system messages and 33 others. The 4 calls that ask for a choice by number, all in one lottery script, have their
