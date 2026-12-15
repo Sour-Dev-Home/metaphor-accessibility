@@ -117,9 +117,9 @@ public sealed class FollowerFocusTests
         Assert.Equal(["Cy, Mage, 1 of 3", "4"], Said());
     }
 
-    // #199, by ear 2026-12-04 (mod at 7260c6f0; log not saved, [NEEDS VERIFICATION]): the 14-row list fetched every name from row 0 at the opening and at the
-    // moves to rows 2, 3 and 7, none at the moves to rows 4 to 6; the move to row 7 scrolled the view (Top 5, Row 1),
-    // and its fetch, still from row 0, was taken as starting at row 1, so row 7 said row 6's follower.
+    // #199, by ear 2026-12-04: on the move to row 7, which scrolled the view (Top 5, Row 1), the list fetched every name
+    // from row 0, and that was taken as starting at row 1, so row 7 said row 6's follower. Rows 4 to 6 fetched nothing in
+    // that log, which leaves out a repeat within 2 seconds: here they stand for a move with no draw.
     [Fact]
     public void AWholeListFetchAfterAScrollStartsAtTheFirstRow()
     {
@@ -139,6 +139,123 @@ public sealed class FollowerFocusTests
         Assert.Equal(Enumerable.Range(0, 7).Select(at => $"{Names[at]}, {Archetypes[at % 3]}, {at + 1} of 14"), Said());
     }
 
+    // #1972, 2026-12-15 by ear in chapter 1: 14 rows, followers met on rows 1, 2 and 14 only; each of the others fetched
+    // serial 9276 as its name and as its archetype, so row 14's name was said on row 3.
+    [Fact]
+    public void FollowersNotMetKeepEachNameOnItsOwnRow()
+    {
+        Draw(MetOnRows1And2And14);
+        LongCursor(top: 0, row: 0);
+        foreach (var (top, row) in new[] { (1, 0), (2, 0), (5, 8) })
+        {
+            LongCursor(top, row, command: 0x14);
+            Draw(MetOnRows1And2And14);
+            LongCursor(top, row);
+        }
+
+        Assert.Equal(["Ann, Seeker, 1 of 14", "Bo, Mage, 2 of 14", "Not met yet, 3 of 14", "Cy, Knight, 14 of 14"],
+            Said());
+    }
+
+    // #1972: the list came back with the cursor on row 11 (Top 2, Row 8).
+    [Fact]
+    public void AListReopenedOnAnotherRowNamesItsRows()
+    {
+        Draw(MetOnRows1And2And14);
+        LongCursor(top: 2, row: 8);
+        LongCursor(top: 5, row: 8, command: 0x14);
+        LongCursor(top: 5, row: 8);
+
+        Assert.Equal(["Not met yet, 11 of 14", "Cy, Knight, 14 of 14"], Said());
+    }
+
+    [Fact]
+    public void FollowersMetBetweenOnesNotMetAreOnTheirOwnRows()
+    {
+        int?[] drawn = [null, 0, null, null, 1, .. new int?[8], 2];
+        Draw(drawn);
+        for (var at = 0; at < 6; at++)
+        {
+            LongCursor(top: at, row: 0);
+        }
+
+        Assert.Equal(["Not met yet, 1 of 14", "Ann, Seeker, 2 of 14", "Not met yet, 3 of 14", "Not met yet, 4 of 14",
+            "Bo, Mage, 5 of 14", "Not met yet, 6 of 14"], Said());
+    }
+
+    // The list can be drawn twice before its cursor settles, and a follower's detail fetches that follower's name with no
+    // cursor input after it (docs/findings/followers-list-draws-every-row-and-unmet-rows-static.md).
+    [Fact]
+    public void OnlyTheLastDrawBeforeTheCursorCounts()
+    {
+        Draw([1]);
+        Draw(MetOnRows1And2And14);
+        Draw(MetOnRows1And2And14);
+        LongCursor(top: 0, row: 0);
+        LongCursor(top: 2, row: 0);
+        LongCursor(top: 5, row: 8);
+
+        Assert.Equal(["Ann, Seeker, 1 of 14", "Not met yet, 3 of 14", "Cy, Knight, 14 of 14"], Said());
+    }
+
+    [Fact]
+    public void FetchesShortOfAWholeDrawLeaveTheRowsAsTheyWere()
+    {
+        Draw(MetOnRows1And2And14);
+        LongCursor(top: 0, row: 0);
+        Draw([2]);
+        LongCursor(top: 1, row: 0);
+
+        Assert.Equal(["Ann, Seeker, 1 of 14", "Bo, Mage, 2 of 14"], Said());
+    }
+
+    [Fact]
+    public void ANewListWithNoWholeDrawKeepsNoNamesOfTheLast()
+    {
+        Draw(MetOnRows1And2And14);
+        LongCursor(top: 0, row: 0);
+        LongCursor(top: 1, row: 0, manager: 0xb1);
+
+        Assert.Equal(["Ann, Seeker, 1 of 14", "2 of 14"], Said());
+    }
+
+    [Fact]
+    public void TheDetailScreenFollowsTheRowPastFollowersNotMet()
+    {
+        Draw(MetOnRows1And2And14);
+        LongCursor(top: 5, row: 8);
+        Detail();
+        Draw(MetOnRows1And2And14);
+        LongCursor(top: 2, row: 0);
+        Detail(manager: 0xc1);
+
+        Assert.Equal(["Cy, Knight, 14 of 14", "Follower details, Cy, Knight", "Not met yet, 3 of 14",
+            "Follower details, Not met yet"], Said());
+    }
+
+    [Fact]
+    public void OffARowNotMetSaysItsPositionOnly()
+    {
+        on = false;
+        Draw(MetOnRows1And2And14);
+        LongCursor(top: 2, row: 0);
+
+        Assert.Equal(["3 of 14"], Said());
+    }
+
+    private static readonly int?[] MetOnRows1And2And14 = [0, 1, .. new int?[11], 2];
+
+    // One draw of the list: each row's name (null for a follower not met) and its archetype.
+    private void Draw(int?[] followers)
+    {
+        foreach (var at in followers)
+        {
+            messages.Resolved(new SerialResolved(at ?? FollowerFocus.NotMetSerial, FollowerFocus.NameFlags));
+            messages.Resolved(new SerialResolved(at is { } met ? ArchetypeFirst + met : FollowerFocus.NotMetSerial,
+                FollowerFocus.ArchetypeFlags));
+        }
+    }
+
     private void WholeList()
     {
         for (var at = 0; at < Names.Length; at++)
@@ -148,9 +265,9 @@ public sealed class FollowerFocusTests
         }
     }
 
-    private void LongCursor(int top, int row, int command = Settle)
+    private void LongCursor(int top, int row, int command = Settle, long manager = 0xb0)
     {
-        cursors.Handled(new CursorInput(0xb0, ClassRva: 0x100, command, Result: 1, Top: top, Row: row, Flags: 0x66,
+        cursors.Handled(new CursorInput(manager, ClassRva: 0x100, command, Result: 1, Top: top, Row: row, Flags: 0x66,
             ListClass, Count: Names.Length));
         now += 10;
     }
@@ -242,9 +359,9 @@ public sealed class FollowerFocusTests
         Assert.Equal(["Follower details"], Said());
     }
 
-    private void Detail()
+    private void Detail(long manager = 0xc0)
     {
-        cursors.Handled(new CursorInput(0xc0, ClassRva: 0x100, Settle, Result: 1, Top: 0, Row: 0, Flags: 0x66,
+        cursors.Handled(new CursorInput(manager, ClassRva: 0x100, Settle, Result: 1, Top: 0, Row: 0, Flags: 0x66,
             DetailClass, Count: 0));
         now += 10;
     }
