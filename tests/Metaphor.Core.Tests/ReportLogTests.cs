@@ -19,7 +19,7 @@ public sealed class ReportLogTests
     /// <summary>The text once the log's background writer has caught up.</summary>
     private static string Written(ReportLog log, StringWriter text)
     {
-        Assert.True(log.WaitForWrites(TimeSpan.FromSeconds(5)));
+        Assert.True(log.WaitForWrites(TimeSpan.FromSeconds(30)));
         return text.ToString();
     }
 
@@ -176,24 +176,21 @@ public sealed class ReportLogTests
     /// <summary>Logging runs on the game's threads, so a slow disk mustn't stall them (#204): the lines wait in memory
     /// and a background writer writes them.</summary>
     [Fact]
-    public async Task ABurstOfLinesNeverWaitsForTheFile()
+    public void ABurstOfLinesNeverWaitsForTheFile()
     {
         using var stalled = new StalledWriter();
         var log = new ReportLog(stalled, () => 7, []);
 
-        var burst = Task.Run(() =>
+        // On this thread, judged by the file as above (#1979): a caller that waited would return after the 10 s stall.
+        for (var i = 0; i < 100; i++)
         {
-            for (var i = 0; i < 100; i++)
-            {
-                log.Note($"line {i}");
-                log.Observe(new LineRequested(0, "line_1"));
-            }
-        });
+            log.Note($"line {i}");
+            log.Observe(new LineRequested(0, "line_1"));
+        }
 
-        var finished = await Task.WhenAny(burst, Task.Delay(TimeSpan.FromSeconds(5)));
-        Assert.True(finished == burst, "the caller waited for the file");
+        Assert.Equal(string.Empty, stalled.ToString());
         stalled.Release();
-        Assert.True(log.WaitForWrites(TimeSpan.FromSeconds(5)));
+        Assert.True(log.WaitForWrites(TimeSpan.FromSeconds(30)));
         Assert.Equal(200, stalled.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).Length);
         Assert.StartsWith($"7 ms line 0{Environment.NewLine}7 ms request kind=0 label=line_1", stalled.ToString(), StringComparison.Ordinal);
     }
@@ -209,14 +206,14 @@ public sealed class ReportLogTests
         // The writer takes every queued line in one batch, so flood only once it's stuck on the first line: then the
         // count is exact instead of depending on when its thread started.
         log.Note("x");
-        Assert.True(stalled.Stuck.Wait(TimeSpan.FromSeconds(5)), "the writer never started");
+        Assert.True(stalled.Stuck.Wait(TimeSpan.FromSeconds(30)), "the writer never started");
         for (var i = 1; i < 20_000; i++)
         {
             log.Note("x");
         }
 
         stalled.Release();
-        Assert.True(log.WaitForWrites(TimeSpan.FromSeconds(5)));
+        Assert.True(log.WaitForWrites(TimeSpan.FromSeconds(30)));
         var lines = stalled.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(1 + 4096 + 1, lines.Length);
         Assert.Equal("7 ms (15903 lines dropped: the log fell behind)", lines[^1]);
@@ -232,7 +229,7 @@ public sealed class ReportLogTests
 
         log.Observe(new LineRequested(0, "line_1"));
 
-        Assert.True(file.Flushed.Wait(TimeSpan.FromSeconds(5)), "the line was never written");
+        Assert.True(file.Flushed.Wait(TimeSpan.FromSeconds(30)), "the line was never written");
         Assert.Equal($"40 ms request kind=0 label=line_1{Environment.NewLine}", file.ToString());
     }
 
@@ -254,17 +251,19 @@ public sealed class ReportLogTests
     /// <summary>Writing an error through waits for the disk, but only briefly: a stalled disk mustn't hang the game.
     /// </summary>
     [Fact]
-    public async Task AnErrorWaitsOnlyBrieflyForAStalledFile()
+    public void AnErrorWaitsOnlyBrieflyForAStalledFile()
     {
         using var stalled = new StalledWriter();
         var log = new ReportLog(stalled, () => 7, []);
 
-        var error = Task.Run(() => log.Error("hook failed"));
+        // Called on this thread, not the pool, and timed by the file instead of a clock: the writer stays stuck for
+        // 10 s, so a call that waited for the file returns only after it was written. Pool and timer delays on a
+        // busy machine can't fail it (#1979).
+        log.Error("hook failed");
 
-        var finished = await Task.WhenAny(error, Task.Delay(TimeSpan.FromSeconds(5)));
-        Assert.True(finished == error, "the error waited for the stalled file");
+        Assert.Equal(string.Empty, stalled.ToString());
         stalled.Release();
-        Assert.True(log.WaitForWrites(TimeSpan.FromSeconds(5)));
+        Assert.True(log.WaitForWrites(TimeSpan.FromSeconds(30)));
         Assert.Equal($"7 ms hook failed{Environment.NewLine}", stalled.ToString());
     }
 
