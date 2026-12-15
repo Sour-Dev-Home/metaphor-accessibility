@@ -69,6 +69,8 @@ public sealed class SharedScreenClassesTests
         [EquipmentFocus.Items.ScreenClass] = CursorScreenId.EquipItems,
         [EquipmentFocus.Swap.ScreenClass] = CursorScreenId.EquipSwapMembers,
         [BattleListFocus.ItemList.ScreenClass] = CursorScreenId.BattleItems,
+        // No reads: the field asks whether a talk opened the shop (#1969).
+        [ShopFocus.Top.ScreenClass] = CursorScreenId.ShopMenu,
         // The mod's own names (#1397, decision 1), rules with no reads.
         [SaveSlotFocus.Load.ScreenClass] = CursorScreenId.LoadSlots,
         [SaveSlotFocus.Save.ScreenClass] = CursorScreenId.SaveSlots,

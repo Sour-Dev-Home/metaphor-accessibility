@@ -19,6 +19,10 @@ public enum CursorScreenId
     CampItems,
     LevelUp,
     Shop,
+
+    /// <summary>The shop's top menu, Buy, Sell and so on (<see cref="CursorScreens.ShopMenuClass"/>): no reads.</summary>
+    ShopMenu,
+
     ShopQuantity,
     Calendar,
     Title,
@@ -175,6 +179,9 @@ public static class CursorScreens
     /// cursor log); spoken like <see cref="YesNoDialogClass"/>.</summary>
     public const string EquipClassChangeConfirmClass = "EquipMenuClassChangeConfirm@ope@ui@app";
 
+    /// <summary>The shop's top menu's choice class on build 548ddc95 (docs/findings/screen-routes-audit-static.md).</summary>
+    public const string ShopMenuClass = "ItemShopMenuChoice@ope@ui@app";
+
     /// <summary>The title menu's choice class on build 548ddc95, from its run-time type information
     /// (docs/raw-sources/screen-class-session-2026-11-17.md).</summary>
     public const string TitleClass = "TitleChoice@ope@ui@app";
@@ -229,6 +236,7 @@ public static class CursorScreens
             RowId: new(EquipArchetypeRows.CountOffset, EquipArchetypeRows.IdOffset),
             OwnerStates: Menus.OwnerStates.EquipArchetypes, ShownOffset: EquipArchetypeRows.CharacterOffset),
         new(CursorScreenId.Shop, [ShopRows.ScreenClass], CursorReads.ShopRow),
+        new(CursorScreenId.ShopMenu, [ShopMenuClass]),
         new(CursorScreenId.ShopQuantity, [ShopRows.QuantityClass], CursorReads.ShopQuantity),
         // #1917: three choices that keep their rows as an array of IDs, read by the generic row read.
         new(CursorScreenId.FollowerAbilities, [ChoiceIdRows.FollowerAbilities.ScreenClass],

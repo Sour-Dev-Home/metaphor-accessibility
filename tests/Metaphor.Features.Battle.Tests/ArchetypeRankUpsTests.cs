@@ -253,6 +253,19 @@ public sealed class ArchetypeRankUpsTests
         Assert.Empty(Said());
     }
 
+    // #1970: the other save's mastered member isn't who a master-bonus line means.
+    [Fact]
+    public void AfterALoadNoMemberMasteredSinceTheStart()
+    {
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max - 1);
+        Start();
+        Ended(BattleEndLine.VictoryAnimation);
+        rankUps.Forget();
+        units.Set(Hulkenberg, archetype: 20, rank: ArchetypeRank.Max);
+
+        Assert.Null(rankUps.MasteredSinceStart());
+    }
+
     [Fact]
     public void NoMemberMasteredSinceTheStartOrNoStartNamesNone()
     {

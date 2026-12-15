@@ -22,6 +22,8 @@ internal static class BattleResultsWiring
         var rankUpSpeech = context.Output(BattleFeature.BattleRankUps).Reader;
         var levelUpSpeech = context.Output(BattleFeature.BattleLevelUps).Reader;
         List<IBattleResultsObserver> resultsObservers = [];
+        // What a win leaves watching, ended before another save loads (#1970).
+        List<Action> watches = [];
         if (context.Find<IBattlePurse>() is { } purse)
         {
             // The spoils' names, from the item tables, else the item names the results screen's fill fetches (#166).
@@ -41,6 +43,7 @@ internal static class BattleResultsWiring
             };
             // Observed before the results text, so a line it holds for "Victory" finds the results line waiting.
             context.Layouts.Observe(rewards);
+            watches.Add(rewards.Forget);
             // The results screen's own numbers, as its setup hands them to the layout (#1092).
             resultsObservers.Add(rewards);
             if (encounter is not null)
@@ -94,6 +97,12 @@ internal static class BattleResultsWiring
             // A results screen starts both watches when no "Victory" did (#1765: a boss fight played none).
             resultsObservers.Add(levelUps);
             resultsObservers.Add(rankUps);
+            watches.Add(levelUps.Forget);
+            watches.Add(rankUps.Forget);
+        }
+        if (watches.Count > 0)
+        {
+            context.Screens.Observe(new LoadForgetsTheWin(watches));
         }
         if (resultsObservers.Count > 0)
         {

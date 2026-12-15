@@ -59,10 +59,12 @@ public sealed partial class Sonar
     /// <see cref="SonarLimits.Sampled"/> the last slot is kept for the nearest exit in range when no nearer exit took
     /// one (#636: 1 exit of 9 slots at PR #1665's marks); with none in range it goes to the next nearest thing.
     /// An enemy <paramref name="pulsing"/> says is pulsing right now gets the pulse only, no hiss (#1762, #1769); with
-    /// no <paramref name="pulsing"/>, or while the pulse is silent, every enemy in range hisses.</summary>
+    /// no <paramref name="pulsing"/>, or while the pulse is silent, every enemy in range hisses.
+    /// A person <paramref name="heardOut"/> says was talked to doesn't sound (#1969); the next nearest takes the place.
+    /// </summary>
     public static IReadOnlyList<FieldUnit> Select(
         FieldView view, double maxRadius, int perKind, int voices, FieldUnit? first = null, SonarLimits? voicing = null,
-        Func<FieldUnit, bool>? pulsing = null)
+        Func<FieldUnit, bool>? pulsing = null, Func<FieldUnit, bool>? heardOut = null)
     {
         ArgumentNullException.ThrowIfNull(view);
         voices = Math.Clamp(voices, 0, MaxVoices);
@@ -81,7 +83,8 @@ public sealed partial class Sonar
         foreach (var thing in things)
         {
             if (VoiceOf(thing.Unit, thing.Distance, limits) is not { } kind || counts[(int)kind] >= perKind
-                || (kind == SonarKind.Enemies && pulsing?.Invoke(thing.Unit) == true))
+                || (kind == SonarKind.Enemies && pulsing?.Invoke(thing.Unit) == true)
+                || (kind == SonarKind.People && heardOut?.Invoke(thing.Unit) == true))
             {
                 continue;
             }

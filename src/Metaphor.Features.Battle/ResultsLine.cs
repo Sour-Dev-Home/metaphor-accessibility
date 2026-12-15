@@ -1,4 +1,5 @@
 using System.Globalization;
+using Metaphor.Core.Announcements;
 using Metaphor.Core.Battle;
 
 namespace Metaphor.Features.Battle;
@@ -76,4 +77,9 @@ public static class ResultsLine
             _ => "Gained " + string.Join(", ", parts[..^1]) + (parts.Count > 2 ? ", and " : " and ") + parts[^1],
         };
     }
+
+    /// <summary><paramref name="text"/> as a results line is said: a battle event of the win's <paramref name="set"/>
+    /// that never goes stale (#1326, #1385).</summary>
+    public static Announcement Queued(string text, SpeechSet set) =>
+        new(text, Interrupt: false) { Kind = SpeechKind.BattleEvent, Lasting = true, Set = set };
 }

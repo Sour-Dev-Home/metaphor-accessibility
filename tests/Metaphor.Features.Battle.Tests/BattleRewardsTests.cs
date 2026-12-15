@@ -225,6 +225,20 @@ public sealed class BattleRewardsTests
         Assert.Null(withExp.OnScreen);
     }
 
+    // #1970: the repeat key says nothing of the save left behind.
+    [Fact]
+    public void ALoadTakesTheResultsLineOffTheScreen()
+    {
+        var withExp = WithExp();
+        Won(withExp);
+        Wait(withExp, BattleRewards.ResultsDelayMilliseconds);
+        Assert.NotNull(withExp.OnScreen);
+
+        withExp.Forget();
+
+        Assert.Null(withExp.OnScreen);
+    }
+
     // The purse's rise is what takes the line off the screen; with no purse read to watch, X would stay the mod's.
     [Fact]
     public void WithNoPurseToCloseItTheResultsLineIsNeverOnScreen()
