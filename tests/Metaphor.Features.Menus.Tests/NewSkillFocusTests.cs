@@ -32,6 +32,9 @@ public sealed class NewSkillFocusTests
     private readonly NewSkillFocus focus;
     private readonly SkillGetScreens named;
     private bool on = true;
+    private bool oneTab = true;
+    private string? facts;
+    private readonly List<(int Archetype, string? Member)> asked = [];
 
     public NewSkillFocusTests()
     {
@@ -48,8 +51,13 @@ public sealed class NewSkillFocusTests
         focus = new NewSkillFocus(serials, announcer, new TextCleaner(TextCleanerRules.None))
         {
             ProtagonistName = () => "Hero",
+            Facts = (archetype, member) =>
+            {
+                asked.Add((archetype, member));
+                return facts;
+            },
         };
-        named = new SkillGetScreens(serials, focus, screens) { On = () => on };
+        named = new SkillGetScreens(serials, focus, screens) { On = () => on, OneTab = () => oneTab };
         cursors.Observe(named);
         screens.Observe(focus);
         screens.Observe(new UnknownScreenFocus(announcer));
@@ -262,6 +270,105 @@ public sealed class NewSkillFocusTests
         Cursor(0, count: 1, manager: 0xe0);
 
         Assert.Equal("Magic Seeker, Will, Archetype, Zio, 1 of 1", Said().Last());
+    }
+
+    // The Archetype Tree's details in chapter 1 (2026-12-15): one tab, so no tab names; the label, each skill's
+    // description and name, the member (none for the protagonist) and the archetype, then the unclassed cursor.
+    private void OpenedWithOneTab(bool protagonist, params int[] skills)
+    {
+        Resolve(OpenSerial, 8);
+        Rows(skills);
+        if (!protagonist)
+        {
+            Resolve(MemberFirst + 1, 9);
+        }
+        Resolve(ClassFirst, 9);
+    }
+
+    [Fact]
+    public void AViewWithOneTabSaysWhatItIsThenEachSkill()
+    {
+        OpenedWithOneTab(protagonist: false, 0, 1, 2, 3, 4);
+        Cursor(0, count: 5);
+        Cursor(1, count: 5, command: Down);
+        Cursor(1, count: 5);
+
+        Assert.Equal(["Archetype details, Magic Seeker, Eupha, Agi, 1 of 5", "Dia, 2 of 5"], Said());
+    }
+
+    [Fact]
+    public void TheProtagonistsViewWithOneTabSaysHisName()
+    {
+        OpenedWithOneTab(protagonist: true, 0);
+        Cursor(0, count: 1);
+
+        Assert.Equal(["Archetype details, Magic Seeker, Hero, Agi, 1 of 1"], Said());
+    }
+
+    [Fact]
+    public void AViewWithOneTabGivesTheSkillsDescription()
+    {
+        OpenedWithOneTab(protagonist: false, 0, 1);
+        Cursor(1, count: 2);
+
+        Assert.Equal("Heal", focus.Details(Focus(1, 2)));
+    }
+
+    [Fact]
+    public void AViewWithOneTabAfterOneWithTabsSaysNoneOfItsTabs()
+    {
+        Opened(0, 1, 2);
+        Cursor(0, count: 3);
+        OpenedWithOneTab(protagonist: false, 3);
+        Cursor(0, count: 1, manager: 0xe0);
+
+        Assert.Equal("Archetype details, Magic Seeker, Eupha, Garu, 1 of 1", Said().Last());
+    }
+
+    [Fact]
+    public void WithOneTabViewsOffItSaysNothing()
+    {
+        oneTab = false;
+        OpenedWithOneTab(protagonist: false, 0, 1);
+        Cursor(0, count: 2);
+
+        Assert.Empty(Said());
+    }
+
+    // The label is also fetched where no list of skills is, and another unclassed list of the same size may follow.
+    [Fact]
+    public void TheLabelWithoutASkillNamesNoScreen()
+    {
+        Resolve(OpenSerial, 8);
+        Cursor(0, count: 5);
+
+        Assert.DoesNotContain(Said(), said => said.Contains(NewSkillFocus.OneTabName, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheLabelAndASkillCountOnlyForTheNextInput()
+    {
+        OpenedWithOneTab(protagonist: false, 0);
+        now += 1000;
+        cursors.Handled(new CursorInput(0xd0, SharedCursor, Settle, Result: 1, Top: 0, Row: 0, Flags: 0x66,
+            ScreenClass: "Other@ope@ui@app", Count: 2));
+        Cursor(0, count: 5);
+
+        Assert.DoesNotContain(Said(), said => said.Contains(NewSkillFocus.OneTabName, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void WhatIsKnownOfTheArchetypeFollowsTheOpeningOnceAndWaitsItsTurn()
+    {
+        facts = "Rank 2, weak to Fire";
+        OpenedWithOneTab(protagonist: false, 0, 1);
+        Cursor(0, count: 2);
+        Cursor(1, count: 2, command: Down);
+        Cursor(1, count: 2);
+
+        Assert.Equal(["Archetype details, Magic Seeker, Eupha, Agi, 1 of 2", facts, "Dia, 2 of 2"], Said());
+        Assert.Equal([true, false, true], announcer.Said.Select(said => said.Interrupt));
+        Assert.Equal([(ClassFirst, "Eupha")], asked);
     }
 
     private static ScreenEvent Focus(int index, int count) =>

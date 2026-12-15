@@ -131,6 +131,35 @@ public sealed class ArchetypeTreeFocusTests
         Assert.Equal("Brute, Warrior, rank 2", Said().Last());
     }
 
+    // #1973: a details view is named by what it fetches, not by its class, and the tree went silent after it.
+    [Fact]
+    public void TheTreeSpeaksAndGivesDetailsAgainAfterDetailsNamedByTheirFetches()
+    {
+        OpenPick();
+        Cursor(SkillGetScreens.ScreenClass, 0, count: 5);
+        var details = new ScreenEvent(ScreenChange.Entered, NewSkillFocus.Screen, SkillGetScreens.ScreenClass, 0, 5);
+        Assert.False(focus.OnNode);
+        Assert.Null(focus.Details(details));
+
+        Node(Brute);
+        messages.Resolved(new SerialResolved(Studied, 6));
+
+        Assert.Equal("Brute, Warrior, rank 2", Said().Last());
+        Assert.True(focus.OnNode);
+        Assert.Equal("Studied", focus.Details(details));
+    }
+
+    [Fact]
+    public void DetailsOpenedOutsideTheTreeStartNoVisit()
+    {
+        Cursor(RootClass, 0, count: 9);
+        Cursor(SkillGetScreens.ScreenClass, 0, count: 5);
+        var before = announcer.Said.Count;
+        Node(Brute);
+
+        Assert.Equal(before, announcer.Said.Count);
+    }
+
     [Fact]
     public void ANodeFetchOutsideTheTreesVisitIsNotSaid()
     {

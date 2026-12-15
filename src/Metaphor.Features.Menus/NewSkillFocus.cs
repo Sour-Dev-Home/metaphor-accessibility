@@ -8,9 +8,10 @@ namespace Metaphor.Features.Menus;
 /// <summary>Speaks the Archetype details skill list that opens after a battle when a member learns a skill (#219), as the
 /// camp Skill list speaks its own (<see cref="SkillFocus"/>): on opening the archetype and member, then the tab, the
 /// skill and its position; each move the skill and position; each tab switch the tab's name first. The details key
-/// reads the skill's description. Names are the ones the game fetched: the tabs' (<c>MainMenu_Skill_06</c> to
-/// <c>_08</c>, in the order fetched), each row's skill name, the member's and the archetype's. Each line cuts off the
-/// last. Safe to call from several threads.</summary>
+/// reads the skill's description. A view with one tab fetches no tab names, so it opens with <see cref="OneTabName"/>
+/// instead (#1973); what <see cref="Facts"/> knows of the archetype follows an opening, queued. Names are the ones the
+/// game fetched: the tabs' (<c>MainMenu_Skill_06</c> to <c>_08</c>, in the order fetched), each row's skill name, the
+/// member's and the archetype's. Each line cuts off the last. Safe to call from several threads.</summary>
 /// <remarks>On build 548ddc95 (Steam 18330018) the view fetched each row's description (flags 7) just before its name
 /// (flags 9), the reverse of the camp list, and each tab has its own cursor manager; going back to a tab fetched nothing
 /// (docs/raw-sources/new-skill-view-message-log-2026-12-01.md). The camp's details views (from Equipment or Status) come
@@ -30,6 +31,11 @@ namespace Metaphor.Features.Menus;
 [CoversScreen("StatusMenuClassDetailChoice@ope@ui@app", SkillGetScreens.ScreenClass)]
 [CoversScreen("EquipClassDetailChoice@ope@ui@app", SkillGetScreens.ScreenClass)]
 [CoversScreen("BTL_ClassChange@ope@ui@app", SkillGetScreens.ScreenClass)]
+// The Archetype Tree's (#1973): the tree's details share the camp view's layout and getter, and the study view has a
+// getter of the same code; which of the two the 2026-12-15 session opened is [NEEDS VERIFICATION]
+// (docs/findings/archetype-details-one-tab-and-change-confirm.md).
+[CoversScreen(CursorScreens.AcademiaDetailsClass, SkillGetScreens.ScreenClass)]
+[CoversScreen("AcademiaClassDetailLearnChoice@ope@ui@app", SkillGetScreens.ScreenClass)]
 [FeatureSetting<CampMenusFeature>(CampMenusFeature.NewSkillView)]
 public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICursorObserver, IScreenDetails
 {
@@ -37,9 +43,8 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
     /// </summary>
     public static Screen Screen { get; } = new("New skill", SkillGetScreens.ScreenClass, OutsideMenus: true);
 
-    // Fetched as a details view opens, before its tab names, and not at a tab switch: the 2026-12-01 new-skill view and
-    // the 2026-12-07 camp details (docs/findings/archetype-details-open-and-tab-switch-logged.md).
-    private const string OpenLabel = "System_Class_Detail";
+    /// <summary>What a view with no tab names says it is (#1973).</summary>
+    public const string OneTabName = "Archetype details";
 
     private const int NameFlags = SkillFocus.NameFlags;
     private const int DescriptionFlags = SkillFocus.DescriptionFlags;
@@ -61,6 +66,7 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
     private int? viewMember;
     private long? lastManager;
     private string?[] toSay = [];
+    private (int Archetype, string? Member)? opened;
 
     public NewSkillFocus(MessageSerials serials, IAnnouncer announcer, TextCleaner cleaner)
     {
@@ -76,6 +82,10 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
     /// no member name.</summary>
     public Func<string?>? ProtagonistName { get; init; }
 
+    /// <summary>What else is known of the archetype with this name serial, for the member with this name (null for the
+    /// protagonist), or null for nothing: queued after a view's first line (#1973).</summary>
+    public Func<int, string?, string?>? Facts { get; init; }
+
     /// <summary>Whether the view speaks now, read at each details press; on by default.</summary>
     public Func<bool> On { get; init; } = () => true;
 
@@ -86,10 +96,14 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
         var label = serials.FindBySerial(resolve.Serial)?.Label;
         lock (gate)
         {
-            if (label == OpenLabel)
+            if (label == SkillGetScreens.OpenLabel)
             {
                 // A view opening, not a tab switch: the switches fetch the tab names again, but not this.
                 Forget();
+                // A one-tab view fetches no tab names: none of the last view's are this one's, and its heading comes
+                // without them.
+                tabNames.Clear();
+                takingHeading = true;
                 member = null;
                 archetype = null;
             }
@@ -174,12 +188,19 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
             return;
         }
         string?[] said;
+        (int Archetype, string? Member)? view;
         lock (gate)
         {
             said = [.. toSay, SkillAt(change.Index)];
             toSay = [];
+            view = opened;
+            opened = null;
         }
         announcer.Announce(new Announcement(change.Positioned(said), Interrupt: true));
+        if (view is { } shown && Facts?.Invoke(shown.Archetype, shown.Member) is { Length: > 0 } facts)
+        {
+            announcer.Announce(new Announcement(facts, Interrupt: false));
+        }
     }
 
     /// <summary>The focused skill's description for the details key: the one fetched just before its name. Null on
@@ -241,7 +262,8 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
             viewMember = member;
             // The protagonist's view fetches no member name, as the Archetype Tree's pick doesn't for its row 0.
             var character = member is { } fetched ? Text(fetched) : archetype is null ? null : ProtagonistName?.Invoke();
-            toSay = [Text(archetype), character];
+            toSay = [tabNames.Count == 0 ? OneTabName : null, Text(archetype), character];
+            opened = archetype is { } kind ? (kind, Text(member)) : null;
         }
         managers.Add(input.Manager);
         rows[input.Manager] = spare;
@@ -255,6 +277,7 @@ public sealed class NewSkillFocus : IScreenObserver, ISerialResolveObserver, ICu
         rows.Clear();
         lastManager = null;
         toSay = [];
+        opened = null;
     }
 
     private int? Row(int index) => lastManager is { } manager && rows.TryGetValue(manager, out var list)
