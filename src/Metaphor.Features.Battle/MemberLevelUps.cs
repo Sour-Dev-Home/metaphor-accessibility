@@ -124,6 +124,19 @@ public sealed class MemberLevelUps : ILayoutAnimationObserver, IBattleResultsObs
         }
     }
 
+    /// <summary>Another save may load (<see cref="LoadForgetsTheWin"/>): the watch ends and its levels are dropped.
+    /// </summary>
+    public void Forget()
+    {
+        lock (gate)
+        {
+            atStart = null;
+            wonAt = null;
+            fromVictory = false;
+            risen = null;
+        }
+    }
+
     /// <summary>What a level-up says; <paramref name="name"/> null leaves the member unnamed.</summary>
     public static string Says(string? name, int from, int to)
     {

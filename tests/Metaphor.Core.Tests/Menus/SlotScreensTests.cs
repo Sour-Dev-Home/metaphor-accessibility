@@ -105,6 +105,20 @@ public sealed class SlotScreensTests
         Assert.Equal(Classed, Assert.Single(passed).ScreenClass);
     }
 
+    // #1970: a results screen after a load, its manager at the load list's old address, isn't the load list.
+    [Fact]
+    public void AnotherListOnAReusedManagerEndsTheNaming()
+    {
+        Fetched(LoadPrompt);
+        slots.Observe(Unnamed(0xa0, 0, 17));
+        slots.Observe(Unnamed(0xa0, 1, null));
+        slots.Observe(Unnamed(0xa0, 0, 5) with { ScreenClass = Classed });
+        slots.Observe(Unnamed(0xa0, 0, 17) with { ScreenClass = Classed });
+
+        Assert.Equal([SlotScreens.LoadClass, SlotScreens.LoadClass, Classed, Classed],
+            passed.Select(input => input.ScreenClass));
+    }
+
     [Fact]
     public void APromptNamesOneOpeningOnlySoTheNextManagerNeedsItsOwn()
     {
