@@ -9,9 +9,9 @@ namespace Metaphor.Core.Tests;
 public sealed class PaneTextTests
 {
     private const long ModuleBase = 0x140000000;
-    private const long Element = 0x5000;
-    private const long StringData = 0x6000;
-    private const long Units = 0x7000;
+    private const long Element = 0x50000;
+    private const long StringData = 0x60000;
+    private const long Units = 0x70000;
 
     private readonly Dictionary<long, byte[]> memory = [];
 
