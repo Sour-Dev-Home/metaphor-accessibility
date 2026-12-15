@@ -16,6 +16,8 @@ namespace Metaphor.Settings.Tests;
 [Trait("Category", "Unit")]
 public sealed class LoadForgetsTheWinTests
 {
+    private const string ReturnTitleLayout = "ReturnTitleLayout@ui@app";
+
     private readonly RecordingAnnouncer announcer = new();
     private readonly TwoUnits party = new();
     private readonly FakePurse purse = new();
@@ -84,6 +86,52 @@ public sealed class LoadForgetsTheWinTests
         Wait(10_000);
 
         Assert.Empty(Changes());
+    }
+
+    // 2026-12-15, game build 548ddc95: Return to Title from the system menu opened no title menu before the numbers
+    // changed. The Yes (the shared YesNoChoiceSample), then ReturnTitleLayout's animation 4590 465 ms before the first
+    // false line. The order of events is the session's.
+    [Fact]
+    public void ReturningToTheTitleSaysNoChangeBeforeTheTitleMenuOpens()
+    {
+        Won();
+        Wait(5_000);
+        Opens("YesNoChoiceSample@ope@ui@app", 2);
+        Wait(600);
+        composed.Context.Layouts.Played(new LayoutAnimation(ReturnTitleLayout, 4590));
+        OtherSaveLoads();
+        Wait(10_000);
+
+        Assert.Empty(Changes());
+    }
+
+    // The same question is asked for many things, so opening one proves nothing.
+    [Fact]
+    public void AYesNoQuestionAloneKeepsTheWatches()
+    {
+        Won();
+        Wait(1_000);
+        Opens("YesNoChoiceSample@ope@ui@app", 2);
+        party.Levels[0] = 3;
+        Wait(5_000);
+
+        Assert.Contains(Changes(), text => text.EndsWith("2 to 3", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ARealLevelUpAfterReturningToTheTitleAndLoadingIsSaid()
+    {
+        Won();
+        Wait(5_000);
+        composed.Context.Layouts.Played(new LayoutAnimation(ReturnTitleLayout, 4590));
+        OtherSaveLoads();
+        Wait(500);
+        Won();
+        Wait(1_000);
+        party.Levels[0] = 6;
+        Wait(10_000);
+
+        Assert.Contains(Changes(), text => text.EndsWith("5 to 6", StringComparison.Ordinal));
     }
 
     [Fact]
