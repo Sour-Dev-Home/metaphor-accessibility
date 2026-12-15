@@ -54,13 +54,24 @@ public sealed class MessageLogRowsTests
     [Fact]
     public void ATextsLengthIsItsWholeUnitsUpToTheLimit()
     {
-        Assert.Equal(0x90, MessageLogRows.TextLength(0x1000, 0x1090));
-        Assert.Equal(0x8c, MessageLogRows.TextLength(0x1000, 0x108f));
-        Assert.Equal(MessageLogRows.MaxTextBytes, MessageLogRows.TextLength(0x1000, 0x100000));
-        Assert.Null(MessageLogRows.TextLength(0x1000, 0x1000));
-        Assert.Null(MessageLogRows.TextLength(0x1000, 0x0ff0));
+        Assert.Equal(0x90, MessageLogRows.TextLength(0x11000, 0x11090));
+        Assert.Equal(0x8c, MessageLogRows.TextLength(0x11000, 0x1108f));
+        Assert.Equal(MessageLogRows.MaxTextBytes, MessageLogRows.TextLength(0x11000, 0x1100000));
+        Assert.Null(MessageLogRows.TextLength(0x11000, 0x11000));
+        Assert.Null(MessageLogRows.TextLength(0x11000, 0x10ff0));
         Assert.Null(MessageLogRows.TextLength(0, 0x90));
     }
+
+    // end - begin overflows to a negative long here, and its cast to int could give a huge positive length.
+    [Theory]
+    [InlineData(-0x4000_0000_0000_0000L, 0x4000_0000_0000_1000L)]
+    [InlineData(long.MinValue, long.MaxValue)]
+    [InlineData(-0x7fff_ffff_ffff_0000L, 0x7fff_ffff_ffff_0000L)]
+    [InlineData(-0x8000_0000_0000L, 0x1000L)]
+    [InlineData(0x1000L, long.MaxValue)]
+    [InlineData(0x1000L, long.MinValue)]
+    public void PointersOutsideUserSpaceGiveNoLength(long begin, long end) =>
+        Assert.Null(MessageLogRows.TextLength(begin, end));
 
     // The 2026-12-03 session's rows 28 and 27 were 0x120 apart, at the layout's +0x28e30 on (index 0).
     [Fact]
