@@ -34,18 +34,11 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     private const string StudiedLabel = "System_Academy_24";
     private const string RequirementLabel = "System_Academy_02";
 
-    // An archetype's description, numbered from 1 by its ClassName position.
-    private const string HelpPrefix = "Academy_Text_HELP_CLASS";
-
     /// <summary>The flags the pick fetches a member's name with.</summary>
     public const int MemberFlags = 9;
 
     /// <summary>The flags the tree fetches its focused archetype with.</summary>
     public const int NodeFlags = 10;
-
-    // The archetype lines' first serial, ATCategoryName_01 (docs/findings/equipment-character-archetype-serials-static.md):
-    // line n is the serial before it plus n, checked against its label.
-    private const int LinesBeforeFirst = 9440;
 
     /// <summary>The character pick, by its owner's class on build 548ddc95.</summary>
     public static Screen CharacterPick { get; } = new("Archetype Tree", "AcademiaClassGetCharaSel@ope@ui@app");
@@ -65,6 +58,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     private readonly MessageSerials serials;
     private readonly IAnnouncer announcer;
     private readonly TextCleaner cleaner;
+    private readonly ArchetypeNodeNames names;
     private readonly Func<bool> on;
     private readonly Lock gate = new();
     private readonly List<int> members = [];
@@ -98,6 +92,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         this.serials = serials;
         this.announcer = announcer;
         this.cleaner = cleaner;
+        names = new ArchetypeNodeNames(serials, cleaner);
         this.on = on;
     }
 
@@ -176,7 +171,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
                 return;
             }
         }
-        if (Node(resolve.Serial) is { } line)
+        if (names.Line(resolve.Serial) is { } line)
         {
             bool said;
             lock (gate)
@@ -197,29 +192,19 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         }
     }
 
-    /// <summary>"&lt;archetype&gt;, &lt;line&gt;, rank &lt;n&gt;" for class id <paramref name="id"/> (its ClassName
-    /// position from 1: docs/findings/class-id-is-class-name-position.md), or null when it isn't a used archetype.
-    /// </summary>
-    public string? Line(int id) => SerialOf(id) is { } serial ? Node(serial) : null;
+    /// <summary>"&lt;archetype&gt;, &lt;line&gt;, rank &lt;n&gt;" for class id <paramref name="id"/>, or null when it isn't
+    /// a used archetype.</summary>
+    public string? Line(int id) => names.SerialOf(id) is { } serial ? names.Line(serial) : null;
 
-    /// <summary>Class id <paramref name="id"/>'s name, line and rank in its line, from its ClassName label; null when it
-    /// isn't a used archetype.</summary>
-    public ArchetypeNodeName? Name(int id)
-    {
-        if (SerialOf(id) is not { } serial || ClassNames.Place(serials, serial) is not { } place
-            || ClassNames.Text(serials, serial, cleaner) is not { } name)
-        {
-            return null;
-        }
-        return new ArchetypeNodeName(name, place.Line, LineText(place.Line), place.Rank);
-    }
+    /// <inheritdoc/>
+    public ArchetypeNodeName? Name(int id) => names.Name(id);
 
     /// <summary>The list's step says archetype <paramref name="id"/> itself (#1728): its next focus isn't said, and
     /// with <paramref name="others"/> no other archetype's either until then, since the cursor's way there may cross
     /// them; null clears it.</summary>
     public void Quiet(int? id, bool others)
     {
-        var serial = id is { } some ? SerialOf(some) : null;
+        var serial = id is { } some ? names.SerialOf(some) : null;
         lock (gate)
         {
             quiet = serial;
@@ -231,7 +216,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     /// (System_Academy_24 or _02); null before, or when another archetype is focused.</summary>
     public string? State(int id)
     {
-        if (SerialOf(id) is not { } serial)
+        if (names.SerialOf(id) is not { } serial)
         {
             return null;
         }
@@ -261,10 +246,6 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
         }
     }
 
-    private int? SerialOf(int id) => id is >= 1 and <= ArchetypeTreeLayout.MaxNodes
-        ? serials.SerialAt(MessageSerials.ClassNames, id - 1)
-        : null;
-
     /// <summary>The focused node's details for the details key on the tree (#933): its description when
     /// <see cref="Describe"/> is on, then its study state; null off the tree, before a node is focused, when nothing is
     /// known for it, or when it is off.</summary>
@@ -290,9 +271,9 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
             needed = [.. prerequisites];
             shown = gameCost;
         }
-        var description = Describe?.Invoke() == true ? Description(focused) : null;
+        var description = Describe?.Invoke() == true ? names.Description(focused) : null;
         var tables = ValuesOn() ? Tables : null;
-        var classId = ClassIdOf(focused);
+        var classId = names.ClassIdOf(focused);
         var studied = state is { } known && serials.FindBySerial(known)?.Label == StudiedLabel;
         // Every archetype the record needs, from the table, when it names them all; else the ones the tree fetched.
         var listed = !studied && classId is { } own && tables is not null
@@ -316,17 +297,11 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
     /// <summary>Whether <see cref="Tables"/> is used, read at each press; off when not given.</summary>
     public Func<bool> ValuesOn { get; init; } = () => false;
 
-    // A node's class ID: its ClassName.msg position from 1 (docs/findings/class-id-is-class-name-position.md).
-    private int? ClassIdOf(int classSerial) =>
-        serials.InFile(classSerial, MessageSerials.ClassNames) && serials.SerialAt(MessageSerials.ClassNames, 0) is { } first
-            ? classSerial - first + 1
-            : null;
-
     // A needed archetype's name, with the rank studying the focused one needs of it when the tables give it (#933).
     private string? Needed(IArchetypeTables? tables, int? classId, int neededSerial)
     {
         var name = ClassNames.Text(serials, neededSerial, cleaner);
-        return name is not null && classId is { } id && ClassIdOf(neededSerial) is { } needed
+        return name is not null && classId is { } id && names.ClassIdOf(neededSerial) is { } needed
             && tables?.NeededRank(id, needed) is { } rank
                 ? string.Create(CultureInfo.InvariantCulture, $"{name} rank {rank}")
                 : name;
@@ -334,7 +309,7 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
 
     // A needed archetype from the study table as "<name> rank <n>", or null when it has no name (#933).
     private string? Needed(ArchetypePrerequisite need) =>
-        SerialOf(need.ClassId) is { } serial && ClassNames.Text(serials, serial, cleaner) is { } name
+        names.SerialOf(need.ClassId) is { } serial && ClassNames.Text(serials, serial, cleaner) is { } name
             ? string.Create(CultureInfo.InvariantCulture, $"{name} rank {need.Rank}")
             : null;
 
@@ -384,36 +359,5 @@ public sealed class ArchetypeTreeFocus : IScreenObserver, ISerialResolveObserver
                 prerequisites.Add(resolve.Serial);
             }
         }
-    }
-
-    // The archetype's description: the help message at its ClassName position, which the tree looks up by that position
-    // (docs/findings/archetype-description-serials-static.md); null when the file isn't kept, the label isn't that
-    // position's or the slot is unused.
-    private string? Description(int classSerial)
-    {
-        if (serials.SerialAt(MessageSerials.ClassNames, 0) is not { } first
-            || serials.SerialAt(MessageSerials.ArchetypeHelp, classSerial - first) is not { } help
-            || serials.FindBySerial(help)?.Label != FormattableString.Invariant($"{HelpPrefix}{classSerial - first + 1:00}"))
-        {
-            return null;
-        }
-        return serials.TextOf(help, cleaner) is { } text && !text.StartsWith('@') ? text : null;
-    }
-
-    // "<archetype>, <line>, rank <n>", or null for a serial that isn't a used archetype.
-    private string? Node(int serial)
-    {
-        if (ClassNames.Place(serials, serial) is not { } place || ClassNames.Text(serials, serial, cleaner) is not { } name)
-        {
-            return null;
-        }
-        return string.Join(", ", new[] { name, LineText(place.Line), $"rank {place.Rank}" }.OfType<string>());
-    }
-
-    // Line n's name, ATCategoryName_n, checked against its label.
-    private string? LineText(int line)
-    {
-        var lineSerial = LinesBeforeFirst + line;
-        return ClassNames.Line(serials, lineSerial) == line ? serials.TextOf(lineSerial, cleaner) : null;
     }
 }
