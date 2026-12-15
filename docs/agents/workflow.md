@@ -99,7 +99,9 @@ holds one. Passing by ear means a flip PR that removes `Testing = true` and rege
 - **On an integration branch** (the brief names one): merge its tip into your branch and push your branch. The
   integration branch takes no pushes and no PR from you. After the main session merges your branch into it, comment on
   the ticket `merged into <branch> at <sha>`, so the next agent finds the ticket done.
-- **Anywhere else**: open a PR with the `pr` skill's template, then `gh pr merge <n> --auto`. The merge queue refuses
+- **Anywhere else**: open a PR with the `pr` skill's template, then `bash scripts/dev/pr-auto.sh [timeout]`. It
+  pushes (never forces), waits until the PR's `headRefOid` equals your `HEAD`, then runs `gh pr merge --auto`; enabling
+  auto-merge before GitHub shows the new head let the queue take the old one (#1912). The merge queue refuses
   `--squash` and `--delete-branch`.
 - Run `bash scripts/check.sh full`, then push: the pre-push hook reuses the recorded pass
   ([why](../contributors/reference/checks.md#recorded-pass)).
