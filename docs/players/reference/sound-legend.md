@@ -54,7 +54,10 @@ range, so nearer people and objects can't crowd it out. The testing beat grid
 sounds in it. It is controlled by
 `field.sonar`, and `limits.field.sonarMode` says when: 1 always (the default), 2 only while the sonar key is held, 0 off.
 Its volume is `limits.cues.sonarVolume`; `limits.field.sonarPitch` shifts every sonar sound up or down by up to 6
-semitones if it clashes with the music. People are only those you can talk to, never passers-by; the ringing is for awareness, and you go to someone with N, then G. Objects include chests and things to examine. Things to pick up (`field.pickups`)
+semitones if it clashes with the music. People are only those you can talk to, never passers-by; the ringing is for awareness, and you go to someone with N, then G.
+Someone you have talked to stops sounding, which frees their place for the next nearest person. They sound again when
+the objective changes or you enter the area again, loading a save included. Shopkeepers keep sounding, and everyone
+stays in the nearby list. Objects include chests and things to examine. Things to pick up (`field.pickups`)
 have their own voice (`field.pickupVoice`, on; `limits.field.pickupVoiceVolume`), so one beside people isn't lost
 under them; with it off they sound as objects. Field enemies have a low voice of their own while the testing
 `field.enemyVoice` is on, only within `limits.field.enemyVoiceRange` (30 steps by default) and while alive, and not
