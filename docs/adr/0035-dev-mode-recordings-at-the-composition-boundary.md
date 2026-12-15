@@ -41,10 +41,11 @@ so no feature changes:
   member that is none of these, `HookPortsRuleTests` a port the hooks take past `ModPorts`, and `RecordedValuesTests`
   a value type a recording would write as `{}` or couldn't read back.
 - **Drawn text** (#1916): with the opt-in text pane hook in too (`opt-in-ui-text-panes.txt`), each pane's text as the
-  read `Screen.Text`, keyed by the pane's address (`DrawnText`). It is looked at when the pane's draw state changes and
-  every 250 ms between, and written when it changes, so a window's kept state holds each pane's last text. A pane not
-  drawn for 500 ms is written as null, found on a sweep at the next draw of any pane, so up to a second late. No
-  feature reads it; the screen-against-speech diff below does.
+  read `Screen.Text`, keyed by the pane's address (`DrawnText`), read where the pane's font element keeps it
+  ([finding](../findings/ui-text-pane-text-static.md), #1975; recordings made before then hold pointer bytes). It is
+  looked at when the pane's draw state changes and every 250 ms between, and written when it changes, so a window's kept
+  state holds each pane's last text. A pane not drawn for 500 ms is written as null, found on a sweep at the next draw
+  of any pane, so up to a second late. No feature reads it; the screen-against-speech diff below does.
 
 No screenshots and no audio.
 
@@ -63,7 +64,7 @@ in the mod's folder keeps the whole run instead, with four times the cap. Only `
 `{"format":"metaphor-recording","version":1}`; each after it is one entry,
 `{"ms":<since start>,"k":<kind>,"n":<name>,"a":<arguments, a JSON array>,"v":<value>}`. Values are
 System.Text.Json by their declared type, fields included. The copy is taken on the mark's thread and written on the
-thread pool; the report log notes the file, its entry count, size and time.
+thread pool; the report log notes the file, its entry count, size and time. A save that fails is also said (#1975).
 
 ## Replay and the determinism check
 

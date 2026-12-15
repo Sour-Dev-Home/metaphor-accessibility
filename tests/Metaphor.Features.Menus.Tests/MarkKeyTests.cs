@@ -191,10 +191,10 @@ public sealed class MarkKeyTests
         Assert.Equal([1], report.Marks);
     }
 
-    // #1586: F7, the Debug "interesting" mark, tells the trail, plays the mark cue and says "Marked"; F8's count is
-    // untouched, and the game never sees F7.
+    // #1586: F7, the Debug "interesting" mark, tells the trail, plays the mark cue and says what it marked; F8's count
+    // is untouched, and the game never sees F7. It says nothing was recorded, so F7 pressed for F8 is heard (#1975).
     [Fact]
-    public void TheInterestingKeyTellsTheTrailAndSaysMarked()
+    public void TheInterestingKeyTellsTheTrailAndSaysNothingWasRecorded()
     {
         var told = 0;
         var said = new RecordingAnnouncer();
@@ -209,7 +209,8 @@ public sealed class MarkKeyTests
         Assert.Equal([W], passed);
         Assert.Empty(report.Marks);
         Assert.Equal([Cue.Mark, Cue.Mark], cues.Played);
-        Assert.Equal(["Marked", "Marked"], said.Said.Select(line => line.Text));
+        Assert.Equal(
+            ["Marked as interesting, no recording", "Marked as interesting, no recording"], said.Said.Select(line => line.Text));
     }
 
     [Fact]

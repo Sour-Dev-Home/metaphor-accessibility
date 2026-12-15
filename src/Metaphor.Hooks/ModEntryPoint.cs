@@ -132,8 +132,8 @@ public sealed class ModEntryPoint : IMod
             // mark, scrubbed as it is; nothing is kept or attached with dev mode off.
             var recorder = DevModeLogs.Recorder(devMode, name => File.Exists(Path.Combine(folder, name)), clock);
             recorder.Note(RecordKind.Header, "mod", ModBuild.Revision.CommitSha);
-            RecordingSaver.Attach(report, recorder, folder, scrubber, log.For(LogArea.Recording));
             var (announcer, switching) = StartSpeech(folder, devMode, clock, log, recorder);
+            RecordingSaver.Attach(report, recorder, folder, scrubber, log.For(LogArea.Recording), announcer);
             var messageLog = DevModeLogs.OpenMessageLog(devMode, folder, clock);
             // The settings report only a file they can't use, so each of their lines is an error.
             // A by-ear session turns every testing feature on (#783); dev mode only, so a player's install never reads
