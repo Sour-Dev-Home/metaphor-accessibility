@@ -24,6 +24,12 @@ public sealed record ChoiceRequested(int Kind, string? PromptLabel, string? Choi
 /// The scripts' choices also arrive, just before, as a <see cref="ChoiceRequested"/>.</summary>
 public sealed record SelectRequested(int Kind, string? PromptLabel, string? ChoiceLabel);
 
+/// <summary>A choice the game's scripts opened by number (#1952, <c>MsgRequestSelectID</c>): the request's kind, the
+/// number of the file holding it, read as a <see cref="MessageFileCompiled.Id"/> ([NEEDS VERIFICATION]), and the
+/// positions of its prompt and of the message holding its options in that file
+/// (docs/raw-sources/select-by-id-route-2026-12-11.md).</summary>
+public sealed record ChoiceRequestedById(int Kind, int File, int Prompt, int Choice);
+
 /// <summary>A message the game fetched by its serial number (#247): the serial and the first dword of the flags it was
 /// asked with, which pick a style, not a message (docs/findings/message-serials-from-file-positions.md). A value, so a
 /// lookup the game makes many times a frame allocates nothing. For a battle enemy's name fetched with flags 8, also the
@@ -71,6 +77,12 @@ public interface ISelectRequestObserver
     void Observe(SelectRequested window);
 }
 
+/// <summary>Told of each choice the game opens by number.</summary>
+public interface IChoiceByIdObserver
+{
+    void Observe(ChoiceRequestedById choice);
+}
+
 /// <summary>Hands each message event a hook decoded to its observers (#86), so one hook per game function serves
 /// them all. Observers hear each event in the order they were added, and one that throws never stops the rest. Add
 /// observers before the hooks go live; telling them is safe from any game thread.</summary>
@@ -82,6 +94,7 @@ public sealed class MessageEvents
     private IChoiceRequestObserver[] choiceObservers = [];
     private ILineShownObserver[] shownObservers = [];
     private ISelectRequestObserver[] selectObservers = [];
+    private IChoiceByIdObserver[] choiceByIdObservers = [];
     private ISerialResolveObserver[] serialObservers = [];
 
     /// <summary>Adds an observer of messages fetched by serial, after those already added.</summary>
@@ -186,6 +199,16 @@ public sealed class MessageEvents
         }
     }
 
+    /// <summary>Adds an observer of choices opened by number, after those already added.</summary>
+    public void ObserveChoicesById(IChoiceByIdObserver observer)
+    {
+        ArgumentNullException.ThrowIfNull(observer);
+        lock (gate)
+        {
+            choiceByIdObservers = [.. choiceByIdObservers, observer];
+        }
+    }
+
     /// <summary>Tells every file observer that the game compiled <paramref name="file"/>.</summary>
     public void Compiled(MessageFileCompiled file) => TellEach(Volatile.Read(ref fileObservers), observer => observer.Observe(file));
 
@@ -202,6 +225,10 @@ public sealed class MessageEvents
     /// <summary>Tells every select observer that the game opened <paramref name="window"/>.</summary>
     public void SelectOpened(SelectRequested window) =>
         TellEach(Volatile.Read(ref selectObservers), observer => observer.Observe(window));
+
+    /// <summary>Tells every observer of choices by number that the game opened <paramref name="choice"/>.</summary>
+    public void ChoiceOpenedById(ChoiceRequestedById choice) =>
+        TellEach(Volatile.Read(ref choiceByIdObservers), observer => observer.Observe(choice));
 
     [SuppressMessage("Design", "CA1031", Justification = "One observer's failure must not keep the event from the others, or reach the game.")]
     private static void TellEach<T>(T[] observers, Action<T> tell)

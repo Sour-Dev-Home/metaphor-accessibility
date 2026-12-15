@@ -41,7 +41,7 @@ is [the finding](../../findings/choice-catalogue.md).
 - OtherWindow: 0 choices.
 - Named by a script at a call: 801; put up by an event timeline: 936; held as a script constant only: 165.
 - Sessions counted: 28; 33 choices seen in one or more.
-- Calls that ask for a choice by number (`MsgRequestSelectID`), which name no choice and reach neither hook: 4.
+- Calls that ask for a choice by number (`MsgRequestSelectID`), which name no choice, so no choice above counts them: 4, in `COMMON/field/source/script/npc/npc_0001_002_TOBAKU_01.cnut`: Voiced.
 - Event choice commands whose choice line has no message in its scene's file: 8.
 
 ## Unvoiced

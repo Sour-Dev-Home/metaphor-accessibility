@@ -304,8 +304,11 @@ public static class ModComposition
             events.ObserveLines(log);
             events.ObserveChoices(log);
             events.ObserveSelects(log);
+            events.ObserveChoicesById(log);
             cursors.Observe(log);
         }
+        // A choice the scripts open by number goes on as one opened by label (#1952), after the log's record of it.
+        events.ObserveChoicesById(new ChoicesById(filesById, events));
         return new()
         {
             Events = events,

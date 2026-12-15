@@ -79,6 +79,18 @@ public sealed partial class ChoiceRoutes
     public bool Speaks(ChoiceRoute route) => Of(route) is ({ } feature, var screen) && classes.Contains(feature)
         && (screen is null || screens.Of(screen).Status == ScreenStatus.Voiced);
 
+    /// <summary>The feature that passes a choice the scripts ask for by number (<c>MsgRequestSelectID</c>) on as one
+    /// asked for by label (#1952), so <see cref="ChoiceRoute.ScriptSelect"/>'s feature speaks it.</summary>
+    public const string ByNumberFeature = "ChoicesById";
+
+    /// <summary>The status of <paramref name="calls"/> calls that ask for a choice by number: voiced when the mod
+    /// declares <see cref="ByNumberFeature"/> and speaks <see cref="ChoiceRoute.ScriptSelect"/>, unknown with none.
+    /// </summary>
+    public ChoiceStatus ByNumberStatus(int calls) =>
+        calls == 0 ? ChoiceStatus.Unknown
+            : classes.Contains(ByNumberFeature) && Speaks(ChoiceRoute.ScriptSelect) ? ChoiceStatus.Voiced
+            : ChoiceStatus.Unvoiced;
+
     /// <summary>The status of a choice that takes <paramref name="routes"/>.</summary>
     public ChoiceStatus Status(IEnumerable<ChoiceRoute> routes)
     {

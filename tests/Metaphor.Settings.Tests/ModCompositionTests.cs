@@ -208,6 +208,34 @@ public sealed class ModCompositionTests
         Assert.Contains(announcer.Said, said => said.Text.Contains("The gate is open.", StringComparison.Ordinal));
     }
 
+    // #1952: a choice the scripts ask for by number is looked up in the file compiled under its id, and spoken as the
+    // choices asked for by label are.
+    [Fact]
+    public void AChoiceTheHooksReportByNumberSpeaksItsPrompt()
+    {
+        var announcer = new RecordingAnnouncer();
+        var composed = Compose(announcer);
+
+        composed.Events.Compiled(new MessageFileCompiled("message/field/a.msg", 57, """
+            @MES_a_000
+            {
+            <NS>Ada<NE>
+            Which one will it be?
+            <WAIT>
+            }
+
+            @MES_a_001 SEL 0
+            {
+            Left
+            Right
+            <WAIT>
+            }
+            """));
+        composed.Events.ChoiceOpenedById(new ChoiceRequestedById(0, 57, 0, 1));
+
+        Assert.Contains(announcer.Said, said => said.Text.Contains("Which one will it be?", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void ANewConditionIsNamedFromTheGamesConditionFile()
     {

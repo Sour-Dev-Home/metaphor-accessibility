@@ -157,6 +157,30 @@ internal sealed class DialogueChoiceHook : IGameHook, IObserves6
             (int)kind, ModuleMemoryReader.ReadAnsiString(promptLabel), ModuleMemoryReader.ReadAnsiString(choiceLabel)));
 }
 
+/// <summary>Reports each choice the scripts open by number (#1952): the function <c>MsgRequestSelectID</c> and its
+/// three siblings call, which opens the select window without <see cref="DialogueChoiceHook"/>'s function or
+/// <see cref="SelectWindowHook"/>'s. Its six arguments (the kind, a message file's number, then the prompt's and the
+/// choice's positions in that file, each 32 bits, then two more the scripts' call passes as -1 and 0; that the number is
+/// a compile id is [NEEDS VERIFICATION]) and the name (ours) are in
+/// docs/raw-sources/select-by-id-route-2026-12-11.md. All six are passed on, as the stack-passed fifth and sixth must
+/// be; only the first four's low 32 bits are read, and nothing is dereferenced.</summary>
+[GameHook(GameBuilds.Steam18330018)]
+internal sealed class DialogueChoiceByIdHook : IGameHook, IObserves6
+{
+    private readonly MessageEvents events;
+
+    public DialogueChoiceByIdHook(HookServices services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        events = services.Messages;
+    }
+
+    public string SignatureName => "MsgRequestSelectById";
+
+    public void Observe(nint kind, nint file, nint prompt, nint choice, nint fifth, nint sixth) =>
+        events.ChoiceOpenedById(new ChoiceRequestedById((int)kind, (int)file, (int)prompt, (int)choice));
+}
+
 /// <summary>Reports each select window any game code opens (#569): the function <see cref="DialogueChoiceHook"/>'s
 /// calls, which the name entry and the difficulty list also call themselves. Its arguments (the kind, then the prompt's
 /// and the choice's labels as C strings) and the name (ours) are in docs/raw-sources/yes-no-dialog-text-2026-11-20.md.
