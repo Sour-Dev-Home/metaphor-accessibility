@@ -43,7 +43,7 @@ public sealed class RecordingPrivacyTests : IDisposable
         var report = new ReportLog(text, () => 0, []);
         var recorder = DevModeLogs.Recorder(DevMode.Off, _ => true, () => 0);
 
-        var saver = RecordingSaver.Attach(report, recorder, folder, LogScrubber.None(), _ => { });
+        var saver = RecordingSaver.Attach(report, recorder, folder, LogScrubber.None(), _ => { }, new SilentAnnouncer());
         report.Mark(1);
 
         Assert.Null(saver);
@@ -77,7 +77,7 @@ public sealed class RecordingPrivacyTests : IDisposable
         var scrubber = new LogScrubber([]);
         scrubber.AddName("Avelyn");
         var lines = new List<string>();
-        var saver = new RecordingSaver(recorder, folder, scrubber, lines.Add);
+        var saver = new RecordingSaver(recorder, folder, scrubber, lines.Add, new SilentAnnouncer());
         new RecordedAnnouncer(new SilentAnnouncer(), recorder).Announce(new Announcement("Avelyn joined.", false));
 
         await saver.SaveLater(3);

@@ -14,6 +14,7 @@ $Repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $MessageLogFileName = 'message-log.txt' # Metaphor.Core.MessageLog.FileName
 $TranscriptFileName = 'transcript.txt' # Metaphor.Core.Announcements.TranscriptAnnouncer.FileName
 $ReportLogFileName = 'report-log.txt' # Metaphor.Core.ReportLog.FileName
+$TrailFileName = 'trail.txt' # Metaphor.Features.Field.FieldTrail.FileName
 $RecordingPrefix = 'recording-mark-' # Metaphor.Core.Recording.RecordingFile's names, recording-mark-<n>.mrec
 $ScanFileName ='signature-scan.json' # Metaphor.Core.SignatureScan
 $ProbesFileName = 'signature-probes.json' # Metaphor.Core.SignatureScan.ProbesFileName
@@ -206,10 +207,29 @@ function Find-SessionPaths {
     $paths
 }
 
-# The opt-in names the mod reads: each opt-in-<name>.txt that the project's sources name (HookLoader's OptInFile and
-# LiveInspector.OptInFile).
+# PROJECT's folder and those of the projects it references, and they in turn, each once (#1975).
+function Get-ProjectFolder([string] $Project) {
+    $found = [Collections.Generic.List[string]]::new()
+    $next = [Collections.Generic.Queue[string]]::new()
+    $next.Enqueue([IO.Path]::GetFullPath($Project))
+    while ($next.Count) {
+        $folder = $next.Dequeue()
+        if ($found -contains $folder -or -not (Test-Path -LiteralPath $folder -PathType Container)) { continue }
+        $found.Add($folder)
+        Get-ChildItem -LiteralPath $folder -Filter *.csproj -File |
+            Select-String -Pattern '<ProjectReference\s+Include="([^"$]+)"' -AllMatches |
+            ForEach-Object { $_.Matches } |
+            ForEach-Object { $next.Enqueue([IO.Path]::GetFullPath((Split-Path (Join-Path $folder $_.Groups[1].Value)))) }
+    }
+    $found
+}
+
+# The opt-in names the mod reads: each opt-in-<name>.txt named in the sources of the project or of one it references
+# (HookLoader's OptInFile in Metaphor.Hooks; InspectorSwitch and DevModeLogs in Metaphor.Core).
 function Get-OptInName([string] $Project) {
-    $sources = Get-ChildItem -LiteralPath $Project -Filter *.cs -Recurse -File -ErrorAction SilentlyContinue |
+    $folders = Get-ProjectFolder $Project
+    if (-not $folders) { return }
+    $sources = Get-ChildItem -LiteralPath $folders -Filter *.cs -Recurse -File -ErrorAction SilentlyContinue |
         Where-Object FullName -NotMatch '[\\/](bin|obj)[\\/]'
     @($sources | Select-String -Pattern '"opt-in-([a-z0-9][a-z0-9-]*)\.txt"' -AllMatches |
             ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
@@ -480,12 +500,12 @@ function Copy-SharedFile([string] $Path, [string] $Target) {
     finally { $source.Dispose() }
 }
 
-# Copies a run's logs from the mod's folder into $Target, made if missing: the message log, transcript and report log,
-# and each F8 recording beside the report log (recording-mark-<n>.mrec, #1872, ADR 0035). The target is checked to be
-# outside any repository (Resolve-SaveFolder), so raw recordings never reach git. Returns the names saved.
+# Copies a run's logs from the mod's folder into $Target, made if missing: the message log, transcript, report log and
+# trail, and each F8 recording beside the report log (recording-mark-<n>.mrec, #1872, ADR 0035). The target is checked
+# to be outside any repository (Resolve-SaveFolder), so raw recordings never reach git. Returns the names saved.
 function Save-SessionLogs([string] $ModFolder, [string] $Target) {
     New-Item -ItemType Directory -Force $Target | Out-Null
-    foreach ($file in $MessageLogFileName, $TranscriptFileName, $ReportLogFileName) {
+    foreach ($file in $MessageLogFileName, $TranscriptFileName, $ReportLogFileName, $TrailFileName) {
         $source = Join-Path $ModFolder $file
         if (Test-Path -LiteralPath $source) { Copy-SharedFile $source (Join-Path $Target $file); $file }
         else { Write-Line "no $file in $ModFolder" }

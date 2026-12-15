@@ -132,7 +132,9 @@ public static class MessageLogRows
         return text.Length == 0 ? null : new MessageLogRow(string.IsNullOrEmpty(speaker) ? null : speaker, text, isChoice);
     }
 
-    private static bool IsLeftOut(Rune rune) => Rune.GetUnicodeCategory(rune) is
+    /// <summary>Whether <paramref name="rune"/> is no text to say or record: a control, a format character or a
+    /// private-use glyph, such as a button icon.</summary>
+    internal static bool IsLeftOut(Rune rune) => Rune.GetUnicodeCategory(rune) is
         System.Globalization.UnicodeCategory.Control or System.Globalization.UnicodeCategory.PrivateUse or
         System.Globalization.UnicodeCategory.Format or System.Globalization.UnicodeCategory.Surrogate;
 }

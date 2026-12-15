@@ -96,8 +96,9 @@ public sealed class MarkKey : IInputControls
     /// checked on #1586 (2026-12-04).</summary>
     public const int DefaultInterestingKey = 0x76;
 
-    /// <summary>What the interesting mark says.</summary>
-    public const string InterestingText = "Marked";
+    /// <summary>What the interesting mark says: that it saved no recording, so a player who meant F8, the key beside it
+    /// with the same cue, hears the slip while the recorder still holds the moment (#1975).</summary>
+    public const string InterestingText = "Marked as interesting, no recording";
 
     /// <summary>Dev mode only (#1586): told each press of <c>keys.report.interestingKey</c>
     /// (<see cref="DefaultInterestingKey"/>), which then also plays the mark cue and says <see cref="InterestingText"/>

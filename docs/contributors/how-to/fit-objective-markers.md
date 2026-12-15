@@ -183,7 +183,7 @@ Playthrough events (#1586) are lines of their own, with details in a `data` obje
 | `enemies` | a battle's first enemy list | `count`; `rows`: each `Enemy.TBL` row, `?` unread |
 | `results` | the results screen | `exp`, `archetypeExp`, `money`, `mag`, `items` |
 | `talk` | a speaker's line, once a minute each | the speaker; a typed name is `<name>` |
-| `f7` | F7, the "interesting" mark: a secret or side path; says "Marked" | |
+| `f7` | F7, the "interesting" mark: a secret or side path; says "Marked as interesting, no recording", as only F8 saves one | |
 | `f8` | F8's problem mark | its number |
 | `place` | the travel map's pin moves onto a place (#1593) | `region`, `place`: the place's region and point id |
 
