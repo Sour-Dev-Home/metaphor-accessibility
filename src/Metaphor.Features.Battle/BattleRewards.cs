@@ -9,21 +9,17 @@ namespace Metaphor.Features.Battle;
 
 /// <summary>Says a won battle's money and MAG (#166): "Gained 30 MAG and 240 money" (the money held was dropped, #1092).
 /// The idea of saying the results is Unseen Desire's (0.1.9 release notes, docs/raw-sources/unseen-desire-0.1.9-2026-11-28.md,
-/// "Battle results"; GPL-3.0 per its docs, idea only, no code read; #921). The purse is read as
-/// "Victory" plays (#1450) and watched after it; what rose is said, queued, once both have held for
-/// <see cref="SettleMilliseconds"/>. The results screen's numbers aren't drawn through anything the mod reads (the
-/// 2026-11-23 review on #166), so the purse stands in for them. With <see cref="ExpOn"/> the purse's line also says the
-/// party units' rise in EXP and archetype EXP (<see cref="Party"/>, #1092), which rises as the purse does. With it too,
-/// an EXP read as "Victory" plays (<see cref="AwardedExp"/>, none located yet) would make a results line, said
-/// <see cref="ResultsDelayMilliseconds"/> after "Victory" (#1092), since the purse rises only as the results close, 43 s
-/// later in the 2026-11-24 session (#921) and 79 s in the 2026-11-30 one; spoils aren't read yet. What queues
-/// <see cref="Behind"/> it waits for it, and it stays <see cref="OnScreen"/> for the repeat key until the purse rises.
+/// "Battle results"; GPL-3.0 per its docs, idea only, no code read; #921). The purse is read as "Victory" plays (#1450)
+/// and watched after it (<see cref="PurseWatch"/>), since it rises only as the results close, 43 s later in the
+/// 2026-11-24 session (#921) and 79 s in the 2026-11-30 one; with <see cref="ExpOn"/> its line also says the party
+/// units' rise in EXP and archetype EXP (<see cref="Party"/>, #1092). What queues <see cref="Behind"/> the results line
+/// waits for it, and it stays <see cref="OnScreen"/> for the repeat key until the purse rises.
 /// Takes each input read only as a clock, at most once every <see cref="ReadEveryMilliseconds"/> for the purse, and
 /// only for <see cref="WaitMilliseconds"/> after a win. Every read reaches the game unchanged. With
 /// <see cref="ScreenOn"/>, the results screen's own numbers (<see cref="Opened"/>, #1092) make the line instead, said
 /// while the screen is up, and the purse's rise then says nothing; the purse's line stays the fallback when the screen
-/// isn't heard. The line's words are <see cref="ResultsLine"/>'s, the purse's watch <see cref="PurseWatch"/>'s and the
-/// once-per-screen guard <see cref="ResultsScreenGuard"/>'s.
+/// isn't heard. The line's words are <see cref="ResultsLine"/>'s, the waiting line <see cref="PendingResults"/>'s and
+/// the once-per-screen guard <see cref="ResultsScreenGuard"/>'s.
 /// Safe to call from several threads.</summary>
 /// <remarks>Build 548ddc95… (Steam build 18330018): money and MAG are the game data block's <c>int</c>s at
 /// <c>+0x22c58</c> and <c>+0x233fc</c> (docs/findings/money-follower-rank-and-shop-static.md,
@@ -56,18 +52,11 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     /// limit is <c>[NEEDS VERIFICATION]</c>.</summary>
     public const long HoldMilliseconds = 2_000;
 
-    /// <summary>How long a results screen heard with no "Victory" waits for one before its line is said alone. In the
-    /// 2026-12-04c by-ear session (Debug, main 500e91b0, game build 548ddc95…, Steam 18330018; log outside git) chapter
-    /// 1's four story fights filled the screen (<c>afterVictory=False</c>) and played no "Victory", so the line waited
-    /// for one and was never said. In the one logged fight with both (2026-12-04), "Victory" came 1.8 s before the
-    /// screen; one heard before it is unlogged, so this wait is <c>[NEEDS VERIFICATION]</c> by ear.</summary>
-    public const long ScreenAloneMilliseconds = 3_000;
+    /// <summary>How long a results screen waits for a "Victory" before its line is said alone.</summary>
+    public const long ScreenAloneMilliseconds = ResultsScreenGuard.AloneMilliseconds;
 
-    /// <summary>How long after a screen's line is taken, or the screen last filled, a fill of the same numbers or a
-    /// "Victory" counts as that screen's again (#1764). A start wipe was the only other end to it, and the 2026-12-08
-    /// by-ear session (Debug, main b8daf254, game build 548ddc95…; log outside git) had two fights with none, whose
-    /// results went unsaid. No screen filled twice is logged, so this length is <c>[NEEDS VERIFICATION]</c>.</summary>
-    public const long SameScreenMilliseconds = 10_000;
+    /// <summary>How long a fill of the same numbers counts as the same screen again.</summary>
+    public const long SameScreenMilliseconds = ResultsScreenGuard.SameMilliseconds;
 
     private readonly IBattlePurse purse;
     private readonly IAnnouncer announcer;
@@ -75,16 +64,11 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
     private readonly Lock gate = new();
     private readonly HeldLines held;
     private readonly PurseWatch watch;
-    private string? pending;
-    private long pendingAt;
-    private bool purseCloses;
-    private string? shown;
-    private long shownUntil;
+    private readonly PendingResults pending = new();
     private long? victoryAt;
     // #1385: a win's results lines are one set, so none replaces another while they wait.
     private SpeechSet results = new("results");
     private readonly ResultsScreenGuard screen = new();
-    private IReadOnlyList<BattleSpoil> pendingSpoils = [];
 
     /// <summary>Rewards read from <paramref name="purse"/> and said through <paramref name="announcer"/>, timed by
     /// <paramref name="time"/>.</summary>
@@ -112,7 +96,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
             var now = Now();
             lock (gate)
             {
-                return now <= shownUntil ? shown : null;
+                return pending.OnScreen(now);
             }
         }
     }
@@ -127,7 +111,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
 
     // Under the gate: the results line waits, or the purse is rising and its line is about to be said (#1092: a
     // rank-up line came 34 ms before it on 2026-12-01).
-    private bool Holds() => pending is not null || screen.Line is not null && On() || watch.Rising ||
+    private bool Holds() => pending.Waiting || screen.Line is not null && On() || watch.Rising ||
         watch.ExpRoseAt is { } rose && (held.Count > 0 || Now() - rose <= HoldMilliseconds);
 
     /// <summary>A start wipe stops any watch; "Victory" takes the purse and starts the watch; another ending stops it.
@@ -140,11 +124,9 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
             lock (gate)
             {
                 watch.Start();
-                pending = null;
-                shown = null;
+                pending.Clear();
                 victoryAt = null;
                 screen.Reset();
-                pendingSpoils = [];
                 held.Clear();
             }
         }
@@ -169,14 +151,12 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
                 // A results screen heard before "Victory" played is said after it, as one heard after is; one already
                 // said alone is not said again.
                 // A screen waiting to be said alone is not said yet, whatever was said before it.
-                pending = won ? screen.Line ?? (screen.Said(now) ? null : line) : null;
-                pendingSpoils = won && screen.Line is not null ? screen.Spoils : [];
+                pending.Ended(
+                    won ? screen.Line ?? (screen.Said(now) ? null : line) : null,
+                    won && screen.Line is not null ? screen.Spoils : [],
+                    now,
+                    watched);
                 screen.Victory(now, won);
-                pendingAt = now + ResultsDelayMilliseconds;
-                // Only a watched purse takes the line off the screen again, so only then is it offered.
-                purseCloses = watched;
-                shown = null;
-                shownUntil = now + WaitMilliseconds;
                 held.Clear();
             }
             if (won && purseNow is { } taken)
@@ -244,9 +224,7 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
                 }
                 else if (victoryAt is { } victory)
                 {
-                    pending = line ?? string.Empty;
-                    pendingSpoils = items;
-                    pendingAt = Math.Max(named, victory + ResultsDelayMilliseconds);
+                    pending.Wait(line ?? string.Empty, items, Math.Max(named, victory + ResultsDelayMilliseconds));
                     victoryAt = null;
                     screen.Take(now);
                 }
@@ -303,67 +281,13 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
         SpeechSet set;
         lock (gate)
         {
-            var alone = screen.Line is not null && victoryAt is null && now >= screen.AloneAt;
-            if (alone && screen.Line is { } aloneLine)
-            {
-                // No "Victory" came for the screen (a story fight): its line is said now, once this battle.
-                results = new SpeechSet("results") { Kept = true };
-                pending = aloneLine;
-                pendingSpoils = screen.Spoils;
-                pendingAt = now;
-                screen.Drop();
-                purseCloses = false;
-                screen.Take(now);
-            }
+            logged = TakeResults(now, due);
             set = results;
-            if (pending is { } numbers && now >= pendingAt)
-            {
-                var names = pendingSpoils.Count > 0 ? Spoils?.Names() ?? [] : [];
-                var spoils = Spoils is { } naming ? naming.Says(pendingSpoils) : SpoilNames.Says(pendingSpoils, []);
-                var line = ResultsLine.WithSpoils(numbers, spoils);
-                if (line.Length > 0)
-                {
-                    due.Add((announcer, Result(line, set)));
-                }
-                held.MoveTo(due);
-                pending = null;
-                // Lines sent behind while these are said still wait for them; see HeldLines.Release.
-                held.Releasing = due.Count > 0;
-                shown = purseCloses && line.Length > 0 ? line : null;
-                var when = alone
-                    ? "with no Victory"
-                    : string.Create(CultureInfo.InvariantCulture,
-                        $"after {now - (pendingAt - ResultsDelayMilliseconds)} ms");
-                logged = string.Create(CultureInfo.InvariantCulture,
-                    $"results line said {when} spoils={pendingSpoils.Count} names={string.Join('|', names)}");
-                pendingSpoils = [];
-            }
             if (logged is null)
             {
-                bool moved;
-                (said, logged, moved) = watch.Watch(now, screen.Heard);
-                if (moved)
-                {
-                    // The purse rises as the results close, so the results line leaves the screen.
-                    shown = null;
-                }
-                if (logged is not null)
-                {
-                    screen.Heard = false;
-                }
-                if (said is not null && pending is null)
-                {
-                    // Lines sent behind meanwhile wait until the purse line has been said; see HeldLines.Release.
-                    held.Releasing = true;
-                }
-                else if (logged is not null && pending is null && held.Count > 0)
-                {
-                    // The settled purse said nothing (a net loss, say): what waited is not left stuck.
-                    held.MoveTo(due);
-                    held.Releasing = true;
-                }
+                (said, logged) = WatchPurse(now, due);
             }
-            if (watch.ExpRoseAt is { } rose && now - rose > HoldMilliseconds && pending is null && !held.Releasing &&
+            if (watch.ExpRoseAt is { } rose && now - rose > HoldMilliseconds && !pending.Waiting && !held.Releasing &&
                 !watch.Rising)
             {
                 // No results line came within the limit, so what waited is said.
@@ -385,14 +309,14 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
         {
             try
             {
-                announcer.Announce(Result(said, set));
+                announcer.Announce(ResultsLine.Queued(said, set));
             }
             finally
             {
                 bool waiting;
                 lock (gate)
                 {
-                    waiting = held.Releasing && pending is null;
+                    waiting = held.Releasing && !pending.Waiting;
                 }
                 if (waiting)
                 {
@@ -402,9 +326,61 @@ public sealed class BattleRewards : ILayoutAnimationObserver, IInputControls, IB
         }
     }
 
-    // A results line: a battle event of the win's set that never goes stale (#1326, #1385).
-    private static Announcement Result(string text, SpeechSet set) =>
-        new(text, Interrupt: false) { Kind = SpeechKind.BattleEvent, Lasting = true, Set = set };
+    // Under the gate: moves the results line, once due, and what waited behind it to due; returns what it logs, or null
+    // while none is due.
+    private string? TakeResults(long now, List<(IAnnouncer Through, Announcement Line)> due)
+    {
+        var alone = screen.Line is not null && victoryAt is null && now >= screen.AloneAt;
+        if (alone && screen.Line is { } aloneLine)
+        {
+            // No "Victory" came for the screen (a story fight): its line is said now, once this battle.
+            results = new SpeechSet("results") { Kept = true };
+            pending.Alone(aloneLine, screen.Spoils, now);
+            screen.Drop();
+            screen.Take(now);
+        }
+        if (pending.Take(now, alone, Spoils) is not { } taken)
+        {
+            return null;
+        }
+        if (taken.Line.Length > 0)
+        {
+            due.Add((announcer, ResultsLine.Queued(taken.Line, results)));
+        }
+        held.MoveTo(due);
+        // Lines sent behind while these are said still wait for them; see HeldLines.Release.
+        held.Releasing = due.Count > 0;
+        return taken.Logged;
+    }
+
+    // Under the gate: what the purse's settled rise says and logs; with nothing to say, what waited behind it moves to
+    // due.
+    private (string? Said, string? Logged) WatchPurse(
+        long now, List<(IAnnouncer Through, Announcement Line)> due)
+    {
+        var (said, logged, moved) = watch.Watch(now, screen.Heard);
+        if (moved)
+        {
+            // The purse rises as the results close, so the results line leaves the screen.
+            pending.LeaveScreen();
+        }
+        if (logged is not null)
+        {
+            screen.Heard = false;
+        }
+        if (said is not null && !pending.Waiting)
+        {
+            // Lines sent behind meanwhile wait until the purse line has been said; see HeldLines.Release.
+            held.Releasing = true;
+        }
+        else if (logged is not null && !pending.Waiting && held.Count > 0)
+        {
+            // The settled purse said nothing (a net loss, say): what waited is not left stuck.
+            held.MoveTo(due);
+            held.Releasing = true;
+        }
+        return (said, logged);
+    }
 
     private (int Money, int Mag)? Read() =>
         purse.Money() is { } money && purse.Mag() is { } mag ? (money, mag) : null;
