@@ -153,8 +153,11 @@ public sealed class NavRoutePlanner : IRoutePlanner
         }
         var searched = 0;
         var (from, goal, path) = Search(graph, first, goals, ref searched);
-        // A start on an island the mesh left (#1580: the f_0150_001 cliff) tries the nearby cells of other areas.
-        foreach (var other in path is null ? NavGaps.OtherStarts(graph, start, vertical, first) : [])
+        // A start on an island the mesh left (#1580: the f_0150_001 cliff) tries the nearby cells of other areas. Not as
+        // far when avoiding a spot: the cells left out round it would be jumped over, through the spot itself.
+        var reach = avoid is null ? NavGaps.BridgeCells : StartRadiusCells;
+        var others = path is null ? NavGaps.OtherStarts(graph, start, vertical, first, reach).ToList() : [];
+        foreach (var other in ByBestGoal(graph, others, goals))
         {
             if (Search(graph, other, goals, ref searched) is { Path: not null } found)
             {
@@ -173,14 +176,14 @@ public sealed class NavRoutePlanner : IRoutePlanner
         {
             // Stairs the cells leave out (#652: the f_0150_002 fort's yard and upper floor): the mesh's crossable gaps
             // join the areas. The bridge below stays the last resort (finding's "What guidance should use instead"). One
-            // try an area: another goal in it takes the same chain of gaps.
+            // try an area: another goal in it takes the same chain of gaps. A start on an island tries its others too.
             var areas = AreaLabels.For(graph);
-            var tried = new HashSet<int>();
-            foreach (var candidate in goals)
+            var tried = new HashSet<(NavCell Start, int Area)>();
+            foreach (var (begin, candidate) in goals.SelectMany(_ => others.Prepend(first), (candidate, begin) => (begin, candidate)))
             {
-                if (tried.Add(areas.Of(candidate)) && NavAreas.Route(graph, first, candidate, decoded, vertical, ref searched) is { } legs)
+                if (tried.Add((begin, areas.Of(candidate))) && NavAreas.Route(graph, begin, candidate, decoded, vertical, ref searched) is { } legs)
                 {
-                    (from, goal) = (first, candidate);
+                    (from, goal) = (begin, candidate);
                     cut = Join(graph, legs);
                     path = [.. legs.SelectMany(leg => leg)];
                     bridged = Text($" gaps={string.Join(";", legs.Skip(1).Select(leg => Cell(graph, leg[0])))}");
@@ -231,7 +234,8 @@ public sealed class NavRoutePlanner : IRoutePlanner
             edgeMemo = null;
             return RoutePlan.Failed(RouteOutcome.NoPath, cells + " path=none");
         }
-        var corners = cut.Select(graph.Centre).ToList();
+        // Off an island the way starts at the other area's cell: without it the beacon would aim across the hole between.
+        var corners = (from == first ? cut : cut.Prepend(from)).Select(graph.Centre).ToList();
         if (corners.Count == 0)
         {
             corners.Add(target);
@@ -282,6 +286,15 @@ public sealed class NavRoutePlanner : IRoutePlanner
             corners.AddRange(PathFinder.Corners(graph, legs[i]));
         }
         return corners;
+    }
+
+    // Starts with a goal in their area, the best goal's area first: a nearer area across a wall from the target may hold
+    // only a fallback goal.
+    private static IEnumerable<NavCell> ByBestGoal(WalkGraph graph, List<NavCell> starts, List<NavCell> goals)
+    {
+        var areas = AreaLabels.For(graph);
+        return starts.Select(start => (Start: start, Goal: goals.FindIndex(goal => areas.Of(goal) == areas.Of(start))))
+            .Where(s => s.Goal >= 0).OrderBy(s => s.Goal).Select(s => s.Start);
     }
 
     // The first of goals with a path from start, as before (#918): the last tried and no path when none has one. A goal
