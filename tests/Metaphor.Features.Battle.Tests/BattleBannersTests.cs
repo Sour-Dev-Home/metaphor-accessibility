@@ -95,6 +95,22 @@ public sealed class BattleBannersTests
         Assert.Equal(1, told);
     }
 
+    // #1971: a stat banner taken to be said with who it landed on is still the action's line.
+    [Fact]
+    public void ABannerTakenAsAStatChangeIsNotSaidButCountsAsTheActionsLine()
+    {
+        var told = 0;
+        var heard = new BattleBanners(files, announcer, new TextCleaner(TextCleanerRules.None), () => now)
+        {
+            SituationSaid = () => told++,
+            StatChange = (_, _) => true,
+        };
+
+        Assert.Null(heard.Shown(Situation, 0));
+        Assert.Empty(announcer.Said);
+        Assert.Equal(1, told);
+    }
+
     [Fact]
     public void AMoveBannersSkillAndASituationsSubjectSerialAreHeardEvenWithNamesOff()
     {

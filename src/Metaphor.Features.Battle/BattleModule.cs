@@ -96,6 +96,8 @@ public sealed class BattleModule : IFeatureModule
         // #164, testing: a buff or ailment wearing off, who and what from the unit records, in place of its banner; it
         // hears the hits so a hit's own loss isn't taken for one.
         WearOffLines? wearOffs = null;
+        // #1971, testing: who a boost or drop landed on, the same way; it hears the hits to wait for an action's last.
+        StatChangeLines? statChanges = null;
         // The enemies stunned as a battle starts (#772, #626), testing, from the same list; and a condition a hit gives
         // (#164), testing, labelled as the hit lines label it.
         if (units is not null)
@@ -107,6 +109,12 @@ public sealed class BattleModule : IFeatureModule
                 Name = new ConditionNames(context.FilePositions).Name,
             };
             context.AddControls(settings.Input(BattleFeature.BattleWearOffs, wearOffs));
+            statChanges = new StatChangeLines(context.BattleParty, units, hitLines, context.BattleScene,
+                context.Output(BattleFeature.BattleStatChanges).Reader, context.Time)
+            {
+                On = () => settings.Current.IsOn(BattleFeature.BattleStatChanges),
+            };
+            context.AddControls(settings.Input(BattleFeature.BattleStatChanges, statChanges));
             var startStun = new BattleStartStun(
                 units, context.Output(BattleFeature.BattleStartStun).Reader, context.Clock);
             var conditions = new NewConditions(
@@ -120,7 +128,7 @@ public sealed class BattleModule : IFeatureModule
             context.Layouts.Observe(startStun);
             context.Provide<IBattleEnemyObserver>(new BattleEnemyFanOut(EnemyObservers(hitLines, startStun, conditions)));
             // The hit lines hear each hit first, so a new battle's number is in place when the others hear it.
-            context.Provide<IBattleHitObserver>(new BattleHitFanOut(hitLines, affinities, conditions, wearOffs));
+            context.Provide<IBattleHitObserver>(new BattleHitFanOut(hitLines, affinities, conditions, wearOffs, statChanges));
         }
         else
         {
@@ -163,7 +171,12 @@ public sealed class BattleModule : IFeatureModule
                     : null,
             NamesOn = () => settings.Current.IsOn(BattleFeature.BattleBannerNames),
             // #1385: each action's hits are one hit set, so a new action's replace the last one's still waiting.
-            ActionStarted = hitLines.ActionStarted,
+            ActionStarted = () =>
+            {
+                // The last action's line, then who its boosts landed on.
+                hitLines.ActionStarted();
+                statChanges?.ActionStarted();
+            },
             // #1449: an action that hits no number after a situation line ("…is powering up!") leaves its name unsaid.
             SituationSaid = () => hitLines.Actions.BannerSaid(settings.Current.IsOn(BattleFeature.BattleBanners)),
             Moved = skill =>
@@ -178,6 +191,7 @@ public sealed class BattleModule : IFeatureModule
             // The stun-skip banner's short line (#772), by the enemy's place among the hit lines' enemies.
             StunLine = serial => affinities.StunLine(serial, hitLines.AllEnemies()),
             WearOff = (label, said) => wearOffs?.Banner(label, said) == true,
+            StatChange = (label, said) => statChanges?.Banner(label, said) == true,
         });
         // The turn line (#252), polled on each input read from the game data's turn icons, and the ambushed start
         // (#626) and the battle's end (#166) from the layouts' animations, each its own testing setting.

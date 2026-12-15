@@ -75,10 +75,6 @@ public sealed class WearOffLines : IInputControls, IBattleHitObserver
         "jyokyo_helpText_CURE_AUTO_OVER", "jyokyo_helpText_REVIVAL_AUTO_OVER", "jyokyo_helpText_ALL_BARRIER_OVER",
     };
 
-    private static readonly string[] Words = ["attack", "defence", "evasion", "hit"];
-    private const int Evasion = 2;
-    private const int Hit = 3;
-
     private readonly IBattleParty party;
     private readonly IBattleUnits units;
     private readonly HitLines hits;
@@ -230,29 +226,20 @@ public sealed class WearOffLines : IInputControls, IBattleHitObserver
     // Reads every unit and keeps what each lost since its last read.
     private void Read(long now)
     {
-        foreach (var member in party.Members())
+        foreach (var unit in UnitRead.All(party, units, hits))
         {
-            var slot = member.Slot;
-            var unit = member.Unit;
-            Compare((true, unit), member.Conditions, member.Buffs, rest => hits.MemberSays(slot, unit, rest), now);
-        }
-        foreach (var enemy in hits.AllEnemies())
-        {
-            var label = enemy.Label;
-            Compare((false, enemy.Target), units.Conditions(enemy.Target), units.Buffs(enemy.Target),
-                rest => $"{label}, {rest}", now);
+            Compare(unit, now);
         }
     }
 
-    private void Compare(
-        (bool Ally, long Id) key, int? conditions, UnitBuffs? buffs, Func<string, string> who, long now)
+    private void Compare(UnitRead unit, long now)
     {
+        var (key, conditions, buffs, who) = unit;
         var had = before.GetValueOrDefault(key);
         before[key] = (conditions, buffs);
-        // A knock-out clears every buff and ailment (0x3e82f0), and a hit's row is applied after its popup: the hit's
-        // losses, not wear-offs.
-        if ((conditions is { } bits && (bits & UnitStatusWords.KnockedOutBit) != 0) ||
-            (hitAt.TryGetValue(key, out var hit) && now - hit <= HitQuietMilliseconds))
+        // A knock-out clears every buff and ailment, and a hit's row is applied after its popup: the hit's losses, not
+        // wear-offs.
+        if (unit.KnockedOut || (hitAt.TryGetValue(key, out var hit) && now - hit <= HitQuietMilliseconds))
         {
             return;
         }
@@ -279,31 +266,8 @@ public sealed class WearOffLines : IInputControls, IBattleHitObserver
     }
 
     // Each stage that went back to 0, attack first; hit and evasion as one when both of one sign ended together.
-    private static IEnumerable<string> Ended(UnitBuffs old, UnitBuffs now)
-    {
-        bool Gone(int kind) => old.Stage(kind) != 0 && now.Stage(kind) == 0;
-        string Word(string name, int kind) => $"{name} {(old.Stage(kind) > 0 ? "up" : "down")}";
-        for (var kind = 0; kind < Evasion; kind++)
-        {
-            if (Gone(kind))
-            {
-                yield return Word(Words[kind], kind);
-            }
-        }
-        if (Gone(Hit) && Gone(Evasion) && Math.Sign(old.Stage(Hit)) == Math.Sign(old.Stage(Evasion)))
-        {
-            yield return Word("hit and evasion", Hit);
-            yield break;
-        }
-        if (Gone(Hit))
-        {
-            yield return Word(Words[Hit], Hit);
-        }
-        if (Gone(Evasion))
-        {
-            yield return Word(Words[Evasion], Evasion);
-        }
-    }
+    private static IEnumerable<string> Ended(UnitBuffs old, UnitBuffs now) => BuffWords.Each(
+        kind => old.Stage(kind) != 0 && now.Stage(kind) == 0 ? old.Stage(kind) > 0 ? "up" : "down" : null);
 
     // The burst's line once its banners have settled, or null; drops losses no banner can still explain.
     private string? Settled(long now, bool force)
