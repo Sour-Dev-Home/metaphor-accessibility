@@ -50,7 +50,7 @@ public sealed class ShopFocus : IScreenObserver, ISerialResolveObserver, ICursor
     private const string SystemPcFile = "message/system/System_Message_PC.msg";
 
     /// <summary>The shop's top menu, by its owner's class on build 548ddc95.</summary>
-    public static Screen Top { get; } = new("Shop", "ItemShopMenuChoice@ope@ui@app");
+    public static Screen Top { get; } = new("Shop", CursorScreens.ShopMenuClass);
 
     /// <summary>The Buy list or a Sell tab, by its owner's class on build 548ddc95.</summary>
     public static Screen List { get; } = new("Shop items", ShopRows.ScreenClass);

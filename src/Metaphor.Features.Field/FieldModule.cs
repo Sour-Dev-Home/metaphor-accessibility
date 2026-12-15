@@ -139,6 +139,8 @@ public sealed class FieldModule : IFeatureModule
         SightZoneWarning? enemyPulse = null;
         Func<SonarMode> sonarMode = () => (SonarMode)Sonar.ModeLimit.From(settings.Current);
         var sonarSpeech = context.Output(FieldFeature.Sonar).Now;
+        // Who the player has heard out (#1969): they stop pinging, and stay in the nearby list.
+        var talked = TalkedTo.Register(context, field, () => fieldTables.Objectives);
         var sonar = new Sonar(
             field, context.Output(FieldFeature.Sonar).Cues, clock,
             () => settings.Current.IsOn(FieldFeature.Sonar),
@@ -150,7 +152,7 @@ public sealed class FieldModule : IFeatureModule
             // The exit that leads on takes the exit voice ahead of the nearest door (#1215), with its testing setting.
             view => objective.ExitLeadingOn(view.MapId, view.Pose),
             // An enemy the pulse is sounding gets no hiss on top (#1762, #1769).
-            unit => enemyPulse?.Pulsing(unit) == true);
+            unit => enemyPulse?.Pulsing(unit) == true, talked.Quiet);
         NoteMarks(report, samples, sonar, log is null ? null : log.FieldRead);
         var fieldKeys = settings.Live(FieldBindings.From);
         var sonarKeys = settings.Live(SonarBindings.From);
