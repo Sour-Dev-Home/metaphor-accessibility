@@ -18,6 +18,7 @@ internal sealed record CampScreens(
     QuickMenuHelp QuickHelp,
     SettingsHelp SettingsHelp,
     ArchetypeTreeFocus ArchetypeTree,
+    ArchetypeDetailsFacts ArchetypeFacts,
     LevelUpFocus LevelUp,
     StatusPointsFocus StatusPoints,
     EquipmentFocus Equipment,
@@ -193,6 +194,9 @@ internal static class CampScreensWiring
         // ranks and affinities come from the archetype tables, read on the first input with them on (#160, #933).
         var archetypeTables = new ArchetypeTableSource(context.OpenArchive, line => log?.Requested("ArchetypeTables", line));
         context.AddControls(settings.Input(CampMenusFeature.ArchetypeTreeValues, new StartOnFirstInput(archetypeTables.Start)));
+        context.AddControls(settings.Input(CampMenusFeature.ArchetypeDetails, new StartOnFirstInput(archetypeTables.Start)));
+        var archetypeFacts = new ArchetypeDetailsFacts(
+            serials, archetypeTables, context.Find<IUnitArchetypes>(), context.Names.Character);
         var archetypeTree = new ArchetypeTreeFocus(
             serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.ArchetypeTree))
         {
@@ -205,6 +209,14 @@ internal static class CampScreensWiring
         events.ObserveSerials(archetypeTree);
         context.Cursors.Observe(archetypeTree);
         ArchetypeTreeListWiring.Register(context, reader, archetypeTree);
+        // The Akademeia's archetype change, by the text it fetches, while tested (#1973); off, its positions.
+        var archetypeChange = new ArchetypeChangeFocus(
+            serials, library, context.Output(CampMenusFeature.ArchetypeChange).Through(reader), cleaner);
+        screens.Observe(archetypeChange);
+        events.ObserveSerials(archetypeChange);
+        context.Cursors.Observe(archetypeChange);
+        screens.Observe(new TestedScreensFallback(
+            [ArchetypeChangeFocus.Screen], () => settings.Current.IsOn(CampMenusFeature.ArchetypeChange), menuSpeech));
         // The level-up point screen's member, stats and points, while tested (#624).
         var levelUp = new LevelUpFocus(
             serials, menuSpeech, cleaner, () => settings.Current.IsOn(CampMenusFeature.LevelUpPoints))
@@ -352,7 +364,7 @@ internal static class CampScreensWiring
         screens.Observe(new TestedScreensFallback(
             PartyFocus.Screens, () => settings.Current.IsOn(CampMenusFeature.PartyMenu), menuSpeech));
         return new CampScreens(
-            shopFocus, itemFocus, quickHelp, settingsHelp, archetypeTree, levelUp, statusPoints, equipmentFocus, skillFocus,
-            partyFocus, statusPage, Protagonist);
+            shopFocus, itemFocus, quickHelp, settingsHelp, archetypeTree, archetypeFacts, levelUp, statusPoints,
+            equipmentFocus, skillFocus, partyFocus, statusPage, Protagonist);
     }
 }

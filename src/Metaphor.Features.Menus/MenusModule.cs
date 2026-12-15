@@ -206,6 +206,8 @@ public sealed class MenusModule : IFeatureModule
         {
             On = () => settings.Current.IsOn(CampMenusFeature.NewSkillView),
             ProtagonistName = camp.Protagonist,
+            Facts = (archetype, member) => settings.Current.IsOn(CampMenusFeature.ArchetypeDetails)
+                ? camp.ArchetypeFacts.Of(archetype, member) : null,
         };
         screens.Observe(newSkill);
         events.ObserveSerials(newSkill);
@@ -213,7 +215,12 @@ public sealed class MenusModule : IFeatureModule
         var archetypeSwitch = new ArchetypeSwitchLine(
             serials, context.Output(CampMenusFeature.ArchetypeSwitch).Through(reader), cleaner);
         events.ObserveSerials(archetypeSwitch);
-        var skillGet = new SkillGetScreens(serials, newSkill, archetypeSwitch, screens) { On = newSkill.On };
+        var skillGet = new SkillGetScreens(serials, newSkill, archetypeSwitch, screens)
+        {
+            On = newSkill.On,
+            // A view with one tab fetches no tab names (#1973), while tested.
+            OneTab = () => settings.Current.IsOn(CampMenusFeature.ArchetypeDetails),
+        };
         events.ObserveSerials(skillGet);
         var slots = new SlotScreens(skillGet);
         events.ObserveSerials(slots);
@@ -243,11 +250,13 @@ public sealed class MenusModule : IFeatureModule
         // (#1104); the Tactics list's the option's description (#1103).
         IScreenDetails[] details =
         [
-            .. battleDetails, camp.LevelUp, camp.StatusPoints, camp.Item, camp.Equipment, camp.Skill, newSkill, camp.QuickHelp,
-            camp.SettingsHelp, camp.ArchetypeTree, saveSlots, camp.Party, difficulty, camp.Shop,
+            .. battleDetails, camp.LevelUp, camp.StatusPoints, camp.Item, camp.Equipment, camp.Skill,
+            // Before the details view it opens, which stays the last screen told once back on the tree (#1973).
+            camp.ArchetypeTree, newSkill, camp.QuickHelp, camp.SettingsHelp, saveSlots, camp.Party, difficulty, camp.Shop,
         ];
         var menuControls = new MenuControls(
-            menuBindings, screens, reader, details, screenClass => skillGet.CalledRecently(context.Cursors, screenClass));
+            menuBindings, screens, reader, details, screenClass => skillGet.CalledRecently(context.Cursors, screenClass)
+                || (screenClass == SkillGetScreens.ScreenClass && screens.MenusOpen && camp.ArchetypeTree.OnNode));
         screens.Observe(menuControls);
         context.Cursors.Observe(slots);
         context.AddControls(settings.Input(MenusFeature.Menus, menuControls));

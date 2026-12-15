@@ -95,8 +95,8 @@ public sealed class MessageLog(TextWriter writer, Func<long> millisecondsSinceSt
     public void CueSet(int cueId, long acb, long player, CallerTrace caller) => Write(() =>
         Line($"{millisecondsSinceStart()} ms cue id={cueId} acb=0x{acb:x} player=0x{player:x} {caller}"));
 
-    /// <summary>A UI text pane drawn in a new state (#93, second sitting), with the text a probe found behind it, if any:
-    /// where it was (<c>pane+0x…</c> or <c>elem+0x…</c>) and the text. Game text, so this log stays local.</summary>
+    /// <summary>A UI text pane drawn in a new state (#93, second sitting), with its text, if any was read: where
+    /// it was (<see cref="PaneText.At"/>) and the text. Game text, so this log stays local.</summary>
     public void PaneDrawn(PaneDrawn pane, string? textAt, string? text) => Write(() =>
         Line($"{millisecondsSinceStart()} ms pane {pane} text={(text is null ? "(none)" : $"{textAt} {Quoted(text)}")}"));
 

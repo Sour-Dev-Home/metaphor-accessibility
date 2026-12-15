@@ -51,11 +51,11 @@ Each entry is the class | its status | the mod's evidence | its type information
 
 - `?$ConfigTopChoicePc@VConfigTopChoicePcLayoutInit@ui@app@@@ope@ui@app` | voiced | `SettingsFocus.List (Settings)` | choice, vtable 0x1825cb0 | 22
 
-- `AcademiaClassChangeConfirm@ope@ui@app` | partly | `named in Metaphor.Features.Menus/ArchetypeTreeFocus.cs` | choice, vtable 0x21f6860 | 0
+- `AcademiaClassChangeConfirm@ope@ui@app` | voiced | `ArchetypeChangeFocus.Screen (Archetype change)` | choice, vtable 0x21f6860 | 0
 
-- `AcademiaClassDetailChoice@ope@ui@app` | partly | `named in Metaphor.Core/Menus/CursorScreens.cs` | choice, vtable 0x21f42f8 | 0
+- `AcademiaClassDetailChoice@ope@ui@app` | voiced | `NewSkillFocus covers it (details:skills)` | choice, vtable 0x21f42f8 | 0
 
-- `AcademiaClassDetailLearnChoice@ope@ui@app` | partly | `named in Metaphor.Features.Menus/ArchetypeTreeFocus.cs` | choice, vtable 0x21f4fd8 | 0
+- `AcademiaClassDetailLearnChoice@ope@ui@app` | voiced | `NewSkillFocus covers it (details:skills)` | choice, vtable 0x21f4fd8 | 0
 
 - `AcademiaClassGetCharaSel@ope@ui@app` | voiced | `ArchetypeTreeFocus.CharacterPick (Archetype Tree)` | choice, vtable 0x21eac68 | 7
 

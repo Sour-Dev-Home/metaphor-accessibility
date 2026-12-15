@@ -90,11 +90,68 @@ public sealed class RecordedSeamsTests
     public void ASaveThatFailsIsLoggedNotThrown()
     {
         var lines = new List<string>();
-        var saver = new RecordingSaver(
-            recorder, Path.Combine(Path.GetTempPath(), "metaphor-no-such-folder", "deeper"), LogScrubber.None(), lines.Add);
+        var saver = new RecordingSaver(recorder, NoFolder, LogScrubber.None(), lines.Add, new SilentAnnouncer());
 
         Assert.Null(saver.Save(2, []));
         Assert.Equal("mark 2 not saved, DirectoryNotFoundException", Assert.Single(lines));
+    }
+
+    // #1975: the mark's cue has played by the time the write fails, so the failure is said.
+    [Fact]
+    public async Task AMarkWhoseRecordingCantBeSavedSaysSo()
+    {
+        var said = new RecordingAnnouncer();
+        var saver = new RecordingSaver(recorder, NoFolder, LogScrubber.None(), _ => { }, said);
+
+        await saver.SaveLater(4);
+
+        Assert.Equal("Mark 4, recording not saved", Assert.Single(said.Said).Text);
+    }
+
+    [Fact]
+    public async Task AMarkWhoseRecordingCantBeTakenSaysSo()
+    {
+        var said = new RecordingAnnouncer();
+        var lines = new List<string>();
+        var saver = new RecordingSaver(new BrokenRecorder(), NoFolder, LogScrubber.None(), lines.Add, said);
+
+        await saver.SaveLater(5);
+
+        Assert.Equal("mark 5 not saved, InvalidOperationException", Assert.Single(lines));
+        Assert.Equal("Mark 5, recording not saved", Assert.Single(said.Said).Text);
+    }
+
+    [Fact]
+    public async Task ASavedMarkSaysNothing()
+    {
+        var folder = Directory.CreateTempSubdirectory("metaphor-mark-");
+        try
+        {
+            var said = new RecordingAnnouncer();
+            var saver = new RecordingSaver(recorder, folder.FullName, LogScrubber.None(), _ => { }, said);
+
+            await saver.SaveLater(1);
+
+            Assert.Single(folder.GetFiles());
+            Assert.Empty(said.Said);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    private static string NoFolder => Path.Combine(Path.GetTempPath(), "metaphor-no-such-folder", "deeper");
+
+    private sealed class BrokenRecorder : IRecorder
+    {
+        public bool IsOn => true;
+
+        public void Add(RecordKind kind, string name, string? args, string? value)
+        {
+        }
+
+        public IReadOnlyList<RecordEntry> Snapshot() => throw new InvalidOperationException("made up");
     }
 
     private sealed class Game : IGameInputState

@@ -5,6 +5,19 @@ namespace Metaphor.Architecture.Tests;
 [Trait("Category", "Unit")]
 public sealed class DevModeTypesTests
 {
+    // #1975: the text pane hook reads the text where the element keeps it; the probe took pointer bytes for text.
+    [Fact]
+    public void TheTextPaneHookReadsThePanesTextAndNeverProbesForIt()
+    {
+        const string hook = "Metaphor.Hooks.TextPaneDrawListener::";
+        var hookLayer = Scanned.Load(Rules.HookLayer);
+
+        Assert.Contains(hook + "Observe", Rules.CallersOf(hookLayer, "Metaphor.Core.PaneText", "Read"));
+        Assert.DoesNotContain(
+            Rules.CallersOf(hookLayer, "Metaphor.Core.TextProbe", "FirstString"),
+            caller => caller.StartsWith(hook, StringComparison.Ordinal));
+    }
+
     private const string Core =
         """
         namespace Metaphor.Core

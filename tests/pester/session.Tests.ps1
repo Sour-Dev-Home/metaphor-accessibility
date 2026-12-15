@@ -692,8 +692,8 @@ Describe 'Save-SessionLogs' {
 
     It 'copies the logs and every recording-mark .mrec, and nothing else' {
         $mod = (New-Item -ItemType Directory (Join-Path $TestDrive "mod-$(New-Guid)")).FullName
-        foreach ($name in 'message-log.txt', 'transcript.txt', 'report-log.txt', 'recording-mark-12.mrec',
-            'recording-mark-2.mrec', 'settings.json', 'other.mrec') {
+        foreach ($name in 'message-log.txt', 'transcript.txt', 'report-log.txt', 'trail.txt',
+            'recording-mark-12.mrec', 'recording-mark-2.mrec', 'settings.json', 'other.mrec') {
             Set-Content -LiteralPath (Join-Path $mod $name) -Value $name
         }
         $target = Join-Path $TestDrive "session-$(New-Guid)"
@@ -701,10 +701,10 @@ Describe 'Save-SessionLogs' {
         $saved = @(Save-Logs $mod $target)
 
         # The recordings in mark order, 2 before 12.
-        $saved | Should -Be @('message-log.txt', 'transcript.txt', 'report-log.txt', 'recording-mark-2.mrec',
-            'recording-mark-12.mrec')
+        $saved | Should -Be @('message-log.txt', 'transcript.txt', 'report-log.txt', 'trail.txt',
+            'recording-mark-2.mrec', 'recording-mark-12.mrec')
         @(Get-ChildItem -LiteralPath $target -Name | Sort-Object) | Should -Be @('message-log.txt', 'recording-mark-12.mrec',
-            'recording-mark-2.mrec', 'report-log.txt', 'transcript.txt')
+            'recording-mark-2.mrec', 'report-log.txt', 'trail.txt', 'transcript.txt')
         Get-Content -LiteralPath (Join-Path $target 'recording-mark-12.mrec') | Should -Be 'recording-mark-12.mrec'
     }
 
@@ -716,5 +716,43 @@ Describe 'Save-SessionLogs' {
         $saved = @(Save-Logs $mod $target 6>$null)
 
         $saved | Should -Be @('report-log.txt')
+    }
+}
+
+# The names -OptIn takes (#1975): the mod names its opt-ins in the hook project and in the projects it references.
+Describe 'Get-OptInName' {
+    BeforeAll {
+        Import-Module (Join-Path $repo 'scripts/dev/GameSession.psm1') -Force
+
+        function Get-Name([string] $Project) {
+            InModuleScope GameSession -Parameters @{ Project = $Project } { Get-OptInName $Project }
+        }
+
+        # A project folder NAME under ROOT whose code is CODE and which references each of REFERENCES.
+        function Add-Project([string] $Root, [string] $Name, [string] $Code, [string[]] $References = @()) {
+            $folder = (New-Item -ItemType Directory (Join-Path $Root $Name)).FullName
+            $items = @($References | ForEach-Object { "<ProjectReference Include=`"..\$_\$_.csproj`" />" }) -join ''
+            Set-Content -LiteralPath (Join-Path $folder "$Name.csproj") -Value "<Project><ItemGroup>$items</ItemGroup></Project>"
+            Set-Content -LiteralPath (Join-Path $folder 'Code.cs') -Value $Code
+            $folder
+        }
+    }
+
+    It 'finds the real mod''s opt-ins in the hook project and in Metaphor.Core' {
+        $names = Get-Name (Join-Path $repo 'src/Metaphor.Hooks')
+
+        $names | Should -Contain 'recording'
+        $names | Should -Contain 'inspector'
+        $names | Should -Contain 'ui-text-panes'
+    }
+
+    It 'follows references of references, round a loop and past one that is missing, and no other project' {
+        $root = (New-Item -ItemType Directory (Join-Path $TestDrive "projects-$(New-Guid)")).FullName
+        $first = Add-Project $root 'First' '"opt-in-one.txt"' 'Second', 'Gone'
+        $null = Add-Project $root 'Second' '"opt-in-two.txt"' 'Third'
+        $null = Add-Project $root 'Third' '"opt-in-three.txt"' 'First'
+        $null = Add-Project $root 'Other' '"opt-in-other.txt"'
+
+        Get-Name $first | Should -Be @('one', 'three', 'two')
     }
 }

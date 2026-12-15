@@ -32,6 +32,7 @@ public static class KnownScreens
         CookingFocus.Screen,
         CookingConfirmFocus.Screen,
         ArchetypeTreeFocus.CharacterPick,
+        ArchetypeChangeFocus.Screen,
         LevelUpFocus.Screen,
         StatusPointsFocus.Screen,
         EquipArchetypeFocus.Screen,
