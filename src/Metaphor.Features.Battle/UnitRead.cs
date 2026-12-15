@@ -3,7 +3,7 @@ using Metaphor.Core.Battle;
 namespace Metaphor.Features.Battle;
 
 /// <summary>One unit's ailments and buffs as read now, for the lines that compare two reads, such as
-/// <see cref="WearOffLines"/>: a party member or a listed enemy.</summary>
+/// <see cref="WearOffLines"/> and <see cref="StatChangeLines"/>: a party member or a listed enemy.</summary>
 /// <param name="Key">Which unit: a member's unit number, or an enemy's record.</param>
 /// <param name="Conditions">Its condition word, or null when unread.</param>
 /// <param name="Buffs">Its buff stages and turns, or null when unread.</param>

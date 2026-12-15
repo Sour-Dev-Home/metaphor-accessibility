@@ -41,6 +41,7 @@ speech.battleSkillCosts | Skill costs | on | done
 speech.battleSkillWeak | Skill Weak tag | on | done
 speech.battleStart | Start | on | done
 speech.battleStartStun | Start stun | on | done
+speech.battleStatChanges | Stat changes | off | testing
 speech.battleSynthesis | Synthesis list | on | done
 speech.battleTargetSpeech | Target cursor | on | done
 speech.battleTurnGains | Turn gains | on | done

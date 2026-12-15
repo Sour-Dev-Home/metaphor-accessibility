@@ -98,6 +98,14 @@ public enum BattleFeature
         "one. Needs `battleBanners`.")]
     BattleWearOffs,
 
+    /// <summary>Who a boost or drop landed on (#1971, <see cref="StatChangeLines"/>), for party members and enemies, one
+    /// line per action in place of the game's nameless banners. Testing: the timing is checked by ear.</summary>
+    [SettingKey("speech", "battleStatChanges", "Stat changes", Testing = true, Order = 1028,
+        Description = "When a skill or item raises or lowers attack, defence, hit or evasion, says who it landed on in " +
+        "one line, \"Strohl attack up; Second enemy, defence down\", instead of the game's banner, which names no one. " +
+        "Needs `battleBanners`.")]
+    BattleStatChanges,
+
     /// <summary>The enemy HP keys starting from the enemy the target cursor is on (#253), read through the cursor's
     /// vtable slot.</summary>
     [SettingKey("speech", "battleEnemyTarget", "Targeted enemy first", Order = 1033,
