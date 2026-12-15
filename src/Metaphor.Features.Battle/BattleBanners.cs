@@ -92,6 +92,11 @@ public sealed partial class BattleBanners : IBattleBanners
     /// true takes it, and the banner says nothing. None take it, when not set.</summary>
     public Func<string, string, bool> WearOff { get; init; } = (_, _) => false;
 
+    /// <summary>Offered each situation banner's label and line as <see cref="WearOff"/> is (#1971,
+    /// <see cref="StatChangeLines.Banner"/>): true takes it, to be said with who it landed on. None take it, when not set.
+    /// </summary>
+    public Func<string, string, bool> StatChange { get; init; } = (_, _) => false;
+
     /// <summary>Whether the subject's name is said (#739, testing). Off, when not set.</summary>
     public Func<bool> NamesOn { get; init; } = () => false;
 
@@ -196,6 +201,12 @@ public sealed partial class BattleBanners : IBattleBanners
         }
         if (WearOff(message.Label, said))
         {
+            return null;
+        }
+        if (StatChange(message.Label, said))
+        {
+            // Its line comes in the banner's place, so the action has said what it did.
+            SituationSaid?.Invoke();
             return null;
         }
         announcer.Announce(Situation(said));

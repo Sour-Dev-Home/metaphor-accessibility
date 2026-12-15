@@ -270,6 +270,93 @@ public sealed class BattleModuleWiringTests
         Assert.Equal(expected, composed.Context.Find<BattleBanners>()!.Shown(BattleBanners.SituationKind, 63));
     }
 
+    // #1971: the module hands the stat banners to StatChangeLines, so with battleStatChanges on the nameless banner
+    // waits for who it landed on, and is said from the input reads when no unit says; off, the banner says it at once.
+    [Theory]
+    [InlineData(true, null)]
+    [InlineData(false, "Test rose!")]
+    public void AStatBannerIsTakenWithTheSettingOn(bool on, string? expected)
+    {
+        var announcer = new RecordingAnnouncer();
+        var composed = ModCompositionTests.Compose(
+            announcer, units: new NoUnits(),
+            settingsFile: "{\"speech\":{\"battleStatChanges\":" + (on ? "true" : "false") + "}}");
+        // Position 38 is the defence's rise (StatChangeLines).
+        var entries = Enumerable.Range(0, 259).Select(at => at == 38
+            ? "@jyokyo_helpText_DEFUP\n{\nTest rose!\n<WAIT>\n}"
+            : $"@jyokyo_helpText_T{at}\n{{\nTest {at}\n<WAIT>\n}}");
+        composed.Events.Compiled(new MessageFileCompiled(
+            "EN/" + BattleBanners.SituationFile, 259, string.Join("\n\n", entries)));
+        var banners = composed.Context.Find<BattleBanners>()!;
+
+        Assert.Equal(expected, banners.Shown(BattleBanners.SituationKind, 38));
+
+        // The next action's banner says what still waits.
+        banners.Shown(BattleBanners.MoveKind, 5);
+        Assert.Single(announcer.Said, said => said.Text == "Test rose!");
+    }
+
+    // #1971: who the boost landed on, as the mod composes it: the input reads say it, and a hit still landing holds it.
+    [Fact]
+    public void AStatBannerIsSaidWithWhoOnceTheHitsTheModuleHearsSettle()
+    {
+        var now = 1_000_000L;
+        var announcer = new RecordingAnnouncer();
+        var units = new OneBoosted();
+        var modules = FeatureModules.Create();
+        var settings = new SettingsReloader(announcer, SettingCatalogue.From(modules), _ => { });
+        // The wheel's first-time tip saves itself, which reloads the settings from no file here.
+        settings.Load("""{"speech":{"battleStatChanges":true,"battleCommandWheel":false,"battleActionLines":false}}""");
+        var composed = ModComposition.Compose(
+            modules, FakeReads.Make(scene: new BattleOn()) with { Clock = () => now, BattleUnits = units },
+            new StoppableAnnouncer(announcer, () => { }), new SilentCuePlayer(), settings, report: null, log: null,
+            modFolder: Path.Combine(Path.GetTempPath(), "metaphor-composition-test-no-such-folder"));
+        composed.Events.Compiled(new MessageFileCompiled("EN/" + BattleBanners.SituationFile, 259, string.Join("\n\n",
+            Enumerable.Range(0, 259).Select(at => at == 38
+                ? "@jyokyo_helpText_DEFUP\n{\nTest rose!\n<WAIT>\n}"
+                : $"@jyokyo_helpText_T{at}\n{{\nTest {at}\n<WAIT>\n}}"))));
+        void Wait(int milliseconds)
+        {
+            for (var waited = 0; waited < milliseconds; waited += 50)
+            {
+                now += 50;
+                foreach (var controls in composed.Context.Controls)
+                {
+                    controls.Keys([]);
+                }
+            }
+        }
+        void Hit() => composed.Context.Find<IBattleHitObserver>()!.Observe(
+            new BattleHit(0xa0, -10, 50, 1, BattleSide.Enemy, HpMax: 60));
+        List<string> Said() => [.. announcer.Said.Select(said => said.Text)
+            .Where(text => text.Contains("defence", StringComparison.Ordinal) || text.Contains("rose", StringComparison.Ordinal))];
+
+        Hit();
+        Wait(1_500);
+        composed.Context.Find<BattleBanners>()!.Shown(BattleBanners.SituationKind, 38);
+        units.Stage = 1;
+        Wait(500);
+        Hit();
+        Wait(500);
+        Assert.Empty(Said());
+        Wait(500);
+
+        Assert.Equal(["Enemy, defence up"], Said());
+    }
+
+    private sealed class OneBoosted : IBattleUnits
+    {
+        public byte Stage { get; set; }
+
+        public int? Hp(long record) => null;
+
+        public int? Mp(long record) => null;
+
+        public int? Conditions(long record) => 0;
+
+        public UnitBuffs? Buffs(long record) => UnitBuffs.From([0, Stage, 0, 0, 0, (byte)(Stage * 3), 0, 0]);
+    }
+
     // One enemy record with condition bit 0 and its defence down a stage for 2 turns.
     private sealed class PoisonedEnemy : IBattleUnits
     {

@@ -50,6 +50,16 @@ code that counts them down wasn't found.
 - **Effect flags, a lead.** `0x385200` multiplies the damage of skill kind 1 when flag `0x11` is set and of kind 2
   when `0x12` is set, then marks it spent in `+0x38` (`0x3e43d0`); `0x383b10` checks flags 5 to 14 and `0x1a` per
   element. Their in-game names `[NEEDS VERIFICATION]`; the mod doesn't say them.
+- **When a boost lands (logged).** In the 2026-12-15 by-ear session (below) an enemy's defence boost was a hit with no
+  number on its target at 834051 ms, the situation banner `kind=2 id=38` (`DEFUP`) at 834052, and stage 1 at 1 with 3
+  turns at the first read after both, 834171 ms. Reads came every 200 ms and a recording keeps only changed values, so the
+  stage was still 0 at the read before. The banner was heard at 837092 only because it waited behind the action's line.
+- **The stat banners.** By label in the build's `jyokyo_help_Message.msg` (English text, positions from 0), each names
+  its stats, then `UP` or `DOWN`: `ATK`, `DEF`, `HIT`, `AVO`, `HIT_AVO`, `ATK_DEF`, or `STATUS` for all four, at 36 to 45,
+  48, 51 to 60, 106, 107, 111, 112, 116, 119 and 120. `_ALL` at the end is the whole side. A `BIG_` prefix (85 to 104,
+  108, 109, 113, 114, 117, 118, 121, 122) is a sharp change, `MIRYOU_` (6 to 10) the charmed unit's, with its name, and
+  `ADD_STATUS_UP` and `ADD_STATUS_DOWN` (49, 61) a longer duration. 46 and 47 (`CRIUP`) are the critical rate, which has
+  no stage. Which skills show which is `[NEEDS VERIFICATION]`.
 - **Not found: which skills set them.** No readable caller of `0x3e8aa0` applies a skill (`0x3e8a90`'s callers weren't
   listed); the skill
   effect that sets a stage is in code not read (`.text1` or unanalysed). Which chapter 1 skills buff or debuff is
@@ -67,6 +77,12 @@ the build above, Windows 11 x64, 2026-12-09. Each line is one `pwsh scripts/dev/
 4. `decompile 0x2b9f50`, `0x2ba800`, `0xf26f60`; `decompile` and `disasm 0x3e8a90`, `0x3e8aa0`, `0x3e7030`;
    `decompile 0x3e4330`; `callers 0x3e8aa0`, `callers 0x3e7030`, `callers 0x2b9f50`, `callers 0x2ba800`;
    `decompile 0x18dfa0` (the turn check).
+
+The stat banners: count the `@` labels in the extracted `message/system/jyokyo_help_Message.msg`, from 0.
+
+The logged boost: our mod in dev mode (main 9476d690, the build above), recording with `battleWearOffs` on; F8 after the
+enemy's skill wrote the recording. `BattleUnits.Buffs`, `Port.BattleHits.Observe` and `Port.BattleBanners.Shown` were read
+from it, and the banner's id from the message log. Both logs stay outside the repository.
 
 No `.text1` body was followed beyond what Ghidra's decompiler showed through `0x3e4370`'s jump. The function names
 marked "our name" are ours; no game text is quoted.
