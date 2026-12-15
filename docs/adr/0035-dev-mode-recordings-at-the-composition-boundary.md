@@ -76,13 +76,27 @@ recording without them reads the clock header's value plus the raised entry's ti
 a timer entry fires the armed timer its type made, the one due first (`ReplayTimers`). The line the start-up
 says as the mod loads isn't the composed mod's, so the check doesn't expect it. The reads an entry's handling made
 were written after it, so they are taken before it is raised. A read with no recorded value throws and is kept, since a
-feature may catch the throw: the replay stops there and names it. It never invents a value.
+feature may catch the throw. The replay counts it by name, goes on, and never invents a value (#1983); it stops only
+on an entry it can't raise at all (a view or event that couldn't be written, a missing `reads` header).
 
 The determinism check compares what the replay said with the recording's spoken entries, word for word and in order;
 the first difference is reported as a recorder bug, and a stopped replay is compared as far as it got. It runs on the
 saved file in the tool (`Metaphor.Replay <file>`), not inside the game: a check in the game would run a second copy of
 every feature in the game's process. A rolling window starts mid-scene, with the features' own state (an open menu, a
 cursor) unknown, so a full-scene recording is the one to expect a pass from.
+
+A replay with any read the recording lacked does not pass, even when every line matched: it prints `determinism: not
+proven`, one `unmatched read:` line per different read (the first 10, each with its count and first entry), and exits
+1; exit 0 means no mismatch and no unmatched read. What a replay of an F8 file can prove: that the mod as built now says
+what the live run said over the window, for the reads the recording holds. What it can't: anything that depends on
+state from before the window, since the features start fresh at the window's start (their timers' phase, a menu that
+was open, what was already said); any read the live run made that a replay asks for at another moment, because the
+recording keeps a read only when its value changes (`RollingRecorder.Add`); and what the mod would have done on an
+unmatched read, which threw to the feature and went unanswered. Unmatched reads on an F8 file are expected; on a full-scene recording from
+the same build they are a recorder bug. On 2026-12-15 (main 9476d690, build 548ddc95) marks 1 and 2 of a live
+session stopped at their first field read, `Field.ReadOptIn` for a view the live run had recorded only as
+`Field.Read`; with this change they replay to the end with 28 and 12 unmatched reads (tool run on the local files,
+never committed). Why the live run made no such read at those ticks is [NEEDS VERIFICATION].
 
 ## The screen against the speech
 

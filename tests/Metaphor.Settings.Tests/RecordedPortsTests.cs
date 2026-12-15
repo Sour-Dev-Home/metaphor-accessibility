@@ -212,7 +212,7 @@ public sealed class RecordedPortsTests
 
         object[] answered = [view.TakesInput, view.InputNote, view.Focused!, view.Nodes, view.MoveTo(4), view.Position(4)!, view.StudyCost(4)!];
         Assert.Equal(JsonSerializer.Serialize(read, RecordJson.Options), JsonSerializer.Serialize(answered, RecordJson.Options));
-        Assert.Null(replay.Missing);
+        Assert.Empty(replay.TakeMissing());
     }
 
     private sealed class TreeView : IArchetypeTreeView

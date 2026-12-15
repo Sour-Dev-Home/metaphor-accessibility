@@ -2,8 +2,8 @@ using Metaphor.Core.Recording;
 
 namespace Metaphor.Replay;
 
-/// <summary>A read a replay can't answer: the recording has no value for it, or kept it as unrecordable. The replay
-/// stops on it and names it; it never invents a value (#1872).</summary>
+/// <summary>A read a replay can't answer: the recording has no value for it, or kept it as unrecordable. The read
+/// throws this and never gets an invented value; the replay counts it and goes on (#1872, #1983).</summary>
 public sealed class UnrecordedReadException : Exception
 {
     public UnrecordedReadException()
@@ -25,16 +25,27 @@ public sealed class UnrecordedReadException : Exception
 }
 
 /// <summary>The read boundary in a replay (#1872, ADR 0035): each read answered from the values the recording holds
-/// at this point, never from the game. A read with no value throws, and is kept as <see cref="Missing"/>, since a
-/// feature may catch the throw: the replayer checks it after each entry.</summary>
+/// at this point, never from the game. A read with no value throws, and is kept for <see cref="TakeMissing"/>, since a
+/// feature may catch the throw: the replayer takes them after each entry and counts them (#1983).</summary>
 public sealed class ReplayBoundary : IReadBoundary
 {
     private readonly Lock gate = new();
     private readonly Dictionary<string, string?> values = new(StringComparer.Ordinal);
     private readonly HashSet<string> unrecordable = new(StringComparer.Ordinal);
 
-    /// <summary>The first read that had no value, or null.</summary>
-    public string? Missing { get; private set; }
+    private readonly List<string> missing = [];
+
+    /// <summary>The reads that had no value since the last call, in the order they were asked, repeats included.
+    /// </summary>
+    public IReadOnlyList<string> TakeMissing()
+    {
+        lock (gate)
+        {
+            var taken = missing.ToArray();
+            missing.Clear();
+            return taken;
+        }
+    }
 
     /// <summary>Takes <paramref name="entry"/>'s value as its read's from now on.</summary>
     public void Set(RecordEntry entry)
@@ -65,7 +76,7 @@ public sealed class ReplayBoundary : IReadBoundary
             if (!values.TryGetValue(key, out json) || json is null)
             {
                 var read = unrecordable.Contains(key) ? key + " (recorded as unrecordable)" : key;
-                Missing ??= read;
+                missing.Add(read);
                 throw new UnrecordedReadException("unrecorded read: " + read) { Read = read };
             }
         }
