@@ -1,3 +1,4 @@
+using Metaphor.Core.Announcements;
 using Metaphor.Core.Messages;
 
 namespace Metaphor.Features.Dialogue;
@@ -8,11 +9,12 @@ public sealed record DialogueSpeech(DialogueLines Lines, DialogueChoices Choices
 {
     public static DialogueSpeech Shown(
         IMessageLookup messages, GameNames names, DialogueAnnouncer dialogue, Func<bool>? narrationOn = null,
-        Func<bool>? virtueRiseOn = null, Func<string, string>? fill = null)
+        Func<bool>? virtueRiseOn = null, Func<string, string>? fill = null,
+        ISpeechProgress? progress = null)
     {
         var shown = new ShownSpeakers(messages, names);
         return new(
-            new DialogueLines(shown, dialogue, narrationOn: narrationOn, virtueRiseOn: virtueRiseOn, fill: fill),
+            new DialogueLines(shown, dialogue, narrationOn: narrationOn, virtueRiseOn: virtueRiseOn, fill: fill, progress: progress),
             new DialogueChoices(shown, dialogue, fill));
     }
 }

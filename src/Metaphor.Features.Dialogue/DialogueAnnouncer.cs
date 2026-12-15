@@ -36,9 +36,23 @@ public sealed class DialogueAnnouncer
     private bool holding;
     private ITimer? fallback;
     private int holdId;
+    private long breaks;
 
     /// <summary>How long held options wait for their window to open before they are said anyway.</summary>
     public static readonly TimeSpan HoldLimit = TimeSpan.FromSeconds(8);
+
+    /// <summary>Counts the breaks in a conversation (#1989): a scene or conversation ending, and a choice's options
+    /// offered. A line shown again after a break is a new showing, not the game's late repeat.</summary>
+    public long Breaks
+    {
+        get
+        {
+            lock (gate)
+            {
+                return breaks;
+            }
+        }
+    }
 
     /// <summary>The time it was made with, the mod's clock (#1872), for the lines said through it.</summary>
     public TimeProvider Time => time;
@@ -98,6 +112,7 @@ public sealed class DialogueAnnouncer
             started = false;
             lastSpeaker = null;
             sceneSpeakers.Clear();
+            breaks++;
         }
     }
 
@@ -192,6 +207,7 @@ public sealed class DialogueAnnouncer
                 sceneSpeakers.Clear();
             }
             afterChoice = false;
+            breaks++;
             CancelHeld();
         }
     }
@@ -302,6 +318,7 @@ public sealed class DialogueAnnouncer
         lock (gate)
         {
             afterChoice = true;
+            breaks++;
         }
         var lines = ChoiceOptions.From(options, cleaner);
         // The count is its own setting while it is tested (#783); off, every option is read in the one line as before.
