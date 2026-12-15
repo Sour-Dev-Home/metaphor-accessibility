@@ -42,6 +42,30 @@ internal sealed record GameData(string Root, string Build)
         return repository is null ? new GameDataSearch(null, missing) : Load(Path.Combine(repository, FallbackFolder), missing);
     }
 
+    /// <summary>Why <see cref="Build"/> is unknown, with both fixes, or empty when the build is known. Names the folder
+    /// relative to the repository, never by an absolute path, so the text is safe to paste into an issue.</summary>
+    public string BuildProblem(string searchFrom)
+    {
+        if (HasKnownBuild)
+        {
+            return string.Empty;
+        }
+
+        var repository = FindRepository(searchFrom);
+        var relative = repository is null ? string.Empty : Path.GetRelativePath(repository, Root).Replace('\\', '/');
+        var folder = relative.Length > 0 && !relative.StartsWith("..", StringComparison.Ordinal) && !Path.IsPathRooted(relative)
+            ? $"{relative}/"
+            : $"the folder {EnvironmentVariable} names";
+        var state = File.Exists(Path.Combine(Root, BuildFileName))
+            ? $"{BuildFileName} holds an unknown build (its first line must be a 64-character SHA-256 in hex)"
+            : $"{BuildFileName} is missing";
+        var fixes = folder.StartsWith("the folder", StringComparison.Ordinal)
+            ? $"Fix it by adding {BuildFileName} there, or unset {EnvironmentVariable} if this run doesn't need game data."
+            : $"Fix it one of two ways: copy {BuildFileName} from the main checkout's {FallbackFolder}/ into {folder}, "
+                + $"or delete {folder} if this run doesn't need game data.";
+        return $"{folder} has game data but {state}. {fixes}";
+    }
+
     private static GameDataSearch Load(string root, string missingReason) =>
         Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any()
             ? new GameDataSearch(new GameData(root, ReadBuild(Path.Combine(root, BuildFileName))), string.Empty)

@@ -83,7 +83,9 @@ CI or with `METAPHOR_FULL_TESTS=1`, `full` runs everything.
 never has any, per [ADR 0001](../../adr/0001-ci-never-sees-game-content.md)). To run them, point `METAPHOR_GAME_DATA`
 at your extracted files, or put them in the git-ignored `extracted/` folder. If the variable is set, `extracted/` isn't
 checked. Put the [game build](../../../GLOSSARY.md) on the first line of `game-build.txt` in that folder; the tests show
-it in their names.
+it in their names. A worktree's own `extracted/` without that file fails the build test; its message gives both
+fixes: copy `game-build.txt` from the main checkout, or delete the stray folder. No extraction tool writes the file,
+since none reads the game exe's build.
 
 ## Flaky tests
 
