@@ -65,11 +65,17 @@ public sealed class ReplayTests
         Assert.Equal([.. result.SaidAfter.Order()], result.SaidAfter);
     }
 
+    // #1983: an F8 file holds the last three minutes, and a replay can ask for a read the live run never made. It is
+    // counted and named, the replay goes on past it, and the check fails: a replay that hides it would look clean.
     [Fact]
-    public void AReadTheRecordingLacksStopsTheReplayAndIsNamedNeverInvented()
+    public void AReadTheRecordingLacksIsCountedNamedAndGonePastNeverInvented()
     {
         // A module that reads story flag 5 as each line is shown, in the recorded run and the replay alike.
-        var recording = Record(composed => composed.Events.Shown(new LineShown(0, "0123")), withFlagReader: true);
+        var recording = Record(composed =>
+        {
+            composed.Events.Shown(new LineShown(0, "0123"));
+            composed.Events.Shown(new LineShown(0, "0124"));
+        }, withFlagReader: true);
         Assert.Contains(recording, entry => entry is { Kind: RecordKind.Read, Name: "StoryFlag", Args: "[5]" });
 
         var withIt = Replayer.Run(recording, FlagReading);
@@ -77,9 +83,36 @@ public sealed class ReplayTests
             [.. recording.Where(entry => entry is not { Kind: RecordKind.Read, Name: "StoryFlag" })], FlagReading);
 
         Assert.Null(withIt.StoppedOn);
-        Assert.Equal("StoryFlag[5]", result.StoppedOn);
-        Assert.False(DeterminismReport.Of(result).Passed);
-        Assert.StartsWith("determinism: stopped after", DeterminismReport.Of(result).Summary, StringComparison.Ordinal);
+        Assert.Equal(0, withIt.UnmatchedCount);
+        Assert.Null(result.StoppedOn);
+        Assert.Equal(2, result.Said.Count(line => line == "Looking"));
+        var read = Assert.Single(result.Unmatched!);
+        Assert.Equal(("StoryFlag[5]", 2), (read.Read, read.Count));
+        var report = DeterminismReport.Of(result);
+        Assert.False(report.Passed);
+        Assert.Contains("2 unmatched reads (1 different), first at entry", report.Summary, StringComparison.Ordinal);
+        var printed = ReplayPrinting.Lines(result, report, new Core.Logging.LogScrubber([]), said: false);
+        Assert.Contains($"unmatched read: StoryFlag[5] x2, first at entry {read.FirstAt}", printed);
+    }
+
+    // A feature that catches the missing read and says nothing about it leaves every line matching: still not a pass.
+    [Fact]
+    public void AReplayThatSaidEveryLineButWentPastAMissingReadIsNotProven()
+    {
+        var options = new ReplayOptions { Modules = () => [new FlagPeeker(), .. FeatureModules.Create()] };
+        var recording = Record((composed, _) => composed.Events.Shown(new LineShown(0, "0123")), options: options);
+        var peeked = Replayer.Run(recording, options);
+        Assert.Equal(0, peeked.UnmatchedCount);
+
+        var result = Replayer.Run(
+            [.. recording.Where(entry => entry is not { Kind: RecordKind.Read, Name: "StoryFlag" })], options);
+
+        Assert.Equal(1, result.UnmatchedCount);
+        Assert.Equal(result.Recorded, result.Said);
+        var report = DeterminismReport.Of(result);
+        Assert.False(report.Passed);
+        Assert.StartsWith("determinism: not proven, ", report.Summary, StringComparison.Ordinal);
+        Assert.Contains("StoryFlag[5]", report.Summary, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -210,10 +243,10 @@ public sealed class ReplayTests
             ["Pad", "Keys", "Sticks", "WindowMessage"],
             recording.Where(entry => entry.Kind == RecordKind.Input).Select(entry => entry.Name));
         Assert.Null(Replayer.Run(recording).StoppedOn);
-        // Without the game state the frame read, the replay stops on it.
-        Assert.Equal(
-            "Input.DialogueWindow",
-            Replayer.Run([.. recording.Where(entry => entry.Name != "Input.DialogueWindow")]).StoppedOn);
+        // Without the game state the frame read, the replay goes on and names the read it lacked (#1983).
+        var without = Replayer.Run([.. recording.Where(entry => entry.Name != "Input.DialogueWindow")]);
+        Assert.Null(without.StoppedOn);
+        Assert.Equal("Input.DialogueWindow", Assert.Single(without.Unmatched!).Read);
     }
 
     [Fact]
@@ -377,7 +410,8 @@ public sealed class ReplayTests
 
         var result = Replayer.Run(recording, new() { Modules = () => [new ClockReader(), .. FeatureModules.Create()] });
 
-        Assert.Equal("clock header (not recorded)", result.StoppedOn);
+        Assert.Null(result.StoppedOn);
+        Assert.Equal("clock header (not recorded)", Assert.Single(result.Unmatched!).Read);
     }
 
     // #1872's cause 2: the speech policy holds a queued line while the backend says it is speaking, flushes it on its
@@ -480,6 +514,31 @@ public sealed class ReplayTests
         }
 
         public void Observe(LineShown line) => say.Announce(new Announcement($"Clock {clock()}", false));
+    }
+
+    // Reads story flag 5 as each line is shown and ignores a failed read, and says nothing of it.
+    private sealed class FlagPeeker : Core.Features.IFeatureModule, ILineShownObserver
+    {
+        private Func<int, bool?> flag = _ => null;
+
+        public IEnumerable<Enum> Settings => [];
+
+        public void Register(Core.Features.FeatureContext context)
+        {
+            flag = context.StoryFlag;
+            context.Events.ObserveShownLines(this);
+        }
+
+        public void Observe(LineShown line)
+        {
+            try
+            {
+                _ = flag(5);
+            }
+            catch (UnrecordedReadException)
+            {
+            }
+        }
     }
 
     private sealed class FlagReader : Core.Features.IFeatureModule, ILineShownObserver

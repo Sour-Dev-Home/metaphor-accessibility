@@ -35,17 +35,31 @@ public sealed record ReplayOptions
 /// <summary>What a replay did: what the mod said, what the recording says it said, and where it stopped.</summary>
 /// <param name="Said">Each line the replayed mod said, as a recording keeps it.</param>
 /// <param name="Recorded">Each line the recording says was said.</param>
-/// <param name="StoppedOn">The read or entry the replay stopped on, or null when it ran to the end.</param>
+/// <param name="StoppedOn">The entry the replay could not go past, or null when it ran to the end. A read the
+/// recording lacks doesn't stop it; it is in <paramref name="Unmatched"/> (#1983).</param>
 /// <param name="StoppedAt">The index of the entry it stopped at, or the entry count.</param>
 /// <param name="SaidAfter">For each line in <paramref name="Said"/>, the index of the entry it was said on, for the
 /// screen-against-speech diff of a replay (#1916); null when not known.</param>
+/// <param name="Unmatched">Each read the recording has no value for, with where it was first asked and how many
+/// times (#1983); a replay with any is not proven.</param>
 public sealed record ReplayResult(
     IReadOnlyList<string> Said, IReadOnlyList<string> Recorded, string? StoppedOn, int StoppedAt,
-    IReadOnlyList<int>? SaidAfter = null);
+    IReadOnlyList<int>? SaidAfter = null, IReadOnlyList<UnmatchedRead>? Unmatched = null)
+{
+    /// <summary>How many times a read had no value in the recording, repeats included.</summary>
+    public int UnmatchedCount => Unmatched?.Sum(read => read.Count) ?? 0;
+}
+
+/// <summary>A read the replayed mod made that the recording has no value for (#1983): the replay can't know what the
+/// game gave the mod there, so what the mod did next is unproven. It threw to the feature and the replay went on.</summary>
+/// <param name="Read">The read and its arguments, as the recording names them.</param>
+/// <param name="FirstAt">The index of the entry whose handling asked first.</param>
+/// <param name="Count">How many times it was asked.</param>
+public sealed record UnmatchedRead(string Read, int FirstAt, int Count);
 
 /// <summary>Feeds a recording (#1872, ADR 0035) into the composed mod: every feature module, over reads answered from
-/// the recording, its events raised and its input handed in order. It stops on the first read the recording has no
-/// value for, naming it, and never invents one.</summary>
+/// the recording, its events raised and its input handed in order. A read the recording has no value for throws to the
+/// feature, is counted and named, and the replay goes on; it never invents a value (#1983).</summary>
 public static class Replayer
 {
     private static readonly HashSet<string> Inputs = new(StringComparer.Ordinal) { "Pad", "Sticks", "Keys", "WindowMessage" };
@@ -60,6 +74,7 @@ public static class Replayer
         var speech = new RecordingAnnouncer();
         var stoppable = new StoppableAnnouncer(speech, () => { });
         var saidAfter = new List<int>();
+        var unmatched = new Dictionary<string, UnmatchedRead>(StringComparer.Ordinal);
         // Every line the recording says was said, so a stopped replay is compared with the lines it reached. The line the
         // start-up says as the mod loads isn't the composed mod's, so no replay says it (ModEntryPoint).
         List<string> recorded = [.. entries.Where(entry => entry.Kind == RecordKind.Spoken)
@@ -135,24 +150,41 @@ public static class Replayer
             }
             catch (Exception failed)
             {
-                // A read the recording lacks is named even when a feature caught it and threw something else.
-                return Stop(
-                    boundary.Missing ?? (failed as UnrecordedReadException)?.Read
-                    ?? $"{entry.Kind} {entry.Name} threw {failed.GetType().Name}", i);
+                // A feature that threw on a read the recording lacks (or threw on it as something else) is counted
+                // below and the replay goes on; any other throw is the end of what a replay can do.
+                if (Count(i) == 0)
+                {
+                    return Stop(
+                        (failed as UnrecordedReadException)?.Read ?? $"{entry.Kind} {entry.Name} threw {failed.GetType().Name}", i);
+                }
+                Mark(i);
+                continue;
             }
-            if (boundary.Missing is { } read)
-            {
-                return Stop(read, i);
-            }
+            Count(i);
             Mark(i);
         }
-        return new ReplayResult(Said(), recorded, null, entries.Count, saidAfter);
+        return new ReplayResult(Said(), recorded, null, entries.Count, saidAfter, Unmatched());
 
         ReplayResult Stop(string on, int at)
         {
             Mark(at);
-            return new(Said(), recorded, on, at, saidAfter);
+            return new(Said(), recorded, on, at, saidAfter, Unmatched());
         }
+
+        // The reads the entry's handling asked that the recording has no value for.
+        int Count(int at)
+        {
+            var asked = boundary.TakeMissing();
+            foreach (var read in asked)
+            {
+                unmatched[read] = unmatched.TryGetValue(read, out var before)
+                    ? before with { Count = before.Count + 1 }
+                    : new UnmatchedRead(read, at, 1);
+            }
+            return asked.Count;
+        }
+
+        List<UnmatchedRead> Unmatched() => [.. unmatched.Values.OrderBy(read => read.FirstAt)];
 
         // The lines said since the last entry were said on entry `at`.
         void Mark(int at)

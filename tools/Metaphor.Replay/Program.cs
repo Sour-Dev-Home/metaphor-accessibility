@@ -2,6 +2,10 @@
 //   Metaphor.Replay <recording-mark-N.mrec> [--mod-folder <folder>] [--said]
 //     Replays a recording into the composed mod and runs the determinism check: the replay must say what the recording
 //     says was said, word for word. Prints the check's line; with --said, each line the replay said. Both scrubbed.
+//     A read the recording has no value for (an F8 file holds only the last three minutes, and a replay can ask for a
+//     read the live run didn't make) is counted, named and gone past, never answered with a made-up value; the check
+//     then fails as "not proven" and the exit code is 1 (#1983). ADR 0035 ("Replay and the determinism check") says
+//     what a replay of such a file can and can't prove.
 //   Metaphor.Replay cut <recording-mark-N.mrec> <fixture.jsonl>
 //     Cuts a recording to a committable fixture: numbers, ids and positions, no game text.
 //   Metaphor.Replay bench [seconds]
@@ -61,6 +65,12 @@ if (args is ["diff", var recording, ..] && File.Exists(recording)
         {
             diffLines = [.. diffLines, diffScrubber.Scrub(string.Create(
                 CultureInfo.InvariantCulture, $"replay stopped at entry {replayed.StoppedAt} of {recorded.Count}"))];
+        }
+        if (replayed.UnmatchedCount > 0)
+        {
+            diffLines = [.. diffLines, diffScrubber.Scrub(string.Create(
+                CultureInfo.InvariantCulture,
+                $"replay went past {replayed.UnmatchedCount} unmatched reads ({replayed.Unmatched!.Count} different)"))];
         }
     }
     foreach (var line in diffLines)
