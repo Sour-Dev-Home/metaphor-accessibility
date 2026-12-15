@@ -20,7 +20,6 @@ public static class ChoicePage
         ArgumentNullException.ThrowIfNull(catalogue);
         ArgumentNullException.ThrowIfNull(routes);
         var choices = catalogue.Choices;
-        int Count(ChoiceStatus status) => choices.Count(c => c.Status == status);
         var page = new StringBuilder();
         page.Append(CultureInfo.InvariantCulture, $"""
             # Choice catalogue
@@ -44,17 +43,20 @@ public static class ChoicePage
             Without `--sessions`, the sessions seen are kept as they were. How each part is read, and on what evidence,
             is [the finding](../../findings/choice-catalogue.md).
 
+            The page has no totals and one line per entry, a blank line between entries, so two pull requests that
+            change different choices or routes merge without a conflict (#1964); the tool prints the totals when it
+            runs, and the catalogue holds every choice.
+
             ## Routes
 
-            | Route | Feature that speaks it | Screen | Spoken now |
-            | --- | --- | --- | --- |
+            Each entry is the route | the feature that speaks it | its screen | whether it is spoken now.
 
             """);
         foreach (var route in Enum.GetValues<ChoiceRoute>())
         {
             var (feature, screen) = ChoiceRoutes.Of(route);
             page.Append(CultureInfo.InvariantCulture,
-                $"| {route} | {Code(feature)} | {Code(screen)} | {(routes.Speaks(route) ? "yes" : "no")} |\n");
+                $"\n- {route} | {Code(feature)} | {Code(screen)} | {(routes.Speaks(route) ? "yes" : "no")}\n");
         }
         page.Append(CultureInfo.InvariantCulture, $"""
 
@@ -62,54 +64,38 @@ public static class ChoicePage
             - **unvoiced**: it takes routes, and none is spoken.
             - **unknown**: no script names it at a call, no event timeline puts it up, and no session saw it.
 
-            ## Totals
+            ## Other facts
 
-            {choices.Count} choices: {Count(ChoiceStatus.Voiced)} voiced, {Count(ChoiceStatus.Unvoiced)} unvoiced, {Count(ChoiceStatus.Unknown)} unknown.
+            - Sessions counted: {(catalogue.Sessions is { } sessions ? sessions.ToString(CultureInfo.InvariantCulture) : "none")}.
 
-            """);
-        foreach (var route in Enum.GetValues<ChoiceRoute>())
-        {
-            page.Append(CultureInfo.InvariantCulture, $"- {route}: {choices.Count(c => c.Routes.Contains(route))} choices.\n");
-        }
-        page.Append(CultureInfo.InvariantCulture, $"""
-            - Named by a script at a call: {choices.Count(c => c.Scripts.Count > 0)}; put up by an event timeline: {choices.Count(c => c.Events.Count > 0)}; held as a script constant only: {choices.Count(c => c.Routes.Count == 0 && c.ScriptConstants > 0)}.
-            - {(catalogue.Sessions is { } sessions ? $"Sessions counted: {sessions}; {choices.Count(c => c.Sessions > 0)} choices seen in one or more." : "No sessions counted.")}
-            - Calls that ask for a choice by number (`MsgRequestSelectID`), which name no choice, so no choice above counts them: {catalogue.SelectByIdCalls}{ByNumber(catalogue)}.
             - Event choice commands whose choice line has no message in its scene's file: {catalogue.EventChoicesWithoutMessage}.
 
-            ## Unvoiced
+            ## Calls by number
+
+            Calls that ask for a choice by number (`MsgRequestSelectID`) name no choice, so no choice below counts them.
+
+            - Calls: {catalogue.SelectByIdCalls}.
 
             """);
-        var unvoiced = choices.Where(c => c.Status == ChoiceStatus.Unvoiced).ToList();
-        if (unvoiced.Count == 0)
+        if (catalogue.SelectByIdCalls > 0)
         {
-            page.Append("None.\n");
-        }
-        else
-        {
-            page.Append("| Choice | File | Options | Routes | Where |\n| --- | --- | --- | --- | --- |\n");
-            foreach (var choice in unvoiced)
+            foreach (var script in catalogue.SelectByIdScripts ?? [])
             {
-                page.Append(CultureInfo.InvariantCulture,
-                    $"| `{choice.Id}` | `{choice.File}` | {choice.Options} | {string.Join(", ", choice.Routes)} | {Where(choice)} |\n");
+                page.Append(CultureInfo.InvariantCulture, $"\n- Script: `{script}`\n");
             }
+            page.Append(CultureInfo.InvariantCulture, $"\n- Status: {catalogue.SelectByIdStatus}\n");
         }
-        page.Append("""
-
-            ## Unknown, by message folder
-
-            | Folder | Unknown | Held as a script constant | Of all choices there |
-            | --- | --- | --- | --- |
-
-            """);
-        foreach (var folder in choices.GroupBy(c => Folder(c.File)).OrderBy(g => g.Key, StringComparer.Ordinal))
+        page.Append("\n## Unvoiced\n\nEach entry is the choice | its file | its options | its routes | where it comes up.\n");
+        foreach (var choice in choices.Where(c => c.Status == ChoiceStatus.Unvoiced))
         {
-            var unknown = folder.Where(c => c.Status == ChoiceStatus.Unknown).ToList();
-            if (unknown.Count > 0)
-            {
-                page.Append(CultureInfo.InvariantCulture,
-                    $"| `{folder.Key}` | {unknown.Count} | {unknown.Count(c => c.ScriptConstants > 0)} | {folder.Count()} |\n");
-            }
+            page.Append(CultureInfo.InvariantCulture,
+                $"\n- `{choice.Id}` | `{choice.File}` | {choice.Options} | {string.Join(", ", choice.Routes)} | {Where(choice)}\n");
+        }
+        page.Append("\n## Unknown\n\nEach entry is the choice | its file | its options | whether a script holds its label as a constant.\n");
+        foreach (var choice in choices.Where(c => c.Status == ChoiceStatus.Unknown))
+        {
+            page.Append(CultureInfo.InvariantCulture,
+                $"\n- `{choice.Id}` | `{choice.File}` | {choice.Options} | {(choice.ScriptConstants > 0 ? "constant" : "no constant")}\n");
         }
         return page.ToString();
     }
@@ -152,12 +138,6 @@ public static class ChoicePage
         }
         return parts.Count == 0 ? "none" : string.Join("; ", parts);
     }
-
-    // Where the calls by number are and their status, after their count; nothing when there are none.
-    private static string ByNumber(Catalogue catalogue) => catalogue.SelectByIdCalls == 0 ? ""
-        : $", in {string.Join(", ", (catalogue.SelectByIdScripts ?? []).Select(s => $"`{s}`"))}: {catalogue.SelectByIdStatus}";
-
-    private static string Folder(string file) => file.Contains('/', StringComparison.Ordinal) ? file[..file.LastIndexOf('/')] : ".";
 
     private static string Code(string? text) => text is null ? "none" : $"`{text}`";
 }

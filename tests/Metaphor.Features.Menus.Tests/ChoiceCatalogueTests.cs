@@ -196,7 +196,9 @@ public sealed class ChoiceCatalogueTests
         var catalogue = new Catalogue(1946, new string('d', 64), "EN", null, 4, 0, [], ["x.cnut"]).WithStatuses(voiced);
         var page = ChoicePage.Render(catalogue, voiced);
 
-        Assert.Contains("4, in `x.cnut`: Voiced", page, StringComparison.Ordinal);
+        Assert.Contains("- Calls: 4.", page, StringComparison.Ordinal);
+        Assert.Contains("- Script: `x.cnut`", page, StringComparison.Ordinal);
+        Assert.Contains("- Status: Voiced", page, StringComparison.Ordinal);
         Assert.Empty(ChoicePage.Problems(catalogue.Write(), page, voiced));
         Assert.StartsWith("the calls by number are Voiced in the catalogue but Unvoiced in the mod",
             ChoicePage.Problems(catalogue.Write(), page, gone)[0], StringComparison.Ordinal);
