@@ -70,7 +70,7 @@ public sealed class SettingsPageTests
     }
 
     [Fact]
-    public void FeaturesAreListedByKeyUnderTheirGroup()
+    public void FeaturesAreListedInTheirOrderUnderTheirGroup()
     {
         var page = SettingsPage.Render(SettingCatalogue.Of<Sample>());
 
@@ -82,6 +82,16 @@ public sealed class SettingsPageTests
         Assert.True(speech < first && first < second && second < field && field < walk, page);
         Assert.EndsWith("where you'll press it.\n", page, StringComparison.Ordinal);
         Assert.DoesNotContain("\r", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASectionIsListedByOrderNotByKey()
+    {
+        var page = SettingsPage.Render(SettingCatalogue.Of<Backwards>());
+
+        var main = page.IndexOf("| `zulu` |", StringComparison.Ordinal);
+        var dependent = page.IndexOf("| `alpha` |", StringComparison.Ordinal);
+        Assert.True(main > 0 && main < dependent, page);
     }
 
     [Fact]
@@ -110,6 +120,15 @@ public sealed class SettingsPageTests
 
         [SettingKey("speech", "first", "First", Order = 2, Description = "First.")]
         First,
+    }
+
+    private enum Backwards
+    {
+        [SettingKey("speech", "alpha", "Alpha", Order = 2, Description = "Depends on zulu.")]
+        Alpha,
+
+        [SettingKey("speech", "zulu", "Zulu", Order = 1, Description = "The main switch.")]
+        Zulu,
     }
 
     private enum Lost

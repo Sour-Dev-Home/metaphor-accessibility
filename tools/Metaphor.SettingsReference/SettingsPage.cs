@@ -285,8 +285,7 @@ public static class SettingsPage
     public static string Render(SettingCatalogue features) => Render(features, SettingsLayout.Places);
 
     /// <summary>The page for <paramref name="features"/> with F2's rows at <paramref name="places"/>. A section lists
-    /// its settings by key, not by <see cref="SettingKey.Order"/>, so two new settings, each last by order, don't land
-    /// on the same line (#1953).</summary>
+    /// its settings by <see cref="SettingKey.Order"/>, then key, so a main switch comes before what depends on it.</summary>
     public static string Render(SettingCatalogue features, IEnumerable<SettingsLayout.Place> places)
     {
         ArgumentNullException.ThrowIfNull(features);
@@ -302,9 +301,8 @@ public static class SettingsPage
         {
             Block(
                 page, section,
-                keys.Where(key => key.Group == group).OrderBy(key => key.Name, StringComparer.Ordinal).Select(Row)
-                    .Concat(features.Choices.Where(choice => choice.Group == group)
-                        .OrderBy(choice => choice.Name, StringComparer.Ordinal).Select(Row)));
+                keys.Where(key => key.Group == group).Select(Row)
+                    .Concat(features.Choices.Where(choice => choice.Group == group).Select(Row)));
         }
         Block(page, SoundsSection, Enum.GetValues<Cue>().Select(cue => Sound(SettingKey.Of(cue))));
         Block(page, LimitsSection, features.Limits.Select(Row));

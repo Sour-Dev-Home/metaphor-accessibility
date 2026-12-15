@@ -23,10 +23,10 @@ The checks can't tell whether these hold, so reviews do.
    reason, since its unit tests can't show what the game does (#1042 dropped unrelated comments and left a dead
    parameter).
 7. **Generated pages merge line by line.** A committed page a tool writes has no totals or other line that sums
-   many entries, gives each entry its own line or lines, and sorts entries by a stable key rather than by when they
-   were added. Where feature pull requests routinely change entries in place, as voicing a screen changes its census
+   many entries, gives each entry its own line or lines, and sorts entries in a stable order (the census by screen
+   name; the settings page by each setting's `Order`, so a main switch precedes what depends on it). Where feature pull requests routinely change entries in place, as voicing a screen changes its census
    entry, a blank line parts each entry from the next. Then two pull requests conflict only when they add entries
-   that sort into the same place. The tool prints any totals instead (#1953; `CensusMergeTests`,
+   that sort into the same place, such as two settings both last by `Order` in one section; those merge one at a time. The tool prints any totals instead (#1953; `CensusMergeTests`,
    `SettingsPageMergeTests`).
 
 ## Pre-review checklist
