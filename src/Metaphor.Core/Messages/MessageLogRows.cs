@@ -75,16 +75,20 @@ public static class MessageLogRows
         index is >= 0 and < RowCount && layout != 0 ? layout + RowsOffset + ((long)index * RowLength) : null;
 
     /// <summary>How many bytes of a string to read from its vector's begin and end pointers: whole units, at most
-    /// <see cref="MaxTextBytes"/>; null when the vector is empty or its pointers are reversed or null.</summary>
+    /// <see cref="MaxTextBytes"/>; null when the vector is empty or its pointers are reversed, null or outside user address space.</summary>
     public static int? TextLength(long begin, long end)
     {
-        if (begin == 0 || end <= begin)
+        if (!IsUserAddress(begin) || !IsUserAddress(end) || end <= begin)
         {
             return null;
         }
+        // Both are in user space, so the subtraction can't overflow.
         var whole = (int)Math.Min(end - begin, MaxTextBytes) & ~3;
         return whole > 0 ? whole : null;
     }
+
+    // The first 64 KiB are never mapped; x64 Windows user space ends below 0x7FFF'FFFF'0000.
+    private static bool IsUserAddress(long address) => address is >= 0x10000 and <= 0x7FFF_FFFE_FFFF;
 
     /// <summary>A string's text from its UTF-32LE units, up to the first zero: line breaks and tabs as spaces, runs of
     /// spaces as one, and controls, private-use glyphs (such as button icons) and invalid units left out; null when
