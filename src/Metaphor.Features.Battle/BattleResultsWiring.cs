@@ -102,7 +102,9 @@ internal static class BattleResultsWiring
         }
         if (watches.Count > 0)
         {
-            context.Screens.Observe(new LoadForgetsTheWin(watches));
+            var forgets = new LoadForgetsTheWin(watches);
+            context.Screens.Observe(forgets);
+            context.Layouts.Observe(forgets);
         }
         if (resultsObservers.Count > 0)
         {
