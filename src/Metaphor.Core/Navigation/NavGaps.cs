@@ -6,7 +6,8 @@ namespace Metaphor.Core.Navigation;
 /// 2026-12-04 on game build 548ddc95; docs/findings/navmesh-gaps-island-stairs-edge-static.md):
 /// <list type="bullet">
 /// <item>On the f_0150_001 cliff the player's cell was a one-cell island, the main area two cells away: every goal
-/// failed from it (<see cref="OtherStarts"/>).</item>
+/// failed from it (<see cref="OtherStarts"/>). On f_0150_004, 2026-12-05, it was an 8-cell one 8 cells from the road.
+/// </item>
 /// <item>On the f_0150_002 fort the stairs to the door aren't in the cells at all: the lower yard's edge and the upper
 /// floor are 12 cells (240 units) apart across the ground and 117 units apart in height, with no cell between
 /// (<see cref="Bridge"/>).</item>
@@ -35,20 +36,22 @@ internal static class NavGaps
     public const int MaxBridgeTries = 4;
 
     /// <summary>When <paramref name="first"/> is on an island of at most <see cref="MaxStartIsland"/> cells, the
-    /// nearest walkable cell to <paramref name="start"/> off it, within <see cref="NavRoutePlanner.StartRadiusCells"/>;
-    /// else none. A start on a real area never jumps a wall.</summary>
-    public static IEnumerable<NavCell> OtherStarts(WalkGraph graph, Vector3 start, float vertical, NavCell first)
+    /// walkable cell nearest <paramref name="start"/> of each other area within <paramref name="reach"/> cells, nearest
+    /// first; else none. A start on a real area never jumps a wall.</summary>
+    public static IEnumerable<NavCell> OtherStarts(
+        WalkGraph graph, Vector3 start, float vertical, NavCell first, int reach)
     {
         if (Area(graph, first, MaxStartIsland) is not { } island)
         {
             yield break;
         }
-        foreach (var cell in graph.CellsNear(start, vertical, NavRoutePlanner.StartRadiusCells))
+        var areas = AreaLabels.For(graph);
+        var seen = new HashSet<int> { areas.Of(first) };
+        foreach (var cell in graph.CellsNear(start, vertical, reach))
         {
-            if (!island.Contains(cell))
+            if (!island.Contains(cell) && seen.Add(areas.Of(cell)))
             {
                 yield return cell;
-                yield break;
             }
         }
     }

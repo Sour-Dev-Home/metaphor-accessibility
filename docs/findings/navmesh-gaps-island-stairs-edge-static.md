@@ -35,8 +35,26 @@ fault in the reader. `NavGaps` in `src/Metaphor.Core/Navigation` handles each on
   (1768, 4328, 1402). The beacon aims at that position, the box's centre. Its cell (470, 208) is walkable, in the
   middle of a road that runs about 2,400 units across the box. The player went through at z -18293, about 900 units
   to the left of the centre. Free roam ended at x 10338, about 930 units short of the centre on the near side. That
-  fits size x 1768 as the box's full width, so the trigger fires on the near face. Which size component is the box's
-  depth across the ground, and so whether the centre is the best aim, is [NEEDS VERIFICATION] by ear.
+  fits size x 1768 as the box's full width, so the trigger fires on the near face.
+- **The exit's aim is on the way through (2026-12-15).** A volume's second size value is its ground depth
+  ([volume sizes](field-hit-volume-scale.md), #1909), so `collision_002` is 1,768 along the road and 4,328 across it.
+  Turned into the box's frame, the 2026-12-04 spot (10338.5, -18293.5) is 881 from the centre along the road, at the
+  near face (884), and 953 across, inside the half depth of 2,164. The other turn sign gives 976 along, outside; the
+  sign is inferred from this fit, and the sizes' axes from that note [NEEDS VERIFICATION by ear]. On that reading, 900
+  to the side of the centre is still inside the exit. In the two later sessions that took the beacon there
+  (2026-12-05 23.10 and 2026-12-08 run 2), the last route before the scene and the load of map 151 was planned from
+  (10695.7, -18855.1) and (10678.3, -19082.1), about 1,260 short of the centre, with no "no path" on the map.
+- **f_0150_004, 2026-12-05 17.19, 352.1 s (`NoPath ... player=(-12410.9,1549.9,-19215.2) cell=2281:358,635
+  goal=1899:143,572 tried=12 searched=0`).** The road's cells have a hole here that the player walked through. The only
+  cells within 6 of them are an 8-cell island at (-12300.9, 1547.5, -19303.2); the road (area 0, 1,118,468 cells) is
+  nearest at (-12560.9, 1568.5, -19263.2), 8 cells away. #1599 looked 6 cells from an island's player, and only at one
+  cell, so this still failed on main `109429a1`. Now each other area within 15 cells is tried, and the decoded gaps are
+  tried from those too. What fills the hole in the game is [NEEDS VERIFICATION].
+- **Every logged failure, replayed on 2026-12-15.** The 20 distinct failed routes in the kept logs from 2026-12-04 to
+  2026-12-08 (maps 137, 138 and 151): 19 found on `109429a1`, 20 with the change. The 746 distinct routes found then
+  are still found. Planned from each of the 474 islands of 8 cells or fewer in the waypoint fields to each of its
+  field's waypoints, 217 of 1,088 routes were found before the change and 784 after. Many of those islands can't be
+  stood on, so this counts cells, not places a player loses the route.
 
 ## Steps
 
@@ -50,3 +68,8 @@ fault in the reader. `NavGaps` in `src/Metaphor.Core/Navigation` handles each on
    all three found, f_0150_002 through `bridge=74:655,203->79:655,215`, in 0.1 to 1.8 s off the game's thread.
 4. The message log is `MetaphorSessions/2026-12-04c/run2/message-log.txt` (not committed). Grep `beacon route`,
    `field objective`.
+5. 2026-12-15, .NET SDK 9.0.319: a throwaway console program outside the repository, referencing
+   `tools/Metaphor.FieldWalk` for its archive reader, read every `field beacon start` and `field beacon route` line of
+   the sessions' message logs and ran `NavRoutePlanner.Plan` with `FieldLinks.For` from each logged player position to
+   the last started target. A second one planned from the first cell of each `AreaLabels` area of at most 8 cells to
+   each waypoint in `data/objectives/waypoints.json`. Both ran on `109429a1` and on it with the change.
