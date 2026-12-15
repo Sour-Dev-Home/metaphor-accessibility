@@ -28,8 +28,9 @@ The by-ear session of 2026-12-03 (evening), Debug, main `c793b913`, on the build
 The other 12 followers' ranks weren't read off the screen, so the rest of the mapping rests on the enum alone
 `[NEEDS VERIFICATION]` by ear. The two read values rule out plain row order (row 5 as ID 6, rank 0), but not row order
 with ID 6 skipped, which gives the same IDs here; the mod keys rows by their name label, so a list that hides a follower
-or reorders them still finds the right rank. No listed follower was at rank 0, so what such a row shows is
-`[NEEDS VERIFICATION]`.
+or reorders them still finds the right rank. No listed follower was at rank 0; such a row
+fetches serial 9276 in place of a name
+([note](followers-list-draws-every-row-and-unmet-rows-static.md)).
 
 ## Steps
 

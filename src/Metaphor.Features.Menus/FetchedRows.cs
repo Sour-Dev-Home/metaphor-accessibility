@@ -15,9 +15,9 @@ internal sealed record FetchedView(bool NewVisit, bool Switched, bool SameRow, b
 /// row and <see cref="CursorInput.Top"/> the focus's line in it (docs/raw-sources/menus-by-ear-session-message-log-2026-11-22.md,
 /// docs/raw-sources/item-equipment-menus-message-log-2026-11-22.md). So a batch is the names fetched since the last
 /// cursor input of any screen, and a settled input on the list takes it as the view from its first row. A batch of every
-/// row is the list from row 0 even when the view has scrolled: the Followers list fetched its 14 names from row 0 on the
-/// move that scrolled it (Top 5, Row 1) in the 2026-12-04 by-ear session's message log (#199, mod at 7260c6f0). That
-/// log isn't saved as a raw source, so the rule is [NEEDS VERIFICATION], for the Followers list and the others. Safe to use from several threads.</summary>
+/// row is taken as the list from row 0 even when the view has scrolled; that any of these lists fetches so is
+/// [NEEDS VERIFICATION]. The Followers list does, with repeats, which a batch drops: it has <see cref="WholeListRows"/>.
+/// Safe to use from several threads.</summary>
 internal sealed class FetchedRows(string screenClass)
 {
     private readonly Lock gate = new();
@@ -82,7 +82,7 @@ internal sealed class FetchedRows(string screenClass)
                 switched = newVisit || (!afterMove && (input.Count != count || !batch.SequenceEqual(visible)));
                 var shifted = switched ? null : Shifted(input.Row);
                 visible = shifted ?? [.. batch];
-                // A batch of every row (the Followers list's, #199) starts at the list's first row, whatever the view's.
+                // A batch of every row starts at the list's first row, whatever the view's.
                 origin = shifted is null && batch.Count == input.Count ? 0 : input.Row;
             }
             else if (newVisit)
