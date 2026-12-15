@@ -98,7 +98,7 @@ public sealed class DialogueModule : IFeatureModule
             library, names, dialogue,
             () => settings.Current.IsOn(DialogueFeature.Dialogue) && settings.Current.IsOn(DialogueFeature.Narration),
             () => settings.Current.IsOn(DialogueFeature.VirtueRise),
-            context.LineValues is { } values ? values.Fill : null);
+            context.LineValues is { } values ? values.Fill : null, context.SpeechProgress);
         events.ObserveLines(lines);
         events.ObserveShownLines(lines);
         events.ObserveShownLines(gameOver);

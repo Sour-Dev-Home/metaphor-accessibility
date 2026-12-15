@@ -167,4 +167,134 @@ public sealed class DialogueLinesTests
 
         Assert.Empty(announcer.Said);
     }
+
+    // #1989: the game shows a reply's line, and shows it again 1.9 to 3.4 s later when the real show comes; the second
+    // saying has no speaker, and cuts off the first.
+    private (DialogueLines Lines, DialogueAnnouncer Dialogue, CountingSpeech Speech) Counted()
+    {
+        var speech = new CountingSpeech();
+        var dialogue = new DialogueAnnouncer(speech, new TextCleaner(TextCleanerRules.None), new DialogueHistory(), clock);
+        return (new DialogueLines(messages, dialogue, clock, progress: speech), dialogue, speech);
+    }
+
+    private static LineShown Shown(string label) => new(0, MessageLibrary.LabelHash(label));
+
+    [Fact]
+    public void ALineShownAgainSecondsLaterWithNothingCutInBetweenIsNotSaidAgain()
+    {
+        messages.Compiled(Scene);
+        var (lines, _, speech) = Counted();
+
+        lines.Observe(new LineRequested(0, "MES_a"));
+        lines.Observe(Shown("MES_a"));
+        clock.Advance(TimeSpan.FromMilliseconds(1892));
+        lines.Observe(Shown("MES_a"));
+
+        Assert.Single(speech.Said);
+    }
+
+    [Fact]
+    public void ALateRepeatIsSaidWhenSomethingCutTheFirstSaying()
+    {
+        messages.Compiled(Scene);
+        var (lines, _, speech) = Counted();
+
+        lines.Observe(new LineRequested(0, "MES_a"));
+        lines.Observe(Shown("MES_a"));
+        speech.Announce(new Announcement("A menu.", Interrupt: true));
+        clock.Advance(TimeSpan.FromMilliseconds(1892));
+        lines.Observe(Shown("MES_a"));
+
+        Assert.Equal(3, speech.Said.Count);
+    }
+
+    [Fact]
+    public void ALateRepeatIsSaidAfterTheConversationBrokeOrTooLongAfter()
+    {
+        messages.Compiled(Scene);
+        var (lines, dialogue, speech) = Counted();
+
+        lines.Observe(new LineRequested(0, "MES_a"));
+        lines.Observe(Shown("MES_a"));
+        dialogue.EndConversation();
+        clock.Advance(TimeSpan.FromSeconds(2));
+        lines.Observe(Shown("MES_a"));
+        clock.Advance(TimeSpan.FromSeconds(6));
+        lines.Observe(Shown("MES_a"));
+
+        Assert.Equal(3, speech.Said.Count);
+    }
+
+    [Fact]
+    public void ALateRepeatIsSaidWhenTheSpeechCannotCountItsCuts()
+    {
+        messages.Compiled(Scene);
+        var lines = Lines();
+
+        lines.Observe(new LineRequested(0, "MES_a"));
+        lines.Observe(Shown("MES_a"));
+        clock.Advance(TimeSpan.FromSeconds(2));
+        lines.Observe(Shown("MES_a"));
+
+        Assert.Equal(2, announcer.Said.Count);
+    }
+
+    [Fact]
+    public void ALineShownAgainAfterAnotherLineIsSaidAgain()
+    {
+        messages.Compiled(Scene + "\n\n@MES_b\n{\nIt holds.\n}");
+        var (lines, _, speech) = Counted();
+
+        lines.Observe(Shown("MES_a"));
+        lines.Observe(Shown("MES_b"));
+        clock.Advance(TimeSpan.FromSeconds(2));
+        lines.Observe(Shown("MES_a"));
+
+        Assert.Equal(3, speech.Said.Count);
+    }
+
+    [Fact]
+    public void ALineAskedForAgainSecondsLaterIsSaidAgain()
+    {
+        messages.Compiled(Scene);
+        var (lines, _, speech) = Counted();
+
+        lines.Observe(new LineRequested(0, "MES_a"));
+        lines.Observe(Shown("MES_a"));
+        clock.Advance(TimeSpan.FromSeconds(2));
+        lines.Observe(new LineRequested(0, "MES_a"));
+
+        Assert.Equal(2, speech.Said.Count);
+    }
+
+    [Fact]
+    public void ASystemMessageShownAgainSecondsLaterIsSaidAgain()
+    {
+        messages.Compiled(Scene);
+        var (lines, _, speech) = Counted();
+
+        lines.Observe(new LineShown(1, MessageLibrary.LabelHash("MES_a")));
+        clock.Advance(TimeSpan.FromSeconds(2));
+        lines.Observe(new LineShown(1, MessageLibrary.LabelHash("MES_a")));
+
+        Assert.Equal(2, speech.Said.Count);
+    }
+
+    private sealed class CountingSpeech : IAnnouncer, ISpeechProgress
+    {
+        public List<Announcement> Said { get; } = [];
+
+        public long Cuts { get; private set; }
+
+        public bool? IsSpeaking() => null;
+
+        public void Announce(Announcement announcement)
+        {
+            Said.Add(announcement);
+            if (announcement.Interrupt)
+            {
+                Cuts++;
+            }
+        }
+    }
 }

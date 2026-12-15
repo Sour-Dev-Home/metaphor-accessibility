@@ -1,3 +1,4 @@
+using Metaphor.Core.Announcements;
 using Metaphor.Core.Messages;
 using Metaphor.Core.Settings;
 
@@ -26,6 +27,19 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
     /// 37 to 100 ms apart), not a second reading.</summary>
     private static readonly TimeSpan RepeatWindow = TimeSpan.FromMilliseconds(300);
 
+    /// <summary>A kind 0 line shown again this long after it was said, with nothing cut or broken since, is the game's late
+    /// repeat (#1989: seen 1.9 and 3.4 s apart, the second the real show), not a second reading. Beyond it, or when
+    /// anything may have cut the first saying, the line is said again: a line dropped is worse than one said twice.
+    /// </summary>
+    private static readonly TimeSpan LateRepeatWindow = TimeSpan.FromSeconds(5);
+
+    private readonly ISpeechProgress? progress;
+    // The line last said, when, and the speech cuts and conversation breaks then (#1989), to tell a late repeat.
+    private string? lastSaid;
+    private long lastSaidAt;
+    private long lastSaidCuts;
+    private long lastSaidBreaks;
+
     // Kind 2 is read only while this says so (the narration setting, #908); off, it stays silent as before.
     private readonly Func<bool> narrationOn;
 
@@ -41,7 +55,7 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
 
     public DialogueLines(
         IMessageLookup messages, DialogueAnnouncer dialogue, TimeProvider? time = null, Func<bool>? narrationOn = null,
-        Func<bool>? virtueRiseOn = null, Func<string, string>? fill = null)
+        Func<bool>? virtueRiseOn = null, Func<string, string>? fill = null, ISpeechProgress? progress = null)
     {
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(dialogue);
@@ -51,6 +65,7 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
         this.narrationOn = narrationOn ?? (() => false);
         this.virtueRiseOn = virtueRiseOn ?? (() => false);
         this.fill = fill ?? (text => text);
+        this.progress = progress;
     }
 
     /// <summary>Speaks the message with the line's label; says nothing when there is none.</summary>
@@ -67,8 +82,28 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
                 requested = message.Label;
             }
             dialogue.Show(message.Speaker, Filled(message));
+            lock (gate)
+            {
+                NoteSaid(message.Label);
+            }
         }
     }
+
+    // Notes the line just said, and the cuts and breaks so far, after the saying itself, which is one of the cuts.
+    private void NoteSaid(string label)
+    {
+        lastSaid = label;
+        lastSaidAt = time.GetTimestamp();
+        lastSaidCuts = progress?.Cuts ?? -1;
+        lastSaidBreaks = dialogue.Breaks;
+    }
+
+    // Said at the request or an earlier show, and nothing since cut it or broke the conversation (#1989). Never true
+    // when the speech can't count its cuts.
+    private bool LateRepeat(string label, long now) =>
+        lastSaid == label && progress is not null && lastSaidCuts >= 0
+        && time.GetElapsedTime(lastSaidAt, now) < LateRepeatWindow
+        && progress.Cuts == lastSaidCuts && dialogue.Breaks == lastSaidBreaks;
 
     /// <summary>Notes the prompt of a choice that opened, when it has a message, as spoken.</summary>
     public void Observe(ChoiceRequested choice)
@@ -105,7 +140,8 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
             var already = requested == message.Label;
             requested = null;
             var now = time.GetTimestamp();
-            var repeat = lastShown == message.Label && time.GetElapsedTime(lastShownAt, now) < RepeatWindow;
+            var repeat = (lastShown == message.Label && time.GetElapsedTime(lastShownAt, now) < RepeatWindow)
+                || (line.Kind == 0 && LateRepeat(message.Label, now));
             lastShown = message.Label;
             lastShownAt = now;
             if (already || repeat)
@@ -116,10 +152,20 @@ public sealed class DialogueLines : ILineRequestObserver, ILineShownObserver, IC
         if (line.Kind == 2)
         {
             dialogue.Show(null, Filled(message), interrupt: false);
+            NoteSaidLocked(message.Label);
             return;
         }
         var rise = virtueRiseOn() ? VirtueRise.Fill(message, line.Numbers, messages) : null;
         dialogue.Show(message.Speaker, rise ?? Filled(message));
+        NoteSaidLocked(message.Label);
+    }
+
+    private void NoteSaidLocked(string label)
+    {
+        lock (gate)
+        {
+            NoteSaid(label);
+        }
     }
 
     // A rise's amount is its own setting's (#1720), so it is never filled here.
