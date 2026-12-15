@@ -76,6 +76,53 @@ public sealed class GameDataTests : IDisposable
         Assert.Equal(Build, GameData.Find(data, _temp.FullName).Data?.Build);
     }
 
+    [Fact]
+    public void AMissingBuildFileIsNamedWithBothFixesAndNoAbsolutePath()
+    {
+        var repo = MakeRepo();
+        MakeData(Path.Combine(repo, "extracted"), null);
+
+        var message = GameData.Find(null, repo).Data!.BuildProblem(repo);
+
+        Assert.Contains("extracted/ has game data but game-build.txt is missing", message, StringComparison.Ordinal);
+        Assert.Contains("copy game-build.txt from the main checkout's extracted/", message, StringComparison.Ordinal);
+        Assert.Contains("delete extracted/ if this run doesn't need game data", message, StringComparison.Ordinal);
+        Assert.DoesNotContain(_temp.FullName, message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnUnknownBuildIsSaidToBeUnknownNotMissing()
+    {
+        var repo = MakeRepo();
+        MakeData(Path.Combine(repo, "extracted"), "not a build");
+
+        var message = GameData.Find(null, repo).Data!.BuildProblem(repo);
+
+        Assert.Contains("game-build.txt holds an unknown build", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("is missing", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AKnownBuildHasNoProblem()
+    {
+        var repo = MakeRepo();
+        MakeData(Path.Combine(repo, "extracted"), Build);
+
+        Assert.Equal(string.Empty, GameData.Find(null, repo).Data!.BuildProblem(repo));
+    }
+
+    [Fact]
+    public void ADataFolderFromTheEnvironmentIsNamedByItsVariable()
+    {
+        var repo = MakeRepo();
+        var data = MakeData(Path.Combine(_temp.FullName, "elsewhere"), null);
+
+        var message = GameData.Find(data, repo).Data!.BuildProblem(repo);
+
+        Assert.StartsWith("the folder METAPHOR_GAME_DATA names has game data", message, StringComparison.Ordinal);
+        Assert.DoesNotContain(_temp.FullName, message, StringComparison.Ordinal);
+    }
+
     private string MakeRepo()
     {
         var repo = Directory.CreateDirectory(Path.Combine(_temp.FullName, "repo")).FullName;
